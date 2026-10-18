@@ -72,10 +72,11 @@ export class Timeline {
 
   /**
    * No frame follows: from now on everything happens at its own time, and
-   * what is overdue happens at the next processing.
+   * what is overdue happens at the next processing, at the clock's time.
+   * Returns false when nothing waited for a frame (nothing changes).
    */
-  endInput(): void {
-    if (this.framed.length === 0 && this.deferred.length === 0) return;
+  endInput(): boolean {
+    if (this.framed.length === 0 && this.deferred.length === 0) return false;
     const rest = [
       ...this.deferred,
       ...this.framed.slice(this.framedPointer),
@@ -86,6 +87,7 @@ export class Timeline {
     this.framed = [];
     this.framedPointer = 0;
     this.deferred = [];
+    return true;
   }
 
   /**
@@ -124,7 +126,7 @@ export class Timeline {
       if (!this.drainUntil(nextTime, events)) return;
 
       if (update) {
-        this.spinners.turnOnGrid(update, this.player.anyHeld, events);
+        this.spinners.updateOnGrid(update, events);
       } else if (check) {
         this.sliders.checkOnGrid(check, events);
       } else {
@@ -227,10 +229,15 @@ export class Timeline {
         this.sliders.end(this.sliders.runtimes[objectIndex]!, time, events);
         break;
       case 'spinnerStart':
-        this.spinners.start(this.spinners.runtimes[objectIndex]!, this.player.cursor, time);
+        this.spinners.start(
+          this.spinners.runtimes[objectIndex]!,
+          this.player.cursor,
+          this.player.anyHeld,
+          time,
+        );
         break;
       case 'spinnerEnd':
-        this.spinners.end(this.spinners.runtimes[objectIndex]!, time, this.player.anyHeld, events);
+        this.spinners.end(this.spinners.runtimes[objectIndex]!, time, events);
         break;
     }
   }

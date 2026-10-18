@@ -4,7 +4,6 @@
  * decision.
  */
 
-import { distanceSquared } from '../math.ts';
 import type { HitObject, ProcessedBeatmap } from '../objects/types.ts';
 import type { BaseResult } from '../rules/results.ts';
 import type { ClickResolution, HitWindows, RuleSet } from '../rules/types.ts';
@@ -69,7 +68,7 @@ export class Clicks {
       firstUnfinished: this.firstUnfinished,
       preempt: this.beatmap.difficulty.preempt,
       hitWindows: this.hitWindows,
-      isUnderCursor: (object) => this.isUnderCursor(object),
+      radius: this.radius,
       isPending: (object) => this.isPending(object),
       isFinished: (object) => this.isFinished(object),
     });
@@ -85,11 +84,6 @@ export class Clicks {
 
   private isFinished(object: HitObject): boolean {
     return this.states[object.index]!.result !== null;
-  }
-
-  /** The cursor is on the circle or slider head. */
-  private isUnderCursor(object: HitObject): boolean {
-    return distanceSquared(this.player.cursor, object.stackedPosition) <= this.radius * this.radius;
   }
 
   private apply(

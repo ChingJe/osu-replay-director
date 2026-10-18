@@ -56,7 +56,7 @@ export function playFrames(
   for (const frame of frames) {
     for (const event of game.applyFrame(frame)) events.push(event);
   }
-  game.endInput();
+  for (const event of game.endInput()) events.push(event);
   for (const event of game.advance(endTime)) events.push(event);
   return events;
 }

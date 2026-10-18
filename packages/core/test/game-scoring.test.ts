@@ -10,7 +10,9 @@ import {
   roundHalfToEven,
   scoringDrainSeconds,
 } from '../src/rules/stable/scoring.ts';
+import type { HitObject, Slider } from '../src/objects/types.ts';
 import type { HitCounts } from '../src/rules/results.ts';
+import type { Judgement, ScoreChange } from '../src/rules/types.ts';
 import { click, judgements, makeGame, stableScoring } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
@@ -229,6 +231,46 @@ describe('ScoreV1', () => {
     // (600 + 100 + 50) / 1500.
     expect(game.accuracy).toBe(0.5);
     expect(game.grade).toBe('D');
+  });
+});
+
+describe('results that do not affect the combo', () => {
+  // A circle and a slider with a tick.
+  const MAP = { hitObjects: ['100,100,1000,1,0', '100,100,2000,2,0,L|380:100,1,280'] };
+
+  it('neither add to it nor break it, ignored ones scoring nothing', () => {
+    const game = makeGame(MAP);
+    const processor = stableScoring(game);
+    const [circle, slider] = game.beatmap.hitObjects as [HitObject, Slider];
+    const tick = slider.events.find((event) => event.kind === 'tick')!;
+    for (let i = 0; i < 5; i++) processor.apply({ type: 'object', object: circle, result: 300 });
+    const combo = processor.combo;
+    const score = processor.score;
+    const judged = (judgement: Judgement): ScoreChange => processor.apply(judgement);
+
+    for (const result of ['ignoreHit', 'ignoreMiss'] as const) {
+      expect(judged({ type: 'object', object: slider, result })).toEqual({
+        scoreGained: 0,
+        comboLost: 0,
+      });
+      expect(judged({ type: 'sliderPoint', slider, point: tick, result })).toEqual({
+        scoreGained: 0,
+        comboLost: 0,
+      });
+    }
+    expect(judged({ type: 'sliderPoint', slider, point: tick, result: 'smallTickMiss' })).toEqual({
+      scoreGained: 0,
+      comboLost: 0,
+    });
+    expect(
+      judged({ type: 'sliderPoint', slider, point: tick, result: 'smallTickHit' }).comboLost,
+    ).toBe(0);
+    expect(processor.combo).toBe(combo);
+    expect(processor.score).toBe(score + 10);
+    expect(processor.statistics).toMatchObject({ ignoreHit: 2, ignoreMiss: 2, smallTickMiss: 1 });
+    // A tick that counts still does.
+    judged({ type: 'sliderPoint', slider, point: tick, result: 'largeTickMiss' });
+    expect(processor.combo).toBe(0);
   });
 });
 

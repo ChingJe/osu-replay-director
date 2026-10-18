@@ -5,7 +5,7 @@
  */
 
 import type { ProcessedBeatmap, Spinner } from '../objects/types.ts';
-import type { RuleSet, SpinnerModel } from '../rules/types.ts';
+import type { RuleSet, SpinnerModel, SpinnerSample } from '../rules/types.ts';
 import type { Vec2 } from '../types.ts';
 import type { Judge, MutableSpinnerState } from './judge.ts';
 import type { GameEvent } from './types.ts';
@@ -23,6 +23,8 @@ export interface SpinnerRuntime {
   nextUpdate: number;
   /** History of `totalRotation` for the RPM display, oldest first. */
   readonly history: { time: number; rotation: number }[];
+  /** The last sample given to the model. */
+  last: SpinnerSample | null;
 }
 
 function createRuntime(spinner: Spinner, model: SpinnerModel): SpinnerRuntime {
@@ -43,6 +45,7 @@ function createRuntime(spinner: Spinner, model: SpinnerModel): SpinnerRuntime {
     },
     nextUpdate: Number.POSITIVE_INFINITY,
     history: [],
+    last: null,
   };
 }
 
@@ -72,12 +75,14 @@ export class SpinnerPlay {
 
   /**
    * The spinner starts at `time`: the RPM history begins, and with a grid
-   * interval the update grid. A spinner is turned at every frame and on
+   * interval the update grid. A spinner is updated at every frame and on
    * that grid, counted from its start (see `RuleSet.evaluation`).
    */
-  start(spinner: SpinnerRuntime, cursor: Readonly<Vec2>, time: number): void {
+  start(spinner: SpinnerRuntime, cursor: Readonly<Vec2>, held: boolean, time: number): void {
     this.active.push(spinner);
-    spinner.model.start(time, cursor);
+    const sample = { time, cursor: { x: cursor.x, y: cursor.y }, held };
+    spinner.last = sample;
+    spinner.model.start(sample);
     const firstUpdate =
       this.gridInterval === null ? Number.POSITIVE_INFINITY : time + this.gridInterval;
     spinner.nextUpdate =
@@ -85,37 +90,37 @@ export class SpinnerPlay {
     spinner.history.push({ time, rotation: 0 });
   }
 
-  /** Turns the spinner at the next time on the update grid. */
-  turnOnGrid(spinner: SpinnerRuntime, held: boolean, events: GameEvent[]): void {
+  /** Updates the spinner at the next time on the update grid, with the cursor and keys unchanged. */
+  updateOnGrid(spinner: SpinnerRuntime, events: GameEvent[]): void {
     const time = spinner.nextUpdate;
     spinner.nextUpdate += this.gridInterval!;
     if (spinner.nextUpdate >= spinner.spinner.endTime) {
       spinner.nextUpdate = Number.POSITIVE_INFINITY;
     }
-    this.turn(spinner, time, held, events);
+    this.update(spinner, time, spinner.last!.cursor, spinner.last!.held, events);
   }
 
-  /** Turns every active spinner up to `time`. */
-  turnAll(time: number, held: boolean, events: GameEvent[]): void {
+  /**
+   * Every active spinner sees the cursor at `cursor` and holding `held`
+   * from `time` on. A spinner whose end comes before `time` is left alone:
+   * its end gives it its last update.
+   */
+  updateAll(time: number, cursor: Readonly<Vec2>, held: boolean, events: GameEvent[]): void {
     for (const spinner of this.active) {
       if (this.judge.ended) return;
-      this.turn(spinner, time, held, events);
+      if (time > spinner.spinner.endTime) continue;
+      this.update(spinner, time, cursor, held, events);
     }
   }
 
-  /** A new cursor sample for every active spinner. */
-  moveCursor(cursor: Readonly<Vec2>, held: boolean): void {
-    for (const spinner of this.active) spinner.model.moveCursor(cursor, held);
-  }
-
-  /** Holding started or stopped at `time`. */
-  setHeld(held: boolean, cursor: Readonly<Vec2>, time: number): void {
-    for (const spinner of this.active) spinner.model.setHeld(held, cursor, time);
-  }
-
-  /** The spinner has ended: a last turn, then its result. */
-  end(spinner: SpinnerRuntime, time: number, held: boolean, events: GameEvent[]): void {
-    this.turn(spinner, time, held, events);
+  /**
+   * The spinner has ended (judged at `time`, which may be a later frame): a
+   * last update at its end time with the last cursor and keys it saw, then
+   * its result.
+   */
+  end(spinner: SpinnerRuntime, time: number, events: GameEvent[]): void {
+    const { cursor, held } = spinner.last!;
+    this.update(spinner, Math.min(time, spinner.spinner.endTime), cursor, held, events);
     if (this.judge.ended) return;
     this.active.splice(this.active.indexOf(spinner), 1);
     spinner.nextUpdate = Number.POSITIVE_INFINITY;
@@ -129,15 +134,19 @@ export class SpinnerPlay {
     for (const spinner of this.active) refreshRpm(spinner, now);
   }
 
-  /**
-   * Turns the spinner up to `time` (never past its end) and scores the
-   * rotations it completes.
-   */
-  private turn(spinner: SpinnerRuntime, time: number, held: boolean, events: GameEvent[]): void {
+  /** Gives the model a sample and scores the rotations it completes. */
+  private update(
+    spinner: SpinnerRuntime,
+    time: number,
+    cursor: Readonly<Vec2>,
+    held: boolean,
+    events: GameEvent[],
+  ): void {
     const { model, state } = spinner;
-    const until = Math.min(time, spinner.spinner.endTime);
+    const sample = { time, cursor: { x: cursor.x, y: cursor.y }, held };
+    spinner.last = sample;
     const rotationBefore = model.totalRotation;
-    const spins = model.turn(until, held);
+    const spins = model.update(sample);
     state.angle = model.angle;
     state.totalRotation = model.totalRotation;
     state.spins = model.spins;
@@ -145,10 +154,10 @@ export class SpinnerPlay {
     state.cleared = model.cleared;
     for (const spin of spins) {
       if (this.judge.ended) return;
-      this.judge.judgeSpin(spinner.spinner, spin, state.requiredSpins, until, events);
+      this.judge.judgeSpin(spinner.spinner, spin, state.requiredSpins, time, events);
     }
     if (model.totalRotation !== rotationBefore) {
-      spinner.history.push({ time: until, rotation: model.totalRotation });
+      spinner.history.push({ time, rotation: model.totalRotation });
     }
   }
 }

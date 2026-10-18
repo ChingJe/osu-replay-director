@@ -146,6 +146,7 @@ export class SliderPlay {
   evaluate(slider: SliderRuntime, time: number, events: GameEvent[]): void {
     const tracking = slider.tracker.isTracking({
       time,
+      frame: this.player.frame,
       cursor: this.player.cursor,
       keys: this.player.keys,
       tracking: slider.state.tracking,

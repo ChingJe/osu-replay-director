@@ -150,7 +150,7 @@ describe('GameOptions.rules', () => {
     ]);
   });
 
-  it('evaluates sliders on the grid or only at inputs', () => {
+  it('evaluates sliders on the grid or only at frames', () => {
     const lostAt = (rules: RuleSet): number => {
       const game = makeGame(SLIDER, { mods: applied('NF'), rules });
       // Press on the head and never move: the ball leaves the cursor.
@@ -163,6 +163,6 @@ describe('GameOptions.rules', () => {
     expect(onGrid).toBeLessThan(1500);
     expect((onGrid - 1000) % 8).toBe(0);
     // Without inputs the next evaluation point is the tick.
-    expect(lostAt({ ...noFail, evaluation: { kind: 'inputTimes' } })).toBe(1500);
+    expect(lostAt({ ...noFail, evaluation: { kind: 'frames' } })).toBe(1500);
   });
 });

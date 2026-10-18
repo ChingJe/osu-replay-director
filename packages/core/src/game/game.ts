@@ -17,7 +17,10 @@
  *   are. When the rules judge them at frames, they wait for the next frame;
  *   `endInput` says no frame follows.
  * - Something that happens by itself at time T comes before a frame at T,
- *   or after it when the rule set says `inputsBeforeEvents`.
+ *   or after it when the rule set says `inputsBeforeEvents` (see
+ *   `JudgementTiming` for the full order).
+ * - A frame is evaluated once, after all its changes and clicks; only the
+ *   legacy per-change rules evaluate after every change.
  *
  * All rules work in beatmap time, so the speed mods need nothing here: the
  * caller simply advances beatmap time `clockRate` times faster. Hidden is
@@ -70,6 +73,20 @@ export function skipTargetTime(beatmap: ProcessedBeatmap): number | null {
   return first.time - Math.max(SKIP_LEAD_TIME, beatmap.difficulty.preempt);
 }
 
+/**
+ * Refuses timing that cannot be honoured: what waits for a frame is judged
+ * with that frame's cursor and keys, so the frame has to come first.
+ */
+function checkTiming(rules: RuleSet): void {
+  const { scoringPoints, deadlines } = rules.timing;
+  if (
+    (scoringPoints === 'atNextFrame' || deadlines === 'atNextFrame') &&
+    !rules.inputsBeforeEvents
+  ) {
+    throw new RangeError('Game: judging at the next frame needs inputsBeforeEvents.');
+  }
+}
+
 /** The rules of a game: the given ones, or stable's for the given mods. */
 function rulesOf(options: GameOptions): RuleSet {
   if (!options.rules) return createRules({ client: 'stable', mods: options.mods ?? [] });
@@ -105,6 +122,13 @@ export class Game {
 
   private readonly inputsBeforeEvents: boolean;
   /**
+   * Whether a frame is evaluated once, after all its changes (every rule
+   * set but the legacy per-change one; see `RuleSet.inputsBeforeEvents`).
+   */
+  private readonly wholeFrames: boolean;
+  /** Whether `endInput` has been called. */
+  private inputEnded = false;
+  /**
    * Per-object state. Slider and spinner entries are the very `state`
    * objects of their runtimes, shared by reference on purpose: the runtimes
    * update them in place and `objects` exposes them as a live view.
@@ -125,6 +149,8 @@ export class Game {
     const evaluation = this.rules.evaluation;
     const gridInterval = evaluation.kind === 'fixedGrid' ? evaluation.interval : null;
     this.inputsBeforeEvents = this.rules.inputsBeforeEvents;
+    this.wholeFrames = this.inputsBeforeEvents || evaluation.kind === 'frames';
+    checkTiming(this.rules);
     this.hitWindows = this.rules.hitWindows(beatmap.difficulty);
     this.skipTime = skipTargetTime(beatmap);
     this.player = new PlayerInput(options.cursor ?? { x: 256, y: 192 });
@@ -315,6 +341,11 @@ export class Game {
 
   /** What the player does at `frame.time` (see `GameFrame`). */
   applyFrame(frame: GameFrame): GameEvent[] {
+    if (this.wholeFrames) {
+      return this.input(frame.time, (now, events) =>
+        this.frameStep(now, frame.position, frame.keys, events),
+      );
+    }
     return this.input(frame.time, (now, events) => {
       if (frame.position !== null) this.moveStep(now, frame.position.x, frame.position.y, events);
       for (const source of this.player.keys) {
@@ -360,6 +391,9 @@ export class Game {
    * loses focus.
    */
   releaseAll(time: number): GameEvent[] {
+    if (this.wholeFrames) {
+      return this.input(time, (now, events) => this.frameStep(now, null, [], events));
+    }
     return this.input(time, (now, events) => {
       if (this.player.anyHeld) this.releaseStep(now, this.player.keys, events);
     });
@@ -379,12 +413,25 @@ export class Game {
 
   /**
    * No frame follows. With rules that judge at frames, what waits for one
-   * is judged at its own time from now on (what is overdue, at the next
-   * call). Without such rules this changes nothing, and so does calling it
-   * again.
+   * is judged at its own time from now on: what is overdue (due by the last
+   * frame but held back by `JudgementTiming.maxPointsPerFrame`, or due since)
+   * at once, at `time`; the rest as the clock reaches it, up to `time` here.
+   * `time` defaults to the engine's current time, which right after the
+   * last frame is that frame's time; it is never earlier than that.
+   * Returns the events, like `advance(time)`.
+   *
+   * Without rules that judge at frames this changes nothing and returns no
+   * events; so does every call after the first.
    */
-  endInput(): void {
-    this.timeline.endInput();
+  endInput(time: number = this.time): GameEvent[] {
+    const now = this.inputTime(time);
+    const events: GameEvent[] = [];
+    if (this.inputEnded) return events;
+    this.inputEnded = true;
+    if (!this.timeline.endInput() || this.judge.ended) return events;
+    this.timeline.processUntil(now, events);
+    this.spinners.refreshRpms(this.time);
+    return events;
   }
 
   // ------------------------------------------------------------ internals
@@ -392,16 +439,17 @@ export class Game {
   /**
    * Runs a frame at `time`: what happens by itself up to then (with
    * `inputsBeforeEvents`, only what comes strictly before), then `apply`,
-   * then the rest at the same time. What waits for frames runs on the side
-   * of `apply` where the rest at the same time does.
+   * then the rest at the same time, then what waits for frames and is due
+   * (only rules with `inputsBeforeEvents` have such things; see
+   * `checkTiming`).
    */
   private input(time: number, apply: (now: number, events: GameEvent[]) => void): GameEvent[] {
     const now = this.inputTime(time);
     const events: GameEvent[] = [];
     if (this.judge.ended) return events;
     this.timeline.processUntil(now, events, !this.inputsBeforeEvents);
-    if (!this.inputsBeforeEvents) this.timeline.runFrameDue(now, events);
     if (this.judge.ended) return events;
+    this.player.frame++;
     apply(now, events);
     if (this.inputsBeforeEvents && !this.judge.ended) {
       this.timeline.processUntil(now, events, true);
@@ -416,17 +464,46 @@ export class Game {
     return Math.max(time, this.time);
   }
 
+  /**
+   * A whole frame: the cursor moves, keys no longer held go up, new ones go
+   * down (each a click, in order), then sliders and spinners are evaluated
+   * once with the result.
+   */
+  private frameStep(
+    now: number,
+    position: Readonly<Vec2> | null,
+    keys: readonly InputSource[],
+    events: GameEvent[],
+  ): void {
+    if (position !== null && Number.isFinite(position.x) && Number.isFinite(position.y)) {
+      this.player.moveTo(position.x, position.y);
+    }
+    for (const source of this.player.keys) {
+      if (!keys.includes(source)) this.player.release(source);
+    }
+    for (const source of keys) {
+      if (this.player.isHeld(source)) continue;
+      this.player.press(source);
+      this.clicks.click(now, source, events);
+      if (this.judge.ended) return;
+    }
+    this.spinners.updateAll(now, this.player.cursor, this.player.anyHeld, events);
+    if (this.judge.ended) return;
+    this.sliders.evaluateAll(now, events);
+    this.spinners.refreshRpms(this.time);
+  }
+
+  // The legacy per-change steps: each change of a frame is evaluated on its own.
+
   /** The cursor moves: spinners first finish turning towards where it was. */
   private moveStep(now: number, x: number, y: number, events: GameEvent[]): void {
     if (!(Number.isFinite(x) && Number.isFinite(y))) {
       this.spinners.refreshRpms(this.time);
       return;
     }
-    const held = this.player.anyHeld;
-    this.spinners.turnAll(now, held, events);
+    this.spinners.updateAll(now, { x, y }, this.player.anyHeld, events);
     if (this.judge.ended) return;
     this.player.moveTo(x, y);
-    this.spinners.moveCursor(this.player.cursor, held);
     this.sliders.evaluateAll(now, events);
     this.spinners.refreshRpms(this.time);
   }
@@ -437,7 +514,7 @@ export class Game {
     const wasHeld = this.player.anyHeld;
     this.player.press(source);
     // Rotation only counts while held: measure from where the cursor is now.
-    if (!wasHeld) this.spinners.setHeld(true, this.player.cursor, now);
+    if (!wasHeld) this.spinners.updateAll(now, this.player.cursor, true, events);
     this.clicks.click(now, source, events);
     if (!this.judge.ended) this.sliders.evaluateAll(now, events);
     this.spinners.refreshRpms(this.time);
@@ -446,10 +523,10 @@ export class Game {
   /** `sources` (all held) go up. */
   private releaseStep(now: number, sources: readonly InputSource[], events: GameEvent[]): void {
     // Spinners turn up to this moment while the keys still count as held.
-    this.spinners.turnAll(now, true, events);
+    const heldAfter = this.player.keys.some((source) => !sources.includes(source));
+    this.spinners.updateAll(now, this.player.cursor, heldAfter, events);
     if (this.judge.ended) return;
     for (const source of sources) this.player.release(source);
-    if (!this.player.anyHeld) this.spinners.setHeld(false, this.player.cursor, now);
     this.sliders.evaluateAll(now, events);
     this.spinners.refreshRpms(this.time);
   }

@@ -48,6 +48,30 @@ export function isHit(result: HitResult): boolean {
   return !MISSES.has(result);
 }
 
+/**
+ * Results that leave the combo alone, hit or missed (as in lazer, where
+ * they do not affect the combo): small ticks, ignored results and spinner
+ * bonuses.
+ */
+const COMBO_NEUTRAL: ReadonlySet<HitResult> = new Set<HitResult>([
+  'smallTickHit',
+  'smallTickMiss',
+  'ignoreHit',
+  'ignoreMiss',
+  'smallBonus',
+  'largeBonus',
+]);
+
+/** Whether `result` adds to the combo when hit, or breaks it when missed. */
+export function affectsCombo(result: HitResult): boolean {
+  return !COMBO_NEUTRAL.has(result);
+}
+
+/** Whether `result` is ignored: judged, but worth no score and no combo. */
+export function isIgnored(result: HitResult): boolean {
+  return result === 'ignoreHit' || result === 'ignoreMiss';
+}
+
 /** How many judgements of each result a play has had; a missing key is 0. */
 export type HitStatistics = Partial<Record<HitResult, number>>;
 

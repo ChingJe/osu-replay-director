@@ -47,6 +47,11 @@ describe('framesFromInputs', () => {
     expect(framesFromInputs([release(5, 'a'), release(5, 'b')], ['a', 'b'])).toEqual([
       { time: 5, position: null, keys: [] },
     ]);
+    // A release after a press: releases come first in a frame.
+    expect(framesFromInputs([press(5, 'a'), release(5, 'b')], ['b'])).toEqual([
+      { time: 5, position: null, keys: ['b', 'a'] },
+      { time: 5, position: null, keys: ['a'] },
+    ]);
     // Pressing again what went up in the same frame.
     expect(framesFromInputs([release(5, 'a'), press(5, 'a')], ['a'])).toEqual([
       { time: 5, position: null, keys: [] },

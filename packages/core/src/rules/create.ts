@@ -26,7 +26,7 @@ export function createRules(options: RulesOptions): RuleSet {
   const mods = normalizeMods(options.mods ?? []);
   switch (options.client) {
     case 'stable':
-      return createStableRules(mods);
+      return createStableRules(mods, options.replayVersion);
     case 'lazer':
       throw new RangeError('The rules of osu!lazer are not available yet.');
   }

@@ -6,6 +6,8 @@
  * ppy Pty Ltd, MIT Licence).
  */
 
+import { distanceSquared } from '../../math.ts';
+import type { HitObject } from '../../objects/types.ts';
 import { isHit } from '../results.ts';
 import type { BaseResult } from '../results.ts';
 import type { ClickContext, ClickResolution, HitWindows, SliderJudgementState } from '../types.ts';
@@ -40,6 +42,11 @@ export function resultForTimingError(
   return null;
 }
 
+/** The cursor is on the circle or slider head: within its radius, the boundary included. */
+function isUnderCursor(context: ClickContext, object: HitObject): boolean {
+  return distanceSquared(context.cursor, object.stackedPosition) <= context.radius * context.radius;
+}
+
 /**
  * What a click does under stable's notelock: only the earliest unjudged
  * circle or slider head can be hit; a click on a later, already visible one
@@ -59,7 +66,7 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
   const earliest = objects[firstPending];
   if (!earliest) return null;
 
-  if (context.isUnderCursor(earliest)) {
+  if (isUnderCursor(context, earliest)) {
     const error = time - earliest.time;
     const result = resultForTimingError(error, hitWindows);
     if (result !== null) return { target: earliest, action: 'hit', result };
@@ -80,7 +87,7 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
     const object = objects[i]!;
     if (object.time - preempt > time) break;
     if (object.kind === 'spinner') continue;
-    if (context.isPending(object) && context.isUnderCursor(object)) {
+    if (context.isPending(object) && isUnderCursor(context, object)) {
       return { target: object, action: 'shake', reason: 'notelock' };
     }
   }

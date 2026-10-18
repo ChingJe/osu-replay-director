@@ -16,7 +16,7 @@ import type { Spinner } from '../../objects/types.ts';
 import type { Vec2 } from '../../types.ts';
 import type { BaseResult } from '../results.ts';
 import { spinnerProgress } from '../spinner.ts';
-import type { SpinnerModel, SpinnerSpin } from '../types.ts';
+import type { SpinnerModel, SpinnerSample, SpinnerSpin } from '../types.ts';
 import type { SpinnerRequirement } from './spinner.ts';
 
 /** Fastest rotation that is counted, in radians per millisecond (about 477 RPM). */
@@ -55,6 +55,8 @@ export class StableSpinnerModel implements SpinnerModel {
   private target = 0;
   /** Time up to which the spinner has been turned. */
   private lastUpdate: number;
+  /** Whether a key has been held since `lastUpdate`. */
+  private held = false;
   /** `angle` at the completion of the last full rotation. */
   private angleAtLastSpin = 0;
   /** Furthest the current rotation has got from `angleAtLastSpin`, 0 to 2π. */
@@ -69,8 +71,34 @@ export class StableSpinnerModel implements SpinnerModel {
     this.lastUpdate = spinner.time;
   }
 
-  start(time: number, cursor: Readonly<Vec2>): void {
-    this.resetReference(cursor, time);
+  start(sample: SpinnerSample): void {
+    this.held = sample.held;
+    this.resetReference(sample.cursor, sample.time);
+  }
+
+  /**
+   * Turns towards the target up to `sample.time` with the holding since the
+   * last sample. Then, when the holding changes, measuring starts again from
+   * the new cursor (rotation only counts while held, and letting go drops
+   * whatever lead the cursor had); otherwise, while held, the cursor's
+   * angle change leads the target along.
+   */
+  update(sample: SpinnerSample): SpinnerSpin[] {
+    const spins = this.turn(sample.time);
+    if (sample.held !== this.held) {
+      this.held = sample.held;
+      this.resetReference(sample.cursor, sample.time);
+    } else {
+      this.follow(sample.cursor);
+    }
+    return spins;
+  }
+
+  /** The fraction of the required rotations completed decides. */
+  result(): BaseResult {
+    return this.requirement.result(
+      spinnerProgress(this.totalRotation / TWO_PI, this.requiredSpins),
+    );
   }
 
   /**
@@ -78,11 +106,11 @@ export class StableSpinnerModel implements SpinnerModel {
    * leads the spinner's target along, at most `SPINNER_MAX_LEAD` ahead of
    * the spinner.
    */
-  moveCursor(cursor: Readonly<Vec2>, held: boolean): void {
+  private follow(cursor: Readonly<Vec2>): void {
     const angle = cursorAngleAround(cursor, this.spinner.stackedPosition);
     let delta = angle - this.cursorAngle;
     this.cursorAngle = angle;
-    if (!held) return;
+    if (!this.held) return;
 
     if (delta > Math.PI) delta -= TWO_PI;
     else if (delta < -Math.PI) delta += TWO_PI;
@@ -94,22 +122,14 @@ export class StableSpinnerModel implements SpinnerModel {
   }
 
   /**
-   * Rotation only counts while held: holding measures from where the cursor
-   * is now, and letting go drops whatever lead the cursor had.
-   */
-  setHeld(_held: boolean, cursor: Readonly<Vec2>, time: number): void {
-    this.resetReference(cursor, time);
-  }
-
-  /**
    * Turns towards the target for the time since the last turn, at no more
    * than the speed cap, and counts the rotation.
    */
-  turn(time: number, held: boolean): SpinnerSpin[] {
+  private turn(time: number): SpinnerSpin[] {
     const spins: SpinnerSpin[] = [];
     const elapsed = time - this.lastUpdate;
     this.lastUpdate = time;
-    if (!held || !(elapsed > 0)) return spins;
+    if (!this.held || !(elapsed > 0)) return spins;
 
     const cap = SPINNER_MAX_SPEED * elapsed;
     const delta = Math.min(cap, Math.max(-cap, this.target - this.angle));
@@ -139,13 +159,6 @@ export class StableSpinnerModel implements SpinnerModel {
     this.totalRotation = TWO_PI * this.spins + this.currentSpinMax;
     this.progress = Math.min(1, spinnerProgress(this.totalRotation / TWO_PI, this.requiredSpins));
     return spins;
-  }
-
-  /** The fraction of the required rotations completed decides. */
-  result(): BaseResult {
-    return this.requirement.result(
-      spinnerProgress(this.totalRotation / TWO_PI, this.requiredSpins),
-    );
   }
 
   /** Starts measuring from where the cursor and the spinner are now. */

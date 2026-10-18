@@ -45,11 +45,13 @@ export interface HitWindows {
  * - `'fixedGrid'`: at every frame and on a grid of `interval` milliseconds
  *   counted from each slider's and spinner's start, so that results do not
  *   depend on how often the engine is advanced.
- * - `'inputTimes'`: at frames only, as stable does with a replay (every
- *   replay frame is a frame, even when nothing changes).
+ * - `'frames'`: at frames only, as stable does with a replay (every replay
+ *   frame is a frame, even when nothing changes).
+ *
+ * Scheduled scoring points are evaluation points too (see `JudgementTiming`).
  */
 export type EvaluationPoints =
-  { readonly kind: 'fixedGrid'; readonly interval: number } | { readonly kind: 'inputTimes' };
+  { readonly kind: 'fixedGrid'; readonly interval: number } | { readonly kind: 'frames' };
 
 /**
  * When something scheduled for time T happens:
@@ -59,11 +61,30 @@ export type EvaluationPoints =
  * - `'atNextFrame'`: at the first frame at or after T, with that frame's
  *   cursor and keys, and at that frame's time (stable judges replays only on
  *   their frames). Once `Game.endInput` says no frame follows, everything
- *   happens at its own time again.
+ *   happens at its own time again. Only rules with `inputsBeforeEvents` may
+ *   use it: otherwise the frame's cursor and keys would not be applied yet.
  */
 export type ScheduledTiming = 'atTime' | 'atNextFrame';
 
-/** When the things the engine schedules happen (see `ScheduledTiming`). */
+/**
+ * When the things the engine schedules happen (see `ScheduledTiming`).
+ *
+ * The two groups may differ (stable before version 20190506 judged its
+ * deadlines between frames but its scoring points at frames). The order is
+ * then well defined:
+ *
+ * - Things at their own time run in time order as the clock passes them;
+ *   at equal times starts come first, then scoring points, deadlines and
+ *   ends. Those at T come before a frame at T, or after it with
+ *   `inputsBeforeEvents`.
+ * - A frame at T then runs the things waiting for a frame that are due by
+ *   T, in the same order, after the things at their own time up to T.
+ * - A slider end at its own time first judges, from the tracking at that
+ *   moment, the slider's scoring points that are due and still waiting for
+ *   a frame; they are not judged again at the frame.
+ * - A click at a frame can still reach a circle or slider head whose
+ *   deadline waits for that frame; the click comes first.
+ */
 export interface JudgementTiming {
   /**
    * Things that look at the cursor: slider and spinner starts and the
@@ -111,8 +132,12 @@ export interface ClickContext {
   readonly firstUnfinished: number;
   readonly preempt: number;
   readonly hitWindows: Readonly<HitWindows>;
-  /** Whether the cursor is on the circle or slider head. */
-  isUnderCursor(object: HitObject): boolean;
+  /**
+   * Radius of the circles and slider heads. Whether the cursor is on one
+   * (at its `stackedPosition`), and how the boundary counts, is the rule
+   * set's decision.
+   */
+  readonly radius: number;
   /** Whether the circle or slider head is still unjudged. */
   isPending(object: HitObject): boolean;
   /**
@@ -172,6 +197,12 @@ export interface SliderPointTiming {
 /** The cursor and keys at one evaluation of a slider's tracking. */
 export interface TrackingSample {
   readonly time: number;
+  /**
+   * Number of frames applied so far (0 before the first). Samples taken at
+   * the same frame share it; samples between frames (on a grid or at a
+   * scheduled point) carry the number of the frame before them.
+   */
+  readonly frame: number;
   readonly cursor: Readonly<Vec2>;
   /** The click sources held, in the order they went down. */
   readonly keys: readonly InputSource[];
@@ -188,7 +219,10 @@ export interface TrackingSample {
  *
  * It may keep state (which key owns the slider, what was held before). It is
  * asked at every evaluation point while the slider is active, possibly more
- * than once at the same time: after every change of a frame, in order.
+ * than once at the same time (a frame and a scoring point at its time). A
+ * frame is evaluated once, after all its changes and clicks; only under the
+ * legacy rules that evaluate per change (see `RuleSet.inputsBeforeEvents`)
+ * it is asked after every change of a frame, in order.
  */
 export interface SliderTracker {
   isTracking(sample: TrackingSample): boolean;
@@ -244,9 +278,10 @@ export interface SliderRules {
   /**
    * Results of the points that waited for the head, one per point, when the
    * head is judged (lazer's `PostProcessHeadJudgement`). Absent: each is
-   * judged by `pointResult` at that moment.
+   * judged by `pointResult` at that moment, and so is a point whose entry
+   * is null, or every point when it returns null.
    */
-  passedPointsResults?(context: PassedPointsContext): readonly HitResult[];
+  passedPointsResults?(context: PassedPointsContext): readonly (HitResult | null)[] | null;
   /** Result of the whole slider once it has ended and its head is judged. */
   result(state: SliderJudgementState): HitResult;
 }
@@ -265,14 +300,28 @@ export interface SpinnerSpin {
   readonly result: HitResult;
 }
 
+/** The cursor and keys a spinner sees at one evaluation point. */
+export interface SpinnerSample {
+  readonly time: number;
+  /** Where the cursor is from `time` on. */
+  readonly cursor: Readonly<Vec2>;
+  /** Whether any click source is held from `time` on. */
+  readonly held: boolean;
+}
+
 /**
  * How one spinner turns and what it gives, for one play.
  *
- * The engine calls it, while the spinner is active, in this pattern: `start`
- * once; then whenever time passes `turn` (with whether a key was held all
- * the while); after a new cursor sample `moveCursor`; when holding starts or
- * stops `setHeld`; at the end a last `turn` and `result`. `turn` is never
- * asked past the spinner's end.
+ * The engine calls `start` once at the spinner's start, then `update` at
+ * every evaluation point while the spinner is active (every frame up to its
+ * end, and every grid point), a last `update` at its end time, then
+ * `result`. Times never decrease and never pass the spinner's end: a frame
+ * after the end is not passed on. Between two samples, the earlier one's
+ * cursor and holding apply. A frame gives one sample, after all its
+ * changes; only under the legacy rules that evaluate per change (see
+ * `RuleSet.inputsBeforeEvents`) a frame may give one per change, and
+ * samples in which neither the cursor nor the holding changed may be left
+ * out.
  */
 export interface SpinnerModel {
   /** Rotations needed for a 300. */
@@ -287,10 +336,13 @@ export interface SpinnerModel {
   readonly progress: number;
   /** True once the requirement is met. */
   readonly cleared: boolean;
-  start(time: number, cursor: Readonly<Vec2>): void;
-  turn(time: number, held: boolean): readonly SpinnerSpin[];
-  moveCursor(cursor: Readonly<Vec2>, held: boolean): void;
-  setHeld(held: boolean, cursor: Readonly<Vec2>, time: number): void;
+  /** The spinner starts: the cursor and holding at its start time. */
+  start(sample: SpinnerSample): void;
+  /**
+   * Turns the spinner up to `sample.time` and takes the new cursor and
+   * holding. Returns the rotations completed, in order.
+   */
+  update(sample: SpinnerSample): readonly SpinnerSpin[];
   result(): BaseResult;
 }
 
@@ -388,6 +440,12 @@ export interface RuleSet {
    * Order at equal times: true processes a whole frame (cursor and key
    * changes) before the things scheduled for the same millisecond, false
    * after them.
+   *
+   * It also says how a frame is evaluated. A frame moves the cursor, lets go
+   * of keys, presses keys (each press a click), then evaluates sliders and
+   * spinners once, with the frame's final cursor and keys. Only the legacy
+   * combination of `false` with a `'fixedGrid'` evaluation evaluates after
+   * every change of a frame instead (as single inputs one by one would).
    */
   readonly inputsBeforeEvents: boolean;
   readonly timing: JudgementTiming;

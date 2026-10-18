@@ -338,7 +338,9 @@ export class PlaybackSession {
     while (this.frameIndex < frames.length && frames[this.frameIndex]!.time <= time) {
       for (const event of engine.applyFrame(frames[this.frameIndex++]!)) events.push(event);
     }
-    if (this.frameIndex === frames.length) engine.endInput();
+    if (this.frameIndex === frames.length) {
+      for (const event of engine.endInput()) events.push(event);
+    }
   }
 
   private handle(events: readonly GameEvent[]): void {

@@ -3,7 +3,7 @@
 import type { ProcessedBeatmap } from '../../objects/types.ts';
 import { hasMod } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
-import { hitCounts, isHit } from '../results.ts';
+import { affectsCombo, hitCounts, isHit, isIgnored } from '../results.ts';
 import type { HitResult, HitStatistics } from '../results.ts';
 import type { Grade, Judgement, ScoreChange, ScoreProcessor } from '../types.ts';
 import {
@@ -23,10 +23,13 @@ import { SPINNER_BONUS_SCORE, SPINNER_SPIN_SCORE } from './spinner.ts';
  *   before it; circles and spinners add one combo when hit (a slider's
  *   scoring points already did), and a miss breaks the combo.
  * - A hit slider head, repeat or tail scores 30 and a tick 10, each adding
- *   one combo; a missed one breaks the combo, unless its result says it
- *   keeps it (`ignoreMiss`, `smallTickMiss`: the tail).
+ *   one combo; a missed one breaks the combo.
  * - A spinner rotation scores 100, a bonus rotation 1100, and leaves the
  *   combo alone.
+ * - Results that do not affect the combo (`affectsCombo`: small ticks,
+ *   ignored results) neither add to it nor break it, whatever they belong
+ *   to; ignored results (`isIgnored`, such as stable's missed tail) are
+ *   also worth nothing.
  *
  * Every judgement is counted in `statistics` under its result.
  */
@@ -82,6 +85,7 @@ export class StableScoreProcessor implements ScoreProcessor {
 
   apply(judgement: Judgement): ScoreChange {
     this.counted[judgement.result] = (this.counted[judgement.result] ?? 0) + 1;
+    if (isIgnored(judgement.result)) return { scoreGained: 0, comboLost: 0 };
     switch (judgement.type) {
       case 'object':
         return this.applyResult(judgement.result, judgement.object.kind !== 'slider');
@@ -91,11 +95,10 @@ export class StableScoreProcessor implements ScoreProcessor {
           const scoreGained =
             judgement.point.kind === 'tick' ? SLIDER_TICK_SCORE : SLIDER_EDGE_SCORE;
           this.totalScore += scoreGained;
-          this.increaseCombo();
+          if (affectsCombo(result)) this.increaseCombo();
           return { scoreGained, comboLost: 0 };
         }
-        const keepsCombo = result === 'ignoreMiss' || result === 'smallTickMiss';
-        return { scoreGained: 0, comboLost: keepsCombo ? 0 : this.breakCombo() };
+        return { scoreGained: 0, comboLost: affectsCombo(result) ? this.breakCombo() : 0 };
       }
       case 'spinnerSpin': {
         const scoreGained = SPINNER_SPIN_SCORE + (judgement.bonus ? SPINNER_BONUS_SCORE : 0);
@@ -116,8 +119,9 @@ export class StableScoreProcessor implements ScoreProcessor {
         ? hitScore(result, this.currentCombo, this.difficultyMultiplier, this.modMultiplier)
         : 0;
     this.totalScore += scoreGained;
-    if (hit && addsCombo) this.increaseCombo();
-    return { scoreGained, comboLost: hit ? 0 : this.breakCombo() };
+    const counts = affectsCombo(result);
+    if (hit && addsCombo && counts) this.increaseCombo();
+    return { scoreGained, comboLost: hit || !counts ? 0 : this.breakCombo() };
   }
 
   /** Resets the combo and returns the combo lost (0 when there was none). */

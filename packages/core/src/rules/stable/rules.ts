@@ -22,8 +22,12 @@ export const EVALUATION_INTERVAL = 8;
  * Everything scheduled happens at its own time, and an input comes after
  * what happens at the same millisecond. No mod changes the hit windows or
  * the spinners yet.
+ *
+ * `_replayVersion` is the game version of a replay (see `RulesOptions`).
+ * The rules that changed between versions are not modelled yet, so every
+ * version gets the same rules for now.
  */
-export function createStableRules(mods: readonly AppliedMod[]): RuleSet {
+export function createStableRules(mods: readonly AppliedMod[], _replayVersion?: number): RuleSet {
   return {
     client: 'stable',
     mods,

@@ -14,11 +14,13 @@ import type {
   SliderRules,
   SliderTracker,
   SpinnerModel,
+  SpinnerSample,
   SpinnerSpin,
   TrackingSample,
 } from '../src/rules/types.ts';
+import type { Slider } from '../src/objects/types.ts';
 import type { InputSource } from '../src/types.ts';
-import { judgements, makeGame, ofType } from './game-helpers.ts';
+import { RADIUS, judgements, makeGame, ofType } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
 /** Stable's rules with NF, so that nothing fails. */
@@ -45,6 +47,7 @@ function points(events: readonly GameEvent[]): [string, boolean, number][] {
 // the tail judged at 1964. Hit windows 32 / 76 / 120, radius 36.48.
 const SLIDER = { hitObjects: ['100,100,1000,2,0,L|380:100,1,280'] };
 const ballX = (time: number): number => 100 + 0.28 * (time - 1000);
+const SLIDER_OBJECT = makeGame(SLIDER).beatmap.hitObjects[0] as Slider;
 
 /** Frames that click the head at 1000 and follow the ball every 10 ms up to `until`. */
 function follow(until: number, keys: readonly InputSource[] = ['k1']): GameFrame[] {
@@ -83,11 +86,89 @@ describe('inputsBeforeEvents applies to whole frames', () => {
   });
 });
 
+describe('a frame is evaluated once, after all its changes', () => {
+  const byFrames = rules({ inputsBeforeEvents: true, evaluation: { kind: 'frames' } });
+  // On the ball up to 1200, then 1.5 radii beside it: within the follow
+  // circle once tracked, but not within the circle itself.
+  const beside = (time: number, keys: readonly InputSource[]): GameFrame =>
+    frame(time, ballX(time), 100 + 1.5 * RADIUS, keys);
+  const frames = [
+    ...follow(1200),
+    ...[1210, 1220, 1230, 1240, 1250].map((time) => beside(time, ['k1'])),
+    // k1 up and k2 down in one frame.
+    beside(1260, ['k2']),
+    ...[1300, 1400, 1490].map((time) => beside(time, ['k2'])),
+  ];
+
+  it('keeps a slider tracked when one key takes over from another in one frame', () => {
+    const events = play(makeGame(SLIDER, { rules: byFrames }), frames, 1600);
+    expect(ofType(events, 'sliderTracking')).toEqual([
+      { type: 'sliderTracking', time: 1000, objectIndex: 0, tracking: true },
+    ]);
+    expect(points(events)).toContainEqual(['tick', true, 1500]);
+    // The legacy per-change rules see the frame without keys first and lose it.
+    const legacy = play(makeGame(SLIDER, { rules: BASE }), frames, 1600);
+    expect(ofType(legacy, 'sliderTracking').at(-1)).toMatchObject({ time: 1260, tracking: false });
+    expect(points(legacy)).toContainEqual(['tick', false, 1500]);
+  });
+
+  it('gives a spinner one sample per frame, held throughout a key swap', () => {
+    const samples: SpinnerSample[] = [];
+    const recording = rules({
+      inputsBeforeEvents: true,
+      evaluation: { kind: 'frames' },
+      spinner: {
+        createModel: (spinner, difficulty) => {
+          const model = BASE.spinner.createModel(spinner, difficulty);
+          return {
+            get requiredSpins() {
+              return model.requiredSpins;
+            },
+            get angle() {
+              return model.angle;
+            },
+            get totalRotation() {
+              return model.totalRotation;
+            },
+            get spins() {
+              return model.spins;
+            },
+            get progress() {
+              return model.progress;
+            },
+            get cleared() {
+              return model.cleared;
+            },
+            start: (sample) => model.start(sample),
+            update: (sample) => {
+              samples.push(sample);
+              return model.update(sample);
+            },
+            result: () => model.result(),
+          };
+        },
+      },
+    });
+    const game = makeGame({ hitObjects: ['256,192,1000,12,0,2000'] }, { rules: recording });
+    play(game, [
+      frame(1000, 306, 192, ['k1']),
+      frame(1050, 306, 192, ['k1']),
+      frame(1100, 256, 242, ['k2']),
+      frame(1200, 206, 192, ['k2']),
+    ]);
+    expect(samples.map((sample) => [sample.time, sample.held])).toEqual([
+      [1050, true],
+      [1100, true],
+      [1200, true],
+    ]);
+  });
+});
+
 describe('scoring points judged at the next frame', () => {
   const evaluated = (scoringPoints: 'atTime' | 'atNextFrame', maxPointsPerFrame = 1): RuleSet =>
     rules({
       inputsBeforeEvents: true,
-      evaluation: { kind: 'inputTimes' },
+      evaluation: { kind: 'frames' },
       timing: { scoringPoints, deadlines: 'atTime', maxPointsPerFrame },
     });
   // Held on the ball up to 1490; at 1510 released, far away.
@@ -141,20 +222,57 @@ describe('scoring points judged at the next frame', () => {
     const game = makeGame(SLIDER, { rules: evaluated('atNextFrame') });
     play(game, follow(1490));
     expect(points(game.advance(1600))).toEqual([]);
-    game.endInput();
-    // Judged now, from the tracking now: the held cursor is still within reach.
-    expect(points(game.advance(1600))).toEqual([['tick', true, 1600]]);
+    // Judged at once, at the time reached, from the tracking then: the held
+    // cursor is still within reach.
+    expect(points(game.endInput())).toEqual([['tick', true, 1600]]);
+    expect(game.endInput()).toEqual([]);
+  });
+
+  it('judges what a frame held back at that frame’s time once no frame follows', () => {
+    // Ticks at 1125, 1250 and 1375 are due at the last frame, at 1400: it
+    // judges one, and the end of the input the other two, still at 1400.
+    const game = makeGame(FAST, { rules: evaluated('atNextFrame', 1) });
+    const frames = play(game, fastFrames([1000, 1050, 1100, 1400]));
+    expect(points(frames).slice(1)).toEqual([['tick', true, 1400]]);
+    expect(points(game.endInput())).toEqual([
+      ['tick', true, 1400],
+      ['tick', true, 1400],
+    ]);
+    // The rest at its own time.
+    expect(points(game.advance(1500)).map(([kind, , time]) => [kind, time])).toEqual([
+      ['tick', 1500],
+    ]);
+  });
+
+  it('judges up to the time given to endInput', () => {
+    const game = makeGame(SLIDER, { rules: evaluated('atNextFrame') });
+    play(game, follow(1490));
+    expect(points(game.endInput(1600))).toEqual([['tick', true, 1500]]);
+    expect(game.time).toBe(1600);
   });
 
   it('can make deadlines wait for a frame too', () => {
     const circle = { hitObjects: ['100,100,1000,1,0'] };
     const deadlines = rules({
+      inputsBeforeEvents: true,
       timing: { scoringPoints: 'atTime', deadlines: 'atNextFrame', maxPointsPerFrame: 1 },
     });
     const game = makeGame(circle, { rules: deadlines });
     expect(judgements(game.advance(1300))).toEqual([]);
     const events = game.applyFrame(frame(1300, 0, 0, []));
     expect(judgements(events)).toMatchObject([{ time: 1300, result: 0 }]);
+  });
+
+  it('is refused unless frames come before what happens at the same time', () => {
+    for (const timing of [
+      { scoringPoints: 'atNextFrame', deadlines: 'atTime', maxPointsPerFrame: 1 },
+      { scoringPoints: 'atTime', deadlines: 'atNextFrame', maxPointsPerFrame: 1 },
+    ] as const) {
+      expect(() => makeGame(SLIDER, { rules: rules({ timing }) })).toThrow(RangeError);
+      expect(() =>
+        makeGame(SLIDER, { rules: rules({ timing, inputsBeforeEvents: true }) }),
+      ).not.toThrow();
+    }
   });
 });
 
@@ -214,6 +332,110 @@ describe('slider rules', () => {
     expect(points(play(onlyAtEnd, frames, 2100)).at(-1)).toEqual(['tail', false, 2000]);
   });
 
+  it('judges a point early from the very start of its window', () => {
+    const slider = makeGame(SLIDER).beatmap.hitObjects[0]!;
+    const tail = rules({
+      inputsBeforeEvents: true,
+      evaluation: { kind: 'frames' },
+      slider: sliderRules({
+        pointTiming: (_slider, point) =>
+          point.kind === 'tail'
+            ? { time: slider.endTime, earlyFrom: slider.endTime - 36 }
+            : { time: point.time },
+      }),
+    });
+    // A frame exactly at 1964, then the key goes up.
+    const frames = [...follow(1960), frame(1964, ballX(1964), 100, ['k1']), frame(1970, 0, 0, [])];
+    const events = play(makeGame(SLIDER, { rules: tail }), frames, 2100);
+    expect(points(events).at(-1)).toEqual(['tail', true, 1964]);
+  });
+
+  it('do not judge a point early before the head when it waits for the head', () => {
+    // A 100 ms slider (no tick): its tail is hit by any tracked evaluation
+    // from 1064 on, but not before the head; the head can be hit up to 1200.
+    const SHORT = { hitObjects: ['100,100,1000,2,0,L|128:100,1,28'] };
+    const waiting = rules({
+      inputsBeforeEvents: true,
+      evaluation: { kind: 'frames' },
+      hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 200 }),
+      slider: sliderRules({
+        pointTiming: (_slider, point) =>
+          point.kind === 'tail'
+            ? { time: 1100, earlyFrom: 1064, afterHead: true }
+            : { time: point.time },
+      }),
+    });
+    // k1 goes down away from the head, then follows the ball; k2 clicks the head at 1095.
+    const frames = [frame(950, 400, 300, ['k1'])];
+    for (let time = 1000; time <= 1090; time += 10)
+      frames.push(frame(time, ballX(time), 100, ['k1']));
+    frames.push(frame(1095, ballX(1095), 100, ['k1', 'k2']));
+    const events = play(makeGame(SHORT, { rules: waiting }), frames);
+    expect(points(events)).toEqual([
+      ['head', true, 1095],
+      ['tail', true, 1095],
+    ]);
+  });
+
+  it('judge the points that waited for the head normally where the rules say null', () => {
+    const FAST = {
+      timingPoints: ['0,125,4,1,0,100,1,0'],
+      hitObjects: ['0,100,1000,2,0,L|1120:100,1,1120'],
+    };
+    const late = (results: 'none' | 'someNull'): RuleSet =>
+      rules({
+        hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 300 }),
+        slider: sliderRules({
+          pointTiming: (_slider, point) => ({ time: point.time, afterHead: true }),
+          passedPointsResults: (context) =>
+            results === 'none'
+              ? null
+              : context.points.map((_point, i) => (i === 0 ? 'largeTickHit' : null)),
+        }),
+      });
+    // The head is clicked late, at 1260, after the ticks at 1125 and 1250,
+    // far from the ball: judged normally, those ticks are missed.
+    const frames = [frame(1260, 0, 100, ['k1'])];
+    const someNull = play(makeGame(FAST, { rules: late('someNull') }), frames, 1270);
+    expect(points(someNull)).toEqual([
+      ['head', true, 1260],
+      ['tick', true, 1260],
+      ['tick', false, 1260],
+    ]);
+    const none = play(makeGame(FAST, { rules: late('none') }), frames, 1270);
+    expect(points(none).slice(1)).toEqual([
+      ['tick', false, 1260],
+      ['tick', false, 1260],
+    ]);
+  });
+
+  it('tell trackers which frame a sample belongs to', () => {
+    const seen: [number, number][] = [];
+    const recording = rules({
+      slider: sliderRules({
+        createTracker: () => ({
+          isTracking: (sample) => {
+            seen.push([sample.time, sample.frame]);
+            return BASE.slider.createTracker(SLIDER_OBJECT).isTracking(sample);
+          },
+        }),
+      }),
+    });
+    const game = makeGame(SLIDER, { rules: recording });
+    play(game, [frame(1000, 100, 100, ['k1']), frame(1000, 100, 100, ['k1', 'k2'])], 1020);
+    // The start, two frames at 1000 (each evaluated after its move and after
+    // its press, by these legacy per-change rules), then the grid.
+    expect(seen).toEqual([
+      [1000, 0],
+      [1000, 1],
+      [1000, 1],
+      [1000, 2],
+      [1000, 2],
+      [1008, 2],
+      [1016, 2],
+    ]);
+  });
+
   it('can make points wait for the head and judge them with it', () => {
     const FAST = {
       timingPoints: ['0,125,4,1,0,100,1,0'],
@@ -271,22 +493,21 @@ describe('spinner models', () => {
     spins = 0;
     progress = 0;
     cleared = false;
-    latestTurn = Number.NEGATIVE_INFINITY;
+    readonly samples: SpinnerSample[] = [];
     private heldSince: number | null = null;
     private readonly end: number;
     constructor(end: number) {
       this.end = end;
     }
-    start(): void {}
-    moveCursor(): void {}
-    setHeld(held: boolean, _cursor: unknown, time: number): void {
-      this.heldSince = held ? time : null;
+    start(sample: SpinnerSample): void {
+      this.samples.push(sample);
+      this.heldSince = sample.held ? sample.time : null;
     }
-    turn(time: number, held: boolean): SpinnerSpin[] {
-      this.latestTurn = Math.max(this.latestTurn, time);
-      if (time > this.end) throw new Error('turned past the end');
+    update(sample: SpinnerSample): SpinnerSpin[] {
+      this.samples.push(sample);
+      if (sample.time > this.end) throw new Error('updated past the end');
       const result: SpinnerSpin[] = [];
-      while (held && this.heldSince !== null && time - this.heldSince >= 100) {
+      while (this.heldSince !== null && sample.time - this.heldSince >= 100) {
         this.heldSince += 100;
         this.spins++;
         this.angle = this.totalRotation = this.spins;
@@ -299,6 +520,9 @@ describe('spinner models', () => {
           result: this.spins > 2 ? 'largeBonus' : 'smallBonus',
         });
       }
+      if (sample.held !== (this.heldSince !== null)) {
+        this.heldSince = sample.held ? sample.time : null;
+      }
       return result;
     }
     result(): BaseResult {
@@ -306,10 +530,10 @@ describe('spinner models', () => {
     }
   }
 
-  it('turn, count and judge spinners', () => {
+  function counting(overrides: Partial<RuleSet> = {}): { rules: RuleSet; models: CountingModel[] } {
     const models: CountingModel[] = [];
-    const counting = rules({
-      evaluation: { kind: 'inputTimes' },
+    const made = rules({
+      evaluation: { kind: 'frames' },
       spinner: {
         createModel: (spinner) => {
           const model = new CountingModel(spinner.endTime);
@@ -317,8 +541,14 @@ describe('spinner models', () => {
           return model;
         },
       },
+      ...overrides,
     });
-    const game = makeGame({ hitObjects: ['256,192,1000,12,0,1450'] }, { rules: counting });
+    return { rules: made, models };
+  }
+
+  it('turn, count and judge spinners', () => {
+    const { rules: countingRules, models } = counting();
+    const game = makeGame({ hitObjects: ['256,192,1000,12,0,1450'] }, { rules: countingRules });
     const frames = [1000, 1250, 1600].map((time) => frame(time, 256, 100, ['k1']));
     const events = playFrames(game, frames);
     expect(
@@ -332,17 +562,70 @@ describe('spinner models', () => {
     expect(judgements(events)).toMatchObject([{ objectKind: 'spinner', result: 300, time: 1450 }]);
     expect(game.objects[0]).toMatchObject({ spins: 4, cleared: true, progress: 1 });
     expect(game.statistics).toMatchObject({ smallBonus: 2, largeBonus: 2, 300: 1 });
-    expect(models[0]!.latestTurn).toBe(1450);
+    expect(models[0]!.samples.map((sample) => [sample.time, sample.held])).toEqual([
+      [1000, false],
+      [1000, true],
+      [1250, true],
+      [1450, true],
+    ]);
+  });
+
+  it('are not updated by a frame after their end, and turn up to the end only', () => {
+    const { rules: countingRules, models } = counting({
+      inputsBeforeEvents: true,
+      timing: { scoringPoints: 'atTime', deadlines: 'atNextFrame', maxPointsPerFrame: 1 },
+    });
+    const game = makeGame({ hitObjects: ['256,192,1000,12,0,1450'] }, { rules: countingRules });
+    // The last frame is after the end, somewhere else, without keys.
+    const events = playFrames(game, [
+      frame(1000, 256, 100, ['k1']),
+      frame(1250, 256, 100, ['k1']),
+      frame(1600, 0, 0, []),
+    ]);
+    expect(models[0]!.samples.map((sample) => [sample.time, sample.held, sample.cursor])).toEqual([
+      // The start comes after the frame at its time.
+      [1000, true, { x: 256, y: 100 }],
+      [1250, true, { x: 256, y: 100 }],
+      // The end's update: at the end time, with what the spinner saw last.
+      [1450, true, { x: 256, y: 100 }],
+    ]);
+    expect(ofType(events, 'spinnerSpin').map((spin) => [spin.spins, spin.time])).toEqual([
+      [1, 1250],
+      [2, 1250],
+      [3, 1450],
+      [4, 1450],
+    ]);
+    expect(judgements(events)).toMatchObject([{ objectKind: 'spinner', result: 300, time: 1600 }]);
   });
 });
 
 describe('click rules', () => {
+  it('leave whether the cursor is on an object to the rule set', () => {
+    const CIRCLE = { hitObjects: ['100,100,1000,1,0'] };
+    // A rule set whose circles take clicks up to twice their radius away.
+    const generous = rules({
+      resolveClick: (context) => {
+        const target = context.objects[0]!;
+        const { x, y } = target.stackedPosition;
+        const distance = Math.hypot(context.cursor.x - x, context.cursor.y - y);
+        if (!context.isPending(target) || distance > 2 * context.radius) return null;
+        return { target, action: 'hit', result: 300 };
+      },
+    });
+    const at = frame(1000, 100 + 1.5 * RADIUS, 100, ['k1']);
+    expect(judgements(makeGame(CIRCLE, { rules: generous }).applyFrame(at))).toMatchObject([
+      { result: 300 },
+    ]);
+    expect(judgements(makeGame(CIRCLE, { rules: BASE }).applyFrame(at))).toEqual([]);
+  });
+
   it('judge the objects a click skips over as missed first (missedBefore)', () => {
     const TWO = { hitObjects: ['100,100,1000,1,0', '300,100,1050,1,0'] };
     const skipping = rules({
       resolveClick: (context) => {
         const second = context.objects[1]!;
-        if (!context.isUnderCursor(second)) return null;
+        const { x, y } = second.stackedPosition;
+        if (Math.hypot(context.cursor.x - x, context.cursor.y - y) > context.radius) return null;
         const missedBefore = context.objects.slice(0, 1).filter((o) => context.isPending(o));
         return { target: second, action: 'hit', result: 300, missedBefore };
       },
@@ -412,6 +695,12 @@ describe('createRules', () => {
       }),
     });
     expect(beatmapEndTime(map, lateTail)).toBe(2050 + 120);
+  });
+
+  it('takes the replay version', () => {
+    const versioned = createRules({ client: 'stable', replayVersion: 20190505 });
+    expect(versioned.client).toBe('stable');
+    expect(versioned.timing).toEqual(createRules({ client: 'stable' }).timing);
   });
 
   it('has no lazer rules yet', () => {

@@ -4,6 +4,8 @@ import type { InputSource, Vec2 } from '../types.ts';
 
 export class PlayerInput {
   readonly cursor: Vec2;
+  /** Number of frames applied so far (see `TrackingSample.frame`). */
+  frame = 0;
   private readonly held = new Set<InputSource>();
   /** `held` in the order the sources went down, rebuilt only when it changes. */
   private heldList: readonly InputSource[] = [];
