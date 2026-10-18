@@ -8,7 +8,7 @@ import { desktopDir, electronEnv, electronExecutable, viteBin, webDir } from './
 
 const port = Number(process.env.ORD_WEB_PORT) || 5173;
 const devServerUrl = `http://127.0.0.1:${port}/`;
-/** Extra arguments for Electron, e.g. `npm run dev -- --enable-unsafe-swiftshader`. */
+/** Extra arguments for Electron, e.g. `npm run dev -- --inspect=9229`. */
 const electronArgs = process.argv.slice(2);
 
 const { buildDesktop } = await import(pathToFileURL(path.join(desktopDir, 'build.mjs')).href);

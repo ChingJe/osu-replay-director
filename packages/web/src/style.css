@@ -1,44 +1,176 @@
-:root {
-  color-scheme: dark;
-  font-family: system-ui, sans-serif;
-  background: #15151c;
-  color: #e6e6ee;
+/* Layout of the application's screens. Colours and sizes come from the design tokens. */
+
+html,
+body,
+#app {
+  height: 100%;
 }
 
 body {
-  margin: 0;
-  padding: 16px 24px;
+  overflow: hidden;
 }
 
-h1 {
-  font-size: 20px;
+.brand {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
 }
 
-h2 {
-  font-size: 15px;
-  margin-bottom: 6px;
+.toolbar {
+  gap: var(--space-2);
 }
 
-.note {
-  color: #9a9aaa;
-}
+/* ---- Library ---------------------------------------------------------- */
 
-dl {
+.library {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 12px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
 }
 
-dd {
-  margin: 0;
-  font-family: ui-monospace, monospace;
-}
-
-body.dragging {
-  outline: 2px dashed #ff66aa;
+.library.is-over .library-list {
+  outline: 1px dashed var(--color-accent);
   outline-offset: -8px;
+  background: var(--color-accent-soft);
 }
 
-#error {
-  color: #ff7a7a;
+.library-list {
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
+}
+
+.library-list .empty {
+  margin: var(--space-8) auto;
+  max-width: 560px;
+}
+
+.library-set {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.library-set__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1-5);
+}
+
+.library-set__title {
+  font-weight: var(--weight-semibold);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-set .row {
+  padding-left: var(--space-6);
+  cursor: pointer;
+}
+
+.library-footer {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-1-5) var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--text-sm);
+  background: var(--color-surface-1);
+  min-width: 0;
+}
+
+.library-footer .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Playback ------------------------------------------------------------ */
+
+/* Top bar, the picture, and the control bar below it: the bars never cover
+   the HUD, which is drawn at the edges of the picture. */
+.playback {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  background: var(--color-bg);
+}
+
+.playback-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface-1);
+  border-bottom: 1px solid var(--color-border-subtle);
+  min-width: 0;
+}
+
+.playback-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playback-title span {
+  color: var(--color-text-2);
+}
+
+.playback-view {
+  position: relative;
+  min-height: 0;
+  background: var(--color-stage);
+}
+
+.playback-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.playback-stage canvas {
+  display: block;
+}
+
+.playback-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-2);
+}
+
+.playback-status[hidden] {
+  display: none;
+}
+
+.player-ctl {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.player-ctl .controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  min-width: 0;
+}
+
+.player-ctl .time {
+  margin: 0 var(--space-2);
+}
+
+.timeline__track:focus-visible {
+  outline-offset: 2px;
 }

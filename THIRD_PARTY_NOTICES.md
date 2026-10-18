@@ -21,18 +21,23 @@ Algorithms ported from osu!lazer (and its framework, osu!framework, same
 copyright and licence: <https://github.com/ppy/osu-framework>). Each file
 names its source in its header or next to the ported code.
 
-| File                                             | Ported from                                                                                                    |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `packages/core/src/objects/path-approximator.ts` | osu!framework `PathApproximator`, `CircularArcProperties`                                                      |
-| `packages/core/src/objects/slider-path.ts`       | `SliderPath`; control point handling of `ConvertHitObjectParser`                                               |
-| `packages/core/src/objects/slider-events.ts`     | `Slider.ApplyDefaultsToSelf`, `LegacyRulesetExtensions.GetPrecisionAdjustedBeatLength`, `SliderEventGenerator` |
-| `packages/core/src/objects/stacking.ts`          | `OsuBeatmapProcessor` (stacking)                                                                               |
-| `packages/core/src/objects/combo.ts`             | `OsuHitObject.UpdateComboInformation`; combo handling of the legacy hit object parser                          |
-| `packages/core/src/objects/timing.ts`            | timing point handling of `LegacyBeatmapDecoder`                                                                |
-| `packages/core/src/rules/difficulty.ts`          | `IBeatmapDifficultyInfo.DifficultyRange`, `OsuHitObject`, `OsuHitWindows`                                      |
-| `packages/core/src/rules/scoring.ts`             | `LegacyRulesetExtensions.CalculateDifficultyPeppyStars`, `OsuLegacyScoreSimulator`                             |
-| `packages/core/src/rules/spinner.ts`             | `Spinner.ApplyDefaultsToSelf`, `DrawableSpinner.CheckForResult`                                                |
-| `packages/core/src/game/game.ts`                 | spinner rotation counting of `SpinnerSpinHistory`                                                              |
+| File                                             | Ported from                                                                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `packages/core/src/objects/path-approximator.ts` | osu!framework `PathApproximator`, `CircularArcProperties`                                                       |
+| `packages/core/src/objects/slider-path.ts`       | `SliderPath`; control point handling of `ConvertHitObjectParser`                                                |
+| `packages/core/src/objects/slider-events.ts`     | `Slider.ApplyDefaultsToSelf`, `LegacyRulesetExtensions.GetPrecisionAdjustedBeatLength`, `SliderEventGenerator`  |
+| `packages/core/src/objects/stacking.ts`          | `OsuBeatmapProcessor` (stacking)                                                                                |
+| `packages/core/src/objects/combo.ts`             | `OsuHitObject.UpdateComboInformation`; combo handling of the legacy hit object parser                           |
+| `packages/core/src/objects/timing.ts`            | timing point handling of `LegacyBeatmapDecoder`                                                                 |
+| `packages/core/src/rules/difficulty.ts`          | `IBeatmapDifficultyInfo.DifficultyRange`, `OsuHitObject`, `OsuHitWindows`                                       |
+| `packages/core/src/rules/scoring.ts`             | `LegacyRulesetExtensions.CalculateDifficultyPeppyStars`, `OsuLegacyScoreSimulator`                              |
+| `packages/core/src/rules/spinner.ts`             | `Spinner.ApplyDefaultsToSelf`, `DrawableSpinner.CheckForResult`                                                 |
+| `packages/core/src/game/game.ts`                 | spinner rotation counting of `SpinnerSpinHistory`                                                               |
+| `packages/web/src/render/timeline.ts`            | animation timings of the legacy skin components (`LegacyFollowCircle`, `FollowCircle`, judgements, hit circles) |
+| `packages/web/src/render/hud.ts`                 | HUD layout of `LegacyScoreCounter`, `LegacyAccuracyCounter`, `LegacySongProgress` and `LegacySkin`              |
+| `packages/web/src/render/sprite-text.ts`         | fixed-width digits of the legacy sprite text (`FixedWidthReferenceCharacter`)                                   |
+| `packages/web/src/render/views/spinner-view.ts`  | spinner layout of `LegacySpinner`                                                                               |
+| `packages/web/src/play/song-progress.ts`         | progress of `SongProgress`                                                                                      |
 
 ```
 MIT License
@@ -56,6 +61,35 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+## Icons
+
+### Lucide
+
+- Source: <https://lucide.dev>
+- License: ISC
+- Used in: `packages/web/src/ui/icons.ts` (the path data of the icons the
+  application uses)
+
+```
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part
+of Feather (MIT). All other copyright (c) for Lucide are held by Lucide
+Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
 ```
 
 ## Runtime dependencies

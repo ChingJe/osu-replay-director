@@ -99,10 +99,10 @@ folder) and are skipped when the files are missing. Set
 
 ### Machines without a usable GPU
 
-Chromium no longer falls back to software WebGL automatically. On machines
-without a usable GPU (virtual machines, WSL, CI), start the app with
-`npm run dev -- --enable-unsafe-swiftshader` (or `npm start -- ...`). The
-end-to-end tests always pass this flag. On Linux without a display, `npm run
+Chromium no longer falls back to software WebGL by itself, so the app
+enables SwiftShader (software WebGL) as a fallback: a working GPU is still
+used, and on machines without one (virtual machines, WSL, CI) rendering
+falls back to the CPU, which is much slower. On Linux without a display, `npm run
 test:e2e` runs the app inside `xvfb-run` (install the `xvfb` package); set
 `ORD_E2E_XVFB=1` to use it even when a display is available.
 

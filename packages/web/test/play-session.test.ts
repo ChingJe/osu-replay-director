@@ -1,0 +1,258 @@
+import { describe, expect, it } from 'vitest';
+import type { HitSoundInfo, ProcessedBeatmap } from '@ord/core';
+import { AutoSession, STALE_SOUND_MS } from '../src/play/session.ts';
+import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
+import { playStartTime } from '../src/play/start-time.ts';
+import type { RenderFrame } from '../src/render/types.ts';
+import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
+
+/**
+ * Maximum combo of [CIRCLE, SLIDER, SPINNER], counted by hand: the circle,
+ * the slider's head, three ticks, two repeats and tail, and the spinner.
+ */
+const MAX_COMBO = 1 + (1 + 3 + 2 + 1) + 1;
+
+/** A music clock the test moves by hand. */
+class FakeMusic implements SessionMusic {
+  time = 0;
+  isPlaying = false;
+  rate = 1;
+  currentTime(): number {
+    return this.time;
+  }
+  pause(): void {
+    this.isPlaying = false;
+  }
+  resume(): void {
+    this.isPlaying = true;
+  }
+  seek(time: number): void {
+    this.time = time;
+  }
+  setRate(rate: number): void {
+    this.rate = rate;
+  }
+}
+
+class FakeHitSounds implements SessionHitSounds {
+  readonly calls: string[] = [];
+  sliding = false;
+  loops = 0;
+  playHitSound(info: HitSoundInfo): void {
+    this.calls.push(`hit ${info.hitSound}`);
+  }
+  playSliderTick(): void {
+    this.calls.push('tick');
+  }
+  playSkinSound(name: string): void {
+    this.calls.push(name);
+  }
+  startSliderSlide(): void {
+    this.sliding = true;
+  }
+  stopSliderSlide(): void {
+    this.sliding = false;
+  }
+  loopSkinSound() {
+    this.loops++;
+    return { setVolume() {}, stop: () => void this.loops-- };
+  }
+}
+
+class FakeRenderer {
+  frames = 0;
+  resets = 0;
+  last: RenderFrame | null = null;
+  render(frame: RenderFrame): void {
+    this.frames++;
+    this.last = frame;
+  }
+  reset(): void {
+    this.resets++;
+  }
+}
+
+function setup(beatmap: ProcessedBeatmap = makeMap([CIRCLE, SLIDER, SPINNER])) {
+  const music = new FakeMusic();
+  const hitSounds = new FakeHitSounds();
+  const renderer = new FakeRenderer();
+  let completed = 0;
+  const introStart = playStartTime(beatmap, 0);
+  const session = new AutoSession({
+    beatmap,
+    introStart,
+    renderer,
+    music,
+    hitSounds,
+    onComplete: () => void completed++,
+  });
+  /** Runs frames every `step` ms of beatmap time up to `until`. */
+  const run = (until: number, step = 16): void => {
+    while (music.time < until) {
+      music.time = Math.min(until, music.time + step);
+      session.update();
+    }
+  };
+  return {
+    beatmap,
+    music,
+    hitSounds,
+    renderer,
+    session,
+    run,
+    introStart,
+    completed: () => completed,
+  };
+}
+
+describe('an Auto session played to the end', () => {
+  it('judges every object a 300 and reaches the maximum combo', () => {
+    const { session, run, music, completed } = setup();
+    session.start(-1000);
+    expect(music.isPlaying).toBe(true);
+    run(13000);
+    expect(session.status).toBe('completed');
+    expect(session.game.counts).toEqual({ count300: 3, count100: 0, count50: 0, countMiss: 0 });
+    expect(session.game.maxCombo).toBe(MAX_COMBO);
+    expect(session.game.combo).toBe(MAX_COMBO);
+    expect(completed()).toBe(1);
+    // The music runs on after the last judgement; pausing stops it.
+    expect(session.playing).toBe(true);
+    expect(session.pause()).toBe(true);
+    expect(music.isPlaying).toBe(false);
+  });
+
+  it('sounds every hit, tick and edge once when played frame by frame', () => {
+    const { session, run, hitSounds } = setup();
+    session.start(-1000);
+    run(13000);
+    const hits = hitSounds.calls.filter((call) => call.startsWith('hit')).length;
+    const ticks = hitSounds.calls.filter((call) => call === 'tick').length;
+    // The circle, the slider's head, two repeats and tail, and the spinner.
+    expect(hits).toBe(1 + 4 + 1);
+    expect(ticks).toBe(3);
+  });
+
+  it('draws the HUD and the cursor from the engine', () => {
+    const { session, run, renderer } = setup();
+    session.start(-1000);
+    run(1500);
+    const frame = renderer.last!;
+    expect(frame.time).toBe(1500);
+    expect(frame.hud.combo).toBe(session.game.combo);
+    expect(frame.hud.score).toBe(session.game.score);
+    expect(frame.cursor).toEqual({
+      x: session.game.cursor.x,
+      y: session.game.cursor.y,
+      pressed: session.game.held,
+    });
+    expect(frame.objects[0]!.result).toBe(300);
+  });
+
+  it('leaves out the sounds of events that are too far behind the clock', () => {
+    const { session, music, hitSounds } = setup();
+    session.start(-1000);
+    // One frame long after the circle: it is judged, but not heard.
+    music.time = 1000 + STALE_SOUND_MS + 50;
+    session.update();
+    expect(session.game.counts.count300).toBe(1);
+    expect(hitSounds.calls).toEqual([]);
+  });
+});
+
+describe('moving an Auto session in time', () => {
+  it('plays everything before the target at once, silently, and holds there', () => {
+    const { session, music, hitSounds, renderer } = setup();
+    session.prepare(5000);
+    expect(music.isPlaying).toBe(false);
+    expect(music.time).toBe(5000);
+    expect(session.status).toBe('idle');
+    expect(renderer.resets).toBe(1);
+    expect(session.game.counts.count300).toBe(2);
+    expect(session.game.combo).toBe(1 + 7);
+    expect(hitSounds.calls).toEqual([]);
+    session.update();
+    expect(renderer.last!.objects[1]!.result).toBe(300);
+    expect(renderer.last!.objects[2]!.result).toBeNull();
+  });
+
+  it('forgets what happened after the target when moved back', () => {
+    const { session, run, renderer } = setup();
+    session.start(-1000);
+    run(9000);
+    session.moveTo(1500);
+    expect(session.status).toBe('running');
+    session.update();
+    expect(renderer.last!.objects.map((object) => object.result)).toEqual([300, null, null]);
+  });
+
+  it('keeps a paused session paused when moved', () => {
+    const { session, run, music } = setup();
+    session.start(-1000);
+    run(500);
+    session.pause();
+    session.moveTo(3000);
+    expect(music.isPlaying).toBe(false);
+    session.resume();
+    expect(session.status).toBe('idle');
+    session.begin();
+    expect(music.isPlaying).toBe(true);
+  });
+
+  it('is complete as soon as it begins past the end', () => {
+    const { session, completed } = setup();
+    session.prepare(14000);
+    expect(session.status).toBe('idle');
+    session.begin();
+    expect(session.status).toBe('completed');
+    expect(completed()).toBe(1);
+  });
+
+  it('shows the same intro countdown wherever it was moved to', () => {
+    const map = makeMap(['100,100,9000,1,0,0:0:0:0:']);
+    const straight = setup(map);
+    straight.session.start(straight.introStart);
+    straight.run(4000);
+    const moved = setup(map);
+    moved.session.moveTo(4000);
+    moved.session.update();
+    expect(straight.renderer.last!.countdown).not.toBeNull();
+    expect(moved.renderer.last!.countdown).toEqual(straight.renderer.last!.countdown);
+  });
+});
+
+describe('pausing and the playback speed', () => {
+  it('stops the music and the loops while paused', () => {
+    const { session, run, music, hitSounds } = setup();
+    session.start(-1000);
+    // In the middle of the slider: its slide sound loops.
+    run(2500);
+    expect(hitSounds.sliding).toBe(true);
+    expect(session.pause()).toBe(true);
+    expect(music.isPlaying).toBe(false);
+    expect(hitSounds.sliding).toBe(false);
+    expect(session.pause()).toBe(false);
+    session.resume();
+    expect(music.isPlaying).toBe(true);
+  });
+
+  it('loops the spinner sound while Auto spins', () => {
+    const { session, run, hitSounds } = setup();
+    session.start(-1000);
+    run(8000);
+    expect(hitSounds.loops).toBe(1);
+    run(12500);
+    expect(hitSounds.loops).toBe(0);
+  });
+
+  it('multiplies the clock rate by the playback speed', () => {
+    const { session, music } = setup();
+    expect(music.rate).toBe(1);
+    session.setPlaybackSpeed(2);
+    expect(music.rate).toBe(2);
+    expect(session.playbackSpeed).toBe(2);
+    session.setPlaybackSpeed(0);
+    session.setPlaybackSpeed(Number.NaN);
+    expect(music.rate).toBe(2);
+  });
+});

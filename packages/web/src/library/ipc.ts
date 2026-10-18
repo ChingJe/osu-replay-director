@@ -1,0 +1,31 @@
+/** Calls into the main process through the `window.ord` bridge of the preload script. */
+
+import type { ApiErrorCode, IpcChannel, IpcRequest, IpcResponse, OrdBridge } from '@ord/core';
+
+/** A failed call. `code` is null when the failure did not come from the main process. */
+export class IpcCallError extends Error {
+  readonly code: ApiErrorCode | null;
+
+  constructor(code: ApiErrorCode | null, message: string) {
+    super(message);
+    this.name = 'IpcCallError';
+    this.code = code;
+  }
+}
+
+export function bridge(): OrdBridge {
+  if (!window.ord) {
+    throw new IpcCallError(null, 'window.ord is missing: open this page inside the desktop app.');
+  }
+  return window.ord;
+}
+
+/** Calls a channel and returns its value; throws an {@link IpcCallError} when it fails. */
+export async function call<C extends IpcChannel>(
+  channel: C,
+  request: IpcRequest<C>,
+): Promise<IpcResponse<C>> {
+  const result = await bridge().invoke(channel, request);
+  if (!result.ok) throw new IpcCallError(result.error.code, result.error.message);
+  return result.value;
+}
