@@ -23,6 +23,9 @@ const targets = [
     entryPoints: [path.join(here, 'src/main.ts')],
     outfile: path.join(here, 'dist/main.mjs'),
     format: 'esm',
+    // CommonJS dependencies (such as yauzl) call require() for Node built-ins,
+    // which an ES module bundle does not provide on its own.
+    banner: { js: "import { createRequire as __ordCreateRequire } from 'node:module'; const require = __ordCreateRequire(import.meta.url);" },
   },
   {
     // Sandboxed preload scripts must be CommonJS.

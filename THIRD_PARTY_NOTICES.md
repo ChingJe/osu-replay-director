@@ -36,6 +36,8 @@ names its source in its header. Nothing has been ported yet.
 | [js-binary-schema-parser](https://github.com/matt-way/jsBinarySchemaParser) | 2.0.3 | MIT | Copyright (c) 2015 Matt Way |
 | [ismobilejs](https://github.com/kaimallea/isMobile) | 1.1.1 | MIT | Copyright (c) 2019 Kai Mallea |
 | [parse-svg-path](https://github.com/jkroso/parse-svg-path) | 0.2.0 | MIT | Copyright (c) 2013 Jake Rosoman |
+| [yauzl](https://github.com/thejoshwolfe/yauzl) | 3.4.0 | MIT | Copyright (c) 2014 Josh Wolfe |
+| [pend](https://github.com/andrewrk/node-pend) | 1.2.0 | MIT | Copyright (c) 2014 Andrew Kelley |
 | [tiny-lru](https://github.com/avoidwork/tiny-lru) | 11.4.7 | BSD-3-Clause | Copyright (c) 2026, Jason Mulligan |
 
 Development-only tools (TypeScript, Vite, Vitest, esbuild, Playwright) are not

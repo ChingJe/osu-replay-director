@@ -53,6 +53,11 @@ export interface DataPaths {
   songs: string;
   /** One folder per imported skin. */
   skins: string;
+  /**
+   * Scratch space for imports in progress. It lives inside the library folder
+   * so that moving a finished import into place is a rename on one file system.
+   */
+  tmp: string;
 }
 
 export function dataPaths(dataDir: string): DataPaths {
@@ -60,6 +65,7 @@ export function dataPaths(dataDir: string): DataPaths {
     root: dataDir,
     songs: path.join(dataDir, 'songs'),
     skins: path.join(dataDir, 'skins'),
+    tmp: path.join(dataDir, 'tmp'),
   };
 }
 
@@ -67,4 +73,5 @@ export function dataPaths(dataDir: string): DataPaths {
 export async function ensureDataDirs(paths: DataPaths): Promise<void> {
   await mkdir(paths.songs, { recursive: true });
   await mkdir(paths.skins, { recursive: true });
+  await mkdir(paths.tmp, { recursive: true });
 }

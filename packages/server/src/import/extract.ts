@@ -1,0 +1,199 @@
+import { createWriteStream } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import yauzl from 'yauzl';
+import { OrdError } from '../errors.ts';
+import type { ImportLimits } from './limits.ts';
+
+/** Files that are never needed for playback and are left out of the extracted data. */
+const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
+  // Editor and client leftovers
+  '.psd',
+  '.db',
+  // osu!lazer metadata; also keeps an archive from planting the library's own meta.json
+  '.json',
+  // Storyboards
+  '.osb',
+  // Videos
+  '.mp4',
+  '.m4v',
+  '.avi',
+  '.flv',
+  '.mkv',
+  '.mov',
+  '.wmv',
+  '.webm',
+  '.mpg',
+  '.mpeg',
+  '.ogv',
+  '.3gp',
+]);
+
+export interface ExtractResult {
+  fileCount: number;
+  totalBytes: number;
+}
+
+/**
+ * Validates an archive entry name and returns its path segments.
+ * Throws `UNSAFE_PATH` for anything absolute or able to escape the destination.
+ * The messages do not repeat the entry name, which may itself be an absolute path.
+ */
+export function safeEntrySegments(entryName: string): string[] {
+  const normalized = entryName.replaceAll('\\', '/');
+  if (normalized.includes('\0') || normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) {
+    throw new OrdError('UNSAFE_PATH', 'The archive contains a file with an absolute path.');
+  }
+  const segments = normalized.split('/').filter((segment) => segment !== '' && segment !== '.');
+  if (segments.includes('..')) {
+    throw new OrdError('UNSAFE_PATH', 'The archive contains a file that points outside of it ("..").');
+  }
+  return segments;
+}
+
+/**
+ * File system error codes that an archive's own content can provoke while it
+ * is being written out: an entry that is both a file and a directory, or a
+ * name longer than a path segment may be.
+ */
+const ARCHIVE_FAULT_CODES: ReadonlySet<string> = new Set(['EEXIST', 'ENOTDIR', 'EISDIR', 'ENAMETOOLONG']);
+
+/**
+ * Turns a failure during extraction into an {@link OrdError}. The messages are
+ * deliberately generic (file system errors carry absolute paths); the original
+ * error travels along as `cause` for the log.
+ *
+ * Only failures caused by the archive are reported as a broken archive. Other
+ * file system errors (disk full, no permission, ...) are a problem of this
+ * machine and are reported as `INTERNAL`, so the user is not told to blame a
+ * perfectly good file.
+ */
+export function toExtractError(err: unknown): OrdError {
+  if (err instanceof OrdError) return err;
+  const errno = (err as NodeJS.ErrnoException | null)?.code;
+  const isFileSystemError = typeof errno === 'string' && typeof (err as NodeJS.ErrnoException).syscall === 'string';
+  if (isFileSystemError && !ARCHIVE_FAULT_CODES.has(errno)) {
+    return new OrdError('INTERNAL', 'The archive could not be extracted because of a file system error.', err);
+  }
+  return new OrdError('INVALID_ARCHIVE', 'The archive is corrupt or cannot be extracted.', err);
+}
+
+const utf8Strict = new TextDecoder('utf-8', { fatal: true });
+
+/**
+ * Decodes a raw entry name. Names are UTF-8 in practice (flagged or not);
+ * anything that is not valid UTF-8 is read as Latin-1 so it still maps to a
+ * deterministic, harmless name.
+ */
+function decodeEntryName(raw: Buffer): string {
+  try {
+    return utf8Strict.decode(raw);
+  } catch {
+    return raw.toString('latin1');
+  }
+}
+
+function openZip(zipPath: string): Promise<yauzl.ZipFile> {
+  return new Promise((resolve, reject) => {
+    yauzl.open(
+      zipPath,
+      {
+        lazyEntries: true,
+        autoClose: false,
+        // Raw names: yauzl's own name validation is skipped and every name goes
+        // through safeEntrySegments() instead, which yields a definite error code.
+        decodeStrings: false,
+        // Fail an entry whose data is longer or shorter than its declared size.
+        // The size limit below relies on this.
+        validateEntrySizes: true,
+      },
+      (err, zip) => {
+        if (err) reject(err);
+        else resolve(zip);
+      },
+    );
+  });
+}
+
+function openEntryStream(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<NodeJS.ReadableStream> {
+  return new Promise((resolve, reject) => {
+    zip.openReadStream(entry, (err, stream) => {
+      if (err) reject(err);
+      else resolve(stream);
+    });
+  });
+}
+
+/**
+ * Extracts a zip archive into `destDir` (which must already exist). The
+ * archive itself is only read.
+ *
+ * - Any entry with an absolute path or a `..` segment rejects the whole archive.
+ * - Entries with a skipped extension are not written and do not count
+ *   towards the limits.
+ * - Exceeding the file-count or total-size limit rejects the whole archive.
+ *
+ * On rejection the destination may contain partial output; the caller owns
+ * `destDir` and is responsible for removing it.
+ */
+export async function extractArchive(zipPath: string, destDir: string, limits: ImportLimits): Promise<ExtractResult> {
+  let zip: yauzl.ZipFile;
+  try {
+    zip = await openZip(zipPath);
+  } catch (err) {
+    throw toExtractError(err);
+  }
+
+  const root = path.resolve(destDir);
+  let fileCount = 0;
+  let totalBytes = 0;
+
+  const writeEntry = async (entry: yauzl.Entry): Promise<void> => {
+    // With decodeStrings off, yauzl hands out the name as a Buffer.
+    const entryName = decodeEntryName(entry.fileName as unknown as Buffer);
+    const segments = safeEntrySegments(entryName);
+    // Directory entries carry no data; directories are created on demand.
+    if (/[/\\]$/.test(entryName) || segments.length === 0) return;
+
+    const fileName = segments[segments.length - 1]!;
+    if (SKIPPED_EXTENSIONS.has(path.extname(fileName).toLowerCase())) return;
+
+    const target = path.join(root, ...segments);
+    if (!target.startsWith(root + path.sep)) {
+      throw new OrdError('UNSAFE_PATH', 'The archive contains a file that points outside of it.');
+    }
+
+    fileCount += 1;
+    if (fileCount > limits.maxExtractedFiles) {
+      throw new OrdError('TOO_MANY_FILES', `The archive contains more than ${limits.maxExtractedFiles} files.`);
+    }
+    // The declared size is trustworthy: validateEntrySizes (see openZip) fails
+    // the read stream when the actual data is longer or shorter.
+    totalBytes += entry.uncompressedSize;
+    if (totalBytes > limits.maxExtractedBytes) {
+      throw new OrdError('ARCHIVE_TOO_LARGE', `The extracted files would exceed ${limits.maxExtractedBytes} bytes.`);
+    }
+
+    await mkdir(path.dirname(target), { recursive: true });
+    const source = await openEntryStream(zip, entry);
+    await pipeline(source, createWriteStream(target));
+  };
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      zip.on('error', reject);
+      zip.on('end', resolve);
+      zip.on('entry', (entry: yauzl.Entry) => {
+        writeEntry(entry).then(() => zip.readEntry(), reject);
+      });
+      zip.readEntry();
+    });
+  } catch (err) {
+    throw toExtractError(err);
+  } finally {
+    zip.close();
+  }
+
+  return { fileCount, totalBytes };
+}
