@@ -9,20 +9,20 @@ import { fileIndexKey, ordUrl } from '@ord/core';
 import type { BeatmapSetManifest, FileIndex } from '@ord/core';
 
 /**
- * URL of a file of a beatmap set. `actualPath` must be a value of the set's
+ * URL of a file of a beatmap set (`setId` is its library id). `actualPath` must be a value of the set's
  * manifest (the real file name), not a name taken from a `.osu` file; use
  * {@link beatmapSetFileUrlByName} for the latter.
  */
 export function beatmapSetFileUrl(setId: string, actualPath: string): string {
-  return ordUrl('beatmapset', setId, actualPath);
+  return ordUrl('songs', setId, actualPath);
 }
 
 /**
- * URL of a file of a skin. `actualPath` must be a value of the skin's
- * manifest. Built-in skins are served from their own host.
+ * URL of a file of a skin (`skinId` is its library id, built-in or not).
+ * `actualPath` must be a value of the skin's manifest.
  */
 export function skinFileUrl(skinId: string, actualPath: string): string {
-  return ordUrl('skin', skinId, actualPath);
+  return ordUrl('skins', skinId, actualPath);
 }
 
 /**

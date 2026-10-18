@@ -62,12 +62,12 @@ describe('import with synthetic archives', () => {
     expect(await importFile(library, 'My Set.osz', simpleSet())).toEqual({
       ok: true,
       type: 'beatmapset',
-      id: 'My Set',
+      id: 'imported:My Set',
     });
     const sets = await library.listBeatmapSets();
     expect(sets).toHaveLength(1);
     expect(sets[0]).toMatchObject({
-      id: 'My Set',
+      id: 'imported:My Set',
       title: 'Test Song',
       artist: 'Test Artist',
       creator: 'Test Mapper',
@@ -101,12 +101,12 @@ describe('import with synthetic archives', () => {
         { name: 'Fonts\\Score-0.png', data: 'png' },
       ]),
     );
-    expect(skin).toEqual({ ok: true, type: 'skin', id: 'Plain Skin' });
+    expect(skin).toEqual({ ok: true, type: 'skin', id: 'imported:Plain Skin' });
     expect(await library.listSkins()).toEqual([
-      { id: 'Plain Skin', name: 'Plain Skin', author: '', builtin: false },
+      { id: 'imported:Plain Skin', name: 'Plain Skin', author: '', builtin: false },
     ]);
 
-    const manifest = await library.skinManifest('Plain Skin');
+    const manifest = await library.skinManifest('imported:Plain Skin');
     expect({ ...manifest.files }).toEqual({
       'hitcircle.png': 'HitCircle.png',
       'fonts/score-0.png': 'Fonts/Score-0.png',
@@ -129,8 +129,8 @@ describe('import with synthetic archives', () => {
       makeZip([{ name: 'skin.ini', data: '[General]\nName: Named\nAuthor: x\n' }]),
     );
     expect(await library.listSkins()).toEqual([
-      { id: 'b', name: 'Named', author: 'x', builtin: false },
-      { id: 'a', name: 'Other', author: '', builtin: false },
+      { id: 'imported:b', name: 'Named', author: 'x', builtin: false },
+      { id: 'imported:a', name: 'Other', author: '', builtin: false },
     ]);
   });
 
@@ -148,10 +148,10 @@ describe('import with synthetic archives', () => {
     const results = await library.importPaths(paths);
     expect(results.map((result) => result.path)).toEqual(paths);
     expect(results.map(outcome)).toEqual([
-      { ok: true, type: 'beatmapset', id: 'one' },
+      { ok: true, type: 'beatmapset', id: 'imported:one' },
       { ok: false, code: 'INVALID_ARCHIVE' },
       { ok: false, code: 'NOT_FOUND' },
-      { ok: true, type: 'skin', id: 'skin' },
+      { ok: true, type: 'skin', id: 'imported:skin' },
     ]);
     for (const result of results) {
       if (!result.ok) expect(result.error.message).not.toContain(tempRoot);
@@ -203,7 +203,7 @@ describe('import with synthetic archives', () => {
       'same.osz',
       simpleSet('New', [{ name: 'new-only.wav', data: 'y' }]),
     );
-    expect(again).toEqual({ ok: true, type: 'beatmapset', id: 'same' });
+    expect(again).toEqual({ ok: true, type: 'beatmapset', id: 'imported:same' });
 
     const sets = await library.listBeatmapSets();
     expect(sets).toHaveLength(1);
@@ -220,7 +220,9 @@ describe('import with synthetic archives', () => {
     await importFile(library, 's.osk', makeZip([{ name: 'old.png', data: 'x' }]));
     await importFile(library, 's.osk', makeZip([{ name: 'new.png', data: 'y' }]));
     expect(await listTree(path.join(dataDir, 'skins', 's'))).toEqual(['new.png']);
-    expect({ ...(await library.skinManifest('s')).files }).toEqual({ 'new.png': 'new.png' });
+    expect({ ...(await library.skinManifest('imported:s')).files }).toEqual({
+      'new.png': 'new.png',
+    });
   });
 
   it.each([
@@ -294,7 +296,9 @@ describe('import with synthetic archives', () => {
     expect(await importFile(current.library, 'big skin.osk', makeZip(frames))).toMatchObject({
       ok: true,
     });
-    expect(Object.keys((await current.library.skinManifest('big skin')).files)).toHaveLength(6000);
+    expect(
+      Object.keys((await current.library.skinManifest('imported:big skin')).files),
+    ).toHaveLength(6000);
   });
 
   it.each(['map.zip', 'map.osu', 'skin.osk.exe', 'noextension'])(
@@ -397,12 +401,35 @@ describe('import with synthetic archives', () => {
 
   it('reports NOT_FOUND for unknown ids', async () => {
     const library = await open();
-    await expect(library.beatmapSetManifest('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(library.skinManifest('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(library.beatmapSetManifest('__proto__')).rejects.toMatchObject({
+    await expect(library.beatmapSetManifest('imported:nope')).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
-    await expect(library.skinManifest('../songs')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(library.skinManifest('imported:nope')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(library.beatmapSetManifest('imported:__proto__')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(library.skinManifest('imported:../songs')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('finds items only under their own source', async () => {
+    const library = await open();
+    expect(await importFile(library, 'x.osz', simpleSet())).toMatchObject({ id: 'imported:x' });
+    expect(
+      await importFile(library, 'x.osk', makeZip([{ name: 'cursor.png', data: 'png' }])),
+    ).toMatchObject({ id: 'imported:x' });
+    for (const id of ['x', 'builtin:x', 'stable:x', 'lazer:x', 'other:x', ':x', 'imported:']) {
+      await expect(library.beatmapSetManifest(id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      await expect(library.skinManifest(id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    }
+    // Ids are case-insensitive within a source, but the source prefix is not.
+    expect((await library.beatmapSetManifest('imported:X')).id).toBe('imported:x');
+    await expect(library.beatmapSetManifest('IMPORTED:x')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });
 
@@ -419,7 +446,7 @@ describe('single top-level folder', () => {
         { name: 'Some Folder/sb/bg.jpg', data: 'jpg' },
       ]),
     );
-    expect(result).toEqual({ ok: true, type: 'beatmapset', id: 'wrapped' });
+    expect(result).toEqual({ ok: true, type: 'beatmapset', id: 'imported:wrapped' });
     expect(await listTree(path.join(dataDir, 'songs', 'wrapped'))).toEqual([
       'audio.mp3',
       'map.osu',
@@ -443,9 +470,9 @@ describe('single top-level folder', () => {
       ]),
     );
     expect(await library.listSkins()).toEqual([
-      { id: 'wrapped', name: 'Wrapped Skin', author: '', builtin: false },
+      { id: 'imported:wrapped', name: 'Wrapped Skin', author: '', builtin: false },
     ]);
-    expect({ ...(await library.skinManifest('wrapped')).files }).toEqual({
+    expect({ ...(await library.skinManifest('imported:wrapped')).files }).toEqual({
       'skin.ini': 'Skin.ini',
       'cursor.png': 'cursor.png',
       'fonts/score-0.png': 'fonts/score-0.png',
@@ -485,11 +512,11 @@ describe('single top-level folder', () => {
         { name: 'b/cursor.png', data: 'png' },
       ]),
     );
-    expect(Object.keys((await library.skinManifest('flat')).files).sort()).toEqual([
+    expect(Object.keys((await library.skinManifest('imported:flat')).files).sort()).toEqual([
       'inner/skin.ini',
       'readme.txt',
     ]);
-    expect(Object.keys((await library.skinManifest('two')).files).sort()).toEqual([
+    expect(Object.keys((await library.skinManifest('imported:two')).files).sort()).toEqual([
       'a/skin.ini',
       'b/cursor.png',
     ]);
@@ -508,7 +535,7 @@ describe('single top-level folder', () => {
     });
 
     await importFile(library, 'nested.osk', nested);
-    expect({ ...(await library.skinManifest('nested')).files }).toEqual({
+    expect({ ...(await library.skinManifest('imported:nested')).files }).toEqual({
       'inner/map.osu': 'inner/map.osu',
     });
   });
@@ -534,8 +561,8 @@ describe('beatmap set manifest and case-insensitive file names', () => {
     );
     expect(result).toMatchObject({ ok: true });
 
-    const manifest = await library.beatmapSetManifest('Case');
-    expect(manifest.id).toBe('Case');
+    const manifest = await library.beatmapSetManifest('imported:Case');
+    expect(manifest.id).toBe('imported:Case');
     expect(Object.entries(manifest.files).sort()).toEqual([
       ['__proto__', '__proto__'],
       ['audio.mp3', 'Audio.mp3'],
@@ -558,9 +585,9 @@ describe('beatmap set manifest and case-insensitive file names', () => {
 
     // The same answers after a restart (manifest rebuilt from disk, meta.json reused).
     const restarted = await open();
-    expect(Object.entries((await restarted.beatmapSetManifest('Case')).files).sort()).toEqual(
-      Object.entries(manifest.files).sort(),
-    );
+    expect(
+      Object.entries((await restarted.beatmapSetManifest('imported:Case')).files).sort(),
+    ).toEqual(Object.entries(manifest.files).sort());
     expect(await restarted.listBeatmapSets()).toEqual(sets);
   });
 });
@@ -578,23 +605,24 @@ describe('ids with unusual characters', () => {
         { name: 'audio.mp3', data: 'audio' },
       ]),
     );
-    expect(set).toEqual({ ok: true, type: 'beatmapset', id: NAME });
+    expect(set).toEqual({ ok: true, type: 'beatmapset', id: `imported:${NAME}` });
     const skin = await importFile(
       library,
       `${NAME}.osk`,
       makeZip([{ name: 'a b#c%.png', data: 'png' }]),
     );
-    expect(skin).toEqual({ ok: true, type: 'skin', id: NAME });
+    expect(skin).toEqual({ ok: true, type: 'skin', id: `imported:${NAME}` });
 
     expect(await readdir(path.join(dataDir, 'songs'))).toEqual([NAME]);
     expect(await readdir(path.join(dataDir, 'skins'))).toEqual([NAME]);
     const filename = (await library.listBeatmapSets())[0]!.difficulties[0]!.filename;
-    expect((await library.beatmapSetManifest(NAME)).files[filename.toLowerCase()]).toBe(filename);
-    expect({ ...(await library.skinManifest(NAME)).files }).toEqual({ 'a b#c%.png': 'a b#c%.png' });
+    const id = `imported:${NAME}`;
+    expect((await library.beatmapSetManifest(id)).files[filename.toLowerCase()]).toBe(filename);
+    expect({ ...(await library.skinManifest(id)).files }).toEqual({ 'a b#c%.png': 'a b#c%.png' });
 
     const restarted = await open();
-    expect((await restarted.listBeatmapSets())[0]!.id).toBe(NAME);
-    expect((await restarted.listSkins())[0]!.id).toBe(NAME);
+    expect((await restarted.listBeatmapSets())[0]!.id).toBe(id);
+    expect((await restarted.listSkins())[0]!.id).toBe(id);
   });
 
   it('keeps similar file names apart', async () => {
@@ -635,9 +663,11 @@ describe('long ids', () => {
     if (!set.ok || !skin.ok) throw new Error('import failed');
     const id = set.id;
     expect(skin.id).toBe(id);
-    expect([...id]).toHaveLength(idLength);
-    expect(name.startsWith(id)).toBe(true);
-    expect(await readdir(path.join(dataDir, 'songs'))).toEqual([id]);
+    expect(id.startsWith('imported:')).toBe(true);
+    const folder = id.slice('imported:'.length);
+    expect([...folder]).toHaveLength(idLength);
+    expect(name.startsWith(folder)).toBe(true);
+    expect(await readdir(path.join(dataDir, 'songs'))).toEqual([folder]);
     expect((await library.beatmapSetManifest(id)).files['a.osu']).toBe('a.osu');
     expect((await library.skinManifest(id)).files['cursor.png']).toBe('cursor.png');
 
@@ -715,7 +745,9 @@ describe('hostile or broken archives', () => {
     archive[archive.indexOf('caf\u0000.png') + 3] = 0xe9;
     archive[archive.lastIndexOf('caf\u0000.png') + 3] = 0xe9;
     expect(await importFile(library, 'latin.osk', archive)).toMatchObject({ ok: true });
-    expect({ ...(await library.skinManifest('latin')).files }).toEqual({ 'café.png': 'café.png' });
+    expect({ ...(await library.skinManifest('imported:latin')).files }).toEqual({
+      'café.png': 'café.png',
+    });
   });
 });
 
@@ -736,7 +768,7 @@ describe('concurrent imports and recovery', () => {
       ),
     );
     for (const result of results)
-      expect(result).toEqual({ ok: true, type: 'beatmapset', id: 'race' });
+      expect(result).toEqual({ ok: true, type: 'beatmapset', id: 'imported:race' });
 
     // Exactly one version survives, whole, and memory agrees with disk.
     const sets = await library.listBeatmapSets();
@@ -747,7 +779,7 @@ describe('concurrent imports and recovery', () => {
     expect(await listTree(path.join(dataDir, 'songs', 'race'))).toEqual(
       [`${winner}.osu`, 'meta.json', `only-${winner}.wav`].sort(),
     );
-    expect(Object.keys((await library.beatmapSetManifest('race')).files).sort()).toEqual([
+    expect(Object.keys((await library.beatmapSetManifest('imported:race')).files).sort()).toEqual([
       `${winner.toLowerCase()}.osu`,
       `only-${winner.toLowerCase()}.wav`,
     ]);
@@ -787,10 +819,10 @@ describe('concurrent imports and recovery', () => {
     const restarted = await open();
     const sets = await restarted.listBeatmapSets();
     expect(sets.map((set) => [set.id, set.difficulties[0]!.version]).sort()).toEqual([
-      ['kept', 'Kept'],
-      ['newer', 'Newer'],
+      ['imported:kept', 'Kept'],
+      ['imported:newer', 'Newer'],
     ]);
-    expect((await restarted.listSkins()).map((skin) => skin.id)).toEqual(['kept']);
+    expect((await restarted.listSkins()).map((skin) => skin.id)).toEqual(['imported:kept']);
     expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);
   });
 

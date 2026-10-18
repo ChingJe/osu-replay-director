@@ -27,7 +27,7 @@ function isExpectedFailure(message: ConsoleMessage): boolean {
   return (
     expectingFailedLoads &&
     message.text().startsWith('Failed to load resource') &&
-    message.location().url.startsWith('ord://library/')
+    /^ord:\/\/(imported|stable)\//.test(message.location().url)
   );
 }
 
@@ -80,7 +80,7 @@ describe('desktop app', () => {
 
   it('serves library files over ord://, case-insensitively, with ranges', async () => {
     const result = await page.evaluate(async (setId) => {
-      const base = `ord://library/songs/${encodeURIComponent(setId)}`;
+      const base = `ord://imported/songs/${encodeURIComponent(setId)}`;
       const full = await fetch(`${base}/audio.mp3`);
       const partial = await fetch(`${base}/Audio.MP3`, { headers: { Range: 'bytes=5-9' } });
       return {
@@ -101,12 +101,14 @@ describe('desktop app', () => {
   });
 
   it('rejects ord:// path traversal', async () => {
-    const base = `ord://library/songs/${encodeURIComponent(SET_ID)}`;
+    const base = `ord://imported/songs/${encodeURIComponent(SET_ID)}`;
     const urls = [
       `${base}/..%2f..%2f..%2fsecret.txt`,
       `${base}/%2e%2e/%2e%2e/%2e%2e/secret.txt`,
       `${base}/..%5c..%5c..%5csecret.txt`,
-      'ord://library/songs/missing/file.txt',
+      'ord://imported/songs/missing/file.txt',
+      // Reserved for the local osu! installations; nothing is served there yet.
+      `ord://stable/songs/${encodeURIComponent(SET_ID)}/audio.mp3`,
     ];
     expectingFailedLoads = true;
     const statuses = await page.evaluate(async (list) => {
@@ -137,6 +139,7 @@ describe('desktop app', () => {
         await invoke('library.import', { paths: 'not-an-array' }),
         await invoke('app.info', { extra: true }),
         await invoke('library.beatmapSetManifest', { id: 'missing' }),
+        await invoke('library.beatmapSetManifest', { id: 'imported:missing' }),
       ];
     });
     expect(results).toEqual([
@@ -148,6 +151,11 @@ describe('desktop app', () => {
       },
       { ok: false, error: { code: 'BAD_REQUEST', message: 'Invalid request for library.import.' } },
       { ok: false, error: { code: 'BAD_REQUEST', message: 'Invalid request for app.info.' } },
+      // Ids must name their source.
+      {
+        ok: false,
+        error: { code: 'BAD_REQUEST', message: 'Invalid request for library.beatmapSetManifest.' },
+      },
       { ok: false, error: { code: 'NOT_FOUND', message: 'Beatmap set not found.' } },
     ]);
   });
@@ -212,14 +220,18 @@ describe('desktop app', () => {
       const skin = skins.value.find((entry) => entry.name === 'E2E Skin')!;
       const skinManifest = await ord.invoke('library.skinManifest', { id: skin.id });
       if (!manifest.ok || !skinManifest.ok) throw new Error('manifest failed');
+      const folder = encodeURIComponent(set.id.replace(/^imported:/, ''));
       const audio = await fetch(
-        `ord://library/songs/${encodeURIComponent(set.id)}/${encodeURIComponent(difficulty.audio!)}`,
+        `ord://imported/songs/${folder}/${encodeURIComponent(difficulty.audio!)}`,
       );
       const head = new Uint8Array(await audio.arrayBuffer()).slice(0, 4);
       const osu = await fetch(
-        `ord://library/songs/${encodeURIComponent(set.id)}/${encodeURIComponent(difficulty.filename)}`,
+        `ord://imported/songs/${folder}/${encodeURIComponent(difficulty.filename)}`,
       );
       return {
+        setId: set.id,
+        skinId: skin.id,
+        md5: difficulty.md5,
         audio: difficulty.audio,
         audioFile: manifest.value.files['audio.wav'],
         audioStatus: audio.status,
@@ -231,6 +243,9 @@ describe('desktop app', () => {
       };
     });
     expect(result).toEqual({
+      setId: 'imported:E2E Artist - E2E Song',
+      skinId: 'imported:E2E Skin',
+      md5: expect.stringMatching(/^[0-9a-f]{32}$/),
       audio: 'audio.WAV',
       audioFile: 'audio.WAV',
       audioStatus: 200,

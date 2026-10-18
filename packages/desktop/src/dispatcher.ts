@@ -4,7 +4,7 @@
  * must have exactly the expected shape, otherwise the call fails with
  * `BAD_REQUEST` without reaching any handler.
  */
-import { isIpcChannel } from '@ord/core';
+import { isIpcChannel, parseLibraryId } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 
@@ -36,12 +36,13 @@ function isEmptyRequest(value: unknown): boolean {
   return hasExactKeys(value, []);
 }
 
+/** `{ id }` with a library id (`<source>:<id>`, a known source). */
 function isIdRequest(value: unknown): boolean {
   return (
     hasExactKeys(value, ['id']) &&
     typeof value.id === 'string' &&
-    value.id.length > 0 &&
-    value.id.length <= MAX_ID_LENGTH
+    value.id.length <= MAX_ID_LENGTH &&
+    parseLibraryId(value.id) !== null
   );
 }
 

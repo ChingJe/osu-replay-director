@@ -88,14 +88,14 @@ describe('built-in skins', () => {
       'clean.osk',
       makeZip([{ name: 'skin.ini', data: '[General]\nName: Aaa\n' }]),
     );
-    expect(imported).toMatchObject({ ok: true, id: 'clean' });
+    expect(imported).toMatchObject({ ok: true, id: 'imported:clean' });
 
     expect(await library.listSkins()).toEqual([
       { id: 'builtin:clean', name: 'Clean', author: 'osu-replay-director', builtin: true },
       // Without a name in skin.ini, the folder name is used.
       { id: 'builtin:Neon', name: 'Neon', author: 'someone', builtin: true },
       // An imported skin with the same file name as a built-in one does not replace it.
-      { id: 'clean', name: 'Aaa', author: '', builtin: false },
+      { id: 'imported:clean', name: 'Aaa', author: '', builtin: false },
     ]);
 
     const clean = await library.skinManifest(builtinSkinId('clean'));
@@ -109,7 +109,7 @@ describe('built-in skins', () => {
       'skin.ini': 'Skin.INI',
       'sounds/drum-hitnormal.wav': 'Sounds/Drum-HitNormal.wav',
     });
-    expect((await library.skinManifest('clean')).ini.general.name).toBe('Aaa');
+    expect((await library.skinManifest('imported:clean')).ini.general.name).toBe('Aaa');
     await expect(library.skinManifest('builtin:no-ini')).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
@@ -117,10 +117,10 @@ describe('built-in skins', () => {
       code: 'NOT_FOUND',
     });
 
-    // Every file in a manifest can be fetched through ord://builtin-skin/<folder>/.
+    // Every file in a manifest can be fetched through ord://builtin/skins/<folder>/.
     const roots = { songs: '', skins: '', builtinSkins, app: null };
     for (const actual of Object.values(clean.files)) {
-      const resolved = await resolveOrdUrl(ordUrl('skin', clean.id, actual), roots);
+      const resolved = await resolveOrdUrl(ordUrl('skins', clean.id, actual), roots);
       expect(resolved).toMatchObject({ ok: true });
     }
   });

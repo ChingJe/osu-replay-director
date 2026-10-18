@@ -53,12 +53,12 @@ const SKIN_SAMPLES = [
 function skinManifest(layered: boolean, paths = SKIN_SAMPLES): SkinManifest {
   const ini = defaultSkinIni();
   ini.general.layeredHitSounds = layered;
-  return { id: 'skin', files: index(paths), ini };
+  return { id: 'imported:skin', files: index(paths), ini };
 }
 
 /** The sample files of the real beatmap set, plus numbered and odd ones for the other rules. */
 const BEATMAP: BeatmapSetManifest = {
-  id: '0000000 Real Artist - Real Map',
+  id: 'imported:0000000 Real Artist - Real Map',
   files: index([
     'audio.mp3',
     'soft-hitclap.wav',
@@ -80,8 +80,8 @@ const BEATMAP: BeatmapSetManifest = {
   ]),
 };
 
-const S = 'ord://library/skins/skin';
-const B = 'ord://library/songs/0000000%20Real%20Artist%20-%20Real%20Map';
+const S = 'ord://imported/skins/skin';
+const B = 'ord://imported/songs/0000000%20Real%20Artist%20-%20Real%20Map';
 
 function sources(layered = true, beatmap: BeatmapSetManifest | null = BEATMAP): SampleSources {
   return createSampleSources(beatmap, createSkinResolver(skinManifest(layered), null));
@@ -145,12 +145,15 @@ describe('sampleUrl', () => {
   });
 
   it('falls back from the selected skin to the built-in skin', () => {
-    const selected: SkinManifest = { ...skinManifest(true, ['soft-hitclap.ogg']), id: 'mine' };
+    const selected: SkinManifest = {
+      ...skinManifest(true, ['soft-hitclap.ogg']),
+      id: 'imported:mine',
+    };
     const builtin: SkinManifest = { ...skinManifest(true), id: 'builtin:clean' };
     const both = createSampleSources(BEATMAP, createSkinResolver(selected, builtin));
-    expect(sampleUrl('soft-hitclap', 0, both)).toBe('ord://library/skins/mine/soft-hitclap.ogg');
+    expect(sampleUrl('soft-hitclap', 0, both)).toBe('ord://imported/skins/mine/soft-hitclap.ogg');
     expect(sampleUrl('soft-hitfinish', 0, both)).toBe(
-      'ord://builtin-skin/clean/soft-hitfinish.wav',
+      'ord://builtin/skins/clean/soft-hitfinish.wav',
     );
     // The beatmap folder still comes first.
     expect(sampleUrl('soft-hitclap', 1, both)).toBe(`${B}/soft-hitclap.wav`);

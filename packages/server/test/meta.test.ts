@@ -268,7 +268,9 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
 
   async function listPreviewTimes(library: LibraryService): Promise<Record<string, number>> {
     const sets = await library.listBeatmapSets();
-    return Object.fromEntries(sets.map((set) => [set.id, set.difficulties[0]!.previewTime]));
+    return Object.fromEntries(
+      sets.map((set) => [set.id.replace(/^imported:/, ''), set.difficulties[0]!.previewTime]),
+    );
   }
 
   it('serves a rescanned set from memory when its meta.json cannot be written', async () => {
@@ -277,7 +279,7 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
 
     const library = await open();
     expect(await listPreviewTimes(library)).toEqual({ good: 1111, bad: 2222 });
-    expect(Object.keys((await library.beatmapSetManifest('bad')).files).sort()).toEqual([
+    expect(Object.keys((await library.beatmapSetManifest('imported:bad')).files).sort()).toEqual([
       'a.osu',
       'audio.mp3',
     ]);
@@ -302,7 +304,7 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
 
     const library = await open();
     expect(await listPreviewTimes(library)).toEqual({ good: 1111 });
-    await expect(library.beatmapSetManifest('bad')).rejects.toMatchObject({
+    await expect(library.beatmapSetManifest('imported:bad')).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
     expect(logs).toMatchObject([{ level: 'warn', message: expect.stringContaining('"bad"') }]);
@@ -328,7 +330,7 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
     await chmod(iniPath, 0o000);
     try {
       const restarted = await open();
-      expect((await restarted.listSkins()).map((skin) => skin.id)).toEqual(['good']);
+      expect((await restarted.listSkins()).map((skin) => skin.id)).toEqual(['imported:good']);
       expect(logs).toMatchObject([{ level: 'warn', message: expect.stringContaining('"bad"') }]);
     } finally {
       await chmod(iniPath, 0o644);

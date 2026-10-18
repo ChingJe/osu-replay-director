@@ -54,6 +54,7 @@ export interface DifficultyInfo {
 }
 
 export interface BeatmapSetInfo {
+  /** Library id, `<source>:<id>` (see {@link LibraryRef}). */
   id: string;
   title: string;
   artist: string;
@@ -63,6 +64,7 @@ export interface BeatmapSetInfo {
 }
 
 export interface SkinInfo {
+  /** Library id, `<source>:<id>` (see {@link LibraryRef}); `builtin:<name>` for built-in skins. */
   id: string;
   name: string;
   author: string;
@@ -78,11 +80,13 @@ export interface SkinInfo {
 export type FileIndex = Record<string, string>;
 
 export interface BeatmapSetManifest {
+  /** Library id. */
   id: string;
   files: FileIndex;
 }
 
 export interface SkinManifest {
+  /** Library id. */
   id: string;
   files: FileIndex;
   ini: SkinIni;
@@ -90,15 +94,58 @@ export interface SkinManifest {
 
 export type ImportKind = 'beatmapset' | 'skin';
 
-/**
- * Prefix of the ids of built-in skins: `builtin:<folder name>`. Imported ids
- * never contain `:`, so an imported skin can never shadow a built-in one.
- */
-export const BUILTIN_SKIN_ID_PREFIX = 'builtin:';
+// ---------------------------------------------------------------------------
+// Library ids and ord:// URLs
+// ---------------------------------------------------------------------------
 
-/** The id of the built-in skin stored in the folder `name`. */
+/**
+ * Where a library item comes from: imported into the app's own library,
+ * shipped with the app, or read (never written) from a local osu! stable or
+ * osu!lazer installation.
+ */
+export const LIBRARY_SOURCES = ['imported', 'builtin', 'stable', 'lazer'] as const;
+export type LibrarySource = (typeof LIBRARY_SOURCES)[number];
+
+/** The two kinds of library folders: beatmap sets and skins. */
+export type LibraryKind = 'songs' | 'skins';
+
+/**
+ * A library item: its source and its id within that source (for imported and
+ * built-in items, the name of its folder). Written as a single string, the
+ * library id, in the form `<source>:<id>` (see {@link formatLibraryId}); that
+ * string is what `BeatmapSetInfo.id` and `SkinInfo.id` hold.
+ */
+export interface LibraryRef {
+  source: LibrarySource;
+  id: string;
+}
+
+/** A library item together with the kind of folder it lives in; what an `ord://` URL names. */
+export interface LibraryItemRef extends LibraryRef {
+  kind: LibraryKind;
+}
+
+/** The library id of `ref`: `<source>:<id>`, for example `imported:My Song` or `builtin:clean`. */
+export function formatLibraryId(ref: LibraryRef): string {
+  return `${ref.source}:${ref.id}`;
+}
+
+/**
+ * Splits a library id into source and id. The id is everything after the
+ * first `:` and must not be empty. Null for anything else, including ids
+ * without a known source prefix.
+ */
+export function parseLibraryId(value: string): LibraryRef | null {
+  const colon = value.indexOf(':');
+  if (colon <= 0 || colon === value.length - 1) return null;
+  const source = value.slice(0, colon);
+  if (!(LIBRARY_SOURCES as readonly string[]).includes(source)) return null;
+  return { source: source as LibrarySource, id: value.slice(colon + 1) };
+}
+
+/** The library id of the built-in skin stored in the folder `name`: `builtin:<name>`. */
 export function builtinSkinId(name: string): string {
-  return BUILTIN_SKIN_ID_PREFIX + name;
+  return formatLibraryId({ source: 'builtin', id: name });
 }
 
 /**
@@ -108,27 +155,40 @@ export function builtinSkinId(name: string): string {
 export const DEFAULT_SKIN_ID = builtinSkinId('clean');
 
 /**
- * The `ord://` URL of a file inside a library entry:
+ * The `ord://` URL of a file inside a library item:
+ * `ord://<source>/<kind>/<id>/<path>`, for example
+ * `ord://imported/songs/My%20Song/audio.mp3` or
+ * `ord://builtin/skins/clean/hitcircle%402x.png`.
  *
- * - beatmap set: `ord://library/songs/<id>/<path>`
- * - imported skin: `ord://library/skins/<id>/<path>`
- * - built-in skin (id `builtin:<name>`): `ord://builtin-skin/<name>/<path>`
- *
+ * The item is given either as a {@link LibraryItemRef} or as its kind and
+ * library id (`<source>:<id>`); a library id without a known source throws.
  * `relativePath` is `/`-separated, as in a {@link FileIndex} value. The id and
  * every path segment are percent-encoded on their own, so names with spaces,
  * `#`, `%` or non-ASCII text stay intact.
  */
-export function ordUrl(kind: ImportKind, id: string, relativePath: string): string {
-  const encodedPath = relativePath.split('/').map(encodeURIComponent).join('/');
-  if (kind === 'skin' && id.startsWith(BUILTIN_SKIN_ID_PREFIX)) {
-    const name = id.slice(BUILTIN_SKIN_ID_PREFIX.length);
-    return `ord://builtin-skin/${encodeURIComponent(name)}/${encodedPath}`;
+export function ordUrl(ref: LibraryItemRef, relativePath: string): string;
+export function ordUrl(kind: LibraryKind, libraryId: string, relativePath: string): string;
+export function ordUrl(
+  refOrKind: LibraryItemRef | LibraryKind,
+  pathOrId: string,
+  relativePath?: string,
+): string {
+  let ref: LibraryItemRef;
+  let filePath: string;
+  if (typeof refOrKind === 'string') {
+    const parsed = parseLibraryId(pathOrId);
+    if (parsed === null) throw new Error(`Not a library id: ${JSON.stringify(pathOrId)}`);
+    ref = { ...parsed, kind: refOrKind };
+    filePath = relativePath ?? '';
+  } else {
+    ref = refOrKind;
+    filePath = pathOrId;
   }
-  const area = kind === 'beatmapset' ? 'songs' : 'skins';
-  return `ord://library/${area}/${encodeURIComponent(id)}/${encodedPath}`;
+  const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+  return `ord://${ref.source}/${ref.kind}/${encodeURIComponent(ref.id)}/${encodedPath}`;
 }
 
-/** Outcome of importing one path given to `library.import`. */
+/** Outcome of importing one path given to `library.import`; `id` is the new item's library id. */
 export type ImportResult =
   | { path: string; ok: true; type: ImportKind; id: string }
   | { path: string; ok: false; error: IpcError };
@@ -181,8 +241,9 @@ export interface IpcContract {
   'library.listBeatmapSets': { request: EmptyRequest; response: BeatmapSetInfo[] };
   /** Includes the built-in skins (`builtin: true`). */
   'library.listSkins': { request: EmptyRequest; response: SkinInfo[] };
+  /** `id` is a library id; one without a known source prefix is a bad request. */
   'library.beatmapSetManifest': { request: { id: string }; response: BeatmapSetManifest };
-  /** Works for built-in skins as well. */
+  /** Works for built-in skins as well. `id` is a library id, as for beatmap sets. */
   'library.skinManifest': { request: { id: string }; response: SkinManifest };
   /** One result per given path, in the same order. */
   'library.import': { request: { paths: string[] }; response: ImportResult[] };

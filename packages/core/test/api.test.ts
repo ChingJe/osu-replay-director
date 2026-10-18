@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { API_ERROR_CODES, IPC_CHANNELS, isIpcChannel } from '../src/api.ts';
+import {
+  API_ERROR_CODES,
+  DEFAULT_SKIN_ID,
+  IPC_CHANNELS,
+  LIBRARY_SOURCES,
+  builtinSkinId,
+  formatLibraryId,
+  isIpcChannel,
+  ordUrl,
+  parseLibraryId,
+} from '../src/api.ts';
 
 describe('IPC channel list', () => {
   it('accepts every listed channel', () => {
@@ -33,5 +43,61 @@ describe('API error codes', () => {
   it('does not include the upload-only codes', () => {
     expect(API_ERROR_CODES).not.toContain('NO_FILE');
     expect(API_ERROR_CODES).not.toContain('UPLOAD_TOO_LARGE');
+  });
+});
+
+describe('library ids', () => {
+  it('are written as <source>:<id> and read back', () => {
+    for (const source of LIBRARY_SOURCES) {
+      for (const id of ['x', 'My Song [Hard]', 'a:b', '日本語']) {
+        const text = formatLibraryId({ source, id });
+        expect(text).toBe(`${source}:${id}`);
+        expect(parseLibraryId(text)).toEqual({ source, id });
+      }
+    }
+  });
+
+  it('need a known source and a non-empty id', () => {
+    for (const value of [
+      '',
+      'clean',
+      ':clean',
+      'builtin:',
+      'Builtin:clean',
+      'library:clean',
+      'imported',
+      '__proto__:x',
+      'toString:x',
+    ]) {
+      expect(parseLibraryId(value)).toBeNull();
+    }
+  });
+
+  it('name built-in skins builtin:<folder>, Clean being the default', () => {
+    expect(builtinSkinId('neon')).toBe('builtin:neon');
+    expect(DEFAULT_SKIN_ID).toBe('builtin:clean');
+  });
+});
+
+describe('ordUrl', () => {
+  it('builds ord://<source>/<kind>/<id>/<path>', () => {
+    expect(ordUrl({ source: 'imported', kind: 'songs', id: 'My Set' }, 'audio.mp3')).toBe(
+      'ord://imported/songs/My%20Set/audio.mp3',
+    );
+    expect(ordUrl('skins', 'builtin:clean', 'hitcircle@2x.png')).toBe(
+      'ord://builtin/skins/clean/hitcircle%402x.png',
+    );
+    expect(ordUrl('songs', 'lazer:a:b', 'x.osu')).toBe('ord://lazer/songs/a%3Ab/x.osu');
+  });
+
+  it('encodes the id and each path segment on its own', () => {
+    expect(ordUrl('skins', 'imported:a/b #%', 'Fonts/x y#1?.png')).toBe(
+      'ord://imported/skins/a%2Fb%20%23%25/Fonts/x%20y%231%3F.png',
+    );
+  });
+
+  it('throws for an id without a known source', () => {
+    expect(() => ordUrl('skins', 'clean', 'a.png')).toThrow(/library id/);
+    expect(() => ordUrl('songs', 'library:x', 'a.png')).toThrow(/library id/);
   });
 });

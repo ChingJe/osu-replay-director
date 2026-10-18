@@ -55,7 +55,9 @@ describeWithLocalData('import of real files', [LOCAL_OSZ, LOCAL_OSK], () => {
     expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);
     const all = await listTree(dataDir);
     expect(all.filter((name) => /\.(osz|osk|zip|psd|db|osb)$/i.test(name))).toEqual([]);
-    expect(all.filter((name) => name.endsWith('.json'))).toEqual([`songs/${setId}/meta.json`]);
+    expect(all.filter((name) => name.endsWith('.json'))).toEqual([
+      `songs/${setId.replace(/^imported:/, '')}/meta.json`,
+    ]);
   });
 
   it('builds a lower-cased skin manifest', async () => {

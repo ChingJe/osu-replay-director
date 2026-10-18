@@ -25,9 +25,9 @@ describe('dispatcher', () => {
       ok: true,
       value: { version: '1.0.0', platform: 'linux', dataDir: '/data' },
     });
-    expect(await dispatch('library.beatmapSetManifest', { id: 'abc' })).toEqual({
+    expect(await dispatch('library.beatmapSetManifest', { id: 'imported:abc' })).toEqual({
       ok: true,
-      value: { id: 'abc', files: {} },
+      value: { id: 'imported:abc', files: {} },
     });
   });
 
@@ -68,7 +68,7 @@ describe('dispatcher', () => {
       }),
       (error) => logged.push(error),
     );
-    expect(await dispatch('library.skinManifest', { id: 'x' })).toEqual({
+    expect(await dispatch('library.skinManifest', { id: 'imported:x' })).toEqual({
       ok: false,
       error: { code: 'NOT_FOUND', message: 'Skin not found.' },
     });
@@ -84,7 +84,10 @@ describe('dispatcher', () => {
 describe('request validation', () => {
   it('accepts exactly the expected shapes', () => {
     expect(isValidRequest('app.info', {})).toBe(true);
-    expect(isValidRequest('library.skinManifest', { id: 'abc' })).toBe(true);
+    for (const id of ['imported:abc', 'builtin:clean', 'stable:1', 'lazer:x:y']) {
+      expect(isValidRequest('library.skinManifest', { id })).toBe(true);
+      expect(isValidRequest('library.beatmapSetManifest', { id })).toBe(true);
+    }
     expect(isValidRequest('library.import', { paths: [] })).toBe(true);
     expect(isValidRequest('library.import', { paths: ['/a.osz', 'C:\\b.osk'] })).toBe(true);
     expect(
@@ -111,12 +114,20 @@ describe('request validation', () => {
       { id: '' },
       { id: 1 },
       { id: ['a'] },
-      { id: 'a', extra: 1 },
-      { id: 'a'.repeat(513) },
-      { ID: 'a' },
+      { id: 'imported:a', extra: 1 },
+      { id: `imported:${'a'.repeat(504)}` },
+      { ID: 'imported:a' },
+      // Library ids need a known source and an id after it.
+      { id: 'abc' },
+      { id: 'library:abc' },
+      { id: 'IMPORTED:abc' },
+      { id: 'imported:' },
+      { id: ':abc' },
     ];
-    for (const request of ids)
+    for (const request of ids) {
       expect(isValidRequest('library.beatmapSetManifest', request)).toBe(false);
+      expect(isValidRequest('library.skinManifest', request)).toBe(false);
+    }
 
     const imports: unknown[] = [
       {},

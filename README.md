@@ -93,9 +93,12 @@ interrupted are removed on the next start). The id is the imported file's name w
 importing a file with the same name again replaces the earlier import. The
 original `.osz` / `.osk` files are only read, never moved or changed.
 
-Built-in skins are listed with the id `builtin:<folder>` and served from
-`ord://builtin-skin/<folder>/`; imported skins are served from
-`ord://library/skins/<id>/`.
+Every beatmap set and skin has a library id of the form `<source>:<id>`:
+`imported:<id>` for imported items (the `<id>` above) and `builtin:<folder>`
+for the built-in skins. Their files are served from
+`ord://<source>/<songs|skins>/<id>/<file>`, for example
+`ord://imported/songs/<id>/audio.mp3` or
+`ord://builtin/skins/clean/hitcircle@2x.png`.
 
 ### Tests that need real data
 

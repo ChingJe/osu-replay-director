@@ -7,7 +7,14 @@ export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
 export * from './skin/skin-ini.ts';
 export { fileIndexKey, foldName } from './file-names.ts';
 export type * from './api.ts';
-export { DEFAULT_SKIN_ID, builtinSkinId, isIpcChannel, ordUrl } from './api.ts';
+export {
+  DEFAULT_SKIN_ID,
+  builtinSkinId,
+  formatLibraryId,
+  isIpcChannel,
+  ordUrl,
+  parseLibraryId,
+} from './api.ts';
 
 export * from './rules/difficulty.ts';
 export type * from './objects/types.ts';

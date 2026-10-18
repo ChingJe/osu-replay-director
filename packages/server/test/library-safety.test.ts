@@ -39,12 +39,12 @@ describe('ids that differ only in case', () => {
     expect(outcome(await importBytes(library, tempRoot, 'Song.osz', setArchive('Old')))).toEqual({
       ok: true,
       type: 'beatmapset',
-      id: 'Song',
+      id: 'imported:Song',
     });
     expect(outcome(await importBytes(library, tempRoot, 'song.osz', setArchive('New')))).toEqual({
       ok: true,
       type: 'beatmapset',
-      id: 'song',
+      id: 'imported:song',
     });
     await importBytes(library, tempRoot, 'Skin.osk', makeZip([{ name: 'old.png', data: 'x' }]));
     await importBytes(library, tempRoot, 'SKIN.osk', makeZip([{ name: 'new.png', data: 'y' }]));
@@ -52,12 +52,16 @@ describe('ids that differ only in case', () => {
     expect(await readdir(path.join(dataDir, 'songs'))).toEqual(['song']);
     expect(await readdir(path.join(dataDir, 'skins'))).toEqual(['SKIN']);
     const sets = await library.listBeatmapSets();
-    expect(sets.map((set) => [set.id, set.difficulties[0]!.version])).toEqual([['song', 'New']]);
-    expect((await library.listSkins()).map((skin) => skin.id)).toEqual(['SKIN']);
+    expect(sets.map((set) => [set.id, set.difficulties[0]!.version])).toEqual([
+      ['imported:song', 'New'],
+    ]);
+    expect((await library.listSkins()).map((skin) => skin.id)).toEqual(['imported:SKIN']);
     // Lookups ignore case and report the stored spelling.
-    expect((await library.beatmapSetManifest('SONG')).id).toBe('song');
-    expect((await library.skinManifest('skin')).id).toBe('SKIN');
-    expect({ ...(await library.skinManifest('skin')).files }).toEqual({ 'new.png': 'new.png' });
+    expect((await library.beatmapSetManifest('imported:SONG')).id).toBe('imported:song');
+    expect((await library.skinManifest('imported:skin')).id).toBe('imported:SKIN');
+    expect({ ...(await library.skinManifest('imported:skin')).files }).toEqual({
+      'new.png': 'new.png',
+    });
     expect(await readdir(scratch)).toEqual([]);
   });
 
@@ -66,7 +70,7 @@ describe('ids that differ only in case', () => {
     await importBytes(first.library, tempRoot, 'Song.osz', setArchive('Old'));
     await importBytes(first.library, tempRoot, 'SONG.osz', setArchive('New'));
     const { library, logs } = await openTestLibrary(dataDir);
-    expect((await library.listBeatmapSets()).map((set) => set.id)).toEqual(['SONG']);
+    expect((await library.listBeatmapSets()).map((set) => set.id)).toEqual(['imported:SONG']);
     expect(logs).toEqual([]);
   });
 
@@ -85,8 +89,10 @@ describe('ids that differ only in case', () => {
     }
     const { library, logs } = await openTestLibrary(dataDir);
     const sets = await library.listBeatmapSets();
-    expect(sets.map((set) => [set.id, set.difficulties[0]!.version])).toEqual([['Song', 'Upper']]);
-    expect((await library.listSkins()).map((skin) => skin.id)).toEqual(['Song']);
+    expect(sets.map((set) => [set.id, set.difficulties[0]!.version])).toEqual([
+      ['imported:Song', 'Upper'],
+    ]);
+    expect((await library.listSkins()).map((skin) => skin.id)).toEqual(['imported:Song']);
     expect(logs.map((log) => log.message)).toEqual([
       'Beatmap set "song" could not be read and was left out.',
       'Skin "song" could not be read and was left out.',
@@ -132,7 +138,7 @@ describe('the import scratch folder', () => {
     await writeFile(path.join(running, 'content', 'partial.osu'), 'in progress');
 
     const { library: reopened } = await openTestLibrary(dataDir);
-    expect((await reopened.listBeatmapSets()).map((set) => set.id)).toEqual(['kept']);
+    expect((await reopened.listBeatmapSets()).map((set) => set.id)).toEqual(['imported:kept']);
     expect(existsSync(crashed)).toBe(false);
     expect(await listTree(running)).toEqual(['content', 'content/partial.osu']);
   });
@@ -158,7 +164,7 @@ describe('replacing an entry whose files are open', () => {
     expect(outcome(await importBytes(library, tempRoot, 'set.osz', setArchive('New')))).toEqual({
       ok: true,
       type: 'beatmapset',
-      id: 'set',
+      id: 'imported:set',
     });
     versions = (await library.listBeatmapSets()).map((set) => set.difficulties[0]!.version);
     expect(versions).toEqual(['New']);

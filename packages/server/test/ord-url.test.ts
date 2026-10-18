@@ -103,7 +103,7 @@ function expectRejected(result: OrdResolution): void {
 describe('resolveOrdUrl: valid URLs', () => {
   it('serves a beatmap set file by its exact name', async () => {
     expectFile(
-      await resolveOrdUrl('ord://library/songs/123%20Artist%20-%20Title/Audio.MP3', roots),
+      await resolveOrdUrl('ord://imported/songs/123%20Artist%20-%20Title/Audio.MP3', roots),
       'library',
       'songs',
       '123 Artist - Title',
@@ -113,7 +113,7 @@ describe('resolveOrdUrl: valid URLs', () => {
 
   it('looks names up case-insensitively, at every level', async () => {
     expectFile(
-      await resolveOrdUrl('ord://library/songs/123%20artist%20-%20TITLE/sb/SUB/star.png', roots),
+      await resolveOrdUrl('ord://imported/songs/123%20artist%20-%20TITLE/sb/SUB/star.png', roots),
       'library',
       'songs',
       '123 Artist - Title',
@@ -126,7 +126,7 @@ describe('resolveOrdUrl: valid URLs', () => {
   it('decodes percent-encoded special characters and Unicode', async () => {
     expectFile(
       await resolveOrdUrl(
-        `ord://library/songs/123%20Artist%20-%20Title/${encodeURIComponent('name with spaces & #hash%.png')}`,
+        `ord://imported/songs/123%20Artist%20-%20Title/${encodeURIComponent('name with spaces & #hash%.png')}`,
         roots,
       ),
       'library',
@@ -136,7 +136,7 @@ describe('resolveOrdUrl: valid URLs', () => {
     );
     expectFile(
       await resolveOrdUrl(
-        `ord://library/songs/123%20Artist%20-%20Title/${encodeURIComponent('日本語.png')}`,
+        `ord://imported/songs/123%20Artist%20-%20Title/${encodeURIComponent('日本語.png')}`,
         roots,
       ),
       'library',
@@ -148,14 +148,14 @@ describe('resolveOrdUrl: valid URLs', () => {
 
   it('serves skins, built-in skins and app files', async () => {
     expectFile(
-      await resolveOrdUrl('ord://library/skins/myskin/SKIN.INI', roots),
+      await resolveOrdUrl('ord://imported/skins/myskin/SKIN.INI', roots),
       'library',
       'skins',
       'MySkin',
       'skin.ini',
     );
     expectFile(
-      await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png', roots),
+      await resolveOrdUrl('ord://builtin/skins/clean/hitcircle.png', roots),
       'builtin',
       'clean',
       'hitcircle.png',
@@ -167,7 +167,7 @@ describe('resolveOrdUrl: valid URLs', () => {
 
   it('ignores the query and fragment', async () => {
     expectFile(
-      await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png?v=2#x', roots),
+      await resolveOrdUrl('ord://builtin/skins/clean/hitcircle.png?v=2#x', roots),
       'builtin',
       'clean',
       'hitcircle.png',
@@ -176,7 +176,7 @@ describe('resolveOrdUrl: valid URLs', () => {
 
   it('accepts the host in any case', async () => {
     expectFile(
-      await resolveOrdUrl('ord://LIBRARY/skins/MySkin/skin.ini', roots),
+      await resolveOrdUrl('ord://IMPORTED/skins/MySkin/skin.ini', roots),
       'library',
       'skins',
       'MySkin',
@@ -188,7 +188,7 @@ describe('resolveOrdUrl: valid URLs', () => {
     // Creating file symbolic links on Windows needs Developer Mode or administrator rights.
     if (!canSymlinkFiles) context.skip();
     const result = await resolveOrdUrl(
-      'ord://library/songs/123%20Artist%20-%20Title/inner-link.mp3',
+      'ord://imported/songs/123%20Artist%20-%20Title/inner-link.mp3',
       roots,
     );
     expectFile(result, 'library', 'songs', '123 Artist - Title', 'Audio.MP3');
@@ -198,7 +198,7 @@ describe('resolveOrdUrl: valid URLs', () => {
 describe('ordUrl', () => {
   it('builds URLs that resolve to the named files', async () => {
     expectFile(
-      await resolveOrdUrl(ordUrl('beatmapset', '123 Artist - Title', 'SB/Sub/Star.PNG'), roots),
+      await resolveOrdUrl(ordUrl('songs', 'imported:123 Artist - Title', 'SB/Sub/Star.PNG'), roots),
       'library',
       'songs',
       '123 Artist - Title',
@@ -208,7 +208,10 @@ describe('ordUrl', () => {
     );
     expectFile(
       await resolveOrdUrl(
-        ordUrl('beatmapset', '123 Artist - Title', 'name with spaces & #hash%.png'),
+        ordUrl(
+          { source: 'imported', kind: 'songs', id: '123 Artist - Title' },
+          'name with spaces & #hash%.png',
+        ),
         roots,
       ),
       'library',
@@ -217,14 +220,14 @@ describe('ordUrl', () => {
       'name with spaces & #hash%.png',
     );
     expectFile(
-      await resolveOrdUrl(ordUrl('skin', 'MySkin', 'skin.ini'), roots),
+      await resolveOrdUrl(ordUrl('skins', 'imported:MySkin', 'skin.ini'), roots),
       'library',
       'skins',
       'MySkin',
       'skin.ini',
     );
     expectFile(
-      await resolveOrdUrl(ordUrl('skin', 'builtin:clean', 'hitcircle.png'), roots),
+      await resolveOrdUrl(ordUrl('skins', 'builtin:clean', 'hitcircle.png'), roots),
       'builtin',
       'clean',
       'hitcircle.png',
@@ -238,7 +241,7 @@ describe('resolveOrdUrl with a listing cache', () => {
     const dir = path.join(base, 'builtin', 'cached');
     await mkdir(dir);
     await writeFile(path.join(dir, 'Old.png'), 'x');
-    const url = 'ord://builtin-skin/cached/old.png';
+    const url = 'ord://builtin/skins/cached/old.png';
     expectFile(await resolveOrdUrl(url, roots, listings), 'builtin', 'cached', 'Old.png');
     await rename(path.join(dir, 'Old.png'), path.join(dir, 'tmp.png'));
     await rename(path.join(dir, 'tmp.png'), path.join(dir, 'OLD.png'));
@@ -254,24 +257,40 @@ describe('resolveOrdUrl with a listing cache', () => {
 describe('resolveOrdUrl: not found', () => {
   it('returns 404 for missing files, folders and unknown areas', async () => {
     for (const url of [
-      'ord://library/songs/123%20Artist%20-%20Title/missing.png',
-      'ord://library/songs/nope/Audio.MP3',
-      'ord://library/replays/x/y',
-      'ord://library/songs/123%20Artist%20-%20Title',
-      'ord://library/secret-in-library.txt',
-      'ord://library/songs',
-      'ord://builtin-skin/clean',
-      'ord://builtin-skin/missing/hitcircle.png',
+      'ord://imported/songs/123%20Artist%20-%20Title/missing.png',
+      'ord://imported/songs/nope/Audio.MP3',
+      'ord://imported/replays/x/y',
+      'ord://imported/songs/123%20Artist%20-%20Title',
+      'ord://imported/secret-in-library.txt',
+      'ord://imported/songs',
+      'ord://builtin/skins/clean',
+      'ord://builtin/skins/missing/hitcircle.png',
       'ord://unknown/songs/a/b',
-      'ord://stable/songs/a/b',
+      // A kind the source does not have, or no item id and file.
+      'ord://builtin/songs/clean/hitcircle.png',
+      'ord://imported/replays/123%20Artist%20-%20Title/Audio.MP3',
+      'ord://imported/skins/MySkin',
+      'ord://builtin/skins',
+      'ord://imported',
+      // The hosts used before URLs named the item's source.
+      'ord://library/songs/123%20Artist%20-%20Title/Audio.MP3',
+      'ord://builtin-skin/clean/hitcircle.png',
     ]) {
       expectStatus(await resolveOrdUrl(url, roots), 404);
     }
   });
 
+  it('reserves stable and lazer: 404 for now, even for names that exist elsewhere', async () => {
+    for (const source of ['stable', 'lazer', 'STABLE']) {
+      for (const tail of ['songs/123%20Artist%20-%20Title/Audio.MP3', 'skins/MySkin/skin.ini']) {
+        expectStatus(await resolveOrdUrl(`ord://${source}/${tail}`, roots), 404);
+      }
+    }
+  });
+
   it('returns 404 for a directory', async () => {
     expectStatus(
-      await resolveOrdUrl('ord://library/songs/123%20Artist%20-%20Title/SB', roots),
+      await resolveOrdUrl('ord://imported/songs/123%20Artist%20-%20Title/SB', roots),
       404,
     );
   });
@@ -282,7 +301,7 @@ describe('resolveOrdUrl: not found', () => {
 
   it('returns 404 when the area folder does not exist', async () => {
     expectStatus(
-      await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png', {
+      await resolveOrdUrl('ord://builtin/skins/clean/hitcircle.png', {
         ...roots,
         builtinSkins: path.join(base, 'nope'),
       }),
@@ -291,19 +310,19 @@ describe('resolveOrdUrl: not found', () => {
   });
 
   it('does not match Windows short (8.3) names', async () => {
-    expectStatus(await resolveOrdUrl('ord://library/songs/123ART~1/Audio.MP3', roots), 404);
+    expectStatus(await resolveOrdUrl('ord://imported/songs/123ART~1/Audio.MP3', roots), 404);
   });
 });
 
 describe('resolveOrdUrl: traversal and other attacks', () => {
-  const set = 'ord://library/songs/123%20Artist%20-%20Title';
+  const set = 'ord://imported/songs/123%20Artist%20-%20Title';
 
   it('rejects literal dot segments in the raw URL', async () => {
     for (const url of [
       `${set}/../../../outside.txt`,
       `${set}/./Audio.MP3`,
-      'ord://library/songs/../../outside.txt',
-      'ord://builtin-skin/../library/skins/MySkin/skin.ini',
+      'ord://imported/songs/../../outside.txt',
+      'ord://builtin/skins/../../imported/skins/MySkin/skin.ini',
       'ord://app/../outside.txt',
     ]) {
       expectStatus(await resolveOrdUrl(url, roots), 403);
@@ -320,7 +339,7 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
       `${set}/..%5c..%5c..%5coutside.txt`,
       `${set}/%2e%2e%5c%2e%2e%5coutside.txt`,
       `${set}/..%2F../outside.txt`,
-      'ord://library/songs/%2e%2e/%2e%2e/outside.txt',
+      'ord://imported/songs/%2e%2e/%2e%2e/outside.txt',
     ]) {
       expectRejected(await resolveOrdUrl(url, roots));
     }
@@ -336,7 +355,7 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
       `${set}/..\\..\\..\\outside.txt`,
       `${set}/SB\\Sub\\Star.PNG`,
       `${set}/%5c..%5c..%5coutside.txt`,
-      'ord://library\\songs\\x\\y',
+      'ord://imported\\songs\\x\\y',
     ]) {
       expectRejected(await resolveOrdUrl(url, roots));
     }
@@ -344,12 +363,12 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
 
   it('rejects absolute paths and drive letters', async () => {
     for (const url of [
-      `ord://library/songs/${encodeURIComponent(path.join(base, 'outside-dir'))}/file.txt`,
+      `ord://imported/songs/${encodeURIComponent(path.join(base, 'outside-dir'))}/file.txt`,
       `${set}/${encodeURIComponent(path.join(base, 'outside.txt'))}`,
       `${set}/C:/Windows/win.ini`,
       `${set}/C%3A%5CWindows%5Cwin.ini`,
       `${set}/%2Fetc%2Fpasswd`,
-      'ord://library//etc/passwd',
+      'ord://imported//etc/passwd',
       `${set}//etc/passwd`,
       `${set}/Audio.MP3:stream`,
     ]) {
@@ -365,13 +384,13 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
 
   it('rejects names Windows would alter: trailing dots or spaces, device names, streams', async () => {
     for (const url of [
-      'ord://builtin-skin/clean/hitcircle.png.',
-      'ord://builtin-skin/clean/hitcircle.png%20',
-      'ord://builtin-skin/clean./hitcircle.png',
-      'ord://builtin-skin/clean/CON',
-      'ord://builtin-skin/clean/nul.png',
-      'ord://builtin-skin/clean/hitcircle.png%3A%24DATA',
-      'ord://builtin-skin/clean/a%3Cb%3E.png',
+      'ord://builtin/skins/clean/hitcircle.png.',
+      'ord://builtin/skins/clean/hitcircle.png%20',
+      'ord://builtin/skins/clean./hitcircle.png',
+      'ord://builtin/skins/clean/CON',
+      'ord://builtin/skins/clean/nul.png',
+      'ord://builtin/skins/clean/hitcircle.png%3A%24DATA',
+      'ord://builtin/skins/clean/a%3Cb%3E.png',
     ]) {
       expectStatus(await resolveOrdUrl(url, roots), 403);
     }
@@ -390,8 +409,8 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
 
   it('limits the number of path segments', async () => {
     // Short URLs, far below the length limit: only the segment count decides.
-    const within = `ord://library/songs/${'a/'.repeat(62)}x`;
-    const beyond = `ord://library/songs/${'a/'.repeat(63)}x`;
+    const within = `ord://imported/songs/${'a/'.repeat(62)}x`;
+    const beyond = `ord://imported/songs/${'a/'.repeat(63)}x`;
     expect(await resolveOrdUrl(within, roots)).toMatchObject({ ok: false, status: 404 });
     expect(await resolveOrdUrl(beyond, roots)).toEqual({
       ok: false,
@@ -409,9 +428,9 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
     for (const url of [
       'file:///etc/passwd',
       'http://library/songs/a/b',
-      'ord:library/songs/a/b',
-      'ord://user:pass@library/songs/123%20Artist%20-%20Title/Audio.MP3',
-      'ord://library:8080/songs/123%20Artist%20-%20Title/Audio.MP3',
+      'ord:imported/songs/a/b',
+      'ord://user:pass@imported/songs/123%20Artist%20-%20Title/Audio.MP3',
+      'ord://imported:8080/songs/123%20Artist%20-%20Title/Audio.MP3',
       `${set}/${'a/'.repeat(5000)}x`,
       'not a url',
       '',
@@ -426,8 +445,8 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
   });
 
   it('rejects a linked folder that points outside the library', async () => {
-    expectStatus(await resolveOrdUrl('ord://library/songs/escape-set/file.txt', roots), 403);
-    expectStatus(await resolveOrdUrl('ord://library/songs/ESCAPE-SET/FILE.TXT', roots), 403);
+    expectStatus(await resolveOrdUrl('ord://imported/songs/escape-set/file.txt', roots), 403);
+    expectStatus(await resolveOrdUrl('ord://imported/songs/ESCAPE-SET/FILE.TXT', roots), 403);
   });
 
   it('never returns a path outside the area root', async () => {

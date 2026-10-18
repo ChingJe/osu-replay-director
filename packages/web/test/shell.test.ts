@@ -122,11 +122,32 @@ describe('remembered choices', () => {
 
   it('keep each valid field and default the rest', () => {
     expect(
-      parsePrefs(JSON.stringify({ skinId: 'mine', autoCursorStyle: 'dancer', showHit300: 1 })),
-    ).toEqual({ skinId: 'mine', autoCursorStyle: 'dancer', showHit300: false });
+      parsePrefs(
+        JSON.stringify({ skinId: 'imported:mine', autoCursorStyle: 'dancer', showHit300: 1 }),
+      ),
+    ).toEqual({ skinId: 'imported:mine', autoCursorStyle: 'dancer', showHit300: false });
     expect(parsePrefs(JSON.stringify({ skinId: '', autoCursorStyle: 'danser' }))).toEqual(
       DEFAULT_PREFS,
     );
+  });
+
+  it('migrate skin ids saved before ids had a source', () => {
+    const skinOf = (skinId: unknown): string => parsePrefs(JSON.stringify({ skinId })).skinId;
+    // An imported skin was saved by its bare folder name.
+    expect(skinOf('My Skin [v2]')).toBe('imported:My Skin [v2]');
+    // Built-in ids already had their current form; ids of every source stay.
+    expect(skinOf('builtin:neon')).toBe('builtin:neon');
+    expect(skinOf('lazer:abc')).toBe('lazer:abc');
+    // Anything else that is not a library id goes back to the default.
+    for (const value of ['unknown:x', 'builtin:', ':x', 42, null]) {
+      expect(skinOf(value)).toBe(DEFAULT_PREFS.skinId);
+    }
+    // Through storage as well.
+    const storage = {
+      getItem: () => JSON.stringify({ skinId: 'old', autoCursorStyle: 'lazer' }),
+      setItem: () => {},
+    };
+    expect(loadPrefs(storage).skinId).toBe('imported:old');
   });
 
   it('round-trip through storage, and survive storage that fails', () => {
@@ -135,7 +156,7 @@ describe('remembered choices', () => {
       getItem: (name: string) => store.get(name) ?? null,
       setItem: (name: string, value: string) => void store.set(name, value),
     };
-    const prefs = { skinId: 'mine', autoCursorStyle: 'lazer', showHit300: true } as const;
+    const prefs = { skinId: 'imported:mine', autoCursorStyle: 'lazer', showHit300: true } as const;
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);
     const broken = {

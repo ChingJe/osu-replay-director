@@ -4,11 +4,11 @@
  * `localStorage`; anything missing or malformed falls back to the default.
  */
 
-import { AUTO_CURSOR_STYLES, DEFAULT_SKIN_ID } from '@ord/core';
+import { AUTO_CURSOR_STYLES, DEFAULT_SKIN_ID, formatLibraryId, parseLibraryId } from '@ord/core';
 import type { AutoCursorStyle } from '@ord/core';
 
 export interface Prefs {
-  /** Id of the selected skin; the built-in Clean skin by default. */
+  /** Library id of the selected skin; the built-in Clean skin by default. */
   skinId: string;
   autoCursorStyle: AutoCursorStyle;
   /** Whether 300 judgements are drawn; off by default. */
@@ -34,7 +34,20 @@ function storage(): PrefsStorage | null {
   }
 }
 
-/** Reads stored prefs, keeping each valid field and defaulting the rest. */
+/**
+ * The stored skin id in its current form. Versions before library ids had
+ * sources saved an imported skin by its bare folder name (it could not
+ * contain `:`); that becomes `imported:<name>`. Anything else that is not a
+ * library id falls back to the default skin.
+ */
+function migrateSkinId(value: unknown): string {
+  if (typeof value !== 'string' || value === '') return DEFAULT_PREFS.skinId;
+  if (parseLibraryId(value) !== null) return value;
+  if (!value.includes(':')) return formatLibraryId({ source: 'imported', id: value });
+  return DEFAULT_PREFS.skinId;
+}
+
+/** Reads stored prefs, keeping each valid field (migrated to its current form) and defaulting the rest. */
 export function parsePrefs(text: string | null): Prefs {
   let raw: unknown = null;
   try {
@@ -45,10 +58,7 @@ export function parsePrefs(text: string | null): Prefs {
   const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const style = source.autoCursorStyle;
   return {
-    skinId:
-      typeof source.skinId === 'string' && source.skinId !== ''
-        ? source.skinId
-        : DEFAULT_PREFS.skinId,
+    skinId: migrateSkinId(source.skinId),
     autoCursorStyle: AUTO_CURSOR_STYLES.includes(style as AutoCursorStyle)
       ? (style as AutoCursorStyle)
       : DEFAULT_PREFS.autoCursorStyle,

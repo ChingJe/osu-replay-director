@@ -5,7 +5,7 @@ produces. Everything here is original work of this project, drawn and
 synthesised by code, and covered by the repository's MIT license.
 
 The application serves each skin from `skins/<style>/` at
-`ord://builtin-skin/<style>/<file>`. Each folder is an ordinary osu! skin
+`ord://builtin/skins/<style>/<file>` (library id `builtin:<style>`). Each folder is an ordinary osu! skin
 (`skin.ini`, `@2x` PNG images, WAV sounds), so users can copy and modify it.
 
 ## Styles

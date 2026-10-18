@@ -123,7 +123,7 @@ export class BuiltinSkinLibrary {
       throw error;
     }
     for (const entry of entries) {
-      // The folder name becomes part of ord://builtin-skin/<name>/ URLs.
+      // The folder name becomes part of ord://builtin/skins/<name>/ URLs.
       if (!entry.isDirectory() || !isSafeSegment(entry.name)) continue;
       const id = builtinSkinId(entry.name);
       try {

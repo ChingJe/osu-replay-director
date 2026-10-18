@@ -10,21 +10,24 @@ import {
 import { fontGlyphImages } from '../src/render/skin-textures.ts';
 import { createSkinResolver, loadSkin } from '../src/skin/index.ts';
 
-/** Builds a manifest the way the server does: NFC + lower-cased key -> actual path. */
+/**
+ * Builds a manifest the way the server does: NFC + lower-cased key -> actual
+ * path. A bare `id` names an imported skin (`imported:<id>`).
+ */
 function manifest(id: string, paths: string[], iniText?: string): SkinManifest {
   const files: FileIndex = {};
   for (const path of paths) files[path.normalize('NFC').toLowerCase()] = path;
   const ini = iniText === undefined ? defaultSkinIni() : parseSkinIni(iniText);
-  return { id, files, ini };
+  return { id: id.includes(':') ? id : `imported:${id}`, files, ini };
 }
 
 function range(count: number, from = 0): number[] {
   return Array.from({ length: count }, (_, i) => from + i);
 }
 
-/** The fallback skin is a built-in one, served from its own host. */
+/** The fallback skin is a built-in one. */
 const DEFAULT_ID = 'builtin:clean';
-const DEFAULT_URL = 'ord://builtin-skin/clean';
+const DEFAULT_URL = 'ord://builtin/skins/clean';
 
 /** A skin's files with names in mixed case, as real skins have them. */
 const DEFAULT_SKIN = manifest(
@@ -101,20 +104,20 @@ const DEFAULT_SKIN = manifest(
 
 describe('ord:// URL builders', () => {
   it('encodes ids and paths per segment', () => {
-    expect(skinFileUrl('my skin', 'sb/a b#1?.png')).toBe(
-      'ord://library/skins/my%20skin/sb/a%20b%231%3F.png',
+    expect(skinFileUrl('imported:my skin', 'sb/a b#1?.png')).toBe(
+      'ord://imported/skins/my%20skin/sb/a%20b%231%3F.png',
     );
     expect(skinFileUrl(DEFAULT_ID, 'num/berlin-0.png')).toBe(`${DEFAULT_URL}/num/berlin-0.png`);
     expect(
       beatmapSetFileUrl(
-        '0000000 Real Artist - Real Map',
+        'imported:0000000 Real Artist - Real Map',
         "Real Artist - Real Map (Mapper) [MapperA's Hard].osu",
       ),
     ).toBe(
-      "ord://library/songs/0000000%20Real%20Artist%20-%20Real%20Map/Real%20Artist%20-%20Real%20Map%20(Mapper)%20%5BMapperA's%20Hard%5D.osu",
+      "ord://imported/songs/0000000%20Real%20Artist%20-%20Real%20Map/Real%20Artist%20-%20Real%20Map%20(Mapper)%20%5BMapperA's%20Hard%5D.osu",
     );
-    expect(beatmapSetFileUrl('譜面 100%', '音樂/曲.mp3')).toBe(
-      'ord://library/songs/%E8%AD%9C%E9%9D%A2%20100%25/%E9%9F%B3%E6%A8%82/%E6%9B%B2.mp3',
+    expect(beatmapSetFileUrl('imported:譜面 100%', '音樂/曲.mp3')).toBe(
+      'ord://imported/songs/%E8%AD%9C%E9%9D%A2%20100%25/%E9%9F%B3%E6%A8%82/%E6%9B%B2.mp3',
     );
   });
 
@@ -139,10 +142,10 @@ describe('ord:// URL builders', () => {
     expect(lookupFile(accented, 'A\u0308RGER.WAV')).toBe('\u00c4rger.wav');
     expect(lookupFile(accented, '\u00c4rger.wav')).toBe('\u00c4rger.wav');
 
-    expect(beatmapSetFileUrlByName({ id: 'a b', files }, 'audio.MP3')).toBe(
-      'ord://library/songs/a%20b/Audio.MP3',
+    expect(beatmapSetFileUrlByName({ id: 'imported:a b', files }, 'audio.MP3')).toBe(
+      'ord://imported/songs/a%20b/Audio.MP3',
     );
-    expect(beatmapSetFileUrlByName({ id: 'a b', files }, 'nope.mp3')).toBeNull();
+    expect(beatmapSetFileUrlByName({ id: 'imported:a b', files }, 'nope.mp3')).toBeNull();
   });
 });
 
@@ -236,8 +239,8 @@ describe('createSkinResolver with the default skin alone', () => {
       `${DEFAULT_URL}/hitsound/soft-hitfinish.wav`,
     );
     const ogg = createSkinResolver(manifest('s', ['a.ogg', 'a.mp3', 'b.MP3']), null);
-    expect(ogg.sample('a')).toBe('ord://library/skins/s/a.ogg');
-    expect(ogg.sample('b')).toBe('ord://library/skins/s/b.MP3');
+    expect(ogg.sample('a')).toBe('ord://imported/skins/s/a.ogg');
+    expect(ogg.sample('b')).toBe('ord://imported/skins/s/b.MP3');
   });
 
   it('ignores inherited property names', () => {
@@ -276,7 +279,7 @@ describe('createSkinResolver with a selected skin and the default skin', () => {
     ],
     '[General]\nName: Mine\nLayeredHitSounds: 0\n[Fonts]\nScorePrefix: fonts\\big',
   );
-  const selectedUrl = 'ord://library/skins/My%20Skin%20%5Bv2%5D';
+  const selectedUrl = 'ord://imported/skins/My%20Skin%20%5Bv2%5D';
   const skin = createSkinResolver(selected, DEFAULT_SKIN);
 
   it('uses the selected skin ini, never the default one', () => {
@@ -293,7 +296,7 @@ describe('createSkinResolver with a selected skin and the default skin', () => {
 
   it('prefers a normal file of the selected skin over an @2x file of the default skin', () => {
     const low = createSkinResolver(manifest('low', ['hit300.png']), DEFAULT_SKIN);
-    expect(low.image('hit300')).toEqual({ url: 'ord://library/skins/low/hit300.png', scale: 1 });
+    expect(low.image('hit300')).toEqual({ url: 'ord://imported/skins/low/hit300.png', scale: 1 });
   });
 
   it('falls back to the default skin per element', () => {
@@ -351,7 +354,7 @@ describe('createSkinResolver with a selected skin and the default skin', () => {
 describe('loadSkin', () => {
   const manifests: Record<string, SkinManifest> = {
     [DEFAULT_ID]: DEFAULT_SKIN,
-    other: manifest('other', ['hitcircle@2x.png']),
+    'imported:other': manifest('other', ['hitcircle@2x.png']),
   };
   let requested: string[];
 
@@ -380,13 +383,13 @@ describe('loadSkin', () => {
 
   it('asks for the selected and the fallback manifest', async () => {
     stubBridge();
-    const skin = await loadSkin('other', DEFAULT_ID);
+    const skin = await loadSkin('imported:other', DEFAULT_ID);
     expect([...requested].sort()).toEqual([
       'library.skinManifest builtin:clean',
-      'library.skinManifest other',
+      'library.skinManifest imported:other',
     ]);
     expect(skin.image('hitcircle')).toEqual({
-      url: 'ord://library/skins/other/hitcircle%402x.png',
+      url: 'ord://imported/skins/other/hitcircle%402x.png',
       scale: 2,
     });
     expect(skin.image('hitcircleoverlay')?.url).toBe(`${DEFAULT_URL}/hitcircleoverlay.png`);
@@ -401,14 +404,16 @@ describe('loadSkin', () => {
 
   it('asks once when there is no fallback skin', async () => {
     stubBridge();
-    const skin = await loadSkin('other', null);
-    expect(requested).toEqual(['library.skinManifest other']);
+    const skin = await loadSkin('imported:other', null);
+    expect(requested).toEqual(['library.skinManifest imported:other']);
     expect(skin.image('approachcircle')).toBeNull();
   });
 
   it('rejects with the error code when a skin does not exist', async () => {
     stubBridge();
-    await expect(loadSkin('gone', DEFAULT_ID)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(loadSkin('imported:gone', DEFAULT_ID)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });
 
@@ -428,8 +433,8 @@ describe('skin fonts', () => {
       fontsIni('ComboPrefix: fonts\\combo'),
     );
     const glyphs = fontGlyphImages(createSkinResolver(selected, builtin), 'combo');
-    expect(glyphs.get('7')?.url).toBe('ord://library/skins/mine/Fonts/Combo-7.png');
-    expect(glyphs.get('x')?.url).toBe('ord://library/skins/mine/fonts/combo-x.png');
+    expect(glyphs.get('7')?.url).toBe('ord://imported/skins/mine/Fonts/Combo-7.png');
+    expect(glyphs.get('x')?.url).toBe('ord://imported/skins/mine/fonts/combo-x.png');
   });
 
   it("falls back to the built-in skin's default glyphs when the prefix finds no 0", () => {

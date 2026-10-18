@@ -1,12 +1,16 @@
 /**
  * Maps `ord://` URLs to files on disk.
  *
- * | URL                                     | Folder                                 |
- * | --------------------------------------- | -------------------------------------- |
- * | `ord://library/songs/<setId>/<path>`    | `<songs>/<setId>/<path>`               |
- * | `ord://library/skins/<skinId>/<path>`   | `<skins>/<skinId>/<path>`              |
- * | `ord://builtin-skin/<name>/<path>`      | `<builtinSkins>/<name>/<path>`         |
- * | `ord://app/<path>`                      | `<app>/<path>` (the built renderer)    |
+ * | URL                                      | Folder                                |
+ * | ---------------------------------------- | ------------------------------------- |
+ * | `ord://imported/songs/<setId>/<path>`    | `<songs>/<setId>/<path>`              |
+ * | `ord://imported/skins/<skinId>/<path>`   | `<skins>/<skinId>/<path>`             |
+ * | `ord://builtin/skins/<name>/<path>`      | `<builtinSkins>/<name>/<path>`        |
+ * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
+ *
+ * The host is the item's library source (see `LibrarySource` in `@ord/core`);
+ * `stable` and `lazer` are reserved for the local osu! installations and
+ * answer 404 until they are served.
  *
  * The URL is untrusted input. Every path segment is decoded and checked on its
  * own; segments that are not a plain, portable entry name (see
@@ -153,21 +157,27 @@ export async function resolveOrdUrl(
   if (!Array.isArray(decoded)) return decoded;
   const segments = decoded;
 
-  switch (parsed.hostname.toLowerCase()) {
-    case 'library': {
-      const [area, ...rest] = segments;
-      if ((area !== 'songs' && area !== 'skins') || rest.length < 2)
-        return fail(404, 'unknown library path');
-      return resolveBelow(roots[area], rest, listings);
-    }
-    case 'builtin-skin':
-      if (segments.length < 2) return fail(404, 'unknown built-in skin path');
-      return resolveBelow(roots.builtinSkins, segments, listings);
-    case 'app':
-      if (roots.app === null) return fail(404, 'app files are not served');
-      return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'app') {
+    if (roots.app === null) return fail(404, 'app files are not served');
+    return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
+  }
+  const root = libraryRoot(host, segments[0], roots);
+  // The item id and at least one path segment must follow the kind.
+  if (root === null || segments.length < 3) return fail(404, 'unknown library path');
+  return resolveBelow(root, segments.slice(1), listings);
+}
+
+/** The folder holding the items of `kind` from `source`; null when that combination is not served. */
+function libraryRoot(source: string, kind: string | undefined, roots: OrdRoots): string | null {
+  switch (source) {
+    case 'imported':
+      return kind === 'songs' ? roots.songs : kind === 'skins' ? roots.skins : null;
+    case 'builtin':
+      return kind === 'skins' ? roots.builtinSkins : null;
     default:
-      return fail(404, 'unknown host');
+      // `stable` and `lazer` are reserved; anything else is unknown.
+      return null;
   }
 }
 

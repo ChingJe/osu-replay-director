@@ -1,4 +1,5 @@
 import { mkdir } from 'node:fs/promises';
+import { formatLibraryId, parseLibraryId } from '@ord/core';
 import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
@@ -17,7 +18,9 @@ import { SongLibrary } from './library/songs.ts';
 
 /**
  * Access to the imported beatmap sets and skins (and the built-in skins).
- * Methods reject with an {@link OrdError} for expected failures such as an
+ * Items are named by library ids (`imported:<folder>`, `builtin:<name>`; see
+ * `LibraryRef` in `@ord/core`); ids of sources this library does not hold
+ * (`stable:`, `lazer:`) are simply not found. Methods reject with an {@link OrdError} for expected failures such as an
  * unknown id; any other rejection is treated as an internal error.
  */
 export interface LibraryService {
@@ -28,7 +31,10 @@ export interface LibraryService {
   beatmapSetManifest(id: string): Promise<BeatmapSetManifest>;
   /** Rejects with `NOT_FOUND` for an unknown id. Works for built-in skins as well. */
   skinManifest(id: string): Promise<SkinManifest>;
-  /** Imports `.osz` / `.osk` archives; one result per path, in order. Never rejects for a single bad file. */
+  /**
+   * Imports `.osz` / `.osk` archives; one result per path, in order, with the
+   * library id of each imported item. Never rejects for a single bad file.
+   */
   importPaths(paths: readonly string[]): Promise<ImportResult[]>;
 }
 
@@ -53,8 +59,8 @@ export interface LibraryOptions {
   /** Defaults to the console. */
   logger?: LibraryLogger;
   /**
-   * Called after an import changed the stored files, for example to drop
-   * cached directory listings of the folders being served.
+   * Called after each import that changed the stored files, for example to
+   * drop cached directory listings of the folders being served.
    */
   onChange?: () => void;
 }
@@ -111,15 +117,26 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   const importer = new Importer({ paths, limits, songs, skins });
 
   return {
-    listBeatmapSets: async () => songs.list(),
-    listSkins: async () => [...builtinSkins.list(), ...skins.list()],
+    listBeatmapSets: async () => songs.list().map((set) => ({ ...set, id: importedId(set.id) })),
+    listSkins: async () => [
+      ...builtinSkins.list(),
+      ...skins.list().map((skin) => ({ ...skin, id: importedId(skin.id) })),
+    ],
     beatmapSetManifest: async (id) => {
-      const stored = songs.get(id);
+      const ref = parseLibraryId(id);
+      const stored = ref?.source === 'imported' ? songs.get(ref.id) : undefined;
       if (!stored) throw new OrdError('NOT_FOUND', 'Beatmap set not found.');
-      return { id: stored.id, files: stored.value.files };
+      return { id: importedId(stored.id), files: stored.value.files };
     },
     skinManifest: async (id) => {
-      const manifest = builtinSkins.manifest(id) ?? skins.manifest(id);
+      const ref = parseLibraryId(id);
+      let manifest: SkinManifest | undefined;
+      if (ref?.source === 'builtin') {
+        manifest = builtinSkins.manifest(id);
+      } else if (ref?.source === 'imported') {
+        const stored = skins.manifest(ref.id);
+        manifest = stored && { ...stored, id: importedId(stored.id) };
+      }
       if (!manifest) throw new OrdError('NOT_FOUND', 'Skin not found.');
       return manifest;
     },
@@ -129,7 +146,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
         try {
           const { type, id } = await importer.importFile(filePath);
           options.onChange?.();
-          results.push({ path: filePath, ok: true, type, id });
+          results.push({ path: filePath, ok: true, type, id: importedId(id) });
         } catch (error) {
           const ipcError = toIpcError(error);
           if (ipcError.code === 'INTERNAL') logger.error(`Importing "${filePath}" failed.`, error);
@@ -139,4 +156,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       return results;
     },
   };
+}
+
+/** The library id of the imported item stored in the folder `folder`. */
+function importedId(folder: string): string {
+  return formatLibraryId({ source: 'imported', id: folder });
 }
