@@ -86,12 +86,14 @@ export class PlayerPanel {
       },
       [
         this.canvas,
-        ...config.breaks.map((span) =>
-          el('div', {
-            class: 'timeline__break',
-            attrs: { style: `left: ${span.left * 100}%; width: ${span.width * 100}%` },
-          }),
-        ),
+        ...config.breaks.map((span) => {
+          // Set through the CSSOM: a `style` attribute is an inline style,
+          // which the page's Content Security Policy blocks.
+          const marker = el('div', { class: 'timeline__break' });
+          marker.style.left = `${span.left * 100}%`;
+          marker.style.width = `${span.width * 100}%`;
+          return marker;
+        }),
         this.played,
         this.hover,
         this.playhead,

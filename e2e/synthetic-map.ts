@@ -1,5 +1,6 @@
 // A short synthetic beatmap for the playback tests: three circles, a slider
-// with one tick and a spinner, with a generated click track as its audio.
+// with one tick, a break and a spinner, with a generated click track as its
+// audio.
 // Everything is made at test time; nothing here is a third-party asset.
 
 /** Beat length of the map (120 BPM), in ms. */
@@ -45,6 +46,10 @@ export function syntheticOsuFile(audio: string, version = 'Auto Test'): string {
     // 140 osu! pixels per beat: the 280-pixel slider lasts two beats.
     'SliderMultiplier:1.4',
     'SliderTickRate:1',
+    '',
+    '[Events]',
+    // A break between the slider and the spinner, marked on the timeline.
+    '2,3600,4400',
     '',
     '[TimingPoints]',
     `0,${BEAT},4,1,0,70,1,0`,
