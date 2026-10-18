@@ -92,6 +92,19 @@ describe('the MD5 of each difficulty', () => {
     expect(md5Of(files['a.osu'])).toMatch(/^[0-9a-f]{32}$/);
   });
 
+  it('is taken from the raw bytes, a byte order mark and bytes that are not UTF-8 included', async () => {
+    // TextDecoder drops the BOM and replaces the stray 0xE9 byte: a digest of
+    // the decoded text would differ from osu!'s.
+    const text = osuFileWithGeneralLine('Raw', null).replace('Test Song', 'Caf\u00e9');
+    const bytes = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(text, 'latin1')]);
+    const library = await open();
+    await importOk(library, 'set.osz', makeZip([{ name: 'raw.osu', data: bytes }]));
+    const [set] = await library.listBeatmapSets();
+    expect(set!.difficulties[0]!.md5).toBe(createHash('md5').update(bytes).digest('hex'));
+    const decoded = new TextDecoder('utf-8').decode(bytes);
+    expect(set!.difficulties[0]!.md5).not.toBe(createHash('md5').update(decoded).digest('hex'));
+  });
+
   it('is added by rescanning a library saved by the previous meta.json version', async () => {
     const library = await open();
     await importOk(
@@ -146,6 +159,38 @@ describe('meta.json', () => {
     expect(sets[0]!.title).toBe('kept from meta.json');
     expect(sets[0]!.difficulties[0]!.previewTime).toBe(999);
     expect(await readFile(metaPathOf('set'), 'utf-8')).toBe(marked);
+  });
+
+  it('changes its version whenever the stored fields change', async () => {
+    // A library saved with other fields must be rescanned, which only happens
+    // when META_VERSION differs: when this fails, raise META_VERSION and
+    // update the expected fields together.
+    const { meta } = await importAndReadMeta();
+    expect({
+      version: META_VERSION,
+      set: Object.keys(meta).sort(),
+      difficulty: Object.keys(meta.difficulties[0]!).sort(),
+    }).toEqual({
+      version: 2,
+      set: ['artist', 'creator', 'difficulties', 'metaVersion', 'title'],
+      difficulty: [
+        'ar',
+        'artist',
+        'audio',
+        'background',
+        'creator',
+        'cs',
+        'filename',
+        'hp',
+        'lengthMs',
+        'md5',
+        'objectCount',
+        'od',
+        'previewTime',
+        'title',
+        'version',
+      ],
+    });
   });
 
   it('is rebuilt when missing', async () => {
