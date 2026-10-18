@@ -1,5 +1,5 @@
 // Starts the built app (run `npm run build` first; `npm start` does both).
-// Arguments are passed on to Electron, e.g. `npm start -- --enable-unsafe-swiftshader`.
+// Arguments are passed on to Electron, e.g. `npm start -- --inspect=9229`.
 import { desktopDir, electronEnv, electronExecutable, run } from './lib.mjs';
 
 const env = electronEnv();

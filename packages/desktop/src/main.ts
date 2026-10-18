@@ -31,6 +31,17 @@ const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
 if (process.env.ORD_USER_DATA_DIR)
   app.setPath('userData', path.resolve(process.env.ORD_USER_DATA_DIR));
 
+// Recent Chromium versions no longer fall back to software WebGL by
+// themselves when no usable GPU is found (virtual machines, WSL, test
+// machines without a GPU), and the gameplay renderer needs WebGL 2. With this
+// switch a hardware GPU is still used whenever one works; SwiftShader only
+// stands in when none does. The page only ever loads the app's own content.
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+
+// Automated runs (end-to-end tests, scripted checks) set ORD_MUTE_AUDIO=1:
+// the audio still runs as usual, only nothing reaches the speakers.
+if (process.env.ORD_MUTE_AUDIO === '1') app.commandLine.appendSwitch('mute-audio');
+
 // Must run before the app is ready. `standard` and `secure` give ord:// URLs
 // normal origins and a secure context; `supportFetchAPI` allows fetch();
 // `stream` lets media elements play responses progressively; `corsEnabled`
