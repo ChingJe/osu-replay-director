@@ -1,27 +1,22 @@
-// End-to-end checks of the built desktop app, driven through Playwright.
+// End-to-end checks of the built desktop app, driven through Playwright: the
+// library screen, the sandbox, ord:// files, IPC validation and importing.
 // Run with `npm run test:e2e` (builds first and provides a display on Linux).
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import os from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { _electron as electron } from 'playwright';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeOsuFile, makeSilentWav, makeZip } from '../test-support/archives.ts';
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const desktopDir = path.join(root, 'packages', 'desktop');
-const screenshotDir = path.join(root, 'test-results', 'e2e');
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
 
 const SET_ID = 'e2e set';
 const AUDIO_BYTES = 'fake audio bytes for the protocol test';
 
-let tempDir: string;
-let dataDir: string;
+let launched: LaunchedApp;
 let app: ElectronApplication;
 let page: Page;
-const consoleErrors: string[] = [];
+let tempDir: string;
+let dataDir: string;
 /**
  * True while a test requests ord:// URLs that are meant to fail; Chromium logs
  * every failed load as a console error, and those are expected then.
@@ -37,73 +32,37 @@ function isExpectedFailure(message: ConsoleMessage): boolean {
 }
 
 beforeAll(async () => {
-  tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-e2e-'));
-  dataDir = path.join(tempDir, 'library');
-  // A file inside the library and a "secret" next to it that must stay unreachable.
-  await mkdir(path.join(dataDir, 'songs', SET_ID), { recursive: true });
-  await writeFile(path.join(dataDir, 'songs', SET_ID, 'Audio.MP3'), AUDIO_BYTES);
-  await writeFile(path.join(tempDir, 'secret.txt'), 'secret');
-
-  const executablePath = createRequire(path.join(desktopDir, 'package.json'))('electron') as string;
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(process.env)) {
-    if (value !== undefined && key !== 'ORD_DEV_SERVER_URL' && key !== 'ELECTRON_RUN_AS_NODE')
-      env[key] = value;
-  }
-  env.ORD_DATA_DIR = dataDir;
-  env.ORD_USER_DATA_DIR = path.join(tempDir, 'user-data');
-
-  // Test machines (CI, WSL, virtual machines) often have no usable GPU; recent
-  // Chromium versions only fall back to software WebGL when asked to.
-  app = await electron.launch({
-    executablePath,
-    args: ['--enable-unsafe-swiftshader', desktopDir],
-    env,
-    cwd: root,
+  launched = await launchApp(async (paths) => {
+    // A file inside the library and a "secret" next to it that must stay unreachable.
+    await mkdir(path.join(paths.dataDir, 'songs', SET_ID), { recursive: true });
+    await writeFile(path.join(paths.dataDir, 'songs', SET_ID, 'Audio.MP3'), AUDIO_BYTES);
+    await writeFile(path.join(paths.tempDir, 'secret.txt'), 'secret');
   });
-  page = await app.firstWindow();
-  page.on('console', (message) => {
-    if (message.type() === 'error' && !isExpectedFailure(message))
-      consoleErrors.push(message.text());
-  });
-  page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
-  await page.waitForLoadState('domcontentloaded');
+  launched.ignoreConsole = isExpectedFailure;
+  ({ app, page, tempDir, dataDir } = launched);
 });
 
 afterAll(async () => {
-  await app?.close();
-  await rm(tempDir, { recursive: true, force: true });
+  await launched?.close();
 });
 
 describe('desktop app', () => {
   it('shows app.info from the main process', async () => {
     await page.waitForSelector('#app-info[data-state="ready"]');
     expect(await page.textContent('[data-field="platform"]')).toBe(process.platform);
-    expect(await page.textContent('[data-field="version"]')).toMatch(/^\d+\.\d+\.\d+/);
+    expect(await page.textContent('[data-field="version"]')).toMatch(/^Version \d+\.\d+\.\d+/);
     expect(await page.textContent('[data-field="dataDir"]')).toBe(dataDir);
   });
 
-  it('lists the (empty) library', async () => {
+  it('lists the (empty) library and the built-in skins, Clean selected', async () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    await page.waitForSelector('#skins[data-state="ready"]');
     expect(await page.getAttribute('#beatmap-sets', 'data-count')).toBe('0');
-  });
-
-  it('draws with PixiJS on WebGL', async () => {
-    await page.waitForSelector('#pixi:not([data-state="loading"])', {
-      state: 'attached',
-      timeout: 30_000,
-    });
-    expect(await page.textContent('#error')).toBe('');
-    expect(await page.getAttribute('#pixi', 'data-state')).toBe('ready');
-    expect(await page.getAttribute('#pixi', 'data-renderer')).toBe('webgl');
-    const pixel = (await page.getAttribute('#pixi', 'data-center-pixel'))?.split(',').map(Number);
-    // The circle is 0xff66aa; allow for colour management and blending.
-    expect(pixel).toHaveLength(4);
-    const [r = 0, g = 0, b = 0] = pixel ?? [];
-    expect(Math.abs(r - 0xff)).toBeLessThanOrEqual(8);
-    expect(Math.abs(g - 0x66)).toBeLessThanOrEqual(8);
-    expect(Math.abs(b - 0xaa)).toBeLessThanOrEqual(8);
+    expect(await page.textContent('[data-select="skin"] .val')).toBe('Clean (built-in)');
+    const skins = await page.$$eval('[data-select="skin"] [role="option"]', (items) =>
+      items.map((item) => item.getAttribute('data-value')),
+    );
+    expect(skins).toEqual(expect.arrayContaining(['builtin:clean']));
+    expect(await page.isDisabled('#play-button')).toBe(true);
   });
 
   it('runs the page sandboxed, without Node', async () => {
@@ -219,32 +178,26 @@ describe('desktop app', () => {
     );
     await writeFile(broken, 'not a zip archive');
 
-    // Replace the native dialog, which automated tests cannot operate.
-    await app.evaluate(
-      ({ dialog }, files) => {
-        dialog.showOpenDialog = (async () => ({
-          canceled: false,
-          filePaths: files,
-        })) as typeof dialog.showOpenDialog;
-      },
-      [set, skin, broken],
-    );
+    await answerImportDialog(app, [set, skin, broken]);
     await page.click('#import-button');
-    await page.waitForSelector('#import-results[data-state="ready"]');
-    const results = await page.$$eval('#import-results li', (items) =>
+    await page.waitForSelector('#beatmap-sets[data-count="1"]');
+    const toasts = await page.$$eval('.toast .msg', (items) =>
       items.map((item) => item.textContent ?? ''),
     );
-    expect(results).toEqual([
-      `${set}: imported beatmapset E2E Artist - E2E Song`,
-      `${skin}: imported skin E2E Skin`,
-      `${broken}: The archive is corrupt or cannot be extracted.`,
-    ]);
-
-    await page.waitForSelector('#beatmap-sets[data-count="1"]');
-    expect(await page.textContent('#beatmap-sets')).toContain(
-      'Test Artist - E2E Song (Test Mapper) · 1 difficulties',
+    expect(toasts).toEqual(
+      expect.arrayContaining([
+        'Imported 1 beatmap set and 1 skin.',
+        'broken.osz: The archive is corrupt or cannot be extracted.',
+      ]),
     );
-    expect(await page.textContent('#skins')).toContain('E2E Skin by e2e');
+    expect(await page.textContent('#beatmap-sets')).toContain('Test Artist - E2E Song');
+    const skins = await page.$$eval('[data-select="skin"] [role="option"]', (items) =>
+      items.map((item) => item.textContent ?? ''),
+    );
+    expect(skins).toContain('E2E Skin');
+    // The new set's difficulty is selected and can be played.
+    expect(await page.getAttribute('[data-difficulty]', 'aria-selected')).toBe('true');
+    expect(await page.isEnabled('#play-button')).toBe(true);
   });
 
   it('serves imported files over ord:// as listed in the manifests', async () => {
@@ -291,8 +244,7 @@ describe('desktop app', () => {
 
   it('saves a screenshot and logged no console errors', async () => {
     await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'app.png') });
-    expect(consoleErrors).toEqual([]);
-    expect(await page.isHidden('#error')).toBe(true);
+    await page.screenshot({ path: path.join(screenshotDir, 'library.png') });
+    expect(launched.consoleErrors).toEqual([]);
   });
 });

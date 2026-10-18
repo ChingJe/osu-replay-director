@@ -6,7 +6,12 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { root, resolveFrom, run, runNpm } from './lib.mjs';
 
-const buildCode = await runNpm(['run', 'build'], { cwd: root });
+// The renderer is built with its read-only test hook (`window.__ordTest`),
+// which the tests read the state of a playback from.
+const buildCode = await runNpm(['run', 'build'], {
+  cwd: root,
+  env: { ...process.env, ORD_TEST_HOOKS: '1' },
+});
 if (buildCode !== 0) {
   process.exitCode = buildCode;
 } else {

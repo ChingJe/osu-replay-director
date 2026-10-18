@@ -1,0 +1,86 @@
+// Starts the built desktop app for an end-to-end test, with its own
+// temporary data folders, and collects the page's console errors.
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _electron as electron } from 'playwright';
+import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const desktopDir = path.join(root, 'packages', 'desktop');
+export const screenshotDir = path.join(root, 'test-results', 'e2e');
+
+export interface LaunchedApp {
+  app: ElectronApplication;
+  page: Page;
+  /** Temporary folder holding the library and the Chromium profile; removed by `close`. */
+  tempDir: string;
+  dataDir: string;
+  /** Console errors and uncaught page errors seen so far. */
+  consoleErrors: string[];
+  /** Console errors matching this are expected and not collected. */
+  ignoreConsole: ((message: ConsoleMessage) => boolean) | null;
+  close(): Promise<void>;
+}
+
+/**
+ * Launches the app. `prepare` runs before the launch with the temporary
+ * folder, e.g. to put files into the library.
+ */
+export async function launchApp(
+  prepare?: (paths: { tempDir: string; dataDir: string }) => Promise<void>,
+): Promise<LaunchedApp> {
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-e2e-'));
+  const dataDir = path.join(tempDir, 'library');
+  await prepare?.({ tempDir, dataDir });
+
+  const executablePath = createRequire(path.join(desktopDir, 'package.json'))('electron') as string;
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined && key !== 'ORD_DEV_SERVER_URL' && key !== 'ELECTRON_RUN_AS_NODE')
+      env[key] = value;
+  }
+  env.ORD_DATA_DIR = dataDir;
+  env.ORD_USER_DATA_DIR = path.join(tempDir, 'user-data');
+  // Tests must stay silent; the audio still runs, only its output is muted.
+  env.ORD_MUTE_AUDIO = '1';
+
+  const app = await electron.launch({
+    executablePath,
+    args: ['--mute-audio', desktopDir],
+    env,
+    cwd: root,
+  });
+  const page = await app.firstWindow();
+  const launched: LaunchedApp = {
+    app,
+    page,
+    tempDir,
+    dataDir,
+    consoleErrors: [],
+    ignoreConsole: null,
+    async close() {
+      await app.close();
+      await rm(tempDir, { recursive: true, force: true });
+    },
+  };
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !launched.ignoreConsole?.(message))
+      launched.consoleErrors.push(message.text());
+  });
+  page.on('pageerror', (error) => launched.consoleErrors.push(`pageerror: ${error.message}`));
+  await page.waitForLoadState('domcontentloaded');
+  return launched;
+}
+
+/** Replaces the native file dialog, which automated tests cannot operate, with a fixed answer. */
+export async function answerImportDialog(app: ElectronApplication, files: string[]): Promise<void> {
+  await app.evaluate(({ dialog }, paths) => {
+    dialog.showOpenDialog = (async () => ({
+      canceled: false,
+      filePaths: paths,
+    })) as typeof dialog.showOpenDialog;
+  }, files);
+}
