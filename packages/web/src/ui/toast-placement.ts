@@ -1,0 +1,76 @@
+/**
+ * Where toasts go: the bottom stack, or the slot a screen gives them in its
+ * top bar. Kept apart from the DOM work of `toast.ts` so that the rules can
+ * be checked without a browser; an `HTMLElement` is a `ToastContainer`.
+ */
+
+/** What placing toasts needs of the element that holds them. */
+export interface ToastContainer<T> {
+  readonly isConnected: boolean;
+  readonly childElementCount: number;
+  readonly firstElementChild: T | null;
+  readonly lastElementChild: { remove(): void } | null;
+  prepend(toast: T): void;
+  replaceChildren(...toasts: T[]): void;
+}
+
+/** At most this many toasts show in the bottom stack, and in a slot. */
+const MAX_TOASTS = 3;
+const MAX_TOASTS_IN_SLOT = 1;
+
+export class ToastPlacement<T> {
+  private readonly createRegion: () => ToastContainer<T>;
+  private region: ToastContainer<T> | null = null;
+  private slot: ToastContainer<T> | null = null;
+
+  /**
+   * @param createRegion Makes the bottom stack (and puts it on the page);
+   *   called again when the one made before is no longer on the page.
+   */
+  constructor(createRegion: () => ToastContainer<T>) {
+    this.createRegion = createRegion;
+  }
+
+  /**
+   * Shows toasts in `slot` (a place in a top bar) from now on, one at a time;
+   * `null` puts them back at the bottom. The newest toast already at the
+   * bottom moves into the slot and the others go, so none is left covering
+   * the screen that asked for the slot.
+   */
+  setSlot(slot: ToastContainer<T> | null): void {
+    this.slot = slot;
+    if (slot === null || this.region === null) return;
+    const newest = this.region.firstElementChild;
+    this.region.replaceChildren();
+    if (newest !== null) slot.replaceChildren(newest);
+  }
+
+  /**
+   * Adds a toast as the newest: into the slot while it is on the page,
+   * otherwise into the bottom stack. The oldest go when there are too many.
+   */
+  add(toast: T): void {
+    const slot = this.slot?.isConnected ? this.slot : null;
+    const host = slot ?? this.bottomStack();
+    // The bottom stack shows its children bottom-up, so the newest goes to
+    // the bottom; in a slot the newest is the only one left.
+    host.prepend(toast);
+    const max = slot ? MAX_TOASTS_IN_SLOT : MAX_TOASTS;
+    while (host.childElementCount > max) host.lastElementChild?.remove();
+  }
+
+  private bottomStack(): ToastContainer<T> {
+    if (this.region === null || !this.region.isConnected) this.region = this.createRegion();
+    return this.region;
+  }
+}
+
+/**
+ * Gives a toast's message its full text as a tooltip when it does not fit
+ * (a slot cuts long messages short), and none when it does.
+ */
+export function titleIfTruncated(
+  message: Pick<HTMLElement, 'scrollWidth' | 'clientWidth' | 'textContent' | 'title'>,
+): void {
+  message.title = message.scrollWidth > message.clientWidth ? (message.textContent ?? '') : '';
+}
