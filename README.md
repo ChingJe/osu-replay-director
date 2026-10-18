@@ -2,7 +2,12 @@
 
 A replay video studio for osu!standard. Play stable and lazer replays or an Auto run, arrange every on-screen element freely, and render the result to a video.
 
-> **Status:** early development. Nothing is usable yet.
+> **Status:** early development. The current version can import beatmap sets
+> (`.osz`) and skins (`.osk`), play any osu!standard difficulty with Auto in
+> one of three cursor styles and any imported or built-in skin, and control
+> the playback (pause, seek on the timeline, step frames, change the speed,
+> hide the HUD) in a 16:9 preview of the output frame. Replays, the layout
+> editor and video export are not there yet.
 
 ## Planned features
 
@@ -77,11 +82,14 @@ Imported beatmaps and skins are stored in:
 | macOS    | `~/Library/Application Support/osu-replay-director/library`                 |
 | Linux    | `$XDG_DATA_HOME/osu-replay-director/library` (default `~/.local/share/...`) |
 
-Set `ORD_DATA_DIR` to use a different folder; the tests always use a temporary one.
+Set `ORD_DATA_DIR` to use a different folder (see
+[Environment variables](#environment-variables)); the tests always use a
+temporary one.
 
 Inside it, `songs/<id>/` holds each extracted beatmap set (plus a `meta.json`
-cache of its difficulties), `skins/<id>/` each extracted skin, and `tmp/` the
-imports in progress. The id is the imported file's name without its extension;
+cache of its difficulties), `skins/<id>/` each extracted skin, and
+`.ord-import-tmp/` the imports in progress (left-overs of an import that was
+interrupted are removed on the next start). The id is the imported file's name without its extension;
 importing a file with the same name again replaces the earlier import. The
 original `.osz` / `.osk` files are only read, never moved or changed.
 
@@ -95,7 +103,8 @@ Some tests need real beatmaps, skins or replays, which cannot be committed to
 this repository for copyright reasons. They read them from the folder named by
 `ORD_LOCAL_DATA` (default: a folder named `local` next to the repository
 folder) and are skipped when the files are missing. Set
-`ORD_REQUIRE_LOCAL_DATA=1` to turn those skips into failures.
+`ORD_REQUIRE_LOCAL_DATA=1` to turn those skips into failures (files marked
+optional in `test-support/local-data.ts` are still skipped).
 
 ### Machines without a usable GPU
 
@@ -105,6 +114,24 @@ used, and on machines without one (virtual machines, WSL, CI) rendering
 falls back to the CPU, which is much slower. On Linux without a display, `npm run
 test:e2e` runs the app inside `xvfb-run` (install the `xvfb` package); set
 `ORD_E2E_XVFB=1` to use it even when a display is available.
+
+### Environment variables
+
+None of these are needed for normal use.
+
+| Variable                    | Used by            | Effect                                                                                                         |
+| --------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `ORD_DATA_DIR`              | the app            | Folder of the library (beatmap sets and skins) instead of the platform default                                 |
+| `ORD_USER_DATA_DIR`         | the app            | Electron's own settings folder instead of the platform default                                                 |
+| `ORD_MUTE_AUDIO`            | the app            | `1` mutes all sound (the end-to-end tests set it)                                                              |
+| `ORD_DEV_SERVER_URL`        | the app            | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine) |
+| `ORD_WEB_PORT`              | `npm run dev`      | Port of the Vite dev server (default 5173)                                                                     |
+| `ORD_TEST_HOOKS`            | `npm run build`    | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)   |
+| `ORD_E2E_XVFB`              | `npm run test:e2e` | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                    |
+| `ORD_LOCAL_DATA`            | `npm test`         | Folder with the real-world test data (default: `local` next to the repository folder)                          |
+| `ORD_REQUIRE_LOCAL_DATA`    | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                 |
+| `ORD_UPDATE_NATURAL_GOLDEN` | `npm test`         | `1` rewrites the stored output of the natural cursor style's golden test instead of comparing with it          |
+| `VITEST_MAX_WORKERS`        | `npm test`         | Most test files run at once (default 4; the suites are CPU-heavy)                                              |
 
 ## Disclaimer
 
