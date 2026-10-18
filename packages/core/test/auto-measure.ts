@@ -1,10 +1,9 @@
-import {
-  AUTO_SOURCES,
-  SLIDER_TRACKING_INTERVAL,
-  sliderBallPositionAt,
-  sliderLastPoint,
-} from '../src/index.ts';
-import type { GameInput, ProcessedBeatmap, Slider, Vec2 } from '../src/index.ts';
+import { AUTO_SOURCES, sliderLastPoint } from '../src/game/auto.ts';
+import { SLIDER_TRACKING_INTERVAL } from '../src/game/slider-runtime.ts';
+import type { GameInput } from '../src/game/types.ts';
+import { sliderBallPositionAt } from '../src/objects/slider.ts';
+import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
+import type { Vec2 } from '../src/types.ts';
 
 /**
  * How close Auto's cursor stays to what it plays, in radii, for the circles

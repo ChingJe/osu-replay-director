@@ -1,20 +1,13 @@
 import { beforeAll, expect, it } from 'vitest';
-import {
-  generateAutoInputs,
-  generateAutoInputsFrom,
-  normalizeAutoCursor,
-  parseBeatmap,
-  processBeatmap,
-  sliderBallPositionAt,
-  sliderLastPoint,
-} from '../src/index.ts';
-import type {
-  AutoCursorOptions,
-  AutoOptions,
-  CursorMoveInput,
-  GameInput,
-  ProcessedBeatmap,
-} from '../src/index.ts';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { normalizeAutoCursor } from '../src/game/auto-cursor.ts';
+import type { AutoCursorOptions } from '../src/game/auto-cursor.ts';
+import { generateAutoInputs, generateAutoInputsFrom, sliderLastPoint } from '../src/game/auto.ts';
+import type { AutoOptions } from '../src/game/auto.ts';
+import type { CursorMoveInput, GameInput } from '../src/game/types.ts';
+import { processBeatmap } from '../src/objects/process.ts';
+import { sliderBallPositionAt } from '../src/objects/slider.ts';
+import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import { motionStats, naturalWaits } from './auto-measure.ts';

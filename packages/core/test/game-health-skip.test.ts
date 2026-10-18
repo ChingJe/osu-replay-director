@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { skipTargetTime } from '../src/game/game.ts';
+import { sliderBallPositionAt } from '../src/objects/slider.ts';
 import {
   HEALTH_CONSTANTS,
   drainRanges,
@@ -6,11 +8,9 @@ import {
   healthChangeForSliderPoint,
   healthDrainPerMs,
   healthGainFactor,
-  skipTargetTime,
-  sliderBallPositionAt,
   timeAfterWithinRanges,
   timeWithinRanges,
-} from '../src/index.ts';
+} from '../src/rules/health.ts';
 import { click, judgements, makeGame, makeMap, ofType, sliderOf } from './game-helpers.ts';
 
 // At HP 6: drain 0.045 per second, g = 0.7, 300 +0.035, 100 +0.0175, 50 +0.0035,

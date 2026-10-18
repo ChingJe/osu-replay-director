@@ -24,7 +24,7 @@ skins. Every judgement, 300s included, has a visible image; hiding 300s is a
 player setting.
 
 The skins contain every osu!standard element the player uses (see
-`src/elements.ts`), because the built-in skin is the fallback for anything a
+`test/elements.ts`, which the tests check every folder against), because the built-in skin is the fallback for anything a
 user's skin lacks. Optional elements whose presence changes how other
 elements are drawn (`sliderstartcircle`, `sliderendcircle`,
 `spinner-background`, `cursormiddle`, `scorebar-ki`, `scorebar-marker`, ...)

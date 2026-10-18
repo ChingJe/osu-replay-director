@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { API_ERROR_CODES, IPC_CHANNELS, isApiErrorCode, isIpcChannel } from '../src/index.ts';
+import { API_ERROR_CODES, IPC_CHANNELS, isIpcChannel } from '../src/api.ts';
 
 describe('IPC channel list', () => {
   it('accepts every listed channel', () => {
@@ -33,11 +33,5 @@ describe('API error codes', () => {
   it('does not include the upload-only codes', () => {
     expect(API_ERROR_CODES).not.toContain('NO_FILE');
     expect(API_ERROR_CODES).not.toContain('UPLOAD_TOO_LARGE');
-  });
-
-  it('recognises only listed codes', () => {
-    expect(isApiErrorCode('NOT_FOUND')).toBe(true);
-    expect(isApiErrorCode('NO_FILE')).toBe(false);
-    expect(isApiErrorCode(1)).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SKIN_VERSION_LATEST, defaultSkinIni, parseSkinIni } from '../src/index.ts';
+import { SKIN_VERSION_LATEST, defaultSkinIni, parseSkinIni } from '../src/skin/skin-ini.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 

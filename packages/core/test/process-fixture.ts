@@ -1,8 +1,10 @@
 /** Builds small beatmaps for the `processBeatmap` tests. */
 
 import { expect } from 'vitest';
-import { parseBeatmap, processBeatmap } from '../src/index.ts';
-import type { ProcessedBeatmap, Slider, Vec2 } from '../src/index.ts';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { processBeatmap } from '../src/objects/process.ts';
+import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
+import type { Vec2 } from '../src/types.ts';
 
 export interface OsuOptions {
   version?: number;

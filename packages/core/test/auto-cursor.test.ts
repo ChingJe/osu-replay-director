@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AUTO_CURSOR_DEFAULTS,
-  createGame,
-  generateAutoInputs,
-  normalizeAutoCursor,
-  playInputs,
-} from '../src/index.ts';
-import type { AutoCursorOptions } from '../src/index.ts';
+import { AUTO_CURSOR_DEFAULTS, normalizeAutoCursor } from '../src/game/auto-cursor.ts';
+import type { AutoCursorOptions } from '../src/game/auto-cursor.ts';
+import { generateAutoInputs, playInputs } from '../src/game/auto.ts';
+import { createGame } from '../src/game/game.ts';
 import { makeMap } from './game-helpers.ts';
 import {
   moves,

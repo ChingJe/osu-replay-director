@@ -1,13 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  beatmapEndTime,
-  createGame,
-  generateAutoInputs,
-  parseBeatmap,
-  playInputs,
-  processBeatmap,
-} from '../src/index.ts';
-import type { GameEvent, Mod, ProcessedBeatmap } from '../src/index.ts';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { beatmapEndTime, generateAutoInputs, playInputs } from '../src/game/auto.ts';
+import { createGame } from '../src/game/game.ts';
+import type { GameEvent } from '../src/game/types.ts';
+import { processBeatmap } from '../src/objects/process.ts';
+import type { ProcessedBeatmap } from '../src/objects/types.ts';
+import type { Mod } from '../src/rules/mods.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import { makeMap, perturbInputs, playWithAdvances } from './game-helpers.ts';

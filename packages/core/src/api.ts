@@ -97,6 +97,12 @@ export function builtinSkinId(name: string): string {
 }
 
 /**
+ * The built-in skin (Clean) used when the user has chosen none, and the one
+ * that fills in whatever another skin lacks.
+ */
+export const DEFAULT_SKIN_ID = builtinSkinId('clean');
+
+/**
  * The `ord://` URL of a file inside a library entry:
  *
  * - beatmap set: `ord://library/songs/<id>/<path>`
@@ -149,10 +155,6 @@ export const API_ERROR_CODES = [
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
-
-export function isApiErrorCode(value: unknown): value is ApiErrorCode {
-  return typeof value === 'string' && (API_ERROR_CODES as readonly string[]).includes(value);
-}
 
 export interface IpcError {
   code: ApiErrorCode;

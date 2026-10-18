@@ -5,7 +5,7 @@ import {
   circleRadius,
   hitWindows,
   stackOffsetPerLevel,
-} from '../src/index.ts';
+} from '../src/rules/difficulty.ts';
 
 describe('circleRadius', () => {
   it.each([

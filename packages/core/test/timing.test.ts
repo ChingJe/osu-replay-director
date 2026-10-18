@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SampleSet, createTimingLookup } from '../src/index.ts';
-import type { TimingPoint } from '../src/index.ts';
+import type { TimingPoint } from '../src/beatmap/types.ts';
+import { createTimingLookup } from '../src/objects/timing.ts';
+import { SampleSet } from '../src/types.ts';
 
 function red(time: number, beatLength: number, extra: Partial<TimingPoint> = {}): TimingPoint {
   return {

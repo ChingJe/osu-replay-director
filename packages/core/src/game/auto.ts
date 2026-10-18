@@ -130,6 +130,10 @@ export function generateAutoInputs(
  * object played without the style, i.e. objects that overlap in time).
  * Without such objects the whole map is one run, which costs as much as
  * `generateAutoInputs`.
+ *
+ * @internal Only its tests call it so far: the application regenerates the
+ * whole map. It stays because it pins down that a run of the natural style
+ * can be computed from its start alone.
  */
 export function generateAutoInputsFrom(
   beatmap: ProcessedBeatmap,

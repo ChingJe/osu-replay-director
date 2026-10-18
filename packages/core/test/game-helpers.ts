@@ -1,14 +1,15 @@
-import { createGame, parseBeatmap, processBeatmap } from '../src/index.ts';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { createGame } from '../src/game/game.ts';
+import type { Game } from '../src/game/game.ts';
 import type {
-  Game,
   GameEvent,
   GameInput,
   GameOptions,
   InputSource,
   JudgementEvent,
-  ProcessedBeatmap,
-  Slider,
-} from '../src/index.ts';
+} from '../src/game/types.ts';
+import { processBeatmap } from '../src/objects/process.ts';
+import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
 
 export interface MapOptions {
   /** Defaults: HP 6, CS 4, OD 8, AR 9. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { sliderBallPositionAt } from '../src/index.ts';
-import type { Game, GameEvent } from '../src/index.ts';
+import type { Game } from '../src/game/game.ts';
+import type { GameEvent } from '../src/game/types.ts';
+import { sliderBallPositionAt } from '../src/objects/slider.ts';
 import { RADIUS, click, judgements, makeGame, ofType, sliderOf } from './game-helpers.ts';
 
 // 350 px to the right from (100, 100) at 0.28 px/ms: 1250 ms.

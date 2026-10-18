@@ -1,19 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { generateAutoInputs, playInputs } from '../src/game/auto.ts';
+import { createGame } from '../src/game/game.ts';
+import { processBeatmap } from '../src/objects/process.ts';
+import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import {
   DOUBLE_TIME_RATE,
   DT_RATE_MAX,
   DT_RATE_MIN,
-  DT_RATE_STEP,
-  createGame,
-  generateAutoInputs,
   modClockRate,
   modScoreMultiplier,
   normalizeDtRate,
-  parseBeatmap,
-  playInputs,
-  processBeatmap,
-} from '../src/index.ts';
-import type { ProcessedBeatmap } from '../src/index.ts';
+} from '../src/rules/mods.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import { makeMap } from './game-helpers.ts';
@@ -22,9 +20,7 @@ import { makeMap } from './game-helpers.ts';
 
 describe('DT rate', () => {
   it('has the range of osu!lazer', () => {
-    expect([DT_RATE_MIN, DT_RATE_MAX, DT_RATE_STEP, DOUBLE_TIME_RATE]).toEqual([
-      1.01, 2, 0.01, 1.5,
-    ]);
+    expect([DT_RATE_MIN, DT_RATE_MAX, DOUBLE_TIME_RATE]).toEqual([1.01, 2, 1.5]);
   });
 
   it.each([

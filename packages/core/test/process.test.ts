@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { processBeatmap } from '../src/objects/process.ts';
 import {
-  parseBeatmap,
-  processBeatmap,
-  sliderBallAngleAt,
   sliderBallPositionAt,
   sliderProgressAt,
   sliderReverseArrowAngle,
   sliderStackedPositionAtProgress,
-} from '../src/index.ts';
+} from '../src/objects/slider.ts';
 import { osu, process, sliderAt, expectPoint } from './process-fixture.ts';
 import type { OsuOptions } from './process-fixture.ts';
 
@@ -300,13 +299,6 @@ describe('slider queries', () => {
     expectPoint(sliderBallPositionAt(slider, 1000 + span * 1.25), 200, 150);
     expectPoint(sliderBallPositionAt(slider, 1000 + span * 2.25), 150, 100);
     expectPoint(sliderStackedPositionAtProgress(slider, 0.5), 200, 100);
-  });
-
-  it('gives the direction of travel, flipped on reversed spans', () => {
-    expect(sliderBallAngleAt(slider, 1000 + span * 0.25)).toBeCloseTo(0, 9);
-    expect(sliderBallAngleAt(slider, 1000 + span * 0.75)).toBeCloseTo(Math.PI / 2, 9);
-    expect(sliderBallAngleAt(slider, 1000 + span * 1.25)).toBeCloseTo(Math.PI * 1.5, 9);
-    expect(sliderBallAngleAt(slider, 1000 + span * 1.75)).toBeCloseTo(Math.PI, 9);
   });
 
   it('points reverse arrows back along the path', () => {

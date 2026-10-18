@@ -6,9 +6,6 @@
 export type StyleName = 'clean' | 'flat' | 'neon' | 'line';
 export type PaletteName = 'cool' | 'warm' | 'mono' | 'vivid';
 
-/** The style used when the user has not chosen one. */
-export const DEFAULT_STYLE: StyleName = 'clean';
-
 export const STYLE_NAMES: readonly StyleName[] = ['clean', 'flat', 'neon', 'line'];
 
 export interface StyleInfo {

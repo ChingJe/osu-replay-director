@@ -2,22 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   DOUBLE_TIME_RATE,
   MODS,
-  accuracy,
-  computeGrade,
-  difficultyMultiplier,
-  gradeForMods,
-  hitScore,
-  isMod,
-  isSilverGrade,
   modClockRate,
   modScoreMultiplier,
   normalizeMods,
+} from '../src/rules/mods.ts';
+import type { Mod } from '../src/rules/mods.ts';
+import {
+  accuracy,
+  computeGrade,
+  difficultyMultiplier,
+  hitScore,
   resultForTimingError,
   roundHalfToEven,
   scoringDrainSeconds,
   sliderResult,
-} from '../src/index.ts';
-import type { HitCounts, Mod } from '../src/index.ts';
+} from '../src/rules/scoring.ts';
+import type { HitCounts } from '../src/rules/scoring.ts';
 import { click, judgements, makeGame } from './game-helpers.ts';
 
 function counts(count300: number, count100 = 0, count50 = 0, countMiss = 0): HitCounts {
@@ -27,9 +27,6 @@ function counts(count300: number, count100 = 0, count50 = 0, countMiss = 0): Hit
 describe('mods', () => {
   it('lists NF, HD and DT', () => {
     expect(MODS).toEqual(['NF', 'HD', 'DT']);
-    expect(isMod('HD')).toBe(true);
-    expect(isMod('HR')).toBe(false);
-    expect(isMod(1)).toBe(false);
   });
 
   it.each<[Mod[], number]>([
@@ -323,11 +320,6 @@ describe('grades', () => {
     expect(computeGrade(counts(99, 1), true)).toBe('SH');
     expect(computeGrade(counts(85, 15), true)).toBe('A');
     expect(computeGrade(counts(0, 0, 0, 1), true)).toBe('D');
-    expect(gradeForMods(counts(100), ['HD', 'DT'])).toBe('SSH');
-    expect(gradeForMods(counts(100), ['NF', 'DT'])).toBe('SS');
-    expect(isSilverGrade('SSH')).toBe(true);
-    expect(isSilverGrade('SH')).toBe(true);
-    expect(isSilverGrade('SS')).toBe(false);
   });
 
   it('is reported live by the game', () => {

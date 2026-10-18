@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createSliderPath, pathAngleAt, pathPositionAt } from '../src/index.ts';
-import type { SliderPath, Vec2 } from '../src/index.ts';
+import { createSliderPath, pathAngleAt, pathPositionAt } from '../src/objects/slider-path.ts';
+import type { SliderPath } from '../src/objects/slider-path.ts';
+import type { Vec2 } from '../src/types.ts';
 
 function v(x: number, y: number): Vec2 {
   return { x, y };

@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BeatmapParseError, HitSoundFlags, SampleSet, parseBeatmap } from '../src/index.ts';
-import type { Beatmap, HitObjectData, SliderData } from '../src/index.ts';
+import { BeatmapParseError, parseBeatmap } from '../src/beatmap/parser.ts';
+import { HitSoundFlags } from '../src/beatmap/types.ts';
+import type { Beatmap, HitObjectData, SliderData } from '../src/beatmap/types.ts';
+import { SampleSet } from '../src/types.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 

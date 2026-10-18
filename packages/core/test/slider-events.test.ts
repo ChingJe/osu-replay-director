@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeSliderTiming, generateSliderEvents, tailJudgeTime } from '../src/index.ts';
-import type { SliderEventDescriptor, SliderTimingInput } from '../src/index.ts';
+import {
+  computeSliderTiming,
+  generateSliderEvents,
+  tailJudgeTime,
+} from '../src/objects/slider-events.ts';
+import type { SliderEventDescriptor, SliderTimingInput } from '../src/objects/slider-events.ts';
 
 const BASE: SliderTimingInput = {
   beatLength: 500,

@@ -1,6 +1,8 @@
 import { beforeAll, expect, it } from 'vitest';
-import { parseBeatmap, processBeatmap } from '../src/index.ts';
-import type { ProcessedBeatmap, Vec2 } from '../src/index.ts';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { processBeatmap } from '../src/objects/process.ts';
+import type { ProcessedBeatmap } from '../src/objects/types.ts';
+import type { Vec2 } from '../src/types.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 

@@ -15,8 +15,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { generateAutoInputs } from '../src/index.ts';
-import type { AutoCursorOptions, GameInput } from '../src/index.ts';
+import type { AutoCursorOptions } from '../src/game/auto-cursor.ts';
+import { generateAutoInputs } from '../src/game/auto.ts';
+import type { GameInput } from '../src/game/types.ts';
 import { makeMap } from './game-helpers.ts';
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/natural-golden.json', import.meta.url));

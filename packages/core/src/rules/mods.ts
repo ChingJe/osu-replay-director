@@ -26,11 +26,10 @@ export const DOUBLE_TIME_RATE = 1.5;
  */
 export const DT_RATE_MIN = 1.01;
 export const DT_RATE_MAX = 2.0;
-export const DT_RATE_STEP = 0.01;
 
 /**
  * A DT rate as it is used: clamped to `DT_RATE_MIN`..`DT_RATE_MAX` and
- * rounded to `DT_RATE_STEP`. Anything that is not a finite number gives the
+ * rounded to a step of 0.01. Anything that is not a finite number gives the
  * default `DOUBLE_TIME_RATE`.
  */
 export function normalizeDtRate(value: unknown): number {
@@ -38,10 +37,6 @@ export function normalizeDtRate(value: unknown): number {
   const clamped = Math.min(DT_RATE_MAX, Math.max(DT_RATE_MIN, value));
   // Rounded in hundredths so that the result is the nearest double to n / 100.
   return Math.round(clamped * 100) / 100;
-}
-
-export function isMod(value: unknown): value is Mod {
-  return typeof value === 'string' && (MODS as readonly string[]).includes(value);
 }
 
 /** The given mods without duplicates, in the canonical order NF, HD, DT. */

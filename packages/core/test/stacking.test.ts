@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyStacking } from '../src/index.ts';
-import type { Stackable, Vec2 } from '../src/index.ts';
+import { applyStacking } from '../src/objects/stacking.ts';
+import type { Stackable } from '../src/objects/stacking.ts';
+import type { Vec2 } from '../src/types.ts';
 
 // AR 9 -> preempt 600 ms; leniency 0.5 -> objects up to 300 ms apart stack.
 const PREEMPT = 600;

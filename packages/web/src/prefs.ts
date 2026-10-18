@@ -4,7 +4,7 @@
  * `localStorage`; anything missing or malformed falls back to the default.
  */
 
-import { AUTO_CURSOR_STYLES, builtinSkinId } from '@ord/core';
+import { AUTO_CURSOR_STYLES, DEFAULT_SKIN_ID } from '@ord/core';
 import type { AutoCursorStyle } from '@ord/core';
 
 export interface Prefs {
@@ -16,7 +16,7 @@ export interface Prefs {
 }
 
 export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
-  skinId: builtinSkinId('clean'),
+  skinId: DEFAULT_SKIN_ID,
   autoCursorStyle: 'natural',
   showHit300: false,
 });

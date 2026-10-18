@@ -46,16 +46,6 @@ export function sliderBallPositionAt(slider: Slider, time: number): Vec2 {
 }
 
 /**
- * Direction the ball travels in at `time`, as an angle in radians (0 = +x,
- * positive towards +y, i.e. clockwise on screen).
- */
-export function sliderBallAngleAt(slider: Slider, time: number): number {
-  const progress = sliderProgressAt(slider, time);
-  const angle = pathAngleAt(slider.path, progress.pathProgress);
-  return progress.reversed ? angle + Math.PI : angle;
-}
-
-/**
  * Direction a reverse arrow points in: back along the path, away from the end
  * it sits on. `atPathEnd` selects the arrow at the far end (shown for odd
  * repeats: first, third, ...) or the one at the head end.

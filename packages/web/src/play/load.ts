@@ -1,15 +1,12 @@
 /** Loads what a playback needs that does not depend on the browser's audio or graphics. */
 
-import { BeatmapParseError, builtinSkinId, parseBeatmap, processBeatmap } from '@ord/core';
+import { BeatmapParseError, DEFAULT_SKIN_ID, parseBeatmap, processBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetManifest, ProcessedBeatmap } from '@ord/core';
 import { fetchText } from '../fetch.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../library/ipc.ts';
 import { loadSkin } from '../skin/index.ts';
 import type { SkinResolver } from '../skin/types.ts';
-
-/** The built-in skin that fills in what any other skin lacks. */
-const FALLBACK_SKIN_ID = builtinSkinId('clean');
 
 /** A failure with a message meant for the user. */
 export class PlayLoadError extends Error {}
@@ -43,7 +40,7 @@ export async function loadPlayData(target: PlayTarget): Promise<PlayData> {
       console.error(error);
       throw new PlayLoadError('The beatmap file could not be read.');
     }),
-    loadSkin(target.skinId, FALLBACK_SKIN_ID),
+    loadSkin(target.skinId, DEFAULT_SKIN_ID),
   ]);
   let parsed: Beatmap;
   try {

@@ -8,7 +8,6 @@
  */
 
 import type { HitWindows } from './difficulty.ts';
-import type { Mod } from './mods.ts';
 
 /** Result of a circle, a whole slider or a spinner. 0 is a miss. */
 export type HitResult = 300 | 100 | 50 | 0;
@@ -159,14 +158,4 @@ export function computeGrade(counts: Readonly<HitCounts>, hidden = false): Grade
   if ((over(7) && noMiss) || over(8)) return 'B';
   if (over(6)) return 'C';
   return 'D';
-}
-
-/** Whether the grade is one of the silver ones. */
-export function isSilverGrade(grade: Grade): boolean {
-  return grade === 'SSH' || grade === 'SH';
-}
-
-/** Convenience for callers holding a mod list. */
-export function gradeForMods(counts: Readonly<HitCounts>, mods: readonly Mod[]): Grade {
-  return computeGrade(counts, mods.includes('HD'));
 }

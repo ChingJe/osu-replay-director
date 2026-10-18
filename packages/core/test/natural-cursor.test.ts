@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createGame,
-  generateAutoInputs,
-  playInputs,
-  sliderBallPositionAt,
-  sliderLastPoint,
-} from '../src/index.ts';
-import type {
-  AutoCursorOptions,
-  AutoOptions,
-  CursorMoveInput,
-  ProcessedBeatmap,
-  SpinnerState,
-} from '../src/index.ts';
+import type { AutoCursorOptions } from '../src/game/auto-cursor.ts';
+import { generateAutoInputs, playInputs, sliderLastPoint } from '../src/game/auto.ts';
+import type { AutoOptions } from '../src/game/auto.ts';
+import { createGame } from '../src/game/game.ts';
+import type { CursorMoveInput, SpinnerState } from '../src/game/types.ts';
+import { sliderBallPositionAt } from '../src/objects/slider.ts';
+import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { checkFollow } from '../src/game/natural-cursor.ts';
 import type { NaturalObject, NaturalRun } from '../src/game/natural-cursor.ts';
 import {

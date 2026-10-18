@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HitSoundFlags, SampleSet } from '../src/index.ts';
-import type { HitObject } from '../src/index.ts';
+import { HitSoundFlags } from '../src/beatmap/types.ts';
+import type { HitObject } from '../src/objects/types.ts';
+import { SampleSet } from '../src/types.ts';
 import { process, sliderAt } from './process-fixture.ts';
 import type { OsuOptions } from './process-fixture.ts';
 

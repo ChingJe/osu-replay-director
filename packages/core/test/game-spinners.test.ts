@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { generateAutoInputs, playInputs } from '../src/game/auto.ts';
+import { createGame } from '../src/game/game.ts';
+import { SPINNER_MAX_LEAD } from '../src/game/spinner-runtime.ts';
+import type { SpinnerState } from '../src/game/types.ts';
 import {
-  SPINNER_MAX_LEAD,
   SPINNER_MAX_SPEED,
-  createGame,
-  generateAutoInputs,
-  playInputs,
   spinnerProgress,
   spinnerRequiredSpins,
   spinnerResult,
   spinnerRotationsPerSecond,
-} from '../src/index.ts';
-import type { SpinnerState } from '../src/index.ts';
+} from '../src/rules/spinner.ts';
 import { judgements, makeGame, makeMap, ofType, spin } from './game-helpers.ts';
 
 const TWO_PI = Math.PI * 2;

@@ -1,22 +1,13 @@
 /** Checks and fixtures shared by the Auto cursor tests. */
 
 import { expect } from 'vitest';
-import {
-  createGame,
-  generateAutoInputs,
-  normalizeAutoCursor,
-  playInputs,
-  sliderLastPoint,
-} from '../src/index.ts';
-import type {
-  AutoCursorOptions,
-  AutoOptions,
-  CursorMoveInput,
-  GameEvent,
-  GameInput,
-  HitObject,
-  ProcessedBeatmap,
-} from '../src/index.ts';
+import { normalizeAutoCursor } from '../src/game/auto-cursor.ts';
+import type { AutoCursorOptions } from '../src/game/auto-cursor.ts';
+import { generateAutoInputs, playInputs, sliderLastPoint } from '../src/game/auto.ts';
+import type { AutoOptions } from '../src/game/auto.ts';
+import { createGame } from '../src/game/game.ts';
+import type { CursorMoveInput, GameEvent, GameInput } from '../src/game/types.ts';
+import type { HitObject, ProcessedBeatmap } from '../src/objects/types.ts';
 import { PLAYFIELD_MARGIN } from '../src/game/natural/types.ts';
 import { makeMap, ofType } from './game-helpers.ts';
 import { anticipation, gapExcursion, measureAuto } from './auto-measure.ts';

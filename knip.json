@@ -13,6 +13,13 @@
     },
     "packages/server": {
       "includeEntryExports": true
+    },
+    "packages/core": {
+      "includeEntryExports": true
+    },
+    "packages/builtin-skin": {
+      "entry": ["src/generate.ts!"],
+      "includeEntryExports": true
     }
   }
 }

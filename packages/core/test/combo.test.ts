@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { comboColourOf, computeCombos, resolveComboColours } from '../src/index.ts';
-import type { ComboInput, Rgb } from '../src/index.ts';
+import { comboColourOf, computeCombos, resolveComboColours } from '../src/objects/combo.ts';
+import type { ComboInput } from '../src/objects/combo.ts';
+import type { Rgb } from '../src/types.ts';
 
 function object(kind: ComboInput['kind'], newCombo = false, comboColourSkip = 0): ComboInput {
   return { kind, time: 0, newCombo, comboColourSkip };
