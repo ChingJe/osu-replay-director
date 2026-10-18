@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HitSoundInfo, ProcessedBeatmap } from '@ord/core';
-import { AutoSession, STALE_SOUND_MS } from '../src/play/session.ts';
+import { AutoSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play/session.ts';
 import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
 import { playStartTime } from '../src/play/start-time.ts';
 import type { RenderFrame } from '../src/render/types.ts';
@@ -12,40 +12,90 @@ import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
  */
 const MAX_COMBO = 1 + (1 + 3 + 2 + 1) + 1;
 
-/** A music clock the test moves by hand. */
+/**
+ * A music clock the test moves by hand. Its context time is `CONTEXT_ORIGIN`
+ * seconds plus the real time since the clock was last anchored (start,
+ * resume, seek or rate change), like the real player's.
+ */
 class FakeMusic implements SessionMusic {
   time = 0;
   isPlaying = false;
   rate = 1;
+  /** Beatmap time and context time of the last anchor. */
+  private anchorTime = 0;
+  private anchorContext = CONTEXT_ORIGIN;
   currentTime(): number {
     return this.time;
   }
+  /** Context time now, from the beatmap time the test has moved the clock to. */
+  get contextNow(): number {
+    return this.anchorContext + (this.time - this.anchorTime) / 1000 / this.rate;
+  }
+  contextTimeAt(time: number): number | null {
+    if (!this.isPlaying) return null;
+    return this.anchorContext + (time - this.anchorTime) / 1000 / this.rate;
+  }
+  private reanchor(): void {
+    this.anchorContext = this.contextNow;
+    this.anchorTime = this.time;
+  }
   pause(): void {
+    this.reanchor();
     this.isPlaying = false;
   }
   resume(): void {
+    this.reanchor();
     this.isPlaying = true;
   }
   seek(time: number): void {
+    this.reanchor();
     this.time = time;
+    this.anchorTime = time;
   }
   setRate(rate: number): void {
+    this.reanchor();
     this.rate = rate;
   }
 }
 
+/** Context time at which the fake clock was first anchored, in seconds. */
+const CONTEXT_ORIGIN = 100;
+
+interface PlayedSound {
+  readonly name: string;
+  /** Context time it was scheduled for; undefined for "now". */
+  readonly when: number | undefined;
+  cancelled: boolean;
+}
+
 class FakeHitSounds implements SessionHitSounds {
-  readonly calls: string[] = [];
+  readonly played: PlayedSound[] = [];
   sliding = false;
   loops = 0;
-  playHitSound(info: HitSoundInfo): void {
-    this.calls.push(`hit ${info.hitSound}`);
+  /** Rates set on the spin loop, in order. */
+  readonly spinRates: number[] = [];
+  /** Names of the sounds that were not cancelled, in the order they were scheduled. */
+  get calls(): string[] {
+    return this.played.filter((sound) => !sound.cancelled).map((sound) => sound.name);
   }
-  playSliderTick(): void {
-    this.calls.push('tick');
+  private record(name: string, when: number | undefined) {
+    const sound: PlayedSound = { name, when, cancelled: false };
+    this.played.push(sound);
+    return {
+      setRate() {},
+      stop: () => {
+        sound.cancelled = true;
+      },
+    };
   }
-  playSkinSound(name: string): void {
-    this.calls.push(name);
+  playHitSound(info: HitSoundInfo, when?: number) {
+    return this.record(`hit ${info.hitSound}`, when);
+  }
+  playSliderTick(_info: HitSoundInfo, when?: number) {
+    return this.record('tick', when);
+  }
+  playSkinSound(name: string, when?: number) {
+    return this.record(name, when);
   }
   startSliderSlide(): void {
     this.sliding = true;
@@ -55,7 +105,10 @@ class FakeHitSounds implements SessionHitSounds {
   }
   loopSkinSound() {
     this.loops++;
-    return { setVolume() {}, stop: () => void this.loops-- };
+    return {
+      setRate: (rate: number) => void this.spinRates.push(rate),
+      stop: () => void this.loops--,
+    };
   }
 }
 
@@ -72,7 +125,10 @@ class FakeRenderer {
   }
 }
 
-function setup(beatmap: ProcessedBeatmap = makeMap([CIRCLE, SLIDER, SPINNER])) {
+function setup(
+  beatmap: ProcessedBeatmap = makeMap([CIRCLE, SLIDER, SPINNER]),
+  spinnerFrequencyModulate?: boolean,
+) {
   const music = new FakeMusic();
   const hitSounds = new FakeHitSounds();
   const renderer = new FakeRenderer();
@@ -84,6 +140,7 @@ function setup(beatmap: ProcessedBeatmap = makeMap([CIRCLE, SLIDER, SPINNER])) {
     renderer,
     music,
     hitSounds,
+    ...(spinnerFrequencyModulate === undefined ? {} : { spinnerFrequencyModulate }),
     onComplete: () => void completed++,
   });
   /** Runs frames every `step` ms of beatmap time up to `until`. */
@@ -254,5 +311,178 @@ describe('pausing and the playback speed', () => {
     session.setPlaybackSpeed(0);
     session.setPlaybackSpeed(Number.NaN);
     expect(music.rate).toBe(2);
+  });
+});
+
+describe('scheduling the sounds', () => {
+  it('schedules each sound ahead of the frame that reaches it, at its time on the audio clock', () => {
+    const { session, music, run, hitSounds } = setup();
+    session.start(-1000);
+    // The circle at 1000 is due within the lookahead of a frame at 950.
+    run(1000 - SOUND_LOOKAHEAD_MS / 2);
+    expect(hitSounds.played).toEqual([
+      { name: 'hit 8', when: expect.closeTo(CONTEXT_ORIGIN + 2, 9), cancelled: false },
+    ]);
+    expect(music.contextTimeAt(1000)).toBeCloseTo(CONTEXT_ORIGIN + 2, 9);
+    // Not again when the clock gets there.
+    run(1200);
+    expect(hitSounds.calls).toEqual(['hit 8']);
+  });
+
+  it('does not schedule further ahead than the lookahead', () => {
+    const { session, run, hitSounds } = setup();
+    session.start(-1000);
+    run(1000 - SOUND_LOOKAHEAD_MS - 20);
+    expect(hitSounds.played).toEqual([]);
+  });
+
+  it('schedules on the clock of the playback speed', () => {
+    const { session, run, hitSounds } = setup();
+    session.setPlaybackSpeed(2);
+    session.start(-1000);
+    // Twice the beatmap time passes in the same real lookahead.
+    run(1000 - SOUND_LOOKAHEAD_MS * 1.5);
+    expect(hitSounds.played).toEqual([
+      { name: 'hit 8', when: expect.closeTo(CONTEXT_ORIGIN + 1, 9), cancelled: false },
+    ]);
+  });
+
+  it('cancels sounds after the pause and schedules them again on resume', () => {
+    const { session, music, run, hitSounds } = setup();
+    session.start(-1000);
+    run(960);
+    session.pause();
+    expect(hitSounds.played).toEqual([
+      { name: 'hit 8', when: expect.any(Number), cancelled: true },
+    ]);
+    // A second later in real time.
+    music.time = 960;
+    session.resume();
+    run(980);
+    expect(hitSounds.played[1]).toEqual({
+      name: 'hit 8',
+      when: expect.closeTo(music.contextTimeAt(1000)!, 9),
+      cancelled: false,
+    });
+    run(13000);
+    // Every sound once, as without the pause.
+    expect(hitSounds.calls.filter((call) => call.startsWith('hit'))).toHaveLength(1 + 4 + 1);
+  });
+
+  it('keeps the sounds up to the pause', () => {
+    const { session, run, hitSounds } = setup();
+    session.start(-1000);
+    run(990);
+    // Paused after the circle's time: its sound stays.
+    run(1001, 11);
+    session.pause();
+    expect(hitSounds.calls).toEqual(['hit 8']);
+  });
+
+  it('reschedules the sounds ahead when the speed changes', () => {
+    const { session, music, run, hitSounds } = setup();
+    session.start(-1000);
+    run(960);
+    session.setPlaybackSpeed(2);
+    expect(hitSounds.played[0]!.cancelled).toBe(true);
+    run(976);
+    expect(hitSounds.played[1]).toEqual({
+      name: 'hit 8',
+      when: expect.closeTo(music.contextTimeAt(1000)!, 9),
+      cancelled: false,
+    });
+  });
+
+  it('cancels the scheduled sounds when moved, and plays on from the target', () => {
+    const { session, run, hitSounds } = setup();
+    session.start(-1000);
+    run(960);
+    session.moveTo(1000);
+    expect(hitSounds.played[0]!.cancelled).toBe(true);
+    run(2100);
+    // The circle at the target itself was played silently; the slider's head was not.
+    expect(hitSounds.calls).toEqual(['hit 2']);
+  });
+
+  it('cancels the scheduled sounds when stopped', () => {
+    const { session, run, hitSounds } = setup();
+    session.start(-1000);
+    run(960);
+    session.stop();
+    expect(hitSounds.calls).toEqual([]);
+  });
+});
+
+describe('the loops of a session that is not running', () => {
+  it('does not start them while idle', () => {
+    const { session, hitSounds } = setup();
+    // In the middle of the slider and of the spinner, not started.
+    session.prepare(2500);
+    session.update();
+    session.prepare(8000);
+    session.update();
+    expect(hitSounds.sliding).toBe(false);
+    expect(hitSounds.loops).toBe(0);
+  });
+
+  it('does not restart them while paused', () => {
+    const { session, run, hitSounds } = setup();
+    session.start(-1000);
+    run(8000);
+    session.pause();
+    session.update();
+    expect(hitSounds.loops).toBe(0);
+  });
+});
+
+describe('the spin sound', () => {
+  it("rises in pitch with the spinner, from stable's 20 000 Hz", () => {
+    const { session, run, hitSounds } = setup();
+    session.start(-1000);
+    run(6100);
+    run(11900);
+    const rates = hitSounds.spinRates;
+    expect(rates[0]).toBeGreaterThanOrEqual(20_000 / 44_100);
+    expect(rates[0]).toBeLessThan(0.6);
+    expect(rates.at(-1)).toBeGreaterThan(1);
+    expect(rates.every((rate, i) => i === 0 || rate >= rates[i - 1]!)).toBe(true);
+  });
+
+  it('keeps its pitch when the skin turns SpinnerFrequencyModulate off', () => {
+    const { session, run, hitSounds } = setup(undefined, false);
+    session.start(-1000);
+    run(11900);
+    expect(new Set(hitSounds.spinRates)).toEqual(new Set([1]));
+  });
+});
+
+describe('the end of an attempt', () => {
+  it('pauses as a completed playback when the pause judges the last object', () => {
+    const { session, music, run, completed } = setup();
+    session.start(-1000);
+    run(11900);
+    expect(session.status).toBe('running');
+    music.time = 12400;
+    expect(session.pause()).toBe(true);
+    expect(session.status).toBe('completed');
+    expect(completed()).toBe(1);
+    expect(music.isPlaying).toBe(false);
+  });
+
+  it('draws the cursor released once everything is judged', () => {
+    const { session, run, renderer } = setup();
+    session.start(-1000);
+    run(13000);
+    expect(session.status).toBe('completed');
+    expect(session.game.held).toBe(true);
+    expect(renderer.last!.cursor!.pressed).toBe(false);
+  });
+
+  it('moves to an input at the target with that input applied', () => {
+    const { session, renderer } = setup();
+    // Auto presses for the circle exactly at its time.
+    session.prepare(1000);
+    session.update();
+    expect(renderer.last!.objects[0]!.result).toBe(300);
   });
 });

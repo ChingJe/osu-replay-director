@@ -5,18 +5,25 @@
  * Every frame reads the music clock, feeds the engine Auto's inputs that are
  * due by then, lets the engine process everything up to that time and draws.
  * The engine's events update the per-object play state the renderer draws
- * from and play their sounds.
+ * from.
+ *
+ * The sounds do not wait for the frame that reaches them: Auto's inputs are
+ * fixed, so every sound of the playback is known in advance, and each is
+ * scheduled on the audio clock a little ahead, at the exact moment the music
+ * reaches its time. Whatever changes that moment (a pause, a move, a speed
+ * change) cancels the sounds that have not played yet; they are scheduled
+ * again from the new state.
  *
  * Moving to another time starts a fresh attempt held there: the engine is
  * brought up to the target at once, without a sound, by Auto's own inputs,
  * so everything before it is played exactly as it would have been.
  */
 
-import { createGame, generateAutoInputs } from '@ord/core';
+import { createGame, generateAutoInputs, playInputs } from '@ord/core';
 import type { AutoCursorOptions, Game, GameEvent, GameInput, ProcessedBeatmap } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
-import type { LoopHandle } from '../audio/sample-bank.ts';
+import type { SoundHandle } from '../audio/sample-bank.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { RenderFrame, RenderNotification } from '../render/types.ts';
 import { countdownAt, countdownSections } from './countdown.ts';
@@ -24,14 +31,23 @@ import type { CountdownSection } from './countdown.ts';
 import { PlayStates } from './play-states.ts';
 import { songProgressAt, songProgressBounds } from './song-progress.ts';
 import type { SongProgressBounds } from './song-progress.ts';
-import { playSoundAction, soundActionFor } from './sounds.ts';
+import { playSoundAction, soundTimeline, spinnerSpinRate } from './sounds.ts';
+import type { TimedSound } from './sounds.ts';
 
 /**
- * An event this much older than the clock (in beatmap ms) is not sounded: the
- * frame came too late for the sound to mean anything (a long hitch, or a
- * playback speed so high that a frame covers several objects).
+ * A sound this much older than the clock (in beatmap ms) when its turn comes
+ * is not played: the frame came too late for it to mean anything (a long
+ * hitch of the page).
  */
 export const STALE_SOUND_MS = 250;
+
+/**
+ * How far ahead of the clock sounds are scheduled, in real ms. Longer than a
+ * frame, so that a sound is on the audio clock before its time comes even
+ * when a frame is late; short, so that little is cancelled and scheduled
+ * again on a pause or a speed change.
+ */
+export const SOUND_LOOKAHEAD_MS = 100;
 
 export type SessionStatus = 'idle' | 'running' | 'paused' | 'completed';
 
@@ -41,7 +57,7 @@ export type SessionRenderer = Pick<GameRenderer, 'render' | 'reset'>;
 /** What the session needs of the music player. */
 export type SessionMusic = Pick<
   MusicPlayer,
-  'currentTime' | 'pause' | 'resume' | 'seek' | 'setRate' | 'isPlaying'
+  'currentTime' | 'contextTimeAt' | 'pause' | 'resume' | 'seek' | 'setRate' | 'isPlaying'
 >;
 
 /** What the session needs of the hit sound player. */
@@ -64,6 +80,11 @@ export interface SessionOptions {
   renderer: SessionRenderer;
   music: SessionMusic;
   hitSounds: SessionHitSounds;
+  /**
+   * The skin's `SpinnerFrequencyModulate`: whether the spin sound rises in
+   * pitch as the spinner fills up. True when absent, as in stable.
+   */
+  spinnerFrequencyModulate?: boolean;
   /** Called once per attempt when every object has been judged. */
   onComplete?(): void;
 }
@@ -81,7 +102,13 @@ export class AutoSession {
   private completedEarly = false;
   private readonly notifications: RenderNotification[] = [];
   private readonly frame: RenderFrame;
-  private spinLoop: LoopHandle | null = null;
+  private spinLoop: SoundHandle | null = null;
+  /** Every sound of the playback, in time order. */
+  private readonly sounds: readonly TimedSound[];
+  /** The next sound of `sounds` to schedule. */
+  private soundIndex = 0;
+  /** Scheduled sounds whose time the clock may not have reached yet, in time order. */
+  private scheduled: { readonly time: number; readonly handle: SoundHandle }[] = [];
   private renderer: SessionRenderer;
   /** Where a countdown shows; set by `prepare`. */
   private countdowns: readonly CountdownSection[] = [];
@@ -96,6 +123,10 @@ export class AutoSession {
     this.autoInputs = generateAutoInputs(
       this.beatmap,
       options.autoCursor ? { cursor: options.autoCursor } : {},
+    );
+    this.sounds = soundTimeline(
+      playInputs(createGame(this.beatmap), this.autoInputs),
+      this.beatmap,
     );
     this.engine = createGame(this.beatmap);
     this.states = new PlayStates(this.beatmap);
@@ -143,8 +174,16 @@ export class AutoSession {
     this.applyRate();
   }
 
+  /** Beatmap ms per real ms. */
+  private get rate(): number {
+    return this.engine.clockRate * this.speed;
+  }
+
   private applyRate(): void {
-    this.options.music.setRate(this.engine.clockRate * this.speed);
+    const { music } = this.options;
+    music.setRate(this.rate);
+    // The sounds ahead were scheduled for the old rate.
+    if (music.isPlaying) this.cancelSoundsAfter(music.currentTime());
   }
 
   /**
@@ -155,6 +194,7 @@ export class AutoSession {
   prepare(time: number): void {
     const { music } = this.options;
     this.stopLoops();
+    this.cancelSoundsAfter(Number.NEGATIVE_INFINITY);
     music.pause();
     music.seek(time);
     this.engine = createGame(this.beatmap);
@@ -173,6 +213,8 @@ export class AutoSession {
     this.renderer.reset();
     this.current = 'idle';
     this.catchUp(time);
+    // What happened up to and with `time` was silent.
+    this.soundIndex = this.firstSoundAfter(time);
   }
 
   /** Starts the clock of a prepared attempt. */
@@ -205,17 +247,27 @@ export class AutoSession {
     if (this.current === 'completed') {
       // Everything is judged; only the music and the last animations run on.
       if (!music.isPlaying) return false;
-      music.pause();
+      this.holdMusic();
       return true;
     }
     if (this.current !== 'running') return false;
     // Everything up to the pause still happens, with its sounds.
-    this.process(music.currentTime());
+    const now = music.currentTime();
+    this.process(now);
+    this.scheduleSounds(now);
+    // The last object was judged just now: pause as a completed playback.
     if (this.current !== 'running') return this.pause();
-    music.pause();
+    this.holdMusic();
     this.stopLoops();
     this.current = 'paused';
     return true;
+  }
+
+  /** Pauses the music and cancels the sounds after the time it holds at. */
+  private holdMusic(): void {
+    const { music } = this.options;
+    music.pause();
+    this.cancelSoundsAfter(music.currentTime());
   }
 
   /** Continues after `pause`. */
@@ -232,7 +284,7 @@ export class AutoSession {
   /** Stops the music and the loops. The renderer and audio objects are the owner's to release. */
   stop(): void {
     this.stopLoops();
-    this.options.music.pause();
+    this.holdMusic();
     if (this.current === 'running') this.current = 'paused';
   }
 
@@ -243,8 +295,10 @@ export class AutoSession {
 
   /** One animation frame: process what happened since the last one and draw. */
   update(): void {
-    const now = this.options.music.currentTime();
+    const { music } = this.options;
+    const now = music.currentTime();
     if (this.current === 'running' || this.current === 'completed') this.process(now);
+    if (music.isPlaying) this.scheduleSounds(now);
     this.draw(now);
   }
 
@@ -275,16 +329,12 @@ export class AutoSession {
       for (const event of engine.applyInput(inputs[this.autoIndex++]!)) events.push(event);
     }
     for (const event of engine.advance(now)) events.push(event);
-    this.handle(events, now);
+    this.handle(events);
   }
 
-  private handle(events: readonly GameEvent[], now: number): void {
+  private handle(events: readonly GameEvent[]): void {
     for (const event of events) {
       this.states.apply(event);
-      const action = soundActionFor(event, this.beatmap);
-      if (action !== null && now - event.time <= STALE_SOUND_MS) {
-        playSoundAction(this.options.hitSounds, action);
-      }
       if (event.type === 'shake') {
         this.notifications.push({
           type: 'shake',
@@ -295,6 +345,55 @@ export class AutoSession {
         this.complete();
       }
     }
+  }
+
+  /**
+   * Schedules the sounds up to a little ahead of `now`, each at the context
+   * time the music reaches its time.
+   */
+  private scheduleSounds(now: number): void {
+    const { music, hitSounds } = this.options;
+    // Sounds the clock has reached are playing or over: not to be cancelled.
+    let played = 0;
+    while (played < this.scheduled.length && this.scheduled[played]!.time <= now) played++;
+    if (played > 0) this.scheduled.splice(0, played);
+
+    const horizon = now + SOUND_LOOKAHEAD_MS * this.rate;
+    const sounds = this.sounds;
+    while (this.soundIndex < sounds.length && sounds[this.soundIndex]!.time <= horizon) {
+      const sound = sounds[this.soundIndex++]!;
+      if (now - sound.time > STALE_SOUND_MS) continue;
+      const when = music.contextTimeAt(sound.time) ?? undefined;
+      const handle = playSoundAction(hitSounds, sound.action, when);
+      this.scheduled.push({ time: sound.time, handle });
+    }
+  }
+
+  /**
+   * Cancels the scheduled sounds later than `time`; they are scheduled again
+   * when the clock runs on.
+   */
+  private cancelSoundsAfter(time: number): void {
+    const kept: typeof this.scheduled = [];
+    for (const entry of this.scheduled) {
+      if (entry.time > time) entry.handle.stop();
+      else kept.push(entry);
+    }
+    this.scheduled = kept;
+    this.soundIndex = Math.min(this.soundIndex, this.firstSoundAfter(time));
+  }
+
+  /** Index of the first sound later than `time` (`sounds.length` when none is). */
+  private firstSoundAfter(time: number): number {
+    const sounds = this.sounds;
+    let low = 0;
+    let high = sounds.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (sounds[middle]!.time <= time) low = middle + 1;
+      else high = middle;
+    }
+    return low;
   }
 
   /** Every object is judged. The music runs on so that the last animations play out. */
@@ -314,12 +413,18 @@ export class AutoSession {
     if (slider) hitSounds.startSliderSlide(slider.hitSound);
     else hitSounds.stopSliderSlide();
 
-    const spinning = this.states.spinningSpinner(this.engine.objects, now) !== null;
-    if (spinning && this.spinLoop === null) {
+    const spinning = this.states.spinningSpinner(this.engine.objects, now);
+    if (spinning !== null && this.spinLoop === null) {
       this.spinLoop = hitSounds.loopSkinSound('spinnerspin');
-    } else if (!spinning && this.spinLoop !== null) {
+    } else if (spinning === null && this.spinLoop !== null) {
       this.spinLoop.stop();
       this.spinLoop = null;
+    }
+    const state = spinning === null ? undefined : this.engine.objects[spinning];
+    if (this.spinLoop !== null && state?.kind === 'spinner') {
+      this.spinLoop.setRate(
+        this.options.spinnerFrequencyModulate === false ? 1 : spinnerSpinRate(state),
+      );
     }
   }
 

@@ -7,32 +7,42 @@ import {
   sliderTickUrl,
 } from './hitsounds.ts';
 import type { SampleSources, SkinSoundName } from './hitsounds.ts';
-import type { LoopHandle, SampleBank } from './sample-bank.ts';
+import { SILENT_SOUND } from './sample-bank.ts';
+import type { SampleBank, SoundHandle } from './sample-bank.ts';
 
 /** Converts a hit sound volume (0-100) to a gain (0..1). */
 function gainOf(info: HitSoundInfo): number {
   return info.volume / 100;
 }
 
+/** One handle for the samples a sound is made of. */
+function combined(handles: readonly SoundHandle[]): SoundHandle {
+  if (handles.length === 0) return SILENT_SOUND;
+  if (handles.length === 1) return handles[0]!;
+  return {
+    setRate(rate) {
+      for (const handle of handles) handle.setRate(rate);
+    },
+    stop() {
+      for (const handle of handles) handle.stop();
+    },
+  };
+}
+
 /**
  * Plays the sounds of gameplay: resolves each sound to its sample files for
- * the current beatmap set and skin and plays them through a
- * {@link SampleBank}. Sounds play immediately when asked for; nothing is
- * scheduled ahead. The effect volume is the bank's volume.
+ * the beatmap set and skin and plays them through a {@link SampleBank}.
+ * One-shot sounds play at a given context time (now by default), so that
+ * they can be scheduled ahead of the frame; the returned handle cancels one
+ * that has not played yet. The effect volume is the bank's volume.
  */
 export class HitSoundPlayer {
   private readonly bank: SampleBank;
-  private sources: SampleSources;
-  private slide: { readonly key: string; readonly loops: readonly LoopHandle[] } | null = null;
+  private readonly sources: SampleSources;
+  private slide: { readonly key: string; readonly loops: readonly SoundHandle[] } | null = null;
 
   constructor(bank: SampleBank, sources: SampleSources) {
     this.bank = bank;
-    this.sources = sources;
-  }
-
-  /** Switches beatmap set and/or skin. Stops the slide sound. */
-  setSources(sources: SampleSources): void {
-    this.stopSliderSlide();
     this.sources = sources;
   }
 
@@ -45,21 +55,19 @@ export class HitSoundPlayer {
     return this.bank.preload(beatmapSampleUrls(beatmap, this.sources));
   }
 
-  /** Effect volume, 0..1. */
-  setVolume(volume: number): void {
-    this.bank.setVolume(volume);
-  }
-
-  /** Plays the hit sound of a circle, a spinner or one slider edge. */
-  playHitSound(info: HitSoundInfo): void {
+  /**
+   * Plays the hit sound of a circle, a spinner or one slider edge.
+   * @param when Context time in seconds; now when absent.
+   */
+  playHitSound(info: HitSoundInfo, when?: number): SoundHandle {
     const volume = gainOf(info);
-    for (const url of hitSoundUrls(info, this.sources)) this.bank.play(url, volume);
+    return combined(this.playAll(hitSoundUrls(info, this.sources), volume, when));
   }
 
   /** Plays the tick sound of a slider; `info` is the slider's `hitSound`. */
-  playSliderTick(info: HitSoundInfo): void {
+  playSliderTick(info: HitSoundInfo, when?: number): SoundHandle {
     const url = sliderTickUrl(info, this.sources);
-    if (url !== null) this.bank.play(url, gainOf(info));
+    return combined(url === null ? [] : this.playAll([url], gainOf(info), when));
   }
 
   /**
@@ -95,14 +103,23 @@ export class HitSoundPlayer {
   }
 
   /** Plays a non-hit skin sound once, e.g. `combobreak`. */
-  playSkinSound(name: SkinSoundName, volume = 1): void {
+  playSkinSound(name: SkinSoundName, when?: number): SoundHandle {
     const url = skinSoundUrl(name, this.sources);
-    if (url !== null) this.bank.play(url, volume);
+    return combined(url === null ? [] : this.playAll([url], 1, when));
   }
 
-  /** Loops a non-hit skin sound (e.g. `spinnerspin`) until the handle is stopped. */
-  loopSkinSound(name: SkinSoundName, volume = 1): LoopHandle {
+  /** Loops a non-hit skin sound (e.g. `spinnerspin`) from now until the handle is stopped. */
+  loopSkinSound(name: SkinSoundName): SoundHandle {
     const url = skinSoundUrl(name, this.sources);
-    return url === null ? { setVolume() {}, stop() {} } : this.bank.playLoop(url, volume);
+    return url === null ? SILENT_SOUND : this.bank.playLoop(url);
+  }
+
+  private playAll(urls: Iterable<string>, volume: number, when?: number): SoundHandle[] {
+    const handles: SoundHandle[] = [];
+    for (const url of urls) {
+      const handle = this.bank.play(url, volume, when);
+      if (handle !== null) handles.push(handle);
+    }
+    return handles;
   }
 }

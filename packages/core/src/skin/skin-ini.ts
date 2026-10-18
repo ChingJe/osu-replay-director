@@ -37,6 +37,8 @@ export interface SkinGeneral {
   allowSliderBallTint: boolean;
   layeredHitSounds: boolean;
   spinnerFadePlayfield: boolean;
+  /** Whether the pitch of the spin sound rises as a spinner fills up. */
+  spinnerFrequencyModulate: boolean;
 }
 
 export interface SkinColours {
@@ -99,6 +101,7 @@ export function defaultSkinIni(): SkinIni {
       allowSliderBallTint: false,
       layeredHitSounds: true,
       spinnerFadePlayfield: false,
+      spinnerFrequencyModulate: true,
     },
     colours: {
       combo: defaultComboColours(),
@@ -223,6 +226,9 @@ function parseGeneral(general: SkinGeneral, key: string, value: string): void {
       break;
     case 'SpinnerFadePlayfield':
       general.spinnerFadePlayfield = parseBool(value, general.spinnerFadePlayfield);
+      break;
+    case 'SpinnerFrequencyModulate':
+      general.spinnerFrequencyModulate = parseBool(value, general.spinnerFrequencyModulate);
       break;
     default:
       break;

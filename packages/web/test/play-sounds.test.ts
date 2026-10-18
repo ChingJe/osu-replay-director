@@ -6,6 +6,7 @@ import {
   edgeSoundIndex,
   playSoundAction,
   soundActionFor,
+  soundTimeline,
 } from '../src/play/sounds.ts';
 import type { SoundAction } from '../src/play/sounds.ts';
 import type { HitSoundPlayer } from '../src/audio/hitsound-player.ts';
@@ -147,20 +148,34 @@ describe('sound of an engine event', () => {
 });
 
 describe('playing a sound action', () => {
-  it('calls the matching method of the hit sound player', () => {
+  it('calls the matching method of the hit sound player, with the start time', () => {
     const calls: unknown[][] = [];
     const player = {
       playHitSound: (...args: unknown[]) => void calls.push(['hit', ...args]),
       playSliderTick: (...args: unknown[]) => void calls.push(['tick', ...args]),
       playSkinSound: (...args: unknown[]) => void calls.push(['skin', ...args]),
     } as unknown as HitSoundPlayer;
-    playSoundAction(player, { type: 'hit', info: slider.edgeSounds[1]! });
-    playSoundAction(player, { type: 'tick', info: slider.hitSound });
+    playSoundAction(player, { type: 'hit', info: slider.edgeSounds[1]! }, 2.5);
+    playSoundAction(player, { type: 'tick', info: slider.hitSound }, 3);
     playSoundAction(player, { type: 'skin', name: 'combobreak' });
     expect(calls).toEqual([
-      ['hit', slider.edgeSounds[1]],
-      ['tick', slider.hitSound],
-      ['skin', 'combobreak'],
+      ['hit', slider.edgeSounds[1], 2.5],
+      ['tick', slider.hitSound, 3],
+      ['skin', 'combobreak', undefined],
+    ]);
+  });
+});
+
+describe('the sound timeline', () => {
+  it('lists the sounding events in time order, keeping the order of equal times', () => {
+    const late: GameEvent = { type: 'failed', time: 900 };
+    const early: GameEvent = { type: 'comboBreak', time: 100, combo: 50 };
+    const silent: GameEvent = { type: 'completed', time: 50 };
+    const same: GameEvent = { type: 'failed', time: 100 };
+    expect(soundTimeline([late, silent, early, same], beatmap)).toEqual([
+      { time: 100, action: { type: 'skin', name: 'combobreak' } },
+      { time: 100, action: { type: 'skin', name: 'failsound' } },
+      { time: 900, action: { type: 'skin', name: 'failsound' } },
     ]);
   });
 });

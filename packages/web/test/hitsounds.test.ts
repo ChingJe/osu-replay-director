@@ -359,16 +359,9 @@ const TEST_BEATMAP = beatmapOf([
   { kind: 'spinner', hitSound: info({ normalSet: SampleSet.Drum }) },
 ]);
 
-describe('beatmap hit sounds switched off', () => {
+describe('sources without a beatmap set', () => {
   const on = sources();
-  const off = createSampleSources(BEATMAP, createSkinResolver(skinManifest(true), null), false);
-
-  it('defaults to on', () => {
-    expect(on.beatmap).toBe(BEATMAP);
-    expect(
-      createSampleSources(BEATMAP, createSkinResolver(skinManifest(true), null), true).beatmap,
-    ).toBe(BEATMAP);
-  });
+  const off = createSampleSources(null, createSkinResolver(skinManifest(true), null));
 
   it('treats every sample index as 0: the skin file, where on gives the beatmap file', () => {
     const cases: [name: string, index: number, beatmapFile: string][] = [
@@ -524,12 +517,11 @@ describe('SampleBank', () => {
 
   it('plays a loaded sample through its own gain and the bank gain', async () => {
     const { context, bank } = setup();
-    bank.setVolume(0.5);
     await bank.preload(['/a.wav']);
-    expect(bank.play('/a.wav', 0.8)).toBe(true);
+    expect(bank.play('/a.wav', 0.8)).not.toBeNull();
 
     const [master, voice] = context.gains;
-    expect(master!.gain.value).toBe(0.5);
+    expect(master!.gain.value).toBe(1);
     expect(master!.outputs).toEqual([context.destination]);
     expect(voice!.gain.value).toBe(0.8);
     expect(voice!.outputs).toEqual([master]);
@@ -557,14 +549,14 @@ describe('SampleBank', () => {
 
   it('skips a sample that is not loaded yet and starts loading it', async () => {
     const { context, bank, fetched } = setup();
-    expect(bank.play('/late.wav')).toBe(false);
+    expect(bank.play('/late.wav')).toBeNull();
     expect(context.sources).toHaveLength(0);
     expect(fetched).toEqual(['/late.wav']);
     // Still loading: skipped again, not fetched again.
-    expect(bank.play('/late.wav')).toBe(false);
+    expect(bank.play('/late.wav')).toBeNull();
     expect(fetched).toEqual(['/late.wav']);
     await bank.load('/late.wav');
-    expect(bank.play('/late.wav')).toBe(true);
+    expect(bank.play('/late.wav')).not.toBeNull();
   });
 
   it('remembers undecodable and empty files as silent', async () => {
@@ -573,8 +565,8 @@ describe('SampleBank', () => {
     expect(await bank.load('/broken.wav')).toBeNull();
     expect(bank.isLoaded('/broken.wav')).toBe(true);
     expect(bank.isLoaded('/empty.wav')).toBe(true);
-    expect(bank.play('/broken.wav')).toBe(false);
-    expect(bank.play('/empty.wav')).toBe(false);
+    expect(bank.play('/broken.wav')).toBeNull();
+    expect(bank.play('/empty.wav')).toBeNull();
     expect(fetched).toEqual(['/broken.wav', '/empty.wav']);
     // The empty file was never handed to the decoder.
     expect(context.decodeCalls).toBe(1);
@@ -588,10 +580,10 @@ describe('SampleBank', () => {
     await bank.preload(['/tiny.wav', '/a.wav']);
     expect(await bank.load('/tiny.wav')).toBeNull();
     expect(bank.isLoaded('/tiny.wav')).toBe(true);
-    expect(bank.play('/tiny.wav')).toBe(false);
+    expect(bank.play('/tiny.wav')).toBeNull();
     bank.playLoop('/tiny.wav').stop();
     expect(context.sources).toHaveLength(0);
-    expect(bank.play('/a.wav')).toBe(true);
+    expect(bank.play('/a.wav')).not.toBeNull();
   });
 
   it('reports failed fetches from preload and retries them later', async () => {
@@ -599,10 +591,10 @@ describe('SampleBank', () => {
     failing.add('/gone.wav');
     expect(await bank.preload(['/a.wav', '/gone.wav'])).toEqual(['/gone.wav']);
     expect(bank.isLoaded('/gone.wav')).toBe(false);
-    expect(bank.play('/a.wav')).toBe(true);
+    expect(bank.play('/a.wav')).not.toBeNull();
 
     // Playing does not request a failed URL again...
-    expect(bank.play('/gone.wav')).toBe(false);
+    expect(bank.play('/gone.wav')).toBeNull();
     bank.playLoop('/gone.wav').stop();
     bank.request('/gone.wav');
     await Promise.resolve();
@@ -614,7 +606,7 @@ describe('SampleBank', () => {
     failing.clear();
     expect(await bank.load('/gone.wav')).not.toBeNull();
     expect(fetched).toEqual(['/a.wav', '/gone.wav', '/gone.wav', '/gone.wav']);
-    expect(bank.play('/gone.wav')).toBe(true);
+    expect(bank.play('/gone.wav')).not.toBeNull();
     expect(await bank.preload(['/gone.wav'])).toEqual([]);
   });
 
@@ -627,35 +619,48 @@ describe('SampleBank', () => {
     expect(source.loop).toBe(true);
     expect(voice.gain.value).toBe(0.6);
 
-    loop.setVolume(0.2);
-    expect(voice.gain.value).toBe(0.2);
     loop.stop();
     expect(source.stopped).toBe(true);
     expect(source.outputs).toHaveLength(0);
     expect(voice.outputs).toHaveLength(0);
     // Idempotent.
     loop.stop();
-    loop.setVolume(1);
-    expect(voice.gain.value).toBe(0.2);
+    expect(source.outputs).toHaveLength(0);
   });
 
-  it('counts the samples that are sounding', async () => {
+  it('schedules a sound at a context time and cancels it before it plays', async () => {
     const { context, bank } = setup();
     await bank.preload(['/a.wav']);
-    bank.play('/a.wav');
-    bank.play('/a.wav');
+    const later = bank.play('/a.wav', 1, 12.5)!;
+    bank.play('/a.wav', 1, -3);
+    bank.play('/a.wav', 1, Number.NaN);
+    expect(context.sources.map((source) => source.started?.when)).toEqual([12.5, 0, 0]);
+    later.stop();
+    expect(context.sources[0]!.stopped).toBe(true);
+    expect(context.sources[0]!.outputs).toEqual([]);
+    // A sound that has ended by itself is left alone.
+    const ended = bank.play('/a.wav')!;
+    context.sources[3]!.finish();
+    ended.stop();
+    expect(context.sources[3]!.stopped).toBe(false);
+  });
+
+  it('changes the rate of a sound through its handle', async () => {
+    const { context, bank } = setup();
+    await bank.preload(['/a.wav']);
     const loop = bank.playLoop('/a.wav');
-    expect(bank.playingCount).toBe(3);
-    context.sources[0]!.finish();
-    expect(bank.playingCount).toBe(2);
+    loop.setRate(1.5);
+    loop.setRate(0);
+    expect(context.sources[0]!.playbackRate.value).toBe(1.5);
     loop.stop();
-    expect(bank.playingCount).toBe(1);
+    loop.setRate(2);
+    expect(context.sources[0]!.playbackRate.value).toBe(1.5);
   });
 
   it('returns an inert loop handle for an unavailable sample', async () => {
     const { context, bank } = setup();
     const loop = bank.playLoop('/missing.wav');
-    loop.setVolume(0.5);
+    loop.setRate(0.5);
     loop.stop();
     await bank.load('/missing.wav');
     expect(context.sources).toHaveLength(0);
@@ -664,27 +669,22 @@ describe('SampleBank', () => {
   it('clamps volumes', async () => {
     const { context, bank } = setup();
     await bank.preload(['/a.wav']);
-    bank.setVolume(7);
-    expect(bank.volume).toBe(1);
     bank.play('/a.wav', -2);
     bank.play('/a.wav', 1.2);
     expect(context.gains[1]!.gain.value).toBe(0);
     expect(context.gains[2]!.gain.value).toBe(1);
   });
 
-  it('discards loads that finish after clear()', async () => {
-    const { bank, fetched, holdFetches, releaseFetches } = setup();
+  it('discards loads that finish after dispose()', async () => {
+    const { context, bank, holdFetches, releaseFetches } = setup();
     holdFetches();
     const stale = bank.load('/a.wav');
-    bank.clear();
-    const fresh = bank.load('/a.wav');
-    expect(bank.isLoaded('/a.wav')).toBe(false);
+    bank.dispose();
     releaseFetches();
-    await Promise.all([stale, fresh]);
-    expect(fetched).toEqual(['/a.wav', '/a.wav']);
-    expect(bank.isLoaded('/a.wav')).toBe(true);
-    bank.clear();
+    expect(await stale).not.toBeNull();
+    // Nothing is kept of it: the bank does not hold on to decoded audio.
     expect(bank.isLoaded('/a.wav')).toBe(false);
+    expect(context.gains[0]!.outputs).toEqual([]);
   });
 });
 
@@ -729,17 +729,22 @@ describe('HitSoundPlayer', () => {
     ]);
   });
 
+  it('schedules every part of a hit sound at one time and cancels them together', async () => {
+    const { context, player } = await setup();
+    const handle = player.playHitSound(info({ hitSound: Clap, index: 1, volume: 60 }), 3.5);
+    expect(context.sources.map((source) => source.started?.when)).toEqual([3.5, 3.5]);
+    handle.stop();
+    expect(context.activeSources).toEqual([]);
+    expect(player.playSliderTick(info({ normalSet: SampleSet.Normal }), 4).stop).toBeTypeOf(
+      'function',
+    );
+    expect(context.sources[2]!.started?.when).toBe(4);
+  });
+
   it('respects LayeredHitSounds off', async () => {
     const { player, played } = await setup(false);
     player.playHitSound(info({ hitSound: Clap, index: 1, volume: 100 }));
     expect(played().map((sound) => sound.url)).toEqual([`${B}/soft-hitclap.wav`]);
-  });
-
-  it('applies the effect volume on the shared output', async () => {
-    const { context, player } = await setup();
-    player.setVolume(0.25);
-    expect(context.gains[0]!.gain.value).toBe(0.25);
-    expect(context.gains[0]!.outputs).toEqual([context.destination]);
   });
 
   it('plays slider ticks and skin sounds', async () => {
@@ -748,12 +753,12 @@ describe('HitSoundPlayer', () => {
     // No soft-slidertick anywhere: silent.
     player.playSliderTick(info());
     player.playSkinSound('combobreak');
-    player.playSkinSound('spinnerbonus', 0.5);
+    player.playSkinSound('spinnerbonus', 7.25);
     player.playSkinSound('spinnerspin');
     expect(played().map(({ url, volume }) => ({ url, volume }))).toEqual([
       { url: `${S}/normal-slidertick.wav`, volume: 0.5 },
       { url: `${S}/combobreak.wav`, volume: 1 },
-      { url: `${S}/spinnerbonus.wav`, volume: 0.5 },
+      { url: `${S}/spinnerbonus.wav`, volume: 1 },
     ]);
   });
 
@@ -786,10 +791,6 @@ describe('HitSoundPlayer', () => {
       { url: `${S}/normal-sliderslide.wav`, volume: 0.4, loop: true, stopped: false },
     ]);
     expect(context.activeSources).toHaveLength(1);
-
-    // Switching sources stops it.
-    player.setSources(sources(false));
-    expect(context.activeSources).toHaveLength(0);
   });
 
   it('starts the slide sound on a later call when its samples were not loaded yet', async () => {
@@ -834,7 +835,7 @@ describe('HitSoundPlayer', () => {
 
   it('loops skin sounds through a handle', async () => {
     const { context, player } = await setup();
-    const bonus = player.loopSkinSound('spinnerbonus', 0.4);
+    const bonus = player.loopSkinSound('spinnerbonus');
     expect(context.activeSources).toHaveLength(1);
     expect(context.activeSources[0]!.loop).toBe(true);
     bonus.stop();

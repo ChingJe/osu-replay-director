@@ -2,6 +2,7 @@
 
 import { BeatmapParseError, builtinSkinId, parseBeatmap, processBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetManifest, ProcessedBeatmap } from '@ord/core';
+import { fetchText } from '../fetch.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../library/ipc.ts';
 import { loadSkin } from '../skin/index.ts';
@@ -31,12 +32,6 @@ export interface PlayData {
   backgroundUrl: string | null;
 }
 
-async function fetchText(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) throw new PlayLoadError('The beatmap file could not be read.');
-  return response.text();
-}
-
 /** Fetches and processes the difficulty and resolves the skin. Throws `PlayLoadError` or an IPC error. */
 export async function loadPlayData(target: PlayTarget): Promise<PlayData> {
   const manifest = await call('library.beatmapSetManifest', { id: target.setId });
@@ -44,7 +39,10 @@ export async function loadPlayData(target: PlayTarget): Promise<PlayData> {
   if (osuUrl === null) throw new PlayLoadError('The beatmap file of this difficulty is missing.');
 
   const [osuText, skin] = await Promise.all([
-    fetchText(osuUrl),
+    fetchText(osuUrl).catch((error: unknown) => {
+      console.error(error);
+      throw new PlayLoadError('The beatmap file could not be read.');
+    }),
     loadSkin(target.skinId, FALLBACK_SKIN_ID),
   ]);
   let parsed: Beatmap;

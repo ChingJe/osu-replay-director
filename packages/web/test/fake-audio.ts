@@ -17,21 +17,7 @@ class FakeNode implements AudioNodeLike {
 }
 
 export class FakeGain extends FakeNode implements GainNodeLike {
-  /** Scheduled changes of the gain, in call order. */
-  readonly automation: { type: 'set' | 'ramp' | 'cancel'; value: number; time: number }[] = [];
-  readonly gain = {
-    value: 1,
-    setValueAtTime: (value: number, time: number): void => {
-      this.automation.push({ type: 'set', value, time });
-    },
-    linearRampToValueAtTime: (value: number, time: number): void => {
-      this.automation.push({ type: 'ramp', value, time });
-    },
-    /** Recorded with a value of 0; what was scheduled before stays in the list. */
-    cancelScheduledValues: (time: number): void => {
-      this.automation.push({ type: 'cancel', value: 0, time });
-    },
-  };
+  readonly gain = { value: 1 };
 }
 
 export class FakeSource extends FakeNode implements AudioBufferSourceLike {
@@ -42,17 +28,14 @@ export class FakeSource extends FakeNode implements AudioBufferSourceLike {
   /** Arguments of `start()`, null until started. */
   started: { when: number; offset: number } | null = null;
   stopped = false;
-  /** The `when` of `stop()`; undefined for "now". */
-  stoppedAt: number | undefined = undefined;
 
   start(when = 0, offset = 0): void {
     if (this.started) throw new Error('start() called twice');
     this.started = { when, offset };
   }
-  stop(when?: number): void {
+  stop(): void {
     if (!this.started) throw new Error('stop() before start()');
     this.stopped = true;
-    this.stoppedAt = when;
   }
   /** Simulates the natural end of playback. */
   finish(): void {

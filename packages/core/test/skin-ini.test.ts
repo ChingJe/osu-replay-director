@@ -21,6 +21,7 @@ describe('parseSkinIni', () => {
         allowSliderBallTint: false,
         layeredHitSounds: true,
         spinnerFadePlayfield: false,
+        spinnerFrequencyModulate: true,
       },
       colours: {
         combo: [
@@ -68,6 +69,7 @@ describe('parseSkinIni', () => {
         'AllowSliderBallTint: 1',
         'LayeredHitSounds: 0',
         'SpinnerFadePlayfield: 1',
+        'SpinnerFrequencyModulate: 0',
       ].join('\r\n'),
     );
     expect(ini.general).toEqual({
@@ -84,6 +86,7 @@ describe('parseSkinIni', () => {
       allowSliderBallTint: true,
       layeredHitSounds: false,
       spinnerFadePlayfield: true,
+      spinnerFrequencyModulate: false,
     });
 
     expect(parseSkinIni('[General]\nVersion: 2.5').general.version).toBe(2.5);
@@ -155,6 +158,7 @@ describeWithRealSkin('parseSkinIni: the local real skin (local data)', () => {
       allowSliderBallTint: true,
       layeredHitSounds: true,
       spinnerFadePlayfield: false,
+      spinnerFrequencyModulate: true,
     });
     expect(ini.colours.combo).toEqual([
       { r: 26, g: 116, b: 242 },

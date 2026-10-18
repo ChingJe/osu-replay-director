@@ -31,23 +31,15 @@ export interface SampleSources {
 
 /**
  * Sources for a beatmap set and a skin, with `LayeredHitSounds` taken from the
- * selected skin.
- *
- * With `beatmapHitsounds` off (the setting of that name) the beatmap folder is
- * left out altogether: every custom sample index then behaves like index 0
- * and a custom file named by an object is ignored, so all sounds are the
- * skin's. Sample sets, additions and volumes are still the beatmap's.
+ * selected skin. Without a beatmap set every custom sample index behaves like
+ * index 0 and a custom file named by an object is ignored, so all sounds are
+ * the skin's.
  */
 export function createSampleSources(
   beatmap: BeatmapSetManifest | null,
   skin: SkinResolver,
-  beatmapHitsounds = true,
 ): SampleSources {
-  return {
-    beatmap: beatmapHitsounds ? beatmap : null,
-    skin,
-    layeredHitSounds: skin.ini.general.layeredHitSounds,
-  };
+  return { beatmap, skin, layeredHitSounds: skin.ini.general.layeredHitSounds };
 }
 
 /** Skin sounds that are not hit sounds. */

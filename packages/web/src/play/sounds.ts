@@ -1,14 +1,17 @@
 /**
  * Which sound each engine event plays. Pure: the result is a description that
- * `playSoundAction` hands to the `HitSoundPlayer`.
+ * `playSoundAction` hands to the `HitSoundPlayer`. `soundTimeline` lists the
+ * sounds of a whole playback in time order, so that each can be scheduled
+ * ahead of the frame that reaches it.
  *
  * The slide loop is not an event sound: it follows the tracking state, see
  * `PlayStates.slidingSlider`.
  */
 
-import type { GameEvent, HitSoundInfo, ProcessedBeatmap, Slider } from '@ord/core';
+import type { GameEvent, HitSoundInfo, ProcessedBeatmap, Slider, SpinnerState } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { SkinSoundName } from '../audio/hitsounds.ts';
+import type { SoundHandle } from '../audio/sample-bank.ts';
 
 export type SoundAction =
   /** The hit sound of a circle, a spinner or one slider edge. */
@@ -87,19 +90,59 @@ export function soundActionFor(event: GameEvent, beatmap: ProcessedBeatmap): Sou
   }
 }
 
+/**
+ * Playback rate of the looping `spinnerspin` sound: it rises with the
+ * spinner's progress, from 20 000 Hz at the start by 40 000 Hz per filled
+ * spinner to at most 100 000 Hz, relative to a 44 100 Hz sample, as in
+ * stable. Constants as in osu!lazer's `DrawableSpinner` (MIT, ppy Pty Ltd),
+ * which takes them from stable's audio engine. The progress is not capped at
+ * a full spinner, so the pitch rises on during the bonus spins.
+ */
+export function spinnerSpinRate(state: SpinnerState): number {
+  const progress =
+    state.requiredSpins > 0 ? state.totalRotation / (2 * Math.PI) / state.requiredSpins : 1;
+  return Math.min(100_000, 20_000 + Math.max(0, progress) * 40_000) / 44_100;
+}
+
+/** A sound and the beatmap time it belongs to. */
+export interface TimedSound {
+  readonly time: number;
+  readonly action: SoundAction;
+}
+
+/**
+ * The sounds of `events`, sorted by time (events of the same time keep their
+ * order). For Auto these are known in advance: its inputs are fixed, so a
+ * playback, however its frames fall, produces the same events.
+ */
+export function soundTimeline(
+  events: readonly GameEvent[],
+  beatmap: ProcessedBeatmap,
+): TimedSound[] {
+  const sounds: TimedSound[] = [];
+  for (const event of events) {
+    const action = soundActionFor(event, beatmap);
+    if (action !== null) sounds.push({ time: event.time, action });
+  }
+  // `Array.prototype.sort` is stable.
+  return sounds.sort((a, b) => a.time - b.time);
+}
+
+/**
+ * Plays a sound at context time `when` (seconds; now when absent) and
+ * returns the handle that cancels it.
+ */
 export function playSoundAction(
   player: Pick<HitSoundPlayer, 'playHitSound' | 'playSliderTick' | 'playSkinSound'>,
   action: SoundAction,
-): void {
+  when?: number,
+): SoundHandle {
   switch (action.type) {
     case 'hit':
-      player.playHitSound(action.info);
-      return;
+      return player.playHitSound(action.info, when);
     case 'tick':
-      player.playSliderTick(action.info);
-      return;
+      return player.playSliderTick(action.info, when);
     case 'skin':
-      player.playSkinSound(action.name);
-      return;
+      return player.playSkinSound(action.name, when);
   }
 }

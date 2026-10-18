@@ -1,6 +1,6 @@
 import { ContextClock } from './context-clock.ts';
 import type { ContextClockOptions } from './context-clock.ts';
-import { clampVolume, fetchBytes } from './context.ts';
+import { fetchBytes } from '../fetch.ts';
 import type {
   AudioBufferLike,
   AudioBufferSourceLike,
@@ -34,15 +34,11 @@ export async function loadAudioBuffer(
 /**
  * Plays the music and is the game clock.
  *
- * Two time scales are used:
+ * Times are beatmap times: the position in the audio file in ms. It may be
+ * negative (the audio has not started yet) or beyond the end of the file (the
+ * audio is over); the clock runs on in both cases.
  *
- * - *track time*: position in the audio file in ms. It may be negative (the
- *   audio has not started yet) or beyond the end of the file (the audio is
- *   over); the clock runs on in both cases.
- * - *beatmap time* = track time + global offset. This is what every public
- *   method takes and returns.
- *
- * While playing, track time is
+ * While playing, the time is
  * `(context time - context time at the anchor) x rate + position at the anchor`;
  * the anchor is set whenever playback (re)starts. The context time comes from
  * a {@link ContextClock}, i.e. `AudioContext.currentTime` with its steps
@@ -61,14 +57,11 @@ export async function loadAudioBuffer(
 export class MusicPlayer {
   private readonly context: AudioContextLike;
   private readonly clock: ContextClock;
-  private readonly output: AudioNodeLike;
-  /** Replaced by `fadeOutAndStop`: the audio fading out keeps the old node. */
-  private gain: GainNodeLike;
+  private readonly gain: GainNodeLike;
 
   private buffer: AudioBufferLike | null = null;
   private source: AudioBufferSourceLike | null = null;
   private playbackRate = 1;
-  private offset = 0;
   private playing = false;
   /** Track time (ms) at the anchor while playing; the held position otherwise. */
   private position = 0;
@@ -78,9 +71,8 @@ export class MusicPlayer {
   constructor(context: AudioContextLike, options: MusicPlayerOptions = {}) {
     this.context = context;
     this.clock = new ContextClock(context, options);
-    this.output = options.destination ?? context.destination;
     this.gain = context.createGain();
-    this.gain.connect(this.output);
+    this.gain.connect(options.destination ?? context.destination);
   }
 
   /** Sets the music. Playback in progress continues at the same position with the new audio. */
@@ -90,25 +82,8 @@ export class MusicPlayer {
     });
   }
 
-  /** Length of the music in ms; 0 when none is set. */
-  get durationMs(): number {
-    return this.buffer === null ? 0 : this.buffer.duration * 1000;
-  }
-
   get isPlaying(): boolean {
     return this.playing;
-  }
-
-  /**
-   * True once the clock has passed the end of the audio (also when there is
-   * no audio). The clock keeps running; this never stops playback by itself.
-   */
-  get ended(): boolean {
-    return this.trackTime() >= this.durationMs;
-  }
-
-  get rate(): number {
-    return this.playbackRate;
   }
 
   /**
@@ -122,35 +97,13 @@ export class MusicPlayer {
     });
   }
 
-  get globalOffset(): number {
-    return this.offset;
-  }
-
-  /**
-   * Global offset in ms: `beatmap time = track time + offset`. A positive
-   * value makes every object happen earlier relative to the audio. Changing
-   * it shifts {@link currentTime} at once and does not touch the audio.
-   */
-  setGlobalOffset(offsetMs: number): void {
-    this.offset = Number.isFinite(offsetMs) ? offsetMs : 0;
-  }
-
-  /** Music volume, 0..1. */
-  setVolume(volume: number): void {
-    this.gain.gain.value = clampVolume(volume);
-  }
-
-  get volume(): number {
-    return this.gain.gain.value;
-  }
-
   /**
    * Starts playing from a beatmap time. A negative track time delays the
    * audio: the clock runs from the given time and the audio joins at 0.
    */
   start(beatmapTimeMs: number): void {
     this.stopSource();
-    this.position = beatmapTimeMs - this.offset;
+    this.position = beatmapTimeMs;
     this.playing = true;
     this.schedule();
   }
@@ -163,60 +116,6 @@ export class MusicPlayer {
     this.stopSource();
   }
 
-  /**
-   * Like {@link pause}, but the audio that is sounding fades out over
-   * `durationMs` (a linear ramp of its gain) before it stops, and releases its
-   * nodes by itself then (at once, without a fade, when the context is not
-   * running). The clock holds at once and the player is ready for
-   * anything right away at its regular volume, also for a new `start()` while
-   * the old audio is still fading and for `dispose()`.
-   */
-  fadeOutAndStop(durationMs: number): void {
-    if (!this.playing) return;
-    this.position = this.trackTime();
-    this.playing = false;
-    const source = this.source;
-    if (source === null) return;
-    this.source = null;
-
-    // The fading audio keeps the gain node it plays through; a fresh one at
-    // the same volume takes its place, so the ramp never touches later audio.
-    const tail = this.gain;
-    const volume = tail.gain.value;
-    this.gain = this.context.createGain();
-    this.gain.gain.value = volume;
-    this.gain.connect(this.output);
-
-    const release = (): void => {
-      source.onended = null;
-      source.disconnect();
-      tail.disconnect();
-    };
-    const param = tail.gain;
-    const seconds = durationMs / 1000;
-    try {
-      // A context that is not running would freeze the ramp and the stop: the
-      // audio would stay connected and sound on when the context resumes.
-      const running = this.context.state === undefined || this.context.state === 'running';
-      if (!running || !(seconds > 0) || !param.setValueAtTime || !param.linearRampToValueAtTime) {
-        throw new Error('No fade');
-      }
-      const now = this.context.currentTime;
-      param.setValueAtTime(volume, now);
-      param.linearRampToValueAtTime(0, now + seconds);
-      source.onended = release;
-      source.stop(now + seconds);
-    } catch {
-      // Nothing to ramp with (or the source has ended): stop without a fade.
-      try {
-        source.stop();
-      } catch {
-        // Already stopped.
-      }
-      release();
-    }
-  }
-
   /** Continues from the held time. No effect while playing. */
   resume(): void {
     if (this.playing) return;
@@ -227,27 +126,28 @@ export class MusicPlayer {
   /** Jumps to a beatmap time, keeping the playing/paused state. */
   seek(beatmapTimeMs: number): void {
     this.stopSource();
-    this.position = beatmapTimeMs - this.offset;
+    this.position = beatmapTimeMs;
     if (this.playing) this.schedule();
   }
 
   /**
    * Beatmap time now, in ms. While playing it never decreases from one call
-   * to the next, except through `seek`, `start` or `setGlobalOffset`.
+   * to the next, except through `seek` or `start`.
    */
   currentTime(): number {
-    return this.trackTime() + this.offset;
+    return this.trackTime();
   }
 
   /**
-   * Beatmap time at which a DOM event happened, from its `timeStamp`
-   * (`performance.now()` timebase). The result is never later than
-   * {@link currentTime} and never earlier than the last start, resume, seek
-   * or rate change; while paused it is the held time.
+   * Context time (seconds, the timebase of `AudioBufferSourceNode.start`) at
+   * which the clock reaches `beatmapTimeMs`, at the current rate; in the past
+   * for an earlier time. Null while not playing: nothing is scheduled then.
+   * The mapping changes with every start, resume, seek and rate change, so
+   * sounds scheduled with it must be scheduled again after those.
    */
-  timeAtEvent(eventTimeStampMs: number): number {
-    if (!this.playing) return this.position + this.offset;
-    return this.trackTimeAt(this.clock.timeAt(eventTimeStampMs)) + this.offset;
+  contextTimeAt(beatmapTimeMs: number): number | null {
+    if (!this.playing) return null;
+    return this.anchor + (beatmapTimeMs - this.position) / 1000 / this.playbackRate;
   }
 
   /** Stops the audio and disconnects from the output. The player must not be used afterwards. */

@@ -6,14 +6,6 @@
 
 interface AudioParamLike {
   value: number;
-  /**
-   * Scheduled changes, at context times in seconds. Optional so that a plain
-   * `{ value }` still is a param; a real `AudioParam` has them.
-   */
-  setValueAtTime?(value: number, time: number): unknown;
-  linearRampToValueAtTime?(value: number, time: number): unknown;
-  /** Drops the changes scheduled at or after `time`. */
-  cancelScheduledValues?(time: number): unknown;
 }
 
 export interface AudioNodeLike {
@@ -55,12 +47,6 @@ export interface AudioContextLike {
 
 /** Fetches a URL as bytes; rejects on network errors and non-2xx responses. */
 export type FetchBytes = (url: string) => Promise<ArrayBuffer>;
-
-export const fetchBytes: FetchBytes = async (url) => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-  return response.arrayBuffer();
-};
 
 /** Clamps a volume to 0..1; NaN becomes 0. */
 export function clampVolume(volume: number): number {
