@@ -36,7 +36,7 @@ export const SKIN_IMAGES: readonly string[] = [
   'spinner-spin',
   'spinner-clear',
   'spinner-rpm',
-  // Judgements (the 300s are blank: hidden)
+  // Judgements
   'hit0',
   'hit50',
   'hit100',
@@ -65,9 +65,6 @@ export const SKIN_IMAGES: readonly string[] = [
   'count1',
   'go',
 ];
-
-/** Images that are intentionally a single transparent pixel. */
-export const BLANK_IMAGES: readonly string[] = ['hit300', 'hit300g', 'hit300k'];
 
 const SAMPLE_SETS = ['normal', 'soft', 'drum'] as const;
 const HIT_SOUNDS = ['hitnormal', 'hitwhistle', 'hitfinish', 'hitclap', 'slidertick', 'sliderslide', 'sliderwhistle'] as const;

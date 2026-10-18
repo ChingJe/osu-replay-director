@@ -20,7 +20,8 @@ The application serves each skin from `skins/<style>/` at
 All four share one set of hitsounds. It is bass-led; the three sample sets
 use the same basic hit; slider slides, slider whistles and drum slider ticks
 are silent, and the countdown, fail and applause sounds are silent, as in most
-skins. 300 judgements are blank images, i.e. hidden.
+skins. Every judgement, 300s included, has a visible image; hiding 300s is a
+player setting.
 
 The skins contain every osu!standard element the player uses (see
 `src/elements.ts`), because the built-in skin is the fallback for anything a

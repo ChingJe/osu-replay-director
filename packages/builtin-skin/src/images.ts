@@ -44,7 +44,7 @@ const WHITE = hex('#ffffff');
 const BLACK = hex('#000000');
 
 /** Judgement colours. */
-const JUDGEMENT = { 100: hex('#7ef08a'), 50: hex('#ffd27c'), 0: hex('#ff5a6a') } as const;
+const JUDGEMENT = { 300: hex('#7cc4ff'), 100: hex('#7ef08a'), 50: hex('#ffd27c'), 0: hex('#ff5a6a') } as const;
 const PASS = hex('#7ef08a');
 const FAIL = hex('#ff5a6a');
 
@@ -280,11 +280,6 @@ function square(radius: number, draw: (s: Surface) => void): Surface {
   return s;
 }
 
-/** A one-pixel transparent image: hides an element. */
-export function blank(): Surface {
-  return new Surface(1, 1);
-}
-
 interface GlyphImage {
   surface: Surface;
   /** Image width minus the ink advance a glyph should take, for `skin.ini` overlaps. */
@@ -419,9 +414,8 @@ export function drawStyle(style: StyleName): SkinImages {
   });
   for (const [suffix, surface] of scoreImages) add(`score-${suffix}@2x.png`, surface);
 
-  // Judgements. 300s are hidden.
-  for (const name of ['hit300', 'hit300g', 'hit300k']) add(`${name}.png`, blank());
-  for (const value of [100, 50] as const) {
+  // Judgements. Whether 300s are shown is a player setting, so they are drawn here.
+  for (const value of [300, 100, 50] as const) {
     const em = R * look.judgementSize;
     const paint: TextPaint = {
       colour: JUDGEMENT[value],
@@ -430,6 +424,10 @@ export function drawStyle(style: StyleName): SkinImages {
     };
     const image = drawText(String(value), em * CAP, paint, { gap: 0.05 * em, padding: 4 }).surface;
     add(`hit${value}@2x.png`, image);
+    if (value === 300) {
+      add('hit300g@2x.png', image);
+      add('hit300k@2x.png', image);
+    }
     if (value === 100) add('hit100k@2x.png', image);
   }
   {

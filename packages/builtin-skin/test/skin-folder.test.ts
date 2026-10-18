@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { BLANK_IMAGES, EXCLUDED_ELEMENTS, SILENT_SOUNDS, SKIN_IMAGES, SKIN_SOUNDS } from '../src/elements.ts';
+import { EXCLUDED_ELEMENTS, SILENT_SOUNDS, SKIN_IMAGES, SKIN_SOUNDS } from '../src/elements.ts';
 import { SKINS_DIR } from '../src/manifest.ts';
 import { decodePng } from '../src/png.ts';
 import { PALETTES, STYLE_NAMES, STYLES } from '../src/styles.ts';
@@ -67,11 +67,6 @@ describe.each(STYLE_NAMES)('the %s skin folder', (style) => {
       const file = files.find((f) => f === `${name}@2x.png` || f === `${name}.png`);
       expect(file, name).toBeDefined();
       const png = decodePng(new Uint8Array(readFileSync(path.join(dir, file!))));
-      if (BLANK_IMAGES.includes(name)) {
-        expect([png.width, png.height], name).toEqual([1, 1]);
-        expect(png.rgba[3], name).toBe(0);
-        continue;
-      }
       expect(file, name).toBe(`${name}@2x.png`);
       // @2x images have even sizes so that their centre is well defined at 1x.
       expect(png.width % 2, `${name} width`).toBe(0);
@@ -105,7 +100,7 @@ describe.each(STYLE_NAMES)('the %s skin folder', (style) => {
 
   test('contains nothing else, and none of the excluded elements', () => {
     const expected = new Set([
-      ...SKIN_IMAGES.map((n) => (BLANK_IMAGES.includes(n) ? `${n}.png` : `${n}@2x.png`)),
+      ...SKIN_IMAGES.map((n) => `${n}@2x.png`),
       ...SKIN_SOUNDS.map((n) => `${n}.wav`),
       'skin.ini',
     ]);
