@@ -6,7 +6,8 @@
  * folder called `local` next to the repository (`<repository>/../local`).
  * Suites that need a file are skipped when it is absent, unless
  * `ORD_REQUIRE_LOCAL_DATA=1` is set, in which case they fail instead, so a
- * missing folder can never turn a test run green silently.
+ * missing folder can never turn a test run green silently. The one exception
+ * is a file registered as optional in `LOCAL_FILES`.
  */
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -26,7 +27,7 @@ export const REQUIRE_LOCAL_DATA = process.env.ORD_REQUIRE_LOCAL_DATA === '1';
  * name ends with `extension` and contains `nameIncludes` (both
  * case-insensitive), or null when there is none.
  */
-export function findLocalFile(extension: string, nameIncludes = ''): string | null {
+function findLocalFile(extension: string, nameIncludes = ''): string | null {
   if (!existsSync(LOCAL_DIR)) return null;
   const ext = extension.toLowerCase();
   const part = nameIncludes.toLowerCase();
@@ -39,48 +40,98 @@ export function findLocalFile(extension: string, nameIncludes = ''): string | nu
   return found ? path.join(LOCAL_DIR, found) : null;
 }
 
+/** A real-world file the tests use, found (or not) in the local data folder. */
+export interface LocalFile {
+  /** The absolute path, or null when the file is not in the folder. */
+  readonly path: string | null;
+  /** What the file is and how it is found, for skip and failure messages. */
+  readonly description: string;
+  /**
+   * An optional file is a bonus: suites that need it are skipped when it is
+   * missing even with `ORD_REQUIRE_LOCAL_DATA=1`.
+   */
+  readonly optional: boolean;
+}
+
+function localFile(
+  extension: string,
+  nameIncludes: string,
+  description: string,
+  optional = false,
+): LocalFile {
+  return { path: findLocalFile(extension, nameIncludes), description, optional };
+}
+
 /**
- * `describe` for suites that need local data: runs normally when every
- * required file was found (`files` contains no null), is skipped otherwise,
- * and fails instead of skipping when `ORD_REQUIRE_LOCAL_DATA=1`.
- *
- * @param files the required files, typically from {@link findLocalFile}
- * @param description what is required, for the skip and failure messages
+ * Every real-world file the tests use. Suites name the files they need from
+ * here, so the file names and the required/optional split live in one place.
+ */
+export const LOCAL_FILES = {
+  /**
+   * The beatmap set "Real Artist - Real Map" (beatmapset 0000000),
+   * with the difficulties Normal, MapperA's Hard, MapperB's Insane,
+   * MapperD's Special, MapperC's DiffC and DiffD.
+   */
+  realMapOsz: localFile(
+    '.osz',
+    'local real map',
+    'The "Real Artist - Real Map" beatmap set (an .osz whose name contains "local real map")',
+  ),
+  /** The skin "the local real skin". */
+  realSkinOsk: localFile(
+    '.osk',
+    'the local real skin',
+    'The "the local real skin" skin (an .osk whose name contains "the local real skin")',
+  ),
+  /**
+   * The beatmap set "Extra Artist - Extra Map" (beatmapset 0000000), the map the
+   * natural cursor style's motion measures were first taken on. Optional.
+   */
+  realMapExtraOsz: localFile(
+    '.osz',
+    'second local real map',
+    'The "Extra Artist - Extra Map" beatmap set (an .osz whose name contains "second local real map")',
+    true,
+  ),
+  /** Any beatmap set: the first `.osz` in the folder. */
+  anyOsz: localFile('.osz', '', 'An .osz file'),
+  /** Any skin: the first `.osk` in the folder. */
+  anyOsk: localFile('.osk', '', 'An .osk file'),
+} as const satisfies Record<string, LocalFile>;
+
+/** The path of a file a running suite needs (its `describeWithLocalData` checked it is there). */
+export function localPath(file: LocalFile): string {
+  if (file.path === null) throw new Error(`${file.description} not found in ${LOCAL_DIR}`);
+  return file.path;
+}
+
+/**
+ * `describe` for suites that need local data: runs normally when every file
+ * in `files` was found, and is skipped otherwise, except that a missing
+ * required (not optional) file fails the suite when `ORD_REQUIRE_LOCAL_DATA=1`.
  */
 export function describeWithLocalData(
   name: string,
-  files: readonly (string | null)[],
-  description: string,
+  files: readonly LocalFile[],
   suite: () => void,
 ): void {
-  if (files.every((file) => file !== null)) {
+  const missing = files.filter((file) => file.path === null);
+  if (missing.length === 0) {
     describe(name, suite);
-  } else if (REQUIRE_LOCAL_DATA) {
+    return;
+  }
+  const missingRequired = missing.filter((file) => !file.optional);
+  const list = missing.map((file) => file.description).join('; ');
+  if (missingRequired.length > 0 && REQUIRE_LOCAL_DATA) {
     describe(name, () => {
       it('has the required local test data', () => {
-        throw new Error(`${description} not found in ${LOCAL_DIR} (ORD_REQUIRE_LOCAL_DATA=1)`);
+        const required = missingRequired.map((file) => file.description).join('; ');
+        throw new Error(`${required} not found in ${LOCAL_DIR} (ORD_REQUIRE_LOCAL_DATA=1)`);
       });
     });
-  } else {
-    console.warn(`Skipping "${name}": ${description} not found in ${LOCAL_DIR}`);
-    describe.skip(name, suite);
+    return;
   }
+  const optional = missingRequired.length === 0 ? ' (optional)' : '';
+  console.warn(`Skipping "${name}": ${list} not found in ${LOCAL_DIR}${optional}`);
+  describe.skip(name, suite);
 }
-
-// ---------------------------------------------------------------------------
-// Files the core tests use
-// ---------------------------------------------------------------------------
-
-/**
- * The beatmap set "Real Artist - Real Map" (beatmapset 0000000) as
- * an `.osz`, with the difficulties Normal, MapperA's Hard, MapperB's Insane,
- * MapperD's Special, MapperC's DiffC and DiffD.
- */
-export const LOCAL_OSZ_REAL_MAP = findLocalFile('.osz', 'local real map');
-export const LOCAL_OSZ_REAL_MAP_DESCRIPTION =
-  'The "Real Artist - Real Map" beatmap set (an .osz whose name contains "local real map")';
-
-/** The skin "the local real skin" as an `.osk`. */
-export const LOCAL_OSK_REAL_SKIN = findLocalFile('.osk', 'the local real skin');
-export const LOCAL_OSK_REAL_SKIN_DESCRIPTION =
-  'The "the local real skin" skin (an .osk whose name contains "the local real skin")';

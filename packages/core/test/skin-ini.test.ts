@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKIN_VERSION_LATEST, defaultSkinIni, parseSkinIni } from '../src/index.ts';
-import { REAL_SKIN_OSK, describeWithRealSkin } from './local-files.ts';
+import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 
 describe('parseSkinIni', () => {
@@ -135,47 +135,51 @@ describe('parseSkinIni', () => {
   });
 });
 
-describeWithRealSkin('parseSkinIni: the local real skin (local data)', () => {
-  it('parses the real skin.ini', async () => {
-    const files = await readZipTextEntries(
-      REAL_SKIN_OSK!,
-      (name) => name.toLowerCase() === 'skin.ini',
-    );
-    expect(files.size).toBe(1);
-    const ini = parseSkinIni([...files.values()][0]!);
+describeWithLocalData(
+  'parseSkinIni: the local real skin (local data)',
+  [LOCAL_FILES.realSkinOsk],
+  () => {
+    it('parses the real skin.ini', async () => {
+      const files = await readZipTextEntries(
+        localPath(LOCAL_FILES.realSkinOsk),
+        (name) => name.toLowerCase() === 'skin.ini',
+      );
+      expect(files.size).toBe(1);
+      const ini = parseSkinIni([...files.values()][0]!);
 
-    expect(ini.general).toEqual({
-      name: 'the local real skin',
-      author: '[SkinAuthorA] + SkinAuthorB + Various',
-      version: 2.4,
-      animationFramerate: -1,
-      cursorCentre: true,
-      cursorExpand: false,
-      cursorRotate: false,
-      cursorTrailRotate: false,
-      hitCircleOverlayAboveNumber: true,
-      sliderBallFlip: true,
-      allowSliderBallTint: true,
-      layeredHitSounds: true,
-      spinnerFadePlayfield: false,
-      spinnerFrequencyModulate: true,
+      expect(ini.general).toEqual({
+        name: 'the local real skin',
+        author: '[SkinAuthorA] + SkinAuthorB + Various',
+        version: 2.4,
+        animationFramerate: -1,
+        cursorCentre: true,
+        cursorExpand: false,
+        cursorRotate: false,
+        cursorTrailRotate: false,
+        hitCircleOverlayAboveNumber: true,
+        sliderBallFlip: true,
+        allowSliderBallTint: true,
+        layeredHitSounds: true,
+        spinnerFadePlayfield: false,
+        spinnerFrequencyModulate: true,
+      });
+      expect(ini.colours.combo).toEqual([
+        { r: 26, g: 116, b: 242 },
+        { r: 164, g: 32, b: 240 },
+        { r: 37, g: 185, b: 239 },
+        { r: 23, g: 209, b: 116 },
+        { r: 255, g: 75, b: 255 },
+      ]);
+      expect(ini.colours.sliderBorder).toEqual({ r: 120, g: 120, b: 120 });
+      expect(ini.colours.sliderTrackOverride).toEqual({ r: 3, g: 3, b: 12 });
+      expect(ini.fonts).toEqual({
+        hitCirclePrefix: 'default',
+        hitCircleOverlap: 6,
+        scorePrefix: 'num/berlin',
+        scoreOverlap: 0,
+        comboPrefix: 'num/berlin',
+        comboOverlap: 5,
+      });
     });
-    expect(ini.colours.combo).toEqual([
-      { r: 26, g: 116, b: 242 },
-      { r: 164, g: 32, b: 240 },
-      { r: 37, g: 185, b: 239 },
-      { r: 23, g: 209, b: 116 },
-      { r: 255, g: 75, b: 255 },
-    ]);
-    expect(ini.colours.sliderBorder).toEqual({ r: 120, g: 120, b: 120 });
-    expect(ini.colours.sliderTrackOverride).toEqual({ r: 3, g: 3, b: 12 });
-    expect(ini.fonts).toEqual({
-      hitCirclePrefix: 'default',
-      hitCircleOverlap: 6,
-      scorePrefix: 'num/berlin',
-      scoreOverlap: 0,
-      comboPrefix: 'num/berlin',
-      comboOverlap: 5,
-    });
-  });
-});
+  },
+);

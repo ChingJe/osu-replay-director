@@ -8,7 +8,7 @@ import {
   processBeatmap,
 } from '../src/index.ts';
 import type { GameEvent, Mod, ProcessedBeatmap } from '../src/index.ts';
-import { REAL_MAP_OSZ, describeWithRealMap } from './local-files.ts';
+import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import {
   click,
@@ -178,61 +178,65 @@ const DIFFICULTIES: [string, number][] = [
   ['DiffD', 1925],
 ];
 
-describeWithRealMap('Auto and notelock on local real map (local data)', () => {
-  const byVersion = new Map<string, ProcessedBeatmap>();
+describeWithLocalData(
+  'Auto and notelock on local real map (local data)',
+  [LOCAL_FILES.realMapOsz],
+  () => {
+    const byVersion = new Map<string, ProcessedBeatmap>();
 
-  beforeAll(async () => {
-    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) =>
-      name.endsWith('.osu'),
-    );
-    for (const text of files.values()) {
-      const parsed = parseBeatmap(text);
-      byVersion.set(parsed.metadata.version, processBeatmap(parsed));
-    }
-  });
-
-  it.each(DIFFICULTIES)('%s: all 300s, SS, full combo', (version, maxCombo) => {
-    const beatmap = byVersion.get(version)!;
-    const game = createGame(beatmap);
-    const events = playInputs(game, generateAutoInputs(beatmap));
-
-    expect(game.finished).toBe(true);
-    expect(game.failed).toBe(false);
-    expect(game.counts).toEqual({
-      count300: beatmap.hitObjects.length,
-      count100: 0,
-      count50: 0,
-      countMiss: 0,
+    beforeAll(async () => {
+      const files = await readZipTextEntries(localPath(LOCAL_FILES.realMapOsz), (name) =>
+        name.endsWith('.osu'),
+      );
+      for (const text of files.values()) {
+        const parsed = parseBeatmap(text);
+        byVersion.set(parsed.metadata.version, processBeatmap(parsed));
+      }
     });
-    expect(game.grade).toBe('SS');
-    expect(game.maxCombo).toBe(maxCombo);
-    const types = new Set(events.map((event) => event.type));
-    expect(types.has('shake')).toBe(false);
-    expect(types.has('comboBreak')).toBe(false);
-    expect(events.filter((event) => event.type === 'sliderPoint' && !event.hit)).toEqual([]);
-  });
 
-  it.each(DIFFICULTIES)('%s: sloppy inputs do not depend on the advance cadence', (version) => {
-    const beatmap = byVersion.get(version)!;
-    const end = beatmapEndTime(beatmap);
-    const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
-    const reference = createGame(beatmap, { mods: ['NF'] });
-    const referenceEvents = playWithAdvances(reference, inputs, end, null);
-    expect(reference.finished).toBe(true);
-    expect(reference.counts.countMiss).toBeGreaterThan(0);
-    expect(reference.counts.count300).toBeGreaterThan(0);
+    it.each(DIFFICULTIES)('%s: all 300s, SS, full combo', (version, maxCombo) => {
+      const beatmap = byVersion.get(version)!;
+      const game = createGame(beatmap);
+      const events = playInputs(game, generateAutoInputs(beatmap));
 
-    const game = createGame(beatmap, { mods: ['NF'] });
-    expect(playWithAdvances(game, inputs, end, 10)).toEqual(referenceEvents);
-    expect(game.snapshot()).toEqual(reference.snapshot());
-  });
+      expect(game.finished).toBe(true);
+      expect(game.failed).toBe(false);
+      expect(game.counts).toEqual({
+        count300: beatmap.hitObjects.length,
+        count100: 0,
+        count50: 0,
+        countMiss: 0,
+      });
+      expect(game.grade).toBe('SS');
+      expect(game.maxCombo).toBe(maxCombo);
+      const types = new Set(events.map((event) => event.type));
+      expect(types.has('shake')).toBe(false);
+      expect(types.has('comboBreak')).toBe(false);
+      expect(events.filter((event) => event.type === 'sliderPoint' && !event.hit)).toEqual([]);
+    });
 
-  it('DiffD: sloppy inputs get clicks locked out', () => {
-    const beatmap = byVersion.get('DiffD')!;
-    const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
-    const game = createGame(beatmap, { mods: ['NF'] });
-    const events: GameEvent[] = playWithAdvances(game, inputs, beatmapEndTime(beatmap), null);
-    const locked = ofType(events, 'shake').filter((event) => event.reason === 'notelock');
-    expect(locked.length).toBeGreaterThan(0);
-  });
-});
+    it.each(DIFFICULTIES)('%s: sloppy inputs do not depend on the advance cadence', (version) => {
+      const beatmap = byVersion.get(version)!;
+      const end = beatmapEndTime(beatmap);
+      const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
+      const reference = createGame(beatmap, { mods: ['NF'] });
+      const referenceEvents = playWithAdvances(reference, inputs, end, null);
+      expect(reference.finished).toBe(true);
+      expect(reference.counts.countMiss).toBeGreaterThan(0);
+      expect(reference.counts.count300).toBeGreaterThan(0);
+
+      const game = createGame(beatmap, { mods: ['NF'] });
+      expect(playWithAdvances(game, inputs, end, 10)).toEqual(referenceEvents);
+      expect(game.snapshot()).toEqual(reference.snapshot());
+    });
+
+    it('DiffD: sloppy inputs get clicks locked out', () => {
+      const beatmap = byVersion.get('DiffD')!;
+      const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
+      const game = createGame(beatmap, { mods: ['NF'] });
+      const events: GameEvent[] = playWithAdvances(game, inputs, beatmapEndTime(beatmap), null);
+      const locked = ofType(events, 'shake').filter((event) => event.reason === 'notelock');
+      expect(locked.length).toBeGreaterThan(0);
+    });
+  },
+);

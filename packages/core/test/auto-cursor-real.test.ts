@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import {
   generateAutoInputs,
   generateAutoInputsFrom,
@@ -15,8 +15,7 @@ import type {
   GameInput,
   ProcessedBeatmap,
 } from '../src/index.ts';
-import { findLocalFile } from '../../../test-support/local-data.ts';
-import { REAL_MAP_OSZ, describeWithRealMap } from './local-files.ts';
+import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import { motionStats, naturalWaits } from './auto-measure.ts';
 import { NATURAL_MOTION_REFERENCE } from './natural-motion-reference.ts';
@@ -419,7 +418,9 @@ const DIFFICULTIES: [string, number][] = [
 
 async function loadLocalOsz(): Promise<Map<string, ProcessedBeatmap>> {
   const result = new Map<string, ProcessedBeatmap>();
-  const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) => name.endsWith('.osu'));
+  const files = await readZipTextEntries(localPath(LOCAL_FILES.realMapOsz), (name) =>
+    name.endsWith('.osu'),
+  );
   for (const text of files.values()) {
     const parsed = parseBeatmap(text);
     result.set(parsed.metadata.version, processBeatmap(parsed));
@@ -427,36 +428,42 @@ async function loadLocalOsz(): Promise<Map<string, ProcessedBeatmap>> {
   return result;
 }
 
-describeWithRealMap('Auto cursor styles on local real map (local data)', () => {
-  const byVersion = new Map<string, ProcessedBeatmap>();
-  beforeAll(async () => {
-    for (const [version, beatmap] of await loadLocalOsz()) byVersion.set(version, beatmap);
-  });
+describeWithLocalData(
+  'Auto cursor styles on local real map (local data)',
+  [LOCAL_FILES.realMapOsz],
+  () => {
+    const byVersion = new Map<string, ProcessedBeatmap>();
+    beforeAll(async () => {
+      for (const [version, beatmap] of await loadLocalOsz()) byVersion.set(version, beatmap);
+    });
 
-  it.each(DIFFICULTIES)(
-    '%s: every style, all 300s and full combo, within the bounds',
-    (version, maxCombo) => {
-      const beatmap = byVersion.get(version)!;
-      for (const style of ['lazer', 'dancer', 'natural'] as const) {
-        const inputs = generateAutoInputs(beatmap, { cursor: { style } });
-        expectPerfect(beatmap, inputs, {}, maxCombo);
-        expectWithinBounds(beatmap, inputs, { style });
-      }
-    },
-  );
-});
+    it.each(DIFFICULTIES)(
+      '%s: every style, all 300s and full combo, within the bounds',
+      (version, maxCombo) => {
+        const beatmap = byVersion.get(version)!;
+        for (const style of ['lazer', 'dancer', 'natural'] as const) {
+          const inputs = generateAutoInputs(beatmap, { cursor: { style } });
+          expectPerfect(beatmap, inputs, {}, maxCombo);
+          expectWithinBounds(beatmap, inputs, { style });
+        }
+      },
+    );
+  },
+);
 
-describeWithRealMap("Auto cursor 'natural' on local real map (local data)", () => {
-  naturalOnRealMaps(loadLocalOsz, DIFFICULTIES);
-});
+describeWithLocalData(
+  "Auto cursor 'natural' on local real map (local data)",
+  [LOCAL_FILES.realMapOsz],
+  () => {
+    naturalOnRealMaps(loadLocalOsz, DIFFICULTIES);
+  },
+);
 
 /**
- * Extra Artist - Extra Map (beatmapset 0000000), the map the natural style's
- * motion measures were first taken on. Optional: the suite runs when an
- * `.osz` whose name contains "second local real map" is in the local data folder,
- * and is skipped otherwise (also with `ORD_REQUIRE_LOCAL_DATA=1`).
+ * Extra Artist - Extra Map, the map the natural style's motion measures were
+ * first taken on. The file is optional (see `LOCAL_FILES`): the suite is
+ * skipped without it, also with `ORD_REQUIRE_LOCAL_DATA=1`.
  */
-const EXTRA_MAP_OSZ = findLocalFile('.osz', 'second local real map');
 // Max combo reported by rosu-pp-js for each difficulty.
 const EXTRA_MAP_DIFFICULTIES: [string, number][] = [
   ['DiffH', 2391],
@@ -465,12 +472,15 @@ const EXTRA_MAP_DIFFICULTIES: [string, number][] = [
   ['DiffG', 2103],
 ];
 
-(EXTRA_MAP_OSZ ? describe : describe.skip)(
+describeWithLocalData(
   "Auto cursor 'natural' on second local real map (optional local data)",
+  [LOCAL_FILES.realMapExtraOsz],
   () => {
     naturalOnRealMaps(async () => {
       const result = new Map<string, ProcessedBeatmap>();
-      const files = await readZipTextEntries(EXTRA_MAP_OSZ!, (name) => name.endsWith('.osu'));
+      const files = await readZipTextEntries(localPath(LOCAL_FILES.realMapExtraOsz), (name) =>
+        name.endsWith('.osu'),
+      );
       for (const text of files.values()) {
         const parsed = parseBeatmap(text);
         result.set(parsed.metadata.version, processBeatmap(parsed));

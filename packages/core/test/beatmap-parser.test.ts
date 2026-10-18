@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BeatmapParseError, HitSoundFlags, SampleSet, parseBeatmap } from '../src/index.ts';
 import type { Beatmap, HitObjectData, SliderData } from '../src/index.ts';
-import { REAL_MAP_OSZ, describeWithRealMap } from './local-files.ts';
+import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 
 function countKinds(objects: HitObjectData[]): { circle: number; slider: number; spinner: number } {
@@ -10,186 +10,190 @@ function countKinds(objects: HitObjectData[]): { circle: number; slider: number;
   return counts;
 }
 
-describeWithRealMap('parseBeatmap: local real map (local data)', () => {
-  const byVersion = new Map<string, Beatmap>();
+describeWithLocalData(
+  'parseBeatmap: local real map (local data)',
+  [LOCAL_FILES.realMapOsz],
+  () => {
+    const byVersion = new Map<string, Beatmap>();
 
-  beforeAll(async () => {
-    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) =>
-      name.endsWith('.osu'),
-    );
-    for (const text of files.values()) {
-      const beatmap = parseBeatmap(text);
-      byVersion.set(beatmap.metadata.version, beatmap);
-    }
-  });
-
-  it('reads the preview time of every difficulty', () => {
-    // `PreviewTime: 129848` in all six files (one of them without the space).
-    expect([...byVersion.values()].map((beatmap) => beatmap.general.previewTime)).toEqual([
-      129848, 129848, 129848, 129848, 129848, 129848,
-    ]);
-  });
-
-  it('finds the six difficulties', () => {
-    expect([...byVersion.keys()].sort()).toEqual([
-      "MapperA's Hard",
-      "MapperB's Insane",
-      "MapperD's Special",
-      'Normal',
-      'DiffD',
-      "MapperC's DiffC",
-    ]);
-  });
-
-  it.each([
-    ["MapperA's Hard", 546, 273, 270, 3],
-    ["MapperB's Insane", 822, 506, 314, 2],
-    ["MapperD's Special", 1172, 782, 389, 1],
-    ['Normal', 391, 174, 217, 0],
-    ['DiffD', 1339, 835, 503, 1],
-    ["MapperC's DiffC", 1141, 614, 525, 2],
-  ])('%s has the expected object counts', (version, total, circles, sliders, spinners) => {
-    const beatmap = byVersion.get(version)!;
-    expect(beatmap.hitObjects).toHaveLength(total);
-    expect(countKinds(beatmap.hitObjects)).toEqual({
-      circle: circles,
-      slider: sliders,
-      spinner: spinners,
-    });
-  });
-
-  it('shares format, mode and metadata across difficulties', () => {
-    for (const beatmap of byVersion.values()) {
-      expect(beatmap.formatVersion).toBe(14);
-      expect(beatmap.general.mode).toBe(0);
-      expect(beatmap.general.audioFilename).toBe('audio.mp3');
-      expect(beatmap.metadata.title).toBe('local real map');
-      expect(beatmap.metadata.artist).toBe('Real Artist');
-      expect(beatmap.metadata.creator).toBe('Mapper');
-      expect(beatmap.timingPoints.length).toBeGreaterThan(0);
-      expect(beatmap.timingPoints.some((point) => point.uninherited)).toBe(true);
-    }
-  });
-
-  it('keeps every slider structurally consistent', () => {
-    for (const beatmap of byVersion.values()) {
-      for (const object of beatmap.hitObjects) {
-        expect(Number.isFinite(object.x) && Number.isFinite(object.y)).toBe(true);
-        if (object.kind === 'slider') {
-          expect(object.curvePoints.length).toBeGreaterThan(0);
-          expect(object.slides).toBeGreaterThanOrEqual(1);
-          expect(object.length).toBeGreaterThan(0);
-          expect(object.edgeSounds).toHaveLength(object.slides + 1);
-          expect(object.edgeSets).toHaveLength(object.slides + 1);
-        } else if (object.kind === 'spinner') {
-          expect(object.endTime).toBeGreaterThan(object.time);
-        }
+    beforeAll(async () => {
+      const files = await readZipTextEntries(localPath(LOCAL_FILES.realMapOsz), (name) =>
+        name.endsWith('.osu'),
+      );
+      for (const text of files.values()) {
+        const beatmap = parseBeatmap(text);
+        byVersion.set(beatmap.metadata.version, beatmap);
       }
-      const times = beatmap.hitObjects.map((object) => object.time);
-      expect([...times].sort((a, b) => a - b)).toEqual(times);
-    }
-  });
-
-  it('parses the Normal difficulty in detail', () => {
-    const normal = byVersion.get('Normal')!;
-
-    expect(normal.general).toEqual({
-      audioFilename: 'audio.mp3',
-      audioLeadIn: 0,
-      previewTime: 129848,
-      sampleSet: SampleSet.Soft,
-      stackLeniency: 0.5,
-      mode: 0,
-    });
-    expect(normal.difficulty).toEqual({
-      hpDrainRate: 3,
-      circleSize: 2.7,
-      overallDifficulty: 4,
-      approachRate: 5.5,
-      sliderMultiplier: 1.3,
-      sliderTickRate: 1,
-    });
-    expect(normal.events.background).toEqual({ filename: 'kiyoi.png', xOffset: 0, yOffset: 0 });
-    expect(normal.events.breaks).toEqual([
-      { startTime: 34310, endTime: 43477 },
-      { startTime: 88080, endTime: 97248 },
-      { startTime: 131032, endTime: 140526 },
-    ]);
-
-    expect(normal.timingPoints[0]).toEqual({
-      time: 668,
-      beatLength: 327.868852459016,
-      meter: 4,
-      sampleSet: SampleSet.Soft,
-      sampleIndex: 1,
-      volume: 60,
-      uninherited: true,
-      effects: 0,
-    });
-    expect(normal.timingPoints[2]).toMatchObject({
-      time: 18373,
-      beatLength: -100,
-      volume: 70,
-      uninherited: false,
     });
 
-    expect(normal.colours.combo).toHaveLength(8);
-    expect(normal.colours.combo[0]).toEqual({ r: 255, g: 128, b: 0 });
-    expect(normal.colours.combo[7]).toEqual({ r: 255, g: 87, b: 87 });
-    expect(normal.colours.sliderBorder).toBeNull();
-    expect(normal.colours.sliderTrackOverride).toBeNull();
-
-    // 159,379,13127,6,0,L|127:246,1,130,6|8,3:2|0:2,0:0:0:0:
-    expect(normal.hitObjects[0]).toEqual({
-      kind: 'slider',
-      x: 159,
-      y: 379,
-      time: 13127,
-      newCombo: true,
-      comboColourSkip: 0,
-      hitSound: 0,
-      hitSample: { normalSet: 0, additionSet: 0, index: 0, volume: 0, filename: '' },
-      curveType: 'L',
-      curvePoints: [{ x: 127, y: 246 }],
-      slides: 1,
-      length: 130,
-      edgeSounds: [HitSoundFlags.Whistle | HitSoundFlags.Finish, HitSoundFlags.Clap],
-      edgeSets: [
-        { normalSet: SampleSet.Drum, additionSet: SampleSet.Soft },
-        { normalSet: SampleSet.None, additionSet: SampleSet.Soft },
-      ],
+    it('reads the preview time of every difficulty', () => {
+      // `PreviewTime: 129848` in all six files (one of them without the space).
+      expect([...byVersion.values()].map((beatmap) => beatmap.general.previewTime)).toEqual([
+        129848, 129848, 129848, 129848, 129848, 129848,
+      ]);
     });
 
-    // 168,218,13619,1,2,0:2:0:0:
-    expect(normal.hitObjects[1]).toEqual({
-      kind: 'circle',
-      x: 168,
-      y: 218,
-      time: 13619,
-      newCombo: false,
-      comboColourSkip: 0,
-      hitSound: HitSoundFlags.Whistle,
-      hitSample: { normalSet: 0, additionSet: SampleSet.Soft, index: 0, volume: 0, filename: '' },
+    it('finds the six difficulties', () => {
+      expect([...byVersion.keys()].sort()).toEqual([
+        "MapperA's Hard",
+        "MapperB's Insane",
+        "MapperD's Special",
+        'Normal',
+        'DiffD',
+        "MapperC's DiffC",
+      ]);
     });
 
-    // 168,218,13783,2,0,P|191:167|185:146,2,65,2|2|0,0:0|0:2|0:0,0:0:0:0:
-    const repeating = normal.hitObjects[2] as SliderData;
-    expect(repeating.curveType).toBe('P');
-    expect(repeating.curvePoints).toEqual([
-      { x: 191, y: 167 },
-      { x: 185, y: 146 },
-    ]);
-    expect(repeating.slides).toBe(2);
-    expect(repeating.edgeSounds).toEqual([2, 2, 0]);
-
-    // 233,298,14438,102,0,L|366:330,1,130,... -> type 102 = slider + new combo + skip 6
-    expect(normal.hitObjects[3]).toMatchObject({
-      kind: 'slider',
-      newCombo: true,
-      comboColourSkip: 6,
+    it.each([
+      ["MapperA's Hard", 546, 273, 270, 3],
+      ["MapperB's Insane", 822, 506, 314, 2],
+      ["MapperD's Special", 1172, 782, 389, 1],
+      ['Normal', 391, 174, 217, 0],
+      ['DiffD', 1339, 835, 503, 1],
+      ["MapperC's DiffC", 1141, 614, 525, 2],
+    ])('%s has the expected object counts', (version, total, circles, sliders, spinners) => {
+      const beatmap = byVersion.get(version)!;
+      expect(beatmap.hitObjects).toHaveLength(total);
+      expect(countKinds(beatmap.hitObjects)).toEqual({
+        circle: circles,
+        slider: sliders,
+        spinner: spinners,
+      });
     });
-  });
-});
+
+    it('shares format, mode and metadata across difficulties', () => {
+      for (const beatmap of byVersion.values()) {
+        expect(beatmap.formatVersion).toBe(14);
+        expect(beatmap.general.mode).toBe(0);
+        expect(beatmap.general.audioFilename).toBe('audio.mp3');
+        expect(beatmap.metadata.title).toBe('local real map');
+        expect(beatmap.metadata.artist).toBe('Real Artist');
+        expect(beatmap.metadata.creator).toBe('Mapper');
+        expect(beatmap.timingPoints.length).toBeGreaterThan(0);
+        expect(beatmap.timingPoints.some((point) => point.uninherited)).toBe(true);
+      }
+    });
+
+    it('keeps every slider structurally consistent', () => {
+      for (const beatmap of byVersion.values()) {
+        for (const object of beatmap.hitObjects) {
+          expect(Number.isFinite(object.x) && Number.isFinite(object.y)).toBe(true);
+          if (object.kind === 'slider') {
+            expect(object.curvePoints.length).toBeGreaterThan(0);
+            expect(object.slides).toBeGreaterThanOrEqual(1);
+            expect(object.length).toBeGreaterThan(0);
+            expect(object.edgeSounds).toHaveLength(object.slides + 1);
+            expect(object.edgeSets).toHaveLength(object.slides + 1);
+          } else if (object.kind === 'spinner') {
+            expect(object.endTime).toBeGreaterThan(object.time);
+          }
+        }
+        const times = beatmap.hitObjects.map((object) => object.time);
+        expect([...times].sort((a, b) => a - b)).toEqual(times);
+      }
+    });
+
+    it('parses the Normal difficulty in detail', () => {
+      const normal = byVersion.get('Normal')!;
+
+      expect(normal.general).toEqual({
+        audioFilename: 'audio.mp3',
+        audioLeadIn: 0,
+        previewTime: 129848,
+        sampleSet: SampleSet.Soft,
+        stackLeniency: 0.5,
+        mode: 0,
+      });
+      expect(normal.difficulty).toEqual({
+        hpDrainRate: 3,
+        circleSize: 2.7,
+        overallDifficulty: 4,
+        approachRate: 5.5,
+        sliderMultiplier: 1.3,
+        sliderTickRate: 1,
+      });
+      expect(normal.events.background).toEqual({ filename: 'kiyoi.png', xOffset: 0, yOffset: 0 });
+      expect(normal.events.breaks).toEqual([
+        { startTime: 34310, endTime: 43477 },
+        { startTime: 88080, endTime: 97248 },
+        { startTime: 131032, endTime: 140526 },
+      ]);
+
+      expect(normal.timingPoints[0]).toEqual({
+        time: 668,
+        beatLength: 327.868852459016,
+        meter: 4,
+        sampleSet: SampleSet.Soft,
+        sampleIndex: 1,
+        volume: 60,
+        uninherited: true,
+        effects: 0,
+      });
+      expect(normal.timingPoints[2]).toMatchObject({
+        time: 18373,
+        beatLength: -100,
+        volume: 70,
+        uninherited: false,
+      });
+
+      expect(normal.colours.combo).toHaveLength(8);
+      expect(normal.colours.combo[0]).toEqual({ r: 255, g: 128, b: 0 });
+      expect(normal.colours.combo[7]).toEqual({ r: 255, g: 87, b: 87 });
+      expect(normal.colours.sliderBorder).toBeNull();
+      expect(normal.colours.sliderTrackOverride).toBeNull();
+
+      // 159,379,13127,6,0,L|127:246,1,130,6|8,3:2|0:2,0:0:0:0:
+      expect(normal.hitObjects[0]).toEqual({
+        kind: 'slider',
+        x: 159,
+        y: 379,
+        time: 13127,
+        newCombo: true,
+        comboColourSkip: 0,
+        hitSound: 0,
+        hitSample: { normalSet: 0, additionSet: 0, index: 0, volume: 0, filename: '' },
+        curveType: 'L',
+        curvePoints: [{ x: 127, y: 246 }],
+        slides: 1,
+        length: 130,
+        edgeSounds: [HitSoundFlags.Whistle | HitSoundFlags.Finish, HitSoundFlags.Clap],
+        edgeSets: [
+          { normalSet: SampleSet.Drum, additionSet: SampleSet.Soft },
+          { normalSet: SampleSet.None, additionSet: SampleSet.Soft },
+        ],
+      });
+
+      // 168,218,13619,1,2,0:2:0:0:
+      expect(normal.hitObjects[1]).toEqual({
+        kind: 'circle',
+        x: 168,
+        y: 218,
+        time: 13619,
+        newCombo: false,
+        comboColourSkip: 0,
+        hitSound: HitSoundFlags.Whistle,
+        hitSample: { normalSet: 0, additionSet: SampleSet.Soft, index: 0, volume: 0, filename: '' },
+      });
+
+      // 168,218,13783,2,0,P|191:167|185:146,2,65,2|2|0,0:0|0:2|0:0,0:0:0:0:
+      const repeating = normal.hitObjects[2] as SliderData;
+      expect(repeating.curveType).toBe('P');
+      expect(repeating.curvePoints).toEqual([
+        { x: 191, y: 167 },
+        { x: 185, y: 146 },
+      ]);
+      expect(repeating.slides).toBe(2);
+      expect(repeating.edgeSounds).toEqual([2, 2, 0]);
+
+      // 233,298,14438,102,0,L|366:330,1,130,... -> type 102 = slider + new combo + skip 6
+      expect(normal.hitObjects[3]).toMatchObject({
+        kind: 'slider',
+        newCombo: true,
+        comboColourSkip: 6,
+      });
+    });
+  },
+);
 
 describe('parseBeatmap: synthetic input', () => {
   const minimal = (body: string): string => `osu file format v14\n${body}`;

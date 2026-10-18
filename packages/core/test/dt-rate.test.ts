@@ -14,7 +14,7 @@ import {
   processBeatmap,
 } from '../src/index.ts';
 import type { ProcessedBeatmap } from '../src/index.ts';
-import { REAL_MAP_OSZ, describeWithRealMap } from './local-files.ts';
+import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import { makeMap } from './game-helpers.ts';
 
@@ -98,30 +98,34 @@ const DIFFICULTIES: [string, number][] = [
   ['DiffD', 1925],
 ];
 
-describeWithRealMap('Auto with the DT rate on local real map (local data)', () => {
-  const byVersion = new Map<string, ProcessedBeatmap>();
-  beforeAll(async () => {
-    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) =>
-      name.endsWith('.osu'),
-    );
-    for (const text of files.values()) {
-      const parsed = parseBeatmap(text);
-      byVersion.set(parsed.metadata.version, processBeatmap(parsed));
-    }
-  });
-
-  it.each(DIFFICULTIES)('%s: perfect at 1.01 and 2.0', (version, maxCombo) => {
-    const beatmap = byVersion.get(version)!;
-    for (const dtRate of [1.01, 2.0]) {
-      const game = createGame(beatmap, { mods: ['DT'], dtRate });
-      playInputs(
-        game,
-        generateAutoInputs(beatmap, { mods: ['DT'], dtRate, cursor: { style: 'natural' } }),
+describeWithLocalData(
+  'Auto with the DT rate on local real map (local data)',
+  [LOCAL_FILES.realMapOsz],
+  () => {
+    const byVersion = new Map<string, ProcessedBeatmap>();
+    beforeAll(async () => {
+      const files = await readZipTextEntries(localPath(LOCAL_FILES.realMapOsz), (name) =>
+        name.endsWith('.osu'),
       );
-      expect(game.clockRate).toBe(dtRate);
-      expect(game.counts.count300).toBe(beatmap.hitObjects.length);
-      expect(game.maxCombo).toBe(maxCombo);
-      expect(game.grade).toBe('SS');
-    }
-  });
-});
+      for (const text of files.values()) {
+        const parsed = parseBeatmap(text);
+        byVersion.set(parsed.metadata.version, processBeatmap(parsed));
+      }
+    });
+
+    it.each(DIFFICULTIES)('%s: perfect at 1.01 and 2.0', (version, maxCombo) => {
+      const beatmap = byVersion.get(version)!;
+      for (const dtRate of [1.01, 2.0]) {
+        const game = createGame(beatmap, { mods: ['DT'], dtRate });
+        playInputs(
+          game,
+          generateAutoInputs(beatmap, { mods: ['DT'], dtRate, cursor: { style: 'natural' } }),
+        );
+        expect(game.clockRate).toBe(dtRate);
+        expect(game.counts.count300).toBe(beatmap.hitObjects.length);
+        expect(game.maxCombo).toBe(maxCombo);
+        expect(game.grade).toBe('SS');
+      }
+    });
+  },
+);
