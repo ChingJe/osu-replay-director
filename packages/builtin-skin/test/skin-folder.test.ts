@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { EXCLUDED_ELEMENTS, SILENT_SOUNDS, SKIN_IMAGES, SKIN_SOUNDS } from '../src/elements.ts';
-import { SKINS_DIR } from '../src/manifest.ts';
+import { SKINS_DIR } from '../src/location.ts';
 import { decodePng } from '../src/png.ts';
 import { PALETTES, STYLE_NAMES, STYLES } from '../src/styles.ts';
 

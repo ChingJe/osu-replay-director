@@ -9,12 +9,10 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { SkinFile } from './build.ts';
+import { PACKAGE_DIR } from './location.ts';
 import { decodePng } from './png.ts';
 
-const PACKAGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const SKINS_DIR = path.join(PACKAGE_DIR, 'skins');
 export const MANIFEST_PATH = path.join(PACKAGE_DIR, 'manifest.json');
 
 /** `{ "<style>/<file>": "<sha256>" }`, sorted by key. */

@@ -7,7 +7,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from 'vitest';
 import { buildStyle } from '../src/build.ts';
-import { diskHash, fileHash, readManifest, SKINS_DIR } from '../src/manifest.ts';
+import { SKINS_DIR } from '../src/location.ts';
+import { diskHash, fileHash, readManifest } from '../src/manifest.ts';
 import type { StyleName } from '../src/styles.ts';
 
 export function expectRegeneratedStyle(style: StyleName): void {

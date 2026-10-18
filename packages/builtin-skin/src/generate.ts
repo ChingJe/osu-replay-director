@@ -11,14 +11,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildStyle, encodedSounds, fileBytes } from './build.ts';
-import {
-  fileHash,
-  diskHash,
-  MANIFEST_PATH,
-  readManifest,
-  SKINS_DIR,
-  sortedManifest,
-} from './manifest.ts';
+import { SKINS_DIR } from './location.ts';
+import { fileHash, diskHash, MANIFEST_PATH, readManifest, sortedManifest } from './manifest.ts';
 import { STYLE_NAMES, type StyleName } from './styles.ts';
 
 function main(): void {
