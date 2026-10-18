@@ -40,6 +40,7 @@
  */
 
 import type { AutoCursorOptions } from './auto-cursor.ts';
+import { clamp, lerp } from './vector.ts';
 
 export type Vec = [number, number];
 
@@ -120,9 +121,6 @@ export interface NaturalPath {
 
 // ------------------------------------------------------------------ helpers
 const TAU = Math.PI * 2;
-const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
-const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
-const hyp = (x: number, y: number): number => Math.hypot(x, y);
 
 /** Deterministic random in [0, 1) for (seed, object index, purpose, k). */
 function naturalRandom(seed: number, index: number, purpose: number, k = 0): number {
@@ -274,23 +272,23 @@ function hitTangent(
   gapIn = gap,
   sideHint: Vec | null = null,
 ): Vec {
-  const li = hyp(si[0], si[1]);
-  const lo = hyp(so[0], so[1]);
+  const li = Math.hypot(si[0], si[1]);
+  const lo = Math.hypot(so[0], so[1]);
   const speed = (li * ho + lo * hi) / (hi + ho);
   if (speed < 1e-9) return [0, 0];
   const w = gapIn <= 125 ? 0.3 : gapIn >= 200 ? 0.9 : lerp(0.3, 0.9, (gapIn - 125) / 75);
   const ui: Vec = li > 1e-9 ? [si[0] / li, si[1] / li] : [0, 0];
   const uo: Vec = lo > 1e-9 ? [so[0] / lo, so[1] / lo] : [0, 0];
   const wd: Vec = [(1 - w) * ui[0] + w * uo[0], (1 - w) * ui[1] + w * uo[1]];
-  const wl = hyp(wd[0], wd[1]);
+  const wl = Math.hypot(wd[0], wd[1]);
   // Rounded turn: the bisector (ui + uo) is the direction at the apex of a U.
   let bis: Vec = [ui[0] + uo[0], ui[1] + uo[1]];
-  let bl = hyp(bis[0], bis[1]);
+  let bl = Math.hypot(bis[0], bis[1]);
   if (bl < 0.05) {
     // an exact reversal: turn to the hinted side (the ball's way, or a random side)
     const hint: Vec = sideHint ?? [-ui[1], ui[0]];
     bis = hint;
-    bl = hyp(hint[0], hint[1]) || 1;
+    bl = Math.hypot(hint[0], hint[1]) || 1;
   }
   const cos = ui[0] * uo[0] + ui[1] * uo[1];
   const turn = Math.acos(clamp(cos, -1, 1)); // 0..pi
@@ -298,7 +296,7 @@ function hitTangent(
   const ks = k * k * (3 - 2 * k);
   const a1: Vec = wl > 1e-9 ? [wd[0] / wl, wd[1] / wl] : [bis[0] / bl, bis[1] / bl];
   const d: Vec = [lerp(a1[0], bis[0] / bl, ks), lerp(a1[1], bis[1] / bl, ks)];
-  const dl = hyp(d[0], d[1]);
+  const dl = Math.hypot(d[0], d[1]);
   if (dl < 1e-9) return [0, 0];
   let mag = speed * Math.min(1.2, flowFactor(gap) * 2 * o.flow) * extra;
   // Sharp turns are taken slower (a wide loop is not human): damping 0.7 at bow 0.5, none at bow 1.
@@ -356,7 +354,7 @@ export function checkFollow(run: NaturalRun, at: (time: number) => Vec, limit: n
         if (tt < s.t) continue;
         const p = at(tt);
         const b = run.ballAt(i, t);
-        if (hyp(p[0] - b[0], p[1] - b[1]) > limit * R) {
+        if (Math.hypot(p[0] - b[0], p[1] - b[1]) > limit * R) {
           bad.push(i);
           return;
         }
@@ -524,7 +522,7 @@ function build(
     const shift = o.scatter * 2 * R;
     if (prev >= 0) {
       const [px, py] = refEnd(prev);
-      const d = hyp(ob.x - px, ob.y - py);
+      const d = Math.hypot(ob.x - px, ob.y - py);
       if (d > 1) {
         ax -= ((ob.x - px) / d) * 0.03 * shift;
         ay -= ((ob.y - py) / d) * 0.03 * shift;
@@ -547,7 +545,7 @@ function build(
     while (
       j + 1 < n &&
       objs[j + 1]!.kind === 'circle' &&
-      hyp(objs[j + 1]!.x - objs[j]!.x, objs[j + 1]!.y - objs[j]!.y) < 0.3 * R &&
+      Math.hypot(objs[j + 1]!.x - objs[j]!.x, objs[j + 1]!.y - objs[j]!.y) < 0.3 * R &&
       objs[j + 1]!.t - objs[j]!.t <= 300
     ) {
       j++;
@@ -611,7 +609,7 @@ function build(
     // or (arrival > 0) arrive early and wait.
     const g = tB - tA;
     if (g <= 170) return;
-    const D = hyp(pB[0] - pA[0], pB[1] - pA[1]);
+    const D = Math.hypot(pB[0] - pA[0], pB[1] - pA[1]);
     const dep = clamp((g - 250) * 0.1, 0, 30);
     let dwell = clamp((g - 400) * 0.02, 0, 10);
     let move = g - dep - dwell;
@@ -755,7 +753,7 @@ function build(
     const ob = objs[i]!;
     const next = objs[i + 1];
     const clampTo = (off: Vec, radius: number): Vec => {
-      const l = hyp(off[0], off[1]);
+      const l = Math.hypot(off[0], off[1]);
       return l > radius ? [(off[0] * radius) / l, (off[1] * radius) / l] : off;
     };
     let usedFrom = leftAt;
@@ -781,7 +779,7 @@ function build(
       let [ax, ay] = aims[i]!;
       if (known && next.kind !== 'spinner') {
         const [qx, qy] = refPoint(i + 1);
-        const d = hyp(qx - ob.x, qy - ob.y);
+        const d = Math.hypot(qx - ob.x, qy - ob.y);
         const shift = o.scatter * 2 * R;
         if (d > 1) {
           ax += ((qx - ob.x) / d) * 0.05 * shift;
@@ -868,7 +866,7 @@ function build(
     if (nAim && Ta > 0 && nx!.notBefore <= knownBy) {
       const dx = nAim[0] - bl[0];
       const dy = nAim[1] - bl[1];
-      const l = hyp(dx, dy);
+      const l = Math.hypot(dx, dy);
       const A = Math.min(0.5 * l, 0.9 * R) * Math.max(0, 1 - tight) * 2 * sc;
       if (l > 1) ant = [(dx / l) * A, (dy / l) * A];
     }
@@ -888,7 +886,7 @@ function build(
       const b1 = ballAt(i, Math.min(ob.end, ob.t + 20));
       const dx = b1[0] - ob.x;
       const dy = b1[1] - ob.y;
-      const l = hyp(dx, dy);
+      const l = Math.hypot(dx, dy);
       if (l > 0.5) headKp.side = [dx / l, dy / l];
     }
     // A kick slider is part of the flow: no follow points, the head keeps its flow tangent (set later).
@@ -951,7 +949,7 @@ function build(
     const kp = K[k]!;
     const prev = K[k - 1]!;
     const v = prev.v ?? [0, 0];
-    const speed = hyp(v[0], v[1]);
+    const speed = Math.hypot(v[0], v[1]);
     const reach = COAST_RADII * R;
     // The velocity was capped (step 3) so that this coast stays within reach;
     // it is not changed here: the segment into the rest already uses it.
@@ -969,7 +967,7 @@ function build(
       // Within a radius of where the rest began (so within the chord bound
       // whatever comes next) and within the playfield margin.
       const room = Math.min(
-        R - hyp(sp[0] - prev.p[0], sp[1] - prev.p[1]) - driftCap - 1,
+        R - Math.hypot(sp[0] - prev.p[0], sp[1] - prev.p[1]) - driftCap - 1,
         PLAYFIELD_MARGIN - 1 - driftCap + Math.min(sp[0], 512 - sp[0], sp[1], 384 - sp[1]),
       );
       const [f0, f1] = WANDER_FREQ;
@@ -1036,8 +1034,9 @@ function build(
       // 0.02 px/ms would carry the cursor up to 20 px off the note over a
       // long wait (arrival > 0).
       const lim =
-        (0.3 * hyp(kp.p[0] - prevKp.p[0], kp.p[1] - prevKp.p[1])) / h + Math.min(0.02, 4 / h);
-      const l = hyp(v[0], v[1]);
+        (0.3 * Math.hypot(kp.p[0] - prevKp.p[0], kp.p[1] - prevKp.p[1])) / h +
+        Math.min(0.02, 4 / h);
+      const l = Math.hypot(v[0], v[1]);
       if (l > lim) v = [(v[0] * lim) / l, (v[1] * lim) / l];
     }
     if (typeof kp.chain === 'number' && kp.hit >= 0 && followScale[kp.chain]! < 1) {
@@ -1082,12 +1081,12 @@ function build(
     // object, which may not be known yet.)
     const out = K[k + 1];
     if (out && !(out.chain !== null && out.chain === kp.chain)) {
-      const speed = hyp(kp.v[0], kp.v[1]);
+      const speed = Math.hypot(kp.v[0], kp.v[1]);
       let cap: number;
       if (absent || !b || out.rest) {
         cap = (COAST_RADII * R) / (0.4 * COAST_MIN * rate);
       } else {
-        const chord = hyp(b.p[0] - kp.p[0], b.p[1] - kp.p[1]);
+        const chord = Math.hypot(b.p[0] - kp.p[0], b.p[1] - kp.p[1]);
         const allowed = Math.max(CHORD_RADII * R, CHORD_FRACTION * chord);
         cap = (0.5 * allowed) / ((out.t - kp.t) * HERMITE5_MAX);
       }
@@ -1104,7 +1103,7 @@ function build(
     const a = K[k]!;
     const b = K[k + 1]!;
     const free = !(a.chain !== null && a.chain === b.chain) && !b.rest;
-    const D = hyp(b.p[0] - a.p[0], b.p[1] - a.p[1]);
+    const D = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]);
     const id = b.hit >= 0 ? gid(b.hit) : 1000000 + Math.round(b.t);
     let bow = 0;
     if (free && D > 0.5 * R && o.bow > 0.5) {
@@ -1234,7 +1233,7 @@ function build(
       const t = s.a.t + ((s.b.t - s.a.t) * j) / steps;
       const [x, y] = evalSeg(s, t);
       const u = l2 > 0 ? clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1) : 0;
-      off = Math.max(off, hyp(x - ax - u * dx, y - ay - u * dy));
+      off = Math.max(off, Math.hypot(x - ax - u * dx, y - ay - u * dy));
       out = Math.max(out, -x, x - 512, -y, y - 384);
     }
     return { off, out, length: Math.sqrt(l2) };
@@ -1273,9 +1272,9 @@ function build(
         const to = chordTo[k]!;
         const allowed = Math.max(
           CHORD_RADII * R,
-          CHORD_FRACTION * hyp(to[0] - from[0], to[1] - from[1]),
+          CHORD_FRACTION * Math.hypot(to[0] - from[0], to[1] - from[1]),
         );
-        const speed = hyp(a.v[0], a.v[1]);
+        const speed = Math.hypot(a.v[0], a.v[1]);
         const cap = (0.5 * allowed) / ((segment.b.t - a.t) * HERMITE5_MAX);
         if (speed > cap) segment.av = [(a.v[0] * cap) / speed, (a.v[1] * cap) / speed];
       }

@@ -1,9 +1,7 @@
 /**
- * How Auto's cursor moves: the options, their normalisation and the small
- * helpers the styles share. The styles themselves are played in `auto.ts`.
+ * How Auto's cursor moves: the options and their normalisation. The styles
+ * themselves are played in `auto.ts`.
  */
-
-import type { Vec2 } from '../types.ts';
 
 /**
  * - `'lazer'`: a straight line between objects that starts fast and slows
@@ -99,34 +97,4 @@ export function normalizeAutoCursor(value: unknown): Required<AutoCursorOptions>
         ? Math.min(SEED_MAX, Math.max(1, Math.round(seed)))
         : defaults.seed,
   };
-}
-
-export type Point = Readonly<Vec2>;
-
-export const point = (x: number, y: number): Vec2 => ({ x, y });
-export const sub = (a: Point, b: Point): Vec2 => point(a.x - b.x, a.y - b.y);
-export const add = (a: Point, b: Point): Vec2 => point(a.x + b.x, a.y + b.y);
-export const scale = (a: Point, k: number): Vec2 => point(a.x * k, a.y * k);
-const length = (a: Point): number => Math.hypot(a.x, a.y);
-export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
-const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
-export const lerpPoint = (a: Point, b: Point, u: number): Vec2 =>
-  point(lerp(a.x, b.x, u), lerp(a.y, b.y, u));
-
-/** Unit vector of `a`; (0, 0) for a zero vector. */
-export function normalize(a: Point): Vec2 {
-  const l = length(a) || 1;
-  return point(a.x / l, a.y / l);
-}
-
-export function cubicBezier(p0: Point, p1: Point, p2: Point, p3: Point, u: number): Vec2 {
-  const v = 1 - u;
-  const a = v * v * v;
-  const b = 3 * v * v * u;
-  const c = 3 * v * u * u;
-  const d = u * u * u;
-  return point(
-    a * p0.x + b * p1.x + c * p2.x + d * p3.x,
-    a * p0.y + b * p1.y + c * p2.y + d * p3.y,
-  );
 }

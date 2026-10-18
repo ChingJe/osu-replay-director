@@ -76,6 +76,8 @@ import type {
   SliderState,
   SpinnerState,
 } from './types.ts';
+import { distanceSquared } from './vector.ts';
+import { distanceSquared } from './vector.ts';
 
 /** While a slider is tracked, the cursor may stray this many radii from the ball. */
 export const SLIDER_FOLLOW_SCALE = 2.4;
@@ -182,12 +184,6 @@ interface SpinnerRuntime {
   currentSpinMax: number;
   /** History of `totalRotation` for the RPM display, oldest first. */
   history: { time: number; rotation: number }[];
-}
-
-function distanceSquared(a: Readonly<Vec2>, b: Readonly<Vec2>): number {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  return dx * dx + dy * dy;
 }
 
 function buildSchedule(beatmap: ProcessedBeatmap): Scheduled[] {
