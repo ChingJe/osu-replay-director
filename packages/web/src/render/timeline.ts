@@ -1,10 +1,10 @@
 /**
- * Alpha / scale timelines of everything drawn for hit objects. Pure functions of time and play state: no display objects, no
- * allocation. Functions that produce several values write into an `out`
- * object supplied by the caller.
+ * Alpha / scale timelines of everything drawn for hit objects. Pure functions
+ * of time and play state: no display objects, no allocation. Functions that
+ * produce several values write into an `out` object supplied by the caller.
  *
- * Constants that the design document does not give follow osu!stable as
- * reproduced by osu!lazer's legacy skin components.
+ * The timings follow osu!stable as reproduced by osu!lazer's legacy skin
+ * components.
  */
 
 import { SliderEventState } from './types.ts';

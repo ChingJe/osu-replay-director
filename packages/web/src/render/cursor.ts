@@ -35,9 +35,9 @@ const ROTATION_PERIOD = 10000;
 
 /**
  * The scale the cursor, its middle and its trail are drawn at: the skin's
- * scale for the window times the cursor size option.
- * The spacing of the dense trail grows with it, as it is measured in trail
- * images. A size that is not a positive number counts as 1.
+ * scale for the output frame times the cursor size option. The spacing of the
+ * dense trail grows with it, as it is measured in trail images. A size that
+ * is not a positive number counts as 1.
  */
 function cursorDrawScale(skinScale: number, size: number): number {
   return skinScale * (Number.isFinite(size) && size > 0 ? size : 1);
