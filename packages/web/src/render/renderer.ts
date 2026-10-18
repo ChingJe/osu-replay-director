@@ -7,7 +7,7 @@
  * ```ts
  * const renderer = await GameRenderer.create({ container, beatmap, hitWindows, skin, comboColours, backgroundUrl, options });
  * const objects = createObjectPlayStates(beatmap);   // mutate in place as the game goes
- * const frame: RenderFrame = { time: 0, cursor: null, hud, showSkip: false, objects };
+ * const frame: RenderFrame = { time: 0, cursor: null, hud, objects };
  * // every animation frame:
  * frame.time = clock.now();
  * renderer.render(frame);
@@ -28,7 +28,7 @@
  *   playfield (osu! pixels): follow points, judgement sprites, hit objects,
  *     slider balls and follow circles, approach circles
  *   spinners (virtual 640x480 pixels)
- *   HUD (skin pixels)
+ *   HUD elements (placed in the output frame, sized in skin pixels)
  *   cursor trail, cursor (frame pixels)
  */
 
@@ -37,7 +37,8 @@ import type { HitObject } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { Cursor } from './cursor.ts';
-import { Hud } from './hud.ts';
+import type { HudElementId } from './hud/element.ts';
+import { Hud } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
 import { ShakeTimes } from './shakes.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
@@ -47,7 +48,7 @@ import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-
 import type { SkinTextures } from './skin-textures.ts';
 import { SliderBodyFactory } from './slider-body.ts';
 import { createObjectPlayState } from './types.ts';
-import type { HiddenParts, ObjectPlayState, RenderFrame, RendererConfig } from './types.ts';
+import type { ObjectPlayState, RenderFrame, RendererConfig } from './types.ts';
 import { CircleView } from './views/circle-view.ts';
 import { FollowPointsView } from './views/follow-points-view.ts';
 import type { ObjectView } from './views/object-view.ts';
@@ -78,9 +79,6 @@ export class GameRenderer {
   private readonly spinnerLayer = new Container();
   private readonly hud: Hud;
   private readonly cursor: Cursor;
-  private readonly judgementLayer: Container;
-  /** What the "hide UI" toggle hides right now; null for nothing. */
-  private hiddenParts: Readonly<HiddenParts> | null = null;
   private readonly dimAmount: number;
   /** Size of the output frame, and the layout of its contents: fixed for the renderer's lifetime. */
   private readonly frame: FrameSize;
@@ -231,7 +229,6 @@ export class GameRenderer {
 
     this.hud = new Hud(textures, skin.ini);
     this.cursor = new Cursor(textures, skin.ini, config.options.cursorSize ?? 1);
-    this.judgementLayer = judgements;
     this.stage.addChild(this.hud.container, this.cursor.container);
 
     const difficulty = beatmap.difficulty;
@@ -279,7 +276,7 @@ export class GameRenderer {
     this.spinnerLayer.position.set(layout.virtualX, layout.virtualY);
     this.spinnerLayer.scale.set(layout.scale);
     // Rasterised parts are made for the size the frame is actually shown at.
-    this.hud.layout(layout, resolution * fit.scale);
+    this.hud.layout({ frame: layout, resolution: resolution * fit.scale });
 
     const pixelsPerUnit = layout.scale * fit.scale;
     if (this.context.pixelsPerUnit !== pixelsPerUnit || resolutionChanged) {
@@ -301,12 +298,10 @@ export class GameRenderer {
     this.shakes.update(time, frame.notifications);
 
     this.syncViews(time);
-    const hidden = this.hiddenParts;
-    const countdown = hidden?.countdown ? null : (frame.countdown ?? null);
     this.updateViews(time, frame.objects);
     this.updateFollowPoints(time);
-    this.hud.update(time, frame.hud, frame.showSkip, countdown, frame.songProgress ?? null);
-    this.cursor.update(hidden?.cursor ? null : frame.cursor, this.layout, now);
+    this.hud.update(frame.hud, time);
+    this.cursor.update(frame.cursor, this.layout, now);
     this.renderer.render(this.stage);
   }
 
@@ -396,11 +391,9 @@ export class GameRenderer {
     for (let i = 0; i < active.length; i++) this.followViews[active[i]!]!.update(time);
   }
 
-  /** Hides parts of the picture from the next frame on; null shows everything. */
-  setHiddenParts(parts: Readonly<HiddenParts> | null): void {
-    this.hiddenParts = parts;
-    this.hud.setHidden(parts);
-    this.judgementLayer.visible = parts?.judgements !== true;
+  /** Shows or hides one element of the HUD from the next frame on. */
+  setHudElementVisible(id: HudElementId, visible: boolean): void {
+    this.hud.setVisible(id, visible);
   }
 
   /**

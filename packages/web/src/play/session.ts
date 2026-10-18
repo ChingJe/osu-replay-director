@@ -1,26 +1,27 @@
 /**
- * One loaded Auto playback: the engine, Auto's inputs, the music clock, the
- * hit sounds and the renderer, driven once per animation frame.
+ * One loaded playback of a fixed input sequence (Auto's, or a replay's): the
+ * engine, the inputs, the music clock, the hit sounds and the renderer,
+ * driven once per animation frame.
  *
- * Every frame reads the music clock, feeds the engine Auto's inputs that are
+ * Every frame reads the music clock, feeds the engine the inputs that are
  * due by then, lets the engine process everything up to that time and draws.
  * The engine's events update the per-object play state the renderer draws
  * from.
  *
- * The sounds do not wait for the frame that reaches them: Auto's inputs are
+ * The sounds do not wait for the frame that reaches them: the inputs are
  * fixed, so every sound of the playback is known in advance, and each is
  * scheduled on the audio clock a little ahead, at the exact moment the music
  * reaches its time. Whatever changes that moment (a pause, a move, a speed
  * change) cancels the sounds that have not played yet; they are scheduled
  * again from the new state.
  *
- * Moving to another time starts a fresh attempt held there: the engine is
- * brought up to the target at once, without a sound, by Auto's own inputs,
- * so everything before it is played exactly as it would have been.
+ * Moving to another time starts a fresh attempt held there: a new engine is
+ * brought up to the target at once, without a sound, by the same inputs, so
+ * everything before it is played exactly as it would have been.
  */
 
-import { createGame, generateAutoInputs, playInputs } from '@ord/core';
-import type { AutoCursorOptions, Game, GameEvent, GameInput, ProcessedBeatmap } from '@ord/core';
+import { clockRate, playInputs } from '@ord/core';
+import type { AppliedMod, Game, GameEvent, GameInput, ProcessedBeatmap } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import type { SoundHandle } from '../audio/sample-bank.ts';
@@ -73,10 +74,20 @@ export type SessionHitSounds = Pick<
 
 export interface SessionOptions {
   beatmap: ProcessedBeatmap;
+  /** Every input of the play, in time order (beatmap time). */
+  inputs: readonly GameInput[];
+  /**
+   * The mods of the play. They set the clock rate (DT, HT and their speed
+   * setting); `createGame` must make engines with the same mods.
+   */
+  mods: readonly AppliedMod[];
+  /**
+   * Makes a fresh engine for the beatmap, with the rules and the mods of the
+   * play; called once per attempt and once to work out the sounds.
+   */
+  createGame(): Game;
   /** Where the playback starts from the beginning: the start of the song progress pie's intro. */
   introStart: number;
-  /** How Auto's cursor moves; the core's default when absent. */
-  autoCursor?: AutoCursorOptions;
   renderer: SessionRenderer;
   music: SessionMusic;
   hitSounds: SessionHitSounds;
@@ -89,12 +100,15 @@ export interface SessionOptions {
   onComplete?(): void;
 }
 
-export class AutoSession {
+export class PlaybackSession {
   private readonly options: SessionOptions;
   private readonly beatmap: ProcessedBeatmap;
-  /** Auto's whole input sequence in beatmap time. */
-  private readonly autoInputs: readonly GameInput[];
-  private autoIndex = 0;
+  /** The whole input sequence in beatmap time. */
+  private readonly inputs: readonly GameInput[];
+  /** The next input of `inputs` to feed the engine. */
+  private inputIndex = 0;
+  /** Beatmap ms per real ms at normal playback speed: the mods' clock rate. */
+  private readonly modsRate: number;
   private engine: Game;
   private states: PlayStates;
   private current: SessionStatus = 'idle';
@@ -113,30 +127,30 @@ export class AutoSession {
   /** Where a countdown shows; set by `prepare`. */
   private countdowns: readonly CountdownSection[] = [];
   private readonly progressBounds: SongProgressBounds;
-  /** Playback speed on top of the engine's own clock rate (1 = normal). */
+  /** Playback speed on top of the mods' clock rate (1 = normal). */
   private speed = 1;
 
   constructor(options: SessionOptions) {
     this.options = options;
     this.renderer = options.renderer;
     this.beatmap = options.beatmap;
-    this.autoInputs = generateAutoInputs(
-      this.beatmap,
-      options.autoCursor ? { cursor: options.autoCursor } : {},
-    );
-    this.sounds = soundTimeline(
-      playInputs(createGame(this.beatmap), this.autoInputs),
-      this.beatmap,
-    );
-    this.engine = createGame(this.beatmap);
+    this.inputs = options.inputs;
+    this.modsRate = clockRate(options.mods);
+    this.sounds = soundTimeline(playInputs(options.createGame(), this.inputs), this.beatmap);
+    this.engine = options.createGame();
     this.states = new PlayStates(this.beatmap);
     this.frame = {
       time: 0,
       cursor: null,
-      hud: { score: 0, combo: 0, accuracy: 1, health: 1 },
-      showSkip: false,
-      countdown: null,
-      songProgress: null,
+      hud: {
+        score: 0,
+        combo: 0,
+        accuracy: 1,
+        health: 1,
+        showSkip: false,
+        countdown: null,
+        songProgress: null,
+      },
       objects: this.states.objects,
       notifications: this.notifications,
     };
@@ -163,7 +177,7 @@ export class AutoSession {
     return this.options.music.currentTime();
   }
 
-  /** The playback speed (1 = normal); it multiplies the engine's own clock rate. */
+  /** The playback speed (1 = normal); it multiplies the mods' clock rate. */
   get playbackSpeed(): number {
     return this.speed;
   }
@@ -176,7 +190,7 @@ export class AutoSession {
 
   /** Beatmap ms per real ms. */
   private get rate(): number {
-    return this.engine.clockRate * this.speed;
+    return this.modsRate * this.speed;
   }
 
   private applyRate(): void {
@@ -188,7 +202,7 @@ export class AutoSession {
 
   /**
    * Sets up a fresh attempt held at `time`: a new engine brought up to that
-   * time by Auto's inputs (silently), blank state before that, the clock
+   * time by the inputs (silently), blank state before that, the clock
    * stopped there. Nothing of an earlier attempt survives.
    */
   prepare(time: number): void {
@@ -197,17 +211,13 @@ export class AutoSession {
     this.cancelSoundsAfter(Number.NEGATIVE_INFINITY);
     music.pause();
     music.seek(time);
-    this.engine = createGame(this.beatmap);
+    this.engine = this.options.createGame();
     this.states = new PlayStates(this.beatmap);
     this.frame.objects = this.states.objects;
     // From the start of the playback rather than from `time`: the intro's
     // countdown reads the same wherever the playback is moved to.
-    this.countdowns = countdownSections(
-      this.beatmap,
-      this.options.introStart,
-      this.engine.clockRate,
-    );
-    this.autoIndex = 0;
+    this.countdowns = countdownSections(this.beatmap, this.options.introStart, this.modsRate);
+    this.inputIndex = 0;
     this.completedEarly = false;
     this.notifications.length = 0;
     this.renderer.reset();
@@ -302,9 +312,9 @@ export class AutoSession {
     this.draw(now);
   }
 
-  /** Brings the fresh engine up to `target` with Auto's inputs, without a sound. */
+  /** Brings the fresh engine up to `target` with the inputs, without a sound. */
   private catchUp(target: number): void {
-    const inputs = this.autoInputs;
+    const inputs = this.inputs;
     const engine = this.engine;
     const events: GameEvent[] = [];
     let index = 0;
@@ -313,20 +323,20 @@ export class AutoSession {
       for (const event of engine.applyInput(inputs[index++]!)) events.push(event);
     }
     for (const event of engine.advance(target)) events.push(event);
-    this.autoIndex = index;
+    this.inputIndex = index;
     for (const event of events) {
       this.states.apply(event);
       if (event.type === 'completed') this.completedEarly = true;
     }
   }
 
-  /** Brings the engine up to `now`: Auto's inputs due by then, then everything that happens by itself. */
+  /** Brings the engine up to `now`: the inputs due by then, then everything that happens by itself. */
   private process(now: number): void {
     const engine = this.engine;
     const events: GameEvent[] = [];
-    const inputs = this.autoInputs;
-    while (this.autoIndex < inputs.length && inputs[this.autoIndex]!.time <= now) {
-      for (const event of engine.applyInput(inputs[this.autoIndex++]!)) events.push(event);
+    const inputs = this.inputs;
+    while (this.inputIndex < inputs.length && inputs[this.inputIndex]!.time <= now) {
+      for (const event of engine.applyInput(inputs[this.inputIndex++]!)) events.push(event);
     }
     for (const event of engine.advance(now)) events.push(event);
     this.handle(events);
@@ -440,16 +450,17 @@ export class AutoSession {
     this.states.syncSpinners(engine.objects);
 
     const frame = this.frame;
+    const hud = frame.hud;
     frame.time = now;
-    frame.hud.score = engine.score;
-    frame.hud.combo = engine.combo;
-    frame.hud.accuracy = engine.accuracy;
-    frame.hud.health = engine.health;
-    frame.showSkip = this.current !== 'completed' && engine.canSkip(now);
-    frame.countdown =
-      this.current === 'completed' ? null : countdownAt(this.countdowns, now, engine.clockRate);
-    frame.songProgress = songProgressAt(this.progressBounds, now);
-    // Auto's cursor shows whatever the clock does: paused, it stands where it is.
+    hud.score = engine.score;
+    hud.combo = engine.combo;
+    hud.accuracy = engine.accuracy;
+    hud.health = engine.health;
+    hud.showSkip = this.current !== 'completed' && engine.canSkip(now);
+    hud.countdown =
+      this.current === 'completed' ? null : countdownAt(this.countdowns, now, this.modsRate);
+    hud.songProgress = songProgressAt(this.progressBounds, now);
+    // The cursor shows whatever the clock does: paused, it stands where it is.
     frame.cursor = {
       x: engine.cursor.x,
       y: engine.cursor.y,

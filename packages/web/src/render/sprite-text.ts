@@ -29,6 +29,16 @@ export interface SpriteTextOptions {
   fixedWidthDigits?: boolean;
 }
 
+/** Height of `text` in skin pixels: that of its tallest glyph (0 when it has none). */
+export function textHeight(glyphs: GlyphMap, text: string): number {
+  let height = 0;
+  for (let i = 0; i < text.length; i++) {
+    const texture = glyphs.get(text[i]!);
+    if (texture && texture.height > height) height = texture.height;
+  }
+  return height;
+}
+
 /**
  * A line of glyph sprites. The container's own position, scale and alpha are
  * free for the owner to use; glyphs are laid out around the origin in skin
@@ -73,14 +83,12 @@ export class SpriteText {
     this.text = text;
 
     const count = text.length;
-    let height = 0;
     for (let i = 0; i < count; i++) {
       const char = text[i]!;
-      const texture = this.glyphs.get(char);
-      this.widths[i] = texture ? texture.width : 0;
+      this.widths[i] = this.glyphs.get(char)?.width ?? 0;
       this.fixed[i] = char >= '0' && char <= '9';
-      if (texture && texture.height > height) height = texture.height;
     }
+    const height = textHeight(this.glyphs, text);
     const width = layoutGlyphs(
       this.widths,
       count,

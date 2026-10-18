@@ -7,13 +7,13 @@
 
 import type { ProcessedBeatmap } from '@ord/core';
 import type { TimelineRange } from './controls.ts';
-import type { AutoSession } from './session.ts';
+import type { PlaybackSession } from './session.ts';
 
 declare const __ORD_TEST_HOOKS__: boolean;
 
 /** Exposes the playback until `signal` aborts. Does nothing outside test builds. */
 export function exposePlaybackHook(
-  session: () => AutoSession,
+  session: () => PlaybackSession,
   range: TimelineRange,
   beatmap: ProcessedBeatmap,
   signal: AbortSignal,

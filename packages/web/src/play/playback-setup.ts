@@ -1,40 +1,43 @@
 /**
  * Sets up a playback: the data, the renderer, the samples, the music and the
- * Auto session, everything the playback screen drives once it is loaded.
+ * session playing Auto's inputs, everything the playback screen drives once
+ * it is loaded.
  */
 
-import { beatmapEndTime, resolveComboColours, stableRules } from '@ord/core';
-import type { AutoCursorStyle } from '@ord/core';
+import {
+  beatmapEndTime,
+  createGame,
+  generateAutoInputs,
+  resolveComboColours,
+  stableRules,
+} from '@ord/core';
+import type { AppliedMod, AutoCursorStyle, RuleSet } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
+import { HUD_ELEMENT_IDS } from '../render/hud/element.ts';
 import { GameRenderer } from '../render/renderer.ts';
-import type { HiddenParts } from '../render/types.ts';
 import type { TimelineRange } from './controls.ts';
 import { PlayLoadError, loadPlayData } from './load.ts';
 import type { PlayData, PlayTarget } from './load.ts';
-import { AutoSession } from './session.ts';
+import { PlaybackSession } from './session.ts';
 import { playStartTime } from './start-time.ts';
 
-/** The parts the "hide UI" toggle hides: everything of the HUD; the judgements and the cursor stay. */
-const HIDDEN_HUD: Readonly<HiddenParts> = Object.freeze({
-  score: true,
-  combo: true,
-  health: true,
-  skip: true,
-  countdown: true,
-  judgements: false,
-  cursor: false,
-});
+/** Auto plays by stable's rules, without mods. */
+const AUTO_RULES: RuleSet = stableRules;
+const AUTO_MODS: readonly AppliedMod[] = [];
 
 /** Background dim of the playback, 0–1. */
 const BACKGROUND_DIM = 0.7;
 
-/** What the renderer hides with the "hide UI" toggle on or off. */
-export function hiddenParts(hudHidden: boolean): Readonly<HiddenParts> | null {
-  return hudHidden ? HIDDEN_HUD : null;
+/**
+ * Applies the "hide UI" toggle: it hides every element of the HUD; the
+ * judgements and the cursor stay.
+ */
+export function showHud(renderer: GameRenderer, shown: boolean): void {
+  for (const id of HUD_ELEMENT_IDS) renderer.setHudElementVisible(id, shown);
 }
 
 /** How a playback's renderer is made. */
@@ -54,8 +57,7 @@ export async function createPlaybackRenderer(
   const renderer = await GameRenderer.create({
     container: settings.stage,
     beatmap: data.beatmap,
-    // Auto plays by stable's rules without mods.
-    hitWindows: stableRules.hitWindows(data.beatmap.difficulty, []),
+    hitWindows: AUTO_RULES.hitWindows(data.beatmap.difficulty, AUTO_MODS),
     skin: data.skin,
     comboColours: resolveComboColours(data.parsed.colours.combo, data.skin.ini.colours.combo),
     sliderBorder: data.parsed.colours.sliderBorder,
@@ -67,7 +69,7 @@ export async function createPlaybackRenderer(
       hideHit300: !settings.showHit300,
     },
   });
-  renderer.setHiddenParts(hiddenParts(settings.hudHidden()));
+  showHud(renderer, !settings.hudHidden());
   return renderer;
 }
 
@@ -87,7 +89,7 @@ export interface PlaybackSetup {
   readonly data: PlayData;
   readonly renderer: GameRenderer;
   readonly bank: SampleBank;
-  readonly session: AutoSession;
+  readonly session: PlaybackSession;
   readonly range: TimelineRange;
   /** The set has no audio file of the name the beatmap gives: the playback is silent. */
   readonly audioMissing: boolean;
@@ -125,10 +127,13 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       start: startTime,
       end: Math.max(startTime + 1, beatmapEndTime(data.beatmap) + 1000),
     };
-    const session = new AutoSession({
-      beatmap: data.beatmap,
+    const beatmap = data.beatmap;
+    const session = new PlaybackSession({
+      beatmap,
+      inputs: generateAutoInputs(beatmap, { cursor: { style: options.autoCursorStyle } }),
+      mods: AUTO_MODS,
+      createGame: () => createGame(beatmap, { rules: AUTO_RULES, mods: AUTO_MODS }),
       introStart: startTime,
-      autoCursor: { style: options.autoCursorStyle },
       renderer,
       music,
       hitSounds,

@@ -2,9 +2,15 @@ import { Container, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
 import type { RenderContext } from '../src/render/context.ts';
-import { Hud } from '../src/render/hud.ts';
+import { AccuracyCounter } from '../src/render/hud/accuracy.ts';
+import { ComboCounter } from '../src/render/hud/combo.ts';
+import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
+import { Hud } from '../src/render/hud/hud.ts';
+import { SongProgressPie } from '../src/render/hud/progress.ts';
+import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import { ShakeTimes } from '../src/render/shakes.ts';
+import type { HudState } from '../src/render/types.ts';
 import { JudgementSprite } from '../src/render/views/judgement-sprite.ts';
 
 /** The part of a render context a judgement sprite reads. */
@@ -79,28 +85,72 @@ describe('the HUD', () => {
     animation: () => [],
     font: () => new Map([...'0123456789x.%,'].map((glyph) => [glyph, Texture.WHITE])),
   } as unknown as SkinTextures;
-  const state = { score: 1000, combo: 12, accuracy: 1, health: 1 };
-  /** The combo counter and its pop, the last two of the score-side parts. */
-  const comboParts = (hud: Hud) => hud.container.children.slice(5, 7);
+  const skin = { textures, ini: defaultSkinIni() };
+  const state: HudState = {
+    score: 1000,
+    combo: 12,
+    accuracy: 1,
+    health: 1,
+    showSkip: true,
+    countdown: { remainingSeconds: 3, progress: 0.5, alpha: 1 },
+    songProgress: { progress: 0.5, intro: false },
+  };
+  const frame = { frame: computeLayout(1920, 1080), resolution: 1 };
 
-  it('hides the combo with the "hide UI" parts, and shows it again', () => {
-    const hud = new Hud(textures, defaultSkinIni());
-    hud.update(1000, state, false);
-    expect(comboParts(hud)[1]!.visible).toBe(true);
-    hud.setHidden({
-      score: false,
-      combo: true,
-      health: false,
-      skip: false,
-      countdown: false,
-      judgements: false,
-      cursor: false,
-    });
+  it('hides one element and leaves the others alone', () => {
+    const hud = new Hud(textures, skin.ini);
+    hud.layout(frame);
+    hud.update(state, 1000);
+    const shown = () => hud.container.children.map((child) => child.visible);
+    expect(shown().every(Boolean)).toBe(true);
+    for (const id of HUD_ELEMENT_IDS) {
+      hud.setVisible(id, false);
+      hud.update(state, 1016);
+      // The pie has two parts: its fill under the health bar and its frame over it.
+      expect(shown().filter((visible) => !visible)).toHaveLength(id === 'progress' ? 2 : 1);
+      hud.setVisible(id, true);
+      hud.update(state, 1032);
+      expect(shown().every(Boolean)).toBe(true);
+    }
+  });
+
+  it('keeps the combo pop going while the combo is hidden', () => {
+    const combo = new ComboCounter(skin);
+    combo.layout(frame);
+    combo.update(state, 1000);
+    combo.setVisible(false);
     // Just after the combo grew, while its pop would show.
-    hud.update(1016, { ...state, combo: 13 }, false);
-    expect(comboParts(hud).map((part) => part.visible)).toEqual([false, false]);
-    hud.setHidden(null);
-    hud.update(1032, state, false);
-    expect(comboParts(hud)[1]!.visible).toBe(true);
+    combo.update({ ...state, combo: 13 }, 1016);
+    expect(combo.display.visible).toBe(false);
+    combo.setVisible(true);
+    combo.update({ ...state, combo: 13 }, 1032);
+    const [pop] = combo.display.children;
+    expect(pop!.visible).toBe(true);
+  });
+
+  it('puts the accuracy and the pie below the score, by the height of its digits', () => {
+    const tall = new Map([...'0123456789x.%,'].map((glyph) => [glyph, Texture.WHITE]));
+    // A taller 1: a score with a 1 in it is taller than one without.
+    const one = new Texture({ source: Texture.WHITE.source, frame: Texture.WHITE.frame.clone() });
+    one.frame.height = 3;
+    one.updateUvs();
+    tall.set('1', one);
+    const fonts = { ...textures, font: () => tall } as unknown as SkinTextures;
+    const accuracy = new AccuracyCounter({ textures: fonts, ini: skin.ini });
+    const pie = new SongProgressPie({ textures: fonts, ini: skin.ini });
+    accuracy.layout(frame);
+    pie.layout(frame);
+    const tops = (score: number) => {
+      accuracy.update({ ...state, score });
+      pie.update({ ...state, score });
+      const [text] = accuracy.display.children;
+      const [outline] = pie.display.children;
+      return { accuracy: text!.position.y, pie: outline!.position.y };
+    };
+    const low = tops(0);
+    const high = tops(1);
+    expect(high.accuracy - low.accuracy).toBeCloseTo((3 - 1) * 0.96);
+    expect(high.pie - low.pie).toBeCloseTo((3 - 1) * 0.96);
+    expect(tops(0)).toEqual(low);
   });
 });

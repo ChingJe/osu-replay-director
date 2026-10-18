@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { HitSoundInfo, ProcessedBeatmap } from '@ord/core';
-import { AutoSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play/session.ts';
+import { createGame, generateAutoInputs } from '@ord/core';
+import type { AppliedMod, GameInput, HitSoundInfo, ProcessedBeatmap } from '@ord/core';
+import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play/session.ts';
 import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
 import { playStartTime } from '../src/play/start-time.ts';
 import type { RenderFrame } from '../src/render/types.ts';
@@ -125,17 +126,31 @@ class FakeRenderer {
   }
 }
 
-function setup(
-  beatmap: ProcessedBeatmap = makeMap([CIRCLE, SLIDER, SPINNER]),
-  spinnerFrequencyModulate?: boolean,
-) {
+interface SetupOptions {
+  /** Default: a circle, a slider and a spinner. */
+  readonly beatmap?: ProcessedBeatmap;
+  /** Default: Auto's inputs. */
+  readonly inputs?: readonly GameInput[];
+  readonly mods?: readonly AppliedMod[];
+  readonly spinnerFrequencyModulate?: boolean;
+}
+
+function setup(options: SetupOptions = {}) {
+  const {
+    beatmap = makeMap([CIRCLE, SLIDER, SPINNER]),
+    mods = [],
+    spinnerFrequencyModulate,
+  } = options;
   const music = new FakeMusic();
   const hitSounds = new FakeHitSounds();
   const renderer = new FakeRenderer();
   let completed = 0;
   const introStart = playStartTime(beatmap, 0);
-  const session = new AutoSession({
+  const session = new PlaybackSession({
     beatmap,
+    inputs: options.inputs ?? generateAutoInputs(beatmap),
+    mods,
+    createGame: () => createGame(beatmap, { mods }),
     introStart,
     renderer,
     music,
@@ -267,14 +282,47 @@ describe('moving an Auto session in time', () => {
 
   it('shows the same intro countdown wherever it was moved to', () => {
     const map = makeMap(['100,100,9000,1,0,0:0:0:0:']);
-    const straight = setup(map);
+    const straight = setup({ beatmap: map });
     straight.session.start(straight.introStart);
     straight.run(4000);
-    const moved = setup(map);
+    const moved = setup({ beatmap: map });
     moved.session.moveTo(4000);
     moved.session.update();
-    expect(straight.renderer.last!.countdown).not.toBeNull();
-    expect(moved.renderer.last!.countdown).toEqual(straight.renderer.last!.countdown);
+    expect(straight.renderer.last!.hud.countdown).not.toBeNull();
+    expect(moved.renderer.last!.hud.countdown).toEqual(straight.renderer.last!.hud.countdown);
+  });
+});
+
+describe('a session of other fixed inputs', () => {
+  /** Only the circle is clicked, on time; the slider and the spinner are missed (NF: no fail). */
+  const inputs: GameInput[] = [
+    { type: 'move', time: 900, x: 100, y: 100 },
+    { type: 'press', time: 1000, source: 'k1' },
+    { type: 'release', time: 1050, source: 'k1' },
+  ];
+  const mods = [{ acronym: 'NF' }];
+  const hits = (calls: string[]) => calls.filter((call) => call.startsWith('hit')).length;
+
+  it('plays and sounds exactly those inputs', () => {
+    const { session, run, hitSounds } = setup({ inputs, mods });
+    session.start(-1000);
+    run(13000);
+    expect(session.game.counts).toEqual({ count300: 1, count100: 0, count50: 0, countMiss: 2 });
+    expect(hits(hitSounds.calls)).toBe(1);
+    expect(hitSounds.calls).not.toContain('tick');
+  });
+
+  it('replays them silently up to the target when moved', () => {
+    const { session, run, hitSounds, renderer } = setup({ inputs, mods });
+    session.start(-1000);
+    run(500);
+    session.moveTo(3000);
+    session.update();
+    expect(renderer.last!.objects[0]!.result).toBe(300);
+    expect(hitSounds.calls).toEqual([]);
+    session.moveTo(0);
+    run(1200);
+    expect(hits(hitSounds.calls)).toBe(1);
   });
 });
 
@@ -311,6 +359,15 @@ describe('pausing and the playback speed', () => {
     session.setPlaybackSpeed(0);
     session.setPlaybackSpeed(Number.NaN);
     expect(music.rate).toBe(2);
+  });
+
+  it("runs the clock at the mods' rate, times the playback speed", () => {
+    const dt = setup({ mods: [{ acronym: 'DT' }] });
+    expect(dt.music.rate).toBe(1.5);
+    dt.session.setPlaybackSpeed(2);
+    expect(dt.music.rate).toBe(3);
+    const slow = setup({ mods: [{ acronym: 'HT', settings: { speed_change: 0.6 } }] });
+    expect(slow.music.rate).toBeCloseTo(0.6);
   });
 });
 
@@ -449,7 +506,7 @@ describe('the spin sound', () => {
   });
 
   it('keeps its pitch when the skin turns SpinnerFrequencyModulate off', () => {
-    const { session, run, hitSounds } = setup(undefined, false);
+    const { session, run, hitSounds } = setup({ spinnerFrequencyModulate: false });
     session.start(-1000);
     run(11900);
     expect(new Set(hitSounds.spinRates)).toEqual(new Set([1]));

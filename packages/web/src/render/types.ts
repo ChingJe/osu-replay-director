@@ -94,6 +94,12 @@ export interface HudState {
   accuracy: number;
   /** 0-1. */
   health: number;
+  /** Whether the skip button is shown. */
+  showSkip: boolean;
+  /** The break or intro countdown; null when none shows. */
+  countdown: CountdownState | null;
+  /** The song progress pie; null draws none. */
+  songProgress: SongProgressState | null;
 }
 
 /** Cursor position in osu! pixels (may lie outside the playfield). */
@@ -145,12 +151,6 @@ export interface RenderFrame {
   /** Null hides the cursor and its trail. */
   cursor: CursorState | null;
   hud: HudState;
-  /** Whether the skip button is shown. */
-  showSkip: boolean;
-  /** The break or intro countdown; null (or absent) when none shows. */
-  countdown?: CountdownState | null;
-  /** The song progress pie; null (or absent) draws none. */
-  songProgress?: SongProgressState | null;
   /** One state per hit object, indexed like `beatmap.hitObjects`. */
   objects: readonly ObjectPlayState[];
   /** Events that happened since the previous frame; may be omitted or empty. */
@@ -170,22 +170,6 @@ interface RendererOptions {
    * image shows again when it is turned off. False when absent.
    */
   hideHit300?: boolean;
-}
-
-/** Parts of the picture the "hide UI" toggle can hide: a part that is true is not drawn. */
-export interface HiddenParts {
-  /** Score, accuracy and the song progress pie. */
-  score: boolean;
-  combo: boolean;
-  /** The health bar, the built-in one included. */
-  health: boolean;
-  skip: boolean;
-  /** The countdown of a break and of the intro. */
-  countdown: boolean;
-  /** The judgement sprites. */
-  judgements: boolean;
-  /** The cursor and its trail. */
-  cursor: boolean;
 }
 
 export interface RendererConfig {

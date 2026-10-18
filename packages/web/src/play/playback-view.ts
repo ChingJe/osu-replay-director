@@ -17,7 +17,7 @@ import type { PlayerAction } from './controls.ts';
 import { PlayLoadError } from './load.ts';
 import type { PlayTarget } from './load.ts';
 import { PlayerPanel } from './player-panel.ts';
-import { createPlaybackRenderer, hiddenParts, setUpPlayback } from './playback-setup.ts';
+import { createPlaybackRenderer, setUpPlayback, showHud } from './playback-setup.ts';
 import type { PlaybackSetup, RendererSettings } from './playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
@@ -160,7 +160,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
 
   function toggleHud(): void {
     hudHidden = !hudHidden;
-    loaded?.renderer.setHiddenParts(hiddenParts(hudHidden));
+    if (loaded) showHud(loaded.renderer, !hudHidden);
     loaded?.panel.setHudHidden(hudHidden);
   }
 
