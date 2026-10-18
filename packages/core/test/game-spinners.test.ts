@@ -241,6 +241,22 @@ describe('spinner rotation', () => {
     expect(spinnerState(game).totalRotation).toBeCloseTo(Math.PI, 9);
   });
 
+  it('lets the cursor lead by at most half a turn backwards too', () => {
+    const game = makeGame(SPINNER, { mods: ['NF'] });
+    game.moveCursor(1000, 306, 192);
+    game.press(1000, 'k1');
+    // Five quarter turns counter-clockwise in no time.
+    for (let quarter = 1; quarter <= 5; quarter++) {
+      const angle = (-quarter * Math.PI) / 2;
+      game.moveCursor(1000, 256 + 50 * Math.cos(angle), 192 + 50 * Math.sin(angle));
+    }
+    expect(spinnerState(game).totalRotation).toBe(0);
+    // The lead is clamped to -π as well: it coasts back half a turn and stops.
+    game.advance(2000);
+    expect(spinnerState(game).angle).toBeCloseTo(-Math.PI, 9);
+    expect(spinnerState(game).totalRotation).toBeCloseTo(Math.PI, 9);
+  });
+
   it('cannot bank time: a jump after resting is still turned at the capped speed', () => {
     const game = makeGame(SPINNER, { mods: ['NF'] });
     game.moveCursor(1000, 306, 192);
@@ -441,10 +457,25 @@ describe('Auto on spinners', () => {
     // 0.99 x 0.05 rad/ms = 0.0495 rad/ms, about 472.7 rpm.
     const beatmap = makeMap({ od: 0, hp: 0, hitObjects: ['256,192,1000,12,0,6000'] });
     const inputs = generateAutoInputs(beatmap);
+    // Clockwise on screen (y points down): every step turns the cursor from
+    // +x towards +y around the centre, so the cross product of consecutive
+    // offsets is positive, and the spinner's own angle grows.
+    const moves = inputs.filter(
+      (input) => input.type === 'move' && input.time > 1000 && input.time < 6000,
+    );
+    expect(moves.length).toBeGreaterThan(100);
+    for (let i = 1; i < moves.length; i++) {
+      const a = moves[i - 1]!;
+      const b = moves[i]!;
+      if (a.type !== 'move' || b.type !== 'move') continue;
+      const cross = (a.x - 256) * (b.y - 192) - (a.y - 192) * (b.x - 256);
+      expect(cross).toBeGreaterThan(0);
+    }
     const game = createGame(beatmap);
     for (const input of inputs) if (input.time <= 4000) game.applyInput(input);
     game.advance(4000);
     expect(spinnerState(game).rpm).toBeCloseTo((0.0495 * 60000) / TWO_PI, 1);
+    expect(spinnerState(game).angle).toBeGreaterThan(0);
     playInputs(
       game,
       inputs.filter((input) => input.time > 4000),
