@@ -33,9 +33,9 @@ import {
 import { PALETTES, STYLES, type StyleName } from './styles.ts';
 
 /** Hit-circle radius in image pixels (64 skin pixels at @2x). */
-export const R = 128;
+const R = 128;
 /** Image pixels per osu! pixel for screen-scaled elements (1.6 skin pixels at @2x). */
-export const K = 3.2;
+const K = 3.2;
 /** The game draws combo numbers at this fraction of the circle scale. */
 const NUMBER_SCALE = 0.8;
 

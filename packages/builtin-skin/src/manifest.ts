@@ -13,14 +13,14 @@ import { fileURLToPath } from 'node:url';
 import type { SkinFile } from './build.ts';
 import { decodePng } from './png.ts';
 
-export const PACKAGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PACKAGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SKINS_DIR = path.join(PACKAGE_DIR, 'skins');
 export const MANIFEST_PATH = path.join(PACKAGE_DIR, 'manifest.json');
 
 /** `{ "<style>/<file>": "<sha256>" }`, sorted by key. */
 export type Manifest = Record<string, string>;
 
-export function imageHash(width: number, height: number, rgba: Uint8Array): string {
+function imageHash(width: number, height: number, rgba: Uint8Array): string {
   const header = new Uint8Array(8);
   const view = new DataView(header.buffer);
   view.setUint32(0, width);

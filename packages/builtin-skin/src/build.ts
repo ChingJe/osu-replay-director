@@ -48,7 +48,7 @@ function sliderColours(style: StyleName): { border: Colour; track: Colour | null
   }
 }
 
-export function skinIni(style: StyleName, overlaps: { hitCircle: number; score: number }): string {
+function skinIni(style: StyleName, overlaps: { hitCircle: number; score: number }): string {
   const info = STYLES[style];
   const slider = sliderColours(style);
   const lines = [

@@ -107,13 +107,11 @@ export const point = (x: number, y: number): Vec2 => ({ x, y });
 export const sub = (a: Point, b: Point): Vec2 => point(a.x - b.x, a.y - b.y);
 export const add = (a: Point, b: Point): Vec2 => point(a.x + b.x, a.y + b.y);
 export const scale = (a: Point, k: number): Vec2 => point(a.x * k, a.y * k);
-export const length = (a: Point): number => Math.hypot(a.x, a.y);
+const length = (a: Point): number => Math.hypot(a.x, a.y);
 export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
-export const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
+const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
 export const lerpPoint = (a: Point, b: Point, u: number): Vec2 =>
   point(lerp(a.x, b.x, u), lerp(a.y, b.y, u));
-export const clamp = (value: number, low: number, high: number): number =>
-  Math.max(low, Math.min(high, value));
 
 /** Unit vector of `a`; (0, 0) for a zero vector. */
 export function normalize(a: Point): Vec2 {

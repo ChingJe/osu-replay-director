@@ -125,7 +125,7 @@ const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
 const hyp = (x: number, y: number): number => Math.hypot(x, y);
 
 /** Deterministic random in [0, 1) for (seed, object index, purpose, k). */
-export function naturalRandom(seed: number, index: number, purpose: number, k = 0): number {
+function naturalRandom(seed: number, index: number, purpose: number, k = 0): number {
   let h =
     (Math.imul(seed | 0, 0x9e3779b1) ^
       Math.imul(index + 1, 0x85ebca77) ^
@@ -196,13 +196,13 @@ export const PLAYFIELD_MARGIN = 64;
  * A free move stays within this many radii, or this fraction of the
  * distance between its ends (whichever is more), of the straight line.
  */
-export const CHORD_RADII = 1;
-export const CHORD_FRACTION = 0.25;
+const CHORD_RADII = 1;
+const CHORD_FRACTION = 0.25;
 
 /** Human speed carried through a hit, as a fraction of the Catmull-Rom tangent, by time to the neighbours. */
-export const TURN_DAMP = 0.7;
-export const FLOW_PTS: readonly number[] = [0.7, 0.8, 0.26, 0.32];
-export function flowFactor(gap: number): number {
+const TURN_DAMP = 0.7;
+const FLOW_PTS: readonly number[] = [0.7, 0.8, 0.26, 0.32];
+function flowFactor(gap: number): number {
   const pts: [number, number][] = [
     [0, FLOW_PTS[0]!],
     [90, FLOW_PTS[0]!],
@@ -223,7 +223,7 @@ export function flowFactor(gap: number): number {
 }
 
 /** Same as `spinnerRotationsPerSecond` (rules/spinner.ts), kept here so the style stands alone. */
-export function rotationsPerSecond(od: number): number {
+function rotationsPerSecond(od: number): number {
   return od > 5 ? 2.5 + ((3.75 - 2.5) * (od - 5)) / 5 : 1.5 + ((2.5 - 1.5) * od) / 5;
 }
 
@@ -263,7 +263,7 @@ interface FlowOptions {
  * hit, a follow-through), slow ones already point the way out (anticipation), as measured on the human.
  * bow < 0.5 shrinks the velocity at sharp turns (less rounding).
  */
-export function hitTangent(
+function hitTangent(
   si: Vec,
   so: Vec,
   hi: number,

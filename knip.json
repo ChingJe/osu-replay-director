@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs"],
+      "vitest": {
+        "config": ["vitest.config.ts", "vitest.e2e.config.ts"]
+      }
+    },
+    "packages/desktop": {
+      "entry": ["src/main.ts", "src/preload.ts"]
+    }
+  }
+}

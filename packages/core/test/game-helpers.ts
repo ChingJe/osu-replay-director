@@ -117,7 +117,7 @@ export function spin(
 }
 
 /** A small deterministic random number generator (mulberry32), 0 <= value < 1. */
-export function randomSource(seed: number): () => number {
+function randomSource(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

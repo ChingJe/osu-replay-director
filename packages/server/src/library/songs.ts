@@ -5,7 +5,7 @@ import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/co
 import { buildFileIndex, resolveInIndex } from './file-index.ts';
 
 /** File in each set folder that caches the scan result. */
-export const META_FILENAME = 'meta.json';
+const META_FILENAME = 'meta.json';
 
 /** Bump whenever the shape or the meaning of `meta.json` changes, to force a rescan. */
 export const META_VERSION = 1;
@@ -174,7 +174,7 @@ function difficultyFromJson(
  * not valid JSON, of another version, not shaped like a scan result, or
  * refers to files that are no longer there. Only known fields are kept.
  */
-export async function readMeta(dir: string, files: FileIndex): Promise<BeatmapSetMeta | null> {
+async function readMeta(dir: string, files: FileIndex): Promise<BeatmapSetMeta | null> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(await readFile(path.join(dir, META_FILENAME), 'utf-8'));

@@ -149,16 +149,6 @@ export function union(...shapes: Sdf[]): Sdf {
   };
 }
 
-/** `shape` with `hole` cut out of it. */
-export function subtract(shape: Sdf, hole: Sdf): Sdf {
-  return (x, y) => Math.max(shape(x, y), -hole(x, y));
-}
-
-/** A shape moved by (dx, dy). */
-export function translate(shape: Sdf, dx: number, dy: number): Sdf {
-  return (x, y) => shape(x - dx, y - dy);
-}
-
 // ---------------------------------------------------------------- masks
 
 /** Per-pixel coverage in 0..1. */

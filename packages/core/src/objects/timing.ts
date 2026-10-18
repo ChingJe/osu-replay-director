@@ -67,7 +67,7 @@ export interface TimingLookup {
   kiaiAt(time: number): boolean;
 }
 
-export const DEFAULT_BEAT_LENGTH = 1000;
+const DEFAULT_BEAT_LENGTH = 1000;
 const MIN_BEAT_LENGTH = 6;
 const MAX_BEAT_LENGTH = 60000;
 const MIN_SLIDER_VELOCITY = 0.1;

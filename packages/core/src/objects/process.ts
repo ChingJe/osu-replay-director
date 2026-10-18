@@ -31,7 +31,7 @@ import type {
 
 /** Formats before this version have all their times shifted by `EARLY_VERSION_TIME_OFFSET`. */
 const EARLY_VERSION_LIMIT = 5;
-export const EARLY_VERSION_TIME_OFFSET = 24;
+const EARLY_VERSION_TIME_OFFSET = 24;
 
 /** Formats from this version on are written by lazer and keep fractional coordinates. */
 const FIRST_LAZER_VERSION = 128;

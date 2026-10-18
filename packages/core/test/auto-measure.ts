@@ -129,38 +129,6 @@ function followDistance(
   return worst;
 }
 
-/** Radius of the smallest disc containing `points` (brute force, for tests). */
-export function smallestDiscRadius(points: readonly Vec2[]): number {
-  const d = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y);
-  const covers = (c: Vec2, r: number) => points.every((p) => d(p, c) <= r + 1e-9);
-  let best = points.length <= 1 ? 0 : Number.POSITIVE_INFINITY;
-  for (let i = 0; i < points.length; i++) {
-    for (let j = i + 1; j < points.length; j++) {
-      const a = points[i]!;
-      const b = points[j]!;
-      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      if (d(a, b) / 2 < best && covers(mid, d(a, b) / 2)) best = d(a, b) / 2;
-      for (let k = j + 1; k < points.length; k++) {
-        const c = points[k]!;
-        const den = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
-        if (Math.abs(den) < 1e-12) continue;
-        const [a2, b2, c2] = [a, b, c].map((p) => p.x * p.x + p.y * p.y) as [
-          number,
-          number,
-          number,
-        ];
-        const centre = {
-          x: (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / den,
-          y: (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / den,
-        };
-        const r = d(centre, a);
-        if (r < best && covers(centre, r)) best = r;
-      }
-    }
-  }
-  return best;
-}
-
 /**
  * Cursor motion sampled at 60 fps: positions interpolated linearly between
  * moves, every 1000/60 ms from 100 ms before the first

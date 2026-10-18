@@ -125,17 +125,10 @@ const GLYPHS: Readonly<Record<string, Glyph>> = {
   Y: { width: 0.62, parts: [line([0, 0], [0.31, 0.52], [0.62, 0]), line([0.31, 0.52], [0.31, 1])] },
 };
 
-/** The characters this font can draw (a space is also accepted in text). */
-export const GLYPH_CHARS: string = Object.keys(GLYPHS).join('');
-
 function glyph(char: string): Glyph {
   const result = GLYPHS[char];
   if (!result) throw new Error(`No glyph for ${JSON.stringify(char)}`);
   return result;
-}
-
-export function glyphWidth(char: string): number {
-  return glyph(char).width;
 }
 
 export interface TextShape {

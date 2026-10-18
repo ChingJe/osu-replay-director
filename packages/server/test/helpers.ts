@@ -5,8 +5,7 @@ import type { ImportResult } from '@ord/core';
 import { dataPaths, openLibrary } from '../src/index.ts';
 import type { ImportLimits, LibraryService } from '../src/index.ts';
 
-export { makeOsuFile, makeSilentWav, makeZip } from '../../../test-support/archives.ts';
-export type { ZipEntry } from '../../../test-support/archives.ts';
+export { makeOsuFile, makeZip } from '../../../test-support/archives.ts';
 
 /** Creates a fresh temporary directory that holds one test's files. */
 export function makeTempRoot(): Promise<string> {
