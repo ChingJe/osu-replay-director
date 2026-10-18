@@ -1,0 +1,367 @@
+import { describe, expect, it } from 'vitest';
+import { createSliderPath, pathAngleAt, pathPositionAt } from '../src/index.ts';
+import type { SliderPath, Vec2 } from '../src/index.ts';
+
+function v(x: number, y: number): Vec2 {
+  return { x, y };
+}
+
+/** Sum of the polyline's segment lengths. */
+function polylineLength(path: SliderPath): number {
+  let total = 0;
+  for (let i = 1; i < path.points.length; i++) {
+    total += Math.hypot(
+      path.points[i]!.x - path.points[i - 1]!.x,
+      path.points[i]!.y - path.points[i - 1]!.y,
+    );
+  }
+  return total;
+}
+
+function expectPoint(actual: Vec2, x: number, y: number, digits = 6): void {
+  expect(actual.x).toBeCloseTo(x, digits);
+  expect(actual.y).toBeCloseTo(y, digits);
+}
+
+describe('linear paths', () => {
+  it('keeps the control points as vertices', () => {
+    const path = createSliderPath('L', [v(0, 0), v(100, 0), v(100, 50)], null);
+    expect(path.points).toEqual([v(0, 0), v(100, 0), v(100, 50)]);
+    expect(path.cumulativeLength).toEqual([0, 100, 150]);
+    expect(path.length).toBe(150);
+    expect(path.calculatedLength).toBe(150);
+  });
+
+  it('uses the curve length when the declared length is 0', () => {
+    expect(createSliderPath('L', [v(0, 0), v(30, 40)], 0).length).toBe(50);
+  });
+
+  it('truncates to a shorter declared length', () => {
+    const path = createSliderPath('L', [v(0, 0), v(100, 0), v(100, 50)], 120);
+    expect(path.length).toBe(120);
+    expect(path.calculatedLength).toBe(150);
+    expect(path.points).toHaveLength(3);
+    expectPoint(path.points[2]!, 100, 20);
+    expect(path.cumulativeLength).toEqual([0, 100, 120]);
+  });
+
+  it('drops whole segments beyond the declared length', () => {
+    const path = createSliderPath('L', [v(0, 0), v(100, 0), v(100, 50)], 40);
+    expect(path.points).toHaveLength(2);
+    expectPoint(path.points[1]!, 40, 0);
+    expect(path.length).toBe(40);
+  });
+
+  it('drops the vertex when the declared length ends exactly on it', () => {
+    const path = createSliderPath('L', [v(0, 0), v(100, 0), v(100, 50)], 100);
+    expect(path.points).toHaveLength(2);
+    expectPoint(path.points[1]!, 100, 0);
+    expect(path.length).toBe(100);
+  });
+
+  it('extends along the last direction for a longer declared length', () => {
+    const path = createSliderPath('L', [v(0, 0), v(100, 0), v(100, 50)], 200);
+    expect(path.length).toBe(200);
+    expect(path.points).toHaveLength(3);
+    expectPoint(path.points[2]!, 100, 100);
+    expect(polylineLength(path)).toBeCloseTo(200, 9);
+  });
+
+  it('does not extend when the last two points coincide', () => {
+    const path = createSliderPath('L', [v(0, 0), v(100, 0), v(100, 0)], 150);
+    expect(path.length).toBe(100);
+    expectPoint(pathPositionAt(path, 1), 100, 0);
+  });
+
+  it('copes with a slider that has no extent at all', () => {
+    const path = createSliderPath('L', [v(0, 0), v(0, 0)], 100);
+    expect(path.length).toBe(0);
+    expect(pathPositionAt(path, 0.5)).toEqual(v(0, 0));
+    expect(pathAngleAt(path, 0.5)).toBe(0);
+  });
+
+  it('copes with only the head as a control point', () => {
+    const path = createSliderPath('L', [v(0, 0)], 100);
+    expect(path.points).toEqual([v(0, 0)]);
+    expect(path.length).toBe(0);
+  });
+});
+
+describe('perfect-circle paths', () => {
+  // Half circle of radius 100 around (100, 0), bulging towards +y.
+  const half = [v(0, 0), v(100, 100), v(200, 0)];
+
+  it('approximates the arc length within tolerance', () => {
+    const path = createSliderPath('P', half, null);
+    expect(path.calculatedLength).toBeGreaterThan(Math.PI * 100 - 0.5);
+    expect(path.calculatedLength).toBeLessThanOrEqual(Math.PI * 100);
+    expect(path.points.length).toBeGreaterThan(10);
+  });
+
+  it('starts and ends on the outer control points', () => {
+    const path = createSliderPath('P', half, null);
+    expectPoint(path.points[0]!, 0, 0);
+    expectPoint(path.points.at(-1)!, 200, 0);
+  });
+
+  it('keeps every vertex on the circle', () => {
+    const path = createSliderPath('P', half, null);
+    for (const point of path.points) {
+      expect(Math.hypot(point.x - 100, point.y)).toBeCloseTo(100, 6);
+      expect(point.y).toBeGreaterThanOrEqual(-1e-9);
+    }
+  });
+
+  it('passes through the middle control point', () => {
+    const path = createSliderPath('P', half, null);
+    // The polyline may cut the corner by up to the approximation tolerance of 0.1 px.
+    const middle = pathPositionAt(path, 0.5);
+    expect(Math.abs(middle.x - 100)).toBeLessThan(0.11);
+    expect(Math.abs(middle.y - 100)).toBeLessThan(0.11);
+  });
+
+  it('goes round the other way when the middle point is on the other side', () => {
+    const path = createSliderPath('P', [v(0, 0), v(100, -100), v(200, 0)], null);
+    const middle = pathPositionAt(path, 0.5);
+    expect(Math.abs(middle.y + 100)).toBeLessThan(0.11);
+    expectPoint(path.points.at(-1)!, 200, 0);
+  });
+
+  it('takes the long way round when the middle point demands it', () => {
+    // Three quarters of the circle around (0, 100): from (0,0) via (0,200) to (-100,100).
+    const path = createSliderPath('P', [v(0, 0), v(0, 200), v(-100, 100)], null);
+    expect(path.calculatedLength).toBeCloseTo(1.5 * Math.PI * 100, 0);
+    expectPoint(path.points.at(-1)!, -100, 100);
+  });
+
+  it('truncates to the declared length along the arc', () => {
+    const quarter = (Math.PI * 100) / 2;
+    const path = createSliderPath('P', half, quarter);
+    expect(path.length).toBe(quarter);
+    const end = pathPositionAt(path, 1);
+    expect(end.x).toBeCloseTo(100, 0);
+    expect(end.y).toBeCloseTo(100, 0);
+  });
+
+  it('extends tangentially beyond the arc', () => {
+    const path = createSliderPath('P', half, Math.PI * 100 + 50);
+    const end = pathPositionAt(path, 1);
+    // The arc arrives at (200, 0) heading towards -y.
+    // The last polyline segment is a chord, so it deviates slightly from the tangent.
+    expect(Math.abs(end.x - 200)).toBeLessThan(3);
+    expect(Math.abs(end.y + 50)).toBeLessThan(1);
+  });
+
+  it('becomes a straight line when the three points are collinear', () => {
+    const path = createSliderPath('P', [v(0, 0), v(50, 50), v(100, 100)], null);
+    expect(path.points).toEqual([v(0, 0), v(50, 50), v(100, 100)]);
+    expect(path.length).toBeCloseTo(Math.hypot(100, 100), 9);
+  });
+
+  it('becomes a bezier with a point count other than three', () => {
+    const four = [v(0, 0), v(0, 100), v(100, 100), v(100, 0)];
+    const asPerfect = createSliderPath('P', four, null);
+    const asBezier = createSliderPath('B', four, null);
+    expect(asPerfect.points).toEqual(asBezier.points);
+
+    const two = createSliderPath('P', [v(0, 0), v(100, 0)], null);
+    expect(two.points).toEqual([v(0, 0), v(100, 0)]);
+  });
+});
+
+describe('bezier paths', () => {
+  function quadratic(p0: Vec2, p1: Vec2, p2: Vec2, t: number): Vec2 {
+    const u = 1 - t;
+    return {
+      x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+      y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+    };
+  }
+
+  const control = [v(0, 0), v(100, 100), v(200, 0)] as const;
+
+  /** Reference length from a very fine sampling of the exact curve. */
+  function referenceLength(): number {
+    let total = 0;
+    let previous = quadratic(control[0], control[1], control[2], 0);
+    for (let i = 1; i <= 100000; i++) {
+      const point = quadratic(control[0], control[1], control[2], i / 100000);
+      total += Math.hypot(point.x - previous.x, point.y - previous.y);
+      previous = point;
+    }
+    return total;
+  }
+
+  it('is a straight line for two control points', () => {
+    const path = createSliderPath('B', [v(0, 0), v(60, 80)], null);
+    expect(path.points).toEqual([v(0, 0), v(60, 80)]);
+    expect(path.length).toBe(100);
+  });
+
+  it('approximates a quadratic curve closely', () => {
+    const path = createSliderPath('B', [...control], null);
+    expectPoint(path.points[0]!, 0, 0);
+    expectPoint(path.points.at(-1)!, 200, 0);
+    expect(path.calculatedLength).toBeCloseTo(referenceLength(), 0);
+    expect(Math.abs(path.calculatedLength - referenceLength())).toBeLessThan(0.2);
+    // The apex of the curve is at t = 0.5: (100, 50).
+    const top = Math.max(...path.points.map((point) => point.y));
+    expect(top).toBeCloseTo(50, 0);
+    expect(top).toBeLessThanOrEqual(50 + 1e-9);
+  });
+
+  it('keeps vertices in curve order', () => {
+    const path = createSliderPath('B', [...control], null);
+    for (let i = 1; i < path.points.length; i++) {
+      expect(path.points[i]!.x).toBeGreaterThan(path.points[i - 1]!.x);
+    }
+  });
+
+  it('treats a repeated control point as a segment boundary', () => {
+    const path = createSliderPath('B', [v(0, 0), v(100, 0), v(100, 0), v(100, 100)], null);
+    // Two straight segments with a sharp corner instead of one smooth curve.
+    expect(path.points).toEqual([v(0, 0), v(100, 0), v(100, 100)]);
+    expect(path.length).toBe(200);
+  });
+
+  it('computes each segment between repeated points independently', () => {
+    const path = createSliderPath(
+      'B',
+      [v(0, 0), v(100, 100), v(200, 0), v(200, 0), v(300, -100), v(400, 0)],
+      null,
+    );
+    const single = createSliderPath('B', [...control], null);
+    // The second segment is the first one mirrored and shifted.
+    expect(path.calculatedLength).toBeCloseTo(2 * single.calculatedLength, 9);
+    expect(path.points).toHaveLength(2 * single.points.length - 1);
+    expect(path.points.some((point) => point.x === 200 && point.y === 0)).toBe(true);
+    expectPoint(path.points.at(-1)!, 400, 0);
+  });
+
+  it('collapses a run of three identical points into one boundary', () => {
+    const path = createSliderPath(
+      'B',
+      [v(0, 0), v(100, 0), v(100, 0), v(100, 0), v(100, 100)],
+      null,
+    );
+    expect(path.points).toEqual([v(0, 0), v(100, 0), v(100, 100)]);
+  });
+
+  it('ignores a first control point that repeats the head', () => {
+    const path = createSliderPath('B', [v(0, 0), v(0, 0), v(100, 100), v(200, 0)], null);
+    const plain = createSliderPath('B', [...control], null);
+    expect(path.points).toEqual(plain.points);
+  });
+
+  it('keeps a repeated point at the very end inside the last segment', () => {
+    const path = createSliderPath('B', [v(0, 0), v(100, 100), v(200, 0), v(200, 0)], null);
+    // A cubic with a doubled end point, not a quadratic followed by nothing.
+    const quadraticPath = createSliderPath('B', [...control], null);
+    expect(path.calculatedLength).not.toBeCloseTo(quadraticPath.calculatedLength, 1);
+    expectPoint(path.points.at(-1)!, 200, 0);
+  });
+
+  it('splits linear sliders at repeated points too', () => {
+    const path = createSliderPath('L', [v(0, 0), v(50, 0), v(50, 0), v(50, 50)], null);
+    expect(path.points).toEqual([v(0, 0), v(50, 0), v(50, 50)]);
+  });
+
+  it('handles a high-degree curve', () => {
+    const points = Array.from({ length: 30 }, (_, i) => v(i * 10, i % 2 === 0 ? 0 : 40));
+    const path = createSliderPath('B', points, null);
+    expectPoint(path.points[0]!, 0, 0);
+    expectPoint(path.points.at(-1)!, 290, 40);
+    for (const point of path.points) {
+      expect(Number.isFinite(point.x) && Number.isFinite(point.y)).toBe(true);
+    }
+    expect(path.calculatedLength).toBeGreaterThan(290);
+  });
+});
+
+describe('catmull paths', () => {
+  const control = [v(0, 0), v(100, 50), v(200, 0), v(300, 80)];
+
+  it('passes through every control point', () => {
+    const path = createSliderPath('C', control, null);
+    for (const target of control) {
+      const nearest = Math.min(
+        ...path.points.map((point) => Math.hypot(point.x - target.x, point.y - target.y)),
+      );
+      expect(nearest).toBeLessThan(1e-6);
+    }
+    expectPoint(path.points[0]!, 0, 0);
+    expectPoint(path.points.at(-1)!, 300, 80);
+  });
+
+  it('is at least as long as the polygon through its control points', () => {
+    const path = createSliderPath('C', control, null);
+    const polygon = Math.hypot(100, 50) + Math.hypot(100, 50) + Math.hypot(100, 80);
+    expect(path.calculatedLength).toBeGreaterThan(polygon);
+    expect(path.calculatedLength).toBeLessThan(polygon * 1.2);
+  });
+
+  it('fits the declared length', () => {
+    const path = createSliderPath('C', control, 150);
+    expect(path.length).toBe(150);
+    expect(path.cumulativeLength.at(-1)).toBe(150);
+  });
+
+  it('does not split at repeated points', () => {
+    const path = createSliderPath('C', [v(0, 0), v(100, 0), v(100, 0), v(200, 100)], null);
+    expectPoint(path.points.at(-1)!, 200, 100);
+    expect(path.calculatedLength).toBeGreaterThan(Math.hypot(100, 0) + Math.hypot(100, 100) - 1);
+  });
+});
+
+describe('pathPositionAt', () => {
+  const path = createSliderPath('L', [v(0, 0), v(100, 0), v(100, 100)], null);
+
+  it('interpolates by distance, not by vertex index', () => {
+    expectPoint(pathPositionAt(path, 0), 0, 0);
+    expectPoint(pathPositionAt(path, 0.25), 50, 0);
+    expectPoint(pathPositionAt(path, 0.5), 100, 0);
+    expectPoint(pathPositionAt(path, 0.75), 100, 50);
+    expectPoint(pathPositionAt(path, 1), 100, 100);
+  });
+
+  it('clamps progress to 0..1', () => {
+    expectPoint(pathPositionAt(path, -1), 0, 0);
+    expectPoint(pathPositionAt(path, 2), 100, 100);
+  });
+
+  it('moves at constant speed along a curve', () => {
+    const arc = createSliderPath('P', [v(0, 0), v(100, 100), v(200, 0)], null);
+    let previous = pathPositionAt(arc, 0);
+    for (let i = 1; i <= 20; i++) {
+      const current = pathPositionAt(arc, i / 20);
+      const step = Math.hypot(current.x - previous.x, current.y - previous.y);
+      expect(step).toBeCloseTo(arc.length / 20, 0);
+      previous = current;
+    }
+  });
+});
+
+describe('pathAngleAt', () => {
+  const path = createSliderPath('L', [v(0, 0), v(100, 0), v(100, 100)], null);
+
+  it('gives the direction of travel of the segment under the point', () => {
+    expect(pathAngleAt(path, 0)).toBeCloseTo(0, 10);
+    expect(pathAngleAt(path, 0.25)).toBeCloseTo(0, 10);
+    expect(pathAngleAt(path, 0.75)).toBeCloseTo(Math.PI / 2, 10);
+    expect(pathAngleAt(path, 1)).toBeCloseTo(Math.PI / 2, 10);
+  });
+
+  it('follows the tangent of an arc', () => {
+    const arc = createSliderPath('P', [v(0, 0), v(100, 100), v(200, 0)], null);
+    // Leaves (0,0) heading +y, crosses the top heading +x, arrives heading -y.
+    // Chords deviate from the tangent by up to half the angular step.
+    expect(Math.abs(pathAngleAt(arc, 0) - Math.PI / 2)).toBeLessThan(0.06);
+    expect(Math.abs(pathAngleAt(arc, 0.5))).toBeLessThan(0.06);
+    expect(Math.abs(pathAngleAt(arc, 1) + Math.PI / 2)).toBeLessThan(0.06);
+  });
+
+  it('skips zero-length segments', () => {
+    const withDuplicateEnd = createSliderPath('L', [v(0, 0), v(0, 80), v(0, 80)], null);
+    expect(pathAngleAt(withDuplicateEnd, 1)).toBeCloseTo(Math.PI / 2, 10);
+  });
+});

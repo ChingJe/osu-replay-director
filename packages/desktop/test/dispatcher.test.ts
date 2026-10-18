@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { defaultSkinIni } from '@ord/core';
 import { OrdError } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
 import type { IpcHandlers } from '../src/dispatcher.ts';
@@ -9,7 +10,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.listBeatmapSets': async () => [],
     'library.listSkins': async () => [],
     'library.beatmapSetManifest': async ({ id }) => ({ id, files: {} }),
-    'library.skinManifest': async ({ id }) => ({ id, files: {}, ini: { general: { name: id, author: '' } } }),
+    'library.skinManifest': async ({ id }) => ({ id, files: {}, ini: defaultSkinIni() }),
     'library.import': async ({ paths }) => paths.map((path) => ({ path, ok: true as const, type: 'skin' as const, id: 'x' })),
     'dialog.openImportFiles': async () => [],
     ...overrides,
