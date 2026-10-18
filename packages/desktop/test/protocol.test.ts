@@ -1,0 +1,81 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { OrdRoots } from '@ord/server';
+import { handleOrdRequest } from '../src/protocol.ts';
+
+let base: string;
+let roots: OrdRoots;
+const CONTENT = '0123456789';
+
+beforeAll(async () => {
+  base = await mkdtemp(path.join(os.tmpdir(), 'ord-protocol-test-'));
+  await mkdir(path.join(base, 'library', 'songs', 'set'), { recursive: true });
+  await writeFile(path.join(base, 'library', 'songs', 'set', 'Audio.mp3'), CONTENT);
+  await writeFile(path.join(base, 'library', 'songs', 'set', 'empty.wav'), '');
+  await writeFile(path.join(base, 'secret.txt'), 'secret');
+  roots = { library: path.join(base, 'library'), builtinSkins: path.join(base, 'builtin'), app: null };
+});
+
+afterAll(async () => {
+  await rm(base, { recursive: true, force: true });
+});
+
+function get(url: string, headers: Record<string, string> = {}, method = 'GET'): Promise<Response> {
+  return handleOrdRequest(new Request(url, { method, headers }), { roots });
+}
+
+describe('handleOrdRequest', () => {
+  it('serves a whole file with its content type', async () => {
+    const response = await get('ord://library/songs/set/audio.MP3');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('audio/mpeg');
+    expect(response.headers.get('content-length')).toBe(String(CONTENT.length));
+    expect(response.headers.get('accept-ranges')).toBe('bytes');
+    expect(await response.text()).toBe(CONTENT);
+  });
+
+  it('serves byte ranges', async () => {
+    const response = await get('ord://library/songs/set/Audio.mp3', { Range: 'bytes=2-4' });
+    expect(response.status).toBe(206);
+    expect(response.headers.get('content-range')).toBe('bytes 2-4/10');
+    expect(await response.text()).toBe('234');
+
+    const suffix = await get('ord://library/songs/set/Audio.mp3', { Range: 'bytes=-3' });
+    expect(await suffix.text()).toBe('789');
+
+    const outOfRange = await get('ord://library/songs/set/Audio.mp3', { Range: 'bytes=10-' });
+    expect(outOfRange.status).toBe(416);
+    expect(outOfRange.headers.get('content-range')).toBe('bytes */10');
+  });
+
+  it('serves empty files', async () => {
+    const response = await get('ord://library/songs/set/empty.wav');
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('');
+  });
+
+  it('answers HEAD without a body', async () => {
+    const response = await get('ord://library/songs/set/Audio.mp3', {}, 'HEAD');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-length')).toBe('10');
+    expect(await response.text()).toBe('');
+  });
+
+  it('rejects other methods', async () => {
+    expect((await get('ord://library/songs/set/Audio.mp3', {}, 'POST')).status).toBe(405);
+  });
+
+  it('returns 404 and 403 without leaking paths or contents', async () => {
+    const missing = await get('ord://library/songs/set/missing.mp3');
+    expect(missing.status).toBe(404);
+    const traversal = await get('ord://library/songs/set/..%2f..%2f..%2fsecret.txt');
+    expect(traversal.status).toBe(403);
+    for (const response of [missing, traversal]) {
+      const body = await response.text();
+      expect(body).not.toContain(base);
+      expect(body).not.toContain('secret');
+    }
+  });
+});

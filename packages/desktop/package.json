@@ -1,0 +1,20 @@
+{
+  "name": "@ord/desktop",
+  "private": true,
+  "version": "0.1.0",
+  "productName": "osu-replay-director",
+  "type": "module",
+  "main": "dist/main.mjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ord/core": "*",
+    "@ord/server": "*"
+  },
+  "devDependencies": {
+    "electron": "44.5.1",
+    "esbuild": "0.28.2"
+  }
+}

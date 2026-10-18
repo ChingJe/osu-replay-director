@@ -1,0 +1,158 @@
+// Electron main process: creates the window, serves `ord://` files and answers
+// the renderer's IPC calls.
+//
+// Security model (see https://www.electronjs.org/docs/latest/tutorial/security):
+// the page runs sandboxed with context isolation and no Node integration, may
+// only load the app itself, and talks to this process exclusively through the
+// validated `window.ord.invoke` channel.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BrowserWindow, app, dialog, ipcMain, protocol, session, shell } from 'electron';
+import type { IpcMainInvokeEvent } from 'electron';
+import { createStubLibrary, dataPaths, ensureDataDirs, resolveDataDir } from '@ord/server';
+import type { OrdRoots } from '@ord/server';
+import { PRODUCTION_APP_URL, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
+import { createDispatcher } from './dispatcher.ts';
+import type { IpcHandlers } from './dispatcher.ts';
+import { handleOrdRequest } from './protocol.ts';
+import { INVOKE_CHANNEL } from './shared.ts';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const packagesDir = path.resolve(here, '..', '..');
+
+const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
+
+// Lets tests keep Chromium's profile (caches, local storage) out of the user's folders.
+if (process.env.ORD_USER_DATA_DIR) app.setPath('userData', path.resolve(process.env.ORD_USER_DATA_DIR));
+
+// Must run before the app is ready. `standard` and `secure` give ord:// URLs
+// normal origins and a secure context; `supportFetchAPI` allows fetch();
+// `stream` lets media elements play responses progressively; `corsEnabled`
+// allows the cross-origin fetch() from the app's page (a different origin).
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'ord',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
+  },
+]);
+
+const dataDir = resolveDataDir();
+const paths = dataPaths(dataDir);
+const roots: OrdRoots = {
+  library: dataDir,
+  builtinSkins: path.join(packagesDir, 'builtin-skin', 'skins'),
+  app: devServer ? null : path.join(packagesDir, 'web', 'dist'),
+};
+const library = createStubLibrary({ paths, builtinSkins: roots.builtinSkins });
+
+let mainWindow: BrowserWindow | null = null;
+
+const handlers: IpcHandlers = {
+  'app.info': async () => ({ version: app.getVersion(), platform: process.platform, dataDir }),
+  'library.listBeatmapSets': () => library.listBeatmapSets(),
+  'library.listSkins': () => library.listSkins(),
+  'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),
+  'library.skinManifest': ({ id }) => library.skinManifest(id),
+  'library.import': ({ paths: importPaths }) => library.importPaths(importPaths),
+  'dialog.openImportFiles': async () => {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Import beatmaps and skins',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'osu! beatmaps and skins', extensions: ['osz', 'osk', 'zip'] },
+        { name: 'All files', extensions: ['*'] },
+      ],
+    };
+    const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options);
+    return result.canceled ? [] : result.filePaths;
+  },
+};
+
+const dispatch = createDispatcher(handlers, (error) => console.error('IPC handler failed:', error));
+
+/** Only the app's own top-level page may call IPC; never subframes or other pages. */
+function isTrustedSender(event: IpcMainInvokeEvent): boolean {
+  const frame = event.senderFrame;
+  return (
+    frame !== null &&
+    frame === event.sender.mainFrame &&
+    mainWindow !== null &&
+    event.sender === mainWindow.webContents &&
+    isAppUrl(frame.url, devServer)
+  );
+}
+
+function createWindow(): BrowserWindow {
+  const window = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    show: false,
+    title: 'osu-replay-director',
+    backgroundColor: '#15151c',
+    webPreferences: {
+      preload: path.join(here, 'preload.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      nodeIntegrationInWorker: false,
+      nodeIntegrationInSubFrames: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+      spellcheck: false,
+    },
+  });
+  window.once('ready-to-show', () => window.show());
+
+  // Navigation away from the app is never allowed; https links open in the browser.
+  window.webContents.on('will-navigate', (event, url) => {
+    if (isAppUrl(url, devServer)) return;
+    event.preventDefault();
+    if (isExternalLinkAllowed(url)) void shell.openExternal(url);
+  });
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (isExternalLinkAllowed(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  void window.loadURL(devServer ? devServer.href : PRODUCTION_APP_URL);
+  window.on('closed', () => {
+    mainWindow = null;
+  });
+  return window;
+}
+
+app.on('web-contents-created', (_event, contents) => {
+  contents.on('will-attach-webview', (event) => event.preventDefault());
+});
+
+app.on('window-all-closed', () => {
+  app.quit();
+});
+
+app.whenReady().then(async () => {
+  await ensureDataDirs(paths);
+
+  // The app needs no browser permissions (camera, notifications, ...).
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
+
+  protocol.handle('ord', (request) =>
+    handleOrdRequest(request, {
+      roots,
+      onRejected: (url, reason) => console.warn(`Rejected ${url}: ${reason}`),
+    }),
+  );
+
+  ipcMain.handle(INVOKE_CHANNEL, (event, channel: unknown, request: unknown) => {
+    if (!isTrustedSender(event)) {
+      return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
+    }
+    return dispatch(channel, request);
+  });
+
+  mainWindow = createWindow();
+}).catch((error: unknown) => {
+  console.error('Failed to start:', error);
+  app.exit(1);
+});

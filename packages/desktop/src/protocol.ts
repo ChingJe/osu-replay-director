@@ -1,0 +1,75 @@
+/**
+ * Serves `ord://` requests from disk. The URL-to-file mapping and all of its
+ * safety checks live in `@ord/server` (`resolveOrdUrl`); this module turns the
+ * result into a fetch `Response`, with byte-range support so that media
+ * elements can seek.
+ */
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { contentTypeFor, parseRange, resolveOrdUrl } from '@ord/server';
+import type { OrdRoots } from '@ord/server';
+
+const STATUS_TEXT: Readonly<Record<number, string>> = {
+  400: 'Bad Request',
+  403: 'Forbidden',
+  404: 'Not Found',
+  405: 'Method Not Allowed',
+  416: 'Range Not Satisfiable',
+};
+
+function commonHeaders(): Headers {
+  return new Headers({
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-cache',
+  });
+}
+
+function errorResponse(status: number, extraHeaders: Record<string, string> = {}): Response {
+  const headers = commonHeaders();
+  headers.set('Content-Type', 'text/plain; charset=utf-8');
+  for (const [name, value] of Object.entries(extraHeaders)) headers.set(name, value);
+  // The body never echoes the URL or any file system path.
+  return new Response(STATUS_TEXT[status] ?? 'Error', { status, headers });
+}
+
+export interface OrdRequestOptions {
+  roots: OrdRoots;
+  /** Called for rejected requests (403), for logging. */
+  onRejected?: (url: string, reason: string) => void;
+}
+
+export async function handleOrdRequest(request: Request, options: OrdRequestOptions): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return errorResponse(405, { Allow: 'GET, HEAD' });
+  }
+
+  const resolution = await resolveOrdUrl(request.url, options.roots);
+  if (!resolution.ok) {
+    if (resolution.status === 403) options.onRejected?.(request.url, resolution.reason);
+    return errorResponse(resolution.status);
+  }
+
+  let size: number;
+  try {
+    size = (await stat(resolution.filePath)).size;
+  } catch {
+    return errorResponse(404);
+  }
+
+  const range = parseRange(request.headers.get('Range'), size);
+  if (range === 'unsatisfiable') return errorResponse(416, { 'Content-Range': `bytes */${size}` });
+
+  const headers = commonHeaders();
+  headers.set('Content-Type', contentTypeFor(resolution.filePath));
+  headers.set('Accept-Ranges', 'bytes');
+  const start = range?.start ?? 0;
+  const end = range?.end ?? size - 1;
+  headers.set('Content-Length', String(Math.max(0, end - start + 1)));
+  if (range) headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  const status = range ? 206 : 200;
+
+  if (request.method === 'HEAD' || size === 0) return new Response(null, { status, headers });
+  const stream = Readable.toWeb(createReadStream(resolution.filePath, { start, end })) as ReadableStream<Uint8Array>;
+  return new Response(stream, { status, headers });
+}
