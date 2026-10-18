@@ -6,12 +6,13 @@
 
 import { clamp } from '../math.ts';
 import type { Vec2 } from '../types.ts';
-import type { Beatmap, HitObjectData, SliderData } from '../beatmap/types.ts';
+import type { Beatmap, BeatmapDifficulty, HitObjectData, SliderData } from '../beatmap/types.ts';
+import { normalizeMods } from '../rules/mods.ts';
+import type { AppliedMod } from '../rules/mods.ts';
 import {
   approachFadeIn,
   approachPreempt,
   circleRadius,
-  hitWindows,
   stackOffsetPerLevel,
 } from '../rules/difficulty.ts';
 import { computeCombos } from './combo.ts';
@@ -49,23 +50,22 @@ function addVec(a: Readonly<Vec2>, b: Readonly<Vec2>): Vec2 {
   return { x: a.x + b.x, y: a.y + b.y };
 }
 
-function processDifficulty(beatmap: Beatmap): ProcessedDifficulty {
+function processDifficulty(settings: Readonly<BeatmapDifficulty>): ProcessedDifficulty {
   // Stable clamps the settings to these ranges when loading a beatmap.
-  const circleSize = clamp(beatmap.difficulty.circleSize, 0, 10);
-  const approachRate = clamp(beatmap.difficulty.approachRate, 0, 10);
-  const overallDifficulty = clamp(beatmap.difficulty.overallDifficulty, 0, 10);
+  const circleSize = clamp(settings.circleSize, 0, 10);
+  const approachRate = clamp(settings.approachRate, 0, 10);
+  const overallDifficulty = clamp(settings.overallDifficulty, 0, 10);
   const preempt = approachPreempt(approachRate);
   return {
     circleSize,
     approachRate,
     overallDifficulty,
-    hpDrainRate: clamp(beatmap.difficulty.hpDrainRate, 0, 10),
-    sliderMultiplier: clamp(beatmap.difficulty.sliderMultiplier, 0.4, 3.6),
-    sliderTickRate: clamp(beatmap.difficulty.sliderTickRate, 0.5, 8),
+    hpDrainRate: clamp(settings.hpDrainRate, 0, 10),
+    sliderMultiplier: clamp(settings.sliderMultiplier, 0.4, 3.6),
+    sliderTickRate: clamp(settings.sliderTickRate, 0.5, 8),
     radius: circleRadius(circleSize),
     preempt,
     fadeIn: approachFadeIn(preempt),
-    hitWindows: hitWindows(overallDifficulty),
   };
 }
 
@@ -242,10 +242,31 @@ function resolveSounds(object: Mutable<HitObject>, data: HitObjectData, context:
   object.edgeSounds = edgeSounds;
 }
 
-/** Processes a parsed beatmap into playable hit objects. The input is not modified. */
-export function processBeatmap(beatmap: Beatmap): ProcessedBeatmap {
+export interface ProcessOptions {
+  /** Active mods. Default: none. */
+  readonly mods?: readonly AppliedMod[];
+}
+
+/**
+ * The difficulty settings as the mods leave them. This is where mods that
+ * change the settings (HR, EZ, DA) will apply; none of the supported mods
+ * does yet.
+ */
+function difficultyWithMods(
+  settings: Readonly<BeatmapDifficulty>,
+  _mods: readonly AppliedMod[],
+): Readonly<BeatmapDifficulty> {
+  return settings;
+}
+
+/**
+ * Processes a parsed beatmap into playable hit objects, with the effects of
+ * `options.mods` on the beatmap itself. The input is not modified.
+ */
+export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): ProcessedBeatmap {
+  const mods = normalizeMods(options.mods ?? []);
   const timeOffset = beatmap.formatVersion < EARLY_VERSION_LIMIT ? EARLY_VERSION_TIME_OFFSET : 0;
-  const difficulty = processDifficulty(beatmap);
+  const difficulty = processDifficulty(difficultyWithMods(beatmap.difficulty, mods));
   const timing = createTimingLookup(beatmap.timingPoints, timeOffset);
   const context: Context = {
     beatmap,

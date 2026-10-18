@@ -21,9 +21,8 @@ export {
 export { comboColourOf, resolveComboColours } from './objects/combo.ts';
 
 export * from './rules/mods.ts';
-export * from './rules/scoring.ts';
-export * from './rules/health.ts';
-export * from './rules/spinner.ts';
+export type * from './rules/types.ts';
+export { stableRules } from './rules/stable/rules.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { beatmapEndTime, playInputs } from './game/playback.ts';

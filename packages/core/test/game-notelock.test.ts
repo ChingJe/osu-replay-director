@@ -6,7 +6,6 @@ import { createGame } from '../src/game/game.ts';
 import type { GameEvent } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
-import type { Mod } from '../src/rules/mods.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import {
@@ -19,10 +18,14 @@ import {
   playWithAdvances,
 } from './game-helpers.ts';
 import type { MapOptions } from './game-helpers.ts';
+import { applied } from './mods.ts';
+
+/** Acronyms of the mods the application offers so far. */
+type Mod = 'NF' | 'HD' | 'DT';
 
 // With the defaults of `makeMap`: radius 36.48, preempt 600, hit windows 32 / 76 / 120.
 
-const NF = { mods: ['NF'] } as const;
+const NF = { mods: applied('NF') } as const;
 
 /** Where `circlesAt` puts circle `i`: a grid, five per row, far enough apart not to overlap. */
 const xOf = (i: number): number => 60 + (i % 5) * 90;
@@ -144,10 +147,10 @@ describe('notelock: Auto and cadence (synthetic map)', () => {
   it.each([1, 2, 3])('seed %d: sloppy inputs give the same result at any cadence', (seed) => {
     const inputs = perturbInputs(generateAutoInputs(beatmap), seed);
     for (const mods of [['NF'], []] as Mod[][]) {
-      const reference = createGame(beatmap, { mods });
+      const reference = createGame(beatmap, { mods: applied(...mods) });
       const referenceEvents = playWithAdvances(reference, inputs, end, null);
       for (const advanceSeed of [20, 21]) {
-        const game = createGame(beatmap, { mods });
+        const game = createGame(beatmap, { mods: applied(...mods) });
         expect(playWithAdvances(game, inputs, end, advanceSeed)).toEqual(referenceEvents);
         expect(game.snapshot()).toEqual(reference.snapshot());
       }
@@ -218,13 +221,13 @@ describeWithLocalData(
       const beatmap = byVersion.get(version)!;
       const end = beatmapEndTime(beatmap);
       const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
-      const reference = createGame(beatmap, { mods: ['NF'] });
+      const reference = createGame(beatmap, { mods: applied('NF') });
       const referenceEvents = playWithAdvances(reference, inputs, end, null);
       expect(reference.finished).toBe(true);
       expect(reference.counts.countMiss).toBeGreaterThan(0);
       expect(reference.counts.count300).toBeGreaterThan(0);
 
-      const game = createGame(beatmap, { mods: ['NF'] });
+      const game = createGame(beatmap, { mods: applied('NF') });
       expect(playWithAdvances(game, inputs, end, 10)).toEqual(referenceEvents);
       expect(game.snapshot()).toEqual(reference.snapshot());
     });
@@ -232,7 +235,7 @@ describeWithLocalData(
     it('DiffD: sloppy inputs get clicks locked out', () => {
       const beatmap = byVersion.get('DiffD')!;
       const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
-      const game = createGame(beatmap, { mods: ['NF'] });
+      const game = createGame(beatmap, { mods: applied('NF') });
       const events: GameEvent[] = playWithAdvances(game, inputs, beatmapEndTime(beatmap), null);
       const locked = ofType(events, 'shake').filter((event) => event.reason === 'notelock');
       expect(locked.length).toBeGreaterThan(0);

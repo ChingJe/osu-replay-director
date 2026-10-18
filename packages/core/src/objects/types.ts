@@ -12,7 +12,6 @@
 
 import type { SampleSet, Vec2 } from '../types.ts';
 import type { BreakPeriod } from '../beatmap/types.ts';
-import type { HitWindows } from '../rules/difficulty.ts';
 import type { SliderPath } from './slider-path.ts';
 import type { TimingLookup } from './timing.ts';
 
@@ -168,7 +167,6 @@ export interface ProcessedDifficulty {
   readonly preempt: number;
   /** Duration of the fade-in that starts at `time - preempt`. */
   readonly fadeIn: number;
-  readonly hitWindows: Readonly<HitWindows>;
 }
 
 export interface ProcessedBeatmap {

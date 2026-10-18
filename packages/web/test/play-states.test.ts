@@ -79,15 +79,15 @@ describe('play states from engine events', () => {
   });
 
   it('records misses: results, missed slider points, and the head time', () => {
-    const game = createGame(beatmap, { mods: ['NF'] });
+    const game = createGame(beatmap, { mods: [{ acronym: 'NF' }] });
     const states = new PlayStates(beatmap);
     for (const event of game.advance(20000)) states.apply(event);
 
     expect(states.objects[0]!.result).toBe(0);
-    expect(states.objects[0]!.judgedAt).toBe(1000 + beatmap.difficulty.hitWindows.hit50);
+    expect(states.objects[0]!.judgedAt).toBe(1000 + game.hitWindows.hit50);
     const sliderState = states.objects[1]!;
     expect(sliderState.result).toBe(0);
-    expect(sliderState.headJudgedAt).toBe(2000 + beatmap.difficulty.hitWindows.hit50);
+    expect(sliderState.headJudgedAt).toBe(2000 + game.hitWindows.hit50);
     expect([...(sliderState.sliderEvents as Uint8Array)]).toEqual(
       slider.events.map(() => SliderEventState.Missed),
     );

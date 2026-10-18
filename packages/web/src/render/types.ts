@@ -9,7 +9,7 @@
  * and never writes to them.
  */
 
-import type { ProcessedBeatmap, Rgb } from '@ord/core';
+import type { HitWindows, ProcessedBeatmap, Rgb } from '@ord/core';
 import type { SkinResolver } from '../skin/types.ts';
 import type { FrameSize } from './layout.ts';
 
@@ -201,6 +201,8 @@ export interface RendererConfig {
   /** Size of the output frame everything is laid out in; default `OUTPUT_FRAME` (1920x1080). */
   frame?: FrameSize;
   beatmap: ProcessedBeatmap;
+  /** Hit windows of the rules the beatmap is played by: a circle stays until `hit50` after its time. */
+  hitWindows: Readonly<HitWindows>;
   skin: SkinResolver;
   /**
    * Combo colours to use, `Combo1` first: the result of `resolveComboColours`

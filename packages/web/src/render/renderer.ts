@@ -5,7 +5,7 @@
  * Usage:
  *
  * ```ts
- * const renderer = await GameRenderer.create({ container, beatmap, skin, comboColours, backgroundUrl, options });
+ * const renderer = await GameRenderer.create({ container, beatmap, hitWindows, skin, comboColours, backgroundUrl, options });
  * const objects = createObjectPlayStates(beatmap);   // mutate in place as the game goes
  * const frame: RenderFrame = { time: 0, cursor: null, hud, showSkip: false, objects };
  * // every animation frame:
@@ -235,11 +235,7 @@ export class GameRenderer {
     this.stage.addChild(this.hud.container, this.cursor.container);
 
     const difficulty = beatmap.difficulty;
-    this.objectWindows = objectLifetimes(
-      this.objects,
-      difficulty.preempt,
-      difficulty.hitWindows.hit50,
-    );
+    this.objectWindows = objectLifetimes(this.objects, difficulty.preempt, config.hitWindows.hit50);
     this.followWindows = followPointLifetimes(this.objects, difficulty.preempt, difficulty.fadeIn);
     this.views = new Array<ObjectView | null>(this.objects.length).fill(null);
     this.followViews = new Array<FollowPointsView | null>(this.followWindows.starts.length).fill(

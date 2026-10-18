@@ -9,6 +9,7 @@ import type {
   JudgementEvent,
 } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
+import { StableScoreProcessor } from '../src/rules/stable/score-processor.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
 
 export interface MapOptions {
@@ -49,6 +50,13 @@ export function makeMap(options: MapOptions): ProcessedBeatmap {
     ...options.hitObjects,
   ].join('\n');
   return processBeatmap(parseBeatmap(text));
+}
+
+/** The score processor of a game that plays by stable's rules. */
+export function stableScoring(game: Game): StableScoreProcessor {
+  const processor = game.scoreProcessor;
+  if (!(processor instanceof StableScoreProcessor)) throw new Error('not stable scoring');
+  return processor;
 }
 
 export function makeGame(options: MapOptions, gameOptions: GameOptions = {}): Game {

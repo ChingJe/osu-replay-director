@@ -5,19 +5,20 @@ import { playInputs } from '../src/game/playback.ts';
 import { createGame } from '../src/game/game.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
-import {
-  DOUBLE_TIME_RATE,
-  DT_RATE_MAX,
-  DT_RATE_MIN,
-  modClockRate,
-  modScoreMultiplier,
-  normalizeDtRate,
-} from '../src/rules/mods.ts';
+import { DOUBLE_TIME_RATE, DT_RATE_MAX, DT_RATE_MIN, clockRate } from '../src/rules/mods.ts';
+import type { ModSettingValue } from '../src/rules/mods.ts';
+import { modScoreMultiplier } from '../src/rules/stable/scoring.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
-import { makeMap } from './game-helpers.ts';
+import { makeMap, stableScoring } from './game-helpers.ts';
+import { applied, dt } from './mods.ts';
 
 // The adjustable DT rate.
+
+/** The clock rate of DT with `speed_change` set to anything at all. */
+function normalizeDtRate(value: unknown): number {
+  return clockRate([{ acronym: 'DT', settings: { speed_change: value as ModSettingValue } }]);
+}
 
 describe('DT rate', () => {
   it('has the range of osu!lazer', () => {
@@ -62,27 +63,28 @@ describe('DT rate', () => {
   });
 
   it('sets the clock rate with DT only', () => {
-    expect(modClockRate(['DT'])).toBe(1.5);
-    expect(modClockRate(['DT'], 1.01)).toBe(1.01);
-    expect(modClockRate(['NF', 'DT'], 2)).toBe(2);
-    expect(modClockRate(['DT'], 3)).toBe(2);
-    expect(modClockRate(['DT'], Number.NaN)).toBe(1.5);
-    expect(modClockRate([], 2)).toBe(1);
-    expect(modClockRate(['HD'], 1.2)).toBe(1);
+    expect(clockRate(applied('DT'))).toBe(1.5);
+    expect(clockRate([dt(1.01)])).toBe(1.01);
+    expect(clockRate([...applied('NF'), dt(2)])).toBe(2);
+    expect(clockRate([dt(3)])).toBe(2);
+    expect(clockRate([dt(Number.NaN)])).toBe(1.5);
+    expect(clockRate([])).toBe(1);
+    expect(clockRate([{ acronym: 'HD', settings: { speed_change: 1.2 } }])).toBe(1);
   });
 
   it('reaches the game, and the score multiplier stays 1.12', () => {
     const beatmap = makeMap({ hitObjects: ['256,192,1000,1,0'] });
     for (const dtRate of [1.01, 1.5, 2.0]) {
-      const game = createGame(beatmap, { mods: ['DT'], dtRate });
+      const game = createGame(beatmap, { mods: [dt(dtRate)] });
       expect(game.clockRate).toBe(dtRate);
-      expect(game.modMultiplier).toBe(modScoreMultiplier(['DT']));
-      expect(game.modMultiplier).toBe(1.12);
-      expect(createGame(beatmap, { dtRate }).clockRate).toBe(1);
+      expect(stableScoring(game).modMultiplier).toBe(modScoreMultiplier(applied('DT')));
+      expect(stableScoring(game).modMultiplier).toBe(1.12);
+      const notSpeed = { acronym: 'HD', settings: { speed_change: dtRate } };
+      expect(createGame(beatmap, { mods: [notSpeed] }).clockRate).toBe(1);
     }
-    expect(createGame(beatmap, { mods: ['DT'] }).clockRate).toBe(1.5);
-    expect(createGame(beatmap, { mods: ['DT'], dtRate: 7 }).clockRate).toBe(2);
-    expect(createGame(beatmap, { mods: ['DT'], dtRate: Number.NaN }).clockRate).toBe(1.5);
+    expect(createGame(beatmap, { mods: applied('DT') }).clockRate).toBe(1.5);
+    expect(createGame(beatmap, { mods: [dt(7)] }).clockRate).toBe(2);
+    expect(createGame(beatmap, { mods: [dt(Number.NaN)] }).clockRate).toBe(1.5);
   });
 });
 
@@ -113,10 +115,10 @@ describeWithLocalData(
     it.each(DIFFICULTIES)('%s: perfect at 1.01 and 2.0', (version, maxCombo) => {
       const beatmap = byVersion.get(version)!;
       for (const dtRate of [1.01, 2.0]) {
-        const game = createGame(beatmap, { mods: ['DT'], dtRate });
+        const game = createGame(beatmap, { mods: [dt(dtRate)] });
         playInputs(
           game,
-          generateAutoInputs(beatmap, { mods: ['DT'], dtRate, cursor: { style: 'natural' } }),
+          generateAutoInputs(beatmap, { mods: [dt(dtRate)], cursor: { style: 'natural' } }),
         );
         expect(game.clockRate).toBe(dtRate);
         expect(game.counts.count300).toBe(beatmap.hitObjects.length);

@@ -1,17 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { skipTargetTime } from '../src/game/game.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
+import { drainRanges, timeAfterWithinRanges, timeWithinRanges } from '../src/rules/drain-ranges.ts';
 import {
   HEALTH_CONSTANTS,
-  drainRanges,
   healthChangeForResult,
   healthChangeForSliderPoint,
   healthDrainPerMs,
   healthGainFactor,
-  timeAfterWithinRanges,
-  timeWithinRanges,
-} from '../src/rules/health.ts';
-import { click, judgements, makeGame, makeMap, ofType, sliderOf } from './game-helpers.ts';
+} from '../src/rules/stable/health.ts';
+import {
+  click,
+  judgements,
+  makeGame,
+  makeMap,
+  ofType,
+  sliderOf,
+  stableScoring,
+} from './game-helpers.ts';
+import { applied } from './mods.ts';
 
 // At HP 6: drain 0.045 per second, g = 0.7, 300 +0.035, 100 +0.0175, 50 +0.0035,
 // miss -0.112, slider point +0.0105 / -0.056.
@@ -111,7 +118,7 @@ describe('health in the game', () => {
   });
 
   it('does not drain after the last object', () => {
-    const game = makeGame(WITH_BREAK, { mods: ['NF'] });
+    const game = makeGame(WITH_BREAK, { mods: applied('NF') });
     click(game, 1000, 100, 100);
     game.advance(11_050);
     expect(game.health).toBeCloseTo(1 - 5 * 0.045, 12);
@@ -121,7 +128,10 @@ describe('health in the game', () => {
   });
 
   it('drains during a slider or spinner up to the end of the last object', () => {
-    const game = makeGame({ od: 0, hitObjects: ['256,192,1000,12,0,3000'] }, { mods: ['NF'] });
+    const game = makeGame(
+      { od: 0, hitObjects: ['256,192,1000,12,0,3000'] },
+      { mods: applied('NF') },
+    );
     game.advance(2999);
     expect(game.health).toBeCloseTo(1 - 1.999 * 0.045, 12);
     game.advance(3000);
@@ -129,9 +139,9 @@ describe('health in the game', () => {
   });
 
   it('gives the same health however often it is advanced', () => {
-    const coarse = makeGame(WITH_BREAK, { mods: ['NF'] });
+    const coarse = makeGame(WITH_BREAK, { mods: applied('NF') });
     coarse.advance(10_500);
-    const fine = makeGame(WITH_BREAK, { mods: ['NF'] });
+    const fine = makeGame(WITH_BREAK, { mods: applied('NF') });
     for (let time = 0; time <= 10_500; time += 3.7) fine.advance(time);
     fine.advance(10_500);
     expect(fine.health).toBe(coarse.health);
@@ -145,7 +155,7 @@ describe('health in the game', () => {
     // A first circle is missed to make room below the cap.
     const game = makeGame(
       { hitObjects: ['300,300,0,1,0', '100,100,1000,1,0', '300,300,1000,1,0'] },
-      { mods: ['NF'] },
+      { mods: applied('NF') },
     );
     game.advance(999);
     const before = game.health;
@@ -157,7 +167,7 @@ describe('health in the game', () => {
   });
 
   it('a miss costs 0.04 + 0.012 x HP', () => {
-    const game = makeGame({ hitObjects: ['100,100,1000,1,0'] }, { mods: ['NF'] });
+    const game = makeGame({ hitObjects: ['100,100,1000,1,0'] }, { mods: applied('NF') });
     game.advance(2000);
     // 120 ms of drain is not possible here: the only object is also the last.
     expect(game.health).toBeCloseTo(1 - 0.112, 12);
@@ -166,7 +176,7 @@ describe('health in the game', () => {
   it('slider points change health: head, ticks and repeats but not the tail', () => {
     // 350 px slider: head 1000, ticks 1500 and 2000, tail 2214, end 2250.
     const slider = '100,100,1000,2,0,L|450:100,1,350';
-    const game = makeGame({ hitObjects: ['300,300,0,1,0', slider] }, { mods: ['NF'] });
+    const game = makeGame({ hitObjects: ['300,300,0,1,0', slider] }, { mods: applied('NF') });
     game.advance(999.999);
     const changeAt = (run: () => void): number => {
       const before = game.health;
@@ -195,7 +205,7 @@ describe('health in the game', () => {
   it('a missed slider head costs the slider point amount', () => {
     const game = makeGame(
       { hitObjects: ['100,100,1000,2,0,L|450:100,1,350', '300,300,9000,1,0'] },
-      { mods: ['NF'] },
+      { mods: applied('NF') },
     );
     game.advance(1119.999);
     const before = game.health;
@@ -247,7 +257,7 @@ describe('failing', () => {
   });
 
   it('with NF health stays at 0 and the game goes on', () => {
-    const game = makeGame(LONG_GAP, { mods: ['NF'] });
+    const game = makeGame(LONG_GAP, { mods: applied('NF') });
     click(game, 1000, 100, 100);
     game.advance(30_000);
     expect(game.health).toBe(0);
@@ -287,13 +297,13 @@ describe('failing', () => {
 
   it('with NF the same misses complete the map', () => {
     const hitObjects = Array.from({ length: 10 }, (_, i) => `100,100,${1000 + i * 10},1,0`);
-    const game = makeGame({ hitObjects }, { mods: ['NF'] });
+    const game = makeGame({ hitObjects }, { mods: applied('NF') });
     const events = game.advance(5000);
     expect(ofType(events, 'failed')).toEqual([]);
     expect(events.at(-1)).toEqual({ type: 'completed', time: 1210 });
     expect(game.counts.countMiss).toBe(10);
     expect(game.health).toBe(0);
-    expect(game.modMultiplier).toBe(0.5);
+    expect(stableScoring(game).modMultiplier).toBe(0.5);
   });
 });
 

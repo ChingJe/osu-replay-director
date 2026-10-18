@@ -13,6 +13,7 @@ import {
   SYNTHETIC,
   STYLES,
 } from './auto-cursor-checks.ts';
+import { applied } from './mods.ts';
 
 // How Auto's cursor moves: the options and what every style must do.
 
@@ -94,7 +95,7 @@ describe('Auto cursor styles (synthetic map)', () => {
       ],
     });
     const results = (cursor: AutoCursorOptions) => {
-      const game = createGame(map, { mods: ['NF'] });
+      const game = createGame(map, { mods: applied('NF') });
       playInputs(game, generateAutoInputs(map, { cursor }));
       return game.objects.map((state) => state.result);
     };

@@ -23,6 +23,7 @@ import {
   ALL_ZERO,
   ALL_ONE,
 } from './auto-cursor-checks.ts';
+import { applied, dt } from './mods.ts';
 
 // Auto cursor styles on real beatmaps (local data).
 
@@ -253,8 +254,8 @@ function naturalOnRealMaps(
           { style: 'natural', ...ALL_ONE },
           { style: 'natural', ...ALL_ZERO },
         ] as const) {
-          const inputs = generateAutoInputs(beatmap, { cursor, mods: ['DT'], dtRate });
-          expectPerfect(beatmap, inputs, { mods: ['DT'], dtRate }, maxCombo);
+          const inputs = generateAutoInputs(beatmap, { cursor, mods: [dt(dtRate)] });
+          expectPerfect(beatmap, inputs, { mods: [dt(dtRate)] }, maxCombo);
           expectWithinBounds(beatmap, inputs, cursor, { clockRate: dtRate });
         }
       }
@@ -316,7 +317,7 @@ function naturalOnRealMaps(
       const settings: AutoOptions[] = [
         { cursor: { style: 'natural' } },
         { cursor: { style: 'natural', ...ALL_ONE } },
-        { cursor: { style: 'natural' }, mods: ['DT'], dtRate: 1.5 },
+        { cursor: { style: 'natural' }, mods: [dt(1.5)] },
         { cursor: { style: 'natural', seed: 5, ...ALL_ZERO } },
       ];
       // Objects that appear after the one before is done with (where the
@@ -347,7 +348,7 @@ function naturalOnRealMaps(
         { cursor: { style: 'lazer' } },
         { cursor: { style: 'dancer' } },
         { cursor: { style: 'natural', ...ALL_ONE } },
-        { cursor: { style: 'natural' }, mods: ['DT'] },
+        { cursor: { style: 'natural' }, mods: applied('DT') },
       ];
       for (const options of settings) {
         const full = generateAutoInputs(beatmap, options);

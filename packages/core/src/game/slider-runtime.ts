@@ -12,14 +12,6 @@ import { distanceSquared } from '../math.ts';
 /** While a slider is tracked, the cursor may stray this many radii from the ball. */
 export const SLIDER_FOLLOW_SCALE = 2.4;
 
-/**
- * Slider tracking is re-evaluated at every input, at every scoring point and
- * on a fixed grid of this many milliseconds counted from the slider's start
- * (the ball moves even when the cursor does not). The grid is fixed rather
- * than tied to `advance` calls so that results do not depend on frame rate.
- */
-export const SLIDER_TRACKING_INTERVAL = 8;
-
 type MutableSliderState = {
   -readonly [K in keyof Omit<SliderState, 'points'>]: SliderState[K];
 } & { points: (boolean | null)[] };
@@ -53,15 +45,21 @@ export function createSliderRuntime(slider: Slider): SliderRuntime {
   };
 }
 
-/** The slider starts: its tracking grid begins one interval after its start. */
-export function startSlider(slider: SliderRuntime): void {
-  const firstCheck = slider.slider.time + SLIDER_TRACKING_INTERVAL;
+/**
+ * The slider starts. Tracking is re-evaluated at every input and every
+ * scoring point, and with a `gridInterval` also on a grid of that many
+ * milliseconds counted from the slider's start (see `RuleSet.evaluation`),
+ * which begins one interval after the start.
+ */
+export function startSlider(slider: SliderRuntime, gridInterval: number | null): void {
+  const firstCheck =
+    gridInterval === null ? Number.POSITIVE_INFINITY : slider.slider.time + gridInterval;
   slider.nextCheck = firstCheck < slider.slider.endTime ? firstCheck : Number.POSITIVE_INFINITY;
 }
 
 /** Moves on to the next time on the tracking grid. */
-export function advanceTrackingGrid(slider: SliderRuntime): void {
-  slider.nextCheck += SLIDER_TRACKING_INTERVAL;
+export function advanceTrackingGrid(slider: SliderRuntime, gridInterval: number): void {
+  slider.nextCheck += gridInterval;
   if (slider.nextCheck >= slider.slider.endTime) slider.nextCheck = Number.POSITIVE_INFINITY;
 }
 

@@ -2,11 +2,12 @@
  * Conversions from beatmap difficulty settings to gameplay quantities.
  *
  * All times are beatmap time in milliseconds and all distances are osu! pixels.
- * Nothing here depends on mods: DT only makes beatmap time advance faster.
+ * Mods that change the settings apply before these conversions (see
+ * `processBeatmap`); the speed mods only make beatmap time advance faster.
  *
- * The formulas follow osu!lazer's `IBeatmapDifficultyInfo.DifficultyRange`,
- * `OsuHitObject` (radius, preempt, fade-in, stack offset) and `OsuHitWindows`
- * (Copyright (c) ppy Pty Ltd, MIT Licence).
+ * The formulas follow osu!lazer's `IBeatmapDifficultyInfo.DifficultyRange`
+ * and `OsuHitObject` (radius, preempt, fade-in, stack offset) (Copyright (c)
+ * ppy Pty Ltd, MIT Licence). Hit windows belong to the rule set.
  */
 
 /** Radius of a hit circle at CS 0 scale 1 (the size the skin textures are drawn for). */
@@ -40,24 +41,6 @@ export function approachPreempt(approachRate: number): number {
 /** Duration of an object's fade-in, starting at `time - preempt`. */
 export function approachFadeIn(preempt: number): number {
   return 400 * Math.min(1, preempt / 450);
-}
-
-/**
- * One-sided hit windows. A hit with timing error `e` earns a result when
- * `|e| < window`.
- */
-export interface HitWindows {
-  hit300: number;
-  hit100: number;
-  hit50: number;
-}
-
-export function hitWindows(overallDifficulty: number): HitWindows {
-  return {
-    hit300: 80 - 6 * overallDifficulty,
-    hit100: 140 - 8 * overallDifficulty,
-    hit50: 200 - 10 * overallDifficulty,
-  };
 }
 
 /** Offset (same for x and y) applied to an object per level of stack height. */

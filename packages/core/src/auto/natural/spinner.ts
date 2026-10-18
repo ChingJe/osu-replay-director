@@ -10,7 +10,7 @@ import type { NaturalObject, Vec } from './types.ts';
 
 const TAU = Math.PI * 2;
 
-/** Same as `spinnerRotationsPerSecond` (rules/spinner.ts), kept here so the style stands alone. */
+/** Same as `spinnerRotationsPerSecond` (rules/stable/spinner.ts), kept here so the style stands alone. */
 function rotationsPerSecond(od: number): number {
   return od > 5 ? 2.5 + ((3.75 - 2.5) * (od - 5)) / 5 : 1.5 + ((2.5 - 1.5) * od) / 5;
 }

@@ -3,9 +3,9 @@ import {
   approachFadeIn,
   approachPreempt,
   circleRadius,
-  hitWindows,
   stackOffsetPerLevel,
 } from '../src/rules/difficulty.ts';
+import { hitWindows } from '../src/rules/stable/judgement.ts';
 
 describe('circleRadius', () => {
   it.each([

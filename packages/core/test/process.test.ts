@@ -7,6 +7,7 @@ import {
   sliderReverseArrowAngle,
   sliderStackedPositionAtProgress,
 } from '../src/objects/slider.ts';
+import { stableRules } from '../src/rules/stable/rules.ts';
 import { osu, process, sliderAt, expectPoint } from './process-fixture.ts';
 import type { OsuOptions } from './process-fixture.ts';
 
@@ -16,7 +17,11 @@ describe('processBeatmap: difficulty', () => {
     expect(beatmap.difficulty.radius).toBeCloseTo(36.48, 10);
     expect(beatmap.difficulty.preempt).toBe(600);
     expect(beatmap.difficulty.fadeIn).toBe(400);
-    expect(beatmap.difficulty.hitWindows).toEqual({ hit300: 32, hit100: 76, hit50: 120 });
+    expect(stableRules.hitWindows(beatmap.difficulty, [])).toEqual({
+      hit300: 32,
+      hit100: 76,
+      hit50: 120,
+    });
   });
 
   it('uses a whole-millisecond preempt like stable', () => {

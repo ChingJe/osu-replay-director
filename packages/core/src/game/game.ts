@@ -14,42 +14,36 @@
  *   drain, ...) are processed in time order up to the time of the call, each
  *   at its own time, so the outcome does not depend on how often `advance`
  *   is called or on how large the gaps between calls are.
- * - Something that happens by itself at time T comes before an input at T.
+ * - Something that happens by itself at time T comes before an input at T,
+ *   or after it when the rule set says `inputsBeforeEvents`.
  *
- * All rules work in beatmap time, so DoubleTime needs nothing here: the
- * caller simply advances beatmap time `clockRate` times faster (the DT rate,
- * 1.5 by default). Hidden is visual only.
+ * All rules work in beatmap time, so the speed mods need nothing here: the
+ * caller simply advances beatmap time `clockRate` times faster. Hidden is
+ * visual only.
  *
- * Notelock follows osu! stable: only the earliest unjudged circle or slider
- * head can be clicked; a click on a later, already visible one shakes it.
+ * Whatever differs between game clients (hit windows, what a click does,
+ * slider and spinner results, scoring, health and failing) comes from the
+ * rule set, `GameOptions.rules` (stable's by default).
  */
 
 import type { Vec2 } from '../types.ts';
 import type { HitObject, ProcessedBeatmap } from '../objects/types.ts';
-import { healthChangeForResult, healthChangeForSliderPoint } from '../rules/health.ts';
-import {
-  DOUBLE_TIME_RATE,
-  modClockRate,
-  modScoreMultiplier,
-  normalizeMods,
-} from '../rules/mods.ts';
-import type { Mod } from '../rules/mods.ts';
-import {
-  SLIDER_EDGE_SCORE,
-  SLIDER_TICK_SCORE,
-  accuracy,
-  computeGrade,
-  difficultyMultiplier,
-  scoringDrainSeconds,
-  sliderResult,
-} from '../rules/scoring.ts';
-import type { Grade, HitCounts, HitResult } from '../rules/scoring.ts';
-import { resolveClick } from './clicks.ts';
-import type { Click, ClickContext } from './clicks.ts';
-import { HealthMeter } from './health-meter.ts';
+import { clockRate, normalizeMods } from '../rules/mods.ts';
+import type { AppliedMod } from '../rules/mods.ts';
+import { stableRules } from '../rules/stable/rules.ts';
+import type {
+  ClickResolution,
+  Grade,
+  HealthProcessor,
+  HitCounts,
+  HitResult,
+  HitWindows,
+  Judgement,
+  RuleSet,
+  ScoreProcessor,
+} from '../rules/types.ts';
 import { buildSchedule } from './schedule.ts';
 import type { Scheduled } from './schedule.ts';
-import { ScoreTally } from './score-tally.ts';
 import {
   advanceTrackingGrid,
   createSliderRuntime,
@@ -98,24 +92,28 @@ export function skipTargetTime(beatmap: ProcessedBeatmap): number | null {
 
 export class Game {
   readonly beatmap: ProcessedBeatmap;
-  /** Active mods in the order NF, HD, DT. */
-  readonly mods: readonly Mod[];
-  /** Product of the score multipliers of the mods. */
-  readonly modMultiplier: number;
-  /** ScoreV1 difficulty multiplier of the beatmap. */
-  readonly difficultyMultiplier: number;
+  /** Active mods without duplicates, in canonical order (see `normalizeMods`). */
+  readonly mods: readonly AppliedMod[];
+  /** The rules this game judges, scores and fails by. */
+  readonly rules: RuleSet;
+  /** Hit windows of circles and slider heads, from the rule set. */
+  readonly hitWindows: Readonly<HitWindows>;
+  /** Score, combo, counts, accuracy and grade, kept by the rule set's processor. */
+  readonly scoreProcessor: ScoreProcessor;
+  /** Health and failing, kept by the rule set's processor. */
+  readonly healthProcessor: HealthProcessor;
   /**
-   * Speed of beatmap time relative to real time: the DT rate with DT
-   * (`GameOptions.dtRate`, default 1.5), otherwise 1. For the caller's clock.
+   * Speed of beatmap time relative to real time (see `clockRate`). For the
+   * caller's clock.
    */
   readonly clockRate: number;
   /** Beatmap time the intro can be skipped to; null for a beatmap without objects. */
   readonly skipTime: number | null;
 
-  private readonly noFail: boolean;
-  private readonly hidden: boolean;
   private readonly radius: number;
-  private readonly hp: number;
+  /** Interval of the evaluation grid; null when only inputs are evaluation points. */
+  private readonly gridInterval: number | null;
+  private readonly inputsBeforeEvents: boolean;
 
   /**
    * Per-object state. Slider and spinner entries are the very `state`
@@ -131,7 +129,6 @@ export class Game {
   private readonly targets: readonly HitObject[];
   /** Index into `targets` of the earliest one whose circle or head may be unjudged. */
   private targetPointer = 0;
-  private readonly clickContext: ClickContext;
   private readonly activeSliders: SliderRuntime[] = [];
   private readonly activeSpinners: SpinnerRuntime[] = [];
 
@@ -139,8 +136,6 @@ export class Game {
   private readonly cursorPosition: Vec2;
   private readonly heldSources = new Set<InputSource>();
 
-  private readonly tally: ScoreTally;
-  private readonly healthMeter: HealthMeter;
   private judgedCount = 0;
   private hasFailed = false;
   private hasFinished = false;
@@ -148,24 +143,18 @@ export class Game {
   constructor(beatmap: ProcessedBeatmap, options: GameOptions = {}) {
     this.beatmap = beatmap;
     this.mods = normalizeMods(options.mods ?? []);
-    this.modMultiplier = modScoreMultiplier(this.mods);
-    this.clockRate = modClockRate(this.mods, options.dtRate ?? DOUBLE_TIME_RATE);
-    this.noFail = this.mods.includes('NF');
-    this.hidden = this.mods.includes('HD');
+    this.rules = options.rules ?? stableRules;
+    this.clockRate = clockRate(this.mods);
+    const evaluation = this.rules.evaluation;
+    this.gridInterval = evaluation.kind === 'fixedGrid' ? evaluation.interval : null;
+    this.inputsBeforeEvents = this.rules.inputsBeforeEvents;
 
     const difficulty = beatmap.difficulty;
     this.radius = difficulty.radius;
-    this.hp = difficulty.hpDrainRate;
-    this.difficultyMultiplier = difficultyMultiplier({
-      hpDrainRate: difficulty.hpDrainRate,
-      circleSize: difficulty.circleSize,
-      overallDifficulty: difficulty.overallDifficulty,
-      objectCount: beatmap.hitObjects.length,
-      drainSeconds: scoringDrainSeconds(beatmap.hitObjects, beatmap.breaks),
-    });
+    this.hitWindows = this.rules.hitWindows(difficulty, this.mods);
     this.skipTime = skipTargetTime(beatmap);
-    this.tally = new ScoreTally(this.difficultyMultiplier, this.modMultiplier);
-    this.healthMeter = new HealthMeter(beatmap);
+    this.scoreProcessor = this.rules.createScoreProcessor(beatmap, this.mods);
+    this.healthProcessor = this.rules.createHealthProcessor(beatmap, this.mods);
 
     const objects = beatmap.hitObjects;
 
@@ -184,7 +173,10 @@ export class Game {
           this.states.push(slider.state);
           break;
         case 'spinner':
-          spinner = createSpinnerRuntime(object, difficulty.overallDifficulty);
+          spinner = createSpinnerRuntime(
+            object,
+            this.rules.spinnerRequirement(difficulty, object.endTime - object.time, this.mods),
+          );
           this.states.push(spinner.state);
           break;
       }
@@ -193,17 +185,10 @@ export class Game {
     }
 
     this.targets = objects.filter((object) => object.kind !== 'spinner');
-    this.schedule = buildSchedule(beatmap);
+    this.schedule = buildSchedule(beatmap, this.hitWindows);
     this.cursorPosition = options.cursor
       ? { x: options.cursor.x, y: options.cursor.y }
       : { x: 256, y: 192 };
-    this.clickContext = {
-      targets: this.targets,
-      preempt: difficulty.preempt,
-      hitWindows: difficulty.hitWindows,
-      isUnderCursor: (object) => this.isUnderCursor(object),
-      isPending: (object) => this.isTargetPending(object),
-    };
   }
 
   // ---------------------------------------------------------------- state
@@ -217,35 +202,35 @@ export class Game {
   }
 
   get score(): number {
-    return this.tally.score;
+    return this.scoreProcessor.score;
   }
 
   get combo(): number {
-    return this.tally.combo;
+    return this.scoreProcessor.combo;
   }
 
   get maxCombo(): number {
-    return this.tally.maxCombo;
+    return this.scoreProcessor.maxCombo;
   }
 
   /** 0 to 1; 1 before the first judgement. */
   get accuracy(): number {
-    return accuracy(this.tally.counts);
+    return this.scoreProcessor.accuracy;
   }
 
   /** 0 to 1. */
   get health(): number {
-    return this.healthMeter.value;
+    return this.healthProcessor.value;
   }
 
   /** Number of 300s, 100s, 50s and misses so far (live view, do not modify). */
   get counts(): Readonly<HitCounts> {
-    return this.tally.counts;
+    return this.scoreProcessor.counts;
   }
 
-  /** Grade of the results so far; silver SS and S with Hidden. */
+  /** Grade of the results so far. */
   get grade(): Grade {
-    return computeGrade(this.tally.counts, this.hidden);
+    return this.scoreProcessor.grade;
   }
 
   get failed(): boolean {
@@ -279,14 +264,16 @@ export class Game {
   snapshot(): GameSnapshot {
     return {
       time: this.currentTime,
-      mods: [...this.mods],
-      score: this.tally.score,
-      combo: this.tally.combo,
-      maxCombo: this.tally.maxCombo,
+      mods: this.mods.map((mod) =>
+        mod.settings ? { acronym: mod.acronym, settings: { ...mod.settings } } : { ...mod },
+      ),
+      score: this.scoreProcessor.score,
+      combo: this.scoreProcessor.combo,
+      maxCombo: this.scoreProcessor.maxCombo,
       accuracy: this.accuracy,
-      health: this.healthMeter.value,
+      health: this.healthProcessor.value,
       grade: this.grade,
-      ...this.tally.counts,
+      ...this.scoreProcessor.counts,
       failed: this.hasFailed,
       finished: this.hasFinished,
       held: this.held,
@@ -340,13 +327,11 @@ export class Game {
    * is ignored (the cursor stays where it was); time still advances.
    */
   moveCursor(time: number, x: number, y: number): GameEvent[] {
-    const now = this.inputTime(time);
-    const events: GameEvent[] = [];
-    if (this.ended) return events;
-    this.processUntil(now, events);
-    if (this.ended) return events;
-
-    if (Number.isFinite(x) && Number.isFinite(y)) {
+    return this.input(time, (now, events) => {
+      if (!(Number.isFinite(x) && Number.isFinite(y))) {
+        this.refreshSpinnerRpms();
+        return;
+      }
       // Spinners first finish turning towards where the cursor was.
       for (const spinner of this.activeSpinners) this.scoreSpinnerTurn(spinner, now, events);
       this.cursorPosition.x = x;
@@ -355,9 +340,8 @@ export class Game {
         leadSpinner(spinner, this.cursorPosition, this.held);
       }
       this.updateTracking(now, events);
-    }
-    this.refreshSpinnerRpms();
-    return events;
+      this.refreshSpinnerRpms();
+    });
   }
 
   /**
@@ -365,36 +349,27 @@ export class Game {
    * current position. Ignored when that source is already held (key repeat).
    */
   press(time: number, source: InputSource): GameEvent[] {
-    const now = this.inputTime(time);
-    const events: GameEvent[] = [];
-    if (this.ended) return events;
-    this.processUntil(now, events);
-    if (this.ended || this.heldSources.has(source)) return events;
-
-    const wasHeld = this.held;
-    this.heldSources.add(source);
-    if (!wasHeld) {
-      // Rotation only counts while held: measure from where the cursor is now.
-      for (const spinner of this.activeSpinners) {
-        resetSpinnerReference(spinner, this.cursorPosition, now);
+    return this.input(time, (now, events) => {
+      if (this.heldSources.has(source)) return;
+      const wasHeld = this.held;
+      this.heldSources.add(source);
+      if (!wasHeld) {
+        // Rotation only counts while held: measure from where the cursor is now.
+        for (const spinner of this.activeSpinners) {
+          resetSpinnerReference(spinner, this.cursorPosition, now);
+        }
       }
-    }
-    this.click(now, events);
-    if (!this.ended) this.updateTracking(now, events);
-    this.refreshSpinnerRpms();
-    return events;
+      this.click(now, events);
+      if (!this.ended) this.updateTracking(now, events);
+      this.refreshSpinnerRpms();
+    });
   }
 
   /** Click source `source` went up at `time`. Ignored when it is not held. */
   release(time: number, source: InputSource): GameEvent[] {
-    const now = this.inputTime(time);
-    const events: GameEvent[] = [];
-    if (this.ended) return events;
-    this.processUntil(now, events);
-    if (this.ended || !this.heldSources.has(source)) return events;
-
-    this.letGo(now, [source], events);
-    return events;
+    return this.input(time, (now, events) => {
+      if (this.heldSources.has(source)) this.letGo(now, [source], events);
+    });
   }
 
   /**
@@ -402,14 +377,9 @@ export class Game {
    * key-up events may be lost, e.g. on pause or when the window loses focus.
    */
   releaseAll(time: number): GameEvent[] {
-    const now = this.inputTime(time);
-    const events: GameEvent[] = [];
-    if (this.ended) return events;
-    this.processUntil(now, events);
-    if (this.ended || !this.held) return events;
-
-    this.letGo(now, [...this.heldSources], events);
-    return events;
+    return this.input(time, (now, events) => {
+      if (this.held) this.letGo(now, [...this.heldSources], events);
+    });
   }
 
   /** Dispatches a `GameInput` to `moveCursor`, `press` or `release`. */
@@ -445,13 +415,36 @@ export class Game {
     this.refreshSpinnerRpms();
   }
 
+  /**
+   * Runs an input at `time`: what happens by itself up to then (with
+   * `inputsBeforeEvents`, only what comes strictly before), then `apply`,
+   * then the rest at the same time.
+   */
+  private input(time: number, apply: (now: number, events: GameEvent[]) => void): GameEvent[] {
+    const now = this.inputTime(time);
+    const events: GameEvent[] = [];
+    if (this.ended) return events;
+    this.processUntil(now, events, !this.inputsBeforeEvents);
+    if (this.ended) return events;
+    apply(now, events);
+    if (this.inputsBeforeEvents && !this.ended) {
+      this.processUntil(now, events, true);
+      this.refreshSpinnerRpms();
+    }
+    return events;
+  }
+
   private inputTime(time: number): number {
     if (Number.isNaN(time)) throw new RangeError('Game: time is NaN');
     return Math.max(time, this.currentTime);
   }
 
-  /** Runs everything scheduled up to and including `target`, in time order. */
-  private processUntil(target: number, events: GameEvent[]): void {
+  /**
+   * Runs everything scheduled up to `target`, in time order: including what
+   * is scheduled at `target` itself when `inclusive`, otherwise only what
+   * comes before (the clock and drain still reach `target`).
+   */
+  private processUntil(target: number, events: GameEvent[], inclusive = true): void {
     if (this.judgedCount === this.states.length) {
       // Only reachable for a beatmap without objects.
       this.currentTime = target;
@@ -476,14 +469,14 @@ export class Game {
           update = spinner;
         }
       }
-      if (nextTime > target) break;
+      if (nextTime > target || (!inclusive && nextTime === target)) break;
       if (!this.drainUntil(nextTime, events)) return;
 
       if (update) {
-        advanceUpdateGrid(update);
+        advanceUpdateGrid(update, this.gridInterval!);
         this.scoreSpinnerTurn(update, nextTime, events);
       } else if (check) {
-        advanceTrackingGrid(check);
+        advanceTrackingGrid(check, this.gridInterval!);
         this.evaluateTracking(check, nextTime, events);
       } else {
         this.schedulePointer++;
@@ -500,7 +493,7 @@ export class Game {
    */
   private drainUntil(time: number, events: GameEvent[]): boolean {
     if (time <= this.currentTime) return true;
-    const failTime = this.healthMeter.drainTo(time, this.noFail, this.currentTime);
+    const failTime = this.healthProcessor.drainTo(time, this.currentTime);
     if (failTime !== null) {
       this.currentTime = failTime;
       this.fail(failTime, events);
@@ -529,7 +522,7 @@ export class Game {
       case 'sliderStart': {
         const slider = this.sliders[objectIndex]!;
         this.activeSliders.push(slider);
-        startSlider(slider);
+        startSlider(slider, this.gridInterval);
         this.evaluateTracking(slider, time, events);
         break;
       }
@@ -560,7 +553,7 @@ export class Game {
       case 'spinnerStart': {
         const spinner = this.spinners[objectIndex]!;
         this.activeSpinners.push(spinner);
-        startSpinner(spinner, this.cursorPosition, time);
+        startSpinner(spinner, this.cursorPosition, time, this.gridInterval);
         break;
       }
       case 'spinnerEnd': {
@@ -598,35 +591,53 @@ export class Game {
       this.targetPointer++;
     }
 
-    const click = resolveClick(this.clickContext, this.targetPointer, time);
+    const click = this.rules.resolveClick({
+      time,
+      targets,
+      first: this.targetPointer,
+      preempt: this.beatmap.difficulty.preempt,
+      hitWindows: this.hitWindows,
+      isUnderCursor: (object) => this.isUnderCursor(object),
+      isPending: (object) => this.isTargetPending(object),
+    });
     if (click) this.applyClick(click, time, events);
   }
 
-  private applyClick(click: Click, time: number, events: GameEvent[]): void {
+  private applyClick(click: ClickResolution, time: number, events: GameEvent[]): void {
     const object = click.target;
     if (click.action === 'shake') {
       events.push({ type: 'shake', time, objectIndex: object.index, reason: click.reason });
       return;
     }
+    for (const missed of click.missedBefore ?? []) {
+      if (this.ended) return;
+      if (this.isTargetPending(missed)) this.judgeTarget(missed, false, 0, time, events);
+    }
+    if (!this.ended) this.judgeTarget(object, click.action === 'hit', click.result, time, events);
+  }
+
+  /** Judges a circle (with `result`) or a slider head (hit or missed). */
+  private judgeTarget(
+    object: HitObject,
+    hit: boolean,
+    result: HitResult,
+    time: number,
+    events: GameEvent[],
+  ): void {
     const slider = this.sliders[object.index];
-    if (slider) this.judgeSliderHead(slider, click.action === 'hit', time, events);
-    else this.judgeObject(object, click.result, time, events);
+    if (slider) this.judgeSliderHead(slider, hit, time, events);
+    else this.judgeObject(object, result, time, events);
   }
 
   // ----------------------------------------------------------- judgements
 
-  /**
-   * A miss that resets the combo. The event is only emitted when there was a
-   * combo to lose.
-   */
-  private breakCombo(time: number, events: GameEvent[]): void {
-    const lost = this.tally.breakCombo();
+  /** Reports the combo a judgement broke; nothing when there was none to lose. */
+  private reportComboBreak(lost: number, time: number, events: GameEvent[]): void {
     if (lost > 0) events.push({ type: 'comboBreak', time, combo: lost });
   }
 
-  private changeHealth(delta: number, time: number, events: GameEvent[]): void {
-    this.healthMeter.change(delta, time);
-    if (this.healthMeter.value <= 0 && !this.noFail && !this.ended) this.fail(time, events);
+  private applyHealth(judgement: Judgement, time: number, events: GameEvent[]): void {
+    if (this.healthProcessor.apply(judgement, time) && !this.ended) this.fail(time, events);
   }
 
   private fail(time: number, events: GameEvent[]): void {
@@ -653,7 +664,8 @@ export class Game {
     state.result = result;
     state.judgedTime = time;
 
-    const scoreGained = this.tally.addResult(result, object.kind !== 'slider');
+    const judgement: Judgement = { type: 'object', object, result };
+    const { scoreGained, comboLost } = this.scoreProcessor.apply(judgement);
 
     events.push({
       type: 'judgement',
@@ -663,11 +675,11 @@ export class Game {
       result,
       position: object.kind === 'slider' ? object.stackedEndPosition : object.stackedPosition,
       scoreGained,
-      combo: result === 0 ? 0 : this.tally.combo,
+      combo: this.scoreProcessor.combo,
     });
-    if (result === 0) this.breakCombo(time, events);
+    this.reportComboBreak(comboLost, time, events);
 
-    this.changeHealth(healthChangeForResult(result, this.hp), time, events);
+    this.applyHealth(judgement, time, events);
     this.judgedCount++;
     if (!this.ended && this.judgedCount === this.states.length) this.complete(time, events);
   }
@@ -681,15 +693,8 @@ export class Game {
   ): void {
     const event = slider.slider.events[eventIndex]!;
     slider.state.points[eventIndex] = hit;
-    const isTail = event.kind === 'tail';
-
-    let scoreGained = 0;
-    if (hit) {
-      scoreGained = event.kind === 'tick' ? SLIDER_TICK_SCORE : SLIDER_EDGE_SCORE;
-      this.tally.addPoint(scoreGained);
-    }
-    // A missed tail keeps the combo.
-    const breaksCombo = !hit && !isTail;
+    const judgement: Judgement = { type: 'sliderPoint', slider: slider.slider, point: event, hit };
+    const { scoreGained, comboLost } = this.scoreProcessor.apply(judgement);
     events.push({
       type: 'sliderPoint',
       time,
@@ -699,10 +704,10 @@ export class Game {
       hit,
       position: event.stackedPosition,
       scoreGained,
-      combo: breaksCombo ? 0 : this.tally.combo,
+      combo: this.scoreProcessor.combo,
     });
-    if (breaksCombo) this.breakCombo(time, events);
-    if (!isTail) this.changeHealth(healthChangeForSliderPoint(hit, this.hp), time, events);
+    this.reportComboBreak(comboLost, time, events);
+    this.applyHealth(judgement, time, events);
   }
 
   private judgeSliderHead(
@@ -717,10 +722,8 @@ export class Game {
   }
 
   private finishSlider(slider: SliderRuntime, time: number, events: GameEvent[]): void {
-    const points = slider.state.points;
-    let hitCount = 0;
-    for (const point of points) if (point === true) hitCount++;
-    this.judgeObject(slider.slider, sliderResult(hitCount, points.length), time, events);
+    const result = this.rules.sliderResult({ slider: slider.slider, points: slider.state.points });
+    this.judgeObject(slider.slider, result, time, events);
   }
 
   // ------------------------------------------------------ slider tracking
@@ -751,8 +754,13 @@ export class Game {
   /** Turns an active spinner up to `time` and scores the rotations it completes. */
   private scoreSpinnerTurn(spinner: SpinnerRuntime, time: number, events: GameEvent[]): void {
     for (const spin of turnSpinner(spinner, time, this.held)) {
-      this.tally.addBonus(spin.scoreGained);
-      events.push(spin);
+      const { scoreGained } = this.scoreProcessor.apply({
+        type: 'spinnerSpin',
+        spinner: spinner.spinner,
+        spins: spin.spins,
+        bonus: spin.bonus,
+      });
+      events.push({ ...spin, scoreGained });
     }
   }
 

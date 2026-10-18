@@ -1,27 +1,15 @@
 /**
  * A spinner while the engine plays it: how the cursor turns it, how its
- * rotations are counted and its RPM display. Scoring stays with the engine.
+ * rotations are counted and its RPM display. What it asks for and gives
+ * comes from the rule set (`SpinnerRequirement`); scoring stays with the
+ * engine.
  */
 
 import type { Spinner } from '../objects/types.ts';
-import {
-  SPINNER_BONUS_SCORE,
-  SPINNER_MAX_SPEED,
-  SPINNER_SPIN_SCORE,
-  spinnerProgress,
-  spinnerRequiredSpins,
-  spinnerResult,
-} from '../rules/spinner.ts';
-import type { HitResult } from '../rules/scoring.ts';
+import { SPINNER_MAX_SPEED, spinnerProgress } from '../rules/spinner.ts';
+import type { HitResult, SpinnerRequirement } from '../rules/types.ts';
 import type { Vec2 } from '../types.ts';
 import type { SpinnerSpinEvent, SpinnerState } from './types.ts';
-
-/**
- * A spinner turns towards the cursor on a fixed grid of this many milliseconds
- * counted from its start (and at every input), for the same reason as
- * `SLIDER_TRACKING_INTERVAL`.
- */
-export const SPINNER_UPDATE_INTERVAL = 8;
 
 /**
  * How far (in radians) the cursor may get ahead of the spinner before the
@@ -38,8 +26,12 @@ const TWO_PI = Math.PI * 2;
 
 type MutableSpinnerState = { -readonly [K in keyof SpinnerState]: SpinnerState[K] };
 
+/** A full rotation a spinner completed; the engine scores it and makes it an event. */
+export type CompletedSpin = Omit<SpinnerSpinEvent, 'scoreGained'>;
+
 export interface SpinnerRuntime {
   readonly spinner: Spinner;
+  readonly requirement: SpinnerRequirement;
   readonly state: MutableSpinnerState;
   /** Angle of the cursor around the centre at its last sample. */
   cursorAngle: number;
@@ -60,10 +52,14 @@ export interface SpinnerRuntime {
   readonly history: { time: number; rotation: number }[];
 }
 
-export function createSpinnerRuntime(spinner: Spinner, overallDifficulty: number): SpinnerRuntime {
-  const requiredSpins = spinnerRequiredSpins(spinner.endTime - spinner.time, overallDifficulty);
+export function createSpinnerRuntime(
+  spinner: Spinner,
+  requirement: SpinnerRequirement,
+): SpinnerRuntime {
+  const requiredSpins = requirement.requiredSpins;
   return {
     spinner,
+    requirement,
     state: {
       kind: 'spinner',
       result: null,
@@ -101,18 +97,28 @@ export function resetSpinnerReference(
   spinner.lastUpdate = time;
 }
 
-/** The spinner starts at `time`: the update grid and the RPM history begin. */
-export function startSpinner(spinner: SpinnerRuntime, cursor: Readonly<Vec2>, time: number): void {
+/**
+ * The spinner starts at `time`: the RPM history begins, and with a
+ * `gridInterval` the update grid. A spinner turns towards the cursor at
+ * every input and on that grid, counted from its start (see
+ * `RuleSet.evaluation`).
+ */
+export function startSpinner(
+  spinner: SpinnerRuntime,
+  cursor: Readonly<Vec2>,
+  time: number,
+  gridInterval: number | null,
+): void {
   resetSpinnerReference(spinner, cursor, time);
-  const firstUpdate = time + SPINNER_UPDATE_INTERVAL;
+  const firstUpdate = gridInterval === null ? Number.POSITIVE_INFINITY : time + gridInterval;
   spinner.nextUpdate =
     firstUpdate < spinner.spinner.endTime ? firstUpdate : Number.POSITIVE_INFINITY;
   spinner.history.push({ time, rotation: 0 });
 }
 
 /** Moves on to the next time on the update grid. */
-export function advanceUpdateGrid(spinner: SpinnerRuntime): void {
-  spinner.nextUpdate += SPINNER_UPDATE_INTERVAL;
+export function advanceUpdateGrid(spinner: SpinnerRuntime, gridInterval: number): void {
+  spinner.nextUpdate += gridInterval;
   if (spinner.nextUpdate >= spinner.spinner.endTime) {
     spinner.nextUpdate = Number.POSITIVE_INFINITY;
   }
@@ -130,7 +136,7 @@ export function endSpinner(spinner: SpinnerRuntime): HitResult {
     spinner.state.totalRotation / TWO_PI,
     spinner.state.requiredSpins,
   );
-  return spinnerResult(progress);
+  return spinner.requirement.result(progress);
 }
 
 /**
@@ -156,7 +162,7 @@ export function leadSpinner(spinner: SpinnerRuntime, cursor: Readonly<Vec2>, hel
 /**
  * Turns an active spinner towards its target for the time since it was last
  * turned, at no more than the speed cap, and counts the rotation. Returns
- * the full rotations completed (their points are for the caller to add).
+ * the full rotations completed (the caller scores them).
  *
  * Counting follows osu!lazer's `SpinnerSpinHistory` (Copyright (c) ppy Pty
  * Ltd, MIT Licence): the angle is signed, and within the current rotation
@@ -164,12 +170,8 @@ export function leadSpinner(spinner: SpinnerRuntime, cursor: Readonly<Vec2>, hel
  * and after a change of direction the partial rotation has to be undone
  * before the new direction makes progress.
  */
-export function turnSpinner(
-  spinner: SpinnerRuntime,
-  time: number,
-  held: boolean,
-): SpinnerSpinEvent[] {
-  const spins: SpinnerSpinEvent[] = [];
+export function turnSpinner(spinner: SpinnerRuntime, time: number, held: boolean): CompletedSpin[] {
+  const spins: CompletedSpin[] = [];
   const elapsed = time - spinner.lastUpdate;
   spinner.lastUpdate = time;
   if (!held || !(elapsed > 0)) return spins;
@@ -189,7 +191,7 @@ export function turnSpinner(
     spinner.currentSpinMax = Math.abs(current);
 
     state.spins++;
-    const bonus = state.spins > state.requiredSpins;
+    const bonus = spinner.requirement.isBonusSpin(state.spins);
     const cleared = state.spins === state.requiredSpins;
     if (cleared) state.cleared = true;
     spins.push({
@@ -200,7 +202,6 @@ export function turnSpinner(
       requiredSpins: state.requiredSpins,
       cleared,
       bonus,
-      scoreGained: SPINNER_SPIN_SCORE + (bonus ? SPINNER_BONUS_SCORE : 0),
     });
   }
 

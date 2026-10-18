@@ -3,7 +3,7 @@
  * Auto session, everything the playback screen drives once it is loaded.
  */
 
-import { beatmapEndTime, resolveComboColours } from '@ord/core';
+import { beatmapEndTime, resolveComboColours, stableRules } from '@ord/core';
 import type { AutoCursorStyle } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
@@ -54,6 +54,8 @@ export async function createPlaybackRenderer(
   const renderer = await GameRenderer.create({
     container: settings.stage,
     beatmap: data.beatmap,
+    // Auto plays by stable's rules without mods.
+    hitWindows: stableRules.hitWindows(data.beatmap.difficulty, []),
     skin: data.skin,
     comboColours: resolveComboColours(data.parsed.colours.combo, data.skin.ini.colours.combo),
     sliderBorder: data.parsed.colours.sliderBorder,

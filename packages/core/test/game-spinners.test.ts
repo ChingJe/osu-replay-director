@@ -4,14 +4,14 @@ import { playInputs } from '../src/game/playback.ts';
 import { createGame } from '../src/game/game.ts';
 import { SPINNER_MAX_LEAD } from '../src/game/spinner-runtime.ts';
 import type { SpinnerState } from '../src/game/types.ts';
+import { SPINNER_MAX_SPEED, spinnerProgress } from '../src/rules/spinner.ts';
 import {
-  SPINNER_MAX_SPEED,
-  spinnerProgress,
   spinnerRequiredSpins,
   spinnerResult,
   spinnerRotationsPerSecond,
-} from '../src/rules/spinner.ts';
+} from '../src/rules/stable/spinner.ts';
 import { judgements, makeGame, makeMap, ofType, spin } from './game-helpers.ts';
+import { applied } from './mods.ts';
 
 const TWO_PI = Math.PI * 2;
 // Two seconds at OD 0: 1.5 rotations per second, so 3 are required.
@@ -25,7 +25,7 @@ function spinnerState(game: ReturnType<typeof makeGame>, index = 0): SpinnerStat
 
 /** Holds a key from 1000 and turns by `angle` radians at `speed`. */
 function playSpinner(angle: number, speed = 0.03, mods: ('NF' | 'HD' | 'DT')[] = ['NF']) {
-  const game = makeGame(SPINNER, { mods });
+  const game = makeGame(SPINNER, { mods: applied(...mods) });
   const events = [...game.moveCursor(1000, 306, 192), ...game.press(1000, 'k1')];
   if (angle > 0) events.push(...spin(game, 1000, angle, speed).events);
   events.push(...game.advance(3000));
@@ -123,7 +123,7 @@ describe('spinner judgement', () => {
     // Combo 1 before the spinner: no combo bonus yet.
     expect(judgements(events)).toMatchObject([{ result: 300, scoreGained: 300, combo: 2 }]);
 
-    const missed = makeGame(map, { mods: ['NF'] });
+    const missed = makeGame(map, { mods: applied('NF') });
     missed.moveCursor(500, 100, 100);
     missed.press(500, 'k1');
     missed.release(510, 'k1');
@@ -163,7 +163,7 @@ function sweep(
 
 describe('spinner rotation', () => {
   it('counts rotation only while a key is held', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     // Three rotations without a key: nothing.
     const first = spin(game, 1000, 3 * TWO_PI, 0.03);
@@ -181,7 +181,7 @@ describe('spinner rotation', () => {
   });
 
   it('does not count movement before the spinner starts', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(500, 306, 192);
     game.press(500, 'k1');
     game.moveCursor(990, 256, 242);
@@ -194,7 +194,7 @@ describe('spinner rotation', () => {
   });
 
   it('turns clockwise with a positive angle and counter-clockwise with a negative one', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     game.moveCursor(1100, 256, 242); // down on screen: clockwise
@@ -209,7 +209,7 @@ describe('spinner rotation', () => {
   });
 
   it('caps the speed at 0.05 radians per millisecond', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     // 0.1 rad/ms for 1000 ms: the spinner follows at half that.
@@ -226,7 +226,7 @@ describe('spinner rotation', () => {
   });
 
   it('lets the cursor lead by at most half a turn', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     // Five quarter turns in no time: the spinner cannot follow yet.
@@ -242,7 +242,7 @@ describe('spinner rotation', () => {
   });
 
   it('lets the cursor lead by at most half a turn backwards too', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     // Five quarter turns counter-clockwise in no time.
@@ -258,7 +258,7 @@ describe('spinner rotation', () => {
   });
 
   it('cannot bank time: a jump after resting is still turned at the capped speed', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     game.advance(2000); // a second of holding still
@@ -274,7 +274,10 @@ describe('spinner rotation', () => {
 
   it('wiggling back and forth makes no progress', () => {
     // Two seconds at OD 8: 6 rotations required.
-    const game = makeGame({ od: 8, hitObjects: ['256,192,1000,12,0,3000'] }, { mods: ['NF'] });
+    const game = makeGame(
+      { od: 8, hitObjects: ['256,192,1000,12,0,3000'] },
+      { mods: applied('NF') },
+    );
     expect(spinnerState(game).requiredSpins).toBe(6);
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
@@ -290,7 +293,7 @@ describe('spinner rotation', () => {
   });
 
   it('jiggling across the centre makes no progress, even with uneven timing', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     // Almost half a turn there (after 20 ms) and back (after 1 ms), repeated.
@@ -311,7 +314,7 @@ describe('spinner rotation', () => {
 
   it('a reversal has to undo the partial rotation, then counts in the new direction', () => {
     // 3 rotations required.
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     // Two and a half turns clockwise.
@@ -337,7 +340,7 @@ describe('spinner rotation', () => {
   });
 
   it('ignores cursor positions that are not finite', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     expect(game.moveCursor(1010, Number.NaN, 192)).toEqual([]);
@@ -353,7 +356,7 @@ describe('spinner rotation', () => {
   });
 
   it('rejects a NaN time in every call, before and after the game ends', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     const calls = [
       () => game.advance(Number.NaN),
       () => game.moveCursor(Number.NaN, 1, 1),
@@ -369,7 +372,7 @@ describe('spinner rotation', () => {
 
   it('gives the same result however often it is advanced', () => {
     const run = (step: number | null) => {
-      const game = makeGame(SPINNER, { mods: ['NF'] });
+      const game = makeGame(SPINNER, { mods: applied('NF') });
       const events = [...game.moveCursor(1000, 306, 192), ...game.press(1000, 'k1')];
       let frame = 1000;
       const frames = (until: number): void => {
@@ -397,7 +400,7 @@ describe('spinner rotation', () => {
   });
 
   it('reports the spinning speed and lets it decay', () => {
-    const game = makeGame(SPINNER, { mods: ['NF'] });
+    const game = makeGame(SPINNER, { mods: applied('NF') });
     game.moveCursor(1000, 306, 192);
     game.press(1000, 'k1');
     const { end } = spin(game, 1000, 0.03 * 1000, 0.03);

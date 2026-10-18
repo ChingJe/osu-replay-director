@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RADIUS, click, judgements, makeGame, ofType } from './game-helpers.ts';
+import { applied } from './mods.ts';
 
 // One circle at (100, 100), time 1000. OD 8: windows 32 / 76 / 120. AR 9: preempt 600.
 const ONE = { hitObjects: ['100,100,1000,1,0'] };
@@ -42,7 +43,7 @@ describe('circle judgement: hit windows', () => {
   });
 
   it('misses the circle by itself once the 50 window has passed', () => {
-    const game = makeGame(ONE, { mods: ['NF'] });
+    const game = makeGame(ONE, { mods: applied('NF') });
     expect(game.advance(1119.999)).toEqual([]);
     expect(game.objects[0]!.result).toBeNull();
     const events = game.advance(1120);
@@ -51,7 +52,7 @@ describe('circle judgement: hit windows', () => {
   });
 
   it('a click exactly at the end of the 50 window is too late', () => {
-    const game = makeGame(ONE, { mods: ['NF'] });
+    const game = makeGame(ONE, { mods: applied('NF') });
     const events = click(game, 1120, 100, 100);
     expect(judgements(events)).toMatchObject([{ time: 1120, result: 0 }]);
     expect(ofType(events, 'shake')).toEqual([]);
@@ -60,7 +61,7 @@ describe('circle judgement: hit windows', () => {
 
 describe('circle judgement: early clicks', () => {
   it.each([-120, -200, -399.999])('a click %d ms early is a miss', (error) => {
-    const game = makeGame(ONE, { mods: ['NF'] });
+    const game = makeGame(ONE, { mods: applied('NF') });
     const events = click(game, 1000 + error, 100, 100);
     expect(judgements(events)).toMatchObject([{ time: 1000 + error, result: 0 }]);
     expect(ofType(events, 'shake')).toEqual([]);
@@ -120,7 +121,7 @@ describe('notelock', () => {
   const TWO = { hitObjects: ['100,100,1000,1,0', '300,100,1100,1,0'] };
 
   it('shakes a later circle clicked while an earlier one is unjudged', () => {
-    const game = makeGame(TWO, { mods: ['NF'] });
+    const game = makeGame(TWO, { mods: applied('NF') });
     const events = click(game, 1100, 300, 100);
     expect(events).toEqual([{ type: 'shake', time: 1100, objectIndex: 1, reason: 'notelock' }]);
     expect(game.objects[1]!.result).toBeNull();
@@ -135,7 +136,7 @@ describe('notelock', () => {
   });
 
   it('unlocks the later circle once the earlier one is missed', () => {
-    const game = makeGame(TWO, { mods: ['NF'] });
+    const game = makeGame(TWO, { mods: applied('NF') });
     // A is missed at 1120; B is still within its 100 window at 1125.
     const events = click(game, 1125, 300, 100);
     expect(judgements(events)).toMatchObject([
@@ -159,7 +160,7 @@ describe('notelock', () => {
   });
 
   it('applies the early-miss rule to the earliest circle before considering later ones', () => {
-    const game = makeGame(TWO, { mods: ['NF'] });
+    const game = makeGame(TWO, { mods: applied('NF') });
     // Click on A 150 ms early: A is missed, B untouched.
     expect(judgements(click(game, 850, 100, 100))).toMatchObject([{ objectIndex: 0, result: 0 }]);
     // B is now the earliest; 250 ms early is inside the 400 ms miss range.
@@ -256,7 +257,7 @@ describe('time handling', () => {
           '100,100,6000,1,0',
         ],
       },
-      { mods: ['NF'] },
+      { mods: applied('NF') },
     );
     const events = game.advance(1_000_000);
     expect(events.map((event) => [event.type, Math.round(event.time)])).toEqual([
@@ -285,7 +286,7 @@ describe('time handling', () => {
           '100,100,6000,1,0',
         ],
       },
-      { mods: ['NF'] },
+      { mods: applied('NF') },
     );
     const steppedEvents = [];
     for (let time = 0; time <= 7000; time += 7) steppedEvents.push(...again.advance(time));

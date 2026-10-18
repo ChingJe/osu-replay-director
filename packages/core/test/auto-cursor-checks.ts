@@ -172,7 +172,8 @@ export function expectBlindTo(
   index: number,
 ): number {
   const objects = beatmap.hitObjects;
-  const rate = options.mods?.includes('DT') ? (options.dtRate ?? 1.5) : 1;
+  const doubleTime = options.mods?.find((mod) => mod.acronym === 'DT');
+  const rate = doubleTime ? Number(doubleTime.settings?.speed_change ?? 1.5) : 1;
   const preempt = beatmap.difficulty.preempt;
   const knownAt = (k: number): number =>
     Math.min(objects[k]!.time - preempt + 120 * rate, objects[k]!.time);

@@ -48,8 +48,8 @@ import type { Vec2 } from '../types.ts';
 import { sliderBallPositionAt } from '../objects/slider.ts';
 import type { HitObject, ProcessedBeatmap, Slider } from '../objects/types.ts';
 import { SPINNER_MAX_SPEED } from '../rules/spinner.ts';
-import { modClockRate } from '../rules/mods.ts';
-import type { Mod } from '../rules/mods.ts';
+import { clockRate } from '../rules/mods.ts';
+import type { AppliedMod } from '../rules/mods.ts';
 import type { GameInput, InputSource } from '../game/types.ts';
 import { sliderLastPoint } from '../game/playback.ts';
 import { normalizeAutoCursor } from './auto-cursor.ts';
@@ -81,12 +81,11 @@ export interface AutoOptions {
   /** Set to false to jump between objects instead of travelling. Default true. */
   readonly travel?: boolean;
   /**
-   * Mods and DT rate of the game the inputs are for. They only matter for
-   * the `'natural'` style, whose reaction time and rests are in real time
-   * (longer in beatmap time under DT).
+   * Mods of the game the inputs are for. Only their clock rate matters, and
+   * only for the `'natural'` style, whose reaction time and rests are in
+   * real time (longer in beatmap time under DT).
    */
-  readonly mods?: readonly Mod[];
-  readonly dtRate?: number;
+  readonly mods?: readonly AppliedMod[];
   /** How the cursor moves. Default: style `'lazer'`. */
   readonly cursor?: AutoCursorOptions;
 }
@@ -153,7 +152,7 @@ function generate(beatmap: ProcessedBeatmap, options: AutoOptions, fromTime: num
     interval,
     travel,
     output,
-    clockRate: modClockRate(options.mods ?? [], options.dtRate),
+    clockRate: clockRate(options.mods ?? []),
   };
   if (cursor.style === 'natural') playNatural(context, cursor, fromTime);
   else playDirect(context, cursor.style);

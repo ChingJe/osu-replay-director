@@ -5,6 +5,7 @@
  */
 
 import type { ProcessedBeatmap } from '../objects/types.ts';
+import type { HitWindows } from '../rules/types.ts';
 
 /** Order of things scheduled for the same time. */
 const PRIORITY_START = 0;
@@ -34,10 +35,13 @@ export interface Scheduled {
 /**
  * Everything scheduled for `beatmap`, sorted by time, then by priority
  * (starts, scoring points, deadlines, ends), then by object and scoring
- * point.
+ * point. A circle or slider head is missed `hitWindows.hit50` after its time.
  */
-export function buildSchedule(beatmap: ProcessedBeatmap): Scheduled[] {
-  const hit50 = beatmap.difficulty.hitWindows.hit50;
+export function buildSchedule(
+  beatmap: ProcessedBeatmap,
+  hitWindows: Readonly<HitWindows>,
+): Scheduled[] {
+  const hit50 = hitWindows.hit50;
   const schedule: Scheduled[] = [];
   const add = (
     time: number,

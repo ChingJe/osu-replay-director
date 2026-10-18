@@ -1,34 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DOUBLE_TIME_RATE,
-  MODS,
-  modClockRate,
-  modScoreMultiplier,
-  normalizeMods,
-} from '../src/rules/mods.ts';
-import type { Mod } from '../src/rules/mods.ts';
+import { DOUBLE_TIME_RATE, clockRate } from '../src/rules/mods.ts';
+import { resultForTimingError, sliderResult } from '../src/rules/stable/judgement.ts';
 import {
   accuracy,
   computeGrade,
   difficultyMultiplier,
   hitScore,
-  resultForTimingError,
+  modScoreMultiplier,
   roundHalfToEven,
   scoringDrainSeconds,
-  sliderResult,
-} from '../src/rules/scoring.ts';
-import type { HitCounts } from '../src/rules/scoring.ts';
-import { click, judgements, makeGame } from './game-helpers.ts';
+} from '../src/rules/stable/scoring.ts';
+import type { HitCounts } from '../src/rules/types.ts';
+import { click, judgements, makeGame, stableScoring } from './game-helpers.ts';
+import { applied } from './mods.ts';
+
+/** Acronyms of the mods the application offers so far. */
+type Mod = 'NF' | 'HD' | 'DT';
 
 function counts(count300: number, count100 = 0, count50 = 0, countMiss = 0): HitCounts {
   return { count300, count100, count50, countMiss };
 }
 
 describe('mods', () => {
-  it('lists NF, HD and DT', () => {
-    expect(MODS).toEqual(['NF', 'HD', 'DT']);
-  });
-
   it.each<[Mod[], number]>([
     [[], 1],
     [['NF'], 0.5],
@@ -39,25 +32,26 @@ describe('mods', () => {
     [['NF', 'DT'], 0.56],
     [['NF', 'HD', 'DT'], 0.5 * 1.06 * 1.12],
   ])('%j multiplies the score by %d', (mods, multiplier) => {
-    expect(modScoreMultiplier(mods)).toBeCloseTo(multiplier, 12);
-    expect(makeGame({ hitObjects: ['1,1,1000,1,0'] }, { mods }).modMultiplier).toBeCloseTo(
-      multiplier,
-      12,
-    );
+    expect(modScoreMultiplier(applied(...mods))).toBeCloseTo(multiplier, 12);
+    expect(
+      stableScoring(makeGame({ hitObjects: ['1,1,1000,1,0'] }, { mods: applied(...mods) }))
+        .modMultiplier,
+    ).toBeCloseTo(multiplier, 12);
   });
 
   it('counts a repeated mod once and orders them', () => {
-    expect(modScoreMultiplier(['DT', 'DT'])).toBe(1.12);
-    expect(normalizeMods(['DT', 'NF', 'DT'])).toEqual(['NF', 'DT']);
-    expect(makeGame({ hitObjects: [] }, { mods: ['DT', 'HD', 'DT'] }).mods).toEqual(['HD', 'DT']);
+    expect(modScoreMultiplier(applied('DT', 'DT'))).toBe(1.12);
+    expect(makeGame({ hitObjects: [] }, { mods: applied('DT', 'HD', 'DT') }).mods).toEqual(
+      applied('HD', 'DT'),
+    );
   });
 
   it('only DT changes the clock rate', () => {
     expect(DOUBLE_TIME_RATE).toBe(1.5);
-    expect(modClockRate([])).toBe(1);
-    expect(modClockRate(['NF', 'HD'])).toBe(1);
-    expect(modClockRate(['HD', 'DT'])).toBe(1.5);
-    expect(makeGame({ hitObjects: [] }, { mods: ['DT'] }).clockRate).toBe(1.5);
+    expect(clockRate([])).toBe(1);
+    expect(clockRate(applied('NF', 'HD'))).toBe(1);
+    expect(clockRate(applied('HD', 'DT'))).toBe(1.5);
+    expect(makeGame({ hitObjects: [] }, { mods: applied('DT') }).clockRate).toBe(1.5);
   });
 });
 
@@ -148,19 +142,19 @@ describe('ScoreV1', () => {
       events: ['2,6000,11000'],
       hitObjects: Array.from({ length: 41 }, (_, i) => `100,100,${1000 + i * 500},1,0`),
     });
-    expect(dense.difficultyMultiplier).toBe(4);
+    expect(stableScoring(dense).difficultyMultiplier).toBe(4);
     // 3 circles over 20 s: 1.2. (6 + 4 + 8 + 1.2) / 38 * 5 = 2.53 -> 3.
     const sparse = makeGame({
       hitObjects: ['100,100,1000,1,0', '100,100,11000,1,0', '100,100,21000,1,0'],
     });
-    expect(sparse.difficultyMultiplier).toBe(3);
+    expect(stableScoring(sparse).difficultyMultiplier).toBe(3);
     // The same with a 15 s break: 3 / 5 * 8 = 4.8. 22.8 / 38 * 5 = 3.
     // HP 2: (2 + 4 + 8 + 1.2) / 38 * 5 = 2.0.
     const easy = makeGame({
       hp: 2,
       hitObjects: ['100,100,1000,1,0', '100,100,11000,1,0', '100,100,21000,1,0'],
     });
-    expect(easy.difficultyMultiplier).toBe(2);
+    expect(stableScoring(easy).difficultyMultiplier).toBe(2);
   });
 
   it('computes the points of a hit by hand-checked examples', () => {
@@ -186,7 +180,7 @@ describe('ScoreV1', () => {
   };
 
   function playFive(mods: Mod[], errors: (number | null)[]) {
-    const game = makeGame(FIVE, { mods });
+    const game = makeGame(FIVE, { mods: applied(...mods) });
     const gained: number[] = [];
     errors.forEach((error, i) => {
       if (error === null) return;
@@ -199,7 +193,7 @@ describe('ScoreV1', () => {
 
   it('adds up a full combo', () => {
     const { game, gained } = playFive([], [0, 0, 0, 0, 0]);
-    expect(game.difficultyMultiplier).toBe(4);
+    expect(stableScoring(game).difficultyMultiplier).toBe(4);
     // Combo before each hit: 0, 1, 2, 3, 4.
     expect(gained).toEqual([300, 300, 348, 396, 444]);
     expect(game.score).toBe(1788);
@@ -325,7 +319,7 @@ describe('grades', () => {
   it('is reported live by the game', () => {
     const game = makeGame(
       { hitObjects: ['100,100,1000,1,0', '100,100,2000,1,0'] },
-      { mods: ['HD', 'NF'] },
+      { mods: applied('HD', 'NF') },
     );
     expect(game.grade).toBe('SSH');
     click(game, 1000, 100, 100);

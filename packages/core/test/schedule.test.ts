@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildSchedule } from '../src/game/schedule.ts';
+import type { ProcessedBeatmap } from '../src/objects/types.ts';
+import { stableRules } from '../src/rules/stable/rules.ts';
 import { makeGame, makeMap } from './game-helpers.ts';
+import { applied } from './mods.ts';
 
 /**
  * 600 BPM (a beat, and so a slider tick, every 100 ms; sliders move 1.4 px/ms)
@@ -15,6 +18,9 @@ import { makeGame, makeMap } from './game-helpers.ts';
  * spinner start, a circle deadline and a slider end do. Within one time the
  * order is starts, scoring points, deadlines, ends, whatever the object order.
  */
+const scheduleOf = (beatmap: ProcessedBeatmap) =>
+  buildSchedule(beatmap, stableRules.hitWindows(beatmap.difficulty, []));
+
 const MAP = {
   timingPoints: ['0,100,4,1,0,100,1,0'],
   hitObjects: [
@@ -26,7 +32,7 @@ const MAP = {
 };
 
 const at = (time: number) =>
-  buildSchedule(makeMap(MAP))
+  scheduleOf(makeMap(MAP))
     .filter((scheduled) => scheduled.time === time)
     .map(({ action, objectIndex }) => ({ action, objectIndex }));
 
@@ -48,7 +54,7 @@ describe('schedule order at the same time', () => {
 
   it('starts a slider before scoring points and deadlines at the same time', () => {
     // Slider 1 starts at 1120 together with slider 0's tick and circle 2's deadline.
-    const schedule = buildSchedule(
+    const schedule = scheduleOf(
       makeMap({
         timingPoints: ['0,100,4,1,0,100,1,0'],
         hitObjects: [
@@ -71,7 +77,7 @@ describe('schedule order at the same time', () => {
   });
 
   it('reports the tick before the circle’s miss in the game', () => {
-    const game = makeGame(MAP, { mods: ['NF'] });
+    const game = makeGame(MAP, { mods: applied('NF') });
     const events = game.advance(1130).filter((event) => event.time === 1120);
     expect(
       events.map((event) => [event.type, 'objectIndex' in event && event.objectIndex]),

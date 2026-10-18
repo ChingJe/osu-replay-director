@@ -10,8 +10,8 @@
 
 import type { Vec2 } from '../types.ts';
 import type { SliderEventKind } from '../objects/types.ts';
-import type { Mod } from '../rules/mods.ts';
-import type { Grade, HitCounts, HitResult } from '../rules/scoring.ts';
+import type { AppliedMod } from '../rules/mods.ts';
+import type { Grade, HitCounts, HitResult, RuleSet, ShakeReason } from '../rules/types.ts';
 
 /**
  * Identifies one independent click source (a key or a mouse button). Any
@@ -44,15 +44,15 @@ export interface ReleaseInput {
 export type GameInput = CursorMoveInput | PressInput | ReleaseInput;
 
 export interface GameOptions {
-  /** Active mods; duplicates are ignored. Default: none. */
-  readonly mods?: readonly Mod[];
+  /**
+   * Active mods; duplicates are ignored. The speed of DT and the other speed
+   * mods is their `speed_change` setting (see `clockRate`). Default: none.
+   */
+  readonly mods?: readonly AppliedMod[];
   /** Where the cursor is before the first move. Default: the playfield centre. */
   readonly cursor?: Readonly<Vec2>;
-  /**
-   * The DT rate, normalised with `normalizeDtRate`. Used only when DT is
-   * active. Default `DOUBLE_TIME_RATE` (1.5).
-   */
-  readonly dtRate?: number;
+  /** The rules to judge, score and fail by. Default: `stableRules`. */
+  readonly rules?: RuleSet;
 }
 
 /**
@@ -102,7 +102,10 @@ export interface SliderPointEvent {
   readonly hit: boolean;
   /** Stacked position of the scoring point. */
   readonly position: Readonly<Vec2>;
-  /** Points added: 30 for head, repeat and tail, 10 for a tick, 0 when missed. */
+  /**
+   * Points added (with stable's rules: 30 for head, repeat and tail, 10 for
+   * a tick, 0 when missed).
+   */
   readonly scoreGained: number;
   /** Combo after this event. */
   readonly combo: number;
@@ -149,7 +152,7 @@ export interface ShakeEvent {
   readonly type: 'shake';
   readonly time: number;
   readonly objectIndex: number;
-  readonly reason: 'notelock' | 'early';
+  readonly reason: ShakeReason;
 }
 
 /** A spinner completed another full rotation. */
@@ -163,9 +166,9 @@ export interface SpinnerSpinEvent {
   readonly requiredSpins: number;
   /** True when this rotation is the one that reaches `requiredSpins`. */
   readonly cleared: boolean;
-  /** True when this rotation is beyond `requiredSpins` and earned the 1000 bonus. */
+  /** True for a bonus rotation (with stable's rules: any beyond `requiredSpins`). */
   readonly bonus: boolean;
-  /** Points added: 100, or 1100 for a bonus rotation. */
+  /** Points added (with stable's rules: 100, or 1100 for a bonus rotation). */
   readonly scoreGained: number;
 }
 
@@ -274,7 +277,7 @@ export interface GameSnapshot extends HitCounts {
    * (which JSON turns into null). It stops when the game fails or finishes.
    */
   readonly time: number;
-  readonly mods: readonly Mod[];
+  readonly mods: readonly AppliedMod[];
   readonly score: number;
   readonly combo: number;
   readonly maxCombo: number;

@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/game/game.ts';
 import type { GameEvent } from '../src/game/types.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
-import { RADIUS, click, judgements, makeGame, ofType, sliderOf } from './game-helpers.ts';
+import {
+  RADIUS,
+  click,
+  judgements,
+  makeGame,
+  ofType,
+  sliderOf,
+  stableScoring,
+} from './game-helpers.ts';
+import { applied } from './mods.ts';
 
 // 350 px to the right from (100, 100) at 0.28 px/ms: 1250 ms.
 // Points: head 1000, ticks 1500 and 2000, tail 2214 (end 2250 minus 36).
@@ -51,7 +60,7 @@ describe('slider: a perfect play', () => {
     ]);
     // One object: no play time, so the density term is 16 and the multiplier
     // is round((6 + 4 + 8 + 16) / 38 * 5) = round(4.47) = 4.
-    expect(game.difficultyMultiplier).toBe(4);
+    expect(stableScoring(game).difficultyMultiplier).toBe(4);
 
     const events = [
       ...game.moveCursor(1000, 100, 100),
@@ -152,7 +161,7 @@ describe('slider: head', () => {
   it('is missed, breaking the combo, when not clicked within the 50 window', () => {
     const game = makeGame(
       { hitObjects: ['300,300,500,1,0', ...LONG.hitObjects] },
-      { mods: ['NF'] },
+      { mods: applied('NF') },
     );
     click(game, 500, 300, 300);
     expect(game.combo).toBe(1);
@@ -165,7 +174,7 @@ describe('slider: head', () => {
   });
 
   it('is missed by a click that is early but within 400 ms', () => {
-    const game = makeGame(LONG, { mods: ['NF'] });
+    const game = makeGame(LONG, { mods: applied('NF') });
     expect(summary(click(game, 800, 100, 100))).toEqual([['head', false, 800]]);
     // The head is gone; a later click only starts and stops tracking.
     expect(ofType(click(game, 1000, 100, 100), 'sliderPoint')).toEqual([]);
@@ -207,7 +216,10 @@ describe('slider: head', () => {
   });
 
   it('a short slider nobody clicks is missed when the head window ends', () => {
-    const game = makeGame({ hitObjects: ['100,100,1000,2,0,L|128:100,1,28'] }, { mods: ['NF'] });
+    const game = makeGame(
+      { hitObjects: ['100,100,1000,2,0,L|128:100,1,28'] },
+      { mods: applied('NF') },
+    );
     expect(summary(game.advance(2000))).toEqual([
       ['tail', false, 1064],
       ['sliderEnd', false, 1100],
@@ -240,7 +252,7 @@ describe('slider: tracking', () => {
   });
 
   it('needs a held key', () => {
-    const game = makeGame(LONG, { mods: ['NF'] });
+    const game = makeGame(LONG, { mods: applied('NF') });
     const events = [...follow(game, 1000, 2250), ...game.advance(2250)];
     expect(ofType(events, 'sliderTracking')).toEqual([]);
     expect(summary(events)).toEqual([
@@ -277,7 +289,7 @@ describe('slider: tracking', () => {
   });
 
   it('is lost when the ball leaves a resting cursor, without any input', () => {
-    const game = makeGame(LONG, { mods: ['NF'] });
+    const game = makeGame(LONG, { mods: applied('NF') });
     game.moveCursor(1000, 100, 100);
     game.press(1000, 'k1');
     // The ball is 2.4 radii (87.55 px) away after 312.7 ms; the next point
@@ -297,7 +309,7 @@ describe('slider: tracking', () => {
 
   it('starts when the ball reaches a resting, held cursor (input held across objects)', () => {
     const run = (advanceStep: number | null): GameEvent[] => {
-      const game = makeGame(LONG, { mods: ['NF'] });
+      const game = makeGame(LONG, { mods: applied('NF') });
       const events = [...game.moveCursor(400, 240, 100), ...game.press(500, 'k1')];
       if (advanceStep !== null) {
         for (let time = 500; time < 3000; time += advanceStep) events.push(...game.advance(time));
@@ -327,7 +339,7 @@ describe('slider: tracking', () => {
   });
 
   it('tracks from the start when a key is already held on the head', () => {
-    const game = makeGame(LONG, { mods: ['NF'] });
+    const game = makeGame(LONG, { mods: applied('NF') });
     game.moveCursor(400, 100, 100);
     // 600 ms early: only a shake, but the key stays down.
     expect(game.press(400, 'k1')).toMatchObject([{ type: 'shake' }]);
@@ -355,7 +367,7 @@ describe('slider: tracking', () => {
 
 describe('slider: points and result', () => {
   it('a missed tick breaks the combo', () => {
-    const game = makeGame(LONG, { mods: ['NF'] });
+    const game = makeGame(LONG, { mods: applied('NF') });
     game.moveCursor(1000, 100, 100);
     game.press(1000, 'k1');
     follow(game, 1004, 1400);
@@ -388,7 +400,10 @@ describe('slider: points and result', () => {
   });
 
   it('a missed repeat breaks the combo', () => {
-    const game = makeGame({ hitObjects: ['100,100,1000,2,0,L|240:100,2,140'] }, { mods: ['NF'] });
+    const game = makeGame(
+      { hitObjects: ['100,100,1000,2,0,L|240:100,2,140'] },
+      { mods: applied('NF') },
+    );
     click(game, 1000, 100, 100);
     expect(summary(game.advance(1500))).toEqual([
       ['repeat', false, 1500],
@@ -398,7 +413,7 @@ describe('slider: points and result', () => {
 
   /** Plays LONG hitting exactly the points named. */
   function play(map: typeof LONG, hits: { head: boolean; from: number; to: number }): Game {
-    const game = makeGame(map, { mods: ['NF'] });
+    const game = makeGame(map, { mods: applied('NF') });
     if (hits.head) click(game, 1000, 100, 100);
     if (hits.to > hits.from) {
       const start = sliderBallPositionAt(sliderOf(game), hits.from);
@@ -434,7 +449,7 @@ describe('slider: points and result', () => {
   });
 
   it('a slider with no point hit is a miss and counts as one', () => {
-    const game = makeGame(LONG, { mods: ['NF'] });
+    const game = makeGame(LONG, { mods: applied('NF') });
     game.advance(5000);
     expect(game.counts).toEqual({ count300: 0, count100: 0, count50: 0, countMiss: 1 });
     expect(game.accuracy).toBe(0);

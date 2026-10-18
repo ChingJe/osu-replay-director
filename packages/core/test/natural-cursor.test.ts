@@ -34,6 +34,7 @@ import {
   STYLES,
   sweptAngle,
 } from './auto-cursor-checks.ts';
+import { dt } from './mods.ts';
 
 // Auto cursor style 'natural' on synthetic maps.
 
@@ -315,8 +316,8 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
     });
     const cursor = { style: 'natural', wander: 0 } as const;
     for (const dtRate of [1.5, 2]) {
-      const inputs = generateAutoInputs(map, { cursor, mods: ['DT'], dtRate });
-      expectPerfect(map, inputs, { mods: ['DT'], dtRate });
+      const inputs = generateAutoInputs(map, { cursor, mods: [dt(dtRate)] });
+      expectPerfect(map, inputs, { mods: [dt(dtRate)] });
       expectWithinBounds(map, inputs, cursor, { clockRate: dtRate });
       const list = moves(inputs);
       for (const time of [4000, 7000]) {
@@ -383,9 +384,8 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
         wander: next(),
         seed: 1 + Math.floor(next() * 1000),
       };
-      const options: AutoOptions =
-        next() < 0.25 ? { cursor, mods: ['DT'], dtRate: 1.5 } : { cursor };
-      const game = createGame(map, options.mods ? { mods: options.mods, dtRate: 1.5 } : {});
+      const options: AutoOptions = next() < 0.25 ? { cursor, mods: [dt(1.5)] } : { cursor };
+      const game = createGame(map, options.mods ? { mods: options.mods } : {});
       playInputs(game, generateAutoInputs(map, options));
       expect(game.counts.count300).toBe(map.hitObjects.length);
       for (let index = 1; index < map.hitObjects.length; index++) {

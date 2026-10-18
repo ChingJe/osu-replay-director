@@ -6,10 +6,13 @@ import { createGame } from '../src/game/game.ts';
 import type { GameEvent } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
-import type { Mod } from '../src/rules/mods.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
-import { makeMap, perturbInputs, playWithAdvances } from './game-helpers.ts';
+import { makeMap, perturbInputs, playWithAdvances, stableScoring } from './game-helpers.ts';
+import { applied } from './mods.ts';
+
+/** Acronyms of the mods the application offers so far. */
+type Mod = 'NF' | 'HD' | 'DT';
 
 // Max combo reported by rosu-pp-js for each difficulty.
 const DIFFICULTIES: [string, number][] = [
@@ -39,7 +42,7 @@ describeWithLocalData(
 
     function runAuto(version: string, mods: Mod[] = []) {
       const beatmap = byVersion.get(version)!;
-      const game = createGame(beatmap, { mods });
+      const game = createGame(beatmap, { mods: applied(...mods) });
       const events = playInputs(game, generateAutoInputs(beatmap));
       return { beatmap, game, events };
     }
@@ -52,7 +55,9 @@ describeWithLocalData(
       ["MapperC's DiffC", 5],
       ['DiffD', 5],
     ])('%s has difficulty multiplier %d', (version, multiplier) => {
-      expect(createGame(byVersion.get(version)!).difficultyMultiplier).toBe(multiplier);
+      expect(stableScoring(createGame(byVersion.get(version)!)).difficultyMultiplier).toBe(
+        multiplier,
+      );
     });
 
     it('finds all six difficulties', () => {
@@ -120,7 +125,7 @@ describeWithLocalData(
         for (const mods of [['NF'], []] as Mod[][]) {
           for (const seed of [1, 2]) {
             const inputs = perturbInputs(generateAutoInputs(beatmap), seed);
-            const reference = createGame(beatmap, { mods });
+            const reference = createGame(beatmap, { mods: applied(...mods) });
             const referenceEvents = playWithAdvances(reference, inputs, end, null);
             if (mods.includes('NF')) {
               // The perturbation really produces a mixed bag of results.
@@ -130,7 +135,7 @@ describeWithLocalData(
               expect(reference.counts.count300).toBeGreaterThan(0);
             }
             for (const advanceSeed of [10, 11]) {
-              const game = createGame(beatmap, { mods });
+              const game = createGame(beatmap, { mods: applied(...mods) });
               const events = playWithAdvances(game, inputs, end, advanceSeed);
               expect(events).toEqual(referenceEvents);
               expect(game.snapshot()).toEqual(reference.snapshot());
@@ -149,7 +154,7 @@ describeWithLocalData(
           (product, mod) => product * { NF: 0.5, HD: 1.06, DT: 1.12 }[mod],
           1,
         );
-        expect(game.modMultiplier).toBeCloseTo(multiplier, 12);
+        expect(stableScoring(game).modMultiplier).toBeCloseTo(multiplier, 12);
         expect(game.clockRate).toBe(mods.includes('DT') ? 1.5 : 1);
         expect(game.finished).toBe(true);
         expect(game.accuracy).toBe(1);
@@ -175,7 +180,7 @@ describeWithLocalData(
       expect(game.time).toBeLessThan(end);
       expect(game.advance(end + 1000)).toEqual([]);
 
-      const noFail = createGame(beatmap, { mods: ['NF'] });
+      const noFail = createGame(beatmap, { mods: applied('NF') });
       const noFailEvents = noFail.advance(end);
       expect(noFail.failed).toBe(false);
       expect(noFail.finished).toBe(true);
@@ -232,15 +237,15 @@ describe('cadence independence with sloppy inputs (synthetic map)', () => {
   it.each([1, 2, 3, 4, 5, 6])('seed %d: same events and state at any cadence', (seed) => {
     const inputs = perturbInputs(generateAutoInputs(beatmap), seed);
     for (const mods of [['NF'], []] as Mod[][]) {
-      const reference = createGame(beatmap, { mods });
+      const reference = createGame(beatmap, { mods: applied(...mods) });
       const referenceEvents = playWithAdvances(reference, inputs, end, null);
       for (const advanceSeed of [20, 21, 22]) {
-        const game = createGame(beatmap, { mods });
+        const game = createGame(beatmap, { mods: applied(...mods) });
         expect(playWithAdvances(game, inputs, end, advanceSeed)).toEqual(referenceEvents);
         expect(game.snapshot()).toEqual(reference.snapshot());
       }
       // Stepping a millisecond at a time as well.
-      const stepped = createGame(beatmap, { mods });
+      const stepped = createGame(beatmap, { mods: applied(...mods) });
       const steppedEvents: GameEvent[] = [];
       let clock = inputs[0]!.time;
       for (const input of inputs) {

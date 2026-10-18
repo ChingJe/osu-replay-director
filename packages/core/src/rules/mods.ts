@@ -1,62 +1,137 @@
 /**
- * The supported mods: NoFail, Hidden and DoubleTime.
+ * Mods as the rest of the core sees them: a list of `AppliedMod`, each an
+ * acronym with optional settings. Mods from stable replays (bit flags) and
+ * from lazer (`APIMod`) both convert to this form.
  *
- * Gameplay rules work in beatmap time, so DT needs no handling beyond the
- * clock rate used by the audio clock (adjustable, see `normalizeDtRate`), and
- * HD is purely visual. Inside the rules mods only matter for the score
- * multiplier, failing (NF) and the silver grades (HD).
+ * This module only knows what is common to every rule set: identity, order
+ * and the clock rate. What a mod does to the beatmap is applied by
+ * `processBeatmap`; what it does to judging, scoring and failing belongs to
+ * the rule set.
  */
 
-export const MODS = ['NF', 'HD', 'DT'] as const;
-export type Mod = (typeof MODS)[number];
+/** Value of one mod setting, as lazer stores it. */
+export type ModSettingValue = number | boolean | string;
 
-/** Score multiplier of each mod; the multiplier of a combination is the product. */
-export const MOD_SCORE_MULTIPLIERS: Readonly<Record<Mod, number>> = {
-  NF: 0.5,
-  HD: 1.06,
-  DT: 1.12,
-};
-
-/** Default rate at which beatmap time advances relative to real time with DT. */
-export const DOUBLE_TIME_RATE = 1.5;
+/** An active mod. */
+export interface AppliedMod {
+  /** Acronym as osu! shows it: `'HD'`, `'HR'`, `'DT'`, `'NC'`, `'HT'`, `'NF'`, ... */
+  readonly acronym: string;
+  /**
+   * The mod's settings under lazer's names, e.g. `speed_change` for DT, NC,
+   * HT and DC. Missing settings take their defaults.
+   */
+  readonly settings?: Readonly<Record<string, ModSettingValue>>;
+}
 
 /**
- * The adjustable DT rate: 1.01 to 2.00 in steps of 0.01, as in osu!lazer.
- * The score multiplier of DT is 1.12 whatever the rate.
+ * Canonical order of mods: stable's bit order for the mods stable has, then
+ * any other acronym alphabetically.
+ */
+const MOD_ORDER: readonly string[] = [
+  'NF',
+  'EZ',
+  'TD',
+  'HD',
+  'HR',
+  'SD',
+  'DT',
+  'RX',
+  'HT',
+  'NC',
+  'FL',
+  'AT',
+  'SO',
+  'AP',
+  'PF',
+  'CN',
+  'TP',
+  'SV2',
+];
+
+function orderOf(acronym: string): number {
+  const index = MOD_ORDER.indexOf(acronym);
+  return index < 0 ? MOD_ORDER.length : index;
+}
+
+/**
+ * The given mods without duplicates (the first of an acronym wins), in
+ * canonical order. The result is a new array of new objects.
+ */
+export function normalizeMods(mods: Iterable<AppliedMod>): AppliedMod[] {
+  const byAcronym = new Map<string, AppliedMod>();
+  for (const mod of mods) {
+    if (byAcronym.has(mod.acronym)) continue;
+    byAcronym.set(
+      mod.acronym,
+      mod.settings
+        ? { acronym: mod.acronym, settings: { ...mod.settings } }
+        : { acronym: mod.acronym },
+    );
+  }
+  return [...byAcronym.values()].sort(
+    (a, b) =>
+      orderOf(a.acronym) - orderOf(b.acronym) ||
+      (a.acronym < b.acronym ? -1 : a.acronym > b.acronym ? 1 : 0),
+  );
+}
+
+/** Whether `acronym` is among `mods`. */
+export function hasMod(mods: Iterable<AppliedMod>, acronym: string): boolean {
+  for (const mod of mods) if (mod.acronym === acronym) return true;
+  return false;
+}
+
+/** Default rate at which beatmap time advances relative to real time with DT or NC. */
+export const DOUBLE_TIME_RATE = 1.5;
+/** Default rate with HT or DC. */
+export const HALF_TIME_RATE = 0.75;
+
+/**
+ * Range of the adjustable `speed_change`, in steps of 0.01 as in osu!lazer:
+ * 1.01 to 2.00 for DT and NC, 0.50 to 0.99 for HT and DC.
  */
 export const DT_RATE_MIN = 1.01;
 export const DT_RATE_MAX = 2.0;
+export const HT_RATE_MIN = 0.5;
+export const HT_RATE_MAX = 0.99;
+
+interface SpeedRange {
+  readonly min: number;
+  readonly max: number;
+  readonly fallback: number;
+}
+
+const FASTER: SpeedRange = { min: DT_RATE_MIN, max: DT_RATE_MAX, fallback: DOUBLE_TIME_RATE };
+const SLOWER: SpeedRange = { min: HT_RATE_MIN, max: HT_RATE_MAX, fallback: HALF_TIME_RATE };
+
+const SPEED_MODS: ReadonlyMap<string, SpeedRange> = new Map([
+  ['DT', FASTER],
+  ['NC', FASTER],
+  ['HT', SLOWER],
+  ['DC', SLOWER],
+]);
 
 /**
- * A DT rate as it is used: clamped to `DT_RATE_MIN`..`DT_RATE_MAX` and
- * rounded to a step of 0.01. Anything that is not a finite number gives the
- * default `DOUBLE_TIME_RATE`.
+ * A `speed_change` as it is used: clamped to the mod's range and rounded to
+ * a step of 0.01. Anything that is not a finite number gives the default.
  */
-export function normalizeDtRate(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return DOUBLE_TIME_RATE;
-  const clamped = Math.min(DT_RATE_MAX, Math.max(DT_RATE_MIN, value));
+function normalizeSpeedChange(value: ModSettingValue | undefined, range: SpeedRange): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return range.fallback;
+  const clamped = Math.min(range.max, Math.max(range.min, value));
   // Rounded in hundredths so that the result is the nearest double to n / 100.
   return Math.round(clamped * 100) / 100;
 }
 
-/** The given mods without duplicates, in the canonical order NF, HD, DT. */
-export function normalizeMods(mods: Iterable<Mod>): Mod[] {
-  const selected = new Set<Mod>(mods);
-  return MODS.filter((mod) => selected.has(mod));
-}
-
-/** Product of the score multipliers of the given mods (duplicates count once). */
-export function modScoreMultiplier(mods: Iterable<Mod>): number {
-  let multiplier = 1;
-  for (const mod of normalizeMods(mods)) multiplier *= MOD_SCORE_MULTIPLIERS[mod];
-  return multiplier;
-}
-
 /**
- * Speed of beatmap time relative to real time: the DT rate with DT
- * (normalised with `normalizeDtRate`, default 1.5), otherwise 1.
+ * Speed of beatmap time relative to real time. The first speed mod decides:
+ * DT and NC run at 1.5 and HT and DC at 0.75 unless their `speed_change`
+ * setting says otherwise (clamped to the mod's range, rounded to 0.01).
+ * Without a speed mod it is 1.
  */
-export function modClockRate(mods: Iterable<Mod>, dtRate: number = DOUBLE_TIME_RATE): number {
-  for (const mod of mods) if (mod === 'DT') return normalizeDtRate(dtRate);
+export function clockRate(mods: Iterable<AppliedMod>): number {
+  for (const mod of mods) {
+    const range = SPEED_MODS.get(mod.acronym);
+    if (range) return normalizeSpeedChange(mod.settings?.speed_change, range);
+  }
   return 1;
 }
