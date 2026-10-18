@@ -21,14 +21,14 @@ import type {
   ProcessedBeatmap,
   SpinnerState,
 } from '../src/index.ts';
+import { checkFollow } from '../src/game/natural-cursor.ts';
+import type { NaturalObject, NaturalRun } from '../src/game/natural-cursor.ts';
 import {
   NATURAL_SPIN_MAX,
   NATURAL_SPIN_SPEED,
-  checkFollow,
   naturalSpinSpeed,
-  PLAYFIELD_MARGIN,
-} from '../src/game/natural-cursor.ts';
-import type { NaturalObject, NaturalRun } from '../src/game/natural-cursor.ts';
+} from '../src/game/natural/spinner.ts';
+import { PLAYFIELD_MARGIN } from '../src/game/natural/types.ts';
 import { findLocalFile } from '../../../test-support/local-data.ts';
 import { REAL_MAP_OSZ, describeWithRealMap } from './local-files.ts';
 import { readZipTextEntries } from './zip-reader.ts';
