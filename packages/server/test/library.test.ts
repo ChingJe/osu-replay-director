@@ -5,7 +5,14 @@ import { builtinSkinId, ordUrl } from '@ord/core';
 import { OrdError, resolveOrdUrl, toIpcError } from '../src/index.ts';
 import { sanitizeId } from '../src/ids.ts';
 import { toExtractError } from '../src/import/extract.ts';
-import { importBytes, makeTempRoot, makeZip, openTestLibrary, removeTempRoot } from './helpers.ts';
+import {
+  importBytes,
+  isCaseSensitiveDir,
+  makeTempRoot,
+  makeZip,
+  openTestLibrary,
+  removeTempRoot,
+} from './helpers.ts';
 
 describe('toIpcError', () => {
   it('passes OrdError codes and messages through', () => {
@@ -126,6 +133,18 @@ describe('built-in skins', () => {
       const resolved = await resolveOrdUrl(ordUrl('skins', clean.id, actual), roots);
       expect(resolved).toMatchObject({ ok: true });
     }
+  });
+
+  it('are not confused by a folder without a skin.ini whose name differs only in case', async (context) => {
+    if (!(await isCaseSensitiveDir(tempRoot))) {
+      context.skip('needs a case-sensitive file system');
+    }
+    // 'Clean' sorts before 'clean'; only the former is a skin.
+    await addBuiltin('Clean', { 'skin.ini': '[General]\nName: Clean\n' });
+    await addBuiltin('clean', { 'cursor.png': 'png' });
+    const { library, logs } = await openTestLibrary(dataDir, { builtinSkins });
+    expect((await library.listSkins()).map((skin) => skin.id)).toEqual(['builtin:Clean']);
+    expect(logs).toEqual([]);
   });
 
   it('cannot be shadowed by an imported skin id', () => {

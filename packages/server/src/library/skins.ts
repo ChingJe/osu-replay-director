@@ -128,17 +128,20 @@ export class BuiltinSkinLibrary {
       // The folder name becomes part of ord://builtin/skins/<name>/ URLs.
       if (!entry.isDirectory() || !isSafeSegment(entry.name)) continue;
       const id = builtinSkinId(entry.name);
+      let manifest: SkinManifest;
+      try {
+        manifest = await scanSkin(path.join(this.root, entry.name), id);
+      } catch (error) {
+        problems.push({ skinId: id, error });
+        continue;
+      }
+      // A folder without a skin.ini is not a skin, so it cannot clash with one.
+      if (manifest.files[SKIN_INI_KEY] === undefined) continue;
       if (this.skins.has(id)) {
         problems.push({ skinId: id, error: new Error(DUPLICATE_ID_MESSAGE) });
         continue;
       }
-      try {
-        const manifest = await scanSkin(path.join(this.root, entry.name), id);
-        if (manifest.files[SKIN_INI_KEY] === undefined) continue;
-        this.skins.set(id, { manifest, name: entry.name });
-      } catch (error) {
-        problems.push({ skinId: id, error });
-      }
+      this.skins.set(id, { manifest, name: entry.name });
     }
     return problems;
   }
