@@ -2,7 +2,7 @@
  * The countdown shown while nothing is to be hit: through the intro of a play
  * and through every break. Pure: `countdownSections` lists the stretches of
  * an attempt, `countdownAt` says what shows at a beatmap time. Drawing is the
- * HUD's (`render/hud.ts`).
+ * HUD's (`render/hud/countdown.ts`).
  *
  * Everything the player sees is in real time: with DoubleTime a stretch of
  * beatmap time lasts 1 / 1.5 as long, and so do the seconds counted.
