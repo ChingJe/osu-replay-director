@@ -1,0 +1,248 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!packages/builtin-skin/skins",
+      "!packages/builtin-skin/manifest.json",
+      "!**/dist"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedVariables": "error",
+        "noUnusedImports": "error",
+        "noUnusedFunctionParameters": "error",
+        "noUnusedPrivateClassMembers": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "off",
+        "useImportType": "error",
+        "useNodejsImportProtocol": "error",
+        "useExponentiationOperator": "off"
+      },
+      "suspicious": {
+        "noDoubleEquals": "error",
+        "noExplicitAny": "error",
+        "noImportCycles": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "core is pure logic and imports no other workspace package."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/server/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "server may only import @ord/core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/desktop/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "pixi.js"
+                    ],
+                    "message": "desktop may only import @ord/core and @ord/server; it talks to web through IPC."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/web/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron"
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/web/src/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/builtin-skin/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/core",
+                      "@ord/core/**",
+                      "**/core/src/**",
+                      "**/core/test/**",
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "builtin-skin is standalone and imports no other workspace package."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

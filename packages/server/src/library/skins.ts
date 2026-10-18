@@ -1,3 +1,4 @@
+import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { defaultSkinIni, parseSkinIni } from '@ord/core';
@@ -113,7 +114,7 @@ export class BuiltinSkinLibrary {
   async load(): Promise<SkinLoadProblem[]> {
     this.skins.clear();
     const problems: SkinLoadProblem[] = [];
-    let entries;
+    let entries: Dirent[];
     try {
       entries = await readdir(this.root, { withFileTypes: true });
     } catch (error) {

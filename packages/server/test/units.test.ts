@@ -40,13 +40,13 @@ describe('sanitizeId', () => {
   it('limits the length without splitting a surrogate pair', () => {
     expect(sanitizeId('x'.repeat(500))).toHaveLength(100);
 
-    const id = sanitizeId('x'.repeat(99) + '😀😀')!;
+    const id = sanitizeId(`${'x'.repeat(99)}😀😀`)!;
     expect([...id]).toHaveLength(100);
     expect(id.endsWith('😀')).toBe(true);
     expect(() => encodeURIComponent(id)).not.toThrow();
 
     expect(sanitizeId('a\ud83db')).toBe('ab');
-    expect(sanitizeId('x'.repeat(99) + ' y')).toBe('x'.repeat(99));
+    expect(sanitizeId(`${'x'.repeat(99)} y`)).toBe('x'.repeat(99));
   });
 });
 

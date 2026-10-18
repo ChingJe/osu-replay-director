@@ -18,6 +18,9 @@ let tempRoot: string;
 let dataDir: string;
 let logs: LogEntry[] = [];
 
+/** meta.json as read back from disk; only the fields the tests touch are typed. */
+type RawMeta = { difficulties: Record<string, unknown>[]; [key: string]: unknown };
+
 async function open(): Promise<LibraryService> {
   const opened = await openTestLibrary(dataDir);
   logs = opened.logs;
@@ -73,11 +76,11 @@ describe('meta.json', () => {
     { name: 'audio.mp3', data: 'audio' },
   ]);
 
-  async function importAndReadMeta(): Promise<{ before: unknown; meta: Record<string, any> }> {
+  async function importAndReadMeta(): Promise<{ before: unknown; meta: RawMeta }> {
     const library = await open();
     await importOk(library, 'set.osz', ARCHIVE);
     const before = await library.listBeatmapSets();
-    const meta = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as Record<string, any>;
+    const meta = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as RawMeta;
     expect(meta.metaVersion).toBe(META_VERSION);
     return { before, meta };
   }
@@ -85,7 +88,7 @@ describe('meta.json', () => {
   it('is used as stored when valid: a rescan does not happen on every start', async () => {
     const { meta } = await importAndReadMeta();
     meta.title = 'kept from meta.json';
-    meta.difficulties[0].previewTime = 999;
+    meta.difficulties[0]!.previewTime = 999;
     const marked = JSON.stringify(meta);
     await writeFile(metaPathOf('set'), marked);
 
@@ -102,7 +105,7 @@ describe('meta.json', () => {
     expect(JSON.parse(await readFile(metaPathOf('set'), 'utf-8'))).toEqual(meta);
   });
 
-  const corruptions: [string, (meta: Record<string, any>) => unknown][] = [
+  const corruptions: [string, (meta: RawMeta) => unknown][] = [
     ['empty', () => ''],
     ['not JSON', () => '{"metaVersion":'],
     ['JSON null', () => null],
@@ -150,7 +153,7 @@ describe('meta.json', () => {
       await importOk(library, 'set.osz', ARCHIVE);
       await importOk(library, 'other.osz', ARCHIVE);
       const before = await library.listBeatmapSets();
-      const meta = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as Record<string, any>;
+      const meta = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as RawMeta;
       const corrupted = corrupt(meta);
       await writeFile(
         metaPathOf('set'),
@@ -167,7 +170,7 @@ describe('meta.json', () => {
   it('only keeps the known fields', async () => {
     const { before, meta } = await importAndReadMeta();
     meta.extra = 'x';
-    meta.difficulties[0].stars = 5;
+    meta.difficulties[0]!.stars = 5;
     const text = JSON.stringify(meta).replace(
       '"difficulties":[{',
       '"difficulties":[{"__proto__":{"polluted":true},',

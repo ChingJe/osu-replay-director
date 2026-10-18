@@ -222,9 +222,13 @@ describe('processBeatmap: sliders', () => {
       'tail',
     ]);
     const times = [1000, 1500, 2000, 2250, 2500, 3000, 3500, 4000, 4500, 4714];
-    slider.events.forEach((event, i) => expect(event.time).toBeCloseTo(times[i]!, 6));
+    slider.events.forEach((event, i) => {
+      expect(event.time).toBeCloseTo(times[i]!, 6);
+    });
     const xs = [100, 240, 380, 450, 380, 240, 100, 240, 380, 450];
-    slider.events.forEach((event, i) => expectPoint(event.stackedPosition, xs[i]!, 100));
+    slider.events.forEach((event, i) => {
+      expectPoint(event.stackedPosition, xs[i]!, 100);
+    });
     expectPoint(slider.endPosition, 450, 100);
   });
 

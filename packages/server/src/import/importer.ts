@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import type { Stats } from 'node:fs';
 import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportKind } from '@ord/core';
@@ -92,7 +93,7 @@ async function checkSourceFile(filePath: string): Promise<void> {
   if (!path.isAbsolute(filePath)) {
     throw new OrdError('BAD_REQUEST', 'Only absolute file paths can be imported.');
   }
-  let info;
+  let info: Stats;
   try {
     info = await stat(filePath);
   } catch (err) {

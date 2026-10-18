@@ -725,7 +725,7 @@ function build(
         t: ob.t + t,
         p,
         v: [(p2[0] - p1[0]) / dt, (p2[1] - p1[1]) / dt],
-        chain: 's' + i,
+        chain: `s${i}`,
         hit: t === 0 ? i : -1,
         hold: false,
         fixedV: t > 0 && t + 8 <= dur,
@@ -733,7 +733,7 @@ function build(
     }
     const pe = pos(dur);
     if (ob.end > K[K.length - 1]!.t) {
-      push({ t: ob.end, p: pe, v: null, chain: 's' + i, hit: -1, hold: false });
+      push({ t: ob.end, p: pe, v: null, chain: `s${i}`, hit: -1, hold: false });
     }
     cur = { t: ob.end, p: pe };
     leaves[i] = ob.end;
@@ -1030,7 +1030,7 @@ function build(
     );
     // Arriving out of a dwell: almost at rest.
     const prevKp = K[k - 1];
-    if (prevKp && prevKp.hold && ka !== k - 1) {
+    if (prevKp?.hold && ka !== k - 1) {
       const h = kp.t - prevKp.t;
       // At most 0.02 px/ms and 4 px of extra travel over the dwell: a fixed
       // 0.02 px/ms would carry the cursor up to 20 px off the note over a

@@ -6,5 +6,3 @@ declare global {
     ord?: OrdBridge;
   }
 }
-
-export {};

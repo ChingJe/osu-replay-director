@@ -83,7 +83,7 @@ export function isSafeSegment(segment: string): boolean {
   // Separators (POSIX and Windows), drive letters and NTFS alternate data streams.
   if (/[/\\:]/.test(segment)) return false;
   // NUL and other control characters.
-  // eslint-disable-next-line no-control-regex
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point.
   if (/[\u0000-\u001f\u007f]/.test(segment)) return false;
   // Windows ignores trailing dots and spaces, so `..` could be spelt `.. ` or `...`.
   if (/^[. ]+$/.test(segment)) return false;

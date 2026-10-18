@@ -413,7 +413,9 @@ describe('Auto cursor styles (synthetic map)', () => {
       // last circle before it appears, so the slider keeps the cursor after
       // the circle: never worse than lazer.
       const natural = results(cursor);
-      natural.forEach((result, i) => expect(result!).toBeGreaterThanOrEqual(reference[i]!));
+      natural.forEach((result, i) => {
+        expect(result!).toBeGreaterThanOrEqual(reference[i]!);
+      });
     }
   });
 
