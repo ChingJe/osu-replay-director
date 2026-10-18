@@ -42,6 +42,10 @@ const CURSOR_STYLES: readonly { value: AutoCursorStyle; label: string }[] = [
   { value: 'dancer', label: 'Dancer' },
 ];
 
+/** Elements that handle Enter themselves; elsewhere Enter plays. */
+const ENTER_HANDLED_BY =
+  'button, a, input, textarea, select, [contenteditable], [role="option"], [role="switch"], .menu';
+
 /** Mounts the library screen into `root`; returns the function that takes it down again. */
 export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): () => void {
   const lifetime = new AbortController();
@@ -279,6 +283,22 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     });
     return row;
   }
+
+  // Enter plays the selected difficulty from anywhere on the screen, as the
+  // play button's shortcut says, except where Enter already means something:
+  // on a focused control or row (they handle it themselves) and in an open menu.
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Enter' || event.repeat || event.defaultPrevented) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(ENTER_HANDLED_BY)) return;
+      event.preventDefault();
+      play();
+    },
+    listen,
+  );
 
   // ---- Drag and drop ----------------------------------------------------------
 

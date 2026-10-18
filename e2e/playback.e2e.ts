@@ -86,7 +86,9 @@ describe('Auto playback', () => {
   });
 
   it('plays it with Auto at double speed to the end, every object a 300', async () => {
-    await page.click('#play-button');
+    // Enter plays the selected difficulty from anywhere on the screen.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Enter');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await waitForPlayback((state) => state.playing);
     // Key 6 is the fastest speed, 2x.
@@ -177,6 +179,24 @@ describe('Auto playback', () => {
         path: path.join(screenshotDir, `playback-frame-${width}x${height}.png`),
       });
     }
+  });
+
+  it('pauses when the window is hidden', async () => {
+    await page.keyboard.press('Space');
+    await waitForPlayback((state) => state.playing);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const paused = await waitForPlayback((state) => !state.playing, 5000);
+    expect(paused.status).not.toBe('running');
+    // Back to the real property: shown again, it stays paused.
+    await page.evaluate(() => {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(200);
+    expect((await snapshot())?.playing).toBe(false);
   });
 
   it('goes back to the library with Esc and logged no console errors', async () => {

@@ -4,42 +4,34 @@
  * below it.
  */
 
-import { beatmapEndTime, resolveComboColours } from '@ord/core';
 import type { AutoCursorStyle } from '@ord/core';
-import { HitSoundPlayer } from '../audio/hitsound-player.ts';
-import { createSampleSources } from '../audio/hitsounds.ts';
-import { MusicPlayer, loadAudioBuffer } from '../audio/music-player.ts';
-import { SampleBank } from '../audio/sample-bank.ts';
+import { MusicPlayer } from '../audio/music-player.ts';
 import { el } from '../dom.ts';
-import { GameRenderer } from '../render/renderer.ts';
-import type { HiddenParts } from '../render/types.ts';
+import { IpcCallError } from '../library/ipc.ts';
+import { describeError } from '../shell/messages.ts';
 import { icon } from '../ui/icons.ts';
 import { setToastOffset, showToast } from '../ui/toast.ts';
+import { contextRecovery } from './context-recovery.ts';
 import { clampToTimeline, playerKey, stepTarget } from './controls.ts';
-import type { PlayerAction, TimelineRange } from './controls.ts';
-import { PlayLoadError, loadPlayData } from './load.ts';
-import type { PlayData, PlayTarget } from './load.ts';
+import type { PlayerAction } from './controls.ts';
+import { PlayLoadError } from './load.ts';
+import type { PlayTarget } from './load.ts';
 import { PlayerPanel } from './player-panel.ts';
-import { AutoSession } from './session.ts';
-import { playStartTime } from './start-time.ts';
+import { createPlaybackRenderer, hiddenParts, setUpPlayback } from './playback-setup.ts';
+import type { PlaybackSetup, RendererSettings } from './playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
 
-/** The parts the "hide UI" toggle hides: everything of the HUD and the judgements stay. */
-const HIDDEN_HUD: Readonly<HiddenParts> = Object.freeze({
-  score: true,
-  combo: true,
-  health: true,
-  skip: true,
-  countdown: true,
-  judgements: false,
-  cursor: false,
-});
-
-/** Background dim of the playback, 0–1. */
-const BACKGROUND_DIM = 0.7;
 /** Bins of the timeline's density graph. */
 const DENSITY_BINS = 160;
+
+/**
+ * While paused, drawing stops this long (real ms) after the last thing that
+ * could change the picture: by then the only animations that run in real
+ * time while paused, the cursor's trail fading (at most 500 ms) and its
+ * press animation, have settled.
+ */
+const IDLE_AFTER_MS = 1000;
 
 export interface PlaybackOptions {
   readonly target: PlayTarget;
@@ -53,13 +45,20 @@ export interface PlaybackOptions {
   onExit(): void;
 }
 
-interface Loaded {
-  readonly data: PlayData;
-  renderer: GameRenderer;
-  readonly bank: SampleBank;
-  readonly session: AutoSession;
-  readonly range: TimelineRange;
+/** A loaded playback; its renderer is replaced when the WebGL context is restored. */
+interface Loaded extends Omit<PlaybackSetup, 'renderer'> {
+  renderer: PlaybackSetup['renderer'];
   readonly panel: PlayerPanel;
+}
+
+/**
+ * What to tell the user about a failed load: the messages written for them,
+ * and a generic one for anything unexpected (its details go to the console).
+ */
+function loadErrorMessage(error: unknown): string {
+  if (error instanceof PlayLoadError) return error.message;
+  if (error instanceof IpcCallError) return describeError(error);
+  return 'The playback could not be started.';
 }
 
 /** Mounts the playback screen into `root`; returns the function that takes it down again. */
@@ -75,7 +74,15 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   /** A drag of the timeline: the time to move to on the next frame, and whether it was playing. */
   let pendingScrub: number | null = null;
   let resumeAfterScrub = false;
-  let rebuilding = false;
+  /**
+   * Real time of the last input, resize, new renderer or stop of the clock:
+   * see `IDLE_AFTER_MS`.
+   */
+  let lastActivity = performance.now();
+  let wasPlaying = false;
+  const wake = (): void => {
+    lastActivity = performance.now();
+  };
   // Created at once: its clock estimate improves with every read, so it has
   // settled by the time the playback starts.
   const music = new MusicPlayer(audio, { destination: master });
@@ -150,7 +157,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
 
   function toggleHud(): void {
     hudHidden = !hudHidden;
-    loaded?.renderer.setHiddenParts(hudHidden ? HIDDEN_HUD : null);
+    loaded?.renderer.setHiddenParts(hiddenParts(hudHidden));
     loaded?.panel.setHudHidden(hudHidden);
   }
 
@@ -189,9 +196,26 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     },
     listen,
   );
+  // Whatever the user does may change the picture.
+  for (const type of ['keydown', 'pointerdown', 'pointermove', 'wheel'] as const) {
+    window.addEventListener(type, wake, { ...listen, capture: true, passive: true });
+  }
   // The output frame is refitted whenever its area (the window minus the bars) changes size.
-  const resizeObserver = new ResizeObserver(() => loaded?.renderer.resize());
+  const resizeObserver = new ResizeObserver(() => {
+    wake();
+    loaded?.renderer.resize();
+  });
   resizeObserver.observe(stage);
+  // A hidden window gets no animation frames, which would leave the loops
+  // sounding and nothing drawn: the playback pauses instead.
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      wake();
+      if (document.visibilityState === 'hidden' && playing()) loaded?.session.pause();
+    },
+    listen,
+  );
   // A file dropped here is not an import; without this the page would open it.
   for (const type of ['dragover', 'drop'] as const) {
     window.addEventListener(type, (event) => event.preventDefault(), listen);
@@ -206,6 +230,14 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       return;
     }
     const { session, range, panel } = loaded;
+    const nowPlaying = playing();
+    if (wasPlaying && !nowPlaying) wake();
+    wasPlaying = nowPlaying;
+    // Paused and settled: the picture would be the same, so nothing is drawn.
+    if (!nowPlaying && pendingScrub === null && performance.now() - lastActivity > IDLE_AFTER_MS) {
+      music.currentTime();
+      return;
+    }
     if (pendingScrub !== null) {
       session.prepare(pendingScrub);
       pendingScrub = null;
@@ -218,150 +250,79 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
 
   // ---- Loading -----------------------------------------------------------------
 
-  async function createRenderer(data: PlayData): Promise<GameRenderer> {
-    const renderer = await GameRenderer.create({
-      container: stage,
-      beatmap: data.beatmap,
-      skin: data.skin,
-      comboColours: resolveComboColours(data.parsed.colours.combo, data.skin.ini.colours.combo),
-      sliderBorder: data.parsed.colours.sliderBorder,
-      sliderTrackOverride: data.parsed.colours.sliderTrackOverride,
-      backgroundUrl: data.backgroundUrl,
-      options: {
-        hidden: false,
-        backgroundDim: BACKGROUND_DIM,
-        hideHit300: !options.showHit300,
-      },
-    });
-    renderer.setHiddenParts(hudHidden ? HIDDEN_HUD : null);
-    return renderer;
-  }
+  const rendererSettings: RendererSettings = {
+    stage,
+    showHit300: options.showHit300,
+    hudHidden: () => hudHidden,
+  };
 
-  /**
-   * A lost WebGL context takes every GPU resource with it, and not all of
-   * them come back with it. So the playback pauses when it goes, and when the
-   * browser has it back a new renderer takes the place of the old one.
-   */
-  function watchContext(renderer: GameRenderer): void {
-    const current = (): boolean => loaded?.renderer === renderer;
-    renderer.canvas.addEventListener(
-      'webglcontextlost',
-      () => {
-        if (current()) loaded?.session.pause();
-      },
-      listen,
-    );
-    renderer.canvas.addEventListener(
-      'webglcontextrestored',
-      () => {
-        if (current()) void rebuildRenderer(renderer);
-      },
-      listen,
-    );
-  }
-
-  async function rebuildRenderer(old: GameRenderer): Promise<void> {
-    if (rebuilding || !loaded) return;
-    rebuilding = true;
-    try {
-      const renderer = await createRenderer(loaded.data);
-      if (disposed || loaded?.renderer !== old) {
-        renderer.destroy();
-        return;
-      }
+  const watchContext = contextRecovery({
+    signal: lifetime.signal,
+    current: () => loaded?.renderer ?? null,
+    onLost: () => loaded?.session.pause(),
+    create: () =>
+      loaded
+        ? createPlaybackRenderer(loaded.data, rendererSettings)
+        : Promise.reject(new Error('No playback is loaded.')),
+    install(renderer) {
+      if (!loaded) return;
+      wake();
       loaded.renderer = renderer;
       loaded.session.setRenderer(renderer);
-      old.destroy();
-      watchContext(renderer);
-    } catch (error) {
-      if (!disposed) fail(error);
-    } finally {
-      rebuilding = false;
-    }
+    },
+    onError: fail,
+  });
+
+  function createPanel(setup: PlaybackSetup): PlayerPanel {
+    const { data, range } = setup;
+    return new PlayerPanel({
+      range,
+      density: objectDensity(data.beatmap, range, DENSITY_BINS),
+      breaks: breakSpans(data.beatmap, range),
+      speed,
+      hudHidden,
+      handlers: {
+        playPause,
+        step,
+        scrubStart() {
+          resumeAfterScrub = playing();
+          if (resumeAfterScrub) loaded?.session.pause();
+        },
+        scrub(time) {
+          pendingScrub = time;
+        },
+        scrubEnd() {
+          if (!loaded) return;
+          if (pendingScrub !== null) {
+            loaded.session.prepare(pendingScrub);
+            pendingScrub = null;
+          }
+          if (resumeAfterScrub) loaded.session.begin();
+          resumeAfterScrub = false;
+        },
+        setSpeed,
+        toggleHud,
+      },
+    });
   }
 
   async function load(): Promise<Loaded> {
-    const data = await loadPlayData(options.target);
-    const bank = new SampleBank(audio, { destination: master });
-    const hitSounds = new HitSoundPlayer(bank, createSampleSources(data.manifest, data.skin));
-    const rendererPromise = createRenderer(data);
-    try {
-      const [renderer, buffer, missingSamples] = await Promise.all([
-        rendererPromise,
-        data.audioUrl === null
-          ? Promise.resolve(null)
-          : loadAudioBuffer(audio, data.audioUrl).catch((error: unknown) => {
-              console.error(error);
-              throw new PlayLoadError('The audio file cannot be loaded or decoded.');
-            }),
-        hitSounds.preload(data.beatmap),
-      ]);
-      if (missingSamples.length > 0) {
-        // Not worth refusing to play: those sounds stay silent.
-        console.warn('Samples that could not be loaded:', missingSamples);
-      }
-      music.setBuffer(buffer);
-      const startTime = playStartTime(data.beatmap, data.parsed.general.audioLeadIn);
-      const range: TimelineRange = {
-        start: startTime,
-        end: Math.max(startTime + 1, beatmapEndTime(data.beatmap) + 1000),
-      };
-      const session = new AutoSession({
-        beatmap: data.beatmap,
-        introStart: startTime,
-        autoCursor: { style: options.autoCursorStyle },
-        renderer,
-        music,
-        hitSounds,
-      });
-      session.setPlaybackSpeed(speed);
-      const panel = new PlayerPanel({
-        range,
-        density: objectDensity(data.beatmap, range, DENSITY_BINS),
-        breaks: breakSpans(data.beatmap, range),
-        speed,
-        hudHidden,
-        handlers: {
-          playPause,
-          step,
-          scrubStart() {
-            resumeAfterScrub = playing();
-            if (resumeAfterScrub) loaded?.session.pause();
-          },
-          scrub(time) {
-            pendingScrub = time;
-          },
-          scrubEnd() {
-            if (!loaded) return;
-            if (pendingScrub !== null) {
-              loaded.session.prepare(pendingScrub);
-              pendingScrub = null;
-            }
-            if (resumeAfterScrub) loaded.session.begin();
-            resumeAfterScrub = false;
-          },
-          setSpeed,
-          toggleHud,
-        },
-      });
-      return { data, renderer, bank, session, range, panel };
-    } catch (error) {
-      void rendererPromise.then(
-        (renderer) => renderer.destroy(),
-        () => {},
-      );
-      bank.dispose();
-      throw error;
-    }
+    const setup = await setUpPlayback({
+      target: options.target,
+      autoCursorStyle: options.autoCursorStyle,
+      speed,
+      renderer: rendererSettings,
+      audio,
+      master,
+      music,
+    });
+    return { ...setup, panel: createPanel(setup) };
   }
 
   function fail(error: unknown): void {
     console.error(error);
     setState('error');
-    const message =
-      error instanceof PlayLoadError || error instanceof Error
-        ? error.message
-        : 'The playback could not be started.';
+    const message = loadErrorMessage(error);
     status.replaceChildren(
       el('div', { class: 'empty' }, [
         el('div', { class: 'empty__icon' }, [icon('circle-x')]),
@@ -397,6 +358,9 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       setToastOffset(bottom.offsetHeight + 16);
       status.hidden = true;
       setState('ready');
+      if (result.audioMissing) {
+        showToast('The audio file of this beatmap is missing; it plays without music.', 'warning');
+      }
       exposePlaybackHook(() => result.session, result.range, data.beatmap, lifetime.signal);
       result.session.start(result.range.start);
     },

@@ -38,6 +38,9 @@ function audioOutput(): { audio: AudioContext; master: GainNode } {
 
 function showLibrary(): void {
   dispose();
+  // Nothing plays outside a playback: a suspended context stops the audio
+  // thread from running for nothing. The next playback resumes it.
+  if (output?.audio.state === 'running') void output.audio.suspend().catch(() => {});
   dispose = mountLibrary(app, {
     prefs,
     selection: lastSelection,
