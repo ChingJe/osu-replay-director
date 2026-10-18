@@ -66,8 +66,8 @@ export interface SkinInfo {
 }
 
 /**
- * Maps each file's lower-cased, `/`-separated relative path to its actual
- * relative path on disk. Clients look names up here (case-insensitively)
+ * Maps each file's folded (Unicode NFC, then lower-cased), `/`-separated
+ * relative path to its actual relative path on disk. Clients look names up here (case-insensitively)
  * instead of probing with requests, and fetch files by the actual path.
  */
 export type FileIndex = Record<string, string>;
@@ -84,6 +84,38 @@ export interface SkinManifest {
 }
 
 export type ImportKind = 'beatmapset' | 'skin';
+
+/**
+ * Prefix of the ids of built-in skins: `builtin:<folder name>`. Imported ids
+ * never contain `:`, so an imported skin can never shadow a built-in one.
+ */
+export const BUILTIN_SKIN_ID_PREFIX = 'builtin:';
+
+/** The id of the built-in skin stored in the folder `name`. */
+export function builtinSkinId(name: string): string {
+  return BUILTIN_SKIN_ID_PREFIX + name;
+}
+
+/**
+ * The `ord://` URL of a file inside a library entry:
+ *
+ * - beatmap set: `ord://library/songs/<id>/<path>`
+ * - imported skin: `ord://library/skins/<id>/<path>`
+ * - built-in skin (id `builtin:<name>`): `ord://builtin-skin/<name>/<path>`
+ *
+ * `relativePath` is `/`-separated, as in a {@link FileIndex} value. The id and
+ * every path segment are percent-encoded on their own, so names with spaces,
+ * `#`, `%` or non-ASCII text stay intact.
+ */
+export function ordUrl(kind: ImportKind, id: string, relativePath: string): string {
+  const encodedPath = relativePath.split('/').map(encodeURIComponent).join('/');
+  if (kind === 'skin' && id.startsWith(BUILTIN_SKIN_ID_PREFIX)) {
+    const name = id.slice(BUILTIN_SKIN_ID_PREFIX.length);
+    return `ord://builtin-skin/${encodeURIComponent(name)}/${encodedPath}`;
+  }
+  const area = kind === 'beatmapset' ? 'songs' : 'skins';
+  return `ord://library/${area}/${encodeURIComponent(id)}/${encodedPath}`;
+}
 
 /** Outcome of importing one path given to `library.import`. */
 export type ImportResult =
@@ -110,6 +142,8 @@ export const API_ERROR_CODES = [
   'TOO_MANY_FILES',
   'NO_STANDARD_DIFFICULTY',
   'NOT_FOUND',
+  /** A file or folder is locked by another program (common on Windows); retrying later may work. */
+  'IN_USE',
   'BAD_REQUEST',
   'INTERNAL',
 ] as const;

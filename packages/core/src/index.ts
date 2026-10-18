@@ -3,7 +3,15 @@ export * from './beatmap/types.ts';
 export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
 export * from './skin/skin-ini.ts';
 export type * from './api.ts';
-export { API_ERROR_CODES, IPC_CHANNELS, isApiErrorCode, isIpcChannel } from './api.ts';
+export {
+  API_ERROR_CODES,
+  BUILTIN_SKIN_ID_PREFIX,
+  IPC_CHANNELS,
+  builtinSkinId,
+  isApiErrorCode,
+  isIpcChannel,
+  ordUrl,
+} from './api.ts';
 
 export * from './rules/difficulty.ts';
 export type * from './objects/types.ts';
