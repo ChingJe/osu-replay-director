@@ -1,0 +1,17 @@
+node_modules/
+dist/
+out/
+bin/
+obj/
+*.log
+
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
