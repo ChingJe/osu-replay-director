@@ -18,6 +18,11 @@ export interface SkinResolver {
   /** The image for an element, or null when no skin has it. */
   image(name: string): SkinImage | null;
   /**
+   * The image for an element in the fallback skin only (the selected skin
+   * when it has no fallback), or null when that skin lacks it.
+   */
+  fallbackImage(name: string): SkinImage | null;
+  /**
    * Animation frames `name{separator}0`, `name{separator}1`, ... stopping at
    * the first missing frame. Falls back to the static image as one frame.
    * Empty when nothing exists. All frames come from the same skin.

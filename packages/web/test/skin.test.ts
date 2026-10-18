@@ -7,6 +7,7 @@ import {
   lookupFile,
   skinFileUrl,
 } from '../src/library/files.ts';
+import { fontGlyphImages } from '../src/render/skin-textures.ts';
 import { createSkinResolver, loadSkin } from '../src/skin/index.ts';
 
 /** Builds a manifest the way the server does: NFC + lower-cased key -> actual path. */
@@ -408,5 +409,53 @@ describe('loadSkin', () => {
   it('rejects with the error code when a skin does not exist', async () => {
     stubBridge();
     await expect(loadSkin('gone', DEFAULT_ID)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('skin fonts', () => {
+  const builtin = manifest(DEFAULT_ID, [
+    ...range(10).map((i) => `default-${i}.png`),
+    ...range(10).map((i) => `score-${i}.png`),
+    'score-x.png',
+    'score-comma.png',
+  ]);
+  const fontsIni = (prefixes: string) => `[Fonts]\n${prefixes}`;
+
+  it('takes the glyphs under the prefix the skin sets', () => {
+    const selected = manifest(
+      'mine',
+      [...range(10).map((i) => `Fonts/Combo-${i}.png`), 'fonts/combo-x.png', 'score-x.png'],
+      fontsIni('ComboPrefix: fonts\\combo'),
+    );
+    const glyphs = fontGlyphImages(createSkinResolver(selected, builtin), 'combo');
+    expect(glyphs.get('7')?.url).toBe('ord://library/skins/mine/Fonts/Combo-7.png');
+    expect(glyphs.get('x')?.url).toBe('ord://library/skins/mine/fonts/combo-x.png');
+  });
+
+  it("falls back to the built-in skin's default glyphs when the prefix finds no 0", () => {
+    const selected = manifest(
+      'mine',
+      // Its own score- glyphs are not used: the whole font comes from the fallback.
+      ['nums/c-1.png', 'score-1.png', 'default-1.png'],
+      fontsIni('ComboPrefix: nums/c\nScorePrefix: nums/c\nHitCirclePrefix: nums/c'),
+    );
+    const resolver = createSkinResolver(selected, builtin);
+    const combo = fontGlyphImages(resolver, 'combo');
+    expect(combo.get('1')?.url).toBe(`${DEFAULT_URL}/score-1.png`);
+    expect(combo.get('x')?.url).toBe(`${DEFAULT_URL}/score-x.png`);
+    expect(fontGlyphImages(resolver, 'score').get(',')?.url).toBe(`${DEFAULT_URL}/score-comma.png`);
+    expect(fontGlyphImages(resolver, 'hitCircle').get('1')?.url).toBe(
+      `${DEFAULT_URL}/default-1.png`,
+    );
+  });
+
+  it('leaves out single glyphs a skin lacks when it has the font', () => {
+    const selected = manifest(
+      'mine',
+      ['nums/c-0.png', 'nums/c-1.png'],
+      fontsIni('ComboPrefix: nums/c'),
+    );
+    const combo = fontGlyphImages(createSkinResolver(selected, builtin), 'combo');
+    expect([...combo.keys()]).toEqual(['0', '1']);
   });
 });

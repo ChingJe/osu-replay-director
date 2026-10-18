@@ -126,6 +126,10 @@ export function createSkinResolver(
       return result;
     },
 
+    fallbackImage(name) {
+      return findImage(sources[sources.length - 1]!, fileIndexKey(name));
+    },
+
     // Exact name only: animation frames are not considered, so an element the
     // selected skin has only as `name-0`, `name-1`, ... (or `sliderb0`) is
     // reported under those frame names, not under `name`.

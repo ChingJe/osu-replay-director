@@ -64,6 +64,41 @@ const FONT_CHARS: Readonly<Record<FontName, string>> = {
   combo: '0123456789x',
 };
 
+/** The prefix of each font when the skin sets none. */
+const DEFAULT_FONT_PREFIX: Readonly<Record<FontName, string>> = {
+  hitCircle: 'default',
+  score: 'score',
+  combo: 'score',
+};
+
+function fontPrefix(skin: SkinResolver, font: FontName): string {
+  const { fonts } = skin.ini;
+  if (font === 'hitCircle') return fonts.hitCirclePrefix;
+  return font === 'score' ? fonts.scorePrefix : fonts.comboPrefix;
+}
+
+/**
+ * The glyph images of a font, by character. A skin whose prefix finds no `0`
+ * glyph does not have the font at all: the font then comes whole from the
+ * fallback skin under its default prefix (`score-`, `default-`). This is how
+ * osu!lazer reproduces stable (`HasFont` in its `LegacySkinExtensions`, MIT,
+ * ppy Pty Ltd): a skin without the font's `-0` image does not provide it, and
+ * the next skin in line does, with its own prefix.
+ */
+export function fontGlyphImages(skin: SkinResolver, font: FontName): Map<string, SkinImage> {
+  const prefix = fontPrefix(skin, font);
+  const own = skin.image(`${prefix}-0`) !== null;
+  const lookup = own
+    ? (suffix: string) => skin.image(`${prefix}-${suffix}`)
+    : (suffix: string) => skin.fallbackImage(`${DEFAULT_FONT_PREFIX[font]}-${suffix}`);
+  const glyphs = new Map<string, SkinImage>();
+  for (const char of FONT_CHARS[font]) {
+    const image = lookup(glyphSuffix(char)!);
+    if (image !== null) glyphs.set(char, image);
+  }
+  return glyphs;
+}
+
 /** Glyph textures of one skin font, by character. */
 export type GlyphMap = ReadonlyMap<string, Texture>;
 
@@ -153,17 +188,10 @@ export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures
   for (const name of ANIMATION_NAMES) loadAnimation(name, '-');
   loadAnimation('sliderb', '');
 
-  const prefixes: Readonly<Record<FontName, string>> = {
-    hitCircle: skin.ini.fonts.hitCirclePrefix,
-    score: skin.ini.fonts.scorePrefix,
-    combo: skin.ini.fonts.comboPrefix,
-  };
   for (const fontName of Object.keys(FONT_CHARS) as FontName[]) {
     const glyphs = new Map<string, Texture>();
     fonts.set(fontName, glyphs);
-    for (const char of FONT_CHARS[fontName]) {
-      const image = skin.image(`${prefixes[fontName]}-${glyphSuffix(char)!}`);
-      if (image === null) continue;
+    for (const [char, image] of fontGlyphImages(skin, fontName)) {
       jobs.push(
         load(image).then((texture) => {
           if (texture !== null) glyphs.set(char, texture);
