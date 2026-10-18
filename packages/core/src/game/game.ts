@@ -117,6 +117,11 @@ export class Game {
   private readonly radius: number;
   private readonly hp: number;
 
+  /**
+   * Per-object state. Slider and spinner entries are the very `state`
+   * objects of their runtimes, shared by reference on purpose: the runtimes
+   * update them in place and `objects` exposes them as a live view.
+   */
   private readonly states: MutableObjectState[];
   private readonly sliders: (SliderRuntime | null)[];
   private readonly spinners: (SpinnerRuntime | null)[];
@@ -197,6 +202,7 @@ export class Game {
       preempt: difficulty.preempt,
       hitWindows: difficulty.hitWindows,
       isUnderCursor: (object) => this.isUnderCursor(object),
+      isPending: (object) => this.isTargetPending(object),
     };
   }
 
@@ -325,7 +331,7 @@ export class Game {
     const events: GameEvent[] = [];
     if (this.ended) return events;
     this.processUntil(now, events);
-    this.refreshSpinnerRpm();
+    this.refreshSpinnerRpms();
     return events;
   }
 
@@ -342,7 +348,7 @@ export class Game {
 
     if (Number.isFinite(x) && Number.isFinite(y)) {
       // Spinners first finish turning towards where the cursor was.
-      for (const spinner of this.activeSpinners) this.turnSpinner(spinner, now, events);
+      for (const spinner of this.activeSpinners) this.scoreSpinnerTurn(spinner, now, events);
       this.cursorPosition.x = x;
       this.cursorPosition.y = y;
       for (const spinner of this.activeSpinners) {
@@ -350,7 +356,7 @@ export class Game {
       }
       this.updateTracking(now, events);
     }
-    this.refreshSpinnerRpm();
+    this.refreshSpinnerRpms();
     return events;
   }
 
@@ -375,7 +381,7 @@ export class Game {
     }
     this.click(now, events);
     if (!this.ended) this.updateTracking(now, events);
-    this.refreshSpinnerRpm();
+    this.refreshSpinnerRpms();
     return events;
   }
 
@@ -427,7 +433,7 @@ export class Game {
 
   private letGo(time: number, sources: readonly InputSource[], events: GameEvent[]): void {
     // Spinners turn up to this moment while the key still counts as held.
-    for (const spinner of this.activeSpinners) this.turnSpinner(spinner, time, events);
+    for (const spinner of this.activeSpinners) this.scoreSpinnerTurn(spinner, time, events);
     for (const source of sources) this.heldSources.delete(source);
     if (!this.held) {
       // Whatever lead the cursor had is dropped.
@@ -436,7 +442,7 @@ export class Game {
       }
     }
     this.updateTracking(time, events);
-    this.refreshSpinnerRpm();
+    this.refreshSpinnerRpms();
   }
 
   private inputTime(time: number): number {
@@ -475,7 +481,7 @@ export class Game {
 
       if (update) {
         advanceUpdateGrid(update);
-        this.turnSpinner(update, nextTime, events);
+        this.scoreSpinnerTurn(update, nextTime, events);
       } else if (check) {
         advanceTrackingGrid(check);
         this.evaluateTracking(check, nextTime, events);
@@ -494,11 +500,10 @@ export class Game {
    */
   private drainUntil(time: number, events: GameEvent[]): boolean {
     if (time <= this.currentTime) return true;
-    const emptyTime = this.healthMeter.drainTo(time, this.noFail);
-    if (emptyTime !== null) {
-      this.currentTime = Math.min(time, Math.max(emptyTime, this.currentTime));
-      this.healthMeter.set(0, this.currentTime);
-      this.fail(this.currentTime, events);
+    const failTime = this.healthMeter.drainTo(time, this.noFail, this.currentTime);
+    if (failTime !== null) {
+      this.currentTime = failTime;
+      this.fail(failTime, events);
       return false;
     }
     this.currentTime = time;
@@ -560,7 +565,7 @@ export class Game {
       }
       case 'spinnerEnd': {
         const spinner = this.spinners[objectIndex]!;
-        this.turnSpinner(spinner, time, events);
+        this.scoreSpinnerTurn(spinner, time, events);
         this.activeSpinners.splice(this.activeSpinners.indexOf(spinner), 1);
         this.judgeObject(object, endSpinner(spinner), time, events);
         break;
@@ -628,7 +633,7 @@ export class Game {
     this.hasFailed = true;
     // Nothing is tracked any more; say so before the game stops talking.
     for (const slider of this.activeSliders) this.setTracking(slider, false, time, events);
-    this.refreshSpinnerRpm();
+    this.refreshSpinnerRpms();
     events.push({ type: 'failed', time });
   }
 
@@ -744,14 +749,14 @@ export class Game {
   // ------------------------------------------------------------- spinners
 
   /** Turns an active spinner up to `time` and scores the rotations it completes. */
-  private turnSpinner(spinner: SpinnerRuntime, time: number, events: GameEvent[]): void {
+  private scoreSpinnerTurn(spinner: SpinnerRuntime, time: number, events: GameEvent[]): void {
     for (const spin of turnSpinner(spinner, time, this.held)) {
       this.tally.addBonus(spin.scoreGained);
       events.push(spin);
     }
   }
 
-  private refreshSpinnerRpm(): void {
+  private refreshSpinnerRpms(): void {
     for (const spinner of this.activeSpinners) refreshSpinnerRpm(spinner, this.currentTime);
   }
 }

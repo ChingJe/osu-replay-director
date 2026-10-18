@@ -88,6 +88,30 @@ describe('notelock', () => {
       { objectIndex: 1, result: 0, time: 1101 },
     ]);
   });
+
+  it('never shakes an object that is already judged, even in an unsorted beatmap', () => {
+    // processBeatmap sorts objects by time; build an unsorted one by hand to
+    // check the guard: X at 1000 comes first, Y at 500 second.
+    const sorted = makeMap(circlesAt(500, 1000));
+    const [early, late] = sorted.hitObjects;
+    const unsorted: ProcessedBeatmap = {
+      ...sorted,
+      hitObjects: [
+        { ...late!, index: 0 },
+        { ...early!, index: 1 },
+      ],
+    };
+    const game = createGame(unsorted, NF);
+    // Y's hit window closes at 500 + 120: it is missed while X is still unjudged.
+    expect(judgements(game.advance(700))).toMatchObject([{ objectIndex: 1, result: 0 }]);
+    // A click on Y while X is the earliest unjudged target does nothing.
+    expect(click(game, 700, xOf(0), yOf(0))).toEqual([]);
+    expect(game.objects[1]!.result).toBe(0);
+    // X can still be hit.
+    expect(judgements(click(game, 1000, xOf(1), yOf(1)))).toMatchObject([
+      { objectIndex: 0, result: 300 },
+    ]);
+  });
 });
 
 describe('notelock: Auto and cadence (synthetic map)', () => {

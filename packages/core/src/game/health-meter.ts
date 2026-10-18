@@ -53,11 +53,12 @@ export class HealthMeter {
   }
 
   /**
-   * Drains up to `time`. Returns null, or, when the health runs out on the
-   * way and `noFail` is off, the time it does (the health is then left for
-   * the caller to set). With `noFail` it stays at 0.
+   * Drains up to `time` and returns null, or, when the health runs out on
+   * the way and `noFail` is off, the time it does: the health is then 0 from
+   * that moment, which is never before `notBefore` (the caller's clock) nor
+   * after `time`. With `noFail` it stays at 0 and null is returned.
    */
-  drainTo(time: number, noFail: boolean): number | null {
+  drainTo(time: number, noFail: boolean, notBefore: number): number | null {
     const drainTime = timeWithinRanges(this.drainRanges, this.anchorTime, time);
     const health = this.anchor - drainTime * this.drainPerMs;
     if (health > 0 || drainTime <= 0) {
@@ -68,9 +69,11 @@ export class HealthMeter {
       this.set(0, time);
       return null;
     }
-    return (
+    const emptyTime =
       timeAfterWithinRanges(this.drainRanges, this.anchorTime, this.anchor / this.drainPerMs) ??
-      time
-    );
+      time;
+    const failTime = Math.min(time, Math.max(emptyTime, notBefore));
+    this.set(0, failTime);
+    return failTime;
   }
 }

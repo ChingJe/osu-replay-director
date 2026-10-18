@@ -50,8 +50,8 @@ export type { NaturalObject, NaturalRun } from './natural/types.ts';
 
 /**
  * Reaction time (real milliseconds) after an object appears before the
- * cursor sets off towards it (no foresight). The
- * caller turns it into beatmap time and gives each object its `notBefore`.
+ * cursor sets off towards it (no foresight). The caller turns it into
+ * beatmap time and gives each object its `notBefore`.
  */
 export const NATURAL_REACTION = 120;
 

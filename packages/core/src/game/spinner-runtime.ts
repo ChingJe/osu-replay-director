@@ -159,9 +159,8 @@ export function leadSpinner(spinner: SpinnerRuntime, cursor: Readonly<Vec2>, hel
  * the full rotations completed (their points are for the caller to add).
  *
  * Counting follows osu!lazer's `SpinnerSpinHistory` (Copyright (c) ppy Pty
- * Ltd, MIT Licence): the angle is signed, and
- * within the current rotation only progress beyond the furthest point
- * reached so far counts. Wiggling back and forth therefore earns nothing,
+ * Ltd, MIT Licence): the angle is signed, and within the current rotation
+ * only progress beyond the furthest point reached so far counts. Wiggling back and forth therefore earns nothing,
  * and after a change of direction the partial rotation has to be undone
  * before the new direction makes progress.
  */

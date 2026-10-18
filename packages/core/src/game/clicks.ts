@@ -33,18 +33,27 @@ export interface ClickContext {
   readonly hitWindows: HitWindows;
   /** Whether the cursor is on the circle or slider head. */
   readonly isUnderCursor: (object: HitObject) => boolean;
+  /** Whether the circle or slider head is still unjudged. */
+  readonly isPending: (object: HitObject) => boolean;
 }
 
 /**
  * What a click at `time` does, or null when it does nothing.
  *
  * `first` is the index into `targets` of the earliest unjudged one (or
- * `targets.length` when there is none). Clicks only ever judge that one and
- * the hit window deadlines come in object order, so every target before it
- * is judged and every one after it is still unjudged.
+ * `targets.length` when there is none).
+ *
+ * Precondition: `targets` is sorted by time, as `processBeatmap` guarantees.
+ * Then the hit window deadlines judge targets in order and clicks only ever
+ * judge the earliest unjudged one, so the judged targets always form a
+ * prefix: every target before `first` is judged and every one after it is
+ * unjudged. The notelock search relies on that and does not look back. It
+ * still skips judged targets after `first`, a cheap guard so that a
+ * hand-built, unsorted beatmap cannot make a click shake an object that has
+ * already been judged.
  */
 export function resolveClick(context: ClickContext, first: number, time: number): Click | null {
-  const { targets, preempt, hitWindows, isUnderCursor } = context;
+  const { targets, preempt, hitWindows, isUnderCursor, isPending } = context;
   const earliest = targets[first];
   if (!earliest) return null;
 
@@ -68,7 +77,7 @@ export function resolveClick(context: ClickContext, first: number, time: number)
   for (let i = first + 1; i < targets.length; i++) {
     const object = targets[i]!;
     if (object.time - preempt > time) break;
-    if (isUnderCursor(object)) {
+    if (isPending(object) && isUnderCursor(object)) {
       return { target: object, action: 'shake', reason: 'notelock' };
     }
   }
