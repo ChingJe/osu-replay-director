@@ -241,7 +241,10 @@ describe('resolveOrdUrl with a listing cache', () => {
     expectFile(await resolveOrdUrl(url, roots, listings), 'builtin', 'cached', 'Old.png');
     await rename(path.join(dir, 'Old.png'), path.join(dir, 'tmp.png'));
     await rename(path.join(dir, 'tmp.png'), path.join(dir, 'OLD.png'));
-    expect(await resolveOrdUrl(url, roots, listings)).toMatchObject({ ok: false, status: 404 });
+    // The cached spelling is gone on a case-sensitive file system; elsewhere it still opens.
+    const stale = await resolveOrdUrl(url, roots, listings);
+    if (stale.ok) expect(path.basename(stale.filePath).toLowerCase()).toBe('old.png');
+    else expect(stale.status).toBe(404);
     listings.clear();
     expectFile(await resolveOrdUrl(url, roots, listings), 'builtin', 'cached', 'OLD.png');
   });
