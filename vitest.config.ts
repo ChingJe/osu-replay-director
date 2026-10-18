@@ -1,10 +1,15 @@
 import { defineConfig } from 'vitest/config';
 
+// Several suites replay whole beatmaps and are CPU-heavy; running one worker per
+// core can starve the rest of the machine. Override with VITEST_MAX_WORKERS.
+const maxWorkers = Number(process.env.VITEST_MAX_WORKERS) || 4;
+
 export default defineConfig({
   test: {
     include: ['packages/*/test/**/*.test.ts'],
     environment: 'node',
     globalSetup: ['test-support/global-setup.ts'],
     testTimeout: 60_000,
+    maxWorkers,
   },
 });
