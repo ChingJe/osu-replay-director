@@ -5,19 +5,8 @@
  * in a manifest first and fetched by the actual path found there.
  */
 
+import { ordUrl } from '@ord/core';
 import type { BeatmapSetManifest, FileIndex, SkinManifest } from '@ord/core';
-
-/** Prefix of the id of a skin that ships with the application. */
-const BUILTIN_SKIN_PREFIX = 'builtin:';
-
-/**
- * Encodes a `/`-separated relative file path segment by segment, so that
- * spaces, brackets, `#`, `?`, `%` and non-ASCII characters survive while the
- * separators stay.
- */
-export function encodeFilePath(relativePath: string): string {
-  return relativePath.split('/').map(encodeURIComponent).join('/');
-}
 
 /**
  * URL of a file of a beatmap set. `actualPath` must be a value of the set's
@@ -25,30 +14,28 @@ export function encodeFilePath(relativePath: string): string {
  * {@link beatmapSetFileUrlByName} for the latter.
  */
 export function beatmapSetFileUrl(setId: string, actualPath: string): string {
-  return `ord://library/songs/${encodeURIComponent(setId)}/${encodeFilePath(actualPath)}`;
+  return ordUrl('beatmapset', setId, actualPath);
 }
 
 /**
  * URL of a file of a skin. `actualPath` must be a value of the skin's
- * manifest. Built-in skins (`builtin:<name>`) are served from their own host.
+ * manifest. Built-in skins are served from their own host.
  */
 export function skinFileUrl(skinId: string, actualPath: string): string {
-  if (skinId.startsWith(BUILTIN_SKIN_PREFIX)) {
-    const name = skinId.slice(BUILTIN_SKIN_PREFIX.length);
-    return `ord://builtin-skin/${encodeURIComponent(name)}/${encodeFilePath(actualPath)}`;
-  }
-  return `ord://library/skins/${encodeURIComponent(skinId)}/${encodeFilePath(actualPath)}`;
+  return ordUrl('skin', skinId, actualPath);
 }
 
 /**
  * Normalises a file reference to the key format of a {@link FileIndex}:
- * `/` separators, no leading `./`, lower case (the same rule the main
- * process uses to build the index).
+ * `/` separators, no leading `./`, Unicode NFC and lower case. This must be
+ * the rule the main process builds the index with: names may arrive
+ * decomposed (macOS stores them so) and in any case.
  */
 export function fileIndexKey(name: string): string {
   return name
     .replaceAll('\\', '/')
     .replace(/^(?:\.\/+)+/, '')
+    .normalize('NFC')
     .toLowerCase();
 }
 

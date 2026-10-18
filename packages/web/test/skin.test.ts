@@ -4,7 +4,6 @@ import type { FileIndex, SkinManifest } from '@ord/core';
 import {
   beatmapSetFileUrl,
   beatmapSetFileUrlByName,
-  encodeFilePath,
   fileIndexKey,
   lookupFile,
   skinFileUrl,
@@ -12,10 +11,10 @@ import {
 } from '../src/library/files.ts';
 import { createSkinResolver, loadSkin } from '../src/skin/index.ts';
 
-/** Builds a manifest the way the server does: lower-cased key -> actual path. */
+/** Builds a manifest the way the server does: NFC + lower-cased key -> actual path. */
 function manifest(id: string, paths: string[], iniText?: string): SkinManifest {
   const files: FileIndex = {};
-  for (const path of paths) files[path.toLowerCase()] = path;
+  for (const path of paths) files[path.normalize('NFC').toLowerCase()] = path;
   const ini = iniText === undefined ? defaultSkinIni() : parseSkinIni(iniText);
   return { id, files, ini };
 }
@@ -103,8 +102,9 @@ const DEFAULT_SKIN = manifest(
 
 describe('ord:// URL builders', () => {
   it('encodes ids and paths per segment', () => {
-    expect(encodeFilePath('num/berlin-0.png')).toBe('num/berlin-0.png');
-    expect(encodeFilePath('sb/a b#1?.png')).toBe('sb/a%20b%231%3F.png');
+    expect(skinFileUrl('my skin', 'sb/a b#1?.png')).toBe(
+      'ord://library/skins/my%20skin/sb/a%20b%231%3F.png',
+    );
     expect(skinFileUrl(DEFAULT_ID, 'num/berlin-0.png')).toBe(`${DEFAULT_URL}/num/berlin-0.png`);
     expect(
       beatmapSetFileUrl(
@@ -128,6 +128,17 @@ describe('ord:// URL builders', () => {
     // Inherited properties are not files.
     expect(lookupFile(files, 'constructor')).toBeNull();
     expect(lookupFile(files, '__proto__')).toBeNull();
+
+    // Non-ASCII names: the index keys are NFC, and a decomposed (NFD)
+    // reference in another case still finds the file.
+    const accented: FileIndex = {
+      'caf\u00e9/hitcircle.png': 'Cafe\u0301/HitCircle.png',
+      '\u00e4rger.wav': '\u00c4rger.wav',
+    };
+    expect(fileIndexKey('CAFE\u0301\\HITCIRCLE.PNG')).toBe('caf\u00e9/hitcircle.png');
+    expect(lookupFile(accented, 'CAFE\u0301/HitCircle.PNG')).toBe('Cafe\u0301/HitCircle.png');
+    expect(lookupFile(accented, 'A\u0308RGER.WAV')).toBe('\u00c4rger.wav');
+    expect(lookupFile(accented, '\u00c4rger.wav')).toBe('\u00c4rger.wav');
 
     expect(beatmapSetFileUrlByName({ id: 'a b', files }, 'audio.MP3')).toBe(
       'ord://library/songs/a%20b/Audio.MP3',
