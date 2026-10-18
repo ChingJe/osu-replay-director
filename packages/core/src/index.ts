@@ -48,3 +48,33 @@ export * from './rules/mods.ts';
 export * from './rules/scoring.ts';
 export * from './rules/health.ts';
 export * from './rules/spinner.ts';
+export type * from './game/types.ts';
+export {
+  Game,
+  SKIP_LEAD_TIME,
+  SLIDER_FOLLOW_SCALE,
+  SLIDER_TRACKING_INTERVAL,
+  SPINNER_MAX_LEAD,
+  SPINNER_RPM_WINDOW,
+  SPINNER_UPDATE_INTERVAL,
+  createGame,
+  skipTargetTime,
+} from './game/game.ts';
+export {
+  AUTO_CIRCLE_HOLD,
+  AUTO_SOURCES,
+  AUTO_SPIN_RADIUS,
+  AUTO_SPIN_SPEED_FACTOR,
+  beatmapEndTime,
+  generateAutoInputs,
+  generateAutoInputsFrom,
+  playInputs,
+  sliderLastPoint,
+} from './game/auto.ts';
+export type { AutoOptions } from './game/auto.ts';
+export {
+  AUTO_CURSOR_DEFAULTS,
+  AUTO_CURSOR_STYLES,
+  normalizeAutoCursor,
+} from './game/auto-cursor.ts';
+export type { AutoCursorOptions, AutoCursorStyle } from './game/auto-cursor.ts';
