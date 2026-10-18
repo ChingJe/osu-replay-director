@@ -243,6 +243,16 @@
           }
         }
       }
+    },
+    {
+      "includes": ["packages/web/src/**/*.css"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
     }
   ]
 }

@@ -68,6 +68,11 @@ function cspPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [cspPlugin()],
+  define: {
+    // The read-only test hook of the playback (`src/play/test-hook.ts`) is
+    // only built in when asked for; the end-to-end tests build with it.
+    __ORD_TEST_HOOKS__: JSON.stringify(process.env.ORD_TEST_HOOKS === '1'),
+  },
   server: {
     // Bind IPv4 explicitly: "localhost" may resolve to IPv6 and be unreachable.
     host: '127.0.0.1',
