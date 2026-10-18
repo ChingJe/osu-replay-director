@@ -57,17 +57,13 @@ export * from './rules/scoring.ts';
 export * from './rules/health.ts';
 export * from './rules/spinner.ts';
 export type * from './game/types.ts';
+export { Game, SKIP_LEAD_TIME, createGame, skipTargetTime } from './game/game.ts';
+export { SLIDER_FOLLOW_SCALE, SLIDER_TRACKING_INTERVAL } from './game/slider-runtime.ts';
 export {
-  Game,
-  SKIP_LEAD_TIME,
-  SLIDER_FOLLOW_SCALE,
-  SLIDER_TRACKING_INTERVAL,
   SPINNER_MAX_LEAD,
   SPINNER_RPM_WINDOW,
   SPINNER_UPDATE_INTERVAL,
-  createGame,
-  skipTargetTime,
-} from './game/game.ts';
+} from './game/spinner-runtime.ts';
 export {
   AUTO_CIRCLE_HOLD,
   AUTO_SOURCES,

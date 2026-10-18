@@ -225,6 +225,22 @@ describe('spinner rotation', () => {
     expect(spinnerState(game).totalRotation).toBeLessThanOrEqual(afterSpin + SPINNER_MAX_LEAD);
   });
 
+  it('lets the cursor lead by at most half a turn', () => {
+    const game = makeGame(SPINNER, { mods: ['NF'] });
+    game.moveCursor(1000, 306, 192);
+    game.press(1000, 'k1');
+    // Five quarter turns in no time: the spinner cannot follow yet.
+    for (let quarter = 1; quarter <= 5; quarter++) {
+      const angle = (quarter * Math.PI) / 2;
+      game.moveCursor(1000, 256 + 50 * Math.cos(angle), 192 + 50 * Math.sin(angle));
+    }
+    expect(spinnerState(game).totalRotation).toBe(0);
+    // Holding still, it coasts through the lead it was allowed (π) and stops.
+    game.advance(2000);
+    expect(spinnerState(game).angle).toBeCloseTo(Math.PI, 9);
+    expect(spinnerState(game).totalRotation).toBeCloseTo(Math.PI, 9);
+  });
+
   it('cannot bank time: a jump after resting is still turned at the capped speed', () => {
     const game = makeGame(SPINNER, { mods: ['NF'] });
     game.moveCursor(1000, 306, 192);
@@ -421,6 +437,22 @@ describe('spinner bonus', () => {
 });
 
 describe('Auto on spinners', () => {
+  it('spins clockwise at 99 % of the speed cap', () => {
+    // 0.99 x 0.05 rad/ms = 0.0495 rad/ms, about 472.7 rpm.
+    const beatmap = makeMap({ od: 0, hp: 0, hitObjects: ['256,192,1000,12,0,6000'] });
+    const inputs = generateAutoInputs(beatmap);
+    const game = createGame(beatmap);
+    for (const input of inputs) if (input.time <= 4000) game.applyInput(input);
+    game.advance(4000);
+    expect(spinnerState(game).rpm).toBeCloseTo((0.0495 * 60000) / TWO_PI, 1);
+    playInputs(
+      game,
+      inputs.filter((input) => input.time > 4000),
+    );
+    // 5 s at 0.0495 rad/ms is 247.5 rad, 39.4 rotations.
+    expect(spinnerState(game).spins).toBe(39);
+  });
+
   it.each([0, 5, 8, 10])('clears spinners of many lengths at OD %d', (od) => {
     const hitObjects: string[] = [];
     let time = 1000;

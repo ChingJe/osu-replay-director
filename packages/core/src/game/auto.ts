@@ -52,18 +52,10 @@ import { modClockRate } from '../rules/mods.ts';
 import type { Mod } from '../rules/mods.ts';
 import type { GameEvent, GameInput, InputSource } from './types.ts';
 import type { Game } from './game.ts';
-import {
-  add,
-  cubicBezier,
-  distance,
-  lerpPoint,
-  normalize,
-  normalizeAutoCursor,
-  point,
-  scale,
-  sub,
-} from './auto-cursor.ts';
-import type { AutoCursorOptions, Point } from './auto-cursor.ts';
+import { normalizeAutoCursor } from './auto-cursor.ts';
+import type { AutoCursorOptions } from './auto-cursor.ts';
+import { add, cubicBezier, distance, lerpPoint, normalize, point, scale, sub } from './vector.ts';
+import type { Point } from './vector.ts';
 import { NATURAL_REACTION, naturalPath } from './natural-cursor.ts';
 import type { NaturalObject, NaturalRun } from './natural-cursor.ts';
 
