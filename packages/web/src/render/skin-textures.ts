@@ -1,0 +1,193 @@
+/**
+ * Loads every skin image the gameplay renderer can draw and keeps the
+ * textures until disposed. Nothing is loaded lazily: after `loadSkinTextures`
+ * resolves, all lookups are synchronous and never touch the network.
+ */
+
+import { ImageSource, Texture } from 'pixi.js';
+import type { SkinImage, SkinResolver } from '../skin/types.ts';
+import { glyphSuffix } from './font-layout.ts';
+
+/** Single images, by element name. */
+const IMAGE_NAMES = [
+  'approachcircle',
+  'hitcircle',
+  'sliderstartcircle',
+  'sliderendcircle',
+  'reversearrow',
+  'sliderscorepoint',
+  'spinner-background',
+  'spinner-circle',
+  'spinner-metre',
+  'spinner-approachcircle',
+  'spinner-rpm',
+  'spinner-clear',
+  'spinner-spin',
+  'spinner-glow',
+  'spinner-bottom',
+  'spinner-top',
+  'spinner-middle',
+  'spinner-middle2',
+  'scorebar-bg',
+  'scorebar-ki',
+  'scorebar-kidanger',
+  'scorebar-kidanger2',
+  'cursor',
+  'cursortrail',
+  'cursormiddle',
+  'scorebar-marker',
+] as const;
+type ImageName = (typeof IMAGE_NAMES)[number];
+
+/** Elements that may be animated (`name-0`, `name-1`, ...). */
+const ANIMATION_NAMES = [
+  'hitcircleoverlay',
+  'sliderstartcircleoverlay',
+  'sliderendcircleoverlay',
+  'sliderfollowcircle',
+  'followpoint',
+  'hit0',
+  'hit50',
+  'hit100',
+  'hit300',
+  'scorebar-colour',
+  'play-skip',
+] as const;
+export type AnimationName = (typeof ANIMATION_NAMES)[number] | 'sliderb';
+
+type FontName = 'hitCircle' | 'score' | 'combo';
+
+const FONT_CHARS: Readonly<Record<FontName, string>> = {
+  hitCircle: '0123456789',
+  score: '0123456789,.%x',
+  combo: '0123456789x',
+};
+
+/** Glyph textures of one skin font, by character. */
+export type GlyphMap = ReadonlyMap<string, Texture>;
+
+export interface SkinTextures {
+  /** Texture of a single image, or null when no skin has it. Sized in skin pixels. */
+  image(name: ImageName): Texture | null;
+  /** Frames of an element; empty when no skin has it. */
+  animation(name: AnimationName): readonly Texture[];
+  font(name: FontName): GlyphMap;
+  /** All texture sources, for uploading to the GPU ahead of time. */
+  readonly sources: readonly ImageSource[];
+  /** Destroys every texture. */
+  destroy(): void;
+}
+
+const EMPTY: readonly Texture[] = Object.freeze([]);
+
+/**
+ * Fetches and decodes one image into a texture whose size is in skin pixels
+ * (an `@2x` image gets resolution 2). Rejects when the image cannot be loaded.
+ */
+export async function loadImageTexture(url: string, scale: number): Promise<Texture> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+  const bitmap = await createImageBitmap(await response.blob());
+  const source = new ImageSource({
+    resource: bitmap,
+    resolution: scale,
+    alphaMode: 'premultiply-alpha-on-upload',
+    scaleMode: 'linear',
+    // Keep it on the GPU for the whole play: re-uploading mid-game would cause a hitch.
+    autoGarbageCollect: false,
+  });
+  return new Texture({ source });
+}
+
+/** Destroys a texture made by {@link loadImageTexture} together with its bitmap. */
+export function destroyImageTexture(texture: Texture): void {
+  const resource: unknown = texture.source.resource;
+  texture.destroy(true);
+  if (resource instanceof ImageBitmap) resource.close();
+}
+
+/**
+ * Loads all gameplay textures of a skin. A file that fails to load is treated
+ * like a missing element (logged, not fatal), so one broken image does not
+ * prevent playing.
+ */
+export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures> {
+  const byUrl = new Map<string, Promise<Texture | null>>();
+  const load = (image: SkinImage): Promise<Texture | null> => {
+    let pending = byUrl.get(image.url);
+    if (!pending) {
+      pending = loadImageTexture(image.url, image.scale).catch((error: unknown) => {
+        console.warn(`Skin image failed to load: ${image.url}`, error);
+        return null;
+      });
+      byUrl.set(image.url, pending);
+    }
+    return pending;
+  };
+
+  const images = new Map<string, Texture | null>();
+  const animations = new Map<string, readonly Texture[]>();
+  const fonts = new Map<FontName, Map<string, Texture>>();
+  const jobs: Promise<void>[] = [];
+
+  for (const name of IMAGE_NAMES) {
+    const image = skin.image(name);
+    if (image === null) continue;
+    jobs.push(load(image).then((texture) => void images.set(name, texture)));
+  }
+
+  const loadAnimation = (name: string, separator: '-' | ''): void => {
+    const frames = skin.animation(name, separator);
+    jobs.push(
+      Promise.all(frames.map(load)).then((textures) => {
+        // A frame that failed to load ends the animation there, like a missing file.
+        const usable: Texture[] = [];
+        for (const texture of textures) {
+          if (texture === null) break;
+          usable.push(texture);
+        }
+        animations.set(name, usable);
+      }),
+    );
+  };
+  for (const name of ANIMATION_NAMES) loadAnimation(name, '-');
+  loadAnimation('sliderb', '');
+
+  const prefixes: Readonly<Record<FontName, string>> = {
+    hitCircle: skin.ini.fonts.hitCirclePrefix,
+    score: skin.ini.fonts.scorePrefix,
+    combo: skin.ini.fonts.comboPrefix,
+  };
+  for (const fontName of Object.keys(FONT_CHARS) as FontName[]) {
+    const glyphs = new Map<string, Texture>();
+    fonts.set(fontName, glyphs);
+    for (const char of FONT_CHARS[fontName]) {
+      const image = skin.image(`${prefixes[fontName]}-${glyphSuffix(char)!}`);
+      if (image === null) continue;
+      jobs.push(
+        load(image).then((texture) => {
+          if (texture !== null) glyphs.set(char, texture);
+        }),
+      );
+    }
+  }
+
+  await Promise.all(jobs);
+
+  const textures: Texture[] = [];
+  for (const pending of byUrl.values()) {
+    const texture = await pending;
+    if (texture !== null) textures.push(texture);
+  }
+
+  return {
+    image: (name) => images.get(name) ?? null,
+    animation: (name) => animations.get(name) ?? EMPTY,
+    font: (name) => fonts.get(name)!,
+    sources: textures.map((texture) => texture.source as ImageSource),
+    destroy() {
+      for (const texture of textures) destroyImageTexture(texture);
+      textures.length = 0;
+    },
+  };
+}

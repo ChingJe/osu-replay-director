@@ -1,0 +1,404 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defaultSkinIni, parseSkinIni } from '@ord/core';
+import type { FileIndex, SkinManifest } from '@ord/core';
+import {
+  beatmapSetFileUrl,
+  beatmapSetFileUrlByName,
+  encodeFilePath,
+  fileIndexKey,
+  lookupFile,
+  skinFileUrl,
+  skinFileUrlByName,
+} from '../src/library/files.ts';
+import { createSkinResolver, loadSkin } from '../src/skin/index.ts';
+
+/** Builds a manifest the way the server does: lower-cased key -> actual path. */
+function manifest(id: string, paths: string[], iniText?: string): SkinManifest {
+  const files: FileIndex = {};
+  for (const path of paths) files[path.toLowerCase()] = path;
+  const ini = iniText === undefined ? defaultSkinIni() : parseSkinIni(iniText);
+  return { id, files, ini };
+}
+
+function range(count: number, from = 0): number[] {
+  return Array.from({ length: count }, (_, i) => from + i);
+}
+
+/** The fallback skin is a built-in one, served from its own host. */
+const DEFAULT_ID = 'builtin:clean';
+const DEFAULT_URL = 'ord://builtin-skin/clean';
+
+/** A skin's files with names in mixed case, as real skins have them. */
+const DEFAULT_SKIN = manifest(
+  DEFAULT_ID,
+  [
+    'Skin.ini',
+    'Go.png',
+    'FailSound.wav',
+    'approachcircle.png',
+    'hitcircle.png',
+    'hitcircleoverlay.png',
+    'cursor.png',
+    ...range(10).map((i) => `default-${i}.png`),
+    ...range(10).map((i) => `num/berlin-${i}.png`),
+    'num/berlin-comma.png',
+    'num/berlin-dot.png',
+    'num/berlin-percent.png',
+    ...range(10).map((i) => `score-${i}.png`),
+    ...range(10).map((i) => `score-${i}@2x.png`),
+    // followpoint-10 is missing: the animation has 10 frames.
+    ...range(10).map((i) => `followpoint-${i}.png`),
+    ...range(13, 11).map((i) => `followpoint-${i}.png`),
+    'hit0.png',
+    'hit100.png',
+    'hit300.png',
+    'hit300@2x.png',
+    'hit300-0.png',
+    'hit300-1.png',
+    'sliderb0.png',
+    'sliderb0@2x.png',
+    'sliderfollowcircle.png',
+    'sliderfollowcircle@2x.png',
+    'sliderendcircle.png',
+    'sliderstartcircleoverlay.png',
+    'reversearrow.png',
+    'reversearrow@2x.png',
+    'spinner-background.png',
+    'spinner-circle.png',
+    'spinner-bottom.png',
+    'spinner-top.png',
+    'spinner-middle.png',
+    'spinner-middle2.png',
+    'spinner-middle2@2x.png',
+    'play-skip.png',
+    'play-skip@2x.png',
+    'ranking-SH.PNG',
+    'ranking-SH@2x.png',
+    'menu-background.jpg',
+    'playfield.jpg',
+    'playfield@2x.jpg',
+    'combobreak.mp3',
+    'combobreak.wav',
+    'applause.mp3',
+    'spinnerbonus.wav',
+    'normal-hitnormal.wav',
+    'soft-hitnormal.wav',
+    'drum-hitnormal.wav',
+    'hitsound/soft-hitfinish.wav',
+  ],
+  [
+    '[General]',
+    'Name: Test Skin',
+    'Author: [SkinAuthorA] + SkinAuthorB + Various',
+    'Version: 2.4',
+    'HitCircleOverlayAboveNumer: 1',
+    '[Fonts]',
+    'HitCirclePrefix: default',
+    'HitCircleOverlap: 6',
+    'ScorePrefix: num\\berlin',
+    'ComboPrefix: num\\berlin',
+    'ComboOverlap: 5',
+  ].join('\r\n'),
+);
+
+describe('ord:// URL builders', () => {
+  it('encodes ids and paths per segment', () => {
+    expect(encodeFilePath('num/berlin-0.png')).toBe('num/berlin-0.png');
+    expect(encodeFilePath('sb/a b#1?.png')).toBe('sb/a%20b%231%3F.png');
+    expect(skinFileUrl(DEFAULT_ID, 'num/berlin-0.png')).toBe(`${DEFAULT_URL}/num/berlin-0.png`);
+    expect(
+      beatmapSetFileUrl(
+        '0000000 Real Artist - Real Map',
+        "Real Artist - Real Map (Mapper) [MapperA's Hard].osu",
+      ),
+    ).toBe(
+      "ord://library/songs/0000000%20Real%20Artist%20-%20Real%20Map/Real%20Artist%20-%20Real%20Map%20(Mapper)%20%5BMapperA's%20Hard%5D.osu",
+    );
+    expect(beatmapSetFileUrl('譜面 100%', '音樂/曲.mp3')).toBe(
+      'ord://library/songs/%E8%AD%9C%E9%9D%A2%20100%25/%E9%9F%B3%E6%A8%82/%E6%9B%B2.mp3',
+    );
+  });
+
+  it('looks names up case-insensitively through the index', () => {
+    const files: FileIndex = { 'audio.mp3': 'Audio.MP3', 'sb/bg.png': 'SB/bg.png' };
+    expect(fileIndexKey('.\\SB\\BG.png')).toBe('sb/bg.png');
+    expect(lookupFile(files, 'AUDIO.mp3')).toBe('Audio.MP3');
+    expect(lookupFile(files, 'SB\\BG.PNG')).toBe('SB/bg.png');
+    expect(lookupFile(files, 'missing.mp3')).toBeNull();
+    // Inherited properties are not files.
+    expect(lookupFile(files, 'constructor')).toBeNull();
+    expect(lookupFile(files, '__proto__')).toBeNull();
+
+    expect(beatmapSetFileUrlByName({ id: 'a b', files }, 'audio.MP3')).toBe(
+      'ord://library/songs/a%20b/Audio.MP3',
+    );
+    expect(beatmapSetFileUrlByName({ id: 'a b', files }, 'nope.mp3')).toBeNull();
+    expect(skinFileUrlByName(DEFAULT_SKIN, 'skin.ini')).toBe(`${DEFAULT_URL}/Skin.ini`);
+  });
+});
+
+describe('createSkinResolver with the default skin alone', () => {
+  const skin = createSkinResolver(DEFAULT_SKIN, null);
+
+  it('exposes the parsed skin.ini', () => {
+    expect(skin.ini.general.name).toBe('Test Skin');
+    expect(skin.ini.fonts.scorePrefix).toBe('num/berlin');
+    expect(skin.ini.general.hitCircleOverlayAboveNumber).toBe(true);
+  });
+
+  it('prefers @2x and reports the scale', () => {
+    expect(skin.image('hit300')).toEqual({ url: `${DEFAULT_URL}/hit300%402x.png`, scale: 2 });
+    expect(skin.image('hitcircle')).toEqual({ url: `${DEFAULT_URL}/hitcircle.png`, scale: 1 });
+    expect(skin.image('nothing')).toBeNull();
+  });
+
+  it('matches names case-insensitively and returns the actual file name', () => {
+    expect(skin.image('go')).toEqual({ url: `${DEFAULT_URL}/Go.png`, scale: 1 });
+    expect(skin.image('GO')).toEqual({ url: `${DEFAULT_URL}/Go.png`, scale: 1 });
+    expect(skin.image('ranking-sh')?.url).toBe(`${DEFAULT_URL}/ranking-SH%402x.png`);
+    expect(skin.sample('failsound')).toBe(`${DEFAULT_URL}/FailSound.wav`);
+  });
+
+  it('resolves font glyphs from the ini prefix', () => {
+    const prefix = skin.ini.fonts.scorePrefix;
+    expect(skin.image(`${prefix}-0`)).toEqual({ url: `${DEFAULT_URL}/num/berlin-0.png`, scale: 1 });
+    expect(skin.image(`${prefix}-percent`)?.url).toBe(`${DEFAULT_URL}/num/berlin-percent.png`);
+    expect(skin.image('num\\berlin-9')?.url).toBe(`${DEFAULT_URL}/num/berlin-9.png`);
+    expect(skin.image(`${skin.ini.fonts.hitCirclePrefix}-3`)?.url).toBe(
+      `${DEFAULT_URL}/default-3.png`,
+    );
+  });
+
+  it('reads animation frames up to the first gap', () => {
+    const frames = skin.animation('followpoint');
+    expect(frames).toHaveLength(10);
+    expect(frames[0]).toEqual({ url: `${DEFAULT_URL}/followpoint-0.png`, scale: 1 });
+    expect(frames[9]?.url).toBe(`${DEFAULT_URL}/followpoint-9.png`);
+  });
+
+  it('prefers animation frames over the static image', () => {
+    expect(skin.animation('hit300')).toEqual([
+      { url: `${DEFAULT_URL}/hit300-0.png`, scale: 1 },
+      { url: `${DEFAULT_URL}/hit300-1.png`, scale: 1 },
+    ]);
+    // image() is the static lookup.
+    expect(skin.image('hit300')?.scale).toBe(2);
+  });
+
+  it('falls back to the static image as a single frame', () => {
+    expect(skin.animation('hit100')).toEqual([{ url: `${DEFAULT_URL}/hit100.png`, scale: 1 }]);
+    expect(skin.animation('play-skip')).toEqual([
+      { url: `${DEFAULT_URL}/play-skip%402x.png`, scale: 2 },
+    ]);
+    expect(skin.animation('nothing')).toEqual([]);
+  });
+
+  it('uses the slider ball naming without a separator', () => {
+    expect(skin.animation('sliderb', '')).toEqual([
+      { url: `${DEFAULT_URL}/sliderb0%402x.png`, scale: 2 },
+    ]);
+    // With the default separator there is no "sliderb-0" and no static "sliderb".
+    expect(skin.animation('sliderb')).toEqual([]);
+  });
+
+  it('reports own elements', () => {
+    expect(skin.hasOwn('spinner-background')).toBe(true);
+    expect(skin.hasOwn('spinner-circle')).toBe(true);
+    expect(skin.hasOwn('spinner-middle2')).toBe(true);
+    expect(skin.hasOwn('sliderendcircle')).toBe(true);
+    expect(skin.hasOwn('sliderstartcircle')).toBe(false);
+    expect(skin.hasOwn('sliderstartcircleoverlay')).toBe(true);
+  });
+
+  it('accepts jpg only for backgrounds', () => {
+    expect(skin.image('menu-background')?.url).toBe(`${DEFAULT_URL}/menu-background.jpg`);
+    expect(skin.image('playfield')).toEqual({ url: `${DEFAULT_URL}/playfield%402x.jpg`, scale: 2 });
+    const odd = createSkinResolver(manifest('odd', ['hitcircle.jpg', 'hitcircle.gif']), null);
+    expect(odd.image('hitcircle')).toBeNull();
+  });
+
+  it('resolves samples by extension order wav, ogg, mp3', () => {
+    expect(skin.sample('combobreak')).toBe(`${DEFAULT_URL}/combobreak.wav`);
+    expect(skin.sample('applause')).toBe(`${DEFAULT_URL}/applause.mp3`);
+    expect(skin.sample('spinnerspin')).toBeNull();
+    // Files in sub-folders are only found by their full name.
+    expect(skin.sample('soft-hitfinish')).toBeNull();
+    expect(skin.sample('hitsound/soft-hitfinish')).toBe(
+      `${DEFAULT_URL}/hitsound/soft-hitfinish.wav`,
+    );
+    const ogg = createSkinResolver(manifest('s', ['a.ogg', 'a.mp3', 'b.MP3']), null);
+    expect(ogg.sample('a')).toBe('ord://library/skins/s/a.ogg');
+    expect(ogg.sample('b')).toBe('ord://library/skins/s/b.MP3');
+  });
+
+  it('ignores inherited property names', () => {
+    expect(skin.image('constructor')).toBeNull();
+    expect(skin.sample('tostring')).toBeNull();
+    expect(skin.hasOwn('hasownproperty')).toBe(false);
+  });
+
+  it('returns the same objects on repeated lookups', () => {
+    expect(skin.image('hitcircle')).toBe(skin.image('hitcircle'));
+    expect(skin.animation('followpoint')).toBe(skin.animation('followpoint'));
+    expect(Object.isFrozen(skin.animation('followpoint'))).toBe(true);
+  });
+});
+
+describe('createSkinResolver with a selected skin and the default skin', () => {
+  const selected = manifest(
+    'My Skin [v2]',
+    [
+      'skin.ini',
+      'HitCircle.png',
+      'cursor@2x.png',
+      // Static only, while the default skin has an animation.
+      'followpoint.png',
+      // Mixed resolutions inside one animation; frame 3 is missing.
+      'hit100-0.png',
+      'hit100-0@2x.png',
+      'hit100-1.png',
+      'hit100-2@2x.png',
+      'hit100-4.png',
+      'sliderb0.png',
+      'sliderb1.png',
+      'sliderb2.png',
+      'spinner-circle.png',
+      'combobreak.ogg',
+    ],
+    '[General]\nName: Mine\nLayeredHitSounds: 0\n[Fonts]\nScorePrefix: fonts\\big',
+  );
+  const selectedUrl = 'ord://library/skins/My%20Skin%20%5Bv2%5D';
+  const skin = createSkinResolver(selected, DEFAULT_SKIN);
+
+  it('uses the selected skin ini, never the default one', () => {
+    expect(skin.ini.general.name).toBe('Mine');
+    expect(skin.ini.general.layeredHitSounds).toBe(false);
+    expect(skin.ini.fonts.scorePrefix).toBe('fonts/big');
+  });
+
+  it('takes the selected skin first, in any resolution', () => {
+    // The selected skin's normal file wins over nothing; its @2x wins over the default's normal.
+    expect(skin.image('hitcircle')).toEqual({ url: `${selectedUrl}/HitCircle.png`, scale: 1 });
+    expect(skin.image('cursor')).toEqual({ url: `${selectedUrl}/cursor%402x.png`, scale: 2 });
+  });
+
+  it('prefers a normal file of the selected skin over an @2x file of the default skin', () => {
+    const low = createSkinResolver(manifest('low', ['hit300.png']), DEFAULT_SKIN);
+    expect(low.image('hit300')).toEqual({ url: 'ord://library/skins/low/hit300.png', scale: 1 });
+  });
+
+  it('falls back to the default skin per element', () => {
+    expect(skin.image('approachcircle')?.url).toBe(`${DEFAULT_URL}/approachcircle.png`);
+    expect(skin.image('hit300')).toEqual({ url: `${DEFAULT_URL}/hit300%402x.png`, scale: 2 });
+    expect(skin.sample('spinnerbonus')).toBe(`${DEFAULT_URL}/spinnerbonus.wav`);
+    expect(skin.sample('combobreak')).toBe(`${selectedUrl}/combobreak.ogg`);
+    // The font prefix of the selected skin has no glyphs anywhere.
+    expect(skin.image('fonts/big-0')).toBeNull();
+  });
+
+  it('keeps a static element of the selected skin over an animation of the default skin', () => {
+    expect(skin.animation('followpoint')).toEqual([
+      { url: `${selectedUrl}/followpoint.png`, scale: 1 },
+    ]);
+  });
+
+  it('takes a whole animation from one skin', () => {
+    expect(skin.animation('hit300').map((frame) => frame.url)).toEqual([
+      `${DEFAULT_URL}/hit300-0.png`,
+      `${DEFAULT_URL}/hit300-1.png`,
+    ]);
+    expect(skin.animation('sliderb', '').map((frame) => frame.url)).toEqual([
+      `${selectedUrl}/sliderb0.png`,
+      `${selectedUrl}/sliderb1.png`,
+      `${selectedUrl}/sliderb2.png`,
+    ]);
+  });
+
+  it('resolves each frame on its own when @2x and normal frames are mixed', () => {
+    // The default skin's static hit100 is not used to fill the gap at frame 3.
+    expect(skin.animation('hit100')).toEqual([
+      { url: `${selectedUrl}/hit100-0%402x.png`, scale: 2 },
+      { url: `${selectedUrl}/hit100-1.png`, scale: 1 },
+      { url: `${selectedUrl}/hit100-2%402x.png`, scale: 2 },
+    ]);
+  });
+
+  it('reports only the selected skin in hasOwn', () => {
+    expect(skin.hasOwn('spinner-circle')).toBe(true);
+    expect(skin.hasOwn('spinner-background')).toBe(false);
+    expect(skin.hasOwn('cursor')).toBe(true);
+    expect(skin.hasOwn('HITCIRCLE')).toBe(true);
+    expect(skin.hasOwn('approachcircle')).toBe(false);
+  });
+
+  it('treats the same manifest passed twice as a single skin', () => {
+    const same = createSkinResolver(DEFAULT_SKIN, { ...DEFAULT_SKIN });
+    expect(same.image('hitcircle')?.url).toBe(`${DEFAULT_URL}/hitcircle.png`);
+    expect(same.hasOwn('hitcircle')).toBe(true);
+    expect(same.image('nothing')).toBeNull();
+  });
+});
+
+describe('loadSkin', () => {
+  const manifests: Record<string, SkinManifest> = {
+    [DEFAULT_ID]: DEFAULT_SKIN,
+    other: manifest('other', ['hitcircle@2x.png']),
+  };
+  let requested: string[];
+
+  /** Answers `library.skinManifest` the way the main process does. */
+  function stubBridge(): void {
+    requested = [];
+    vi.stubGlobal('window', {
+      ord: {
+        invoke(channel: string, request: { id: string }) {
+          requested.push(`${channel} ${request.id}`);
+          const found = manifests[request.id];
+          return Promise.resolve(
+            found
+              ? { ok: true, value: found }
+              : { ok: false, error: { code: 'NOT_FOUND', message: 'Skin not found.' } },
+          );
+        },
+        pathForFile: () => '',
+      },
+    });
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('asks for the selected and the fallback manifest', async () => {
+    stubBridge();
+    const skin = await loadSkin('other', DEFAULT_ID);
+    expect([...requested].sort()).toEqual([
+      'library.skinManifest builtin:clean',
+      'library.skinManifest other',
+    ]);
+    expect(skin.image('hitcircle')).toEqual({
+      url: 'ord://library/skins/other/hitcircle%402x.png',
+      scale: 2,
+    });
+    expect(skin.image('hitcircleoverlay')?.url).toBe(`${DEFAULT_URL}/hitcircleoverlay.png`);
+  });
+
+  it('asks once when the selected skin is the fallback skin', async () => {
+    stubBridge();
+    const skin = await loadSkin(DEFAULT_ID, DEFAULT_ID);
+    expect(requested).toHaveLength(1);
+    expect(skin.ini.general.name).toBe('Test Skin');
+  });
+
+  it('asks once when there is no fallback skin', async () => {
+    stubBridge();
+    const skin = await loadSkin('other', null);
+    expect(requested).toEqual(['library.skinManifest other']);
+    expect(skin.image('approachcircle')).toBeNull();
+  });
+
+  it('rejects with the error code when a skin does not exist', async () => {
+    stubBridge();
+    await expect(loadSkin('gone', DEFAULT_ID)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
