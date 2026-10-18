@@ -25,7 +25,8 @@ export function makeZip(entries: readonly ZipEntry[]): Buffer {
 
   for (const entry of entries) {
     const name = Buffer.from(entry.name, 'utf-8');
-    const data = typeof entry.data === 'string' ? Buffer.from(entry.data, 'utf-8') : Buffer.from(entry.data);
+    const data =
+      typeof entry.data === 'string' ? Buffer.from(entry.data, 'utf-8') : Buffer.from(entry.data);
     const crc = zlib.crc32(data);
     const payload = entry.deflate ? zlib.deflateRawSync(data) : data;
     const method = entry.deflate ? 8 : 0;
@@ -80,7 +81,13 @@ export interface OsuFileOptions {
 
 /** A small but valid `.osu` file: two circles, a slider and a spinner, 4 seconds long. */
 export function makeOsuFile(options: OsuFileOptions = {}): string {
-  const { version = 'Easy', mode = 0, title = 'Test Song', audio = 'audio.mp3', background = 'bg.jpg' } = options;
+  const {
+    version = 'Easy',
+    mode = 0,
+    title = 'Test Song',
+    audio = 'audio.mp3',
+    background = 'bg.jpg',
+  } = options;
   return [
     'osu file format v14',
     '',

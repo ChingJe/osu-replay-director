@@ -1,5 +1,11 @@
 import { mkdir, rm } from 'node:fs/promises';
-import type { BeatmapSetInfo, BeatmapSetManifest, ImportResult, SkinInfo, SkinManifest } from '@ord/core';
+import type {
+  BeatmapSetInfo,
+  BeatmapSetManifest,
+  ImportResult,
+  SkinInfo,
+  SkinManifest,
+} from '@ord/core';
 import type { DataPaths } from './data-dir.ts';
 import { OrdError, toIpcError } from './errors.ts';
 import { Importer, restoreParkedData } from './import/importer.ts';

@@ -7,7 +7,10 @@ import { importBytes, makeTempRoot, makeZip, openTestLibrary, removeTempRoot } f
 
 describe('toIpcError', () => {
   it('passes OrdError codes and messages through', () => {
-    expect(toIpcError(new OrdError('NOT_FOUND', 'Skin not found.'))).toEqual({ code: 'NOT_FOUND', message: 'Skin not found.' });
+    expect(toIpcError(new OrdError('NOT_FOUND', 'Skin not found.'))).toEqual({
+      code: 'NOT_FOUND',
+      message: 'Skin not found.',
+    });
   });
 
   it('hides the details of any other error', () => {
@@ -17,10 +20,13 @@ describe('toIpcError', () => {
   });
 
   it('does not blame the archive for a local file system error', () => {
-    const diskFull = Object.assign(new Error("ENOSPC: no space left on device, write '/home/user/x'"), {
-      code: 'ENOSPC',
-      syscall: 'write',
-    });
+    const diskFull = Object.assign(
+      new Error("ENOSPC: no space left on device, write '/home/user/x'"),
+      {
+        code: 'ENOSPC',
+        syscall: 'write',
+      },
+    );
     const error = toIpcError(toExtractError(diskFull));
     expect(error.code).toBe('INTERNAL');
     expect(error.message).not.toMatch(/corrupt|\/home/i);
@@ -51,20 +57,35 @@ describe('built-in skins', () => {
   }
 
   it('are none when the folder is missing or empty', async () => {
-    expect(await (await openTestLibrary(dataDir, { builtinSkins })).library.listSkins()).toEqual([]);
+    expect(await (await openTestLibrary(dataDir, { builtinSkins })).library.listSkins()).toEqual(
+      [],
+    );
     await mkdir(builtinSkins);
-    expect(await (await openTestLibrary(dataDir, { builtinSkins })).library.listSkins()).toEqual([]);
+    expect(await (await openTestLibrary(dataDir, { builtinSkins })).library.listSkins()).toEqual(
+      [],
+    );
   });
 
   it('lists every sub-folder with a skin.ini, first, with manifests', async () => {
-    await addBuiltin('clean', { 'skin.ini': '[General]\nName: Clean\nAuthor: osu-replay-director\n', 'hitcircle.png': 'png' });
-    await addBuiltin('Neon', { 'Skin.INI': '[General]\nAuthor: someone\n', 'Sounds/Drum-HitNormal.wav': 'wav' });
+    await addBuiltin('clean', {
+      'skin.ini': '[General]\nName: Clean\nAuthor: osu-replay-director\n',
+      'hitcircle.png': 'png',
+    });
+    await addBuiltin('Neon', {
+      'Skin.INI': '[General]\nAuthor: someone\n',
+      'Sounds/Drum-HitNormal.wav': 'wav',
+    });
     await addBuiltin('no-ini', { 'cursor.png': 'png' });
     await addBuiltin('nested', { 'inner/skin.ini': '[General]\nName: Nested\n' });
     await writeFile(path.join(builtinSkins, 'stray.txt'), 'not a skin');
 
     const { library } = await openTestLibrary(dataDir, { builtinSkins });
-    const imported = await importBytes(library, tempRoot, 'clean.osk', makeZip([{ name: 'skin.ini', data: '[General]\nName: Aaa\n' }]));
+    const imported = await importBytes(
+      library,
+      tempRoot,
+      'clean.osk',
+      makeZip([{ name: 'skin.ini', data: '[General]\nName: Aaa\n' }]),
+    );
     expect(imported).toMatchObject({ ok: true, id: 'clean' });
 
     expect(await library.listSkins()).toEqual([
@@ -77,20 +98,30 @@ describe('built-in skins', () => {
 
     const clean = await library.skinManifest(builtinSkinId('clean'));
     expect(clean.id).toBe('builtin:clean');
-    expect({ ...clean.files }).toEqual({ 'skin.ini': 'skin.ini', 'hitcircle.png': 'hitcircle.png' });
+    expect({ ...clean.files }).toEqual({
+      'skin.ini': 'skin.ini',
+      'hitcircle.png': 'hitcircle.png',
+    });
     expect(clean.ini.general).toMatchObject({ name: 'Clean', author: 'osu-replay-director' });
     expect({ ...(await library.skinManifest('builtin:Neon')).files }).toEqual({
       'skin.ini': 'Skin.INI',
       'sounds/drum-hitnormal.wav': 'Sounds/Drum-HitNormal.wav',
     });
     expect((await library.skinManifest('clean')).ini.general.name).toBe('Aaa');
-    await expect(library.skinManifest('builtin:no-ini')).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(library.skinManifest('builtin:nested')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(library.skinManifest('builtin:no-ini')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(library.skinManifest('builtin:nested')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
 
     // Every file in a manifest can be fetched through ord://builtin-skin/<folder>/.
     const roots = { library: dataDir, builtinSkins, app: null };
     for (const actual of Object.values(clean.files)) {
-      const resolved = await resolveOrdUrl(`ord://builtin-skin/clean/${encodeURIComponent(actual)}`, roots);
+      const resolved = await resolveOrdUrl(
+        `ord://builtin-skin/clean/${encodeURIComponent(actual)}`,
+        roots,
+      );
       expect(resolved).toMatchObject({ ok: true });
     }
   });
@@ -100,13 +131,16 @@ describe('built-in skins', () => {
     expect(sanitizeId('builtin:clean')).toBe('builtinclean');
   });
 
-  it.skipIf(process.platform === 'win32')('ignore a folder that is a symbolic link to a skin elsewhere', async () => {
-    const outside = path.join(tempRoot, 'outside');
-    await mkdir(outside);
-    await writeFile(path.join(outside, 'skin.ini'), '[General]\nName: Outside\n');
-    await mkdir(builtinSkins);
-    await symlink(outside, path.join(builtinSkins, 'linked'));
-    const { library } = await openTestLibrary(dataDir, { builtinSkins });
-    expect(await library.listSkins()).toEqual([]);
-  });
+  it.skipIf(process.platform === 'win32')(
+    'ignore a folder that is a symbolic link to a skin elsewhere',
+    async () => {
+      const outside = path.join(tempRoot, 'outside');
+      await mkdir(outside);
+      await writeFile(path.join(outside, 'skin.ini'), '[General]\nName: Outside\n');
+      await mkdir(builtinSkins);
+      await symlink(outside, path.join(builtinSkins, 'linked'));
+      const { library } = await openTestLibrary(dataDir, { builtinSkins });
+      expect(await library.listSkins()).toEqual([]);
+    },
+  );
 });

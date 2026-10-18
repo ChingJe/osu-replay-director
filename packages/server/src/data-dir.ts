@@ -37,7 +37,10 @@ export function resolveDataDir(options: DataDirOptions = {}): string {
   let base: string;
   if (platform === 'win32') {
     const localAppData = env.LOCALAPPDATA;
-    base = localAppData && p.isAbsolute(localAppData) ? localAppData : p.join(homedir, 'AppData', 'Local');
+    base =
+      localAppData && p.isAbsolute(localAppData)
+        ? localAppData
+        : p.join(homedir, 'AppData', 'Local');
   } else if (platform === 'darwin') {
     base = p.join(homedir, 'Library', 'Application Support');
   } else {

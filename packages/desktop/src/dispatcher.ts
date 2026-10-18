@@ -51,7 +51,10 @@ function isPathsRequest(value: unknown): boolean {
   return (
     Array.isArray(paths) &&
     paths.length <= MAX_IMPORT_PATHS &&
-    paths.every((p) => typeof p === 'string' && p.length > 0 && p.length <= MAX_PATH_LENGTH && !p.includes('\0'))
+    paths.every(
+      (p) =>
+        typeof p === 'string' && p.length > 0 && p.length <= MAX_PATH_LENGTH && !p.includes('\0'),
+    )
   );
 }
 
@@ -77,13 +80,19 @@ export type Dispatch = (channel: unknown, request: unknown) => Promise<IpcResult
  * error code, anything else a generic `INTERNAL` error (and is passed to
  * `onUnexpectedError` for logging).
  */
-export function createDispatcher(handlers: IpcHandlers, onUnexpectedError: (error: unknown) => void = () => {}): Dispatch {
+export function createDispatcher(
+  handlers: IpcHandlers,
+  onUnexpectedError: (error: unknown) => void = () => {},
+): Dispatch {
   return async (channel, request) => {
     if (!isIpcChannel(channel)) {
       return { ok: false, error: { code: 'BAD_REQUEST', message: 'Unknown channel.' } };
     }
     if (!isValidRequest(channel, request)) {
-      return { ok: false, error: { code: 'BAD_REQUEST', message: `Invalid request for ${channel}.` } };
+      return {
+        ok: false,
+        error: { code: 'BAD_REQUEST', message: `Invalid request for ${channel}.` },
+      };
     }
     try {
       const handler = handlers[channel] as (request: unknown) => Promise<unknown>;

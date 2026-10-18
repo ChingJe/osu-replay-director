@@ -44,7 +44,12 @@ const WHITE = hex('#ffffff');
 const BLACK = hex('#000000');
 
 /** Judgement colours. */
-const JUDGEMENT = { 300: hex('#7cc4ff'), 100: hex('#7ef08a'), 50: hex('#ffd27c'), 0: hex('#ff5a6a') } as const;
+const JUDGEMENT = {
+  300: hex('#7cc4ff'),
+  100: hex('#7ef08a'),
+  50: hex('#ffd27c'),
+  0: hex('#ff5a6a'),
+} as const;
 const PASS = hex('#7ef08a');
 const FAIL = hex('#ff5a6a');
 
@@ -186,7 +191,13 @@ function looks(style: StyleName): Look {
         },
         trail: hex('#ff4f9a'),
         text: { colour: WHITE, weight: 800 },
-        spinner: { width: 10, bottomAlpha: 0.35, discAlpha: 0.12, approachWidth: 5, approachAlpha: 0.8 },
+        spinner: {
+          width: 10,
+          bottomAlpha: 0.35,
+          discAlpha: 0.12,
+          approachWidth: 5,
+          approachAlpha: 0.8,
+        },
       };
     case 'neon': {
       const accent = hex(palette[0]!);
@@ -196,16 +207,22 @@ function looks(style: StyleName): Look {
         accent,
         hitCircle(s) {
           s.fill(disc(s.cx, s.cy, R), WHITE, { alpha: 0.08 });
-          s.fill(ring(s.cx, s.cy, R * 0.9, R * 0.1), WHITE, { glow: { colour: WHITE, blur: radiusBlur(0.5) } });
+          s.fill(ring(s.cx, s.cy, R * 0.9, R * 0.1), WHITE, {
+            glow: { colour: WHITE, blur: radiusBlur(0.5) },
+          });
         },
         overlay() {
           // Nothing: the whole circle is tinted.
         },
         approach(s) {
-          s.fill(ring(s.cx, s.cy, R, R * 0.05), WHITE, { glow: { colour: WHITE, blur: radiusBlur(0.4) } });
+          s.fill(ring(s.cx, s.cy, R, R * 0.05), WHITE, {
+            glow: { colour: WHITE, blur: radiusBlur(0.4) },
+          });
         },
         sliderBall(s) {
-          s.fill(disc(s.cx, s.cy, R * 0.6), WHITE, { glow: { colour: WHITE, blur: radiusBlur(1) } });
+          s.fill(disc(s.cx, s.cy, R * 0.6), WHITE, {
+            glow: { colour: WHITE, blur: radiusBlur(1) },
+          });
         },
         followCircle(s) {
           s.fill(ring(s.cx, s.cy, R * 2, R * 0.05), accent, { alpha: 0.7 });
@@ -220,7 +237,9 @@ function looks(style: StyleName): Look {
         missSize: 1.1,
         judgementGlow: true,
         cursor(s) {
-          s.fill(disc(s.cx, s.cy, 7 * K), hex('#c8f3ff'), { glow: { colour: accent, blur: screenBlur(18) } });
+          s.fill(disc(s.cx, s.cy, 7 * K), hex('#c8f3ff'), {
+            glow: { colour: accent, blur: screenBlur(18) },
+          });
         },
         trail: accent,
         text: { colour: WHITE, weight: 300, glow: { colour: accent, blur: 40 } },
@@ -301,7 +320,12 @@ function drawText(
   const em = capHeight / CAP;
   const pen = WEIGHT[paint.weight] * em;
   const gap = options.gap ?? 0.12 * capHeight;
-  const layout = { height: capHeight, pen, gap, ...(options.digitCell !== undefined ? { digitCell: options.digitCell } : {}) };
+  const layout = {
+    height: capHeight,
+    pen,
+    gap,
+    ...(options.digitCell !== undefined ? { digitCell: options.digitCell } : {}),
+  };
   const inkWidth = textWidth(text, layout) + pen;
   const glowBlur = paint.glow ? (paint.glow.blur * capHeight) / 128 : 0;
   const shadowBlur = options.shadow ? capHeight * 0.12 : 0;
@@ -316,8 +340,13 @@ function drawText(
     x: (width - inkWidth) / 2 + pen / 2,
     y: (height - capHeight) / 2,
   });
-  if (shadowBlur > 0) s.fill(shape, BLACK, { alpha: 0.5, glow: { colour: BLACK, blur: shadowBlur } });
-  s.fill(shape, paint.colour, paint.glow ? { glow: { colour: paint.glow.colour, blur: glowBlur } } : {});
+  if (shadowBlur > 0)
+    s.fill(shape, BLACK, { alpha: 0.5, glow: { colour: BLACK, blur: shadowBlur } });
+  s.fill(
+    shape,
+    paint.colour,
+    paint.glow ? { glow: { colour: paint.glow.colour, blur: glowBlur } } : {},
+  );
   return { surface: s, spare: width - inkWidth };
 }
 
@@ -342,20 +371,54 @@ export function drawStyle(style: StyleName): SkinImages {
 
   // Hit circles. The neon glow reaches past the circle.
   const circleRadius = R + (style === 'neon' ? glowReach(radiusBlur(0.5)) : 2);
-  add('hitcircle@2x.png', square(circleRadius, (s) => look.hitCircle(s)));
-  add('hitcircleoverlay@2x.png', square(circleRadius, (s) => look.overlay(s)));
-  add('approachcircle@2x.png', square(R + (style === 'neon' ? glowReach(radiusBlur(0.4)) : 10), (s) => look.approach(s)));
-  add('lighting@2x.png', square(R * 1.6, (s) => s.fill(disc(s.cx, s.cy, R * 0.45), WHITE, { alpha: 0.6, glow: { colour: WHITE, blur: R * 0.6 } })));
+  add(
+    'hitcircle@2x.png',
+    square(circleRadius, (s) => look.hitCircle(s)),
+  );
+  add(
+    'hitcircleoverlay@2x.png',
+    square(circleRadius, (s) => look.overlay(s)),
+  );
+  add(
+    'approachcircle@2x.png',
+    square(R + (style === 'neon' ? glowReach(radiusBlur(0.4)) : 10), (s) => look.approach(s)),
+  );
+  add(
+    'lighting@2x.png',
+    square(R * 1.6, (s) =>
+      s.fill(disc(s.cx, s.cy, R * 0.45), WHITE, {
+        alpha: 0.6,
+        glow: { colour: WHITE, blur: R * 0.6 },
+      }),
+    ),
+  );
 
   // Sliders.
-  add('sliderb0@2x.png', square(style === 'neon' ? R * 0.6 + glowReach(radiusBlur(1)) : R * 0.92, (s) => look.sliderBall(s)));
-  add('sliderfollowcircle@2x.png', square(R * 2.2, (s) => look.followCircle(s)));
+  add(
+    'sliderb0@2x.png',
+    square(style === 'neon' ? R * 0.6 + glowReach(radiusBlur(1)) : R * 0.92, (s) =>
+      look.sliderBall(s),
+    ),
+  );
+  add(
+    'sliderfollowcircle@2x.png',
+    square(R * 2.2, (s) => look.followCircle(s)),
+  );
   const decoGlow = look.glow?.(circleBlur(10));
   const decoReach = decoGlow ? glowReach(decoGlow.blur) : 2;
   add(
     'reversearrow@2x.png',
     square(R * 0.45 + decoReach, (s) => {
-      const arrow = strokes([[[s.cx - R * 0.17, s.cy - R * 0.3], [s.cx + R * 0.15, s.cy], [s.cx - R * 0.17, s.cy + R * 0.3]]], look.pen);
+      const arrow = strokes(
+        [
+          [
+            [s.cx - R * 0.17, s.cy - R * 0.3],
+            [s.cx + R * 0.15, s.cy],
+            [s.cx - R * 0.17, s.cy + R * 0.3],
+          ],
+        ],
+        look.pen,
+      );
       s.fill(arrow, look.ink, decoGlow ? { glow: decoGlow } : {});
     }),
   );
@@ -363,7 +426,12 @@ export function drawStyle(style: StyleName): SkinImages {
     'sliderscorepoint@2x.png',
     square(R * 0.12 + decoReach, (s) => {
       if (style === 'line') s.fill(ring(s.cx, s.cy, R * 0.09, R * 0.025), look.ink);
-      else s.fill(disc(s.cx, s.cy, R * (style === 'flat' ? 0.12 : style === 'neon' ? 0.08 : 0.1)), look.ink, decoGlow ? { glow: decoGlow } : {});
+      else
+        s.fill(
+          disc(s.cx, s.cy, R * (style === 'flat' ? 0.12 : style === 'neon' ? 0.08 : 0.1)),
+          look.ink,
+          decoGlow ? { glow: decoGlow } : {},
+        );
     }),
   );
   {
@@ -372,10 +440,22 @@ export function drawStyle(style: StyleName): SkinImages {
     const width = style === 'flat' ? R * 0.1 : style === 'line' ? R * 0.025 : R * 0.055;
     const reach = decoReach;
     const s = new Surface(even(length + width + reach * 2 + 4), even(width + reach * 2 + 4));
-    const dash = style === 'flat'
-      ? disc(s.cx, s.cy, width / 2)
-      : strokes([[[s.cx - length / 2, s.cy], [s.cx + length / 2, s.cy]]], width);
-    s.fill(dash, look.ink, { alpha: style === 'line' ? 0.6 : 0.8, ...(decoGlow ? { glow: decoGlow } : {}) });
+    const dash =
+      style === 'flat'
+        ? disc(s.cx, s.cy, width / 2)
+        : strokes(
+            [
+              [
+                [s.cx - length / 2, s.cy],
+                [s.cx + length / 2, s.cy],
+              ],
+            ],
+            width,
+          );
+    s.fill(dash, look.ink, {
+      alpha: style === 'line' ? 0.6 : 0.8,
+      ...(decoGlow ? { glow: decoGlow } : {}),
+    });
     add('followpoint@2x.png', s);
   }
 
@@ -385,11 +465,21 @@ export function drawStyle(style: StyleName): SkinImages {
   const numberPaint: TextPaint = {
     colour: look.ink,
     weight: look.numberWeight,
-    ...(look.numberGlow ? { glow: { colour: look.numberGlow, blur: (radiusBlur(0.4) / NUMBER_SCALE) * (128 / (numberEm * CAP)) } } : {}),
+    ...(look.numberGlow
+      ? {
+          glow: {
+            colour: look.numberGlow,
+            blur: (radiusBlur(0.4) / NUMBER_SCALE) * (128 / (numberEm * CAP)),
+          },
+        }
+      : {}),
   };
   let hitCircleSpare = 0;
   for (let d = 0; d <= 9; d++) {
-    const glyph = drawText(String(d), numberEm * CAP, numberPaint, { gap: numberGap, digitCell: 0.6 });
+    const glyph = drawText(String(d), numberEm * CAP, numberPaint, {
+      gap: numberGap,
+      digitCell: 0.6,
+    });
     hitCircleSpare = Math.max(hitCircleSpare, glyph.spare);
     add(`default-${d}@2x.png`, glyph.surface);
   }
@@ -408,7 +498,11 @@ export function drawStyle(style: StyleName): SkinImages {
   ];
   // Every score glyph gets the same spare width so that one overlap fits all.
   const scoreImages = scoreGlyphs.map(([char, suffix]) => {
-    const glyph = drawText(char, scoreCap, scorePaint, { gap: scoreGap, digitCell: 0.6, shadow: !look.text.glow });
+    const glyph = drawText(char, scoreCap, scorePaint, {
+      gap: scoreGap,
+      digitCell: 0.6,
+      shadow: !look.text.glow,
+    });
     scoreSpare = Math.max(scoreSpare, glyph.spare);
     return [suffix, glyph.surface] as const;
   });
@@ -420,7 +514,9 @@ export function drawStyle(style: StyleName): SkinImages {
     const paint: TextPaint = {
       colour: JUDGEMENT[value],
       weight: look.judgementWeight,
-      ...(look.judgementGlow ? { glow: { colour: JUDGEMENT[value], blur: circleBlur(14) * (128 / (em * CAP)) } } : {}),
+      ...(look.judgementGlow
+        ? { glow: { colour: JUDGEMENT[value], blur: circleBlur(14) * (128 / (em * CAP)) } }
+        : {}),
     };
     const image = drawText(String(value), em * CAP, paint, { gap: 0.05 * em, padding: 4 }).surface;
     add(`hit${value}@2x.png`, image);
@@ -439,8 +535,14 @@ export function drawStyle(style: StyleName): SkinImages {
     const h = size / 2;
     const cross = strokes(
       [
-        [[s.cx - h, s.cy - h], [s.cx + h, s.cy + h]],
-        [[s.cx + h, s.cy - h], [s.cx - h, s.cy + h]],
+        [
+          [s.cx - h, s.cy - h],
+          [s.cx + h, s.cy + h],
+        ],
+        [
+          [s.cx + h, s.cy - h],
+          [s.cx - h, s.cy + h],
+        ],
       ],
       pen,
     );
@@ -450,8 +552,14 @@ export function drawStyle(style: StyleName): SkinImages {
 
   // Cursor.
   const cursorReach = style === 'neon' ? 7 * K + glowReach(screenBlur(18)) : 13 * K;
-  add('cursor@2x.png', square(cursorReach, (s) => look.cursor(s)));
-  add('cursortrail@2x.png', square(6 * K + 2, (s) => s.fill(disc(s.cx, s.cy, 6 * K), look.trail, { alpha: 0.6 })));
+  add(
+    'cursor@2x.png',
+    square(cursorReach, (s) => look.cursor(s)),
+  );
+  add(
+    'cursortrail@2x.png',
+    square(6 * K + 2, (s) => s.fill(disc(s.cx, s.cy, 6 * K), look.trail, { alpha: 0.6 })),
+  );
 
   // Spinner (the newer style: glow, bottom, top, middle, middle2).
   drawSpinner(look, style, add);
@@ -474,32 +582,57 @@ function drawSpinner(look: Look, style: StyleName, add: (name: string, s: Surfac
   const extent = radius + width + glowReach(glowBlur) + 4;
   const glow = look.glow?.(glowBlur);
 
-  add('spinner-bottom@2x.png', square(extent, (s) => {
-    if (sp.discAlpha !== undefined) s.fill(disc(s.cx, s.cy, radius), look.ink, { alpha: sp.discAlpha });
-    s.fill(ring(s.cx, s.cy, radius, width), style === 'neon' ? look.accent : look.ink, { alpha: sp.bottomAlpha });
-  }));
-  add('spinner-top@2x.png', square(extent, (s) => {
-    // A 60-degree arc that turns with the spinner.
-    const arc = strokes([arcPoints(s.cx, s.cy, radius, -120 * DEG, -60 * DEG)], width);
-    s.fill(arc, style === 'neon' ? look.accent : look.ink, glow ? { glow } : {});
-  }));
-  add('spinner-glow@2x.png', square(extent, (s) => {
-    s.fill(ring(s.cx, s.cy, radius, width), WHITE, { glow: { colour: WHITE, blur: glowBlur } });
-  }));
-  add('spinner-middle@2x.png', square(14 * K + (glow ? glowReach(glow.blur) : 0), (s) => {
-    const r = (style === 'flat' ? 10 : style === 'line' ? 2.5 : 4.5) * K;
-    s.fill(disc(s.cx, s.cy, r), WHITE, glow ? { glow } : {});
-  }));
-  add('spinner-middle2@2x.png', square(16 * K, (s) => {
-    s.fill(ring(s.cx, s.cy, 12 * K, Math.max(1, sp.width / 3) * K), look.ink, { alpha: 0.5 });
-  }));
+  add(
+    'spinner-bottom@2x.png',
+    square(extent, (s) => {
+      if (sp.discAlpha !== undefined)
+        s.fill(disc(s.cx, s.cy, radius), look.ink, { alpha: sp.discAlpha });
+      s.fill(ring(s.cx, s.cy, radius, width), style === 'neon' ? look.accent : look.ink, {
+        alpha: sp.bottomAlpha,
+      });
+    }),
+  );
+  add(
+    'spinner-top@2x.png',
+    square(extent, (s) => {
+      // A 60-degree arc that turns with the spinner.
+      const arc = strokes([arcPoints(s.cx, s.cy, radius, -120 * DEG, -60 * DEG)], width);
+      s.fill(arc, style === 'neon' ? look.accent : look.ink, glow ? { glow } : {});
+    }),
+  );
+  add(
+    'spinner-glow@2x.png',
+    square(extent, (s) => {
+      s.fill(ring(s.cx, s.cy, radius, width), WHITE, { glow: { colour: WHITE, blur: glowBlur } });
+    }),
+  );
+  add(
+    'spinner-middle@2x.png',
+    square(14 * K + (glow ? glowReach(glow.blur) : 0), (s) => {
+      const r = (style === 'flat' ? 10 : style === 'line' ? 2.5 : 4.5) * K;
+      s.fill(disc(s.cx, s.cy, r), WHITE, glow ? { glow } : {});
+    }),
+  );
+  add(
+    'spinner-middle2@2x.png',
+    square(16 * K, (s) => {
+      s.fill(ring(s.cx, s.cy, 12 * K, Math.max(1, sp.width / 3) * K), look.ink, { alpha: 0.5 });
+    }),
+  );
   const approachRadius = 158 * K;
-  add('spinner-approachcircle@2x.png', square(approachRadius + sp.approachWidth * K + (glow ? glowReach(glow.blur) : 4), (s) => {
-    s.fill(ring(s.cx, s.cy, approachRadius, sp.approachWidth * K), style === 'neon' ? look.accent : look.ink, {
-      alpha: sp.approachAlpha,
-      ...(glow ? { glow } : {}),
-    });
-  }));
+  add(
+    'spinner-approachcircle@2x.png',
+    square(approachRadius + sp.approachWidth * K + (glow ? glowReach(glow.blur) : 4), (s) => {
+      s.fill(
+        ring(s.cx, s.cy, approachRadius, sp.approachWidth * K),
+        style === 'neon' ? look.accent : look.ink,
+        {
+          alpha: sp.approachAlpha,
+          ...(glow ? { glow } : {}),
+        },
+      );
+    }),
+  );
 
   add('spinner-spin@2x.png', drawText('SPIN', 56, look.text, { gap: 0.3 * 56 }).surface);
   add('spinner-clear@2x.png', drawText('CLEAR', 96, look.text, { gap: 0.25 * 96 }).surface);
@@ -509,7 +642,13 @@ function drawSpinner(look: Look, style: StyleName, add: (name: string, s: Surfac
   const box = roundRect(4, 4, 552, 92, 46);
   s.fill(box, BLACK, { alpha: 0.5 });
   s.fill(ringOf(box, 3), look.ink, { alpha: 0.35 });
-  const label = textShape('RPM', { height: 36, pen: WEIGHT[look.text.weight === 800 ? 800 : 500] * (36 / CAP), gap: 8, x: 40, y: 32 });
+  const label = textShape('RPM', {
+    height: 36,
+    pen: WEIGHT[look.text.weight === 800 ? 800 : 500] * (36 / CAP),
+    gap: 8,
+    x: 40,
+    y: 32,
+  });
   s.fill(label.shape, look.ink, { alpha: 0.8 });
   add('spinner-rpm@2x.png', s);
 }
@@ -545,8 +684,16 @@ function drawHud(look: Look, add: (name: string, s: Surface) => void): void {
     s.fill(label.shape, look.ink);
     const chevrons = strokes(
       [
-        [[262, 52], [282, 72], [262, 92]],
-        [[290, 52], [310, 72], [290, 92]],
+        [
+          [262, 52],
+          [282, 72],
+          [262, 92],
+        ],
+        [
+          [290, 52],
+          [310, 72],
+          [290, 92],
+        ],
       ],
       Math.max(pen, 5),
     );
@@ -555,20 +702,54 @@ function drawHud(look: Look, add: (name: string, s: Surface) => void): void {
   }
 
   // Break results.
-  for (const [name, colour, pass] of [['section-pass', PASS, true], ['section-fail', FAIL, false]] as const) {
+  for (const [name, colour, pass] of [
+    ['section-pass', PASS, true],
+    ['section-fail', FAIL, false],
+  ] as const) {
     const blur = look.glow ? 40 : 0;
     const s = square(140 + glowReach(blur) + 8, () => {});
     const pen = Math.max(5, look.pen * 1.1);
     const mark = pass
-      ? strokes([[[s.cx - 60, s.cy + 4], [s.cx - 18, s.cy + 46], [s.cx + 62, s.cy - 44]]], pen * 1.3)
-      : strokes([[[s.cx - 48, s.cy - 48], [s.cx + 48, s.cy + 48]], [[s.cx + 48, s.cy - 48], [s.cx - 48, s.cy + 48]]], pen * 1.3);
+      ? strokes(
+          [
+            [
+              [s.cx - 60, s.cy + 4],
+              [s.cx - 18, s.cy + 46],
+              [s.cx + 62, s.cy - 44],
+            ],
+          ],
+          pen * 1.3,
+        )
+      : strokes(
+          [
+            [
+              [s.cx - 48, s.cy - 48],
+              [s.cx + 48, s.cy + 48],
+            ],
+            [
+              [s.cx + 48, s.cy - 48],
+              [s.cx - 48, s.cy + 48],
+            ],
+          ],
+          pen * 1.3,
+        );
     const shape = union(ring(s.cx, s.cy, 132, pen), mark);
     s.fill(shape, colour, blur > 0 ? { glow: { colour, blur } } : {});
     add(`${name}@2x.png`, s);
   }
 
   // Countdown.
-  add('ready@2x.png', drawText('READY', 128, look.text, { gap: 0.22 * 128, shadow: !look.text.glow }).surface);
-  for (const n of [3, 2, 1]) add(`count${n}@2x.png`, drawText(String(n), 280, look.text, { shadow: !look.text.glow }).surface);
-  add('go@2x.png', drawText('GO', 280, look.text, { gap: 0.2 * 280, shadow: !look.text.glow }).surface);
+  add(
+    'ready@2x.png',
+    drawText('READY', 128, look.text, { gap: 0.22 * 128, shadow: !look.text.glow }).surface,
+  );
+  for (const n of [3, 2, 1])
+    add(
+      `count${n}@2x.png`,
+      drawText(String(n), 280, look.text, { shadow: !look.text.glow }).surface,
+    );
+  add(
+    'go@2x.png',
+    drawText('GO', 280, look.text, { gap: 0.2 * 280, shadow: !look.text.glow }).surface,
+  );
 }

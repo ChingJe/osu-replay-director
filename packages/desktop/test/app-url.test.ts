@@ -5,7 +5,14 @@ describe('isAppUrl', () => {
   it('accepts only ord://app in production', () => {
     expect(isAppUrl('ord://app/index.html', null)).toBe(true);
     expect(isAppUrl('ord://app/', null)).toBe(true);
-    for (const url of ['ord://library/songs/a/b', 'ord://app.evil/', 'file:///index.html', 'https://example.com/', 'http://127.0.0.1:5173/', 'garbage']) {
+    for (const url of [
+      'ord://library/songs/a/b',
+      'ord://app.evil/',
+      'file:///index.html',
+      'https://example.com/',
+      'http://127.0.0.1:5173/',
+      'garbage',
+    ]) {
       expect(isAppUrl(url, null)).toBe(false);
     }
   });
@@ -13,7 +20,12 @@ describe('isAppUrl', () => {
   it('accepts only the dev server origin in development', () => {
     const dev = new URL('http://127.0.0.1:5173/');
     expect(isAppUrl('http://127.0.0.1:5173/index.html', dev)).toBe(true);
-    for (const url of ['http://127.0.0.1:5174/', 'http://localhost:5173/', 'https://127.0.0.1:5173/', 'ord://app/index.html']) {
+    for (const url of [
+      'http://127.0.0.1:5174/',
+      'http://localhost:5173/',
+      'https://127.0.0.1:5173/',
+      'ord://app/index.html',
+    ]) {
       expect(isAppUrl(url, dev)).toBe(false);
     }
   });
@@ -33,7 +45,14 @@ describe('parseDevServerUrl', () => {
 describe('isExternalLinkAllowed', () => {
   it('allows only https', () => {
     expect(isExternalLinkAllowed('https://osu.ppy.sh/')).toBe(true);
-    for (const url of ['http://osu.ppy.sh/', 'file:///etc/passwd', 'javascript:alert(1)', 'ord://app/', 'smb://host/share', 'x']) {
+    for (const url of [
+      'http://osu.ppy.sh/',
+      'file:///etc/passwd',
+      'javascript:alert(1)',
+      'ord://app/',
+      'smb://host/share',
+      'x',
+    ]) {
       expect(isExternalLinkAllowed(url)).toBe(false);
     }
   });

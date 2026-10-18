@@ -36,7 +36,9 @@ const FLOOR = 0.0001;
 /** The envelope used everywhere: up to `peak` in `a`, back down to the floor in `d`. */
 function envelope(t: number, start: number, a: number, peak: number, d: number): number {
   const p = Math.max(0.0002, peak);
-  return t < start + a ? expRamp(t, start, FLOOR, start + a, p) : expRamp(t, start + a, p, start + a + d, FLOOR);
+  return t < start + a
+    ? expRamp(t, start, FLOOR, start + a, p)
+    : expRamp(t, start + a, p, start + a + d, FLOOR);
 }
 
 class Track {
@@ -161,7 +163,14 @@ function noise(track: Track, t: number, options: NoiseOptions): void {
 }
 
 export type SampleSet = 'normal' | 'soft' | 'drum';
-export type HitSound = 'hitnormal' | 'hitwhistle' | 'hitfinish' | 'hitclap' | 'slidertick' | 'sliderslide' | 'sliderwhistle';
+export type HitSound =
+  | 'hitnormal'
+  | 'hitwhistle'
+  | 'hitfinish'
+  | 'hitclap'
+  | 'slidertick'
+  | 'sliderslide'
+  | 'sliderwhistle';
 
 /** The shared hit: a low thump with a small mid-range attack, plus a deeper drum layer. */
 function hit(track: Track, t: number): void {
@@ -173,7 +182,13 @@ function hit(track: Track, t: number): void {
 
 function finish(track: Track, t: number, set: SampleSet): void {
   tone(track, t, { f0: 150, f1: 60, peak: 0.6 * dB(-3), d: 0.35, glide: 0.18 });
-  noise(track, t, { type: 'bandpass', freq: set === 'drum' ? 1800 : 2400, q: 0.6, peak: 0.22 * dB(-3), d: set === 'soft' ? 0.4 : 0.3 });
+  noise(track, t, {
+    type: 'bandpass',
+    freq: set === 'drum' ? 1800 : 2400,
+    q: 0.6,
+    peak: 0.22 * dB(-3),
+    d: set === 'soft' ? 0.4 : 0.3,
+  });
   fm(track, t, {
     carrier: set === 'soft' ? 520 : 330,
     ratio: set === 'soft' ? 2 : 3.73,
@@ -185,7 +200,12 @@ function finish(track: Track, t: number, set: SampleSet): void {
 
 function clap(track: Track, t: number, set: SampleSet): void {
   for (let i = 0; i < 3; i++) {
-    noise(track, t + i * 0.009, { freq: set === 'drum' ? 900 : 1100, q: 0.9, peak: 2.2, d: i === 2 ? 0.1 : 0.01 });
+    noise(track, t + i * 0.009, {
+      freq: set === 'drum' ? 900 : 1100,
+      q: 0.9,
+      peak: 2.2,
+      d: i === 2 ? 0.1 : 0.01,
+    });
   }
   tone(track, t, { f0: 260, f1: 160, peak: 0.35, d: 0.07, glide: 0.04 });
 }
@@ -218,7 +238,14 @@ export function hitSound(set: SampleSet, name: HitSound): Sound {
       return oneShot((track, t) => hit(track, t));
     case 'hitwhistle':
       return oneShot((track, t) =>
-        tone(track, t, { f0: set === 'soft' ? 760 : 920, f1: set === 'soft' ? 700 : 860, peak: 0.6 * dB(-4), d: 0.2, glide: 0.14, a: 0.008 }),
+        tone(track, t, {
+          f0: set === 'soft' ? 760 : 920,
+          f1: set === 'soft' ? 700 : 860,
+          peak: 0.6 * dB(-4),
+          d: 0.2,
+          glide: 0.14,
+          a: 0.008,
+        }),
       );
     case 'hitfinish':
       return oneShot((track, t) => finish(track, t, set));
@@ -226,7 +253,9 @@ export function hitSound(set: SampleSet, name: HitSound): Sound {
       return oneShot((track, t) => clap(track, t, set));
     case 'slidertick':
       if (set === 'drum') return silent();
-      return oneShot((track, t) => tone(track, t, { f0: 780, f1: 620, peak: 0.6 * dB(-15), d: 0.04, glide: 0.02 }));
+      return oneShot((track, t) =>
+        tone(track, t, { f0: 780, f1: 620, peak: 0.6 * dB(-15), d: 0.04, glide: 0.02 }),
+      );
     case 'sliderslide':
     case 'sliderwhistle':
       return silent();
@@ -244,7 +273,8 @@ function spinnerSpin(): Sound {
   const length = Math.round((cycles * SAMPLE_RATE) / frequency);
   const level = 0.35 * dB(-28) * OUTPUT_GAIN;
   const out = new Float64Array(length);
-  for (let i = 0; i < length; i++) out[i] = Math.sin((2 * Math.PI * frequency * i) / SAMPLE_RATE) * level;
+  for (let i = 0; i < length; i++)
+    out[i] = Math.sin((2 * Math.PI * frequency * i) / SAMPLE_RATE) * level;
   return out;
 }
 
@@ -252,25 +282,62 @@ function spinnerSpin(): Sound {
 export function allSounds(): Map<string, Sound> {
   const sounds = new Map<string, Sound>();
   const sets: SampleSet[] = ['normal', 'soft', 'drum'];
-  const names: HitSound[] = ['hitnormal', 'hitwhistle', 'hitfinish', 'hitclap', 'slidertick', 'sliderslide', 'sliderwhistle'];
-  for (const set of sets) for (const name of names) sounds.set(`${set}-${name}.wav`, hitSound(set, name));
+  const names: HitSound[] = [
+    'hitnormal',
+    'hitwhistle',
+    'hitfinish',
+    'hitclap',
+    'slidertick',
+    'sliderslide',
+    'sliderwhistle',
+  ];
+  for (const set of sets)
+    for (const name of names) sounds.set(`${set}-${name}.wav`, hitSound(set, name));
 
   sounds.set('spinnerspin.wav', spinnerSpin());
-  sounds.set('spinnerbonus.wav', oneShot((track, t) => fm(track, t, { carrier: 880, ratio: 2, index: 90, peak: 0.55, d: 0.25 })));
-  sounds.set('combobreak.wav', oneShot((track, t) => tone(track, t, { f0: 300, f1: 60, peak: 0.6 * dB(-3), d: 0.32, glide: 0.25 })));
+  sounds.set(
+    'spinnerbonus.wav',
+    oneShot((track, t) => fm(track, t, { carrier: 880, ratio: 2, index: 90, peak: 0.55, d: 0.25 })),
+  );
+  sounds.set(
+    'combobreak.wav',
+    oneShot((track, t) =>
+      tone(track, t, { f0: 300, f1: 60, peak: 0.6 * dB(-3), d: 0.32, glide: 0.25 }),
+    ),
+  );
 
   // Break results: a short rising pair of notes, and a falling tone.
-  sounds.set('sectionpass.wav', oneShot((track, t) => {
-    fm(track, t, { carrier: 523, ratio: 2, index: 60, peak: 0.3, d: 0.18 });
-    fm(track, t + 0.11, { carrier: 784, ratio: 2, index: 60, peak: 0.3, d: 0.3 });
-  }));
-  sounds.set('sectionfail.wav', oneShot((track, t) => tone(track, t, { f0: 260, f1: 70, peak: 0.45, d: 0.45, glide: 0.35 })));
+  sounds.set(
+    'sectionpass.wav',
+    oneShot((track, t) => {
+      fm(track, t, { carrier: 523, ratio: 2, index: 60, peak: 0.3, d: 0.18 });
+      fm(track, t + 0.11, { carrier: 784, ratio: 2, index: 60, peak: 0.3, d: 0.3 });
+    }),
+  );
+  sounds.set(
+    'sectionfail.wav',
+    oneShot((track, t) => tone(track, t, { f0: 260, f1: 70, peak: 0.45, d: 0.45, glide: 0.35 })),
+  );
 
   // Nightcore beats reuse the hit sounds; the hat is a short, quiet tick.
-  sounds.set('nightcore-kick.wav', oneShot((track, t) => hit(track, t)));
-  sounds.set('nightcore-clap.wav', oneShot((track, t) => clap(track, t, 'normal')));
-  sounds.set('nightcore-finish.wav', oneShot((track, t) => finish(track, t, 'normal')));
-  sounds.set('nightcore-hat.wav', oneShot((track, t) => noise(track, t, { type: 'highpass', freq: 6000, q: 0, peak: 0.2, d: 0.03 })));
+  sounds.set(
+    'nightcore-kick.wav',
+    oneShot((track, t) => hit(track, t)),
+  );
+  sounds.set(
+    'nightcore-clap.wav',
+    oneShot((track, t) => clap(track, t, 'normal')),
+  );
+  sounds.set(
+    'nightcore-finish.wav',
+    oneShot((track, t) => finish(track, t, 'normal')),
+  );
+  sounds.set(
+    'nightcore-hat.wav',
+    oneShot((track, t) =>
+      noise(track, t, { type: 'highpass', freq: 6000, q: 0, peak: 0.2, d: 0.03 }),
+    ),
+  );
 
   // Silent, as in most skins.
   for (const name of ['failsound', 'applause', 'readys', 'count3s', 'count2s', 'count1s', 'gos']) {

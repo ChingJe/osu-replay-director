@@ -11,7 +11,12 @@ import { BrowserWindow, app, dialog, ipcMain, protocol, session, shell } from 'e
 import type { IpcMainInvokeEvent } from 'electron';
 import { dataPaths, openLibrary, resolveDataDir } from '@ord/server';
 import type { LibraryService, OrdRoots } from '@ord/server';
-import { PRODUCTION_APP_URL, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
+import {
+  PRODUCTION_APP_URL,
+  isAppUrl,
+  isExternalLinkAllowed,
+  parseDevServerUrl,
+} from './app-url.ts';
 import { createDispatcher } from './dispatcher.ts';
 import type { IpcHandlers } from './dispatcher.ts';
 import { handleOrdRequest } from './protocol.ts';
@@ -23,7 +28,8 @@ const packagesDir = path.resolve(here, '..', '..');
 const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
 
 // Lets tests keep Chromium's profile (caches, local storage) out of the user's folders.
-if (process.env.ORD_USER_DATA_DIR) app.setPath('userData', path.resolve(process.env.ORD_USER_DATA_DIR));
+if (process.env.ORD_USER_DATA_DIR)
+  app.setPath('userData', path.resolve(process.env.ORD_USER_DATA_DIR));
 
 // Must run before the app is ready. `standard` and `secure` give ord:// URLs
 // normal origins and a secure context; `supportFetchAPI` allows fetch();
@@ -32,7 +38,13 @@ if (process.env.ORD_USER_DATA_DIR) app.setPath('userData', path.resolve(process.
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'ord',
-    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true,
+    },
   },
 ]);
 
@@ -64,7 +76,9 @@ const handlers: IpcHandlers = {
         { name: 'All files', extensions: ['*'] },
       ],
     };
-    const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options);
+    const result = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, options)
+      : await dialog.showOpenDialog(options);
     return result.canceled ? [] : result.filePaths;
   },
 };
@@ -131,29 +145,34 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
-app.whenReady().then(async () => {
-  library = await openLibrary({ paths, builtinSkins: roots.builtinSkins });
+app
+  .whenReady()
+  .then(async () => {
+    library = await openLibrary({ paths, builtinSkins: roots.builtinSkins });
 
-  // The app needs no browser permissions (camera, notifications, ...).
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  session.defaultSession.setPermissionCheckHandler(() => false);
+    // The app needs no browser permissions (camera, notifications, ...).
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
+      callback(false),
+    );
+    session.defaultSession.setPermissionCheckHandler(() => false);
 
-  protocol.handle('ord', (request) =>
-    handleOrdRequest(request, {
-      roots,
-      onRejected: (url, reason) => console.warn(`Rejected ${url}: ${reason}`),
-    }),
-  );
+    protocol.handle('ord', (request) =>
+      handleOrdRequest(request, {
+        roots,
+        onRejected: (url, reason) => console.warn(`Rejected ${url}: ${reason}`),
+      }),
+    );
 
-  ipcMain.handle(INVOKE_CHANNEL, (event, channel: unknown, request: unknown) => {
-    if (!isTrustedSender(event)) {
-      return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
-    }
-    return dispatch(channel, request);
+    ipcMain.handle(INVOKE_CHANNEL, (event, channel: unknown, request: unknown) => {
+      if (!isTrustedSender(event)) {
+        return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
+      }
+      return dispatch(channel, request);
+    });
+
+    mainWindow = createWindow();
+  })
+  .catch((error: unknown) => {
+    console.error('Failed to start:', error);
+    app.exit(1);
   });
-
-  mainWindow = createWindow();
-}).catch((error: unknown) => {
-  console.error('Failed to start:', error);
-  app.exit(1);
-});

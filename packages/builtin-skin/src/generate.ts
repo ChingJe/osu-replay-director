@@ -11,16 +11,26 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildStyle, encodedSounds, fileBytes } from './build.ts';
-import { fileHash, diskHash, MANIFEST_PATH, readManifest, SKINS_DIR, sortedManifest } from './manifest.ts';
+import {
+  fileHash,
+  diskHash,
+  MANIFEST_PATH,
+  readManifest,
+  SKINS_DIR,
+  sortedManifest,
+} from './manifest.ts';
 import { STYLE_NAMES, type StyleName } from './styles.ts';
 
 function main(): void {
   const requested = process.argv.slice(2);
   for (const name of requested) {
-    if (!(STYLE_NAMES as readonly string[]).includes(name)) throw new Error(`Unknown style: ${name}`);
+    if (!(STYLE_NAMES as readonly string[]).includes(name))
+      throw new Error(`Unknown style: ${name}`);
   }
   const styles = (requested.length > 0 ? requested : STYLE_NAMES) as StyleName[];
-  const manifest = new Map<string, string>(existsSync(MANIFEST_PATH) ? Object.entries(readManifest()) : []);
+  const manifest = new Map<string, string>(
+    existsSync(MANIFEST_PATH) ? Object.entries(readManifest()) : [],
+  );
   const sounds = encodedSounds();
 
   for (const style of styles) {
@@ -35,7 +45,10 @@ function main(): void {
       const hash = fileHash(file);
       manifest.set(`${style}/${name}`, hash);
       if (existsSync(target)) {
-        const same = file.kind === 'image' ? diskHash(target) === hash : Buffer.from(readFileSync(target)).equals(file.bytes);
+        const same =
+          file.kind === 'image'
+            ? diskHash(target) === hash
+            : Buffer.from(readFileSync(target)).equals(file.bytes);
         if (same) continue;
       }
       writeFileSync(target, fileBytes(file));
@@ -49,7 +62,9 @@ function main(): void {
       }
     }
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
-    console.log(`${style}: ${files.size} files, ${written} written, ${removed} removed (${seconds} s)`);
+    console.log(
+      `${style}: ${files.size} files, ${written} written, ${removed} removed (${seconds} s)`,
+    );
   }
 
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(sortedManifest(manifest), null, 2)}\n`);

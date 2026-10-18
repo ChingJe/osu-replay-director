@@ -134,7 +134,10 @@ describe('parseSkinIni', () => {
 
 describeWithRealSkin('parseSkinIni: the local real skin (local data)', () => {
   it('parses the real skin.ini', async () => {
-    const files = await readZipTextEntries(REAL_SKIN_OSK!, (name) => name.toLowerCase() === 'skin.ini');
+    const files = await readZipTextEntries(
+      REAL_SKIN_OSK!,
+      (name) => name.toLowerCase() === 'skin.ini',
+    );
     expect(files.size).toBe(1);
     const ini = parseSkinIni([...files.values()][0]!);
 

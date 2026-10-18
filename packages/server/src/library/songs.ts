@@ -34,7 +34,11 @@ function lastObjectTime(beatmap: Beatmap): number {
 }
 
 /** Describes one `.osu` file; null when it cannot be parsed or is not an osu!standard beatmap. */
-function describeDifficulty(filename: string, content: Uint8Array, files: FileIndex): DifficultyInfo | null {
+function describeDifficulty(
+  filename: string,
+  content: Uint8Array,
+  files: FileIndex,
+): DifficultyInfo | null {
   let beatmap: Beatmap;
   try {
     beatmap = parseBeatmap(new TextDecoder('utf-8').decode(content));
@@ -59,7 +63,9 @@ function describeDifficulty(filename: string, content: Uint8Array, files: FileIn
     // Names in .osu files come from case-insensitive Windows; report the file that really exists.
     audio: resolveInIndex(files, beatmap.general.audioFilename),
     previewTime: beatmap.general.previewTime,
-    background: beatmap.events.background ? resolveInIndex(files, beatmap.events.background.filename) : null,
+    background: beatmap.events.background
+      ? resolveInIndex(files, beatmap.events.background.filename)
+      : null,
   };
 }
 
@@ -106,7 +112,10 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 /** A file path inside the set that the index knows (its actual spelling), or null. */
-function isIndexedPathOrNull(value: unknown, actualPaths: ReadonlySet<string>): value is string | null {
+function isIndexedPathOrNull(
+  value: unknown,
+  actualPaths: ReadonlySet<string>,
+): value is string | null {
   return value === null || (isString(value) && actualPaths.has(value));
 }
 
@@ -115,14 +124,32 @@ function isIndexedPathOrNull(value: unknown, actualPaths: ReadonlySet<string>): 
  * Null when anything is missing, of the wrong type, or names a file that is
  * not in the folder.
  */
-function difficultyFromJson(value: unknown, actualPaths: ReadonlySet<string>): DifficultyInfo | null {
+function difficultyFromJson(
+  value: unknown,
+  actualPaths: ReadonlySet<string>,
+): DifficultyInfo | null {
   if (!isRecord(value)) return null;
-  const { filename, version, title, artist, creator, cs, ar, od, hp, lengthMs, objectCount, audio, previewTime, background } =
-    value;
+  const {
+    filename,
+    version,
+    title,
+    artist,
+    creator,
+    cs,
+    ar,
+    od,
+    hp,
+    lengthMs,
+    objectCount,
+    audio,
+    previewTime,
+    background,
+  } = value;
   if (!isString(filename) || !actualPaths.has(filename)) return null;
   if (![version, title, artist, creator].every(isString)) return null;
   if (![cs, ar, od, hp, lengthMs, objectCount, previewTime].every(isFiniteNumber)) return null;
-  if (!isIndexedPathOrNull(audio, actualPaths) || !isIndexedPathOrNull(background, actualPaths)) return null;
+  if (!isIndexedPathOrNull(audio, actualPaths) || !isIndexedPathOrNull(background, actualPaths))
+    return null;
   return {
     filename,
     version: version as string,

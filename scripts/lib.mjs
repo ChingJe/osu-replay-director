@@ -39,7 +39,10 @@ export function run(command, args, options = {}) {
 export function runNpm(args, options = {}) {
   const npmCli = process.env.npm_execpath;
   if (npmCli && npmCli.endsWith('.js')) return run(process.execPath, [npmCli, ...args], options);
-  return run(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { shell: process.platform === 'win32', ...options });
+  return run(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
+    shell: process.platform === 'win32',
+    ...options,
+  });
 }
 
 /** Environment for launching Electron, without variables that would change its mode. */

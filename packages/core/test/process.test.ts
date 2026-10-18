@@ -781,7 +781,9 @@ describeWithRealMap('processBeatmap: local real map (local data)', () => {
   const declaredLengths = new Map<string, number[]>();
 
   beforeAll(async () => {
-    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) => name.endsWith('.osu'));
+    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) =>
+      name.endsWith('.osu'),
+    );
     for (const text of files.values()) {
       const parsed = parseBeatmap(text);
       byVersion.set(parsed.metadata.version, processBeatmap(parsed));

@@ -14,9 +14,12 @@ if (buildCode !== 0) {
   const args = [vitest, 'run', '--config', 'vitest.e2e.config.ts', ...process.argv.slice(2)];
 
   const hasDisplay = Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
-  const wantXvfb = process.platform === 'linux' && (!hasDisplay || process.env.ORD_E2E_XVFB === '1');
+  const wantXvfb =
+    process.platform === 'linux' && (!hasDisplay || process.env.ORD_E2E_XVFB === '1');
   if (wantXvfb && spawnSync('xvfb-run', ['--help'], { stdio: 'ignore' }).error) {
-    console.error('No display is available and xvfb-run is not installed (install the "xvfb" package).');
+    console.error(
+      'No display is available and xvfb-run is not installed (install the "xvfb" package).',
+    );
     process.exitCode = 1;
   } else if (wantXvfb) {
     const env = { ...process.env };

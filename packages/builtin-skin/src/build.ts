@@ -33,7 +33,15 @@ function sliderColours(style: StyleName): { border: Colour; track: Colour | null
       const accent = hex(PALETTES.vivid.colours[0]!);
       const base = hex('#05060a');
       const mix = (a: number, b: number): number => a * 0.07 + b * 0.93;
-      return { border: accent, track: { r: mix(accent.r, base.r), g: mix(accent.g, base.g), b: mix(accent.b, base.b), a: 1 } };
+      return {
+        border: accent,
+        track: {
+          r: mix(accent.r, base.r),
+          g: mix(accent.g, base.g),
+          b: mix(accent.b, base.b),
+          a: 1,
+        },
+      };
     }
     case 'line':
       return { border: hex('#e9ecf2'), track: hex('#000000') };
@@ -83,11 +91,19 @@ export function skinIni(style: StyleName, overlaps: { hitCircle: number; score: 
 }
 
 /** Builds every file of one style, by file name. */
-export function buildStyle(style: StyleName, sounds: ReadonlyMap<string, Uint8Array> = encodedSounds()): Map<string, SkinFile> {
+export function buildStyle(
+  style: StyleName,
+  sounds: ReadonlyMap<string, Uint8Array> = encodedSounds(),
+): Map<string, SkinFile> {
   const files = new Map<string, SkinFile>();
   const drawn = drawStyle(style);
   for (const [name, surface] of drawn.images) {
-    files.set(name, { kind: 'image', width: surface.width, height: surface.height, rgba: surface.toRgba8() });
+    files.set(name, {
+      kind: 'image',
+      width: surface.width,
+      height: surface.height,
+      rgba: surface.toRgba8(),
+    });
   }
   for (const [name, bytes] of sounds) files.set(name, { kind: 'sound', bytes });
   const ini = skinIni(style, { hitCircle: drawn.hitCircleOverlap, score: drawn.scoreOverlap });

@@ -7,7 +7,19 @@ describe('IPC channel list', () => {
   });
 
   it('rejects unknown channels and non-strings', () => {
-    for (const value of ['', 'app', 'app.info ', 'APP.INFO', 'constructor', '__proto__', 'toString', 42, null, undefined, {}]) {
+    for (const value of [
+      '',
+      'app',
+      'app.info ',
+      'APP.INFO',
+      'constructor',
+      '__proto__',
+      'toString',
+      42,
+      null,
+      undefined,
+      {},
+    ]) {
       expect(isIpcChannel(value)).toBe(false);
     }
   });

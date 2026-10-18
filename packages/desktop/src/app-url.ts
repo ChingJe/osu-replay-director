@@ -32,7 +32,12 @@ export function isAppUrl(url: string, devServer: URL | null): boolean {
     return false;
   }
   if (devServer) return parsed.origin === devServer.origin;
-  return parsed.protocol === 'ord:' && parsed.host === 'app' && parsed.username === '' && parsed.port === '';
+  return (
+    parsed.protocol === 'ord:' &&
+    parsed.host === 'app' &&
+    parsed.username === '' &&
+    parsed.port === ''
+  );
 }
 
 /** True for links that may be opened in the user's browser. */

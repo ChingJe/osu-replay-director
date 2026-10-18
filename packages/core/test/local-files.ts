@@ -25,5 +25,10 @@ export function describeWithRealMap(name: string, suite: () => void): void {
 
 /** `describe` for suites that need the the local real skin `.osk`. */
 export function describeWithRealSkin(name: string, suite: () => void): void {
-  describeWithLocalData(name, [LOCAL_OSK_REAL_SKIN], LOCAL_OSK_REAL_SKIN_DESCRIPTION, suite);
+  describeWithLocalData(
+    name,
+    [LOCAL_OSK_REAL_SKIN],
+    LOCAL_OSK_REAL_SKIN_DESCRIPTION,
+    suite,
+  );
 }

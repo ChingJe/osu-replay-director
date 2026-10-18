@@ -299,7 +299,8 @@ export class Surface {
         const a = other.data[s + 3]! * alpha;
         if (a <= 0) continue;
         const keep = 1 - a;
-        for (let c = 0; c < 3; c++) this.data[d + c] = other.data[s + c]! * alpha + this.data[d + c]! * keep;
+        for (let c = 0; c < 3; c++)
+          this.data[d + c] = other.data[s + c]! * alpha + this.data[d + c]! * keep;
         this.data[d + 3] = a + this.data[d + 3]! * keep;
       }
     }

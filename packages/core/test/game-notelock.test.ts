@@ -145,7 +145,9 @@ describeWithRealMap('Auto and notelock on local real map (local data)', () => {
   const byVersion = new Map<string, ProcessedBeatmap>();
 
   beforeAll(async () => {
-    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) => name.endsWith('.osu'));
+    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) =>
+      name.endsWith('.osu'),
+    );
     for (const text of files.values()) {
       const parsed = parseBeatmap(text);
       byVersion.set(parsed.metadata.version, processBeatmap(parsed));

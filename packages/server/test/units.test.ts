@@ -101,7 +101,9 @@ describe('toExtractError', () => {
   );
 
   it('reports zip format errors as a fault of the archive and passes API errors through', () => {
-    expect(toExtractError(new Error('end of central directory record signature not found'))).toMatchObject({
+    expect(
+      toExtractError(new Error('end of central directory record signature not found')),
+    ).toMatchObject({
       code: 'INVALID_ARCHIVE',
     });
     const original = new OrdError('TOO_MANY_FILES', 'too many');
@@ -157,10 +159,17 @@ describe('safeEntrySegments', () => {
     expect(safeEntrySegments('a..b/..c')).toEqual(['a..b', '..c']);
   });
 
-  it.each(['../x', 'a/../../x', '..\\x', 'a/..', '/etc/passwd', '\\\\server\\share', 'C:/x', 'c:\\x', 'a\0b'])(
-    'rejects %j',
-    (name) => {
-      expect(() => safeEntrySegments(name)).toThrow(OrdError);
-    },
-  );
+  it.each([
+    '../x',
+    'a/../../x',
+    '..\\x',
+    'a/..',
+    '/etc/passwd',
+    '\\\\server\\share',
+    'C:/x',
+    'c:\\x',
+    'a\0b',
+  ])('rejects %j', (name) => {
+    expect(() => safeEntrySegments(name)).toThrow(OrdError);
+  });
 });

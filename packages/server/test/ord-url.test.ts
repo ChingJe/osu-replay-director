@@ -10,7 +10,11 @@ let roots: OrdRoots;
 /** Whether this machine allows creating file symbolic links (Windows needs a privilege). */
 let canSymlinkFiles = true;
 
-async function tryLink(target: string, link: string, type: 'file' | 'junction' | 'dir'): Promise<boolean> {
+async function tryLink(
+  target: string,
+  link: string,
+  type: 'file' | 'junction' | 'dir',
+): Promise<boolean> {
   try {
     await symlink(target, link, type);
     return true;
@@ -47,12 +51,20 @@ beforeAll(async () => {
   await writeFile(path.join(base, 'outside-dir', 'file.txt'), 'secret');
 
   // Links that escape the library and one that stays inside.
-  canSymlinkFiles = await tryLink(path.join(base, 'outside.txt'), path.join(set, 'escape.txt'), 'file');
+  canSymlinkFiles = await tryLink(
+    path.join(base, 'outside.txt'),
+    path.join(set, 'escape.txt'),
+    'file',
+  );
   if (canSymlinkFiles) {
     await symlink(path.join(set, 'Audio.MP3'), path.join(set, 'inner-link.mp3'), 'file');
   }
   // Junctions need no privilege on Windows; elsewhere the type is ignored.
-  await symlink(path.join(base, 'outside-dir'), path.join(library, 'songs', 'escape-set'), 'junction');
+  await symlink(
+    path.join(base, 'outside-dir'),
+    path.join(library, 'songs', 'escape-set'),
+    'junction',
+  );
 
   roots = { library, builtinSkins: builtin, app };
 });
@@ -84,48 +96,93 @@ describe('resolveOrdUrl: valid URLs', () => {
   it('serves a beatmap set file by its exact name', async () => {
     expectFile(
       await resolveOrdUrl('ord://library/songs/123%20Artist%20-%20Title/Audio.MP3', roots),
-      'library', 'songs', '123 Artist - Title', 'Audio.MP3',
+      'library',
+      'songs',
+      '123 Artist - Title',
+      'Audio.MP3',
     );
   });
 
   it('looks names up case-insensitively, at every level', async () => {
     expectFile(
       await resolveOrdUrl('ord://library/songs/123%20artist%20-%20TITLE/sb/SUB/star.png', roots),
-      'library', 'songs', '123 Artist - Title', 'SB', 'Sub', 'Star.PNG',
+      'library',
+      'songs',
+      '123 Artist - Title',
+      'SB',
+      'Sub',
+      'Star.PNG',
     );
   });
 
   it('decodes percent-encoded special characters and Unicode', async () => {
     expectFile(
-      await resolveOrdUrl(`ord://library/songs/123%20Artist%20-%20Title/${encodeURIComponent('name with spaces & #hash%.png')}`, roots),
-      'library', 'songs', '123 Artist - Title', 'name with spaces & #hash%.png',
+      await resolveOrdUrl(
+        `ord://library/songs/123%20Artist%20-%20Title/${encodeURIComponent('name with spaces & #hash%.png')}`,
+        roots,
+      ),
+      'library',
+      'songs',
+      '123 Artist - Title',
+      'name with spaces & #hash%.png',
     );
     expectFile(
-      await resolveOrdUrl(`ord://library/songs/123%20Artist%20-%20Title/${encodeURIComponent('日本語.png')}`, roots),
-      'library', 'songs', '123 Artist - Title', '日本語.png',
+      await resolveOrdUrl(
+        `ord://library/songs/123%20Artist%20-%20Title/${encodeURIComponent('日本語.png')}`,
+        roots,
+      ),
+      'library',
+      'songs',
+      '123 Artist - Title',
+      '日本語.png',
     );
   });
 
   it('serves skins, built-in skins and app files', async () => {
-    expectFile(await resolveOrdUrl('ord://library/skins/myskin/SKIN.INI', roots), 'library', 'skins', 'MySkin', 'skin.ini');
-    expectFile(await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png', roots), 'builtin', 'clean', 'hitcircle.png');
+    expectFile(
+      await resolveOrdUrl('ord://library/skins/myskin/SKIN.INI', roots),
+      'library',
+      'skins',
+      'MySkin',
+      'skin.ini',
+    );
+    expectFile(
+      await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png', roots),
+      'builtin',
+      'clean',
+      'hitcircle.png',
+    );
     expectFile(await resolveOrdUrl('ord://app/assets/main.js', roots), 'app', 'assets', 'main.js');
     expectFile(await resolveOrdUrl('ord://app/', roots), 'app', 'index.html');
     expectFile(await resolveOrdUrl('ord://app', roots), 'app', 'index.html');
   });
 
   it('ignores the query and fragment', async () => {
-    expectFile(await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png?v=2#x', roots), 'builtin', 'clean', 'hitcircle.png');
+    expectFile(
+      await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png?v=2#x', roots),
+      'builtin',
+      'clean',
+      'hitcircle.png',
+    );
   });
 
   it('accepts the host in any case', async () => {
-    expectFile(await resolveOrdUrl('ord://LIBRARY/skins/MySkin/skin.ini', roots), 'library', 'skins', 'MySkin', 'skin.ini');
+    expectFile(
+      await resolveOrdUrl('ord://LIBRARY/skins/MySkin/skin.ini', roots),
+      'library',
+      'skins',
+      'MySkin',
+      'skin.ini',
+    );
   });
 
   it('follows a symbolic link that stays inside the folder', async (context) => {
     // Creating file symbolic links on Windows needs Developer Mode or administrator rights.
     if (!canSymlinkFiles) context.skip();
-    const result = await resolveOrdUrl('ord://library/songs/123%20Artist%20-%20Title/inner-link.mp3', roots);
+    const result = await resolveOrdUrl(
+      'ord://library/songs/123%20Artist%20-%20Title/inner-link.mp3',
+      roots,
+    );
     expectFile(result, 'library', 'songs', '123 Artist - Title', 'Audio.MP3');
   });
 });
@@ -149,7 +206,10 @@ describe('resolveOrdUrl: not found', () => {
   });
 
   it('returns 404 for a directory', async () => {
-    expectStatus(await resolveOrdUrl('ord://library/songs/123%20Artist%20-%20Title/SB', roots), 404);
+    expectStatus(
+      await resolveOrdUrl('ord://library/songs/123%20Artist%20-%20Title/SB', roots),
+      404,
+    );
   });
 
   it('does not serve app files when the app root is not configured', async () => {
@@ -158,7 +218,10 @@ describe('resolveOrdUrl: not found', () => {
 
   it('returns 404 when the area folder does not exist', async () => {
     expectStatus(
-      await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png', { ...roots, builtinSkins: path.join(base, 'nope') }),
+      await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png', {
+        ...roots,
+        builtinSkins: path.join(base, 'nope'),
+      }),
       404,
     );
   });
@@ -245,7 +308,11 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
   });
 
   it('rejects Windows dot-and-space variants of ..', async () => {
-    for (const url of [`${set}/.../outside.txt`, `${set}/..%20/..%20/outside.txt`, `${set}/.%20./x`]) {
+    for (const url of [
+      `${set}/.../outside.txt`,
+      `${set}/..%20/..%20/outside.txt`,
+      `${set}/.%20./x`,
+    ]) {
       expectRejected(await resolveOrdUrl(url, roots));
     }
     expectStatus(await resolveOrdUrl(`${set}/..%20/..%20/outside.txt`, roots), 403);
@@ -283,8 +350,21 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
 
   it('never returns a path outside the area root', async () => {
     const attempts = [
-      '..', '.', '%2e', '%2e%2e', '..%2f', '%2f..', '..%5c', '%5c..', '%c0%ae%c0%ae', '%uff0e%uff0e',
-      '%ef%bc%8e%ef%bc%8e', '....', '..;', '..%00', '%2e%2e%c0%af',
+      '..',
+      '.',
+      '%2e',
+      '%2e%2e',
+      '..%2f',
+      '%2f..',
+      '..%5c',
+      '%5c..',
+      '%c0%ae%c0%ae',
+      '%uff0e%uff0e',
+      '%ef%bc%8e%ef%bc%8e',
+      '....',
+      '..;',
+      '..%00',
+      '%2e%2e%c0%af',
     ];
     for (const a of attempts) {
       for (const b of attempts) {
@@ -299,13 +379,36 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
 
 describe('isSafeSegment', () => {
   it('accepts ordinary file names', () => {
-    for (const name of ['a', 'Audio.MP3', '.hidden', 'a..b', '...a', 'name with spaces', '日本語', 'x.']) {
+    for (const name of [
+      'a',
+      'Audio.MP3',
+      '.hidden',
+      'a..b',
+      '...a',
+      'name with spaces',
+      '日本語',
+      'x.',
+    ]) {
       expect(isSafeSegment(name)).toBe(true);
     }
   });
 
   it('rejects everything that is not a single entry name', () => {
-    for (const name of ['', '.', '..', '...', '. .', ' ', 'a/b', 'a\\b', 'C:', 'a:b', 'a\u0000', '\u001f', '\u007f']) {
+    for (const name of [
+      '',
+      '.',
+      '..',
+      '...',
+      '. .',
+      ' ',
+      'a/b',
+      'a\\b',
+      'C:',
+      'a:b',
+      'a\u0000',
+      '\u001f',
+      '\u007f',
+    ]) {
       expect(isSafeSegment(name)).toBe(false);
     }
   });

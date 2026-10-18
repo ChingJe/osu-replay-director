@@ -33,11 +33,17 @@ export function resolveImportTarget(fileName: string): ImportTarget {
   const extension = path.extname(baseName).toLowerCase();
   const kind = KIND_BY_EXTENSION[extension];
   if (!kind) {
-    throw new OrdError('UNSUPPORTED_TYPE', 'Only .osz (beatmap set) and .osk (skin) files can be imported.');
+    throw new OrdError(
+      'UNSUPPORTED_TYPE',
+      'Only .osz (beatmap set) and .osk (skin) files can be imported.',
+    );
   }
   const id = sanitizeId(baseName.slice(0, baseName.length - extension.length));
   if (id === null) {
-    throw new OrdError('INVALID_NAME', 'The file name has no characters that can be used as a library name.');
+    throw new OrdError(
+      'INVALID_NAME',
+      'The file name has no characters that can be used as a library name.',
+    );
   }
   return { kind, id };
 }
@@ -91,7 +97,8 @@ async function checkSourceFile(filePath: string): Promise<void> {
     info = await stat(filePath);
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
-    if (code === 'ENOENT' || code === 'ENOTDIR') throw new OrdError('NOT_FOUND', 'The file does not exist.', err);
+    if (code === 'ENOENT' || code === 'ENOTDIR')
+      throw new OrdError('NOT_FOUND', 'The file does not exist.', err);
     if (code === 'EACCES' || code === 'EPERM') {
       throw new OrdError('BAD_REQUEST', 'The file cannot be read (permission denied).', err);
     }
@@ -152,7 +159,11 @@ export class Importer {
     return result;
   }
 
-  private async install(target: ImportTarget, archivePath: string, workDir: string): Promise<ImportOutcome> {
+  private async install(
+    target: ImportTarget,
+    archivePath: string,
+    workDir: string,
+  ): Promise<ImportOutcome> {
     const { limits, songs, skins } = this.options;
     const contentDir = path.join(workDir, 'content');
     await mkdir(contentDir);
@@ -163,7 +174,10 @@ export class Importer {
     if (target.kind === 'beatmapset') {
       const scanned = await scanBeatmapSet(rootDir);
       if (!scanned) {
-        throw new OrdError('NO_STANDARD_DIFFICULTY', 'The beatmap set contains no osu!standard difficulty.');
+        throw new OrdError(
+          'NO_STANDARD_DIFFICULTY',
+          'The beatmap set contains no osu!standard difficulty.',
+        );
       }
       await writeMeta(rootDir, scanned.meta);
       await this.swapIn(rootDir, 'songs', target.id, workDir);
@@ -186,7 +200,12 @@ export class Importer {
    * copy back on the next startup, so the old data survives; the new import
    * is lost and has to be repeated.
    */
-  private async swapIn(contentDir: string, library: LibraryDirName, id: string, workDir: string): Promise<void> {
+  private async swapIn(
+    contentDir: string,
+    library: LibraryDirName,
+    id: string,
+    workDir: string,
+  ): Promise<void> {
     const finalDir = path.join(this.options.paths[library], id);
     const parkedDir = path.join(workDir, PARKED_DIR, library, id);
     await mkdir(path.dirname(parkedDir), { recursive: true });

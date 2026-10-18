@@ -39,7 +39,6 @@ export function findLocalFile(extension: string, nameIncludes = ''): string | nu
   return found ? path.join(LOCAL_DIR, found) : null;
 }
 
-
 /**
  * `describe` for suites that need local data: runs normally when every
  * required file was found (`files` contains no null), is skipped otherwise,

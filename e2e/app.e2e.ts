@@ -47,17 +47,24 @@ beforeAll(async () => {
   const executablePath = createRequire(path.join(desktopDir, 'package.json'))('electron') as string;
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
-    if (value !== undefined && key !== 'ORD_DEV_SERVER_URL' && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value;
+    if (value !== undefined && key !== 'ORD_DEV_SERVER_URL' && key !== 'ELECTRON_RUN_AS_NODE')
+      env[key] = value;
   }
   env.ORD_DATA_DIR = dataDir;
   env.ORD_USER_DATA_DIR = path.join(tempDir, 'user-data');
 
   // Test machines (CI, WSL, virtual machines) often have no usable GPU; recent
   // Chromium versions only fall back to software WebGL when asked to.
-  app = await electron.launch({ executablePath, args: ['--enable-unsafe-swiftshader', desktopDir], env, cwd: root });
+  app = await electron.launch({
+    executablePath,
+    args: ['--enable-unsafe-swiftshader', desktopDir],
+    env,
+    cwd: root,
+  });
   page = await app.firstWindow();
   page.on('console', (message) => {
-    if (message.type() === 'error' && !isExpectedFailure(message)) consoleErrors.push(message.text());
+    if (message.type() === 'error' && !isExpectedFailure(message))
+      consoleErrors.push(message.text());
   });
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
   await page.waitForLoadState('domcontentloaded');
@@ -83,7 +90,10 @@ describe('desktop app', () => {
   });
 
   it('draws with PixiJS on WebGL', async () => {
-    await page.waitForSelector('#pixi:not([data-state="loading"])', { state: 'attached', timeout: 30_000 });
+    await page.waitForSelector('#pixi:not([data-state="loading"])', {
+      state: 'attached',
+      timeout: 30_000,
+    });
     expect(await page.textContent('#error')).toBe('');
     expect(await page.getAttribute('#pixi', 'data-state')).toBe('ready');
     expect(await page.getAttribute('#pixi', 'data-renderer')).toBe('webgl');
@@ -102,7 +112,11 @@ describe('desktop app', () => {
       process: typeof (window as unknown as { process?: unknown }).process,
       bridge: Object.keys(window.ord ?? {}).sort(),
     }));
-    expect(globals).toEqual({ require: 'undefined', process: 'undefined', bridge: ['invoke', 'pathForFile'] });
+    expect(globals).toEqual({
+      require: 'undefined',
+      process: 'undefined',
+      bridge: ['invoke', 'pathForFile'],
+    });
   });
 
   it('serves library files over ord://, case-insensitively, with ranges', async () => {
@@ -169,7 +183,10 @@ describe('desktop app', () => {
     expect(results).toEqual([
       { ok: false, error: { code: 'BAD_REQUEST', message: 'Unknown channel.' } },
       { ok: false, error: { code: 'BAD_REQUEST', message: 'Unknown channel.' } },
-      { ok: false, error: { code: 'BAD_REQUEST', message: 'Invalid request for library.beatmapSetManifest.' } },
+      {
+        ok: false,
+        error: { code: 'BAD_REQUEST', message: 'Invalid request for library.beatmapSetManifest.' },
+      },
       { ok: false, error: { code: 'BAD_REQUEST', message: 'Invalid request for library.import.' } },
       { ok: false, error: { code: 'BAD_REQUEST', message: 'Invalid request for app.info.' } },
       { ok: false, error: { code: 'NOT_FOUND', message: 'Beatmap set not found.' } },
@@ -186,20 +203,37 @@ describe('desktop app', () => {
     await writeFile(
       set,
       makeZip([
-        { name: 'E2E Song/E2E Artist - E2E Song (Mapper) [Easy].osu', data: makeOsuFile({ title: 'E2E Song', audio: 'Audio.wav' }) },
+        {
+          name: 'E2E Song/E2E Artist - E2E Song (Mapper) [Easy].osu',
+          data: makeOsuFile({ title: 'E2E Song', audio: 'Audio.wav' }),
+        },
         { name: 'E2E Song/audio.WAV', data: wav, deflate: true },
       ]),
     );
-    await writeFile(skin, makeZip([{ name: 'skin.ini', data: '[General]\nName: E2E Skin\nAuthor: e2e\n' }, { name: 'cursor.png', data: 'png' }]));
+    await writeFile(
+      skin,
+      makeZip([
+        { name: 'skin.ini', data: '[General]\nName: E2E Skin\nAuthor: e2e\n' },
+        { name: 'cursor.png', data: 'png' },
+      ]),
+    );
     await writeFile(broken, 'not a zip archive');
 
     // Replace the native dialog, which automated tests cannot operate.
-    await app.evaluate(({ dialog }, files) => {
-      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: files })) as typeof dialog.showOpenDialog;
-    }, [set, skin, broken]);
+    await app.evaluate(
+      ({ dialog }, files) => {
+        dialog.showOpenDialog = (async () => ({
+          canceled: false,
+          filePaths: files,
+        })) as typeof dialog.showOpenDialog;
+      },
+      [set, skin, broken],
+    );
     await page.click('#import-button');
     await page.waitForSelector('#import-results[data-state="ready"]');
-    const results = await page.$$eval('#import-results li', (items) => items.map((item) => item.textContent ?? ''));
+    const results = await page.$$eval('#import-results li', (items) =>
+      items.map((item) => item.textContent ?? ''),
+    );
     expect(results).toEqual([
       `${set}: imported beatmapset E2E Artist - E2E Song`,
       `${skin}: imported skin E2E Skin`,
@@ -207,7 +241,9 @@ describe('desktop app', () => {
     ]);
 
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
-    expect(await page.textContent('#beatmap-sets')).toContain('Test Artist - E2E Song (Test Mapper) · 1 difficulties');
+    expect(await page.textContent('#beatmap-sets')).toContain(
+      'Test Artist - E2E Song (Test Mapper) · 1 difficulties',
+    );
     expect(await page.textContent('#skins')).toContain('E2E Skin by e2e');
   });
 
@@ -223,9 +259,13 @@ describe('desktop app', () => {
       const skin = skins.value.find((entry) => entry.name === 'E2E Skin')!;
       const skinManifest = await ord.invoke('library.skinManifest', { id: skin.id });
       if (!manifest.ok || !skinManifest.ok) throw new Error('manifest failed');
-      const audio = await fetch(`ord://library/songs/${encodeURIComponent(set.id)}/${encodeURIComponent(difficulty.audio!)}`);
+      const audio = await fetch(
+        `ord://library/songs/${encodeURIComponent(set.id)}/${encodeURIComponent(difficulty.audio!)}`,
+      );
       const head = new Uint8Array(await audio.arrayBuffer()).slice(0, 4);
-      const osu = await fetch(`ord://library/songs/${encodeURIComponent(set.id)}/${encodeURIComponent(difficulty.filename)}`);
+      const osu = await fetch(
+        `ord://library/songs/${encodeURIComponent(set.id)}/${encodeURIComponent(difficulty.filename)}`,
+      );
       return {
         audio: difficulty.audio,
         audioFile: manifest.value.files['audio.wav'],

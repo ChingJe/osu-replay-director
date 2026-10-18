@@ -25,7 +25,10 @@ function bridge(): OrdBridge {
 }
 
 /** Calls a channel and returns its value, or throws with the error message. */
-async function call<C extends IpcChannel>(channel: C, request: IpcRequest<C>): Promise<IpcResponse<C>> {
+async function call<C extends IpcChannel>(
+  channel: C,
+  request: IpcRequest<C>,
+): Promise<IpcResponse<C>> {
   const result = await bridge().invoke(channel, request);
   if (!result.ok) throw new Error(`${channel}: ${result.error.code}: ${result.error.message}`);
   return result.value;
@@ -54,15 +57,24 @@ async function showAppInfo(): Promise<void> {
 }
 
 async function refreshLibrary(): Promise<void> {
-  const [sets, skins] = await Promise.all([call('library.listBeatmapSets', {}), call('library.listSkins', {})]);
+  const [sets, skins] = await Promise.all([
+    call('library.listBeatmapSets', {}),
+    call('library.listSkins', {}),
+  ]);
   fillList(
     element('beatmap-sets'),
-    sets.map((set) => `${set.artist} - ${set.title} (${set.creator}) · ${set.difficulties.length} difficulties`),
+    sets.map(
+      (set) =>
+        `${set.artist} - ${set.title} (${set.creator}) · ${set.difficulties.length} difficulties`,
+    ),
     'No beatmap sets imported.',
   );
   fillList(
     element('skins'),
-    skins.map((skin) => `${skin.name}${skin.author ? ` by ${skin.author}` : ''}${skin.builtin ? ' (built-in)' : ''}`),
+    skins.map(
+      (skin) =>
+        `${skin.name}${skin.author ? ` by ${skin.author}` : ''}${skin.builtin ? ' (built-in)' : ''}`,
+    ),
     'No skins.',
   );
 }
@@ -73,7 +85,9 @@ async function importPaths(paths: string[]): Promise<void> {
   fillList(
     element('import-results'),
     results.map((result) =>
-      result.ok ? `${result.path}: imported ${result.type} ${result.id}` : `${result.path}: ${result.error.message}`,
+      result.ok
+        ? `${result.path}: imported ${result.type} ${result.id}`
+        : `${result.path}: ${result.error.message}`,
     ),
     'Nothing imported.',
   );
@@ -106,13 +120,21 @@ async function drawRendererCheck(): Promise<void> {
   const width = 240;
   const height = 120;
   const app = new Application();
-  await app.init({ width, height, background: '#202030', preference: 'webgl', autoStart: false, resolution: 1 });
+  await app.init({
+    width,
+    height,
+    background: '#202030',
+    preference: 'webgl',
+    autoStart: false,
+    resolution: 1,
+  });
   host.append(app.canvas);
   app.stage.addChild(new Graphics().circle(width / 2, height / 2, 48).fill(0xff66aa));
   app.render();
 
   host.dataset.renderer = app.renderer.name;
-  if (!(app.renderer instanceof WebGLRenderer)) throw new Error(`Expected a WebGL renderer, got "${app.renderer.name}".`);
+  if (!(app.renderer instanceof WebGLRenderer))
+    throw new Error(`Expected a WebGL renderer, got "${app.renderer.name}".`);
 
   // Read the pixel right after rendering, while the drawing buffer is still intact.
   const gl = app.renderer.gl;

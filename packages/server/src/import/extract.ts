@@ -47,7 +47,10 @@ export function safeEntrySegments(entryName: string): string[] {
   }
   const segments = normalized.split('/').filter((segment) => segment !== '' && segment !== '.');
   if (segments.includes('..')) {
-    throw new OrdError('UNSAFE_PATH', 'The archive contains a file that points outside of it ("..").');
+    throw new OrdError(
+      'UNSAFE_PATH',
+      'The archive contains a file that points outside of it ("..").',
+    );
   }
   return segments;
 }
@@ -57,7 +60,12 @@ export function safeEntrySegments(entryName: string): string[] {
  * is being written out: an entry that is both a file and a directory, or a
  * name longer than a path segment may be.
  */
-const ARCHIVE_FAULT_CODES: ReadonlySet<string> = new Set(['EEXIST', 'ENOTDIR', 'EISDIR', 'ENAMETOOLONG']);
+const ARCHIVE_FAULT_CODES: ReadonlySet<string> = new Set([
+  'EEXIST',
+  'ENOTDIR',
+  'EISDIR',
+  'ENAMETOOLONG',
+]);
 
 /**
  * Turns a failure during extraction into an {@link OrdError}. The messages are
@@ -72,9 +80,14 @@ const ARCHIVE_FAULT_CODES: ReadonlySet<string> = new Set(['EEXIST', 'ENOTDIR', '
 export function toExtractError(err: unknown): OrdError {
   if (err instanceof OrdError) return err;
   const errno = (err as NodeJS.ErrnoException | null)?.code;
-  const isFileSystemError = typeof errno === 'string' && typeof (err as NodeJS.ErrnoException).syscall === 'string';
+  const isFileSystemError =
+    typeof errno === 'string' && typeof (err as NodeJS.ErrnoException).syscall === 'string';
   if (isFileSystemError && !ARCHIVE_FAULT_CODES.has(errno)) {
-    return new OrdError('INTERNAL', 'The archive could not be extracted because of a file system error.', err);
+    return new OrdError(
+      'INTERNAL',
+      'The archive could not be extracted because of a file system error.',
+      err,
+    );
   }
   return new OrdError('INVALID_ARCHIVE', 'The archive is corrupt or cannot be extracted.', err);
 }
@@ -137,7 +150,11 @@ function openEntryStream(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<NodeJS
  * On rejection the destination may contain partial output; the caller owns
  * `destDir` and is responsible for removing it.
  */
-export async function extractArchive(zipPath: string, destDir: string, limits: ImportLimits): Promise<ExtractResult> {
+export async function extractArchive(
+  zipPath: string,
+  destDir: string,
+  limits: ImportLimits,
+): Promise<ExtractResult> {
   let zip: yauzl.ZipFile;
   try {
     zip = await openZip(zipPath);
@@ -166,13 +183,19 @@ export async function extractArchive(zipPath: string, destDir: string, limits: I
 
     fileCount += 1;
     if (fileCount > limits.maxExtractedFiles) {
-      throw new OrdError('TOO_MANY_FILES', `The archive contains more than ${limits.maxExtractedFiles} files.`);
+      throw new OrdError(
+        'TOO_MANY_FILES',
+        `The archive contains more than ${limits.maxExtractedFiles} files.`,
+      );
     }
     // The declared size is trustworthy: validateEntrySizes (see openZip) fails
     // the read stream when the actual data is longer or shorter.
     totalBytes += entry.uncompressedSize;
     if (totalBytes > limits.maxExtractedBytes) {
-      throw new OrdError('ARCHIVE_TOO_LARGE', `The extracted files would exceed ${limits.maxExtractedBytes} bytes.`);
+      throw new OrdError(
+        'ARCHIVE_TOO_LARGE',
+        `The extracted files would exceed ${limits.maxExtractedBytes} bytes.`,
+      );
     }
 
     await mkdir(path.dirname(target), { recursive: true });

@@ -15,7 +15,11 @@ beforeAll(async () => {
   await writeFile(path.join(base, 'library', 'songs', 'set', 'Audio.mp3'), CONTENT);
   await writeFile(path.join(base, 'library', 'songs', 'set', 'empty.wav'), '');
   await writeFile(path.join(base, 'secret.txt'), 'secret');
-  roots = { library: path.join(base, 'library'), builtinSkins: path.join(base, 'builtin'), app: null };
+  roots = {
+    library: path.join(base, 'library'),
+    builtinSkins: path.join(base, 'builtin'),
+    app: null,
+  };
 });
 
 afterAll(async () => {

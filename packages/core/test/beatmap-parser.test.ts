@@ -14,7 +14,9 @@ describeWithRealMap('parseBeatmap: local real map (local data)', () => {
   const byVersion = new Map<string, Beatmap>();
 
   beforeAll(async () => {
-    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) => name.endsWith('.osu'));
+    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) =>
+      name.endsWith('.osu'),
+    );
     for (const text of files.values()) {
       const beatmap = parseBeatmap(text);
       byVersion.set(beatmap.metadata.version, beatmap);

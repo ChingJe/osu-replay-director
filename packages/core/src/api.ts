@@ -191,7 +191,10 @@ export interface DomFile {
 
 /** The object the preload script exposes to the renderer as `window.ord`. */
 export interface OrdBridge {
-  invoke<C extends IpcChannel>(channel: C, request: IpcRequest<C>): Promise<IpcResult<IpcResponse<C>>>;
+  invoke<C extends IpcChannel>(
+    channel: C,
+    request: IpcRequest<C>,
+  ): Promise<IpcResult<IpcResponse<C>>>;
   /**
    * Local path of a `File` dropped into the window (Electron's
    * `webUtils.getPathForFile`); an empty string for files that do not come

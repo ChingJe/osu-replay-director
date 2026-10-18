@@ -39,7 +39,10 @@ export interface OrdRequestOptions {
   onRejected?: (url: string, reason: string) => void;
 }
 
-export async function handleOrdRequest(request: Request, options: OrdRequestOptions): Promise<Response> {
+export async function handleOrdRequest(
+  request: Request,
+  options: OrdRequestOptions,
+): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return errorResponse(405, { Allow: 'GET, HEAD' });
   }
@@ -70,6 +73,8 @@ export async function handleOrdRequest(request: Request, options: OrdRequestOpti
   const status = range ? 206 : 200;
 
   if (request.method === 'HEAD' || size === 0) return new Response(null, { status, headers });
-  const stream = Readable.toWeb(createReadStream(resolution.filePath, { start, end })) as ReadableStream<Uint8Array>;
+  const stream = Readable.toWeb(
+    createReadStream(resolution.filePath, { start, end }),
+  ) as ReadableStream<Uint8Array>;
   return new Response(stream, { status, headers });
 }

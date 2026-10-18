@@ -52,11 +52,21 @@ function filterRow(type: number, row: Uint8Array, prev: Uint8Array, out: Uint8Ar
     const x = row[i]!;
     let v: number;
     switch (type) {
-      case 0: v = x; break;
-      case 1: v = x - a; break;
-      case 2: v = x - b; break;
-      case 3: v = x - ((a + b) >> 1); break;
-      default: v = x - paeth(a, b, c); break;
+      case 0:
+        v = x;
+        break;
+      case 1:
+        v = x - a;
+        break;
+      case 2:
+        v = x - b;
+        break;
+      case 3:
+        v = x - ((a + b) >> 1);
+        break;
+      default:
+        v = x - paeth(a, b, c);
+        break;
     }
     out[i] = v & 0xff;
   }
@@ -96,7 +106,12 @@ export function encodePng(width: number, height: number, rgba: Uint8Array): Uint
   header[8] = 8; // bit depth
   header[9] = 6; // RGBA
   const idat = new Uint8Array(deflateSync(raw, { level: 9, memLevel: 9 }));
-  const parts = [SIGNATURE, chunk('IHDR', header), chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))];
+  const parts = [
+    SIGNATURE,
+    chunk('IHDR', header),
+    chunk('IDAT', idat),
+    chunk('IEND', new Uint8Array(0)),
+  ];
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let offset = 0;
   for (const part of parts) {
@@ -159,12 +174,23 @@ export function decodePng(bytes: Uint8Array): DecodedPng {
       const c = i >= 4 && y > 0 ? rgba[(y - 1) * stride + i - 4]! : 0;
       let v: number;
       switch (type) {
-        case 0: v = 0; break;
-        case 1: v = a; break;
-        case 2: v = b; break;
-        case 3: v = (a + b) >> 1; break;
-        case 4: v = paeth(a, b, c); break;
-        default: throw new Error(`Bad filter type ${type}`);
+        case 0:
+          v = 0;
+          break;
+        case 1:
+          v = a;
+          break;
+        case 2:
+          v = b;
+          break;
+        case 3:
+          v = (a + b) >> 1;
+          break;
+        case 4:
+          v = paeth(a, b, c);
+          break;
+        default:
+          throw new Error(`Bad filter type ${type}`);
       }
       rgba[y * stride + i] = (src[i]! + v) & 0xff;
     }

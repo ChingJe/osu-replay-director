@@ -4,7 +4,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DifficultyInfo } from '@ord/core';
 import { META_VERSION, SongLibrary } from '../src/library/songs.ts';
 import type { LibraryService } from '../src/index.ts';
-import { importBytes, makeOsuFile, makeTempRoot, makeZip, openTestLibrary, removeTempRoot } from './helpers.ts';
+import {
+  importBytes,
+  makeOsuFile,
+  makeTempRoot,
+  makeZip,
+  openTestLibrary,
+  removeTempRoot,
+} from './helpers.ts';
 import type { LogEntry } from './helpers.ts';
 
 let tempRoot: string;
@@ -54,7 +61,9 @@ describe('previewTime in the beatmap set list', () => {
     await importOk(library, 'set.osz', ARCHIVE);
     const expected = { With: 4321, Without: -1, Unset: -1 };
     expect(previewTimes((await library.listBeatmapSets())[0]!.difficulties)).toEqual(expected);
-    expect(previewTimes((await (await open()).listBeatmapSets())[0]!.difficulties)).toEqual(expected);
+    expect(previewTimes((await (await open()).listBeatmapSets())[0]!.difficulties)).toEqual(
+      expected,
+    );
   });
 });
 
@@ -101,37 +110,68 @@ describe('meta.json', () => {
     ['of another version', (meta) => ({ ...meta, metaVersion: META_VERSION + 1 })],
     ['without a version', (meta) => ({ ...meta, metaVersion: undefined })],
     ['without difficulties', (meta) => ({ ...meta, difficulties: [] })],
-    ['with difficulties that are not a list', (meta) => ({ ...meta, difficulties: { 0: meta.difficulties[0] } })],
+    [
+      'with difficulties that are not a list',
+      (meta) => ({ ...meta, difficulties: { 0: meta.difficulties[0] } }),
+    ],
     ['with a title that is not a string', (meta) => ({ ...meta, title: 5 })],
     ['with a null difficulty', (meta) => ({ ...meta, difficulties: [null] })],
     ['with a string difficulty', (meta) => ({ ...meta, difficulties: ['a.osu'] })],
-    ['with a difficulty missing a field', (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], previewTime: undefined }] })],
-    ['with a number stored as a string', (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], cs: '4' }] })],
-    ['with a non-finite number', (meta) => JSON.stringify({ ...meta, difficulties: [{ ...meta.difficulties[0], ar: 1 }] }).replace('"ar":1', '"ar":1e999')],
-    ['naming a file that does not exist', (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], filename: 'gone.osu' }] })],
-    ['naming an audio file that does not exist', (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], audio: '../../secret' }] })],
+    [
+      'with a difficulty missing a field',
+      (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], previewTime: undefined }] }),
+    ],
+    [
+      'with a number stored as a string',
+      (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], cs: '4' }] }),
+    ],
+    [
+      'with a non-finite number',
+      (meta) =>
+        JSON.stringify({ ...meta, difficulties: [{ ...meta.difficulties[0], ar: 1 }] }).replace(
+          '"ar":1',
+          '"ar":1e999',
+        ),
+    ],
+    [
+      'naming a file that does not exist',
+      (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], filename: 'gone.osu' }] }),
+    ],
+    [
+      'naming an audio file that does not exist',
+      (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], audio: '../../secret' }] }),
+    ],
   ];
 
-  it.each(corruptions)('is rescanned when it is %s, without disturbing other sets', async (_label, corrupt) => {
-    const library = await open();
-    await importOk(library, 'set.osz', ARCHIVE);
-    await importOk(library, 'other.osz', ARCHIVE);
-    const before = await library.listBeatmapSets();
-    const meta = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as Record<string, any>;
-    const corrupted = corrupt(meta);
-    await writeFile(metaPathOf('set'), typeof corrupted === 'string' ? corrupted : JSON.stringify(corrupted));
+  it.each(corruptions)(
+    'is rescanned when it is %s, without disturbing other sets',
+    async (_label, corrupt) => {
+      const library = await open();
+      await importOk(library, 'set.osz', ARCHIVE);
+      await importOk(library, 'other.osz', ARCHIVE);
+      const before = await library.listBeatmapSets();
+      const meta = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as Record<string, any>;
+      const corrupted = corrupt(meta);
+      await writeFile(
+        metaPathOf('set'),
+        typeof corrupted === 'string' ? corrupted : JSON.stringify(corrupted),
+      );
 
-    const restarted = await open();
-    expect(await restarted.listBeatmapSets()).toEqual(before);
-    expect(JSON.parse(await readFile(metaPathOf('set'), 'utf-8'))).toEqual(meta);
-    expect(logs).toEqual([]);
-  });
+      const restarted = await open();
+      expect(await restarted.listBeatmapSets()).toEqual(before);
+      expect(JSON.parse(await readFile(metaPathOf('set'), 'utf-8'))).toEqual(meta);
+      expect(logs).toEqual([]);
+    },
+  );
 
   it('only keeps the known fields', async () => {
     const { before, meta } = await importAndReadMeta();
     meta.extra = 'x';
     meta.difficulties[0].stars = 5;
-    const text = JSON.stringify(meta).replace('"difficulties":[{', '"difficulties":[{"__proto__":{"polluted":true},');
+    const text = JSON.stringify(meta).replace(
+      '"difficulties":[{',
+      '"difficulties":[{"__proto__":{"polluted":true},',
+    );
     expect(text).toContain('__proto__');
     await writeFile(metaPathOf('set'), text);
     const sets = await (await open()).listBeatmapSets();
@@ -142,7 +182,8 @@ describe('meta.json', () => {
 });
 
 // File modes do not stop root, and Windows ignores them, so these need a POSIX user account.
-const describeWithFileModes = process.platform === 'win32' || process.getuid?.() === 0 ? describe.skip : describe;
+const describeWithFileModes =
+  process.platform === 'win32' || process.getuid?.() === 0 ? describe.skip : describe;
 
 describeWithFileModes('loading a library with a set that cannot be rescanned or saved', () => {
   const archive = (previewTime: number): Buffer =>
@@ -170,7 +211,10 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
 
     const library = await open();
     expect(await listPreviewTimes(library)).toEqual({ good: 1111, bad: 2222 });
-    expect(Object.keys((await library.beatmapSetManifest('bad')).files).sort()).toEqual(['a.osu', 'audio.mp3']);
+    expect(Object.keys((await library.beatmapSetManifest('bad')).files).sort()).toEqual([
+      'a.osu',
+      'audio.mp3',
+    ]);
     expect(await readFile(metaPathOf('bad'), 'utf-8')).toBe('{broken');
     expect(logs).toMatchObject([{ level: 'warn', message: expect.stringContaining('"bad"') }]);
 
@@ -202,8 +246,16 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
 
   it('leaves out a skin that cannot be read and loads the others', async () => {
     const library = await open();
-    await importOk(library, 'good.osk', makeZip([{ name: 'skin.ini', data: '[General]\nName: Good\n' }]));
-    await importOk(library, 'bad.osk', makeZip([{ name: 'skin.ini', data: '[General]\nName: Bad\n' }]));
+    await importOk(
+      library,
+      'good.osk',
+      makeZip([{ name: 'skin.ini', data: '[General]\nName: Good\n' }]),
+    );
+    await importOk(
+      library,
+      'bad.osk',
+      makeZip([{ name: 'skin.ini', data: '[General]\nName: Bad\n' }]),
+    );
     const iniPath = path.join(dataDir, 'skins', 'bad', 'skin.ini');
     await chmod(iniPath, 0o000);
     try {

@@ -1,4 +1,10 @@
-export { APP_DIR_NAME, DATA_DIR_ENV, dataPaths, ensureDataDirs, resolveDataDir } from './data-dir.ts';
+export {
+  APP_DIR_NAME,
+  DATA_DIR_ENV,
+  dataPaths,
+  ensureDataDirs,
+  resolveDataDir,
+} from './data-dir.ts';
 export type { DataDirOptions, DataPaths } from './data-dir.ts';
 export { OrdError, toIpcError } from './errors.ts';
 export { openLibrary } from './library.ts';

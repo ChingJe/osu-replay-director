@@ -6,7 +6,14 @@
  */
 
 import type { Rgb } from '../types.ts';
-import { normalizePathSeparators, parseKeyValue, parseNumber, parseRgb, parseSectionHeader, splitLines } from '../text.ts';
+import {
+  normalizePathSeparators,
+  parseKeyValue,
+  parseNumber,
+  parseRgb,
+  parseSectionHeader,
+  splitLines,
+} from '../text.ts';
 
 /** Numeric value used for `Version: latest`. */
 export const SKIN_VERSION_LATEST = 2.7;

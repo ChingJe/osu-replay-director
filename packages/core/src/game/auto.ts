@@ -427,7 +427,9 @@ function playNatural(
     const run: NaturalRun = {
       radius: beatmap.difficulty.radius,
       od: beatmap.difficulty.overallDifficulty,
-      objects: members.map((member, k) => naturalObject(member, member.index, notBefore[first + k]!)),
+      objects: members.map((member, k) =>
+        naturalObject(member, member.index, notBefore[first + k]!),
+      ),
       ballAt: (k, time) => {
         const ball = sliderBallPositionAt(members[k] as Slider, time);
         return [ball.x, ball.y];
@@ -449,7 +451,10 @@ function playNatural(
     // A run with nothing after `fromTime` (nor in the straight travel to the
     // object after it, which starts from where the run ends) is skipped.
     const after = objects[last + 1];
-    const runEnd = Math.max(objects[last]!.endTime + 1000, run.nextKnown ?? Number.NEGATIVE_INFINITY);
+    const runEnd = Math.max(
+      objects[last]!.endTime + 1000,
+      run.nextKnown ?? Number.NEGATIVE_INFINITY,
+    );
     if (runEnd <= fromTime && (!after || after.time <= fromTime)) {
       leftAt = { time: runEnd, position: point(0, 0) };
       first = last + 1;

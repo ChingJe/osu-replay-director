@@ -28,11 +28,16 @@ export function resolveInIndex(files: FileIndex, name: string): string | null {
  * lower-cased `/`-separated relative path -> actual relative path.
  * `excludeKeys` are index keys to leave out.
  */
-export async function buildFileIndex(dir: string, excludeKeys: readonly string[] = []): Promise<FileIndex> {
+export async function buildFileIndex(
+  dir: string,
+  excludeKeys: readonly string[] = [],
+): Promise<FileIndex> {
   const entries = await readdir(dir, { withFileTypes: true, recursive: true });
   const relativePaths = entries
     .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+    .map((entry) =>
+      path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'),
+    )
     .sort();
 
   // No prototype: file names such as "__proto__" or "constructor" are ordinary keys.

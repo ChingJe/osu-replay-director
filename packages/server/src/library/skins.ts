@@ -71,7 +71,10 @@ export class SkinLibrary {
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       try {
-        this.skins.set(entry.name, await scanSkin(path.join(this.skinsDir, entry.name), entry.name));
+        this.skins.set(
+          entry.name,
+          await scanSkin(path.join(this.skinsDir, entry.name), entry.name),
+        );
       } catch (error) {
         problems.push({ skinId: entry.name, error });
       }
@@ -80,7 +83,9 @@ export class SkinLibrary {
   }
 
   list(): SkinInfo[] {
-    return [...this.skins.values()].map((manifest) => skinInfo(manifest, manifest.id, false)).sort(byNameThenId);
+    return [...this.skins.values()]
+      .map((manifest) => skinInfo(manifest, manifest.id, false))
+      .sort(byNameThenId);
   }
 
   manifest(skinId: string): SkinManifest | undefined {
@@ -131,7 +136,9 @@ export class BuiltinSkinLibrary {
   }
 
   list(): SkinInfo[] {
-    return [...this.skins.values()].map(({ manifest, name }) => skinInfo(manifest, name, true)).sort(byNameThenId);
+    return [...this.skins.values()]
+      .map(({ manifest, name }) => skinInfo(manifest, name, true))
+      .sort(byNameThenId);
   }
 
   manifest(skinId: string): SkinManifest | undefined {

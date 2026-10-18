@@ -67,7 +67,15 @@ export const SKIN_IMAGES: readonly string[] = [
 ];
 
 const SAMPLE_SETS = ['normal', 'soft', 'drum'] as const;
-const HIT_SOUNDS = ['hitnormal', 'hitwhistle', 'hitfinish', 'hitclap', 'slidertick', 'sliderslide', 'sliderwhistle'] as const;
+const HIT_SOUNDS = [
+  'hitnormal',
+  'hitwhistle',
+  'hitfinish',
+  'hitclap',
+  'slidertick',
+  'sliderslide',
+  'sliderwhistle',
+] as const;
 
 /** Sounds, by name (the files are `<name>.wav`). */
 export const SKIN_SOUNDS: readonly string[] = [

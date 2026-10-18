@@ -87,7 +87,6 @@ describe('DT rate', () => {
     expect(createGame(beatmap, { mods: ['DT'], dtRate: 7 }).clockRate).toBe(2);
     expect(createGame(beatmap, { mods: ['DT'], dtRate: Number.NaN }).clockRate).toBe(1.5);
   });
-
 });
 
 const DIFFICULTIES: [string, number][] = [
@@ -102,7 +101,9 @@ const DIFFICULTIES: [string, number][] = [
 describeWithRealMap('Auto with the DT rate on local real map (local data)', () => {
   const byVersion = new Map<string, ProcessedBeatmap>();
   beforeAll(async () => {
-    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) => name.endsWith('.osu'));
+    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) =>
+      name.endsWith('.osu'),
+    );
     for (const text of files.values()) {
       const parsed = parseBeatmap(text);
       byVersion.set(parsed.metadata.version, processBeatmap(parsed));

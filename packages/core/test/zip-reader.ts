@@ -27,7 +27,8 @@ export async function readZipTextEntries(
   let offset = zip.readUInt32LE(end + 16);
 
   for (let n = 0; n < count; n++) {
-    if (zip.readUInt32LE(offset) !== 0x02014b50) throw new Error(`${zipPath}: bad central directory`);
+    if (zip.readUInt32LE(offset) !== 0x02014b50)
+      throw new Error(`${zipPath}: bad central directory`);
     const flags = zip.readUInt16LE(offset + 8);
     const method = zip.readUInt16LE(offset + 10);
     const compressedSize = zip.readUInt32LE(offset + 20);
@@ -37,11 +38,16 @@ export async function readZipTextEntries(
     const localOffset = zip.readUInt32LE(offset + 42);
     // Bit 11: the name is UTF-8; otherwise code page 437, which the test
     // archives only use for ASCII names.
-    const name = zip.toString(flags & 0x800 ? 'utf8' : 'latin1', offset + 46, offset + 46 + nameLength);
+    const name = zip.toString(
+      flags & 0x800 ? 'utf8' : 'latin1',
+      offset + 46,
+      offset + 46 + nameLength,
+    );
     offset += 46 + nameLength + extraLength + commentLength;
     if (!filter(name)) continue;
 
-    if (zip.readUInt32LE(localOffset) !== 0x04034b50) throw new Error(`${zipPath}: bad local header`);
+    if (zip.readUInt32LE(localOffset) !== 0x04034b50)
+      throw new Error(`${zipPath}: bad local header`);
     const dataStart =
       localOffset + 30 + zip.readUInt16LE(localOffset + 26) + zip.readUInt16LE(localOffset + 28);
     const data = zip.subarray(dataStart, dataStart + compressedSize);

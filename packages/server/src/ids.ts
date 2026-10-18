@@ -28,7 +28,10 @@ const EDGE_CHARACTERS = /^[.\s]+|[.\s]+$/g;
  * brackets, `%`, `#` and non-ASCII text: always URL-encode it in URLs.
  */
 export function sanitizeId(baseName: string): string | null {
-  const cleaned = baseName.normalize('NFC').replace(FORBIDDEN_CHARACTERS, '').replace(EDGE_CHARACTERS, '');
+  const cleaned = baseName
+    .normalize('NFC')
+    .replace(FORBIDDEN_CHARACTERS, '')
+    .replace(EDGE_CHARACTERS, '');
   // Truncate by code point so a surrogate pair is never cut in half.
   let truncated = '';
   let bytes = 0;

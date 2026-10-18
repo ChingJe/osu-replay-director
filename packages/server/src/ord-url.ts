@@ -120,7 +120,10 @@ function isInside(root: string, candidate: string): boolean {
  * Resolves `segments` below `root` through the real directory listings and
  * checks the result is a regular file whose real path stays inside `root`.
  */
-export async function resolveBelow(root: string, segments: readonly string[]): Promise<OrdResolution> {
+export async function resolveBelow(
+  root: string,
+  segments: readonly string[],
+): Promise<OrdResolution> {
   let realRoot: string;
   try {
     realRoot = await realpath(root);
@@ -179,7 +182,8 @@ export async function resolveOrdUrl(url: string, roots: OrdRoots): Promise<OrdRe
   switch (parsed.hostname.toLowerCase()) {
     case 'library': {
       const [area, ...rest] = segments;
-      if ((area !== 'songs' && area !== 'skins') || rest.length < 2) return fail(404, 'unknown library path');
+      if ((area !== 'songs' && area !== 'skins') || rest.length < 2)
+        return fail(404, 'unknown library path');
       return resolveBelow(path.join(roots.library, area), rest);
     }
     case 'builtin-skin':

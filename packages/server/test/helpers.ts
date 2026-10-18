@@ -67,7 +67,9 @@ export async function importBytes(
 
 /** The result shape without the source path, for compact assertions. */
 export function outcome(result: ImportResult): unknown {
-  return result.ok ? { ok: true, type: result.type, id: result.id } : { ok: false, code: result.error.code };
+  return result.ok
+    ? { ok: true, type: result.type, id: result.id }
+    : { ok: false, code: result.error.code };
 }
 
 /** Lists every file and directory below `dir`, relative to it. */

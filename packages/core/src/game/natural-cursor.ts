@@ -212,7 +212,11 @@ export function flowFactor(gap: number): number {
   ];
   for (let k = 1; k < pts.length; k++) {
     if (gap <= pts[k]![0]) {
-      return lerp(pts[k - 1]![1], pts[k]![1], (gap - pts[k - 1]![0]) / (pts[k]![0] - pts[k - 1]![0]));
+      return lerp(
+        pts[k - 1]![1],
+        pts[k]![1],
+        (gap - pts[k - 1]![0]) / (pts[k]![0] - pts[k - 1]![0]),
+      );
     }
   }
   return FLOW_PTS[3]!;
@@ -339,11 +343,7 @@ export function naturalPath(run: NaturalRun, options: NaturalOptions): NaturalPa
  * Slider indices whose cursor strays more than `limit` radii from the ball at
  * a check (or 8 ms before it).
  */
-export function checkFollow(
-  run: NaturalRun,
-  at: (time: number) => Vec,
-  limit: number,
-): number[] {
+export function checkFollow(run: NaturalRun, at: (time: number) => Vec, limit: number): number[] {
   const bad: number[] = [];
   const R = run.radius;
   run.objects.forEach((s, i) => {
@@ -566,7 +566,8 @@ function build(
       // Within half a millisecond: a hit or a follow point takes the place of
       // the keypoint before, but never of a hit (the head of a slider shorter
       // than that keeps its click, its leave is dropped).
-      if ((kp.hit >= 0 || kp.chain !== null) && !(last.hit >= 0 && kp.hit < 0)) K[K.length - 1] = kp;
+      if ((kp.hit >= 0 || kp.chain !== null) && !(last.hit >= 0 && kp.hit < 0))
+        K[K.length - 1] = kp;
       return;
     }
     K.push(kp);
@@ -595,7 +596,15 @@ function build(
    */
   const restUntil = (key: number, tA: number, tDepart: number): void => {
     if (!(tDepart > tA + 0.5)) return;
-    push({ t: tDepart, p: K[K.length - 1]!.p, v: null, chain: null, hit: -1, hold: false, rest: { key } });
+    push({
+      t: tDepart,
+      p: K[K.length - 1]!.p,
+      v: null,
+      chain: null,
+      hit: -1,
+      hold: false,
+      rest: { key },
+    });
   };
   const holdBetween = (i: number, tA: number, pA: Vec, tB: number, pB: Vec): void => {
     // Hold keypoints in long gaps: leave a little after the previous hit, arrive a little before the next,
@@ -647,7 +656,8 @@ function build(
       // the provisional passes of a slider's follow see the same.)
       const last = K[K.length - 1];
       const knownBy = K[K.length - 2]?.t ?? Number.NEGATIVE_INFINITY;
-      if (last && last.t === cur.t && last.v === null && ob.notBefore > knownBy) last.lateNext = true;
+      if (last && last.t === cur.t && last.v === null && ob.notBefore > knownBy)
+        last.lateNext = true;
       return;
     }
     // Departing at once when the object becomes known right after: the rest
@@ -694,7 +704,8 @@ function build(
       w0 * (t < 120 ? 0.35 + 0.65 * (t / 120) : 1) * (1 + 0.06 * Math.sin((TAU * t) / 800 + ph[4]));
     // integrate angle on a 4 ms grid
     const angles = [a0];
-    for (let t = 4; t <= dur + 4; t += 4) angles.push(angles[angles.length - 1]! - omega(t - 2) * 4);
+    for (let t = 4; t <= dur + 4; t += 4)
+      angles.push(angles[angles.length - 1]! - omega(t - 2) * 4);
     const pos = (t: number): Vec => {
       const k = clamp(t / 4, 0, angles.length - 1);
       const j = Math.floor(k);
@@ -760,7 +771,10 @@ function build(
       const base = stackBase[stack.first]!;
       const dt = ob.t - objs[stack.first]!.t;
       off = clampTo(
-        [base[0] + Math.cos(stack.angle) * sweep * dt, base[1] + Math.sin(stack.angle) * sweep * dt],
+        [
+          base[0] + Math.cos(stack.angle) * sweep * dt,
+          base[1] + Math.sin(stack.angle) * sweep * dt,
+        ],
         0.6 * R,
       );
     } else {
@@ -818,7 +832,8 @@ function build(
     let leave = tight <= 0.5 ? ob.last : lerp(ob.last, ob.end, (tight - 0.5) * 2);
     if (nextT !== null && nextT < leave + 8) leave = Math.max(ob.t, Math.min(leave, nextT - 8));
     // Never before the last scoring point (still before the next click).
-    if (leave < ob.last) leave = nextT !== null ? Math.min(ob.last, Math.max(ob.t, nextT - 1)) : ob.last;
+    if (leave < ob.last)
+      leave = nextT !== null ? Math.min(ob.last, Math.max(ob.t, nextT - 1)) : ob.last;
     const L = lagBase * sc;
     const W = winBase * sc;
     const tau = Math.max(1, Math.min(tauBase, 0.4 * (leave - ob.t)) * sc);
@@ -940,7 +955,10 @@ function build(
     const reach = COAST_RADII * R;
     // The velocity was capped (step 3) so that this coast stays within reach;
     // it is not changed here: the segment into the rest already uses it.
-    const ts = speed > 1e-9 ? clamp(reach / (0.4 * speed), COAST_MIN * rate, COAST_MAX * rate) : COAST_MIN * rate;
+    const ts =
+      speed > 1e-9
+        ? clamp(reach / (0.4 * speed), COAST_MIN * rate, COAST_MAX * rate)
+        : COAST_MIN * rate;
     const v0 = v;
     const sp: Vec = [prev.p[0] + 0.4 * ts * v0[0], prev.p[1] + 0.4 * ts * v0[1]];
     const key = kp.rest!.key;
@@ -1052,7 +1070,8 @@ function build(
         kp.v = [0, 0];
         return;
       }
-      if (absent) b = { t: kp.t + ABSENT_NEXT, p: kp.p, v: null, chain: null, hit: -1, hold: false };
+      if (absent)
+        b = { t: kp.t + ABSENT_NEXT, p: kp.p, v: null, chain: null, hit: -1, hold: false };
       kp.v = tangentAt(k, kp, a, b!, ka);
     }
     // Keep what this velocity adds to the free move out of here within
@@ -1161,12 +1180,14 @@ function build(
         s.wob *
         env *
         0.5 *
-        (Math.sin(TAU * s.ph[2] * ts + s.ph[0]) + 0.5 * Math.sin(TAU * s.ph[3] * 1.7 * ts + s.ph[1]));
+        (Math.sin(TAU * s.ph[2] * ts + s.ph[0]) +
+          0.5 * Math.sin(TAU * s.ph[3] * 1.7 * ts + s.ph[1]));
       y +=
         s.wob *
         env *
         0.5 *
-        (Math.cos(TAU * s.ph[3] * ts + s.ph[1]) + 0.5 * Math.cos(TAU * s.ph[2] * 1.3 * ts + s.ph[0]));
+        (Math.cos(TAU * s.ph[3] * ts + s.ph[1]) +
+          0.5 * Math.cos(TAU * s.ph[2] * 1.3 * ts + s.ph[0]));
     }
     return [x, y];
   };
@@ -1198,10 +1219,7 @@ function build(
       chordTo[k] = next;
     }
   }
-  const excursion = (
-    s: Segment,
-    k: number,
-  ): { off: number; out: number; length: number } => {
+  const excursion = (s: Segment, k: number): { off: number; out: number; length: number } => {
     const from = chordFrom[k]!;
     const to = chordTo[k + 1]!;
     const ax = from[0];
@@ -1253,7 +1271,10 @@ function build(
       if (a.lateNext && segment.free && !segment.rest && a.v) {
         const from = chordFrom[k - 1]!;
         const to = chordTo[k]!;
-        const allowed = Math.max(CHORD_RADII * R, CHORD_FRACTION * hyp(to[0] - from[0], to[1] - from[1]));
+        const allowed = Math.max(
+          CHORD_RADII * R,
+          CHORD_FRACTION * hyp(to[0] - from[0], to[1] - from[1]),
+        );
         const speed = hyp(a.v[0], a.v[1]);
         const cap = (0.5 * allowed) / ((segment.b.t - a.t) * HERMITE5_MAX);
         if (speed > cap) segment.av = [(a.v[0] * cap) / speed, (a.v[1] * cap) / speed];

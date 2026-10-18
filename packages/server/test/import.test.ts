@@ -25,7 +25,11 @@ async function open(limits: Partial<ImportLimits> = {}): Promise<LibraryService>
   return current.library;
 }
 
-function importFile(library: LibraryService, fileName: string, content: Uint8Array): Promise<unknown> {
+function importFile(
+  library: LibraryService,
+  fileName: string,
+  content: Uint8Array,
+): Promise<unknown> {
   return importBytes(library, tempRoot, fileName, content).then(outcome);
 }
 
@@ -54,10 +58,19 @@ describe('import with synthetic archives', () => {
   it('imports a beatmap set and a skin without skin.ini', async () => {
     const library = await open();
 
-    expect(await importFile(library, 'My Set.osz', simpleSet())).toEqual({ ok: true, type: 'beatmapset', id: 'My Set' });
+    expect(await importFile(library, 'My Set.osz', simpleSet())).toEqual({
+      ok: true,
+      type: 'beatmapset',
+      id: 'My Set',
+    });
     const sets = await library.listBeatmapSets();
     expect(sets).toHaveLength(1);
-    expect(sets[0]).toMatchObject({ id: 'My Set', title: 'Test Song', artist: 'Test Artist', creator: 'Test Mapper' });
+    expect(sets[0]).toMatchObject({
+      id: 'My Set',
+      title: 'Test Song',
+      artist: 'Test Artist',
+      creator: 'Test Mapper',
+    });
     expect(sets[0]!.difficulties).toEqual([
       {
         filename: 'Artist - Song (Mapper) [Easy].osu',
@@ -87,7 +100,9 @@ describe('import with synthetic archives', () => {
       ]),
     );
     expect(skin).toEqual({ ok: true, type: 'skin', id: 'Plain Skin' });
-    expect(await library.listSkins()).toEqual([{ id: 'Plain Skin', name: 'Plain Skin', author: '', builtin: false }]);
+    expect(await library.listSkins()).toEqual([
+      { id: 'Plain Skin', name: 'Plain Skin', author: '', builtin: false },
+    ]);
 
     const manifest = await library.skinManifest('Plain Skin');
     expect({ ...manifest.files }).toEqual({
@@ -101,8 +116,16 @@ describe('import with synthetic archives', () => {
 
   it('reads name and author from skin.ini, matched case-insensitively', async () => {
     const library = await open();
-    await importFile(library, 'a.osk', makeZip([{ name: 'SKIN.INI', data: '[General]\nName: Other\n' }]));
-    await importFile(library, 'b.osk', makeZip([{ name: 'skin.ini', data: '[General]\nName: Named\nAuthor: x\n' }]));
+    await importFile(
+      library,
+      'a.osk',
+      makeZip([{ name: 'SKIN.INI', data: '[General]\nName: Other\n' }]),
+    );
+    await importFile(
+      library,
+      'b.osk',
+      makeZip([{ name: 'skin.ini', data: '[General]\nName: Named\nAuthor: x\n' }]),
+    );
     expect(await library.listSkins()).toEqual([
       { id: 'b', name: 'Named', author: 'x', builtin: false },
       { id: 'a', name: 'Other', author: '', builtin: false },
@@ -116,7 +139,9 @@ describe('import with synthetic archives', () => {
     await writeFile(path.join(dir, 'one.osz'), simpleSet('One'));
     await writeFile(path.join(dir, 'bad.osz'), 'not a zip');
     await writeFile(path.join(dir, 'skin.osk'), makeZip([{ name: 'cursor.png', data: 'png' }]));
-    const paths = ['one.osz', 'bad.osz', 'missing.osz', 'skin.osk'].map((name) => path.join(dir, name));
+    const paths = ['one.osz', 'bad.osz', 'missing.osz', 'skin.osk'].map((name) =>
+      path.join(dir, name),
+    );
 
     const results = await library.importPaths(paths);
     expect(results.map((result) => result.path)).toEqual(paths);
@@ -163,13 +188,19 @@ describe('import with synthetic archives', () => {
       'std.osu',
       'taiko.osu',
     ]);
-    expect(JSON.parse(await readFile(path.join(dataDir, 'songs', 'mixed', 'meta.json'), 'utf-8')).title).toBe('Test Song');
+    expect(
+      JSON.parse(await readFile(path.join(dataDir, 'songs', 'mixed', 'meta.json'), 'utf-8')).title,
+    ).toBe('Test Song');
   });
 
   it('replaces the whole set when the same name is imported again', async () => {
     const library = await open();
     await importFile(library, 'same.osz', simpleSet('Old', [{ name: 'old-only.wav', data: 'x' }]));
-    const again = await importFile(library, 'same.osz', simpleSet('New', [{ name: 'new-only.wav', data: 'y' }]));
+    const again = await importFile(
+      library,
+      'same.osz',
+      simpleSet('New', [{ name: 'new-only.wav', data: 'y' }]),
+    );
     expect(again).toEqual({ ok: true, type: 'beatmapset', id: 'same' });
 
     const sets = await library.listBeatmapSets();
@@ -233,7 +264,10 @@ describe('import with synthetic archives', () => {
   it('rejects an archive with too many files', async () => {
     const library = await open({ maxExtractedFiles: 5 });
     const many = Array.from({ length: 6 }, (_, i) => ({ name: `f${i}.png`, data: 'x' }));
-    expect(await importFile(library, 'many.osk', makeZip(many))).toEqual({ ok: false, code: 'TOO_MANY_FILES' });
+    expect(await importFile(library, 'many.osk', makeZip(many))).toEqual({
+      ok: false,
+      code: 'TOO_MANY_FILES',
+    });
     await expectNoStoredData();
 
     // Exactly at the limit is fine; skipped files do not count.
@@ -243,20 +277,34 @@ describe('import with synthetic archives', () => {
 
   it('accepts a skin with thousands of files under the default limits', async () => {
     current = await openTestLibrary(dataDir);
-    const frames = Array.from({ length: 6000 }, (_, i) => ({ name: `frames/f-${i}.png`, data: 'x' }));
-    expect(await importFile(current.library, 'big skin.osk', makeZip(frames))).toMatchObject({ ok: true });
+    const frames = Array.from({ length: 6000 }, (_, i) => ({
+      name: `frames/f-${i}.png`,
+      data: 'x',
+    }));
+    expect(await importFile(current.library, 'big skin.osk', makeZip(frames))).toMatchObject({
+      ok: true,
+    });
     expect(Object.keys((await current.library.skinManifest('big skin')).files)).toHaveLength(6000);
   });
 
-  it.each(['map.zip', 'map.osu', 'skin.osk.exe', 'noextension'])('rejects a file named %s', async (fileName) => {
-    const library = await open();
-    expect(await importFile(library, fileName, simpleSet())).toEqual({ ok: false, code: 'UNSUPPORTED_TYPE' });
-    await expectNoStoredData();
-  });
+  it.each(['map.zip', 'map.osu', 'skin.osk.exe', 'noextension'])(
+    'rejects a file named %s',
+    async (fileName) => {
+      const library = await open();
+      expect(await importFile(library, fileName, simpleSet())).toEqual({
+        ok: false,
+        code: 'UNSUPPORTED_TYPE',
+      });
+      await expectNoStoredData();
+    },
+  );
 
   it('rejects a name without usable characters', async () => {
     const library = await open();
-    expect(await importFile(library, '....osz', simpleSet())).toEqual({ ok: false, code: 'INVALID_NAME' });
+    expect(await importFile(library, '....osz', simpleSet())).toEqual({
+      ok: false,
+      code: 'INVALID_NAME',
+    });
     await expectNoStoredData();
   });
 
@@ -264,30 +312,43 @@ describe('import with synthetic archives', () => {
     const library = await open();
     const folder = path.join(tempRoot, 'folder.osz');
     await mkdir(folder);
-    const results = await library.importPaths(['relative/set.osz', path.join(tempRoot, 'missing.osz'), folder]);
+    const results = await library.importPaths([
+      'relative/set.osz',
+      path.join(tempRoot, 'missing.osz'),
+      folder,
+    ]);
     expect(results.map(outcome)).toEqual([
       { ok: false, code: 'BAD_REQUEST' },
       { ok: false, code: 'NOT_FOUND' },
       { ok: false, code: 'BAD_REQUEST' },
     ]);
     for (const result of results) {
-      if (!result.ok) expect(result.error.message).not.toMatch(/relative\/|missing\.osz|folder\.osz|ord-server-test/);
+      if (!result.ok)
+        expect(result.error.message).not.toMatch(
+          /relative\/|missing\.osz|folder\.osz|ord-server-test/,
+        );
     }
     await expectNoStoredData();
   });
 
   it('rejects content that is not a zip archive', async () => {
     const library = await open();
-    expect(await importFile(library, 'fake.osz', Buffer.from('definitely not a zip file'))).toEqual({
-      ok: false,
-      code: 'INVALID_ARCHIVE',
-    });
+    expect(await importFile(library, 'fake.osz', Buffer.from('definitely not a zip file'))).toEqual(
+      {
+        ok: false,
+        code: 'INVALID_ARCHIVE',
+      },
+    );
     await expectNoStoredData();
   });
 
   it('rejects a beatmap set without any osu!standard difficulty', async () => {
     const library = await open();
-    const result = await importFile(library, 'mania.osz', makeZip([{ name: 'mania.osu', data: makeOsuFile({ mode: 3 }) }]));
+    const result = await importFile(
+      library,
+      'mania.osz',
+      makeZip([{ name: 'mania.osu', data: makeOsuFile({ mode: 3 }) }]),
+    );
     expect(result).toEqual({ ok: false, code: 'NO_STANDARD_DIFFICULTY' });
     await expectNoStoredData();
   });
@@ -335,7 +396,9 @@ describe('import with synthetic archives', () => {
     const library = await open();
     await expect(library.beatmapSetManifest('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(library.skinManifest('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(library.beatmapSetManifest('__proto__')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(library.beatmapSetManifest('__proto__')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     await expect(library.skinManifest('../songs')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
@@ -376,7 +439,9 @@ describe('single top-level folder', () => {
         { name: 'MySkin\\fonts\\score-0.png', data: 'png' },
       ]),
     );
-    expect(await library.listSkins()).toEqual([{ id: 'wrapped', name: 'Wrapped Skin', author: '', builtin: false }]);
+    expect(await library.listSkins()).toEqual([
+      { id: 'wrapped', name: 'Wrapped Skin', author: '', builtin: false },
+    ]);
     expect({ ...(await library.skinManifest('wrapped')).files }).toEqual({
       'skin.ini': 'Skin.ini',
       'cursor.png': 'cursor.png',
@@ -417,8 +482,14 @@ describe('single top-level folder', () => {
         { name: 'b/cursor.png', data: 'png' },
       ]),
     );
-    expect(Object.keys((await library.skinManifest('flat')).files).sort()).toEqual(['inner/skin.ini', 'readme.txt']);
-    expect(Object.keys((await library.skinManifest('two')).files).sort()).toEqual(['a/skin.ini', 'b/cursor.png']);
+    expect(Object.keys((await library.skinManifest('flat')).files).sort()).toEqual([
+      'inner/skin.ini',
+      'readme.txt',
+    ]);
+    expect(Object.keys((await library.skinManifest('two')).files).sort()).toEqual([
+      'a/skin.ini',
+      'b/cursor.png',
+    ]);
     // A skin.ini that is not at the root is not the skin's configuration.
     expect((await library.listSkins()).map((skin) => skin.name)).toEqual(['flat', 'two']);
   });
@@ -428,10 +499,15 @@ describe('single top-level folder', () => {
     const nested = makeZip([{ name: 'outer/inner/map.osu', data: makeOsuFile() }]);
 
     // .osu files must be at the root after unwrapping one level, so this set has no difficulty.
-    expect(await importFile(library, 'nested.osz', nested)).toEqual({ ok: false, code: 'NO_STANDARD_DIFFICULTY' });
+    expect(await importFile(library, 'nested.osz', nested)).toEqual({
+      ok: false,
+      code: 'NO_STANDARD_DIFFICULTY',
+    });
 
     await importFile(library, 'nested.osk', nested);
-    expect({ ...(await library.skinManifest('nested')).files }).toEqual({ 'inner/map.osu': 'inner/map.osu' });
+    expect({ ...(await library.skinManifest('nested')).files }).toEqual({
+      'inner/map.osu': 'inner/map.osu',
+    });
   });
 });
 
@@ -443,7 +519,10 @@ describe('beatmap set manifest and case-insensitive file names', () => {
       'Case.osz',
       makeZip([
         { name: 'Map.OSU', data: makeOsuFile({ audio: 'AUDIO.MP3', background: 'SB\\BG.JPG' }) },
-        { name: 'dot.osu', data: makeOsuFile({ version: 'Dot', audio: './audio.MP3', background: '.\\sb\\bg.jpg' }) },
+        {
+          name: 'dot.osu',
+          data: makeOsuFile({ version: 'Dot', audio: './audio.MP3', background: '.\\sb\\bg.jpg' }),
+        },
         { name: 'Audio.mp3', data: 'audio' },
         { name: 'sb/Bg.jpg', data: 'jpg' },
         { name: 'Soft-HitNormal2.wav', data: 'wav' },
@@ -497,7 +576,11 @@ describe('ids with unusual characters', () => {
       ]),
     );
     expect(set).toEqual({ ok: true, type: 'beatmapset', id: NAME });
-    const skin = await importFile(library, `${NAME}.osk`, makeZip([{ name: 'a b#c%.png', data: 'png' }]));
+    const skin = await importFile(
+      library,
+      `${NAME}.osk`,
+      makeZip([{ name: 'a b#c%.png', data: 'png' }]),
+    );
     expect(skin).toEqual({ ok: true, type: 'skin', id: NAME });
 
     expect(await readdir(path.join(dataDir, 'songs'))).toEqual([NAME]);
@@ -514,9 +597,15 @@ describe('ids with unusual characters', () => {
   it('keeps similar file names apart', async () => {
     const library = await open();
     for (const name of ['Song (TV Size).osz', 'Song [TV Size].osz', 'Song_TV_Size.osz']) {
-      expect(await importFile(library, name, makeZip([{ name: 'a.osu', data: makeOsuFile() }]))).toMatchObject({ ok: true });
+      expect(
+        await importFile(library, name, makeZip([{ name: 'a.osu', data: makeOsuFile() }])),
+      ).toMatchObject({ ok: true });
     }
-    expect((await readdir(path.join(dataDir, 'songs'))).sort()).toEqual(['Song (TV Size)', 'Song [TV Size]', 'Song_TV_Size']);
+    expect((await readdir(path.join(dataDir, 'songs'))).sort()).toEqual([
+      'Song (TV Size)',
+      'Song [TV Size]',
+      'Song_TV_Size',
+    ]);
   });
 });
 
@@ -528,8 +617,18 @@ describe('long ids', () => {
     ['ASCII, truncated to 100 characters', 'x'.repeat(251), 100],
   ])('stores and reloads a file named with %s', async (_label, name, idLength) => {
     const library = await open();
-    const set = await importBytes(library, tempRoot, `${name}.osz`, makeZip([{ name: 'a.osu', data: makeOsuFile() }]));
-    const skin = await importBytes(library, tempRoot, `${name}.osk`, makeZip([{ name: 'cursor.png', data: 'png' }]));
+    const set = await importBytes(
+      library,
+      tempRoot,
+      `${name}.osz`,
+      makeZip([{ name: 'a.osu', data: makeOsuFile() }]),
+    );
+    const skin = await importBytes(
+      library,
+      tempRoot,
+      `${name}.osk`,
+      makeZip([{ name: 'cursor.png', data: 'png' }]),
+    );
     if (!set.ok || !skin.ok) throw new Error('import failed');
     const id = set.id;
     expect(skin.id).toBe(id);
@@ -540,7 +639,16 @@ describe('long ids', () => {
     expect((await library.skinManifest(id)).files['cursor.png']).toBe('cursor.png');
 
     // Replacing it (which parks the old copy under the same name) works too.
-    expect(outcome(await importBytes(library, tempRoot, `${name}.osz`, makeZip([{ name: 'a.osu', data: makeOsuFile() }])))).toMatchObject({
+    expect(
+      outcome(
+        await importBytes(
+          library,
+          tempRoot,
+          `${name}.osz`,
+          makeZip([{ name: 'a.osu', data: makeOsuFile() }]),
+        ),
+      ),
+    ).toMatchObject({
       ok: true,
     });
     expect(await readdir(path.join(dataDir, 'tmp'))).toEqual([]);
@@ -624,7 +732,8 @@ describe('concurrent imports and recovery', () => {
         ),
       ),
     );
-    for (const result of results) expect(result).toEqual({ ok: true, type: 'beatmapset', id: 'race' });
+    for (const result of results)
+      expect(result).toEqual({ ok: true, type: 'beatmapset', id: 'race' });
 
     // Exactly one version survives, whole, and memory agrees with disk.
     const sets = await library.listBeatmapSets();
@@ -645,8 +754,16 @@ describe('concurrent imports and recovery', () => {
 
   it('restores data parked by an import that was interrupted mid-swap', async () => {
     const library = await open();
-    await importFile(library, 'kept.osz', makeZip([{ name: 'a.osu', data: makeOsuFile({ version: 'Kept' }) }]));
-    await importFile(library, 'newer.osz', makeZip([{ name: 'a.osu', data: makeOsuFile({ version: 'Newer' }) }]));
+    await importFile(
+      library,
+      'kept.osz',
+      makeZip([{ name: 'a.osu', data: makeOsuFile({ version: 'Kept' }) }]),
+    );
+    await importFile(
+      library,
+      'newer.osz',
+      makeZip([{ name: 'a.osu', data: makeOsuFile({ version: 'Newer' }) }]),
+    );
     await importFile(library, 'kept.osk', makeZip([{ name: 'cursor.png', data: 'png' }]));
 
     // Simulate a crash between the two renames: old data parked, final folder missing.
@@ -656,9 +773,13 @@ describe('concurrent imports and recovery', () => {
     await rename(path.join(dataDir, 'songs', 'kept'), path.join(work, 'previous', 'songs', 'kept'));
     await rename(path.join(dataDir, 'skins', 'kept'), path.join(work, 'previous', 'skins', 'kept'));
     // A parked copy whose replacement did arrive must not overwrite the replacement.
-    await cp(path.join(work, 'previous', 'songs', 'kept'), path.join(work, 'previous', 'songs', 'newer'), {
-      recursive: true,
-    });
+    await cp(
+      path.join(work, 'previous', 'songs', 'kept'),
+      path.join(work, 'previous', 'songs', 'newer'),
+      {
+        recursive: true,
+      },
+    );
 
     const restarted = await open();
     const sets = await restarted.listBeatmapSets();

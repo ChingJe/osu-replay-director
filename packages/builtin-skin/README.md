@@ -10,12 +10,12 @@ The application serves each skin from `skins/<style>/` at
 
 ## Styles
 
-| Folder | Look | Combo colours |
-| --- | --- | --- |
-| `clean` (default) | Dark circles with white rims | Cool |
-| `flat` | Circles filled with the combo colour, bold numbers | Warm |
-| `neon` | See-through circles with glowing outlines | Vivid |
-| `line` | Thin outlines only | Mono |
+| Folder            | Look                                               | Combo colours |
+| ----------------- | -------------------------------------------------- | ------------- |
+| `clean` (default) | Dark circles with white rims                       | Cool          |
+| `flat`            | Circles filled with the combo colour, bold numbers | Warm          |
+| `neon`            | See-through circles with glowing outlines          | Vivid         |
+| `line`            | Thin outlines only                                 | Mono          |
 
 All four share one set of hitsounds. It is bass-led; the three sample sets
 use the same basic hit; slider slides, slider whistles and drum slider ticks

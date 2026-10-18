@@ -21,10 +21,30 @@ export interface StyleInfo {
 }
 
 export const STYLES: Readonly<Record<StyleName, StyleInfo>> = {
-  clean: { name: 'clean', title: 'Clean', description: 'Dark circles with white rims.', palette: 'cool' },
-  flat: { name: 'flat', title: 'Flat', description: 'Circles filled with the combo colour and bold numbers.', palette: 'warm' },
-  neon: { name: 'neon', title: 'Neon', description: 'See-through circles with glowing outlines.', palette: 'vivid' },
-  line: { name: 'line', title: 'Line', description: 'Thin outlines only; the least distracting.', palette: 'mono' },
+  clean: {
+    name: 'clean',
+    title: 'Clean',
+    description: 'Dark circles with white rims.',
+    palette: 'cool',
+  },
+  flat: {
+    name: 'flat',
+    title: 'Flat',
+    description: 'Circles filled with the combo colour and bold numbers.',
+    palette: 'warm',
+  },
+  neon: {
+    name: 'neon',
+    title: 'Neon',
+    description: 'See-through circles with glowing outlines.',
+    palette: 'vivid',
+  },
+  line: {
+    name: 'line',
+    title: 'Line',
+    description: 'Thin outlines only; the least distracting.',
+    palette: 'mono',
+  },
 };
 
 export interface PaletteInfo {

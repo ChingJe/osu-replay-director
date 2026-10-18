@@ -294,7 +294,6 @@ describe('normalizeAutoCursor', () => {
     expect(normalizeAutoCursor({ seed: Number.POSITIVE_INFINITY }).seed).toBe(1);
     expect(normalizeAutoCursor({ style: 'now' }).style).toBe('lazer');
   });
-
 });
 
 // Circles, a stack, a stream, sliders with ticks and repeats, a short
@@ -546,7 +545,12 @@ describe('Auto cursor styles (synthetic map)', () => {
       for (const y of [60, 340]) {
         const map = makeMap({
           ar: 5,
-          hitObjects: ['60,192,2800,1,0', '300,192,3000,1,0', `300,${y},${time},1,0`, '100,192,6000,1,0'],
+          hitObjects: [
+            '60,192,2800,1,0',
+            '300,192,3000,1,0',
+            `300,${y},${time},1,0`,
+            '100,192,6000,1,0',
+          ],
         });
         for (const flow of [0.5, 1]) {
           const cursor: AutoCursorOptions = { style: 'natural', flow };
@@ -670,9 +674,7 @@ describe('Auto cursor styles (synthetic map)', () => {
     // AR 9: each object appears 600 ms before it, and the cursor may set off
     // 120 ms later. Objects 1500 and 4500 ms apart, circles and sliders.
     const objectAt = (i: number, time: number, x: number, y: number): string =>
-      i % 3 === 1
-        ? `${x},${y},${time},2,0,L|${x + 60}:${y},1,60`
-        : `${x},${y},${time},1,0`;
+      i % 3 === 1 ? `${x},${y},${time},2,0,L|${x + 60}:${y},1,60` : `${x},${y},${time},1,0`;
     const times = [1000, 2500, 7000, 8500, 13000, 14500, 19000];
     const place = (i: number): [number, number] => [80 + 50 * i, 100 + 60 * (i % 3)];
     const build = (moved: number): ProcessedBeatmap =>
@@ -771,7 +773,9 @@ describe('Auto cursor styles (synthetic map)', () => {
         } else if (kind < 0.55) {
           const length = 30 + Math.floor(next() * 150);
           const repeats = 1 + Math.floor(next() * 2);
-          hitObjects.push(`${x},${y},${t},2,0,L|${Math.min(500, x + length)}:${y},${repeats},${length}`);
+          hitObjects.push(
+            `${x},${y},${t},2,0,L|${Math.min(500, x + length)}:${y},${repeats},${length}`,
+          );
           time += (length / 140) * 500 * repeats;
         } else {
           hitObjects.push(`${x},${y},${t},1,0`);
@@ -813,7 +817,10 @@ describe('Auto cursor styles (synthetic map)', () => {
       slider.kind === 'slider' ? slider.tailJudgeTime : 0,
     );
     for (let seed = 1; seed <= 20; seed++) {
-      for (const cursor of [{ style: 'natural', seed }, { style: 'natural', seed, ...ALL_ZERO }] as const) {
+      for (const cursor of [
+        { style: 'natural', seed },
+        { style: 'natural', seed, ...ALL_ZERO },
+      ] as const) {
         const inputs = generateAutoInputs(tick, { cursor });
         expectPerfect(tick, inputs);
         expectWithinBounds(tick, inputs, cursor);
@@ -1101,7 +1108,9 @@ function naturalOnRealMaps(
         expect(motion.starts, `${name}: sudden starts`).toBeLessThanOrEqual(
           starts + MOTION_SLACK.count,
         );
-        expect(motion.stops, `${name}: sudden stops`).toBeLessThanOrEqual(stops + MOTION_SLACK.count);
+        expect(motion.stops, `${name}: sudden stops`).toBeLessThanOrEqual(
+          stops + MOTION_SLACK.count,
+        );
         if (KEEPS_MOVING(name)) {
           const kept = checkKeepsMoving(beatmap, moves(inputs));
           if (name === 'defaults' && kept.kicks > 0) expect(kept.kickRatio).toBeGreaterThan(0.8);
@@ -1146,47 +1155,51 @@ function naturalOnRealMaps(
     },
   );
 
-  it.each(maxCombos)('%s: the wander only acts while waiting for an object to appear', (version) => {
-    const beatmap = byVersion.get(version)!;
-    // Each wait up to the object after the one waited for (the cursor sets
-    // off from wherever the wander has it, which shapes the way into that
-    // object and its velocity there), and the rest after the last object.
-    const objects = beatmap.hitObjects;
-    const waits = naturalWaits(beatmap, 0.5, 120, Number.POSITIVE_INFINITY).map(
-      ([from, to]): [number, number] => [
-        from,
-        objects.find((object) => object.time > to)?.time ?? Number.POSITIVE_INFINITY,
-      ],
-    );
-    const last = objects[objects.length - 1]!;
-    waits.push([last.time, Number.POSITIVE_INFINITY]);
-    const waiting = (time: number): boolean => waits.some(([from, to]) => time > from && time <= to);
-    const still = moves(generateAutoInputs(beatmap, { cursor: { style: 'natural', wander: 0 } }));
-    for (const wander of [0.5, 1]) {
-      const moving = moves(generateAutoInputs(beatmap, { cursor: { style: 'natural', wander } }));
-      expect(moving.map((m) => m.time)).toEqual(still.map((m) => m.time));
-      let changed = 0;
-      moving.forEach((m, k) => {
-        const before = still[k]!;
-        if (m.x === before.x && m.y === before.y) return;
-        changed++;
-        expect(waiting(m.time), `${wander}: moved at ${m.time}`).toBe(true);
-      });
-      // Slow and smooth: within the rests the wander's own speed (its offset
-      // from the path without it) stays low: at most 0.7 of 0.6 radii at
-      // 0.7 Hz, plus the fade over 150 ms, about 0.25 px/ms.
-      let peak = 0;
-      for (let k = 1; k < moving.length; k++) {
-        if (!waiting(moving[k]!.time) || !waiting(moving[k - 1]!.time)) continue;
-        const dt = moving[k]!.time - moving[k - 1]!.time;
-        const dx = moving[k]!.x - still[k]!.x - (moving[k - 1]!.x - still[k - 1]!.x);
-        const dy = moving[k]!.y - still[k]!.y - (moving[k - 1]!.y - still[k - 1]!.y);
-        peak = Math.max(peak, Math.hypot(dx, dy) / dt);
+  it.each(maxCombos)(
+    '%s: the wander only acts while waiting for an object to appear',
+    (version) => {
+      const beatmap = byVersion.get(version)!;
+      // Each wait up to the object after the one waited for (the cursor sets
+      // off from wherever the wander has it, which shapes the way into that
+      // object and its velocity there), and the rest after the last object.
+      const objects = beatmap.hitObjects;
+      const waits = naturalWaits(beatmap, 0.5, 120, Number.POSITIVE_INFINITY).map(
+        ([from, to]): [number, number] => [
+          from,
+          objects.find((object) => object.time > to)?.time ?? Number.POSITIVE_INFINITY,
+        ],
+      );
+      const last = objects[objects.length - 1]!;
+      waits.push([last.time, Number.POSITIVE_INFINITY]);
+      const waiting = (time: number): boolean =>
+        waits.some(([from, to]) => time > from && time <= to);
+      const still = moves(generateAutoInputs(beatmap, { cursor: { style: 'natural', wander: 0 } }));
+      for (const wander of [0.5, 1]) {
+        const moving = moves(generateAutoInputs(beatmap, { cursor: { style: 'natural', wander } }));
+        expect(moving.map((m) => m.time)).toEqual(still.map((m) => m.time));
+        let changed = 0;
+        moving.forEach((m, k) => {
+          const before = still[k]!;
+          if (m.x === before.x && m.y === before.y) return;
+          changed++;
+          expect(waiting(m.time), `${wander}: moved at ${m.time}`).toBe(true);
+        });
+        // Slow and smooth: within the rests the wander's own speed (its offset
+        // from the path without it) stays low: at most 0.7 of 0.6 radii at
+        // 0.7 Hz, plus the fade over 150 ms, about 0.25 px/ms.
+        let peak = 0;
+        for (let k = 1; k < moving.length; k++) {
+          if (!waiting(moving[k]!.time) || !waiting(moving[k - 1]!.time)) continue;
+          const dt = moving[k]!.time - moving[k - 1]!.time;
+          const dx = moving[k]!.x - still[k]!.x - (moving[k - 1]!.x - still[k - 1]!.x);
+          const dy = moving[k]!.y - still[k]!.y - (moving[k - 1]!.y - still[k - 1]!.y);
+          peak = Math.max(peak, Math.hypot(dx, dy) / dt);
+        }
+        expect(peak, `${wander}: wander speed`).toBeLessThan(0.25);
+        if (waits.length > 0) expect(changed).toBeGreaterThan(0);
       }
-      expect(peak, `${wander}: wander speed`).toBeLessThan(0.25);
-      if (waits.length > 0) expect(changed).toBeGreaterThan(0);
-    }
-  });
+    },
+  );
 
   it.each(maxCombos)(
     '%s: blind to objects before they appear (moving or removing one changes nothing before)',
@@ -1218,25 +1231,36 @@ function naturalOnRealMaps(
     },
   );
 
-  it.each(maxCombos)('%s: generateAutoInputsFrom gives exactly the inputs after the time', (version) => {
-    const beatmap = byVersion.get(version)!;
-    const end = beatmap.hitObjects[beatmap.hitObjects.length - 1]!.endTime;
-    const settings: AutoOptions[] = [
-      { cursor: { style: 'natural' } },
-      { cursor: { style: 'lazer' } },
-      { cursor: { style: 'dancer' } },
-      { cursor: { style: 'natural', ...ALL_ONE } },
-      { cursor: { style: 'natural' }, mods: ['DT'] },
-    ];
-    for (const options of settings) {
-      const full = generateAutoInputs(beatmap, options);
-      for (const from of [-1, end * 0.2, end * 0.31, end * 0.5, end * 0.61, end * 0.95, end + 5000]) {
-        expect(generateAutoInputsFrom(beatmap, options, from)).toEqual(
-          full.filter((input) => input.time > from),
-        );
+  it.each(maxCombos)(
+    '%s: generateAutoInputsFrom gives exactly the inputs after the time',
+    (version) => {
+      const beatmap = byVersion.get(version)!;
+      const end = beatmap.hitObjects[beatmap.hitObjects.length - 1]!.endTime;
+      const settings: AutoOptions[] = [
+        { cursor: { style: 'natural' } },
+        { cursor: { style: 'lazer' } },
+        { cursor: { style: 'dancer' } },
+        { cursor: { style: 'natural', ...ALL_ONE } },
+        { cursor: { style: 'natural' }, mods: ['DT'] },
+      ];
+      for (const options of settings) {
+        const full = generateAutoInputs(beatmap, options);
+        for (const from of [
+          -1,
+          end * 0.2,
+          end * 0.31,
+          end * 0.5,
+          end * 0.61,
+          end * 0.95,
+          end + 5000,
+        ]) {
+          expect(generateAutoInputsFrom(beatmap, options, from)).toEqual(
+            full.filter((input) => input.time > from),
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
   it.each(maxCombos)('%s: the same for the same seed, different for another', (version) => {
     const beatmap = byVersion.get(version)!;
@@ -1307,7 +1331,6 @@ describeWithRealMap('Auto cursor styles on local real map (local data)', () => {
       }
     },
   );
-
 });
 
 describeWithRealMap("Auto cursor 'natural' on local real map (local data)", () => {

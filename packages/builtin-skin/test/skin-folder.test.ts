@@ -78,7 +78,8 @@ describe.each(STYLE_NAMES)('the %s skin folder', (style) => {
       let opaque = 0;
       for (let i = 3; i < png.rgba.length; i += 4) if (png.rgba[i]! > 0) opaque++;
       // hitcircleoverlay of the neon style is intentionally empty.
-      if (!(style === 'neon' && name === 'hitcircleoverlay')) expect(opaque, `${name} has visible pixels`).toBeGreaterThan(0);
+      if (!(style === 'neon' && name === 'hitcircleoverlay'))
+        expect(opaque, `${name} has visible pixels`).toBeGreaterThan(0);
     }
   });
 
@@ -144,7 +145,10 @@ test('every style shares the same sound files', () => {
   for (const name of SKIN_SOUNDS) {
     const reference = readFileSync(path.join(SKINS_DIR, STYLE_NAMES[0]!, `${name}.wav`));
     for (const style of STYLE_NAMES.slice(1)) {
-      expect(readFileSync(path.join(SKINS_DIR, style, `${name}.wav`)).equals(reference), `${style}/${name}`).toBe(true);
+      expect(
+        readFileSync(path.join(SKINS_DIR, style, `${name}.wav`)).equals(reference),
+        `${style}/${name}`,
+      ).toBe(true);
     }
   }
 });

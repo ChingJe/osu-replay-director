@@ -74,14 +74,20 @@ describe('audio', () => {
     const a = allSounds();
     const b = allSounds();
     for (const [name, sound] of a) {
-      expect(Buffer.from(encodeWav(sound)).equals(Buffer.from(encodeWav(b.get(name)!))), name).toBe(true);
+      expect(Buffer.from(encodeWav(sound)).equals(Buffer.from(encodeWav(b.get(name)!))), name).toBe(
+        true,
+      );
     }
   });
 
   test('every sample set shares the basic hit', () => {
     const normal = encodeWav(hitSound('normal', 'hitnormal'));
-    expect(Buffer.from(encodeWav(hitSound('soft', 'hitnormal'))).equals(Buffer.from(normal))).toBe(true);
-    expect(Buffer.from(encodeWav(hitSound('drum', 'hitnormal'))).equals(Buffer.from(normal))).toBe(true);
+    expect(Buffer.from(encodeWav(hitSound('soft', 'hitnormal'))).equals(Buffer.from(normal))).toBe(
+      true,
+    );
+    expect(Buffer.from(encodeWav(hitSound('drum', 'hitnormal'))).equals(Buffer.from(normal))).toBe(
+      true,
+    );
   });
 
   test('keeps the relative levels: additions below the hit, ticks far below', () => {

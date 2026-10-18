@@ -52,7 +52,10 @@ export interface ByteRange {
  * @returns null when there is no usable header (serve the whole file),
  *   'unsatisfiable' when the range cannot be served (respond 416), or the range
  */
-export function parseRange(header: string | null | undefined, size: number): ByteRange | null | 'unsatisfiable' {
+export function parseRange(
+  header: string | null | undefined,
+  size: number,
+): ByteRange | null | 'unsatisfiable' {
   if (!header) return null;
   const match = /^\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*$/i.exec(header);
   if (!match) return null;
