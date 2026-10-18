@@ -5,7 +5,7 @@ import type { Container } from 'pixi.js';
 import { frameIndex } from '../animation.ts';
 import type { CircleSkin, RenderContext } from '../context.ts';
 import { SpriteText } from '../sprite-text.ts';
-import type { CirclePieceState } from '../timeline.ts';
+import type { CirclePieceState } from '../anim/circle.ts';
 
 /** Combo numbers are drawn at this fraction of the circle scale. */
 const NUMBER_SCALE = 0.8;

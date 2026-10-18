@@ -8,7 +8,7 @@ import {
   followPointFadeOutTime,
   followPointFraction,
   followPointPreempt,
-} from '../timeline.ts';
+} from '../anim/follow-points.ts';
 
 const pointState = { alpha: 0, scale: 1, lag: 0 };
 

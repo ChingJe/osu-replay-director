@@ -10,28 +10,27 @@ import { frameIndex } from '../animation.ts';
 import type { RenderContext } from '../context.ts';
 import type { SliderBody } from '../slider-body.ts';
 import {
-  ARROW_FADE,
   HIT_FADE_OUT,
-  PieceJudgement,
   approachCircleAlpha,
   approachCircleScale,
   circlePiece,
   createCirclePieceState,
-  createSliderEndState,
-  followCircle,
-  followCircleEvents,
   shakeOffset,
+} from '../anim/circle.ts';
+import { followCircle, followCircleEvents } from '../anim/follow-circle.ts';
+import {
+  ARROW_FADE,
+  createSliderEndState,
   sliderBodyAlpha,
   sliderEnd,
   sliderEndAppearTime,
   sliderTick,
   sliderTickAppearTime,
   visibleSpanEnds,
-} from '../timeline.ts';
-import type { HiddenHeadFade } from '../timeline.ts';
+} from '../anim/slider.ts';
+import type { HiddenHeadFade } from '../anim/slider.ts';
 import { rgbToTint } from '../context.ts';
-import { SliderEventState } from '../types.ts';
-import type { ObjectPlayState } from '../types.ts';
+import type { ObjectPlayState, PointJudgement } from '../types.ts';
 import { CirclePiece } from './circle-piece.ts';
 import { JudgementSprite } from './judgement-sprite.ts';
 import type { ObjectView } from './object-view.ts';
@@ -62,12 +61,6 @@ function centredSprite(texture: Texture | null): Sprite {
   sprite.anchor.set(0.5);
   sprite.visible = false;
   return sprite;
-}
-
-function toJudgement(state: number | undefined): PieceJudgement {
-  if (state === SliderEventState.Hit) return PieceJudgement.Hit;
-  if (state === SliderEventState.Missed) return PieceJudgement.Missed;
-  return PieceJudgement.Pending;
 }
 
 export class SliderView implements ObjectView<Slider> {
@@ -217,7 +210,7 @@ export class SliderView implements ObjectView<Slider> {
     const context = this.context;
     const { preempt, fadeIn, hidden, modernSkin, circleScale } = context;
     const appearTime = slider.time - preempt;
-    const events = state.sliderEvents;
+    const points = state.sliderPoints;
 
     this.container.x = shakeOffset(time - shakeTime);
 
@@ -226,8 +219,8 @@ export class SliderView implements ObjectView<Slider> {
     );
 
     // Head.
-    const headJudged = state.headJudgedAt !== null && time >= state.headJudgedAt;
-    const headJudgement = headJudged ? toJudgement(events?.[0]) : PieceJudgement.Pending;
+    const headJudged = state.headJudgedTime !== null && time >= state.headJudgedTime;
+    const headJudgement = headJudged ? (points?.[0] ?? null) : null;
     circlePiece(
       pieceState,
       time,
@@ -236,14 +229,14 @@ export class SliderView implements ObjectView<Slider> {
       fadeIn,
       hidden,
       headJudgement,
-      state.headJudgedAt ?? 0,
+      state.headJudgedTime ?? 0,
       modernSkin,
     );
     this.head.apply(pieceState, time - appearTime);
 
     // Under Hidden only the first object of the beatmap keeps its approach circle.
     const approachAlpha =
-      (hidden && slider.index !== 0) || headJudgement !== PieceJudgement.Pending
+      (hidden && slider.index !== 0) || headJudgement !== null
         ? 0
         : approachCircleAlpha(time, slider.time, preempt, fadeIn);
     this.approach.visible = approachAlpha > 0;
@@ -256,15 +249,19 @@ export class SliderView implements ObjectView<Slider> {
       );
     }
 
-    this.updateTicks(time, slider, events);
-    this.updateEnds(time, slider, events);
+    this.updateTicks(time, slider, points);
+    this.updateEnds(time, slider, points);
     this.updateBall(time, slider, state);
 
     const end = slider.stackedEndPosition;
-    this.judgement.update(time, state.result, state.judgedAt, end.x, end.y, slider.index);
+    this.judgement.update(time, state, end.x, end.y, slider.index);
   }
 
-  private updateTicks(time: number, slider: Slider, events: ArrayLike<number> | null): void {
+  private updateTicks(
+    time: number,
+    slider: Slider,
+    points: readonly PointJudgement[] | null,
+  ): void {
     const { hidden, circleScale } = this.context;
     for (let n = 0; n < this.tickCount; n++) {
       const sprite = this.ticks[n]!;
@@ -275,7 +272,7 @@ export class SliderView implements ObjectView<Slider> {
         slider.events[eventIndex]!.time,
         this.tickAppear[n]!,
         hidden,
-        toJudgement(events?.[eventIndex]),
+        points?.[eventIndex] ?? null,
       );
       sprite.visible = tickState.alpha > 0;
       if (sprite.visible) {
@@ -285,7 +282,7 @@ export class SliderView implements ObjectView<Slider> {
     }
   }
 
-  private updateEnds(time: number, slider: Slider, events: ArrayLike<number> | null): void {
+  private updateEnds(time: number, slider: Slider, points: readonly PointJudgement[] | null): void {
     const { preempt, fadeIn, circleScale } = this.context;
     const span = slider.spanDuration;
     for (let n = 0; n < this.endsShown; n++) {
@@ -316,7 +313,7 @@ export class SliderView implements ObjectView<Slider> {
         i === 0 ? fadeIn : 0,
         span,
         this.hiddenHead,
-        toJudgement(events?.[this.endEvent[i]!]),
+        points?.[this.endEvent[i]!] ?? null,
       );
       // Even spans end at the far end of the path, odd ones back at the head.
       const atFarEnd = i % 2 === 0;
@@ -358,11 +355,14 @@ export class SliderView implements ObjectView<Slider> {
   private updateBall(time: number, slider: Slider, state: ObjectPlayState): void {
     const context = this.context;
     const { circleScale } = context;
-    const events = state.sliderEvents;
-
     // Latest collected tick or repeat for the follow circle's pulse, and the
     // latest missed point (a slider break) for its burst.
-    const { lastTick, lastBreak } = followCircleEvents(followEvents, slider.events, events, time);
+    const { lastTick, lastBreak } = followCircleEvents(
+      followEvents,
+      slider.events,
+      state.sliderPoints,
+      time,
+    );
     followCircle(
       followState,
       time,

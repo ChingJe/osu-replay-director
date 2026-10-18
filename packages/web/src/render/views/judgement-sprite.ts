@@ -5,8 +5,9 @@ import type { Container } from 'pixi.js';
 import { frameIndex } from '../animation.ts';
 import type { RenderContext } from '../context.ts';
 import type { AnimationName } from '../skin-textures.ts';
-import { createJudgementState, judgement, shownJudgement } from '../timeline.ts';
-import type { HitResult } from '../types.ts';
+import type { HitResult } from '@ord/core';
+import { createJudgementState, judgement, shownJudgement } from '../anim/judgement.ts';
+import type { ObjectPlayState } from '../types.ts';
 
 const ELEMENT: Readonly<Record<HitResult, AnimationName>> = {
   0: 'hit0',
@@ -39,14 +40,12 @@ export class JudgementSprite {
   }
 
   /**
-   * @param result Judgement to show, null for none.
-   * @param judgedAt When it was given.
+   * @param played The object's judgement (none while `result` is null) and when it was given.
    * @param seed Stable per-object number that fixes the random tilt of a miss.
    */
   update(
     time: number,
-    result: HitResult | null,
-    judgedAt: number,
+    played: Readonly<Pick<ObjectPlayState, 'result' | 'judgedTime'>>,
     x: number,
     y: number,
     seed: number,
@@ -54,13 +53,13 @@ export class JudgementSprite {
     const sprite = this.sprite;
     // Hiding 300s is an option of the renderer, not of the skin: the skin's
     // hit300 image stays as it is.
-    const shown = shownJudgement(result, this.context.hideHit300);
-    if (shown === null) {
+    const shown = shownJudgement(played.result, this.context.hideHit300);
+    if (shown === null || played.judgedTime === null) {
       sprite.visible = false;
       return;
     }
     const frames = this.context.textures.animation(ELEMENT[shown]);
-    const elapsed = time - judgedAt;
+    const elapsed = time - played.judgedTime;
     judgement(state, elapsed, shown === 0, frames.length > 1, this.context.modernSkin, seed);
     if (state.alpha <= 0 || frames.length === 0) {
       sprite.visible = false;

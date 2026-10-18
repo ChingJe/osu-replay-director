@@ -9,21 +9,16 @@
  * and never writes to them.
  */
 
-import type { HitWindows, ProcessedBeatmap, Rgb } from '@ord/core';
+import type { HitResult, HitWindows, ProcessedBeatmap, Rgb, SliderState } from '@ord/core';
 import type { SkinResolver } from '../skin/types.ts';
 import type { FrameSize } from './layout.ts';
 
-/** Judgement of a hit object. 0 is a miss. */
-export type HitResult = 0 | 50 | 100 | 300;
-
-/** State of one slider scoring point (entry of `Slider.events`). */
-export const SliderEventState = {
-  /** Not judged yet. */
-  Pending: 0,
-  Hit: 1,
-  Missed: 2,
-} as const;
-export type SliderEventState = (typeof SliderEventState)[keyof typeof SliderEventState];
+/**
+ * What happened to a slider's scoring point or a circle-like piece, the way
+ * the engine reports slider points (`SliderState.points`): null while
+ * pending, true when hit, false when missed.
+ */
+export type PointJudgement = SliderState['points'][number];
 
 /**
  * Play state of one hit object. All times are beatmap times in milliseconds.
@@ -39,20 +34,21 @@ export interface ObjectPlayState {
    * end. Drives the judgement sprite and, for circles, the hit/miss animation.
    */
   result: HitResult | null;
-  /** When `result` was given. Only read when `result` is not null. */
-  judgedAt: number;
+  /** When `result` was given; null while unjudged. */
+  judgedTime: number | null;
 
   /**
    * Sliders: when the head was hit or found missed, null while pending.
-   * Whether it was a hit is `sliderEvents[0]`.
+   * Whether it was a hit is `sliderPoints[0]`.
    */
-  headJudgedAt: number | null;
+  headJudgedTime: number | null;
   /**
-   * Sliders: one {@link SliderEventState} per entry of `Slider.events`, same
-   * order. Null is the same as all pending. Ticks, repeats and the tail are
+   * Sliders: one judgement per entry of `Slider.events`, same order, as the
+   * engine's `SliderState.points` (null pending, true hit, false missed).
+   * Null is the same as all pending. Ticks, repeats and the tail are
    * animated at their own event times, so only the head needs a time.
    */
-  sliderEvents: ArrayLike<number> | null;
+  sliderPoints: PointJudgement[] | null;
   /** Sliders: whether the ball is being tracked right now (shows the follow circle). */
   tracking: boolean;
   /** Sliders: when `tracking` last changed, null if it never did. */
@@ -72,9 +68,9 @@ export interface ObjectPlayState {
 export function createObjectPlayState(): ObjectPlayState {
   return {
     result: null,
-    judgedAt: 0,
-    headJudgedAt: null,
-    sliderEvents: null,
+    judgedTime: null,
+    headJudgedTime: null,
+    sliderPoints: null,
     tracking: false,
     trackingChangedAt: null,
     spinnerRotation: 0,

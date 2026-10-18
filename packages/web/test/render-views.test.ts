@@ -27,9 +27,9 @@ describe('the judgement sprite', () => {
     const sprite = new JudgementSprite(context);
     sprite.attach();
     const shown = layer.children[0]!;
-    sprite.update(1050, 300, 1000, 0, 0, 1);
+    sprite.update(1050, { result: 300, judgedTime: 1000 }, 0, 0, 1);
     expect(shown.visible).toBe(false);
-    sprite.update(1050, 100, 1000, 0, 0, 1);
+    sprite.update(1050, { result: 100, judgedTime: 1000 }, 0, 0, 1);
     expect(shown.visible).toBe(true);
   });
 
@@ -37,7 +37,7 @@ describe('the judgement sprite', () => {
     const { context, layer } = judgementContext(false);
     const sprite = new JudgementSprite(context);
     sprite.attach();
-    sprite.update(1050, 300, 1000, 0, 0, 1);
+    sprite.update(1050, { result: 300, judgedTime: 1000 }, 0, 0, 1);
     expect(layer.children[0]!.visible).toBe(true);
   });
 });

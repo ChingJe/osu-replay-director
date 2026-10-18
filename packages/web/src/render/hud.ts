@@ -16,7 +16,7 @@ import { formatAccuracy, formatScore } from './font-layout.ts';
 import type { Layout } from './layout.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import { SpriteText } from './sprite-text.ts';
-import { clamp01, easeOutQuad } from './timeline.ts';
+import { clamp01, easeOutQuad } from './anim/easing.ts';
 import type { CountdownState, HiddenParts, HudState, SongProgressState } from './types.ts';
 
 /**

@@ -15,14 +15,13 @@ import {
   VIRTUAL_WIDTH,
 } from '../layout.ts';
 import { SpriteText } from '../sprite-text.ts';
+import { clamp01, easeOutQuad } from '../anim/easing.ts';
 import {
-  clamp01,
-  easeOutQuad,
   spinnerAlpha,
   spinnerApproachScale,
   spinnerClear,
   spinnerSpinAlpha,
-} from '../timeline.ts';
+} from '../anim/spinner.ts';
 import type { ObjectPlayState } from '../types.ts';
 import { JudgementSprite } from './judgement-sprite.ts';
 import type { ObjectView } from './object-view.ts';
@@ -241,7 +240,7 @@ export class SpinnerView implements ObjectView<Spinner> {
     }
 
     const position = object.stackedPosition;
-    this.judgement.update(time, state.result, state.judgedAt, position.x, position.y, object.index);
+    this.judgement.update(time, state, position.x, position.y, object.index);
   }
 
   rescale(): void {

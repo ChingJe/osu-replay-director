@@ -9,7 +9,8 @@
  */
 
 import type { HitObject } from '@ord/core';
-import { JUDGEMENT_DURATION, followPointPreempt } from './timeline.ts';
+import { followPointPreempt } from './anim/follow-points.ts';
+import { JUDGEMENT_DURATION } from './anim/judgement.ts';
 
 export interface LifetimeWindows {
   readonly starts: Float64Array;

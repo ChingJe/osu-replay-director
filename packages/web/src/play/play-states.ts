@@ -6,7 +6,7 @@
  */
 
 import type { GameEvent, ObjectState, ProcessedBeatmap } from '@ord/core';
-import { SliderEventState, createObjectPlayStates } from '../render/types.ts';
+import { createObjectPlayStates } from '../render/types.ts';
 import type { ObjectPlayState } from '../render/types.ts';
 
 export class PlayStates {
@@ -32,18 +32,16 @@ export class PlayStates {
         const state = this.objects[event.objectIndex];
         if (!state) return;
         state.result = event.result;
-        state.judgedAt = event.time;
+        state.judgedTime = event.time;
         return;
       }
       case 'sliderPoint': {
         const state = this.objects[event.objectIndex];
         const object = this.beatmap.hitObjects[event.objectIndex];
         if (!state || !object || object.kind !== 'slider') return;
-        if (state.sliderEvents === null) state.sliderEvents = new Uint8Array(object.events.length);
-        (state.sliderEvents as Uint8Array)[event.eventIndex] = event.hit
-          ? SliderEventState.Hit
-          : SliderEventState.Missed;
-        if (event.kind === 'head') state.headJudgedAt = event.time;
+        state.sliderPoints ??= object.events.map(() => null);
+        state.sliderPoints[event.eventIndex] = event.hit;
+        if (event.kind === 'head') state.headJudgedTime = event.time;
         return;
       }
       case 'sliderTracking': {

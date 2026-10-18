@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, generateAutoInputs } from '@ord/core';
 import type { GameEvent, Slider } from '@ord/core';
-import { SliderEventState } from '../src/render/types.ts';
 import { PlayStates } from '../src/play/play-states.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 
@@ -14,7 +13,7 @@ describe('play states from engine events', () => {
     expect(states.objects).toHaveLength(3);
     for (const state of states.objects) {
       expect(state.result).toBeNull();
-      expect(state.sliderEvents).toBeNull();
+      expect(state.sliderPoints).toBeNull();
       expect(state.tracking).toBe(false);
       expect(state.spinnerClearedAt).toBeNull();
     }
@@ -52,23 +51,21 @@ describe('play states from engine events', () => {
     expect(sawSpinning).toBe(true);
 
     const [circle, sliderState, spinner] = states.objects;
-    expect(circle).toMatchObject({ result: 300, judgedAt: 1000 });
+    expect(circle).toMatchObject({ result: 300, judgedTime: 1000 });
 
     expect(sliderState).toMatchObject({
       result: 300,
-      judgedAt: slider.endTime,
-      headJudgedAt: 2000,
+      judgedTime: slider.endTime,
+      headJudgedTime: 2000,
       tracking: false,
       trackingChangedAt: slider.endTime,
     });
-    expect([...(sliderState!.sliderEvents as Uint8Array)]).toEqual(
-      slider.events.map(() => SliderEventState.Hit),
-    );
+    expect(sliderState!.sliderPoints).toEqual(slider.events.map(() => true));
 
     const engineSpinner = game.objects[2]!;
     if (engineSpinner.kind !== 'spinner') throw new Error('expected a spinner');
     expect(spinner!.result).toBe(300);
-    expect(spinner!.judgedAt).toBe(12000);
+    expect(spinner!.judgedTime).toBe(12000);
     expect(spinner!.spinnerRotation).toBe(engineSpinner.angle);
     expect(spinner!.spinnerProgress).toBe(1);
     expect(spinner!.spinnerRpm).toBe(engineSpinner.rpm);
@@ -84,13 +81,11 @@ describe('play states from engine events', () => {
     for (const event of game.advance(20000)) states.apply(event);
 
     expect(states.objects[0]!.result).toBe(0);
-    expect(states.objects[0]!.judgedAt).toBe(1000 + game.hitWindows.hit50);
+    expect(states.objects[0]!.judgedTime).toBe(1000 + game.hitWindows.hit50);
     const sliderState = states.objects[1]!;
     expect(sliderState.result).toBe(0);
-    expect(sliderState.headJudgedAt).toBe(2000 + game.hitWindows.hit50);
-    expect([...(sliderState.sliderEvents as Uint8Array)]).toEqual(
-      slider.events.map(() => SliderEventState.Missed),
-    );
+    expect(sliderState.headJudgedTime).toBe(2000 + game.hitWindows.hit50);
+    expect(sliderState.sliderPoints).toEqual(slider.events.map(() => false));
     expect(sliderState.tracking).toBe(false);
     expect(sliderState.trackingChangedAt).toBeNull();
     expect(states.objects[2]!.result).toBe(0);

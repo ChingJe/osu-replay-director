@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HitObject } from '@ord/core';
-import { SliderEventState } from '../src/render/types.ts';
+import type { PointJudgement } from '../src/render/types.ts';
 import { formatAccuracy, formatScore } from '../src/render/font-layout.ts';
 import {
   VIEW_LEAD_TIME,
@@ -12,9 +12,6 @@ import {
 } from '../src/render/lifetime.ts';
 import {
   HIT_FADE_OUT,
-  JUDGEMENT_DURATION,
-  MISS_MAX_ROTATION,
-  PieceJudgement,
   SHAKE_AMOUNT,
   SHAKE_DURATION,
   appearAlpha,
@@ -22,36 +19,50 @@ import {
   approachCircleScale,
   circlePiece,
   createCirclePieceState,
-  createJudgementState,
-  createSliderEndState,
-  followCircle,
-  followCircleEvents,
+  shakeOffset,
+} from '../src/render/anim/circle.ts';
+import { followCircle, followCircleEvents } from '../src/render/anim/follow-circle.ts';
+import {
   followPoint,
   followPointCount,
-  shownJudgement,
   followPointFadeOutTime,
   followPointFraction,
   followPointPreempt,
+} from '../src/render/anim/follow-points.ts';
+import {
+  JUDGEMENT_DURATION,
+  MISS_MAX_ROTATION,
+  createJudgementState,
   judgement,
   seededUnit,
-  shakeOffset,
+  shownJudgement,
+} from '../src/render/anim/judgement.ts';
+import {
+  createSliderEndState,
   sliderBodyAlpha,
   sliderEnd,
   sliderEndAppearTime,
   sliderTick,
   sliderTickAppearTime,
   visibleSpanEnds,
+} from '../src/render/anim/slider.ts';
+import {
   spinnerAlpha,
   spinnerApproachScale,
   spinnerClear,
   spinnerSpinAlpha,
-} from '../src/render/timeline.ts';
+} from '../src/render/anim/spinner.ts';
 
 // An object at 10 000 ms with AR 9-like timing.
 const TIME = 10000;
 const PREEMPT = 600;
 const FADE_IN = 400;
 const APPEAR = TIME - PREEMPT;
+
+/** What happened to a piece or a slider point. */
+const Pending: PointJudgement = null;
+const Hit: PointJudgement = true;
+const Missed: PointJudgement = false;
 
 describe('appearing', () => {
   it('fades in from time - preempt over fadeIn and stays', () => {
@@ -92,14 +103,14 @@ describe('hit circle', () => {
   const state = createCirclePieceState();
   const piece = (
     t: number,
-    judged: PieceJudgement,
-    judgedAt: number,
+    judged: PointJudgement,
+    judgedTime: number,
     hidden = false,
     modern = true,
-  ) => ({ ...circlePiece(state, t, APPEAR, PREEMPT, FADE_IN, hidden, judged, judgedAt, modern) });
+  ) => ({ ...circlePiece(state, t, APPEAR, PREEMPT, FADE_IN, hidden, judged, judgedTime, modern) });
 
   it('is fully shown while pending, even after its time', () => {
-    expect(piece(TIME + 100, PieceJudgement.Pending, 0)).toEqual({
+    expect(piece(TIME + 100, Pending, 0)).toEqual({
       alpha: 1,
       scale: 1,
       numberAlpha: 1,
@@ -108,44 +119,44 @@ describe('hit circle', () => {
   });
 
   it('grows to 1.4x and fades over 240 ms when hit', () => {
-    const half = piece(TIME + 120, PieceJudgement.Hit, TIME);
+    const half = piece(TIME + 120, Hit, TIME);
     expect(half.alpha).toBeCloseTo(0.5);
     expect(half.scale).toBeGreaterThan(1.2);
     expect(half.scale).toBeLessThan(1.4);
-    const done = piece(TIME + HIT_FADE_OUT, PieceJudgement.Hit, TIME);
+    const done = piece(TIME + HIT_FADE_OUT, Hit, TIME);
     expect(done.alpha).toBe(0);
     expect(done.scale).toBeCloseTo(1.4);
   });
 
   it('fades the number quickly without scaling on skins >= 2.0, with the circle on older ones', () => {
-    const modern = piece(TIME + 30, PieceJudgement.Hit, TIME);
+    const modern = piece(TIME + 30, Hit, TIME);
     expect(modern.numberAlpha).toBeCloseTo(0.5);
     expect(modern.numberScale).toBe(1);
-    expect(piece(TIME + 60, PieceJudgement.Hit, TIME).numberAlpha).toBe(0);
-    const old = piece(TIME + 30, PieceJudgement.Hit, TIME, false, false);
+    expect(piece(TIME + 60, Hit, TIME).numberAlpha).toBe(0);
+    const old = piece(TIME + 30, Hit, TIME, false, false);
     expect(old.numberAlpha).toBeCloseTo(old.alpha);
     expect(old.numberScale).toBeCloseTo(old.scale);
   });
 
   it('fades over 100 ms without growing when missed', () => {
-    const half = piece(TIME + 150, PieceJudgement.Missed, TIME + 100);
+    const half = piece(TIME + 150, Missed, TIME + 100);
     expect(half.alpha).toBeCloseTo(0.5);
     expect(half.scale).toBe(1);
-    expect(piece(TIME + 200, PieceJudgement.Missed, TIME + 100).alpha).toBe(0);
+    expect(piece(TIME + 200, Missed, TIME + 100).alpha).toBe(0);
   });
 
   it('ignores a judgement that lies in the future (after seeking back)', () => {
-    expect(piece(TIME - 100, PieceJudgement.Hit, TIME).alpha).toBe(1);
-    expect(piece(TIME - 100, PieceJudgement.Hit, TIME).scale).toBe(1);
+    expect(piece(TIME - 100, Hit, TIME).alpha).toBe(1);
+    expect(piece(TIME - 100, Hit, TIME).scale).toBe(1);
   });
 
   it('starts the hit animation from the alpha at the judgement (early hit while fading in)', () => {
-    const early = piece(APPEAR + 200, PieceJudgement.Hit, APPEAR + 200);
+    const early = piece(APPEAR + 200, Hit, APPEAR + 200);
     expect(early.alpha).toBeCloseTo(0.5);
   });
 
   it('shows nothing of a hit under Hidden: the circle is already gone', () => {
-    expect(piece(TIME + 10, PieceJudgement.Hit, TIME, true).alpha).toBe(0);
+    expect(piece(TIME + 10, Hit, TIME, true).alpha).toBe(0);
   });
 });
 
@@ -198,29 +209,28 @@ describe('slider', () => {
     const state = createSliderEndState();
     const appear = TIME - 400;
     const due = TIME + 200;
-    expect(
-      sliderEnd(state, appear - 1, appear, due, FADE_IN, 200, null, PieceJudgement.Pending)
-        .circleAlpha,
-    ).toBe(0);
+    expect(sliderEnd(state, appear - 1, appear, due, FADE_IN, 200, null, Pending).circleAlpha).toBe(
+      0,
+    );
 
-    sliderEnd(state, appear, appear, due, FADE_IN, 200, null, PieceJudgement.Pending);
+    sliderEnd(state, appear, appear, due, FADE_IN, 200, null, Pending);
     expect(state.arrowScale).toBeCloseTo(1.3);
-    sliderEnd(state, appear + 299, appear, due, FADE_IN, 200, null, PieceJudgement.Pending);
+    sliderEnd(state, appear + 299, appear, due, FADE_IN, 200, null, Pending);
     expect(state.arrowScale).toBeCloseTo(1, 2);
-    sliderEnd(state, due - 1, appear, due, FADE_IN, 200, null, PieceJudgement.Hit);
+    sliderEnd(state, due - 1, appear, due, FADE_IN, 200, null, Hit);
     expect(state.circleAlpha).toBe(1);
     expect(state.circleScale).toBe(1);
 
-    sliderEnd(state, due + 120, appear, due, FADE_IN, 200, null, PieceJudgement.Hit);
+    sliderEnd(state, due + 120, appear, due, FADE_IN, 200, null, Hit);
     expect(state.circleAlpha).toBeCloseTo(0.5);
     expect(state.circleScale).toBeGreaterThan(1.2);
     expect(state.arrowAlpha).toBeLessThan(0.5);
     expect(state.arrowScale).toBeGreaterThan(1.2);
 
-    sliderEnd(state, due + 50, appear, due, FADE_IN, 200, null, PieceJudgement.Missed);
+    sliderEnd(state, due + 50, appear, due, FADE_IN, 200, null, Missed);
     expect(state.circleAlpha).toBeCloseTo(0.5);
     expect(state.circleScale).toBe(1);
-    sliderEnd(state, due + 500, appear, due, FADE_IN, 200, null, PieceJudgement.Pending);
+    sliderEnd(state, due + 500, appear, due, FADE_IN, 200, null, Pending);
     expect(state.circleAlpha).toBe(1);
   });
 
@@ -231,30 +241,26 @@ describe('slider', () => {
     expect(appear).toBeCloseTo(tickTime - (150 + PREEMPT * 0.66));
     expect(sliderTickAppearTime(tickTime + 400, TIME + 400, 1, PREEMPT)).toBe(tickTime + 400 - 350);
 
-    expect(
-      sliderTick(state, appear - 1, tickTime, appear, false, PieceJudgement.Pending).alpha,
-    ).toBe(0);
-    sliderTick(state, appear, tickTime, appear, false, PieceJudgement.Pending);
+    expect(sliderTick(state, appear - 1, tickTime, appear, false, Pending).alpha).toBe(0);
+    sliderTick(state, appear, tickTime, appear, false, Pending);
     expect(state.scale).toBeCloseTo(0.5);
-    sliderTick(state, appear + 75, tickTime, appear, false, PieceJudgement.Pending);
+    sliderTick(state, appear + 75, tickTime, appear, false, Pending);
     expect(state.alpha).toBeCloseTo(0.5);
-    sliderTick(state, tickTime - 1, tickTime, appear, false, PieceJudgement.Hit);
+    sliderTick(state, tickTime - 1, tickTime, appear, false, Hit);
     expect(state.alpha).toBe(1);
     expect(state.scale).toBeCloseTo(1, 1);
-    expect(sliderTick(state, tickTime, tickTime, appear, false, PieceJudgement.Hit).alpha).toBe(0);
-    expect(
-      sliderTick(state, tickTime + 50, tickTime, appear, false, PieceJudgement.Missed).alpha,
-    ).toBeCloseTo(0.5);
-    expect(
-      sliderTick(state, tickTime + 50, tickTime, appear, false, PieceJudgement.Pending).alpha,
-    ).toBe(1);
+    expect(sliderTick(state, tickTime, tickTime, appear, false, Hit).alpha).toBe(0);
+    expect(sliderTick(state, tickTime + 50, tickTime, appear, false, Missed).alpha).toBeCloseTo(
+      0.5,
+    );
+    expect(sliderTick(state, tickTime + 50, tickTime, appear, false, Pending).alpha).toBe(1);
 
-    expect(
-      sliderTick(state, tickTime - 1, tickTime, appear, true, PieceJudgement.Pending).alpha,
-    ).toBeLessThan(0.01);
-    expect(
-      sliderTick(state, appear + 200, tickTime, appear, true, PieceJudgement.Pending).alpha,
-    ).toBeGreaterThan(0.5);
+    expect(sliderTick(state, tickTime - 1, tickTime, appear, true, Pending).alpha).toBeLessThan(
+      0.01,
+    );
+    expect(sliderTick(state, appear + 200, tickTime, appear, true, Pending).alpha).toBeGreaterThan(
+      0.5,
+    );
   });
 
   it('span end under Hidden: the circle follows the head fade, the arrow is not hidden', () => {
@@ -264,7 +270,7 @@ describe('slider', () => {
     // First span end: appears while the head is still fading in and out.
     const appear = sliderEndAppearTime(0, TIME, span, PREEMPT);
     const due = TIME + span;
-    const at = (t: number, judgement: PieceJudgement = PieceJudgement.Pending) =>
+    const at = (t: number, judgement: PointJudgement = Pending) =>
       sliderEnd(state, t, appear, due, FADE_IN, span, head, judgement);
 
     // The circle has exactly the head's Hidden alpha, not a schedule of its own.
@@ -278,7 +284,7 @@ describe('slider', () => {
     // The arrow does what it does without Hidden, all the way.
     const plain = createSliderEndState();
     for (const t of [appear + 50, TIME - 100, TIME, due - 1, due + 60]) {
-      for (const judgement of [PieceJudgement.Pending, PieceJudgement.Hit, PieceJudgement.Missed]) {
+      for (const judgement of [Pending, Hit, Missed]) {
         sliderEnd(plain, t, appear, due, FADE_IN, span, null, judgement);
         at(t, judgement);
         expect(state.arrowAlpha).toBe(plain.arrowAlpha);
@@ -290,10 +296,10 @@ describe('slider', () => {
     // A later repeat appears after the head has faded: arrow only.
     const lateAppear = sliderEndAppearTime(3, TIME, span, PREEMPT);
     const lateDue = TIME + 4 * span;
-    sliderEnd(state, lateDue - 50, lateAppear, lateDue, 0, span, head, PieceJudgement.Pending);
+    sliderEnd(state, lateDue - 50, lateAppear, lateDue, 0, span, head, Pending);
     expect(state.circleAlpha).toBe(0);
     expect(state.arrowAlpha).toBe(1);
-    sliderEnd(state, lateDue + 20, lateAppear, lateDue, 0, span, head, PieceJudgement.Hit);
+    sliderEnd(state, lateDue + 20, lateAppear, lateDue, 0, span, head, Hit);
     expect(state.circleAlpha).toBe(0);
     expect(state.arrowAlpha).toBeGreaterThan(0);
   });
@@ -413,13 +419,12 @@ describe('slider', () => {
         { kind: 'tick', time: TIME + 600 },
         { kind: 'tail', time: TAIL },
       ];
-      const { Hit, Missed, Pending } = SliderEventState;
       const picked = { lastTick: 0, lastBreak: 0 };
-      const pick = (time: number, states: number[] | null) =>
+      const pick = (time: number, states: PointJudgement[] | null) =>
         followCircleEvents(picked, events, states, time);
       const circleAt = (
         time: number,
-        states: number[],
+        states: PointJudgement[],
         tracking: boolean,
         changedAt: number,
       ): { alpha: number; scale: number } => {

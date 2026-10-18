@@ -2,13 +2,12 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { HitCircle } from '@ord/core';
 import type { RenderContext } from '../context.ts';
 import {
-  PieceJudgement,
   approachCircleAlpha,
   approachCircleScale,
   circlePiece,
   createCirclePieceState,
   shakeOffset,
-} from '../timeline.ts';
+} from '../anim/circle.ts';
 import type { ObjectPlayState } from '../types.ts';
 import { CirclePiece } from './circle-piece.ts';
 import { JudgementSprite } from './judgement-sprite.ts';
@@ -53,12 +52,9 @@ export class CircleView implements ObjectView<HitCircle> {
     if (!object) return;
     const { preempt, fadeIn, hidden, modernSkin, circleScale } = this.context;
     const appearTime = object.time - preempt;
-    const judged = state.result !== null && time >= state.judgedAt;
-    const judgement = !judged
-      ? PieceJudgement.Pending
-      : state.result === 0
-        ? PieceJudgement.Missed
-        : PieceJudgement.Hit;
+    const judgedTime = state.result === null ? null : state.judgedTime;
+    const judged = judgedTime !== null && time >= judgedTime;
+    const judgement = judged ? state.result !== 0 : null;
 
     circlePiece(
       pieceState,
@@ -68,7 +64,7 @@ export class CircleView implements ObjectView<HitCircle> {
       fadeIn,
       hidden,
       judgement,
-      state.judgedAt,
+      judgedTime ?? 0,
       modernSkin,
     );
     this.piece.apply(pieceState, time - appearTime);
@@ -87,7 +83,7 @@ export class CircleView implements ObjectView<HitCircle> {
     const position = object.stackedPosition;
     this.container.position.set(position.x + shakeOffset(time - shakeTime), position.y);
     this.approach.position.copyFrom(this.container.position);
-    this.judgement.update(time, state.result, state.judgedAt, position.x, position.y, object.index);
+    this.judgement.update(time, state, position.x, position.y, object.index);
   }
 
   rescale(): void {
