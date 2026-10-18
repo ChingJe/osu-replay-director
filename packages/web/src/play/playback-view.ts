@@ -189,7 +189,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     },
     listen,
   );
-  // The picture follows the size of its area (the window, and the bars around it).
+  // The output frame is refitted whenever its area (the window minus the bars) changes size.
   const resizeObserver = new ResizeObserver(() => loaded?.renderer.resize());
   resizeObserver.observe(stage);
   // A file dropped here is not an import; without this the page would open it.

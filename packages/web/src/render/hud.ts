@@ -327,8 +327,8 @@ export class Hud {
   }
 
   /**
-   * Places the HUD for a view size. `resolution` is the renderer's (device
-   * pixels per CSS pixel).
+   * Places the HUD in the output frame. `resolution` is the device pixels
+   * per frame pixel at which the frame is shown.
    */
   layout(layout: Layout, resolution = 1): void {
     this.container.scale.set(layout.skinScale);
@@ -343,7 +343,7 @@ export class Hud {
     // The text is rasterised: keep it sharp at whatever size the HUD is scaled to.
     this.countdownText.resolution = Math.max(1, layout.skinScale * resolution);
     if (this.builtIn) {
-      // Never more than a third of a narrow window, so it stays clear of the score.
+      // Never more than a third of a narrow frame, so it stays clear of the score.
       const { x, y, height, padding } = BUILT_IN_BAR;
       this.builtInWidth = Math.min(BUILT_IN_BAR.width, this.widthSkin / 3);
       this.builtIn.backing.position.set(x - padding, y - padding);

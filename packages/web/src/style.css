@@ -125,16 +125,20 @@ body {
   color: var(--color-text-2);
 }
 
+/* The output frame is shown as large as fits, centred; the bars around it
+   (letterbox or pillarbox) are the page background, not part of the picture. */
 .playback-view {
   position: relative;
   min-height: 0;
-  background: var(--color-stage);
+  background: var(--color-bg);
 }
 
 .playback-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  display: grid;
+  place-items: center;
 }
 
 .playback-stage canvas {

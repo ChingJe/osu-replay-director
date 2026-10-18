@@ -11,6 +11,7 @@
 
 import type { ProcessedBeatmap, Rgb } from '@ord/core';
 import type { SkinResolver } from '../skin/types.ts';
+import type { FrameSize } from './layout.ts';
 
 /** Judgement of a hit object. 0 is a miss. */
 export type HitResult = 0 | 50 | 100 | 300;
@@ -192,8 +193,13 @@ export interface HiddenParts {
 }
 
 export interface RendererConfig {
-  /** Element the canvas is appended to; the canvas fills it. */
+  /**
+   * Element the canvas is appended to. The output frame is shown as large
+   * as fits inside it, centred (the container should centre its child).
+   */
   container: HTMLElement;
+  /** Size of the output frame everything is laid out in; default `OUTPUT_FRAME` (1920x1080). */
+  frame?: FrameSize;
   beatmap: ProcessedBeatmap;
   skin: SkinResolver;
   /**

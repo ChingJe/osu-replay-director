@@ -57,7 +57,7 @@ async function clickTimeline(time: number, range: Snapshot['range']): Promise<vo
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
-  await page.setViewportSize({ width: 1280, height: 720 }).catch(() => {});
+  await page.setViewportSize({ width: 1280, height: 720 });
 });
 
 afterAll(async () => {
@@ -130,6 +130,53 @@ describe('Auto playback', () => {
     const jumped = await waitForPlayback((state) => state.time !== stepped.time);
     expect(jumped.time - stepped.time).toBeCloseTo(-5000, 0);
     expect(jumped.playing).toBe(false);
+  });
+
+  it('shows a 16:9 output frame between the bars at any window size', async () => {
+    for (const [width, height] of [
+      [1280, 720],
+      [1000, 900],
+      [1600, 600],
+    ] as const) {
+      // The page's viewport is set the same way as in `beforeAll` (it overrides the window size).
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(
+        (size) => window.innerWidth === size.width && window.innerHeight === size.height,
+        { width, height },
+      );
+      // Let the resize observer refit the frame and a frame draw.
+      await page.waitForTimeout(300);
+      const boxes = await page.evaluate(() => {
+        const box = (selector: string) => {
+          const rect = document.querySelector(selector)!.getBoundingClientRect();
+          return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        };
+        return {
+          canvas: box('.playback-stage canvas'),
+          view: box('.playback-view'),
+          top: box('.playback-top'),
+          bottom: box('.playback-bottom'),
+        };
+      });
+      const { canvas, view, top, bottom } = boxes;
+      const where = `${width}x${height}: ${JSON.stringify(boxes)}`;
+      // 16:9 within a pixel.
+      expect(Math.abs(canvas.width - (canvas.height * 16) / 9), where).toBeLessThanOrEqual(1);
+      // As large as fits: it touches the view on two opposite sides.
+      const fillsWidth = Math.abs(canvas.width - view.width) <= 1;
+      const fillsHeight = Math.abs(canvas.height - view.height) <= 1;
+      expect(fillsWidth || fillsHeight, where).toBe(true);
+      // Centred in the view, and clear of the top bar and the control bar.
+      expect(Math.abs(canvas.x - view.x - (view.width - canvas.width) / 2), where).toBeLessThan(1);
+      expect(Math.abs(canvas.y - view.y - (view.height - canvas.height) / 2), where).toBeLessThan(
+        1,
+      );
+      expect(canvas.y, where).toBeGreaterThanOrEqual(top.y + top.height - 0.5);
+      expect(canvas.y + canvas.height, where).toBeLessThanOrEqual(bottom.y + 0.5);
+      await page.screenshot({
+        path: path.join(screenshotDir, `playback-frame-${width}x${height}.png`),
+      });
+    }
   });
 
   it('goes back to the library with Esc and logged no console errors', async () => {

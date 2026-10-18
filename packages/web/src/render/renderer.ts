@@ -18,6 +18,10 @@
  * the time may jump backwards or forwards freely. To start over, reset the
  * object states and call `renderer.reset()`.
  *
+ * Everything is drawn in a fixed output frame (see `layout.ts`); the stage
+ * is scaled as a whole to show that frame at the size that fits the
+ * container, so the window size never changes the composition.
+ *
  * Scene graph, bottom to top (the layer order of osu! stable):
  *
  *   background image, dim
@@ -25,7 +29,7 @@
  *     slider balls and follow circles, approach circles
  *   spinners (virtual 640x480 pixels)
  *   HUD (skin pixels)
- *   cursor trail, cursor (screen pixels)
+ *   cursor trail, cursor (frame pixels)
  */
 
 import { Container, Graphics, Sprite, type Texture, WebGLRenderer } from 'pixi.js';
@@ -34,8 +38,8 @@ import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { Cursor } from './cursor.ts';
 import { Hud } from './hud.ts';
-import { computeLayout, coverFit } from './layout.ts';
-import type { Layout } from './layout.ts';
+import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
+import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
 import type { IndexRange, LifetimeWindows } from './lifetime.ts';
 import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-textures.ts';
@@ -77,7 +81,11 @@ export class GameRenderer {
   /** What the "hide UI" toggle hides right now; null for nothing. */
   private hiddenParts: Readonly<HiddenParts> | null = null;
   private readonly dimAmount: number;
-  private layout: Layout = computeLayout(1, 1);
+  /** Size of the output frame, and the layout of its contents: fixed for the renderer's lifetime. */
+  private readonly frame: FrameSize;
+  private readonly layout: Layout;
+  /** How the frame is shown in the container, from the last `resize`. */
+  private fit: FrameFit;
 
   private readonly objectWindows: LifetimeWindows;
   private readonly followWindows: LifetimeWindows;
@@ -120,11 +128,11 @@ export class GameRenderer {
             return null;
           });
     try {
-      const size = hostSize(config.container);
+      const fit = hostFit(config.container, config.frame ?? OUTPUT_FRAME);
       const [, loadedTextures, loadedBackground] = await Promise.all([
         renderer.init({
-          width: size.width,
-          height: size.height,
+          width: fit.width,
+          height: fit.height,
           resolution: deviceResolution(),
           autoDensity: true,
           antialias: false,
@@ -167,6 +175,9 @@ export class GameRenderer {
     this.textures = textures;
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
+    this.frame = config.frame ?? OUTPUT_FRAME;
+    this.layout = computeLayout(this.frame.width, this.frame.height);
+    this.fit = fitFrame(1, 1, this.frame);
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
 
     this.canvas = renderer.canvas as HTMLCanvasElement;
@@ -258,18 +269,19 @@ export class GameRenderer {
   /** Call after the container element changed size. */
   resize(): void {
     if (this.destroyed || this.lost) return;
-    const size = hostSize(this.host);
-    const layout = computeLayout(size.width, size.height);
-    this.layout = layout;
+    const layout = this.layout;
+    const fit = hostFit(this.host, this.frame);
+    this.fit = fit;
     // The device pixel ratio changes with browser zoom and between monitors.
     const resolution = deviceResolution();
     const resolutionChanged = resolution !== this.renderer.resolution;
-    this.renderer.resize(size.width, size.height, resolution);
+    this.renderer.resize(fit.width, fit.height, resolution);
+    this.stage.scale.set(fit.scale);
 
     if (this.background && this.backgroundTexture) {
-      const fit = coverFit(layout, this.backgroundTexture.width, this.backgroundTexture.height);
-      this.background.scale.set(fit.scale);
-      this.background.position.set(fit.x, fit.y);
+      const cover = coverFit(layout, this.backgroundTexture.width, this.backgroundTexture.height);
+      this.background.scale.set(cover.scale);
+      this.background.position.set(cover.x, cover.y);
     }
     this.dim.clear().rect(0, 0, layout.width, layout.height).fill(0x000000);
     this.dim.alpha = this.dimAmount;
@@ -279,10 +291,12 @@ export class GameRenderer {
     this.playfield.scale.set(layout.scale);
     this.spinnerLayer.position.set(layout.virtualX, layout.virtualY);
     this.spinnerLayer.scale.set(layout.scale);
-    this.hud.layout(layout, resolution);
+    // Rasterised parts are made for the size the frame is actually shown at.
+    this.hud.layout(layout, resolution * fit.scale);
 
-    if (this.context.pixelsPerUnit !== layout.scale || resolutionChanged) {
-      this.context.pixelsPerUnit = layout.scale;
+    const pixelsPerUnit = layout.scale * fit.scale;
+    if (this.context.pixelsPerUnit !== pixelsPerUnit || resolutionChanged) {
+      this.context.pixelsPerUnit = pixelsPerUnit;
       for (const index of this.activeObjects) this.views[index]!.rescale();
     }
   }
@@ -410,9 +424,14 @@ export class GameRenderer {
     for (let i = 0; i < active.length; i++) this.followViews[active[i]!]!.update(time);
   }
 
-  /** The layout of the last `resize`: maps between screen (canvas CSS) pixels and osu! pixels. */
+  /** The output frame's layout: maps between frame pixels and osu! pixels. */
   get currentLayout(): Layout {
     return this.layout;
+  }
+
+  /** How the output frame is shown in the container, as of the last `resize`. */
+  get frameFit(): FrameFit {
+    return this.fit;
   }
 
   /**
@@ -420,7 +439,7 @@ export class GameRenderer {
    * the last frame. False while the button is not shown.
    */
   isOverSkipButton(x: number, y: number): boolean {
-    return this.hud.isOverSkip(x, y);
+    return this.hud.isOverSkip(x / this.fit.scale, y / this.fit.scale);
   }
 
   /** Hides parts of the picture from the next frame on; null shows everything. */
@@ -489,6 +508,7 @@ function deviceResolution(): number {
   return Math.min(window.devicePixelRatio || 1, MAX_RESOLUTION);
 }
 
-function hostSize(host: HTMLElement): { width: number; height: number } {
-  return { width: Math.max(1, host.clientWidth), height: Math.max(1, host.clientHeight) };
+/** Where `frame` is shown in `host`: as large as fits, centred by the host's CSS. */
+function hostFit(host: HTMLElement, frame: FrameSize): FrameFit {
+  return fitFrame(host.clientWidth, host.clientHeight, frame);
 }
