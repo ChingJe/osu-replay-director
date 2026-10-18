@@ -11,6 +11,7 @@ import type {
 import { processBeatmap } from '../src/objects/process.ts';
 import { StableScoreProcessor } from '../src/rules/stable/score-processor.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
+import { DEFAULT_DIFFICULTY, osuFile } from '../../../test-support/osu-file.ts';
 
 export interface MapOptions {
   /** Defaults: HP 6, CS 4, OD 8, AR 9. */
@@ -31,24 +32,17 @@ export interface MapOptions {
  * With the defaults: radius 36.48, preempt 600, hit windows 32 / 76 / 120.
  */
 export function makeMap(options: MapOptions): ProcessedBeatmap {
-  const text = [
-    'osu file format v14',
-    '[General]',
-    'StackLeniency: 0',
-    '[Difficulty]',
-    `HPDrainRate:${options.hp ?? 6}`,
-    `CircleSize:${options.cs ?? 4}`,
-    `OverallDifficulty:${options.od ?? 8}`,
-    `ApproachRate:${options.ar ?? 9}`,
-    'SliderMultiplier:1.4',
-    'SliderTickRate:1',
-    '[Events]',
-    ...(options.events ?? []),
-    '[TimingPoints]',
-    ...(options.timingPoints ?? ['0,500,4,1,0,100,1,0']),
-    '[HitObjects]',
-    ...options.hitObjects,
-  ].join('\n');
+  const text = osuFile({
+    difficulty: {
+      HPDrainRate: options.hp ?? DEFAULT_DIFFICULTY.HPDrainRate,
+      CircleSize: options.cs ?? DEFAULT_DIFFICULTY.CircleSize,
+      OverallDifficulty: options.od ?? DEFAULT_DIFFICULTY.OverallDifficulty,
+      ApproachRate: options.ar ?? DEFAULT_DIFFICULTY.ApproachRate,
+    },
+    ...(options.events ? { events: options.events } : {}),
+    ...(options.timingPoints ? { timingPoints: options.timingPoints } : {}),
+    hitObjects: options.hitObjects,
+  });
   return processBeatmap(parseBeatmap(text));
 }
 

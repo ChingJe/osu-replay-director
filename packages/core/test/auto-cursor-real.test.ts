@@ -454,11 +454,6 @@ describeWithLocalData(
   },
 );
 
-/**
- * Extra Artist - Extra Map, the map the natural style's motion measures were
- * first taken on. The file is optional (see `LOCAL_FILES`): the suite is
- * skipped without it, also with `ORD_REQUIRE_LOCAL_DATA=1`.
- */
 // Max combo reported by rosu-pp-js for each difficulty.
 const EXTRA_MAP_DIFFICULTIES: [string, number][] = [
   ['DiffH', 2391],
@@ -467,6 +462,11 @@ const EXTRA_MAP_DIFFICULTIES: [string, number][] = [
   ['DiffG', 2103],
 ];
 
+/**
+ * Extra Artist - Extra Map, the map the natural style's motion measures were
+ * first taken on. The file is optional (see `LOCAL_FILES`): the suite is
+ * skipped without it, also with `ORD_REQUIRE_LOCAL_DATA=1`.
+ */
 describeWithLocalData(
   "Auto cursor 'natural' on second local real map (optional local data)",
   [LOCAL_FILES.realMapExtraOsz],

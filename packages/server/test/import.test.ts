@@ -7,7 +7,7 @@ import {
   crashedWorkDirName,
   importBytes,
   listTree,
-  makeOsuFile,
+  sampleOsuFile,
   makeTempRoot,
   makeZip,
   openTestLibrary,
@@ -50,7 +50,7 @@ afterEach(async () => {
 
 const simpleSet = (version = 'Easy', extra: { name: string; data: string }[] = []): Buffer =>
   makeZip([
-    { name: `Artist - Song (Mapper) [${version}].osu`, data: makeOsuFile({ version }) },
+    { name: `Artist - Song (Mapper) [${version}].osu`, data: sampleOsuFile({ version }) },
     { name: 'audio.mp3', data: 'not really audio' },
     ...extra,
   ]);
@@ -164,9 +164,9 @@ describe('import with synthetic archives', () => {
       library,
       'mixed.osz',
       makeZip([
-        { name: 'std.osu', data: makeOsuFile({ version: 'Std' }) },
-        { name: 'mania.osu', data: makeOsuFile({ version: 'Mania', mode: 3 }) },
-        { name: 'taiko.osu', data: makeOsuFile({ version: 'Taiko', mode: 1 }) },
+        { name: 'std.osu', data: sampleOsuFile({ version: 'Std' }) },
+        { name: 'mania.osu', data: sampleOsuFile({ version: 'Mania', mode: 3 }) },
+        { name: 'taiko.osu', data: sampleOsuFile({ version: 'Taiko', mode: 1 }) },
         { name: 'broken.osu', data: 'this is not a beatmap' },
         { name: 'story.osb', data: '[Events]' },
         { name: 'video.MP4', data: 'video' },
@@ -243,7 +243,7 @@ describe('import with synthetic archives', () => {
   ])('rejects an archive with %s and leaves nothing behind', async (_label, entryName) => {
     const library = await open();
     const archive = makeZip([
-      { name: 'ok.osu', data: makeOsuFile() },
+      { name: 'ok.osu', data: sampleOsuFile() },
       { name: entryName, data: 'evil' },
     ]);
 
@@ -361,7 +361,7 @@ describe('import with synthetic archives', () => {
     const result = await importFile(
       library,
       'mania.osz',
-      makeZip([{ name: 'mania.osu', data: makeOsuFile({ mode: 3 }) }]),
+      makeZip([{ name: 'mania.osu', data: sampleOsuFile({ mode: 3 }) }]),
     );
     expect(result).toEqual({ ok: false, code: 'NO_STANDARD_DIFFICULTY' });
     await expectNoStoredData();
@@ -376,7 +376,7 @@ describe('import with synthetic archives', () => {
       library,
       'keep.osz',
       makeZip([
-        { name: 'new.osu', data: makeOsuFile({ version: 'Bad' }) },
+        { name: 'new.osu', data: sampleOsuFile({ version: 'Bad' }) },
         { name: '../evil.txt', data: 'evil' },
       ]),
     );
@@ -441,7 +441,7 @@ describe('single top-level folder', () => {
       'wrapped.osz',
       makeZip([
         { name: 'Some Folder/', data: '' },
-        { name: 'Some Folder/map.osu', data: makeOsuFile() },
+        { name: 'Some Folder/map.osu', data: sampleOsuFile() },
         { name: 'Some Folder/audio.mp3', data: 'audio' },
         { name: 'Some Folder/sb/bg.jpg', data: 'jpg' },
       ]),
@@ -487,7 +487,7 @@ describe('single top-level folder', () => {
       makeZip([
         { name: 'thumbs.db', data: 'db' },
         { name: 'notes.json', data: '{}' },
-        { name: 'inner/map.osu', data: makeOsuFile() },
+        { name: 'inner/map.osu', data: sampleOsuFile() },
       ]),
     );
     expect(result).toMatchObject({ ok: true });
@@ -526,7 +526,7 @@ describe('single top-level folder', () => {
 
   it('unwraps one level only', async () => {
     const library = await open();
-    const nested = makeZip([{ name: 'outer/inner/map.osu', data: makeOsuFile() }]);
+    const nested = makeZip([{ name: 'outer/inner/map.osu', data: sampleOsuFile() }]);
 
     // .osu files must be at the root after unwrapping one level, so this set has no difficulty.
     expect(await importFile(library, 'nested.osz', nested)).toEqual({
@@ -548,10 +548,14 @@ describe('beatmap set manifest and case-insensitive file names', () => {
       library,
       'Case.osz',
       makeZip([
-        { name: 'Map.OSU', data: makeOsuFile({ audio: 'AUDIO.MP3', background: 'SB\\BG.JPG' }) },
+        { name: 'Map.OSU', data: sampleOsuFile({ audio: 'AUDIO.MP3', background: 'SB\\BG.JPG' }) },
         {
           name: 'dot.osu',
-          data: makeOsuFile({ version: 'Dot', audio: './audio.MP3', background: '.\\sb\\bg.jpg' }),
+          data: sampleOsuFile({
+            version: 'Dot',
+            audio: './audio.MP3',
+            background: '.\\sb\\bg.jpg',
+          }),
         },
         { name: 'Audio.mp3', data: 'audio' },
         { name: 'sb/Bg.jpg', data: 'jpg' },
@@ -601,7 +605,7 @@ describe('ids with unusual characters', () => {
       library,
       `${NAME}.osz`,
       makeZip([
-        { name: 'Artist - Song (x) [Hard #1 100%].osu', data: makeOsuFile() },
+        { name: 'Artist - Song (x) [Hard #1 100%].osu', data: sampleOsuFile() },
         { name: 'audio.mp3', data: 'audio' },
       ]),
     );
@@ -629,7 +633,7 @@ describe('ids with unusual characters', () => {
     const library = await open();
     for (const name of ['Song (TV Size).osz', 'Song [TV Size].osz', 'Song_TV_Size.osz']) {
       expect(
-        await importFile(library, name, makeZip([{ name: 'a.osu', data: makeOsuFile() }])),
+        await importFile(library, name, makeZip([{ name: 'a.osu', data: sampleOsuFile() }])),
       ).toMatchObject({ ok: true });
     }
     expect((await readdir(path.join(dataDir, 'songs'))).sort()).toEqual([
@@ -652,7 +656,7 @@ describe('long ids', () => {
       library,
       tempRoot,
       `${name}.osz`,
-      makeZip([{ name: 'a.osu', data: makeOsuFile() }]),
+      makeZip([{ name: 'a.osu', data: sampleOsuFile() }]),
     );
     const skin = await importBytes(
       library,
@@ -678,7 +682,7 @@ describe('long ids', () => {
           library,
           tempRoot,
           `${name}.osz`,
-          makeZip([{ name: 'a.osu', data: makeOsuFile() }]),
+          makeZip([{ name: 'a.osu', data: sampleOsuFile() }]),
         ),
       ),
     ).toMatchObject({
@@ -695,7 +699,7 @@ describe('hostile or broken archives', () => {
       library,
       'bomb.osz',
       makeZip([
-        { name: 'a.osu', data: makeOsuFile() },
+        { name: 'a.osu', data: sampleOsuFile() },
         { name: 'bomb.bin', data: Buffer.alloc(5_000_000), deflate: true, declaredSize: 10 },
       ]),
     );
@@ -709,7 +713,7 @@ describe('hostile or broken archives', () => {
       library,
       'big.osz',
       makeZip([
-        { name: 'a.osu', data: makeOsuFile() },
+        { name: 'a.osu', data: sampleOsuFile() },
         { name: 'big.bin', data: Buffer.alloc(5_000_000), deflate: true },
       ]),
     );
@@ -761,7 +765,7 @@ describe('concurrent imports and recovery', () => {
           library,
           'race.osz',
           makeZip([
-            { name: `${version}.osu`, data: makeOsuFile({ version }) },
+            { name: `${version}.osu`, data: sampleOsuFile({ version }) },
             { name: `only-${version}.wav`, data: version },
           ]),
         ),
@@ -792,12 +796,12 @@ describe('concurrent imports and recovery', () => {
     await importFile(
       library,
       'kept.osz',
-      makeZip([{ name: 'a.osu', data: makeOsuFile({ version: 'Kept' }) }]),
+      makeZip([{ name: 'a.osu', data: sampleOsuFile({ version: 'Kept' }) }]),
     );
     await importFile(
       library,
       'newer.osz',
-      makeZip([{ name: 'a.osu', data: makeOsuFile({ version: 'Newer' }) }]),
+      makeZip([{ name: 'a.osu', data: sampleOsuFile({ version: 'Newer' }) }]),
     );
     await importFile(library, 'kept.osk', makeZip([{ name: 'cursor.png', data: 'png' }]));
 

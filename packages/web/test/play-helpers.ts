@@ -1,5 +1,6 @@
 import { parseBeatmap, processBeatmap } from '@ord/core';
 import type { ProcessedBeatmap } from '@ord/core';
+import { osuFile } from '../../../test-support/osu-file.ts';
 
 /**
  * A small beatmap: 120 BPM, SliderMultiplier 1.4 (0.28 px/ms), tick rate 1 (a
@@ -9,23 +10,7 @@ export function makeMap(
   hitObjects: string[],
   extra: { audioLeadIn?: number } = {},
 ): ProcessedBeatmap {
-  const text = [
-    'osu file format v14',
-    '[General]',
-    `AudioLeadIn: ${extra.audioLeadIn ?? 0}`,
-    'StackLeniency: 0',
-    '[Difficulty]',
-    'HPDrainRate:6',
-    'CircleSize:4',
-    'OverallDifficulty:8',
-    'ApproachRate:9',
-    'SliderMultiplier:1.4',
-    'SliderTickRate:1',
-    '[TimingPoints]',
-    '0,500,4,1,0,100,1,0',
-    '[HitObjects]',
-    ...hitObjects,
-  ].join('\n');
+  const text = osuFile({ general: { AudioLeadIn: extra.audioLeadIn ?? 0 }, hitObjects });
   return processBeatmap(parseBeatmap(text));
 }
 

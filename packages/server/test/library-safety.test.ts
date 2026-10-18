@@ -7,7 +7,7 @@ import {
   importBytes,
   isCaseSensitiveDir,
   listTree,
-  makeOsuFile,
+  sampleOsuFile,
   makeTempRoot,
   makeZip,
   openTestLibrary,
@@ -31,7 +31,7 @@ afterEach(async () => {
 });
 
 const setArchive = (version: string): Buffer =>
-  makeZip([{ name: 'map.osu', data: makeOsuFile({ version }) }]);
+  makeZip([{ name: 'map.osu', data: sampleOsuFile({ version }) }]);
 
 describe('ids that differ only in case', () => {
   it('replace each other, keeping the newest spelling, on every file system', async () => {
@@ -84,7 +84,7 @@ describe('ids that differ only in case', () => {
       ['Song', 'Upper'],
     ] as const) {
       await mkdir(path.join(dataDir, 'songs', name));
-      await writeFile(path.join(dataDir, 'songs', name, 'map.osu'), makeOsuFile({ version }));
+      await writeFile(path.join(dataDir, 'songs', name, 'map.osu'), sampleOsuFile({ version }));
       await mkdir(path.join(dataDir, 'skins', name));
     }
     const { library, logs } = await openTestLibrary(dataDir);

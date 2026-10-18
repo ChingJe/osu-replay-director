@@ -1,7 +1,4 @@
-/**
- * Synthetic test data generated at test time: zip archives, small `.osu`
- * files and silent audio. Nothing here is a third-party asset.
- */
+/** Zip archives for tests (beatmap sets and skins), made at test time. */
 import zlib from 'node:zlib';
 
 export interface ZipEntry {
@@ -69,78 +66,4 @@ export function makeZip(entries: readonly ZipEntry[]): Buffer {
   end.writeUInt32LE(centralDirectory.length, 12);
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...localParts, centralDirectory, end]);
-}
-
-export interface OsuFileOptions {
-  version?: string;
-  mode?: number;
-  title?: string;
-  audio?: string;
-  background?: string;
-}
-
-/** A small but valid `.osu` file: two circles, a slider and a spinner, 4 seconds long. */
-export function makeOsuFile(options: OsuFileOptions = {}): string {
-  const {
-    version = 'Easy',
-    mode = 0,
-    title = 'Test Song',
-    audio = 'audio.mp3',
-    background = 'bg.jpg',
-  } = options;
-  return [
-    'osu file format v14',
-    '',
-    '[General]',
-    `AudioFilename: ${audio}`,
-    `Mode: ${mode}`,
-    '',
-    '[Metadata]',
-    `Title:${title}`,
-    'Artist:Test Artist',
-    'Creator:Test Mapper',
-    `Version:${version}`,
-    '',
-    '[Difficulty]',
-    'HPDrainRate:4',
-    'CircleSize:3.5',
-    'OverallDifficulty:6',
-    'ApproachRate:7',
-    'SliderMultiplier:1.4',
-    'SliderTickRate:1',
-    '',
-    '[Events]',
-    `0,0,"${background}",0,0`,
-    '',
-    '[TimingPoints]',
-    '0,500,4,1,0,100,1,0',
-    '',
-    '[HitObjects]',
-    '100,100,1000,5,0,0:0:0:0:',
-    '200,100,1500,1,0,0:0:0:0:',
-    '300,100,2000,2,0,L|400:100,1,100',
-    '256,192,3000,12,0,4000,0:0:0:0:',
-    '',
-  ].join('\n');
-}
-
-/** A silent 16-bit mono PCM WAV file of `durationMs` milliseconds. */
-export function makeSilentWav(durationMs: number, sampleRate = 8000): Buffer {
-  const samples = Math.round((sampleRate * durationMs) / 1000);
-  const dataBytes = samples * 2;
-  const wav = Buffer.alloc(44 + dataBytes);
-  wav.write('RIFF', 0, 'ascii');
-  wav.writeUInt32LE(36 + dataBytes, 4);
-  wav.write('WAVE', 8, 'ascii');
-  wav.write('fmt ', 12, 'ascii');
-  wav.writeUInt32LE(16, 16); // fmt chunk size
-  wav.writeUInt16LE(1, 20); // PCM
-  wav.writeUInt16LE(1, 22); // mono
-  wav.writeUInt32LE(sampleRate, 24);
-  wav.writeUInt32LE(sampleRate * 2, 28); // byte rate
-  wav.writeUInt16LE(2, 32); // block align
-  wav.writeUInt16LE(16, 34); // bits per sample
-  wav.write('data', 36, 'ascii');
-  wav.writeUInt32LE(dataBytes, 40);
-  return wav;
 }

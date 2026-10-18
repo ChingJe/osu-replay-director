@@ -8,7 +8,7 @@ import {
   deadProcessId,
   importBytes,
   listTree,
-  makeOsuFile,
+  sampleOsuFile,
   makeTempRoot,
   makeZip,
   openTestLibrary,
@@ -47,7 +47,7 @@ let finalDir: string;
 let library: LibraryService;
 
 const setArchive = (version: string): Buffer =>
-  makeZip([{ name: 'map.osu', data: makeOsuFile({ version }) }]);
+  makeZip([{ name: 'map.osu', data: sampleOsuFile({ version }) }]);
 
 async function importSet(version: string): Promise<unknown> {
   return outcome(await importBytes(library, tempRoot, 'set.osz', setArchive(version)));

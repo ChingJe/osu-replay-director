@@ -9,7 +9,8 @@ import { dataPaths, openLibrary } from '../src/index.ts';
 import type { LibraryService } from '../src/index.ts';
 import type { ImportLimits } from '../src/import/limits.ts';
 
-export { makeOsuFile, makeZip } from '../../../test-support/archives.ts';
+export { makeZip } from '../../../test-support/archives.ts';
+export { sampleOsuFile } from '../../../test-support/osu-file.ts';
 
 /** Creates a fresh temporary directory that holds one test's files. */
 export function makeTempRoot(): Promise<string> {

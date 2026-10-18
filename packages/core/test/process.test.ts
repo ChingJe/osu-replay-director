@@ -344,7 +344,7 @@ describe('processBeatmap: formats before v5', () => {
   };
 
   it('adds 24 ms to every time', () => {
-    const beatmap = process({ ...options, version: 4 });
+    const beatmap = process({ ...options, formatVersion: 4 });
     expect(beatmap.timeOffset).toBe(24);
     expect(beatmap.hitObjects.map((object) => object.time)).toEqual([1024, 3000, 3024, 7024]);
     expect(beatmap.hitObjects[3]!.endTime).toBe(9024);
@@ -355,7 +355,7 @@ describe('processBeatmap: formats before v5', () => {
   });
 
   it('shifts objects and timing points together', () => {
-    const beatmap = process({ ...options, version: 4 });
+    const beatmap = process({ ...options, formatVersion: 4 });
     // The slider at file time 2976 lands on 3000 but the green line moved to 3024.
     expect(sliderAt(beatmap, 1).duration).toBeCloseTo(500, 9);
     expect(sliderAt(beatmap, 1).endTime).toBeCloseTo(3500, 9);
@@ -365,7 +365,7 @@ describe('processBeatmap: formats before v5', () => {
 
   it('leaves v5 and later untouched', () => {
     for (const version of [5, 14]) {
-      const beatmap = process({ ...options, version });
+      const beatmap = process({ ...options, formatVersion: version });
       expect(beatmap.timeOffset).toBe(0);
       expect(beatmap.hitObjects.map((object) => object.time)).toEqual([1000, 2976, 3000, 7000]);
       expect(beatmap.breaks).toEqual([{ startTime: 5000, endTime: 6000 }]);
@@ -374,7 +374,7 @@ describe('processBeatmap: formats before v5', () => {
   });
 
   it('keeps the parser output at file values', () => {
-    const parsed = parseBeatmap(osu({ ...options, version: 4 }));
+    const parsed = parseBeatmap(osu({ ...options, formatVersion: 4 }));
     processBeatmap(parsed);
     expect(parsed.hitObjects[0]!.time).toBe(1000);
     expect(parsed.timingPoints[0]!.time).toBe(1000);
@@ -444,7 +444,7 @@ describe('processBeatmap: stacking', () => {
 
   it('never moves a spinner, even when the old algorithm gives it a height', () => {
     const beatmap = process({
-      version: 5,
+      formatVersion: 5,
       hitObjects: ['256,192,1000,12,0,1100', '256,192,1200,1,0'],
     });
     const spinner = beatmap.hitObjects[0]!;
@@ -458,10 +458,10 @@ describe('processBeatmap: stacking', () => {
     const hitObjects = ['100,100,1000,2,0,L|240:100,2,140', '240,100,2200,1,0'];
     // Old: the far end of the path counts although the slider ends on its head.
     expect(
-      process({ version: 5, hitObjects }).hitObjects.map((object) => object.stackHeight),
+      process({ formatVersion: 5, hitObjects }).hitObjects.map((object) => object.stackHeight),
     ).toEqual([0, -1]);
     expect(
-      process({ version: 6, hitObjects }).hitObjects.map((object) => object.stackHeight),
+      process({ formatVersion: 6, hitObjects }).hitObjects.map((object) => object.stackHeight),
     ).toEqual([0, 0]);
   });
 });
@@ -520,7 +520,7 @@ describe('processBeatmap: combos after breaks', () => {
   it('compares against break times shifted like the objects before v5', () => {
     // File times: break ends at 5000, object at 5000 -> both shifted, not after the break.
     const beatmap = process({
-      version: 4,
+      formatVersion: 4,
       events: ['2,2000,5000'],
       hitObjects: ['10,10,1000,1,0', '30,10,5000,1,0', '40,10,5001,1,0'],
     });

@@ -5,41 +5,15 @@ import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
 import type { Vec2 } from '../src/types.ts';
+import { osuFile } from '../../../test-support/osu-file.ts';
+import type { OsuFileOptions } from '../../../test-support/osu-file.ts';
 
-export interface OsuOptions {
-  version?: number;
-  general?: string[];
-  difficulty?: string[];
-  events?: string[];
-  timingPoints?: string[];
-  colours?: string[];
-  hitObjects: string[];
-}
+/** `.osu` options as the shared builder takes them; `general` defaults to `StackLeniency: 0.5` here. */
+export type OsuOptions = OsuFileOptions;
 
 /** Builds `.osu` text: 120 BPM, SliderMultiplier 1.4, tick rate 1, CS 4, AR 9, OD 8 by default. */
 export function osu(options: OsuOptions): string {
-  return [
-    `osu file format v${options.version ?? 14}`,
-    '[General]',
-    ...(options.general ?? ['StackLeniency: 0.5']),
-    '[Difficulty]',
-    ...(options.difficulty ?? [
-      'HPDrainRate:6',
-      'CircleSize:4',
-      'OverallDifficulty:8',
-      'ApproachRate:9',
-      'SliderMultiplier:1.4',
-      'SliderTickRate:1',
-    ]),
-    '[Events]',
-    ...(options.events ?? []),
-    '[TimingPoints]',
-    ...(options.timingPoints ?? ['0,500,4,1,0,100,1,0']),
-    '[Colours]',
-    ...(options.colours ?? []),
-    '[HitObjects]',
-    ...options.hitObjects,
-  ].join('\n');
+  return osuFile({ general: ['StackLeniency: 0.5'], colours: [], ...options });
 }
 
 export function process(options: OsuOptions): ProcessedBeatmap {

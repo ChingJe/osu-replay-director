@@ -7,7 +7,7 @@ import { META_VERSION, SongLibrary } from '../src/library/songs.ts';
 import type { LibraryService } from '../src/index.ts';
 import {
   importBytes,
-  makeOsuFile,
+  sampleOsuFile,
   makeTempRoot,
   makeZip,
   openTestLibrary,
@@ -44,7 +44,7 @@ afterEach(async () => {
 
 /** A valid `.osu` with the given line added to `[General]`. */
 function osuFileWithGeneralLine(version: string, line: string | null): string {
-  const base = makeOsuFile({ version });
+  const base = sampleOsuFile({ version });
   return line === null ? base : base.replace('[General]', `[General]\n${line}`);
 }
 

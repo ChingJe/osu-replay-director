@@ -3,6 +3,9 @@
 // audio.
 // Everything is made at test time; nothing here is a third-party asset.
 
+import { osuFile } from '../test-support/osu-file.ts';
+import { wavFile } from '../test-support/wav.ts';
+
 /** Beat length of the map (120 BPM), in ms. */
 const BEAT = 500;
 
@@ -24,75 +27,33 @@ export const SYNTHETIC_TIMES = {
 } as const;
 
 export function syntheticOsuFile(audio: string, version = 'Auto Test'): string {
-  return [
-    'osu file format v14',
-    '',
-    '[General]',
-    `AudioFilename: ${audio}`,
-    'AudioLeadIn: 0',
-    'Mode: 0',
-    '',
-    '[Metadata]',
-    'Title:Synthetic Song',
-    'Artist:Synthetic Artist',
-    'Creator:Test Mapper',
-    `Version:${version}`,
-    '',
-    '[Difficulty]',
-    'HPDrainRate:4',
-    'CircleSize:4',
-    'OverallDifficulty:6',
-    'ApproachRate:8',
+  return osuFile({
+    general: { AudioFilename: audio, AudioLeadIn: 0, Mode: 0, StackLeniency: undefined },
+    metadata: {
+      Title: 'Synthetic Song',
+      Artist: 'Synthetic Artist',
+      Creator: 'Test Mapper',
+      Version: version,
+    },
     // 140 osu! pixels per beat: the 280-pixel slider lasts two beats.
-    'SliderMultiplier:1.4',
-    'SliderTickRate:1',
-    '',
-    '[Events]',
+    difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
     // A break between the slider and the spinner, marked on the timeline.
-    '2,3600,4400',
-    '',
-    '[TimingPoints]',
-    `0,${BEAT},4,1,0,70,1,0`,
-    '',
-    '[HitObjects]',
-    '100,100,1000,5,0,0:0:0:0:',
-    '220,140,1500,1,2,0:0:0:0:',
-    '340,100,2000,1,0,0:0:0:0:',
-    '100,260,2500,2,0,L|380:260,1,280',
-    '256,192,4500,12,0,6500,0:0:0:0:',
-    '',
-  ].join('\n');
+    events: ['2,3600,4400'],
+    timingPoints: [`0,${BEAT},4,1,0,70,1,0`],
+    hitObjects: [
+      '100,100,1000,5,0,0:0:0:0:',
+      '220,140,1500,1,2,0:0:0:0:',
+      '340,100,2000,1,0,0:0:0:0:',
+      '100,260,2500,2,0,L|380:260,1,280',
+      '256,192,4500,12,0,6500,0:0:0:0:',
+    ],
+  });
 }
 
 /**
- * A 16-bit mono PCM WAV of `durationMs` with a short 880 Hz click on every
- * beat, so that the music can be heard against the hit sounds.
+ * A WAV of `durationMs` with a short 880 Hz click on every beat, so that the
+ * music can be heard against the hit sounds.
  */
-export function clickTrackWav(durationMs: number, sampleRate = 22050): Buffer {
-  const samples = Math.round((sampleRate * durationMs) / 1000);
-  const dataBytes = samples * 2;
-  const wav = Buffer.alloc(44 + dataBytes);
-  wav.write('RIFF', 0, 'ascii');
-  wav.writeUInt32LE(36 + dataBytes, 4);
-  wav.write('WAVE', 8, 'ascii');
-  wav.write('fmt ', 12, 'ascii');
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(sampleRate, 24);
-  wav.writeUInt32LE(sampleRate * 2, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write('data', 36, 'ascii');
-  wav.writeUInt32LE(dataBytes, 40);
-  const clickSamples = Math.round(sampleRate * 0.03);
-  for (let i = 0; i < samples; i++) {
-    const sinceBeat = i % Math.round((sampleRate * BEAT) / 1000);
-    const value =
-      sinceBeat < clickSamples
-        ? Math.sin((2 * Math.PI * 880 * i) / sampleRate) * 0.3 * (1 - sinceBeat / clickSamples)
-        : 0;
-    wav.writeInt16LE(Math.round(value * 32767), 44 + i * 2);
-  }
-  return wav;
+export function clickTrackWav(durationMs: number): Buffer {
+  return wavFile(durationMs, { sampleRate: 22050, clicks: { everyMs: BEAT } });
 }

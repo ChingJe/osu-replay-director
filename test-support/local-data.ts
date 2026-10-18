@@ -9,10 +9,42 @@
  * missing folder can never turn a test run green silently. The one exception
  * is a file registered as optional in `LOCAL_FILES`.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, it } from 'vitest';
+import { describe, inject, it } from 'vitest';
+
+declare module 'vitest' {
+  export interface ProvidedContext {
+    /** The file the workers note skipped real-data suites in (see `global-setup.ts`). */
+    ordSkippedSuitesLog: string;
+  }
+}
+
+/** A real-data suite that was skipped, and the files it was missing. */
+interface SkippedSuite {
+  readonly name: string;
+  readonly missing: string;
+}
+
+/** Notes a skipped suite for the list at the end of the run. */
+function noteSkipped(suite: SkippedSuite): void {
+  // Absent when the run has no global setup that collects them (end-to-end tests).
+  const log = inject('ordSkippedSuitesLog') as string | undefined;
+  if (log) appendFileSync(log, `${JSON.stringify(suite)}\n`);
+}
+
+/** The suites noted in `log`, each once, sorted by name. */
+export function readSkippedSuites(log: string): SkippedSuite[] {
+  if (!existsSync(log)) return [];
+  const byName = new Map<string, SkippedSuite>();
+  for (const line of readFileSync(log, 'utf8').split('\n')) {
+    if (line.trim() === '') continue;
+    const suite = JSON.parse(line) as SkippedSuite;
+    byName.set(suite.name, suite);
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -133,5 +165,6 @@ export function describeWithLocalData(
   }
   const optional = missingRequired.length === 0 ? ' (optional)' : '';
   console.warn(`Skipping "${name}": ${list} not found in ${LOCAL_DIR}${optional}`);
+  noteSkipped({ name, missing: list });
   describe.skip(name, suite);
 }

@@ -5,7 +5,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { makeOsuFile, makeSilentWav, makeZip } from '../test-support/archives.ts';
+import { makeZip } from '../test-support/archives.ts';
+import { sampleOsuFile } from '../test-support/osu-file.ts';
+import { wavFile } from '../test-support/wav.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
@@ -162,7 +164,7 @@ describe('desktop app', () => {
 
   it('imports the files picked in the import dialog', async () => {
     // Synthetic archives made at test time: a one-difficulty set with silent audio, and a tiny skin.
-    const wav = makeSilentWav(5000);
+    const wav = wavFile(5000);
     const set = path.join(tempDir, 'picked', 'E2E Artist - E2E Song.osz');
     const skin = path.join(tempDir, 'picked', 'E2E Skin.osk');
     const broken = path.join(tempDir, 'picked', 'broken.osz');
@@ -172,7 +174,7 @@ describe('desktop app', () => {
       makeZip([
         {
           name: 'E2E Song/E2E Artist - E2E Song (Mapper) [Easy].osu',
-          data: makeOsuFile({ title: 'E2E Song', audio: 'Audio.wav' }),
+          data: sampleOsuFile({ title: 'E2E Song', audio: 'Audio.wav' }),
         },
         { name: 'E2E Song/audio.WAV', data: wav, deflate: true },
       ]),
@@ -271,7 +273,7 @@ describe('desktop app', () => {
     await mkdir(path.dirname(archive), { recursive: true });
     await writeFile(
       archive,
-      makeZip([{ name: 'second.osu', data: makeOsuFile({ title: 'Second Song' }) }]),
+      makeZip([{ name: 'second.osu', data: sampleOsuFile({ title: 'Second Song' }) }]),
     );
     const result = await page.evaluate(
       async (paths) => {
