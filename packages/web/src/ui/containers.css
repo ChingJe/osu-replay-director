@@ -144,15 +144,15 @@
     var(--color-timeline-break) 0 4px,
     transparent 4px 8px
   );
-  border-left: 1px solid rgba(162, 169, 185, 0.18);
-  border-right: 1px solid rgba(162, 169, 185, 0.18);
+  border-left: 1px solid var(--color-timeline-break-edge);
+  border-right: 1px solid var(--color-timeline-break-edge);
 }
 .timeline__played {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  background: rgba(142, 154, 255, 0.1);
+  background: var(--color-timeline-played);
   pointer-events: none;
 }
 .timeline__hover {
@@ -160,7 +160,7 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--color-timeline-hover);
   pointer-events: none;
   display: none;
 }

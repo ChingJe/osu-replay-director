@@ -64,7 +64,7 @@ a:hover {
 /* scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3a4150 transparent;
+  scrollbar-color: var(--color-scrollbar) transparent;
 }
 ::-webkit-scrollbar {
   width: 10px;
@@ -74,13 +74,13 @@ a:hover {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3a4150;
+  background: var(--color-scrollbar);
   border-radius: var(--radius-full);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4b5366;
+  background: var(--color-scrollbar-hover);
   background-clip: padding-box;
   border: 2px solid transparent;
 }

@@ -14,6 +14,14 @@
   --color-border-subtle: #222733;
   --color-border: #2d3340;
   --color-border-strong: #3d4454;
+  /* controls drawn on their own: scrollbars, the switch, keys on a filled button */
+  --color-scrollbar: #3a4150;
+  --color-scrollbar-hover: #4b5366;
+  --color-switch-track: #3a4150;
+  --color-switch-track-hover: #474f61;
+  --color-switch-knob: #c9cfdb;
+  --color-kbd-on-fill: rgba(255, 255, 255, 0.14);
+  --color-kbd-on-fill-border: rgba(255, 255, 255, 0.22);
   /* text */
   --color-text: #e8ebf2;
   --color-text-2: #adb4c3;
@@ -35,6 +43,7 @@
   --color-danger: #ff6b78;
   --color-danger-fill: #c93545;
   --color-danger-fill-hover: #d03d4d;
+  --color-danger-fill-active: #b52e3d;
   --color-danger-soft: rgba(255, 107, 120, 0.13);
   --color-warning: #f2b84b;
   --color-warning-soft: rgba(242, 184, 75, 0.13);
@@ -73,6 +82,9 @@
   --color-timeline-track: #161a22;
   --color-timeline-density: rgba(162, 169, 185, 0.3);
   --color-timeline-break: rgba(162, 169, 185, 0.1);
+  --color-timeline-break-edge: rgba(162, 169, 185, 0.18);
+  --color-timeline-played: rgba(142, 154, 255, 0.1);
+  --color-timeline-hover: rgba(255, 255, 255, 0.35);
   --color-timeline-scene: #2a3040;
   --color-playhead: #ffffff;
   --color-transition-ff: #c6a2ff;

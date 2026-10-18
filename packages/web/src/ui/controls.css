@@ -62,7 +62,7 @@
   border-color: transparent;
 }
 .btn--danger:active {
-  background: #b52e3d;
+  background: var(--color-danger-fill-active);
 }
 .btn--danger-text {
   color: var(--color-danger);
@@ -177,7 +177,7 @@
   flex: none;
 }
 .transport-play:hover {
-  background: #fff;
+  background: var(--color-text-on-fill);
   transform: scale(1.05);
 }
 .transport-play .icon {
@@ -221,9 +221,9 @@
   vertical-align: 1px;
 }
 .btn--primary .kbd {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  background: var(--color-kbd-on-fill);
+  border-color: var(--color-kbd-on-fill-border);
+  color: var(--color-text-on-fill);
 }
 .shortcut {
   font: var(--text-sm)/1 var(--font-mono);
@@ -376,7 +376,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
-  background: #3a4150;
+  background: var(--color-switch-track);
   transition: background var(--duration-base) var(--ease-standard);
 }
 .switch::after {
@@ -387,14 +387,14 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #c9cfdb;
+  background: var(--color-switch-knob);
   box-shadow: var(--shadow-1);
   transition:
     transform var(--duration-base) var(--ease-standard),
     background var(--duration-base);
 }
 .switch:hover {
-  background: #474f61;
+  background: var(--color-switch-track-hover);
 }
 .switch[aria-checked='true'] {
   background: var(--color-accent-fill);
@@ -404,7 +404,7 @@
 }
 .switch[aria-checked='true']::after {
   transform: translateX(14px);
-  background: #fff;
+  background: var(--color-text-on-fill);
 }
 .switch:disabled {
   opacity: 0.4;
