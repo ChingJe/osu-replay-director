@@ -1,0 +1,11 @@
+{
+  "limits": {
+    "packages/*/src": 800,
+    "packages/*/test": 1500,
+    "e2e": 1500
+  },
+  "allow": {
+    "packages/core/src/game/game.ts": "Ported as-is; to be split after an equivalence-preserving refactor.",
+    "packages/core/src/game/natural-cursor.ts": "Ported as-is; to be split after an equivalence-preserving refactor."
+  }
+}

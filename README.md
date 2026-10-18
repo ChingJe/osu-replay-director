@@ -26,7 +26,28 @@ npm test            # unit tests (Vitest)
 npm run test:e2e    # build, then drive the app with Playwright
 npm run typecheck   # type-check every package
 npm run build       # build the renderer and the main process
+npm run lint        # formatting, lint rules, package boundaries, unused code, file sizes
+npm run format      # rewrite files in the project's formatting
+npm run check       # typecheck + lint + unit tests (run before committing)
 ```
+
+### Code checks
+
+`npm run lint` runs these checks; each also has its own script:
+
+| Script                | Tool                                   | Checks                                                                                      |
+| --------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                      |
+| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages (`biome.json`)                    |
+| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                        |
+| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in `packages/*/src` or 1,500 in tests (`file-size.config.json`) |
+
+Packages may depend on each other only in this direction: `server` uses
+`core`; `desktop` uses `core` and `server`; `web` uses `core` only and reaches
+the main process through `window.ord`; `builtin-skin` stands alone. `core` and
+the renderer code in `packages/web/src` do not import Node.js modules. A file
+that has to stay over the size limit for now is listed in
+`file-size.config.json` with the reason.
 
 ### Project layout
 
