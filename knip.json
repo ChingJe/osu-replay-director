@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
       "entry": ["scripts/*.mjs"],
@@ -8,7 +9,7 @@
       }
     },
     "packages/desktop": {
-      "entry": ["src/main.ts", "src/preload.ts"]
+      "entry": ["src/main.ts!", "src/preload.ts!"]
     },
     "packages/server": {
       "includeEntryExports": true

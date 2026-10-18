@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ordUrl } from '@ord/core';
 import { DirectoryListings, resolveOrdUrl } from '../src/index.ts';
 import { isSafeSegment } from '../src/path-safety.ts';
-import type { OrdResolution, OrdRoots } from '../src/index.ts';
+import type { OrdRoots } from '../src/index.ts';
+import type { OrdResolution } from '../src/ord-url.ts';
 
 let base: string;
 let roots: OrdRoots;

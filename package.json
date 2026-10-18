@@ -21,7 +21,7 @@
     "lint": "npm run lint:format && npm run lint:code && npm run lint:unused && npm run lint:size",
     "lint:format": "prettier --check .",
     "lint:code": "biome lint --error-on-warnings .",
-    "lint:unused": "knip",
+    "lint:unused": "knip && knip --production --exports",
     "lint:size": "node scripts/check-file-size.mjs",
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm test"

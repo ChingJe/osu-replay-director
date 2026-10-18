@@ -194,6 +194,49 @@
       }
     },
     {
+      "includes": [
+        "packages/web/src/render/**",
+        "packages/web/src/audio/**",
+        "packages/web/src/skin/**",
+        "packages/web/src/library/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron"
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge."
+                  },
+                  {
+                    "group": ["**/play/**", "**/shell/**", "**/ui/**"],
+                    "message": "render, audio, skin and library are building blocks: they must not import the screens (play, shell) or the interface components (ui)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/web/src/**"],
       "linter": {
         "rules": {

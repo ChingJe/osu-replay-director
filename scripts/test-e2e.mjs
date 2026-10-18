@@ -2,9 +2,37 @@
 // through Playwright. On Linux without a display server the tests run inside
 // a virtual X server via `xvfb-run`; set ORD_E2E_XVFB=1 to force that even
 // when a display is available.
+//
+// The tests need the renderer's test hook, so the renderer is built with it
+// first; afterwards it is built again without, so that `dist` is left as a
+// normal build, which is checked to contain no trace of the hook.
 import { spawnSync } from 'node:child_process';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { root, resolveFrom, run, runNpm } from './lib.mjs';
+import { root, resolveFrom, run, runNpm, webDir } from './lib.mjs';
+
+/** The global the test hook is exposed as; a normal build must not contain it. */
+const TEST_HOOK_NAME = '__ordTest';
+
+/** Builds the renderer without the test hook and checks that none of it is left. */
+async function rebuildWithoutHook() {
+  const env = { ...process.env };
+  delete env.ORD_TEST_HOOKS;
+  const code = await runNpm(['run', 'build', '--workspace', '@ord/web'], { cwd: root, env });
+  if (code !== 0) return code;
+  const dist = path.join(webDir, 'dist');
+  const leaks = [];
+  for (const entry of await readdir(dist, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !/\.(?:js|html)$/.test(entry.name)) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    if ((await readFile(file, 'utf8')).includes(TEST_HOOK_NAME)) leaks.push(file);
+  }
+  if (leaks.length > 0) {
+    console.error(`The normal build contains the test hook (${TEST_HOOK_NAME}):`, leaks);
+    return 1;
+  }
+  return 0;
+}
 
 // The renderer is built with its read-only test hook (`window.__ordTest`),
 // which the tests read the state of a playback from.
@@ -38,3 +66,5 @@ if (buildCode !== 0) {
     process.exitCode = await run(process.execPath, args, { cwd: root });
   }
 }
+const rebuildCode = await rebuildWithoutHook();
+if (rebuildCode !== 0 && !process.exitCode) process.exitCode = rebuildCode;
