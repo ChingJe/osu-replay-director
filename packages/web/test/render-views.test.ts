@@ -114,6 +114,31 @@ describe('the HUD', () => {
     }
   });
 
+  it('stacks the elements in stable’s order, the health bar between the pie’s fill and frame', () => {
+    const hud = new Hud(textures, skin.ini);
+    hud.layout(frame);
+    hud.update(state, 1000);
+    // Which element each child of the container (bottom to top) belongs to.
+    const owners: string[] = hud.container.children.map(() => '');
+    for (const id of HUD_ELEMENT_IDS) {
+      hud.setVisible(id, false);
+      hud.container.children.forEach((child, index) => {
+        if (!child.visible) owners[index] = owners[index] ? `${owners[index]},${id}` : id;
+      });
+      hud.setVisible(id, true);
+    }
+    expect(owners).toEqual([
+      'score',
+      'accuracy',
+      'progress',
+      'health',
+      'progress',
+      'combo',
+      'skip',
+      'countdown',
+    ]);
+  });
+
   it('keeps the combo pop going while the combo is hidden', () => {
     const combo = new ComboCounter(skin);
     combo.layout(frame);
