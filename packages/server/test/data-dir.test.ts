@@ -19,6 +19,19 @@ describe('resolveDataDir', () => {
     );
   });
 
+  it('ignores a relative LOCALAPPDATA on Windows', () => {
+    expect(
+      resolveDataDir({
+        platform: 'win32',
+        env: { LOCALAPPDATA: 'AppData\\Local' },
+        homedir: 'C:\\Users\\me',
+      }),
+    ).toBe('C:\\Users\\me\\AppData\\Local\\osu-replay-director\\library');
+    expect(
+      resolveDataDir({ platform: 'win32', env: { LOCALAPPDATA: 'D:\\' }, homedir: 'C:\\h' }),
+    ).toBe('D:\\osu-replay-director\\library');
+  });
+
   it('uses Application Support on macOS', () => {
     expect(resolveDataDir({ platform: 'darwin', env: {}, homedir: '/Users/me' })).toBe(
       '/Users/me/Library/Application Support/osu-replay-director/library',
@@ -73,6 +86,6 @@ describe('dataPaths', () => {
     const paths = dataPaths(path.resolve('lib'));
     expect(paths.songs).toBe(path.join(path.resolve('lib'), 'songs'));
     expect(paths.skins).toBe(path.join(path.resolve('lib'), 'skins'));
-    expect(paths.tmp).toBe(path.join(path.resolve('lib'), 'tmp'));
+    expect(paths.scratch).toBe(path.join(path.resolve('lib'), '.ord-import-tmp'));
   });
 });

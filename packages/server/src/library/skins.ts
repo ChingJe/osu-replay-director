@@ -1,24 +1,13 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { defaultSkinIni, parseSkinIni } from '@ord/core';
+import { builtinSkinId, defaultSkinIni, parseSkinIni } from '@ord/core';
 import type { SkinInfo, SkinManifest } from '@ord/core';
-import { isSafeSegment } from '../ord-url.ts';
+import { isSafeSegment } from '../path-safety.ts';
 import { buildFileIndex } from './file-index.ts';
+import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 
 const SKIN_INI_KEY = 'skin.ini';
-
-/**
- * Prefix of the ids of built-in skins: `builtin:<folder name>`. Imported skin
- * ids can never contain `:` (see `sanitizeId`), so the two kinds never clash
- * even when an imported skin has the same name as a built-in one.
- */
-export const BUILTIN_SKIN_ID_PREFIX = 'builtin:';
-
-/** The id of the built-in skin stored in the folder `name`. */
-export function builtinSkinId(name: string): string {
-  return BUILTIN_SKIN_ID_PREFIX + name;
-}
 
 /**
  * Builds the manifest of a skin folder: the lower-cased file index and the
@@ -55,22 +44,34 @@ function byNameThenId(a: SkinInfo, b: SkinInfo): number {
   return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 }
 
-/** In-memory index of the imported skins, rebuilt from `skins/<skinId>/` on startup. */
+/**
+ * In-memory index of the imported skins, rebuilt from `skins/<skinId>/` on
+ * startup. Skin ids are case-insensitive (see {@link IdMap}).
+ */
 export class SkinLibrary {
-  private readonly skins = new Map<string, SkinManifest>();
+  private readonly skins = new IdMap<SkinManifest>();
   private readonly skinsDir: string;
 
   constructor(skinsDir: string) {
     this.skinsDir = skinsDir;
   }
 
-  /** Loads every skin folder. A folder that cannot be read is left out and reported. */
+  /**
+   * Loads every skin folder. A folder that cannot be read is left out and
+   * reported, as is a folder whose name differs from an earlier one (in sort
+   * order) only in case.
+   */
   async load(): Promise<SkinLoadProblem[]> {
     this.skins.clear();
     const problems: SkinLoadProblem[] = [];
     const entries = await readdir(this.skinsDir, { withFileTypes: true });
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
+      if (this.skins.has(entry.name)) {
+        problems.push({ skinId: entry.name, error: new Error(DUPLICATE_ID_MESSAGE) });
+        continue;
+      }
       try {
         this.skins.set(
           entry.name,
@@ -84,8 +85,8 @@ export class SkinLibrary {
   }
 
   list(): SkinInfo[] {
-    return [...this.skins.values()]
-      .map((manifest) => skinInfo(manifest, manifest.id, false))
+    return [...this.skins]
+      .map(([, manifest]) => skinInfo(manifest, manifest.id, false))
       .sort(byNameThenId);
   }
 

@@ -8,7 +8,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { contentTypeFor, parseRange, resolveOrdUrl } from '@ord/server';
-import type { OrdRoots } from '@ord/server';
+import type { DirectoryListings, OrdRoots } from '@ord/server';
 
 const STATUS_TEXT: Readonly<Record<number, string>> = {
   400: 'Bad Request',
@@ -35,6 +35,8 @@ function errorResponse(status: number, extraHeaders: Record<string, string> = {}
 
 export interface OrdRequestOptions {
   roots: OrdRoots;
+  /** Long-lived cache of directory listings; cleared by the owner when the library changes. */
+  listings?: DirectoryListings;
   /** Called for rejected requests (403), for logging. */
   onRejected?: (url: string, reason: string) => void;
 }
@@ -47,7 +49,7 @@ export async function handleOrdRequest(
     return errorResponse(405, { Allow: 'GET, HEAD' });
   }
 
-  const resolution = await resolveOrdUrl(request.url, options.roots);
+  const resolution = await resolveOrdUrl(request.url, options.roots, options.listings);
   if (!resolution.ok) {
     if (resolution.status === 403) options.onRejected?.(request.url, resolution.reason);
     return errorResponse(resolution.status);

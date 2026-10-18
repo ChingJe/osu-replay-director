@@ -1,9 +1,13 @@
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { ImportResult } from '@ord/core';
 import { dataPaths, openLibrary } from '../src/index.ts';
-import type { ImportLimits, LibraryService } from '../src/index.ts';
+import type { LibraryService } from '../src/index.ts';
+import type { ImportLimits } from '../src/import/limits.ts';
 
 export { makeOsuFile, makeZip } from '../../../test-support/archives.ts';
 
@@ -30,13 +34,14 @@ export interface TestLibrary {
 /** Opens the library stored in `dataDir`, collecting its log output instead of printing it. */
 export async function openTestLibrary(
   dataDir: string,
-  options: { limits?: Partial<ImportLimits>; builtinSkins?: string } = {},
+  options: { limits?: Partial<ImportLimits>; builtinSkins?: string; onChange?: () => void } = {},
 ): Promise<TestLibrary> {
   const logs: LogEntry[] = [];
   const library = await openLibrary({
     paths: dataPaths(dataDir),
     builtinSkins: options.builtinSkins ?? path.join(dataDir, '..', 'no-builtin-skins'),
     limits: options.limits ?? {},
+    ...(options.onChange ? { onChange: options.onChange } : {}),
     logger: {
       warn: (message, error) => logs.push({ level: 'warn', message, error }),
       error: (message, error) => logs.push({ level: 'error', message, error }),
@@ -75,4 +80,37 @@ export function outcome(result: ImportResult): unknown {
 export async function listTree(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { recursive: true });
   return entries.map((entry) => entry.split(path.sep).join('/')).sort();
+}
+
+/** The id of a process that has already exited. */
+export async function deadProcessId(): Promise<number> {
+  const child = spawn(process.execPath, ['-e', '']);
+  await once(child, 'exit');
+  return child.pid!;
+}
+
+/** A scratch work folder name as an import of the process `pid` would create it. */
+export function workDirName(pid: number): string {
+  return `ord-import-${pid}-${randomUUID()}`;
+}
+
+/** The name of a work folder left behind by an import whose process crashed. */
+export async function crashedWorkDirName(): Promise<string> {
+  return workDirName(await deadProcessId());
+}
+
+/**
+ * Whether names in `dir` are case-sensitive (Linux, usually) rather than
+ * case-insensitive (Windows and macOS, usually). Some tests need two names
+ * that differ only in case.
+ */
+export async function isCaseSensitiveDir(dir: string): Promise<boolean> {
+  const probe = await mkdtemp(path.join(dir, 'case-probe-'));
+  try {
+    await writeFile(path.join(probe, 'a'), '');
+    await writeFile(path.join(probe, 'A'), '');
+    return (await readdir(probe)).length === 2;
+  } finally {
+    await rm(probe, { recursive: true, force: true });
+  }
 }

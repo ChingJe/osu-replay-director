@@ -1,3 +1,5 @@
+import { isReservedDeviceName } from './path-safety.ts';
+
 const MAX_ID_CODE_POINTS = 100;
 
 /**
@@ -16,32 +18,41 @@ const FORBIDDEN_CHARACTERS = /[/\\<>:"|?*\p{Cc}\p{Cs}]/gu;
 /** Leading/trailing dots and spaces: they make hidden, relative (".", "..") or Windows-invalid names. */
 const EDGE_CHARACTERS = /^[.\s]+|[.\s]+$/g;
 
-/**
- * Derives a storage id from an imported file's base name (extension already
- * removed), at most 100 code points and {@link MAX_ID_BYTES} bytes long.
- * Almost everything is kept so that different file names stay different
- * (`Song (TV Size)` and `Song [TV Size]` must not overwrite each other); only
- * forbidden characters and leading/trailing dots and spaces are removed.
- * Returns null when nothing is left.
- *
- * The result is a single safe path segment, but it may contain spaces,
- * brackets, `%`, `#` and non-ASCII text: always URL-encode it in URLs.
- */
-export function sanitizeId(baseName: string): string | null {
-  const cleaned = baseName
-    .normalize('NFC')
-    .replace(FORBIDDEN_CHARACTERS, '')
-    .replace(EDGE_CHARACTERS, '');
-  // Truncate by code point so a surrogate pair is never cut in half.
+/** The longest prefix of `text` within the id size limits, never cutting a surrogate pair. */
+function truncate(text: string): string {
   let truncated = '';
   let bytes = 0;
   let codePoints = 0;
-  for (const character of cleaned) {
+  for (const character of text) {
     bytes += Buffer.byteLength(character, 'utf-8');
     codePoints += 1;
     if (codePoints > MAX_ID_CODE_POINTS || bytes > MAX_ID_BYTES) break;
     truncated += character;
   }
-  truncated = truncated.replace(EDGE_CHARACTERS, '');
-  return truncated === '' ? null : truncated;
+  return truncated.replace(EDGE_CHARACTERS, '');
+}
+
+/**
+ * Derives a storage id from an imported file's base name (extension already
+ * removed), at most 100 code points and {@link MAX_ID_BYTES} bytes long.
+ * Almost everything is kept so that different file names stay different
+ * (`Song (TV Size)` and `Song [TV Size]` must not overwrite each other); only
+ * forbidden characters and leading/trailing dots and spaces are removed, and
+ * a Windows device name (`CON`, `nul.backup`) gets a `_` after its stem.
+ * Returns null when nothing is left.
+ *
+ * The result is a single safe path segment (see `isSafeSegment`), but it may
+ * contain spaces, brackets, `%`, `#` and non-ASCII text: always URL-encode it
+ * in URLs.
+ */
+export function sanitizeId(baseName: string): string | null {
+  let id = truncate(
+    baseName.normalize('NFC').replace(FORBIDDEN_CHARACTERS, '').replace(EDGE_CHARACTERS, ''),
+  );
+  if (isReservedDeviceName(id)) {
+    // The stem is at most a few characters, so truncating again only ever
+    // shortens what follows it.
+    id = truncate(id.replace(/^[^.]*/, (stem) => `${stem}_`));
+  }
+  return id === '' ? null : id;
 }

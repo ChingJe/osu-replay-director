@@ -9,7 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BrowserWindow, app, dialog, ipcMain, protocol, session, shell } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
-import { dataPaths, openLibrary, resolveDataDir } from '@ord/server';
+import { SKINS_DIR } from '@ord/builtin-skin/location';
+import { DirectoryListings, dataPaths, openLibrary, resolveDataDir } from '@ord/server';
 import type { LibraryService, OrdRoots } from '@ord/server';
 import {
   PRODUCTION_APP_URL,
@@ -31,6 +32,17 @@ const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
 if (process.env.ORD_USER_DATA_DIR)
   app.setPath('userData', path.resolve(process.env.ORD_USER_DATA_DIR));
 
+// One instance per profile (the lock is tied to the userData folder): two
+// instances would share and overwrite each other's library state. A second
+// launch hands over to the running instance, which brings its window forward.
+const isPrimaryInstance = app.requestSingleInstanceLock();
+if (!isPrimaryInstance) app.quit();
+app.on('second-instance', () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
+
 // Must run before the app is ready. `standard` and `secure` give ord:// URLs
 // normal origins and a secure context; `supportFetchAPI` allows fetch();
 // `stream` lets media elements play responses progressively; `corsEnabled`
@@ -51,10 +63,13 @@ protocol.registerSchemesAsPrivileged([
 const dataDir = resolveDataDir();
 const paths = dataPaths(dataDir);
 const roots: OrdRoots = {
-  library: dataDir,
-  builtinSkins: path.join(packagesDir, 'builtin-skin', 'skins'),
+  songs: paths.songs,
+  skins: paths.skins,
+  builtinSkins: SKINS_DIR,
   app: devServer ? null : path.join(packagesDir, 'web', 'dist'),
 };
+/** Directory listings cached for ord:// lookups; dropped whenever an import changes the library. */
+const listings = new DirectoryListings();
 /** Opened once the app is ready; IPC is only answered after that. */
 let library: LibraryService;
 
@@ -148,7 +163,12 @@ app.on('window-all-closed', () => {
 app
   .whenReady()
   .then(async () => {
-    library = await openLibrary({ paths, builtinSkins: roots.builtinSkins });
+    if (!isPrimaryInstance) return;
+    library = await openLibrary({
+      paths,
+      builtinSkins: roots.builtinSkins,
+      onChange: () => listings.clear(),
+    });
 
     // The app needs no browser permissions (camera, notifications, ...).
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
@@ -159,6 +179,7 @@ app
     protocol.handle('ord', (request) =>
       handleOrdRequest(request, {
         roots,
+        listings,
         onRejected: (url, reason) => console.warn(`Rejected ${url}: ${reason}`),
       }),
     );

@@ -1,7 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import type { Stats } from 'node:fs';
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportKind } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
@@ -13,6 +11,9 @@ import { scanBeatmapSet, writeMeta } from '../library/songs.ts';
 import type { SongLibrary } from '../library/songs.ts';
 import { extractArchive } from './extract.ts';
 import type { ImportLimits } from './limits.ts';
+import { moveWithRetry } from './move.ts';
+import { nameVariants, newWorkDir, parkedPath } from './scratch.ts';
+import type { LibraryDirName } from './scratch.ts';
 
 const KIND_BY_EXTENSION: Readonly<Record<string, ImportKind>> = {
   '.osz': 'beatmapset',
@@ -60,29 +61,19 @@ async function unwrapSingleFolder(dir: string): Promise<string> {
   return entries.length === 1 && only?.isDirectory() ? path.join(dir, only.name) : dir;
 }
 
-/** Name of the folder, inside an import's scratch folder, where replaced data is parked. */
-const PARKED_DIR = 'previous';
-
-type LibraryDirName = 'songs' | 'skins';
-
 /**
- * Puts back data that an interrupted import had parked but not yet replaced.
- * Must run at startup before the scratch folder is wiped.
+ * True for an absolute path that is not a network or device path. On Windows
+ * only drive-letter paths (`C:\\...`) qualify: UNC paths (`\\\\host\\share`)
+ * would make the machine contact another host and offer it the user's
+ * credentials, and `\\\\?\\` / `\\\\.\\` paths reach devices and bypass path
+ * normalisation. Paths come from the renderer, which is not trusted.
  */
-export async function restoreParkedData(paths: DataPaths): Promise<void> {
-  if (!existsSync(paths.tmp)) return;
-  for (const workDir of await readdir(paths.tmp)) {
-    for (const library of ['songs', 'skins'] satisfies LibraryDirName[]) {
-      const parkedLibrary = path.join(paths.tmp, workDir, PARKED_DIR, library);
-      if (!existsSync(parkedLibrary)) continue;
-      for (const id of await readdir(parkedLibrary)) {
-        const finalDir = path.join(paths[library], id);
-        if (existsSync(finalDir)) continue;
-        await mkdir(paths[library], { recursive: true });
-        await rename(path.join(parkedLibrary, id), finalDir);
-      }
-    }
-  }
+export function isImportablePath(
+  filePath: string,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  if (platform === 'win32') return /^[a-zA-Z]:[\\/]/.test(filePath);
+  return path.posix.isAbsolute(filePath);
 }
 
 /**
@@ -90,8 +81,8 @@ export async function restoreParkedData(paths: DataPaths): Promise<void> {
  * contain the path; the caller already knows it.
  */
 async function checkSourceFile(filePath: string): Promise<void> {
-  if (!path.isAbsolute(filePath)) {
-    throw new OrdError('BAD_REQUEST', 'Only absolute file paths can be imported.');
+  if (!isImportablePath(filePath)) {
+    throw new OrdError('BAD_REQUEST', 'Only absolute paths of local files can be imported.');
   }
   let info: Stats;
   try {
@@ -127,7 +118,9 @@ export interface ImportOutcome {
  * is always removed. The archive itself is only read, never changed.
  *
  * Importing a file whose name maps to an existing id replaces that entry
- * completely. Imports run one at a time, so concurrent imports of the same id
+ * completely. Ids are compared case-insensitively, as on Windows and macOS:
+ * importing `song.osz` after `Song.osz` replaces the set, which from then on
+ * has the id `song`. Imports run one at a time, so concurrent imports of the same id
  * leave exactly one of them in place, whole. See `swapIn` for the crash window.
  */
 export class Importer {
@@ -144,12 +137,18 @@ export class Importer {
     const target = resolveImportTarget(filePath);
     await checkSourceFile(filePath);
     return this.enqueue(async () => {
-      const workDir = path.join(this.options.paths.tmp, randomUUID());
+      const workDir = newWorkDir(this.options.paths);
+      let keepWorkDir = false;
       try {
         await mkdir(workDir, { recursive: true });
         return await this.install(target, filePath, workDir);
+      } catch (error) {
+        // Replaced data that could not be put back is still parked in the
+        // work folder; keep it so that the next start restores it.
+        if (error instanceof RestoreFailedError) keepWorkDir = true;
+        throw error;
       } finally {
-        await rm(workDir, { recursive: true, force: true });
+        if (!keepWorkDir) await rm(workDir, { recursive: true, force: true });
       }
     });
   }
@@ -192,14 +191,15 @@ export class Importer {
   }
 
   /**
-   * Moves `contentDir` to its final place, replacing whatever was there. The
-   * old data is first parked inside `workDir` (removed by the caller) and put
-   * back if the second move fails.
+   * Moves `contentDir` to its final place, replacing whatever was there under
+   * the same id in any spelling of its case. The old data is first parked
+   * inside `workDir` (removed by the caller) and put back if the second move
+   * fails.
    *
-   * The two renames are not atomic as a pair: a crash between them leaves no
-   * final folder, only the parked copy. {@link restoreParkedData} moves that
-   * copy back on the next startup, so the old data survives; the new import
-   * is lost and has to be repeated.
+   * The moves are not atomic as a group: a crash in between leaves no final
+   * folder, only the parked copy. The next start moves that copy back (see
+   * `recoverScratch`), so the old data survives; the new import is lost and
+   * has to be repeated.
    */
   private async swapIn(
     contentDir: string,
@@ -207,21 +207,42 @@ export class Importer {
     id: string,
     workDir: string,
   ): Promise<void> {
-    const finalDir = path.join(this.options.paths[library], id);
-    const parkedDir = path.join(workDir, PARKED_DIR, library, id);
-    await mkdir(path.dirname(parkedDir), { recursive: true });
-    let parked = false;
+    const libraryDir = this.options.paths[library];
+    await mkdir(path.dirname(parkedPath(workDir, library, id)), { recursive: true });
+    const parked: string[] = [];
+    const restore = async (): Promise<void> => {
+      for (const name of parked.reverse()) {
+        await moveWithRetry(parkedPath(workDir, library, name), path.join(libraryDir, name));
+      }
+    };
     try {
-      await rename(finalDir, parkedDir);
-      parked = true;
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+      for (const name of await nameVariants(libraryDir, id)) {
+        await moveWithRetry(path.join(libraryDir, name), parkedPath(workDir, library, name));
+        parked.push(name);
+      }
+      await moveWithRetry(contentDir, path.join(libraryDir, id));
+    } catch (error) {
+      try {
+        await restore();
+      } catch (restoreError) {
+        throw new RestoreFailedError(error, restoreError);
+      }
+      throw error;
     }
-    try {
-      await rename(contentDir, finalDir);
-    } catch (err) {
-      if (parked) await rename(parkedDir, finalDir);
-      throw err;
-    }
+  }
+}
+
+/**
+ * Thrown by `swapIn` when an import failed and the data it had parked could
+ * not be moved back either; reported as an internal error. `cause` is the
+ * import's own error.
+ */
+class RestoreFailedError extends Error {
+  readonly restoreError: unknown;
+
+  constructor(cause: unknown, restoreError: unknown) {
+    super('An import failed and the data it replaced could not be put back yet.', { cause });
+    this.name = 'RestoreFailedError';
+    this.restoreError = restoreError;
   }
 }

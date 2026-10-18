@@ -9,6 +9,9 @@
     },
     "packages/desktop": {
       "entry": ["src/main.ts", "src/preload.ts"]
+    },
+    "packages/server": {
+      "includeEntryExports": true
     }
   }
 }

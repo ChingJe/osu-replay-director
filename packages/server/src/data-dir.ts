@@ -1,12 +1,11 @@
-import { mkdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 /** Folder name used under the platform's per-user application data folder. */
-export const APP_DIR_NAME = 'osu-replay-director';
+const APP_DIR_NAME = 'osu-replay-director';
 
 /** Environment variable that overrides the library folder (used by tests). */
-export const DATA_DIR_ENV = 'ORD_DATA_DIR';
+const DATA_DIR_ENV = 'ORD_DATA_DIR';
 
 export interface DataDirOptions {
   env?: Readonly<Record<string, string | undefined>>;
@@ -59,8 +58,11 @@ export interface DataPaths {
   /**
    * Scratch space for imports in progress. It lives inside the library folder
    * so that moving a finished import into place is a rename on one file system.
+   * Its name is specific to this application because `ORD_DATA_DIR` may point
+   * at a folder shared with other data; only entries this application created
+   * there are ever removed (see `import/scratch.ts`).
    */
-  tmp: string;
+  scratch: string;
 }
 
 export function dataPaths(dataDir: string): DataPaths {
@@ -68,13 +70,6 @@ export function dataPaths(dataDir: string): DataPaths {
     root: dataDir,
     songs: path.join(dataDir, 'songs'),
     skins: path.join(dataDir, 'skins'),
-    tmp: path.join(dataDir, 'tmp'),
+    scratch: path.join(dataDir, '.ord-import-tmp'),
   };
-}
-
-/** Creates the library folder and its sub-folders when missing. */
-export async function ensureDataDirs(paths: DataPaths): Promise<void> {
-  await mkdir(paths.songs, { recursive: true });
-  await mkdir(paths.skins, { recursive: true });
-  await mkdir(paths.tmp, { recursive: true });
 }

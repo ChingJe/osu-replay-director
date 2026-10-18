@@ -1,4 +1,4 @@
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
@@ -8,9 +8,10 @@ import type {
 } from '@ord/core';
 import type { DataPaths } from './data-dir.ts';
 import { OrdError, toIpcError } from './errors.ts';
-import { Importer, restoreParkedData } from './import/importer.ts';
+import { Importer } from './import/importer.ts';
 import { DEFAULT_IMPORT_LIMITS } from './import/limits.ts';
 import type { ImportLimits } from './import/limits.ts';
+import { recoverScratch } from './import/scratch.ts';
 import { BuiltinSkinLibrary, SkinLibrary } from './library/skins.ts';
 import { SongLibrary } from './library/songs.ts';
 
@@ -35,7 +36,7 @@ export interface LibraryService {
  * Receives problems worth logging. These messages stay on this machine and
  * may name files; they are never sent to the renderer.
  */
-export interface LibraryLogger {
+interface LibraryLogger {
   warn(message: string, error?: unknown): void;
   error(message: string, error?: unknown): void;
 }
@@ -51,6 +52,11 @@ export interface LibraryOptions {
   limits?: Partial<ImportLimits>;
   /** Defaults to the console. */
   logger?: LibraryLogger;
+  /**
+   * Called after an import changed the stored files, for example to drop
+   * cached directory listings of the folders being served.
+   */
+  onChange?: () => void;
 }
 
 const consoleLogger: LibraryLogger = {
@@ -59,25 +65,28 @@ const consoleLogger: LibraryLogger = {
 };
 
 /**
- * Opens the library: recovers from imports interrupted by a crash, clears the
- * scratch folder, creates missing folders and loads everything into memory.
- * A single unreadable beatmap set or skin is left out (and logged) instead of
- * failing the whole library.
+ * Opens the library: creates missing folders, recovers from imports
+ * interrupted by a crash (leaving alone the work of imports still running in
+ * another process) and loads everything into memory. A single unreadable
+ * beatmap set or skin is left out (and logged) instead of failing the whole
+ * library.
+ *
+ * Only one process should use a library at a time; the application makes
+ * sure of that for its own instances. A second process does not damage
+ * imports in progress, but its in-memory view does not see the other's
+ * changes.
  */
 export async function openLibrary(options: LibraryOptions): Promise<LibraryService> {
   const { paths } = options;
   const logger = options.logger ?? consoleLogger;
   const limits: ImportLimits = { ...DEFAULT_IMPORT_LIMITS, ...options.limits };
 
-  // Leftovers of imports interrupted by a crash are never valid, except
-  // replaced data that was parked and never superseded.
-  await restoreParkedData(paths);
-  await rm(paths.tmp, { recursive: true, force: true });
   await Promise.all([
     mkdir(paths.songs, { recursive: true }),
     mkdir(paths.skins, { recursive: true }),
-    mkdir(paths.tmp, { recursive: true }),
+    mkdir(paths.scratch, { recursive: true }),
   ]);
+  await recoverScratch(paths);
 
   const songs = new SongLibrary(paths.songs);
   const skins = new SkinLibrary(paths.skins);
@@ -107,7 +116,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     beatmapSetManifest: async (id) => {
       const stored = songs.get(id);
       if (!stored) throw new OrdError('NOT_FOUND', 'Beatmap set not found.');
-      return { id, files: stored.files };
+      return { id: stored.id, files: stored.value.files };
     },
     skinManifest: async (id) => {
       const manifest = builtinSkins.manifest(id) ?? skins.manifest(id);
@@ -119,6 +128,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       for (const filePath of filePaths) {
         try {
           const { type, id } = await importer.importFile(filePath);
+          options.onChange?.();
           results.push({ path: filePath, ok: true, type, id });
         } catch (error) {
           const ipcError = toIpcError(error);

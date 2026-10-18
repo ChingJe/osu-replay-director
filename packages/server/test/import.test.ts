@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { LibraryService } from '../src/index.ts';
 import {
+  crashedWorkDirName,
   importBytes,
   listTree,
   makeOsuFile,
@@ -14,7 +15,7 @@ import {
   removeTempRoot,
 } from './helpers.ts';
 import type { TestLibrary } from './helpers.ts';
-import type { ImportLimits } from '../src/index.ts';
+import type { ImportLimits } from '../src/import/limits.ts';
 
 let tempRoot: string;
 let dataDir: string;
@@ -35,7 +36,7 @@ function importFile(
 
 /** Asserts that the library folder holds nothing but the three empty top-level folders. */
 async function expectNoStoredData(): Promise<void> {
-  expect(await listTree(dataDir)).toEqual(['skins', 'songs', 'tmp']);
+  expect(await listTree(dataDir)).toEqual(['.ord-import-tmp', 'skins', 'songs']);
 }
 
 beforeEach(async () => {
@@ -212,7 +213,7 @@ describe('import with synthetic archives', () => {
       'meta.json',
       'new-only.wav',
     ]);
-    expect(await readdir(path.join(dataDir, 'tmp'))).toEqual([]);
+    expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);
 
     // Same for skins.
     await importFile(library, 's.osk', makeZip([{ name: 'old.png', data: 'x' }]));
@@ -228,6 +229,14 @@ describe('import with synthetic archives', () => {
     ['absolute path', '/tmp/ord-evil.txt'],
     ['drive path', 'C:\\evil.txt'],
     ['NUL in the name', 'a\u0000b.txt'],
+    // Names that are invalid or mean something else on Windows.
+    ['a Windows-forbidden character', 'sb/evil?.png'],
+    ['an NTFS stream name', 'evil.txt:stream'],
+    ['a trailing dot', 'evil.txt.'],
+    ['a folder with a trailing space', 'sb /evil.png'],
+    ['a device name', 'NUL'],
+    ['a device name with an extension', 'sb/con.evil.png'],
+    ['a device name as a folder', 'COM1/evil.png'],
   ])('rejects an archive with %s and leaves nothing behind', async (_label, entryName) => {
     const library = await open();
     const archive = makeZip([
@@ -385,13 +394,6 @@ describe('import with synthetic archives', () => {
     expect((await readFile(filePath)).equals(archive)).toBe(true);
   });
 
-  it('clears stale temporary data on startup', async () => {
-    await open();
-    await writeFile(path.join(dataDir, 'tmp', 'stale.bin'), 'left over from a crash');
-    await open();
-    expect(await readdir(path.join(dataDir, 'tmp'))).toEqual([]);
-  });
-
   it('reports NOT_FOUND for unknown ids', async () => {
     const library = await open();
     await expect(library.beatmapSetManifest('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -425,7 +427,7 @@ describe('single top-level folder', () => {
       'sb/bg.jpg',
     ]);
     expect((await library.listBeatmapSets())[0]!.difficulties[0]!.filename).toBe('map.osu');
-    expect(await readdir(path.join(dataDir, 'tmp'))).toEqual([]);
+    expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);
   });
 
   it('unwraps a skin wrapped in one folder and reads its skin.ini', async () => {
@@ -651,7 +653,7 @@ describe('long ids', () => {
     ).toMatchObject({
       ok: true,
     });
-    expect(await readdir(path.join(dataDir, 'tmp'))).toEqual([]);
+    expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);
   });
 });
 
@@ -748,7 +750,7 @@ describe('concurrent imports and recovery', () => {
       `${winner.toLowerCase()}.osu`,
       `only-${winner.toLowerCase()}.wav`,
     ]);
-    expect(await readdir(path.join(dataDir, 'tmp'))).toEqual([]);
+    expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);
     expect(await readdir(path.join(dataDir, 'songs'))).toEqual(['race']);
   });
 
@@ -767,7 +769,7 @@ describe('concurrent imports and recovery', () => {
     await importFile(library, 'kept.osk', makeZip([{ name: 'cursor.png', data: 'png' }]));
 
     // Simulate a crash between the two renames: old data parked, final folder missing.
-    const work = path.join(dataDir, 'tmp', 'crashed-import');
+    const work = path.join(dataDir, '.ord-import-tmp', await crashedWorkDirName());
     await mkdir(path.join(work, 'previous', 'songs'), { recursive: true });
     await mkdir(path.join(work, 'previous', 'skins'), { recursive: true });
     await rename(path.join(dataDir, 'songs', 'kept'), path.join(work, 'previous', 'songs', 'kept'));
@@ -788,7 +790,7 @@ describe('concurrent imports and recovery', () => {
       ['newer', 'Newer'],
     ]);
     expect((await restarted.listSkins()).map((skin) => skin.id)).toEqual(['kept']);
-    expect(await readdir(path.join(dataDir, 'tmp'))).toEqual([]);
+    expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);
   });
 
   it('starts with folders that are not beatmap sets and leaves them alone', async () => {

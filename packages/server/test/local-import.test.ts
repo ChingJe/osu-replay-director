@@ -56,7 +56,7 @@ describeWithLocalData(
     });
 
     it('stores data without junk, archives or leftovers', async () => {
-      expect(await readdir(path.join(dataDir, 'tmp'))).toEqual([]);
+      expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);
       const all = await listTree(dataDir);
       expect(all.filter((name) => /\.(osz|osk|zip|psd|db|osb)$/i.test(name))).toEqual([]);
       expect(all.filter((name) => name.endsWith('.json'))).toEqual([`songs/${setId}/meta.json`]);

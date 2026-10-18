@@ -146,13 +146,11 @@
                       "@ord/web/**",
                       "**/web/src/**",
                       "**/web/test/**",
-                      "@ord/builtin-skin",
-                      "@ord/builtin-skin/**",
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "pixi.js"
                     ],
-                    "message": "desktop may only import @ord/core and @ord/server; it talks to web through IPC."
+                    "message": "desktop may only import @ord/core, @ord/server and @ord/builtin-skin (by package name); it talks to web through IPC."
                   }
                 ]
               }

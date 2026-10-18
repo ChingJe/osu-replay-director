@@ -1,8 +1,10 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { isSafeSegment, resolveOrdUrl } from '../src/index.ts';
+import { ordUrl } from '@ord/core';
+import { DirectoryListings, resolveOrdUrl } from '../src/index.ts';
+import { isSafeSegment } from '../src/path-safety.ts';
 import type { OrdResolution, OrdRoots } from '../src/index.ts';
 
 let base: string;
@@ -66,7 +68,12 @@ beforeAll(async () => {
     'junction',
   );
 
-  roots = { library, builtinSkins: builtin, app };
+  roots = {
+    songs: path.join(library, 'songs'),
+    skins: path.join(library, 'skins'),
+    builtinSkins: builtin,
+    app,
+  };
 });
 
 afterAll(async () => {
@@ -187,6 +194,59 @@ describe('resolveOrdUrl: valid URLs', () => {
   });
 });
 
+describe('ordUrl', () => {
+  it('builds URLs that resolve to the named files', async () => {
+    expectFile(
+      await resolveOrdUrl(ordUrl('beatmapset', '123 Artist - Title', 'SB/Sub/Star.PNG'), roots),
+      'library',
+      'songs',
+      '123 Artist - Title',
+      'SB',
+      'Sub',
+      'Star.PNG',
+    );
+    expectFile(
+      await resolveOrdUrl(
+        ordUrl('beatmapset', '123 Artist - Title', 'name with spaces & #hash%.png'),
+        roots,
+      ),
+      'library',
+      'songs',
+      '123 Artist - Title',
+      'name with spaces & #hash%.png',
+    );
+    expectFile(
+      await resolveOrdUrl(ordUrl('skin', 'MySkin', 'skin.ini'), roots),
+      'library',
+      'skins',
+      'MySkin',
+      'skin.ini',
+    );
+    expectFile(
+      await resolveOrdUrl(ordUrl('skin', 'builtin:clean', 'hitcircle.png'), roots),
+      'builtin',
+      'clean',
+      'hitcircle.png',
+    );
+  });
+});
+
+describe('resolveOrdUrl with a listing cache', () => {
+  it('serves from cached listings and sees renamed files once cleared', async () => {
+    const listings = new DirectoryListings();
+    const dir = path.join(base, 'builtin', 'cached');
+    await mkdir(dir);
+    await writeFile(path.join(dir, 'Old.png'), 'x');
+    const url = 'ord://builtin-skin/cached/old.png';
+    expectFile(await resolveOrdUrl(url, roots, listings), 'builtin', 'cached', 'Old.png');
+    await rename(path.join(dir, 'Old.png'), path.join(dir, 'tmp.png'));
+    await rename(path.join(dir, 'tmp.png'), path.join(dir, 'OLD.png'));
+    expect(await resolveOrdUrl(url, roots, listings)).toMatchObject({ ok: false, status: 404 });
+    listings.clear();
+    expectFile(await resolveOrdUrl(url, roots, listings), 'builtin', 'cached', 'OLD.png');
+  });
+});
+
 describe('resolveOrdUrl: not found', () => {
   it('returns 404 for missing files, folders and unknown areas', async () => {
     for (const url of [
@@ -226,16 +286,8 @@ describe('resolveOrdUrl: not found', () => {
     );
   });
 
-  it('does not match names with Windows-ignored trailing dots or spaces', async () => {
-    expectStatus(await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png.', roots), 404);
-    expectStatus(await resolveOrdUrl('ord://builtin-skin/clean/hitcircle.png%20', roots), 404);
-    expectStatus(await resolveOrdUrl('ord://builtin-skin/clean./hitcircle.png', roots), 404);
-  });
-
-  it('does not match Windows short (8.3) names or device names', async () => {
+  it('does not match Windows short (8.3) names', async () => {
     expectStatus(await resolveOrdUrl('ord://library/songs/123ART~1/Audio.MP3', roots), 404);
-    expectStatus(await resolveOrdUrl('ord://builtin-skin/clean/CON', roots), 404);
-    expectStatus(await resolveOrdUrl('ord://builtin-skin/clean/nul.png', roots), 404);
   });
 });
 
@@ -307,6 +359,20 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
     }
   });
 
+  it('rejects names Windows would alter: trailing dots or spaces, device names, streams', async () => {
+    for (const url of [
+      'ord://builtin-skin/clean/hitcircle.png.',
+      'ord://builtin-skin/clean/hitcircle.png%20',
+      'ord://builtin-skin/clean./hitcircle.png',
+      'ord://builtin-skin/clean/CON',
+      'ord://builtin-skin/clean/nul.png',
+      'ord://builtin-skin/clean/hitcircle.png%3A%24DATA',
+      'ord://builtin-skin/clean/a%3Cb%3E.png',
+    ]) {
+      expectStatus(await resolveOrdUrl(url, roots), 403);
+    }
+  });
+
   it('rejects Windows dot-and-space variants of ..', async () => {
     for (const url of [
       `${set}/.../outside.txt`,
@@ -316,6 +382,18 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
       expectRejected(await resolveOrdUrl(url, roots));
     }
     expectStatus(await resolveOrdUrl(`${set}/..%20/..%20/outside.txt`, roots), 403);
+  });
+
+  it('limits the number of path segments', async () => {
+    // Short URLs, far below the length limit: only the segment count decides.
+    const within = `ord://library/songs/${'a/'.repeat(62)}x`;
+    const beyond = `ord://library/songs/${'a/'.repeat(63)}x`;
+    expect(await resolveOrdUrl(within, roots)).toMatchObject({ ok: false, status: 404 });
+    expect(await resolveOrdUrl(beyond, roots)).toEqual({
+      ok: false,
+      status: 400,
+      reason: 'too many path segments',
+    });
   });
 
   it('rejects malformed percent-encoding', async () => {
@@ -370,7 +448,7 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
       for (const b of attempts) {
         const result = await resolveOrdUrl(`${set}/${a}/${b}/outside.txt`, roots);
         if (result.ok) {
-          expect(path.relative(roots.library, result.filePath).startsWith('..')).toBe(false);
+          expect(path.relative(roots.songs, result.filePath).startsWith('..')).toBe(false);
         }
       }
     }
@@ -387,7 +465,9 @@ describe('isSafeSegment', () => {
       '...a',
       'name with spaces',
       '日本語',
-      'x.',
+      'CONSOLE.png',
+      'com10.wav',
+      'lpt.png',
     ]) {
       expect(isSafeSegment(name)).toBe(true);
     }
@@ -408,6 +488,24 @@ describe('isSafeSegment', () => {
       'a\u0000',
       '\u001f',
       '\u007f',
+      'x.',
+      'x ',
+      'a<b',
+      'a>b',
+      'a"b',
+      'a|b',
+      'a?b',
+      'a*b',
+      'file.png:stream',
+      'CON',
+      'con',
+      'nul.png',
+      'NUL .png',
+      'Aux.tar.gz',
+      'COM1',
+      'lpt9.txt',
+      'COM¹',
+      'CONIN$',
     ]) {
       expect(isSafeSegment(name)).toBe(false);
     }

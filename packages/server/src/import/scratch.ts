@@ -1,0 +1,94 @@
+/**
+ * The import scratch folder (`DataPaths.scratch`) and its recovery after a
+ * crash.
+ *
+ * Every import works in its own folder named `ord-import-<pid>-<uuid>`, where
+ * `<pid>` is the id of the process doing the import. The name doubles as a
+ * lock: a folder whose process is still running belongs to an import in
+ * progress (possibly in another instance of the application) and is never
+ * touched. A folder whose process is gone was left behind by a crash; any
+ * replaced data parked in it is put back, then it is removed. Entries that do
+ * not follow the naming pattern were not created by this application and are
+ * left alone.
+ *
+ * A process id can be reused by an unrelated process after a crash; such a
+ * leftover folder is then merely kept until a later start.
+ */
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { readdir, rename, rm } from 'node:fs/promises';
+import path from 'node:path';
+import type { DataPaths } from '../data-dir.ts';
+import { foldName } from '../path-safety.ts';
+
+/** The two library folders an import can write to. */
+export type LibraryDirName = 'songs' | 'skins';
+
+const WORK_DIR_PATTERN =
+  /^ord-import-([1-9][0-9]*)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Name of the folder, inside a work folder, where replaced data is parked. */
+const PARKED_DIR = 'previous';
+
+/** A fresh work folder path for an import run by this process. */
+export function newWorkDir(paths: DataPaths): string {
+  return path.join(paths.scratch, `ord-import-${process.pid}-${randomUUID()}`);
+}
+
+/** Where `library/<name>` is parked while an import inside `workDir` replaces it. */
+export function parkedPath(workDir: string, library: LibraryDirName, name: string): string {
+  return path.join(workDir, PARKED_DIR, library, name);
+}
+
+/** True when a process with this id is running (also when it belongs to another user). */
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * The entries of `dir` whose names fold to the same string as `name` (see
+ * `foldName`): on a case-sensitive file system an id can exist in several
+ * spellings; the library treats them as one.
+ */
+export async function nameVariants(dir: string, name: string): Promise<string[]> {
+  if (!existsSync(dir)) return [];
+  const folded = foldName(name);
+  return (await readdir(dir)).filter((entry) => foldName(entry) === folded).sort();
+}
+
+/**
+ * Puts back data that an interrupted import had parked in `workDir` but not
+ * yet replaced: an entry is restored unless the library already has an entry
+ * with the same (folded) name.
+ */
+async function restoreParkedData(paths: DataPaths, workDir: string): Promise<void> {
+  for (const library of ['songs', 'skins'] satisfies LibraryDirName[]) {
+    const parkedLibrary = path.join(workDir, PARKED_DIR, library);
+    if (!existsSync(parkedLibrary)) continue;
+    for (const name of await readdir(parkedLibrary)) {
+      if ((await nameVariants(paths[library], name)).length > 0) continue;
+      await rename(path.join(parkedLibrary, name), path.join(paths[library], name));
+    }
+  }
+}
+
+/**
+ * Recovers from imports interrupted by a crash: for every work folder whose
+ * process is no longer running, restores its parked data and removes it.
+ * Must run at startup, after the library folders exist and before loading.
+ */
+export async function recoverScratch(paths: DataPaths): Promise<void> {
+  if (!existsSync(paths.scratch)) return;
+  for (const name of await readdir(paths.scratch)) {
+    const match = WORK_DIR_PATTERN.exec(name);
+    if (!match || isProcessAlive(Number(match[1]))) continue;
+    const workDir = path.join(paths.scratch, name);
+    await restoreParkedData(paths, workDir);
+    await rm(workDir, { recursive: true, force: true });
+  }
+}

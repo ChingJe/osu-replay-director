@@ -11,7 +11,9 @@ const common = {
   bundle: true,
   platform: 'node',
   target: 'node22',
-  external: ['electron'],
+  // `@ord/builtin-skin/location` finds the skin files relative to its own
+  // file, so it is loaded from its package at run time instead of bundled.
+  external: ['electron', '@ord/builtin-skin/location'],
   sourcemap: true,
   logLevel: 'warning',
 };

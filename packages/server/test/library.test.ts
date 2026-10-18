@@ -1,7 +1,9 @@
 import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { OrdError, builtinSkinId, resolveOrdUrl, sanitizeId, toIpcError } from '../src/index.ts';
+import { builtinSkinId, ordUrl } from '@ord/core';
+import { OrdError, resolveOrdUrl, toIpcError } from '../src/index.ts';
+import { sanitizeId } from '../src/ids.ts';
 import { toExtractError } from '../src/import/extract.ts';
 import { importBytes, makeTempRoot, makeZip, openTestLibrary, removeTempRoot } from './helpers.ts';
 
@@ -116,12 +118,9 @@ describe('built-in skins', () => {
     });
 
     // Every file in a manifest can be fetched through ord://builtin-skin/<folder>/.
-    const roots = { library: dataDir, builtinSkins, app: null };
+    const roots = { songs: '', skins: '', builtinSkins, app: null };
     for (const actual of Object.values(clean.files)) {
-      const resolved = await resolveOrdUrl(
-        `ord://builtin-skin/clean/${encodeURIComponent(actual)}`,
-        roots,
-      );
+      const resolved = await resolveOrdUrl(ordUrl('skin', clean.id, actual), roots);
       expect(resolved).toMatchObject({ ok: true });
     }
   });

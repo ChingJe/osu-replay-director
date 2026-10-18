@@ -3,27 +3,30 @@
  *
  * | URL                                     | Folder                                 |
  * | --------------------------------------- | -------------------------------------- |
- * | `ord://library/songs/<setId>/<path>`    | `<library>/songs/<setId>/<path>`       |
- * | `ord://library/skins/<skinId>/<path>`   | `<library>/skins/<skinId>/<path>`      |
+ * | `ord://library/songs/<setId>/<path>`    | `<songs>/<setId>/<path>`               |
+ * | `ord://library/skins/<skinId>/<path>`   | `<skins>/<skinId>/<path>`              |
  * | `ord://builtin-skin/<name>/<path>`      | `<builtinSkins>/<name>/<path>`         |
  * | `ord://app/<path>`                      | `<app>/<path>` (the built renderer)    |
  *
  * The URL is untrusted input. Every path segment is decoded and checked on its
- * own; segments that could change the meaning of the path (`.`, `..`,
- * separators, drive letters, control characters) are rejected rather than
- * normalised. Names are then looked up in the actual directory listings,
- * case-insensitively (skins and beatmap sets often reference `Hit300.PNG` as
- * `hit300.png`), so a file is only ever reached through names that really
- * exist. Finally the real path of the result (symbolic links resolved) must
+ * own; segments that are not a plain, portable entry name (see
+ * `isSafeSegment`) are rejected rather than normalised. Names are then looked
+ * up in the actual directory listings, case-insensitively (skins and beatmap
+ * sets often reference `Hit300.PNG` as `hit300.png`), so a file is only ever
+ * reached through names that really exist. Finally the real path of the result (symbolic links resolved) must
  * still lie inside the real path of the area's root folder.
  */
 
-import { readdir, realpath, stat } from 'node:fs/promises';
+import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { DirectoryListings } from './directory-listings.ts';
+import { isSafeSegment } from './path-safety.ts';
 
 export interface OrdRoots {
-  /** The library folder; `songs/` and `skins/` live inside it. */
-  library: string;
+  /** Folder with one sub-folder per imported beatmap set (`DataPaths.songs`). */
+  songs: string;
+  /** Folder with one sub-folder per imported skin (`DataPaths.skins`). */
+  skins: string;
   /** Folder containing one sub-folder per built-in skin. */
   builtinSkins: string;
   /** Built renderer files served under `ord://app/`; null when not served. */
@@ -54,7 +57,7 @@ function fail(status: 400 | 403 | 404, reason: string): OrdResolution {
  * Splits a URL path into decoded segments. Returns a failed resolution when
  * the path is malformed or contains a segment that is not a plain file name.
  */
-export function decodeSegments(pathname: string): string[] | OrdResolution {
+function decodeSegments(pathname: string): string[] | OrdResolution {
   if (!pathname.startsWith('/')) return fail(400, 'path must be absolute within the URL');
   const raw = pathname.slice(1).split('/');
   if (raw.length > MAX_SEGMENTS) return fail(400, 'too many path segments');
@@ -73,44 +76,6 @@ export function decodeSegments(pathname: string): string[] | OrdResolution {
   return segments;
 }
 
-/**
- * True when `segment` can only name a single entry inside a directory on every
- * platform: no traversal, no separators of any platform, no drive or stream
- * designators, no control characters.
- */
-export function isSafeSegment(segment: string): boolean {
-  if (segment === '' || segment === '.' || segment === '..') return false;
-  // Separators (POSIX and Windows), drive letters and NTFS alternate data streams.
-  if (/[/\\:]/.test(segment)) return false;
-  // NUL and other control characters.
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point.
-  if (/[\u0000-\u001f\u007f]/.test(segment)) return false;
-  // Windows ignores trailing dots and spaces, so `..` could be spelt `.. ` or `...`.
-  if (/^[. ]+$/.test(segment)) return false;
-  return true;
-}
-
-function foldName(name: string): string {
-  return name.normalize('NFC').toLowerCase();
-}
-
-/**
- * The entry of `dir` named `name`: an exact match when there is one, otherwise
- * the first (in sorted order) entry whose name matches case-insensitively.
- */
-async function findEntry(dir: string, name: string): Promise<string | null> {
-  let entries: string[];
-  try {
-    entries = await readdir(dir);
-  } catch {
-    return null;
-  }
-  if (entries.includes(name)) return name;
-  const folded = foldName(name);
-  const matches = entries.filter((entry) => foldName(entry) === folded).sort();
-  return matches[0] ?? null;
-}
-
 function isInside(root: string, candidate: string): boolean {
   const relative = path.relative(root, candidate);
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
@@ -120,9 +85,10 @@ function isInside(root: string, candidate: string): boolean {
  * Resolves `segments` below `root` through the real directory listings and
  * checks the result is a regular file whose real path stays inside `root`.
  */
-export async function resolveBelow(
+async function resolveBelow(
   root: string,
   segments: readonly string[],
+  listings: DirectoryListings,
 ): Promise<OrdResolution> {
   let realRoot: string;
   try {
@@ -134,7 +100,7 @@ export async function resolveBelow(
   let current = realRoot;
   for (const segment of segments) {
     if (!isSafeSegment(segment)) return fail(403, 'unsafe path segment');
-    const entry = await findEntry(current, segment);
+    const entry = await listings.find(current, segment);
     if (entry === null) return fail(404, 'not found');
     current = path.join(current, entry);
   }
@@ -156,8 +122,16 @@ export async function resolveBelow(
   return { ok: true, filePath: realFile };
 }
 
-/** Maps an `ord://` URL to a file on disk; see the module comment for the layout and checks. */
-export async function resolveOrdUrl(url: string, roots: OrdRoots): Promise<OrdResolution> {
+/**
+ * Maps an `ord://` URL to a file on disk; see the module comment for the
+ * layout and checks. Pass a long-lived `listings` cache to avoid listing the
+ * same directories on every request.
+ */
+export async function resolveOrdUrl(
+  url: string,
+  roots: OrdRoots,
+  listings: DirectoryListings = new DirectoryListings(),
+): Promise<OrdResolution> {
   if (url.length > MAX_URL_LENGTH) return fail(400, 'URL too long');
   let parsed: URL;
   try {
@@ -184,14 +158,14 @@ export async function resolveOrdUrl(url: string, roots: OrdRoots): Promise<OrdRe
       const [area, ...rest] = segments;
       if ((area !== 'songs' && area !== 'skins') || rest.length < 2)
         return fail(404, 'unknown library path');
-      return resolveBelow(path.join(roots.library, area), rest);
+      return resolveBelow(roots[area], rest, listings);
     }
     case 'builtin-skin':
       if (segments.length < 2) return fail(404, 'unknown built-in skin path');
-      return resolveBelow(roots.builtinSkins, segments);
+      return resolveBelow(roots.builtinSkins, segments, listings);
     case 'app':
       if (roots.app === null) return fail(404, 'app files are not served');
-      return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments);
+      return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
     default:
       return fail(404, 'unknown host');
   }

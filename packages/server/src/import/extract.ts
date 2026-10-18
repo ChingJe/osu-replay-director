@@ -4,6 +4,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
+import { isSafeSegment } from '../path-safety.ts';
 import type { ImportLimits } from './limits.ts';
 
 /** Files that are never needed for playback and are left out of the extracted data. */
@@ -36,8 +37,18 @@ export interface ExtractResult {
 }
 
 /**
- * Validates an archive entry name and returns its path segments.
- * Throws `UNSAFE_PATH` for anything absolute or able to escape the destination.
+ * Validates an archive entry name and returns its path segments (empty and
+ * `.` segments dropped). Throws `UNSAFE_PATH` for anything absolute or able
+ * to escape the destination, and for any segment that is not a portable file
+ * name (see `isSafeSegment`): Windows-forbidden characters, `name:stream`,
+ * trailing dots or spaces, device names such as `CON` or `nul.txt`.
+ *
+ * Such names are rejected rather than renamed: beatmaps and skins refer to
+ * their files by name, so a renamed file would silently go missing, and the
+ * same archive would import differently on different platforms. Archives
+ * made on Windows, where nearly all osu! content comes from, cannot contain
+ * them in the first place.
+ *
  * The messages do not repeat the entry name, which may itself be an absolute path.
  */
 export function safeEntrySegments(entryName: string): string[] {
@@ -50,6 +61,12 @@ export function safeEntrySegments(entryName: string): string[] {
     throw new OrdError(
       'UNSAFE_PATH',
       'The archive contains a file that points outside of it ("..").',
+    );
+  }
+  if (!segments.every(isSafeSegment)) {
+    throw new OrdError(
+      'UNSAFE_PATH',
+      'The archive contains a file name that is not valid on every platform.',
     );
   }
   return segments;

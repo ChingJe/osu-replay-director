@@ -43,8 +43,9 @@ npm run check       # typecheck + lint + unit tests (run before committing)
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in `packages/*/src` or 1,500 in tests (`file-size.config.json`) |
 
 Packages may depend on each other only in this direction: `server` uses
-`core`; `desktop` uses `core` and `server`; `web` uses `core` only and reaches
-the main process through `window.ord`; `builtin-skin` stands alone. `core` and
+`core`; `desktop` uses `core`, `server` and `builtin-skin` (only to locate the
+skin files it serves); `web` uses `core` only and reaches the main process
+through `window.ord`; `builtin-skin` imports no other package. `core` and
 the renderer code in `packages/web/src` do not import Node.js modules. A file
 that has to stay over the size limit for now is listed in
 `file-size.config.json` with the reason.

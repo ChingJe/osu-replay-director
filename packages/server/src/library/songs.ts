@@ -3,6 +3,7 @@ import path from 'node:path';
 import { BeatmapParseError, parseBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
 import { buildFileIndex, resolveInIndex } from './file-index.ts';
+import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 
 /** File in each set folder that caches the scan result. */
 const META_FILENAME = 'meta.json';
@@ -208,9 +209,12 @@ export interface SetLoadProblem {
   error: unknown;
 }
 
-/** In-memory index of the imported beatmap sets, backed by `songs/<setId>/meta.json`. */
+/**
+ * In-memory index of the imported beatmap sets, backed by
+ * `songs/<setId>/meta.json`. Set ids are case-insensitive (see {@link IdMap}).
+ */
 export class SongLibrary {
-  private readonly sets = new Map<string, StoredBeatmapSet>();
+  private readonly sets = new IdMap<StoredBeatmapSet>();
   private readonly songsDir: string;
 
   constructor(songsDir: string) {
@@ -224,15 +228,22 @@ export class SongLibrary {
    * One bad folder never keeps the others from loading: a set that cannot be
    * read is left out, and a rescanned set whose `meta.json` cannot be written
    * is served from memory. Both are reported in the returned list. Folders
-   * without any osu!standard difficulty are left out silently.
+   * without any osu!standard difficulty are left out silently. Of folders
+   * whose names differ only in case (possible on case-sensitive file
+   * systems), the first in sort order is used and the others are reported.
    */
   async load(): Promise<SetLoadProblem[]> {
     this.sets.clear();
     const problems: SetLoadProblem[] = [];
     const entries = await readdir(this.songsDir, { withFileTypes: true });
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       const setId = entry.name;
+      if (this.sets.has(setId)) {
+        problems.push({ setId, kind: 'skipped', error: new Error(DUPLICATE_ID_MESSAGE) });
+        continue;
+      }
       const dir = path.join(this.songsDir, setId);
       let stored: StoredBeatmapSet | null;
       let rescanned = false;
@@ -262,13 +273,14 @@ export class SongLibrary {
   }
 
   list(): BeatmapSetInfo[] {
-    return [...this.sets.entries()]
+    return [...this.sets]
       .map(([id, { meta }]) => ({ id, ...meta }))
       .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
   }
 
-  get(setId: string): StoredBeatmapSet | undefined {
-    return this.sets.get(setId);
+  /** The set stored under `setId` (in any case), with the id spelt as stored. */
+  get(setId: string): { id: string; value: StoredBeatmapSet } | undefined {
+    return this.sets.entry(setId);
   }
 
   set(setId: string, stored: StoredBeatmapSet): void {
