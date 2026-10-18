@@ -12,6 +12,7 @@ export {
   builtinSkinId,
   formatLibraryId,
   isIpcChannel,
+  isIpcEventName,
   ordUrl,
   parseLibraryId,
 } from './api.ts';

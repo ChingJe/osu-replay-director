@@ -2,7 +2,8 @@
  * The library screen: the imported beatmap sets with their difficulties, the
  * import button (files can also be dropped anywhere on the window), the
  * playback options (skin, Auto's cursor, 300 judgements) and the button that
- * plays the selected difficulty with Auto.
+ * plays the selected difficulty with Auto. The lists follow the library: they
+ * are reloaded whenever the main process announces `library.changed`.
  */
 
 import type { AutoCursorStyle, BeatmapSetInfo, DifficultyInfo, ImportResult } from '@ord/core';
@@ -54,6 +55,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   let sets: BeatmapSetInfo[] = [];
   let selection: Selection | null = options.selection;
   let disposed = false;
+  /** Numbers the refreshes in the order they start; only the latest one is shown. */
+  let refreshesStarted = 0;
+  /** The number of the refresh whose lists are shown. */
+  let refreshShown = 0;
+  /** A beatmap set just imported, to select as soon as a refresh lists it. */
+  let pendingSetId: string | null = null;
 
   const update = (patch: Partial<Prefs>): void => {
     prefs = { ...prefs, ...patch };
@@ -143,11 +150,14 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   }
 
   async function refresh(): Promise<void> {
+    const number = ++refreshesStarted;
     const [nextSets, skins] = await Promise.all([
       call('library.listBeatmapSets', {}),
       call('library.listSkins', {}),
     ]);
-    if (disposed) return;
+    // A refresh that started later shows newer lists.
+    if (disposed || number !== refreshesStarted) return;
+    refreshShown = number;
     sets = sortSets(nextSets);
     skinSelect.setOptions(
       skins.map((skin) => ({
@@ -160,23 +170,34 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
       skinSelect.setValue(skinId);
       if (skinId !== prefs.skinId) update({ skinId });
     }
+    const imported = pendingSetId === null ? null : firstDifficultyOf(pendingSetId);
+    if (imported) pendingSetId = null;
     if (selection && !findDifficulty(selection)) selection = null;
     selection ??= firstSelection();
     renderList();
+    if (imported) select(imported);
   }
 
   async function importPaths(paths: string[]): Promise<void> {
     if (paths.length === 0) return;
+    const refreshesBefore = refreshesStarted;
     const results: ImportResult[] = await call('library.import', { paths });
     if (disposed) return;
     for (const message of importSummary(results)) showToast(message.text, message.kind);
+    // The main process announces the change, and the refresh that follows
+    // selects the new set. When that refresh has already been shown, select it now.
     const firstSet = results.find((result) => result.ok && result.type === 'beatmapset');
-    await refresh();
-    if (firstSet?.ok) {
-      const set = sets.find((entry) => entry.id === firstSet.id);
-      const difficulty = set ? sortDifficulties(set.difficulties)[0] : undefined;
-      if (set && difficulty) select({ setId: set.id, filename: difficulty.filename });
-    }
+    if (!firstSet?.ok) return;
+    const imported = refreshShown > refreshesBefore ? firstDifficultyOf(firstSet.id) : null;
+    if (imported) select(imported);
+    else pendingSetId = firstSet.id;
+  }
+
+  /** The first difficulty of the listed set `setId`; null when it is not listed. */
+  function firstDifficultyOf(setId: string): Selection | null {
+    const set = sets.find((entry) => entry.id === setId);
+    const difficulty = set ? sortDifficulties(set.difficulties)[0] : undefined;
+    return set && difficulty ? { setId: set.id, filename: difficulty.filename } : null;
   }
 
   function findDifficulty(target: Selection): DifficultyInfo | null {
@@ -186,8 +207,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
 
   function firstSelection(): Selection | null {
     const set = sets[0];
-    const difficulty = set ? sortDifficulties(set.difficulties)[0] : undefined;
-    return set && difficulty ? { setId: set.id, filename: difficulty.filename } : null;
+    return set ? firstDifficultyOf(set.id) : null;
   }
 
   // ---- List ----------------------------------------------------------------
@@ -335,9 +355,15 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     footer.dataset.state = 'ready';
   }, reportError);
   refresh().catch(reportError);
+  // Without the bridge (a plain browser) the calls above already report the problem.
+  const stopListening =
+    window.ord?.on('library.changed', () => {
+      refresh().catch(reportError);
+    }) ?? (() => {});
 
   return () => {
     disposed = true;
+    stopListening();
     lifetime.abort();
     skinSelect.destroy();
     cursorSelect.destroy();

@@ -11,9 +11,9 @@ const common = {
   bundle: true,
   platform: 'node',
   target: 'node22',
-  // `@ord/builtin-skin/location` finds the skin files relative to its own
-  // file, so it is loaded from its package at run time instead of bundled.
-  external: ['electron', '@ord/builtin-skin/location'],
+  // Everything else is bundled; the folders the main process reads at run
+  // time are located by src/app-paths.ts, not relative to bundled modules.
+  external: ['electron'],
   sourcemap: true,
   logLevel: 'warning',
 };

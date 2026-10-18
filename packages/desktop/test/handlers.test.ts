@@ -1,0 +1,74 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ImportResult, IpcEventName, IpcEvents } from '@ord/core';
+import type { LibraryService } from '@ord/server';
+import { IMPORT_DIALOG_OPTIONS, changedKinds, createHandlers } from '../src/handlers.ts';
+import type { HandlerContext } from '../src/handlers.ts';
+
+const ok = (type: 'beatmapset' | 'skin', id: string): ImportResult => ({
+  path: `/in/${id}`,
+  ok: true,
+  type,
+  id: `imported:${id}`,
+});
+const failed: ImportResult = {
+  path: '/in/broken.osz',
+  ok: false,
+  error: { code: 'INVALID_ARCHIVE', message: 'broken' },
+};
+
+function setup(results: ImportResult[] = []) {
+  const events: Array<[IpcEventName, unknown]> = [];
+  const library = {
+    importPaths: vi.fn(async () => results),
+    listBeatmapSets: vi.fn(async () => []),
+  } as unknown as LibraryService;
+  const context: HandlerContext = {
+    library,
+    appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
+    showOpenDialog: vi.fn(async () => ['/picked.osz']),
+    emit: <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => {
+      events.push([event, payload]);
+    },
+  };
+  return { handlers: createHandlers(context), context, library, events };
+}
+
+describe('library.import', () => {
+  it('announces library.changed with the kinds that changed, after importing', async () => {
+    const results = [ok('skin', 's'), failed, ok('beatmapset', 'b')];
+    const { handlers, library, events } = setup(results);
+    expect(await handlers['library.import']({ paths: ['/a', '/b', '/c'] })).toEqual(results);
+    expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b', '/c']);
+    expect(events).toEqual([['library.changed', { kinds: ['songs', 'skins'] }]]);
+  });
+
+  it('announces nothing when nothing was imported', async () => {
+    const { handlers, events } = setup([failed]);
+    await handlers['library.import']({ paths: ['/in/broken.osz'] });
+    expect(events).toEqual([]);
+  });
+});
+
+describe('changedKinds', () => {
+  it('lists each kind once, songs first', () => {
+    expect(changedKinds([])).toEqual([]);
+    expect(changedKinds([failed])).toEqual([]);
+    expect(changedKinds([ok('skin', 'a'), ok('skin', 'b')])).toEqual(['skins']);
+    expect(changedKinds([ok('beatmapset', 'a'), failed])).toEqual(['songs']);
+    expect(changedKinds([ok('skin', 'a'), ok('beatmapset', 'b')])).toEqual(['songs', 'skins']);
+  });
+});
+
+describe('other channels', () => {
+  it('answers app.info and the import dialog from the context', async () => {
+    const { handlers, context, events } = setup();
+    expect(await handlers['app.info']({})).toEqual({
+      version: '1.2.3',
+      platform: 'linux',
+      dataDir: '/data',
+    });
+    expect(await handlers['dialog.openImportFiles']({})).toEqual(['/picked.osz']);
+    expect(context.showOpenDialog).toHaveBeenCalledWith(IMPORT_DIALOG_OPTIONS);
+    expect(events).toEqual([]);
+  });
+});

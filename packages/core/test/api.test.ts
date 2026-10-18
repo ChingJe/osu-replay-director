@@ -3,10 +3,12 @@ import {
   API_ERROR_CODES,
   DEFAULT_SKIN_ID,
   IPC_CHANNELS,
+  IPC_EVENTS,
   LIBRARY_SOURCES,
   builtinSkinId,
   formatLibraryId,
   isIpcChannel,
+  isIpcEventName,
   ordUrl,
   parseLibraryId,
 } from '../src/api.ts';
@@ -43,6 +45,15 @@ describe('API error codes', () => {
   it('does not include the upload-only codes', () => {
     expect(API_ERROR_CODES).not.toContain('NO_FILE');
     expect(API_ERROR_CODES).not.toContain('UPLOAD_TOO_LARGE');
+  });
+});
+
+describe('IPC event list', () => {
+  it('accepts every listed event and nothing else', () => {
+    for (const event of IPC_EVENTS) expect(isIpcEventName(event)).toBe(true);
+    for (const value of ['', 'library', 'library.changed ', '__proto__', 'app.info', 7, null]) {
+      expect(isIpcEventName(value)).toBe(false);
+    }
   });
 });
 

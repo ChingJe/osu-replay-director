@@ -74,7 +74,7 @@ describe('desktop app', () => {
     expect(globals).toEqual({
       require: 'undefined',
       process: 'undefined',
-      bridge: ['invoke', 'pathForFile'],
+      bridge: ['invoke', 'on', 'pathForFile'],
     });
   });
 
@@ -187,8 +187,16 @@ describe('desktop app', () => {
     await writeFile(broken, 'not a zip archive');
 
     await answerImportDialog(app, [set, skin, broken]);
+    await page.evaluate(() => {
+      const events: unknown[] = [];
+      (window as unknown as { __events: unknown[] }).__events = events;
+      window.ord!.on('library.changed', (payload) => events.push(payload));
+    });
     await page.click('#import-button');
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
+    expect(
+      await page.evaluate(() => (window as unknown as { __events: unknown[] }).__events),
+    ).toEqual([{ kinds: ['songs', 'skins'] }]);
     const toasts = await page.$$eval('.toast .msg', (items) =>
       items.map((item) => item.textContent ?? ''),
     );
@@ -255,6 +263,52 @@ describe('desktop app', () => {
       skinName: 'E2E Skin',
       skinFiles: ['cursor.png', 'skin.ini'],
     });
+  });
+
+  it('refreshes the library screen when anything imports into the library', async () => {
+    // An import the screen did not start itself: only the library.changed event tells it.
+    const archive = path.join(tempDir, 'direct', 'Second Song.osz');
+    await mkdir(path.dirname(archive), { recursive: true });
+    await writeFile(
+      archive,
+      makeZip([{ name: 'second.osu', data: makeOsuFile({ title: 'Second Song' }) }]),
+    );
+    const result = await page.evaluate(
+      async (paths) => {
+        // One listener that stays and one removed at once: only the first hears the import.
+        const heard: { kept: unknown[]; removed: unknown[] } = { kept: [], removed: [] };
+        window.ord!.on('library.changed', (payload) => heard.kept.push(payload));
+        const stop = window.ord!.on('library.changed', (payload) => heard.removed.push(payload));
+        stop();
+        const imported = await window.ord!.invoke('library.import', { paths });
+        // The event may arrive just after the reply.
+        for (let i = 0; i < 50 && heard.kept.length === 0; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        return { imported, heard };
+      },
+      [archive],
+    );
+    expect(result.imported).toMatchObject({
+      ok: true,
+      value: [{ ok: true, id: 'imported:Second Song' }],
+    });
+    expect(result.heard).toEqual({ kept: [{ kinds: ['songs'] }], removed: [] });
+    await page.waitForSelector('#beatmap-sets[data-count="2"]');
+    expect(await page.textContent('#beatmap-sets')).toContain('Second Song');
+  });
+
+  it('rejects subscriptions to unknown events', async () => {
+    const message = await page.evaluate(() => {
+      const on = window.ord!.on as (event: string, listener: () => void) => () => void;
+      try {
+        on('shell.openPath', () => {});
+        return 'accepted';
+      } catch (error) {
+        return String(error);
+      }
+    });
+    expect(message).toContain('Unknown event');
   });
 
   it('saves a screenshot and logged no console errors', async () => {

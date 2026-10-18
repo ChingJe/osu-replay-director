@@ -276,6 +276,33 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
 }
 
 // ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+
+/**
+ * Events the main process sends to the page, with their payloads. Like
+ * channels, events may be added but an existing payload must not change.
+ */
+export interface IpcEvents {
+  /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
+  'library.changed': { kinds: LibraryKind[] };
+}
+
+export type IpcEventName = keyof IpcEvents;
+
+/** Every event of {@link IpcEvents}; the compiler checks the list is complete. */
+export const IPC_EVENTS = ['library.changed'] as const satisfies readonly IpcEventName[];
+
+// Fails to compile when an event is added to IpcEvents but not to IPC_EVENTS.
+type MissingEvents = Exclude<IpcEventName, (typeof IPC_EVENTS)[number]>;
+const allEventsListed: [MissingEvents] extends [never] ? true : false = true;
+void allEventsListed;
+
+export function isIpcEventName(value: unknown): value is IpcEventName {
+  return typeof value === 'string' && (IPC_EVENTS as readonly string[]).includes(value);
+}
+
+// ---------------------------------------------------------------------------
 // Bridge
 // ---------------------------------------------------------------------------
 
@@ -303,4 +330,9 @@ export interface OrdBridge {
    * from the file system.
    */
   pathForFile(file: DomFile): string;
+  /**
+   * Calls `listener` whenever the main process sends `event`, until the
+   * returned function is called. Throws for an unknown event name.
+   */
+  on<E extends IpcEventName>(event: E, listener: (payload: IpcEvents[E]) => void): () => void;
 }
