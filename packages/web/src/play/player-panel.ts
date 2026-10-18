@@ -1,0 +1,308 @@
+/**
+ * The control bar of the player: the timeline (object density, breaks, the
+ * part played, the playhead) and the transport row (±5 s, play / pause,
+ * frame steps, the time, the playback speed, and the toggle that hides the
+ * HUD). The DOM only: what the controls do is the owner's (`PlayerHandlers`).
+ */
+
+import { el } from '../dom.ts';
+import { icon } from '../ui/icons.ts';
+import type { IconName } from '../ui/icons.ts';
+import { Select } from '../ui/select.ts';
+import {
+  LONG_JUMP_MS,
+  PLAYBACK_SPEEDS,
+  formatPlayerTime,
+  formatSpeed,
+  timeAtFraction,
+  timelineFraction,
+} from './controls.ts';
+import type { PlayerAction, TimelineRange } from './controls.ts';
+import type { TimelineSpan } from './timeline-data.ts';
+
+export interface PlayerHandlers {
+  playPause(): void;
+  step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void;
+  /** A drag (or click) on the timeline begins, moves to `time`, and ends. */
+  scrubStart(): void;
+  scrub(time: number): void;
+  scrubEnd(): void;
+  setSpeed(speed: number): void;
+  toggleHud(): void;
+}
+
+export interface PlayerPanelConfig {
+  readonly range: TimelineRange;
+  /** Object density along the timeline, 0–1 per equal part (see `objectDensity`). */
+  readonly density: readonly number[];
+  readonly breaks: readonly TimelineSpan[];
+  readonly speed: number;
+  readonly hudHidden: boolean;
+  readonly handlers: PlayerHandlers;
+}
+
+export class PlayerPanel {
+  readonly element: HTMLElement;
+  private readonly range: TimelineRange;
+  private readonly density: readonly number[];
+  private readonly track: HTMLElement;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly played: HTMLElement;
+  private readonly playhead: HTMLElement;
+  private readonly hover: HTMLElement;
+  private readonly timeText: HTMLElement;
+  private readonly playButton: HTMLButtonElement;
+  private readonly frameButtons: HTMLButtonElement[];
+  private readonly hideButton: HTMLButtonElement;
+  private readonly speedSelect: Select<string>;
+  private readonly handlers: PlayerHandlers;
+  private playing: boolean | null = null;
+  private dragging = false;
+  private shownTime = '';
+  private readonly resizeObserver: ResizeObserver;
+
+  constructor(config: PlayerPanelConfig) {
+    const { handlers } = config;
+    this.range = config.range;
+    this.density = config.density;
+    this.handlers = handlers;
+
+    this.canvas = el('canvas', { class: 'timeline__density' });
+    this.played = el('div', { class: 'timeline__played' });
+    this.hover = el('div', { class: 'timeline__hover' });
+    this.playhead = el('div', { class: 'playhead', attrs: { 'data-player': 'playhead' } });
+    this.track = el(
+      'div',
+      {
+        class: 'timeline__track',
+        attrs: {
+          role: 'slider',
+          tabindex: '0',
+          'aria-label': 'Timeline',
+          'aria-valuemin': String(Math.floor(this.range.start)),
+          'aria-valuemax': String(Math.ceil(this.range.end)),
+          'data-player': 'timeline',
+        },
+      },
+      [
+        this.canvas,
+        ...config.breaks.map((span) =>
+          el('div', {
+            class: 'timeline__break',
+            attrs: { style: `left: ${span.left * 100}%; width: ${span.width * 100}%` },
+          }),
+        ),
+        this.played,
+        this.hover,
+        this.playhead,
+      ],
+    );
+    this.setUpTrack();
+
+    const button = (
+      name: string,
+      label: string,
+      kbd: string,
+      iconName: IconName,
+      onClick: () => void,
+      iconSize?: 'lg',
+    ): HTMLButtonElement => {
+      const result = el(
+        'button',
+        {
+          class: 'icon-btn',
+          attrs: {
+            type: 'button',
+            'aria-label': label,
+            'data-tip': label,
+            'data-kbd': kbd,
+            'data-player': name,
+          },
+        },
+        [icon(iconName, iconSize)],
+      );
+      result.addEventListener('click', onClick);
+      return result;
+    };
+    const back = button(
+      'back5',
+      'Back 5 seconds',
+      'Shift+←',
+      'rotate-ccw',
+      () => handlers.step({ type: 'jump', ms: -LONG_JUMP_MS }),
+      'lg',
+    );
+    const forward = button(
+      'forward5',
+      'Forward 5 seconds',
+      'Shift+→',
+      'rotate-cw',
+      () => handlers.step({ type: 'jump', ms: LONG_JUMP_MS }),
+      'lg',
+    );
+    const frameBack = button('frameBack', 'Previous frame', ',', 'step-back', () =>
+      handlers.step({ type: 'frame', frames: -1 }),
+    );
+    const frameOn = button('frameForward', 'Next frame', '.', 'step-forward', () =>
+      handlers.step({ type: 'frame', frames: 1 }),
+    );
+    this.frameButtons = [frameBack, frameOn];
+    this.playButton = el('button', {
+      class: 'transport-play',
+      attrs: { type: 'button', 'data-kbd': 'Space', 'data-player': 'play' },
+    });
+    this.playButton.addEventListener('click', () => handlers.playPause());
+
+    this.timeText = el('span', { class: 'time', attrs: { 'data-player': 'time' } });
+    this.speedSelect = new Select({
+      label: 'Playback speed',
+      prefix: 'Speed',
+      small: true,
+      name: 'speed',
+      options: PLAYBACK_SPEEDS.map((speed) => ({
+        value: String(speed),
+        label: formatSpeed(speed),
+      })),
+      value: String(config.speed),
+      onChange: (value) => handlers.setSpeed(Number(value)),
+    });
+
+    this.hideButton = el(
+      'button',
+      {
+        class: 'btn btn--ghost',
+        attrs: {
+          type: 'button',
+          'aria-pressed': String(config.hudHidden),
+          'data-tip': 'Hide the score, combo and other HUD elements',
+          'data-kbd': 'H',
+          'data-player': 'hideHud',
+        },
+      },
+      [icon('eye-off'), 'Hide UI'],
+    );
+    this.hideButton.addEventListener('click', () => handlers.toggleHud());
+
+    this.element = el('div', { class: 'player-ctl', attrs: { 'data-player': 'controls' } }, [
+      el('div', { class: 'timeline' }, [el('div', { class: 'timeline__markers' }), this.track]),
+      el('div', { class: 'controls' }, [
+        back,
+        this.playButton,
+        forward,
+        el('span', { class: 'toolbar__sep' }),
+        frameBack,
+        frameOn,
+        this.timeText,
+        this.speedSelect.element,
+        el('span', { class: 'toolbar__spacer' }),
+        this.hideButton,
+      ]),
+    ]);
+
+    this.resizeObserver = new ResizeObserver(() => this.drawDensity());
+    this.resizeObserver.observe(this.track);
+    this.setPlaying(false);
+  }
+
+  private setUpTrack(): void {
+    const track = this.track;
+    const timeAt = (clientX: number): number => {
+      const rect = track.getBoundingClientRect();
+      return timeAtFraction((clientX - rect.left) / Math.max(1, rect.width), this.range);
+    };
+    track.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || this.dragging) return;
+      this.dragging = true;
+      try {
+        track.setPointerCapture(event.pointerId);
+      } catch {
+        // The pointer may already be gone; its end still comes.
+      }
+      this.handlers.scrubStart();
+      this.handlers.scrub(timeAt(event.clientX));
+    });
+    track.addEventListener('pointermove', (event) => {
+      const rect = track.getBoundingClientRect();
+      this.hover.style.left = `${event.clientX - rect.left}px`;
+      if (this.dragging) this.handlers.scrub(timeAt(event.clientX));
+    });
+    const end = (): void => {
+      if (!this.dragging) return;
+      this.dragging = false;
+      this.handlers.scrubEnd();
+    };
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      track.addEventListener(type, end);
+    }
+  }
+
+  /** Shows the time of the playback and whether it runs. Cheap when nothing changed. */
+  update(time: number, playing: boolean): void {
+    const percent = `${timelineFraction(time, this.range) * 100}%`;
+    this.playhead.style.left = percent;
+    this.played.style.width = percent;
+    const text = `${formatPlayerTime(time)} / ${formatPlayerTime(this.range.end)}`;
+    if (text !== this.shownTime) {
+      this.shownTime = text;
+      this.timeText.replaceChildren(
+        formatPlayerTime(time),
+        el('span', { text: ` / ${formatPlayerTime(this.range.end)}` }),
+      );
+      this.track.setAttribute('aria-valuenow', String(Math.round(time)));
+      this.track.setAttribute('aria-valuetext', formatPlayerTime(time));
+    }
+    this.setPlaying(playing);
+  }
+
+  setSpeed(speed: number): void {
+    this.speedSelect.setValue(String(speed));
+  }
+
+  setHudHidden(hidden: boolean): void {
+    this.hideButton.setAttribute('aria-pressed', String(hidden));
+  }
+
+  private setPlaying(playing: boolean): void {
+    if (playing === this.playing) return;
+    this.playing = playing;
+    const label = playing ? 'Pause' : 'Play';
+    this.playButton.setAttribute('aria-label', label);
+    this.playButton.dataset.tip = label;
+    this.playButton.replaceChildren(icon(playing ? 'pause' : 'play'));
+    this.element.toggleAttribute('data-playing', playing);
+    // Frame steps only make sense while paused.
+    for (const button of this.frameButtons) {
+      button.disabled = playing;
+      button.dataset.tip = playing
+        ? 'Pause to step frames'
+        : button.dataset.player === 'frameBack'
+          ? 'Previous frame'
+          : 'Next frame';
+    }
+  }
+
+  private drawDensity(): void {
+    const canvas = this.canvas;
+    const width = Math.max(1, Math.round(canvas.clientWidth * window.devicePixelRatio));
+    const height = Math.max(1, Math.round(canvas.clientHeight * window.devicePixelRatio));
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = getComputedStyle(this.element)
+      .getPropertyValue('--color-timeline-density')
+      .trim();
+    const bins = this.density;
+    const barWidth = width / Math.max(1, bins.length);
+    bins.forEach((value, index) => {
+      const barHeight = value * height * 0.85;
+      context.fillRect(index * barWidth, height - barHeight, Math.max(1, barWidth - 1), barHeight);
+    });
+  }
+
+  destroy(): void {
+    this.resizeObserver.disconnect();
+    this.speedSelect.destroy();
+  }
+}
