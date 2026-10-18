@@ -11,7 +11,7 @@ import {
   resolveComboColours,
   stableRules,
 } from '@ord/core';
-import type { AppliedMod, AutoCursorStyle, RuleSet } from '@ord/core';
+import type { AppliedMod, AutoCursorOptions, AutoCursorStyle, RuleSet } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
@@ -128,9 +128,10 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       end: Math.max(startTime + 1, beatmapEndTime(data.beatmap) + 1000),
     };
     const beatmap = data.beatmap;
+    const cursor: AutoCursorOptions = { style: options.autoCursorStyle };
     const session = new PlaybackSession({
       beatmap,
-      inputs: generateAutoInputs(beatmap, { cursor: { style: options.autoCursorStyle } }),
+      inputs: generateAutoInputs(beatmap, { cursor }),
       mods: AUTO_MODS,
       createGame: () => createGame(beatmap, { rules: AUTO_RULES, mods: AUTO_MODS }),
       introStart: startTime,
