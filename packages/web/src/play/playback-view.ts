@@ -10,7 +10,7 @@ import { el } from '../dom.ts';
 import { IpcCallError } from '../library/ipc.ts';
 import { describeError } from '../shell/messages.ts';
 import { icon } from '../ui/icons.ts';
-import { setToastOffset, showToast } from '../ui/toast.ts';
+import { setToastSlot, showToast } from '../ui/toast.ts';
 import { contextRecovery } from './context-recovery.ts';
 import { clampToTimeline, playerKey, stepTarget } from './controls.ts';
 import type { PlayerAction } from './controls.ts';
@@ -99,7 +99,9 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   back.addEventListener('click', () => exit(), listen);
   const title = el('span', { class: 'playback-title', text: options.title });
   const status = el('div', { class: 'playback-status', text: 'Loading…' });
-  const top = el('div', { class: 'playback-top' }, [back, title]);
+  // Toasts go in the top bar so that they never cover the output frame.
+  const toastSlot = el('div', { class: 'toast-slot' });
+  const top = el('div', { class: 'playback-top' }, [back, title, toastSlot]);
   const bottom = el('div', { class: 'playback-bottom' });
   const screen = el('div', { class: 'playback', attrs: { 'data-state': 'loading' } }, [
     top,
@@ -107,6 +109,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     bottom,
   ]);
   root.replaceChildren(screen);
+  setToastSlot(toastSlot);
 
   function exit(): void {
     dispose();
@@ -355,7 +358,6 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
         el('span', { text: ` [${general.version}] · Auto` }),
       );
       bottom.replaceChildren(result.panel.element);
-      setToastOffset(bottom.offsetHeight + 16);
       status.hidden = true;
       setState('ready');
       if (result.audioMissing) {
@@ -376,7 +378,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     cancelAnimationFrame(animationFrame);
     lifetime.abort();
     resizeObserver.disconnect();
-    setToastOffset(0);
+    setToastSlot(null);
     if (loaded) release(loaded);
     loaded = null;
     music.dispose();

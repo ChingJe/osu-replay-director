@@ -241,7 +241,7 @@
   gap: var(--space-1-5);
   width: 100%;
   height: var(--control-md);
-  padding: 0 var(--space-2) 0 var(--space-2-5, 10px);
+  padding: 0 var(--space-2) 0 var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: var(--color-surface-2);
@@ -481,26 +481,57 @@
 .toast .msg {
   flex: 1;
 }
-.toast > .icon {
-  color: var(--tc, var(--color-info));
+.toast--info > .icon {
+  color: var(--color-accent);
 }
-.toast--success {
-  --tc: var(--color-success);
+.toast--success > .icon {
+  color: var(--color-success);
 }
-.toast--warning {
-  --tc: var(--color-warning);
+.toast--warning > .icon {
+  color: var(--color-warning);
 }
-.toast--error {
-  --tc: var(--color-danger);
-}
-.toast--info {
-  --tc: var(--color-accent);
+.toast--error > .icon {
+  color: var(--color-danger);
 }
 .toast .act {
   color: var(--color-accent-hover);
 }
 .toast.is-leaving {
   animation: toast-out var(--duration-base) var(--ease-in) forwards;
+}
+/* The toast slot of a top bar: one compact toast at the right end that fades
+   in place, so that it never leaves the bar and covers the picture below. */
+.toast-slot {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+}
+.toast-slot .toast {
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  box-shadow: none;
+  animation-name: toast-fade-in;
+}
+.toast-slot .toast .msg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toast-slot .toast.is-leaving {
+  animation-name: toast-fade-out;
+}
+@keyframes toast-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes toast-fade-out {
+  to {
+    opacity: 0;
+  }
 }
 @keyframes toast-in {
   from {

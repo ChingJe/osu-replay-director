@@ -175,6 +175,31 @@ describe('Auto playback', () => {
       );
       expect(canvas.y, where).toBeGreaterThanOrEqual(top.y + top.height - 0.5);
       expect(canvas.y + canvas.height, where).toBeLessThanOrEqual(bottom.y + 0.5);
+
+      // Toasts go in the top bar, one at a time, and never cover the frame.
+      // Keys 4 and 5 choose the speeds 1x and 1.5x; each shows a toast.
+      await page.keyboard.press('Digit4');
+      await page.keyboard.press('Digit5');
+      await page.waitForFunction(
+        () => document.querySelector('.toast:not(.is-leaving) .msg')?.textContent === 'Speed 1.5×',
+      );
+      const toasts = await page.$$eval('.toast', (items) =>
+        items.map((item) => {
+          const rect = item.getBoundingClientRect();
+          return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        }),
+      );
+      expect(toasts, where).toHaveLength(1);
+      const toast = toasts[0]!;
+      const toastWhere = `${where} toast ${JSON.stringify(toast)}`;
+      const overlaps =
+        toast.x < canvas.x + canvas.width &&
+        canvas.x < toast.x + toast.width &&
+        toast.y < canvas.y + canvas.height &&
+        canvas.y < toast.y + toast.height;
+      expect(overlaps, toastWhere).toBe(false);
+      expect(toast.y, toastWhere).toBeGreaterThanOrEqual(top.y - 0.5);
+      expect(toast.y + toast.height, toastWhere).toBeLessThanOrEqual(top.y + top.height + 0.5);
       await page.screenshot({
         path: path.join(screenshotDir, `playback-frame-${width}x${height}.png`),
       });
