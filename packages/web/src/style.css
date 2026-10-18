@@ -1,0 +1,44 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #15151c;
+  color: #e6e6ee;
+}
+
+body {
+  margin: 0;
+  padding: 16px 24px;
+}
+
+h1 {
+  font-size: 20px;
+}
+
+h2 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.note {
+  color: #9a9aaa;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+}
+
+dd {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+}
+
+body.dragging {
+  outline: 2px dashed #ff66aa;
+  outline-offset: -8px;
+}
+
+#error {
+  color: #ff7a7a;
+}

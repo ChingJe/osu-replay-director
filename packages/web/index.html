@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>osu-replay-director</title>
+  </head>
+  <body>
+    <main id="app">
+      <h1>osu-replay-director</h1>
+      <p class="note">Temporary development page.</p>
+
+      <section>
+        <h2>App</h2>
+        <dl id="app-info" data-state="loading">
+          <dt>Version</dt><dd data-field="version">…</dd>
+          <dt>Platform</dt><dd data-field="platform">…</dd>
+          <dt>Data folder</dt><dd data-field="dataDir">…</dd>
+        </dl>
+      </section>
+
+      <section>
+        <h2>Renderer check</h2>
+        <div id="pixi" data-state="loading"></div>
+      </section>
+
+      <section id="drop-zone">
+        <h2>Import</h2>
+        <p>Choose <code>.osz</code> / <code>.osk</code> files, or drop them anywhere in this window.</p>
+        <button id="import-button" type="button">Import…</button>
+        <ul id="import-results"></ul>
+      </section>
+
+      <section>
+        <h2>Beatmap sets</h2>
+        <ul id="beatmap-sets" data-state="loading"></ul>
+      </section>
+
+      <section>
+        <h2>Skins</h2>
+        <ul id="skins" data-state="loading"></ul>
+      </section>
+
+      <p id="error" hidden></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
