@@ -4,7 +4,8 @@
  * produce several values write into an `out` object supplied by the caller.
  *
  * The timings follow osu!stable as reproduced by osu!lazer's legacy skin
- * components.
+ * components (`LegacyFollowCircle`, `FollowCircle`, judgements, hit circles)
+ * (Copyright (c) ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
  */
 
 import { SliderEventState } from './types.ts';

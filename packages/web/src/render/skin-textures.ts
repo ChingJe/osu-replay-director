@@ -2,6 +2,10 @@
  * Loads every skin image the gameplay renderer can draw and keeps the
  * textures until disposed. Nothing is loaded lazily: after `loadSkinTextures`
  * resolves, all lookups are synchronous and never touch the network.
+ *
+ * Whether a skin provides a font follows osu!lazer's
+ * `LegacySkinExtensions.HasFont` (Copyright (c) ppy Pty Ltd, MIT Licence;
+ * see THIRD_PARTY_NOTICES.md).
  */
 
 import { ImageSource, Texture } from 'pixi.js';
@@ -81,9 +85,9 @@ function fontPrefix(skin: SkinResolver, font: FontName): string {
  * The glyph images of a font, by character. A skin whose prefix finds no `0`
  * glyph does not have the font at all: the font then comes whole from the
  * fallback skin under its default prefix (`score-`, `default-`). This is how
- * osu!lazer reproduces stable (`HasFont` in its `LegacySkinExtensions`, MIT,
- * ppy Pty Ltd): a skin without the font's `-0` image does not provide it, and
- * the next skin in line does, with its own prefix.
+ * osu!lazer reproduces stable (`HasFont` in its `LegacySkinExtensions`): a
+ * skin without the font's `-0` image does not provide it, and the next skin
+ * in line does, with its own prefix.
  */
 export function fontGlyphImages(skin: SkinResolver, font: FontName): Map<string, SkinImage> {
   const prefix = fontPrefix(skin, font);

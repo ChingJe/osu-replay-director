@@ -3,6 +3,10 @@
  * marker, the skip button and the break / intro countdown. Laid out in skin
  * pixels (the output frame is 768 of them high) and anchored to the edges of
  * the output frame, as in stable.
+ *
+ * The layout follows osu!lazer's legacy HUD components (`LegacyScoreCounter`,
+ * `LegacyAccuracyCounter`, `LegacySongProgress`, `LegacySkin`) (Copyright (c)
+ * ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
  */
 
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';

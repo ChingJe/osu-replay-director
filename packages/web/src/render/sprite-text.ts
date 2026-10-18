@@ -1,4 +1,10 @@
-/** Text drawn with the sprites of a skin font. */
+/**
+ * Text drawn with the sprites of a skin font.
+ *
+ * Fixed-width digits follow osu!lazer's legacy sprite text
+ * (`FixedWidthReferenceCharacter`) (Copyright (c) ppy Pty Ltd, MIT Licence;
+ * see THIRD_PARTY_NOTICES.md).
+ */
 
 import { Container, Sprite, Texture } from 'pixi.js';
 import { layoutGlyphs } from './font-layout.ts';

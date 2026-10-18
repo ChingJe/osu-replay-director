@@ -32,12 +32,14 @@ names its source in its header or next to the ported code.
 | `packages/core/src/rules/difficulty.ts`          | `IBeatmapDifficultyInfo.DifficultyRange`, `OsuHitObject`, `OsuHitWindows`                                       |
 | `packages/core/src/rules/scoring.ts`             | `LegacyRulesetExtensions.CalculateDifficultyPeppyStars`, `OsuLegacyScoreSimulator`                              |
 | `packages/core/src/rules/spinner.ts`             | `Spinner.ApplyDefaultsToSelf`, `DrawableSpinner.CheckForResult`                                                 |
-| `packages/core/src/game/game.ts`                 | spinner rotation counting of `SpinnerSpinHistory`                                                               |
+| `packages/core/src/game/spinner-runtime.ts`      | spinner rotation counting of `SpinnerSpinHistory`                                                               |
 | `packages/web/src/render/timeline.ts`            | animation timings of the legacy skin components (`LegacyFollowCircle`, `FollowCircle`, judgements, hit circles) |
 | `packages/web/src/render/hud.ts`                 | HUD layout of `LegacyScoreCounter`, `LegacyAccuracyCounter`, `LegacySongProgress` and `LegacySkin`              |
 | `packages/web/src/render/sprite-text.ts`         | fixed-width digits of the legacy sprite text (`FixedWidthReferenceCharacter`)                                   |
 | `packages/web/src/render/views/spinner-view.ts`  | spinner layout of `LegacySpinner`                                                                               |
 | `packages/web/src/play/song-progress.ts`         | progress of `SongProgress`                                                                                      |
+| `packages/web/src/play/sounds.ts`                | spinner spin sound pitch constants of `DrawableSpinner`                                                         |
+| `packages/web/src/render/skin-textures.ts`       | whether a skin provides a font (`LegacySkinExtensions.HasFont`)                                                 |
 
 ```
 MIT License

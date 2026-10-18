@@ -4,6 +4,9 @@
  * it shows how much of the intro is left, then how far the play is from the
  * first object to the end of the last one. Breaks keep filling. Pure: a
  * function of the beatmap time alone, so seeks and frame steps need nothing.
+ *
+ * The progress follows osu!lazer's `SongProgress` (Copyright (c) ppy Pty Ltd,
+ * MIT Licence; see THIRD_PARTY_NOTICES.md).
  */
 
 import type { ProcessedBeatmap } from '@ord/core';

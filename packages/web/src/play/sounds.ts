@@ -6,6 +6,9 @@
  *
  * The slide loop is not an event sound: it follows the tracking state, see
  * `PlayStates.slidingSlider`.
+ *
+ * The spinner's pitch constants come from osu!lazer's `DrawableSpinner`
+ * (Copyright (c) ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
  */
 
 import type { GameEvent, HitSoundInfo, ProcessedBeatmap, Slider, SpinnerState } from '@ord/core';
@@ -94,7 +97,7 @@ export function soundActionFor(event: GameEvent, beatmap: ProcessedBeatmap): Sou
  * Playback rate of the looping `spinnerspin` sound: it rises with the
  * spinner's progress, from 20 000 Hz at the start by 40 000 Hz per filled
  * spinner to at most 100 000 Hz, relative to a 44 100 Hz sample, as in
- * stable. Constants as in osu!lazer's `DrawableSpinner` (MIT, ppy Pty Ltd),
+ * stable. Constants as in osu!lazer's `DrawableSpinner`,
  * which takes them from stable's audio engine. The progress is not capped at
  * a full spinner, so the pitch rises on during the bonus spins.
  */

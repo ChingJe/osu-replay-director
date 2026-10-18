@@ -1,3 +1,8 @@
+/**
+ * The spinner view. Its layout follows osu!lazer's `LegacySpinner`
+ * (Copyright (c) ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
+ */
+
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Spinner } from '@ord/core';
 import type { RenderContext } from '../context.ts';
