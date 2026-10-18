@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { generateAutoInputs, playInputs } from '../src/game/auto.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
+import { playInputs } from '../src/game/playback.ts';
 import { createGame } from '../src/game/game.ts';
 import { SPINNER_MAX_LEAD } from '../src/game/spinner-runtime.ts';
 import type { SpinnerState } from '../src/game/types.ts';

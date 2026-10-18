@@ -1,9 +1,10 @@
 import { beforeAll, expect, it } from 'vitest';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
-import { normalizeAutoCursor } from '../src/game/auto-cursor.ts';
-import type { AutoCursorOptions } from '../src/game/auto-cursor.ts';
-import { generateAutoInputs, generateAutoInputsFrom, sliderLastPoint } from '../src/game/auto.ts';
-import type { AutoOptions } from '../src/game/auto.ts';
+import { normalizeAutoCursor } from '../src/auto/auto-cursor.ts';
+import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
+import { generateAutoInputs, generateAutoInputsFrom } from '../src/auto/auto.ts';
+import { sliderLastPoint } from '../src/game/playback.ts';
+import type { AutoOptions } from '../src/auto/auto.ts';
 import type { CursorMoveInput, GameInput } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';

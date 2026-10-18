@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import type { AutoCursorOptions } from '../src/game/auto-cursor.ts';
-import { generateAutoInputs, playInputs, sliderLastPoint } from '../src/game/auto.ts';
-import type { AutoOptions } from '../src/game/auto.ts';
+import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
+import { playInputs, sliderLastPoint } from '../src/game/playback.ts';
+import type { AutoOptions } from '../src/auto/auto.ts';
 import { createGame } from '../src/game/game.ts';
 import type { CursorMoveInput, SpinnerState } from '../src/game/types.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
-import { checkFollow } from '../src/game/natural-cursor.ts';
-import type { NaturalObject, NaturalRun } from '../src/game/natural-cursor.ts';
+import { checkFollow } from '../src/auto/natural-cursor.ts';
+import type { NaturalObject, NaturalRun } from '../src/auto/natural-cursor.ts';
 import {
   NATURAL_SPIN_MAX,
   NATURAL_SPIN_SPEED,
   naturalSpinSpeed,
-} from '../src/game/natural/spinner.ts';
+} from '../src/auto/natural/spinner.ts';
 import { makeMap } from './game-helpers.ts';
 import { measureAuto } from './auto-measure.ts';
 import {

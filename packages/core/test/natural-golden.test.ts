@@ -2,7 +2,7 @@
  * Golden-path check of Auto's 'natural' cursor: a small fixed map and fixed
  * options must keep producing the stored path. The other natural-cursor
  * tests check properties (follows sliders, stays in bounds, ...); this one
- * catches any change of output at all, so that refactoring `game/natural/*`
+ * catches any change of output at all, so that refactoring `auto/natural/*`
  * cannot alter the motion by accident.
  *
  * When the motion is changed on purpose, regenerate the fixture and review
@@ -15,8 +15,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { AutoCursorOptions } from '../src/game/auto-cursor.ts';
-import { generateAutoInputs } from '../src/game/auto.ts';
+import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
 import type { GameInput } from '../src/game/types.ts';
 import { makeMap } from './game-helpers.ts';
 

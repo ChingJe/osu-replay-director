@@ -1,4 +1,5 @@
-import { AUTO_SOURCES, sliderLastPoint } from '../src/game/auto.ts';
+import { AUTO_SOURCES } from '../src/auto/auto.ts';
+import { sliderLastPoint } from '../src/game/playback.ts';
 import { SLIDER_TRACKING_INTERVAL } from '../src/game/slider-runtime.ts';
 import type { GameInput } from '../src/game/types.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
