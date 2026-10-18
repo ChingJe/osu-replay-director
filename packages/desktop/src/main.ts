@@ -9,8 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BrowserWindow, app, dialog, ipcMain, protocol, session, shell } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
-import { createStubLibrary, dataPaths, ensureDataDirs, resolveDataDir } from '@ord/server';
-import type { OrdRoots } from '@ord/server';
+import { dataPaths, openLibrary, resolveDataDir } from '@ord/server';
+import type { LibraryService, OrdRoots } from '@ord/server';
 import { PRODUCTION_APP_URL, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
 import { createDispatcher } from './dispatcher.ts';
 import type { IpcHandlers } from './dispatcher.ts';
@@ -43,7 +43,8 @@ const roots: OrdRoots = {
   builtinSkins: path.join(packagesDir, 'builtin-skin', 'skins'),
   app: devServer ? null : path.join(packagesDir, 'web', 'dist'),
 };
-const library = createStubLibrary({ paths, builtinSkins: roots.builtinSkins });
+/** Opened once the app is ready; IPC is only answered after that. */
+let library: LibraryService;
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -59,7 +60,7 @@ const handlers: IpcHandlers = {
       title: 'Import beatmaps and skins',
       properties: ['openFile', 'multiSelections'],
       filters: [
-        { name: 'osu! beatmaps and skins', extensions: ['osz', 'osk', 'zip'] },
+        { name: 'osu! beatmaps and skins', extensions: ['osz', 'osk'] },
         { name: 'All files', extensions: ['*'] },
       ],
     };
@@ -131,7 +132,7 @@ app.on('window-all-closed', () => {
 });
 
 app.whenReady().then(async () => {
-  await ensureDataDirs(paths);
+  library = await openLibrary({ paths, builtinSkins: roots.builtinSkins });
 
   // The app needs no browser permissions (camera, notifications, ...).
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));

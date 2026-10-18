@@ -57,6 +57,16 @@ Imported beatmaps and skins are stored in:
 
 Set `ORD_DATA_DIR` to use a different folder; the tests always use a temporary one.
 
+Inside it, `songs/<id>/` holds each extracted beatmap set (plus a `meta.json`
+cache of its difficulties), `skins/<id>/` each extracted skin, and `tmp/` the
+imports in progress. The id is the imported file's name without its extension;
+importing a file with the same name again replaces the earlier import. The
+original `.osz` / `.osk` files are only read, never moved or changed.
+
+Built-in skins are listed with the id `builtin:<folder>` and served from
+`ord://builtin-skin/<folder>/`; imported skins are served from
+`ord://library/skins/<id>/`.
+
 ### Tests that need real data
 
 Some tests need real beatmaps, skins or replays, which cannot be committed to

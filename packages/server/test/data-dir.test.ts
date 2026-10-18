@@ -55,9 +55,10 @@ describe('resolveDataDir', () => {
 });
 
 describe('dataPaths', () => {
-  it('places songs and skins inside the library folder', () => {
+  it('places songs, skins and the scratch folder inside the library folder', () => {
     const paths = dataPaths(path.resolve('lib'));
     expect(paths.songs).toBe(path.join(path.resolve('lib'), 'songs'));
     expect(paths.skins).toBe(path.join(path.resolve('lib'), 'skins'));
+    expect(paths.tmp).toBe(path.join(path.resolve('lib'), 'tmp'));
   });
 });

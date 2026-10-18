@@ -1,0 +1,140 @@
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { defaultSkinIni, parseSkinIni } from '@ord/core';
+import type { SkinInfo, SkinManifest } from '@ord/core';
+import { isSafeSegment } from '../ord-url.ts';
+import { buildFileIndex } from './file-index.ts';
+
+const SKIN_INI_KEY = 'skin.ini';
+
+/**
+ * Prefix of the ids of built-in skins: `builtin:<folder name>`. Imported skin
+ * ids can never contain `:` (see `sanitizeId`), so the two kinds never clash
+ * even when an imported skin has the same name as a built-in one.
+ */
+export const BUILTIN_SKIN_ID_PREFIX = 'builtin:';
+
+/** The id of the built-in skin stored in the folder `name`. */
+export function builtinSkinId(name: string): string {
+  return BUILTIN_SKIN_ID_PREFIX + name;
+}
+
+/**
+ * Builds the manifest of a skin folder: the lower-cased file index and the
+ * parsed `skin.ini` (osu! stable's defaults when the skin has none). Only a
+ * `skin.ini` at the top of the folder counts, matched case-insensitively.
+ */
+export async function scanSkin(dir: string, skinId: string): Promise<SkinManifest> {
+  const files = await buildFileIndex(dir);
+  const iniPath = files[SKIN_INI_KEY];
+  const ini =
+    iniPath === undefined
+      ? defaultSkinIni()
+      : parseSkinIni(new TextDecoder('utf-8').decode(await readFile(path.join(dir, iniPath))));
+  return { id: skinId, files, ini };
+}
+
+/** Something that went wrong with one skin folder while loading; that skin is left out. */
+export interface SkinLoadProblem {
+  skinId: string;
+  error: unknown;
+}
+
+/** The list entry of a skin; a skin without a name in `skin.ini` is named after `fallbackName`. */
+function skinInfo(manifest: SkinManifest, fallbackName: string, builtin: boolean): SkinInfo {
+  return {
+    id: manifest.id,
+    name: manifest.ini.general.name || fallbackName,
+    author: manifest.ini.general.author,
+    builtin,
+  };
+}
+
+function byNameThenId(a: SkinInfo, b: SkinInfo): number {
+  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+}
+
+/** In-memory index of the imported skins, rebuilt from `skins/<skinId>/` on startup. */
+export class SkinLibrary {
+  private readonly skins = new Map<string, SkinManifest>();
+  private readonly skinsDir: string;
+
+  constructor(skinsDir: string) {
+    this.skinsDir = skinsDir;
+  }
+
+  /** Loads every skin folder. A folder that cannot be read is left out and reported. */
+  async load(): Promise<SkinLoadProblem[]> {
+    this.skins.clear();
+    const problems: SkinLoadProblem[] = [];
+    const entries = await readdir(this.skinsDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      try {
+        this.skins.set(entry.name, await scanSkin(path.join(this.skinsDir, entry.name), entry.name));
+      } catch (error) {
+        problems.push({ skinId: entry.name, error });
+      }
+    }
+    return problems;
+  }
+
+  list(): SkinInfo[] {
+    return [...this.skins.values()].map((manifest) => skinInfo(manifest, manifest.id, false)).sort(byNameThenId);
+  }
+
+  manifest(skinId: string): SkinManifest | undefined {
+    return this.skins.get(skinId);
+  }
+
+  set(skinId: string, manifest: SkinManifest): void {
+    this.skins.set(skinId, manifest);
+  }
+}
+
+/**
+ * The skins that ship with the application: every sub-folder of `root` that
+ * has a `skin.ini` at its top. They are read once and never written. A
+ * missing `root` simply means there are none.
+ */
+export class BuiltinSkinLibrary {
+  private readonly skins = new Map<string, { manifest: SkinManifest; name: string }>();
+  private readonly root: string;
+
+  constructor(root: string) {
+    this.root = root;
+  }
+
+  async load(): Promise<SkinLoadProblem[]> {
+    this.skins.clear();
+    const problems: SkinLoadProblem[] = [];
+    let entries;
+    try {
+      entries = await readdir(this.root, { withFileTypes: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return problems;
+      throw error;
+    }
+    for (const entry of entries) {
+      // The folder name becomes part of ord://builtin-skin/<name>/ URLs.
+      if (!entry.isDirectory() || !isSafeSegment(entry.name)) continue;
+      const id = builtinSkinId(entry.name);
+      try {
+        const manifest = await scanSkin(path.join(this.root, entry.name), id);
+        if (manifest.files[SKIN_INI_KEY] === undefined) continue;
+        this.skins.set(id, { manifest, name: entry.name });
+      } catch (error) {
+        problems.push({ skinId: id, error });
+      }
+    }
+    return problems;
+  }
+
+  list(): SkinInfo[] {
+    return [...this.skins.values()].map(({ manifest, name }) => skinInfo(manifest, name, true)).sort(byNameThenId);
+  }
+
+  manifest(skinId: string): SkinManifest | undefined {
+    return this.skins.get(skinId)?.manifest;
+  }
+}

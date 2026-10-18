@@ -1,0 +1,250 @@
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { BeatmapParseError, parseBeatmap } from '@ord/core';
+import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
+import { buildFileIndex, resolveInIndex } from './file-index.ts';
+
+/** File in each set folder that caches the scan result. */
+export const META_FILENAME = 'meta.json';
+
+/** Bump whenever the shape or the meaning of `meta.json` changes, to force a rescan. */
+export const META_VERSION = 1;
+
+/** Scan result of one beatmap set folder; the set id is the folder name and is not stored. */
+export type BeatmapSetMeta = Omit<BeatmapSetInfo, 'id'>;
+
+interface MetaFile extends BeatmapSetMeta {
+  metaVersion: number;
+}
+
+/** Everything kept in memory about one stored beatmap set. */
+export interface StoredBeatmapSet {
+  meta: BeatmapSetMeta;
+  /** Files of the set folder, without `meta.json`. */
+  files: FileIndex;
+}
+
+/** Start time of the last object, or its end time when that object is a spinner. */
+function lastObjectTime(beatmap: Beatmap): number {
+  let last = 0;
+  for (const object of beatmap.hitObjects) {
+    last = Math.max(last, object.kind === 'spinner' ? object.endTime : object.time);
+  }
+  return last;
+}
+
+/** Describes one `.osu` file; null when it cannot be parsed or is not an osu!standard beatmap. */
+function describeDifficulty(filename: string, content: Uint8Array, files: FileIndex): DifficultyInfo | null {
+  let beatmap: Beatmap;
+  try {
+    beatmap = parseBeatmap(new TextDecoder('utf-8').decode(content));
+  } catch (err) {
+    if (err instanceof BeatmapParseError) return null;
+    throw err;
+  }
+  if (beatmap.general.mode !== 0) return null;
+
+  return {
+    filename,
+    version: beatmap.metadata.version,
+    title: beatmap.metadata.title,
+    artist: beatmap.metadata.artist,
+    creator: beatmap.metadata.creator,
+    cs: beatmap.difficulty.circleSize,
+    ar: beatmap.difficulty.approachRate,
+    od: beatmap.difficulty.overallDifficulty,
+    hp: beatmap.difficulty.hpDrainRate,
+    lengthMs: lastObjectTime(beatmap),
+    objectCount: beatmap.hitObjects.length,
+    // Names in .osu files come from case-insensitive Windows; report the file that really exists.
+    audio: resolveInIndex(files, beatmap.general.audioFilename),
+    previewTime: beatmap.general.previewTime,
+    background: beatmap.events.background ? resolveInIndex(files, beatmap.events.background.filename) : null,
+  };
+}
+
+/**
+ * Indexes a beatmap set folder and parses every top-level `.osu` file.
+ * Returns null when the folder has no osu!standard difficulty.
+ */
+export async function scanBeatmapSet(dir: string): Promise<StoredBeatmapSet | null> {
+  const files = await buildFileIndex(dir, [META_FILENAME]);
+  const osuFiles = Object.values(files)
+    .filter((name) => !name.includes('/') && name.toLowerCase().endsWith('.osu'))
+    .sort();
+
+  const difficulties: DifficultyInfo[] = [];
+  for (const filename of osuFiles) {
+    const content = await readFile(path.join(dir, filename));
+    const difficulty = describeDifficulty(filename, content, files);
+    if (difficulty) difficulties.push(difficulty);
+  }
+
+  const first = difficulties[0];
+  if (!first) return null;
+  return {
+    meta: { title: first.title, artist: first.artist, creator: first.creator, difficulties },
+    files,
+  };
+}
+
+export async function writeMeta(dir: string, meta: BeatmapSetMeta): Promise<void> {
+  const file: MetaFile = { metaVersion: META_VERSION, ...meta };
+  await writeFile(path.join(dir, META_FILENAME), JSON.stringify(file), 'utf-8');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** A file path inside the set that the index knows (its actual spelling), or null. */
+function isIndexedPathOrNull(value: unknown, actualPaths: ReadonlySet<string>): value is string | null {
+  return value === null || (isString(value) && actualPaths.has(value));
+}
+
+/**
+ * Rebuilds a difficulty from untrusted JSON, copying only the known fields.
+ * Null when anything is missing, of the wrong type, or names a file that is
+ * not in the folder.
+ */
+function difficultyFromJson(value: unknown, actualPaths: ReadonlySet<string>): DifficultyInfo | null {
+  if (!isRecord(value)) return null;
+  const { filename, version, title, artist, creator, cs, ar, od, hp, lengthMs, objectCount, audio, previewTime, background } =
+    value;
+  if (!isString(filename) || !actualPaths.has(filename)) return null;
+  if (![version, title, artist, creator].every(isString)) return null;
+  if (![cs, ar, od, hp, lengthMs, objectCount, previewTime].every(isFiniteNumber)) return null;
+  if (!isIndexedPathOrNull(audio, actualPaths) || !isIndexedPathOrNull(background, actualPaths)) return null;
+  return {
+    filename,
+    version: version as string,
+    title: title as string,
+    artist: artist as string,
+    creator: creator as string,
+    cs: cs as number,
+    ar: ar as number,
+    od: od as number,
+    hp: hp as number,
+    lengthMs: lengthMs as number,
+    objectCount: objectCount as number,
+    audio,
+    previewTime: previewTime as number,
+    background,
+  };
+}
+
+/**
+ * Reads `meta.json` of the set folder `dir` whose files are `files`. Returns
+ * null, so that the set is rescanned, when the file is missing, unreadable,
+ * not valid JSON, of another version, not shaped like a scan result, or
+ * refers to files that are no longer there. Only known fields are kept.
+ */
+export async function readMeta(dir: string, files: FileIndex): Promise<BeatmapSetMeta | null> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(path.join(dir, META_FILENAME), 'utf-8'));
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed) || parsed.metaVersion !== META_VERSION) return null;
+  const { title, artist, creator, difficulties } = parsed;
+  if (!isString(title) || !isString(artist) || !isString(creator)) return null;
+  if (!Array.isArray(difficulties) || difficulties.length === 0) return null;
+
+  const actualPaths = new Set(Object.values(files));
+  const checked: DifficultyInfo[] = [];
+  for (const entry of difficulties) {
+    const difficulty = difficultyFromJson(entry, actualPaths);
+    if (!difficulty) return null;
+    checked.push(difficulty);
+  }
+  return { title, artist, creator, difficulties: checked };
+}
+
+/** Something that went wrong with one set folder while loading the library. */
+export interface SetLoadProblem {
+  setId: string;
+  /**
+   * `'skipped'`: the folder could not be read and the set is not available.
+   * `'not-saved'`: the set was rescanned and is available, but `meta.json`
+   * could not be written, so the rescan happens again on the next start.
+   */
+  kind: 'skipped' | 'not-saved';
+  error: unknown;
+}
+
+/** In-memory index of the imported beatmap sets, backed by `songs/<setId>/meta.json`. */
+export class SongLibrary {
+  private readonly sets = new Map<string, StoredBeatmapSet>();
+  private readonly songsDir: string;
+
+  constructor(songsDir: string) {
+    this.songsDir = songsDir;
+  }
+
+  /**
+   * Loads every set folder, using `meta.json` when it is valid and rescanning
+   * (and rewriting it) otherwise.
+   *
+   * One bad folder never keeps the others from loading: a set that cannot be
+   * read is left out, and a rescanned set whose `meta.json` cannot be written
+   * is served from memory. Both are reported in the returned list. Folders
+   * without any osu!standard difficulty are left out silently.
+   */
+  async load(): Promise<SetLoadProblem[]> {
+    this.sets.clear();
+    const problems: SetLoadProblem[] = [];
+    const entries = await readdir(this.songsDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const setId = entry.name;
+      const dir = path.join(this.songsDir, setId);
+      let stored: StoredBeatmapSet | null;
+      let rescanned = false;
+      try {
+        const files = await buildFileIndex(dir, [META_FILENAME]);
+        const meta = await readMeta(dir, files);
+        if (meta) {
+          stored = { meta, files };
+        } else {
+          stored = await scanBeatmapSet(dir);
+          rescanned = true;
+        }
+      } catch (error) {
+        problems.push({ setId, kind: 'skipped', error });
+        continue;
+      }
+      if (!stored) continue;
+      this.sets.set(setId, stored);
+      if (!rescanned) continue;
+      try {
+        await writeMeta(dir, stored.meta);
+      } catch (error) {
+        problems.push({ setId, kind: 'not-saved', error });
+      }
+    }
+    return problems;
+  }
+
+  list(): BeatmapSetInfo[] {
+    return [...this.sets.entries()]
+      .map(([id, { meta }]) => ({ id, ...meta }))
+      .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  }
+
+  get(setId: string): StoredBeatmapSet | undefined {
+    return this.sets.get(setId);
+  }
+
+  set(setId: string, stored: StoredBeatmapSet): void {
+    this.sets.set(setId, stored);
+  }
+}

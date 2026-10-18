@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeOsuFile, makeSilentWav, makeZip } from '../test-support/archives.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const desktopDir = path.join(root, 'packages', 'desktop');
@@ -176,15 +177,76 @@ describe('desktop app', () => {
   });
 
   it('imports the files picked in the import dialog', async () => {
-    const picked = path.join(tempDir, 'picked.osz');
+    // Synthetic archives made at test time: a one-difficulty set with silent audio, and a tiny skin.
+    const wav = makeSilentWav(5000);
+    const set = path.join(tempDir, 'picked', 'E2E Artist - E2E Song.osz');
+    const skin = path.join(tempDir, 'picked', 'E2E Skin.osk');
+    const broken = path.join(tempDir, 'picked', 'broken.osz');
+    await mkdir(path.dirname(set), { recursive: true });
+    await writeFile(
+      set,
+      makeZip([
+        { name: 'E2E Song/E2E Artist - E2E Song (Mapper) [Easy].osu', data: makeOsuFile({ title: 'E2E Song', audio: 'Audio.wav' }) },
+        { name: 'E2E Song/audio.WAV', data: wav, deflate: true },
+      ]),
+    );
+    await writeFile(skin, makeZip([{ name: 'skin.ini', data: '[General]\nName: E2E Skin\nAuthor: e2e\n' }, { name: 'cursor.png', data: 'png' }]));
+    await writeFile(broken, 'not a zip archive');
+
     // Replace the native dialog, which automated tests cannot operate.
-    await app.evaluate(({ dialog }, file) => {
-      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [file] })) as typeof dialog.showOpenDialog;
-    }, picked);
+    await app.evaluate(({ dialog }, files) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: files })) as typeof dialog.showOpenDialog;
+    }, [set, skin, broken]);
     await page.click('#import-button');
     await page.waitForSelector('#import-results[data-state="ready"]');
-    // The importer is not implemented yet: the stub reports a failure per file.
-    expect(await page.textContent('#import-results')).toContain('picked.osz');
+    const results = await page.$$eval('#import-results li', (items) => items.map((item) => item.textContent ?? ''));
+    expect(results).toEqual([
+      `${set}: imported beatmapset E2E Artist - E2E Song`,
+      `${skin}: imported skin E2E Skin`,
+      `${broken}: The archive is corrupt or cannot be extracted.`,
+    ]);
+
+    await page.waitForSelector('#beatmap-sets[data-count="1"]');
+    expect(await page.textContent('#beatmap-sets')).toContain('Test Artist - E2E Song (Test Mapper) · 1 difficulties');
+    expect(await page.textContent('#skins')).toContain('E2E Skin by e2e');
+  });
+
+  it('serves imported files over ord:// as listed in the manifests', async () => {
+    const result = await page.evaluate(async () => {
+      const ord = window.ord!;
+      const sets = await ord.invoke('library.listBeatmapSets', {});
+      const skins = await ord.invoke('library.listSkins', {});
+      if (!sets.ok || !skins.ok) throw new Error('listing failed');
+      const set = sets.value.find((entry) => entry.title === 'E2E Song')!;
+      const difficulty = set.difficulties[0]!;
+      const manifest = await ord.invoke('library.beatmapSetManifest', { id: set.id });
+      const skin = skins.value.find((entry) => entry.name === 'E2E Skin')!;
+      const skinManifest = await ord.invoke('library.skinManifest', { id: skin.id });
+      if (!manifest.ok || !skinManifest.ok) throw new Error('manifest failed');
+      const audio = await fetch(`ord://library/songs/${encodeURIComponent(set.id)}/${encodeURIComponent(difficulty.audio!)}`);
+      const head = new Uint8Array(await audio.arrayBuffer()).slice(0, 4);
+      const osu = await fetch(`ord://library/songs/${encodeURIComponent(set.id)}/${encodeURIComponent(difficulty.filename)}`);
+      return {
+        audio: difficulty.audio,
+        audioFile: manifest.value.files['audio.wav'],
+        audioStatus: audio.status,
+        audioType: audio.headers.get('content-type'),
+        audioHead: String.fromCharCode(...head),
+        osuText: (await osu.text()).slice(0, 19),
+        skinName: skinManifest.value.ini.general.name,
+        skinFiles: Object.keys(skinManifest.value.files).sort(),
+      };
+    });
+    expect(result).toEqual({
+      audio: 'audio.WAV',
+      audioFile: 'audio.WAV',
+      audioStatus: 200,
+      audioType: 'audio/wav',
+      audioHead: 'RIFF',
+      osuText: 'osu file format v14',
+      skinName: 'E2E Skin',
+      skinFiles: ['cursor.png', 'skin.ini'],
+    });
   });
 
   it('saves a screenshot and logged no console errors', async () => {
