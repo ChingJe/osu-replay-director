@@ -8,7 +8,7 @@
 
 import type { AutoCursorStyle, BeatmapSetInfo, DifficultyInfo, ImportResult } from '@ord/core';
 import { el } from '../dom.ts';
-import { bridge, call } from '../library/ipc.ts';
+import { bridge, call, onLibraryChanged } from '../library/ipc.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { Prefs } from '../prefs.ts';
 import { icon } from '../ui/icons.ts';
@@ -356,10 +356,9 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   }, reportError);
   refresh().catch(reportError);
   // Without the bridge (a plain browser) the calls above already report the problem.
-  const stopListening =
-    window.ord?.on('library.changed', () => {
-      refresh().catch(reportError);
-    }) ?? (() => {});
+  const stopListening = onLibraryChanged(window.ord, () => {
+    refresh().catch(reportError);
+  });
 
   return () => {
     disposed = true;

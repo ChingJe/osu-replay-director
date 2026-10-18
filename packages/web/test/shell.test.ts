@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BeatmapSetInfo, DifficultyInfo, SkinInfo } from '@ord/core';
-import { IpcCallError } from '../src/library/ipc.ts';
+import type { BeatmapSetInfo, DifficultyInfo, IpcEvents, OrdBridge, SkinInfo } from '@ord/core';
+import { IpcCallError, onLibraryChanged } from '../src/library/ipc.ts';
 import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs } from '../src/prefs.ts';
 import {
   difficultyLabel,
@@ -170,5 +170,44 @@ describe('remembered choices', () => {
     expect(loadPrefs(broken)).toEqual(DEFAULT_PREFS);
     expect(() => savePrefs(prefs, broken)).not.toThrow();
     expect(loadPrefs(null)).toEqual(DEFAULT_PREFS);
+  });
+});
+
+describe('following library.changed', () => {
+  /** A bridge whose events the test sends. */
+  function fakeBridge() {
+    const listeners = new Set<(payload: IpcEvents['library.changed']) => void>();
+    const ord = {
+      on: (
+        _event: 'library.changed',
+        listener: (payload: IpcEvents['library.changed']) => void,
+      ) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    } as Pick<OrdBridge, 'on'>;
+    const send = (payload: IpcEvents['library.changed']): void => {
+      for (const listener of [...listeners]) listener(payload);
+    };
+    return { ord, send, listeners };
+  }
+
+  it('reports every change until it stops listening', () => {
+    const { ord, send, listeners } = fakeBridge();
+    const changes: (readonly string[])[] = [];
+    const stop = onLibraryChanged(ord, (kinds) => changes.push(kinds));
+    send({ kinds: ['songs'] });
+    send({ kinds: ['songs', 'skins'] });
+    stop();
+    send({ kinds: ['skins'] });
+    expect(changes).toEqual([['songs'], ['songs', 'skins']]);
+    expect(listeners.size).toBe(0);
+  });
+
+  it('does nothing without a bridge', () => {
+    const stop = onLibraryChanged(undefined, () => {
+      throw new Error('never called');
+    });
+    expect(stop).not.toThrow();
   });
 });

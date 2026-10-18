@@ -1,6 +1,13 @@
 /** Calls into the main process through the `window.ord` bridge of the preload script. */
 
-import type { ApiErrorCode, IpcChannel, IpcRequest, IpcResponse, OrdBridge } from '@ord/core';
+import type {
+  ApiErrorCode,
+  IpcChannel,
+  IpcRequest,
+  IpcResponse,
+  LibraryKind,
+  OrdBridge,
+} from '@ord/core';
 
 /** A failed call. `code` is null when the failure did not come from the main process. */
 export class IpcCallError extends Error {
@@ -28,4 +35,16 @@ export async function call<C extends IpcChannel>(
   const result = await bridge().invoke(channel, request);
   if (!result.ok) throw new IpcCallError(result.error.code, result.error.message);
   return result.value;
+}
+
+/**
+ * Calls `onChange` with the kinds of lists that changed whenever the main
+ * process announces `library.changed`; returns the function that stops
+ * listening. Without a bridge (a plain browser) nothing is ever announced.
+ */
+export function onLibraryChanged(
+  ord: Pick<OrdBridge, 'on'> | undefined,
+  onChange: (kinds: readonly LibraryKind[]) => void,
+): () => void {
+  return ord?.on('library.changed', ({ kinds }) => onChange(kinds)) ?? (() => {});
 }
