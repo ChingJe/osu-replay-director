@@ -1,0 +1,25 @@
+/** Shared primitive types used across beatmap and skin data. */
+
+export interface Vec2 {
+  x: number;
+  y: number;
+}
+
+/** 8-bit RGB colour (0-255 per channel). */
+export interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+/**
+ * Sample set ids as they appear in `.osu` files (timing points, hit samples).
+ * `None` means "not specified here, inherit from the next level".
+ */
+export const SampleSet = {
+  None: 0,
+  Normal: 1,
+  Soft: 2,
+  Drum: 3,
+} as const;
+export type SampleSet = (typeof SampleSet)[keyof typeof SampleSet];

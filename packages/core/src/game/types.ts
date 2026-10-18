@@ -1,0 +1,293 @@
+/**
+ * Public data types of the gameplay engine: the inputs it takes, the events
+ * it reports and the state it exposes.
+ *
+ * Everything is plain serialisable data. All times are beatmap time in
+ * milliseconds and all positions are osu! pixels on the 512x384 playfield.
+ * `objectIndex` is an index into `ProcessedBeatmap.hitObjects`; `eventIndex`
+ * is an index into that slider's `Slider.events`.
+ */
+
+import type { Vec2 } from '../types.ts';
+import type { SliderEventKind } from '../objects/types.ts';
+import type { Mod } from '../rules/mods.ts';
+import type { Grade, HitCounts, HitResult } from '../rules/scoring.ts';
+
+/**
+ * Identifies one independent click source (a key or a mouse button). Any
+ * distinct values work, e.g. `'key1'`, `'key2'`, `'mouseLeft'`.
+ */
+export type InputSource = string | number;
+
+/** The cursor moved to a position. */
+export interface CursorMoveInput {
+  readonly type: 'move';
+  readonly time: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A click source went down: a click at the cursor's current position. */
+export interface PressInput {
+  readonly type: 'press';
+  readonly time: number;
+  readonly source: InputSource;
+}
+
+/** A click source went up. */
+export interface ReleaseInput {
+  readonly type: 'release';
+  readonly time: number;
+  readonly source: InputSource;
+}
+
+export type GameInput = CursorMoveInput | PressInput | ReleaseInput;
+
+export interface GameOptions {
+  /** Active mods; duplicates are ignored. Default: none. */
+  readonly mods?: readonly Mod[];
+  /** Where the cursor is before the first move. Default: the playfield centre. */
+  readonly cursor?: Readonly<Vec2>;
+  /**
+   * The DT rate, normalised with `normalizeDtRate`. Used only when DT is
+   * active. Default `DOUBLE_TIME_RATE` (1.5).
+   */
+  readonly dtRate?: number;
+}
+
+/**
+ * A circle, a whole slider or a spinner received its result. This is what
+ * shows a hit300/hit100/hit50/hit0 image and counts towards accuracy.
+ *
+ * - Circles: emitted when clicked or when the 50 window expires. The object's
+ *   hit sound plays when `result` is not 0.
+ * - Sliders: emitted when the slider ends (or, if later, when its head is
+ *   finally judged). It plays no sound: head, ticks and repeats sound on
+ *   their `SliderPointEvent`, the end on `SliderEndEvent`.
+ * - Spinners: emitted at the spinner's end time. The object's hit sound plays
+ *   when `result` is not 0.
+ */
+export interface JudgementEvent {
+  readonly type: 'judgement';
+  readonly time: number;
+  readonly objectIndex: number;
+  readonly objectKind: 'circle' | 'slider' | 'spinner';
+  readonly result: HitResult;
+  /**
+   * Where to show the result: the circle's stacked position, the end of the
+   * slider (`stackedEndPosition`) or the spinner centre.
+   */
+  readonly position: Readonly<Vec2>;
+  /** Points added by this judgement (0 for a miss). */
+  readonly scoreGained: number;
+  /** Combo after this judgement. */
+  readonly combo: number;
+}
+
+/**
+ * One scoring point of a slider (head, tick, repeat or tail) was hit or
+ * missed.
+ *
+ * Sounds: a hit head or repeat plays its `edgeSounds` entry and a hit tick
+ * plays the tick sample, all at this event. The tail is silent here: it is
+ * judged at `Slider.tailJudgeTime`, up to 36 ms before the slider ends, and
+ * the end sound belongs to `SliderEndEvent`.
+ */
+export interface SliderPointEvent {
+  readonly type: 'sliderPoint';
+  readonly time: number;
+  readonly objectIndex: number;
+  readonly eventIndex: number;
+  readonly kind: SliderEventKind;
+  readonly hit: boolean;
+  /** Stacked position of the scoring point. */
+  readonly position: Readonly<Vec2>;
+  /** Points added: 30 for head, repeat and tail, 10 for a tick, 0 when missed. */
+  readonly scoreGained: number;
+  /** Combo after this event. */
+  readonly combo: number;
+}
+
+/**
+ * The slider started or stopped being tracked (follow circle shown or hidden,
+ * slide sound started or stopped). A slider that ends while tracked emits a
+ * final event with `tracking: false`, and so does every tracked slider when
+ * the player fails (just before `FailedEvent`).
+ */
+export interface SliderTrackingEvent {
+  readonly type: 'sliderTracking';
+  readonly time: number;
+  readonly objectIndex: number;
+  readonly tracking: boolean;
+}
+
+/**
+ * The slider reached its `endTime`. Emitted exactly then for every slider,
+ * whether or not its `JudgementEvent` comes at the same moment (a head that
+ * is still clickable postpones the judgement, never this event).
+ *
+ * Sounds: when `tailHit`, the slider's end sound (the last `edgeSounds`
+ * entry) plays now, as in stable.
+ */
+export interface SliderEndEvent {
+  readonly type: 'sliderEnd';
+  readonly time: number;
+  readonly objectIndex: number;
+  /** Whether the tail scoring point was hit. */
+  readonly tailHit: boolean;
+  /** Where the slider ends (`stackedEndPosition`). */
+  readonly position: Readonly<Vec2>;
+}
+
+/**
+ * A click landed on the object but was not judged, either because the object
+ * is notelocked (`'notelock'`: an earlier circle or slider head is still
+ * unjudged) or because the click was far too early (`'early'`). The object
+ * should shake.
+ */
+export interface ShakeEvent {
+  readonly type: 'shake';
+  readonly time: number;
+  readonly objectIndex: number;
+  readonly reason: 'notelock' | 'early';
+}
+
+/** A spinner completed another full rotation. */
+export interface SpinnerSpinEvent {
+  readonly type: 'spinnerSpin';
+  readonly time: number;
+  readonly objectIndex: number;
+  /** Full rotations completed so far, including this one. */
+  readonly spins: number;
+  /** Rotations needed for a 300. */
+  readonly requiredSpins: number;
+  /** True when this rotation is the one that reaches `requiredSpins`. */
+  readonly cleared: boolean;
+  /** True when this rotation is beyond `requiredSpins` and earned the 1000 bonus. */
+  readonly bonus: boolean;
+  /** Points added: 100, or 1100 for a bonus rotation. */
+  readonly scoreGained: number;
+}
+
+/** The combo was reset to 0. Not emitted when the combo was already 0. */
+export interface ComboBreakEvent {
+  readonly type: 'comboBreak';
+  readonly time: number;
+  /** The combo that was lost. */
+  readonly combo: number;
+}
+
+/** Health reached 0 without NF. The engine ignores everything after this. */
+export interface FailedEvent {
+  readonly type: 'failed';
+  readonly time: number;
+}
+
+/** The last object was judged. The engine ignores everything after this. */
+export interface CompletedEvent {
+  readonly type: 'completed';
+  readonly time: number;
+}
+
+export type GameEvent =
+  | JudgementEvent
+  | SliderPointEvent
+  | SliderTrackingEvent
+  | SliderEndEvent
+  | ShakeEvent
+  | SpinnerSpinEvent
+  | ComboBreakEvent
+  | FailedEvent
+  | CompletedEvent;
+
+export interface CircleState {
+  readonly kind: 'circle';
+  /** Null until judged. */
+  readonly result: HitResult | null;
+  /** Time of the judgement, null until judged. */
+  readonly judgedTime: number | null;
+}
+
+export interface SliderState {
+  readonly kind: 'slider';
+  /** Result of the whole slider, null until it has ended and been judged. */
+  readonly result: HitResult | null;
+  readonly judgedTime: number | null;
+  /**
+   * One entry per `Slider.events`: null while pending, true when hit, false
+   * when missed.
+   */
+  readonly points: readonly (boolean | null)[];
+  /**
+   * Time at which the head was hit or missed, null while pending. The other
+   * points are always judged at their own `SliderEvent.time`.
+   */
+  readonly headJudgedTime: number | null;
+  /**
+   * Whether the slider is being tracked right now (follow circle visible).
+   */
+  readonly tracking: boolean;
+}
+
+export interface SpinnerState {
+  readonly kind: 'spinner';
+  /** Null until the spinner has ended. */
+  readonly result: HitResult | null;
+  readonly judgedTime: number | null;
+  /** Full rotations needed for a 300. */
+  readonly requiredSpins: number;
+  /**
+   * Signed angle of the spinner in radians (positive = clockwise on screen).
+   * It follows the cursor while a key is held, at no more than the speed
+   * cap. Use it to rotate the spinner image.
+   */
+  readonly angle: number;
+  /**
+   * Counted rotation in radians: full rotations completed plus the furthest
+   * the current one has got. Never decreases; wiggling back and forth does
+   * not increase it.
+   */
+  readonly totalRotation: number;
+  /** Full rotations completed, in either direction. */
+  readonly spins: number;
+  /**
+   * Fraction of the requirement completed, `totalRotation / (2π × requiredSpins)`
+   * capped at 1; 1 when nothing is required.
+   */
+  readonly progress: number;
+  /** True once `spins >= requiredSpins`. */
+  readonly cleared: boolean;
+  /**
+   * Current spinning speed in rotations per minute, averaged over the last
+   * `SPINNER_RPM_WINDOW` milliseconds. 0 outside the spinner's lifetime.
+   */
+  readonly rpm: number;
+}
+
+/** Per-object gameplay state; same order and length as `ProcessedBeatmap.hitObjects`. */
+export type ObjectState = CircleState | SliderState | SpinnerState;
+
+/** A complete copy of the engine's observable state. */
+export interface GameSnapshot extends HitCounts {
+  /**
+   * Time the engine has processed up to; `-Infinity` before the first call
+   * (which JSON turns into null). It stops when the game fails or finishes.
+   */
+  readonly time: number;
+  readonly mods: readonly Mod[];
+  readonly score: number;
+  readonly combo: number;
+  readonly maxCombo: number;
+  /** 0 to 1; 1 before the first judgement. */
+  readonly accuracy: number;
+  /** 0 to 1. */
+  readonly health: number;
+  readonly grade: Grade;
+  readonly failed: boolean;
+  /** True once every object has been judged. Never true together with `failed`. */
+  readonly finished: boolean;
+  /** Whether any click source is held. */
+  readonly held: boolean;
+  readonly cursor: Readonly<Vec2>;
+  readonly objects: readonly ObjectState[];
+}

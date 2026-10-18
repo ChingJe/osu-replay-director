@@ -67,3 +67,21 @@ export function describeWithLocalData(
     describe.skip(name, suite);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Files the core tests use
+// ---------------------------------------------------------------------------
+
+/**
+ * The beatmap set "Real Artist - Real Map" (beatmapset 0000000) as
+ * an `.osz`, with the difficulties Normal, MapperA's Hard, MapperB's Insane,
+ * MapperD's Special, MapperC's DiffC and DiffD.
+ */
+export const LOCAL_OSZ_REAL_MAP = findLocalFile('.osz', 'local real map');
+export const LOCAL_OSZ_REAL_MAP_DESCRIPTION =
+  'The "Real Artist - Real Map" beatmap set (an .osz whose name contains "local real map")';
+
+/** The skin "the local real skin" as an `.osk`. */
+export const LOCAL_OSK_REAL_SKIN = findLocalFile('.osk', 'the local real skin');
+export const LOCAL_OSK_REAL_SKIN_DESCRIPTION =
+  'The "the local real skin" skin (an .osk whose name contains "the local real skin")';

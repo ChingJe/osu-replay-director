@@ -9,7 +9,7 @@
  * - Every payload must survive the structured clone algorithm (plain data only).
  */
 
-import type { SkinIni } from './skin-ini-types.ts';
+import type { SkinIni } from './skin/skin-ini.ts';
 
 // ---------------------------------------------------------------------------
 // Library data

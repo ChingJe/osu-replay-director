@@ -1,0 +1,189 @@
+import { createGame, parseBeatmap, processBeatmap } from '../src/index.ts';
+import type {
+  Game,
+  GameEvent,
+  GameInput,
+  GameOptions,
+  InputSource,
+  JudgementEvent,
+  ProcessedBeatmap,
+  Slider,
+} from '../src/index.ts';
+
+export interface MapOptions {
+  /** Defaults: HP 6, CS 4, OD 8, AR 9. */
+  hp?: number;
+  cs?: number;
+  od?: number;
+  ar?: number;
+  events?: string[];
+  /** Default: one line, 120 BPM in 4/4 from time 0. */
+  timingPoints?: string[];
+  hitObjects: string[];
+}
+
+/**
+ * Builds and processes a beatmap: 120 BPM, SliderMultiplier 1.4 (0.28 px/ms),
+ * tick rate 1 (a tick every 140 px / 500 ms), no stacking.
+ *
+ * With the defaults: radius 36.48, preempt 600, hit windows 32 / 76 / 120.
+ */
+export function makeMap(options: MapOptions): ProcessedBeatmap {
+  const text = [
+    'osu file format v14',
+    '[General]',
+    'StackLeniency: 0',
+    '[Difficulty]',
+    `HPDrainRate:${options.hp ?? 6}`,
+    `CircleSize:${options.cs ?? 4}`,
+    `OverallDifficulty:${options.od ?? 8}`,
+    `ApproachRate:${options.ar ?? 9}`,
+    'SliderMultiplier:1.4',
+    'SliderTickRate:1',
+    '[Events]',
+    ...(options.events ?? []),
+    '[TimingPoints]',
+    ...(options.timingPoints ?? ['0,500,4,1,0,100,1,0']),
+    '[HitObjects]',
+    ...options.hitObjects,
+  ].join('\n');
+  return processBeatmap(parseBeatmap(text));
+}
+
+export function makeGame(options: MapOptions, gameOptions: GameOptions = {}): Game {
+  return createGame(makeMap(options), gameOptions);
+}
+
+/** Radius at the default CS 4. */
+export const RADIUS = 36.48;
+
+/** Moves the cursor and presses and releases `source`, all at `time`. */
+export function click(
+  game: Game,
+  time: number,
+  x: number,
+  y: number,
+  source: InputSource = 'k1',
+): GameEvent[] {
+  return [
+    ...game.moveCursor(time, x, y),
+    ...game.press(time, source),
+    ...game.release(time, source),
+  ];
+}
+
+export function judgements(events: readonly GameEvent[]): JudgementEvent[] {
+  return events.filter((event) => event.type === 'judgement');
+}
+
+export function ofType<T extends GameEvent['type']>(
+  events: readonly GameEvent[],
+  type: T,
+): Extract<GameEvent, { type: T }>[] {
+  return events.filter((event): event is Extract<GameEvent, { type: T }> => event.type === type);
+}
+
+export function sliderOf(game: Game, index = 0): Slider {
+  const object = game.beatmap.hitObjects[index]!;
+  if (object.kind !== 'slider') throw new Error(`Object ${index} is a ${object.kind}`);
+  return object;
+}
+
+/**
+ * Moves the cursor around the playfield centre at `speed` radians per
+ * millisecond until `angle` radians have been covered, one sample every
+ * `step` ms starting at `from`. Returns the events and the time of the last
+ * sample.
+ */
+export function spin(
+  game: Game,
+  from: number,
+  angle: number,
+  speed: number,
+  step = 4,
+): { events: GameEvent[]; end: number } {
+  const events: GameEvent[] = [];
+  const direction = Math.sign(speed) || 1;
+  const duration = angle / Math.abs(speed);
+  let end = from;
+  for (let elapsed = step; ; elapsed += step) {
+    const t = Math.min(elapsed, duration);
+    const a = direction * Math.abs(speed) * t;
+    end = from + t;
+    events.push(...game.moveCursor(end, 256 + 50 * Math.cos(a), 192 + 50 * Math.sin(a)));
+    if (t >= duration) break;
+  }
+  return { events, end };
+}
+
+/** A small deterministic random number generator (mulberry32), 0 <= value < 1. */
+export function randomSource(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Makes a sloppy player out of a clean input sequence: some inputs are
+ * dropped, presses and releases are shifted in time (mostly late), and cursor
+ * positions are jittered or occasionally thrown far off. The result is sorted
+ * by time.
+ */
+export function perturbInputs(inputs: readonly GameInput[], seed: number): GameInput[] {
+  const random = randomSource(seed);
+  const result: GameInput[] = [];
+  for (const input of inputs) {
+    const roll = random();
+    if (input.type === 'move') {
+      if (roll < 0.15) continue;
+      const spread = roll > 0.97 ? 200 : 12;
+      result.push({
+        ...input,
+        time: input.time + (random() < 0.2 ? random() * 20 : 0),
+        x: input.x + (random() - 0.5) * spread,
+        y: input.y + (random() - 0.5) * spread,
+      });
+    } else {
+      if (roll < 0.08) continue;
+      result.push({ ...input, time: input.time + (random() - 0.25) * 160 });
+    }
+  }
+  // Array.prototype.sort is stable: equal times keep their order.
+  return result.sort((a, b) => a.time - b.time);
+}
+
+/**
+ * Feeds `inputs` to `game`, optionally with `advance` calls at random times
+ * in between (never past the next input), then advances to `endTime`.
+ */
+export function playWithAdvances(
+  game: Game,
+  inputs: readonly GameInput[],
+  endTime: number,
+  advanceSeed: number | null,
+): GameEvent[] {
+  const random = advanceSeed === null ? null : randomSource(advanceSeed);
+  const events: GameEvent[] = [];
+  let previous = inputs[0]?.time ?? 0;
+  const advances = (until: number): void => {
+    if (!random || !(until > previous)) return;
+    // Mostly none, sometimes one, sometimes a burst.
+    const roll = random();
+    const count = roll < 0.6 ? 0 : roll < 0.9 ? 1 : 1 + Math.floor(random() * 6);
+    const times = Array.from({ length: count }, () => previous + random() * (until - previous));
+    for (const time of times.sort((a, b) => a - b)) events.push(...game.advance(time));
+  };
+  for (const input of inputs) {
+    advances(input.time);
+    events.push(...game.applyInput(input));
+    previous = Math.max(previous, input.time);
+  }
+  advances(endTime);
+  events.push(...game.advance(endTime));
+  return events;
+}

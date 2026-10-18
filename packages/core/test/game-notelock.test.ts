@@ -1,0 +1,199 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  beatmapEndTime,
+  createGame,
+  generateAutoInputs,
+  parseBeatmap,
+  playInputs,
+  processBeatmap,
+} from '../src/index.ts';
+import type { GameEvent, Mod, ProcessedBeatmap } from '../src/index.ts';
+import { REAL_MAP_OSZ, describeWithRealMap } from './local-files.ts';
+import { readZipTextEntries } from './zip-reader.ts';
+import {
+  click,
+  judgements,
+  makeGame,
+  makeMap,
+  ofType,
+  perturbInputs,
+  playWithAdvances,
+} from './game-helpers.ts';
+import type { MapOptions } from './game-helpers.ts';
+
+// With the defaults of `makeMap`: radius 36.48, preempt 600, hit windows 32 / 76 / 120.
+
+const NF = { mods: ['NF'] } as const;
+
+/** Where `circlesAt` puts circle `i`: a grid, five per row, far enough apart not to overlap. */
+const xOf = (i: number): number => 60 + (i % 5) * 90;
+const yOf = (i: number): number => 60 + Math.floor(i / 5) * 90;
+
+/** Circles apart from each other, one per given time. */
+function circlesAt(...times: number[]): MapOptions {
+  return { hitObjects: times.map((time, i) => `${xOf(i)},${yOf(i)},${time},1,0`) };
+}
+
+describe('notelock', () => {
+  it('shakes a later circle while an earlier one is unjudged, even at the earlier time', () => {
+    const game = makeGame(circlesAt(1000, 1100), NF);
+    expect(click(game, 1000, xOf(1), yOf(1))).toEqual([
+      { type: 'shake', time: 1000, objectIndex: 1, reason: 'notelock' },
+    ]);
+    expect(game.objects[0]!.result).toBeNull();
+    expect(game.objects[1]!.result).toBeNull();
+    // Both can still be hit in order afterwards.
+    expect(judgements(click(game, 1000, xOf(0), yOf(0)))).toMatchObject([
+      { objectIndex: 0, result: 300, combo: 1 },
+    ]);
+    expect(judgements(click(game, 1100, xOf(1), yOf(1)))).toMatchObject([
+      { objectIndex: 1, result: 300, combo: 2 },
+    ]);
+  });
+
+  it('locks the second of two objects at the same time behind the first', () => {
+    // P at 900, then A and B both at 1000, all apart from each other.
+    const game = makeGame(
+      { hitObjects: ['200,300,900,1,0', '100,100,1000,1,0', '300,100,1000,1,0'] },
+      NF,
+    );
+    click(game, 900, 200, 300);
+    expect(click(game, 1000, 300, 100)).toEqual([
+      { type: 'shake', time: 1000, objectIndex: 2, reason: 'notelock' },
+    ]);
+  });
+
+  it('exactly 400 ms early shakes, 399 ms early is a miss', () => {
+    // A at 1000, B at 1500 (visible from 900). At 1100 B is exactly 400 ms early.
+    const game = makeGame(circlesAt(1000, 1500), NF);
+    click(game, 1000, xOf(0), yOf(0));
+    expect(click(game, 1100, xOf(1), yOf(1))).toEqual([
+      { type: 'shake', time: 1100, objectIndex: 1, reason: 'early' },
+    ]);
+    expect(game.objects[1]!.result).toBeNull();
+    expect(judgements(click(game, 1101, xOf(1), yOf(1)))).toMatchObject([
+      { objectIndex: 1, result: 0, time: 1101 },
+    ]);
+  });
+});
+
+describe('notelock: Auto and cadence (synthetic map)', () => {
+  const hitObjects: string[] = [];
+  let time = 1000;
+  for (let i = 0; i < 12; i++) {
+    hitObjects.push(`${60 + i * 30},${100 + (i % 3) * 40},${time},1,0`);
+    time += 250;
+    hitObjects.push(`100,${60 + i * 20},${time},2,0,L|450:${60 + i * 20},${1 + (i % 3)},350`);
+    time += 1250 * (1 + (i % 3)) + 250;
+    hitObjects.push(`300,300,${time},2,0,L|328:300,1,28`);
+    time += 300;
+    hitObjects.push(`256,192,${time},12,0,${time + 900 + i * 100}`);
+    time += 1300 + i * 100;
+  }
+  const beatmap = makeMap({ hp: 3, hitObjects });
+  const end = beatmapEndTime(beatmap);
+
+  it('Auto plays it perfectly', () => {
+    const game = createGame(beatmap);
+    playInputs(game, generateAutoInputs(beatmap));
+    expect(game.counts).toEqual({
+      count300: hitObjects.length,
+      count100: 0,
+      count50: 0,
+      countMiss: 0,
+    });
+    expect(game.maxCombo).toBe(beatmap.maxCombo);
+  });
+
+  it.each([1, 2, 3])('seed %d: sloppy inputs give the same result at any cadence', (seed) => {
+    const inputs = perturbInputs(generateAutoInputs(beatmap), seed);
+    for (const mods of [['NF'], []] as Mod[][]) {
+      const reference = createGame(beatmap, { mods });
+      const referenceEvents = playWithAdvances(reference, inputs, end, null);
+      for (const advanceSeed of [20, 21]) {
+        const game = createGame(beatmap, { mods });
+        expect(playWithAdvances(game, inputs, end, advanceSeed)).toEqual(referenceEvents);
+        expect(game.snapshot()).toEqual(reference.snapshot());
+      }
+      // Events stay in time order and every object is judged exactly once.
+      for (let i = 1; i < referenceEvents.length; i++) {
+        expect(referenceEvents[i]!.time).toBeGreaterThanOrEqual(referenceEvents[i - 1]!.time);
+      }
+      if (mods.includes('NF')) {
+        expect(reference.finished).toBe(true);
+        const judged = judgements(referenceEvents).map((event) => event.objectIndex);
+        expect([...judged].sort((a, b) => a - b)).toEqual(hitObjects.map((_, i) => i));
+        const { count300, count100, count50, countMiss } = reference.counts;
+        expect(count300 + count100 + count50 + countMiss).toBe(hitObjects.length);
+        expect(countMiss).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+// Max combo reported by rosu-pp-js for each difficulty.
+const DIFFICULTIES: [string, number][] = [
+  ['Normal', 656],
+  ["MapperA's Hard", 985],
+  ["MapperB's Insane", 1242],
+  ["MapperD's Special", 1658],
+  ["MapperC's DiffC", 1714],
+  ['DiffD', 1925],
+];
+
+describeWithRealMap('Auto and notelock on local real map (local data)', () => {
+  const byVersion = new Map<string, ProcessedBeatmap>();
+
+  beforeAll(async () => {
+    const files = await readZipTextEntries(REAL_MAP_OSZ!, (name) => name.endsWith('.osu'));
+    for (const text of files.values()) {
+      const parsed = parseBeatmap(text);
+      byVersion.set(parsed.metadata.version, processBeatmap(parsed));
+    }
+  });
+
+  it.each(DIFFICULTIES)('%s: all 300s, SS, full combo', (version, maxCombo) => {
+    const beatmap = byVersion.get(version)!;
+    const game = createGame(beatmap);
+    const events = playInputs(game, generateAutoInputs(beatmap));
+
+    expect(game.finished).toBe(true);
+    expect(game.failed).toBe(false);
+    expect(game.counts).toEqual({
+      count300: beatmap.hitObjects.length,
+      count100: 0,
+      count50: 0,
+      countMiss: 0,
+    });
+    expect(game.grade).toBe('SS');
+    expect(game.maxCombo).toBe(maxCombo);
+    const types = new Set(events.map((event) => event.type));
+    expect(types.has('shake')).toBe(false);
+    expect(types.has('comboBreak')).toBe(false);
+    expect(events.filter((event) => event.type === 'sliderPoint' && !event.hit)).toEqual([]);
+  });
+
+  it.each(DIFFICULTIES)('%s: sloppy inputs do not depend on the advance cadence', (version) => {
+    const beatmap = byVersion.get(version)!;
+    const end = beatmapEndTime(beatmap);
+    const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
+    const reference = createGame(beatmap, { mods: ['NF'] });
+    const referenceEvents = playWithAdvances(reference, inputs, end, null);
+    expect(reference.finished).toBe(true);
+    expect(reference.counts.countMiss).toBeGreaterThan(0);
+    expect(reference.counts.count300).toBeGreaterThan(0);
+
+    const game = createGame(beatmap, { mods: ['NF'] });
+    expect(playWithAdvances(game, inputs, end, 10)).toEqual(referenceEvents);
+    expect(game.snapshot()).toEqual(reference.snapshot());
+  });
+
+  it('DiffD: sloppy inputs get clicks locked out', () => {
+    const beatmap = byVersion.get('DiffD')!;
+    const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
+    const game = createGame(beatmap, { mods: ['NF'] });
+    const events: GameEvent[] = playWithAdvances(game, inputs, beatmapEndTime(beatmap), null);
+    const locked = ofType(events, 'shake').filter((event) => event.reason === 'notelock');
+    expect(locked.length).toBeGreaterThan(0);
+  });
+});
