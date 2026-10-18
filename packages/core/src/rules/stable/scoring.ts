@@ -8,7 +8,8 @@
 
 import { hasMod } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
-import type { Grade, HitCounts, HitResult } from '../types.ts';
+import type { BaseResult, HitCounts } from '../results.ts';
+import type { Grade } from '../types.ts';
 
 /** Points of a slider head, repeat or tail. */
 export const SLIDER_EDGE_SCORE = 30;
@@ -106,7 +107,7 @@ export function scoringDrainSeconds(
  * an integer, as stable does.
  */
 export function hitScore(
-  result: HitResult,
+  result: BaseResult,
   comboBefore: number,
   difficultyMultiplier: number,
   modMultiplier: number,

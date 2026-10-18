@@ -1,13 +1,8 @@
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { createGame } from '../src/game/game.ts';
 import type { Game } from '../src/game/game.ts';
-import type {
-  GameEvent,
-  GameInput,
-  GameOptions,
-  InputSource,
-  JudgementEvent,
-} from '../src/game/types.ts';
+import type { GameEvent, GameInput, GameOptions, JudgementEvent } from '../src/game/types.ts';
+import type { InputSource } from '../src/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { StableScoreProcessor } from '../src/rules/stable/score-processor.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';

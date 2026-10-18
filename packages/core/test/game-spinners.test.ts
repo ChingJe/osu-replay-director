@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { generateAutoInputs } from '../src/auto/auto.ts';
 import { playInputs } from '../src/game/playback.ts';
 import { createGame } from '../src/game/game.ts';
-import { SPINNER_MAX_LEAD } from '../src/game/spinner-runtime.ts';
+import { SPINNER_MAX_LEAD, SPINNER_MAX_SPEED } from '../src/rules/stable/spinner-model.ts';
 import type { SpinnerState } from '../src/game/types.ts';
-import { SPINNER_MAX_SPEED, spinnerProgress } from '../src/rules/spinner.ts';
+import { spinnerProgress } from '../src/rules/spinner.ts';
 import {
   spinnerRequiredSpins,
   spinnerResult,

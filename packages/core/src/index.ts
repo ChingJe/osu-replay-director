@@ -30,10 +30,12 @@ export { comboColourOf, resolveComboColours } from './objects/combo.ts';
 
 export * from './rules/mods.ts';
 export type * from './rules/types.ts';
-export { stableRules } from './rules/stable/rules.ts';
+export * from './rules/results.ts';
+export { createRules } from './rules/create.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
-export { beatmapEndTime, playInputs } from './game/playback.ts';
+export { framesFromInputs } from './game/frames.ts';
+export { beatmapEndTime, playFrames } from './game/playback.ts';
 export { generateAutoInputs } from './auto/auto.ts';
 export { AUTO_CURSOR_STYLES } from './auto/auto-cursor.ts';
 export type { AutoCursorOptions, AutoCursorStyle } from './auto/auto-cursor.ts';

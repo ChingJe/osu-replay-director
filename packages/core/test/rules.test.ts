@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clockRate, hasMod, normalizeMods } from '../src/rules/mods.ts';
 import type { AppliedMod } from '../src/rules/mods.ts';
-import { stableRules } from '../src/rules/stable/rules.ts';
+import { createRules } from '../src/rules/create.ts';
 import type { RuleSet } from '../src/rules/types.ts';
 import { click, judgements, makeGame, ofType } from './game-helpers.ts';
 import { applied } from './mods.ts';
@@ -74,18 +74,29 @@ describe('normalizeMods', () => {
     expect(hasMod(applied('NF', 'HD'), 'HD')).toBe(true);
     expect(hasMod(applied('NF', 'HD'), 'DT')).toBe(false);
   });
+
+  it('writes acronyms in upper case and compares them in any case', () => {
+    expect(normalizeMods([speed('hd'), speed('Dt', 1.2), speed('DT', 1.8)])).toEqual([
+      speed('HD'),
+      speed('DT', 1.2),
+    ]);
+    expect(hasMod(applied('hd'), 'HD')).toBe(true);
+    expect(hasMod(applied('HD'), 'hd')).toBe(true);
+    expect(clockRate([speed('nc', 1.3)])).toBe(1.3);
+  });
 });
 
 describe('GameOptions.rules', () => {
   // OD 8: stable's windows are 32 / 76 / 120.
   const CIRCLE = { hitObjects: ['256,192,1000,1,0'] };
+  const noFail = createRules({ client: 'stable', mods: applied('NF') });
   const wide: RuleSet = {
-    ...stableRules,
+    ...noFail,
     hitWindows: () => ({ hit300: 10, hit100: 20, hit50: 200 }),
   };
 
   it('defaults to stable', () => {
-    expect(makeGame(CIRCLE).rules).toBe(stableRules);
+    expect(makeGame(CIRCLE).rules.client).toBe('stable');
   });
 
   it('takes the hit windows from the rule set', () => {
@@ -125,7 +136,7 @@ describe('GameOptions.rules', () => {
 
     const before = makeGame(SLIDER, {
       mods: applied('NF'),
-      rules: { ...stableRules, inputsBeforeEvents: true },
+      rules: { ...noFail, inputsBeforeEvents: true },
     });
     follow(before, 1496);
     const events = before.release(1500, 'k1');
@@ -148,10 +159,10 @@ describe('GameOptions.rules', () => {
       const lost = ofType(game.advance(1600), 'sliderTracking').find((event) => !event.tracking);
       return lost!.time;
     };
-    const onGrid = lostAt(stableRules);
+    const onGrid = lostAt(noFail);
     expect(onGrid).toBeLessThan(1500);
     expect((onGrid - 1000) % 8).toBe(0);
     // Without inputs the next evaluation point is the tick.
-    expect(lostAt({ ...stableRules, evaluation: { kind: 'inputTimes' } })).toBe(1500);
+    expect(lostAt({ ...noFail, evaluation: { kind: 'inputTimes' } })).toBe(1500);
   });
 });

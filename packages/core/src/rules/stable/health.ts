@@ -5,7 +5,7 @@
  * values meant to be tuned by feel.
  */
 
-import type { HitResult } from '../types.ts';
+import type { BaseResult } from '../results.ts';
 
 export const HEALTH_CONSTANTS = {
   /** Health at the start of play. */
@@ -42,7 +42,7 @@ export function healthGainFactor(hpDrainRate: number): number {
 }
 
 /** Health change of the result of a circle, a whole slider or a spinner. */
-export function healthChangeForResult(result: HitResult, hpDrainRate: number): number {
+export function healthChangeForResult(result: BaseResult, hpDrainRate: number): number {
   const c = HEALTH_CONSTANTS;
   switch (result) {
     case 300:

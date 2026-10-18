@@ -1,27 +1,28 @@
 /**
- * One loaded playback of a fixed input sequence (Auto's, or a replay's): the
- * engine, the inputs, the music clock, the hit sounds and the renderer,
+ * One loaded playback of a fixed frame sequence (Auto's, or a replay's): the
+ * engine, the frames, the music clock, the hit sounds and the renderer,
  * driven once per animation frame.
  *
- * Every frame reads the music clock, feeds the engine the inputs that are
- * due by then, lets the engine process everything up to that time and draws.
+ * Every animation frame reads the music clock, feeds the engine the frames
+ * that are due by then, lets the engine process everything up to that time
+ * and draws.
  * The engine's events update the per-object play state the renderer draws
  * from.
  *
- * The sounds do not wait for the frame that reaches them: the inputs are
- * fixed, so every sound of the playback is known in advance, and each is
+ * The sounds do not wait for the animation frame that reaches them: the
+ * frames are fixed, so every sound of the playback is known in advance, and each is
  * scheduled on the audio clock a little ahead, at the exact moment the music
  * reaches its time. Whatever changes that moment (a pause, a move, a speed
  * change) cancels the sounds that have not played yet; they are scheduled
  * again from the new state.
  *
  * Moving to another time starts a fresh attempt held there: a new engine is
- * brought up to the target at once, without a sound, by the same inputs, so
+ * brought up to the target at once, without a sound, by the same frames, so
  * everything before it is played exactly as it would have been.
  */
 
-import { clockRate, playInputs } from '@ord/core';
-import type { AppliedMod, Game, GameEvent, GameInput, ProcessedBeatmap } from '@ord/core';
+import { playFrames } from '@ord/core';
+import type { Game, GameEvent, GameFrame, ProcessedBeatmap } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import type { SoundHandle } from '../audio/sample-bank.ts';
@@ -74,16 +75,12 @@ export type SessionHitSounds = Pick<
 
 export interface SessionOptions {
   beatmap: ProcessedBeatmap;
-  /** Every input of the play, in time order (beatmap time). */
-  inputs: readonly GameInput[];
-  /**
-   * The mods of the play. They set the clock rate (DT, HT and their speed
-   * setting); `createGame` must make engines with the same mods.
-   */
-  mods: readonly AppliedMod[];
+  /** Every frame of the play, in time order (beatmap time). */
+  frames: readonly GameFrame[];
   /**
    * Makes a fresh engine for the beatmap, with the rules and the mods of the
-   * play; called once per attempt and once to work out the sounds.
+   * play; called once per attempt and once to work out the sounds. The
+   * engine's clock rate (DT, HT and their speed setting) is the playback's.
    */
   createGame(): Game;
   /** Where the playback starts from the beginning: the start of the song progress pie's intro. */
@@ -96,23 +93,26 @@ export interface SessionOptions {
    * pitch as the spinner fills up. True when absent, as in stable.
    */
   spinnerFrequencyModulate?: boolean;
-  /** Called once per attempt when every object has been judged. */
+  /** Called once per attempt when every object has been judged or the player failed. */
   onComplete?(): void;
 }
 
 export class PlaybackSession {
   private readonly options: SessionOptions;
   private readonly beatmap: ProcessedBeatmap;
-  /** The whole input sequence in beatmap time. */
-  private readonly inputs: readonly GameInput[];
-  /** The next input of `inputs` to feed the engine. */
-  private inputIndex = 0;
+  /** The whole frame sequence in beatmap time. */
+  private readonly frames: readonly GameFrame[];
+  /** The next frame of `frames` to feed the engine. */
+  private frameIndex = 0;
   /** Beatmap ms per real ms at normal playback speed: the mods' clock rate. */
   private readonly modsRate: number;
   private engine: Game;
   private states: PlayStates;
   private current: SessionStatus = 'idle';
-  /** The attempt was moved past the end of the beatmap: it completes as soon as it begins. */
+  /**
+   * The attempt was moved past its end (the last judgement or a fail): it
+   * completes as soon as it begins.
+   */
   private completedEarly = false;
   private readonly notifications: RenderNotification[] = [];
   private readonly frame: RenderFrame;
@@ -134,10 +134,10 @@ export class PlaybackSession {
     this.options = options;
     this.renderer = options.renderer;
     this.beatmap = options.beatmap;
-    this.inputs = options.inputs;
-    this.modsRate = clockRate(options.mods);
-    this.sounds = soundTimeline(playInputs(options.createGame(), this.inputs), this.beatmap);
+    this.frames = options.frames;
+    this.sounds = soundTimeline(playFrames(options.createGame(), this.frames), this.beatmap);
     this.engine = options.createGame();
+    this.modsRate = this.engine.clockRate;
     this.states = new PlayStates(this.beatmap);
     this.frame = {
       time: 0,
@@ -202,7 +202,7 @@ export class PlaybackSession {
 
   /**
    * Sets up a fresh attempt held at `time`: a new engine brought up to that
-   * time by the inputs (silently), blank state before that, the clock
+   * time by the frames (silently), blank state before that, the clock
    * stopped there. Nothing of an earlier attempt survives.
    */
   prepare(time: number): void {
@@ -217,7 +217,7 @@ export class PlaybackSession {
     // From the start of the playback rather than from `time`: the intro's
     // countdown reads the same wherever the playback is moved to.
     this.countdowns = countdownSections(this.beatmap, this.options.introStart, this.modsRate);
-    this.inputIndex = 0;
+    this.frameIndex = 0;
     this.completedEarly = false;
     this.notifications.length = 0;
     this.renderer.reset();
@@ -312,34 +312,33 @@ export class PlaybackSession {
     this.draw(now);
   }
 
-  /** Brings the fresh engine up to `target` with the inputs, without a sound. */
+  /** Brings the fresh engine up to `target` with the frames, without a sound. */
   private catchUp(target: number): void {
-    const inputs = this.inputs;
-    const engine = this.engine;
     const events: GameEvent[] = [];
-    let index = 0;
-    // Up to and with the target, as a frame at that time would have it.
-    while (index < inputs.length && inputs[index]!.time <= target) {
-      for (const event of engine.applyInput(inputs[index++]!)) events.push(event);
-    }
-    for (const event of engine.advance(target)) events.push(event);
-    this.inputIndex = index;
+    // Up to and with the target, as an animation frame at that time would have it.
+    this.feedFrames(target, events);
+    for (const event of this.engine.advance(target)) events.push(event);
     for (const event of events) {
       this.states.apply(event);
-      if (event.type === 'completed') this.completedEarly = true;
+      if (event.type === 'completed' || event.type === 'failed') this.completedEarly = true;
     }
   }
 
-  /** Brings the engine up to `now`: the inputs due by then, then everything that happens by itself. */
+  /** Brings the engine up to `now`: the frames due by then, then everything that happens by itself. */
   private process(now: number): void {
-    const engine = this.engine;
     const events: GameEvent[] = [];
-    const inputs = this.inputs;
-    while (this.inputIndex < inputs.length && inputs[this.inputIndex]!.time <= now) {
-      for (const event of engine.applyInput(inputs[this.inputIndex++]!)) events.push(event);
-    }
-    for (const event of engine.advance(now)) events.push(event);
+    this.feedFrames(now, events);
+    for (const event of this.engine.advance(now)) events.push(event);
     this.handle(events);
+  }
+
+  /** Feeds the engine the frames up to and with `time`; after the last one, says so. */
+  private feedFrames(time: number, events: GameEvent[]): void {
+    const { engine, frames } = this;
+    while (this.frameIndex < frames.length && frames[this.frameIndex]!.time <= time) {
+      for (const event of engine.applyFrame(frames[this.frameIndex++]!)) events.push(event);
+    }
+    if (this.frameIndex === frames.length) engine.endInput();
   }
 
   private handle(events: readonly GameEvent[]): void {
@@ -351,7 +350,7 @@ export class PlaybackSession {
           objectIndex: event.objectIndex,
           time: event.time,
         });
-      } else if (event.type === 'completed') {
+      } else if (event.type === 'completed' || event.type === 'failed') {
         this.complete();
       }
     }
@@ -406,7 +405,10 @@ export class PlaybackSession {
     return low;
   }
 
-  /** Every object is judged. The music runs on so that the last animations play out. */
+  /**
+   * Every object is judged, or the player failed: nothing is judged any
+   * more. The music runs on so that the last animations play out.
+   */
   private complete(): void {
     if (this.current === 'completed') return;
     this.stopLoops();

@@ -1,14 +1,14 @@
 /**
- * Playing a fixed input sequence (Auto's, or later a replay's) through the
+ * Playing a fixed sequence of frames (Auto's, or a replay's) through the
  * engine, and the times that takes.
  */
 
 import type { ProcessedBeatmap, Slider } from '../objects/types.ts';
-import type { AppliedMod } from '../rules/mods.ts';
-import { stableRules } from '../rules/stable/rules.ts';
+import { createRules } from '../rules/create.ts';
 import type { RuleSet } from '../rules/types.ts';
+import { framesFromInputs } from './frames.ts';
 import type { Game } from './game.ts';
-import type { GameEvent, GameInput } from './types.ts';
+import type { GameEvent, GameFrame, GameInput } from './types.ts';
 
 /**
  * The last scoring point of `slider`: the later of its tail judgement and
@@ -24,31 +24,53 @@ export function sliderLastPoint(slider: Slider): number {
 
 /**
  * Time by which every object of `beatmap` has certainly been judged under
- * `rules` with `mods` (default: stable's rules without mods).
+ * `rules` (default: stable's rules without mods), once no frame follows:
+ * the last end or scoring point, plus the 50 hit window.
  */
 export function beatmapEndTime(
   beatmap: ProcessedBeatmap,
-  rules: RuleSet = stableRules,
-  mods: readonly AppliedMod[] = [],
+  rules: RuleSet = createRules({ client: 'stable' }),
 ): number {
   let end = 0;
-  for (const object of beatmap.hitObjects) end = Math.max(end, object.endTime);
-  return end + rules.hitWindows(beatmap.difficulty, mods).hit50;
+  for (const object of beatmap.hitObjects) {
+    end = Math.max(end, object.endTime);
+    if (object.kind !== 'slider') continue;
+    for (const event of object.events) {
+      if (event.kind !== 'head') end = Math.max(end, rules.slider.pointTiming(object, event).time);
+    }
+  }
+  return end + rules.hitWindows(beatmap.difficulty).hit50;
 }
 
 /**
- * Feeds `inputs` to `game` in order, then advances to `endTime` (default: the
- * time by which everything has been judged). Returns all events in order.
+ * Feeds `frames` to `game` in order, says that no frame follows, then
+ * advances to `endTime` (default: the time by which everything has been
+ * judged). Returns all events in order.
+ */
+export function playFrames(
+  game: Game,
+  frames: readonly GameFrame[],
+  endTime: number = beatmapEndTime(game.beatmap, game.rules),
+): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (const frame of frames) {
+    for (const event of game.applyFrame(frame)) events.push(event);
+  }
+  game.endInput();
+  for (const event of game.advance(endTime)) events.push(event);
+  return events;
+}
+
+/**
+ * `playFrames` with the frames of `inputs` (see `framesFromInputs`).
+ *
+ * @internal Only tests call it so far: the application turns inputs into
+ * frames once and plays those.
  */
 export function playInputs(
   game: Game,
   inputs: readonly GameInput[],
-  endTime: number = beatmapEndTime(game.beatmap, game.rules, game.mods),
+  endTime: number = beatmapEndTime(game.beatmap, game.rules),
 ): GameEvent[] {
-  const events: GameEvent[] = [];
-  for (const input of inputs) {
-    for (const event of game.applyInput(input)) events.push(event);
-  }
-  for (const event of game.advance(endTime)) events.push(event);
-  return events;
+  return playFrames(game, framesFromInputs(inputs, game.keys), endTime);
 }

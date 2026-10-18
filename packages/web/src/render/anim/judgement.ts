@@ -9,15 +9,16 @@
  * (Copyright (c) ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
  */
 
-import type { HitResult } from '@ord/core';
+import type { BaseResult, HitResult } from '@ord/core';
 import { easeInQuad, progress } from './easing.ts';
 
 /**
  * The judgement whose sprite shows for an object's result: none while it is
- * unjudged, and none for a 300 when 300s are hidden (the other results always
- * show).
+ * unjudged, none for a result without a sprite (only 300, 100, 50 and miss
+ * have one), and none for a 300 when 300s are hidden.
  */
-export function shownJudgement(result: HitResult | null, hideHit300: boolean): HitResult | null {
+export function shownJudgement(result: HitResult | null, hideHit300: boolean): BaseResult | null {
+  if (typeof result !== 'number') return null;
   return result === 300 && hideHit300 ? null : result;
 }
 

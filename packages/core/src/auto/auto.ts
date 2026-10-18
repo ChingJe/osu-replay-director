@@ -44,13 +44,13 @@
  * cannot have its tail hit by a click made exactly at its start time.
  */
 
-import type { Vec2 } from '../types.ts';
+import type { InputSource, Vec2 } from '../types.ts';
 import { sliderBallPositionAt } from '../objects/slider.ts';
 import type { HitObject, ProcessedBeatmap, Slider } from '../objects/types.ts';
-import { SPINNER_MAX_SPEED } from '../rules/spinner.ts';
+import { SPINNER_MAX_SPEED } from '../rules/stable/spinner-model.ts';
 import { clockRate } from '../rules/mods.ts';
 import type { AppliedMod } from '../rules/mods.ts';
-import type { GameInput, InputSource } from '../game/types.ts';
+import type { GameInput } from '../game/types.ts';
 import { sliderLastPoint } from '../game/playback.ts';
 import { normalizeAutoCursor } from './auto-cursor.ts';
 import type { AutoCursorOptions } from './auto-cursor.ts';
@@ -68,7 +68,7 @@ export const AUTO_CIRCLE_HOLD = 50;
 /** Distance from the spinner centre at which Auto spins. */
 export const AUTO_SPIN_RADIUS = 50;
 
-/** Auto's spinning speed as a fraction of the speed cap. */
+/** Auto's spinning speed as a fraction of stable's speed cap. */
 export const AUTO_SPIN_SPEED_FACTOR = 0.99;
 
 export interface AutoOptions {

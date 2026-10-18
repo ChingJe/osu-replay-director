@@ -5,11 +5,11 @@ import type { Container } from 'pixi.js';
 import { frameIndex } from '../animation.ts';
 import type { RenderContext } from '../context.ts';
 import type { AnimationName } from '../skin-textures.ts';
-import type { HitResult } from '@ord/core';
+import type { BaseResult } from '@ord/core';
 import { createJudgementState, judgement, shownJudgement } from '../anim/judgement.ts';
 import type { ObjectPlayState } from '../types.ts';
 
-const ELEMENT: Readonly<Record<HitResult, AnimationName>> = {
+const ELEMENT: Readonly<Record<BaseResult, AnimationName>> = {
   0: 'hit0',
   50: 'hit50',
   100: 'hit100',

@@ -111,7 +111,7 @@ describe('Auto cursor styles (synthetic map)', () => {
       // the circle: never worse than lazer.
       const natural = results(cursor);
       natural.forEach((result, i) => {
-        expect(result!).toBeGreaterThanOrEqual(reference[i]!);
+        expect(result as number).toBeGreaterThanOrEqual(reference[i] as number);
       });
     }
   });

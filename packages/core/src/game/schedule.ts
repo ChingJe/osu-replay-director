@@ -1,11 +1,11 @@
 /**
  * The things the engine does by itself at times known in advance (hit
  * window deadlines, slider starts, scoring points and ends, spinner starts
- * and ends), built once per beatmap and run in time order.
+ * and ends), built once per play and run in time order.
  */
 
-import type { ProcessedBeatmap } from '../objects/types.ts';
-import type { HitWindows } from '../rules/types.ts';
+import type { ProcessedBeatmap, Slider } from '../objects/types.ts';
+import type { JudgementTiming } from '../rules/types.ts';
 
 /** Order of things scheduled for the same time. */
 const PRIORITY_START = 0;
@@ -22,6 +22,9 @@ type ScheduledAction =
   | 'spinnerStart'
   | 'spinnerEnd';
 
+/** Which `JudgementTiming` setting says when a scheduled thing happens. */
+export type ScheduledGroup = keyof Pick<JudgementTiming, 'scoringPoints' | 'deadlines'>;
+
 /** Something that happens by itself at a time known in advance. */
 export interface Scheduled {
   readonly time: number;
@@ -30,18 +33,30 @@ export interface Scheduled {
   /** Index into `Slider.events` for `sliderPoint`, otherwise 0. */
   readonly eventIndex: number;
   readonly action: ScheduledAction;
+  readonly group: ScheduledGroup;
+}
+
+/** Sorts scheduled things: by time, then priority, then object and scoring point. */
+export function compareScheduled(a: Scheduled, b: Scheduled): number {
+  return (
+    a.time - b.time ||
+    a.priority - b.priority ||
+    a.objectIndex - b.objectIndex ||
+    a.eventIndex - b.eventIndex
+  );
 }
 
 /**
- * Everything scheduled for `beatmap`, sorted by time, then by priority
- * (starts, scoring points, deadlines, ends), then by object and scoring
- * point. A circle or slider head is missed `hitWindows.hit50` after its time.
+ * Everything scheduled for `beatmap`, sorted by `compareScheduled` (starts,
+ * scoring points, deadlines, ends at equal times). A circle or slider head
+ * is missed `hit50` after its time; a slider's tick, repeat or tail is
+ * judged at `pointTime(slider, eventIndex)`.
  */
 export function buildSchedule(
   beatmap: ProcessedBeatmap,
-  hitWindows: Readonly<HitWindows>,
+  hit50: number,
+  pointTime: (slider: Slider, eventIndex: number) => number,
 ): Scheduled[] {
-  const hit50 = hitWindows.hit50;
   const schedule: Scheduled[] = [];
   const add = (
     time: number,
@@ -50,7 +65,9 @@ export function buildSchedule(
     action: ScheduledAction,
     eventIndex = 0,
   ): void => {
-    schedule.push({ time, priority, objectIndex, eventIndex, action });
+    const group: ScheduledGroup =
+      priority === PRIORITY_START || priority === PRIORITY_POINT ? 'scoringPoints' : 'deadlines';
+    schedule.push({ time, priority, objectIndex, eventIndex, action, group });
   };
 
   for (const object of beatmap.hitObjects) {
@@ -62,7 +79,13 @@ export function buildSchedule(
         add(object.time, PRIORITY_START, object.index, 'sliderStart');
         object.events.forEach((event, eventIndex) => {
           if (event.kind === 'head') return;
-          add(event.time, PRIORITY_POINT, object.index, 'sliderPoint', eventIndex);
+          add(
+            pointTime(object, eventIndex),
+            PRIORITY_POINT,
+            object.index,
+            'sliderPoint',
+            eventIndex,
+          );
         });
         add(object.time + hit50, PRIORITY_DEADLINE, object.index, 'headDeadline');
         add(object.endTime, PRIORITY_END, object.index, 'sliderEnd');
@@ -74,11 +97,5 @@ export function buildSchedule(
     }
   }
 
-  return schedule.sort(
-    (a, b) =>
-      a.time - b.time ||
-      a.priority - b.priority ||
-      a.objectIndex - b.objectIndex ||
-      a.eventIndex - b.eventIndex,
-  );
+  return schedule.sort(compareScheduled);
 }

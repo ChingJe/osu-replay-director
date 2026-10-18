@@ -1,0 +1,166 @@
+/**
+ * Turning judgements into score, health and events: every result the engine
+ * decides goes through here, in order, and so do failing and finishing.
+ */
+
+import type { HitObject, ProcessedBeatmap, Slider, Spinner } from '../objects/types.ts';
+import { isHit } from '../rules/results.ts';
+import type { HitResult } from '../rules/results.ts';
+import type {
+  HealthProcessor,
+  Judgement,
+  RuleSet,
+  ScoreProcessor,
+  SpinnerSpin,
+} from '../rules/types.ts';
+import type { CircleState, GameEvent, SliderState, SpinnerState } from './types.ts';
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+export type MutableCircleState = Mutable<CircleState>;
+export type MutableSliderState = Mutable<Omit<SliderState, 'points'>> & {
+  points: (boolean | null)[];
+};
+export type MutableSpinnerState = Mutable<SpinnerState>;
+export type MutableObjectState = MutableCircleState | MutableSliderState | MutableSpinnerState;
+
+export class Judge {
+  readonly scoreProcessor: ScoreProcessor;
+  readonly healthProcessor: HealthProcessor;
+  private readonly states: readonly MutableObjectState[];
+  /** Runs when the player fails, before the `failed` event (to stop what is going on). */
+  private readonly onFail: (time: number, events: GameEvent[]) => void;
+  private judgedCount = 0;
+  private hasFailed = false;
+  private hasFinished = false;
+
+  constructor(
+    rules: RuleSet,
+    beatmap: ProcessedBeatmap,
+    states: readonly MutableObjectState[],
+    onFail: (time: number, events: GameEvent[]) => void,
+  ) {
+    this.scoreProcessor = rules.createScoreProcessor(beatmap);
+    this.healthProcessor = rules.createHealthProcessor(beatmap);
+    this.states = states;
+    this.onFail = onFail;
+  }
+
+  get failed(): boolean {
+    return this.hasFailed;
+  }
+
+  get finished(): boolean {
+    return this.hasFinished;
+  }
+
+  /** After a fail or after the last judgement nothing changes any more. */
+  get ended(): boolean {
+    return this.hasFailed || this.hasFinished;
+  }
+
+  /** Every object has its result. */
+  get allJudged(): boolean {
+    return this.judgedCount === this.states.length;
+  }
+
+  /** Gives a circle, a whole slider or a spinner its result. */
+  judgeObject(object: HitObject, result: HitResult, time: number, events: GameEvent[]): void {
+    const state = this.states[object.index]!;
+    state.result = result;
+    state.judgedTime = time;
+
+    const judgement: Judgement = { type: 'object', object, result };
+    const { scoreGained, comboLost } = this.scoreProcessor.apply(judgement);
+    events.push({
+      type: 'judgement',
+      time,
+      objectIndex: object.index,
+      objectKind: object.kind,
+      result,
+      position: object.kind === 'slider' ? object.stackedEndPosition : object.stackedPosition,
+      scoreGained,
+      combo: this.scoreProcessor.combo,
+    });
+    this.reportComboBreak(comboLost, time, events);
+    this.applyHealth(judgement, time, events);
+    this.judgedCount++;
+    if (!this.ended && this.allJudged) this.complete(time, events);
+  }
+
+  /** Scores a slider's head, tick, repeat or tail. */
+  judgeSliderPoint(
+    slider: Slider,
+    eventIndex: number,
+    result: HitResult,
+    time: number,
+    events: GameEvent[],
+  ): void {
+    const point = slider.events[eventIndex]!;
+    const judgement: Judgement = { type: 'sliderPoint', slider, point, result };
+    const { scoreGained, comboLost } = this.scoreProcessor.apply(judgement);
+    events.push({
+      type: 'sliderPoint',
+      time,
+      objectIndex: slider.index,
+      eventIndex,
+      kind: point.kind,
+      hit: isHit(result),
+      result,
+      position: point.stackedPosition,
+      scoreGained,
+      combo: this.scoreProcessor.combo,
+    });
+    this.reportComboBreak(comboLost, time, events);
+    this.applyHealth(judgement, time, events);
+  }
+
+  /** Scores a rotation a spinner completed. */
+  judgeSpin(
+    spinner: Spinner,
+    spin: SpinnerSpin,
+    requiredSpins: number,
+    time: number,
+    events: GameEvent[],
+  ): void {
+    const judgement: Judgement = {
+      type: 'spinnerSpin',
+      spinner,
+      spins: spin.spins,
+      bonus: spin.bonus,
+      result: spin.result,
+    };
+    const { scoreGained } = this.scoreProcessor.apply(judgement);
+    events.push({
+      type: 'spinnerSpin',
+      time,
+      objectIndex: spinner.index,
+      spins: spin.spins,
+      requiredSpins,
+      cleared: spin.cleared,
+      bonus: spin.bonus,
+      scoreGained,
+    });
+    this.applyHealth(judgement, time, events);
+  }
+
+  fail(time: number, events: GameEvent[]): void {
+    this.hasFailed = true;
+    this.onFail(time, events);
+    events.push({ type: 'failed', time });
+  }
+
+  complete(time: number, events: GameEvent[]): void {
+    this.hasFinished = true;
+    events.push({ type: 'completed', time });
+  }
+
+  /** Reports the combo a judgement broke; nothing when there was none to lose. */
+  private reportComboBreak(lost: number, time: number, events: GameEvent[]): void {
+    if (lost > 0) events.push({ type: 'comboBreak', time, combo: lost });
+  }
+
+  private applyHealth(judgement: Judgement, time: number, events: GameEvent[]): void {
+    if (this.healthProcessor.apply(judgement, time) && !this.ended) this.fail(time, events);
+  }
+}

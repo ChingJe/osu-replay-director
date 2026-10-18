@@ -11,6 +11,7 @@
  * (Copyright (c) ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
  */
 
+import { isHit } from '@ord/core';
 import type { GameEvent, HitSoundInfo, ProcessedBeatmap, Slider, SpinnerState } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { SkinSoundName } from '../audio/hitsounds.ts';
@@ -59,7 +60,7 @@ export function soundActionFor(event: GameEvent, beatmap: ProcessedBeatmap): Sou
   switch (event.type) {
     case 'judgement': {
       // A slider's own judgement is silent: its points and its end sound.
-      if (event.objectKind === 'slider' || event.result === 0) return null;
+      if (event.objectKind === 'slider' || !isHit(event.result)) return null;
       const object = beatmap.hitObjects[event.objectIndex];
       return object ? { type: 'hit', info: object.hitSound } : null;
     }

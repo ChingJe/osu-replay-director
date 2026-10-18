@@ -5,6 +5,12 @@ export interface Vec2 {
   y: number;
 }
 
+/**
+ * Identifies one independent click source (a key or a mouse button). Any
+ * distinct values work, e.g. `'key1'`, `'key2'`, `'mouseLeft'`.
+ */
+export type InputSource = string | number;
+
 /** 8-bit RGB colour (0-255 per channel). */
 export interface Rgb {
   r: number;

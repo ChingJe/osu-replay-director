@@ -9,6 +9,7 @@ import { drainRanges, timeAfterWithinRanges, timeWithinRanges } from '../drain-r
 import type { TimeRange } from '../drain-ranges.ts';
 import { hasMod } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
+import { isHit } from '../results.ts';
 import type { HealthProcessor, Judgement } from '../types.ts';
 import {
   HEALTH_CONSTANTS,
@@ -48,17 +49,19 @@ export class StableHealthProcessor implements HealthProcessor {
   }
 
   /**
-   * Results of circles, sliders and spinners and every slider scoring point
-   * but the tail change health; spinner rotations do not.
+   * The 300s, 100s, 50s and misses of circles, sliders and spinners and
+   * every slider scoring point but the tail change health; spinner
+   * rotations do not.
    */
   apply(judgement: Judgement, time: number): boolean {
     switch (judgement.type) {
       case 'object':
+        if (typeof judgement.result !== 'number') return false;
         this.change(healthChangeForResult(judgement.result, this.hp), time);
         break;
       case 'sliderPoint':
         if (judgement.point.kind === 'tail') return false;
-        this.change(healthChangeForSliderPoint(judgement.hit, this.hp), time);
+        this.change(healthChangeForSliderPoint(isHit(judgement.result), this.hp), time);
         break;
       case 'spinnerSpin':
         return false;

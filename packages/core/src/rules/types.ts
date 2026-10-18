@@ -1,11 +1,13 @@
 /**
  * The seam between the gameplay engine and the rules of a particular game
- * client (`RuleSet`), and the result types both sides share.
+ * client (`RuleSet`), and the types both sides share.
  *
- * The engine (`Game`) owns time, inputs, object state and events. Whatever
- * differs between osu! stable and osu!lazer (hit windows, which object a
- * click goes to, how a slider or spinner is judged, scoring, health and
- * failing) is asked of the rule set through these interfaces.
+ * The engine (`Game`) owns time, frames, object state and events. Whatever
+ * differs between osu! stable and osu!lazer (when things are judged, hit
+ * windows, which object a click goes to, how sliders are tracked and judged,
+ * how spinners turn, scoring, health and failing) is asked of the rule set
+ * through these interfaces. A rule set is made for one set of mods (see
+ * `createRules`), so none of its functions takes the mods again.
  */
 
 import type {
@@ -16,17 +18,9 @@ import type {
   SliderEvent,
   Spinner,
 } from '../objects/types.ts';
+import type { InputSource, Vec2 } from '../types.ts';
 import type { AppliedMod } from './mods.ts';
-
-/** Result of a circle, a whole slider or a spinner. 0 is a miss. */
-export type HitResult = 300 | 100 | 50 | 0;
-
-export interface HitCounts {
-  count300: number;
-  count100: number;
-  count50: number;
-  countMiss: number;
-}
+import type { BaseResult, HitResult, HitStatistics } from './results.ts';
 
 /** `SSH` and `SH` are the silver SS and S shown when Hidden is on. */
 export type Grade = 'SSH' | 'SS' | 'SH' | 'S' | 'A' | 'B' | 'C' | 'D';
@@ -35,10 +29,6 @@ export type Grade = 'SSH' | 'SS' | 'SH' | 'S' | 'A' | 'B' | 'C' | 'D';
  * One-sided hit windows in milliseconds. A hit with timing error `e` earns a
  * result when `|e| < window`; a circle or slider head that is still
  * unjudged `hit50` after its time is missed.
- *
- * Varies between rule sets: the formulas from OD (stable truncates or
- * rounds differently from lazer) and how mods such as HR, EZ and the speed
- * mods change them.
  */
 export interface HitWindows {
   hit300: number;
@@ -46,93 +36,289 @@ export interface HitWindows {
   hit50: number;
 }
 
+// ------------------------------------------------------------------ timing
+
+/**
+ * When the engine looks at the cursor and keys between frames: whether a
+ * slider is tracked, and how far a spinner has turned.
+ *
+ * - `'fixedGrid'`: at every frame and on a grid of `interval` milliseconds
+ *   counted from each slider's and spinner's start, so that results do not
+ *   depend on how often the engine is advanced.
+ * - `'inputTimes'`: at frames only, as stable does with a replay (every
+ *   replay frame is a frame, even when nothing changes).
+ */
+export type EvaluationPoints =
+  { readonly kind: 'fixedGrid'; readonly interval: number } | { readonly kind: 'inputTimes' };
+
+/**
+ * When something scheduled for time T happens:
+ *
+ * - `'atTime'`: at T itself, with the cursor and keys of the last frame
+ *   before it.
+ * - `'atNextFrame'`: at the first frame at or after T, with that frame's
+ *   cursor and keys, and at that frame's time (stable judges replays only on
+ *   their frames). Once `Game.endInput` says no frame follows, everything
+ *   happens at its own time again.
+ */
+export type ScheduledTiming = 'atTime' | 'atNextFrame';
+
+/** When the things the engine schedules happen (see `ScheduledTiming`). */
+export interface JudgementTiming {
+  /**
+   * Things that look at the cursor: slider and spinner starts and the
+   * slider scoring points (ticks, repeats, tails).
+   */
+  readonly scoringPoints: ScheduledTiming;
+  /**
+   * Deadlines and ends: circles and slider heads missed by their hit window,
+   * slider and spinner ends.
+   */
+  readonly deadlines: ScheduledTiming;
+  /**
+   * With `scoringPoints: 'atNextFrame'`, at most this many scoring points of
+   * one slider are judged at one frame; the rest (and the slider's end) wait
+   * for the next frame. `Infinity` for no limit.
+   */
+  readonly maxPointsPerFrame: number;
+}
+
+// ------------------------------------------------------------------ clicks
+
 /** Why a click on an object only shook it. */
 export type ShakeReason = 'notelock' | 'early';
 
-/**
- * What the rule set needs to know to decide what a click does.
- *
- * `targets` (circles and sliders, sorted by time) and `first`, the index of
- * the earliest one whose circle or head is unjudged (`targets.length` when
- * there is none), are maintained by the engine: every target before `first`
- * is judged.
- */
+/** What the rule set needs to know to decide what a click does. */
 export interface ClickContext {
   /** Time of the click. */
   readonly time: number;
-  /** Circles and sliders in time order: the objects a click can land on. */
-  readonly targets: readonly HitObject[];
-  readonly first: number;
+  /** The click source that went down. */
+  readonly source: InputSource;
+  /** Where the cursor is. */
+  readonly cursor: Readonly<Vec2>;
+  /** Every object in time order, spinners included (`ProcessedBeatmap.hitObjects`). */
+  readonly objects: readonly HitObject[];
+  /**
+   * Index into `objects` of the earliest circle or slider whose circle or
+   * head is unjudged (`objects.length` when there is none). Every circle and
+   * slider head before it is judged.
+   */
+  readonly firstPending: number;
+  /**
+   * Index into `objects` of the earliest object that is not finished
+   * (`objects.length` when there is none). Every object before it is finished.
+   */
+  readonly firstUnfinished: number;
   readonly preempt: number;
   readonly hitWindows: Readonly<HitWindows>;
   /** Whether the cursor is on the circle or slider head. */
   isUnderCursor(object: HitObject): boolean;
   /** Whether the circle or slider head is still unjudged. */
   isPending(object: HitObject): boolean;
+  /**
+   * Whether the object has its final result: a judged circle, a slider
+   * whose result is given, an ended spinner.
+   */
+  isFinished(object: HitObject): boolean;
 }
 
 /**
  * What a click does to a circle or slider head.
  *
- * `missedBefore` lists earlier, still unjudged targets that the click
- * judges as missed before its own target, in time order (lazer misses the
- * objects a hit skips over; stable's notelock never does). The engine
- * judges them first, at the click's time.
+ * `result` is the timing result; a slider head's own result is
+ * `SliderRules.headResult` of it. `missedBefore` lists earlier, still
+ * unjudged circles and slider heads that the click judges as missed before
+ * its own target, in time order (lazer misses the objects a hit skips over;
+ * stable's notelock never does).
  */
 export type ClickResolution =
   | {
       readonly target: HitObject;
       /** The circle or slider head is judged: hit with `result`, or missed (`result` 0). */
       readonly action: 'hit' | 'miss';
-      readonly result: HitResult;
+      readonly result: BaseResult;
       readonly missedBefore?: readonly HitObject[];
     }
   | {
       readonly target: HitObject;
-      /** The object shakes and stays unjudged. */
+      /** The object shakes and stays unjudged; the click is used up. */
       readonly action: 'shake';
       readonly reason: ShakeReason;
     };
 
-/** A finished slider, for working out its result. */
-export interface SliderJudgementState {
-  readonly slider: Slider;
-  /** One entry per `slider.events`: true when hit, false when missed. */
-  readonly points: readonly (boolean | null)[];
+// ----------------------------------------------------------------- sliders
+
+/** When a slider's tick, repeat or tail is judged. */
+export interface SliderPointTiming {
+  /**
+   * The point is judged from the slider's tracking (by
+   * `SliderRules.pointResult`) at this time (see
+   * `JudgementTiming.scoringPoints`), unless it was judged before.
+   */
+  readonly time: number;
+  /**
+   * From this time on, an evaluation that finds the slider tracked judges
+   * the point at once, once every point before it is judged (lazer's tail).
+   * Absent: only at `time`.
+   */
+  readonly earlyFrom?: number;
+  /**
+   * The point is not judged before the slider's head (lazer); one whose
+   * time comes earlier waits and is judged when the head is.
+   */
+  readonly afterHead?: boolean;
+}
+
+/** The cursor and keys at one evaluation of a slider's tracking. */
+export interface TrackingSample {
+  readonly time: number;
+  readonly cursor: Readonly<Vec2>;
+  /** The click sources held, in the order they went down. */
+  readonly keys: readonly InputSource[];
+  /** Whether the slider was tracked at the previous evaluation. */
+  readonly tracking: boolean;
+  /** Where the ball is at `time` (stacked position). */
+  readonly ball: Readonly<Vec2>;
+  /** Radius of the slider's circles. */
+  readonly radius: number;
 }
 
 /**
- * How much a spinner asks for and what it gives.
+ * Decides, for one slider in one play, whether the slider is tracked.
  *
- * Varies between rule sets: the rotations per second from OD, the result
- * thresholds and from which rotation on spins earn bonus points.
+ * It may keep state (which key owns the slider, what was held before). It is
+ * asked at every evaluation point while the slider is active, possibly more
+ * than once at the same time: after every change of a frame, in order.
  */
-export interface SpinnerRequirement {
-  /** Full rotations needed for a 300. */
-  readonly requiredSpins: number;
-  /** Result of a spinner that ends with `progress` of the required rotations (may exceed 1). */
-  result(progress: number): HitResult;
-  /** Whether the `spins`-th full rotation (1-based) is a bonus rotation. */
-  isBonusSpin(spins: number): boolean;
+export interface SliderTracker {
+  isTracking(sample: TrackingSample): boolean;
+  /** A click landed on the slider's head with `source` (a hit, miss or shake). */
+  headClicked?(source: InputSource, time: number): void;
 }
+
+/** What decides a slider scoring point's result. */
+export interface SliderPointContext {
+  readonly slider: Slider;
+  readonly point: SliderEvent;
+  /** When it is judged. */
+  readonly time: number;
+  /** Whether the slider is tracked now. */
+  readonly tracking: boolean;
+  /** When the current tracking began; null when not tracked. */
+  readonly trackingSince: number | null;
+  /** The head's result, null while it is unjudged. */
+  readonly headResult: HitResult | null;
+}
+
+/** The points that waited for a late head (see `SliderPointTiming.afterHead`). */
+export interface PassedPointsContext {
+  readonly slider: Slider;
+  readonly points: readonly SliderEvent[];
+  readonly headResult: HitResult;
+  readonly time: number;
+  readonly cursor: Readonly<Vec2>;
+  readonly radius: number;
+}
+
+/** A finished slider, for working out its result. */
+export interface SliderJudgementState {
+  readonly slider: Slider;
+  /** One entry per `slider.events`: its result, or null when never judged. */
+  readonly results: readonly (HitResult | null)[];
+  /** The click source of the click that judged the head; null when none did. */
+  readonly headSource: InputSource | null;
+}
+
+/** How sliders are tracked and judged. */
+export interface SliderRules {
+  /**
+   * The head's result from a click's (or a deadline's) timing result:
+   * stable only knows hit or missed, lazer keeps 300, 100 and 50.
+   */
+  headResult(result: BaseResult): HitResult;
+  /** When a tick, repeat or tail (never the head) is judged. */
+  pointTiming(slider: Slider, point: SliderEvent): SliderPointTiming;
+  createTracker(slider: Slider): SliderTracker;
+  /** Result of a tick, repeat or tail when it is judged. */
+  pointResult(context: SliderPointContext): HitResult;
+  /**
+   * Results of the points that waited for the head, one per point, when the
+   * head is judged (lazer's `PostProcessHeadJudgement`). Absent: each is
+   * judged by `pointResult` at that moment.
+   */
+  passedPointsResults?(context: PassedPointsContext): readonly HitResult[];
+  /** Result of the whole slider once it has ended and its head is judged. */
+  result(state: SliderJudgementState): HitResult;
+}
+
+// ---------------------------------------------------------------- spinners
+
+/** A full rotation (or whatever unit the rule set counts) a spinner completed. */
+export interface SpinnerSpin {
+  /** Rotations completed so far, including this one. */
+  readonly spins: number;
+  /** True when this rotation is the one that reaches the requirement. */
+  readonly cleared: boolean;
+  /** True for a bonus rotation. */
+  readonly bonus: boolean;
+  /** What it counts as: `smallBonus` or `largeBonus`. */
+  readonly result: HitResult;
+}
+
+/**
+ * How one spinner turns and what it gives, for one play.
+ *
+ * The engine calls it, while the spinner is active, in this pattern: `start`
+ * once; then whenever time passes `turn` (with whether a key was held all
+ * the while); after a new cursor sample `moveCursor`; when holding starts or
+ * stops `setHeld`; at the end a last `turn` and `result`. `turn` is never
+ * asked past the spinner's end.
+ */
+export interface SpinnerModel {
+  /** Rotations needed for a 300. */
+  readonly requiredSpins: number;
+  /** Signed angle in radians for drawing (positive = clockwise on screen). */
+  readonly angle: number;
+  /** Counted rotation in radians: never decreases. */
+  readonly totalRotation: number;
+  /** Rotations completed. */
+  readonly spins: number;
+  /** Fraction of the requirement completed, 0 to 1. */
+  readonly progress: number;
+  /** True once the requirement is met. */
+  readonly cleared: boolean;
+  start(time: number, cursor: Readonly<Vec2>): void;
+  turn(time: number, held: boolean): readonly SpinnerSpin[];
+  moveCursor(cursor: Readonly<Vec2>, held: boolean): void;
+  setHeld(held: boolean, cursor: Readonly<Vec2>, time: number): void;
+  result(): BaseResult;
+}
+
+/** How spinners turn and are judged. */
+export interface SpinnerRules {
+  createModel(spinner: Spinner, difficulty: ProcessedDifficulty): SpinnerModel;
+}
+
+// -------------------------------------------------------- score and health
 
 /** Something that was judged, as scoring and health see it. */
 export type Judgement =
   /** A circle, a whole slider or a spinner received its result. */
   | { readonly type: 'object'; readonly object: HitObject; readonly result: HitResult }
-  /** A slider's head, tick, repeat or tail was hit or missed. */
+  /** A slider's head, tick, repeat or tail was judged. */
   | {
       readonly type: 'sliderPoint';
       readonly slider: Slider;
       readonly point: SliderEvent;
-      readonly hit: boolean;
+      readonly result: HitResult;
     }
-  /** A spinner completed its `spins`-th full rotation. */
+  /** A spinner completed its `spins`-th rotation. */
   | {
       readonly type: 'spinnerSpin';
       readonly spinner: Spinner;
       readonly spins: number;
       readonly bonus: boolean;
+      readonly result: HitResult;
     };
 
 /** What a judgement did to the score. */
@@ -144,18 +330,16 @@ export interface ScoreChange {
 }
 
 /**
- * Score, combo, hit counts, accuracy and grade of a play.
- *
- * Varies between rule sets: the points of every judgement (ScoreV1,
- * ScoreV2, lazer's standardised scoring), which judgements count towards
- * the combo or break it (e.g. a missed slider tail), accuracy and grades.
+ * Score, combo, statistics, accuracy and grade of a play: the points of
+ * every judgement (ScoreV1, ScoreV2, lazer's standardised scoring), which
+ * judgements count towards the combo or break it, accuracy and grades.
  */
 export interface ScoreProcessor {
   readonly score: number;
   readonly combo: number;
   readonly maxCombo: number;
-  /** Number of 300s, 100s, 50s and misses (live view, do not modify). */
-  readonly counts: Readonly<HitCounts>;
+  /** Number of judgements per result (live view, do not modify). */
+  readonly statistics: Readonly<HitStatistics>;
   /** 0 to 1; 1 before the first judgement. */
   readonly accuracy: number;
   readonly grade: Grade;
@@ -164,9 +348,7 @@ export interface ScoreProcessor {
 }
 
 /**
- * The health bar and failing.
- *
- * Varies between rule sets: the gains and losses of every judgement,
+ * The health bar and failing: the gains and losses of every judgement,
  * passive drain, and when the player fails (NF never, SD and PF on a miss).
  * Health is expected not to depend on how often the engine advances.
  */
@@ -186,56 +368,39 @@ export interface HealthProcessor {
   drainTo(time: number, notBefore: number): number | null;
 }
 
-/**
- * When the engine looks at the cursor and keys between inputs: whether a
- * slider is tracked, and how far a spinner has turned.
- *
- * - `'fixedGrid'`: at every input and on a grid of `interval` milliseconds
- *   counted from each slider's and spinner's start, so that results do not
- *   depend on how often the engine is advanced.
- * - `'inputTimes'`: at every input only, as stable does with a replay's
- *   frames (a frame becomes a move input even when the cursor stays put).
- *
- * Scoring points and object ends are evaluated at their own times either way.
- */
-export type EvaluationPoints =
-  { readonly kind: 'fixedGrid'; readonly interval: number } | { readonly kind: 'inputTimes' };
+// ---------------------------------------------------------------- rule set
+
+/** Which game client's rules. */
+export type RulesClient = 'stable' | 'lazer';
 
 /**
- * The rules of one game client. Everything here is a pure function of its
- * arguments, apart from the processors it creates (one per play).
+ * The rules of one game client for one set of mods. Everything here is a
+ * pure function of its arguments, apart from the trackers, models and
+ * processors it creates (one per object or play).
  */
 export interface RuleSet {
-  readonly id: 'stable' | 'lazer';
-  /** When sliders and spinners are evaluated between scheduled events. */
+  readonly client: RulesClient;
+  /** The mods the rules are made for, without duplicates and in canonical order. */
+  readonly mods: readonly AppliedMod[];
+  /** When sliders and spinners are evaluated between scheduled things. */
   readonly evaluation: EvaluationPoints;
   /**
-   * Order at equal times: true processes an input before the things that
-   * happen by themselves at the same millisecond (deadlines, scoring points,
-   * ends), false after them.
+   * Order at equal times: true processes a whole frame (cursor and key
+   * changes) before the things scheduled for the same millisecond, false
+   * after them.
    */
   readonly inputsBeforeEvents: boolean;
-  /** Hit windows of circles and slider heads for the beatmap's OD and the mods. */
-  hitWindows(difficulty: ProcessedDifficulty, mods: readonly AppliedMod[]): HitWindows;
+  readonly timing: JudgementTiming;
+  /** Hit windows of circles and slider heads for the beatmap's OD. */
+  hitWindows(difficulty: ProcessedDifficulty): HitWindows;
   /**
-   * What a click does, or null when it does nothing. Varies between rule
-   * sets: which object a click goes to (stable's notelock, lazer's hit
-   * policies), how early a click may be before it counts as a miss, and
-   * whether earlier objects are missed.
+   * What a click does, or null when it does nothing: which object a click
+   * goes to (stable's notelock, lazer's hit policies), how early a click may
+   * be before it counts as a miss, and whether earlier objects are missed.
    */
   resolveClick(context: ClickContext): ClickResolution | null;
-  /**
-   * Result of a finished slider from its scoring points. Varies between
-   * rule sets: stable counts the points hit; lazer judges by the head (and
-   * the tail and ticks only in some modes).
-   */
-  sliderResult(state: SliderJudgementState): HitResult;
-  /** What a spinner of `durationMs` asks for. */
-  spinnerRequirement(
-    difficulty: ProcessedDifficulty,
-    durationMs: number,
-    mods: readonly AppliedMod[],
-  ): SpinnerRequirement;
-  createScoreProcessor(beatmap: ProcessedBeatmap, mods: readonly AppliedMod[]): ScoreProcessor;
-  createHealthProcessor(beatmap: ProcessedBeatmap, mods: readonly AppliedMod[]): HealthProcessor;
+  readonly slider: SliderRules;
+  readonly spinner: SpinnerRules;
+  createScoreProcessor(beatmap: ProcessedBeatmap): ScoreProcessor;
+  createHealthProcessor(beatmap: ProcessedBeatmap): HealthProcessor;
 }

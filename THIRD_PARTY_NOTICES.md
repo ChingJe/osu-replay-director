@@ -21,27 +21,28 @@ Algorithms ported from osu!lazer (and its framework, osu!framework, same
 copyright and licence: <https://github.com/ppy/osu-framework>). Each file
 names its source in its header or next to the ported code.
 
-| File                                             | Ported from                                                                                                                                              |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core/src/objects/path-approximator.ts` | osu!framework `PathApproximator`, `CircularArcProperties`                                                                                                |
-| `packages/core/src/objects/slider-path.ts`       | `SliderPath`; control point handling of `ConvertHitObjectParser`                                                                                         |
-| `packages/core/src/objects/slider-events.ts`     | `Slider.ApplyDefaultsToSelf`, `LegacyRulesetExtensions.GetPrecisionAdjustedBeatLength`, `SliderEventGenerator`                                           |
-| `packages/core/src/objects/stacking.ts`          | `OsuBeatmapProcessor` (stacking)                                                                                                                         |
-| `packages/core/src/objects/combo.ts`             | `OsuHitObject.UpdateComboInformation`; combo handling of the legacy hit object parser                                                                    |
-| `packages/core/src/objects/timing.ts`            | timing point handling of `LegacyBeatmapDecoder`                                                                                                          |
-| `packages/core/src/rules/difficulty.ts`          | `IBeatmapDifficultyInfo.DifficultyRange`, `OsuHitObject`, `OsuHitWindows`                                                                                |
-| `packages/core/src/rules/stable/scoring.ts`      | `LegacyRulesetExtensions.CalculateDifficultyPeppyStars`, `OsuLegacyScoreSimulator`                                                                       |
-| `packages/core/src/rules/spinner.ts`             | `Spinner.ApplyDefaultsToSelf`, `DrawableSpinner.CheckForResult`                                                                                          |
-| `packages/core/src/game/spinner-runtime.ts`      | spinner rotation counting of `SpinnerSpinHistory`                                                                                                        |
-| `packages/web/src/render/anim/*.ts`              | animation timings of the legacy skin components (`LegacyFollowCircle`, `FollowCircle`, judgements, hit circles); osu!framework's `OutElasticHalf` easing |
-| `packages/web/src/render/hud/score-layout.ts`    | HUD layout of `LegacyScoreCounter`, `LegacyAccuracyCounter` and `LegacySkin`                                                                             |
-| `packages/web/src/render/hud/progress.ts`        | `LegacySongProgress` and its placement in `LegacySkin`                                                                                                   |
-| `packages/web/src/render/hud/health.ts`          | fill and marker positions of `LegacyHealthDisplay`                                                                                                       |
-| `packages/web/src/render/sprite-text.ts`         | fixed-width digits of the legacy sprite text (`FixedWidthReferenceCharacter`)                                                                            |
-| `packages/web/src/render/views/spinner-view.ts`  | spinner layout of `LegacySpinner`                                                                                                                        |
-| `packages/web/src/play/song-progress.ts`         | progress of `SongProgress`                                                                                                                               |
-| `packages/web/src/play/sounds.ts`                | spinner spin sound pitch constants of `DrawableSpinner`                                                                                                  |
-| `packages/web/src/render/skin-textures.ts`       | whether a skin provides a font (`LegacySkinExtensions.HasFont`)                                                                                          |
+| File                                              | Ported from                                                                                                                                              |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core/src/objects/path-approximator.ts`  | osu!framework `PathApproximator`, `CircularArcProperties`                                                                                                |
+| `packages/core/src/objects/slider-path.ts`        | `SliderPath`; control point handling of `ConvertHitObjectParser`                                                                                         |
+| `packages/core/src/objects/slider-events.ts`      | `Slider.ApplyDefaultsToSelf`, `LegacyRulesetExtensions.GetPrecisionAdjustedBeatLength`, `SliderEventGenerator`                                           |
+| `packages/core/src/objects/stacking.ts`           | `OsuBeatmapProcessor` (stacking)                                                                                                                         |
+| `packages/core/src/objects/combo.ts`              | `OsuHitObject.UpdateComboInformation`; combo handling of the legacy hit object parser                                                                    |
+| `packages/core/src/objects/timing.ts`             | timing point handling of `LegacyBeatmapDecoder`                                                                                                          |
+| `packages/core/src/rules/difficulty.ts`           | `IBeatmapDifficultyInfo.DifficultyRange`, `OsuHitObject`                                                                                                 |
+| `packages/core/src/rules/stable/judgement.ts`     | `OsuHitWindows`                                                                                                                                          |
+| `packages/core/src/rules/stable/scoring.ts`       | `LegacyRulesetExtensions.CalculateDifficultyPeppyStars`, `OsuLegacyScoreSimulator`                                                                       |
+| `packages/core/src/rules/stable/spinner.ts`       | `Spinner.ApplyDefaultsToSelf`, `DrawableSpinner.CheckForResult`                                                                                          |
+| `packages/core/src/rules/stable/spinner-model.ts` | spinner rotation counting of `SpinnerSpinHistory`                                                                                                        |
+| `packages/web/src/render/anim/*.ts`               | animation timings of the legacy skin components (`LegacyFollowCircle`, `FollowCircle`, judgements, hit circles); osu!framework's `OutElasticHalf` easing |
+| `packages/web/src/render/hud/score-layout.ts`     | HUD layout of `LegacyScoreCounter`, `LegacyAccuracyCounter` and `LegacySkin`                                                                             |
+| `packages/web/src/render/hud/progress.ts`         | `LegacySongProgress` and its placement in `LegacySkin`                                                                                                   |
+| `packages/web/src/render/hud/health.ts`           | fill and marker positions of `LegacyHealthDisplay`                                                                                                       |
+| `packages/web/src/render/sprite-text.ts`          | fixed-width digits of the legacy sprite text (`FixedWidthReferenceCharacter`)                                                                            |
+| `packages/web/src/render/views/spinner-view.ts`   | spinner layout of `LegacySpinner`                                                                                                                        |
+| `packages/web/src/play/song-progress.ts`          | progress of `SongProgress`                                                                                                                               |
+| `packages/web/src/play/sounds.ts`                 | spinner spin sound pitch constants of `DrawableSpinner`                                                                                                  |
+| `packages/web/src/render/skin-textures.ts`        | whether a skin provides a font (`LegacySkinExtensions.HasFont`)                                                                                          |
 
 ```
 MIT License

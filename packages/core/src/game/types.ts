@@ -1,6 +1,6 @@
 /**
- * Public data types of the gameplay engine: the inputs it takes, the events
- * it reports and the state it exposes.
+ * Public data types of the gameplay engine: the frames and inputs it takes,
+ * the events it reports and the state it exposes.
  *
  * Everything is plain serialisable data. All times are beatmap time in
  * milliseconds and all positions are osu! pixels on the 512x384 playfield.
@@ -8,16 +8,11 @@
  * is an index into that slider's `Slider.events`.
  */
 
-import type { Vec2 } from '../types.ts';
+import type { InputSource, Vec2 } from '../types.ts';
 import type { SliderEventKind } from '../objects/types.ts';
 import type { AppliedMod } from '../rules/mods.ts';
-import type { Grade, HitCounts, HitResult, RuleSet, ShakeReason } from '../rules/types.ts';
-
-/**
- * Identifies one independent click source (a key or a mouse button). Any
- * distinct values work, e.g. `'key1'`, `'key2'`, `'mouseLeft'`.
- */
-export type InputSource = string | number;
+import type { HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
+import type { Grade, RuleSet, ShakeReason } from '../rules/types.ts';
 
 /** The cursor moved to a position. */
 export interface CursorMoveInput {
@@ -41,18 +36,44 @@ export interface ReleaseInput {
   readonly source: InputSource;
 }
 
+/** One input event; `framesFromInputs` turns a sequence of them into frames. */
 export type GameInput = CursorMoveInput | PressInput | ReleaseInput;
+
+/**
+ * What the player does at one moment: the engine's unit of input. A replay
+ * frame is one, and so is every key or cursor event of live play.
+ *
+ * The engine applies a frame's changes in this order: the cursor moves to
+ * `position`, then the sources held before but not in `keys` go up (in the
+ * order they went down), then the sources in `keys` not held before go down
+ * (in their order in `keys`). Each change is evaluated as it is applied.
+ */
+export interface GameFrame {
+  readonly time: number;
+  /**
+   * Where the cursor is, or null when the frame has no cursor sample (only
+   * key changes). A position that is not finite is ignored.
+   */
+  readonly position: Readonly<Vec2> | null;
+  /** The click sources held from this frame on. */
+  readonly keys: readonly InputSource[];
+}
 
 export interface GameOptions {
   /**
-   * Active mods; duplicates are ignored. The speed of DT and the other speed
-   * mods is their `speed_change` setting (see `clockRate`). Default: none.
+   * The rules to judge, score and fail by, made for the play's mods (see
+   * `createRules`). Default: stable's rules for `mods`.
+   */
+  readonly rules?: RuleSet;
+  /**
+   * Active mods, when `rules` is not given; duplicates are ignored. With
+   * `rules` they must be the rules' mods (or left out). The speed of DT and
+   * the other speed mods is their `speed_change` setting (see `clockRate`).
+   * Default: none.
    */
   readonly mods?: readonly AppliedMod[];
   /** Where the cursor is before the first move. Default: the playfield centre. */
   readonly cursor?: Readonly<Vec2>;
-  /** The rules to judge, score and fail by. Default: `stableRules`. */
-  readonly rules?: RuleSet;
 }
 
 /**
@@ -66,6 +87,9 @@ export interface GameOptions {
  *   their `SliderPointEvent`, the end on `SliderEndEvent`.
  * - Spinners: emitted at the spinner's end time. The object's hit sound plays
  *   when `result` is not 0.
+ *
+ * With rules that judge at frames (`JudgementTiming`), "at a time" means at
+ * the first frame at or after it.
  */
 export interface JudgementEvent {
   readonly type: 'judgement';
@@ -100,6 +124,8 @@ export interface SliderPointEvent {
   readonly eventIndex: number;
   readonly kind: SliderEventKind;
   readonly hit: boolean;
+  /** The result the rules gave it (`hit` is whether it counts as hit). */
+  readonly result: HitResult;
   /** Stacked position of the scoring point. */
   readonly position: Readonly<Vec2>;
   /**
@@ -222,8 +248,8 @@ export interface SliderState {
    */
   readonly points: readonly (boolean | null)[];
   /**
-   * Time at which the head was hit or missed, null while pending. The other
-   * points are always judged at their own `SliderEvent.time`.
+   * Time at which the head was hit or missed, null while pending. When the
+   * other points are judged depends on the rules (`SliderRules.pointTiming`).
    */
   readonly headJudgedTime: number | null;
   /**
@@ -240,23 +266,15 @@ export interface SpinnerState {
   /** Full rotations needed for a 300. */
   readonly requiredSpins: number;
   /**
-   * Signed angle of the spinner in radians (positive = clockwise on screen).
-   * It follows the cursor while a key is held, at no more than the speed
-   * cap. Use it to rotate the spinner image.
+   * Signed angle of the spinner in radians (positive = clockwise on screen),
+   * as the rules turn it. Use it to rotate the spinner image.
    */
   readonly angle: number;
-  /**
-   * Counted rotation in radians: full rotations completed plus the furthest
-   * the current one has got. Never decreases; wiggling back and forth does
-   * not increase it.
-   */
+  /** Counted rotation in radians. Never decreases. */
   readonly totalRotation: number;
   /** Full rotations completed, in either direction. */
   readonly spins: number;
-  /**
-   * Fraction of the requirement completed, `totalRotation / (2π × requiredSpins)`
-   * capped at 1; 1 when nothing is required.
-   */
+  /** Fraction of the requirement completed, 0 to 1; 1 when nothing is required. */
   readonly progress: number;
   /** True once `spins >= requiredSpins`. */
   readonly cleared: boolean;
@@ -270,7 +288,10 @@ export interface SpinnerState {
 /** Per-object gameplay state; same order and length as `ProcessedBeatmap.hitObjects`. */
 export type ObjectState = CircleState | SliderState | SpinnerState;
 
-/** A complete copy of the engine's observable state. */
+/**
+ * A complete copy of the engine's observable state. The 300s, 100s, 50s and
+ * misses are taken from `statistics`.
+ */
 export interface GameSnapshot extends HitCounts {
   /**
    * Time the engine has processed up to; `-Infinity` before the first call
@@ -281,6 +302,8 @@ export interface GameSnapshot extends HitCounts {
   readonly score: number;
   readonly combo: number;
   readonly maxCombo: number;
+  /** Number of judgements per result. */
+  readonly statistics: Readonly<HitStatistics>;
   /** 0 to 1; 1 before the first judgement. */
   readonly accuracy: number;
   /** 0 to 1. */

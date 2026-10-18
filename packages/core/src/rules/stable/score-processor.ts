@@ -3,14 +3,9 @@
 import type { ProcessedBeatmap } from '../../objects/types.ts';
 import { hasMod } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
-import type {
-  Grade,
-  HitCounts,
-  HitResult,
-  Judgement,
-  ScoreChange,
-  ScoreProcessor,
-} from '../types.ts';
+import { hitCounts, isHit } from '../results.ts';
+import type { HitResult, HitStatistics } from '../results.ts';
+import type { Grade, Judgement, ScoreChange, ScoreProcessor } from '../types.ts';
 import {
   SLIDER_EDGE_SCORE,
   SLIDER_TICK_SCORE,
@@ -28,9 +23,12 @@ import { SPINNER_BONUS_SCORE, SPINNER_SPIN_SCORE } from './spinner.ts';
  *   before it; circles and spinners add one combo when hit (a slider's
  *   scoring points already did), and a miss breaks the combo.
  * - A hit slider head, repeat or tail scores 30 and a tick 10, each adding
- *   one combo; a missed one breaks the combo, except the tail.
+ *   one combo; a missed one breaks the combo, unless its result says it
+ *   keeps it (`ignoreMiss`, `smallTickMiss`: the tail).
  * - A spinner rotation scores 100, a bonus rotation 1100, and leaves the
  *   combo alone.
+ *
+ * Every judgement is counted in `statistics` under its result.
  */
 export class StableScoreProcessor implements ScoreProcessor {
   /** ScoreV1 difficulty multiplier of the beatmap. */
@@ -42,7 +40,7 @@ export class StableScoreProcessor implements ScoreProcessor {
   private totalScore = 0;
   private currentCombo = 0;
   private highestCombo = 0;
-  private readonly hitCounts: HitCounts = { count300: 0, count100: 0, count50: 0, countMiss: 0 };
+  private readonly counted: HitStatistics = {};
 
   constructor(beatmap: ProcessedBeatmap, mods: readonly AppliedMod[]) {
     const difficulty = beatmap.difficulty;
@@ -69,33 +67,35 @@ export class StableScoreProcessor implements ScoreProcessor {
     return this.highestCombo;
   }
 
-  get counts(): Readonly<HitCounts> {
-    return this.hitCounts;
+  get statistics(): Readonly<HitStatistics> {
+    return this.counted;
   }
 
   get accuracy(): number {
-    return accuracy(this.hitCounts);
+    return accuracy(hitCounts(this.counted));
   }
 
   /** Silver SS and S with Hidden. */
   get grade(): Grade {
-    return computeGrade(this.hitCounts, this.hidden);
+    return computeGrade(hitCounts(this.counted), this.hidden);
   }
 
   apply(judgement: Judgement): ScoreChange {
+    this.counted[judgement.result] = (this.counted[judgement.result] ?? 0) + 1;
     switch (judgement.type) {
       case 'object':
         return this.applyResult(judgement.result, judgement.object.kind !== 'slider');
       case 'sliderPoint': {
-        const kind = judgement.point.kind;
-        if (judgement.hit) {
-          const scoreGained = kind === 'tick' ? SLIDER_TICK_SCORE : SLIDER_EDGE_SCORE;
+        const { result } = judgement;
+        if (isHit(result)) {
+          const scoreGained =
+            judgement.point.kind === 'tick' ? SLIDER_TICK_SCORE : SLIDER_EDGE_SCORE;
           this.totalScore += scoreGained;
           this.increaseCombo();
           return { scoreGained, comboLost: 0 };
         }
-        // A missed tail keeps the combo.
-        return { scoreGained: 0, comboLost: kind === 'tail' ? 0 : this.breakCombo() };
+        const keepsCombo = result === 'ignoreMiss' || result === 'smallTickMiss';
+        return { scoreGained: 0, comboLost: keepsCombo ? 0 : this.breakCombo() };
       }
       case 'spinnerSpin': {
         const scoreGained = SPINNER_SPIN_SCORE + (judgement.bonus ? SPINNER_BONUS_SCORE : 0);
@@ -110,19 +110,14 @@ export class StableScoreProcessor implements ScoreProcessor {
    * before this one; a hit adds one to it unless `addsCombo` is false.
    */
   private applyResult(result: HitResult, addsCombo: boolean): ScoreChange {
-    const scoreGained = hitScore(
-      result,
-      this.currentCombo,
-      this.difficultyMultiplier,
-      this.modMultiplier,
-    );
+    const hit = isHit(result);
+    const scoreGained =
+      typeof result === 'number'
+        ? hitScore(result, this.currentCombo, this.difficultyMultiplier, this.modMultiplier)
+        : 0;
     this.totalScore += scoreGained;
-    if (result === 300) this.hitCounts.count300++;
-    else if (result === 100) this.hitCounts.count100++;
-    else if (result === 50) this.hitCounts.count50++;
-    else this.hitCounts.countMiss++;
-    if (result !== 0 && addsCombo) this.increaseCombo();
-    return { scoreGained, comboLost: result === 0 ? this.breakCombo() : 0 };
+    if (hit && addsCombo) this.increaseCombo();
+    return { scoreGained, comboLost: hit ? 0 : this.breakCombo() };
   }
 
   /** Resets the combo and returns the combo lost (0 when there was none). */

@@ -5,7 +5,21 @@
  * and are a known approximation of osu! stable.
  */
 
-import type { HitResult, SpinnerRequirement } from '../types.ts';
+import type { BaseResult } from '../results.ts';
+
+/**
+ * How much a spinner asks for and what it gives: the rotations per second
+ * from OD, the result thresholds and from which rotation on spins earn bonus
+ * points.
+ */
+export interface SpinnerRequirement {
+  /** Full rotations needed for a 300. */
+  readonly requiredSpins: number;
+  /** Result of a spinner that ends with `progress` of the required rotations (may exceed 1). */
+  result(progress: number): BaseResult;
+  /** Whether the `spins`-th full rotation (1-based) is a bonus rotation. */
+  isBonusSpin(spins: number): boolean;
+}
 
 /**
  * Required full rotations per second at OD 0, 5 and 10; linear in between.
@@ -41,7 +55,7 @@ export function spinnerRequiredSpins(duration: number, overallDifficulty: number
 }
 
 /** Result of a spinner that ends with the given progress. */
-export function spinnerResult(progress: number): HitResult {
+export function spinnerResult(progress: number): BaseResult {
   if (progress >= 1) return 300;
   if (progress > SPINNER_100_PROGRESS) return 100;
   if (progress > SPINNER_50_PROGRESS) return 50;

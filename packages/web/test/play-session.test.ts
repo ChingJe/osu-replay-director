@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, generateAutoInputs } from '@ord/core';
+import { createGame, framesFromInputs, generateAutoInputs } from '@ord/core';
 import type { AppliedMod, GameInput, HitSoundInfo, ProcessedBeatmap } from '@ord/core';
 import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play/session.ts';
 import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
@@ -148,8 +148,7 @@ function setup(options: SetupOptions = {}) {
   const introStart = playStartTime(beatmap, 0);
   const session = new PlaybackSession({
     beatmap,
-    inputs: options.inputs ?? generateAutoInputs(beatmap),
-    mods,
+    frames: framesFromInputs(options.inputs ?? generateAutoInputs(beatmap)),
     createGame: () => createGame(beatmap, { mods }),
     introStart,
     renderer,
@@ -323,6 +322,32 @@ describe('a session of other fixed inputs', () => {
     session.moveTo(0);
     run(1200);
     expect(hits(hitSounds.calls)).toBe(1);
+  });
+});
+
+describe('a session in which the player fails', () => {
+  // Twelve circles nobody clicks: without NF the misses empty the health bar.
+  const map = makeMap(
+    Array.from({ length: 12 }, (_, i) => `100,100,${1000 + 200 * i},1,0,0:0:0:0:`),
+  );
+
+  it('ends at the fail, like a completed playback', () => {
+    const { session, run, completed } = setup({ beatmap: map, inputs: [] });
+    session.start(0);
+    run(5000);
+    expect(session.game.failed).toBe(true);
+    expect(session.status).toBe('completed');
+    expect(completed()).toBe(1);
+  });
+
+  it('ends as soon as it begins when moved past the fail', () => {
+    const { session, completed } = setup({ beatmap: map, inputs: [] });
+    session.moveTo(5000);
+    expect(session.game.failed).toBe(true);
+    expect(session.status).toBe('idle');
+    session.begin();
+    expect(session.status).toBe('completed');
+    expect(completed()).toBe(1);
   });
 });
 

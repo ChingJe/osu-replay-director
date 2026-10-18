@@ -1,4 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
+import { isHit } from '@ord/core';
 import type { HitCircle } from '@ord/core';
 import type { RenderContext } from '../context.ts';
 import {
@@ -54,7 +55,7 @@ export class CircleView implements ObjectView<HitCircle> {
     const appearTime = object.time - preempt;
     const judgedTime = state.result === null ? null : state.judgedTime;
     const judged = judgedTime !== null && time >= judgedTime;
-    const judgement = judged ? state.result !== 0 : null;
+    const judgement = judged && state.result !== null ? isHit(state.result) : null;
 
     circlePiece(
       pieceState,

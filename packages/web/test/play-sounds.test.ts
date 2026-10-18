@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, generateAutoInputs, playInputs } from '@ord/core';
+import { createGame, framesFromInputs, generateAutoInputs, playFrames } from '@ord/core';
 import type { GameEvent, Slider } from '@ord/core';
 import {
   COMBO_BREAK_SOUND_COMBO,
@@ -14,7 +14,7 @@ import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 
 const beatmap = makeMap([CIRCLE, SLIDER, SPINNER]);
 const slider = beatmap.hitObjects[1] as Slider;
-const autoEvents = playInputs(createGame(beatmap), generateAutoInputs(beatmap));
+const autoEvents = playFrames(createGame(beatmap), framesFromInputs(generateAutoInputs(beatmap)));
 
 function eventsOf<T extends GameEvent['type']>(type: T): Extract<GameEvent, { type: T }>[] {
   return autoEvents.filter(

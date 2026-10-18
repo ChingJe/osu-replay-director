@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSchedule } from '../src/game/schedule.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
-import { stableRules } from '../src/rules/stable/rules.ts';
+import { createRules } from '../src/rules/create.ts';
 import { makeGame, makeMap } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
@@ -19,7 +19,11 @@ import { applied } from './mods.ts';
  * order is starts, scoring points, deadlines, ends, whatever the object order.
  */
 const scheduleOf = (beatmap: ProcessedBeatmap) =>
-  buildSchedule(beatmap, stableRules.hitWindows(beatmap.difficulty, []));
+  buildSchedule(
+    beatmap,
+    createRules({ client: 'stable' }).hitWindows(beatmap.difficulty).hit50,
+    (slider, eventIndex) => slider.events[eventIndex]!.time,
+  );
 
 const MAP = {
   timingPoints: ['0,100,4,1,0,100,1,0'],

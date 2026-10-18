@@ -7,11 +7,12 @@
 import {
   beatmapEndTime,
   createGame,
+  createRules,
+  framesFromInputs,
   generateAutoInputs,
   resolveComboColours,
-  stableRules,
 } from '@ord/core';
-import type { AppliedMod, AutoCursorOptions, AutoCursorStyle, RuleSet } from '@ord/core';
+import type { AutoCursorOptions, AutoCursorStyle, RuleSet } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
@@ -26,8 +27,7 @@ import { PlaybackSession } from './session.ts';
 import { playStartTime } from './start-time.ts';
 
 /** Auto plays by stable's rules, without mods. */
-const AUTO_RULES: RuleSet = stableRules;
-const AUTO_MODS: readonly AppliedMod[] = [];
+const AUTO_RULES: RuleSet = createRules({ client: 'stable' });
 
 /** Background dim of the playback, 0–1. */
 const BACKGROUND_DIM = 0.7;
@@ -57,7 +57,7 @@ export async function createPlaybackRenderer(
   const renderer = await GameRenderer.create({
     container: settings.stage,
     beatmap: data.beatmap,
-    hitWindows: AUTO_RULES.hitWindows(data.beatmap.difficulty, AUTO_MODS),
+    hitWindows: AUTO_RULES.hitWindows(data.beatmap.difficulty),
     skin: data.skin,
     comboColours: resolveComboColours(data.parsed.colours.combo, data.skin.ini.colours.combo),
     sliderBorder: data.parsed.colours.sliderBorder,
@@ -125,15 +125,14 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     const startTime = playStartTime(data.beatmap, data.parsed.general.audioLeadIn);
     const range: TimelineRange = {
       start: startTime,
-      end: Math.max(startTime + 1, beatmapEndTime(data.beatmap) + 1000),
+      end: Math.max(startTime + 1, beatmapEndTime(data.beatmap, AUTO_RULES) + 1000),
     };
     const beatmap = data.beatmap;
     const cursor: AutoCursorOptions = { style: options.autoCursorStyle };
     const session = new PlaybackSession({
       beatmap,
-      inputs: generateAutoInputs(beatmap, { cursor }),
-      mods: AUTO_MODS,
-      createGame: () => createGame(beatmap, { rules: AUTO_RULES, mods: AUTO_MODS }),
+      frames: framesFromInputs(generateAutoInputs(beatmap, { cursor })),
+      createGame: () => createGame(beatmap, { rules: AUTO_RULES }),
       introStart: startTime,
       renderer,
       music,

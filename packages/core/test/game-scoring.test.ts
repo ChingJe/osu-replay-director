@@ -10,7 +10,7 @@ import {
   roundHalfToEven,
   scoringDrainSeconds,
 } from '../src/rules/stable/scoring.ts';
-import type { HitCounts } from '../src/rules/types.ts';
+import type { HitCounts } from '../src/rules/results.ts';
 import { click, judgements, makeGame, stableScoring } from './game-helpers.ts';
 import { applied } from './mods.ts';
 

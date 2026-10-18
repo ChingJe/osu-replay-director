@@ -14,7 +14,11 @@ export type ModSettingValue = number | boolean | string;
 
 /** An active mod. */
 export interface AppliedMod {
-  /** Acronym as osu! shows it: `'HD'`, `'HR'`, `'DT'`, `'NC'`, `'HT'`, `'NF'`, ... */
+  /**
+   * Acronym as osu! shows it: `'HD'`, `'HR'`, `'DT'`, `'NC'`, `'HT'`, `'NF'`,
+   * ... Acronyms are compared without regard to case, and `normalizeMods`
+   * writes them in upper case.
+   */
   readonly acronym: string;
   /**
    * The mod's settings under lazer's names, e.g. `speed_change` for DT, NC,
@@ -53,20 +57,22 @@ function orderOf(acronym: string): number {
   return index < 0 ? MOD_ORDER.length : index;
 }
 
+/** An acronym in the form `normalizeMods` writes it. */
+function canonicalAcronym(acronym: string): string {
+  return acronym.toUpperCase();
+}
+
 /**
- * The given mods without duplicates (the first of an acronym wins), in
- * canonical order. The result is a new array of new objects.
+ * The given mods without duplicates (the first of an acronym wins), with
+ * upper-case acronyms, in canonical order. The result is a new array of new
+ * objects.
  */
 export function normalizeMods(mods: Iterable<AppliedMod>): AppliedMod[] {
   const byAcronym = new Map<string, AppliedMod>();
   for (const mod of mods) {
-    if (byAcronym.has(mod.acronym)) continue;
-    byAcronym.set(
-      mod.acronym,
-      mod.settings
-        ? { acronym: mod.acronym, settings: { ...mod.settings } }
-        : { acronym: mod.acronym },
-    );
+    const acronym = canonicalAcronym(mod.acronym);
+    if (byAcronym.has(acronym)) continue;
+    byAcronym.set(acronym, mod.settings ? { acronym, settings: { ...mod.settings } } : { acronym });
   }
   return [...byAcronym.values()].sort(
     (a, b) =>
@@ -75,9 +81,10 @@ export function normalizeMods(mods: Iterable<AppliedMod>): AppliedMod[] {
   );
 }
 
-/** Whether `acronym` is among `mods`. */
+/** Whether `acronym` is among `mods`, in any case. */
 export function hasMod(mods: Iterable<AppliedMod>, acronym: string): boolean {
-  for (const mod of mods) if (mod.acronym === acronym) return true;
+  const wanted = canonicalAcronym(acronym);
+  for (const mod of mods) if (canonicalAcronym(mod.acronym) === wanted) return true;
   return false;
 }
 
@@ -130,7 +137,7 @@ function normalizeSpeedChange(value: ModSettingValue | undefined, range: SpeedRa
  */
 export function clockRate(mods: Iterable<AppliedMod>): number {
   for (const mod of mods) {
-    const range = SPEED_MODS.get(mod.acronym);
+    const range = SPEED_MODS.get(canonicalAcronym(mod.acronym));
     if (range) return normalizeSpeedChange(mod.settings?.speed_change, range);
   }
   return 1;

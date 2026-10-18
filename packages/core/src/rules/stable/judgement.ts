@@ -6,13 +6,9 @@
  * ppy Pty Ltd, MIT Licence).
  */
 
-import type {
-  ClickContext,
-  ClickResolution,
-  HitResult,
-  HitWindows,
-  SliderJudgementState,
-} from '../types.ts';
+import { isHit } from '../results.ts';
+import type { BaseResult } from '../results.ts';
+import type { ClickContext, ClickResolution, HitWindows, SliderJudgementState } from '../types.ts';
 
 /** Hit windows at the given OD. */
 export function hitWindows(overallDifficulty: number): HitWindows {
@@ -36,7 +32,7 @@ export const EARLY_MISS_WINDOW = 400;
 export function resultForTimingError(
   error: number,
   windows: Readonly<HitWindows>,
-): HitResult | null {
+): BaseResult | null {
   const distance = Math.abs(error);
   if (distance < windows.hit300) return 300;
   if (distance < windows.hit100) return 100;
@@ -49,18 +45,18 @@ export function resultForTimingError(
  * circle or slider head can be hit; a click on a later, already visible one
  * shakes it.
  *
- * Precondition: `targets` is sorted by time, as `processBeatmap` guarantees.
- * Then the hit window deadlines judge targets in order and clicks only ever
- * judge the earliest unjudged one, so the judged targets always form a
- * prefix: every target before `first` is judged and every one after it is
- * unjudged. The notelock search relies on that and does not look back. It
- * still skips judged targets after `first`, a cheap guard so that a
- * hand-built, unsorted beatmap cannot make a click shake an object that has
- * already been judged.
+ * Precondition: `objects` is sorted by time, as `processBeatmap` guarantees.
+ * Then the hit window deadlines judge circles and slider heads in order and
+ * clicks only ever judge the earliest unjudged one, so the judged ones always
+ * form a prefix: every one before `firstPending` is judged and every one
+ * after it is unjudged. The notelock search relies on that and does not look
+ * back. It still skips judged ones after `firstPending`, a cheap guard so
+ * that a hand-built, unsorted beatmap cannot make a click shake an object
+ * that has already been judged. Spinners take no clicks.
  */
 export function resolveClick(context: ClickContext): ClickResolution | null {
-  const { time, targets, first, preempt, hitWindows } = context;
-  const earliest = targets[first];
+  const { time, objects, firstPending, preempt, hitWindows } = context;
+  const earliest = objects[firstPending];
   if (!earliest) return null;
 
   if (context.isUnderCursor(earliest)) {
@@ -80,9 +76,10 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
 
   // Notelock: a click on a later, already visible object only shakes it. An
   // object is visible from `preempt` before its time on.
-  for (let i = first + 1; i < targets.length; i++) {
-    const object = targets[i]!;
+  for (let i = firstPending + 1; i < objects.length; i++) {
+    const object = objects[i]!;
     if (object.time - preempt > time) break;
+    if (object.kind === 'spinner') continue;
     if (context.isPending(object) && context.isUnderCursor(object)) {
       return { target: object, action: 'shake', reason: 'notelock' };
     }
@@ -91,15 +88,15 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
 }
 
 /** Result of a finished slider from the number of scoring points hit. */
-export function sliderResult(hitCount: number, totalCount: number): HitResult {
+export function sliderResult(hitCount: number, totalCount: number): BaseResult {
   if (hitCount >= totalCount) return 300;
   if (hitCount === 0) return 0;
   return hitCount * 2 >= totalCount ? 100 : 50;
 }
 
-/** `sliderResult` of a finished slider's points. */
-export function sliderPointsResult(state: SliderJudgementState): HitResult {
+/** `sliderResult` of a finished slider's points (head included). */
+export function sliderPointsResult(state: SliderJudgementState): BaseResult {
   let hitCount = 0;
-  for (const point of state.points) if (point === true) hitCount++;
-  return sliderResult(hitCount, state.points.length);
+  for (const result of state.results) if (result !== null && isHit(result)) hitCount++;
+  return sliderResult(hitCount, state.results.length);
 }
