@@ -1,9 +1,10 @@
 /**
  * Where the generated skins are stored: `skins/<style>/` in this package.
  *
- * The path is derived from this module's own location, so the module must be
- * loaded from this package's folder. A bundler must keep it external (the
- * desktop build does), or the path would point next to the bundle instead.
+ * The path is derived from this module's own location, so it is only right
+ * for code run from the repository: this package's generator and the tests.
+ * The application does not use this module; it is told where the skins are
+ * (the desktop shell's app paths, which differ once packaged).
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
