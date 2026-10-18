@@ -63,6 +63,19 @@ describe('notelock', () => {
     ]);
   });
 
+  it('locks a later circle from the moment it starts to appear', () => {
+    // A at 1000; B at 1300 starts to fade in at 1300 - preempt = 700. While
+    // A is unjudged, a click on B shakes it once it is visible, not before.
+    const before = makeGame(circlesAt(1000, 1300), NF);
+    expect(click(before, 699, xOf(1), yOf(1))).toEqual([]);
+    const game = makeGame(circlesAt(1000, 1300), NF);
+    expect(click(game, 700, xOf(1), yOf(1))).toEqual([
+      { type: 'shake', time: 700, objectIndex: 1, reason: 'notelock' },
+    ]);
+    expect(game.objects[0]!.result).toBeNull();
+    expect(game.objects[1]!.result).toBeNull();
+  });
+
   it('exactly 400 ms early shakes, 399 ms early is a miss', () => {
     // A at 1000, B at 1500 (visible from 900). At 1100 B is exactly 400 ms early.
     const game = makeGame(circlesAt(1000, 1500), NF);
