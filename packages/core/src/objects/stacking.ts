@@ -7,6 +7,7 @@
  * (format v6 and later) and the old one.
  */
 
+import { distance } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 
 /** Objects closer than this (osu! pixels) count as being on the same spot. */
@@ -24,10 +25,6 @@ export interface Stackable {
   /** Unstacked position of the far end of the path; used by the old algorithm only. */
   pathEndPosition: Vec2;
   stackHeight: number;
-}
-
-function distance(a: Vec2, b: Vec2): number {
-  return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
 /**

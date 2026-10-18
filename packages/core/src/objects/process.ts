@@ -4,6 +4,7 @@
  * information and resolved hit sounds.
  */
 
+import { clamp } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 import type { Beatmap, HitObjectData, SliderData } from '../beatmap/types.ts';
 import {
@@ -43,10 +44,6 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** Path lengths below this are treated as zero. */
 const ZERO_LENGTH_EPSILON = 1e-7;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
 
 function addVec(a: Readonly<Vec2>, b: Readonly<Vec2>): Vec2 {
   return { x: a.x + b.x, y: a.y + b.y };

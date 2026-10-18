@@ -3,7 +3,7 @@
  * cursor slows down, then drifts and wanders until it may set off.
  */
 
-import { clamp, lerp } from '../vector.ts';
+import { clamp, lerp } from '../../math.ts';
 import { P_DRIFT, P_WANDER, naturalRandom } from './random.ts';
 import { PLAYFIELD_MARGIN } from './types.ts';
 import type { BuildContext, Keypoint, RestCurve, Vec } from './types.ts';

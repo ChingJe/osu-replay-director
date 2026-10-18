@@ -78,7 +78,7 @@ import type {
   InputSource,
   ObjectState,
 } from './types.ts';
-import { distanceSquared } from './vector.ts';
+import { distanceSquared } from '../math.ts';
 
 /** The intro can be skipped up to this long before the first object (or `preempt`, if longer). */
 export const SKIP_LEAD_TIME = 2000;

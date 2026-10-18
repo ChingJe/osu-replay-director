@@ -1,12 +1,13 @@
 /**
- * Small 2D vector and scalar helpers shared by the engine and Auto.
+ * Small 2D vector and scalar helpers shared by the beatmap processing, the
+ * engine and Auto.
  *
  * Points are `{ x, y }` objects (`Vec2`). The natural cursor keeps its own
  * `[x, y]` tuples (the format of its sampled path) and only shares the
  * scalar helpers.
  */
 
-import type { Vec2 } from '../types.ts';
+import type { Vec2 } from './types.ts';
 
 export type Point = Readonly<Vec2>;
 

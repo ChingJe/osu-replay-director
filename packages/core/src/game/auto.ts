@@ -54,8 +54,8 @@ import type { GameEvent, GameInput, InputSource } from './types.ts';
 import type { Game } from './game.ts';
 import { normalizeAutoCursor } from './auto-cursor.ts';
 import type { AutoCursorOptions } from './auto-cursor.ts';
-import { add, cubicBezier, distance, lerpPoint, normalize, point, scale, sub } from './vector.ts';
-import type { Point } from './vector.ts';
+import { add, cubicBezier, distance, lerpPoint, normalize, point, scale, sub } from '../math.ts';
+import type { Point } from '../math.ts';
 import { NATURAL_REACTION, naturalPath } from './natural-cursor.ts';
 import type { NaturalObject, NaturalRun } from './natural-cursor.ts';
 

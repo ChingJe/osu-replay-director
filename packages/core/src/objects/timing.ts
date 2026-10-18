@@ -12,6 +12,7 @@
  * - effect: kiai time, set by every line.
  */
 
+import { clamp } from '../math.ts';
 import { SampleSet } from '../types.ts';
 import { TimingPointEffects } from '../beatmap/types.ts';
 import type { TimingPoint } from '../beatmap/types.ts';
@@ -87,10 +88,6 @@ const DEFAULT_SAMPLE: SampleSection = {
   sampleIndex: 0,
   volume: 100,
 };
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
 
 /** Index of the last entry with `time <= t`, or -1 when there is none. */
 function lastIndexAtOrBefore(list: readonly { time: number }[], time: number): number {

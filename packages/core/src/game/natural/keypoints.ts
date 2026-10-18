@@ -5,7 +5,7 @@
  * yet.
  */
 
-import { clamp, lerp } from '../vector.ts';
+import { clamp, lerp } from '../../math.ts';
 import { aimSpots } from './aim.ts';
 import type { Previous } from './aim.ts';
 import { flowFactor } from './flow.ts';

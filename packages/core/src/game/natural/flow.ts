@@ -3,7 +3,7 @@
  * direction: the velocity at a keypoint between the way in and the way out.
  */
 
-import { clamp, lerp } from '../vector.ts';
+import { clamp, lerp } from '../../math.ts';
 import type { Vec } from './types.ts';
 
 /** How much slower sharp turns are taken at bow 0.5 (see `hitTangent`). */

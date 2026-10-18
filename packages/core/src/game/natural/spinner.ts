@@ -4,7 +4,7 @@
  * it).
  */
 
-import { clamp, lerp } from '../vector.ts';
+import { clamp, lerp } from '../../math.ts';
 import { P_SPIN, naturalRandom } from './random.ts';
 import type { NaturalObject, Vec } from './types.ts';
 

@@ -7,7 +7,7 @@ import { sliderBallPositionAt } from '../objects/slider.ts';
 import type { Slider } from '../objects/types.ts';
 import type { Vec2 } from '../types.ts';
 import type { SliderState } from './types.ts';
-import { distanceSquared } from './vector.ts';
+import { distanceSquared } from '../math.ts';
 
 /** While a slider is tracked, the cursor may stray this many radii from the ball. */
 export const SLIDER_FOLLOW_SCALE = 2.4;

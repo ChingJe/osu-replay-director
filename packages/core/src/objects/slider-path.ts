@@ -6,6 +6,7 @@
  * `ConvertHitObjectParser` (Copyright (c) ppy Pty Ltd, MIT Licence).
  */
 
+import { clamp, distance } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 import type { SliderCurveType } from '../beatmap/types.ts';
 import {
@@ -47,10 +48,6 @@ const CATMULL_OPTIMISE_DISTANCE = 6;
 
 function equal(a: Vec2, b: Vec2): boolean {
   return a.x === b.x && a.y === b.y;
-}
-
-function distance(a: Vec2, b: Vec2): number {
-  return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
 /**
@@ -262,17 +259,13 @@ function indexOfDistance(path: SliderPath, d: number): number {
   return low;
 }
 
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
 /**
  * Position at `progress` (0 = head, 1 = end of the path), relative to the
  * slider's head position. Progress is along the path, not through the
  * slider's repeats.
  */
 export function pathPositionAt(path: SliderPath, progress: number): Vec2 {
-  const d = clamp01(progress) * path.length;
+  const d = clamp(progress, 0, 1) * path.length;
   const i = indexOfDistance(path, d);
   const points = path.points;
   if (i <= 0) return points[0]!;
@@ -297,7 +290,7 @@ export function pathAngleAt(path: SliderPath, progress: number): number {
   const points = path.points;
   if (points.length < 2) return 0;
 
-  const d = clamp01(progress) * path.length;
+  const d = clamp(progress, 0, 1) * path.length;
   // Segment `s` runs from vertex s to vertex s + 1.
   const segment = Math.min(points.length - 2, Math.max(0, indexOfDistance(path, d) - 1));
 

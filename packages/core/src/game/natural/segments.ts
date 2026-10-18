@@ -6,7 +6,7 @@
  * move bounded.
  */
 
-import { clamp } from '../vector.ts';
+import { clamp } from '../../math.ts';
 import { hitTangent } from './flow.ts';
 import { P_BOW, P_WOBBLE, naturalRandom } from './random.ts';
 import { COAST_MIN, COAST_RADII, restAt, settleRest } from './rest.ts';
