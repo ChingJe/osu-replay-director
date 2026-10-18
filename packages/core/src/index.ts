@@ -2,6 +2,7 @@ export * from './types.ts';
 export * from './beatmap/types.ts';
 export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
 export * from './skin/skin-ini.ts';
+export { fileIndexKey, foldName } from './file-names.ts';
 export type * from './api.ts';
 export {
   API_ERROR_CODES,

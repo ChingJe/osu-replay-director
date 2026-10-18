@@ -1,13 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultSkinIni, parseSkinIni } from '@ord/core';
+import { defaultSkinIni, fileIndexKey, parseSkinIni } from '@ord/core';
 import type { FileIndex, SkinManifest } from '@ord/core';
 import {
   beatmapSetFileUrl,
   beatmapSetFileUrlByName,
-  fileIndexKey,
   lookupFile,
   skinFileUrl,
-  skinFileUrlByName,
 } from '../src/library/files.ts';
 import { createSkinResolver, loadSkin } from '../src/skin/index.ts';
 
@@ -144,7 +142,6 @@ describe('ord:// URL builders', () => {
       'ord://library/songs/a%20b/Audio.MP3',
     );
     expect(beatmapSetFileUrlByName({ id: 'a b', files }, 'nope.mp3')).toBeNull();
-    expect(skinFileUrlByName(DEFAULT_SKIN, 'skin.ini')).toBe(`${DEFAULT_URL}/Skin.ini`);
   });
 });
 

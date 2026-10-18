@@ -1,4 +1,4 @@
-import { foldName } from '../path-safety.ts';
+import { foldName } from '@ord/core';
 
 /** Reported when loading a folder whose name differs from an already loaded one only in case. */
 export const DUPLICATE_ID_MESSAGE = 'Another folder has the same name in a different case.';

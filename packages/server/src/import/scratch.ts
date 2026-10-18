@@ -19,7 +19,7 @@ import { existsSync } from 'node:fs';
 import { readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { DataPaths } from '../data-dir.ts';
-import { foldName } from '../path-safety.ts';
+import { foldName } from '@ord/core';
 
 /** The two library folders an import can write to. */
 export type LibraryDirName = 'songs' | 'skins';

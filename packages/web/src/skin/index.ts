@@ -22,9 +22,10 @@
  *   keys.
  */
 
+import { fileIndexKey } from '@ord/core';
 import type { SkinManifest } from '@ord/core';
 import { call } from '../library/ipc.ts';
-import { fileIndexKey, lookupFile, skinFileUrl } from '../library/files.ts';
+import { lookupFile, skinFileUrl } from '../library/files.ts';
 import type { SkinImage, SkinResolver } from './types.ts';
 
 /** Sample extensions in lookup order. */

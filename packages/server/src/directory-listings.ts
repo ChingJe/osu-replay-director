@@ -1,5 +1,5 @@
 import { readdir } from 'node:fs/promises';
-import { foldName } from './path-safety.ts';
+import { foldName } from '@ord/core';
 
 /** One directory's entries, prepared for exact and case-insensitive lookups. */
 interface Listing {

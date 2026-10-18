@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { fileIndexKey } from '@ord/core';
 import type { FileIndex } from '@ord/core';
-import { fileIndexKey } from '../path-safety.ts';
 
 /**
  * Looks a name up case-insensitively and returns the actual relative path, or

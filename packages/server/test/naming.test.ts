@@ -8,7 +8,8 @@ import { isImportablePath } from '../src/import/importer.ts';
 import { isLockError } from '../src/import/move.ts';
 import { buildFileIndex } from '../src/library/file-index.ts';
 import { IdMap } from '../src/library/id-map.ts';
-import { fileIndexKey, foldName, isSafeSegment } from '../src/path-safety.ts';
+import { fileIndexKey, foldName } from '@ord/core';
+import { isSafeSegment } from '../src/path-safety.ts';
 import { isCaseSensitiveDir } from './helpers.ts';
 
 let base: string;
