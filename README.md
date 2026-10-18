@@ -13,10 +13,71 @@ A replay video studio for osu!standard. Play stable and lazer replays or an Auto
 - Exportable style profiles, so a channel can keep a consistent look.
 - Video export with WebCodecs or FFmpeg, with optional motion blur.
 
+## Development
+
+Requirements: [Node.js](https://nodejs.org/) 24 or later (with npm). Windows,
+macOS and Linux are supported.
+
+```sh
+npm ci              # install dependencies (Electron is downloaded on first launch)
+npm run dev         # run the app with hot reload (Vite dev server + Electron)
+npm start           # build and run the production version
+npm test            # unit tests (Vitest)
+npm run test:e2e    # build, then drive the app with Playwright
+npm run typecheck   # type-check every package
+npm run build       # build the renderer and the main process
+```
+
+### Project layout
+
+| Folder | Contents |
+| --- | --- |
+| `packages/core` | Platform-independent logic and the types shared by every process, including the IPC contract (`src/api.ts`) |
+| `packages/server` | Node-only logic: the library folder, file access and `ord://` URL resolution |
+| `packages/desktop` | Electron main process and preload script |
+| `packages/web` | The renderer (Vite, TypeScript, PixiJS) |
+| `packages/builtin-skin` | The skins that ship with the app |
+| `test-support` | Helpers shared by the tests |
+| `e2e` | End-to-end tests (Playwright driving Electron) |
+| `scripts` | Development scripts (Node, cross-platform) |
+
+The renderer runs sandboxed and talks to the main process only through
+`window.ord` (see `OrdBridge` in `packages/core/src/api.ts`). Library and skin
+files are read with `fetch()` from `ord://` URLs, served by the main process.
+
+### Data folder
+
+Imported beatmaps and skins are stored in:
+
+| Platform | Folder |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\osu-replay-director\library` |
+| macOS | `~/Library/Application Support/osu-replay-director/library` |
+| Linux | `$XDG_DATA_HOME/osu-replay-director/library` (default `~/.local/share/...`) |
+
+Set `ORD_DATA_DIR` to use a different folder; the tests always use a temporary one.
+
+### Tests that need real data
+
+Some tests need real beatmaps, skins or replays, which cannot be committed to
+this repository for copyright reasons. They read them from the folder named by
+`ORD_LOCAL_DATA` (default: a folder named `local` next to the repository
+folder) and are skipped when the files are missing. Set
+`ORD_REQUIRE_LOCAL_DATA=1` to turn those skips into failures.
+
+### Machines without a usable GPU
+
+Chromium no longer falls back to software WebGL automatically. On machines
+without a usable GPU (virtual machines, WSL, CI), start the app with
+`npm run dev -- --enable-unsafe-swiftshader` (or `npm start -- ...`). The
+end-to-end tests always pass this flag. On Linux without a display, `npm run
+test:e2e` runs the app inside `xvfb-run` (install the `xvfb` package); set
+`ORD_E2E_XVFB=1` to use it even when a display is available.
+
 ## Disclaimer
 
 This is an unofficial fan project. It is not affiliated with or endorsed by osu! or ppy Pty Ltd.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
