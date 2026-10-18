@@ -83,7 +83,7 @@ export class Select<T extends string> {
     return this.current;
   }
 
-  get isOpen(): boolean {
+  private get isOpen(): boolean {
     return this.list.classList.contains('is-open');
   }
 

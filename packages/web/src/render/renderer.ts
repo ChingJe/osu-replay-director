@@ -39,6 +39,7 @@ import type { RenderContext } from './context.ts';
 import { Cursor } from './cursor.ts';
 import { Hud } from './hud.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
+import { ShakeTimes } from './shakes.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
 import type { IndexRange, LifetimeWindows } from './lifetime.ts';
@@ -85,7 +86,6 @@ export class GameRenderer {
   private readonly frame: FrameSize;
   private readonly layout: Layout;
   /** How the frame is shown in the container, from the last `resize`. */
-  private fit: FrameFit;
 
   private readonly objectWindows: LifetimeWindows;
   private readonly followWindows: LifetimeWindows;
@@ -100,11 +100,13 @@ export class GameRenderer {
   private readonly activeFollows: number[] = [];
   private readonly followPool: FollowPointsView[] = [];
   /** When each object was last told to shake. */
-  private readonly shakeTimes: Float64Array;
-  /** Time of the previous frame, to notice the clock moving backwards. */
-  private lastTime = Number.NEGATIVE_INFINITY;
+  private readonly shakes: ShakeTimes;
   private readonly onContextLost: () => void;
-  /** The WebGL context is gone; see `contextLost`. */
+  /**
+   * The WebGL context is gone. From then on `render` and `resize` do nothing,
+   * for good: once the canvas has fired `webglcontextrestored`, a new
+   * renderer is created from the same configuration and this one destroyed.
+   */
   private lost = false;
   private destroyed = false;
 
@@ -177,7 +179,6 @@ export class GameRenderer {
     this.objects = beatmap.hitObjects;
     this.frame = config.frame ?? OUTPUT_FRAME;
     this.layout = computeLayout(this.frame.width, this.frame.height);
-    this.fit = fitFrame(1, 1, this.frame);
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
 
     this.canvas = renderer.canvas as HTMLCanvasElement;
@@ -244,7 +245,7 @@ export class GameRenderer {
     this.followViews = new Array<FollowPointsView | null>(this.followWindows.starts.length).fill(
       null,
     );
-    this.shakeTimes = new Float64Array(this.objects.length).fill(Number.NEGATIVE_INFINITY);
+    this.shakes = new ShakeTimes(this.objects.length);
 
     // A lost context takes every GPU resource with it, and not all of them
     // come back when the browser restores it. This renderer therefore stays
@@ -257,21 +258,11 @@ export class GameRenderer {
     this.resize();
   }
 
-  /**
-   * Whether the WebGL context was lost. From then on `render` and `resize` do
-   * nothing, for good: once the canvas has fired `webglcontextrestored`,
-   * create a new renderer from the same configuration and destroy this one.
-   */
-  get contextLost(): boolean {
-    return this.lost;
-  }
-
   /** Call after the container element changed size. */
   resize(): void {
     if (this.destroyed || this.lost) return;
     const layout = this.layout;
     const fit = hostFit(this.host, this.frame);
-    this.fit = fit;
     // The device pixel ratio changes with browser zoom and between monitors.
     const resolution = deviceResolution();
     const resolutionChanged = resolution !== this.renderer.resolution;
@@ -311,22 +302,7 @@ export class GameRenderer {
     const time = frame.time;
     const now = performance.now();
 
-    // Going back in time: shakes that have not happened yet must not replay.
-    if (time < this.lastTime) {
-      const shakes = this.shakeTimes;
-      for (let i = 0; i < shakes.length; i++) {
-        if (shakes[i]! > time) shakes[i] = Number.NEGATIVE_INFINITY;
-      }
-    }
-    this.lastTime = time;
-
-    if (frame.notifications) {
-      for (const notification of frame.notifications) {
-        if (notification.objectIndex >= 0 && notification.objectIndex < this.shakeTimes.length) {
-          this.shakeTimes[notification.objectIndex] = notification.time;
-        }
-      }
-    }
+    this.shakes.update(time, frame.notifications);
 
     this.syncViews(time);
     const hidden = this.hiddenParts;
@@ -363,7 +339,7 @@ export class GameRenderer {
     const active = this.activeObjects;
     for (let i = 0; i < active.length; i++) {
       const index = active[i]!;
-      this.views[index]!.update(time, states[index] ?? BLANK_STATE, this.shakeTimes[index]!);
+      this.views[index]!.update(time, states[index] ?? BLANK_STATE, this.shakes.at(index));
     }
   }
 
@@ -424,24 +400,6 @@ export class GameRenderer {
     for (let i = 0; i < active.length; i++) this.followViews[active[i]!]!.update(time);
   }
 
-  /** The output frame's layout: maps between frame pixels and osu! pixels. */
-  get currentLayout(): Layout {
-    return this.layout;
-  }
-
-  /** How the output frame is shown in the container, as of the last `resize`. */
-  get frameFit(): FrameFit {
-    return this.fit;
-  }
-
-  /**
-   * Whether a point in canvas CSS pixels lies on the skip button as drawn in
-   * the last frame. False while the button is not shown.
-   */
-  isOverSkipButton(x: number, y: number): boolean {
-    return this.hud.isOverSkip(x / this.fit.scale, y / this.fit.scale);
-  }
-
   /** Hides parts of the picture from the next frame on; null shows everything. */
   setHiddenParts(parts: Readonly<HiddenParts> | null): void {
     this.hiddenParts = parts;
@@ -451,18 +409,12 @@ export class GameRenderer {
 
   /**
    * Forgets everything accumulated from earlier frames: the shakes seen so
-   * far and the HUD's combo animation. Call when the play starts over, so that nothing of the
-   * previous attempt is replayed.
+   * far and the HUD's combo animation. Call when the play starts over, so
+   * that nothing of the previous attempt is replayed.
    */
   reset(): void {
-    this.shakeTimes.fill(Number.NEGATIVE_INFINITY);
-    this.lastTime = Number.NEGATIVE_INFINITY;
+    this.shakes.reset();
     this.hud.reset();
-  }
-
-  /** Number of hit objects that currently have display objects (for diagnostics and tests). */
-  get activeObjectCount(): number {
-    return this.activeObjects.length;
   }
 
   /**

@@ -39,17 +39,14 @@ export interface FrameFit {
   /** Size of the shown frame in CSS pixels (whole pixels, same aspect within a pixel). */
   readonly width: number;
   readonly height: number;
-  /** Offset of the frame from the top left corner of the available space. */
-  readonly x: number;
-  readonly y: number;
   /** CSS pixels per frame pixel. */
   readonly scale: number;
 }
 
 /**
  * Fits `frame` into a `width` x `height` area: as large as possible without
- * cropping, keeping its aspect ratio, and centred; the rest of the area is
- * left as bars (letterbox or pillarbox). The shown size is rounded down to
+ * cropping, keeping its aspect ratio; the page centres it and leaves the rest
+ * of the area as bars (letterbox or pillarbox). The shown size is rounded down to
  * whole CSS pixels and never smaller than 1 x 1.
  */
 export function fitFrame(width: number, height: number, frame: FrameSize = OUTPUT_FRAME): FrameFit {
@@ -69,8 +66,6 @@ export function fitFrame(width: number, height: number, frame: FrameSize = OUTPU
   return {
     width: fitWidth,
     height: fitHeight,
-    x: Math.floor((availableWidth - fitWidth) / 2),
-    y: Math.floor((availableHeight - fitHeight) / 2),
     scale: fitWidth / frame.width,
   };
 }
@@ -128,14 +123,6 @@ export function osuToScreenX(layout: Layout, x: number): number {
 
 export function osuToScreenY(layout: Layout, y: number): number {
   return layout.playfieldY + y * layout.scale;
-}
-
-export function screenToOsuX(layout: Layout, x: number): number {
-  return (x - layout.playfieldX) / layout.scale;
-}
-
-export function screenToOsuY(layout: Layout, y: number): number {
-  return (y - layout.playfieldY) / layout.scale;
 }
 
 /**

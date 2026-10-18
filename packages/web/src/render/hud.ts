@@ -1,8 +1,8 @@
 /**
- * HUD: score, accuracy, the song progress pie, combo,
- * health bar with its marker, the skip button and the break / intro countdown. Laid out in skin
- * pixels (the screen is 768 of them high) and anchored to the edges of the
- * window, as in stable.
+ * HUD: score, accuracy, the song progress pie, combo, health bar with its
+ * marker, the skip button and the break / intro countdown. Laid out in skin
+ * pixels (the output frame is 768 of them high) and anchored to the edges of
+ * the output frame, as in stable.
  */
 
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
@@ -120,8 +120,8 @@ const COMBO_POP_MAX_STEP = 250;
 
 /**
  * The break / intro countdown: built in (no skin element), white and
- * translucent, in the middle of the window. Sizes in skin pixels, so it grows
- * with the window like the rest of the HUD.
+ * translucent, in the middle of the output frame. Sizes in skin pixels, so it
+ * grows with the frame like the rest of the HUD.
  */
 const COUNTDOWN = {
   fontSize: 84,
@@ -529,24 +529,6 @@ export class Hud {
         this.textures.image('scorebar-ki') ??
         Texture.EMPTY;
     }
-  }
-
-  /**
-   * Whether a point in screen (canvas CSS) pixels lies on the skip button.
-   * False while the button is hidden.
-   */
-  isOverSkip(x: number, y: number): boolean {
-    const skip = this.skip;
-    if (!skip.visible) return false;
-    const scale = this.container.scale.x;
-    const right = skip.x * scale;
-    const bottom = skip.y * scale;
-    return (
-      x <= right &&
-      y <= bottom &&
-      x >= right - skip.width * scale &&
-      y >= bottom - skip.height * scale
-    );
   }
 
   destroy(): void {
