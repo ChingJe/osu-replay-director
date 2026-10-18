@@ -15,3 +15,7 @@ obj/
 Thumbs.db
 desktop.ini
 *.swp
+
+# Build and test output
+*.tsbuildinfo
+test-results/

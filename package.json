@@ -1,0 +1,32 @@
+{
+  "name": "osu-replay-director",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A replay video studio for osu!standard.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --workspaces --if-present",
+    "start": "npm run build && node scripts/start.mjs",
+    "test": "vitest run",
+    "test:e2e": "node scripts/test-e2e.mjs",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "playwright": "1.64.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.3"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}
