@@ -445,7 +445,10 @@ describe('Auto on spinners', () => {
     for (const input of inputs) if (input.time <= 4000) game.applyInput(input);
     game.advance(4000);
     expect(spinnerState(game).rpm).toBeCloseTo((0.0495 * 60000) / TWO_PI, 1);
-    playInputs(game, inputs.filter((input) => input.time > 4000));
+    playInputs(
+      game,
+      inputs.filter((input) => input.time > 4000),
+    );
     // 5 s at 0.0495 rad/ms is 247.5 rad, 39.4 rotations.
     expect(spinnerState(game).spins).toBe(39);
   });
