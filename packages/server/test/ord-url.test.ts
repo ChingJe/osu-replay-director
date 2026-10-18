@@ -122,8 +122,9 @@ describe('resolveOrdUrl: valid URLs', () => {
     expectFile(await resolveOrdUrl('ord://LIBRARY/skins/MySkin/skin.ini', roots), 'library', 'skins', 'MySkin', 'skin.ini');
   });
 
-  it('follows a symbolic link that stays inside the folder', async () => {
-    if (!canSymlinkFiles) return;
+  it('follows a symbolic link that stays inside the folder', async (context) => {
+    // Creating file symbolic links on Windows needs Developer Mode or administrator rights.
+    if (!canSymlinkFiles) context.skip();
     const result = await resolveOrdUrl('ord://library/songs/123%20Artist%20-%20Title/inner-link.mp3', roots);
     expectFile(result, 'library', 'songs', '123 Artist - Title', 'Audio.MP3');
   });
@@ -270,8 +271,8 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
     }
   });
 
-  it('rejects a symbolic link to a file outside the library', async () => {
-    if (!canSymlinkFiles) return;
+  it('rejects a symbolic link to a file outside the library', async (context) => {
+    if (!canSymlinkFiles) context.skip();
     expectStatus(await resolveOrdUrl(`${set}/escape.txt`, roots), 403);
   });
 
