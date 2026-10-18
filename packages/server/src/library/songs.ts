@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BeatmapParseError, parseBeatmap } from '@ord/core';
@@ -9,7 +10,7 @@ import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 const META_FILENAME = 'meta.json';
 
 /** Bump whenever the shape or the meaning of `meta.json` changes, to force a rescan. */
-export const META_VERSION = 1;
+export const META_VERSION = 2;
 
 /** Scan result of one beatmap set folder; the set id is the folder name and is not stored. */
 export type BeatmapSetMeta = Omit<BeatmapSetInfo, 'id'>;
@@ -67,6 +68,7 @@ function describeDifficulty(
     background: beatmap.events.background
       ? resolveInIndex(files, beatmap.events.background.filename)
       : null,
+    md5: createHash('md5').update(content).digest('hex'),
   };
 }
 
@@ -108,6 +110,9 @@ function isString(value: unknown): value is string {
   return typeof value === 'string';
 }
 
+/** An MD5 digest as `DifficultyInfo.md5` stores it. */
+const MD5_HEX = /^[0-9a-f]{32}$/;
+
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -145,12 +150,14 @@ function difficultyFromJson(
     audio,
     previewTime,
     background,
+    md5,
   } = value;
   if (!isString(filename) || !actualPaths.has(filename)) return null;
   if (![version, title, artist, creator].every(isString)) return null;
   if (![cs, ar, od, hp, lengthMs, objectCount, previewTime].every(isFiniteNumber)) return null;
   if (!isIndexedPathOrNull(audio, actualPaths) || !isIndexedPathOrNull(background, actualPaths))
     return null;
+  if (!isString(md5) || !MD5_HEX.test(md5)) return null;
   return {
     filename,
     version: version as string,
@@ -166,6 +173,7 @@ function difficultyFromJson(
     audio,
     previewTime: previewTime as number,
     background,
+    md5,
   };
 }
 

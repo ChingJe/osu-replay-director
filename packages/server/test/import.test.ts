@@ -89,6 +89,7 @@ describe('import with synthetic archives', () => {
         previewTime: -1,
         // The .osu names bg.jpg, but the archive has no such file.
         background: null,
+        md5: expect.stringMatching(/^[0-9a-f]{32}$/),
       },
     ]);
 

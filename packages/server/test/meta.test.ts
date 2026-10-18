@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { chmod, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -70,6 +71,55 @@ describe('previewTime in the beatmap set list', () => {
   });
 });
 
+describe('the MD5 of each difficulty', () => {
+  it('is the MD5 of the .osu file bytes, in lower-case hex', async () => {
+    const files = {
+      'a.osu': osuFileWithGeneralLine('A', null),
+      'b.osu': osuFileWithGeneralLine('B', 'PreviewTime: 1'),
+    };
+    const library = await open();
+    await importOk(
+      library,
+      'set.osz',
+      makeZip(Object.entries(files).map(([name, data]) => ({ name, data }))),
+    );
+    const md5Of = (text: string): string => createHash('md5').update(text, 'utf-8').digest('hex');
+    const difficulties = (await library.listBeatmapSets())[0]!.difficulties;
+    expect(difficulties.map((entry) => [entry.filename, entry.md5])).toEqual([
+      ['a.osu', md5Of(files['a.osu'])],
+      ['b.osu', md5Of(files['b.osu'])],
+    ]);
+    expect(md5Of(files['a.osu'])).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it('is added by rescanning a library saved by the previous meta.json version', async () => {
+    const library = await open();
+    await importOk(
+      library,
+      'set.osz',
+      makeZip([{ name: 'a.osu', data: osuFileWithGeneralLine('Only', null) }]),
+    );
+    const current = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as RawMeta;
+    const expectedMd5 = current.difficulties[0]!.md5;
+    // What version 1 wrote: the same fields without the MD5, and a title this
+    // test can tell apart from a rescanned one.
+    const { md5: _dropped, ...oldDifficulty } = current.difficulties[0]!;
+    await writeFile(
+      metaPathOf('set'),
+      JSON.stringify({ ...current, metaVersion: 1, title: 'old', difficulties: [oldDifficulty] }),
+    );
+
+    const restarted = await open();
+    const [set] = await restarted.listBeatmapSets();
+    expect(set!.title).not.toBe('old');
+    expect(set!.difficulties[0]!.md5).toBe(expectedMd5);
+    const rewritten = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as RawMeta;
+    expect(rewritten.metaVersion).toBe(META_VERSION);
+    expect(rewritten.difficulties[0]!.md5).toBe(expectedMd5);
+    expect(logs).toEqual([]);
+  });
+});
+
 describe('meta.json', () => {
   const ARCHIVE = makeZip([
     { name: 'a.osu', data: osuFileWithGeneralLine('Only', 'PreviewTime: 4321') },
@@ -139,6 +189,19 @@ describe('meta.json', () => {
     [
       'naming a file that does not exist',
       (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], filename: 'gone.osu' }] }),
+    ],
+    [
+      'without the MD5 of a difficulty (written before it was stored)',
+      (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], md5: undefined }] }),
+    ],
+    [
+      'with an MD5 that is not lower-case hex',
+      (meta) => ({
+        ...meta,
+        difficulties: [
+          { ...meta.difficulties[0], md5: String(meta.difficulties[0]!.md5).toUpperCase() },
+        ],
+      }),
     ],
     [
       'naming an audio file that does not exist',
@@ -239,7 +302,9 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
 
     const library = await open();
     expect(await listPreviewTimes(library)).toEqual({ good: 1111 });
-    await expect(library.beatmapSetManifest('bad')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(library.beatmapSetManifest('bad')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(logs).toMatchObject([{ level: 'warn', message: expect.stringContaining('"bad"') }]);
 
     // Nothing was lost: with the file readable again the set comes back.

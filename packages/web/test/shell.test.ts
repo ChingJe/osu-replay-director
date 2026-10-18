@@ -27,6 +27,7 @@ function difficulty(overrides: Partial<DifficultyInfo>): DifficultyInfo {
     audio: 'audio.mp3',
     previewTime: -1,
     background: null,
+    md5: '0123456789abcdef0123456789abcdef',
     ...overrides,
   };
 }

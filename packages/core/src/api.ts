@@ -46,6 +46,11 @@ export interface DifficultyInfo {
   previewTime: number;
   /** Background image path inside the set folder, resolved like `audio`. Null when none or missing. */
   background: string | null;
+  /**
+   * MD5 of the `.osu` file's bytes, lower-case hex: how replays and score
+   * databases refer to a difficulty.
+   */
+  md5: string;
 }
 
 export interface BeatmapSetInfo {
