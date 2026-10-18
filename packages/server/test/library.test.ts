@@ -110,6 +110,9 @@ describe('built-in skins', () => {
       'sounds/drum-hitnormal.wav': 'Sounds/Drum-HitNormal.wav',
     });
     expect((await library.skinManifest('imported:clean')).ini.general.name).toBe('Aaa');
+    // Ids are case-insensitive; the manifest spells the id like the folder.
+    expect((await library.skinManifest('builtin:CLEAN')).id).toBe('builtin:clean');
+    expect((await library.skinManifest('builtin:neon')).id).toBe('builtin:Neon');
     await expect(library.skinManifest('builtin:no-ini')).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });

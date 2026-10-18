@@ -102,10 +102,11 @@ export class SkinLibrary {
 /**
  * The skins that ship with the application: every sub-folder of `root` that
  * has a `skin.ini` at its top. They are read once and never written. A
- * missing `root` simply means there are none.
+ * missing `root` simply means there are none. Like imported skins, their ids
+ * are case-insensitive (see {@link IdMap}).
  */
 export class BuiltinSkinLibrary {
-  private readonly skins = new Map<string, { manifest: SkinManifest; name: string }>();
+  private readonly skins = new IdMap<{ manifest: SkinManifest; name: string }>();
   private readonly root: string;
 
   constructor(root: string) {
@@ -122,10 +123,15 @@ export class BuiltinSkinLibrary {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return problems;
       throw error;
     }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
       // The folder name becomes part of ord://builtin/skins/<name>/ URLs.
       if (!entry.isDirectory() || !isSafeSegment(entry.name)) continue;
       const id = builtinSkinId(entry.name);
+      if (this.skins.has(id)) {
+        problems.push({ skinId: id, error: new Error(DUPLICATE_ID_MESSAGE) });
+        continue;
+      }
       try {
         const manifest = await scanSkin(path.join(this.root, entry.name), id);
         if (manifest.files[SKIN_INI_KEY] === undefined) continue;
@@ -138,11 +144,12 @@ export class BuiltinSkinLibrary {
   }
 
   list(): SkinInfo[] {
-    return [...this.skins.values()]
-      .map(({ manifest, name }) => skinInfo(manifest, name, true))
+    return [...this.skins]
+      .map(([, { manifest, name }]) => skinInfo(manifest, name, true))
       .sort(byNameThenId);
   }
 
+  /** The manifest of `skinId` in any case; its `id` is spelled like the folder. */
   manifest(skinId: string): SkinManifest | undefined {
     return this.skins.get(skinId)?.manifest;
   }
