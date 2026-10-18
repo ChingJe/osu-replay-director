@@ -27,7 +27,14 @@ export function createBridge(ipc: RendererIpc, pathForFile: (file: DomFile) => s
       if (!isIpcEventName(event)) throw new TypeError('Unknown event.');
       if (typeof listener !== 'function') throw new TypeError('The listener must be a function.');
       const forward: IpcListener = (_event, name, payload) => {
-        if (name === event) listener(payload as IpcEvents[E]);
+        if (name !== event) return;
+        // Electron calls the listeners of a channel in a row: one that throws
+        // must not keep the event from the others.
+        try {
+          listener(payload as IpcEvents[E]);
+        } catch (error) {
+          console.error(`A listener of ${event} failed:`, error);
+        }
       };
       ipc.on(EVENT_CHANNEL, forward);
       return () => {

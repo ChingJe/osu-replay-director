@@ -60,6 +60,21 @@ describe('the preload bridge', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it('still calls the other listeners when one throws', () => {
+    const { ipc, deliver } = fakeIpc();
+    const bridge = createBridge(ipc, () => '');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const later = vi.fn();
+    bridge.on('library.changed', () => {
+      throw new Error('broken listener');
+    });
+    bridge.on('library.changed', later);
+    expect(() => deliver(EVENT_CHANNEL, 'library.changed', { kinds: ['songs'] })).not.toThrow();
+    expect(later).toHaveBeenCalledWith({ kinds: ['songs'] });
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
   it('rejects unknown events and listeners that are not functions', () => {
     const { ipc, count } = fakeIpc();
     const bridge = createBridge(ipc, () => '');
