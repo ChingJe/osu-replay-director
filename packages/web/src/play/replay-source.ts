@@ -10,6 +10,7 @@ import {
   parseOsr,
   replayUrl,
   unsupportedMods,
+  unverifiedMods,
 } from '@ord/core';
 import type { AppliedMod, Replay, ReplayInfo, RuleSet, RulesClient } from '@ord/core';
 import { fetchBytes } from '../fetch.ts';
@@ -48,12 +49,21 @@ export function replayNotices(replay: {
       detail: `Judgement with ${list} is not supported yet: the replay plays, but its results may differ from the game.`,
     });
   }
-  const approximated = approximateMods(replay.mods, REPLAY_RULES);
+  // Lazer records the cursor its Autopilot moved; only stable's is rebuilt.
+  const approximated = replay.client === 'stable' ? approximateMods(replay.mods, REPLAY_RULES) : [];
   if (approximated.length > 0) {
     const list = approximated.join(', ');
     notices.push({
       label: `${list}: approximate`,
       detail: `The game does not record the cursor of ${list} in a replay: it is rebuilt from Auto's, so the results may differ from the game.`,
+    });
+  }
+  const unverified = unverifiedMods(replay.mods, REPLAY_RULES);
+  if (unverified.length > 0) {
+    const list = unverified.join(', ');
+    notices.push({
+      label: `${list}: not verified`,
+      detail: `Judgement with ${list} follows the documented rules but has not been checked against replays from the game, so the results may differ.`,
     });
   }
   return notices;

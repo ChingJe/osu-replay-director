@@ -231,7 +231,12 @@ export function playReplay(replay: Replay, beatmapText: string): PlayedReplay {
     replayVersion: replay.version,
   });
   const beatmap = processBeatmap(parseBeatmap(beatmapText), { mods: rules.mods });
-  const frames = assistedFrames(replayFrames(replay, beatmap.timeOffset), beatmap, rules);
+  const frames = assistedFrames(
+    replayFrames(replay, beatmap.timeOffset),
+    beatmap,
+    rules,
+    replay.client,
+  );
   const first = frames[0]?.position;
   const game = createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) });
   const events = playFrames(game, frames);

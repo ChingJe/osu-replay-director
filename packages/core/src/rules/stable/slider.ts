@@ -120,6 +120,7 @@ export const stableSliderRules: SliderRules = {
   pointTiming: (slider, point) => ({ time: pointTime(slider, point) }),
   endTime: (slider) => stableSliderTime(slider.endTime),
   createTracker: () => new StableSliderTracker(),
+  followScale: SLIDER_FOLLOW_SCALE,
   ballPosition: stableBallPosition,
   pointResult: ({ slider, point, tracking, trackingSince }) =>
     pointResult(

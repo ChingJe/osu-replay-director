@@ -2,7 +2,8 @@
  * The input that stable leaves out of the replays of its automation mods,
  * rebuilt from the beatmap: the clicks of Relax (RX), whose replays hold no
  * keys, and the cursor of Autopilot (AP), whose recorded cursor the game
- * does not use.
+ * does not use. Lazer's replays record both (the keys its Relax pressed and
+ * the cursor its Autopilot moved), so they are played as they are.
  *
  * Relax follows osu!lazer's `OsuModRelax`, which plays stable's Relax
  * replays the same way (Copyright (c) ppy Pty Ltd <contact@ppy.sh>, MIT
@@ -18,10 +19,9 @@ import { distanceSquared } from '../math.ts';
 import type { ProcessedBeatmap, Slider } from '../objects/types.ts';
 import { sliderBallPositionAt } from '../objects/slider.ts';
 import { hasMod } from '../rules/mods.ts';
-import type { RuleSet } from '../rules/types.ts';
-import { SLIDER_FOLLOW_SCALE } from '../rules/stable/slider.ts';
+import type { RuleSet, RulesClient } from '../rules/types.ts';
+import { REPLAY_SOURCES } from '../replay/frames.ts';
 import type { InputSource, Vec2 } from '../types.ts';
-import { REPLAY_SOURCES } from './frames.ts';
 
 /** Relax clicks an object this many milliseconds before its time at the earliest. */
 export const RELAX_LENIENCY = 12;
@@ -33,17 +33,20 @@ export const RELAX_LENIENCY = 12;
 export const RELAX_KEY_UP_DELAY = 50;
 
 /**
- * The frames to play for a replay recorded with `rules.mods`: `frames`
- * unchanged unless RX or AP is among them. With AP the cursor of every
- * frame is replaced by Auto's (see `autopilotFrames`); with RX the keys are
- * replaced by Relax's (see `relaxFrames`).
+ * The frames to play for a replay recorded by `client` with `rules.mods`:
+ * `frames` unchanged unless the replay is stable's and RX or AP is among
+ * the mods. With AP the cursor of every frame is replaced by Auto's (see
+ * `autopilotFrames`); with RX the keys are replaced by Relax's (see
+ * `relaxFrames`).
  */
 export function assistedFrames(
   frames: readonly GameFrame[],
   beatmap: ProcessedBeatmap,
   rules: RuleSet,
+  client: RulesClient,
 ): GameFrame[] {
   let assisted = [...frames];
+  if (client !== 'stable') return assisted;
   if (hasMod(rules.mods, 'AP')) assisted = autopilotFrames(assisted, beatmap);
   if (hasMod(rules.mods, 'RX')) assisted = relaxFrames(assisted, beatmap, rules);
   return assisted;
@@ -106,10 +109,11 @@ interface RelaxNeeds {
 /**
  * Relax's keys at a frame at `time` with the cursor at `cursor`, from the
  * game's state before the frame. Objects are looked at from index `from`
- * (every earlier one has its result) in order: one not yet within `RELAX_LENIENCY` of its time
- * stops the search. A circle or an unjudged slider head under the cursor
- * that can still be hit needs a click; a slider whose follow area holds the
- * cursor, or a spinner that needs turning, needs a key held.
+ * (every earlier one has its result) in order: one not yet within
+ * `RELAX_LENIENCY` of its time stops the search. A circle or an unjudged
+ * slider head under the cursor that can still be hit needs a click; a
+ * slider whose follow area holds the cursor, or a spinner that needs
+ * turning, needs a key held.
  */
 function relaxNeeds(game: Game, time: number, cursor: Readonly<Vec2>, from: number): RelaxNeeds {
   const { beatmap, objects, hitWindows } = game;
@@ -134,7 +138,7 @@ function relaxNeeds(game: Game, time: number, cursor: Readonly<Vec2>, from: numb
         if (slider?.headJudgedTime === null && canClick(object.time, object.stackedPosition)) {
           needs.hit = true;
         }
-        const scale = slider?.tracking ? SLIDER_FOLLOW_SCALE : 1;
+        const scale = slider?.tracking ? game.rules.slider.followScale : 1;
         if (underCursor(ballPosition(game.rules, object, time), scale)) needs.hold = true;
         break;
       }
@@ -154,11 +158,11 @@ function ballPosition(rules: RuleSet, slider: Slider, time: number): Vec2 {
  * The frames with Relax's keys instead of the recorded ones (stable's Relax
  * replays hold none). At every frame, before it is played: when an object
  * needs a click (see `relaxNeeds`), the key held goes up and the other one
- * goes down, alternating left and right from the left; when something
- * needs a key held, a key goes down unless one is down already; otherwise it goes up once
- * `RELAX_KEY_UP_DELAY` has passed since the last change. Which object needs
- * what depends on what earlier clicks hit, so the frames are played on a
- * game of their own as they are built.
+ * goes down, alternating right and left from the right (as lazer does);
+ * when something needs a key held, a key goes down unless one is down
+ * already; otherwise it goes up once `RELAX_KEY_UP_DELAY` has passed since
+ * the last change. Which object needs what depends on what earlier clicks
+ * hit, so the frames are played on a game of their own as they are built.
  */
 export function relaxFrames(
   frames: readonly GameFrame[],
@@ -167,7 +171,7 @@ export function relaxFrames(
 ): GameFrame[] {
   const first = frames.find((frame) => frame.position !== null)?.position;
   const game = createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) });
-  const keys = [REPLAY_SOURCES.left, REPLAY_SOURCES.right] as const;
+  const keys = [REPLAY_SOURCES.right, REPLAY_SOURCES.left] as const;
   let nextKey = 0;
   let held: InputSource | null = null;
   let lastChange = Number.NEGATIVE_INFINITY;

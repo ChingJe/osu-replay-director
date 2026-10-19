@@ -5,6 +5,7 @@ import type { AppliedMod } from './mods.ts';
 import {
   STABLE_APPROXIMATED_MODS,
   STABLE_SUPPORTED_MODS,
+  STABLE_UNVERIFIED_MODS,
   createStableRules,
 } from './stable/rules.ts';
 import type { RuleSet, RulesClient } from './types.ts';
@@ -82,4 +83,16 @@ export function approximateMods(mods: readonly AppliedMod[], client: RulesClient
   return normalizeMods(mods)
     .map((mod) => mod.acronym)
     .filter((acronym) => approximated.has(acronym));
+}
+
+/**
+ * The acronyms of `mods` (normalised) that `client`'s rules support (see
+ * `supportedMods`) as documented, without having been checked against
+ * replays the game recorded.
+ */
+export function unverifiedMods(mods: readonly AppliedMod[], client: RulesClient): string[] {
+  const unverified: ReadonlySet<string> = client === 'stable' ? STABLE_UNVERIFIED_MODS : new Set();
+  return normalizeMods(mods)
+    .map((mod) => mod.acronym)
+    .filter((acronym) => unverified.has(acronym));
 }

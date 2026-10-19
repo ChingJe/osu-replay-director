@@ -2,18 +2,28 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent, GameFrame, ProcessedBeatmap } from '@ord/core';
 import {
   FLASHLIGHT_RADIUS,
-  FLASHLIGHT_SLIDER_DIM,
   comboScale,
   flashlightAt,
   flashlightTimeline,
 } from '../src/play/flashlight.ts';
 import { darknessAt } from '../src/render/flashlight.ts';
 
-/** A beatmap with nothing but a slider at 1000 and a break from 5000 to 8000. */
+/**
+ * A beatmap with nothing but a slider at 1000 (preempt 600: the gameplay
+ * starts at -1000), a break from 5000 to 8000 and one too short to count
+ * from 9000 to 9600.
+ */
 const BEATMAP = {
+  difficulty: { preempt: 600 },
   hitObjects: [{ kind: 'slider', time: 1000 }],
-  breaks: [{ startTime: 5000, endTime: 8000 }],
+  breaks: [
+    { startTime: 5000, endTime: 8000 },
+    { startTime: 9000, endTime: 9600 },
+  ],
 } as unknown as ProcessedBeatmap;
+
+/** 125 x 1.875 / 1000 per ms: how much the radius changes in 100 ms. */
+const RESIZE_PER_100_MS = 23.4375;
 
 function frame(time: number, x: number, y: number): GameFrame {
   return { time, position: { x, y }, keys: [] };
@@ -52,6 +62,37 @@ describe('the Flashlight mod', () => {
     expect(flashlightAt(timeline, 5100).radius).toBeCloseTo(101.5625 + 23.4375, 6);
     expect(flashlightAt(timeline, 7000).radius).toBeCloseTo(312.5, 6);
     expect(flashlightAt(timeline, 9000).radius).toBeCloseTo(101.5625, 6);
+    // The break from 9000 to 9600 is shorter than 650 ms: no change.
+    expect(flashlightAt(timeline, 9300).radius).toBeCloseTo(101.5625, 6);
+  });
+
+  it('is at its break size until the gameplay starts and once every object is judged', () => {
+    const completed: GameEvent = { type: 'completed', time: 10_000 };
+    const timeline = flashlightTimeline(BEATMAP, [frame(0, 100, 100)], [completed]);
+    // The gameplay starts max(2000, preempt) before the first object.
+    expect(flashlightAt(timeline, -5000).radius).toBe(312.5);
+    expect(flashlightAt(timeline, -1000).radius).toBe(312.5);
+    expect(flashlightAt(timeline, -900).radius).toBeCloseTo(312.5 - RESIZE_PER_100_MS, 6);
+    expect(flashlightAt(timeline, 0).radius).toBe(FLASHLIGHT_RADIUS);
+    expect(flashlightAt(timeline, 10_000).radius).toBe(FLASHLIGHT_RADIUS);
+    expect(flashlightAt(timeline, 10_100).radius).toBeCloseTo(125 + RESIZE_PER_100_MS, 6);
+    expect(flashlightAt(timeline, 12_000).radius).toBe(312.5);
+
+    const longPreempt = { ...BEATMAP, difficulty: { preempt: 2400 } } as ProcessedBeatmap;
+    const early = flashlightTimeline(longPreempt, [frame(0, 100, 100)], []);
+    expect(flashlightAt(early, -1400).radius).toBe(312.5);
+    expect(flashlightAt(early, -1300).radius).toBeCloseTo(312.5 - RESIZE_PER_100_MS, 6);
+  });
+
+  it('grows back when the combo breaks', () => {
+    const comboBreak: GameEvent = { type: 'comboBreak', time: 3000, combo: 100 };
+    const timeline = flashlightTimeline(
+      BEATMAP,
+      [frame(0, 100, 100)],
+      [judgement(2000, 100), comboBreak],
+    );
+    expect(flashlightAt(timeline, 3000).radius).toBeCloseTo(101.5625, 6);
+    expect(flashlightAt(timeline, 3100).radius).toBeCloseTo(FLASHLIGHT_RADIUS, 6);
   });
 
   it('follows the cursor with a delay', () => {
@@ -80,8 +121,9 @@ describe('the Flashlight mod', () => {
       [tracking(950, true), tracking(1500, false)],
     );
     expect(flashlightAt(timeline, 980).dim).toBe(0);
-    expect(flashlightAt(timeline, 1000).dim).toBe(FLASHLIGHT_SLIDER_DIM);
-    expect(flashlightAt(timeline, 1499).dim).toBe(FLASHLIGHT_SLIDER_DIM);
+    // Darkened by 80 %.
+    expect(flashlightAt(timeline, 1000).dim).toBe(0.8);
+    expect(flashlightAt(timeline, 1499).dim).toBe(0.8);
     expect(flashlightAt(timeline, 1500).dim).toBe(0);
   });
 

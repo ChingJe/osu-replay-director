@@ -9,9 +9,12 @@
  * <contact@ppy.sh>, MIT Licence):
  *
  * - The light is a circle of radius 125 osu! pixels that fades out to 1.4
- *   times that (see `render/flashlight.ts`). From a combo of 100 it shrinks to 0.8125 of that, from 200
- *   to 0.625; during breaks it grows to 2.5 times. It changes size at a
- *   fixed speed: the full radius in 1 / 1.875 seconds.
+ *   times that (see `render/flashlight.ts`). From a combo of 100 it shrinks
+ *   to 0.8125 of that, from 200 to 0.625. Outside gameplay it grows to 2.5
+ *   times: in breaks of at least 650 ms, before the gameplay starts (2
+ *   seconds or the first object's preempt, whichever is longer, before the
+ *   first object) and once every object is judged (lazer's `BreakTracker`).
+ *   It changes size at a fixed speed: the full radius in 1 / 1.875 seconds.
  * - It follows the cursor with a delay: every 1/60 s it moves the eased
  *   (quadratic out) share `16.7 / 120` of the way.
  * - While a slider that has started is followed, the lit area is dimmed
@@ -24,9 +27,13 @@ import type { FlashlightState } from '../render/types.ts';
 /** Radius of the light at a combo below 100, in osu! pixels. */
 export const FLASHLIGHT_RADIUS = 125;
 /** How much the lit area darkens while a slider is followed. */
-export const FLASHLIGHT_SLIDER_DIM = 0.8;
+const FLASHLIGHT_SLIDER_DIM = 0.8;
 /** The size during breaks, relative to `FLASHLIGHT_RADIUS`. */
 const BREAK_SCALE = 2.5;
+/** Shorter breaks leave the light as it is (lazer's `BreakPeriod.HasEffect`). */
+const MIN_BREAK_DURATION = 650;
+/** The gameplay starts at least this long before the first object. */
+const MIN_GAMEPLAY_LEAD = 2000;
 /** Radius change per beatmap millisecond, relative to `FLASHLIGHT_RADIUS`. */
 const RESIZE_SPEED = 1.875 / 1000;
 /** Milliseconds the light takes to reach the cursor. */
@@ -66,9 +73,9 @@ export interface FlashlightTimeline {
 }
 
 /**
- * The light's timeline of a playback: the cursor from `frames`, the combo
- * and slider tracking from `events` (all the playback's events, in order),
- * and the breaks of `beatmap`.
+ * The light's timeline of a playback: the cursor from `frames`, the combo,
+ * slider tracking and completion from `events` (all the playback's events,
+ * in order), and the breaks of `beatmap`.
  */
 export function flashlightTimeline(
   beatmap: ProcessedBeatmap,
@@ -91,8 +98,11 @@ export function flashlightTimeline(
   // Each slider's followed stretches, from no earlier than its start.
   const changes: { time: number; delta: number }[] = [];
   const followedSince = new Map<number, number>();
+  let completed = Number.POSITIVE_INFINITY;
   for (const event of events) {
-    if (event.type === 'judgement' || event.type === 'sliderPoint') {
+    if (event.type === 'completed') {
+      completed = event.time;
+    } else if (event.type === 'judgement' || event.type === 'sliderPoint') {
       combos.push({ time: event.time, combo: event.combo });
     } else if (event.type === 'comboBreak') {
       combos.push({ time: event.time, combo: 0 });
@@ -123,34 +133,63 @@ export function flashlightTimeline(
   return {
     cursorTimes,
     cursorPositions,
-    sizes: sizeTargets(combos, beatmap.breaks),
+    sizes: sizeTargets(combos, breakPeriods(beatmap, completed)),
     trackingTimes,
     trackingCounts,
   };
 }
 
+interface Period {
+  readonly startTime: number;
+  readonly endTime: number;
+}
+
+/**
+ * When the light takes its break size: the breaks that have an effect,
+ * before the gameplay starts, and from `completed` (when every object is
+ * judged) on.
+ */
+function breakPeriods(beatmap: ProcessedBeatmap, completed: number): Period[] {
+  const periods: Period[] = beatmap.breaks.filter(
+    (period) => period.endTime - period.startTime >= MIN_BREAK_DURATION,
+  );
+  const first = beatmap.hitObjects[0];
+  if (first !== undefined) {
+    const start = first.time - Math.max(MIN_GAMEPLAY_LEAD, beatmap.difficulty.preempt);
+    periods.unshift({ startTime: Number.NEGATIVE_INFINITY, endTime: start });
+  }
+  if (completed < Number.POSITIVE_INFINITY) {
+    periods.push({ startTime: completed, endTime: Number.POSITIVE_INFINITY });
+  }
+  return periods;
+}
+
 /** The radius the light aims at over time, from the combo and the breaks. */
 function sizeTargets(
   combos: readonly { time: number; combo: number }[],
-  breaks: readonly { startTime: number; endTime: number }[],
+  breaks: readonly Period[],
 ): SizeTarget[] {
-  const changes: { time: number; combo?: number; inBreak?: boolean }[] = [
+  const changes: { time: number; combo?: number; breaks?: number }[] = [
     ...combos.map(({ time, combo }) => ({ time, combo })),
     ...breaks.flatMap((period) => [
-      { time: period.startTime, inBreak: true },
-      { time: period.endTime, inBreak: false },
+      { time: period.startTime, breaks: 1 },
+      { time: period.endTime, breaks: -1 },
     ]),
   ];
   // Stable sort: at equal times combo changes come before breaks, in event order.
   changes.sort((a, b) => a.time - b.time);
   const targets: SizeTarget[] = [{ time: Number.NEGATIVE_INFINITY, radius: FLASHLIGHT_RADIUS }];
   let combo = 0;
-  let inBreak = false;
+  // How many of the (possibly overlapping) periods the time is in.
+  let inBreaks = 0;
   for (const change of changes) {
     if (change.combo !== undefined) combo = change.combo;
-    if (change.inBreak !== undefined) inBreak = change.inBreak;
-    const radius = FLASHLIGHT_RADIUS * (inBreak ? BREAK_SCALE : comboScale(combo));
-    if (radius !== targets.at(-1)!.radius) targets.push({ time: change.time, radius });
+    if (change.breaks !== undefined) inBreaks += change.breaks;
+    const radius = FLASHLIGHT_RADIUS * (inBreaks > 0 ? BREAK_SCALE : comboScale(combo));
+    const last = targets.at(-1)!;
+    if (radius === last.radius) continue;
+    if (change.time === last.time) targets[targets.length - 1] = { time: change.time, radius };
+    else targets.push({ time: change.time, radius });
   }
   return targets;
 }

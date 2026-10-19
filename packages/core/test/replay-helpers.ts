@@ -12,7 +12,7 @@ import type { GameEvent } from '../src/game/types.ts';
 import type { Slider } from '../src/objects/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { createRules } from '../src/rules/create.ts';
-import { assistedFrames } from '../src/replay/assist.ts';
+import { assistedFrames } from '../src/assist/assist.ts';
 import { legacyBitsFromMods } from '../src/replay/legacy-mods.ts';
 import { replayFrames } from '../src/replay/frames.ts';
 import { parseOsr } from '../src/replay/osr.ts';
@@ -74,7 +74,12 @@ export function play(
     replayVersion: replay.version,
   });
   const beatmap = processBeatmap(parseBeatmap(osuFile(map)), { mods: rules.mods });
-  const gameFrames = assistedFrames(replayFrames(replay, beatmap.timeOffset), beatmap, rules);
+  const gameFrames = assistedFrames(
+    replayFrames(replay, beatmap.timeOffset),
+    beatmap,
+    rules,
+    replay.client,
+  );
   const game = createGame(beatmap, {
     rules,
     ...(gameFrames[0]?.position ? { cursor: gameFrames[0].position } : {}),

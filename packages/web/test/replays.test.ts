@@ -127,7 +127,7 @@ describe('the judgement of a replay', () => {
       ['NC', 'FL', 'NF', 'CL'],
       ['HT', 'SO'],
       ['HD', 'HR', 'CL'],
-      ['EZ', 'RX', 'SV2'],
+      ['EZ', 'HD'],
     ]) {
       const mods = acronyms.map((acronym) => ({ acronym }));
       expect(replayNotices({ client: 'stable', mods }), acronyms.join()).toEqual([]);
@@ -153,6 +153,20 @@ describe('the judgement of a replay', () => {
     const notices = replayNotices({ client: 'stable', mods: [{ acronym: 'AP' }] });
     expect(notices.map((notice) => notice.label)).toEqual(['AP: approximate']);
     expect(notices[0]?.detail).toMatch(/rebuilt from Auto's/);
+  });
+
+  it('says that the judgement of RX and SV2 is not verified', () => {
+    const notices = replayNotices({
+      client: 'stable',
+      mods: [{ acronym: 'SV2' }, { acronym: 'EZ' }, { acronym: 'RX' }],
+    });
+    expect(notices.map((notice) => notice.label)).toEqual(['RX, SV2: not verified']);
+    expect(notices[0]?.detail).toMatch(/not been checked against replays/);
+  });
+
+  it("does not call lazer's Autopilot approximate: lazer records its cursor", () => {
+    const notices = replayNotices({ client: 'lazer', mods: [{ acronym: 'AP' }] });
+    expect(notices.map((notice) => notice.label)).toEqual(["Judged by stable's rules"]);
   });
 
   it("says that lazer replays are judged by stable's rules", () => {

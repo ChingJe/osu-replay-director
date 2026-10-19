@@ -53,6 +53,14 @@ describe('difficultyWithMods', () => {
   it('leaves the settings alone without either', () => {
     expect(difficultyWithMods(SETTINGS, applied('HD', 'DT'))).toBe(SETTINGS);
   });
+
+  it("clamps the file's settings to their ranges before changing them", () => {
+    const outOfRange = { ...SETTINGS, approachRate: 12, overallDifficulty: -1 };
+    expect(difficultyWithMods(outOfRange, applied('EZ'))).toMatchObject({
+      approachRate: 5,
+      overallDifficulty: 0,
+    });
+  });
 });
 
 describe('processBeatmap with HR and EZ', () => {

@@ -19,8 +19,9 @@ import type { DrainSegment, HealthMultipliers, HealthResult } from './health.ts'
 const EASY_EXTRA_LIVES = 2;
 /**
  * EZ: the health a spent extra life restores. Stable's documentation gives
- * about 80 %; replays cannot tell it from full health (both give the same
- * results on every EZ replay available).
+ * about 80 %, while osu!lazer's `ModEasyWithExtraLives` restores full
+ * health; replays cannot tell the two apart (both give the same results on
+ * every EZ replay available), so the documentation's value is kept.
  */
 const EASY_REVIVED_HEALTH = 0.8 * MAX_HEALTH;
 

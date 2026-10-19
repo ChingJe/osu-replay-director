@@ -55,6 +55,13 @@ export const STABLE_SUPPORTED_MODS: ReadonlySet<string> = new Set([
 export const STABLE_APPROXIMATED_MODS: ReadonlySet<string> = new Set(['AP']);
 
 /**
+ * Supported mods (see `STABLE_SUPPORTED_MODS`) whose rules follow their
+ * documentation but have never been checked against a replay the game
+ * recorded with them: no such replay was available.
+ */
+export const STABLE_UNVERIFIED_MODS: ReadonlySet<string> = new Set(['RX', 'SV2']);
+
+/**
  * Stable changed its spinners in its build of 2019-05-10. This is the only
  * version boundary the rules apply. The earlier change of 2019-05-06, to
  * when deadlines are judged (see `JudgementTiming`), is not applied: these

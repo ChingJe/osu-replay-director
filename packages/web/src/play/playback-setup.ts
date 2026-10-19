@@ -147,7 +147,12 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       const cursor: AutoCursorOptions = { style: options.autoCursorStyle };
       frames = framesFromInputs(generateAutoInputs(beatmap, { cursor }));
     } else {
-      frames = assistedFrames(replayFrames(replay, beatmap.timeOffset), beatmap, rules);
+      frames = assistedFrames(
+        replayFrames(replay, beatmap.timeOffset),
+        beatmap,
+        rules,
+        replay.client,
+      );
     }
     // A replay's cursor starts where its first frame is; Auto's at the centre.
     const first = replay === null ? undefined : frames[0]?.position;

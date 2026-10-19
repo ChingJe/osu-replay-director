@@ -307,6 +307,12 @@ export interface SliderRules {
   endTime?(slider: Slider): number;
   createTracker(slider: Slider): SliderTracker;
   /**
+   * How many radii from the ball the cursor may stray while the slider is
+   * tracked (its follow area). Trackers use it, and so does Relax (see
+   * `relaxFrames`) to tell whether a key needs to stay held.
+   */
+  readonly followScale: number;
+  /**
    * Where the ball is at `time` for tracking (stacked position). Absent:
    * where it is drawn (`sliderBallPositionAt`).
    */

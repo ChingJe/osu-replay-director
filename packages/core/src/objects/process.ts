@@ -51,20 +51,30 @@ function addVec(a: Readonly<Vec2>, b: Readonly<Vec2>): Vec2 {
   return { x: a.x + b.x, y: a.y + b.y };
 }
 
-function processDifficulty(settings: Readonly<BeatmapDifficulty>): ProcessedDifficulty {
-  // Stable clamps the settings to these ranges when loading a beatmap.
-  const circleSize = clamp(settings.circleSize, 0, 10);
-  const approachRate = clamp(settings.approachRate, 0, 10);
-  const overallDifficulty = clamp(settings.overallDifficulty, 0, 10);
-  const preempt = approachPreempt(approachRate);
+/** The settings clamped to the ranges stable enforces when it loads a beatmap. */
+function clampedSettings(settings: Readonly<BeatmapDifficulty>): BeatmapDifficulty {
   return {
-    circleSize,
-    approachRate,
-    overallDifficulty,
+    ...settings,
+    circleSize: clamp(settings.circleSize, 0, 10),
+    approachRate: clamp(settings.approachRate, 0, 10),
+    overallDifficulty: clamp(settings.overallDifficulty, 0, 10),
     hpDrainRate: clamp(settings.hpDrainRate, 0, 10),
     sliderMultiplier: clamp(settings.sliderMultiplier, 0.4, 3.6),
     sliderTickRate: clamp(settings.sliderTickRate, 0.5, 8),
-    radius: circleRadius(circleSize),
+  };
+}
+
+function processDifficulty(settings: Readonly<BeatmapDifficulty>): ProcessedDifficulty {
+  const clamped = clampedSettings(settings);
+  const preempt = approachPreempt(clamped.approachRate);
+  return {
+    circleSize: clamped.circleSize,
+    approachRate: clamped.approachRate,
+    overallDifficulty: clamped.overallDifficulty,
+    hpDrainRate: clamped.hpDrainRate,
+    sliderMultiplier: clamped.sliderMultiplier,
+    sliderTickRate: clamped.sliderTickRate,
+    radius: circleRadius(clamped.circleSize),
     preempt,
     fadeIn: approachFadeIn(preempt),
   };
@@ -271,12 +281,16 @@ const MAX_SETTING = 10;
  * `ModHardRock`, `OsuModHardRock`, `ModEasy` and `OsuModEasy` (Copyright (c)
  * ppy Pty Ltd, MIT Licence): HR multiplies CS by 1.3 and AR, OD and HP by
  * 1.4, each capped at 10; EZ halves all four. The settings are single
- * precision floats in both clients, and so are the products.
+ * precision floats in both clients, and so are the products. The file's
+ * settings are clamped to their ranges first, as stable does on loading
+ * (AR 12 with EZ is AR 5). Without HR or EZ, `file` itself.
  */
 export function difficultyWithMods(
-  settings: Readonly<BeatmapDifficulty>,
+  file: Readonly<BeatmapDifficulty>,
   mods: readonly AppliedMod[],
 ): Readonly<BeatmapDifficulty> {
+  if (!hasMod(mods, 'HR') && !hasMod(mods, 'EZ')) return file;
+  const settings = clampedSettings(file);
   if (hasMod(mods, 'HR')) {
     const harder = (value: number, ratio: number) =>
       Math.min(Math.fround(Math.fround(value) * ratio), MAX_SETTING);
@@ -288,17 +302,14 @@ export function difficultyWithMods(
       hpDrainRate: harder(settings.hpDrainRate, HARD_ROCK_RATIO),
     };
   }
-  if (hasMod(mods, 'EZ')) {
-    const easier = (value: number) => Math.fround(Math.fround(value) * EASY_RATIO);
-    return {
-      ...settings,
-      circleSize: easier(settings.circleSize),
-      approachRate: easier(settings.approachRate),
-      overallDifficulty: easier(settings.overallDifficulty),
-      hpDrainRate: easier(settings.hpDrainRate),
-    };
-  }
-  return settings;
+  const easier = (value: number) => Math.fround(Math.fround(value) * EASY_RATIO);
+  return {
+    ...settings,
+    circleSize: easier(settings.circleSize),
+    approachRate: easier(settings.approachRate),
+    overallDifficulty: easier(settings.overallDifficulty),
+    hpDrainRate: easier(settings.hpDrainRate),
+  };
 }
 
 /**
@@ -311,7 +322,8 @@ export function difficultyWithMods(
 export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): ProcessedBeatmap {
   const mods = normalizeMods(options.mods ?? []);
   const timeOffset = beatmap.formatVersion < EARLY_VERSION_LIMIT ? EARLY_VERSION_TIME_OFFSET : 0;
-  const difficulty = processDifficulty(difficultyWithMods(beatmap.difficulty, mods));
+  const settings = difficultyWithMods(beatmap.difficulty, mods);
+  const difficulty = processDifficulty(settings);
   const timing = createTimingLookup(beatmap.timingPoints, timeOffset);
   const context: Context = {
     beatmap,
@@ -399,7 +411,8 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     formatVersion: beatmap.formatVersion,
     timeOffset,
     difficulty,
-    baseDifficulty: mods.length === 0 ? difficulty : processDifficulty(beatmap.difficulty),
+    baseDifficulty:
+      settings === beatmap.difficulty ? difficulty : processDifficulty(beatmap.difficulty),
     timing,
     breaks,
     hitObjects,

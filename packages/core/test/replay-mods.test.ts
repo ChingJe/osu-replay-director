@@ -80,6 +80,15 @@ describe('RX on synthetic replays', () => {
     expect(play(map, frames, { mods: ['RX'] }).counts.count100).toBe(1);
   });
 
+  it('clicks a circle that only the 50 window still allows', () => {
+    const map = { hitObjects: ['100,100,1000,1,0'] };
+    // OD 8: 100 ms late is a 50 (between 75.5 and 119.5).
+    const frames = new Frames()
+      .span(900, 1100, () => AWAY, NONE, 10)
+      .span(1100, 1200, () => ({ x: 100, y: 100 }), NONE, 10);
+    expect(play(map, frames, { mods: ['RX'] }).counts.count50).toBe(1);
+  });
+
   it('follows sliders and turns spinners without a key', () => {
     const slider = '100,100,1000,2,0,L|450:100,1,350';
     const map = { hitObjects: [slider, '256,192,3000,12,0,5000'] };
@@ -133,6 +142,29 @@ describe('ScoreV2 on synthetic replays', () => {
     expect(play(map, frames(1000), { mods: ['SV2'] }).score).toBe(1_000_000);
     // HD 1.06, HR... and NF 1 with ScoreV2 (0.5 with ScoreV1).
     expect(play(map, frames(1000), { mods: ['SV2', 'HD', 'NF'] }).score).toBe(1_060_000);
+  });
+
+  it('scores HR 1.10 times', () => {
+    // A circle on the middle line, where HR's mirroring leaves it.
+    const middle = { hitObjects: ['256,192,1000,1,0'] };
+    const click = clickAt(new Frames().at(900, AWAY, NONE), 1000, { x: 256, y: 192 });
+    expect(play(middle, click, { mods: ['SV2', 'HR'] }).score).toBe(1_100_000);
+  });
+
+  it('weighs each hit by 1 + combo / 10', () => {
+    const circles = { hitObjects: ['100,100,1000,1,0', '300,100,1300,1,0'] };
+    // The first circle 40 ms late (a 100 at OD 8), the second on time.
+    const frames = clickAt(
+      clickAt(new Frames().at(900, AWAY, NONE), 1040, { x: 100, y: 100 }),
+      1300,
+      { x: 300, y: 100 },
+    );
+    // Combo portion: 100 x 1.1 + 300 x 1.2 = 470 of 300 x 1.1 + 300 x 1.2 = 690.
+    // Accuracy: (100 + 300) / 600 = 2/3. So 700,000 x 470 / 690 = 476,811.6
+    // plus 300,000 x (2/3)^10 = 5,202.4: 482,014.
+    const result = play(circles, frames, { mods: ['SV2'] });
+    expect(result.counts).toEqual({ count300: 1, count100: 1, count50: 0, countMiss: 0 });
+    expect(result.score).toBe(482_014);
   });
 
   it("makes a slider no better than its head's timing", () => {
