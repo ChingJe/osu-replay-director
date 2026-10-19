@@ -179,14 +179,6 @@ export type ClickResolution =
       /** The object shakes and stays unjudged; the click is used up. */
       readonly action: 'shake';
       readonly reason: ShakeReason;
-    }
-  | {
-      readonly target: HitObject;
-      /**
-       * The click lands on the object but does nothing; it is used up. A
-       * slider's tracker still hears of it (`SliderTracker.headClicked`).
-       */
-      readonly action: 'none';
     };
 
 /** Decides, for one play, which clicks reach the objects. */

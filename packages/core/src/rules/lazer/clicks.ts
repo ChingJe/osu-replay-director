@@ -18,7 +18,8 @@ import type { ClickContext, ClickResolution, HitWindows } from '../types.ts';
 export interface LazerClickOptions {
   /**
    * The Classic mod's `classic_note_lock`: stable's note lock, and a slider
-   * head that keeps taking clicks (to no effect) until its slider is over.
+   * head that keeps taking clicks (to no effect) until its slider is over,
+   * so that the objects under it do not get them.
    */
   readonly classicNoteLock: boolean;
   /**
@@ -122,8 +123,9 @@ function legacy(
   const { objects, time } = context;
   const target = objects[index]!;
   if (target.kind === 'slider' && !context.isPending(target)) {
-    // A head already judged keeps taking clicks until its slider is over.
-    return { target, action: 'none' };
+    // A head already judged keeps taking clicks until its slider is over,
+    // to no effect: the objects under it do not get them.
+    return null;
   }
   const previous = objects[index - 1];
   if (

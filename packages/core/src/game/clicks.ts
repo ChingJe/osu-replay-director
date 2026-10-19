@@ -102,7 +102,6 @@ export class Clicks {
       events.push({ type: 'shake', time, objectIndex: object.index, reason: click.reason });
       return;
     }
-    if (click.action === 'none') return;
     for (const missed of click.missedBefore ?? []) {
       if (this.judge.ended) return;
       if (this.isPending(missed)) this.judgeTarget(missed, 0, null, time, events);
