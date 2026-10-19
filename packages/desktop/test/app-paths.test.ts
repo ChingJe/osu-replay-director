@@ -5,18 +5,47 @@ import { resolveAppPaths } from '../src/app-paths.ts';
 describe('resolveAppPaths', () => {
   const resourcesPath = path.resolve('/opt/app/resources');
   const repoRoot = path.resolve('/home/me/osu-replay-director');
+  const linux = { platform: 'linux', arch: 'x64', env: {} } as const;
 
   it('reads from the resources folder when packaged', () => {
-    expect(resolveAppPaths({ isPackaged: true, resourcesPath, repoRoot })).toEqual({
+    expect(resolveAppPaths({ isPackaged: true, resourcesPath, repoRoot, ...linux })).toEqual({
       webDist: path.join(resourcesPath, 'web'),
       builtinSkins: path.join(resourcesPath, 'builtin-skins'),
+      helper: path.join(resourcesPath, 'helper', 'ord-helper'),
     });
   });
 
   it('reads from the packages when run from the repository', () => {
-    expect(resolveAppPaths({ isPackaged: false, resourcesPath, repoRoot })).toEqual({
+    expect(resolveAppPaths({ isPackaged: false, resourcesPath, repoRoot, ...linux })).toEqual({
       webDist: path.join(repoRoot, 'packages', 'web', 'dist'),
       builtinSkins: path.join(repoRoot, 'packages', 'builtin-skin', 'skins'),
+      helper: path.join(repoRoot, 'helpers', 'ord-helper', 'dist', 'linux-x64', 'ord-helper'),
     });
+  });
+
+  it("names the helper build of the platform and Windows' executable", () => {
+    const helper = (platform: NodeJS.Platform, arch: string, isPackaged = false) =>
+      resolveAppPaths({ isPackaged, resourcesPath, repoRoot, platform, arch, env: {} }).helper;
+    const dist = path.join(repoRoot, 'helpers', 'ord-helper', 'dist');
+    expect(helper('win32', 'x64')).toBe(path.join(dist, 'win-x64', 'ord-helper.exe'));
+    expect(helper('darwin', 'arm64')).toBe(path.join(dist, 'osx-arm64', 'ord-helper'));
+    expect(helper('darwin', 'x64')).toBe(path.join(dist, 'osx-x64', 'ord-helper'));
+    expect(helper('win32', 'x64', true)).toBe(path.join(resourcesPath, 'helper', 'ord-helper.exe'));
+    expect(helper('linux', 'ia32')).toBeNull();
+    expect(helper('freebsd', 'x64')).toBeNull();
+  });
+
+  it('takes the helper from ORD_HELPER_PATH when it is set', () => {
+    const custom = path.resolve('/tmp/custom/ord-helper');
+    for (const isPackaged of [false, true]) {
+      const paths = resolveAppPaths({
+        isPackaged,
+        resourcesPath,
+        repoRoot,
+        ...linux,
+        env: { ORD_HELPER_PATH: custom },
+      });
+      expect(paths.helper).toBe(custom);
+    }
   });
 });

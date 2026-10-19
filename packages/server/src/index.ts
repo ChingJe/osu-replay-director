@@ -8,3 +8,4 @@ export { DirectoryListings } from './directory-listings.ts';
 export { resolveOrdUrl } from './ord-url.ts';
 export type { OrdRoots } from './ord-url.ts';
 export { contentTypeFor, parseRange } from './content.ts';
+export { helperExecutableName, helperRid } from './helper/location.ts';

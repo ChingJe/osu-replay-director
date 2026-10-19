@@ -1,24 +1,35 @@
 /**
- * The folders the main process reads its own files from: the built renderer
- * and the built-in skins. Their location depends on how the app runs, and
- * this module is the only place that decides it; everything else receives
- * the result as configuration.
+ * The folders the main process reads its own files from: the built renderer,
+ * the built-in skins and the .NET helper. Their location depends on how the
+ * app runs, and this module is the only place that decides it; everything
+ * else receives the result as configuration.
  *
- * | Folder         | Packaged app                  | From the repository                 |
+ * | Path           | Packaged app                  | From the repository                 |
  * | -------------- | ----------------------------- | ----------------------------------- |
  * | `webDist`      | `<resources>/web`             | `packages/web/dist`                 |
  * | `builtinSkins` | `<resources>/builtin-skins`   | `packages/builtin-skin/skins`       |
+ * | `helper`       | `<resources>/helper/<exe>`    | `helpers/ord-helper/dist/<rid>/<exe>` |
  *
  * `<resources>` is Electron's `process.resourcesPath`: the packaging step
  * copies the folders there, outside the app archive, so they are plain files.
+ * `<exe>` is `ord-helper` (`ord-helper.exe` on Windows) and `<rid>` the .NET
+ * runtime identifier of the platform (`win-x64`, `linux-x64`, `osx-arm64`…).
+ * `ORD_HELPER_PATH` names another helper executable (development and tests).
  */
 import path from 'node:path';
+import { helperExecutableName, helperRid } from '@ord/server';
 
 export interface AppPaths {
   /** The built renderer, served under `ord://app/`. */
   webDist: string;
   /** One sub-folder per built-in skin. */
   builtinSkins: string;
+  /**
+   * The helper's executable (it may be missing: the helper is optional and
+   * only needed for osu!lazer folders), or null when there is no build for
+   * this platform.
+   */
+  helper: string | null;
 }
 
 export interface AppPathsContext {
@@ -28,18 +39,37 @@ export interface AppPathsContext {
   resourcesPath: string;
   /** The repository's root folder; only used when not packaged. */
   repoRoot: string;
+  /** The platform and architecture (default: this process's). */
+  platform?: NodeJS.Platform;
+  arch?: string;
+  /** The environment, for `ORD_HELPER_PATH` (default: this process's). */
+  env?: Readonly<Record<string, string | undefined>>;
+}
+
+function resolveHelper(context: AppPathsContext): string | null {
+  const override = (context.env ?? process.env).ORD_HELPER_PATH;
+  if (override) return path.resolve(override);
+  const platform = context.platform ?? process.platform;
+  const executable = helperExecutableName(platform);
+  if (context.isPackaged) return path.join(context.resourcesPath, 'helper', executable);
+  const rid = helperRid(platform, context.arch ?? process.arch);
+  if (rid === null) return null;
+  return path.join(context.repoRoot, 'helpers', 'ord-helper', 'dist', rid, executable);
 }
 
 export function resolveAppPaths(context: AppPathsContext): AppPaths {
+  const helper = resolveHelper(context);
   if (context.isPackaged) {
     return {
       webDist: path.join(context.resourcesPath, 'web'),
       builtinSkins: path.join(context.resourcesPath, 'builtin-skins'),
+      helper,
     };
   }
   const packages = path.join(context.repoRoot, 'packages');
   return {
     webDist: path.join(packages, 'web', 'dist'),
     builtinSkins: path.join(packages, 'builtin-skin', 'skins'),
+    helper,
   };
 }
