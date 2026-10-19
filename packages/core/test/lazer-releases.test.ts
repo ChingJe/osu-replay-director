@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ProcessedDifficulty } from '../src/objects/types.ts';
-import { createRules } from '../src/rules/create.ts';
+import type { LazerScoreInfo } from '../src/replay/types.ts';
+import { createRules, replayRulesOptions } from '../src/rules/create.ts';
 import type { RulesOptions } from '../src/rules/create.ts';
 import {
   RELEASE_2025_710,
@@ -62,6 +63,31 @@ describe('lazerRelease', () => {
     expect(lazerRelease({ playedAt }, 30000013)).toBe(playedAt);
     expect(lazerRelease({ clientVersion: '2026.620.0' }, 30000016)).toBe(RELEASE_2026_620);
     expect(lazerRelease({ playedAt: Number.NaN })).toBeNull();
+  });
+});
+
+describe('replayRulesOptions', () => {
+  const replay = (clientVersion?: string) => ({
+    client: 'lazer' as const,
+    mods: applied('HD'),
+    version: 30000016,
+    timestamp: Date.UTC(2025, 0, 1),
+    lazer: clientVersion === undefined ? null : ({ clientVersion } as LazerScoreInfo),
+  });
+
+  it('passes on what tells the release, the client version included', () => {
+    expect(replayRulesOptions(replay('2025.710.0-lazer-windows'))).toEqual({
+      client: 'lazer',
+      mods: applied('HD'),
+      replayVersion: 30000016,
+      playedAt: Date.UTC(2025, 0, 1),
+      clientVersion: '2025.710.0-lazer-windows',
+    });
+    // An empty client version (as the server writes) tells nothing.
+    expect(replayRulesOptions(replay(''))).not.toHaveProperty('clientVersion');
+    expect(replayRulesOptions(replay())).not.toHaveProperty('clientVersion');
+    // The client version decides over the date: truncated windows.
+    expect(createRules(replayRulesOptions(replay('2025.710.0'))).hitWindows(OD).hit300).toBe(29.5);
   });
 });
 
