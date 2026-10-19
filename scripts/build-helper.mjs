@@ -6,7 +6,13 @@
 //   --require  fail when no .NET SDK is found (by default the build is skipped with a warning,
 //              so that working on the rest of the application needs no .NET)
 import { parseArgs } from 'node:util';
-import { findDotnet, helperExecutable, hostRid, publishHelper } from './dotnet.mjs';
+import {
+  dotnetCandidates,
+  findDotnet,
+  helperExecutable,
+  hostRid,
+  publishHelper,
+} from './dotnet.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -22,9 +28,10 @@ if (values.help) {
 
 const found = findDotnet();
 if (found === null) {
+  const looked = [...new Set(dotnetCandidates())].map((candidate) => `\n  ${candidate}`).join('');
   const message =
-    'No .NET SDK 10 or newer found (looked in DOTNET_ROOT, PATH and ~/.dotnet): ' +
-    'the helper is not built, so osu!lazer folders cannot be read. Install the .NET SDK to build it.';
+    'No .NET SDK 10 or newer found: the helper is not built, so osu!lazer folders cannot be ' +
+    `read. Install the .NET SDK to build it. Looked for dotnet at:${looked}`;
   if (values.require) {
     console.error(message);
     process.exit(1);
@@ -35,6 +42,6 @@ if (found === null) {
 
 const rid = values.rid ?? hostRid();
 console.log(`Building the helper for ${rid} with .NET SDK ${found.sdk} (${found.dotnet})`);
-const code = await publishHelper(found.dotnet, rid);
+const code = await publishHelper(found.dotnet, rid, found.sdk);
 if (code !== 0) process.exit(code);
 console.log(`Built ${helperExecutable(rid)}`);

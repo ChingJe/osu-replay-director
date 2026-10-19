@@ -1,7 +1,8 @@
 // Finds the .NET SDK and runs it for the helper (helpers/ord-helper). Shared by
 // build-helper.mjs and test-helper.mjs.
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { helperExecutableName, helperRid } from '../packages/server/src/helper/location.ts';
@@ -18,7 +19,7 @@ const MIN_SDK_MAJOR = 10;
 const exe = process.platform === 'win32' ? 'dotnet.exe' : 'dotnet';
 
 /** The places to look for `dotnet`, in order: DOTNET_ROOT, PATH, then the usual install folders. */
-function candidates() {
+export function dotnetCandidates() {
   const list = [];
   if (process.env.DOTNET_ROOT) list.push(path.join(process.env.DOTNET_ROOT, exe));
   for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
@@ -54,7 +55,7 @@ function sdkVersions(dotnet) {
  */
 export function findDotnet() {
   const seen = new Set();
-  for (const candidate of candidates()) {
+  for (const candidate of dotnetCandidates()) {
     if (seen.has(candidate) || !existsSync(candidate)) continue;
     seen.add(candidate);
     const sdk = sdkVersions(candidate).find(
@@ -119,12 +120,54 @@ export function publish(dotnet, project, rid, outDir) {
   ]);
 }
 
-/** Publishes the helper for `rid` into `dist/<rid>`. */
-export function publishHelper(dotnet, rid) {
-  return publish(
+/** The files a build of the helper depends on, relative to its folder. */
+function helperInputs() {
+  const files = ['Directory.Build.props', 'Directory.Packages.props', 'global.json'];
+  const walk = (relative) => {
+    for (const entry of readdirSync(path.join(helperDir, relative), { withFileTypes: true })) {
+      const child = path.join(relative, entry.name);
+      if (entry.isDirectory()) walk(child);
+      else files.push(child);
+    }
+  };
+  walk(path.join('src', 'OrdHelper'));
+  return files.sort();
+}
+
+/** A hash of the inputs of the helper's build for `rid` with the SDK `sdk`. */
+function helperInputHash(rid, sdk) {
+  const hash = createHash('sha256').update(`${rid}\n${sdk}\n`);
+  for (const file of helperInputs()) {
+    hash.update(`${file.split(path.sep).join('/')}\n`);
+    hash.update(readFileSync(path.join(helperDir, file)));
+  }
+  return hash.digest('hex');
+}
+
+const STAMP_FILE = '.build-stamp';
+
+/**
+ * Publishes the helper for `rid` into `dist/<rid>`, unless the build there was made from the
+ * same sources with the same SDK (recorded in `.build-stamp`). Skipping matters beyond speed:
+ * republishing empties the folder, which fails on Windows while a helper from it is running.
+ * @returns {Promise<number>} the exit code (0 when up to date)
+ */
+export async function publishHelper(dotnet, rid, sdk) {
+  const outDir = path.join(helperDist, rid);
+  const stamp = path.join(outDir, STAMP_FILE);
+  const inputs = helperInputHash(rid, sdk);
+  if (existsSync(helperExecutable(rid)) && existsSync(stamp)) {
+    if (readFileSync(stamp, 'utf8').trim() === inputs) {
+      console.log(`The helper for ${rid} is up to date`);
+      return 0;
+    }
+  }
+  const code = await publish(
     dotnet,
     path.join('src', 'OrdHelper', 'OrdHelper.csproj'),
     rid,
-    path.join(helperDist, rid),
+    outDir,
   );
+  if (code === 0) writeFileSync(stamp, `${inputs}\n`);
+  return code;
 }

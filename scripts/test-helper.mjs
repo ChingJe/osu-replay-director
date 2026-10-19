@@ -60,7 +60,7 @@ if (publishTests !== undefined) {
   );
 }
 
-const built = await publishHelper(found.dotnet, hostRid());
+const built = await publishHelper(found.dotnet, hostRid(), found.sdk);
 if (built !== 0) process.exit(built);
 const code = await runDotnet(
   found.dotnet,
