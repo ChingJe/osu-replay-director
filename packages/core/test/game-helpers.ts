@@ -19,6 +19,8 @@ export interface MapOptions {
   od?: number;
   ar?: number;
   events?: string[];
+  /** Default: 0, no stacking. */
+  stackLeniency?: number;
   /** Default: one line, 120 BPM in 4/4 from time 0. */
   timingPoints?: string[];
   hitObjects: string[];
@@ -27,7 +29,7 @@ export interface MapOptions {
 /**
  * Builds and processes a beatmap (with the beatmap-changing ones of
  * `mods`): 120 BPM, SliderMultiplier 1.4 (0.28 px/ms),
- * tick rate 1 (a tick every 140 px / 500 ms), no stacking.
+ * tick rate 1 (a tick every 140 px / 500 ms), no stacking unless set.
  *
  * With the defaults: radius 36.49 (`RADIUS`), preempt 600, hit windows of
  * 32 / 76 / 120 whole milliseconds.
@@ -41,6 +43,9 @@ export function makeMap(options: MapOptions, mods: readonly AppliedMod[] = []): 
       ApproachRate: options.ar ?? DEFAULT_DIFFICULTY.ApproachRate,
     },
     ...(options.events ? { events: options.events } : {}),
+    ...(options.stackLeniency !== undefined
+      ? { general: { StackLeniency: options.stackLeniency } }
+      : {}),
     ...(options.timingPoints ? { timingPoints: options.timingPoints } : {}),
     hitObjects: options.hitObjects,
   });

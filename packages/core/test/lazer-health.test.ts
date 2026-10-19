@@ -84,16 +84,16 @@ describe("lazer's health", () => {
     expect(second - first).toBeGreaterThan(0.065);
   });
 
-  it('multiplies gains with Classic health', () => {
-    const health = (mods: readonly AppliedMod[]) => {
-      const game = lazerGame(circles(6, 5), mods);
-      play(game, [...tapAll(6, 3), frame(3600, 0, 0)]);
-      return game.health;
-    };
-    // Misses take the same away; Classic's hits give more than 0.03 each.
-    const classic = health([{ acronym: 'CL', settings: { classic_health: true } }]);
-    const fixed = health([{ acronym: 'CL', settings: { classic_health: false } }]);
-    expect(classic).not.toBeCloseTo(fixed, 4);
+  it('multiplies the gains of Classic health to leave enough recovery', () => {
+    // At HP 0 the classic processor needs 0.04 of recovery per object, more
+    // than a 300's 0.03: its gains are multiplied until there is. A miss
+    // first lowers the bar; the 300 after it gains more than 0.03 despite
+    // the drain.
+    const game = lazerGame(circles(10, 0), [{ acronym: 'CL', settings: { classic_health: true } }]);
+    game.applyFrame(frame(1300, 0, 0));
+    const missed = game.health;
+    for (const at of tap(1500, 110, 100)) game.applyFrame(at);
+    expect(game.health - missed).toBeGreaterThan(0.03);
   });
 
   /** Plays `circles(count, 10)` missing all, a frame every 500 ms; the game. */
