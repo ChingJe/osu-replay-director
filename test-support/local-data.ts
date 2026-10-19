@@ -210,6 +210,14 @@ export const LOCAL_FILES = {
    */
   osuPaths: localFile('.json', 'osu-paths', 'The osu! folder paths (osu-paths.json)'),
   /**
+   * The user's osu! stable folder (the `stable` entry of `osu-paths.json`), with `osu!.db`,
+   * Songs, Skins, `Data/r` and Replays. Only read.
+   */
+  stableInstall: osuInstall(
+    'stable',
+    'The osu! stable folder named by osu-paths.json ("stable"; "windows.stable" on Windows)',
+  ),
+  /**
    * The user's osu!lazer data folder (the `lazer` entry of `osu-paths.json`), holding
    * `client.realm` and `files/`. Only read; its database is copied before it is opened.
    */
@@ -218,9 +226,9 @@ export const LOCAL_FILES = {
     'The osu!lazer data folder named by osu-paths.json ("lazer"; "windows.lazer" on Windows)',
   ),
   /**
-   * The expected sizes of the user's osu! installations (`osu-install.manifest.json`):
-   * `lazer.beatmapSets`, `lazer.beatmaps` and `lazer.scores`. The counts stay out of this
-   * repository; tests check the same order of magnitude, as the installations grow.
+   * The expected sizes of the user's osu! installations (`osu-install.manifest.json`), such as
+   * `stable.beatmapSets` or `lazer.scores`. The counts stay out of this repository; tests check
+   * the same order of magnitude, as the installations grow.
    */
   osuInstallManifest: localFile(
     '.json',
