@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, stat, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -76,13 +76,12 @@ describe('snapshotLazerRealm', () => {
 
     const snapshot = await snapshotLazerRealm({ lazerDir, cacheDir });
 
-    expect(snapshot).toEqual({
-      status: 'ok',
-      path: path.join(cacheDir, 'snapshot.realm'),
-      fileFormat: SUPPORTED_REALM_FILE_FORMAT,
-    });
-    expect(await readFile(path.join(cacheDir, 'snapshot.realm'))).toEqual(content);
-    expect(await readdir(cacheDir)).toEqual(['snapshot.realm']);
+    if (snapshot.status !== 'ok') throw new Error(`snapshot failed: ${snapshot.status}`);
+    expect(snapshot.fileFormat).toBe(SUPPORTED_REALM_FILE_FORMAT);
+    expect(path.dirname(snapshot.path)).toBe(cacheDir);
+    expect(path.basename(snapshot.path)).toMatch(/^snapshot-[0-9a-f]{12}\.realm$/);
+    expect(await readFile(snapshot.path)).toEqual(content);
+    expect(await readdir(cacheDir)).toEqual([path.basename(snapshot.path)]);
     expect(await fingerprint()).toEqual(before);
   });
 
@@ -94,7 +93,10 @@ describe('snapshotLazerRealm', () => {
   });
 
   it('reports a file that is not a Realm database without copying it', async () => {
-    await writeFile(path.join(lazerDir, 'client.realm'), 'not a database');
+    await writeFile(
+      path.join(lazerDir, 'client.realm'),
+      'not a database, but long enough for a header',
+    );
     expect(await snapshotLazerRealm({ lazerDir, cacheDir })).toEqual({ status: 'notRealm' });
     expect(await readdir(cacheDir)).toEqual([]);
   });
@@ -136,7 +138,8 @@ describe('snapshotLazerRealm', () => {
     });
     expect(copies).toBe(2);
     expect(snapshot.status).toBe('ok');
-    const copied = await readFile(path.join(cacheDir, 'snapshot.realm'));
+    if (snapshot.status !== 'ok') throw new Error('no copy');
+    const copied = await readFile(snapshot.path);
     expect(parseRealmHeader(copied)?.topRefs[0]).toBe(2000n);
   });
 
@@ -155,6 +158,87 @@ describe('snapshotLazerRealm', () => {
       },
     });
     expect(copies).toBe(2);
+  });
+
+  it('copies again when the copy differs although the source did not change', async () => {
+    await writeFile(path.join(lazerDir, 'client.realm'), realmBytes());
+    let copies = 0;
+    const snapshot = await snapshotLazerRealm({
+      lazerDir,
+      cacheDir,
+      retryDelayMs: 1,
+      copy: async (from, to) => {
+        copies++;
+        await copyFile(from, to);
+        // A copy that came out wrong (a short read, say): its header differs.
+        if (copies === 1) await writeFile(to, realmBytes({ topRef: 4242 }));
+      },
+    });
+    expect(copies).toBe(2);
+    if (snapshot.status !== 'ok') throw new Error('no copy');
+    expect(parseRealmHeader(await readFile(snapshot.path))?.topRefs[0]).toBe(1000n);
+  });
+
+  it('reports a file shorter than a header (being created) as busy', async () => {
+    await writeFile(path.join(lazerDir, 'client.realm'), '');
+    expect(await snapshotLazerRealm({ lazerDir, cacheDir, retryDelayMs: 1 })).toEqual({
+      status: 'busy',
+    });
+  });
+
+  it('removes copies an earlier read left behind', async () => {
+    await writeFile(path.join(lazerDir, 'client.realm'), realmBytes());
+    await mkdir(cacheDir, { recursive: true });
+    await writeFile(path.join(cacheDir, 'snapshot-0123456789ab.realm'), 'stale');
+    await writeFile(path.join(cacheDir, 'snapshot-0123456789ab.realm.lock'), 'stale');
+    await writeFile(path.join(cacheDir, 'lazer-index.ndjson'), 'kept');
+    const snapshot = await snapshotLazerRealm({ lazerDir, cacheDir });
+    if (snapshot.status !== 'ok') throw new Error('no copy');
+    expect((await readdir(cacheDir)).sort()).toEqual(
+      ['lazer-index.ndjson', path.basename(snapshot.path)].sort(),
+    );
+  });
+
+  describe('refuses folders that overlap', () => {
+    beforeEach(async () => {
+      await writeFile(path.join(lazerDir, 'client.realm'), realmBytes());
+    });
+
+    it('when they are the same folder', async () => {
+      await expect(snapshotLazerRealm({ lazerDir, cacheDir: lazerDir })).rejects.toThrow(
+        'must not overlap',
+      );
+    });
+
+    it('when the cache would be inside the lazer folder, without creating it', async () => {
+      const inside = path.join(lazerDir, 'cache', 'lazer');
+      await expect(snapshotLazerRealm({ lazerDir, cacheDir: inside })).rejects.toThrow(
+        'must not overlap',
+      );
+      expect(await readdir(lazerDir)).toEqual(['client.realm']);
+    });
+
+    it('when the lazer folder is inside the cache', async () => {
+      await expect(snapshotLazerRealm({ lazerDir, cacheDir: root })).rejects.toThrow(
+        'must not overlap',
+      );
+    });
+
+    it('when a link leads from one into the other', async () => {
+      const link = path.join(root, 'lazer-link');
+      try {
+        await symlink(lazerDir, link, 'junction');
+      } catch {
+        return; // links need extra rights on some Windows setups
+      }
+      await expect(
+        snapshotLazerRealm({ lazerDir: link, cacheDir: path.join(lazerDir, 'cache') }),
+      ).rejects.toThrow('must not overlap');
+      await expect(
+        snapshotLazerRealm({ lazerDir, cacheDir: path.join(link, 'cache') }),
+      ).rejects.toThrow('must not overlap');
+      expect(await readdir(lazerDir)).toEqual(['client.realm']);
+    });
   });
 
   it('gives up as busy when the file keeps changing', async () => {

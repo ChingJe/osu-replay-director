@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -37,7 +37,11 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
-function client(options: { executable: string | null; args?: string[] }): HelperClient {
+function client(options: {
+  executable: string | null;
+  args?: string[];
+  readIndexTimeoutMs?: number;
+}): HelperClient {
   const created = new HelperClient({ ...options, cacheDir, log: () => {} });
   clients.push(created);
   return created;
@@ -81,7 +85,7 @@ describe('readLazerRealm', () => {
       result: {
         counts: { beatmapSets: 1 },
         echo: {
-          realmPath: path.join(cacheDir, 'snapshot.realm'),
+          realmPath: expect.stringMatching(/snapshot-[0-9a-f]{12}\.realm$/),
           outPath: path.join(cacheDir, 'lazer-index.ndjson'),
         },
       },
@@ -144,15 +148,68 @@ describe('readLazerRealm', () => {
     });
   });
 
-  it('reports a helper that crashes while reading', async () => {
+  it('copies again when the helper dies reading the copy, and does not give the helper up', async () => {
     await writeFakeRealm();
-    const read = await readLazerRealm({
-      client: fakeClient({ crashOn: 'lazer.readIndex' }),
-      lazerDir,
-      cacheDir,
-    });
-    expect(read).toMatchObject({ status: 'failed' });
+    const helper = fakeClient({ crashOn: 'lazer.readIndex' });
+    const logs: string[] = [];
+    // More crashes than the restart limit allows: a corrupt copy is not a broken helper.
+    for (let read = 0; read < 3; read++) {
+      const result = await readLazerRealm({
+        client: helper,
+        lazerDir,
+        cacheDir,
+        log: (line) => logs.push(line),
+      });
+      expect(result).toEqual({ status: 'busy' });
+    }
+    expect(helper.unavailableReason).toBeNull();
+    expect(logs.filter((line) => line.includes('(EXITED)'))).toHaveLength(6);
+    expect(await readdir(cacheDir)).toEqual([]);
   });
+
+  it('copies again after an internal error', async () => {
+    await writeFakeRealm();
+    const errors = { 'lazer.readIndex': { code: 'INTERNAL', message: 'odd', times: 1 } };
+    const read = await readLazerRealm({ client: fakeClient({ errors }), lazerDir, cacheDir });
+    expect(read.status).toBe('ok');
+  });
+
+  it('reports a timeout as a failure', async () => {
+    await writeFakeRealm();
+    const helper = client({
+      executable: process.execPath,
+      args: [FAKE_HELPER, JSON.stringify({ hangOn: 'lazer.readIndex' })],
+      readIndexTimeoutMs: 200,
+    });
+    const read = await readLazerRealm({ client: helper, lazerDir, cacheDir });
+    expect(read).toMatchObject({ status: 'failed' });
+    expect(await readdir(cacheDir)).toEqual([]);
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'logs a file it cannot remove instead of failing the read',
+    async () => {
+      await writeFakeRealm();
+      // A folder whose entries cannot be removed (no write permission), named like a copy.
+      const stuck = path.join(cacheDir, 'snapshot-stuck');
+      await mkdir(stuck, { recursive: true });
+      await writeFile(path.join(stuck, 'file'), 'x');
+      await chmod(stuck, 0o555);
+      const logs: string[] = [];
+      try {
+        const read = await readLazerRealm({
+          client: fakeClient(),
+          lazerDir,
+          cacheDir,
+          log: (line) => logs.push(line),
+        });
+        expect(read.status).toBe('ok');
+        expect(logs.some((line) => line.includes('Could not remove snapshot-stuck'))).toBe(true);
+      } finally {
+        await chmod(stuck, 0o755);
+      }
+    },
+  );
 
   it('passes cancellation on', async () => {
     await writeFakeRealm();
@@ -226,6 +283,36 @@ describeWithHelper('readLazerRealm with the real helper', () => {
     expect(await fingerprint()).toEqual(before);
     expect(await readdir(cacheDir)).toEqual(['lazer-index.ndjson']);
     await helper.close();
+  });
+
+  it('survives corrupt copies: every read ends as ok, busy or unsupported', async () => {
+    // Random bytes changed after the header, with a fixed seed (a small linear congruential
+    // generator), like a copy torn by lazer writing during it. Realm's native code may abort
+    // the helper on such a file; the read must still end cleanly and keep the helper usable.
+    const base = await readFile(SYNTHETIC_REALM);
+    let seed = 12345;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    const helper = client({ executable: helperExecutable() });
+    const outcomes = new Map<string, number>();
+    for (let i = 0; i < 12; i++) {
+      const bytes = Buffer.from(base);
+      for (let k = 0; k < 16; k++) {
+        bytes[24 + Math.floor(random() * (bytes.length - 24))] = Math.floor(random() * 256);
+      }
+      await writeFile(path.join(lazerDir, 'client.realm'), bytes);
+      const read = await readLazerRealm({ client: helper, lazerDir, cacheDir });
+      expect(['ok', 'busy', 'unsupported']).toContain(read.status);
+      outcomes.set(read.status, (outcomes.get(read.status) ?? 0) + 1);
+    }
+    expect(helper.unavailableReason).toBeNull();
+    // The helper still reads an intact copy afterwards.
+    await copyFile(SYNTHETIC_REALM, path.join(lazerDir, 'client.realm'));
+    expect((await readLazerRealm({ client: helper, lazerDir, cacheDir })).status).toBe('ok');
+    expect((await readdir(cacheDir)).filter((name) => name.startsWith('snapshot-'))).toEqual([]);
+    console.info(`corrupt copies: ${JSON.stringify(Object.fromEntries(outcomes))}`);
   });
 
   it('upgrades a copy in an older file format and leaves nothing of it behind', async () => {

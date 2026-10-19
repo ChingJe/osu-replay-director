@@ -4,12 +4,11 @@
  * read the copy. A copy the helper cannot open was probably taken while lazer wrote the file,
  * so it is copied and read once more before the read is reported as busy.
  */
-import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { HelperError } from '../../helper/client.ts';
 import type { HelperClient } from '../../helper/client.ts';
 import type { HelperMethods, HelperProgressParams } from '../../helper/protocol.ts';
-import { SNAPSHOT_PREFIX, snapshotLazerRealm } from './snapshot.ts';
+import { removeSnapshots, snapshotLazerRealm } from './snapshot.ts';
 import type { SnapshotOptions } from './snapshot.ts';
 
 /** The index's file name in the cache folder. */
@@ -48,21 +47,10 @@ export interface ReadLazerRealmOptions {
   cacheDir: string;
   signal?: AbortSignal;
   onProgress?: (progress: HelperProgressParams) => void;
+  /** Receives notes for the log (retries, files that could not be removed). */
+  log?: (message: string) => void;
   /** Passed to `snapshotLazerRealm` (tests shorten the retry delay). */
   snapshot?: Pick<SnapshotOptions, 'attempts' | 'retryDelayMs' | 'copy'>;
-}
-
-/**
- * Removes the copy, which is only needed while it is read (the index is what is kept), and any
- * file Realm made next to it when the helper upgraded it (`snapshot.realm.lock`, …).
- */
-async function removeSnapshot(cacheDir: string): Promise<void> {
-  const entries = await readdir(cacheDir).catch(() => []);
-  await Promise.all(
-    entries
-      .filter((name) => name.startsWith(SNAPSHOT_PREFIX))
-      .map((name) => rm(path.join(cacheDir, name), { recursive: true, force: true })),
-  );
 }
 
 function missingOf(data: unknown): string[] {
@@ -77,8 +65,14 @@ function missingOf(data: unknown): string[] {
  */
 export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<LazerRealmRead> {
   const indexPath = path.join(options.cacheDir, LAZER_INDEX_FILE);
+  const log = (message: string): void => {
+    try {
+      options.log?.(message);
+    } catch {}
+  };
   const signal = options.signal ? { signal: options.signal } : {};
   const snapshotOptions: SnapshotOptions = {
+    log,
     lazerDir: options.lazerDir,
     cacheDir: options.cacheDir,
     ...options.snapshot,
@@ -86,6 +80,7 @@ export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<La
   };
   const requestOptions = {
     ...signal,
+    inputMayCrash: true,
     ...(options.onProgress ? { onProgress: options.onProgress } : {}),
   };
 
@@ -114,8 +109,14 @@ export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<La
     } catch (error) {
       if (!(error instanceof HelperError)) throw error;
       switch (error.code) {
+        // The copy could not be read: most likely torn by a write of lazer's during the copy.
+        // A corrupt file can also make Realm's native code abort the helper (EXITED) or fail in
+        // an unexpected way (INTERNAL). Copy once more.
         case 'REALM_OPEN_FAILED':
-          continue; // copy once more
+        case 'EXITED':
+        case 'INTERNAL':
+          log(`Reading the copy of lazer's database failed (${error.code}): ${error.message}`);
+          continue;
         case 'REALM_FORMAT_NEWER':
           return { status: 'unsupported', reason: 'formatNewer', detail: [error.message] };
         case 'REALM_SCHEMA_UNSUPPORTED':
@@ -128,7 +129,8 @@ export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<La
           return { status: 'failed', message: error.message };
       }
     } finally {
-      await removeSnapshot(options.cacheDir);
+      // Never throws: a copy the helper still holds open is removed next time.
+      await removeSnapshots(options.cacheDir, log);
     }
   }
   return { status: 'busy' };

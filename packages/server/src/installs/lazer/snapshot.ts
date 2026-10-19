@@ -10,7 +10,8 @@
  * final check (see `read-realm.ts`).
  */
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, open, rename, rm } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -97,7 +98,7 @@ export type RealmSnapshot =
 export interface SnapshotOptions {
   /** lazer's data folder (the one holding `client.realm` and `files/`). Only read. */
   lazerDir: string;
-  /** Where the copy is made; the result is `<cacheDir>/snapshot.realm`. */
+  /** Where the copy is made (`<cacheDir>/snapshot-<random>.realm`); must not overlap `lazerDir`. */
   cacheDir: string;
   /** Copies to make before giving up as busy (3). */
   attempts?: number;
@@ -106,27 +107,98 @@ export interface SnapshotOptions {
   signal?: AbortSignal;
   /** The copy itself; replaced in tests to simulate lazer writing during the copy. */
   copy?: (source: string, destination: string, signal?: AbortSignal) => Promise<void>;
+  /** Receives notes about files that could not be removed. */
+  log?: (message: string) => void;
 }
 
-/** The start of the names of the copy and of the files made next to it, in the cache folder. */
-export const SNAPSHOT_PREFIX = 'snapshot.';
-const SNAPSHOT_FILE = `${SNAPSHOT_PREFIX}realm`;
-const SNAPSHOT_TEMP_FILE = `${SNAPSHOT_PREFIX}tmp.realm`;
+/**
+ * The start of the names of the copies and of the files Realm makes next to them, in the cache
+ * folder. Each copy gets a name of its own (`snapshot-<random>.realm`): on Windows a copy the
+ * helper still holds open (after a cancel, say) can be neither replaced nor removed, and must
+ * not keep the next copy from being made.
+ */
+export const SNAPSHOT_PREFIX = 'snapshot-';
 
 /** Errors that mean the file is held by another program for the moment. */
 const BUSY_CODES = new Set(['EBUSY', 'EPERM', 'EACCES']);
 
+function errorCode(error: unknown): string | undefined {
+  return (error as NodeJS.ErrnoException).code;
+}
+
 /**
- * Copies `<lazerDir>/client.realm` to `<cacheDir>/snapshot.realm` and returns its path, or why
- * it could not. lazer's file is only ever read.
+ * Removes the copies and the files made next to them from the cache folder. Best effort: what
+ * cannot be removed now (still open on Windows) is logged and removed next time.
+ */
+export async function removeSnapshots(
+  cacheDir: string,
+  log: (message: string) => void = () => {},
+): Promise<void> {
+  const entries = await readdir(cacheDir).catch(() => []);
+  for (const name of entries.filter((entry) => entry.startsWith(SNAPSHOT_PREFIX))) {
+    try {
+      await rm(path.join(cacheDir, name), { recursive: true, force: true });
+    } catch (error) {
+      log(`Could not remove ${name} from the lazer cache: ${String(error)}`);
+    }
+  }
+}
+
+const caseInsensitive = process.platform === 'win32' || process.platform === 'darwin';
+
+/** The real path of `target`, following links in the part of it that exists. */
+async function realPathOf(target: string): Promise<string> {
+  const missing: string[] = [];
+  let existing = path.resolve(target);
+  for (;;) {
+    try {
+      return path.join(await realpath(existing), ...missing.reverse());
+    } catch (error) {
+      const parent = path.dirname(existing);
+      if (errorCode(error) !== 'ENOENT' || parent === existing) throw error;
+      missing.push(path.basename(existing));
+      existing = parent;
+    }
+  }
+}
+
+/** Whether `a` and `b` are the same folder or one lies inside the other. */
+function overlap(a: string, b: string): boolean {
+  const norm = (p: string) => (caseInsensitive ? p.toLowerCase() : p);
+  const inside = (child: string, parent: string) => {
+    const relative = path.relative(norm(parent), norm(child));
+    return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+  };
+  return inside(a, b) || inside(b, a);
+}
+
+/**
+ * Copies `<lazerDir>/client.realm` to a new `<cacheDir>/snapshot-<random>.realm` and returns
+ * its path, or why it could not. lazer's file is only ever read. Throws when the two folders
+ * overlap (compared by their real paths), before anything is created: the cache must never be
+ * inside lazer's folder, nor lazer's folder inside the cache, which is cleaned.
  */
 export async function snapshotLazerRealm(options: SnapshotOptions): Promise<RealmSnapshot> {
+  let lazerReal: string;
+  try {
+    lazerReal = await realpath(options.lazerDir);
+  } catch (error) {
+    const code = errorCode(error);
+    if (code === 'ENOENT' || code === 'ENOTDIR') return { status: 'notFound' };
+    throw error;
+  }
+  if (overlap(lazerReal, await realPathOf(options.cacheDir))) {
+    throw new Error('The lazer cache folder and the lazer data folder must not overlap');
+  }
   const source = path.join(options.lazerDir, 'client.realm');
-  const temp = path.join(options.cacheDir, SNAPSHOT_TEMP_FILE);
-  const target = path.join(options.cacheDir, SNAPSHOT_FILE);
+  const id = randomBytes(6).toString('hex');
+  const temp = path.join(options.cacheDir, `${SNAPSHOT_PREFIX}${id}.tmp`);
+  const target = path.join(options.cacheDir, `${SNAPSHOT_PREFIX}${id}.realm`);
   const attempts = options.attempts ?? 3;
   const copy = options.copy ?? streamCopy;
   await mkdir(options.cacheDir, { recursive: true });
+  // Copies left by earlier reads that could not be removed then.
+  await removeSnapshots(options.cacheDir, options.log);
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
     options.signal?.throwIfAborted();
@@ -136,11 +208,13 @@ export async function snapshotLazerRealm(options: SnapshotOptions): Promise<Real
     try {
       before = await readState(source);
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
+      const code = errorCode(error);
       if (code === 'ENOENT' || code === 'ENOTDIR') return { status: 'notFound' };
       if (code !== undefined && BUSY_CODES.has(code)) continue;
       throw error;
     }
+    // Shorter than a header (an empty file lazer is creating, for example): not yet readable.
+    if (before.size < HEADER_SIZE) continue;
     const header = parseRealmHeader(before.head);
     if (header === null) return { status: 'notRealm' };
     if (header.fileFormat > SUPPORTED_REALM_FILE_FORMAT) {
@@ -155,13 +229,13 @@ export async function snapshotLazerRealm(options: SnapshotOptions): Promise<Real
         return { status: 'ok', path: target, fileFormat: header.fileFormat };
       }
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
+      const code = errorCode(error);
       if (options.signal?.aborted || code === undefined || !BUSY_CODES.has(code)) {
-        await rm(temp, { force: true });
+        await removeSnapshots(options.cacheDir, options.log);
         throw error;
       }
     }
-    await rm(temp, { force: true });
+    await removeSnapshots(options.cacheDir, options.log);
   }
   return { status: 'busy' };
 }
