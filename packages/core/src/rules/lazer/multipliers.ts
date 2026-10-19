@@ -9,7 +9,13 @@
  */
 
 import type { BeatmapDifficulty } from '../../beatmap/types.ts';
-import { DIFFICULTY_ADJUST_SETTINGS, booleanSetting, clockRate, numberSetting } from '../mods.ts';
+import {
+  DIFFICULTY_ADJUST_SETTINGS,
+  booleanSetting,
+  clockRate,
+  difficultyAdjustValue,
+  numberSetting,
+} from '../mods.ts';
 import type { AppliedMod, DifficultySetting } from '../mods.ts';
 
 /** The settings a multiplier may compare with. */
@@ -105,8 +111,7 @@ function difficultyAdjustMultiplier(mod: AppliedMod, context: MultiplierContext)
   let multiplier = 1;
   for (const [name, key] of DIFFICULTY_ADJUST_SETTINGS) {
     const original = Math.fround(context.difficulty[key]);
-    const value = mod.settings?.[name];
-    const selected = typeof value === 'number' ? Math.fround(value) : original;
+    const selected = difficultyAdjustValue(mod, name, key) ?? original;
     multiplier *= Math.max(0.1, 1 - Math.abs(selected - original) * 0.5);
   }
   return Math.max(0.1, multiplier);

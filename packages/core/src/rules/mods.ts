@@ -196,3 +196,27 @@ export const DIFFICULTY_ADJUST_SETTINGS: readonly (readonly [string, DifficultyS
   ['overall_difficulty', 'overallDifficulty'],
   ['approach_rate', 'approachRate'],
 ];
+
+/** The highest value lazer's Difficulty Adjust keeps (that of `extended_limits`). */
+const DIFFICULTY_ADJUST_MAX = 11;
+/** The lowest approach rate it keeps; the other settings go down to 0. */
+const DIFFICULTY_ADJUST_MIN_APPROACH_RATE = -10;
+
+/**
+ * The value Difficulty Adjust (`mod`) gives the difficulty setting `key`
+ * through its setting `name`, in single precision, or undefined when it
+ * does not set it. Lazer's `DifficultyBindable` widens its range to hold
+ * a value it reads, up to the extended limits whether or not
+ * `extended_limits` is on (only the settings screen keeps 0 to 10 without
+ * it): so a value is clamped to 0 to 11, the approach rate to -10 to 11.
+ */
+export function difficultyAdjustValue(
+  mod: AppliedMod | undefined,
+  name: string,
+  key: DifficultySetting,
+): number | undefined {
+  const value = mod?.settings?.[name];
+  if (typeof value !== 'number' || Number.isNaN(value)) return undefined;
+  const min = key === 'approachRate' ? DIFFICULTY_ADJUST_MIN_APPROACH_RATE : 0;
+  return Math.fround(Math.min(DIFFICULTY_ADJUST_MAX, Math.max(min, value)));
+}

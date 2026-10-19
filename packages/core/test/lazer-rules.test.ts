@@ -379,6 +379,12 @@ describe("lazer's rules", () => {
       const da = [{ acronym: 'DA', settings: { approach_rate: 9.5 } }];
       expect(lazerScoreMultiplier(da, false, settings)).toBe(0.5);
       expect(lazerScoreMultiplier(da, true, settings)).toBeCloseTo(0.75, 10);
+      // A value beyond the limits counts as clamped: AR 11.5 as 11, 1 from 10 (not 1.5).
+      const near = [{ acronym: 'DA', settings: { approach_rate: 11.5 } }];
+      expect(lazerScoreMultiplier(near, true, { ...settings, approachRate: 10 })).toBeCloseTo(
+        0.5,
+        10,
+      );
     });
   });
 
