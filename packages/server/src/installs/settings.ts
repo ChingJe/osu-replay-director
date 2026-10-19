@@ -88,16 +88,17 @@ export async function readLocalSourceSettings(file: string): Promise<LocalSource
 
 /**
  * Writes the settings file through a temporary file and a rename, so that a
- * crash never leaves half a file. Throws when the settings are malformed
- * (for example a manual mode without an absolute path).
+ * crash never leaves half a file. What is written is the settings as
+ * {@link localSourceSettingsFromJson} reads them: only the fields the mode
+ * uses, nothing else. Throws when the settings are malformed (for example a
+ * manual mode without an absolute path).
  */
 export async function writeLocalSourceSettings(
   file: string,
   settings: LocalSourceSettings,
 ): Promise<void> {
-  const json = { version: SETTINGS_VERSION, stable: settings.stable, lazer: settings.lazer };
-  if (localSourceSettingsFromJson(json) === null) {
-    throw new Error('The local source settings are malformed.');
-  }
+  const checked = localSourceSettingsFromJson({ version: SETTINGS_VERSION, ...settings });
+  if (checked === null) throw new Error('The local source settings are malformed.');
+  const json = { version: SETTINGS_VERSION, stable: checked.stable, lazer: checked.lazer };
   await writeFileAtomic(file, JSON.stringify(json, null, 2));
 }

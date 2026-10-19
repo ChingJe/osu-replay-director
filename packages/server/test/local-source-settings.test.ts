@@ -73,6 +73,24 @@ describe('local source settings', () => {
     ).toEqual({ stable: { mode: 'auto' }, lazer: { mode: 'manual', path: absolute('lazer') } });
   });
 
+  it('writes only what each mode uses', async () => {
+    const settings = {
+      stable: { mode: 'auto', path: absolute('old'), songsPath: absolute('songs'), extra: 1 },
+      lazer: { mode: 'off', path: absolute('lazer') },
+      extra: true,
+    } as unknown as LocalSourceSettings;
+    await writeLocalSourceSettings(file, settings);
+    expect(JSON.parse(await readFile(file, 'utf-8'))).toEqual({
+      version: 1,
+      stable: { mode: 'auto' },
+      lazer: { mode: 'off' },
+    });
+    expect(await readLocalSourceSettings(file)).toEqual({
+      stable: { mode: 'auto' },
+      lazer: { mode: 'off' },
+    });
+  });
+
   it('refuses to write malformed settings', async () => {
     await expect(
       writeLocalSourceSettings(file, { stable: { mode: 'manual' }, lazer: { mode: 'auto' } }),
