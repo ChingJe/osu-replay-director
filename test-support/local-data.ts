@@ -124,6 +124,22 @@ function manifestReplay(folder: string, key: string): LocalFile {
 }
 
 /**
+ * An osu! installation named in `osu-paths.json` (`<key>` on Linux and macOS, `windows.<key>`
+ * on Windows). Missing when the file, the entry or the folder is. The folder is the user's
+ * own: tests only ever read it.
+ */
+function osuInstall(key: 'stable' | 'lazer', description: string): LocalFile {
+  const file = path.join(LOCAL_DIR, 'osu-paths.json');
+  if (!existsSync(file)) return { path: null, description, optional: false };
+  const parsed = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown> & {
+    windows?: Record<string, unknown>;
+  };
+  const entry = process.platform === 'win32' ? parsed.windows?.[key] : parsed[key];
+  const folder = typeof entry === 'string' && existsSync(entry) ? entry : null;
+  return { path: folder, description, optional: false };
+}
+
+/**
  * Every real-world file the tests use. Suites name the files they need from
  * here, so the file names and the required/optional split live in one place.
  */
@@ -193,6 +209,24 @@ export const LOCAL_FILES = {
    * Only read.
    */
   osuPaths: localFile('.json', 'osu-paths', 'The osu! folder paths (osu-paths.json)'),
+  /**
+   * The user's osu!lazer data folder (the `lazer` entry of `osu-paths.json`), holding
+   * `client.realm` and `files/`. Only read; its database is copied before it is opened.
+   */
+  lazerInstall: osuInstall(
+    'lazer',
+    'The osu!lazer data folder named by osu-paths.json ("lazer"; "windows.lazer" on Windows)',
+  ),
+  /**
+   * The expected sizes of the user's osu! installations (`osu-install.manifest.json`):
+   * `lazer.beatmapSets`, `lazer.beatmaps` and `lazer.scores`. The counts stay out of this
+   * repository; tests check the same order of magnitude, as the installations grow.
+   */
+  osuInstallManifest: localFile(
+    '.json',
+    'osu-install.manifest',
+    'The osu! installation manifest (osu-install.manifest.json)',
+  ),
   /** The first replay set: stable and lazer replays of top plays (`r1/replays`). */
   replaySetR1: localFolder('r1/replays', 'The replay set r1 (r1/replays)'),
   /**
