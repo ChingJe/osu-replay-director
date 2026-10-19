@@ -3,8 +3,9 @@
 // difficulty is listed under it and played to the end, and its final
 // judgement counts and max combo must equal the replay's header (which was
 // worked out by hand, see `synthetic-replay.ts`). The same replay with
-// Flashlight is paused at a few moments for screenshots of the light, and
-// an Autopilot replay is marked as judged approximately. A replay whose
+// Flashlight is paused at a few moments for screenshots of the light, the
+// same play recorded by lazer is judged by lazer's rules with the same
+// counts, and an Autopilot replay is marked as judged approximately. A replay whose
 // beatmap is not in the library is listed with the beatmap's MD5 instead.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,6 +20,7 @@ import { SYNTHETIC_TIMES, clickTrackWav, syntheticOsuFile } from './synthetic-ma
 import {
   SYNTHETIC_REPLAY_RESULT,
   syntheticBeatmapMd5,
+  syntheticLazerReplayFile,
   syntheticReplayFile,
 } from './synthetic-replay.ts';
 
@@ -57,6 +59,7 @@ describe('replays', () => {
     const files = {
       set: path.join(picked, 'Synthetic Artist - Synthetic Song.osz'),
       replay: path.join(picked, 'Synthetic Player - Synthetic Song.osr'),
+      lazer: path.join(picked, 'Synthetic Player - Synthetic Song (lazer).osr'),
       flashlight: path.join(picked, 'Synthetic Player - Synthetic Song FL.osr'),
       autopilot: path.join(picked, 'Synthetic Player - Synthetic Song AP.osr'),
       missing: path.join(picked, 'Someone - Another Song [Insane].osr'),
@@ -72,6 +75,7 @@ describe('replays', () => {
       ]),
     );
     await writeFile(files.replay, syntheticReplayFile(OSU_TEXT));
+    await writeFile(files.lazer, syntheticLazerReplayFile(OSU_TEXT, Date.UTC(2025, 11, 1)));
     await writeFile(
       files.flashlight,
       syntheticReplayFile(OSU_TEXT, { modsBits: FLASHLIGHT, timestamp: Date.UTC(2021, 0, 1) }),
@@ -104,14 +108,15 @@ describe('replays', () => {
         text: row.textContent,
       })),
     );
-    expect(listed).toHaveLength(3);
+    expect(listed).toHaveLength(4);
     expect(listed.every((row) => row.md5 === md5)).toBe(true);
-    // Newest first: the synthetic replay (2026), the FL one (2021), the AP one (2020).
+    // Newest first: the synthetic replay (2026), the lazer one (2025), the FL
+    // one (2021), the AP one (2020).
     expect(listed[0]?.text).toContain('Synthetic Player');
     expect(listed[0]?.text).toContain('3 / 1 / 0 / 1');
     expect(listed[0]?.text).toContain('5x');
-    expect(listed[1]?.text).toContain('FL');
-    expect(listed[2]?.text).toContain('AP');
+    expect(listed[2]?.text).toContain('FL');
+    expect(listed[3]?.text).toContain('AP');
 
     const unmatched = await page.$$eval('#unmatched-replays [data-replay]', (rows) =>
       rows.map((row) => ({
@@ -155,8 +160,28 @@ describe('replays', () => {
     expect(end.maxCombo).toBe(maxCombo);
   });
 
-  it('shows the light of a Flashlight replay, dimmed on the slider and wide in the break', async () => {
+  it("plays the lazer replay by lazer's rules to the same counts and max combo", async () => {
     await openReplay(1);
+    expect(await page.$$('.playback-notice')).toHaveLength(0);
+    await waitForPlayback(page, (state) => state.playing);
+    await page.keyboard.press('Digit6');
+    const end = await waitForPlayback(
+      page,
+      (state) => !state.playing && state.time >= state.range.end,
+    );
+    const { counts, maxCombo } = SYNTHETIC_REPLAY_RESULT;
+    expect(end.status).toBe('completed');
+    expect(end.counts).toEqual({
+      count300: counts.n300,
+      count100: counts.n100,
+      count50: counts.n50,
+      countMiss: counts.miss,
+    });
+    expect(end.maxCombo).toBe(maxCombo);
+  });
+
+  it('shows the light of a Flashlight replay, dimmed on the slider and wide in the break', async () => {
+    await openReplay(2);
     expect(await page.textContent('.playback-title')).toContain('Synthetic Player · FL');
     expect(await page.$$('.playback-notice')).toHaveLength(0);
     await waitForPlayback(page, (state) => state.playing);
@@ -174,7 +199,7 @@ describe('replays', () => {
   });
 
   it("marks an Autopilot replay's judgement as approximate", async () => {
-    await openReplay(2);
+    await openReplay(3);
     expect(await page.textContent('.playback-title')).toContain('Synthetic Player · AP');
     expect(
       await page.$$eval('.playback-notice', (items) => items.map((i) => i.textContent)),

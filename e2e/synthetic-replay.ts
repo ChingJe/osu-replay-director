@@ -13,7 +13,7 @@ import {
   processBeatmap,
 } from '../packages/core/src/index.ts';
 import type { GameFrame, InputSource } from '../packages/core/src/index.ts';
-import { osrFile } from '../test-support/osr.ts';
+import { LAZER_VERSION, osrFile } from '../test-support/osr.ts';
 import type { ReplayFrame } from '../packages/core/src/replay/types.ts';
 
 /** Stable's button bits: K1 (with M1) and K2 (with M2). */
@@ -123,5 +123,41 @@ export function syntheticReplayFile(
     score: 0,
     frames: syntheticReplayFrames(osuText),
     stableStartFrames: true,
+  });
+}
+
+/**
+ * The same play recorded by osu!lazer: lazer's version and score
+ * information, no stable start frames. Lazer's rules give it the same
+ * counts and max combo (the slider's head is the 300 of the slider).
+ */
+export function syntheticLazerReplayFile(osuText: string, timestamp: number): Uint8Array {
+  return osrFile({
+    version: LAZER_VERSION,
+    timestamp,
+    beatmapMd5: syntheticBeatmapMd5(osuText),
+    playerName: 'Synthetic Player',
+    counts: SYNTHETIC_REPLAY_RESULT.counts,
+    maxCombo: SYNTHETIC_REPLAY_RESULT.maxCombo,
+    score: 0,
+    frames: syntheticReplayFrames(osuText),
+    lazer: {
+      onlineId: null,
+      mods: [],
+      statistics: {
+        great: 3,
+        ok: 1,
+        miss: 1,
+        large_tick_hit: 1,
+        slider_tail_hit: 1,
+        ignore_hit: 1,
+      },
+      maximumStatistics: {},
+      clientVersion: '',
+      rank: null,
+      userId: null,
+      totalScoreWithoutMods: null,
+      pauses: [],
+    },
   });
 }
