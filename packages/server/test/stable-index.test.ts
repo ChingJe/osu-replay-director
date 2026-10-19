@@ -1,0 +1,332 @@
+import { mkdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { osuDbFile } from '../../../test-support/osu-db.ts';
+import { sampleOsuFile } from '../../../test-support/osu-file.ts';
+import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stable-install.ts';
+import type { FakeStableInstall } from '../../../test-support/stable-install.ts';
+import { replayIdOf } from '../src/library/replays.ts';
+import type { ScanProgress } from '../src/installs/scan-progress.ts';
+import { stableCachePath } from '../src/installs/stable/stable-cache.ts';
+import { scanStable } from '../src/installs/stable/stable-index.ts';
+import type { StableScanOptions } from '../src/installs/stable/stable-index.ts';
+import { isCaseSensitiveDir, makeTempRoot, removeTempRoot } from './helpers.ts';
+
+let root: string;
+let install: FakeStableInstall;
+let cacheDir: string;
+let warnings: string[];
+let before: Record<string, string>;
+
+function scan(options: Partial<StableScanOptions> = {}) {
+  return scanStable({
+    root: install.root,
+    cacheDir,
+    warn: (message) => warnings.push(message),
+    ...options,
+  });
+}
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  install = await makeFakeStableInstall(path.join(root, 'osu!'));
+  cacheDir = path.join(root, 'cache');
+  warnings = [];
+  before = await snapshotTree(install.root);
+});
+
+afterEach(async () => {
+  await removeTempRoot(root);
+});
+
+/** The installation must be exactly as it was: same files, sizes, times and contents. */
+async function expectUntouched(): Promise<void> {
+  expect(await snapshotTree(install.root)).toEqual(before);
+}
+
+describe('scanStable', () => {
+  it('lists the sets of osu!.db and of the folders it does not know', async () => {
+    const { index, problem, report } = await scan();
+    expect(problem).toBeNull();
+    const sets = index.listBeatmapSets();
+    expect(sets.map((set) => set.id)).toEqual([
+      `stable:${install.folders.alpha}`,
+      `stable:${install.folders.beta}`,
+      `stable:${install.folders.gamma}`,
+    ]);
+    const [alpha, beta, gamma] = sets;
+    // From osu!.db: its values, the name of the audio as the .osu gives it, no background.
+    expect(alpha!.difficulties).toEqual([
+      {
+        filename: 'alpha.osu',
+        version: 'Insane',
+        title: 'Alpha',
+        artist: 'Test Artist',
+        creator: 'Test Mapper',
+        cs: 4,
+        ar: 9,
+        od: 8,
+        hp: 5,
+        lengthMs: 4000,
+        objectCount: 4,
+        audio: 'Audio.mp3',
+        previewTime: 1500,
+        background: null,
+        md5: install.md5.alpha,
+      },
+    ]);
+    expect(beta!.difficulties.map((d) => d.md5)).toEqual([install.md5.betaEasy]);
+    // Scanned: from the .osu itself.
+    expect(gamma!.title).toBe('Gamma');
+    expect(gamma!.difficulties.map((d) => [d.md5, d.audio])).toEqual([
+      [install.md5.gamma, 'audio.mp3'],
+    ]);
+    expect(report.osuDb).toEqual({
+      status: 'read',
+      version: 20_260_924,
+      beatmaps: 3,
+      invalidMd5: 0,
+    });
+    expect(report.songs).toEqual({
+      folders: 5,
+      skippedNames: 0,
+      fromOsuDb: 2,
+      missingFolders: 1,
+      scannedNow: 3,
+      withoutBeatmaps: 2,
+      nested: 1,
+      unreadable: 0,
+    });
+    await expectUntouched();
+  });
+
+  it('lists the skins by their skin.ini, or by folder without one', async () => {
+    const { index, report } = await scan();
+    expect(index.listSkins()).toEqual([
+      { id: 'stable:Clean Skin', name: 'Clean', author: 'Me', builtin: false },
+      { id: 'stable:No Ini', name: 'No Ini', author: '', builtin: false },
+      { id: 'stable:Upper', name: 'Shouting', author: '', builtin: false },
+    ]);
+    expect(report.skins).toEqual({ count: 3, readNow: 3, skipped: 0, unreadable: 0 });
+    const manifest = await index.skinManifest('clean skin');
+    expect(manifest?.id).toBe('stable:Clean Skin');
+    expect(manifest?.files['hitcircle.png']).toBe('hitcircle.png');
+    expect(manifest?.ini.general.name).toBe('Clean');
+    await expectUntouched();
+  });
+
+  it('lists each osu!standard replay once, newest first, identified by its contents', async () => {
+    const { index, report } = await scan();
+    const ids = {
+      alpha: replayIdOf(install.replays.alpha),
+      beta: replayIdOf(install.replays.beta),
+      exported: replayIdOf(install.replays.exported),
+    };
+    expect(index.listReplays().map((replay) => [replay.id, replay.fileName])).toEqual([
+      [`stable:${ids.exported}`, 'exported.OSR'],
+      [`stable:${ids.beta}`, `${install.md5.betaEasy}-2.osr`],
+      [`stable:${ids.alpha}`, `${install.md5.alpha}-1.osr`],
+    ]);
+    expect(index.listReplays(install.md5.alpha.toUpperCase()).map((r) => r.score)).toEqual([3, 1]);
+    expect(index.replayFile(ids.exported)).toBe(path.join(install.root, 'Replays', 'exported.OSR'));
+    expect(index.replayFile('0'.repeat(32))).toBeNull();
+    expect(report.replays).toEqual({
+      count: 3,
+      files: 5,
+      readNow: 5,
+      duplicates: 1,
+      otherModes: 1,
+      unreadable: 0,
+    });
+    await expectUntouched();
+  });
+
+  it('looks sets up case-insensitively and indexes their files on demand', async () => {
+    const { index } = await scan();
+    expect(index.beatmapSetFolder(install.folders.alpha.toUpperCase())).toBe(
+      path.join(install.root, 'Songs', install.folders.alpha),
+    );
+    expect(index.beatmapSetFolder(install.deletedFolder)).toBeNull();
+    const manifest = await index.beatmapSetManifest(install.folders.alpha);
+    expect(manifest).toEqual({
+      id: `stable:${install.folders.alpha}`,
+      files: { 'alpha.osu': 'alpha.osu', 'audio.mp3': 'audio.mp3' },
+    });
+    expect(await index.beatmapSetManifest('nothing')).toBeNull();
+    expect(index.skinFolder('UPPER')).toBe(path.join(install.root, 'Skins', 'Upper'));
+    expect(index.counts).toEqual({ beatmapSets: 3, beatmaps: 3, skins: 3, replays: 3 });
+  });
+
+  it('reuses the cache for whatever did not change', async () => {
+    const first = await scan();
+    const second = await scan();
+    expect(second.report.osuDb.status).toBe('cached');
+    expect(second.report.songs.scannedNow).toBe(0);
+    expect(second.report.skins.readNow).toBe(0);
+    expect(second.report.replays.readNow).toBe(0);
+    expect(second.index.listBeatmapSets()).toEqual(first.index.listBeatmapSets());
+    expect(second.index.listSkins()).toEqual(first.index.listSkins());
+    expect(second.index.listReplays()).toEqual(first.index.listReplays());
+    await expectUntouched();
+  });
+
+  it('notices added, changed and removed folders and files', async () => {
+    await scan();
+    const songs = path.join(install.root, 'Songs');
+    await mkdir(path.join(songs, '6 Added'));
+    await writeFile(path.join(songs, '6 Added', 'added.osu'), sampleOsuFile({ title: 'Added' }));
+    await writeFile(
+      path.join(songs, install.folders.gamma, 'gamma 2.osu'),
+      sampleOsuFile({ title: 'Gamma', version: 'Extra' }),
+    );
+    // Make sure the folder's time changes even on file systems with coarse times.
+    await utimes(path.join(songs, install.folders.gamma), new Date(), new Date(2030, 0, 1));
+    await rm(path.join(songs, install.folders.nested), { recursive: true });
+    await rm(path.join(install.root, 'Replays', 'exported.OSR'));
+
+    const { index, report } = await scan();
+    expect(index.listBeatmapSets().map((set) => [set.title, set.difficulties.length])).toEqual([
+      ['Added', 1],
+      ['Alpha', 1],
+      ['Beta', 1],
+      ['Gamma', 2],
+    ]);
+    expect(report.songs).toMatchObject({ scannedNow: 2, withoutBeatmaps: 1, nested: 0 });
+    expect(index.listReplays()).toHaveLength(2);
+    expect(report.replays.readNow).toBe(0);
+  });
+
+  it('re-reads everything on a forced scan', async () => {
+    await scan();
+    const { report } = await scan({ force: true });
+    expect(report.osuDb.status).toBe('read');
+    expect(report.skins.readNow).toBe(3);
+    // Replays are compared by size and time; unchanged ones are not read again.
+    expect(report.replays.readNow).toBe(0);
+    await expectUntouched();
+  });
+
+  it('re-reads a replay whose size changed on a forced scan', async () => {
+    await scan();
+    await writeFile(path.join(install.root, 'Replays', 'exported.OSR'), install.replays.beta);
+    const { index, report } = await scan({ force: true });
+    expect(report.replays.readNow).toBe(1);
+    expect(index.listReplays()).toHaveLength(2);
+  });
+
+  it('scans every folder when osu!.db cannot be parsed, and says why', async () => {
+    const db = await readFile(path.join(install.root, 'osu!.db'));
+    await writeFile(path.join(install.root, 'osu!.db'), db.subarray(0, db.length - 1));
+    const { index, problem, report } = await scan();
+    expect(problem).toBeNull();
+    expect(report.osuDb.status).toBe('unsupported');
+    expect(report.osuDb.version).toBe(20_260_924);
+    expect(index.listBeatmapSets().map((set) => set.title)).toEqual(['Alpha', 'Beta', 'Gamma']);
+    // Scanned from the .osu: the real background, the audio as it exists.
+    const alpha = index.listBeatmapSets()[0]!.difficulties[0]!;
+    expect([alpha.audio, alpha.background]).toEqual(['audio.mp3', null]);
+    expect(warnings.some((warning) => warning.includes('could not be parsed'))).toBe(true);
+  });
+
+  it('scans every folder when there is no osu!.db', async () => {
+    await rm(path.join(install.root, 'osu!.db'));
+    const { index, report } = await scan();
+    expect(report.osuDb.status).toBe('missing');
+    expect(index.listBeatmapSets()).toHaveLength(3);
+  });
+
+  it('reports songsMissing when most of osu!.db folders are not in Songs', async () => {
+    await writeFile(
+      path.join(install.root, 'osu!.db'),
+      osuDbFile({
+        entries: Array.from({ length: 10 }, (_, i) => ({
+          folder: `elsewhere ${i}`,
+          md5: i.toString(16).padStart(32, '0'),
+        })),
+      }),
+    );
+    const { index, problem } = await scan();
+    expect(problem).toBe('songsMissing');
+    expect(index.listBeatmapSets()).toEqual([]);
+    expect(index.listReplays()).toHaveLength(3);
+  });
+
+  it('reports songsMissing without a Songs folder, and reads a named one', async () => {
+    const moved = path.join(root, 'D-drive', 'Songs');
+    const { problem } = await scan({ songsPath: path.join(root, 'nowhere') });
+    expect(problem).toBe('songsMissing');
+    // Elsewhere, as when the user moved the Songs folder.
+    await mkdir(moved, { recursive: true });
+    await mkdir(path.join(moved, install.folders.gamma));
+    await writeFile(path.join(moved, install.folders.gamma, 'g.osu'), sampleOsuFile());
+    for (const folder of [install.folders.alpha, install.folders.beta]) {
+      await mkdir(path.join(moved, folder));
+    }
+    const named = await scan({ songsPath: moved });
+    expect(named.problem).toBeNull();
+    expect(named.index.songsPath).toBe(moved);
+    expect(named.index.listBeatmapSets()).toHaveLength(3);
+  });
+
+  it('rebuilds a damaged cache and ignores the cache of another installation', async () => {
+    await scan();
+    await writeFile(stableCachePath(cacheDir), '{"format":1,"root":');
+    expect((await scan()).report.osuDb.status).toBe('read');
+    const other = await makeFakeStableInstall(path.join(root, 'other'));
+    const { report } = await scan({ root: other.root });
+    expect(report.osuDb.status).toBe('read');
+    expect(report.replays.readNow).toBe(5);
+  });
+
+  it('stops when cancelled, without writing a cache', async () => {
+    const controller = new AbortController();
+    const progress: ScanProgress[] = [];
+    const scanning = scan({
+      signal: controller.signal,
+      onProgress: (report) => {
+        progress.push(report);
+        if (report.phase === 'songs') controller.abort(new Error('cancelled'));
+      },
+    });
+    await expect(scanning).rejects.toThrow('cancelled');
+    await expect(readFile(stableCachePath(cacheDir))).rejects.toThrow();
+    expect(progress.map((report) => report.phase)).toContain('osuDb');
+  });
+
+  it('reports progress for every phase, ending with done equal to total', async () => {
+    const progress: ScanProgress[] = [];
+    await scan({ onProgress: (report) => progress.push(report) });
+    const last = new Map(progress.map((report) => [report.phase, report]));
+    expect([...last.keys()]).toEqual(['osuDb', 'songs', 'skins', 'replays']);
+    for (const report of last.values()) expect(report.done).toBe(report.total);
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'leaves out folders whose names cannot be served or differ from another only in case',
+    async () => {
+      const songs = path.join(install.root, 'Songs');
+      await mkdir(path.join(songs, 'Trailing dot.'));
+      await writeFile(path.join(songs, 'Trailing dot.', 'x.osu'), sampleOsuFile());
+      const caseSensitive = await isCaseSensitiveDir(root);
+      if (caseSensitive) {
+        await mkdir(path.join(songs, install.folders.gamma.toUpperCase()));
+        await writeFile(
+          path.join(songs, install.folders.gamma.toUpperCase(), 'y.osu'),
+          sampleOsuFile(),
+        );
+      }
+      const { index, report } = await scan();
+      expect(report.songs.skippedNames).toBe(caseSensitive ? 2 : 1);
+      expect(index.listBeatmapSets()).toHaveLength(3);
+    },
+  );
+
+  it('works on an installation with nothing but an empty Songs folder', async () => {
+    const empty = path.join(root, 'empty');
+    await mkdir(path.join(empty, 'Songs'), { recursive: true });
+    const { index, problem, report } = await scan({ root: empty });
+    expect(problem).toBeNull();
+    expect(report.osuDb.status).toBe('missing');
+    expect(index.counts).toEqual({ beatmapSets: 0, beatmaps: 0, skins: 0, replays: 0 });
+  });
+});

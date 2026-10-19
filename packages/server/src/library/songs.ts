@@ -73,11 +73,15 @@ function describeDifficulty(
 }
 
 /**
- * Indexes a beatmap set folder and parses every top-level `.osu` file.
- * Returns null when the folder has no osu!standard difficulty.
+ * Indexes a beatmap set folder (unless its index `files` is given) and parses
+ * every top-level `.osu` file. Returns null when the folder has no
+ * osu!standard difficulty.
  */
-export async function scanBeatmapSet(dir: string): Promise<StoredBeatmapSet | null> {
-  const files = await buildFileIndex(dir, [META_FILENAME]);
+export async function scanBeatmapSet(
+  dir: string,
+  files?: FileIndex,
+): Promise<StoredBeatmapSet | null> {
+  files ??= await buildFileIndex(dir, [META_FILENAME]);
   const osuFiles = Object.values(files)
     .filter((name) => !name.includes('/') && name.toLowerCase().endsWith('.osu'))
     .sort();
@@ -114,22 +118,25 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-/** A file path inside the set that the index knows (its actual spelling), or null. */
+/**
+ * A file path inside the set that the index knows (its actual spelling), or
+ * null. Without an index (`actualPaths` null) any string passes.
+ */
 function isIndexedPathOrNull(
   value: unknown,
-  actualPaths: ReadonlySet<string>,
+  actualPaths: ReadonlySet<string> | null,
 ): value is string | null {
-  return value === null || (isString(value) && actualPaths.has(value));
+  return value === null || (isString(value) && (actualPaths === null || actualPaths.has(value)));
 }
 
 /**
  * Rebuilds a difficulty from untrusted JSON, copying only the known fields.
  * Null when anything is missing, of the wrong type, or names a file that is
- * not in the folder.
+ * not in `actualPaths` (the folder's files; null to accept any name).
  */
-function difficultyFromJson(
+export function difficultyFromJson(
   value: unknown,
-  actualPaths: ReadonlySet<string>,
+  actualPaths: ReadonlySet<string> | null,
 ): DifficultyInfo | null {
   if (!isRecord(value)) return null;
   const {
@@ -149,7 +156,7 @@ function difficultyFromJson(
     background,
     md5,
   } = value;
-  if (!isString(filename) || !actualPaths.has(filename)) return null;
+  if (!isString(filename) || !isIndexedPathOrNull(filename, actualPaths)) return null;
   if (![version, title, artist, creator].every(isString)) return null;
   if (![cs, ar, od, hp, lengthMs, objectCount, previewTime].every(isFiniteNumber)) return null;
   if (!isIndexedPathOrNull(audio, actualPaths) || !isIndexedPathOrNull(background, actualPaths))

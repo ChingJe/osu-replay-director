@@ -1,0 +1,474 @@
+/**
+ * Reading a local osu! stable installation: its beatmap sets (from `osu!.db`
+ * and the Songs folder), skins and replays, cached between runs.
+ *
+ * The installation is only ever read: nothing here creates, changes or
+ * deletes anything inside it. Everything written goes to the cache folder.
+ */
+
+import type { Dirent } from 'node:fs';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { foldName, formatLibraryId } from '@ord/core';
+import type {
+  BeatmapSetInfo,
+  BeatmapSetManifest,
+  ReplayInfo,
+  SkinInfo,
+  SkinManifest,
+} from '@ord/core';
+import { DEFAULT_IMPORT_LIMITS } from '../../import/limits.ts';
+import { buildFileIndex } from '../../library/file-index.ts';
+import { IdMap } from '../../library/id-map.ts';
+import type { BeatmapSetMeta } from '../../library/songs.ts';
+import { scanSkin } from '../../library/skins.ts';
+import type { ProgressListener } from '../scan-progress.ts';
+import { throttleProgress } from '../scan-progress.ts';
+import { LATEST_KNOWN_OSU_DB_VERSION, OsuDbFormatError, parseOsuDb } from './osu-db.ts';
+import type { StableCache, StableSet, StableSkin } from './stable-cache.ts';
+import { readStableCache, writeStableCache } from './stable-cache.ts';
+import type { FoundReplay } from './stable-replays.ts';
+import { indexReplays } from './stable-replays.ts';
+import { indexSkins } from './stable-skins.ts';
+import { indexSongs, listSongs, setsFromOsuDb, songsFolderLooksWrong } from './stable-songs.ts';
+import type { FoundSet, SongsResult } from './stable-songs.ts';
+
+/** How often reading `osu!.db` is retried while stable holds it (it writes it when it exits). */
+const BUSY_RETRIES = 3;
+const BUSY_RETRY_DELAY_MS = 500;
+
+/** Error codes of a file another process holds open (Windows). */
+const BUSY_CODES = new Set(['EBUSY', 'EPERM']);
+
+/** A reason the index is incomplete, for the user. */
+export type StableProblem =
+  /** `osu!.db` stayed locked; the sets are those of the cache (or of a scan of every folder). */
+  | 'busy'
+  /** The Songs folder is missing or does not match `osu!.db`; the user should name it. */
+  | 'songsMissing';
+
+/** How `osu!.db` was used. */
+export type OsuDbStatus =
+  /** Parsed now. */
+  | 'read'
+  /** Unchanged since the cache was written; the cached sets were used. */
+  | 'cached'
+  /** There is none: every folder was scanned. */
+  | 'missing'
+  /** It could not be parsed (a version or layout this parser does not know, or damage): every folder was scanned. */
+  | 'unsupported'
+  /** It stayed locked or could not be read. */
+  | 'busy'
+  | 'unreadable';
+
+export interface StableScanReport {
+  osuDb: {
+    status: OsuDbStatus;
+    /** The header's version; null when the file was not read or is too short. */
+    version: number | null;
+    /** osu!standard difficulties with a usable MD5 (0 when the database was not parsed now). */
+    beatmaps: number;
+    /** osu!standard entries without a usable MD5. */
+    invalidMd5: number;
+  };
+  songs: SongsResult['counts'] & { folders: number; skippedNames: number };
+  skins: { count: number; readNow: number; skipped: number; unreadable: number };
+  replays: {
+    count: number;
+    files: number;
+    readNow: number;
+    duplicates: number;
+    otherModes: number;
+    unreadable: number;
+  };
+  elapsedMs: number;
+}
+
+export interface StableScanResult {
+  index: StableIndex;
+  problem: StableProblem | null;
+  report: StableScanReport;
+}
+
+export interface StableScanOptions {
+  /** The stable folder (see `detectStable`). */
+  root: string;
+  /** The Songs folder, when the user named one; default: `Songs` in the stable folder. */
+  songsPath?: string | null | undefined;
+  /** The application's cache folder (see `resolveCacheDir`). */
+  cacheDir: string;
+  /**
+   * Re-read everything instead of trusting the cache for what looks
+   * unchanged: `osu!.db`, every `skin.ini`, and replay files whose size or
+   * time changed. Beatmap folders are always compared by time.
+   */
+  force?: boolean;
+  /** Cancels the scan: it then rejects with the signal's reason and writes no cache. */
+  signal?: AbortSignal;
+  /** Hears the progress, at most every 100 ms (and at each phase's start and end). */
+  onProgress?: ProgressListener;
+  /** Hears problems with single files; the messages may name files of this machine. */
+  warn?: (message: string, error?: unknown) => void;
+  /** For tests. */
+  busyRetryDelayMs?: number;
+  maxReplayBytes?: number;
+}
+
+function byName(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** The entry of `entries` named `name` in any case; exact spelling first. */
+function findEntry(entries: readonly Dirent[], name: string): Dirent | undefined {
+  return (
+    entries.find((entry) => entry.name === name) ??
+    entries.find((entry) => foldName(entry.name) === foldName(name))
+  );
+}
+
+async function listEntries(dir: string): Promise<Dirent[]> {
+  try {
+    return (await readdir(dir, { withFileTypes: true })).sort((a, b) => byName(a.name, b.name));
+  } catch {
+    return [];
+  }
+}
+
+function isBusy(error: unknown): boolean {
+  return BUSY_CODES.has((error as NodeJS.ErrnoException | undefined)?.code ?? '');
+}
+
+/** Reads a file, retrying while another process holds it. */
+async function readWithRetry(file: string, delayMs: number, signal?: AbortSignal): Promise<Buffer> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await readFile(file, signal ? { signal } : {});
+    } catch (error) {
+      if (!isBusy(error) || attempt >= BUSY_RETRIES) throw error;
+      await sleep(delayMs, undefined, signal ? { signal } : {});
+    }
+  }
+}
+
+interface OsuDbOutcome {
+  sets: StableSet[] | null;
+  record: StableCache['osuDb'];
+  report: StableScanReport['osuDb'];
+}
+
+/** The sets of `osu!.db` (null to scan every folder), from the cache while the file is unchanged. */
+async function readOsuDb(
+  file: string | null,
+  cache: StableCache | null,
+  options: StableScanOptions,
+  warn: (message: string, error?: unknown) => void,
+): Promise<OsuDbOutcome> {
+  const report = (status: OsuDbStatus, version: number | null = null) => ({
+    status,
+    version,
+    beatmaps: 0,
+    invalidMd5: 0,
+  });
+  if (file === null) return { sets: null, record: null, report: report('missing') };
+  const delay = options.busyRetryDelayMs ?? BUSY_RETRY_DELAY_MS;
+  const cachedOutcome = (status: OsuDbStatus): OsuDbOutcome =>
+    cache?.osuDb
+      ? { sets: cache.sets, record: cache.osuDb, report: report(status, cache.osuDb.version) }
+      : { sets: null, record: null, report: report(status) };
+  let bytes: Buffer;
+  let info: { size: number; mtimeMs: number };
+  try {
+    info = await stat(file);
+    const known = cache?.osuDb;
+    if (!options.force && known && known.size === info.size && known.mtimeMs === info.mtimeMs) {
+      return cachedOutcome('cached');
+    }
+    bytes = await readWithRetry(file, delay, options.signal);
+  } catch (error) {
+    options.signal?.throwIfAborted();
+    if (isBusy(error)) {
+      warn('osu!.db stayed locked; the previous index is used.', error);
+      return cachedOutcome('busy');
+    }
+    warn('osu!.db could not be read; every beatmap folder is scanned instead.', error);
+    return { sets: null, record: null, report: report('unreadable') };
+  }
+  try {
+    const db = parseOsuDb(bytes);
+    if (db.version > LATEST_KNOWN_OSU_DB_VERSION) {
+      warn(
+        `osu!.db has the version ${db.version}, newer than any known; it was read as the latest.`,
+      );
+    }
+    return {
+      sets: setsFromOsuDb(db.beatmaps),
+      record: { size: info.size, mtimeMs: info.mtimeMs, version: db.version },
+      report: {
+        status: 'read',
+        version: db.version,
+        beatmaps: db.beatmaps.length,
+        invalidMd5: db.invalidMd5Count,
+      },
+    };
+  } catch (error) {
+    if (!(error instanceof OsuDbFormatError)) throw error;
+    warn(
+      `osu!.db (version ${error.version ?? 'unknown'}) could not be parsed; ` +
+        'every beatmap folder is scanned instead.',
+      error,
+    );
+    return { sets: null, record: null, report: report('unsupported', error.version) };
+  }
+}
+
+/** The `.osr` files of `Data/r` and `Replays`, as `/`-separated paths relative to the stable folder. */
+async function replayFiles(root: string, rootEntries: readonly Dirent[]): Promise<string[]> {
+  const folders: string[][] = [];
+  const data = findEntry(rootEntries, 'Data');
+  if (data?.isDirectory()) {
+    const r = findEntry(await listEntries(path.join(root, data.name)), 'r');
+    if (r?.isDirectory()) folders.push([data.name, r.name]);
+  }
+  const replays = findEntry(rootEntries, 'Replays');
+  if (replays?.isDirectory()) folders.push([replays.name]);
+  const relPaths: string[] = [];
+  for (const folder of folders) {
+    for (const entry of await listEntries(path.join(root, ...folder))) {
+      if (entry.isFile() && entry.name.toLowerCase().endsWith('.osr')) {
+        relPaths.push([...folder, entry.name].join('/'));
+      }
+    }
+  }
+  return relPaths;
+}
+
+/**
+ * Scans the stable installation at `options.root`, reusing the cache in
+ * `options.cacheDir` for whatever has not changed, and updates that cache.
+ *
+ * Beatmap sets come from `osu!.db` for the folders it lists and from scanning
+ * the other folders of Songs; without a usable `osu!.db` every folder is
+ * scanned. Single unreadable folders and files are left out (and passed to
+ * `warn`), never failing the scan.
+ */
+export async function scanStable(options: StableScanOptions): Promise<StableScanResult> {
+  const started = performance.now();
+  const { root, signal } = options;
+  const warn = options.warn ?? (() => {});
+  const onProgress = throttleProgress(options.onProgress ?? (() => {}));
+  const rootEntries = await listEntries(root);
+  const songsName = findEntry(rootEntries, 'Songs')?.name ?? 'Songs';
+  const songsPath = options.songsPath ?? path.join(root, songsName);
+  const cache = await readStableCache(options.cacheDir, root, songsPath);
+
+  onProgress({ phase: 'osuDb', done: 0, total: 1 });
+  const dbEntry = findEntry(rootEntries, 'osu!.db');
+  const osuDb = await readOsuDb(
+    dbEntry?.isFile() ? path.join(root, dbEntry.name) : null,
+    cache,
+    options,
+    warn,
+  );
+  onProgress({ phase: 'osuDb', done: 1, total: 1 });
+  signal?.throwIfAborted();
+
+  let problem: StableProblem | null = osuDb.report.status === 'busy' ? 'busy' : null;
+  const listing = await listSongs(songsPath);
+  let songs: SongsResult = {
+    sets: [],
+    scanned: new Map(),
+    counts: {
+      fromOsuDb: 0,
+      missingFolders: 0,
+      scannedNow: 0,
+      withoutBeatmaps: 0,
+      nested: 0,
+      unreadable: 0,
+    },
+  };
+  if (listing === null || (osuDb.sets && songsFolderLooksWrong(osuDb.sets, listing))) {
+    problem = 'songsMissing';
+  } else {
+    songs = await indexSongs({
+      songsPath,
+      listing,
+      osuDbSets: osuDb.sets,
+      cached: cache?.songsScan ?? new Map(),
+      signal,
+      onProgress,
+      warn,
+    });
+  }
+
+  const skinsPath = path.join(root, findEntry(rootEntries, 'Skins')?.name ?? 'Skins');
+  const skins = await indexSkins({
+    skinsPath,
+    cached: cache?.skins ?? [],
+    force: options.force ?? false,
+    signal,
+    onProgress,
+    warn,
+  });
+
+  const replays = await indexReplays({
+    root,
+    relPaths: await replayFiles(root, rootEntries),
+    cached: cache?.replays ?? new Map(),
+    verify: options.force ?? false,
+    maxReplayBytes: options.maxReplayBytes ?? DEFAULT_IMPORT_LIMITS.maxReplayBytes,
+    signal,
+    onProgress,
+    warn,
+  });
+  signal?.throwIfAborted();
+
+  try {
+    await writeStableCache(options.cacheDir, {
+      root,
+      songsPath,
+      osuDb: osuDb.record,
+      sets: osuDb.sets ?? [],
+      skins: skins.skins,
+      songsScan: songs.scanned,
+      replays: replays.files,
+    });
+  } catch (error) {
+    warn('The index of osu! stable could not be cached; it is rebuilt on the next scan.', error);
+  }
+
+  const index = new StableIndex({
+    root,
+    songsPath,
+    skinsPath,
+    sets: songs.sets,
+    skins: skins.skins,
+    replays: replays.replays,
+  });
+  return {
+    index,
+    problem,
+    report: {
+      osuDb: osuDb.report,
+      songs: {
+        ...songs.counts,
+        folders: listing?.folders.length ?? 0,
+        skippedNames: listing?.skipped ?? 0,
+      },
+      skins: { count: skins.skins.length, ...skins.counts },
+      replays: { count: replays.replays.length, ...replays.counts },
+      elapsedMs: Math.round(performance.now() - started),
+    },
+  };
+}
+
+export interface StableIndexContents {
+  root: string;
+  songsPath: string;
+  skinsPath: string;
+  sets: readonly FoundSet[];
+  skins: readonly StableSkin[];
+  replays: readonly FoundReplay[];
+}
+
+/** The library id of the stable item `id` (a folder name, or a replay's id). */
+function stableId(id: string): string {
+  return formatLibraryId({ source: 'stable', id });
+}
+
+/**
+ * What a scan found in a stable installation, ready to list and to look up.
+ * Ids passed in are the part of a library id after `stable:` (a folder name
+ * for sets and skins, compared like file names on Windows; a replay's id);
+ * ids handed out are whole library ids.
+ */
+export class StableIndex {
+  readonly root: string;
+  readonly songsPath: string;
+  readonly skinsPath: string;
+  private readonly sets = new IdMap<BeatmapSetMeta>();
+  private readonly skins = new IdMap<StableSkin>();
+  private readonly replays = new Map<string, FoundReplay>();
+
+  constructor(contents: StableIndexContents) {
+    this.root = contents.root;
+    this.songsPath = contents.songsPath;
+    this.skinsPath = contents.skinsPath;
+    for (const set of contents.sets) this.sets.set(set.folder, set.meta);
+    for (const skin of contents.skins) this.skins.set(skin.folder, skin);
+    for (const replay of contents.replays) this.replays.set(replay.id, replay);
+  }
+
+  get counts(): { beatmapSets: number; beatmaps: number; skins: number; replays: number } {
+    let beatmaps = 0;
+    for (const [, meta] of this.sets) beatmaps += meta.difficulties.length;
+    return {
+      beatmapSets: [...this.sets].length,
+      beatmaps,
+      skins: [...this.skins].length,
+      replays: this.replays.size,
+    };
+  }
+
+  /** Sorted by title, then id. */
+  listBeatmapSets(): BeatmapSetInfo[] {
+    return [...this.sets]
+      .map(([folder, meta]) => ({ id: stableId(folder), ...meta }))
+      .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  }
+
+  /** Sorted by name, then id. */
+  listSkins(): SkinInfo[] {
+    return [...this.skins]
+      .map(([folder, skin]) => ({
+        id: stableId(folder),
+        name: skin.name,
+        author: skin.author,
+        builtin: false,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  }
+
+  /** Newest first; only those of the difficulty with MD5 `beatmapMd5` when it is given. */
+  listReplays(beatmapMd5?: string): ReplayInfo[] {
+    const wanted = beatmapMd5?.toLowerCase();
+    return [...this.replays.values()]
+      .filter((replay) => wanted === undefined || replay.info.beatmapMd5 === wanted)
+      .map((replay) => ({ id: stableId(replay.id), ...replay.info }));
+  }
+
+  /** The folder of the set `folder` (in any case); null when there is no such set. */
+  beatmapSetFolder(folder: string): string | null {
+    const entry = this.sets.entry(folder);
+    return entry ? path.join(this.songsPath, entry.id) : null;
+  }
+
+  /** The folder of the skin `folder` (in any case); null when there is no such skin. */
+  skinFolder(folder: string): string | null {
+    const entry = this.skins.entry(folder);
+    return entry ? path.join(this.skinsPath, entry.id) : null;
+  }
+
+  /** The file of the replay `id`; null when there is no such replay. */
+  replayFile(id: string): string | null {
+    const replay = this.replays.get(id);
+    return replay ? path.join(this.root, ...replay.relPath.split('/')) : null;
+  }
+
+  /** The files of the set `folder`, indexed now; null when there is no such set. */
+  async beatmapSetManifest(folder: string): Promise<BeatmapSetManifest | null> {
+    const entry = this.sets.entry(folder);
+    if (!entry) return null;
+    return {
+      id: stableId(entry.id),
+      files: await buildFileIndex(path.join(this.songsPath, entry.id)),
+    };
+  }
+
+  /** The skin `folder`'s files and `skin.ini`, read now; null when there is no such skin. */
+  async skinManifest(folder: string): Promise<SkinManifest | null> {
+    const entry = this.skins.entry(folder);
+    if (!entry) return null;
+    return scanSkin(path.join(this.skinsPath, entry.id), stableId(entry.id));
+  }
+}

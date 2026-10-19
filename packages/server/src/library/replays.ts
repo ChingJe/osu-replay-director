@@ -123,12 +123,12 @@ function countsFromJson(value: unknown): ReplayCounts | null {
   return counts as ReplayCounts;
 }
 
-/** Rebuilds an index entry from untrusted JSON, copying only the known fields; null when malformed. */
-function entryFromJson(value: unknown): { id: string; stored: StoredReplay } | null {
+/** Rebuilds what is kept of a replay from untrusted JSON, copying only the known fields; null when malformed. */
+export function storedReplayFromJson(value: unknown): StoredReplay | null {
   if (!isRecord(value)) return null;
-  const { id, fileName, beatmapMd5, playerName, client, version, mods, timestamp } = value;
+  const { fileName, beatmapMd5, playerName, client, version, mods, timestamp } = value;
   const { score, maxCombo, perfect } = value;
-  if (typeof id !== 'string' || !isReplayId(id) || typeof fileName !== 'string') return null;
+  if (typeof fileName !== 'string') return null;
   const md5 = beatmapMd5 === null || isMd5Hex(beatmapMd5) ? beatmapMd5 : undefined;
   if (md5 === undefined) return null;
   if (!isStringOrNull(playerName) || (client !== 'stable' && client !== 'lazer')) return null;
@@ -139,21 +139,25 @@ function entryFromJson(value: unknown): { id: string; stored: StoredReplay } | n
   const counts = countsFromJson(value.counts);
   if (counts === null) return null;
   return {
-    id,
-    stored: {
-      fileName,
-      beatmapMd5: md5,
-      playerName,
-      client,
-      version: version as number,
-      mods: checkedMods as AppliedMod[],
-      timestamp: timestamp as number,
-      counts,
-      score: score as number,
-      maxCombo: maxCombo as number,
-      perfect,
-    },
+    fileName,
+    beatmapMd5: md5,
+    playerName,
+    client,
+    version: version as number,
+    mods: checkedMods as AppliedMod[],
+    timestamp: timestamp as number,
+    counts,
+    score: score as number,
+    maxCombo: maxCombo as number,
+    perfect,
   };
+}
+
+/** Rebuilds an index entry from untrusted JSON, copying only the known fields; null when malformed. */
+function entryFromJson(value: unknown): { id: string; stored: StoredReplay } | null {
+  if (!isRecord(value) || typeof value.id !== 'string' || !isReplayId(value.id)) return null;
+  const stored = storedReplayFromJson(value);
+  return stored === null ? null : { id: value.id, stored };
 }
 
 /** What the index file says, as far as it can be trusted. */

@@ -1,0 +1,249 @@
+/**
+ * The beatmap sets of a stable installation: the folders of its Songs folder,
+ * described by `osu!.db` where it lists them and by scanning the `.osu` files
+ * of the others.
+ *
+ * Stable writes `osu!.db` when it exits, so beatmaps added while it runs are
+ * not in it yet and folders deleted since may still be. The Songs folder is
+ * therefore listed once (names only) to drop entries whose folder is gone and
+ * to find the folders the database does not know.
+ */
+
+import type { Dirent } from 'node:fs';
+import { readdir, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { foldName } from '@ord/core';
+import type { DifficultyInfo } from '@ord/core';
+import { buildFileIndex } from '../../library/file-index.ts';
+import type { BeatmapSetMeta } from '../../library/songs.ts';
+import { scanBeatmapSet } from '../../library/songs.ts';
+import { isSafeSegment } from '../../path-safety.ts';
+import type { ProgressListener } from '../scan-progress.ts';
+import type { OsuDbBeatmap } from './osu-db.ts';
+import type { ScannedFolder, StableSet } from './stable-cache.ts';
+
+/** How many of `osu!.db`'s folders are checked to tell whether the Songs folder is the right one. */
+const SONGS_SAMPLE_SIZE = 20;
+
+/** Groups `osu!.db`'s difficulties into sets by folder, in the order of the folders' names. */
+export function setsFromOsuDb(beatmaps: readonly OsuDbBeatmap[]): StableSet[] {
+  const byFolder = new Map<string, Map<string, DifficultyInfo>>();
+  for (const beatmap of beatmaps) {
+    let difficulties = byFolder.get(beatmap.folder);
+    if (!difficulties) {
+      difficulties = new Map();
+      byFolder.set(beatmap.folder, difficulties);
+    }
+    // A file listed twice is one difficulty; the later entry is the newer one.
+    difficulties.set(foldName(beatmap.osuFile), {
+      filename: beatmap.osuFile,
+      version: beatmap.version,
+      title: beatmap.title,
+      artist: beatmap.artist,
+      creator: beatmap.creator,
+      cs: beatmap.cs,
+      ar: beatmap.ar,
+      od: beatmap.od,
+      hp: beatmap.hp,
+      lengthMs: beatmap.totalTimeMs,
+      objectCount: beatmap.objectCount,
+      // The name from the .osu, matched case-insensitively when the file is fetched.
+      audio: beatmap.audio === '' ? null : beatmap.audio,
+      previewTime: beatmap.previewTime,
+      // osu!.db does not know the background; players read it from the .osu.
+      background: null,
+      md5: beatmap.md5,
+    });
+  }
+  return [...byFolder]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([folder, difficulties]) => {
+      const sorted = [...difficulties.values()].sort((a, b) =>
+        a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0,
+      );
+      const first = sorted[0]!;
+      return {
+        folder,
+        meta: {
+          title: first.title,
+          artist: first.artist,
+          creator: first.creator,
+          difficulties: sorted,
+        },
+      };
+    });
+}
+
+/** The folders of the Songs folder, found by exact or case-insensitive name. */
+export class SongsListing {
+  /** The folder names that can be served, in sort order (the first of names equal but for case). */
+  readonly folders: readonly string[];
+  /** Folders left out: names unsafe in `ord://` URLs, or equal to an earlier one but for case. */
+  readonly skipped: number;
+  private readonly exact: ReadonlySet<string>;
+  private readonly folded: ReadonlyMap<string, string>;
+
+  constructor(entries: readonly Dirent[]) {
+    const names = entries
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    const folded = new Map<string, string>();
+    let skipped = 0;
+    for (const name of names) {
+      const key = foldName(name);
+      if (!isSafeSegment(name) || folded.has(key)) {
+        skipped++;
+        continue;
+      }
+      folded.set(key, name);
+    }
+    this.folders = [...folded.values()];
+    this.exact = new Set(this.folders);
+    this.folded = folded;
+    this.skipped = skipped;
+  }
+
+  /** The folder `name` names on disk; null when there is none. */
+  find(name: string): string | null {
+    if (this.exact.has(name)) return name;
+    return this.folded.get(foldName(name)) ?? null;
+  }
+}
+
+/** Reads the Songs folder's listing; null when it cannot be read. */
+export async function listSongs(songsPath: string): Promise<SongsListing | null> {
+  try {
+    return new SongsListing(await readdir(songsPath, { withFileTypes: true }));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the Songs folder looks wrong for `osu!.db`: more than half of up
+ * to {@link SONGS_SAMPLE_SIZE} of its folders, spread evenly over the
+ * database, are missing. Stable can keep its beatmaps elsewhere (a setting in
+ * its configuration file, which is not read because it also holds account
+ * data); then the user names the folder instead.
+ */
+export function songsFolderLooksWrong(sets: readonly StableSet[], listing: SongsListing): boolean {
+  if (sets.length === 0) return false;
+  const sampleSize = Math.min(SONGS_SAMPLE_SIZE, sets.length);
+  let missing = 0;
+  for (let i = 0; i < sampleSize; i++) {
+    const set = sets[Math.floor((i * sets.length) / sampleSize)]!;
+    if (listing.find(set.folder) === null) missing++;
+  }
+  return missing * 2 > sampleSize;
+}
+
+/** A beatmap set ready to list: the folder on disk and what it holds. */
+export interface FoundSet {
+  folder: string;
+  meta: BeatmapSetMeta;
+}
+
+export interface SongsResult {
+  sets: FoundSet[];
+  /** The scan results to cache, by folder: the folders `osu!.db` does not list. */
+  scanned: Map<string, ScannedFolder>;
+  counts: {
+    /** Sets described by `osu!.db`. */
+    fromOsuDb: number;
+    /** `osu!.db` folders that are not in the Songs folder. */
+    missingFolders: number;
+    /** Folders not in `osu!.db` that were scanned now (the rest came from the cache). */
+    scannedNow: number;
+    /** Folders without an osu!standard difficulty. */
+    withoutBeatmaps: number;
+    /** Of those, folders whose `.osu` files are all in sub-folders (not supported). */
+    nested: number;
+    /** Folders that could not be read. */
+    unreadable: number;
+  };
+}
+
+export interface SongsOptions {
+  songsPath: string;
+  listing: SongsListing;
+  /** The sets of `osu!.db`; null to scan every folder. */
+  osuDbSets: readonly StableSet[] | null;
+  /** Earlier scan results, reused while a folder's modification time is unchanged. */
+  cached: ReadonlyMap<string, ScannedFolder>;
+  signal?: AbortSignal | undefined;
+  onProgress: ProgressListener;
+  warn: (message: string, error?: unknown) => void;
+}
+
+/** Scans one folder that `osu!.db` does not list. */
+async function scanFolder(dir: string, mtimeMs: number): Promise<ScannedFolder> {
+  const files = await buildFileIndex(dir);
+  const stored = await scanBeatmapSet(dir, files);
+  const paths = Object.values(files).filter((file) => file.toLowerCase().endsWith('.osu'));
+  const nested = paths.length > 0 && paths.every((file) => file.includes('/'));
+  return { mtimeMs, set: stored?.meta ?? null, nested };
+}
+
+/**
+ * Matches `osu!.db`'s sets to the Songs folder and scans the folders it does
+ * not list (or every folder, without a database). Sets whose names differ
+ * only in case end up in one folder and are merged.
+ */
+export async function indexSongs(options: SongsOptions): Promise<SongsResult> {
+  const { songsPath, listing, cached, signal, onProgress, warn } = options;
+  const counts: SongsResult['counts'] = {
+    fromOsuDb: 0,
+    missingFolders: 0,
+    scannedNow: 0,
+    withoutBeatmaps: 0,
+    nested: 0,
+    unreadable: 0,
+  };
+
+  const fromDb = new Map<string, BeatmapSetMeta>();
+  for (const set of options.osuDbSets ?? []) {
+    const folder = listing.find(set.folder);
+    if (folder === null) {
+      counts.missingFolders++;
+      continue;
+    }
+    const earlier = fromDb.get(folder);
+    fromDb.set(
+      folder,
+      earlier
+        ? { ...earlier, difficulties: [...earlier.difficulties, ...set.meta.difficulties] }
+        : set.meta,
+    );
+  }
+  counts.fromOsuDb = fromDb.size;
+
+  const sets: FoundSet[] = [...fromDb].map(([folder, meta]) => ({ folder, meta }));
+  const scanned = new Map<string, ScannedFolder>();
+  const toScan = listing.folders.filter((folder) => !fromDb.has(folder));
+  onProgress({ phase: 'songs', done: 0, total: toScan.length });
+  for (const [done, folder] of toScan.entries()) {
+    signal?.throwIfAborted();
+    const dir = path.join(songsPath, folder);
+    try {
+      const { mtimeMs } = await stat(dir);
+      let result = cached.get(folder);
+      if (result === undefined || result.mtimeMs !== mtimeMs) {
+        result = await scanFolder(dir, mtimeMs);
+        counts.scannedNow++;
+      }
+      scanned.set(folder, result);
+      if (result.set === null) {
+        counts.withoutBeatmaps++;
+        if (result.nested) counts.nested++;
+      } else {
+        sets.push({ folder, meta: result.set });
+      }
+    } catch (error) {
+      counts.unreadable++;
+      warn(`The beatmap folder "${folder}" could not be read and was left out.`, error);
+    }
+    onProgress({ phase: 'songs', done: done + 1, total: toScan.length });
+  }
+  return { sets, scanned, counts };
+}
