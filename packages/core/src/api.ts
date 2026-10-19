@@ -18,8 +18,22 @@ import type { SkinIni } from './skin/skin-ini.ts';
 // Library data
 // ---------------------------------------------------------------------------
 
+/**
+ * A difficulty as the library lists it, for display, sorting and matching
+ * replays. Imported sets and sets scanned from their files describe what the
+ * `.osu` files say; sets of a local osu! stable installation take most of it
+ * from stable's beatmap database (`osu!.db`), as noted per field.
+ *
+ * File names here may differ in case from the files on disk (stable's
+ * database keeps the spelling it was given). Consumers find the files
+ * through the set's manifest (`FileIndex`, case-insensitive) or a resolver
+ * that checks the path; they never join these names onto a folder directly.
+ */
 export interface DifficultyInfo {
-  /** `.osu` file name inside the beatmap set folder. */
+  /**
+   * `.osu` file name inside the beatmap set folder. For a stable set, the
+   * name in `osu!.db` (its case may differ from the file's).
+   */
   filename: string;
   /** Difficulty name. */
   version: string;
@@ -33,13 +47,16 @@ export interface DifficultyInfo {
   hp: number;
   /**
    * Milliseconds from time 0 to the start of the last hit object (or to the end
-   * of the last object when it is a spinner).
+   * of the last object when it is a spinner). For a stable set, the total time
+   * `osu!.db` gives, which stable computes in its own way.
    */
   lengthMs: number;
   objectCount: number;
   /**
    * Audio file path inside the set folder, as it actually exists there (the
    * name in the `.osu` is matched case-insensitively). Null when missing.
+   * For a stable set, the name in `osu!.db` as the `.osu` gives it, not
+   * checked against the folder: look it up case-insensitively.
    */
   audio: string | null;
   /**
@@ -47,11 +64,16 @@ export interface DifficultyInfo {
    * starts. -1 when the beatmap does not set one.
    */
   previewTime: number;
-  /** Background image path inside the set folder, resolved like `audio`. Null when none or missing. */
+  /**
+   * Background image path inside the set folder, resolved like `audio`. Null
+   * when none or missing, and always null for a stable set (`osu!.db` does not
+   * name it; players read it from the `.osu`).
+   */
   background: string | null;
   /**
    * MD5 of the `.osu` file's bytes, lower-case hex: how replays and score
-   * databases refer to a difficulty.
+   * databases refer to a difficulty. For a stable set, the MD5 in `osu!.db`,
+   * which is out of date if the file was edited outside stable.
    */
   md5: string;
 }
