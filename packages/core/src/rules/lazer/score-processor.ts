@@ -2,9 +2,9 @@
  * Lazer's standardised scoring: score, combo, statistics, accuracy and
  * grade of a play.
  *
- * Ported from osu!lazer's `ScoreProcessor`, `JudgementProcessor`
- * (`SimulateAutoplay`) and `OsuScoreProcessor` (Copyright (c) ppy Pty Ltd
- * <contact@ppy.sh>, MIT Licence).
+ * Ported from osu!lazer's `ScoreProcessor` and `OsuScoreProcessor`
+ * (Copyright (c) ppy Pty Ltd <contact@ppy.sh>, MIT Licence); the sums and
+ * the play that hits everything are in `tally.ts`.
  */
 
 import { roundHalfToEven } from '../../math.ts';

@@ -85,7 +85,8 @@ function sliderStyle(mods: readonly AppliedMod[], release: number | null): Lazer
     return release !== null && release < RELEASE_2025_710 ? 'strictCircleTail' : 'strict';
   }
   const classic = findMod(mods, 'CL');
-  const classicSliders = classic && booleanSetting(classic, 'no_slider_head_accuracy', true);
+  const classicSliders =
+    classic !== undefined && booleanSetting(classic, 'no_slider_head_accuracy', true);
   return classicSliders ? 'classic' : 'default';
 }
 
