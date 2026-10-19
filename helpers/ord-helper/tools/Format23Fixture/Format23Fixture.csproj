@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Writes tests/OrdHelper.Tests/Fixtures/format23.realm: the synthetic database of the tests,
+    written by Realm .NET 11.7.0, whose file format (23) is older than the one the helper reads
+    directly (24). Not part of the solution or the normal build; run it only to regenerate the
+    fixture (the command is in Program.cs).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>OrdHelper.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Realm" VersionOverride="11.7.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../tests/OrdHelper.Tests/SyntheticLazerRealm.cs" />
+  </ItemGroup>
+</Project>

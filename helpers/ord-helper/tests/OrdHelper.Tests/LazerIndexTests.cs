@@ -283,8 +283,8 @@ public sealed class LazerIndexTests : IDisposable
 
     /// <summary>
     /// Fixtures/format23.realm is the synthetic database written by Realm .NET 11.7.0, whose
-    /// file format (23) predates the one this helper reads directly (24). It was made by running
-    /// SyntheticLazerRealm.Create in a program that references Realm 11.7.0 instead of 20.1.0.
+    /// file format (23) predates the one this helper reads directly (24). It is made by
+    /// tools/Format23Fixture, which runs SyntheticLazerRealm.Create with Realm 11.7.0.
     /// </summary>
     [Fact]
     public void UpgradesACopyInAnOlderFileFormatAndCleansUpAfterwards()
