@@ -6,7 +6,7 @@
 
 import type { HitObject, ProcessedBeatmap } from '../objects/types.ts';
 import type { BaseResult } from '../rules/results.ts';
-import type { ClickResolution, HitWindows, RuleSet } from '../rules/types.ts';
+import type { ClickFilter, ClickResolution, HitWindows, RuleSet } from '../rules/types.ts';
 import type { InputSource } from '../types.ts';
 import type { Judge, MutableObjectState } from './judge.ts';
 import type { PlayerInput } from './player.ts';
@@ -22,6 +22,7 @@ export class Clicks {
   private readonly judge: Judge;
   private readonly player: PlayerInput;
   private readonly radius: number;
+  private readonly filter: ClickFilter | null;
   /** Index of the earliest circle or slider whose circle or head may be unjudged. */
   private firstPending = 0;
   /** Index of the earliest object that may not be finished. */
@@ -44,10 +45,12 @@ export class Clicks {
     this.judge = judge;
     this.player = player;
     this.radius = beatmap.difficulty.radius;
+    this.filter = rules.createClickFilter?.(beatmap, hitWindows) ?? null;
   }
 
   /** One click with `source`: it judges or shakes at most the objects the rule set says. */
   click(time: number, source: InputSource, events: GameEvent[]): void {
+    if (this.filter !== null && !this.filter.accepts(source, time)) return;
     const objects = this.beatmap.hitObjects;
     while (this.firstPending < objects.length && !this.isPending(objects[this.firstPending]!)) {
       this.firstPending++;
@@ -99,11 +102,12 @@ export class Clicks {
       events.push({ type: 'shake', time, objectIndex: object.index, reason: click.reason });
       return;
     }
+    if (click.action === 'none') return;
+    this.judgeTarget(object, click.result, source, time, events);
     for (const missed of click.missedBefore ?? []) {
       if (this.judge.ended) return;
       if (this.isPending(missed)) this.judgeTarget(missed, 0, null, time, events);
     }
-    if (!this.judge.ended) this.judgeTarget(object, click.result, source, time, events);
   }
 
   /** Judges a circle or a slider head with a timing result. */

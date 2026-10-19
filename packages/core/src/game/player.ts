@@ -15,9 +15,12 @@ export class PlayerInput {
   private heldList: readonly InputSource[] = [];
   /** `heldList` when the current frame began. */
   private heldAtFrameStart: readonly InputSource[] = [];
+  /** The click sources held when the current frame began (see `TrackingSample.previousKeys`). */
+  keysBeforeFrame: readonly InputSource[] = [];
 
   constructor(cursor: Readonly<Vec2>) {
     this.cursor = { x: cursor.x, y: cursor.y };
+    this.previousCursor = { x: cursor.x, y: cursor.y };
   }
 
   /** The held click sources, in the order they went down. */
@@ -38,14 +41,19 @@ export class PlayerInput {
   frameTime: number | null = null;
   /** Time of the frame before the current one; null when there is none. */
   previousFrameTime: number | null = null;
+  /** Where the cursor was when the current frame began. */
+  readonly previousCursor: Vec2;
 
   /** A new frame begins at `time`: nothing has gone down at it yet. */
   beginFrame(time: number): void {
     this.frame++;
     this.previousFrameTime = this.frameTime;
     this.frameTime = time;
+    this.previousCursor.x = this.cursor.x;
+    this.previousCursor.y = this.cursor.y;
     this.pressed = [];
     this.heldAtFrameStart = this.heldList;
+    this.keysBeforeFrame = this.heldList;
   }
 
   /**

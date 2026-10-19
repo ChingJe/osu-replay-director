@@ -224,6 +224,7 @@ describe("stable slider tracking's keys", () => {
     cursor: { x: 0, y: 0 },
     keys,
     pressed,
+    previousKeys: heldBefore[0] ?? [],
     heldBefore,
     tracking: true,
     ball: { x: 0, y: 0 },

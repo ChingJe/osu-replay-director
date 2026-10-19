@@ -145,8 +145,9 @@ export class SpinnerPlay {
   }
 
   /** What a sample that is a frame carries in addition. */
-  private frameFields(): { previousFrameTime: number | null } {
-    return { previousFrameTime: this.player.previousFrameTime };
+  private frameFields(): { previousFrameTime: number | null; previousCursor: Readonly<Vec2> } {
+    const { x, y } = this.player.previousCursor;
+    return { previousFrameTime: this.player.previousFrameTime, previousCursor: { x, y } };
   }
 
   /** Updates the RPM display of every active spinner. */

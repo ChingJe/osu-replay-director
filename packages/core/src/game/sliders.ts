@@ -30,7 +30,10 @@ export interface SliderRuntime {
   readonly order: readonly number[];
   /** Position in `order` before which every point is judged. */
   judgedInOrder: number;
-  /** Points whose time came while the head was unjudged (`SliderPointTiming.afterHead`). */
+  /**
+   * Points whose time came while the head was unjudged
+   * (`SliderPointTiming.afterHead`), until they are judged.
+   */
   readonly waiting: number[];
   /** The click source of the click that judged the head. */
   headSource: InputSource | null;
@@ -89,12 +92,16 @@ export class SliderPlay {
   readonly runtimes: readonly (SliderRuntime | null)[];
   /** Sliders between their start and their end. */
   readonly active: SliderRuntime[] = [];
+  /** Sliders whose head was clicked before they started, until they start. */
+  private readonly clickedEarly: SliderRuntime[] = [];
   private readonly rules: SliderRules;
   private readonly judge: Judge;
   private readonly player: PlayerInput;
   private readonly radius: number;
   /** Interval of the evaluation grid; null when only frames are evaluation points. */
   private readonly gridInterval: number | null;
+  /** No frame follows (see `Game.endInput`). */
+  private inputEnded = false;
 
   constructor(
     beatmap: ProcessedBeatmap,
@@ -129,6 +136,8 @@ export class SliderPlay {
    * after it.
    */
   start(slider: SliderRuntime, time: number, events: GameEvent[]): void {
+    const early = this.clickedEarly.indexOf(slider);
+    if (early >= 0) this.clickedEarly.splice(early, 1);
     this.active.push(slider);
     const firstCheck =
       this.gridInterval === null ? Number.POSITIVE_INFINITY : time + this.gridInterval;
@@ -146,12 +155,17 @@ export class SliderPlay {
 
   /** Evaluates every active slider at `time`. */
   evaluateAll(time: number, events: GameEvent[]): void {
-    for (const slider of this.active) this.evaluate(slider, time, events);
+    for (const slider of this.clickedEarly) {
+      slider.tracker.frameBeforeStart?.(time, this.player.keysBeforeFrame);
+    }
+    // A slider that gets its result leaves `active`.
+    for (const slider of [...this.active]) this.evaluate(slider, time, events);
   }
 
   /**
    * Decides whether the slider is tracked at `time` (within its lifetime),
-   * and judges the points a tracked slider may hit early.
+   * judges the points that waited for the head (once it is judged) from
+   * that, and the points a tracked slider may hit early.
    */
   evaluate(slider: SliderRuntime, time: number, events: GameEvent[]): void {
     const tracking = slider.tracker.isTracking({
@@ -160,14 +174,21 @@ export class SliderPlay {
       cursor: this.player.cursor,
       keys: this.player.keys,
       pressed: this.player.pressed,
+      previousKeys: this.player.keysBeforeFrame,
       heldBefore: this.player.heldBefore,
       tracking: slider.state.tracking,
       ball:
         this.rules.ballPosition?.(slider.slider, time) ?? sliderBallPositionAt(slider.slider, time),
       radius: this.radius,
     });
+    const wasTracking = slider.state.tracking;
     this.setTracking(slider, tracking, time, events);
+    if (wasTracking && !tracking) this.trackingLost(slider, time, events);
+    if (slider.waiting.length > 0 && !this.isHeadPending(slider)) {
+      this.judgeWaiting(slider, time, events);
+    }
     if (tracking) this.judgeEarlyPoints(slider, time, events);
+    this.finishIfDone(slider, time, events);
   }
 
   /**
@@ -189,8 +210,9 @@ export class SliderPlay {
   /**
    * The slider's end time has passed: points still due are judged first
    * (only possible when ends do not wait for frames but points do), then
-   * the slider stops being tracked and gets its result (see
-   * `SliderRules.headAfterEnd` for a head still unjudged).
+   * the slider gets its result, unless its head or points that waited for
+   * it are still to be judged (see `SliderRules.headAfterEnd`): it then
+   * stays active and gets its result once they are.
    */
   end(slider: SliderRuntime, time: number, events: GameEvent[]): void {
     for (const eventIndex of slider.order) {
@@ -203,31 +225,22 @@ export class SliderPlay {
     if (this.judge.ended) return;
     slider.ended = true;
     slider.nextCheck = Number.POSITIVE_INFINITY;
-    this.active.splice(this.active.indexOf(slider), 1);
-    this.setTracking(slider, false, time, events);
-    events.push({
-      type: 'sliderEnd',
-      time,
-      objectIndex: slider.slider.index,
-      tailHit: slider.state.points[slider.tailIndex] === true,
-      position: slider.slider.stackedEndPosition,
-    });
-    // A head that can still be clicked postpones the slider's result, unless
-    // the rules miss it (see `SliderRules.headAfterEnd`).
-    if (!this.isHeadPending(slider) || this.rules.headAfterEnd === 'missed') {
-      this.finish(slider, time, events);
-    }
+    this.finishIfDone(slider, time, events);
   }
 
   /** A click landed on the head with `source`. */
   headClicked(slider: SliderRuntime, source: InputSource, time: number): void {
-    slider.tracker.headClicked?.(source, time);
+    slider.tracker.headClicked?.(source, time, this.player.keysBeforeFrame);
+    const started = this.active.includes(slider) || slider.finished;
+    if (!started && !this.clickedEarly.includes(slider)) this.clickedEarly.push(slider);
   }
 
   /**
    * Judges the head from a click's or a deadline's timing result (`source`
-   * is null for a deadline), then the points that waited for it, then the
-   * slider when it has already ended.
+   * is null for a deadline), then the points that waited for it: those the
+   * rules resolve at once (`SliderRules.passedPointsResults`), the others
+   * at the slider's next evaluation (at once when no frame follows). Then
+   * the slider, when it has ended and nothing is left to judge.
    */
   judgeHead(
     slider: SliderRuntime,
@@ -241,8 +254,16 @@ export class SliderPlay {
     slider.headTiming = result;
     slider.tracker.headJudged?.(source);
     this.judgePoint(slider, slider.headIndex, this.rules.headResult(result), time, events);
-    if (slider.waiting.length > 0 && !this.judge.ended) this.judgeWaiting(slider, time, events);
-    if (slider.ended && !slider.finished && !this.judge.ended) this.finish(slider, time, events);
+    if (this.judge.ended) return;
+    this.resolvePassedPoints(slider, time, events);
+    if (this.judge.ended) return;
+    if (slider.waiting.length > 0 && this.inputEnded) this.evaluate(slider, time, events);
+    else this.finishIfDone(slider, time, events);
+  }
+
+  /** No frame follows: what waited for the next evaluation is judged when it comes due. */
+  endInput(): void {
+    this.inputEnded = true;
   }
 
   /**
@@ -310,26 +331,85 @@ export class SliderPlay {
     }
   }
 
-  private judgeWaiting(slider: SliderRuntime, time: number, events: GameEvent[]): void {
-    const waiting = slider.waiting.splice(0);
-    const results = this.rules.passedPointsResults?.({
+  /**
+   * The head was just judged: the rules may judge at once the points that
+   * waited for it, and those due by now that have not come up yet (a frame
+   * judges its clicks before what is due), and set the tracking the next
+   * evaluation starts from.
+   */
+  private resolvePassedPoints(slider: SliderRuntime, time: number, events: GameEvent[]): void {
+    const resolve = this.rules.passedPointsResults;
+    if (!resolve) return;
+    const passed = slider.order.filter((eventIndex) => {
+      const timing = slider.timings[eventIndex]!;
+      return (
+        slider.results[eventIndex] === null && timing.afterHead === true && timing.time <= time
+      );
+    });
+    const resolution = resolve({
       slider: slider.slider,
-      points: waiting.map((eventIndex) => slider.slider.events[eventIndex]!),
+      points: passed.map((eventIndex) => slider.slider.events[eventIndex]!),
       headResult: slider.results[slider.headIndex]!,
       time,
       cursor: this.player.cursor,
       radius: this.radius,
     });
-    waiting.forEach((eventIndex, i) => {
-      if (this.judge.ended) return;
-      const result = results?.[i] ?? this.pointResult(slider, eventIndex, time);
+    if (resolution === null) return;
+    passed.forEach((eventIndex, i) => {
+      const result = resolution.results[i];
+      if (this.judge.ended || result === null || result === undefined) return;
+      const waiting = slider.waiting.indexOf(eventIndex);
+      if (waiting >= 0) slider.waiting.splice(waiting, 1);
       this.judgePoint(slider, eventIndex, result, time, events);
     });
+    if (resolution.tracking !== undefined && !this.judge.ended) {
+      this.setTracking(slider, resolution.tracking, time, events);
+    }
+  }
+
+  /** With `SliderRules.strictTracking`, losing the slider after its start misses its tail. */
+  private trackingLost(slider: SliderRuntime, time: number, events: GameEvent[]): void {
+    const { tailIndex } = slider;
+    if (!this.rules.strictTracking || time < slider.slider.time || slider.finished) return;
+    if (tailIndex < 0 || slider.results[tailIndex] !== null || this.judge.ended) return;
+    const waiting = slider.waiting.indexOf(tailIndex);
+    if (waiting >= 0) slider.waiting.splice(waiting, 1);
+    this.judgePoint(slider, tailIndex, this.pointResult(slider, tailIndex, time), time, events);
+  }
+
+  /** Judges the points that waited for the head from the tracking evaluated now. */
+  private judgeWaiting(slider: SliderRuntime, time: number, events: GameEvent[]): void {
+    for (const eventIndex of slider.waiting.splice(0)) {
+      if (this.judge.ended) return;
+      this.judgePoint(slider, eventIndex, this.pointResult(slider, eventIndex, time), time, events);
+    }
   }
 
   /** Whether a click can still judge the slider's head. */
   isHeadClickable(slider: SliderRuntime): boolean {
     return this.isHeadPending(slider) && !(slider.ended && this.rules.headAfterEnd === 'missed');
+  }
+
+  /**
+   * Gives an ended slider its result once nothing is left to judge: its
+   * head (unless the rules miss it at the end) and the points that waited
+   * for it. It stops being active and tracked then.
+   */
+  private finishIfDone(slider: SliderRuntime, time: number, events: GameEvent[]): void {
+    if (!slider.ended || slider.finished || this.judge.ended) return;
+    if (this.isHeadPending(slider) && this.rules.headAfterEnd === 'clickable') return;
+    if (slider.waiting.length > 0) return;
+    const index = this.active.indexOf(slider);
+    if (index >= 0) this.active.splice(index, 1);
+    this.setTracking(slider, false, time, events);
+    events.push({
+      type: 'sliderEnd',
+      time,
+      objectIndex: slider.slider.index,
+      tailHit: slider.state.points[slider.tailIndex] === true,
+      position: slider.slider.stackedEndPosition,
+    });
+    this.finish(slider, time, events);
   }
 
   private finish(slider: SliderRuntime, time: number, events: GameEvent[]): void {

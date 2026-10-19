@@ -390,7 +390,7 @@ describe('slider rules', () => {
           passedPointsResults: (context) =>
             results === 'none'
               ? null
-              : context.points.map((_point, i) => (i === 0 ? 'largeTickHit' : null)),
+              : { results: context.points.map((_point, i) => (i === 0 ? 'largeTickHit' : null)) },
         }),
       });
     // The head is clicked late, at 1260, after the ticks at 1125 and 1250,
@@ -448,7 +448,7 @@ describe('slider rules', () => {
         pointTiming: (_slider, point) => ({ time: point.time, afterHead: true }),
         passedPointsResults: (context) => {
           passed.push(...context.points.map((point) => `${point.kind}@${point.time}`));
-          return context.points.map(() => 'largeTickHit');
+          return { results: context.points.map(() => 'largeTickHit') };
         },
       }),
     });
@@ -620,7 +620,7 @@ describe('click rules', () => {
     expect(judgements(makeGame(CIRCLE, { rules: BASE }).applyFrame(at))).toEqual([]);
   });
 
-  it('judge the objects a click skips over as missed first (missedBefore)', () => {
+  it('judge the objects a click skips over as missed after it (missedBefore)', () => {
     const TWO = { hitObjects: ['100,100,1000,1,0', '300,100,1050,1,0'] };
     const skipping = rules({
       resolveClick: (context) => {
@@ -636,8 +636,8 @@ describe('click rules', () => {
     expect(
       judgements(events).map((event) => [event.objectIndex, event.result, event.time]),
     ).toEqual([
-      [0, 0, 1050],
       [1, 300, 1050],
+      [0, 0, 1050],
     ]);
   });
 

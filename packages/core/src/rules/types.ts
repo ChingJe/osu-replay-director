@@ -161,9 +161,9 @@ export interface ClickContext {
  *
  * `result` is the timing result; a slider head's own result is
  * `SliderRules.headResult` of it. `missedBefore` lists earlier, still
- * unjudged circles and slider heads that the click judges as missed before
- * its own target, in time order (lazer misses the objects a hit skips over;
- * stable's notelock never does).
+ * unjudged circles and slider heads that the hit makes miss, in time order;
+ * they are judged right after the target (lazer misses the objects a hit
+ * skips over; stable's notelock never does).
  */
 export type ClickResolution =
   | {
@@ -178,7 +178,25 @@ export type ClickResolution =
       /** The object shakes and stays unjudged; the click is used up. */
       readonly action: 'shake';
       readonly reason: ShakeReason;
+    }
+  | {
+      readonly target: HitObject;
+      /**
+       * The click lands on the object but does nothing; it is used up. A
+       * slider's tracker still hears of it (`SliderTracker.headClicked`).
+       */
+      readonly action: 'none';
     };
+
+/** Decides, for one play, which clicks reach the objects. */
+export interface ClickFilter {
+  /**
+   * Whether the click of `source` going down at `time` reaches the objects.
+   * Asked of every click, in order. A click that does not still holds its
+   * key for sliders and spinners.
+   */
+  accepts(source: InputSource, time: number): boolean;
+}
 
 // ----------------------------------------------------------------- sliders
 
@@ -217,6 +235,8 @@ export interface TrackingSample {
   readonly keys: readonly InputSource[];
   /** The click sources that went down at frame `frame`, in order. */
   readonly pressed: readonly InputSource[];
+  /** The click sources held before frame `frame`, in the order they went down. */
+  readonly previousKeys: readonly InputSource[];
   /**
    * The sets of held sources before the last two changes of `keys` (a
    * frame that changes several keys is one change), the most recent first:
@@ -244,8 +264,18 @@ export interface TrackingSample {
  */
 export interface SliderTracker {
   isTracking(sample: TrackingSample): boolean;
-  /** A click landed on the slider's head with `source` (a hit, miss or shake). */
-  headClicked?(source: InputSource, time: number): void;
+  /**
+   * A click landed on the slider's head with `source` (a hit, miss or
+   * shake), at a frame that began with `previousKeys` held. It may come
+   * before the slider starts, when it is not asked about tracking yet.
+   */
+  headClicked?(source: InputSource, time: number, previousKeys: readonly InputSource[]): void;
+  /**
+   * A frame at `time`, which began with `previousKeys` held, between a
+   * click on the head and the slider's start, when the tracker is not yet
+   * asked about tracking.
+   */
+  frameBeforeStart?(time: number, previousKeys: readonly InputSource[]): void;
   /**
    * The head received its result: from a click with `source`, or (null)
    * missed by its deadline. Comes after `headClicked` for a click.
@@ -267,14 +297,26 @@ export interface SliderPointContext {
   readonly headResult: HitResult | null;
 }
 
-/** The points that waited for a late head (see `SliderPointTiming.afterHead`). */
+/** A head was just judged (see `SliderRules.passedPointsResults`). */
 export interface PassedPointsContext {
   readonly slider: Slider;
+  /**
+   * The points that wait for the head (`SliderPointTiming.afterHead`), are
+   * due by `time` and are not judged yet, in the order they are judged.
+   */
   readonly points: readonly SliderEvent[];
   readonly headResult: HitResult;
   readonly time: number;
   readonly cursor: Readonly<Vec2>;
   readonly radius: number;
+}
+
+/** What `SliderRules.passedPointsResults` decides. */
+export interface PassedPointsResolution {
+  /** One entry per point: its result, or null to judge it at the next evaluation. */
+  readonly results: readonly (HitResult | null)[];
+  /** Whether the slider counts as tracked from now on. Absent: unchanged. */
+  readonly tracking?: boolean;
 }
 
 /** A finished slider, for working out its result. */
@@ -320,25 +362,34 @@ export interface SliderRules {
   /** Result of a tick, repeat or tail when it is judged. */
   pointResult(context: SliderPointContext): HitResult;
   /**
-   * Results of the points that waited for the head, one per point, when the
-   * head is judged (lazer's `PostProcessHeadJudgement`). Absent: each is
-   * judged by `pointResult` at that moment, and so is a point whose entry
-   * is null, or every point when it returns null.
+   * Called when the head is judged, with the points that waited for it
+   * (possibly none): their results, one per point, and the tracking the
+   * slider's next evaluation starts from (lazer's
+   * `PostProcessHeadJudgement`). Points whose entry is null, or every
+   * point when it returns null (or is absent), are judged by `pointResult`
+   * at the slider's next evaluation (at once when no frame follows).
    */
-  passedPointsResults?(context: PassedPointsContext): readonly (HitResult | null)[] | null;
+  passedPointsResults?(context: PassedPointsContext): PassedPointsResolution | null;
   /**
    * What happens to a head still unjudged when its slider ends:
    *
    * - `'clickable'`: it can still be clicked until its deadline, and the
-   *   slider's result waits for it.
+   *   slider's result waits for it (and for the points that wait for the
+   *   head); the slider stays active, and tracked, meanwhile.
    * - `'missed'`: the slider gets its result at once, the head counting as
    *   missed; the head can no longer be clicked and is judged missed at its
    *   deadline (stable).
    */
   readonly headAfterEnd: 'clickable' | 'missed';
   /**
-   * Result of the whole slider: once it has ended and its head is judged,
-   * or at its end (see `headAfterEnd`).
+   * A slider that stops being tracked (at an evaluation) after its start
+   * misses its tail at once, by `pointResult` untracked (lazer's Strict
+   * Tracking). Absent: false.
+   */
+  readonly strictTracking?: boolean;
+  /**
+   * Result of the whole slider: once it has ended and its head and points
+   * are judged, or at its end (see `headAfterEnd`).
    */
   result(state: SliderJudgementState): HitResult;
 }
@@ -370,6 +421,11 @@ export interface SpinnerSample {
    * the spinner's end).
    */
   readonly previousFrameTime?: number | null;
+  /**
+   * When the sample is a frame: where the cursor was before it (at the
+   * frame before). Absent for a sample that is not a frame.
+   */
+  readonly previousCursor?: Readonly<Vec2>;
 }
 
 /**
@@ -530,6 +586,11 @@ export interface RuleSet {
    * be before it counts as a miss, and whether earlier objects are missed.
    */
   resolveClick(context: ClickContext): ClickResolution | null;
+  /**
+   * Which clicks reach the objects at all, for one play (lazer's Alternate
+   * and Single Tap block some). Absent: every click does.
+   */
+  createClickFilter?(beatmap: ProcessedBeatmap, hitWindows: Readonly<HitWindows>): ClickFilter;
   readonly slider: SliderRules;
   readonly spinner: SpinnerRules;
   createScoreProcessor(beatmap: ProcessedBeatmap): ScoreProcessor;

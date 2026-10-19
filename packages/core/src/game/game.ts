@@ -434,6 +434,7 @@ export class Game {
     const events: GameEvent[] = [];
     if (this.inputEnded) return events;
     this.inputEnded = true;
+    this.sliders.endInput();
     if (!this.timeline.endInput() || this.judge.ended) return events;
     this.timeline.processUntil(now, events);
     this.spinners.refreshRpms(this.time);
