@@ -7,6 +7,7 @@ import type { Game } from '../src/game/game.ts';
 import type { GameEvent, GameFrame } from '../src/game/types.ts';
 import { createRules } from '../src/rules/create.ts';
 import { lazerScoreMultiplier } from '../src/rules/lazer/multipliers.ts';
+import type { AppliedMod } from '../src/rules/mods.ts';
 import type { InputSource } from '../src/types.ts';
 import { judgements, ofType } from './game-helpers.ts';
 import { frame, lazerGame, play, results, tap } from './lazer-helpers.ts';
@@ -236,6 +237,37 @@ describe("lazer's rules", () => {
         ['tick', true],
         ['tail', true],
       ]);
+    });
+
+    it('miss the tail with Strict Tracking when a late head ends the tracking', () => {
+      // Out to x 212 by 1100 and back by 1200 (1.12 px/ms), OD 0. Tracked
+      // with the right key, pressed away from the head, from the start
+      // (unclicked, any key tracks); at 1150 the cursor goes back to
+      // the head and the left key hits it: the repeat it passed at x 212 is
+      // too far, and the ball (x 156) is over a radius away, so the tracking
+      // ends there, which misses the tail at once.
+      const back = {
+        od: 0,
+        timingPoints: ['0,125,4,1,0,100,1,0'],
+        hitObjects: ['100,100,1000,2,0,L|212:100,2,112'],
+      };
+      const ball = (time: number) =>
+        time <= 1100 ? 100 + 1.12 * (time - 1000) : 212 - 1.12 * (time - 1100);
+      const frames = [
+        frame(500, 0, 0, ['right']),
+        ...[1000, 1020, 1040, 1060, 1080, 1100, 1120, 1140].map((time) =>
+          frame(time, ball(time), 100, ['right']),
+        ),
+        frame(1150, 100, 100, ['right', 'left']),
+        ...[1166, 1180, 1196].map((time) => frame(time, ball(time), 100, ['right', 'left'])),
+        frame(1210, 0, 0),
+      ];
+      const tail = (mods: readonly AppliedMod[]) =>
+        ofType(play(lazerGame(back, mods), frames), 'sliderPoint').find(
+          (event) => event.kind === 'tail',
+        );
+      expect(tail(applied('ST'))).toMatchObject({ result: 'largeTickMiss', time: 1150 });
+      expect(tail([])).toMatchObject({ result: 'sliderTailHit' });
     });
 
     it('judge the tail of Strict Tracking like a circle before 2025-07-10', () => {

@@ -7,11 +7,10 @@
  * (Copyright (c) ppy Pty Ltd <contact@ppy.sh>, MIT Licence).
  */
 
-import { distanceSquared } from '../../math.ts';
 import { sliderBallPositionAt } from '../../objects/slider.ts';
 import type { Slider, SliderEvent } from '../../objects/types.ts';
 import { TAIL_LENIENCY } from '../../objects/slider-events.ts';
-import type { InputSource } from '../../types.ts';
+import type { InputSource, Vec2 } from '../../types.ts';
 import { sliderPointsResult } from '../slider-result.ts';
 import { isHit } from '../results.ts';
 import type { HitResult } from '../results.ts';
@@ -25,19 +24,35 @@ import type {
   TrackingSample,
 } from '../types.ts';
 
-/** While a slider is tracked, the cursor may stray this many radii from the ball. */
-const FOLLOW_AREA = 2.4;
+/** While a slider is tracked, the cursor may stray this many radii from the ball (a float). */
+const FOLLOW_AREA = Math.fround(2.4);
 
-/** Whether `cursor` is within `radii` radii of the ball at `time` (the boundary included). */
+/**
+ * How far from the ball the cursor may be: one radius, or `FOLLOW_AREA`
+ * radii (`expanded`), in single precision as lazer has it.
+ */
+function followReach(radius: number, expanded: boolean): number {
+  const reach = Math.fround(radius);
+  return expanded ? Math.fround(reach * FOLLOW_AREA) : reach;
+}
+
+/** Whether `cursor` is within `reach` of `point`, the boundary included, in single precision. */
+function withinReach(cursor: Readonly<Vec2>, point: Readonly<Vec2>, reach: number): boolean {
+  const dx = Math.fround(Math.fround(cursor.x) - Math.fround(point.x));
+  const dy = Math.fround(Math.fround(cursor.y) - Math.fround(point.y));
+  const squared = Math.fround(Math.fround(dx * dx) + Math.fround(dy * dy));
+  return squared <= Math.fround(reach * reach);
+}
+
+/** Whether `cursor` is within the follow area (`expanded` or not) of the ball at `time`. */
 function inFollowArea(
   slider: Slider,
   time: number,
-  cursor: TrackingSample['cursor'],
+  cursor: Readonly<Vec2>,
   radius: number,
-  radii: number,
+  expanded: boolean,
 ): boolean {
-  const reach = Math.fround(radius * radii);
-  return distanceSquared(cursor, sliderBallPositionAt(slider, time)) <= reach * reach;
+  return withinReach(cursor, sliderBallPositionAt(slider, time), followReach(radius, expanded));
 }
 
 /**
@@ -79,13 +94,7 @@ class LazerSliderTracker implements SliderTracker {
     const keyHeld = onlyHitAction ? sample.keys.includes(hitAction) : sample.keys.length > 0;
     this.lastTracking =
       keyHeld &&
-      inFollowArea(
-        this.slider,
-        sample.time,
-        sample.cursor,
-        sample.radius,
-        sample.tracking ? FOLLOW_AREA : 1,
-      );
+      inFollowArea(this.slider, sample.time, sample.cursor, sample.radius, sample.tracking);
     return this.lastTracking;
   }
 
@@ -124,18 +133,16 @@ function passedPointsResults(
   results: (point: SliderEvent, hit: boolean) => HitResult,
 ): PassedPointsResolution | null {
   const { slider, time, cursor, radius } = context;
-  if (!isHit(context.headResult) || !inFollowArea(slider, time, cursor, radius, FOLLOW_AREA)) {
+  if (!isHit(context.headResult) || !inFollowArea(slider, time, cursor, radius, true)) {
     return null;
   }
-  const reach = Math.fround(radius * FOLLOW_AREA);
-  const allInRange = context.points.every(
-    (point) =>
-      distanceSquared(cursor, sliderBallPositionAt(slider, nestedTime(slider, point))) <=
-      reach * reach,
+  const reach = followReach(radius, true);
+  const allInRange = context.points.every((point) =>
+    withinReach(cursor, sliderBallPositionAt(slider, nestedTime(slider, point)), reach),
   );
   return {
     results: context.points.map((point) => results(point, allInRange)),
-    tracking: allInRange || inFollowArea(slider, time, cursor, radius, 1),
+    tracking: allInRange || inFollowArea(slider, time, cursor, radius, false),
   };
 }
 

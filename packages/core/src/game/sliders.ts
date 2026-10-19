@@ -374,7 +374,9 @@ export class SliderPlay {
       this.judgePoint(slider, eventIndex, result, time, events);
     });
     if (resolution.tracking !== undefined && !this.judge.ended) {
+      const wasTracking = slider.state.tracking;
       this.setTracking(slider, resolution.tracking, time, events);
+      if (wasTracking && !resolution.tracking) this.trackingLost(slider, time, events);
     }
   }
 
