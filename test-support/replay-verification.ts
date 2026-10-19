@@ -1,9 +1,11 @@
 /**
  * Measures how well the engine reproduces real replays: plays `.osr` files
- * on their beatmaps (found by MD5 in an osu! stable Songs folder) and
- * compares the judgement counts, max combo and score with each replay's
- * header. Used by `scripts/verify-replays.mjs` and the real-data tests.
- * Player names are never part of the report.
+ * on their beatmaps (found by MD5 in an osu! stable Songs folder) by the
+ * rules of the client that recorded them, and compares the judgement
+ * counts (a lazer replay: every statistic of its score information), max
+ * combo and score with the replay's own record. Used by
+ * `scripts/verify-replays.mjs` and the real-data tests. Player names are
+ * never part of the report.
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
@@ -17,8 +19,16 @@ import {
   playFrames,
   processBeatmap,
   replayFrames,
+  unsupportedMods,
 } from '../packages/core/src/index.ts';
-import type { GameEvent, ProcessedBeatmap, Replay } from '../packages/core/src/index.ts';
+import type {
+  GameEvent,
+  HitResult,
+  HitStatistics,
+  LazerHitResult,
+  ProcessedBeatmap,
+  Replay,
+} from '../packages/core/src/index.ts';
 
 /** The mods that change the beatmap, which `processBeatmap` applies. */
 export const BEATMAP_CHANGING_MODS: readonly string[] = ['HR', 'EZ'];
@@ -49,18 +59,43 @@ const ERA_BOUNDARY = 20190506;
 /** How many of the engine's judgements and combo breaks a mismatch lists. */
 const LISTED = 15;
 
-/** The values of a replay's header the engine is compared with. */
-export interface ComparedValues {
-  readonly n300: number;
-  readonly n100: number;
-  readonly n50: number;
-  readonly miss: number;
-  readonly maxCombo: number;
-  readonly score: number;
-}
+/**
+ * The values of a replay the engine is compared with: the header's 300,
+ * 100, 50 and miss counts (`n300`, `n100`, `n50`, `miss`) of a stable
+ * replay, or every statistic of a lazer replay under lazer's name, then
+ * `maxCombo` and `score`.
+ */
+export type ComparedValues = Readonly<Record<string, number>>;
 
-const COUNT_KEYS = ['n300', 'n100', 'n50', 'miss'] as const;
-const KEYS = [...COUNT_KEYS, 'maxCombo', 'score'] as const;
+/** The values that are not judgement counts. */
+const TOTALS = ['maxCombo', 'score'] as const;
+
+/** Lazer's name of each result. */
+const LAZER_NAMES: ReadonlyMap<HitResult, LazerHitResult> = new Map<HitResult, LazerHitResult>([
+  [300, 'great'],
+  [100, 'ok'],
+  [50, 'meh'],
+  [0, 'miss'],
+  ['largeTickHit', 'large_tick_hit'],
+  ['largeTickMiss', 'large_tick_miss'],
+  ['smallTickHit', 'small_tick_hit'],
+  ['smallTickMiss', 'small_tick_miss'],
+  ['sliderTailHit', 'slider_tail_hit'],
+  ['ignoreHit', 'ignore_hit'],
+  ['ignoreMiss', 'ignore_miss'],
+  ['smallBonus', 'small_bonus'],
+  ['largeBonus', 'large_bonus'],
+]);
+
+/** The engine's statistics under lazer's names, without zeros. */
+function lazerStatistics(statistics: Readonly<HitStatistics>): Record<string, number> {
+  const named: Record<string, number> = {};
+  for (const [result, name] of LAZER_NAMES) {
+    const count = statistics[result] ?? 0;
+    if (count > 0) named[name] = count;
+  }
+  return named;
+}
 
 /** How many replays matched, in total or in one category. */
 export interface Tally {
@@ -70,7 +105,7 @@ export interface Tally {
   combo: number;
   /** Counts and max combo both match. */
   both: number;
-  /** The score matches too (stable only). */
+  /** The score matches. */
   score: number;
 }
 
@@ -95,6 +130,7 @@ export interface Mismatch {
 
 export interface ScoreMismatch {
   readonly file: string;
+  readonly client: string;
   readonly version: number;
   readonly mods: string;
   readonly spinners: number;
@@ -123,10 +159,11 @@ export interface VerificationOptions {
   /** Which replays to play. Default: stable. */
   readonly client?: 'stable' | 'lazer' | 'all';
   /**
-   * Replays whose mods (Classic aside) are all in this list; `NM` stands for
-   * no mod. Default: `UNCHANGED_BEATMAP_MODS`.
+   * Replays whose mods (Classic aside, for stable replays) are all in this
+   * list; `NM` stands for no mod. `null` for any mods the rules of the
+   * replay's client support. Default: `UNCHANGED_BEATMAP_MODS`.
    */
-  readonly mods?: readonly string[];
+  readonly mods?: readonly string[] | null;
   /**
    * Only replays with at least one of these mods (Classic aside); `NM`
    * stands for no mod. Default: no such condition.
@@ -148,14 +185,26 @@ function listReplays(dir: string): string[] {
     .sort();
 }
 
-/** The acronyms of a replay's mods but Classic, which only marks stable's rules. */
+/**
+ * The acronyms of a replay's mods; a stable replay's without Classic,
+ * which only marks stable's rules there.
+ */
 function acronymsOf(replay: Replay): string[] {
-  return replay.mods.map((mod) => mod.acronym).filter((acronym) => acronym !== 'CL');
+  return replay.mods
+    .map((mod) => mod.acronym)
+    .filter((acronym) => replay.client === 'lazer' || acronym !== 'CL');
 }
 
-/** The mods for grouping, e.g. `HDDT`; `NM` for none. */
+/**
+ * The mods for grouping, e.g. `HDDT`; `NM` for none. A lazer mod with
+ * settings other than the defaults is marked `*` (`DT*`).
+ */
 function modKey(replay: Replay): string {
-  const acronyms = acronymsOf(replay);
+  const acronyms = replay.mods
+    .filter((mod) => replay.client === 'lazer' || mod.acronym !== 'CL')
+    .map((mod) =>
+      mod.settings && Object.keys(mod.settings).length > 0 ? `${mod.acronym}*` : mod.acronym,
+    );
   return acronyms.length > 0 ? acronyms.join('') : 'NM';
 }
 
@@ -215,7 +264,7 @@ function describeEvents(
   return { notGreat, comboBreaks };
 }
 
-/** The outcome of playing one replay on its beatmap by stable's rules. */
+/** The outcome of playing one replay on its beatmap by its client's rules. */
 export interface PlayedReplay {
   readonly beatmap: ProcessedBeatmap;
   readonly events: GameEvent[];
@@ -223,12 +272,29 @@ export interface PlayedReplay {
   readonly got: ComparedValues;
 }
 
-/** Plays `replay` on the beatmap in `beatmapText` by stable's rules for its mods and version. */
+/** What the replay itself records: see `ComparedValues`. */
+function recordedValues(replay: Replay): ComparedValues {
+  const counts: Record<string, number> = replay.lazer
+    ? { ...replay.lazer.statistics }
+    : {
+        n300: replay.counts.n300,
+        n100: replay.counts.n100,
+        n50: replay.counts.n50,
+        miss: replay.counts.miss,
+      };
+  return { ...counts, maxCombo: replay.maxCombo, score: replay.score };
+}
+
+/**
+ * Plays `replay` on the beatmap in `beatmapText` by the rules of the client
+ * that recorded it, for its mods and version.
+ */
 export function playReplay(replay: Replay, beatmapText: string): PlayedReplay {
   const rules = createRules({
-    client: 'stable',
+    client: replay.client,
     mods: replay.mods,
     replayVersion: replay.version,
+    playedAt: replay.timestamp,
   });
   const beatmap = processBeatmap(parseBeatmap(beatmapText), { mods: rules.mods });
   const frames = assistedFrames(
@@ -241,19 +307,37 @@ export function playReplay(replay: Replay, beatmapText: string): PlayedReplay {
   const game = createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) });
   const events = playFrames(game, frames);
   const counts = game.counts;
+  const judged: Record<string, number> =
+    replay.client === 'lazer'
+      ? lazerStatistics(game.statistics)
+      : {
+          n300: counts.count300,
+          n100: counts.count100,
+          n50: counts.count50,
+          miss: counts.countMiss,
+        };
   return {
     beatmap,
     events,
     failed: game.failed,
-    got: {
-      n300: counts.count300,
-      n100: counts.count100,
-      n50: counts.count50,
-      miss: counts.countMiss,
-      maxCombo: game.maxCombo,
-      score: game.score,
-    },
+    got: { ...judged, maxCombo: game.maxCombo, score: game.score },
   };
+}
+
+/** Stable's counts in the order its score screen shows them, before the others. */
+const STABLE_COUNTS = ['n300', 'n100', 'n50', 'miss'];
+
+function countOrder(key: string): number {
+  const index = STABLE_COUNTS.indexOf(key);
+  return index < 0 ? STABLE_COUNTS.length : index;
+}
+
+/** The keys of `expected` and `got` (counts first, then the totals) whose values differ. */
+function differingKeys(expected: ComparedValues, got: ComparedValues): string[] {
+  const counts = [...new Set([...Object.keys(expected), ...Object.keys(got)])]
+    .filter((key) => !(TOTALS as readonly string[]).includes(key))
+    .sort((a, b) => countOrder(a) - countOrder(b) || (a < b ? -1 : a > b ? 1 : 0));
+  return [...counts, ...TOTALS].filter((key) => (expected[key] ?? 0) !== (got[key] ?? 0));
 }
 
 function newTally(): Tally {
@@ -277,9 +361,9 @@ function count(tally: Tally, result: Comparison): void {
 /** Plays every replay of `options.replayDir` that the options select and compares. */
 export function verifyReplays(options: VerificationOptions): VerificationReport {
   const client = options.client ?? 'stable';
-  const allowed = new Set(
-    (options.mods ?? UNCHANGED_BEATMAP_MODS).map((mod) => mod.trim().toUpperCase()),
-  );
+  const allowedList = options.mods === undefined ? UNCHANGED_BEATMAP_MODS : options.mods;
+  const allowed =
+    allowedList === null ? null : new Set(allowedList.map((mod) => mod.trim().toUpperCase()));
   const required =
     options.requireAny === undefined
       ? null
@@ -314,7 +398,11 @@ export function verifyReplays(options: VerificationOptions): VerificationReport 
     }
     const acronyms = acronymsOf(replay);
     const modsAllowed =
-      acronyms.length === 0 ? allowed.has('NM') : acronyms.every((acronym) => allowed.has(acronym));
+      allowed === null
+        ? unsupportedMods(replay.mods, replay.client).length === 0
+        : acronyms.length === 0
+          ? allowed.has('NM')
+          : acronyms.every((acronym) => allowed.has(acronym));
     const modsRequired =
       required === null ||
       (acronyms.length === 0
@@ -332,14 +420,7 @@ export function verifyReplays(options: VerificationOptions): VerificationReport 
     played++;
     options.onProgress?.(played);
 
-    const expected: ComparedValues = {
-      n300: replay.counts.n300,
-      n100: replay.counts.n100,
-      n50: replay.counts.n50,
-      miss: replay.counts.miss,
-      maxCombo: replay.maxCombo,
-      score: replay.score,
-    };
+    const expected = recordedValues(replay);
     let outcome: PlayedReplay;
     try {
       outcome = playReplay(replay, readFileSync(beatmapPath, 'utf8'));
@@ -349,11 +430,11 @@ export function verifyReplays(options: VerificationOptions): VerificationReport 
     }
     const { got, beatmap } = outcome;
     const spinners = beatmap.hitObjects.filter((object) => object.kind === 'spinner').length;
-    const differing = KEYS.filter((key) => expected[key] !== got[key]);
+    const differing = differingKeys(expected, got);
     const result: Comparison = {
-      countsMatch: !differing.some((key) => key !== 'maxCombo' && key !== 'score'),
+      countsMatch: differing.every((key) => (TOTALS as readonly string[]).includes(key)),
       comboMatches: !differing.includes('maxCombo'),
-      scoreMatches: replay.client === 'stable' && !differing.includes('score'),
+      scoreMatches: !differing.includes('score'),
     };
     count(report.overall, result);
     for (const category of [
@@ -366,15 +447,16 @@ export function verifyReplays(options: VerificationOptions): VerificationReport 
       count(report.byCategory[category], result);
     }
     if (result.countsMatch && result.comboMatches) {
-      if (!result.scoreMatches && replay.client === 'stable') {
+      if (!result.scoreMatches) {
         report.scoreMismatches.push({
           file: name,
+          client: replay.client,
           version: replay.version,
           mods: modKey(replay),
           spinners,
-          expected: expected.score,
-          got: got.score,
-          difference: got.score - expected.score,
+          expected: expected.score ?? 0,
+          got: got.score ?? 0,
+          difference: (got.score ?? 0) - (expected.score ?? 0),
         });
       }
       continue;
@@ -382,7 +464,7 @@ export function verifyReplays(options: VerificationOptions): VerificationReport 
 
     const kind = differing
       .filter((key) => key !== 'score')
-      .map((key) => `${key}${got[key] > expected[key] ? '+' : '-'}`)
+      .map((key) => `${key}${(got[key] ?? 0) > (expected[key] ?? 0) ? '+' : '-'}`)
       .join(' ');
     report.mismatchKinds[kind] = (report.mismatchKinds[kind] ?? 0) + 1;
     report.mismatches.push({

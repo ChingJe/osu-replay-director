@@ -4,14 +4,19 @@
 // replay's header. Prints a summary and writes the mismatches as JSON.
 // Player names are never printed or written.
 //
+// Each replay is played by the rules of the client that recorded it. A lazer
+// replay is compared on every statistic of its score information.
+//
 //   node scripts/verify-replays.mjs <replay folder> --songs <Songs folder>
-//     [--client stable|lazer|all] [--mods NM,HD,DT,...] [--require HR,EZ]
+//     [--client stable|lazer|all] [--mods NM,HD,DT,...|all] [--require HR,EZ]
 //     [--limit N] [--out mismatches.json] [--cache index.json]
 //
 // --client  which replays to play, default stable
-// --mods    replays whose mods (Classic aside) are all in this list; NM stands
-//           for no mod. Default: the mods stable's rules support (those that
-//           leave the beatmap unchanged, and HR and EZ).
+// --mods    replays whose mods (Classic aside, for stable replays) are all in
+//           this list; NM stands for no mod, `all` for any mods the rules
+//           support. Default: the mods stable's rules support (those that
+//           leave the beatmap unchanged, and HR and EZ); with --client
+//           lazer, all.
 // --require replays with at least one of these mods (NM: no mod). Default: any.
 // --limit   play at most this many replays (in sorted file order)
 // --out     where to write the JSON report
@@ -31,10 +36,7 @@ const { values, positionals } = parseArgs({
   options: {
     songs: { type: 'string' },
     client: { type: 'string', default: 'stable' },
-    mods: {
-      type: 'string',
-      default: [...UNCHANGED_BEATMAP_MODS, ...BEATMAP_CHANGING_MODS].join(','),
-    },
+    mods: { type: 'string' },
     require: { type: 'string' },
     limit: { type: 'string' },
     out: { type: 'string' },
@@ -72,12 +74,14 @@ const beatmaps = buildBeatmapIndex(values.songs, cachePath, (done, total) =>
 );
 console.log(`  ${beatmaps.size} beatmaps`);
 
+const stableMods = [...UNCHANGED_BEATMAP_MODS, ...BEATMAP_CHANGING_MODS].join(',');
+const modsOption = values.mods ?? (values.client === 'lazer' ? 'all' : stableMods);
 const replayDir = path.resolve(positionals[0]);
 const report = verifyReplays({
   replayDir,
   beatmaps,
   client: values.client,
-  mods: values.mods.split(','),
+  mods: modsOption === 'all' ? null : modsOption.split(','),
   ...(values.require ? { requireAny: values.require.split(',') } : {}),
   ...(values.limit ? { limit: Number(values.limit) } : {}),
   onProgress: (played) => {
@@ -108,7 +112,7 @@ if (values.out) {
     replayDir,
     options: {
       client: values.client,
-      mods: values.mods,
+      mods: modsOption,
       require: values.require ?? null,
       limit: values.limit ?? null,
     },
