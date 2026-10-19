@@ -112,6 +112,22 @@ export class SongsListing {
   }
 }
 
+/**
+ * One set from two `osu!.db` folder names that are one folder on disk (they
+ * differ only in case): the difficulties of both, sorted by file name, with
+ * a file that both list (in any case) once, as `later` describes it.
+ */
+function mergeSets(earlier: BeatmapSetMeta, later: BeatmapSetMeta): BeatmapSetMeta {
+  const byFile = new Map<string, DifficultyInfo>();
+  for (const difficulty of [...earlier.difficulties, ...later.difficulties]) {
+    byFile.set(foldName(difficulty.filename), difficulty);
+  }
+  const difficulties = [...byFile.values()].sort((a, b) =>
+    compareCodeUnits(a.filename, b.filename),
+  );
+  return { ...earlier, difficulties };
+}
+
 /** Reads the Songs folder's listing; null when it cannot be read. */
 export async function listSongs(songsPath: string): Promise<SongsListing | null> {
   try {
@@ -206,16 +222,14 @@ export async function indexSongs(options: SongsOptions): Promise<SongsResult> {
   for (const set of options.osuDbSets ?? []) {
     const folder = listing.find(set.folder);
     if (folder === null) {
+      // Deleted since stable wrote the database. A set in a nested folder (a name with a
+      // separator) never matches a top-level folder either, so it is counted here too; its
+      // parent folder is scanned below and reported as nested.
       counts.missingFolders++;
       continue;
     }
     const earlier = fromDb.get(folder);
-    fromDb.set(
-      folder,
-      earlier
-        ? { ...earlier, difficulties: [...earlier.difficulties, ...set.meta.difficulties] }
-        : set.meta,
-    );
+    fromDb.set(folder, earlier ? mergeSets(earlier, set.meta) : set.meta);
   }
   counts.fromOsuDb = fromDb.size;
 

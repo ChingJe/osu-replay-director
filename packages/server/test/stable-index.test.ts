@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { osuDbFile } from '../../../test-support/osu-db.ts';
@@ -266,6 +266,43 @@ describe('scanStable', () => {
     expect(named.problem).toBeNull();
     expect(named.index.songsPath).toBe(moved);
     expect(named.index.listBeatmapSets()).toHaveLength(3);
+  });
+
+  it('keeps the earlier folder scans while the Songs folder is missing', async () => {
+    await scan();
+    const songs = path.join(install.root, 'Songs');
+    await rename(songs, `${songs}-away`);
+    expect((await scan()).problem).toBe('songsMissing');
+    await rename(`${songs}-away`, songs);
+    const { problem, report } = await scan();
+    expect(problem).toBeNull();
+    expect(report.songs.scannedNow).toBe(0);
+  });
+
+  it('merges the sets of osu!.db folder names that differ only in case, once per file', async () => {
+    await writeFile(
+      path.join(install.root, 'osu!.db'),
+      osuDbFile({
+        entries: [
+          {
+            folder: install.folders.alpha.toLowerCase(),
+            osuFile: 'alpha.osu',
+            md5: 'a'.repeat(32),
+          },
+          { folder: install.folders.alpha, osuFile: 'ALPHA.osu', md5: 'b'.repeat(32) },
+          { folder: install.folders.alpha, osuFile: 'extra.osu', md5: 'c'.repeat(32) },
+        ],
+      }),
+    );
+    const { index } = await scan();
+    const alpha = index
+      .listBeatmapSets()
+      .find((set) => set.id === `stable:${install.folders.alpha}`);
+    // alpha.osu and ALPHA.osu are one file: listed once, whichever spelling.
+    expect(alpha?.difficulties.map((d) => d.filename.toLowerCase())).toEqual([
+      'alpha.osu',
+      'extra.osu',
+    ]);
   });
 
   it('rebuilds a damaged cache and ignores the cache of another installation', async () => {

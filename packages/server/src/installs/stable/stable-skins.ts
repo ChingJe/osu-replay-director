@@ -68,26 +68,26 @@ export async function indexSkins(options: SkinsOptions): Promise<SkinsResult> {
   onProgress({ phase: 'skins', done: 0, total: names.length });
   for (const [done, folder] of names.entries()) {
     signal?.throwIfAborted();
-    onProgress({ phase: 'skins', done: done + 1, total: names.length });
     if (!isSafeSegment(folder) || seen.has(foldName(folder))) {
       counts.skipped++;
-      continue;
-    }
-    seen.add(foldName(folder));
-    const dir = path.join(skinsPath, folder);
-    try {
-      const { mtimeMs } = await stat(dir);
-      const known = cached.get(folder);
-      if (known !== undefined && known.mtimeMs === mtimeMs && !options.force) {
-        skins.push(known);
-      } else {
-        skins.push(await readSkin(dir, folder, mtimeMs));
-        counts.readNow++;
+    } else {
+      seen.add(foldName(folder));
+      const dir = path.join(skinsPath, folder);
+      try {
+        const { mtimeMs } = await stat(dir);
+        const known = cached.get(folder);
+        if (known !== undefined && known.mtimeMs === mtimeMs && !options.force) {
+          skins.push(known);
+        } else {
+          skins.push(await readSkin(dir, folder, mtimeMs));
+          counts.readNow++;
+        }
+      } catch (error) {
+        counts.unreadable++;
+        warn(`The skin folder "${folder}" could not be read and was left out.`, error);
       }
-    } catch (error) {
-      counts.unreadable++;
-      warn(`The skin folder "${folder}" could not be read and was left out.`, error);
     }
+    onProgress({ phase: 'skins', done: done + 1, total: names.length });
   }
   return { skins, counts };
 }

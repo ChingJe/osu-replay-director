@@ -39,8 +39,15 @@ import type { FoundSet, SongsResult } from './stable-songs.ts';
 const BUSY_RETRIES = 3;
 const BUSY_RETRY_DELAY_MS = 500;
 
-/** Error codes of a file another process holds open (Windows). */
-const BUSY_CODES = new Set(['EBUSY', 'EPERM']);
+/**
+ * Whether reading failed because another process holds the file open. On
+ * Windows a sharing violation shows up as `EBUSY` or `EPERM`; elsewhere
+ * `EPERM` is a real permission problem, not worth retrying.
+ */
+function isBusy(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  return code === 'EBUSY' || (code === 'EPERM' && process.platform === 'win32');
+}
 
 /** A reason the index is incomplete, for the user. */
 export type StableProblem =
@@ -132,10 +139,6 @@ async function listEntries(dir: string): Promise<Dirent[]> {
   } catch {
     return [];
   }
-}
-
-function isBusy(error: unknown): boolean {
-  return BUSY_CODES.has((error as NodeJS.ErrnoException | undefined)?.code ?? '');
 }
 
 /** Reads a file, retrying while another process holds it. */
@@ -329,7 +332,9 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
       osuDb: osuDb.record,
       sets: osuDb.sets ?? [],
       skins: skins.skins,
-      songsScan: songs.scanned,
+      // With the Songs folder missing nothing was scanned: keep the earlier scans for when
+      // it is back.
+      songsScan: problem === 'songsMissing' ? (cache?.songsScan ?? new Map()) : songs.scanned,
       replays: replays.files,
     });
   } catch (error) {
