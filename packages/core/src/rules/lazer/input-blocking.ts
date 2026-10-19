@@ -7,7 +7,7 @@
  * Licence).
  */
 
-import type { ProcessedBeatmap } from '../../objects/types.ts';
+import type { HitObject, ProcessedBeatmap } from '../../objects/types.ts';
 import type { InputSource } from '../../types.ts';
 import type { ClickFilter, HitWindows } from '../types.ts';
 
@@ -19,18 +19,21 @@ interface Period {
 
 /**
  * When any key is fine and the last key is forgotten: up to 1 ms before
- * the first object can be judged (its time minus the 50 window), and from
- * the start of each break to 1 ms before the first object after it can be.
+ * the first object can be judged, and from the start of each break to 1 ms
+ * before the first object after it can be. A circle can be judged from its
+ * time minus its 50 window; a slider or spinner, whose own hit windows are
+ * empty in lazer, from its time.
  */
 function freePeriods(beatmap: ProcessedBeatmap, hitWindows: Readonly<HitWindows>): Period[] {
   const objects = beatmap.hitObjects;
   const first = objects[0];
   if (first === undefined) return [];
-  const judgeable = (time: number): number => time - hitWindows.hit50 - 1;
-  const periods: Period[] = [{ start: Number.NEGATIVE_INFINITY, end: judgeable(first.time) }];
+  const freeUntil = (object: HitObject): number =>
+    object.time - (object.kind === 'circle' ? hitWindows.hit50 : 0) - 1;
+  const periods: Period[] = [{ start: Number.NEGATIVE_INFINITY, end: freeUntil(first) }];
   for (const period of beatmap.breaks) {
     const next = objects.find((object) => object.time >= period.endTime);
-    if (next !== undefined) periods.push({ start: period.startTime, end: judgeable(next.time) });
+    if (next !== undefined) periods.push({ start: period.startTime, end: freeUntil(next) });
   }
   return periods;
 }
