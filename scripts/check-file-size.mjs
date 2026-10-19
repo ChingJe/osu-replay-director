@@ -7,7 +7,19 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { root } from './lib.mjs';
 
-const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.cjs', '.css']);
+const CODE_EXTENSIONS = new Set([
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.cts',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.css',
+  '.cs',
+]);
+/** Folders of installed packages and build output, never checked. */
+const SKIPPED_FOLDERS = new Set(['node_modules', 'bin', 'obj', 'artifacts', 'dist']);
 
 const config = JSON.parse(readFileSync(path.join(root, 'file-size.config.json'), 'utf8'));
 
@@ -42,7 +54,7 @@ async function codeFiles(dir) {
     .map((entry) =>
       path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'),
     )
-    .filter((file) => !file.split('/').includes('node_modules'));
+    .filter((file) => !file.split('/').some((segment) => SKIPPED_FOLDERS.has(segment)));
 }
 
 function lineCount(file) {
