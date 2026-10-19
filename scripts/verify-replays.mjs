@@ -5,22 +5,8 @@
 // Player names are never printed or written.
 //
 // Each replay is played by the rules of the client that recorded it. A lazer
-// replay is compared on every statistic of its score information.
-//
-//   node scripts/verify-replays.mjs <replay folder> --songs <Songs folder>
-//     [--client stable|lazer|all] [--mods NM,HD,DT,...|all] [--require HR,EZ]
-//     [--limit N] [--out mismatches.json] [--cache index.json]
-//
-// --client  which replays to play, default stable
-// --mods    replays whose mods (Classic aside, for stable replays) are all in
-//           this list; NM stands for no mod, `all` for any mods the rules
-//           support. Default: the mods stable's rules support (those that
-//           leave the beatmap unchanged, and HR and EZ); with --client
-//           lazer, all.
-// --require replays with at least one of these mods (NM: no mod). Default: any.
-// --limit   play at most this many replays (in sorted file order)
-// --out     where to write the JSON report
-// --cache   where to cache the beatmap index (default: the system's temp folder)
+// replay is compared on every statistic of its score information. Run with
+// --help for the options.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -31,25 +17,53 @@ import {
   verifyReplays,
 } from '../test-support/replay-verification.ts';
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    songs: { type: 'string' },
-    client: { type: 'string', default: 'stable' },
-    mods: { type: 'string' },
-    require: { type: 'string' },
-    limit: { type: 'string' },
-    out: { type: 'string' },
-    cache: { type: 'string' },
-  },
-});
+const USAGE = `Usage: node scripts/verify-replays.mjs <replay folder> --songs <Songs folder>
+  [--client stable|lazer|all] [--mods NM,HD,DT,...|all] [--require HR,EZ]
+  [--limit N] [--out mismatches.json] [--cache index.json]
 
-if (positionals.length !== 1 || !values.songs) {
-  console.error(
-    'Usage: node scripts/verify-replays.mjs <replay folder> --songs <Songs folder> [options]',
-  );
+--client  which replays to play, default stable
+--mods    replays whose mods (Classic aside, for stable replays) are all in
+          this list; NM stands for no mod, \`all\` for any mods the rules
+          support. Default: the mods stable's rules support (those that
+          leave the beatmap unchanged, and HR and EZ); with --client
+          lazer, all.
+--require replays with at least one of these mods (NM: no mod). Default: any.
+--limit   play at most this many replays (in sorted file order)
+--out     where to write the JSON report
+--cache   where to cache the beatmap index (default: the system's temp folder)`;
+
+/** The parsed command line, or null when it is not a valid one. */
+function parseCommandLine() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        help: { type: 'boolean', short: 'h' },
+        songs: { type: 'string' },
+        client: { type: 'string', default: 'stable' },
+        mods: { type: 'string' },
+        require: { type: 'string' },
+        limit: { type: 'string' },
+        out: { type: 'string' },
+        cache: { type: 'string' },
+      },
+    });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return null;
+  }
+}
+
+const commandLine = parseCommandLine();
+if (commandLine?.values.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (commandLine?.positionals.length !== 1 || !commandLine.values.songs) {
+  console.error(USAGE);
   process.exit(2);
 }
+const { values, positionals } = commandLine;
 
 function percent(part, whole) {
   return whole === 0 ? '-' : `${((100 * part) / whole).toFixed(1)}%`;
