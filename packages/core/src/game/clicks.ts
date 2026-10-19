@@ -103,11 +103,11 @@ export class Clicks {
       return;
     }
     if (click.action === 'none') return;
-    this.judgeTarget(object, click.result, source, time, events);
     for (const missed of click.missedBefore ?? []) {
       if (this.judge.ended) return;
       if (this.isPending(missed)) this.judgeTarget(missed, 0, null, time, events);
     }
+    if (!this.judge.ended) this.judgeTarget(object, click.result, source, time, events);
   }
 
   /** Judges a circle or a slider head with a timing result. */

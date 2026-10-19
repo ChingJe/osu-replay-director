@@ -162,8 +162,9 @@ export interface ClickContext {
  * `result` is the timing result; a slider head's own result is
  * `SliderRules.headResult` of it. `missedBefore` lists earlier, still
  * unjudged circles and slider heads that the hit makes miss, in time order;
- * they are judged right after the target (lazer misses the objects a hit
- * skips over; stable's notelock never does).
+ * they are judged right before the target, so the hit starts a new combo
+ * (lazer misses the objects a hit skips over, and its score and health see
+ * those misses first; stable's notelock never misses any).
  */
 export type ClickResolution =
   | {

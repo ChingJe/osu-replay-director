@@ -620,7 +620,7 @@ describe('click rules', () => {
     expect(judgements(makeGame(CIRCLE, { rules: BASE }).applyFrame(at))).toEqual([]);
   });
 
-  it('judge the objects a click skips over as missed after it (missedBefore)', () => {
+  it('judge the objects a click skips over as missed before it (missedBefore)', () => {
     const TWO = { hitObjects: ['100,100,1000,1,0', '300,100,1050,1,0'] };
     const skipping = rules({
       resolveClick: (context) => {
@@ -636,8 +636,8 @@ describe('click rules', () => {
     expect(
       judgements(events).map((event) => [event.objectIndex, event.result, event.time]),
     ).toEqual([
-      [1, 300, 1050],
       [0, 0, 1050],
+      [1, 300, 1050],
     ]);
   });
 

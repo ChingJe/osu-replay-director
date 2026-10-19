@@ -100,12 +100,23 @@ describe("lazer's rules", () => {
       expect(ofType(events, 'shake')).toMatchObject([{ objectIndex: 1, reason: 'notelock' }]);
     });
 
-    it('misses the earlier objects, after the hit, once their time has come', () => {
-      const events = play(lazerGame(two), tap(1080, 300, 100));
-      expect(results(events)).toEqual([
-        [1, 300],
-        [0, 0],
+    it('misses the earlier objects, before the hit, once their time has come', () => {
+      // The first circle is hit; the third is hit after the second's time,
+      // skipping it: the miss comes first and breaks the combo, so the hit
+      // starts a new one.
+      const three = {
+        hitObjects: ['100,100,1000,1,0', '200,100,1100,1,0', '300,100,1200,1,0'],
+      };
+      const game = lazerGame(three);
+      const events = play(game, [...tap(1000, 100, 100), ...tap(1180, 300, 100)]);
+      expect(
+        judgements(events).map((event) => [event.objectIndex, event.result, event.combo]),
+      ).toEqual([
+        [0, 300, 1],
+        [1, 0, 0],
+        [2, 300, 1],
       ]);
+      expect(game.maxCombo).toBe(1);
     });
 
     it('shakes a click too early to count', () => {
