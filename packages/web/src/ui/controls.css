@@ -254,6 +254,11 @@
   border-color: var(--color-border-strong);
   background: var(--color-surface-3);
 }
+.select__btn:disabled {
+  /* The wrapper gets the pointer and the focus (and shows why it is off). */
+  pointer-events: none;
+}
+
 .select__btn[aria-expanded='true'] {
   border-color: var(--color-accent);
   box-shadow: var(--focus-ring);
@@ -273,7 +278,7 @@
 }
 .select.is-disabled {
   opacity: 0.45;
-  pointer-events: none;
+  cursor: not-allowed;
 }
 
 /* Floating surfaces: listbox / menu / popover */

@@ -25,9 +25,15 @@ export interface SelectConfig<T extends string> {
   onChange(value: T): void;
 }
 
+/** Numbers the hidden texts that give a turned-off select's reason. */
+let reasonIds = 0;
+
 export class Select<T extends string> {
   readonly element: HTMLElement;
+  private readonly label: string;
   private readonly button: HTMLButtonElement;
+  /** The reason it is off, for screen readers (the tooltip shows it on screen). */
+  private readonly reason: HTMLElement;
   private readonly valueText: HTMLElement;
   private readonly list: HTMLElement;
   private readonly items: HTMLButtonElement[] = [];
@@ -41,6 +47,11 @@ export class Select<T extends string> {
   constructor(config: SelectConfig<T>) {
     this.current = config.value;
     this.onChange = config.onChange;
+    this.label = config.label;
+    this.reason = el('span', {
+      class: 'sr-only',
+      attrs: { id: `select-reason-${++reasonIds}`, hidden: '' },
+    });
     this.valueText = el('span', { class: 'val' });
     this.button = el(
       'button',
@@ -66,7 +77,7 @@ export class Select<T extends string> {
         class: config.small ? 'select select--sm' : 'select',
         attrs: { 'data-select': config.name },
       },
-      [this.button, this.list],
+      [this.button, this.list, this.reason],
     );
     this.button.addEventListener('click', () => (this.isOpen ? this.close(true) : this.open()));
     this.button.addEventListener('keydown', (event) => {
@@ -111,6 +122,36 @@ export class Select<T extends string> {
       this.current = options[0].value;
     }
     this.render();
+  }
+
+  /**
+   * Turns the select off (or on again). While off, `reason` is its tooltip,
+   * on the wrapper, which then takes the pointer and the keyboard focus
+   * that the disabled button no longer gets, and stands in for the button
+   * for screen readers: a disabled button described by the reason.
+   */
+  setDisabled(disabled: boolean, reason = ''): void {
+    if (disabled) this.close(false);
+    this.button.disabled = disabled;
+    this.element.classList.toggle('is-disabled', disabled);
+    const off = disabled && reason !== '';
+    this.reason.textContent = off ? reason : '';
+    this.reason.toggleAttribute('hidden', !off);
+    // Only one of them is the button at a time.
+    if (off) this.button.setAttribute('aria-hidden', 'true');
+    else this.button.removeAttribute('aria-hidden');
+    const attrs: Record<string, string> = {
+      'data-tip': reason,
+      tabindex: '0',
+      role: 'button',
+      'aria-label': this.label,
+      'aria-disabled': 'true',
+      'aria-describedby': this.reason.id,
+    };
+    for (const [name, value] of Object.entries(attrs)) {
+      if (off) this.element.setAttribute(name, value);
+      else this.element.removeAttribute(name);
+    }
   }
 
   /** Sets the value without calling `onChange`. */

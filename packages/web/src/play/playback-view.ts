@@ -4,7 +4,7 @@
  * picture and the player's control bar below it.
  */
 
-import type { AutoCursorStyle, ReplayInfo } from '@ord/core';
+import type { AutoCursorStyle, AutoKeyStyle, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import { el } from '../dom.ts';
 import { IpcCallError } from '../library/ipc.ts';
@@ -41,6 +41,7 @@ export interface PlaybackOptions {
   /** Shown in the top bar while loading. */
   readonly title: string;
   readonly autoCursorStyle: AutoCursorStyle;
+  readonly autoKeys: AutoKeyStyle;
   readonly showHit300: boolean;
   /** The audio graph of the page: the context and the node everything plays through. */
   readonly audio: AudioContext;
@@ -317,6 +318,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       target: options.target,
       replay: options.replay,
       autoCursorStyle: options.autoCursorStyle,
+      autoKeys: options.autoKeys,
       speed,
       renderer: rendererSettings,
       audio,

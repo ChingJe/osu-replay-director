@@ -110,10 +110,11 @@ describe('messages', () => {
 });
 
 describe('remembered choices', () => {
-  it('default to the Clean skin, the natural cursor and hidden 300s', () => {
+  it('default to the Clean skin, the natural cursor with hybrid keys and hidden 300s', () => {
     expect(DEFAULT_PREFS).toEqual({
       skinId: 'builtin:clean',
       autoCursorStyle: 'natural',
+      autoKeys: 'hybrid',
       showHit300: false,
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
@@ -123,12 +124,22 @@ describe('remembered choices', () => {
   it('keep each valid field and default the rest', () => {
     expect(
       parsePrefs(
-        JSON.stringify({ skinId: 'imported:mine', autoCursorStyle: 'dancer', showHit300: 1 }),
+        JSON.stringify({
+          skinId: 'imported:mine',
+          autoCursorStyle: 'dancer',
+          autoKeys: 'single',
+          showHit300: 1,
+        }),
       ),
-    ).toEqual({ skinId: 'imported:mine', autoCursorStyle: 'dancer', showHit300: false });
-    expect(parsePrefs(JSON.stringify({ skinId: '', autoCursorStyle: 'danser' }))).toEqual(
-      DEFAULT_PREFS,
-    );
+    ).toEqual({
+      skinId: 'imported:mine',
+      autoCursorStyle: 'dancer',
+      autoKeys: 'single',
+      showHit300: false,
+    });
+    expect(
+      parsePrefs(JSON.stringify({ skinId: '', autoCursorStyle: 'danser', autoKeys: 'both' })),
+    ).toEqual(DEFAULT_PREFS);
   });
 
   it('migrate skin ids saved before ids had a source', () => {
@@ -156,7 +167,12 @@ describe('remembered choices', () => {
       getItem: (name: string) => store.get(name) ?? null,
       setItem: (name: string, value: string) => void store.set(name, value),
     };
-    const prefs = { skinId: 'imported:mine', autoCursorStyle: 'lazer', showHit300: true } as const;
+    const prefs = {
+      skinId: 'imported:mine',
+      autoCursorStyle: 'lazer',
+      autoKeys: 'alternate',
+      showHit300: true,
+    } as const;
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);
     const broken = {

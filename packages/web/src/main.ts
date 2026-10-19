@@ -70,6 +70,7 @@ function showPlayback(
     replay,
     title,
     autoCursorStyle: prefs.autoCursorStyle,
+    autoKeys: prefs.autoKeys,
     showHit300: prefs.showHit300,
     audio,
     master,

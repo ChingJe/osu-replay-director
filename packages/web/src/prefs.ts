@@ -1,16 +1,24 @@
 /**
  * The choices of the library screen that are remembered between sessions:
- * the skin, Auto's cursor style and whether 300 judgements show. Stored in
+ * the skin, Auto's cursor and key styles and whether 300 judgements show. Stored in
  * `localStorage`; anything missing or malformed falls back to the default.
  */
 
-import { AUTO_CURSOR_STYLES, DEFAULT_SKIN_ID, formatLibraryId, parseLibraryId } from '@ord/core';
-import type { AutoCursorStyle } from '@ord/core';
+import {
+  AUTO_CURSOR_STYLES,
+  AUTO_KEY_STYLES,
+  DEFAULT_SKIN_ID,
+  formatLibraryId,
+  parseLibraryId,
+} from '@ord/core';
+import type { AutoCursorStyle, AutoKeyStyle } from '@ord/core';
 
 export interface Prefs {
   /** Library id of the selected skin; the built-in Clean skin by default. */
   skinId: string;
   autoCursorStyle: AutoCursorStyle;
+  /** How the natural cursor uses its keys. */
+  autoKeys: AutoKeyStyle;
   /** Whether 300 judgements are drawn; off by default. */
   showHit300: boolean;
 }
@@ -18,6 +26,7 @@ export interface Prefs {
 export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   skinId: DEFAULT_SKIN_ID,
   autoCursorStyle: 'natural',
+  autoKeys: 'hybrid',
   showHit300: false,
 });
 
@@ -57,11 +66,15 @@ export function parsePrefs(text: string | null): Prefs {
   }
   const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const style = source.autoCursorStyle;
+  const keys = source.autoKeys;
   return {
     skinId: migrateSkinId(source.skinId),
     autoCursorStyle: AUTO_CURSOR_STYLES.includes(style as AutoCursorStyle)
       ? (style as AutoCursorStyle)
       : DEFAULT_PREFS.autoCursorStyle,
+    autoKeys: AUTO_KEY_STYLES.includes(keys as AutoKeyStyle)
+      ? (keys as AutoKeyStyle)
+      : DEFAULT_PREFS.autoKeys,
     showHit300:
       typeof source.showHit300 === 'boolean' ? source.showHit300 : DEFAULT_PREFS.showHit300,
   };

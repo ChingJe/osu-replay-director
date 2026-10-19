@@ -9,13 +9,11 @@ import {
   beatmapEndTime,
   createGame,
   createRules,
-  framesFromInputs,
-  generateAutoInputs,
   hasMod,
   replayFrames,
   resolveComboColours,
 } from '@ord/core';
-import type { AutoCursorOptions, AutoCursorStyle, GameFrame, ReplayInfo, RuleSet } from '@ord/core';
+import type { AutoCursorStyle, AutoKeyStyle, GameFrame, ReplayInfo, RuleSet } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
@@ -24,6 +22,7 @@ import { SampleBank } from '../audio/sample-bank.ts';
 import { HUD_ELEMENT_IDS } from '../render/hud/element.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { TimelineRange } from './controls.ts';
+import { autoFrames } from './auto-frames.ts';
 import { PlayLoadError, loadPlayData } from './load.ts';
 import type { PlayData, PlayTarget } from './load.ts';
 import { loadReplay, replayNotices, replayRules } from './replay-source.ts';
@@ -84,6 +83,8 @@ export interface PlaybackSetupOptions {
   /** The replay to play; null plays Auto. */
   readonly replay: ReplayInfo | null;
   readonly autoCursorStyle: AutoCursorStyle;
+  /** How the natural cursor uses its keys. */
+  readonly autoKeys: AutoKeyStyle;
   /** Playback speed to start with. */
   readonly speed: number;
   readonly renderer: RendererSettings;
@@ -144,8 +145,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     const beatmap = data.beatmap;
     let frames: GameFrame[];
     if (replay === null) {
-      const cursor: AutoCursorOptions = { style: options.autoCursorStyle };
-      frames = framesFromInputs(generateAutoInputs(beatmap, { cursor }));
+      frames = autoFrames(beatmap, options);
     } else {
       frames = assistedFrames(
         replayFrames(replay, beatmap.timeOffset),
