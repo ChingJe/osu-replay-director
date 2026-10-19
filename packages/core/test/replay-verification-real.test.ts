@@ -85,9 +85,9 @@ describeWithLocalData(
       // Every supported mod: 67.5 % (305 of 452) match, and the score of
       // 67.3 % (304) does; the thresholds allow no fewer.
       ['r1', LOCAL_FILES.replaySetR1, 0.674, 0.672],
-      // 37.0 % (91 of 246) match, 32.5 % (80) with the score; the thresholds
+      // 37.8 % (93 of 246) match, 37.4 % (92) with the score; the thresholds
       // leave room for one more mismatch.
-      ['validation', LOCAL_FILES.replaySetValidation, 0.365, 0.32],
+      ['validation', LOCAL_FILES.replaySetValidation, 0.373, 0.369],
     ])(
       'matches the statistics, combo and score of the %s set at least as often as before',
       (_name, folder, rate, scoreRate) => {
