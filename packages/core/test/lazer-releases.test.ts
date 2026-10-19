@@ -14,7 +14,8 @@ import {
   lazerRelease,
   releaseOfClientVersion,
 } from '../src/rules/lazer/releases.ts';
-import { lazerGame, play, tap } from './lazer-helpers.ts';
+import { ofType } from './game-helpers.ts';
+import { frame, lazerGame, play, tap } from './lazer-helpers.ts';
 import { applied } from './mods.ts';
 
 /** .NET's `DateTime.MinValue` (0001-01-01) in milliseconds since 1970. */
@@ -96,12 +97,28 @@ describe('rules that changed with a release', () => {
     createRules({ client: 'lazer', ...options });
   const hit300 = (options: Omit<RulesOptions, 'client'>) => rules(options).hitWindows(OD).hit300;
 
+  /** The result of a Strict Tracking slider's tail, followed to the end with the key held. */
+  const strictTail = (options: Omit<RulesOptions, 'client' | 'mods'>) => {
+    // A slider from 1000 to 2000.
+    const slider = { hitObjects: ['100,100,1000,2,0,L|380:100,1,280'] };
+    const frames = [];
+    for (let time = 1000; time <= 2000; time += 16) {
+      frames.push(frame(time, 100 + 0.28 * (time - 1000), 100, ['left']));
+    }
+    frames.push(frame(2016, 380, 100));
+    const events = play(lazerGame(slider, applied('ST'), options), frames);
+    return ofType(events, 'sliderPoint').find((event) => event.kind === 'tail')?.result;
+  };
+
   it('take the current rules when the release is unknown', () => {
     for (const playedAt of [undefined, 0, YEAR_ONE]) {
       const options = playedAt === undefined ? {} : { playedAt };
       expect(hit300(options)).toBe(29.5);
-      expect(rules({ ...options, mods: applied('ST') }).slider.missTailWhenTrackingLost).toBe(true);
+      expect(strictTail(options)).toBe('sliderTailHit');
     }
+    expect(strictTail({ playedAt: Date.UTC(2025, 6, 9) })).toBe(300);
+    // An unknown date with a score version from before mid-2024: the tail of then.
+    expect(strictTail({ playedAt: YEAR_ONE, replayVersion: 30000013 })).toBe(300);
   });
 
   it('follow the client version over the date', () => {

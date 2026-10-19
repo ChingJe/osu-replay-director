@@ -52,8 +52,10 @@ describe("lazer's health", () => {
     play(game, [...tap(1000, 100, 100), frame(2400, 0, 0)]);
     // Two circles missed and 1.4 s of drain.
     expect(game.health).toBeLessThan(0.7);
+    // The same with the two circles hit: their gains instead of the misses' losses.
     const hit = lazerGame(circles(4, 8));
     play(hit, [...tapAll(3), frame(2400, 0, 0)]);
+    expect(hit.health).toBeGreaterThan(game.health + 0.3);
     const drained = lazerGame(circles(4, 8));
     play(drained, [...tap(1000, 100, 100), frame(1990, 0, 0)]);
     // Drained during the half second before the second circle's time.
@@ -185,7 +187,6 @@ describe('the fail conditions of lazer’s mods', () => {
       frames.push(frame(time, 100 + 0.28 * (time - 1000), 100, ['left']));
     }
     frames.push(frame(1616, 270, 100), frame(2100, 0, 0));
-    expect(play(lazerGame(slider, applied('PF')), frames)).toBeTruthy();
     const pf = lazerGame(slider, applied('PF'));
     play(pf, frames);
     expect(pf.failed).toBe(true);
