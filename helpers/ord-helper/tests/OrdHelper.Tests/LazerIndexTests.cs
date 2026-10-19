@@ -193,14 +193,7 @@ public sealed class LazerIndexTests : IDisposable
     public void LeavesTheDatabaseAndItsFolderUnchanged()
     {
         SyntheticLazerRealm.Create(realmPath);
-        foreach (var extra in folder.Entries().Where(name => name != "snapshot.realm"))
-        {
-            var full = folder.File(extra);
-            if (Directory.Exists(full))
-                Directory.Delete(full, recursive: true);
-            else
-                File.Delete(full);
-        }
+        RemoveAllBut("snapshot.realm");
         var before = SHA256.HashData(File.ReadAllBytes(realmPath));
         var modified = File.GetLastWriteTimeUtc(realmPath);
 
@@ -229,6 +222,59 @@ public sealed class LazerIndexTests : IDisposable
         SyntheticLazerRealm.Create(realmPath);
         Assert.ThrowsAny<OperationCanceledException>(() => Write(new CancellationToken(canceled: true)));
         Assert.Equal(["snapshot.realm"], folder.Entries().Where(name => !name.StartsWith("snapshot.realm.", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void WritesTheFallbackForNumbersJsonCannotHold(double value)
+    {
+        SyntheticLazerRealm.Create(realmPath);
+        // lazer stores an infinite BPM for a beat length of 0; any number may be NaN.
+        using (var realm = Realm.GetInstance(new RealmConfiguration(realmPath) { IsDynamic = true, SchemaVersion = 52 }))
+        {
+            realm.Write(() =>
+            {
+                foreach (var beatmap in realm.DynamicApi.All("Beatmap"))
+                {
+                    beatmap.DynamicApi.Set("BPM", value);
+                    beatmap.DynamicApi.Set("StarRating", value);
+                    beatmap.DynamicApi.Set("Length", value);
+                }
+            });
+        }
+        RemoveAllBut("snapshot.realm");
+
+        var result = Write();
+
+        Assert.Equal(3, result.Counts.Beatmaps);
+        var beatmap = Find(ReadLines(), "set", SyntheticLazerRealm.SetA).GetProperty("beatmaps")[0];
+        Assert.Equal(0, beatmap.GetProperty("bpm").GetDouble());
+        Assert.Equal(0, beatmap.GetProperty("lengthMs").GetDouble());
+        Assert.Equal(-1, beatmap.GetProperty("starRating").GetDouble());
+    }
+
+    [Fact]
+    public void RemovesTheTemporaryFilesOfEarlierWrites()
+    {
+        SyntheticLazerRealm.Create(realmPath);
+        RemoveAllBut("snapshot.realm");
+        File.WriteAllText(outPath + ".99999.tmp", "left by a helper that was killed");
+        Write();
+        Assert.Equal(["lazer-index.ndjson", "snapshot.realm"], folder.Entries());
+    }
+
+    private void RemoveAllBut(string keep)
+    {
+        foreach (var extra in folder.Entries().Where(name => name != keep))
+        {
+            var full = folder.File(extra);
+            if (Directory.Exists(full))
+                Directory.Delete(full, recursive: true);
+            else
+                File.Delete(full);
+        }
     }
 
     [Fact]

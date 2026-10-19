@@ -73,6 +73,7 @@ internal static class LazerIndexWriter
                 JsonSerializer.SerializeToElement(new SchemaErrorData(problems), ProtocolJson.Default.SchemaErrorData));
         }
 
+        RemoveStaleTempFiles(outPath);
         var tempPath = $"{outPath}.{Environment.ProcessId}.tmp";
         try
         {
@@ -81,6 +82,9 @@ internal static class LazerIndexWriter
             {
                 var walker = new Walker(realm, stream, progress, cancellation);
                 counts = walker.WriteAll(schema);
+                // On disk before the rename, so a crash of the system never leaves a renamed but
+                // incomplete index.
+                stream.Flush(flushToDisk: true);
             }
             File.Move(tempPath, outPath, overwrite: true);
             return new ReadIndexResult(counts, schema, upgraded, stopwatch.ElapsedMilliseconds);
@@ -92,6 +96,26 @@ internal static class LazerIndexWriter
         finally
         {
             File.Delete(tempPath);
+        }
+    }
+
+    /// <summary>
+    /// Removes the temporary files of earlier writes that did not finish (a helper that crashed
+    /// or was killed leaves "&lt;index&gt;.&lt;pid&gt;.tmp" behind).
+    /// </summary>
+    private static void RemoveStaleTempFiles(string outPath)
+    {
+        var folder = Path.GetDirectoryName(outPath)!;
+        foreach (var stale in Directory.EnumerateFiles(folder, $"{Path.GetFileName(outPath)}.*.tmp"))
+        {
+            try
+            {
+                File.Delete(stale);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Still open elsewhere; a later write removes it.
+            }
         }
     }
 

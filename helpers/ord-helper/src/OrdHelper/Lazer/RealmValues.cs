@@ -24,10 +24,14 @@ internal static class RealmValues
         return value.Type == RealmValueType.Int ? value.AsInt64() : fallback;
     }
 
+    /// <summary>
+    /// The number, or <paramref name="fallback"/> when it is not set or not finite (JSON has no
+    /// NaN or infinity; lazer stores, for example, an infinite BPM for a beat length of 0).
+    /// </summary>
     public static double Number(IRealmObjectBase owner, string name, double fallback)
     {
         var value = Value(owner, name);
-        return value.Type switch
+        var number = value.Type switch
         {
             RealmValueType.Double => value.AsDouble(),
             // The shortest text of the float, so 4.2f reads as 4.2 rather than 4.199999809265137.
@@ -35,6 +39,7 @@ internal static class RealmValues
             RealmValueType.Int => value.AsInt64(),
             _ => fallback,
         };
+        return double.IsFinite(number) ? number : fallback;
     }
 
     public static bool Bool(IRealmObjectBase owner, string name)
