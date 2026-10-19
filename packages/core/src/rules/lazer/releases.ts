@@ -20,6 +20,19 @@ export const RELEASE_2025_710 = Date.UTC(2025, 6, 10);
  */
 export const RELEASE_2026_620 = Date.UTC(2026, 5, 20);
 
+/**
+ * Score version 30000016 was being written by 2024-06-27 (the earliest
+ * replay with it in a sample of a few hundred, where 30000013 is seen up to
+ * 2024-06-20): a replay with an earlier version was recorded before then.
+ */
+const SCORE_VERSION_16_BY = Date.UTC(2024, 5, 27);
+
+/**
+ * Score version 30000017 marks the rebalanced multipliers, but came months
+ * after the release that brought them (see `RELEASE_2026_620`).
+ */
+export const REBALANCED_MULTIPLIERS_VERSION = 30000017;
+
 /** Plays dated before this are taken as having no date (lazer writes 0001-01-01 for none). */
 const EARLIEST_PLAUSIBLE_PLAY = Date.UTC(2018, 0, 1);
 
@@ -47,15 +60,34 @@ export function releaseOfClientVersion(version: string): number | null {
  * latest the release can be. A play dated on or after a release's day is
  * taken as that release or a later one, although a player may have kept
  * an older one for a while; and the dates are compared as UTC, so a play
- * on a release's day may be counted on the wrong side of it. Null when the
- * replay tells neither (or its date is implausible): the current rules
- * apply then.
+ * on a release's day may be counted on the wrong side of it. When the
+ * replay tells neither (or its date is implausible), its score version
+ * may still tell (see `releaseOfScoreVersion`). Null when nothing does:
+ * the current rules apply then.
  */
-export function lazerRelease(hints: ReleaseHints): number | null {
+export function lazerRelease(hints: ReleaseHints, scoreVersion?: number): number | null {
   const fromVersion =
     hints.clientVersion === undefined ? null : releaseOfClientVersion(hints.clientVersion);
   if (fromVersion !== null) return fromVersion;
   const { playedAt } = hints;
-  if (playedAt === undefined || !Number.isFinite(playedAt)) return null;
-  return playedAt >= EARLIEST_PLAUSIBLE_PLAY ? playedAt : null;
+  if (playedAt !== undefined && Number.isFinite(playedAt) && playedAt >= EARLIEST_PLAUSIBLE_PLAY) {
+    return playedAt;
+  }
+  return scoreVersion === undefined ? null : releaseOfScoreVersion(scoreVersion);
+}
+
+/**
+ * The latest a release can be that wrote `scoreVersion` into a replay, or
+ * null when the version tells nothing the current rules do not assume.
+ * Versions before 30000016 were written before mid-2024, long before
+ * release 2025.710.0. Version 30000016 was written from mid-2024 until
+ * months after release 2026.620.0; such a play is taken as from just
+ * before that release, which most of that time was, with the hit windows
+ * and Strict Tracking tail of release 2025.710.0 and the first multipliers.
+ * From 30000017 on, the release is 2026.620.0 or later: the current rules.
+ */
+export function releaseOfScoreVersion(scoreVersion: number): number | null {
+  if (scoreVersion < 30000016) return SCORE_VERSION_16_BY;
+  if (scoreVersion < REBALANCED_MULTIPLIERS_VERSION) return RELEASE_2026_620 - 1;
+  return null;
 }

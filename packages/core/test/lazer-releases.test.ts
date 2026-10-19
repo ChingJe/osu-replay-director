@@ -7,7 +7,13 @@ import { describe, expect, it } from 'vitest';
 import type { ProcessedDifficulty } from '../src/objects/types.ts';
 import { createRules } from '../src/rules/create.ts';
 import type { RulesOptions } from '../src/rules/create.ts';
-import { lazerRelease, releaseOfClientVersion } from '../src/rules/lazer/releases.ts';
+import {
+  RELEASE_2025_710,
+  RELEASE_2026_620,
+  lazerRelease,
+  releaseOfClientVersion,
+} from '../src/rules/lazer/releases.ts';
+import { lazerGame, play, tap } from './lazer-helpers.ts';
 import { applied } from './mods.ts';
 
 /** .NET's `DateTime.MinValue` (0001-01-01) in milliseconds since 1970. */
@@ -38,6 +44,23 @@ describe('lazerRelease', () => {
     expect(lazerRelease({ playedAt: 0 })).toBeNull();
     expect(lazerRelease({ playedAt: YEAR_ONE })).toBeNull();
     expect(lazerRelease({ playedAt: Date.UTC(2017, 11, 31) })).toBeNull();
+  });
+
+  it('falls back on the score version when nothing else tells', () => {
+    // Before 30000016: before mid-2024.
+    expect(lazerRelease({}, 30000013)!).toBeLessThan(RELEASE_2025_710);
+    expect(lazerRelease({ playedAt: YEAR_ONE }, 30000015)!).toBeLessThan(RELEASE_2025_710);
+    // 30000016: taken as before the rebalanced multipliers, after the truncated windows.
+    const sixteen = lazerRelease({ playedAt: 0 }, 30000016)!;
+    expect(sixteen).toBeLessThan(RELEASE_2026_620);
+    expect(sixteen).toBeGreaterThanOrEqual(RELEASE_2025_710);
+    // From 30000017 on, the current rules.
+    expect(lazerRelease({}, 30000017)).toBeNull();
+    expect(lazerRelease({}, 30000019)).toBeNull();
+    // A date or a client version tells more.
+    const playedAt = Date.UTC(2026, 8, 1);
+    expect(lazerRelease({ playedAt }, 30000013)).toBe(playedAt);
+    expect(lazerRelease({ clientVersion: '2026.620.0' }, 30000016)).toBe(RELEASE_2026_620);
     expect(lazerRelease({ playedAt: Number.NaN })).toBeNull();
   });
 });
@@ -60,5 +83,27 @@ describe('rules that changed with a release', () => {
     expect(hit300({ playedAt })).toBe(29.5);
     expect(hit300({ playedAt, clientVersion: '2025.605.0-lazer' })).toBeCloseTo(30.2, 4);
     expect(hit300({ playedAt: Date.UTC(2025, 0, 1), clientVersion: '2025.710.0' })).toBe(29.5);
+  });
+
+  it('follow the score version when the date is unknown', () => {
+    // Before 30000016: exact windows, Strict Tracking's tail judged like a circle.
+    expect(hit300({ playedAt: YEAR_ONE, replayVersion: 30000013 })).toBeCloseTo(30.2, 4);
+    // 30000016: truncated windows.
+    expect(hit300({ playedAt: YEAR_ONE, replayVersion: 30000016 })).toBe(29.5);
+    expect(hit300({ replayVersion: 30000019 })).toBe(29.5);
+  });
+
+  it('take the first multipliers for a score version before 30000017 of unknown date', () => {
+    const circles = { hitObjects: ['100,100,1000,1,0', '300,100,1500,1,0'] };
+    const score = (options: Omit<RulesOptions, 'client' | 'mods'>) => {
+      const game = lazerGame(circles, applied('HD'), options);
+      play(game, [...tap(1000, 100, 100), ...tap(1500, 300, 100)]);
+      return game.score;
+    };
+    // HD: 1.06 in the first table, 1.04 rebalanced.
+    expect(score({ replayVersion: 30000016 })).toBe(1_060_000);
+    expect(score({ replayVersion: 30000013, playedAt: 0 })).toBe(1_060_000);
+    expect(score({ replayVersion: 30000017 })).toBe(1_040_000);
+    expect(score({})).toBe(1_040_000);
   });
 });

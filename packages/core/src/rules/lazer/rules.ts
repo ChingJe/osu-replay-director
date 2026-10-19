@@ -5,13 +5,18 @@ import { booleanSetting, clockRate, findMod, hasMod, numberSetting } from '../mo
 import type { AppliedMod } from '../mods.ts';
 import type { RuleSet } from '../types.ts';
 import { lazerClickResolver } from './clicks.ts';
-import { RELEASE_2025_710, RELEASE_2026_620, lazerRelease } from './releases.ts';
+import {
+  REBALANCED_MULTIPLIERS_VERSION,
+  RELEASE_2025_710,
+  RELEASE_2026_620,
+  lazerRelease,
+} from './releases.ts';
 import type { ReleaseHints } from './releases.ts';
 import type { LazerSliderStyle } from './judgements.ts';
 import { LazerHealthProcessor } from './health.ts';
 import type { LazerFailOverride } from './health.ts';
 import { inputBlockingFilter } from './input-blocking.ts';
-import { REBALANCED_MULTIPLIERS_VERSION, lazerScoreMultiplier } from './multipliers.ts';
+import { lazerScoreMultiplier } from './multipliers.ts';
 import { LazerScoreProcessor } from './score-processor.ts';
 import { lazerSliderRules } from './slider.ts';
 import { LazerSpinnerModel, lazerSpinnerRequirement } from './spinner.ts';
@@ -65,7 +70,10 @@ const AUTOPILOT_HITTABLE_REDUCTION = 200;
 /** EZ's extra lives by default. */
 const EASY_EXTRA_LIVES = 2;
 
-/** Whether a play of release `release` (null: unknown) with score version `replayVersion` has the rebalanced multipliers. */
+/**
+ * Whether a play of release `release` (null: unknown) with score version
+ * `replayVersion` has the rebalanced multipliers.
+ */
 function rebalancedMultipliers(release: number | null, replayVersion?: number): boolean {
   if (replayVersion !== undefined && replayVersion >= REBALANCED_MULTIPLIERS_VERSION) return true;
   return release === null || release >= RELEASE_2026_620;
@@ -96,8 +104,9 @@ function sliderStyle(mods: readonly AppliedMod[], release: number | null): Lazer
  *   the late head's passed points judged at once, tails from 36 ms before
  *   the end; with the Classic mod's slider setting the stable-like slider
  *   (see `LazerSliderStyle`).
- * - Rules that changed with a release follow the one `hints` tell of (see
- *   `lazerRelease`); the current rules when they tell nothing.
+ * - Rules that changed with a release follow the one `hints` or the score
+ *   version tell of (see `lazerRelease`); the current rules when they
+ *   tell nothing.
  * - Spinners turned by the cursor without a speed limit, standardised
  *   scoring with the mod multipliers of the play (the rebalanced ones
  *   for score version 30000017 on, from release 2026.620.0 on, and when
@@ -109,7 +118,7 @@ export function createLazerRules(
   replayVersion?: number,
   hints: ReleaseHints = {},
 ): RuleSet {
-  const release = lazerRelease(hints);
+  const release = lazerRelease(hints, replayVersion);
   const windowsOf =
     release !== null && release < RELEASE_2025_710 ? untruncatedResultWindows : resultWindows;
   const classic = findMod(mods, 'CL');

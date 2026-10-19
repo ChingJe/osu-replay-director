@@ -15,9 +15,6 @@ import type { AppliedMod, DifficultySetting } from '../mods.ts';
 /** The settings a multiplier may compare with. */
 type Settings = Pick<BeatmapDifficulty, DifficultySetting>;
 
-/** The score version that marks scores of the second (rebalanced) table. */
-export const REBALANCED_MULTIPLIERS_VERSION = 30000017;
-
 /** What a multiplier may depend on besides the mod. */
 interface MultiplierContext {
   /** The beatmap's settings before any mod (Difficulty Adjust compares with them). */
