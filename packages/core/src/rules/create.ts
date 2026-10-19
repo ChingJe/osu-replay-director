@@ -8,6 +8,7 @@ import {
   STABLE_UNVERIFIED_MODS,
   createStableRules,
 } from './stable/rules.ts';
+import { LAZER_SUPPORTED_MODS, LAZER_UNVERIFIED_MODS, createLazerRules } from './lazer/rules.ts';
 import type { RuleSet, RulesClient } from './types.ts';
 
 export interface RulesOptions {
@@ -20,34 +21,36 @@ export interface RulesOptions {
    * for the rules that changed over time. Default: the current rules.
    */
   readonly replayVersion?: number;
+  /**
+   * When a replay was played (milliseconds since 1970-01-01 UTC, the `.osr`
+   * timestamp), for lazer's rules, which changed over time without a change
+   * of the replay version. Default: the current rules.
+   */
+  readonly playedAt?: number;
 }
 
-/**
- * The rules a play is judged, scored and failed by. Auto and replays are
- * played by rules made here. Only stable's rules exist so far; asking for
- * lazer's throws a `RangeError`.
- */
+/** The rules a play is judged, scored and failed by. Auto and replays are played by rules made here. */
 export function createRules(options: RulesOptions): RuleSet {
   const mods = normalizeMods(options.mods ?? []);
   switch (options.client) {
     case 'stable':
       return createStableRules(mods, options.replayVersion);
     case 'lazer':
-      throw new RangeError('The rules of osu!lazer are not available yet.');
+      return createLazerRules(mods, options.replayVersion, options.playedAt);
   }
 }
 
 /**
  * The mods (upper-case acronyms) whose judgement under `client`'s rules
  * matches the game's. Other mods can be played, but their results may
- * differ. Lazer's rules do not exist yet, so none for lazer.
+ * differ.
  */
 export function supportedMods(client: RulesClient): ReadonlySet<string> {
   switch (client) {
     case 'stable':
       return STABLE_SUPPORTED_MODS;
     case 'lazer':
-      return new Set();
+      return LAZER_SUPPORTED_MODS;
   }
 }
 
@@ -91,7 +94,7 @@ export function approximateMods(mods: readonly AppliedMod[], client: RulesClient
  * replays the game recorded.
  */
 export function unverifiedMods(mods: readonly AppliedMod[], client: RulesClient): string[] {
-  const unverified: ReadonlySet<string> = client === 'stable' ? STABLE_UNVERIFIED_MODS : new Set();
+  const unverified = client === 'stable' ? STABLE_UNVERIFIED_MODS : LAZER_UNVERIFIED_MODS;
   return normalizeMods(mods)
     .map((mod) => mod.acronym)
     .filter((acronym) => unverified.has(acronym));

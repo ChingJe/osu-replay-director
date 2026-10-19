@@ -31,6 +31,19 @@ function hitWindow(overallDifficulty: number, od0: number, od5: number, od10: nu
   return Math.floor(difficultyRange(Math.fround(overallDifficulty), od0, od5, od10)) - 0.5;
 }
 
+/**
+ * The windows lazer used before its release of 2025-07-10, which made
+ * them match stable's: `DifficultyRange(OD, ...)` as it is, not truncated.
+ */
+export function untruncatedResultWindows(overallDifficulty: number): ResultWindows {
+  const od = Math.fround(overallDifficulty);
+  return {
+    hit300: difficultyRange(od, 80, 50, 20),
+    hit100: difficultyRange(od, 140, 100, 60),
+    hit50: difficultyRange(od, 200, 150, 100),
+  };
+}
+
 /** The 300, 100 and 50 windows at the given OD. */
 export function resultWindows(overallDifficulty: number): ResultWindows {
   return {

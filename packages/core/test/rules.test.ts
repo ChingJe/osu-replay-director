@@ -192,7 +192,12 @@ describe('supportedMods', () => {
     for (const acronym of ['MR', 'DA', 'AP']) {
       expect(supportedMods('stable').has(acronym), acronym).toBe(false);
     }
-    expect(supportedMods('lazer').size).toBe(0);
+    for (const acronym of ['CL', 'DA', 'MR', 'HR', 'DT', 'DC', 'AP', 'RX']) {
+      expect(supportedMods('lazer').has(acronym), acronym).toBe(true);
+    }
+    for (const acronym of ['WU', 'GR', 'TP']) {
+      expect(supportedMods('lazer').has(acronym), acronym).toBe(false);
+    }
   });
 
   it('names the mods that are not supported, normalised', () => {
@@ -200,7 +205,7 @@ describe('supportedMods', () => {
     expect(
       unsupportedMods([{ acronym: 'mr' }, { acronym: 'DA' }, { acronym: 'hd' }], 'stable'),
     ).toEqual(['DA', 'MR']);
-    expect(unsupportedMods(applied('HD'), 'lazer')).toEqual(['HD']);
+    expect(unsupportedMods(applied('HD', 'MR', 'WU', 'gr'), 'lazer')).toEqual(['GR', 'WU']);
   });
 
   it('names Autopilot as judged only approximately, and not as unsupported', () => {
@@ -208,7 +213,7 @@ describe('supportedMods', () => {
     expect(unsupportedMods(applied('AP'), 'stable')).toEqual([]);
     expect(approximateMods(applied('HD', 'HR'), 'stable')).toEqual([]);
     expect(approximateMods(applied('AP'), 'lazer')).toEqual([]);
-    expect(unsupportedMods(applied('AP'), 'lazer')).toEqual(['AP']);
+    expect(unsupportedMods(applied('AP'), 'lazer')).toEqual([]);
   });
 });
 

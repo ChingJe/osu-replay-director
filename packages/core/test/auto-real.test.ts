@@ -1,7 +1,8 @@
 /**
- * Auto under stable's rules on real beatmaps: every object a 300 and the
- * beatmap's max combo as the osu! API reports it (counted independently of
- * the engine). The beatmaps and the API's records are local data; the suite
+ * Auto under stable's and lazer's rules on real beatmaps: every object a
+ * 300 (under lazer's rules a slider's head, as its body is not scored) and
+ * the beatmap's max combo as the osu! API reports it (counted independently
+ * of the engine). The beatmaps and the API's records are local data; the suite
  * is skipped without them.
  */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -46,7 +47,7 @@ describeWithLocalData(
   [LOCAL_FILES.osuPaths, LOCAL_FILES.beatmapRecordsR1],
   () => {
     it(
-      'gets every object a 300 and the max combo, in every cursor and key style, with DT, HT, HR, EZ or none',
+      'gets every object a 300 and the max combo by both rules, in every cursor and key style, with DT, HT, HR, EZ or none',
       () => {
         const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
         const dir = localPath(LOCAL_FILES.beatmapRecordsR1);
@@ -66,16 +67,18 @@ describeWithLocalData(
             applied('HR'),
             applied('EZ', 'DT'),
           ]) {
-            const rules = createRules({ client: 'stable', mods });
-            const beatmap = processBeatmap(parsed, { mods: rules.mods });
-            expect(beatmap.maxCombo, `${record.id}`).toBe(record.max_combo);
-            for (const cursor of CURSORS) {
-              const game = createGame(beatmap, { rules });
-              const inputs = generateAutoInputs(beatmap, { mods, cursor });
-              playFrames(game, framesFromInputs(inputs));
-              const label = `${record.id} ${JSON.stringify(cursor)} ${mods.map((mod) => mod.acronym).join('')}`;
-              expect(game.counts.count300, label).toBe(beatmap.hitObjects.length);
-              expect(game.maxCombo, label).toBe(record.max_combo);
+            for (const client of ['stable', 'lazer'] as const) {
+              const rules = createRules({ client, mods });
+              const beatmap = processBeatmap(parsed, { mods: rules.mods });
+              expect(beatmap.maxCombo, `${record.id}`).toBe(record.max_combo);
+              for (const cursor of CURSORS) {
+                const game = createGame(beatmap, { rules });
+                const inputs = generateAutoInputs(beatmap, { mods, cursor });
+                playFrames(game, framesFromInputs(inputs));
+                const label = `${record.id} ${client} ${JSON.stringify(cursor)} ${mods.map((mod) => mod.acronym).join('')}`;
+                expect(game.counts.count300, label).toBe(beatmap.hitObjects.length);
+                expect(game.maxCombo, label).toBe(record.max_combo);
+              }
             }
           }
           played++;

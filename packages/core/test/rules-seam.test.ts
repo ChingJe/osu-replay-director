@@ -719,8 +719,11 @@ describe('createRules', () => {
     expect(stable.mods).toEqual(applied('HD'));
   });
 
-  it('has no lazer rules yet', () => {
-    expect(() => createRules({ client: 'lazer' })).toThrow(RangeError);
+  it('makes lazer rules for lazer', () => {
+    const lazer = createRules({ client: 'lazer', mods: applied('HD') });
+    expect(lazer.client).toBe('lazer');
+    expect(lazer.evaluation).toEqual({ kind: 'frames' });
+    expect(lazer.timing.maxPointsPerFrame).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('refuses a game whose mods are not the rules’ mods', () => {

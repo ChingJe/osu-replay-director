@@ -1,0 +1,376 @@
+/**
+ * Lazer's rules (`createRules({ client: 'lazer' })`) on small beatmaps:
+ * hit windows, hit policies, sliders, spinners, scoring and failing.
+ */
+import { describe, expect, it } from 'vitest';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { createGame } from '../src/game/game.ts';
+import type { Game } from '../src/game/game.ts';
+import { playFrames } from '../src/game/playback.ts';
+import type { GameEvent, GameFrame } from '../src/game/types.ts';
+import { processBeatmap } from '../src/objects/process.ts';
+import { createRules } from '../src/rules/create.ts';
+import { lazerScoreMultiplier } from '../src/rules/lazer/multipliers.ts';
+import type { AppliedMod } from '../src/rules/mods.ts';
+import type { InputSource } from '../src/types.ts';
+import { DEFAULT_DIFFICULTY, osuFile } from '../../../test-support/osu-file.ts';
+import { judgements, ofType } from './game-helpers.ts';
+import type { MapOptions } from './game-helpers.ts';
+import { applied } from './mods.ts';
+
+function lazerGame(
+  map: MapOptions,
+  mods: readonly AppliedMod[] = [],
+  playedAt?: number,
+  replayVersion?: number,
+): Game {
+  const rules = createRules({
+    client: 'lazer',
+    mods,
+    ...(playedAt !== undefined ? { playedAt } : {}),
+    ...(replayVersion !== undefined ? { replayVersion } : {}),
+  });
+  const text = osuFile({
+    difficulty: {
+      ...DEFAULT_DIFFICULTY,
+      ...(map.od !== undefined ? { OverallDifficulty: map.od } : {}),
+      ...(map.hp !== undefined ? { HPDrainRate: map.hp } : {}),
+    },
+    ...(map.timingPoints ? { timingPoints: map.timingPoints } : {}),
+    hitObjects: map.hitObjects,
+  });
+  const beatmap = processBeatmap(parseBeatmap(text), { mods: rules.mods });
+  return createGame(beatmap, { rules });
+}
+
+function frame(time: number, x: number, y: number, keys: readonly InputSource[] = []): GameFrame {
+  return { time, position: { x, y }, keys };
+}
+
+/** A tap of `left` at (x, y) at `time`: down at `time`, up 10 ms later. */
+function tap(time: number, x: number, y: number, key: InputSource = 'left'): GameFrame[] {
+  return [frame(time, x, y, [key]), frame(time + 10, x, y)];
+}
+
+function play(game: Game, frames: readonly GameFrame[]): GameEvent[] {
+  return playFrames(game, frames);
+}
+
+function results(events: readonly GameEvent[]): [number, unknown][] {
+  return judgements(events).map((event) => [event.objectIndex, event.result]);
+}
+
+describe("lazer's rules", () => {
+  it('are made by createRules', () => {
+    const rules = createRules({ client: 'lazer', mods: applied('HD') });
+    expect(rules.client).toBe('lazer');
+    expect(rules.evaluation).toEqual({ kind: 'frames' });
+  });
+
+  describe('hit windows', () => {
+    // OD 8.3: the 300 window is 80 - 6 × 8.3 = 30.2 ms.
+    const circle = { od: 8.3, hitObjects: ['100,100,1000,1,0'] };
+
+    it('are truncated to whole milliseconds for plays from 2025-07-10 on', () => {
+      const game = lazerGame(circle, [], Date.UTC(2025, 6, 10));
+      expect(game.hitWindows.hit300).toBe(29.5);
+      expect(results(play(game, tap(1030, 100, 100)))).toEqual([[0, 100]]);
+    });
+
+    it('are exact for plays before it', () => {
+      const game = lazerGame(circle, [], Date.UTC(2025, 6, 9));
+      expect(game.hitWindows.hit300).toBeCloseTo(30.2, 4);
+      expect(results(play(game, tap(1030, 100, 100)))).toEqual([[0, 300]]);
+    });
+
+    it('miss a circle at the first frame later than the 50 window', () => {
+      const game = lazerGame(circle);
+      // OD 8.3 (8.3000002 in single precision): the 50 window is 115.5 ms.
+      expect(game.hitWindows.hit50).toBe(115.5);
+      const events = play(game, [frame(1115, 0, 0), frame(1116, 0, 0)]);
+      expect(judgements(events).map((event) => [event.result, event.time])).toEqual([[0, 1116]]);
+    });
+  });
+
+  describe('the default hit policy', () => {
+    const two = { hitObjects: ['100,100,1000,1,0', '300,100,1100,1,0'] };
+
+    it('blocks a click on the next object before the time of an unjudged earlier one', () => {
+      const events = play(lazerGame(two), tap(990, 300, 100));
+      expect(ofType(events, 'shake')).toMatchObject([{ objectIndex: 1, reason: 'notelock' }]);
+    });
+
+    it('misses the earlier objects, after the hit, once their time has come', () => {
+      const events = play(lazerGame(two), tap(1080, 300, 100));
+      expect(results(events)).toEqual([
+        [1, 300],
+        [0, 0],
+      ]);
+    });
+
+    it('shakes a click too early to count', () => {
+      const events = play(lazerGame({ hitObjects: ['100,100,1000,1,0'] }), tap(590, 100, 100));
+      expect(ofType(events, 'shake')).toMatchObject([{ objectIndex: 0, reason: 'early' }]);
+    });
+  });
+
+  it("uses stable's note lock with Classic", () => {
+    // The first circle ends long before the second: it locks it, and the
+    // click on the second only shakes, even after the first one's time.
+    const two = { hitObjects: ['100,100,1000,1,0', '300,100,1100,1,0'] };
+    const events = play(lazerGame(two, applied('CL')), tap(1080, 300, 100));
+    expect(ofType(events, 'shake')).toMatchObject([{ objectIndex: 1, reason: 'notelock' }]);
+  });
+
+  describe('sliders', () => {
+    // From 1000 to 2000 along y = 100 at 0.28 px/ms, a tick at 1500.
+    const slider = { hitObjects: ['100,100,1000,2,0,L|380:100,1,280'] };
+    const ballX = (time: number): number => 100 + 0.28 * (time - 1000);
+    const follow = (from: number, to: number, keys: InputSource[]): GameFrame[] => {
+      const frames: GameFrame[] = [];
+      for (let time = from; time <= to; time += 16)
+        frames.push(frame(time, ballX(time), 100, keys));
+      return frames;
+    };
+
+    it('judge the head like a circle, the tail as a combo point and ignore the slider', () => {
+      const game = lazerGame(slider);
+      const events = play(game, [...follow(1040, 2000, ['left']), frame(2010, 0, 0)]);
+      expect(ofType(events, 'sliderPoint').map((event) => [event.kind, event.result])).toEqual([
+        ['head', 100],
+        ['tick', 'largeTickHit'],
+        ['tail', 'sliderTailHit'],
+      ]);
+      expect(results(events)).toEqual([[0, 'ignoreHit']]);
+      expect(game.maxCombo).toBe(3);
+    });
+
+    it('judge the tail from 36 ms before the end', () => {
+      // Frames every 16 ms up to 1960, one at 1966 (in the window from
+      // 1964), then the key goes up at 1970.
+      const frames = [
+        ...follow(1000, 1960, ['left']),
+        frame(1966, ballX(1966), 100, ['left']),
+        frame(1970, ballX(1970), 100),
+      ];
+      const events = play(lazerGame(slider), frames);
+      expect(ofType(events, 'sliderPoint').at(-1)).toMatchObject({
+        kind: 'tail',
+        hit: true,
+        time: 1966,
+      });
+      const late = play(lazerGame(slider), [...follow(1000, 1960, ['left']), frame(1962, 0, 0)]);
+      expect(ofType(late, 'sliderPoint').at(-1)).toMatchObject({ kind: 'tail', hit: false });
+    });
+
+    it('judge nothing before the head, then the passed points with a late head', () => {
+      // The head is hit late, 100 ms after its time, with the cursor on the ball.
+      const frames = [frame(1000, ballX(1100), 100), ...follow(1100, 2000, ['left'])];
+      const events = play(lazerGame({ ...slider, od: 0 }), frames);
+      expect(ofType(events, 'sliderPoint').map((event) => [event.kind, event.hit])).toEqual([
+        ['head', true],
+        ['tick', true],
+        ['tail', true],
+      ]);
+    });
+
+    it('miss the passed points when one was away from where the late head finds the cursor', () => {
+      // A fast slider (1.12 px/ms) out to x 212 and back by 1200, with its
+      // repeat at 1100. The head is clicked at 1190 (OD 0: 50 window 199.5
+      // ms): the cursor is on the ball, far from where the repeat was.
+      const back = lazerGame({
+        od: 0,
+        timingPoints: ['0,125,4,1,0,100,1,0'],
+        hitObjects: ['100,100,1000,2,0,L|212:100,2,112'],
+      });
+      const events = play(back, [frame(1180, 100, 100), frame(1190, 100, 100, ['left'])]);
+      const judged = ofType(events, 'sliderPoint').filter((event) => event.time === 1190);
+      expect(judged.map((event) => [event.kind, event.hit])).toEqual([
+        ['head', true],
+        ['repeat', false],
+        // Tracked from now on, and within 36 ms of the end: the tail is hit.
+        ['tail', true],
+      ]);
+    });
+
+    it('only let the key that hit the head track while another was held before', () => {
+      // `right` is held from before the slider; `left` hits the head. When
+      // `left` is let go, `right` alone does not track the slider.
+      const frames = [
+        frame(900, 0, 0, ['right']),
+        frame(1000, 100, 100, ['right', 'left']),
+        ...follow(1016, 1200, ['right', 'left']),
+        ...follow(1216, 2000, ['right']),
+      ];
+      const events = play(lazerGame(slider), frames);
+      expect(ofType(events, 'sliderPoint').map((event) => [event.kind, event.hit])).toEqual([
+        ['head', true],
+        ['tick', false],
+        ['tail', false],
+      ]);
+    });
+
+    it('let any key track from a frame before the start that began without the other key', () => {
+      // `left` hits the head 40 ms early while `right` is held. The frame at
+      // 984 begins with `left` alone held: from then on any key tracks,
+      // although `right` is down again before the slider starts.
+      const frames = [
+        frame(900, 0, 0, ['right']),
+        frame(960, 100, 100, ['right', 'left']),
+        frame(976, 100, 100, ['left']),
+        frame(984, 100, 100, ['left']),
+        frame(992, 100, 100, ['left', 'right']),
+        frame(1000, 100, 100, ['left', 'right']),
+        ...follow(1016, 1200, ['left', 'right']),
+        ...follow(1216, 2000, ['right']),
+      ];
+      const events = play(lazerGame(slider), frames);
+      expect(ofType(events, 'sliderPoint').map((event) => [event.kind, event.hit])).toEqual([
+        ['head', true],
+        ['tick', true],
+        ['tail', true],
+      ]);
+    });
+
+    it('judge the tail of Strict Tracking like a circle before 2025-07-10', () => {
+      const strict = applied('ST');
+      const frames = [...follow(1000, 2000, ['left']), frame(2010, 0, 0)];
+      const before = play(lazerGame(slider, strict, Date.UTC(2025, 6, 9)), frames);
+      expect(ofType(before, 'sliderPoint').at(-1)).toMatchObject({ kind: 'tail', result: 300 });
+      const after = play(lazerGame(slider, strict, Date.UTC(2025, 6, 10)), frames);
+      expect(ofType(after, 'sliderPoint').at(-1)).toMatchObject({
+        kind: 'tail',
+        result: 'sliderTailHit',
+      });
+      // Losing the slider misses the tail at once: a miss, or a large tick miss.
+      const lost = [...follow(1000, 1600, ['left']), frame(1616, 0, 0, ['left'])];
+      const lostBefore = play(lazerGame(slider, strict, Date.UTC(2025, 6, 9)), lost);
+      expect(ofType(lostBefore, 'sliderPoint').at(-1)).toMatchObject({ kind: 'tail', result: 0 });
+      const lostAfter = play(lazerGame(slider, strict, Date.UTC(2025, 6, 10)), lost);
+      expect(ofType(lostAfter, 'sliderPoint').at(-1)).toMatchObject({
+        kind: 'tail',
+        result: 'largeTickMiss',
+        time: 1616,
+      });
+    });
+  });
+
+  describe('spinners', () => {
+    // A 2-second spinner at OD 8: 6 rotations required (195 rpm).
+    const spinner = { hitObjects: ['256,192,1000,12,0,3000'] };
+    const spin = (rpm: number, rate: number): GameFrame[] => {
+      const frames: GameFrame[] = [];
+      for (let time = 900; time <= 3000; time += 16) {
+        const angle = (((time - 900) / 60000) * rpm * 2 * Math.PI) / rate;
+        frames.push(
+          frame(time, 256 + 100 * Math.sin(angle), 192 - 100 * Math.cos(angle), ['left']),
+        );
+      }
+      return frames;
+    };
+
+    it('count every rotation, without a speed limit', () => {
+      const game = lazerGame(spinner);
+      const events = play(game, spin(1200, 1));
+      expect(results(events)).toEqual([[0, 300]]);
+      // 1200 rpm for 2 s is 40 rotations, nearly; the ticks run out first.
+      const state = game.objects[0]!;
+      expect(state.kind === 'spinner' && state.spins).toBeGreaterThan(30);
+      expect(game.statistics.largeBonus).toBeGreaterThan(0);
+    });
+
+    it('count rotations times the clock rate', () => {
+      // At 1.5 times the speed, the cursor turns 2/3 as far in beatmap time.
+      const slow = lazerGame(spinner, applied('DT'));
+      play(slow, spin(150, 1.5));
+      const normal = lazerGame(spinner);
+      play(normal, spin(150, 1));
+      const spins = (game: Game) => {
+        const state = game.objects[0]!;
+        return state.kind === 'spinner' ? state.totalRotation : 0;
+      };
+      expect(spins(slow)).toBeCloseTo(spins(normal), 0);
+    });
+
+    it('turn by themselves with Spun Out, whatever the cursor does', () => {
+      // 1.01 times the 6 rotations required, the cursor’s own turns aside.
+      const spunOut = lazerGame(spinner, applied('SO'));
+      const events = play(spunOut, spin(1200, 1));
+      expect(results(events)).toEqual([[0, 300]]);
+      const state = spunOut.objects[0]!;
+      expect(state.kind === 'spinner' && state.spins).toBe(6);
+      expect(spunOut.statistics.largeBonus ?? 0).toBe(0);
+    });
+  });
+
+  describe('scoring', () => {
+    it('gives 1,000,000 for a perfect play, times the mod multiplier', () => {
+      const circles = { hitObjects: ['100,100,1000,1,0', '300,100,1500,1,0'] };
+      const nomod = lazerGame(circles);
+      play(nomod, [...tap(1000, 100, 100), ...tap(1500, 300, 100)]);
+      expect(nomod.score).toBe(1_000_000);
+      expect(nomod.grade).toBe('SS');
+      const hidden = lazerGame(circles, applied('HD'));
+      play(hidden, [...tap(1000, 100, 100), ...tap(1500, 300, 100)]);
+      expect(hidden.score).toBe(1_040_000);
+      expect(hidden.grade).toBe('SSH');
+    });
+
+    it('scores with the rebalanced multipliers from release 2026.620.0 on', () => {
+      const circles = { hitObjects: ['100,100,1000,1,0', '300,100,1500,1,0'] };
+      const score = (playedAt: number, version: number) => {
+        const game = lazerGame(circles, applied('HD'), playedAt, version);
+        play(game, [...tap(1000, 100, 100), ...tap(1500, 300, 100)]);
+        return game.score;
+      };
+      expect(score(Date.UTC(2026, 5, 19), 30_000_016)).toBe(1_060_000);
+      expect(score(Date.UTC(2026, 5, 20), 30_000_016)).toBe(1_040_000);
+      expect(score(Date.UTC(2026, 5, 19), 30_000_017)).toBe(1_040_000);
+    });
+
+    it('takes the multipliers of the first or the rebalanced table', () => {
+      const settings = { circleSize: 4, approachRate: 9, overallDifficulty: 8, hpDrainRate: 6 };
+      const hddt = applied('HD', 'DT');
+      // First: HD 1.06, DT 1.1. Rebalanced: HD 1.04, DT 1.23.
+      expect(lazerScoreMultiplier(hddt, false, settings)).toBeCloseTo(1.166, 10);
+      expect(lazerScoreMultiplier(hddt, true, settings)).toBeCloseTo(1.04 * 1.23, 10);
+      // Custom rates: DT 1.3 is 1.06 first, 1.128 rebalanced; DA by its changes.
+      const dt13 = [{ acronym: 'DT', settings: { speed_change: 1.3 } }];
+      expect(lazerScoreMultiplier(dt13, false, settings)).toBeCloseTo(1.06, 10);
+      expect(lazerScoreMultiplier(dt13, true, settings)).toBeCloseTo(1.128, 10);
+      const da = [{ acronym: 'DA', settings: { approach_rate: 9.5 } }];
+      expect(lazerScoreMultiplier(da, false, settings)).toBe(0.5);
+      expect(lazerScoreMultiplier(da, true, settings)).toBeCloseTo(0.75, 10);
+    });
+  });
+
+  describe('failing', () => {
+    const circles = {
+      hp: 10,
+      hitObjects: ['100,100,1000,1,0', '300,100,1500,1,0', '300,300,2000,1,0'],
+    };
+
+    it('fails with SD on a miss, never with NF', () => {
+      const sd = lazerGame(circles, applied('SD'));
+      play(sd, tap(1500, 300, 100));
+      expect(sd.failed).toBe(true);
+      const nf = lazerGame(circles, applied('NF'));
+      play(nf, []);
+      expect(nf.failed).toBe(false);
+    });
+  });
+
+  describe('mods that change the beatmap', () => {
+    it('set the settings of Difficulty Adjust', () => {
+      const game = lazerGame({ hitObjects: ['100,100,1000,1,0'] }, [
+        {
+          acronym: 'DA',
+          settings: { overall_difficulty: 10, approach_rate: 10.5, extended_limits: true },
+        },
+      ]);
+      expect(game.hitWindows.hit300).toBe(19.5);
+      // As lazer computes it: 1200 - 750 × 1.1 is just below 375, truncated.
+      expect(game.beatmap.difficulty.preempt).toBe(374);
+    });
+  });
+});
