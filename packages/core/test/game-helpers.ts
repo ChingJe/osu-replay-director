@@ -25,13 +25,14 @@ export interface MapOptions {
 }
 
 /**
- * Builds and processes a beatmap: 120 BPM, SliderMultiplier 1.4 (0.28 px/ms),
+ * Builds and processes a beatmap (with the beatmap-changing ones of
+ * `mods`): 120 BPM, SliderMultiplier 1.4 (0.28 px/ms),
  * tick rate 1 (a tick every 140 px / 500 ms), no stacking.
  *
  * With the defaults: radius 36.49 (`RADIUS`), preempt 600, hit windows of
  * 32 / 76 / 120 whole milliseconds.
  */
-export function makeMap(options: MapOptions): ProcessedBeatmap {
+export function makeMap(options: MapOptions, mods: readonly AppliedMod[] = []): ProcessedBeatmap {
   const text = osuFile({
     difficulty: {
       HPDrainRate: options.hp ?? DEFAULT_DIFFICULTY.HPDrainRate,
@@ -43,7 +44,7 @@ export function makeMap(options: MapOptions): ProcessedBeatmap {
     ...(options.timingPoints ? { timingPoints: options.timingPoints } : {}),
     hitObjects: options.hitObjects,
   });
-  return processBeatmap(parseBeatmap(text));
+  return processBeatmap(parseBeatmap(text), { mods });
 }
 
 /** The score processor of a game that plays by stable's rules. */

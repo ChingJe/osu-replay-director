@@ -3,62 +3,14 @@
  * hit windows, hit policies, sliders, spinners, scoring and failing.
  */
 import { describe, expect, it } from 'vitest';
-import { parseBeatmap } from '../src/beatmap/parser.ts';
-import { createGame } from '../src/game/game.ts';
 import type { Game } from '../src/game/game.ts';
-import { playFrames } from '../src/game/playback.ts';
 import type { GameEvent, GameFrame } from '../src/game/types.ts';
-import { processBeatmap } from '../src/objects/process.ts';
 import { createRules } from '../src/rules/create.ts';
 import { lazerScoreMultiplier } from '../src/rules/lazer/multipliers.ts';
-import type { AppliedMod } from '../src/rules/mods.ts';
 import type { InputSource } from '../src/types.ts';
-import { DEFAULT_DIFFICULTY, osuFile } from '../../../test-support/osu-file.ts';
 import { judgements, ofType } from './game-helpers.ts';
-import type { MapOptions } from './game-helpers.ts';
+import { frame, lazerGame, play, results, tap } from './lazer-helpers.ts';
 import { applied } from './mods.ts';
-
-function lazerGame(
-  map: MapOptions,
-  mods: readonly AppliedMod[] = [],
-  playedAt?: number,
-  replayVersion?: number,
-): Game {
-  const rules = createRules({
-    client: 'lazer',
-    mods,
-    ...(playedAt !== undefined ? { playedAt } : {}),
-    ...(replayVersion !== undefined ? { replayVersion } : {}),
-  });
-  const text = osuFile({
-    difficulty: {
-      ...DEFAULT_DIFFICULTY,
-      ...(map.od !== undefined ? { OverallDifficulty: map.od } : {}),
-      ...(map.hp !== undefined ? { HPDrainRate: map.hp } : {}),
-    },
-    ...(map.timingPoints ? { timingPoints: map.timingPoints } : {}),
-    hitObjects: map.hitObjects,
-  });
-  const beatmap = processBeatmap(parseBeatmap(text), { mods: rules.mods });
-  return createGame(beatmap, { rules });
-}
-
-function frame(time: number, x: number, y: number, keys: readonly InputSource[] = []): GameFrame {
-  return { time, position: { x, y }, keys };
-}
-
-/** A tap of `left` at (x, y) at `time`: down at `time`, up 10 ms later. */
-function tap(time: number, x: number, y: number, key: InputSource = 'left'): GameFrame[] {
-  return [frame(time, x, y, [key]), frame(time + 10, x, y)];
-}
-
-function play(game: Game, frames: readonly GameFrame[]): GameEvent[] {
-  return playFrames(game, frames);
-}
-
-function results(events: readonly GameEvent[]): [number, unknown][] {
-  return judgements(events).map((event) => [event.objectIndex, event.result]);
-}
 
 describe("lazer's rules", () => {
   it('are made by createRules', () => {
@@ -72,13 +24,13 @@ describe("lazer's rules", () => {
     const circle = { od: 8.3, hitObjects: ['100,100,1000,1,0'] };
 
     it('are truncated to whole milliseconds for plays from 2025-07-10 on', () => {
-      const game = lazerGame(circle, [], Date.UTC(2025, 6, 10));
+      const game = lazerGame(circle, [], { playedAt: Date.UTC(2025, 6, 10) });
       expect(game.hitWindows.hit300).toBe(29.5);
       expect(results(play(game, tap(1030, 100, 100)))).toEqual([[0, 100]]);
     });
 
     it('are exact for plays before it', () => {
-      const game = lazerGame(circle, [], Date.UTC(2025, 6, 9));
+      const game = lazerGame(circle, [], { playedAt: Date.UTC(2025, 6, 9) });
       expect(game.hitWindows.hit300).toBeCloseTo(30.2, 4);
       expect(results(play(game, tap(1030, 100, 100)))).toEqual([[0, 300]]);
     });
@@ -289,18 +241,18 @@ describe("lazer's rules", () => {
     it('judge the tail of Strict Tracking like a circle before 2025-07-10', () => {
       const strict = applied('ST');
       const frames = [...follow(1000, 2000, ['left']), frame(2010, 0, 0)];
-      const before = play(lazerGame(slider, strict, Date.UTC(2025, 6, 9)), frames);
+      const before = play(lazerGame(slider, strict, { playedAt: Date.UTC(2025, 6, 9) }), frames);
       expect(ofType(before, 'sliderPoint').at(-1)).toMatchObject({ kind: 'tail', result: 300 });
-      const after = play(lazerGame(slider, strict, Date.UTC(2025, 6, 10)), frames);
+      const after = play(lazerGame(slider, strict, { playedAt: Date.UTC(2025, 6, 10) }), frames);
       expect(ofType(after, 'sliderPoint').at(-1)).toMatchObject({
         kind: 'tail',
         result: 'sliderTailHit',
       });
       // Losing the slider misses the tail at once: a miss, or a large tick miss.
       const lost = [...follow(1000, 1600, ['left']), frame(1616, 0, 0, ['left'])];
-      const lostBefore = play(lazerGame(slider, strict, Date.UTC(2025, 6, 9)), lost);
+      const lostBefore = play(lazerGame(slider, strict, { playedAt: Date.UTC(2025, 6, 9) }), lost);
       expect(ofType(lostBefore, 'sliderPoint').at(-1)).toMatchObject({ kind: 'tail', result: 0 });
-      const lostAfter = play(lazerGame(slider, strict, Date.UTC(2025, 6, 10)), lost);
+      const lostAfter = play(lazerGame(slider, strict, { playedAt: Date.UTC(2025, 6, 10) }), lost);
       expect(ofType(lostAfter, 'sliderPoint').at(-1)).toMatchObject({
         kind: 'tail',
         result: 'largeTickMiss',
@@ -373,7 +325,7 @@ describe("lazer's rules", () => {
     it('scores with the rebalanced multipliers from release 2026.620.0 on', () => {
       const circles = { hitObjects: ['100,100,1000,1,0', '300,100,1500,1,0'] };
       const score = (playedAt: number, version: number) => {
-        const game = lazerGame(circles, applied('HD'), playedAt, version);
+        const game = lazerGame(circles, applied('HD'), { playedAt, replayVersion: version });
         play(game, [...tap(1000, 100, 100), ...tap(1500, 300, 100)]);
         return game.score;
       };
