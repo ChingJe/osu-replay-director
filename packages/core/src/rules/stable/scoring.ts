@@ -33,11 +33,26 @@ const MOD_SCORE_MULTIPLIERS: readonly (readonly [readonly string[], number])[] =
   [['RX', 'AP'], 0],
 ];
 
-/** Product of the ScoreV1 multipliers of the given mods (duplicates count once). */
+/**
+ * Where ScoreV2 (the SV2 mod) differs from `MOD_SCORE_MULTIPLIERS`, as
+ * lazer's `OsuLegacyScoreSimulator.GetLegacyScoreMultiplier` gives it.
+ */
+const SCORE_V2_MULTIPLIERS: ReadonlyMap<string, number> = new Map([
+  ['NF', 1],
+  ['HR', 1.1],
+  ['DT', 1.2],
+]);
+
+/**
+ * Product of the score multipliers of the given mods (duplicates count
+ * once): ScoreV1's, or ScoreV2's with SV2 among them.
+ */
 export function modScoreMultiplier(mods: readonly AppliedMod[]): number {
+  const scoreV2 = hasMod(mods, 'SV2');
   let multiplier = 1;
   for (const [acronyms, value] of MOD_SCORE_MULTIPLIERS) {
-    if (acronyms.some((acronym) => hasMod(mods, acronym))) multiplier *= value;
+    if (!acronyms.some((acronym) => hasMod(mods, acronym))) continue;
+    multiplier *= (scoreV2 ? SCORE_V2_MULTIPLIERS.get(acronyms[0]!) : undefined) ?? value;
   }
   return multiplier;
 }

@@ -141,6 +141,17 @@ export function sliderResult(hitCount: number, totalCount: number): BaseResult {
   return hitCount * 2 >= totalCount ? 100 : 50;
 }
 
+/**
+ * ScoreV2's slider result: `sliderPointsResult`, but no better than the
+ * timing of a hit head (a head hit for a 100 makes the slider a 100 at
+ * best).
+ */
+export function scoreV2SliderResult(state: SliderJudgementState): BaseResult {
+  const result = sliderPointsResult(state);
+  const head = state.headTiming;
+  return head !== null && head > 0 && head < result ? head : result;
+}
+
 /** `sliderResult` of a finished slider's points (head included). */
 export function sliderPointsResult(state: SliderJudgementState): BaseResult {
   let hitCount = 0;

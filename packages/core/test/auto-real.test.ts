@@ -35,7 +35,7 @@ describeWithLocalData(
   [LOCAL_FILES.osuPaths, LOCAL_FILES.beatmapRecordsR1],
   () => {
     it(
-      'gets every object a 300 and the max combo, in every cursor style, with DT, HT or neither',
+      'gets every object a 300 and the max combo, in every cursor style, with DT, HT, HR, EZ or none',
       () => {
         const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
         const dir = localPath(LOCAL_FILES.beatmapRecordsR1);
@@ -48,7 +48,13 @@ describeWithLocalData(
           const file = beatmaps.get(record.checksum);
           if ((record.mode ?? 'osu') !== 'osu' || !file) continue;
           const parsed = parseBeatmap(readFileSync(file, 'utf8'));
-          for (const mods of [[], applied('DT'), applied('HT')]) {
+          for (const mods of [
+            [],
+            applied('DT'),
+            applied('HT'),
+            applied('HR'),
+            applied('EZ', 'DT'),
+          ]) {
             const rules = createRules({ client: 'stable', mods });
             const beatmap = processBeatmap(parsed, { mods: rules.mods });
             expect(beatmap.maxCombo, `${record.id}`).toBe(record.max_combo);

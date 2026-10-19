@@ -34,6 +34,8 @@ export interface SliderRuntime {
   readonly waiting: number[];
   /** The click source of the click that judged the head. */
   headSource: InputSource | null;
+  /** The timing result of the click or deadline that judged the head. */
+  headTiming: BaseResult | null;
   /** When the current tracking began; null while not tracked. */
   trackingSince: number | null;
   /** The slider's end time has passed. */
@@ -74,6 +76,7 @@ function createRuntime(slider: Slider, rules: SliderRules): SliderRuntime {
     judgedInOrder: 0,
     waiting: [],
     headSource: null,
+    headTiming: null,
     trackingSince: null,
     ended: false,
     finished: false,
@@ -235,6 +238,7 @@ export class SliderPlay {
   ): void {
     slider.state.headJudgedTime = time;
     if (source !== null) slider.headSource = source;
+    slider.headTiming = result;
     slider.tracker.headJudged?.(source);
     this.judgePoint(slider, slider.headIndex, this.rules.headResult(result), time, events);
     if (slider.waiting.length > 0 && !this.judge.ended) this.judgeWaiting(slider, time, events);
@@ -334,6 +338,7 @@ export class SliderPlay {
       slider: slider.slider,
       results: slider.results,
       headSource: slider.headSource,
+      headTiming: slider.headTiming,
     });
     this.judge.judgeObject(slider.slider, result, time, events);
   }

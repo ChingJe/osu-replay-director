@@ -4,8 +4,9 @@ import { clockRate, hasMod } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { RuleSet } from '../types.ts';
 import { StableHealthProcessor } from './health-processor.ts';
-import { hitWindows, resolveClick } from './judgement.ts';
+import { hitWindows, resolveClick, scoreV2SliderResult } from './judgement.ts';
 import { StableScoreProcessor } from './score-processor.ts';
+import { StableScoreV2Processor } from './score-v2.ts';
 import { stableSliderRules } from './slider.ts';
 import { spinnerDuration, spinnerHalfSpins, spinnerRequirement } from './spinner.ts';
 import { StableSpinnerModel } from './spinner-model.ts';
@@ -25,14 +26,19 @@ import { StableSpinnerModel } from './spinner-model.ts';
 const FAIL_ANIMATION = 1270;
 
 /**
- * Mods stable's rules judge as the game does: they leave the beatmap as it
- * is, and the rules handle what they change (speed, spun-out spinners,
- * failing). Mods that change the beatmap (HR, EZ, mirroring, ...) are only
- * judged correctly once that change is applied.
+ * Mods stable's rules judge as the game does: `processBeatmap` applies what
+ * HR and EZ change in the beatmap, the rules handle what the others change
+ * (speed, spun-out spinners, failing, extra lives, ScoreV2), and
+ * `assistedFrames` rebuilds the clicks that Relax replays leave out. AP is
+ * not among them: its cursor can only be approximated.
  */
 export const STABLE_SUPPORTED_MODS: ReadonlySet<string> = new Set([
   'CL',
   'NF',
+  'EZ',
+  'HR',
+  'RX',
+  'SV2',
   'HD',
   'FL',
   'DT',
@@ -44,6 +50,9 @@ export const STABLE_SUPPORTED_MODS: ReadonlySet<string> = new Set([
   'SO',
   'TD',
 ]);
+
+/** Mods stable's rules judge only approximately (see `STABLE_SUPPORTED_MODS`). */
+export const STABLE_APPROXIMATED_MODS: ReadonlySet<string> = new Set(['AP']);
 
 /**
  * Stable changed its spinners in its build of 2019-05-10. This is the only
@@ -64,7 +73,8 @@ const SPINNER_RULES_CHANGE = 20190510;
  *   of a slider per frame. Nothing happens between frames.
  * - Hit windows in whole milliseconds, stable's notelock, sliders tracked
  *   by the keys that own them and judged by the share of points hit,
- *   spinners counted in half rotations with a smoothed speed, ScoreV1, and
+ *   spinners counted in half rotations with a smoothed speed, ScoreV1 (or
+ *   ScoreV2 with SV2, which also caps a slider by its head's timing), and
  *   stable's health bar.
  *
  * `replayVersion` is the game version of a replay: spinners of builds
@@ -72,6 +82,7 @@ const SPINNER_RULES_CHANGE = 20190510;
  */
 export function createStableRules(mods: readonly AppliedMod[], replayVersion?: number): RuleSet {
   const oldSpinners = replayVersion !== undefined && replayVersion < SPINNER_RULES_CHANGE;
+  const scoreV2 = hasMod(mods, 'SV2');
   return {
     client: 'stable',
     mods,
@@ -81,7 +92,7 @@ export function createStableRules(mods: readonly AppliedMod[], replayVersion?: n
     timing: { scoringPoints: 'atNextFrame', deadlines: 'atNextFrame', maxPointsPerFrame: 1 },
     hitWindows: (difficulty) => hitWindows(difficulty.overallDifficulty),
     resolveClick,
-    slider: stableSliderRules,
+    slider: scoreV2 ? { ...stableSliderRules, result: scoreV2SliderResult } : stableSliderRules,
     spinner: {
       createModel: (spinner, difficulty) =>
         new StableSpinnerModel(
@@ -90,7 +101,8 @@ export function createStableRules(mods: readonly AppliedMod[], replayVersion?: n
           { clockRate: clockRate(mods), spunOut: hasMod(mods, 'SO'), oldFirstFrame: oldSpinners },
         ),
     },
-    createScoreProcessor: (beatmap) => new StableScoreProcessor(beatmap, mods),
+    createScoreProcessor: (beatmap) =>
+      scoreV2 ? new StableScoreV2Processor(beatmap, mods) : new StableScoreProcessor(beatmap, mods),
     createHealthProcessor: (beatmap) =>
       new StableHealthProcessor(beatmap, {
         mods,

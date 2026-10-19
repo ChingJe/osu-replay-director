@@ -7,7 +7,7 @@
 import { clamp } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 import type { Beatmap, BeatmapDifficulty, HitObjectData, SliderData } from '../beatmap/types.ts';
-import { normalizeMods } from '../rules/mods.ts';
+import { hasMod, normalizeMods } from '../rules/mods.ts';
 import type { AppliedMod } from '../rules/mods.ts';
 import {
   approachFadeIn,
@@ -39,6 +39,7 @@ const EARLY_VERSION_TIME_OFFSET = 24;
 const FIRST_LAZER_VERSION = 128;
 
 const PLAYFIELD_CENTRE: Readonly<Vec2> = { x: 256, y: 192 };
+const PLAYFIELD_HEIGHT = 384;
 
 /** Shallowly writable version of a processed type, for use while building it. */
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -105,18 +106,33 @@ interface Context {
   timeOffset: number;
   /** Converts a coordinate from the file to the value stable works with. */
   coordinate: (value: number) => number;
+  /** HR: objects are mirrored top to bottom. */
+  flipped: boolean;
+}
+
+/** The playfield position of an object placed at (`x`, `y`) in the file. */
+function placedPosition(x: number, y: number, context: Context): Vec2 {
+  const { coordinate } = context;
+  const placedY = coordinate(clamp(y, 0, 512));
+  return {
+    x: coordinate(clamp(x, 0, 512)),
+    y: context.flipped ? PLAYFIELD_HEIGHT - placedY : placedY,
+  };
 }
 
 function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
   const { beatmap, difficulty, timing, coordinate } = context;
   const time = data.time + context.timeOffset;
-  const position = { x: coordinate(clamp(data.x, 0, 512)), y: coordinate(clamp(data.y, 0, 512)) };
+  const position = placedPosition(data.x, data.y, context);
+  const headY = coordinate(clamp(data.y, 0, 512));
 
+  // Control points are relative to the head; HR mirrors them about it.
   const controlPoints: Vec2[] = [{ x: 0, y: 0 }];
   for (const point of data.curvePoints) {
+    const y = coordinate(point.y) - headY;
     controlPoints.push({
       x: coordinate(point.x) - position.x,
-      y: coordinate(point.y) - position.y,
+      y: context.flipped ? -y : y,
     });
   }
   const path = createSliderPath(
@@ -176,24 +192,20 @@ function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
 }
 
 function buildObject(data: HitObjectData, context: Context): Mutable<HitObject> {
-  const { coordinate, timeOffset } = context;
-  const time = data.time + timeOffset;
+  const time = data.time + context.timeOffset;
   switch (data.kind) {
     case 'slider':
       return buildSlider(data, context);
     case 'spinner': {
       // Spinners are always centred, whatever the file says.
-      const endTime = Math.max(time, data.endTime + timeOffset);
+      const endTime = Math.max(time, data.endTime + context.timeOffset);
       return {
         kind: 'spinner',
         ...baseFields(time, endTime, { ...PLAYFIELD_CENTRE }, { ...PLAYFIELD_CENTRE }),
       };
     }
     case 'circle': {
-      const position = {
-        x: coordinate(clamp(data.x, 0, 512)),
-        y: coordinate(clamp(data.y, 0, 512)),
-      };
+      const position = placedPosition(data.x, data.y, context);
       return { kind: 'circle', ...baseFields(time, time, position, { ...position }) };
     }
   }
@@ -247,21 +259,54 @@ export interface ProcessOptions {
   readonly mods?: readonly AppliedMod[];
 }
 
+/** HR multiplies OD, AR and HP by this, EZ by `EASY_RATIO` (as single-precision floats). */
+const HARD_ROCK_RATIO = Math.fround(1.4);
+/** HR multiplies CS by this instead. */
+const HARD_ROCK_CS_RATIO = Math.fround(1.3);
+const EASY_RATIO = 0.5;
+const MAX_SETTING = 10;
+
 /**
- * The difficulty settings as the mods leave them. This is where mods that
- * change the settings (HR, EZ, DA) will apply; none of the supported mods
- * does yet.
+ * The difficulty settings as the mods leave them, following osu!lazer's
+ * `ModHardRock`, `OsuModHardRock`, `ModEasy` and `OsuModEasy` (Copyright (c)
+ * ppy Pty Ltd, MIT Licence): HR multiplies CS by 1.3 and AR, OD and HP by
+ * 1.4, each capped at 10; EZ halves all four. The settings are single
+ * precision floats in both clients, and so are the products.
  */
-function difficultyWithMods(
+export function difficultyWithMods(
   settings: Readonly<BeatmapDifficulty>,
-  _mods: readonly AppliedMod[],
+  mods: readonly AppliedMod[],
 ): Readonly<BeatmapDifficulty> {
+  if (hasMod(mods, 'HR')) {
+    const harder = (value: number, ratio: number) =>
+      Math.min(Math.fround(Math.fround(value) * ratio), MAX_SETTING);
+    return {
+      ...settings,
+      circleSize: harder(settings.circleSize, HARD_ROCK_CS_RATIO),
+      approachRate: harder(settings.approachRate, HARD_ROCK_RATIO),
+      overallDifficulty: harder(settings.overallDifficulty, HARD_ROCK_RATIO),
+      hpDrainRate: harder(settings.hpDrainRate, HARD_ROCK_RATIO),
+    };
+  }
+  if (hasMod(mods, 'EZ')) {
+    const easier = (value: number) => Math.fround(Math.fround(value) * EASY_RATIO);
+    return {
+      ...settings,
+      circleSize: easier(settings.circleSize),
+      approachRate: easier(settings.approachRate),
+      overallDifficulty: easier(settings.overallDifficulty),
+      hpDrainRate: easier(settings.hpDrainRate),
+    };
+  }
   return settings;
 }
 
 /**
  * Processes a parsed beatmap into playable hit objects, with the effects of
- * `options.mods` on the beatmap itself. The input is not modified.
+ * `options.mods` on the beatmap itself: the settings HR and EZ change (see
+ * `difficultyWithMods`), and HR's mirroring of every object top to bottom
+ * (before stacking, as osu!lazer's `OsuModHardRock` does). The input is not
+ * modified.
  */
 export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): ProcessedBeatmap {
   const mods = normalizeMods(options.mods ?? []);
@@ -274,6 +319,7 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     timing,
     timeOffset,
     coordinate: beatmap.formatVersion >= FIRST_LAZER_VERSION ? (value) => value : Math.trunc,
+    flipped: hasMod(mods, 'HR'),
   };
 
   // Hand-edited files can list objects out of order. Array.prototype.sort is
@@ -328,6 +374,8 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     const levels = object.kind === 'spinner' ? 0 : stackHeight;
     // `0 * offsetPerLevel` would be -0.
     const shift = levels === 0 ? 0 : levels * offsetPerLevel;
+    // With HR the offset keeps its direction (up and left on the flipped
+    // playfield): HR replays only match when it does.
     const stackOffset = { x: shift, y: shift };
     object.stackHeight = stackHeight;
     object.stackOffset = stackOffset;
@@ -351,6 +399,7 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     formatVersion: beatmap.formatVersion,
     timeOffset,
     difficulty,
+    baseDifficulty: mods.length === 0 ? difficulty : processDifficulty(beatmap.difficulty),
     timing,
     breaks,
     hitObjects,

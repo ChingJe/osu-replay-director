@@ -47,7 +47,8 @@ export class StableScoreProcessor implements ScoreProcessor {
   private readonly counted: HitStatistics = {};
 
   constructor(beatmap: ProcessedBeatmap, mods: readonly AppliedMod[]) {
-    const difficulty = beatmap.difficulty;
+    // Stable computes the multiplier from the file's settings, before HR or EZ.
+    const difficulty = beatmap.baseDifficulty;
     this.difficultyMultiplier = difficultyMultiplier({
       hpDrainRate: difficulty.hpDrainRate,
       circleSize: difficulty.circleSize,

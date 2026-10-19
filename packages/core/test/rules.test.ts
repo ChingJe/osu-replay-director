@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { supportedMods, unsupportedMods } from '../src/rules/create.ts';
+import { approximateMods, supportedMods, unsupportedMods } from '../src/rules/create.ts';
 import { clockRate, hasMod, normalizeMods } from '../src/rules/mods.ts';
 import type { AppliedMod } from '../src/rules/mods.ts';
 import type { RuleSet, TrackingSample } from '../src/rules/types.ts';
@@ -182,10 +182,14 @@ describe('supportedMods', () => {
       'PF',
       'SO',
       'TD',
+      'HR',
+      'EZ',
+      'RX',
+      'SV2',
     ]) {
       expect(supportedMods('stable').has(acronym), acronym).toBe(true);
     }
-    for (const acronym of ['HR', 'EZ', 'MR', 'DA', 'RX', 'AP', 'SV2']) {
+    for (const acronym of ['MR', 'DA', 'AP']) {
       expect(supportedMods('stable').has(acronym), acronym).toBe(false);
     }
     expect(supportedMods('lazer').size).toBe(0);
@@ -194,9 +198,17 @@ describe('supportedMods', () => {
   it('names the mods that are not supported, normalised', () => {
     expect(unsupportedMods(applied('HD', 'DT', 'CL'), 'stable')).toEqual([]);
     expect(
-      unsupportedMods([{ acronym: 'mr' }, { acronym: 'HR' }, { acronym: 'hd' }], 'stable'),
-    ).toEqual(['HR', 'MR']);
+      unsupportedMods([{ acronym: 'mr' }, { acronym: 'DA' }, { acronym: 'hd' }], 'stable'),
+    ).toEqual(['DA', 'MR']);
     expect(unsupportedMods(applied('HD'), 'lazer')).toEqual(['HD']);
+  });
+
+  it('names Autopilot as judged only approximately, and not as unsupported', () => {
+    expect(approximateMods([{ acronym: 'ap' }, { acronym: 'HD' }], 'stable')).toEqual(['AP']);
+    expect(unsupportedMods(applied('AP'), 'stable')).toEqual([]);
+    expect(approximateMods(applied('HD', 'HR'), 'stable')).toEqual([]);
+    expect(approximateMods(applied('AP'), 'lazer')).toEqual([]);
+    expect(unsupportedMods(applied('AP'), 'lazer')).toEqual(['AP']);
   });
 });
 

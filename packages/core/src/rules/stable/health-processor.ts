@@ -3,7 +3,8 @@
  * failing: a judgement that leaves health at 0 fails the player, unless NF
  * is on; with SD any combo break fails, with PF also any 100 or 50.
  * Draining alone never fails: health stays at 0 until the next judgement,
- * which fails the player unless it brings health back up.
+ * which fails the player unless it brings health back up. With EZ the
+ * first two such failures spend an extra life instead and restore health.
  */
 
 import type { HitObject, ProcessedBeatmap } from '../../objects/types.ts';
@@ -13,6 +14,15 @@ import { affectsCombo, isHit } from '../results.ts';
 import type { HealthProcessor, Judgement } from '../types.ts';
 import { MAX_HEALTH, computeDrain, drainBetween, drainSegments, healthChange } from './health.ts';
 import type { DrainSegment, HealthMultipliers, HealthResult } from './health.ts';
+
+/** EZ: the times health may run out before the player fails. */
+const EASY_EXTRA_LIVES = 2;
+/**
+ * EZ: the health a spent extra life restores. Stable's documentation gives
+ * about 80 %; replays cannot tell it from full health (both give the same
+ * results on every EZ replay available).
+ */
+const EASY_REVIVED_HEALTH = 0.8 * MAX_HEALTH;
 
 /** What a judgement means for health; null when it does not change it. */
 function healthResult(judgement: Judgement): HealthResult | null {
@@ -70,6 +80,7 @@ export class StableHealthProcessor implements HealthProcessor {
   /** 100s, and 50s or misses, of objects in the current combo so far. */
   private comboHundreds = 0;
   private comboBad = 0;
+  private livesLeft: number;
 
   constructor(beatmap: ProcessedBeatmap, options: StableHealthOptions) {
     const { mods } = options;
@@ -77,6 +88,7 @@ export class StableHealthProcessor implements HealthProcessor {
     this.noFail = hasMod(mods, 'NF');
     this.perfect = hasMod(mods, 'PF');
     this.suddenDeath = this.perfect || hasMod(mods, 'SD');
+    this.livesLeft = hasMod(mods, 'EZ') ? EASY_EXTRA_LIVES : 0;
     const { drainRate, multipliers } = computeDrain(beatmap, options.spinnerHalfSpins);
     this.drainRate = drainRate;
     this.multipliers = multipliers;
@@ -99,7 +111,14 @@ export class StableHealthProcessor implements HealthProcessor {
     this.anchor = this.health;
     this.anchorTime = time;
     if (this.suddenDeath && failsSuddenDeath(judgement, this.perfect)) return true;
-    return !this.noFail && result !== null && this.health <= 0;
+    if (this.noFail || result === null || this.health > 0) return false;
+    if (this.livesLeft > 0) {
+      this.livesLeft--;
+      this.health = EASY_REVIVED_HEALTH;
+      this.anchor = this.health;
+      return false;
+    }
+    return true;
   }
 
   drainTo(time: number): null {

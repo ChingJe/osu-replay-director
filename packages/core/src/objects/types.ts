@@ -173,7 +173,14 @@ export interface ProcessedBeatmap {
   readonly formatVersion: number;
   /** Milliseconds added to every time of the file: 24 for formats before v5, otherwise 0. */
   readonly timeOffset: number;
+  /** Difficulty with the mods' changes (HR, EZ) applied. */
   readonly difficulty: ProcessedDifficulty;
+  /**
+   * The settings of the file before any mod changed them, clamped like
+   * `difficulty`. Stable's ScoreV1 difficulty multiplier is computed from
+   * these, whatever the mods.
+   */
+  readonly baseDifficulty: ProcessedDifficulty;
   readonly timing: TimingLookup;
   readonly breaks: readonly Readonly<BreakPeriod>[];
   /** Sorted by start time; objects with equal times keep their file order. */

@@ -5,12 +5,14 @@
 // Player names are never printed or written.
 //
 //   node scripts/verify-replays.mjs <replay folder> --songs <Songs folder>
-//     [--client stable|lazer|all] [--mods NM,HD,DT,...]
+//     [--client stable|lazer|all] [--mods NM,HD,DT,...] [--require HR,EZ]
 //     [--limit N] [--out mismatches.json] [--cache index.json]
 //
 // --client  which replays to play, default stable
 // --mods    replays whose mods (Classic aside) are all in this list; NM stands
-//           for no mod. Default: the mods that leave the beatmap unchanged.
+//           for no mod. Default: the mods stable's rules support (those that
+//           leave the beatmap unchanged, and HR and EZ).
+// --require replays with at least one of these mods (NM: no mod). Default: any.
 // --limit   play at most this many replays (in sorted file order)
 // --out     where to write the JSON report
 // --cache   where to cache the beatmap index (default: the system's temp folder)
@@ -18,14 +20,22 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { buildBeatmapIndex, defaultCachePath } from '../test-support/beatmap-index.ts';
-import { UNCHANGED_BEATMAP_MODS, verifyReplays } from '../test-support/replay-verification.ts';
+import {
+  BEATMAP_CHANGING_MODS,
+  UNCHANGED_BEATMAP_MODS,
+  verifyReplays,
+} from '../test-support/replay-verification.ts';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     songs: { type: 'string' },
     client: { type: 'string', default: 'stable' },
-    mods: { type: 'string', default: UNCHANGED_BEATMAP_MODS.join(',') },
+    mods: {
+      type: 'string',
+      default: [...UNCHANGED_BEATMAP_MODS, ...BEATMAP_CHANGING_MODS].join(','),
+    },
+    require: { type: 'string' },
     limit: { type: 'string' },
     out: { type: 'string' },
     cache: { type: 'string' },
@@ -68,6 +78,7 @@ const report = verifyReplays({
   beatmaps,
   client: values.client,
   mods: values.mods.split(','),
+  ...(values.require ? { requireAny: values.require.split(',') } : {}),
   ...(values.limit ? { limit: Number(values.limit) } : {}),
   onProgress: (played) => {
     if (played % 100 === 0) console.log(`  played ${played}`);
@@ -95,7 +106,12 @@ for (const [kind, n] of kinds.slice(0, 12)) console.log(`  ${String(n).padStart(
 if (values.out) {
   const output = {
     replayDir,
-    options: { client: values.client, mods: values.mods, limit: values.limit ?? null },
+    options: {
+      client: values.client,
+      mods: values.mods,
+      require: values.require ?? null,
+      limit: values.limit ?? null,
+    },
     ...report,
   };
   writeFileSync(path.resolve(values.out), `${JSON.stringify(output, null, 1)}\n`);

@@ -9,6 +9,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import {
+  assistedFrames,
   createGame,
   createRules,
   parseBeatmap,
@@ -18,6 +19,9 @@ import {
   replayFrames,
 } from '../packages/core/src/index.ts';
 import type { GameEvent, ProcessedBeatmap, Replay } from '../packages/core/src/index.ts';
+
+/** The mods that change the beatmap, which `processBeatmap` applies. */
+export const BEATMAP_CHANGING_MODS: readonly string[] = ['HR', 'EZ'];
 
 /** The mods that leave a beatmap unchanged, which the rules support. */
 export const UNCHANGED_BEATMAP_MODS: readonly string[] = [
@@ -123,6 +127,11 @@ export interface VerificationOptions {
    * no mod. Default: `UNCHANGED_BEATMAP_MODS`.
    */
   readonly mods?: readonly string[];
+  /**
+   * Only replays with at least one of these mods (Classic aside); `NM`
+   * stands for no mod. Default: no such condition.
+   */
+  readonly requireAny?: readonly string[];
   /** Play at most this many replays (in sorted file order). */
   readonly limit?: number;
   /** Called after every replay played, with the number so far. */
@@ -222,7 +231,7 @@ export function playReplay(replay: Replay, beatmapText: string): PlayedReplay {
     replayVersion: replay.version,
   });
   const beatmap = processBeatmap(parseBeatmap(beatmapText), { mods: rules.mods });
-  const frames = replayFrames(replay, beatmap.timeOffset);
+  const frames = assistedFrames(replayFrames(replay, beatmap.timeOffset), beatmap, rules);
   const first = frames[0]?.position;
   const game = createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) });
   const events = playFrames(game, frames);
@@ -266,6 +275,10 @@ export function verifyReplays(options: VerificationOptions): VerificationReport 
   const allowed = new Set(
     (options.mods ?? UNCHANGED_BEATMAP_MODS).map((mod) => mod.trim().toUpperCase()),
   );
+  const required =
+    options.requireAny === undefined
+      ? null
+      : new Set(options.requireAny.map((mod) => mod.trim().toUpperCase()));
   const limit = options.limit ?? Number.POSITIVE_INFINITY;
   const report: VerificationReport = {
     played: 0,
@@ -297,7 +310,12 @@ export function verifyReplays(options: VerificationOptions): VerificationReport 
     const acronyms = acronymsOf(replay);
     const modsAllowed =
       acronyms.length === 0 ? allowed.has('NM') : acronyms.every((acronym) => allowed.has(acronym));
-    if (!modsAllowed) {
+    const modsRequired =
+      required === null ||
+      (acronyms.length === 0
+        ? required.has('NM')
+        : acronyms.some((acronym) => required.has(acronym)));
+    if (!modsAllowed || !modsRequired) {
       report.skipped.mods++;
       continue;
     }

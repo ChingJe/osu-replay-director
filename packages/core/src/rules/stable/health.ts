@@ -198,8 +198,8 @@ function simulateAllHits(
 }
 
 /**
- * The drain rate and gain multipliers of a beatmap (without mods: HT only
- * scales the drain). Starting from `INITIAL_DRAIN_RATE` and multipliers of
+ * The drain rate and gain multipliers of a beatmap, at its HP as HR or EZ
+ * leave it (HT only scales the drain, see `drainSegments`). Starting from `INITIAL_DRAIN_RATE` and multipliers of
  * 1, a play that hits everything is simulated over and over:
  *
  * - When health gets as low as `DifficultyRange(HP, 0.975, 0.8, 0.3)` of

@@ -284,6 +284,11 @@ export interface SliderJudgementState {
   readonly results: readonly (HitResult | null)[];
   /** The click source of the click that judged the head; null when none did. */
   readonly headSource: InputSource | null;
+  /**
+   * The timing result of the click (or deadline) that judged the head;
+   * null while it is not judged.
+   */
+  readonly headTiming: BaseResult | null;
 }
 
 /** How sliders are tracked and judged. */
