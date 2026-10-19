@@ -173,6 +173,7 @@ describe('Auto on random maps', () => {
   describe('clearing the gap before a late slider head', () => {
     type Entry = Parameters<typeof clearBeforeLateHeads>[0][number];
     const slider = (endTime: number): HitObject => ({ kind: 'slider', endTime }) as HitObject;
+    const circle = { kind: 'circle' } as HitObject;
     let order = 0;
     const entry = (objectIndex: number, input: GameInput): Entry => ({
       input,
@@ -219,6 +220,33 @@ describe('Auto on random maps', () => {
       expect(release.input.time).toBe(998.5);
     });
 
+    it('moves a release out of a gap that only touches the one before it', () => {
+      // Missed from 999 (pressed at 1001) and from 1001 (pressed at 1003):
+      // half a millisecond before the second gap is inside the first.
+      const entries = [
+        key(0, 'press', 990, 'K2'),
+        key(1, 'press', 1001, 'K1'),
+        key(0, 'release', 1002, 'K2'),
+        key(2, 'press', 1003, 'K2'),
+      ];
+      clearBeforeLateHeads(entries, [slider(500), slider(1000), slider(1002)]);
+      const release = entries.find(({ input }) => input.type === 'release')!;
+      expect(release.input.time).toBe(998.5);
+    });
+
+    it('keeps a release after its press when that press ends the gap before', () => {
+      // Missed from 999 (pressed at 1001.7, by the release's own key) and
+      // from 1002 (pressed at 1004): the release fits between the two gaps.
+      const entries = [
+        key(1, 'press', 1001.7, 'K1'),
+        key(1, 'release', 1003, 'K1'),
+        key(2, 'press', 1004, 'K2'),
+      ];
+      clearBeforeLateHeads(entries, [circle, slider(1000), slider(1003)]);
+      const release = entries.find(({ input }) => input.type === 'release')!;
+      expect(release.input.time).toBeCloseTo(1001.85);
+    });
+
     it('moves a release out of the gap but never to or before its own press', () => {
       // The other key went down at 998.8 and comes up inside the gap.
       const entries = [
@@ -228,7 +256,7 @@ describe('Auto on random maps', () => {
         key(1, 'release', 999.9, 'K1'),
         key(2, 'press', 1000, 'K1'),
       ];
-      clearBeforeLateHeads(entries, [slider(500), slider(600), slider(1000)]);
+      clearBeforeLateHeads(entries, [circle, circle, slider(1000)]);
       const times = Object.fromEntries(
         entries.map(({ input }) => [
           `${input.type}${'source' in input ? input.source : ''}`,

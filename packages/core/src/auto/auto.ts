@@ -267,7 +267,8 @@ export function clearBeforeLateHeads(entries: Keyed[], objects: readonly HitObje
   }
   if (gaps.length === 0) return;
   // Gaps of objects milliseconds apart can overlap: merged, a release moved
-  // out of one is out of all of them.
+  // out of one is out of all of them. Gaps that only touch stay apart (the
+  // press ending the earlier one may be the release's own press).
   gaps.sort((a, b) => a.from - b.from);
   const merged: { from: number; to: number }[] = [];
   for (const gap of gaps) {
@@ -290,10 +291,23 @@ export function clearBeforeLateHeads(entries: Keyed[], objects: readonly HitObje
     }
     if (input.type === 'move') continue;
     const pressed = lastPress.get(input.source) ?? -Infinity;
-    // Half a millisecond before the gap, or halfway between the press and
-    // the gap when the press is closer to it than that.
-    const time = pressed < gap.from - 0.5 ? gap.from - 0.5 : (pressed + gap.from) / 2;
-    kept.push(pressed < gap.from ? { ...entry, input: { ...input, time } } : entry);
+    // Half a millisecond before the gap, or halfway between the gap and
+    // whichever is later of the press and the end of the gap before it, when
+    // that is closer than half a millisecond. Before a gap that the one
+    // before it touches, there is no room: the release goes before that one
+    // instead. Left alone when its press is inside the gap.
+    let k = g;
+    let time: number | undefined;
+    while (pressed < merged[k]!.from) {
+      const from = merged[k]!.from;
+      const free = Math.max(pressed, k > 0 ? merged[k - 1]!.to : -Infinity);
+      if (free < from) {
+        time = free < from - 0.5 ? from - 0.5 : (free + from) / 2;
+        break;
+      }
+      k--;
+    }
+    kept.push(time === undefined ? entry : { ...entry, input: { ...input, time } });
   }
   entries.length = 0;
   entries.push(...kept);
