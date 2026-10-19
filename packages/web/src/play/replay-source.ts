@@ -3,7 +3,14 @@
  * rules it is judged by, with what the user should know about them.
  */
 
-import { ReplayParseError, createRules, parseOsr, replayUrl, unsupportedMods } from '@ord/core';
+import {
+  ReplayParseError,
+  approximateMods,
+  createRules,
+  parseOsr,
+  replayUrl,
+  unsupportedMods,
+} from '@ord/core';
 import type { AppliedMod, Replay, ReplayInfo, RuleSet, RulesClient } from '@ord/core';
 import { fetchBytes } from '../fetch.ts';
 import { PlayLoadError } from './load.ts';
@@ -39,6 +46,14 @@ export function replayNotices(replay: {
     notices.push({
       label: `${list}: judgement later`,
       detail: `Judgement with ${list} is not supported yet: the replay plays, but its results may differ from the game.`,
+    });
+  }
+  const approximated = approximateMods(replay.mods, REPLAY_RULES);
+  if (approximated.length > 0) {
+    const list = approximated.join(', ');
+    notices.push({
+      label: `${list}: approximate`,
+      detail: `The game does not record the cursor of ${list} in a replay: it is rebuilt from Auto's, so the results may differ from the game.`,
     });
   }
   return notices;

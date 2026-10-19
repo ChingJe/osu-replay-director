@@ -105,9 +105,17 @@ export function syntheticReplayFrames(osuText: string): ReplayFrame[] {
   return frames.map((frame) => ({ ...frame, time: Math.round(frame.time) }));
 }
 
-/** The `.osr` file of the synthetic replay for the beatmap `osuText`. */
-export function syntheticReplayFile(osuText: string): Uint8Array {
+/**
+ * The `.osr` file of the synthetic replay for the beatmap `osuText`, with
+ * stable's mod bits `modsBits` (none by default; mods that change neither
+ * the beatmap nor the judgement keep the header right) and `timestamp`.
+ */
+export function syntheticReplayFile(
+  osuText: string,
+  options: { modsBits?: number; timestamp?: number } = {},
+): Uint8Array {
   return osrFile({
+    ...options,
     beatmapMd5: syntheticBeatmapMd5(osuText),
     playerName: 'Synthetic Player',
     counts: SYNTHETIC_REPLAY_RESULT.counts,

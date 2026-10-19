@@ -28,6 +28,7 @@
  *   playfield (osu! pixels): follow points, judgement sprites, hit objects,
  *     slider balls and follow circles, approach circles
  *   spinners (virtual 640x480 pixels)
+ *   the Flashlight mod's darkness (frame pixels)
  *   HUD elements (placed in the output frame, sized in skin pixels)
  *   cursor trail, cursor (frame pixels)
  */
@@ -37,6 +38,7 @@ import type { HitObject } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { Cursor } from './cursor.ts';
+import { FlashlightOverlay } from './flashlight.ts';
 import type { HudElementId } from './hud/element.ts';
 import { Hud } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
@@ -77,6 +79,7 @@ export class GameRenderer {
   private readonly dim = new Graphics();
   private readonly playfield = new Container();
   private readonly spinnerLayer = new Container();
+  private readonly flashlight = new FlashlightOverlay();
   private readonly hud: Hud;
   private readonly cursor: Cursor;
   private readonly dimAmount: number;
@@ -229,7 +232,7 @@ export class GameRenderer {
 
     this.hud = new Hud(textures, skin.ini);
     this.cursor = new Cursor(textures, skin.ini, config.options.cursorSize ?? 1);
-    this.stage.addChild(this.hud.container, this.cursor.container);
+    this.stage.addChild(this.flashlight.container, this.hud.container, this.cursor.container);
 
     const difficulty = beatmap.difficulty;
     this.objectWindows = objectLifetimes(this.objects, difficulty.preempt, config.hitWindows.hit50);
@@ -275,6 +278,7 @@ export class GameRenderer {
     this.playfield.scale.set(layout.scale);
     this.spinnerLayer.position.set(layout.virtualX, layout.virtualY);
     this.spinnerLayer.scale.set(layout.scale);
+    this.flashlight.layout(layout);
     // Rasterised parts are made for the size the frame is actually shown at.
     this.hud.layout({ frame: layout, resolution: resolution * fit.scale });
 
@@ -300,6 +304,7 @@ export class GameRenderer {
     this.syncViews(time);
     this.updateViews(time, frame.objects);
     this.updateFollowPoints(time);
+    this.flashlight.update(frame.flashlight ?? null);
     this.hud.update(frame.hud, time);
     this.cursor.update(frame.cursor, this.layout, now);
     this.renderer.render(this.stage);
@@ -434,6 +439,7 @@ export class GameRenderer {
     for (const view of this.followPool) view.destroy();
     this.followPool.length = 0;
 
+    this.flashlight.destroy();
     this.hud.destroy();
     this.cursor.destroy();
     this.stage.destroy({ children: true });

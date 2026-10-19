@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
 import {
   SYNTHETIC_MAX_COMBO,
   SYNTHETIC_OBJECT_COUNT,
@@ -20,39 +21,6 @@ import {
 
 let launched: LaunchedApp;
 let page: Page;
-
-type Snapshot = NonNullable<ReturnType<NonNullable<Window['__ordTest']>['playback']>>;
-
-function snapshot(): Promise<Snapshot | null> {
-  return page.evaluate(() => window.__ordTest?.playback() ?? null);
-}
-
-/** Waits until the playback's state satisfies `done`, polling the hook. */
-async function waitForPlayback(
-  done: (state: Snapshot) => boolean,
-  timeout = 60_000,
-): Promise<Snapshot> {
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    const state = await snapshot();
-    if (state && done(state)) return state;
-    if (Date.now() > deadline) {
-      throw new Error(`Timed out waiting for the playback: ${JSON.stringify(state)}`);
-    }
-    await page.waitForTimeout(100);
-  }
-}
-
-/** Moves the playhead to `time` by clicking the timeline (the playback is paused). */
-async function clickTimeline(time: number, range: Snapshot['range']): Promise<void> {
-  const box = await page.locator('[data-player="timeline"]').boundingBox();
-  if (!box) throw new Error('The timeline is not visible.');
-  const fraction = (time - range.start) / (range.end - range.start);
-  await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2);
-  await waitForPlayback((state) => !state.playing && Math.abs(state.time - time) < 60);
-  // Let a few frames draw the new time.
-  await page.waitForTimeout(300);
-}
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -90,12 +58,15 @@ describe('Auto playback', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Enter');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    await waitForPlayback((state) => state.playing);
+    await waitForPlayback(page, (state) => state.playing);
     // Key 6 is the fastest speed, 2x.
     await page.keyboard.press('Digit6');
-    await waitForPlayback((state) => state.speed === 2);
+    await waitForPlayback(page, (state) => state.speed === 2);
 
-    const end = await waitForPlayback((state) => !state.playing && state.time >= state.range.end);
+    const end = await waitForPlayback(
+      page,
+      (state) => !state.playing && state.time >= state.range.end,
+    );
     expect(end.status).toBe('completed');
     expect(end.objectCount).toBe(SYNTHETIC_OBJECT_COUNT);
     expect(end.judged).toBe(SYNTHETIC_OBJECT_COUNT);
@@ -111,25 +82,25 @@ describe('Auto playback', () => {
   });
 
   it('shows the circles, the slider and the spinner where the playhead is moved', async () => {
-    const { range } = (await snapshot())!;
+    const { range } = (await playbackSnapshot(page))!;
     await mkdir(screenshotDir, { recursive: true });
     for (const [name, time] of Object.entries(SYNTHETIC_TIMES)) {
-      await clickTimeline(time, range);
+      await clickTimeline(page, time, range);
       await page.screenshot({ path: path.join(screenshotDir, `playback-${name}.png`) });
     }
     // Moved back into the map, the objects before the playhead are judged and the rest are not.
-    const middle = await snapshot();
+    const middle = await playbackSnapshot(page);
     expect(middle?.judged).toBe(4);
     expect(middle?.counts.count300).toBe(4);
   });
 
   it('steps frames and jumps with the keyboard while paused', async () => {
-    const before = (await snapshot())!;
+    const before = (await playbackSnapshot(page))!;
     await page.keyboard.press('Period');
-    const stepped = await waitForPlayback((state) => state.time !== before.time);
+    const stepped = await waitForPlayback(page, (state) => state.time !== before.time);
     expect(stepped.time - before.time).toBeCloseTo(1000 / 60, 0);
     await page.keyboard.press('Shift+ArrowLeft');
-    const jumped = await waitForPlayback((state) => state.time !== stepped.time);
+    const jumped = await waitForPlayback(page, (state) => state.time !== stepped.time);
     expect(jumped.time - stepped.time).toBeCloseTo(-5000, 0);
     expect(jumped.playing).toBe(false);
   });
@@ -208,12 +179,12 @@ describe('Auto playback', () => {
 
   it('pauses when the window is hidden', async () => {
     await page.keyboard.press('Space');
-    await waitForPlayback((state) => state.playing);
+    await waitForPlayback(page, (state) => state.playing);
     await page.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    const paused = await waitForPlayback((state) => !state.playing, 5000);
+    const paused = await waitForPlayback(page, (state) => !state.playing, 5000);
     expect(paused.status).not.toBe('running');
     // Back to the real property: shown again, it stays paused.
     await page.evaluate(() => {
@@ -221,7 +192,7 @@ describe('Auto playback', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await page.waitForTimeout(200);
-    expect((await snapshot())?.playing).toBe(false);
+    expect((await playbackSnapshot(page))?.playing).toBe(false);
   });
 
   it('goes back to the library with Esc and logged no console errors', async () => {

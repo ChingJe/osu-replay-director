@@ -121,22 +121,38 @@ describe('describing a replay', () => {
 
 describe('the judgement of a replay', () => {
   it('has nothing to say about stable replays with mods that leave the beatmap alone', () => {
-    for (const acronyms of [['CL'], ['HD', 'DT', 'CL'], ['NC', 'FL', 'NF', 'CL'], ['HT', 'SO']]) {
+    for (const acronyms of [
+      ['CL'],
+      ['HD', 'DT', 'CL'],
+      ['NC', 'FL', 'NF', 'CL'],
+      ['HT', 'SO'],
+      ['HD', 'HR', 'CL'],
+      ['EZ', 'RX', 'SV2'],
+    ]) {
       const mods = acronyms.map((acronym) => ({ acronym }));
       expect(replayNotices({ client: 'stable', mods }), acronyms.join()).toEqual([]);
     }
   });
 
-  it('says when the beatmap-changing mods are not judged yet', () => {
+  it('says when mods are not judged yet', () => {
     const notices = replayNotices({
       client: 'stable',
-      mods: [{ acronym: 'HD' }, { acronym: 'HR' }, { acronym: 'CL' }],
+      mods: [{ acronym: 'HD' }, { acronym: 'MR' }, { acronym: 'CL' }],
     });
-    expect(notices.map((notice) => notice.label)).toEqual(['HR: judgement later']);
-    expect(notices[0]?.detail).toMatch(/HR is not supported yet/);
+    expect(notices.map((notice) => notice.label)).toEqual(['MR: judgement later']);
+    expect(notices[0]?.detail).toMatch(/MR is not supported yet/);
     expect(
-      replayNotices({ client: 'stable', mods: [{ acronym: 'EZ' }, { acronym: 'MR' }] })[0]?.label,
-    ).toBe('EZ, MR: judgement later');
+      replayNotices({
+        client: 'stable',
+        mods: [{ acronym: 'EZ' }, { acronym: 'MR' }, { acronym: 'DA' }],
+      })[0]?.label,
+    ).toBe('DA, MR: judgement later');
+  });
+
+  it("says that Autopilot's cursor is only approximated", () => {
+    const notices = replayNotices({ client: 'stable', mods: [{ acronym: 'AP' }] });
+    expect(notices.map((notice) => notice.label)).toEqual(['AP: approximate']);
+    expect(notices[0]?.detail).toMatch(/rebuilt from Auto's/);
   });
 
   it("says that lazer replays are judged by stable's rules", () => {

@@ -110,6 +110,17 @@ export interface CursorState {
   pressed: boolean;
 }
 
+/** The Flashlight mod's light (see `play/flashlight.ts`). */
+export interface FlashlightState {
+  /** Centre in osu! pixels. */
+  x: number;
+  y: number;
+  /** Radius of the fully lit circle in osu! pixels; it fades out to 1.4 times that. */
+  radius: number;
+  /** How much darker the lit area is, 0 to 1 (while a slider is followed). */
+  dim: number;
+}
+
 /** The song progress pie next to the accuracy. */
 export interface SongProgressState {
   /** 0-1 through the intro when `intro`, otherwise through the play. */
@@ -150,6 +161,8 @@ export interface RenderFrame {
   time: number;
   /** Null hides the cursor and its trail. */
   cursor: CursorState | null;
+  /** The Flashlight mod's light; null or absent without the mod. */
+  flashlight?: FlashlightState | null;
   hud: HudState;
   /** One state per hit object, indexed like `beatmap.hitObjects`. */
   objects: readonly ObjectPlayState[];

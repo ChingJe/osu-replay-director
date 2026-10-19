@@ -21,7 +21,7 @@
  * everything before it is played exactly as it would have been.
  */
 
-import { playFrames } from '@ord/core';
+import { hasMod, playFrames } from '@ord/core';
 import type { Game, GameEvent, GameFrame, ProcessedBeatmap } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
@@ -29,6 +29,8 @@ import type { SoundHandle } from '../audio/sample-bank.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { RenderFrame, RenderNotification } from '../render/types.ts';
 import { countdownAt, countdownSections } from './countdown.ts';
+import { flashlightAt, flashlightTimeline } from './flashlight.ts';
+import type { FlashlightTimeline } from './flashlight.ts';
 import type { CountdownSection } from './countdown.ts';
 import { PlayStates } from './play-states.ts';
 import { songProgressAt, songProgressBounds } from './song-progress.ts';
@@ -129,14 +131,20 @@ export class PlaybackSession {
   private readonly progressBounds: SongProgressBounds;
   /** Playback speed on top of the mods' clock rate (1 = normal). */
   private speed = 1;
+  /** Where the Flashlight mod's light is over the playback; null without the mod. */
+  private readonly flashlight: FlashlightTimeline | null;
 
   constructor(options: SessionOptions) {
     this.options = options;
     this.renderer = options.renderer;
     this.beatmap = options.beatmap;
     this.frames = options.frames;
-    this.sounds = soundTimeline(playFrames(options.createGame(), this.frames), this.beatmap);
+    const events = playFrames(options.createGame(), this.frames);
+    this.sounds = soundTimeline(events, this.beatmap);
     this.engine = options.createGame();
+    this.flashlight = hasMod(this.engine.mods, 'FL')
+      ? flashlightTimeline(this.beatmap, this.frames, events)
+      : null;
     this.modsRate = this.engine.clockRate;
     this.states = new PlayStates(this.beatmap);
     this.frame = {
@@ -470,6 +478,7 @@ export class PlaybackSession {
       y: engine.cursor.y,
       pressed: this.current !== 'completed' && engine.held,
     };
+    frame.flashlight = this.flashlight === null ? null : flashlightAt(this.flashlight, now);
     this.renderer.render(frame);
     this.notifications.length = 0;
   }

@@ -2,8 +2,10 @@
 // are imported through the import dialog; the replay of the set's
 // difficulty is listed under it and played to the end, and its final
 // judgement counts and max combo must equal the replay's header (which was
-// worked out by hand, see `synthetic-replay.ts`). A replay whose beatmap is
-// not in the library is listed with the beatmap's MD5 instead.
+// worked out by hand, see `synthetic-replay.ts`). The same replay with
+// Flashlight is paused at a few moments for screenshots of the light, and
+// an Autopilot replay is marked as judged approximately. A replay whose
+// beatmap is not in the library is listed with the beatmap's MD5 instead.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -12,7 +14,8 @@ import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { clickTimeline, waitForPlayback } from './player.ts';
+import { SYNTHETIC_TIMES, clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
   SYNTHETIC_REPLAY_RESULT,
   syntheticBeatmapMd5,
@@ -22,30 +25,19 @@ import {
 let launched: LaunchedApp;
 let page: Page;
 
-type Snapshot = NonNullable<ReturnType<NonNullable<Window['__ordTest']>['playback']>>;
-
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const MISSING_MD5 = 'f0e1d2c3b4a5968778695a4b3c2d1e0f';
-/** Stable's mod bit of Hard Rock. */
-const HARD_ROCK = 16;
+/** Stable's mod bits of Flashlight and Autopilot. */
+const FLASHLIGHT = 1024;
+const AUTOPILOT = 8192;
 
-function snapshot(): Promise<Snapshot | null> {
-  return page.evaluate(() => window.__ordTest?.playback() ?? null);
-}
-
-async function waitForPlayback(
-  done: (state: Snapshot) => boolean,
-  timeout = 60_000,
-): Promise<Snapshot> {
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    const state = await snapshot();
-    if (state && done(state)) return state;
-    if (Date.now() > deadline) {
-      throw new Error(`Timed out waiting for the playback: ${JSON.stringify(state)}`);
-    }
-    await page.waitForTimeout(100);
-  }
+/** Goes back to the library and plays the `index`-th replay listed under the beatmap. */
+async function openReplay(index: number): Promise<void> {
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"] [data-replay]');
+  const rows = page.locator('.library-set:not(.library-unmatched) [data-replay]');
+  await rows.nth(index).locator('[data-action="play-replay"]').click();
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
 }
 
 beforeAll(async () => {
@@ -65,7 +57,8 @@ describe('replays', () => {
     const files = {
       set: path.join(picked, 'Synthetic Artist - Synthetic Song.osz'),
       replay: path.join(picked, 'Synthetic Player - Synthetic Song.osr'),
-      hardRock: path.join(picked, 'Synthetic Player - Synthetic Song HR.osr'),
+      flashlight: path.join(picked, 'Synthetic Player - Synthetic Song FL.osr'),
+      autopilot: path.join(picked, 'Synthetic Player - Synthetic Song AP.osr'),
       missing: path.join(picked, 'Someone - Another Song [Insane].osr'),
     };
     await writeFile(
@@ -80,11 +73,15 @@ describe('replays', () => {
     );
     await writeFile(files.replay, syntheticReplayFile(OSU_TEXT));
     await writeFile(
-      files.hardRock,
+      files.flashlight,
+      syntheticReplayFile(OSU_TEXT, { modsBits: FLASHLIGHT, timestamp: Date.UTC(2021, 0, 1) }),
+    );
+    await writeFile(
+      files.autopilot,
       osrFile({
         beatmapMd5: syntheticBeatmapMd5(OSU_TEXT),
         playerName: 'Synthetic Player',
-        modsBits: HARD_ROCK,
+        modsBits: AUTOPILOT,
         timestamp: Date.UTC(2020, 0, 1),
         frames: [{ time: 0, x: 256, y: 192, buttons: 0 }],
       }),
@@ -107,13 +104,14 @@ describe('replays', () => {
         text: row.textContent,
       })),
     );
-    expect(listed).toHaveLength(2);
+    expect(listed).toHaveLength(3);
     expect(listed.every((row) => row.md5 === md5)).toBe(true);
-    // Newest first: the synthetic replay (2026), then the HR one (2020).
+    // Newest first: the synthetic replay (2026), the FL one (2021), the AP one (2020).
     expect(listed[0]?.text).toContain('Synthetic Player');
     expect(listed[0]?.text).toContain('3 / 1 / 0 / 1');
     expect(listed[0]?.text).toContain('5x');
-    expect(listed[1]?.text).toContain('HR');
+    expect(listed[1]?.text).toContain('FL');
+    expect(listed[2]?.text).toContain('AP');
 
     const unmatched = await page.$$eval('#unmatched-replays [data-replay]', (rows) =>
       rows.map((row) => ({
@@ -135,14 +133,17 @@ describe('replays', () => {
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     expect(await page.textContent('.playback-title')).toContain('Synthetic Player · NM');
     expect(await page.$$('.playback-notice')).toHaveLength(0);
-    await waitForPlayback((state) => state.playing);
+    await waitForPlayback(page, (state) => state.playing);
     // Key 6 is the fastest speed, 2x.
     await page.keyboard.press('Digit6');
-    await waitForPlayback((state) => state.speed === 2);
-    await waitForPlayback((state) => state.time > 2600);
+    await waitForPlayback(page, (state) => state.speed === 2);
+    await waitForPlayback(page, (state) => state.time > 2600);
     await page.screenshot({ path: path.join(screenshotDir, 'replay-playing.png') });
 
-    const end = await waitForPlayback((state) => !state.playing && state.time >= state.range.end);
+    const end = await waitForPlayback(
+      page,
+      (state) => !state.playing && state.time >= state.range.end,
+    );
     const { counts, maxCombo } = SYNTHETIC_REPLAY_RESULT;
     expect(end.status).toBe('completed');
     expect(end.counts).toEqual({
@@ -154,16 +155,30 @@ describe('replays', () => {
     expect(end.maxCombo).toBe(maxCombo);
   });
 
-  it('marks a replay with mods whose judgement is not supported yet', async () => {
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#beatmap-sets[data-state="ready"] [data-replay]');
-    const rows = page.locator('.library-set:not(.library-unmatched) [data-replay]');
-    await rows.nth(1).locator('[data-action="play-replay"]').click();
-    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    expect(await page.textContent('.playback-title')).toContain('Synthetic Player · HR');
+  it('shows the light of a Flashlight replay, dimmed on the slider and wide in the break', async () => {
+    await openReplay(1);
+    expect(await page.textContent('.playback-title')).toContain('Synthetic Player · FL');
+    expect(await page.$$('.playback-notice')).toHaveLength(0);
+    await waitForPlayback(page, (state) => state.playing);
+    await page.keyboard.press('Space');
+    const { range } = await waitForPlayback(page, (state) => !state.playing);
+    const shots = [
+      { time: SYNTHETIC_TIMES.circles + 100, name: 'replay-flashlight.png' },
+      { time: SYNTHETIC_TIMES.sliderMiddle, name: 'replay-flashlight-slider.png' },
+      { time: 4300, name: 'replay-flashlight-break.png' },
+    ];
+    for (const { time, name } of shots) {
+      await clickTimeline(page, time, range);
+      await page.screenshot({ path: path.join(screenshotDir, name) });
+    }
+  });
+
+  it("marks an Autopilot replay's judgement as approximate", async () => {
+    await openReplay(2);
+    expect(await page.textContent('.playback-title')).toContain('Synthetic Player · AP');
     expect(
       await page.$$eval('.playback-notice', (items) => items.map((i) => i.textContent)),
-    ).toEqual(['HR: judgement later']);
+    ).toEqual(['AP: approximate']);
   });
 
   it('goes back to the library and logged no console errors', async () => {
