@@ -1,0 +1,164 @@
+/** Lazer's health and failing: drain, combo ends, the fail conditions of the mods. */
+import { describe, expect, it } from 'vitest';
+import type { GameFrame } from '../src/game/types.ts';
+import type { AppliedMod } from '../src/rules/mods.ts';
+import { lazerCombos } from '../src/rules/lazer/health.ts';
+import { makeMap } from './game-helpers.ts';
+import { frame, lazerGame, play, tap } from './lazer-helpers.ts';
+import { applied } from './mods.ts';
+
+/** Circles every 500 ms from 1000, along y = 100. */
+const circles = (count: number, hp = 6) => ({
+  hp,
+  hitObjects: Array.from({ length: count }, (_v, i) => `${100 + i * 10},100,${1000 + i * 500},1,0`),
+});
+/** Taps every circle of `circles` from index `from` on. */
+const tapAll = (count: number, from = 0) =>
+  Array.from({ length: count - from }, (_v, j) =>
+    tap(1000 + (j + from) * 500, 100 + (j + from) * 10, 100),
+  ).flat();
+
+describe("lazer's combo flags for health", () => {
+  it('start combos on the first object, after spinners and by flag, not after breaks', () => {
+    const map = makeMap({
+      events: ['2,1800,4800'],
+      hitObjects: [
+        '100,100,1000,1,0',
+        '100,100,1500,12,0,1700',
+        '100,100,2000,1,0',
+        '100,100,5000,1,0',
+        '100,100,5500,5,0',
+        '100,100,6000,1,0',
+      ],
+    });
+    expect(lazerCombos(map)).toEqual([
+      { newCombo: true, lastInCombo: false },
+      // The spinner carries its flag but starts no numbered combo; the
+      // circle after it starts one, which ends the spinner's.
+      { newCombo: true, lastInCombo: true },
+      { newCombo: true, lastInCombo: false },
+      // After the break: nothing forced.
+      { newCombo: false, lastInCombo: true },
+      { newCombo: true, lastInCombo: false },
+      // The last object of the beatmap ends no combo.
+      { newCombo: false, lastInCombo: false },
+    ]);
+  });
+});
+
+describe("lazer's health", () => {
+  it('drains between objects, and gains on hits', () => {
+    const game = lazerGame(circles(4, 8));
+    play(game, [...tap(1000, 100, 100), frame(2400, 0, 0)]);
+    // Two circles missed and 1.4 s of drain.
+    expect(game.health).toBeLessThan(0.7);
+    const hit = lazerGame(circles(4, 8));
+    play(hit, [...tapAll(3), frame(2400, 0, 0)]);
+    const drained = lazerGame(circles(4, 8));
+    play(drained, [...tap(1000, 100, 100), frame(1990, 0, 0)]);
+    // Drained during the half second before the second circle's time.
+    expect(drained.health).toBeLessThan(1);
+  });
+
+  it('gives a bonus to a hit that ends a combo', () => {
+    // A miss first lowers the bar. Then a combo of two: the first hit gains
+    // 0.03, the second ends the combo and gains 0.07 more for its perfect combo.
+    const map = {
+      hp: 5,
+      hitObjects: [
+        '100,100,1000,1,0',
+        '110,100,1500,5,0',
+        '120,100,1600,1,0',
+        '130,100,2000,5,0',
+        '140,100,2100,1,0',
+      ],
+    };
+    const game = lazerGame(map);
+    const healthAfter = (frames: readonly GameFrame[]) => {
+      for (const at of frames) game.applyFrame(at);
+      return game.health;
+    };
+    const missed = healthAfter([frame(1300, 0, 0)]);
+    const first = healthAfter(tap(1500, 110, 100)) - missed;
+    const second = healthAfter(tap(1600, 120, 100)) - (missed + first);
+    expect(second - first).toBeGreaterThan(0.065);
+  });
+
+  it('multiplies gains with Classic health', () => {
+    const health = (mods: readonly AppliedMod[]) => {
+      const game = lazerGame(circles(6, 5), mods);
+      play(game, [...tapAll(6, 3), frame(3600, 0, 0)]);
+      return game.health;
+    };
+    // Misses take the same away; Classic's hits give more than 0.03 each.
+    const classic = health([{ acronym: 'CL', settings: { classic_health: true } }]);
+    const fixed = health([{ acronym: 'CL', settings: { classic_health: false } }]);
+    expect(classic).not.toBeCloseTo(fixed, 4);
+  });
+
+  /** Plays `circles(count, 10)` missing all, a frame every 500 ms; the game. */
+  const missAll = (count: number, mods: readonly AppliedMod[], until = 1200 + count * 500) => {
+    const game = lazerGame(circles(count, 10), mods);
+    for (let time = 1200; time <= until; time += 500) game.applyFrame(frame(time, 0, 0));
+    return game;
+  };
+
+  it('fails on a miss that empties the bar, and EZ refills it while it has lives', () => {
+    // HP 10: four misses (and the drain) empty the bar; at EZ's HP 5 seven.
+    expect(missAll(6, []).failed).toBe(true);
+    expect(missAll(6, applied('NF')).failed).toBe(false);
+    expect(missAll(14, [{ acronym: 'EZ', settings: { retries: 0 } }]).failed).toBe(true);
+    expect(missAll(12, [{ acronym: 'EZ', settings: { retries: 1 } }]).failed).toBe(false);
+    expect(missAll(20, [{ acronym: 'EZ', settings: { retries: 1 } }]).failed).toBe(true);
+    expect(missAll(20, applied('EZ')).failed).toBe(false);
+  });
+
+  it('lets EZ refill the bar before NF keeps the player from failing', () => {
+    // Just after the bar first empties (the seventh miss at EZ's HP 5).
+    expect(missAll(20, applied('NF'), 4200).health).toBe(0);
+    expect(missAll(20, applied('EZ', 'NF'), 4200).health).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the fail conditions of lazer’s mods', () => {
+  it('fail Perfect on a missed slider tail', () => {
+    // A slider from 1000 to 2000: the head and tick are hit, the key goes up before the tail.
+    const slider = { hitObjects: ['100,100,1000,2,0,L|380:100,1,280'] };
+    const frames = [];
+    for (let time = 1000; time <= 1600; time += 16) {
+      frames.push(frame(time, 100 + 0.28 * (time - 1000), 100, ['left']));
+    }
+    frames.push(frame(1616, 270, 100), frame(2100, 0, 0));
+    expect(play(lazerGame(slider, applied('PF')), frames)).toBeTruthy();
+    const pf = lazerGame(slider, applied('PF'));
+    play(pf, frames);
+    expect(pf.failed).toBe(true);
+    const nomod = lazerGame(slider);
+    play(nomod, frames);
+    expect(nomod.failed).toBe(false);
+  });
+
+  it('fail Accuracy Challenge below its accuracy, counting results that fail otherwise too', () => {
+    // SD fails the miss; EZ's one life takes it. Then the accuracy is 50 %,
+    // below 90 %, which fails with no life left: only if the miss counted.
+    const mods: AppliedMod[] = [
+      { acronym: 'SD' },
+      { acronym: 'EZ', settings: { retries: 1 } },
+      { acronym: 'AC', settings: { minimum_accuracy: 0.9, accuracy_judge_mode: '1' } },
+    ];
+    const game = lazerGame(circles(2), mods);
+    play(game, [frame(1300, 0, 0), ...tap(1500, 110, 100)]);
+    expect(game.failed).toBe(true);
+    // The best accuracy still possible (the default) stays above 90 % longer.
+    const lenient = lazerGame(circles(20), [
+      { acronym: 'AC', settings: { minimum_accuracy: 0.9 } },
+    ]);
+    play(lenient, [frame(1300, 0, 0), ...tapAll(20, 1)]);
+    expect(lenient.failed).toBe(false);
+    const strict = lazerGame(circles(20), [
+      { acronym: 'AC', settings: { minimum_accuracy: 0.9, accuracy_judge_mode: '1' } },
+    ]);
+    play(strict, [frame(1300, 0, 0), ...tapAll(20, 1)]);
+    expect(strict.failed).toBe(true);
+  });
+});

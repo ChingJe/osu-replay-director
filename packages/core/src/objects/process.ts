@@ -93,6 +93,7 @@ function baseFields(time: number, endTime: number, position: Vec2, endPosition: 
     stackedPosition: { ...position },
     stackedEndPosition: { ...endPosition },
     newCombo: false,
+    newComboFlag: false,
     comboNumber: 1,
     comboColourIndex: 0,
     lastInCombo: false,
@@ -454,6 +455,7 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
   hitObjects.forEach((object, index) => {
     object.index = index;
     Object.assign(object, combos[index]!);
+    object.newComboFlag = built[index]!.data.newCombo;
 
     const stackHeight = stackables[index]!.stackHeight;
     // Spinners stay centred whatever height the old algorithm gives them.

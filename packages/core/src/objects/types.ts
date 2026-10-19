@@ -68,6 +68,8 @@ interface HitObjectBase {
    * being the first object or by following a spinner. Always false for spinners.
    */
   readonly newCombo: boolean;
+  /** The new-combo flag as the file sets it, also on spinners. */
+  readonly newComboFlag: boolean;
   /** 1-based number shown on the object. */
   readonly comboNumber: number;
   /**

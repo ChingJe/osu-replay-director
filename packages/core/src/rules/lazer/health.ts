@@ -22,20 +22,25 @@ import type { LazerSpinnerRequirement } from './spinner.ts';
 /** Health below this after a judgement fails the player (`Precision.AlmostBigger`). */
 const FAIL_EPSILON = 1e-7;
 
+/** A mod that may prevent a fail: NF always does; EZ refills health while it has lives left. */
+export type LazerFailOverride = 'noFail' | { readonly extraLives: number };
+
 export interface LazerHealthOptions {
   /** The Classic mod's `classic_health`. */
   readonly classicHealth: boolean;
   /** How sliders are judged. */
   readonly sliders: LazerSliderStyle;
-  /** NF: never fail. */
-  readonly noFail: boolean;
   /** SD: fail on a combo break (and with `failOnSliderTail` on a missed tail). */
   readonly suddenDeath: boolean;
   readonly failOnSliderTail: boolean;
   /** PF: fail on anything but the best result of an accuracy or combo result. */
   readonly perfect: boolean;
-  /** EZ: the times health may run out before the player fails. */
-  readonly extraLives: number;
+  /**
+   * The mods that may prevent a fail, in the order lazer asks them (it
+   * stops at the first that prevents it): NF, or EZ with its extra lives
+   * (`retries`).
+   */
+  readonly failOverrides: readonly LazerFailOverride[];
   /**
    * Accuracy Challenge: fail once the accuracy (or, with
    * `maximumAchievable`, the best accuracy still possible) is below
@@ -143,6 +148,38 @@ function noDrainPeriods(beatmap: ProcessedBeatmap): Period[] {
   });
 }
 
+/** Whether an object starts a combo and ends one, as lazer's health sees it. */
+export interface LazerCombo {
+  readonly newCombo: boolean;
+  readonly lastInCombo: boolean;
+}
+
+/**
+ * Lazer's combo flags (the legacy decoder's `NewCombo` and
+ * `OsuHitObject.UpdateComboInformation`): the first object and the one
+ * after a spinner always start a combo, others by their own flag (a spinner
+ * too, though it starts no combo for numbering); breaks force nothing. An
+ * object ends a combo when the next object, not a spinner, starts one; the
+ * last object of the beatmap ends none.
+ *
+ * @internal Exported for its tests.
+ */
+export function lazerCombos(beatmap: ProcessedBeatmap): LazerCombo[] {
+  const objects = beatmap.hitObjects;
+  const newCombo = objects.map(
+    (object, i) =>
+      object.newComboFlag ||
+      (object.kind !== 'spinner' && (i === 0 || objects[i - 1]!.kind === 'spinner')),
+  );
+  return objects.map((_object, i) => {
+    const next = objects[i + 1];
+    return {
+      newCombo: newCombo[i]!,
+      lastInCombo: next !== undefined && next.kind !== 'spinner' && newCombo[i + 1]!,
+    };
+  });
+}
+
 /**
  * Lazer's health. Health is 1 at the start and drains at a fixed rate
  * from the first object to the end of the last, except during breaks;
@@ -162,7 +199,10 @@ export class LazerHealthProcessor implements HealthProcessor {
   private readonly gainMultiplier: number;
   private health = 1;
   private drainedUntil = Number.NEGATIVE_INFINITY;
-  private livesLeft: number;
+  /** The lives left of each EZ among `failOverrides`, by its position there. */
+  private readonly livesLeft: number[];
+  /** Per object: whether it starts a combo and ends one, as lazer sees it (`lazerCombos`). */
+  private readonly combos: readonly LazerCombo[];
   /** How the current combo is going: 2 perfect, 1 good, 0 neither (`ComboResult`). */
   private comboResult = 2;
   /** Accuracy Challenge's tallies of the play and of a perfect one. */
@@ -171,7 +211,10 @@ export class LazerHealthProcessor implements HealthProcessor {
   constructor(beatmap: ProcessedBeatmap, options: LazerHealthOptions) {
     this.options = options;
     this.hp = Math.fround(beatmap.difficulty.hpDrainRate);
-    this.livesLeft = options.extraLives;
+    this.livesLeft = options.failOverrides.map((override) =>
+      override === 'noFail' ? 0 : override.extraLives,
+    );
+    this.combos = lazerCombos(beatmap);
     const first = beatmap.hitObjects[0];
     const last = beatmap.hitObjects.at(-1);
     this.drainStart = first?.time ?? 0;
@@ -207,17 +250,30 @@ export class LazerHealthProcessor implements HealthProcessor {
       1,
       Math.max(0, this.health + this.increase(info.judged, info.result, judgement)),
     );
+    // Accuracy Challenge counts every result, whatever else fails.
+    const failsChallenge = this.failsAccuracyChallenge(info.result, info.maxResult);
     const fails =
       (!isBonus(info.maxResult) && info.result !== 'ignoreHit' && this.health < FAIL_EPSILON) ||
       this.failsByMods(info.judged, info.result, info.maxResult) ||
-      this.failsAccuracyChallenge(info.result, info.maxResult);
-    if (!fails || this.options.noFail) return false;
-    if (this.livesLeft > 0) {
-      this.livesLeft--;
-      this.health = 1;
-      return false;
+      failsChallenge;
+    return fails && !this.overridesFail();
+  }
+
+  /**
+   * Whether a mod prevents the fail (lazer's `PerformFail`, asked of each
+   * mod in order until one returns false): NF does; EZ refills health and
+   * uses up a life, while it has one.
+   */
+  private overridesFail(): boolean {
+    for (const [i, override] of this.options.failOverrides.entries()) {
+      if (override === 'noFail') return true;
+      if (this.livesLeft[i]! > 0) {
+        this.livesLeft[i]!--;
+        this.health = 1;
+        return true;
+      }
     }
-    return true;
+    return false;
   }
 
   drainTo(time: number): null {
@@ -255,13 +311,13 @@ export class LazerHealthProcessor implements HealthProcessor {
    * receives its result, as lazer has it.
    */
   private comboEnd(judged: LazerJudged, result: HitResult, judgement: Judgement): number {
-    const topLevel = judgement.type === 'object' ? judgement.object : null;
-    if (topLevel?.newCombo) this.comboResult = 2;
+    const combo = judgement.type === 'object' ? this.combos[judgement.object.index]! : null;
+    if (combo?.newCombo) this.comboResult = 2;
     if (result === 'largeTickMiss' || result === 100)
       this.comboResult = Math.min(this.comboResult, 1);
     if (result === 50 || result === 0) this.comboResult = 0;
     if (judged === 'tail' && !isHit(result)) this.comboResult = Math.min(this.comboResult, 1);
-    if (topLevel === null || !topLevel.lastInCombo || !isHit(result)) return 0;
+    if (combo === null || !combo.lastInCombo || !isHit(result)) return 0;
     return [0.03, 0.05, 0.07][this.comboResult]!;
   }
 
@@ -323,9 +379,9 @@ export class LazerHealthProcessor implements HealthProcessor {
         if (lowest < 0) break;
       }
       if (Math.abs(lowest - target) <= 0.01) break;
-      adjustment *= 2;
-      // Lazer's `int` overflows to a negative number after 31 doublings, which ends the search.
-      if (adjustment > 2 ** 31 - 1) break;
+      // Lazer's `int` overflows to a negative number after 31 doublings:
+      // that last step still applies, and ends the search.
+      adjustment = (adjustment * 2) | 0;
       result += (1 / adjustment) * Math.sign(lowest - target);
     }
     return result;

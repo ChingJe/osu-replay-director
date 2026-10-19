@@ -9,6 +9,7 @@ import { RELEASE_2025_710, RELEASE_2026_620, lazerRelease } from './releases.ts'
 import type { ReleaseHints } from './releases.ts';
 import type { LazerSliderStyle } from './judgements.ts';
 import { LazerHealthProcessor } from './health.ts';
+import type { LazerFailOverride } from './health.ts';
 import { inputBlockingFilter } from './input-blocking.ts';
 import { REBALANCED_MULTIPLIERS_VERSION, lazerScoreMultiplier } from './multipliers.ts';
 import { LazerScoreProcessor } from './score-processor.ts';
@@ -127,7 +128,6 @@ export function createLazerRules(
   const classicHealth = classic && flag(mods, 'CL', 'classic_health', true);
   const rate = clockRate(mods);
   const rebalanced = rebalancedMultipliers(release, replayVersion);
-  const retries = modSetting(mods, 'EZ', 'retries');
   return {
     client: 'lazer',
     mods,
@@ -179,20 +179,29 @@ export function createLazerRules(
       new LazerHealthProcessor(beatmap, {
         classicHealth,
         sliders,
-        noFail: hasMod(mods, 'NF'),
         suddenDeath: hasMod(mods, 'SD'),
         failOnSliderTail: flag(mods, 'SD', 'fail_on_slider_tail', false),
         perfect: hasMod(mods, 'PF'),
-        extraLives: hasMod(mods, 'EZ')
-          ? typeof retries === 'number'
-            ? retries
-            : EASY_EXTRA_LIVES
-          : 0,
+        failOverrides: failOverrides(mods),
         accuracyChallenge: accuracyChallenge(mods),
         spinnerRequirement: (spinner) =>
           lazerSpinnerRequirement(spinner, beatmap.difficulty.overallDifficulty),
       }),
   };
+}
+
+/**
+ * NF and EZ (with its `retries`, 2 by default), in the order lazer lists
+ * them, EZ first: the play's own order is not kept with the mods.
+ */
+function failOverrides(mods: readonly AppliedMod[]): LazerFailOverride[] {
+  const overrides: LazerFailOverride[] = [];
+  if (hasMod(mods, 'EZ')) {
+    const retries = modSetting(mods, 'EZ', 'retries');
+    overrides.push({ extraLives: typeof retries === 'number' ? retries : EASY_EXTRA_LIVES });
+  }
+  if (hasMod(mods, 'NF')) overrides.push('noFail');
+  return overrides;
 }
 
 /** Accuracy Challenge's settings: 90 % of the best accuracy still possible by default. */
