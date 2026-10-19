@@ -20,11 +20,11 @@ import type {
 } from '../src/rules/types.ts';
 import type { Slider } from '../src/objects/types.ts';
 import type { InputSource } from '../src/types.ts';
-import { RADIUS, judgements, makeGame, ofType } from './game-helpers.ts';
+import { RADIUS, gridRules, judgements, makeGame, ofType } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
-/** Stable's rules with NF, so that nothing fails. */
-const BASE = createRules({ client: 'stable', mods: applied('NF') });
+/** Stable's rules on a grid (see `gridRules`) with NF, so that nothing fails. */
+const BASE = gridRules(applied('NF'));
 
 function rules(overrides: Partial<RuleSet>): RuleSet {
   return { ...BASE, ...overrides };
@@ -357,7 +357,7 @@ describe('slider rules', () => {
     const waiting = rules({
       inputsBeforeEvents: true,
       evaluation: { kind: 'frames' },
-      hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 200 }),
+      hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 200, missAfter: 200 }),
       slider: sliderRules({
         pointTiming: (_slider, point) =>
           point.kind === 'tail'
@@ -384,7 +384,7 @@ describe('slider rules', () => {
     };
     const late = (results: 'none' | 'someNull'): RuleSet =>
       rules({
-        hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 300 }),
+        hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 300, missAfter: 300 }),
         slider: sliderRules({
           pointTiming: (_slider, point) => ({ time: point.time, afterHead: true }),
           passedPointsResults: (context) =>
@@ -443,7 +443,7 @@ describe('slider rules', () => {
     };
     const passed: string[] = [];
     const afterHead = rules({
-      hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 200 }),
+      hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 200, missAfter: 200 }),
       slider: sliderRules({
         pointTiming: (_slider, point) => ({ time: point.time, afterHead: true }),
         passedPointsResults: (context) => {
@@ -499,9 +499,10 @@ describe('spinner models', () => {
     constructor(end: number) {
       this.end = end;
     }
-    start(sample: SpinnerSample): void {
+    start(sample: SpinnerSample): SpinnerSpin[] {
       this.samples.push(sample);
       this.heldSince = sample.held ? sample.time : null;
+      return [];
     }
     update(sample: SpinnerSample): SpinnerSpin[] {
       this.samples.push(sample);
@@ -683,8 +684,11 @@ describe('createRules', () => {
 
   it('give the time by which everything is judged', () => {
     const map = makeGame(SLIDER).beatmap;
-    expect(beatmapEndTime(map)).toBe(2000 + 120);
-    const wide = rules({ hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 200 }) });
+    // Stable's rules: the end, plus the 50 window of OD 8 (120 ms) and a half.
+    expect(beatmapEndTime(map, createRules({ client: 'stable' }))).toBe(2000 + 120.5);
+    const wide = rules({
+      hitWindows: () => ({ hit300: 20, hit100: 60, hit50: 200, missAfter: 200 }),
+    });
     expect(beatmapEndTime(map, wide)).toBe(2000 + 200);
     // A rule set that judges the tail after the end.
     const lateTail = rules({
@@ -694,13 +698,25 @@ describe('createRules', () => {
         }),
       }),
     });
-    expect(beatmapEndTime(map, lateTail)).toBe(2050 + 120);
+    expect(beatmapEndTime(map, lateTail)).toBe(2050 + 120.5);
   });
 
   it('takes the replay version', () => {
     const versioned = createRules({ client: 'stable', replayVersion: 20190505 });
     expect(versioned.client).toBe('stable');
     expect(versioned.timing).toEqual(createRules({ client: 'stable' }).timing);
+  });
+
+  it('judges stable at frames only, a frame before what is due at its time', () => {
+    const stable = createRules({ client: 'stable', mods: applied('HD') });
+    expect(stable.evaluation).toEqual({ kind: 'frames' });
+    expect(stable.inputsBeforeEvents).toBe(true);
+    expect(stable.timing).toEqual({
+      scoringPoints: 'atNextFrame',
+      deadlines: 'atNextFrame',
+      maxPointsPerFrame: 1,
+    });
+    expect(stable.mods).toEqual(applied('HD'));
   });
 
   it('has no lazer rules yet', () => {

@@ -7,7 +7,7 @@
  * - Every circle and slider head is clicked exactly on time, alternating
  *   between two click sources.
  * - Sliders are held until their end while the cursor follows the ball.
- * - Spinners are held and spun clockwise just below the speed cap.
+ * - Spinners are held and spun clockwise faster than stable's speed cap.
  *
  * How the cursor moves over circles and sliders depends on
  * `AutoOptions.cursor`:
@@ -53,7 +53,7 @@ import type { AppliedMod } from '../rules/mods.ts';
 import type { GameInput } from '../game/types.ts';
 import { sliderLastPoint } from '../game/playback.ts';
 import { normalizeAutoCursor } from './auto-cursor.ts';
-import type { AutoCursorOptions } from './auto-cursor.ts';
+import type { AutoCursorOptions, AutoCursorStyle } from './auto-cursor.ts';
 import { add, cubicBezier, distance, lerpPoint, normalize, point, scale, sub } from '../math.ts';
 import type { Point } from '../math.ts';
 import { NATURAL_REACTION, naturalPath } from './natural-cursor.ts';
@@ -68,8 +68,13 @@ export const AUTO_CIRCLE_HOLD = 50;
 /** Distance from the spinner centre at which Auto spins. */
 export const AUTO_SPIN_RADIUS = 50;
 
-/** Auto's spinning speed as a fraction of stable's speed cap. */
-export const AUTO_SPIN_SPEED_FACTOR = 0.99;
+/**
+ * Auto's spinning speed (radians per beatmap millisecond) as a multiple of
+ * stable's speed cap. Stable caps how fast the spinner turns, in real
+ * time, not how fast the cursor goes; turning the cursor half again as
+ * fast keeps the spinner at the cap under HT (0.75 speed) too.
+ */
+export const AUTO_SPIN_SPEED_FACTOR = 1.5;
 
 export interface AutoOptions {
   /**
@@ -156,7 +161,66 @@ function generate(beatmap: ProcessedBeatmap, options: AutoOptions, fromTime: num
   };
   if (cursor.style === 'natural') playNatural(context, cursor, fromTime);
   else playDirect(context, cursor.style);
-  return output.sorted();
+  return thinSpinnerMoves(output.sorted(), beatmap, spinnerFrameInterval(context, cursor.style));
+}
+
+/**
+ * Least time (ms) between Auto's cursor samples during a spinner. Stable
+ * measures how fast the cursor turns over 1000/60 ms whenever frames come
+ * at least that often (in real time), so denser samples count as slower
+ * spinning; at 20 ms it measures over the real interval.
+ */
+export const AUTO_SPINNER_FRAME_INTERVAL = 20;
+
+/**
+ * The least time between spinner samples in beatmap milliseconds. The
+ * direct styles turn faster than the speed cap, which leaves room for
+ * samples that come more often than every 20 real ms under DT; the natural
+ * style turns at a human speed and keeps them 20 real ms apart.
+ */
+function spinnerFrameInterval(context: StyleContext, style: AutoCursorStyle): number {
+  const rate = context.clockRate > 0 ? context.clockRate : 1;
+  return style === 'natural'
+    ? AUTO_SPINNER_FRAME_INTERVAL * Math.max(1, rate)
+    : AUTO_SPINNER_FRAME_INTERVAL;
+}
+
+/**
+ * Drops the cursor samples inside each spinner that come less than
+ * `minimum` ms after the last one kept, unless another object overlaps the
+ * spinner (its samples are needed). Presses and releases stay.
+ */
+function thinSpinnerMoves(
+  inputs: GameInput[],
+  beatmap: ProcessedBeatmap,
+  minimum: number,
+): GameInput[] {
+  const objects = beatmap.hitObjects;
+  const spinners = objects.filter(
+    (spinner) =>
+      spinner.kind === 'spinner' &&
+      !objects.some(
+        (other) =>
+          other !== spinner && other.time <= spinner.endTime && other.endTime >= spinner.time,
+      ),
+  );
+  if (spinners.length === 0) return inputs;
+  const kept: GameInput[] = [];
+  let spinnerIndex = 0;
+  let lastKept = Number.NEGATIVE_INFINITY;
+  for (const input of inputs) {
+    while (spinnerIndex < spinners.length && spinners[spinnerIndex]!.endTime <= input.time) {
+      spinnerIndex++;
+    }
+    const spinner = spinners[spinnerIndex];
+    const inside = spinner !== undefined && input.time > spinner.time;
+    if (input.type === 'move' && inside) {
+      if (input.time - lastKept < minimum) continue;
+    }
+    if (input.type === 'move') lastKept = input.time;
+    kept.push(input);
+  }
+  return kept;
 }
 
 /** Collects inputs with their sort keys. */
@@ -205,7 +269,12 @@ function straightTravel(
  * it: the click at the stacked position, the ball followed exactly, the
  * spinner spun, and the release.
  */
-function playObject(objects: readonly HitObject[], index: number, interval: number): Played {
+function playObject(
+  objects: readonly HitObject[],
+  index: number,
+  interval: number,
+  spinnerStep: number,
+): Played {
   const object = objects[index]!;
   const inputs: GameInput[] = [];
   const move = (time: number, position: Point): void => {
@@ -245,7 +314,8 @@ function playObject(objects: readonly HitObject[], index: number, interval: numb
           y: object.stackedPosition.y + AUTO_SPIN_RADIUS * Math.sin(angle),
         };
       };
-      for (let time = object.time + interval; time < object.endTime; time += interval) {
+      const step = Math.max(interval, spinnerStep);
+      for (let time = object.time + step; time < object.endTime; time += step) {
         move(time, at(time));
       }
       end = at(object.endTime);
@@ -299,7 +369,7 @@ function playDirect(context: StyleContext, style: 'lazer' | 'dancer'): void {
   let leftBefore: Point | null = null;
 
   objects.forEach((object, index) => {
-    const played = playObject(objects, index, interval);
+    const played = playObject(objects, index, interval, spinnerFrameInterval(context, style));
     if (travel && leftAt) {
       const from = leftAt;
       const emit = (time: number, position: Point): void => {
@@ -400,7 +470,7 @@ function playNatural(
   for (let first = 0; first < objects.length;) {
     const object = objects[first]!;
     if (plain[first]) {
-      const played = playObject(objects, first, interval);
+      const played = playObject(objects, first, interval, spinnerFrameInterval(context, 'natural'));
       const index = first;
       if (travel && leftAt) {
         straightTravel(leftAt, notBefore[index]!, object.time, played.start, interval, (time, p) =>
@@ -486,10 +556,16 @@ function naturalObject(object: HitObject, index: number, notBefore: number): Nat
     ex: object.stackedEndPosition.x,
     ey: object.stackedEndPosition.y,
     last: slider ? sliderLastPoint(slider) : object.endTime,
+    // A sample one millisecond after the last point as well: rules that judge
+    // one point of a slider per frame (stable's) judge the tail at the frame
+    // after a tick or repeat that is due with it.
     checks: slider
-      ? slider.events
-          .filter((event) => event.time > slider.time && event.time <= sliderLastPoint(slider))
-          .map((event) => event.time)
+      ? [
+          ...slider.events
+            .filter((event) => event.time > slider.time && event.time <= sliderLastPoint(slider))
+            .map((event) => event.time),
+          sliderLastPoint(slider) + 1,
+        ]
       : [],
     notBefore,
   };

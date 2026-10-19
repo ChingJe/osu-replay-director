@@ -1,10 +1,12 @@
 import { AUTO_SOURCES } from '../src/auto/auto.ts';
 import { sliderLastPoint } from '../src/game/playback.ts';
-import { EVALUATION_INTERVAL } from '../src/rules/stable/rules.ts';
 import type { GameInput } from '../src/game/types.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
 import type { Vec2 } from '../src/types.ts';
+
+/** The cursor is also checked on a grid this fine (ms) from each slider's start. */
+const CHECK_INTERVAL = 8;
 
 /**
  * How close Auto's cursor stays to what it plays, in radii, for the circles
@@ -99,7 +101,7 @@ function followDistance(
   };
   // Scheduled checks: the cursor after every input before that time.
   const scheduled: number[] = [];
-  for (let time = slider.time + EVALUATION_INTERVAL; within(time); time += EVALUATION_INTERVAL) {
+  for (let time = slider.time + CHECK_INTERVAL; within(time); time += CHECK_INTERVAL) {
     scheduled.push(time);
   }
   for (const event of slider.events) {

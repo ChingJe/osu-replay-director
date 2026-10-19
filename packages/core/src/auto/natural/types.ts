@@ -23,7 +23,7 @@ export interface NaturalObject {
    * short span, can come after the tail judgement). `end` otherwise.
    */
   readonly last: number;
-  /** Times of the slider's scoring points in (t, last]. */
+  /** Times of the slider's scoring points in (t, last], and `last + 1`. */
   readonly checks: readonly number[];
   /**
    * The cursor does not set off towards this object before this time, and

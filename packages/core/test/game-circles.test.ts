@@ -2,22 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { RADIUS, click, judgements, makeGame, ofType } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
-// One circle at (100, 100), time 1000. OD 8: windows 32 / 76 / 120. AR 9: preempt 600.
+// One circle at (100, 100), time 1000. OD 8: windows of 32 / 76 / 120 whole
+// milliseconds (31.5 / 75.5 / 119.5 compared with <), missed after 120.5.
+// AR 9: preempt 600.
 const ONE = { hitObjects: ['100,100,1000,1,0'] };
 
 describe('circle judgement: hit windows', () => {
   it.each([
     [0, 300],
-    [31.999, 300],
-    [-31.999, 300],
+    [31, 300],
+    [-31, 300],
     [32, 100],
     [-32, 100],
-    [75.999, 100],
-    [-75.999, 100],
+    [75, 100],
+    [-75, 100],
     [76, 50],
     [-76, 50],
-    [119.999, 50],
-    [-119.999, 50],
+    [119, 50],
+    [-119, 50],
   ])('a click with error %d ms gives %d', (error, result) => {
     const game = makeGame(ONE);
     const events = click(game, 1000 + error, 100, 100);
@@ -42,13 +44,16 @@ describe('circle judgement: hit windows', () => {
     expect(events.at(-1)).toEqual({ type: 'completed', time: 1000 + error });
   });
 
-  it('misses the circle by itself once the 50 window has passed', () => {
+  it('misses the circle at the first frame after the 50 window', () => {
     const game = makeGame(ONE, { mods: applied('NF') });
-    expect(game.advance(1119.999)).toEqual([]);
-    expect(game.objects[0]!.result).toBeNull();
-    const events = game.advance(1120);
-    expect(judgements(events)).toMatchObject([{ time: 1120, result: 0, scoreGained: 0, combo: 0 }]);
-    expect(game.counts.countMiss).toBe(1);
+    // Time alone judges nothing: only frames do.
+    expect(game.advance(2000)).toEqual([]);
+    const game2 = makeGame(ONE, { mods: applied('NF') });
+    expect(game2.moveCursor(1120, 0, 0)).toEqual([]);
+    expect(game2.objects[0]!.result).toBeNull();
+    const events = game2.moveCursor(1121, 0, 0);
+    expect(judgements(events)).toMatchObject([{ time: 1121, result: 0, scoreGained: 0, combo: 0 }]);
+    expect(game2.counts.countMiss).toBe(1);
   });
 
   it('a click exactly at the end of the 50 window is too late', () => {
@@ -137,13 +142,16 @@ describe('notelock', () => {
 
   it('unlocks the later circle once the earlier one is missed', () => {
     const game = makeGame(TWO, { mods: applied('NF') });
-    // A is missed at 1120; B is still within its 100 window at 1125.
-    const events = click(game, 1125, 300, 100);
-    expect(judgements(events)).toMatchObject([
-      { objectIndex: 0, time: 1120, result: 0 },
-      { objectIndex: 1, time: 1125, result: 300 },
+    // A's deadline has passed at 1125, but a frame judges deadlines after its
+    // clicks: the click on B still finds A unjudged.
+    const events = game.applyFrame({ time: 1125, position: { x: 300, y: 100 }, keys: ['k1'] });
+    expect(events).toMatchObject([
+      { type: 'shake', objectIndex: 1, reason: 'notelock' },
+      { type: 'judgement', objectIndex: 0, time: 1125, result: 0 },
     ]);
-    expect(ofType(events, 'shake')).toEqual([]);
+    expect(judgements(click(game, 1126, 300, 100, 'k2'))).toMatchObject([
+      { objectIndex: 1, time: 1126, result: 300 },
+    ]);
   });
 
   it('does not shake a later circle that is not visible yet', () => {
@@ -247,48 +255,39 @@ describe('time handling', () => {
     expect(() => game.advance(Number.NaN)).toThrow(RangeError);
   });
 
-  it('processes a large gap in time order, each thing at its own time', () => {
-    const game = makeGame(
-      {
-        hitObjects: [
-          '100,100,1000,1,0',
-          '100,200,2000,2,0,L|450:200,1,350', // ticks 2500, 3000; tail 3214; end 3250
-          '256,192,4000,12,0,5000',
-          '100,100,6000,1,0',
-        ],
-      },
-      { mods: applied('NF') },
-    );
-    const events = game.advance(1_000_000);
-    expect(events.map((event) => [event.type, Math.round(event.time)])).toEqual([
-      ['judgement', 1120],
-      ['sliderPoint', 2120], // head
-      ['sliderPoint', 2500],
-      ['sliderPoint', 3000],
-      ['sliderPoint', 3214],
-      ['sliderEnd', 3250],
-      ['judgement', 3250],
+  it('once no frame follows, judges everything at its own time, in order', () => {
+    const map = {
+      hitObjects: [
+        '100,100,1000,1,0',
+        '100,200,2000,2,0,L|450:200,1,350', // ticks 2500, 3000; end 3250
+        '256,192,4000,12,0,5000',
+        '100,100,6000,1,0',
+      ],
+    };
+    const game = makeGame(map, { mods: applied('NF') });
+    const events = game.endInput(1_000_000);
+    // Deadlines 120.5 ms after the objects; stable's slider times are the
+    // whole milliseconds before the exact ones: ticks 2499 and 2999, the end
+    // 3249 and the tail 36 ms before it.
+    expect(events.map((event) => [event.type, event.time])).toEqual([
+      ['judgement', 1120.5],
+      ['sliderPoint', 2120.5], // head
+      ['sliderPoint', 2499],
+      ['sliderPoint', 2999],
+      ['sliderPoint', 3213],
+      ['sliderEnd', 3249],
+      ['judgement', 3249],
       ['judgement', 5000],
-      ['judgement', 6120],
-      ['completed', 6120],
+      ['judgement', 6120.5],
+      ['completed', 6120.5],
     ]);
     // The clock stops when the game ends.
-    expect(game.time).toBe(6120);
+    expect(game.time).toBe(6120.5);
     expect(game.counts.countMiss).toBe(4);
 
     // The same in small steps gives the same state.
-    const again = makeGame(
-      {
-        hitObjects: [
-          '100,100,1000,1,0',
-          '100,200,2000,2,0,L|450:200,1,350',
-          '256,192,4000,12,0,5000',
-          '100,100,6000,1,0',
-        ],
-      },
-      { mods: applied('NF') },
-    );
-    const steppedEvents = [];
+    const again = makeGame(map, { mods: applied('NF') });
+    const steppedEvents = [...again.endInput(0)];
     for (let time = 0; time <= 7000; time += 7) steppedEvents.push(...again.advance(time));
     steppedEvents.push(...again.advance(1_000_000));
     expect(steppedEvents).toEqual(events);

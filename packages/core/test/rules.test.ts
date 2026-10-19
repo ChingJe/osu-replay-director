@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { supportedMods, unsupportedMods } from '../src/rules/create.ts';
 import { clockRate, hasMod, normalizeMods } from '../src/rules/mods.ts';
 import type { AppliedMod } from '../src/rules/mods.ts';
-import { createRules } from '../src/rules/create.ts';
-import type { RuleSet } from '../src/rules/types.ts';
-import { click, judgements, makeGame, ofType } from './game-helpers.ts';
+import type { RuleSet, TrackingSample } from '../src/rules/types.ts';
+import { stableSliderRules } from '../src/rules/stable/slider.ts';
+import type { Slider } from '../src/objects/types.ts';
+import type { InputSource } from '../src/types.ts';
+import { click, gridRules, judgements, makeGame, ofType } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
 const speed = (acronym: string, speed_change?: unknown): AppliedMod =>
@@ -87,12 +90,12 @@ describe('normalizeMods', () => {
 });
 
 describe('GameOptions.rules', () => {
-  // OD 8: stable's windows are 32 / 76 / 120.
+  // OD 8: stable's windows are 31.5 / 75.5 / 119.5.
   const CIRCLE = { hitObjects: ['256,192,1000,1,0'] };
-  const noFail = createRules({ client: 'stable', mods: applied('NF') });
+  const noFail = gridRules(applied('NF'));
   const wide: RuleSet = {
     ...noFail,
-    hitWindows: () => ({ hit300: 10, hit100: 20, hit50: 200 }),
+    hitWindows: () => ({ hit300: 10, hit100: 20, hit50: 200, missAfter: 200 }),
   };
 
   it('defaults to stable', () => {
@@ -103,7 +106,7 @@ describe('GameOptions.rules', () => {
     const stable = makeGame(CIRCLE);
     expect(judgements(click(stable, 1050, 256, 192))[0]!.result).toBe(100);
     const custom = makeGame(CIRCLE, { rules: wide });
-    expect(custom.hitWindows).toEqual({ hit300: 10, hit100: 20, hit50: 200 });
+    expect(custom.hitWindows).toEqual({ hit300: 10, hit100: 20, hit50: 200, missAfter: 200 });
     expect(judgements(click(custom, 1050, 256, 192))[0]!.result).toBe(50);
   });
 
@@ -126,7 +129,7 @@ describe('GameOptions.rules', () => {
   }
 
   it('processes an input before or after what happens at the same time', () => {
-    const after = makeGame(SLIDER, { mods: applied('NF') });
+    const after = makeGame(SLIDER, { rules: noFail });
     follow(after, 1496);
     const afterEvents = after.release(1500, 'k1');
     expect(ofType(afterEvents, 'sliderPoint').map((event) => [event.kind, event.hit])).toEqual([
@@ -134,10 +137,7 @@ describe('GameOptions.rules', () => {
     ]);
     expect(afterEvents.map((event) => event.type)).toEqual(['sliderPoint', 'sliderTracking']);
 
-    const before = makeGame(SLIDER, {
-      mods: applied('NF'),
-      rules: { ...noFail, inputsBeforeEvents: true },
-    });
+    const before = makeGame(SLIDER, { rules: { ...noFail, inputsBeforeEvents: true } });
     follow(before, 1496);
     const events = before.release(1500, 'k1');
     const tick = ofType(events, 'sliderPoint');
@@ -152,7 +152,7 @@ describe('GameOptions.rules', () => {
 
   it('evaluates sliders on the grid or only at frames', () => {
     const lostAt = (rules: RuleSet): number => {
-      const game = makeGame(SLIDER, { mods: applied('NF'), rules });
+      const game = makeGame(SLIDER, { rules });
       // Press on the head and never move: the ball leaves the cursor.
       game.moveCursor(1000, 100, 100);
       game.press(1000, 'k1');
@@ -164,5 +164,76 @@ describe('GameOptions.rules', () => {
     expect((onGrid - 1000) % 8).toBe(0);
     // Without inputs the next evaluation point is the tick.
     expect(lostAt({ ...noFail, evaluation: { kind: 'frames' } })).toBe(1500);
+  });
+});
+
+describe('supportedMods', () => {
+  it("lists the mods stable's rules judge as the game does", () => {
+    for (const acronym of [
+      'CL',
+      'NF',
+      'HD',
+      'FL',
+      'DT',
+      'NC',
+      'HT',
+      'DC',
+      'SD',
+      'PF',
+      'SO',
+      'TD',
+    ]) {
+      expect(supportedMods('stable').has(acronym), acronym).toBe(true);
+    }
+    for (const acronym of ['HR', 'EZ', 'MR', 'DA', 'RX', 'AP', 'SV2']) {
+      expect(supportedMods('stable').has(acronym), acronym).toBe(false);
+    }
+    expect(supportedMods('lazer').size).toBe(0);
+  });
+
+  it('names the mods that are not supported, normalised', () => {
+    expect(unsupportedMods(applied('HD', 'DT', 'CL'), 'stable')).toEqual([]);
+    expect(
+      unsupportedMods([{ acronym: 'mr' }, { acronym: 'HR' }, { acronym: 'hd' }], 'stable'),
+    ).toEqual(['HR', 'MR']);
+    expect(unsupportedMods(applied('HD'), 'lazer')).toEqual(['HD']);
+  });
+});
+
+describe("stable slider tracking's keys", () => {
+  const tracker = () => stableSliderRules.createTracker({} as Slider);
+  const at = (
+    keys: readonly InputSource[],
+    pressed: readonly InputSource[],
+    heldBefore: readonly (readonly InputSource[])[],
+  ): TrackingSample => ({
+    time: 0,
+    frame: 0,
+    cursor: { x: 0, y: 0 },
+    keys,
+    pressed,
+    heldBefore,
+    tracking: true,
+    ball: { x: 0, y: 0 },
+    radius: 30,
+  });
+
+  it('lets keys that go down together as the owner lets go track (not a roll back)', () => {
+    const slider = tracker();
+    expect(slider.isTracking(at(['a'], ['a'], [[]]))).toBe(true);
+    // 'a' owns the slider; 'b' and 'c' go down in the frame 'a' goes up.
+    expect(slider.isTracking(at(['b', 'c'], ['b', 'c'], [['a'], []]))).toBe(true);
+  });
+
+  it('lets only an owner track right after a roll back', () => {
+    const slider = tracker();
+    expect(slider.isTracking(at(['a'], ['a'], [[]]))).toBe(true);
+    expect(slider.isTracking(at(['a', 'b'], ['b'], [['a'], []]))).toBe(true);
+    // 'a' alone again is a roll back, and 'a' still owns the slider.
+    expect(slider.isTracking(at(['a'], [], [['a', 'b'], ['a']]))).toBe(true);
+    const owned = tracker();
+    owned.headJudged?.('b');
+    expect(owned.isTracking(at(['a'], [], [['a', 'b'], ['a']]))).toBe(false);
+    expect(owned.isTracking(at([], [], [['a'], ['a', 'b']]))).toBe(false);
   });
 });

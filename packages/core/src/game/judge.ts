@@ -30,6 +30,8 @@ export class Judge {
   private readonly states: readonly MutableObjectState[];
   /** Runs when the player fails, before the `failed` event (to stop what is going on). */
   private readonly onFail: (time: number, events: GameEvent[]) => void;
+  /** Runs when the player fails, after the `failed` event (see `RuleSet.failAnimation`). */
+  private readonly afterFail: (time: number, events: GameEvent[]) => void;
   private judgedCount = 0;
   private hasFailed = false;
   private hasFinished = false;
@@ -39,11 +41,13 @@ export class Judge {
     beatmap: ProcessedBeatmap,
     states: readonly MutableObjectState[],
     onFail: (time: number, events: GameEvent[]) => void,
+    afterFail: (time: number, events: GameEvent[]) => void = () => {},
   ) {
     this.scoreProcessor = rules.createScoreProcessor(beatmap);
     this.healthProcessor = rules.createHealthProcessor(beatmap);
     this.states = states;
     this.onFail = onFail;
+    this.afterFail = afterFail;
   }
 
   get failed(): boolean {
@@ -148,6 +152,7 @@ export class Judge {
     this.hasFailed = true;
     this.onFail(time, events);
     events.push({ type: 'failed', time });
+    this.afterFail(time, events);
   }
 
   complete(time: number, events: GameEvent[]): void {

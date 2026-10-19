@@ -17,24 +17,27 @@ export const SLIDER_EDGE_SCORE = 30;
 export const SLIDER_TICK_SCORE = 10;
 
 /**
- * Score multiplier of each mod; the multiplier of a combination is the
- * product. Only the mods the application offers so far are listed; any
- * other mod counts as 1.
+ * ScoreV1 multiplier of each mod; the multiplier of a combination is the
+ * product (DT and NC count once together, as do HT and DC). Mods not listed
+ * count as 1. Values as in lazer's `OsuLegacyScoreSimulator.GetLegacyScoreMultiplier`.
  */
-const MOD_SCORE_MULTIPLIERS: ReadonlyMap<string, number> = new Map([
-  ['NF', 0.5],
-  ['HD', 1.06],
-  ['DT', 1.12],
-]);
+const MOD_SCORE_MULTIPLIERS: readonly (readonly [readonly string[], number])[] = [
+  [['NF'], 0.5],
+  [['EZ'], 0.5],
+  [['HT', 'DC'], 0.3],
+  [['HD'], 1.06],
+  [['HR'], 1.06],
+  [['DT', 'NC'], 1.12],
+  [['FL'], 1.12],
+  [['SO'], 0.9],
+  [['RX', 'AP'], 0],
+];
 
-/**
- * Product of the score multipliers of the given mods (duplicates count
- * once). The multiplier of DT is 1.12 whatever its speed.
- */
+/** Product of the ScoreV1 multipliers of the given mods (duplicates count once). */
 export function modScoreMultiplier(mods: readonly AppliedMod[]): number {
   let multiplier = 1;
-  for (const [acronym, value] of MOD_SCORE_MULTIPLIERS) {
-    if (hasMod(mods, acronym)) multiplier *= value;
+  for (const [acronyms, value] of MOD_SCORE_MULTIPLIERS) {
+    if (acronyms.some((acronym) => hasMod(mods, acronym))) multiplier *= value;
   }
   return multiplier;
 }
@@ -118,7 +121,12 @@ export function hitScore(
   return result + Math.trunc(comboPart);
 }
 
-/** Accuracy from 0 to 1. Before the first judgement it is 1. */
+/**
+ * Accuracy from 0 to 1: 300s, 100s and 50s weighted 1, 1/3 and 1/6 over all
+ * judged objects. Without any judgement it is 1, as osu!lazer's
+ * `ScoreProcessor` defines it (and as both clients show it before the first
+ * judgement).
+ */
 export function accuracy(counts: Readonly<HitCounts>): number {
   const total = counts.count300 + counts.count100 + counts.count50 + counts.countMiss;
   if (total === 0) return 1;

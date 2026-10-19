@@ -1,309 +1,241 @@
 import { describe, expect, it } from 'vitest';
 import { skipTargetTime } from '../src/game/game.ts';
-import { sliderBallPositionAt } from '../src/objects/slider.ts';
-import { drainRanges, timeAfterWithinRanges, timeWithinRanges } from '../src/rules/drain-ranges.ts';
+import type { Game } from '../src/game/game.ts';
+import { createRules } from '../src/rules/create.ts';
+import type { GameEvent } from '../src/game/types.ts';
 import {
-  HEALTH_CONSTANTS,
-  healthChangeForResult,
-  healthChangeForSliderPoint,
-  healthDrainPerMs,
-  healthGainFactor,
+  MAX_HEALTH,
+  computeDrain,
+  drainBetween,
+  drainSegments,
+  healthChange,
 } from '../src/rules/stable/health.ts';
-import {
-  click,
-  judgements,
-  makeGame,
-  makeMap,
-  ofType,
-  sliderOf,
-  stableScoring,
-} from './game-helpers.ts';
+import { click, judgements, makeGame, makeMap, ofType, stableScoring } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
-// At HP 6: drain 0.045 per second, g = 0.7, 300 +0.035, 100 +0.0175, 50 +0.0035,
-// miss -0.112, slider point +0.0105 / -0.056.
+/** A frame at `time` that holds nothing, far from every object. */
+function idle(game: Game, time: number): GameEvent[] {
+  return game.applyFrame({ time, position: { x: 0, y: 0 }, keys: [] });
+}
+
+const ONE = { normal: 1, comboEnd: 1 };
 
 describe('health rules', () => {
-  it('has the documented constants', () => {
-    expect(HEALTH_CONSTANTS).toEqual({
-      initial: 1,
-      drainBase: 0.015,
-      drainPerHp: 0.005,
-      gainReductionPerHp: 0.05,
-      gain300: 0.05,
-      gain100: 0.025,
-      gain50: 0.005,
-      missBase: 0.04,
-      missPerHp: 0.012,
-      sliderPointGain: 0.015,
-      sliderPointMissBase: 0.02,
-      sliderPointMissPerHp: 0.006,
+  it('changes health by the judgement, gains scaled by the multipliers', () => {
+    // HP 6: a miss costs DifficultyRange(6, -6, -25, -40) = -28, a missed
+    // slider point DifficultyRange(6, -4, -15, -28) = -17.6, out of 200.
+    expect(healthChange({ kind: 'object', result: 0 }, 6, ONE)).toBeCloseTo(-28, 12);
+    expect(healthChange({ kind: 'sliderEdge', hit: false }, 6, ONE)).toBeCloseTo(-17.6, 12);
+    expect(healthChange({ kind: 'sliderTick', hit: false }, 6, ONE)).toBeCloseTo(-17.6, 12);
+    expect(healthChange({ kind: 'object', result: 300 }, 6, ONE)).toBe(6);
+    // 100 and 50: 8 times more at HP 0, the same from HP 5 on.
+    expect(healthChange({ kind: 'object', result: 100 }, 6, ONE)).toBeCloseTo(2.2, 12);
+    expect(healthChange({ kind: 'object', result: 100 }, 0, ONE)).toBeCloseTo(17.6, 12);
+    expect(healthChange({ kind: 'object', result: 50 }, 6, ONE)).toBeCloseTo(0.4, 12);
+    expect(healthChange({ kind: 'object', result: 50 }, 2.5, ONE)).toBeCloseTo(1.8, 12);
+    expect(healthChange({ kind: 'sliderEdge', hit: true }, 6, ONE)).toBe(4);
+    expect(healthChange({ kind: 'sliderTick', hit: true }, 6, ONE)).toBe(3);
+    expect(healthChange({ kind: 'spin', bonus: false }, 6, ONE)).toBe(1.7);
+    expect(healthChange({ kind: 'spin', bonus: true }, 6, ONE)).toBe(2);
+    expect(healthChange({ kind: 'comboEnd', grade: 'perfect' }, 6, ONE)).toBe(14);
+    expect(healthChange({ kind: 'comboEnd', grade: 'good' }, 6, ONE)).toBe(10);
+    expect(healthChange({ kind: 'comboEnd', grade: 'other' }, 6, ONE)).toBe(6);
+    const scaled = { normal: 1.5, comboEnd: 2 };
+    expect(healthChange({ kind: 'object', result: 300 }, 6, scaled)).toBe(9);
+    expect(healthChange({ kind: 'sliderTick', hit: true }, 6, scaled)).toBe(4.5);
+    expect(healthChange({ kind: 'comboEnd', grade: 'perfect' }, 6, scaled)).toBe(28);
+    expect(healthChange({ kind: 'object', result: 0 }, 6, scaled)).toBeCloseTo(-28, 12);
+    expect(MAX_HEALTH).toBe(200);
+  });
+
+  it('drains from the first object minus preempt to the last end, around breaks', () => {
+    // AR 9: preempt 600. Format 14: a break cuts from the end of the object
+    // before it to the start of the object after it.
+    const map = makeMap({
+      events: ['2,3000,8000'],
+      hitObjects: ['100,100,1000,1,0', '100,100,2000,1,0', '100,100,11000,1,0'],
     });
+    expect(drainSegments(map, false, false)).toEqual([{ start: 400, end: 2000, scale: 1 }]);
+    // Between 2000 and 11000 nothing drains; after the last object neither.
+    // Under HT everything drains three quarters as fast.
+    expect(drainSegments(map, true, false)[0]).toEqual({ start: 400, end: 2000, scale: 0.75 });
   });
 
-  it('computes drain and judgement changes from HP', () => {
-    expect(healthDrainPerMs(0) * 1000).toBeCloseTo(0.015, 12);
-    expect(healthDrainPerMs(6) * 1000).toBeCloseTo(0.045, 12);
-    expect(healthDrainPerMs(10) * 1000).toBeCloseTo(0.065, 12);
-    expect(healthGainFactor(0)).toBe(1);
-    expect(healthGainFactor(6)).toBeCloseTo(0.7, 12);
-    expect(healthGainFactor(10)).toBeCloseTo(0.5, 12);
-    expect(healthChangeForResult(300, 6)).toBeCloseTo(0.035, 12);
-    expect(healthChangeForResult(100, 6)).toBeCloseTo(0.0175, 12);
-    expect(healthChangeForResult(50, 6)).toBeCloseTo(0.0035, 12);
-    expect(healthChangeForResult(50, 0)).toBeCloseTo(0.005, 12);
-    expect(healthChangeForResult(0, 6)).toBeCloseTo(-0.112, 12);
-    expect(healthChangeForResult(0, 0)).toBeCloseTo(-0.04, 12);
-    expect(healthChangeForResult(300, 10)).toBeCloseTo(0.025, 12);
-    expect(healthChangeForSliderPoint(true, 6)).toBeCloseTo(0.0105, 12);
-    expect(healthChangeForSliderPoint(false, 6)).toBeCloseTo(-0.056, 12);
-    expect(healthChangeForSliderPoint(false, 0)).toBeCloseTo(-0.02, 12);
+  it('drains a quarter as fast during spinners, unless they follow the old rules', () => {
+    const map = makeMap({ hitObjects: ['100,100,1000,1,0', '256,192,2000,12,0,3000'] });
+    expect(drainSegments(map, false, false)).toEqual([
+      { start: 400, end: 2000, scale: 1 },
+      { start: 2000, end: 3000, scale: 0.25 },
+    ]);
+    expect(drainSegments(map, false, true)).toEqual([{ start: 400, end: 3000, scale: 1 }]);
+    expect(drainBetween(drainSegments(map, false, false), 1000, 2500)).toBe(1000 + 125);
   });
 
-  it('cuts breaks out of the drain time', () => {
-    expect(drainRanges(1000, 10_000, [])).toEqual([{ start: 1000, end: 10_000 }]);
-    expect(drainRanges(1000, 1000, [])).toEqual([]);
-    const ranges = drainRanges(1000, 10_000, [
-      { startTime: 6000, endTime: 7000 },
-      { startTime: 2000, endTime: 4000 },
-      { startTime: 9500, endTime: 12_000 },
-      { startTime: 0, endTime: 500 },
-    ]);
-    expect(ranges).toEqual([
-      { start: 1000, end: 2000 },
-      { start: 4000, end: 6000 },
-      { start: 7000, end: 9500 },
-    ]);
-    expect(timeWithinRanges(ranges, 0, 20_000)).toBe(5500);
-    expect(timeWithinRanges(ranges, 1500, 5000)).toBe(1500);
-    expect(timeWithinRanges(ranges, 2500, 3500)).toBe(0);
-    expect(timeWithinRanges(ranges, Number.NEGATIVE_INFINITY, 1500)).toBe(500);
-    expect(timeAfterWithinRanges(ranges, 1500, 1500)).toBe(5000);
-    expect(timeAfterWithinRanges(ranges, 0, 5500)).toBe(9500);
-    expect(timeAfterWithinRanges(ranges, 0, 5501)).toBeNull();
+  it('lowers the drain rate until a play that hits everything stays well clear of failing', () => {
+    // One circle a second for a minute, at HP 5.
+    const dense = makeMap({
+      hp: 5,
+      hitObjects: Array.from({ length: 60 }, (_, i) => `100,100,${1000 + i * 1000},1,0`),
+    });
+    const { drainRate, multipliers } = computeDrain(dense, () => 0);
+    // The search starts at 0.05 per millisecond (a full bar in 4 s).
+    expect(drainRate).toBeLessThan(0.05);
+    expect(drainRate).toBeGreaterThan(0);
+    expect(multipliers.normal).toBeGreaterThanOrEqual(1);
+    // Hitting everything: a second's drain is less than the 6 a 300 gives
+    // (the bar would not stay up otherwise).
+    expect(drainRate * 1000).toBeLessThan(6 * multipliers.normal);
   });
 });
 
 describe('health in the game', () => {
-  // Circles at 1000 and 11000 with a break from 3000 to 8000.
-  const WITH_BREAK = {
-    events: ['2,3000,8000'],
-    hitObjects: ['100,100,1000,1,0', '100,100,11000,1,0'],
-  };
+  const NF = { mods: applied('NF') };
 
-  it('starts full and does not drain before the first object', () => {
-    const game = makeGame(WITH_BREAK);
-    expect(game.health).toBe(1);
-    game.advance(-5000);
-    game.advance(999);
-    expect(game.health).toBe(1);
+  it('starts full', () => {
+    expect(makeGame({ hitObjects: ['100,100,1000,1,0'] }).health).toBe(1);
   });
 
-  it('drains between the first and the last object, pausing in breaks', () => {
-    const game = makeGame(WITH_BREAK);
-    click(game, 1000, 100, 100); // +0.035, capped at 1
-    expect(game.health).toBe(1);
-    game.advance(2000);
-    expect(game.health).toBeCloseTo(1 - 0.045, 12);
-    game.advance(3000);
-    expect(game.health).toBeCloseTo(1 - 2 * 0.045, 12);
-    game.advance(5000);
-    game.advance(8000);
-    expect(game.health).toBeCloseTo(1 - 2 * 0.045, 12);
-    game.advance(10_999);
-    expect(game.health).toBeCloseTo(1 - 4.999 * 0.045, 12);
-    click(game, 11_000, 100, 100);
-    expect(game.health).toBeCloseTo(1 - 5 * 0.045 + 0.035, 12);
-    expect(game.finished).toBe(true);
+  it('a miss costs DifficultyRange(HP, -6, -25, -40) of 200', () => {
+    // A single object: drain from 600 ms before it (its preempt) up to its time.
+    const map = { hitObjects: ['100,100,1000,1,0'] };
+    const game = makeGame(map, NF);
+    game.endInput(5000);
+    const { drainRate } = computeDrain(game.beatmap, () => 0);
+    expect(game.health).toBeCloseTo(1 - (600 * drainRate + 28) / 200, 12);
   });
 
-  it('does not drain after the last object', () => {
-    const game = makeGame(WITH_BREAK, { mods: applied('NF') });
-    click(game, 1000, 100, 100);
-    game.advance(11_050);
-    expect(game.health).toBeCloseTo(1 - 5 * 0.045, 12);
-    // The last circle is missed at 11120; only the miss costs health.
-    game.advance(20_000);
-    expect(game.health).toBeCloseTo(1 - 5 * 0.045 - 0.112, 12);
-  });
-
-  it('drains during a slider or spinner up to the end of the last object', () => {
-    const game = makeGame(
-      { od: 0, hitObjects: ['256,192,1000,12,0,3000'] },
-      { mods: applied('NF') },
-    );
-    game.advance(2999);
-    expect(game.health).toBeCloseTo(1 - 1.999 * 0.045, 12);
-    game.advance(3000);
-    expect(game.health).toBeCloseTo(1 - 2 * 0.045 - 0.112, 12);
-  });
-
-  it('gives the same health however often it is advanced', () => {
-    const coarse = makeGame(WITH_BREAK, { mods: applied('NF') });
-    coarse.advance(10_500);
-    const fine = makeGame(WITH_BREAK, { mods: applied('NF') });
-    for (let time = 0; time <= 10_500; time += 3.7) fine.advance(time);
-    fine.advance(10_500);
+  it('drains between judgements, the same however often it is advanced', () => {
+    const map = { hitObjects: ['100,100,1000,1,0', '100,100,9000,1,0'] };
+    const coarse = makeGame(map, NF);
+    idle(coarse, 5000);
+    const fine = makeGame(map, NF);
+    for (let time = 0; time <= 5000; time += 3.7) idle(fine, time);
+    idle(fine, 5000);
     expect(fine.health).toBe(coarse.health);
+    expect(coarse.health).toBeLessThan(1);
   });
 
-  it.each([
-    [0, 0.035], // 300
-    [40, 0.0175], // 100
-    [80, 0.0035], // 50
-  ])('a circle hit %d ms late changes health by %d', (error, change) => {
-    // A first circle is missed to make room below the cap.
-    const game = makeGame(
-      { hitObjects: ['300,300,0,1,0', '100,100,1000,1,0', '300,300,1000,1,0'] },
-      { mods: applied('NF') },
-    );
-    game.advance(999);
-    const before = game.health;
-    expect(before).toBeCloseTo(1 - 0.112 - 0.999 * 0.045, 12);
-    game.advance(1000 + error);
-    const drained = game.health;
-    click(game, 1000 + error, 100, 100);
-    expect(game.health - drained).toBeCloseTo(change, 12);
-  });
-
-  it('a miss costs 0.04 + 0.012 x HP', () => {
-    const game = makeGame({ hitObjects: ['100,100,1000,1,0'] }, { mods: applied('NF') });
-    game.advance(2000);
-    // 120 ms of drain is not possible here: the only object is also the last.
-    expect(game.health).toBeCloseTo(1 - 0.112, 12);
-  });
-
-  it('slider points change health: head, ticks and repeats but not the tail', () => {
-    // 350 px slider: head 1000, ticks 1500 and 2000, tail 2214, end 2250.
-    const slider = '100,100,1000,2,0,L|450:100,1,350';
-    const game = makeGame({ hitObjects: ['300,300,0,1,0', slider] }, { mods: applied('NF') });
-    game.advance(999.999);
-    const changeAt = (run: () => void): number => {
-      const before = game.health;
-      const from = game.time;
-      run();
-      // Take the drain over the elapsed time back out.
-      return game.health - before + (game.time - from) * 0.000045;
+  it('gives the last object of a combo extra by how its combo went', () => {
+    // A circle missed in a first combo makes room below full health; then a
+    // combo of two circles, at HP 6.
+    const map = {
+      hitObjects: ['300,300,1000,5,0', '100,100,2000,5,0', '200,100,2100,1,0'],
     };
-    const ball = (time: number) => sliderBallPositionAt(sliderOf(game, 1), time);
-
-    // Head hit.
-    expect(changeAt(() => click(game, 1000, 100, 100))).toBeCloseTo(0.0105, 9);
-    // First tick missed (nobody is holding).
-    expect(changeAt(() => game.advance(1500))).toBeCloseTo(-0.056, 9);
-    // Second tick hit.
-    game.moveCursor(1990, ball(1990).x, ball(1990).y);
-    game.press(1990, 'k1');
-    expect(changeAt(() => game.advance(2000))).toBeCloseTo(0.0105, 9);
-    // Tail hit: nothing.
-    expect(changeAt(() => game.advance(2214))).toBeCloseTo(0, 9);
-    expect(game.objects[1]).toMatchObject({ points: [true, false, true, true] });
-    // Slider result 100 (3 of 4): +0.0175.
-    expect(changeAt(() => game.advance(2250))).toBeCloseTo(0.0175, 9);
-  });
-
-  it('a missed slider head costs the slider point amount', () => {
-    const game = makeGame(
-      { hitObjects: ['100,100,1000,2,0,L|450:100,1,350', '300,300,9000,1,0'] },
-      { mods: applied('NF') },
-    );
-    game.advance(1119.999);
-    const before = game.health;
-    game.advance(1120);
-    expect(game.health - before).toBeCloseTo(-0.056, 6);
-  });
-
-  it('never exceeds 1', () => {
-    const game = makeGame({ hp: 0, hitObjects: ['100,100,1000,1,0', '100,100,1010,1,0'] });
-    click(game, 1000, 100, 100);
-    click(game, 1010, 100, 100, 'k2');
-    expect(game.health).toBe(1);
+    const play = (firstError: number): number => {
+      const game = makeGame(map, NF);
+      click(game, firstError + 2000, 100, 100);
+      click(game, 2100, 200, 100, 'k2');
+      return game.health * 200;
+    };
+    const { multipliers } = computeDrain(makeMap(map), () => 0);
+    // All 300s: 6 + 6 + 14 (the combo end). A 100 first: 2.2 + 6 + 10. The
+    // drain is the same: it depends on time only.
+    expect(play(0) - play(40)).toBeCloseTo(3.8 * multipliers.normal + 4 * multipliers.comboEnd, 9);
+    // A 50 first: 0.4 + 6 + 6.
+    expect(play(0) - play(80)).toBeCloseTo(5.6 * multipliers.normal + 8 * multipliers.comboEnd, 9);
   });
 });
 
 describe('failing', () => {
-  // Two circles a minute apart: drain alone empties the bar after 1 / 0.045 s.
-  const LONG_GAP = { hitObjects: ['100,100,1000,1,0', '100,100,61000,1,0'] };
-  const FAIL_TIME = 1000 + 1000 / 0.045;
+  // Ten circles 10 ms apart at HP 6: each miss costs 28 of 200.
+  const TEN = { hitObjects: Array.from({ length: 10 }, (_, i) => `100,100,${1000 + i * 10},1,0`) };
 
-  it('fails at the exact moment drain empties the bar, however large the step', () => {
-    const game = makeGame(LONG_GAP);
-    click(game, 1000, 100, 100);
-    expect(game.advance(23_222)).toEqual([]);
-    expect(game.failed).toBe(false);
-    const events = game.advance(1_000_000);
-    expect(events).toHaveLength(1);
-    expect(events[0]!.type).toBe('failed');
-    expect(events[0]!.time).toBeCloseTo(FAIL_TIME, 6);
+  it('fails on the judgement that leaves health at 0', () => {
+    const game = makeGame(TEN);
+    const events = game.endInput(5000);
+    // Miss k comes at 1120.5 + 10 k; drain runs from 400 (the first object
+    // less its preempt) to 1090 (the last object).
+    const { drainRate } = computeDrain(game.beatmap, () => 0);
+    let fatal = 0;
+    while (200 - drainRate * (1090 - 400) - 28 * (fatal + 1) > 0) fatal++;
+    const failedAt = events.findIndex((event) => event.type === 'failed');
+    const beforeFail = events.slice(0, failedAt);
+    expect(judgements(beforeFail)).toHaveLength(fatal + 1);
+    expect(judgements(beforeFail).at(-1)).toMatchObject({ objectIndex: fatal, result: 0 });
     expect(game.failed).toBe(true);
     expect(game.finished).toBe(false);
     expect(game.health).toBe(0);
-    expect(game.time).toBeCloseTo(FAIL_TIME, 6);
-    // Nothing after the failure was processed.
-    expect(game.objects[1]!.result).toBeNull();
-    expect(game.counts.countMiss).toBe(0);
+    // Stable's fail animation lets 1270 ms pass: the circles due meanwhile
+    // (all the others here) are missed after the fail.
+    expect(judgements(events.slice(failedAt))).toHaveLength(10 - fatal - 1);
+    expect(game.counts.countMiss).toBe(10);
+  });
+
+  it('misses only what comes due within the fail animation', () => {
+    // The same ten circles, then one 1300 ms after the last of them fails.
+    const game = makeGame({ hitObjects: [...TEN.hitObjects, '100,100,3000,1,0'] });
+    const events = game.endInput(5000);
+    const failed = events.find((event) => event.type === 'failed')!;
+    expect(failed.time).toBeLessThan(3000 + 120.5 - 1270);
+    expect(game.counts.countMiss).toBe(10);
+    expect(game.objects[10]!.result).toBeNull();
   });
 
   it('ignores everything after failing', () => {
-    const game = makeGame(LONG_GAP);
-    click(game, 1000, 100, 100);
-    game.advance(30_000);
-    expect(game.failed).toBe(true);
+    const game = makeGame(TEN);
+    game.endInput(5000);
     const before = game.snapshot();
     expect(game.advance(70_000)).toEqual([]);
     expect(click(game, 61_000, 100, 100)).toEqual([]);
-    expect(game.skip()).toBeNull();
     expect(game.snapshot()).toEqual(before);
   });
 
-  it('with NF health stays at 0 and the game goes on', () => {
-    const game = makeGame(LONG_GAP, { mods: applied('NF') });
-    click(game, 1000, 100, 100);
-    game.advance(30_000);
-    expect(game.health).toBe(0);
-    expect(game.failed).toBe(false);
-    game.advance(60_999);
-    expect(game.health).toBe(0);
-    // Health can be regained from 0.
-    const events = click(game, 61_000, 100, 100);
-    expect(judgements(events)).toMatchObject([{ result: 300 }]);
-    expect(game.health).toBeCloseTo(0.035, 12);
-    expect(game.finished).toBe(true);
-    expect(ofType(events, 'failed')).toEqual([]);
-  });
-
-  it('fails on the miss that empties the bar', () => {
-    // Ten circles 10 ms apart: nine misses of 0.112 empty the bar.
-    const hitObjects = Array.from({ length: 10 }, (_, i) => `100,100,${1000 + i * 10},1,0`);
-    const game = makeGame({ hitObjects });
-    const events = game.advance(5000);
-    expect(events.at(-1)).toEqual({ type: 'failed', time: 1200 });
-    expect(judgements(events)).toHaveLength(9);
-    expect(judgements(events).at(-1)).toMatchObject({ objectIndex: 8, time: 1200, result: 0 });
-    expect(game.counts.countMiss).toBe(9);
-    expect(game.objects[9]!.result).toBeNull();
-    expect(game.failed).toBe(true);
-    expect(game.health).toBe(0);
-  });
-
-  it('failing on the last object is a failure, not a completion', () => {
-    const hitObjects = Array.from({ length: 9 }, (_, i) => `100,100,${1000 + i * 10},1,0`);
-    const game = makeGame({ hitObjects });
-    const events = game.advance(5000);
-    expect(events.at(-1)!.type).toBe('failed');
-    expect(ofType(events, 'completed')).toEqual([]);
-    expect(game.finished).toBe(false);
-  });
-
   it('with NF the same misses complete the map', () => {
-    const hitObjects = Array.from({ length: 10 }, (_, i) => `100,100,${1000 + i * 10},1,0`);
-    const game = makeGame({ hitObjects }, { mods: applied('NF') });
-    const events = game.advance(5000);
+    const game = makeGame(TEN, { mods: applied('NF') });
+    const events = game.endInput(5000);
     expect(ofType(events, 'failed')).toEqual([]);
-    expect(events.at(-1)).toEqual({ type: 'completed', time: 1210 });
+    expect(events.at(-1)).toEqual({ type: 'completed', time: 1090 + 120.5 });
     expect(game.counts.countMiss).toBe(10);
     expect(game.health).toBe(0);
     expect(stableScoring(game).modMultiplier).toBe(0.5);
+  });
+
+  it('does not fail when drain alone empties the bar; a hit brings it back, a miss fails', () => {
+    // A circle every 100 ms for 10 s.
+    const map = makeMap({
+      hitObjects: Array.from({ length: 100 }, (_, i) => `100,100,${1000 + i * 100},1,0`),
+    });
+    const judged = (index: number, result: 300 | 0) =>
+      ({ type: 'object', object: map.hitObjects[index]!, result }) as const;
+    const lowered = (mods: string[] = []) => {
+      const health = createRules({
+        client: 'stable',
+        mods: applied(...mods),
+      }).createHealthProcessor(map);
+      // Six misses at the first object's time leave little.
+      for (let i = 0; i < 6; i++) expect(health.apply(judged(i, 0), 1000)).toBe(false);
+      expect(health.value).toBeGreaterThan(0);
+      // Draining for the rest of the map empties the bar without failing.
+      expect(health.drainTo(10_000, 1000)).toBeNull();
+      expect(health.value).toBe(0);
+      return health;
+    };
+    const hit = lowered();
+    expect(hit.apply(judged(90, 300), 10_000)).toBe(false);
+    expect(hit.value).toBeGreaterThan(0);
+    expect(lowered().apply(judged(90, 0), 10_000)).toBe(true);
+    expect(lowered(['NF']).apply(judged(90, 0), 10_000)).toBe(false);
+  });
+
+  it('with SD fails on any combo break but not a missed slider tail', () => {
+    const map = {
+      hitObjects: ['100,100,1000,1,0', '100,200,2000,2,0,L|450:200,1,350', '300,300,4000,1,0'],
+    };
+    const game = makeGame(map, { mods: applied('SD') });
+    click(game, 1000, 100, 100);
+    // The slider's head is clicked, then left alone: its first tick breaks the combo.
+    click(game, 2000, 100, 200);
+    const events = idle(game, 2600);
+    expect(events.find((event) => event.type === 'failed')).toBeDefined();
+    expect(ofType(events, 'sliderPoint')).toMatchObject([{ kind: 'tick', hit: false }]);
+  });
+
+  it('with PF fails on a 100', () => {
+    const game = makeGame(TEN, { mods: applied('PF') });
+    const events = click(game, 1040, 100, 100);
+    // Circle 0 is hit 40 ms late: a 100.
+    expect(judgements(events)[0]).toMatchObject({ objectIndex: 0, result: 100 });
+    expect(game.failed).toBe(true);
   });
 });
 

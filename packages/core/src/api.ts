@@ -9,6 +9,9 @@
  * - Every payload must survive the structured clone algorithm (plain data only).
  */
 
+import type { ReplayCounts } from './replay/types.ts';
+import type { AppliedMod } from './rules/mods.ts';
+import type { RulesClient } from './rules/types.ts';
 import type { SkinIni } from './skin/skin-ini.ts';
 
 // ---------------------------------------------------------------------------
@@ -92,7 +95,38 @@ export interface SkinManifest {
   ini: SkinIni;
 }
 
-export type ImportKind = 'beatmapset' | 'skin';
+/**
+ * An imported `.osr` replay: what its header says, enough to list it and
+ * match it to a difficulty without reading the file again.
+ */
+export interface ReplayInfo {
+  /** Library id, `<source>:<id>` (see {@link LibraryRef}). */
+  id: string;
+  /**
+   * Name of the file the replay was imported from (no folders), for display;
+   * the stored file's name (`<id>.osr`) if the library lost its index.
+   */
+  fileName: string;
+  /** MD5 of the beatmap's `.osu` file, lower-case hex; compare with `DifficultyInfo.md5`. */
+  beatmapMd5: string | null;
+  playerName: string | null;
+  /** Which client recorded it. */
+  client: RulesClient;
+  /** The game version: stable's build date (`YYYYMMDD`), or 30000000 and above for lazer. */
+  version: number;
+  /** The mods of the play; a stable replay's include `CL` (Classic), as lazer marks them. */
+  mods: AppliedMod[];
+  /** When the play was set, in milliseconds since 1970-01-01 UTC. */
+  timestamp: number;
+  counts: ReplayCounts;
+  /** Total score as the client shows it. */
+  score: number;
+  maxCombo: number;
+  /** The play has no miss and no slider break (the header's "perfect" flag). */
+  perfect: boolean;
+}
+
+export type ImportKind = 'beatmapset' | 'skin' | 'replay';
 
 // ---------------------------------------------------------------------------
 // Library ids and ord:// URLs
@@ -103,11 +137,22 @@ export type ImportKind = 'beatmapset' | 'skin';
  * shipped with the app, or read (never written) from a local osu! stable or
  * osu!lazer installation.
  */
+/**
+ * True for an MD5 digest as the library stores and compares them: 32
+ * lower-case hexadecimal digits (`DifficultyInfo.md5`, `ReplayInfo.beatmapMd5`).
+ */
+export function isMd5Hex(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
+}
+
 export const LIBRARY_SOURCES = ['imported', 'builtin', 'stable', 'lazer'] as const;
 export type LibrarySource = (typeof LIBRARY_SOURCES)[number];
 
-/** The two kinds of library folders: beatmap sets and skins. */
-export type LibraryKind = 'songs' | 'skins';
+/** The kinds of library items stored as folders: beatmap sets and skins. */
+export type LibraryFolderKind = 'songs' | 'skins';
+
+/** The kinds of library items: beatmap sets, skins and replays. */
+export type LibraryKind = LibraryFolderKind | 'replays';
 
 /**
  * A library item: its source and its id within that source (for imported and
@@ -122,7 +167,7 @@ export interface LibraryRef {
 
 /** A library item together with the kind of folder it lives in; what an `ord://` URL names. */
 export interface LibraryItemRef extends LibraryRef {
-  kind: LibraryKind;
+  kind: LibraryFolderKind;
 }
 
 /** The library id of `ref`: `<source>:<id>`, for example `imported:My Song` or `builtin:clean`. */
@@ -167,9 +212,9 @@ export const DEFAULT_SKIN_ID = builtinSkinId('clean');
  * `#`, `%` or non-ASCII text stay intact.
  */
 export function ordUrl(ref: LibraryItemRef, relativePath: string): string;
-export function ordUrl(kind: LibraryKind, libraryId: string, relativePath: string): string;
+export function ordUrl(kind: LibraryFolderKind, libraryId: string, relativePath: string): string;
 export function ordUrl(
-  refOrKind: LibraryItemRef | LibraryKind,
+  refOrKind: LibraryItemRef | LibraryFolderKind,
   pathOrId: string,
   relativePath?: string,
 ): string {
@@ -186,6 +231,16 @@ export function ordUrl(
   }
   const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
   return `ord://${ref.source}/${ref.kind}/${encodeURIComponent(ref.id)}/${encodedPath}`;
+}
+
+/**
+ * The `ord://` URL of a replay's `.osr` file: `ord://<source>/replays/<id>.osr`.
+ * Throws for a library id without a known source.
+ */
+export function replayUrl(libraryId: string): string {
+  const ref = parseLibraryId(libraryId);
+  if (ref === null) throw new Error(`Not a library id: ${JSON.stringify(libraryId)}`);
+  return `ord://${ref.source}/replays/${encodeURIComponent(`${ref.id}.osr`)}`;
 }
 
 /** Outcome of importing one path given to `library.import`; `id` is the new item's library id. */
@@ -212,6 +267,10 @@ export const API_ERROR_CODES = [
   'ARCHIVE_TOO_LARGE',
   'TOO_MANY_FILES',
   'NO_STANDARD_DIFFICULTY',
+  /** The file is not a readable osu!standard replay. */
+  'INVALID_REPLAY',
+  /** A single file (not an archive) is larger than the importer accepts. */
+  'FILE_TOO_LARGE',
   'NOT_FOUND',
   /** A file or folder is locked by another program (common on Windows); retrying later may work. */
   'IN_USE',
@@ -245,6 +304,11 @@ export interface IpcContract {
   'library.beatmapSetManifest': { request: { id: string }; response: BeatmapSetManifest };
   /** Works for built-in skins as well. `id` is a library id, as for beatmap sets. */
   'library.skinManifest': { request: { id: string }; response: SkinManifest };
+  /**
+   * The imported replays, newest first; only those of one difficulty when
+   * `beatmapMd5` (lower-case hex) is given.
+   */
+  'library.listReplays': { request: { beatmapMd5?: string }; response: ReplayInfo[] };
   /** One result per given path, in the same order. */
   'library.import': { request: { paths: string[] }; response: ImportResult[] };
   /** The paths the user picked; an empty array when the dialog was cancelled. */
@@ -262,6 +326,7 @@ export const IPC_CHANNELS = [
   'library.listSkins',
   'library.beatmapSetManifest',
   'library.skinManifest',
+  'library.listReplays',
   'library.import',
   'dialog.openImportFiles',
 ] as const satisfies readonly IpcChannel[];

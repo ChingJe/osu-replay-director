@@ -1,79 +1,100 @@
 /**
- * Stable's spinner rules. The required rotations and the result thresholds follow
- * osu!lazer's proportional model (`Spinner.ApplyDefaultsToSelf` and
- * `DrawableSpinner.CheckForResult`, Copyright (c) ppy Pty Ltd, MIT Licence)
- * and are a known approximation of osu! stable.
+ * What a spinner asks for and gives under stable's rules. Stable counts
+ * half rotations: a spinner of `d` milliseconds needs
+ * `trunc(d / 1000 * DifficultyRange(OD, 3, 5, 7.5))` of them, where `d` is
+ * the difference of its whole-millisecond end and start.
+ *
+ * The half-rotation requirement also appears in osu!lazer's
+ * `OsuLegacyScoreSimulator` (Copyright (c) ppy Pty Ltd, MIT Licence); the
+ * thresholds and the scoring below follow the documented behaviour of
+ * stable and were confirmed against its replays (see the replay
+ * verification tool).
  */
 
+import type { Spinner } from '../../objects/types.ts';
+import { difficultyRange } from '../difficulty.ts';
 import type { BaseResult } from '../results.ts';
 
-/**
- * How much a spinner asks for and what it gives: the rotations per second
- * from OD, the result thresholds and from which rotation on spins earn bonus
- * points.
- */
-export interface SpinnerRequirement {
-  /** Full rotations needed for a 300. */
-  readonly requiredSpins: number;
-  /** Result of a spinner that ends with `progress` of the required rotations (may exceed 1). */
-  result(progress: number): BaseResult;
-  /** Whether the `spins`-th full rotation (1-based) is a bonus rotation. */
-  isBonusSpin(spins: number): boolean;
-}
+/** Half rotations per second a spinner asks for at OD 0, 5 and 10; linear in between. */
+const HALF_SPINS_PER_SECOND = [3, 5, 7.5] as const;
 
 /**
- * Required full rotations per second at OD 0, 5 and 10; linear in between.
- * These are lazer's 90 / 150 / 225 rotations per minute.
+ * After this many half rotations beyond the requirement, every second half
+ * rotation is a bonus.
  */
-export const SPINNER_RATE_OD0 = 1.5;
-export const SPINNER_RATE_OD5 = 2.5;
-export const SPINNER_RATE_OD10 = 3.75;
+const BONUS_AFTER = 3;
 
-/** A spinner earns a 100 above this fraction of the required rotations. */
-export const SPINNER_100_PROGRESS = 0.9;
-/** A spinner earns a 50 above this fraction of the required rotations. */
-export const SPINNER_50_PROGRESS = 0.75;
-
-/** Points for every completed rotation. */
+/** Points of a scoring full rotation. */
 export const SPINNER_SPIN_SCORE = 100;
-/** Additional points for every rotation completed beyond the required ones. */
+/** Additional points of a bonus rotation. */
 export const SPINNER_BONUS_SCORE = 1000;
 
-/** Rotations per second a spinner asks for at the given OD. */
-export function spinnerRotationsPerSecond(overallDifficulty: number): number {
-  if (overallDifficulty > 5) {
-    return (
-      SPINNER_RATE_OD5 + ((SPINNER_RATE_OD10 - SPINNER_RATE_OD5) * (overallDifficulty - 5)) / 5
-    );
-  }
-  return SPINNER_RATE_OD0 + ((SPINNER_RATE_OD5 - SPINNER_RATE_OD0) * overallDifficulty) / 5;
-}
-
-/** Full rotations needed for a 300 on a spinner of `duration` milliseconds. */
-export function spinnerRequiredSpins(duration: number, overallDifficulty: number): number {
-  return Math.max(0, Math.floor((duration / 1000) * spinnerRotationsPerSecond(overallDifficulty)));
-}
-
-/** Result of a spinner that ends with the given progress. */
-export function spinnerResult(progress: number): BaseResult {
-  if (progress >= 1) return 300;
-  if (progress > SPINNER_100_PROGRESS) return 100;
-  if (progress > SPINNER_50_PROGRESS) return 50;
-  return 0;
+/** How a spinner is judged from its counted half rotations. */
+export interface SpinnerRequirement {
+  /** Half rotations a spinner of this length needs (the base of the thresholds). */
+  readonly halfSpins: number;
+  /** The count of half rotations at which the spinner shows as cleared. */
+  readonly clearAt: number;
+  /** Result of a spinner that ends with `count` half rotations counted. */
+  result(count: number): BaseResult;
 }
 
 /**
- * A spinner of `duration` milliseconds at the given OD: every rotation
- * beyond the required ones is a bonus rotation.
+ * A spinner's length as stable measures it: the difference of its end and
+ * start, each truncated to whole milliseconds. Its requirement, its speed
+ * smoothing and the drain simulation all use this one value.
+ */
+export function spinnerDuration(spinner: Pick<Spinner, 'time' | 'endTime'>): number {
+  return Math.trunc(spinner.endTime) - Math.trunc(spinner.time);
+}
+
+/** Half rotations a spinner of `duration` whole milliseconds needs at the given OD. */
+export function spinnerHalfSpins(duration: number, overallDifficulty: number): number {
+  const [od0, od5, od10] = HALF_SPINS_PER_SECOND;
+  const perSecond = difficultyRange(Math.fround(overallDifficulty), od0, od5, od10);
+  return Math.max(0, Math.trunc((duration / 1000) * perSecond));
+}
+
+/**
+ * The requirement of a spinner of `duration` whole milliseconds. With `R`
+ * half rotations needed and `N` counted:
+ *
+ * - Current rules: 300 for `N >= R + 1` (or `R = 0`), 100 for `N >= R - 1`,
+ *   50 for `N >= trunc(R / 4)`, otherwise a miss; cleared at `R`.
+ * - `oldThresholds` (builds before 2019-05-10): 300 for `N >= R + 2`, 100
+ *   for `N >= R + 1`, 50 for `N >= R`; cleared at `R + 1`.
  */
 export function spinnerRequirement(
   duration: number,
   overallDifficulty: number,
+  oldThresholds: boolean,
 ): SpinnerRequirement {
-  const requiredSpins = spinnerRequiredSpins(duration, overallDifficulty);
+  const halfSpins = spinnerHalfSpins(duration, overallDifficulty);
+  const [great, ok, meh] = oldThresholds
+    ? [halfSpins + 2, halfSpins + 1, halfSpins]
+    : [halfSpins + 1, halfSpins - 1, Math.trunc(halfSpins / 4)];
   return {
-    requiredSpins,
-    result: spinnerResult,
-    isBonusSpin: (spins) => spins > requiredSpins,
+    halfSpins,
+    clearAt: oldThresholds ? halfSpins + 1 : halfSpins,
+    result: (count) => {
+      if ((!oldThresholds && halfSpins === 0) || count >= great) return 300;
+      if (count >= ok) return 100;
+      if (count >= meh) return 50;
+      return 0;
+    },
   };
+}
+
+/**
+ * What the `count`-th counted half rotation of a spinner that needs
+ * `halfSpins` gives: from the second on, every second one scores
+ * (`'spin'`, 100 points); once the count is past `halfSpins + 3`, every
+ * second one counted from `halfSpins + 3` is a bonus instead (`'bonus'`,
+ * 100 + 1000 points) and the others score as before. `null` for one that
+ * gives nothing.
+ */
+export function halfSpinScore(count: number, halfSpins: number): 'spin' | 'bonus' | null {
+  const bonusFrom = halfSpins + BONUS_AFTER;
+  if (count > bonusFrom && (count - bonusFrom) % 2 === 0) return 'bonus';
+  return count >= 2 && count % 2 === 0 ? 'spin' : null;
 }

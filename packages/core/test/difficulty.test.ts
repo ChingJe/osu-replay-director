@@ -8,6 +8,7 @@ import {
 import { hitWindows } from '../src/rules/stable/judgement.ts';
 
 describe('circleRadius', () => {
+  // 64 x (1 - 0.7 (CS - 5) / 5) / 2, i.e. 54.4 - 4.48 CS, times 1.00041.
   it.each([
     [0, 54.4],
     [2, 45.44],
@@ -15,12 +16,15 @@ describe('circleRadius', () => {
     [5, 32],
     [7, 23.04],
     [10, 9.6],
-  ])('CS %d -> %d px', (cs, radius) => {
-    expect(circleRadius(cs)).toBeCloseTo(radius, 10);
+    [4.2, 35.584],
+  ])('CS %d -> %d px x 1.00041', (cs, unscaled) => {
+    expect(circleRadius(cs)).toBeCloseTo(unscaled * 1.00041, 4);
   });
 
-  it('handles fractional CS', () => {
-    expect(circleRadius(4.2)).toBeCloseTo(35.584, 10);
+  it('is a single-precision number', () => {
+    for (const cs of [0, 3.7, 4, 6.5, 10]) {
+      expect(Math.fround(circleRadius(cs))).toBe(circleRadius(cs));
+    }
   });
 });
 
@@ -79,20 +83,23 @@ describe('approachFadeIn', () => {
 });
 
 describe('hitWindows', () => {
+  // floor(80 - 6 OD) - 0.5, floor(140 - 8 OD) - 0.5, floor(200 - 10 OD) - 0.5;
+  // a circle is missed after the whole-millisecond 50 window.
   it.each([
-    [0, 80, 140, 200],
-    [5, 50, 100, 150],
-    [8, 32, 76, 120],
-    [10, 20, 60, 100],
+    [0, 79.5, 139.5, 199.5],
+    [5, 49.5, 99.5, 149.5],
+    [8, 31.5, 75.5, 119.5],
+    [8.5, 28.5, 71.5, 114.5],
+    [9.5, 22.5, 63.5, 104.5],
+    [10, 19.5, 59.5, 99.5],
   ])('OD %d -> %d / %d / %d', (od, hit300, hit100, hit50) => {
-    expect(hitWindows(od)).toEqual({ hit300, hit100, hit50 });
+    expect(hitWindows(od)).toEqual({ hit300, hit100, hit50, missAfter: hit50 + 1 });
   });
 
-  it('handles fractional OD', () => {
-    const windows = hitWindows(8.5);
-    expect(windows.hit300).toBeCloseTo(29, 10);
-    expect(windows.hit100).toBeCloseTo(72, 10);
-    expect(windows.hit50).toBeCloseTo(115, 10);
+  it('takes OD in single precision, so 10 x 8.3 falls just below 83', () => {
+    // 200 - 10 x 8.3 is 117 exactly, but 8.3 in single precision is a little
+    // more than 8.3, which leaves the 50 window at 116.
+    expect(hitWindows(8.3).hit50).toBe(115.5);
   });
 });
 

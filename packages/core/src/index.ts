@@ -13,8 +13,10 @@ export {
   formatLibraryId,
   isIpcChannel,
   isIpcEventName,
+  isMd5Hex,
   ordUrl,
   parseLibraryId,
+  replayUrl,
 } from './api.ts';
 
 export * from './rules/difficulty.ts';
@@ -31,7 +33,8 @@ export { comboColourOf, resolveComboColours } from './objects/combo.ts';
 export * from './rules/mods.ts';
 export type * from './rules/types.ts';
 export * from './rules/results.ts';
-export { createRules } from './rules/create.ts';
+export { createRules, unsupportedMods } from './rules/create.ts';
+export { accuracy } from './rules/stable/scoring.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { framesFromInputs } from './game/frames.ts';
@@ -39,3 +42,7 @@ export { beatmapEndTime, playFrames } from './game/playback.ts';
 export { generateAutoInputs } from './auto/auto.ts';
 export { AUTO_CURSOR_STYLES } from './auto/auto-cursor.ts';
 export type { AutoCursorOptions, AutoCursorStyle } from './auto/auto-cursor.ts';
+export type * from './replay/types.ts';
+export { parseOsr } from './replay/osr.ts';
+export { ReplayParseError } from './replay/reader.ts';
+export { replayFrames } from './replay/frames.ts';

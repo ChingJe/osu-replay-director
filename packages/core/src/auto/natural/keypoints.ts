@@ -170,7 +170,7 @@ export function buildKeypoints(context: BuildContext, final: boolean): Keypoints
 
   function addSpinner(i: number, ob: NaturalObject): void {
     const dur = ob.end - ob.t;
-    const pos = spinnerMotion(ob, seed, run.od, cur ? cur.p : null);
+    const pos = spinnerMotion(ob, seed, run.od, cur ? cur.p : null, context.rate);
     const start = pos(0);
     if (cur) holdBetween(i, cur.t, cur.p, ob.t, start);
     else push({ t: ob.t - 1000, p: start, v: [0, 0], chain: null, hit: -1, hold: true });

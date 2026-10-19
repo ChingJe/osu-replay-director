@@ -55,21 +55,22 @@ export const LOCAL_DIR = process.env.ORD_LOCAL_DATA
 export const REQUIRE_LOCAL_DATA = process.env.ORD_REQUIRE_LOCAL_DATA === '1';
 
 /**
- * The first file (in sorted order) directly inside the local data folder whose
- * name ends with `extension` and contains `nameIncludes` (both
- * case-insensitive), or null when there is none.
+ * The first file (in sorted order) directly inside `folder` of the local data
+ * folder (default: the folder itself) whose name ends with `extension` and
+ * contains `nameIncludes` (both case-insensitive), or null when there is none.
  */
-function findLocalFile(extension: string, nameIncludes = ''): string | null {
-  if (!existsSync(LOCAL_DIR)) return null;
+function findLocalFile(extension: string, nameIncludes = '', folder = ''): string | null {
+  const dir = path.join(LOCAL_DIR, folder);
+  if (!existsSync(dir)) return null;
   const ext = extension.toLowerCase();
   const part = nameIncludes.toLowerCase();
-  const found = readdirSync(LOCAL_DIR)
+  const found = readdirSync(dir)
     .sort()
     .find((entry) => {
       const lower = entry.toLowerCase();
       return lower.endsWith(ext) && lower.includes(part);
     });
-  return found ? path.join(LOCAL_DIR, found) : null;
+  return found ? path.join(dir, found) : null;
 }
 
 /** A real-world file the tests use, found (or not) in the local data folder. */
@@ -85,13 +86,41 @@ export interface LocalFile {
   readonly optional: boolean;
 }
 
+/** A folder of the local data folder, as a `LocalFile`. */
+function localFolder(relative: string, description: string): LocalFile {
+  const dir = path.join(LOCAL_DIR, relative);
+  return { path: existsSync(dir) ? dir : null, description, optional: false };
+}
+
 function localFile(
   extension: string,
   nameIncludes: string,
   description: string,
   optional = false,
+  folder = '',
 ): LocalFile {
-  return { path: findLocalFile(extension, nameIncludes), description, optional };
+  return { path: findLocalFile(extension, nameIncludes, folder), description, optional };
+}
+
+/**
+ * The replay `key` of the manifest `<folder>/manifest.json`, whose
+ * `replays.<key>.replayFile` names it relative to the manifest. Missing when
+ * the manifest, the entry or the file is.
+ */
+function manifestReplay(folder: string, key: string): LocalFile {
+  const description = `The replay "${key}" of ${folder}/manifest.json`;
+  const manifest = path.join(LOCAL_DIR, folder, 'manifest.json');
+  if (!existsSync(manifest)) return { path: null, description, optional: false };
+  const parsed = JSON.parse(readFileSync(manifest, 'utf8')) as {
+    replays?: Record<string, { replayFile?: string }>;
+  };
+  const file = parsed.replays?.[key]?.replayFile;
+  const resolved = file === undefined ? null : path.join(LOCAL_DIR, folder, file);
+  return {
+    path: resolved !== null && existsSync(resolved) ? resolved : null,
+    description,
+    optional: false,
+  };
 }
 
 /**
@@ -129,6 +158,56 @@ export const LOCAL_FILES = {
   anyOsz: localFile('.osz', '', 'An .osz file'),
   /** Any skin: the first `.osk` in the folder. */
   anyOsk: localFile('.osk', '', 'An .osk file'),
+  /**
+   * The manifest of two replays downloaded from the osu! API
+   * (`api-test/manifest.json`): `replays.<key>` holds each replay's
+   * `replayFile` (relative to the manifest) and the values it is expected
+   * to parse to, so no player's score is written into this repository.
+   */
+  apiSampleManifest: localFile(
+    '.json',
+    'manifest',
+    'The API sample manifest (api-test/manifest.json)',
+    false,
+    'api-test',
+  ),
+  /** The stable replay `stableSample` of the API sample manifest. */
+  apiStableOsr: manifestReplay('api-test', 'stableSample'),
+  /** The lazer replay `lazerSample` of the API sample manifest, on the same beatmap. */
+  apiLazerOsr: manifestReplay('api-test', 'lazerSample'),
+  /**
+   * The manifest of a set of replays downloaded from the osu! API, with the
+   * score of each as the API reports it (`replays[]`, each with
+   * `replayFile` relative to the manifest). Optional.
+   */
+  replaySetManifest: localFile(
+    '.json',
+    'manifest',
+    'A replay set manifest (validation/manifest.json)',
+    true,
+    'validation',
+  ),
+  /**
+   * Where the osu! installations are (`osu-paths.json`: `stable`, the stable
+   * folder whose `Songs` holds the beatmaps the replay sets are played on).
+   * Only read.
+   */
+  osuPaths: localFile('.json', 'osu-paths', 'The osu! folder paths (osu-paths.json)'),
+  /** The first replay set: stable and lazer replays of top plays (`r1/replays`). */
+  replaySetR1: localFolder('r1/replays', 'The replay set r1 (r1/replays)'),
+  /**
+   * The replay set held out while the rules were fitted to r1, with the
+   * mods r1 lacks (`validation/replays`).
+   */
+  replaySetValidation: localFolder(
+    'validation/replays',
+    'The validation replay set (validation/replays)',
+  ),
+  /** The osu! API's records of r1's beatmaps, with their max combo (`r1/api/beatmap`). */
+  beatmapRecordsR1: localFolder(
+    'r1/api/beatmap',
+    "The osu! API's beatmap records (r1/api/beatmap)",
+  ),
 } as const satisfies Record<string, LocalFile>;
 
 /** The path of a file a running suite needs (its `describeWithLocalData` checked it is there). */

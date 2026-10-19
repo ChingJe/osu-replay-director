@@ -112,9 +112,12 @@ describeWithLocalData(
         for (; frame < input.time; frame += 1000 / 60) game.advance(frame);
         game.applyInput(input);
       }
+      game.endInput();
       game.advance(reference.time);
-      expect(game.snapshot()).toEqual(reference.snapshot());
-      expect(game.held).toBe(true); // the final releases come after completion and are ignored
+      // Single inputs make a frame each, so a final release may come after
+      // the frame that completes the play (and be ignored) where the
+      // reference frame applied it first: the held keys may differ.
+      expect({ ...game.snapshot(), held: null }).toEqual({ ...reference.snapshot(), held: null });
     });
 
     it.each(DIFFICULTIES)(
@@ -170,18 +173,23 @@ describeWithLocalData(
       const beatmap = byVersion.get(version)!;
       const end = beatmap.hitObjects.at(-1)!.endTime + 1000;
 
+      // Without any frame, everything happens at its own time.
       const game = createGame(beatmap);
-      const events = game.advance(end);
+      const events = game.endInput(end);
       expect(game.failed).toBe(true);
       expect(game.finished).toBe(false);
       expect(game.health).toBe(0);
-      expect(events.at(-1)!.type).toBe('failed');
-      expect(game.time).toBe(events.at(-1)!.time);
+      const failed = events.findIndex((event) => event.type === 'failed');
+      expect(game.time).toBe(events[failed]!.time);
       expect(game.time).toBeLessThan(end);
+      // During the fail animation only misses follow.
+      expect(
+        events.slice(failed + 1).every((event) => event.type !== 'judgement' || event.result === 0),
+      ).toBe(true);
       expect(game.advance(end + 1000)).toEqual([]);
 
       const noFail = createGame(beatmap, { mods: applied('NF') });
-      const noFailEvents = noFail.advance(end);
+      const noFailEvents = noFail.endInput(end);
       expect(noFail.failed).toBe(false);
       expect(noFail.finished).toBe(true);
       expect(noFail.counts).toEqual({
@@ -252,6 +260,7 @@ describe('cadence independence with sloppy inputs (synthetic map)', () => {
         for (; clock < input.time; clock += 1) steppedEvents.push(...stepped.advance(clock));
         steppedEvents.push(...stepped.applyInput(input));
       }
+      steppedEvents.push(...stepped.endInput());
       steppedEvents.push(...stepped.advance(end));
       expect(steppedEvents).toEqual(referenceEvents);
       expect(stepped.snapshot()).toEqual(reference.snapshot());

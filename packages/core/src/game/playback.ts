@@ -39,7 +39,7 @@ export function beatmapEndTime(
       if (event.kind !== 'head') end = Math.max(end, rules.slider.pointTiming(object, event).time);
     }
   }
-  return end + rules.hitWindows(beatmap.difficulty).hit50;
+  return end + rules.hitWindows(beatmap.difficulty).missAfter;
 }
 
 /**

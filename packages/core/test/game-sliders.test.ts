@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/game/game.ts';
 import type { GameEvent } from '../src/game/types.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
+import type { InputSource } from '../src/types.ts';
 import {
   RADIUS,
   click,
@@ -13,20 +14,55 @@ import {
 } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
-// 350 px to the right from (100, 100) at 0.28 px/ms: 1250 ms.
-// Points: head 1000, ticks 1500 and 2000, tail 2214 (end 2250 minus 36).
+// Stable judges slider times at the whole millisecond before the exact time,
+// at the first frame at or after it, one point of a slider per frame.
+//
+// 350 px to the right from (100, 100) at 0.28 px/ms: 1250 ms. Points: head
+// 1000, ticks 1500 and 2000 (judged from 1499 and 1999), the tail 36 ms
+// before the end (2213); the end at 2249.
 const LONG = { hitObjects: ['100,100,1000,2,0,L|450:100,1,350'] };
-// 200 px: head 1000, tick 1500, tail ~1678.3, end ~1714.3.
+// 200 px: head 1000, tick 1500 (1499), tail 1678, end 1714.
 const THREE_POINTS = { hitObjects: ['100,100,1000,2,0,L|300:100,1,200'] };
 
-/** Moves the cursor onto the ball every 4 ms in [from, to). */
-function follow(game: Game, from: number, to: number, index = 0): GameEvent[] {
-  const slider = sliderOf(game, index);
+/** A frame: the cursor at (`x`, `y`) with `keys` held. */
+function frame(
+  game: Game,
+  time: number,
+  x: number,
+  y: number,
+  keys: readonly InputSource[] = [],
+): GameEvent[] {
+  return game.applyFrame({ time, position: { x, y }, keys });
+}
+
+/** Frames on the ball every `step` ms in [from, to), with `keys` held. */
+function follow(
+  game: Game,
+  from: number,
+  to: number,
+  keys: readonly InputSource[] = ['k1'],
+  step = 4,
+): GameEvent[] {
+  const slider = sliderOf(game);
   const events: GameEvent[] = [];
-  for (let time = from; time < to; time += 4) {
+  for (let time = from; time < to; time += step) {
     const ball = sliderBallPositionAt(slider, time);
-    events.push(...game.moveCursor(time, ball.x, ball.y));
+    events.push(...frame(game, time, ball.x, ball.y, keys));
   }
+  return events;
+}
+
+/** Frames at (`x`, `y`) every 16 ms in [from, to), with `keys` held. */
+function rest(
+  game: Game,
+  from: number,
+  to: number,
+  x: number,
+  y: number,
+  keys: readonly InputSource[],
+): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (let time = from; time < to; time += 16) events.push(...frame(game, time, x, y, keys));
   return events;
 }
 
@@ -34,19 +70,28 @@ function summary(events: readonly GameEvent[]): unknown[] {
   return events.map((event) => {
     switch (event.type) {
       case 'sliderPoint':
-        return [event.kind, event.hit, Math.round(event.time)];
+        return [event.kind, event.hit, event.time];
       case 'sliderTracking':
-        return ['tracking', event.tracking, Math.round(event.time)];
+        return ['tracking', event.tracking, event.time];
       case 'judgement':
-        return ['judgement', event.result, Math.round(event.time)];
+        return ['judgement', event.result, event.time];
       case 'sliderEnd':
-        return ['sliderEnd', event.tailHit, Math.round(event.time)];
+        return ['sliderEnd', event.tailHit, event.time];
       case 'comboBreak':
-        return ['comboBreak', event.combo, Math.round(event.time)];
+        return ['comboBreak', event.combo, event.time];
       default:
-        return [event.type, Math.round(event.time)];
+        return [event.type, event.time];
     }
   });
+}
+
+/** Clicks the head of the first slider (at (100, 100), 1000) with k1 and follows the ball up to `to`. */
+function clickAndFollow(game: Game, to: number): GameEvent[] {
+  return [
+    ...frame(game, 1000, 100, 100),
+    ...frame(game, 1000, 100, 100, ['k1']),
+    ...follow(game, 1004, to),
+  ];
 }
 
 describe('slider: a perfect play', () => {
@@ -62,22 +107,19 @@ describe('slider: a perfect play', () => {
     // is round((6 + 4 + 8 + 16) / 38 * 5) = round(4.47) = 4.
     expect(stableScoring(game).difficultyMultiplier).toBe(4);
 
-    const events = [
-      ...game.moveCursor(1000, 100, 100),
-      ...game.press(1000, 'k1'),
-      ...follow(game, 1004, 2250),
-      ...game.advance(2250),
-    ];
+    // Frames every 4 ms from 1004 on: the tail (2213) is judged at 2216; no
+    // frame reaches the end, which comes once no frame follows.
+    const events = [...clickAndFollow(game, 2250), ...game.endInput(2300)];
     expect(summary(events)).toEqual([
       ['head', true, 1000],
       ['tracking', true, 1000],
       ['tick', true, 1500],
       ['tick', true, 2000],
-      ['tail', true, 2214],
-      ['tracking', false, 2250],
-      ['sliderEnd', true, 2250],
-      ['judgement', 300, 2250],
-      ['completed', 2250],
+      ['tail', true, 2216],
+      ['tracking', false, 2249],
+      ['sliderEnd', true, 2249],
+      ['judgement', 300, 2249],
+      ['completed', 2249],
     ]);
     expect(ofType(events, 'sliderPoint').map((event) => [event.scoreGained, event.combo])).toEqual([
       [30, 1],
@@ -89,7 +131,7 @@ describe('slider: a perfect play', () => {
     expect(judgements(events)).toEqual([
       {
         type: 'judgement',
-        time: 2250,
+        time: 2249,
         objectIndex: 0,
         objectKind: 'slider',
         result: 300,
@@ -99,13 +141,11 @@ describe('slider: a perfect play', () => {
       },
     ]);
     expect(game.score).toBe(30 + 10 + 10 + 30 + 444);
-    expect(game.combo).toBe(4);
     expect(game.maxCombo).toBe(game.beatmap.maxCombo);
-    expect(game.counts.count300).toBe(1);
     expect(game.objects[0]).toEqual({
       kind: 'slider',
       result: 300,
-      judgedTime: 2250,
+      judgedTime: 2249,
       points: [true, true, true, true],
       headJudgedTime: 1000,
       tracking: false,
@@ -114,8 +154,7 @@ describe('slider: a perfect play', () => {
 
   it('reports the position of every point', () => {
     const game = makeGame(LONG);
-    game.moveCursor(1000, 100, 100);
-    const events = [...game.press(1000, 'k1'), ...follow(game, 1004, 2250), ...game.advance(2250)];
+    const events = [...clickAndFollow(game, 2250), ...game.endInput(2300)];
     expect(
       ofType(events, 'sliderPoint').map((event) => [event.eventIndex, event.position]),
     ).toEqual([
@@ -127,19 +166,18 @@ describe('slider: a perfect play', () => {
   });
 
   it('scores repeats like the other edges', () => {
-    // 140 px, two spans of 500 ms: head 1000, repeat 1500, tail 1964, end 2000.
+    // 140 px, two spans of 500 ms: head 1000, repeat 1500 (1499), tail 1963, end 1999.
     const game = makeGame({ hitObjects: ['100,100,1000,2,0,L|240:100,2,140'] });
-    game.moveCursor(1000, 100, 100);
-    const events = [...game.press(1000, 'k1'), ...follow(game, 1004, 2000), ...game.advance(2000)];
+    const events = [...clickAndFollow(game, 2000), ...game.endInput(2100)];
     expect(summary(events)).toEqual([
       ['head', true, 1000],
       ['tracking', true, 1000],
       ['repeat', true, 1500],
       ['tail', true, 1964],
-      ['tracking', false, 2000],
-      ['sliderEnd', true, 2000],
-      ['judgement', 300, 2000],
-      ['completed', 2000],
+      ['tracking', false, 1999],
+      ['sliderEnd', true, 1999],
+      ['judgement', 300, 1999],
+      ['completed', 1999],
     ]);
     // 30 + 30 + 30 + 300 + 300 * 2 * 4 / 25.
     expect(game.score).toBe(90 + 300 + 96);
@@ -148,7 +186,8 @@ describe('slider: a perfect play', () => {
 });
 
 describe('slider: head', () => {
-  it.each([-119.999, -50, 0, 50, 119.999])('is hit by a click with error %d ms', (error) => {
+  // OD 8: hit within 119 whole milliseconds, missed after 120.5.
+  it.each([-119, -50, 0, 50, 119])('is hit by a click with error %d ms', (error) => {
     const game = makeGame(LONG);
     const events = click(game, 1000 + error, 100, 100);
     expect(ofType(events, 'sliderPoint')).toMatchObject([
@@ -158,17 +197,17 @@ describe('slider: head', () => {
     expect(game.objects[0]).toMatchObject({ headJudgedTime: 1000 + error, result: null });
   });
 
-  it('is missed, breaking the combo, when not clicked within the 50 window', () => {
+  it('is missed, breaking the combo, at the first frame after the 50 window', () => {
     const game = makeGame(
       { hitObjects: ['300,300,500,1,0', ...LONG.hitObjects] },
       { mods: applied('NF') },
     );
     click(game, 500, 300, 300);
     expect(game.combo).toBe(1);
-    expect(game.advance(1119)).toEqual([]);
-    expect(summary(game.advance(1120))).toEqual([
-      ['head', false, 1120],
-      ['comboBreak', 1, 1120],
+    expect(ofType(frame(game, 1120, 0, 0), 'sliderPoint')).toEqual([]);
+    expect(summary(frame(game, 1121, 0, 0))).toEqual([
+      ['head', false, 1121],
+      ['comboBreak', 1, 1121],
     ]);
     expect(game.combo).toBe(0);
   });
@@ -188,191 +227,245 @@ describe('slider: head', () => {
     ]);
   });
 
-  it('notelocks later objects only until the head is judged', () => {
-    const game = makeGame({ hitObjects: [...LONG.hitObjects, '300,300,1100,1,0'] });
-    expect(click(game, 990, 300, 300)).toMatchObject([{ type: 'shake', reason: 'notelock' }]);
-    click(game, 1000, 100, 100);
-    // The slider is still running, but its head is done.
-    expect(judgements(click(game, 1100, 300, 300, 'k2'))).toMatchObject([
+  it('does not lock an object during the slider, but one after its end', () => {
+    // A circle during the slider can be hit before the head ("2B").
+    const during = makeGame({ hitObjects: [...LONG.hitObjects, '300,300,1100,1,0'] });
+    expect(judgements(click(during, 1100, 300, 300))).toMatchObject([
       { objectIndex: 1, result: 300 },
     ]);
-  });
-
-  it('can still be hit after a short slider has ended, which then gives the result', () => {
-    // 28 px = 100 ms: head 1000, tail 1064, end 1100. The 50 window lasts until 1120.
-    const game = makeGame({ hitObjects: ['100,100,1000,2,0,L|128:100,1,28'] });
-    expect(summary(game.advance(1105))).toEqual([
-      ['tail', false, 1064],
-      ['sliderEnd', false, 1100],
-    ]);
-    expect(game.objects[0]!.result).toBeNull();
-    const events = click(game, 1110, 100, 100);
-    // Head hit, tail missed: half of the points, so a 100.
-    expect(summary(events)).toEqual([
-      ['head', true, 1110],
-      ['judgement', 100, 1110],
-      ['completed', 1110],
+    // One after its end is locked while the slider goes on, head hit or not.
+    const after = makeGame({ hitObjects: [...LONG.hitObjects, '300,300,2400,1,0'] });
+    click(after, 1000, 100, 100);
+    expect(ofType(click(after, 2200, 300, 300, 'k2'), 'shake')).toMatchObject([
+      { type: 'shake', objectIndex: 1, reason: 'notelock' },
     ]);
   });
 
-  it('a short slider nobody clicks is missed when the head window ends', () => {
+  it('gives a slider whose head is unjudged at its end its result then', () => {
+    // 28 px = 100 ms: head 1000, tail 1063, end 1099. Missed after 1120.5.
     const game = makeGame(
-      { hitObjects: ['100,100,1000,2,0,L|128:100,1,28'] },
+      { hitObjects: ['100,100,1000,2,0,L|128:100,1,28', '300,300,2000,1,0'] },
       { mods: applied('NF') },
     );
-    expect(summary(game.advance(2000))).toEqual([
-      ['tail', false, 1064],
-      ['sliderEnd', false, 1100],
-      ['head', false, 1120],
-      ['judgement', 0, 1120],
-      ['completed', 1120],
+    const events = frame(game, 1105, 0, 0);
+    expect(summary(events)).toEqual([
+      ['tail', false, 1105],
+      ['sliderEnd', false, 1105],
+      ['judgement', 0, 1105],
+    ]);
+    expect(ofType(events, 'sliderEnd')[0]).toMatchObject({ position: { x: 128, y: 100 } });
+    // The head can no longer be clicked; it is missed at its deadline.
+    expect(click(game, 1110, 100, 100)).toEqual([]);
+    expect(summary(frame(game, 1121, 0, 0))).toEqual([['head', false, 1121]]);
+  });
+
+  it('counts a head unjudged at the end as missed in the result', () => {
+    // The key goes down 400 ms early (a shake) and stays down on the ball:
+    // the tail is hit, the head never: 1 of 2 points, a 100.
+    const game = makeGame({ hitObjects: ['100,100,1000,2,0,L|128:100,1,28'] });
+    expect(frame(game, 600, 100, 100, ['k1'])).toMatchObject([{ type: 'shake' }]);
+    const events = [...follow(game, 1000, 1100, ['k1']), ...frame(game, 1104, 128, 100, ['k1'])];
+    expect(summary(events)).toEqual([
+      ['tracking', true, 1000],
+      ['tail', true, 1064],
+      ['tracking', false, 1104],
+      ['sliderEnd', true, 1104],
+      ['judgement', 100, 1104],
+      ['completed', 1104],
     ]);
   });
 });
 
 describe('slider: tracking', () => {
-  it('starts within one radius and then allows 2.4 radii', () => {
+  it('starts within one radius and then allows 2.4 radii, both exclusive', () => {
     const game = makeGame(LONG);
-    game.moveCursor(1000, 100, 100);
-    game.press(1000, 'k1');
+    frame(game, 1000, 100, 100);
+    frame(game, 1000, 100, 100, ['k1']);
     expect(game.objects[0]).toMatchObject({ tracking: true });
 
     // At 1100 the ball is at x = 128.
-    expect(game.moveCursor(1100, 128, 100 + 2.39 * RADIUS)).toEqual([]);
-    expect(summary(game.moveCursor(1100, 128, 100 + 2.41 * RADIUS))).toEqual([
+    expect(frame(game, 1100, 128, 100 + 2.39 * RADIUS, ['k1'])).toEqual([]);
+    expect(summary(frame(game, 1100, 128, 100 + 2.4 * RADIUS, ['k1']))).toEqual([
       ['tracking', false, 1100],
     ]);
     // Back inside 2.4 radii is not enough to start again...
-    expect(game.moveCursor(1100, 128, 100 + 1.01 * RADIUS)).toEqual([]);
+    expect(frame(game, 1100, 128, 100 + 1.01 * RADIUS, ['k1'])).toEqual([]);
+    // ...nor exactly one radius...
+    expect(frame(game, 1100, 128, 100 + RADIUS, ['k1'])).toEqual([]);
     expect(game.objects[0]).toMatchObject({ tracking: false });
-    // ...one radius is.
-    expect(summary(game.moveCursor(1100, 128, 100 + 0.99 * RADIUS))).toEqual([
+    // ...less than one radius is.
+    expect(summary(frame(game, 1100, 128, 100 + 0.99 * RADIUS, ['k1']))).toEqual([
       ['tracking', true, 1100],
     ]);
   });
 
   it('needs a held key', () => {
     const game = makeGame(LONG, { mods: applied('NF') });
-    const events = [...follow(game, 1000, 2250), ...game.advance(2250)];
+    const events = [...follow(game, 1000, 2250, []), ...game.endInput(2300)];
     expect(ofType(events, 'sliderTracking')).toEqual([]);
     expect(summary(events)).toEqual([
-      ['head', false, 1120],
+      ['head', false, 1124],
       ['tick', false, 1500],
       ['tick', false, 2000],
-      ['tail', false, 2214],
-      ['sliderEnd', false, 2250],
-      ['judgement', 0, 2250],
-      ['completed', 2250],
+      ['tail', false, 2216],
+      ['sliderEnd', false, 2249],
+      ['judgement', 0, 2249],
+      ['completed', 2249],
     ]);
   });
 
   it('stops on release and resumes on the next press', () => {
     const game = makeGame(LONG);
-    game.moveCursor(1000, 100, 100);
-    game.press(1000, 'k1');
-    follow(game, 1004, 1200);
-    expect(summary(game.release(1200, 'k1'))).toEqual([['tracking', false, 1200]]);
-    follow(game, 1200, 1300);
-    expect(summary(game.press(1300, 'k2'))).toEqual([['tracking', true, 1300]]);
+    clickAndFollow(game, 1200);
+    expect(summary(follow(game, 1200, 1204, []))).toEqual([['tracking', false, 1200]]);
+    follow(game, 1204, 1300, []);
+    expect(summary(follow(game, 1300, 1304, ['k2']))).toEqual([['tracking', true, 1300]]);
   });
 
   it('continues while any source is held', () => {
     const game = makeGame(LONG);
-    game.moveCursor(1000, 100, 100);
-    game.press(1000, 'k1');
-    follow(game, 1004, 1200);
-    expect(game.press(1200, 'k2')).toEqual([]);
-    expect(game.release(1210, 'k1')).toEqual([]);
+    clickAndFollow(game, 1200);
+    expect(follow(game, 1200, 1210, ['k1', 'k2'])).toEqual([]);
+    expect(follow(game, 1210, 1214, ['k2'])).toEqual([]);
     expect(game.objects[0]).toMatchObject({ tracking: true });
-    const events = [...follow(game, 1212, 2250), ...game.advance(2250)];
+    const events = [...follow(game, 1214, 2250, ['k2']), ...game.endInput(2300)];
     expect(judgements(events)).toMatchObject([{ result: 300 }]);
   });
 
-  it('is lost when the ball leaves a resting cursor, without any input', () => {
+  it('is lost by the key that clicked the head when another one was held all along', () => {
+    // k1 is held from 500 (only a shake, far too early); k2 clicks the head
+    // and owns the slider. Letting go of k2 leaves k1 held as before k2 went
+    // down: that does not keep the slider.
+    const game = makeGame(LONG);
+    expect(frame(game, 500, 100, 100, ['k1'])).toMatchObject([{ type: 'shake' }]);
+    expect(summary(frame(game, 1000, 100, 100, ['k1', 'k2']))).toEqual([
+      ['head', true, 1000],
+      ['tracking', true, 1000],
+    ]);
+    follow(game, 1004, 1100, ['k1', 'k2']);
+    expect(summary(follow(game, 1100, 1104, ['k1']))).toEqual([['tracking', false, 1100]]);
+  });
+
+  it('is kept by the key that clicked the head when another one comes and goes', () => {
+    const game = makeGame(LONG);
+    clickAndFollow(game, 1100);
+    expect(follow(game, 1100, 1150, ['k1', 'k2'])).toEqual([]);
+    expect(follow(game, 1150, 1200, ['k1'])).toEqual([]);
+    expect(game.objects[0]).toMatchObject({ tracking: true });
+  });
+
+  it('is lost when the ball leaves a resting cursor', () => {
     const game = makeGame(LONG, { mods: applied('NF') });
-    game.moveCursor(1000, 100, 100);
-    game.press(1000, 'k1');
-    // The ball is 2.4 radii (87.55 px) away after 312.7 ms; the next point
-    // of the 8 ms tracking grid is 1320.
-    const events = game.advance(3000);
+    frame(game, 1000, 100, 100);
+    frame(game, 1000, 100, 100, ['k1']);
+    // The ball is 2.4 radii (87.59 px) away after 312.8 ms; frames come every 16 ms.
+    const events = [...rest(game, 1016, 2300, 100, 100, ['k1']), ...game.endInput(2300)];
     expect(summary(events)).toEqual([
       ['tracking', false, 1320],
-      ['tick', false, 1500],
-      ['comboBreak', 1, 1500],
-      ['tick', false, 2000],
-      ['tail', false, 2214],
-      ['sliderEnd', false, 2250],
-      ['judgement', 50, 2250], // 1 of 4 points
-      ['completed', 2250],
+      ['tick', false, 1512],
+      ['comboBreak', 1, 1512],
+      ['tick', false, 2008],
+      ['tail', false, 2216],
+      ['sliderEnd', false, 2264],
+      ['judgement', 50, 2264], // 1 of 4 points
+      ['completed', 2264],
     ]);
   });
 
   it('starts when the ball reaches a resting, held cursor (input held across objects)', () => {
-    const run = (advanceStep: number | null): GameEvent[] => {
-      const game = makeGame(LONG, { mods: applied('NF') });
-      const events = [...game.moveCursor(400, 240, 100), ...game.press(500, 'k1')];
-      if (advanceStep !== null) {
-        for (let time = 500; time < 3000; time += advanceStep) events.push(...game.advance(time));
-      }
-      events.push(...game.advance(3000));
-      return events;
-    };
-    // The ball comes within one radius of x = 240 at 1369.7 (grid: 1376) and
-    // is 2.4 radii past it at 1812.7 (grid: 1816).
-    const events = run(null);
+    const game = makeGame(LONG, { mods: applied('NF') });
+    // Frames every 16 ms from 500. The ball comes within one radius of
+    // x = 240 after 1369.7 (frame 1380) and is 2.4 radii past it after 1812.8
+    // (frame 1828). The first tick is judged at 1508, tracked since 1380.
+    const events = [...rest(game, 500, 2300, 240, 100, ['k1']), ...game.endInput(2300)];
     expect(summary(events)).toEqual([
-      ['head', false, 1120],
-      ['tracking', true, 1376],
-      ['tick', true, 1500],
-      ['tracking', false, 1816],
-      ['tick', false, 2000],
-      ['comboBreak', 1, 2000],
-      ['tail', false, 2214],
-      ['sliderEnd', false, 2250],
-      ['judgement', 50, 2250],
-      ['completed', 2250],
+      ['head', false, 1124],
+      ['tracking', true, 1380],
+      ['tick', true, 1508],
+      ['tracking', false, 1828],
+      ['tick', false, 2004],
+      ['comboBreak', 1, 2004],
+      ['tail', false, 2228],
+      ['sliderEnd', false, 2260],
+      ['judgement', 50, 2260],
+      ['completed', 2260],
     ]);
-    // Independent of how often the engine is advanced.
-    expect(run(1)).toEqual(events);
-    expect(run(16.67)).toEqual(events);
-    expect(run(250)).toEqual(events);
   });
 
   it('tracks from the start when a key is already held on the head', () => {
     const game = makeGame(LONG, { mods: applied('NF') });
-    game.moveCursor(400, 100, 100);
     // 600 ms early: only a shake, but the key stays down.
-    expect(game.press(400, 'k1')).toMatchObject([{ type: 'shake' }]);
-    const events = [...game.advance(1000), ...follow(game, 1004, 2250), ...game.advance(2250)];
+    expect(frame(game, 400, 100, 100, ['k1'])).toMatchObject([{ type: 'shake' }]);
+    const events = [...follow(game, 1000, 2250), ...game.endInput(2300)];
     expect(summary(events)).toEqual([
       ['tracking', true, 1000],
-      ['head', false, 1120],
+      ['head', false, 1124],
       ['tick', true, 1500],
       ['tick', true, 2000],
-      ['tail', true, 2214],
-      ['tracking', false, 2250],
-      ['sliderEnd', true, 2250],
-      ['judgement', 100, 2250], // 3 of 4 points
-      ['completed', 2250],
+      ['tail', true, 2216],
+      ['tracking', false, 2249],
+      ['sliderEnd', true, 2249],
+      ['judgement', 100, 2249], // 3 of 4 points
+      ['completed', 2249],
     ]);
   });
 
   it('starts at the slider start, not before, after an early head click', () => {
     const game = makeGame(LONG);
-    game.moveCursor(950, 100, 100);
-    expect(summary(game.press(950, 'k1'))).toEqual([['head', true, 950]]);
-    expect(summary(game.advance(1000))).toEqual([['tracking', true, 1000]]);
+    expect(summary(frame(game, 950, 100, 100, ['k1']))).toEqual([['head', true, 950]]);
+    expect(summary(frame(game, 990, 100, 100, ['k1']))).toEqual([]);
+    expect(summary(frame(game, 1000, 100, 100, ['k1']))).toEqual([['tracking', true, 1000]]);
+  });
+});
+
+describe('slider: when points are judged', () => {
+  it('misses a point whose tracking began after its time', () => {
+    const game = makeGame(LONG, { mods: applied('NF') });
+    click(game, 1000, 100, 100);
+    // On the ball from 1400 without a key; the key goes down at 1502, after
+    // the tick (1499): the frame finds the slider tracked, but only since 1502.
+    follow(game, 1400, 1500, []);
+    expect(summary(follow(game, 1502, 1503, ['k1']))).toEqual([
+      ['tracking', true, 1502],
+      ['tick', false, 1502],
+      ['comboBreak', 1, 1502],
+    ]);
+  });
+
+  it('judges at most one point of a slider per frame', () => {
+    const game = makeGame(LONG);
+    clickAndFollow(game, 1100);
+    // No frame between 1100 and 2100: both ticks are due at 2100; the second
+    // waits for the next frame.
+    expect(summary(follow(game, 2100, 2101))).toEqual([['tick', true, 2100]]);
+    expect(summary(follow(game, 2104, 2105))).toEqual([['tick', true, 2104]]);
+  });
+
+  it('judges the tail after a tick that is due with it', () => {
+    // 285 px over 1017.9 ms: a tick at 3000 exactly (judged from 2999), 18 ms
+    // before the end; the tail, 36 ms before the end, waits for the tick and
+    // then for a frame of its own.
+    const game = makeGame({ hitObjects: ['268,9,2000,2,0,L|92:233,1,285'] });
+    expect(sliderOf(game).events.map((event) => event.kind)).toEqual([
+      'head',
+      'tick',
+      'tail',
+      'tick',
+    ]);
+    frame(game, 2000, 268, 9);
+    frame(game, 2000, 268, 9, ['k1']);
+    follow(game, 2004, 2996);
+    expect(summary(follow(game, 3000, 3001))).toEqual([['tick', true, 3000]]);
+    expect(summary(follow(game, 3004, 3005))).toEqual([['tail', true, 3004]]);
   });
 });
 
 describe('slider: points and result', () => {
   it('a missed tick breaks the combo', () => {
     const game = makeGame(LONG, { mods: applied('NF') });
-    game.moveCursor(1000, 100, 100);
-    game.press(1000, 'k1');
-    follow(game, 1004, 1400);
-    game.release(1400, 'k1');
-    expect(summary(game.advance(1500))).toEqual([
+    clickAndFollow(game, 1400);
+    expect(summary(follow(game, 1400, 1504, []))).toEqual([
+      ['tracking', false, 1400],
       ['tick', false, 1500],
       ['comboBreak', 1, 1500],
     ]);
@@ -382,15 +475,13 @@ describe('slider: points and result', () => {
 
   it('a missed tail keeps the combo and turns the 300 into a 100', () => {
     const game = makeGame({ hitObjects: [...LONG.hitObjects, '300,300,3000,1,0'] });
-    game.moveCursor(1000, 100, 100);
-    game.press(1000, 'k1');
-    follow(game, 1004, 2100);
-    const events = [...game.release(2100, 'k1'), ...game.advance(2250)];
+    clickAndFollow(game, 2100);
+    const events = [...follow(game, 2100, 2252, []), ...frame(game, 2252, 0, 0)];
     expect(summary(events)).toEqual([
       ['tracking', false, 2100],
-      ['tail', false, 2214],
-      ['sliderEnd', false, 2250],
-      ['judgement', 100, 2250],
+      ['tail', false, 2216],
+      ['sliderEnd', false, 2252],
+      ['judgement', 100, 2252],
     ]);
     expect(ofType(events, 'sliderPoint')[0]).toMatchObject({ scoreGained: 0, combo: 3 });
     expect(ofType(events, 'comboBreak')).toEqual([]);
@@ -405,24 +496,21 @@ describe('slider: points and result', () => {
       { mods: applied('NF') },
     );
     click(game, 1000, 100, 100);
-    expect(summary(game.advance(1500))).toEqual([
+    expect(summary(frame(game, 1500, 0, 0))).toEqual([
       ['repeat', false, 1500],
       ['comboBreak', 1, 1500],
     ]);
   });
 
-  /** Plays LONG hitting exactly the points named. */
+  /** Plays a slider hitting exactly the points named, then lets no frame follow. */
   function play(map: typeof LONG, hits: { head: boolean; from: number; to: number }): Game {
     const game = makeGame(map, { mods: applied('NF') });
     if (hits.head) click(game, 1000, 100, 100);
     if (hits.to > hits.from) {
-      const start = sliderBallPositionAt(sliderOf(game), hits.from);
-      game.moveCursor(hits.from, start.x, start.y);
-      game.press(hits.from, 'k2');
-      follow(game, hits.from, hits.to);
-      game.release(hits.to, 'k2');
+      follow(game, hits.from, hits.to, ['k2']);
+      follow(game, hits.to, hits.to + 1, []);
     }
-    game.advance(5000);
+    game.endInput(5000);
     return game;
   }
 
@@ -439,7 +527,7 @@ describe('slider: points and result', () => {
   });
 
   it.each([
-    ['3 of 3', { head: true, from: 1001, to: 1700 }, [true, true, true], 300],
+    ['3 of 3', { head: true, from: 1001, to: 1714 }, [true, true, true], 300],
     ['2 of 3', { head: true, from: 1001, to: 1600 }, [true, true, false], 100],
     ['1 of 3', { head: true, from: 0, to: 0 }, [true, false, false], 50],
     ['0 of 3', { head: false, from: 0, to: 0 }, [false, false, false], 0],
@@ -450,7 +538,7 @@ describe('slider: points and result', () => {
 
   it('a slider with no point hit is a miss and counts as one', () => {
     const game = makeGame(LONG, { mods: applied('NF') });
-    game.advance(5000);
+    game.endInput(5000);
     expect(game.counts).toEqual({ count300: 0, count100: 0, count50: 0, countMiss: 1 });
     expect(game.accuracy).toBe(0);
   });
@@ -458,59 +546,37 @@ describe('slider: points and result', () => {
 
 describe('slider: failing and releasing', () => {
   it('stops tracking, and says so, when the player fails while tracking', () => {
-    // Eight missed circles leave little health; the slider is then tracked
-    // while a ninth circle elsewhere is missed at 1620.
-    const game = makeGame({
-      hitObjects: [
-        ...Array.from({ length: 8 }, (_, i) => `400,300,${i * 10},1,0`),
-        '100,100,1000,2,0,L|450:100,1,350',
-        '400,300,1500,1,0',
-      ],
-    });
-    game.advance(999);
-    expect(game.failed).toBe(false);
-    game.moveCursor(1000, 100, 100);
-    game.press(1000, 'k1');
-    const events = [...follow(game, 1004, 1700, 8), ...game.advance(1700)];
+    // With SD a circle missed during the slider fails the player: it is at
+    // 1500 elsewhere, missed at the first frame after 1620.5.
+    const game = makeGame(
+      { hitObjects: ['100,100,1000,2,0,L|450:100,1,350', '400,300,1500,1,0'] },
+      { mods: applied('SD') },
+    );
+    const events = clickAndFollow(game, 1700);
     expect(game.failed).toBe(true);
-    expect(game.objects[8]).toMatchObject({ tracking: false, result: null });
-    expect(summary(events).slice(-5)).toEqual([
+    expect(game.objects[0]).toMatchObject({ tracking: false });
+    expect(summary(events).slice(-6)).toEqual([
       ['tick', true, 1500],
-      ['judgement', 0, 1620],
-      ['comboBreak', 2, 1620],
-      ['tracking', false, 1620],
-      ['failed', 1620],
+      ['judgement', 0, 1624],
+      ['comboBreak', 2, 1624],
+      ['tracking', false, 1624],
+      ['failed', 1624],
+      // The fail animation lets the slider end: 2 of its 4 points, a 100.
+      ['judgement', 100, 2249],
     ]);
     expect(ofType(events, 'sliderEnd')).toEqual([]);
   });
 
   it('releaseAll lets go of every source', () => {
     const game = makeGame(LONG);
-    game.moveCursor(1000, 100, 100);
-    game.press(1000, 'k1');
-    game.press(1010, 'k2');
-    follow(game, 1012, 1200);
+    clickAndFollow(game, 1100);
+    follow(game, 1100, 1200, ['k1', 'k2']);
     expect(game.held).toBe(true);
     expect(summary(game.releaseAll(1200))).toEqual([['tracking', false, 1200]]);
     expect(game.held).toBe(false);
     expect(game.releaseAll(1210)).toEqual([]);
     // The sources can be pressed again.
-    follow(game, 1212, 1300);
-    expect(summary(game.press(1300, 'k1'))).toEqual([['tracking', true, 1300]]);
-  });
-
-  it('emits sliderEnd at the end time even when the judgement waits for the head', () => {
-    const game = makeGame({ hitObjects: ['100,100,1000,2,0,L|128:100,1,28'] });
-    const events = game.advance(1105);
-    expect(ofType(events, 'sliderEnd')).toEqual([
-      {
-        type: 'sliderEnd',
-        time: 1100,
-        objectIndex: 0,
-        tailHit: false,
-        position: { x: 128, y: 100 },
-      },
-    ]);
-    expect(judgements(events)).toEqual([]);
+    follow(game, 1212, 1300, []);
+    expect(summary(follow(game, 1300, 1301, ['k1']))).toEqual([['tracking', true, 1300]]);
   });
 });

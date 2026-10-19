@@ -53,15 +53,20 @@ describe('notelock', () => {
     ]);
   });
 
-  it('locks the second of two objects at the same time behind the first', () => {
-    // P at 900, then A and B both at 1000, all apart from each other.
-    const game = makeGame(
-      { hitObjects: ['200,300,900,1,0', '100,100,1000,1,0', '300,100,1000,1,0'] },
-      NF,
-    );
+  it('does not lock objects less than 3 ms apart behind each other', () => {
+    // P at 900, then A at 1000 and B at 1003 and C at 1004, apart from each other.
+    const map = {
+      hitObjects: ['200,300,900,1,0', '100,100,1000,1,0', '300,100,1003,1,0', '400,300,1004,1,0'],
+    };
+    const game = makeGame(map, NF);
     click(game, 900, 200, 300);
-    expect(click(game, 1000, 300, 100)).toEqual([
-      { type: 'shake', time: 1000, objectIndex: 2, reason: 'notelock' },
+    // A is unjudged, but B starts no more than 3 ms after A ends.
+    expect(judgements(click(game, 1000, 300, 100))).toMatchObject([
+      { objectIndex: 2, result: 300 },
+    ]);
+    // C starts 4 ms after A: locked.
+    expect(click(game, 1000, 400, 300)).toEqual([
+      { type: 'shake', time: 1000, objectIndex: 3, reason: 'notelock' },
     ]);
   });
 
@@ -104,9 +109,11 @@ describe('notelock', () => {
       ],
     };
     const game = createGame(unsorted, NF);
-    // Y's hit window closes at 500 + 120: it is missed while X is still unjudged.
-    expect(judgements(game.advance(700))).toMatchObject([{ objectIndex: 1, result: 0 }]);
-    // A click on Y while X is the earliest unjudged target does nothing.
+    // Y's hit window closes at 500 + 120.5: a frame after that misses it while
+    // X is still unjudged.
+    const frame = { time: 700, position: { x: 0, y: 0 }, keys: [] };
+    expect(judgements(game.applyFrame(frame))).toMatchObject([{ objectIndex: 1, result: 0 }]);
+    // A click on Y does nothing now.
     expect(click(game, 700, xOf(0), yOf(0))).toEqual([]);
     expect(game.objects[1]!.result).toBe(0);
     // X can still be hit.

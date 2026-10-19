@@ -156,15 +156,21 @@ export class Game {
     this.player = new PlayerInput(options.cursor ?? { x: 256, y: 192 });
 
     this.states = [];
-    this.judge = new Judge(this.rules, beatmap, this.states, (time, events) => {
-      // Nothing is tracked any more; say so before the game stops talking.
-      this.sliders.stopTracking(time, events);
-      this.spinners.refreshRpms(this.timeline.time);
-    });
+    this.judge = new Judge(
+      this.rules,
+      beatmap,
+      this.states,
+      (time, events) => {
+        // Nothing is tracked any more; say so before the game stops talking.
+        this.sliders.stopTracking(time, events);
+        this.spinners.refreshRpms(this.timeline.time);
+      },
+      (time, events) => this.failAnimation(time, events),
+    );
     this.scoreProcessor = this.judge.scoreProcessor;
     this.healthProcessor = this.judge.healthProcessor;
     this.sliders = new SliderPlay(beatmap, this.rules, this.judge, this.player, gridInterval);
-    this.spinners = new SpinnerPlay(beatmap, this.rules, this.judge, gridInterval);
+    this.spinners = new SpinnerPlay(beatmap, this.rules, this.judge, this.player, gridInterval);
     for (const object of beatmap.hitObjects) {
       this.states.push(
         this.sliders.runtimes[object.index]?.state ??
@@ -187,7 +193,7 @@ export class Game {
     this.timeline = new Timeline(
       beatmap,
       this.rules,
-      this.hitWindows.hit50,
+      this.hitWindows.missAfter,
       this.states,
       this.judge,
       this.sliders,
@@ -449,7 +455,7 @@ export class Game {
     if (this.judge.ended) return events;
     this.timeline.processUntil(now, events, !this.inputsBeforeEvents);
     if (this.judge.ended) return events;
-    this.player.frame++;
+    this.player.beginFrame(now);
     apply(now, events);
     if (this.inputsBeforeEvents && !this.judge.ended) {
       this.timeline.processUntil(now, events, true);
@@ -457,6 +463,43 @@ export class Game {
       this.spinners.refreshRpms(this.time);
     }
     return events;
+  }
+
+  /**
+   * After a fail at `time`, the objects that come due within the rule set's
+   * `failAnimation` are judged without input, in time order: circles and
+   * slider heads still unjudged are missed by their deadline, sliders get
+   * their result from the points judged so far at their end, spinners at
+   * theirs.
+   */
+  private failAnimation(time: number, events: GameEvent[]): void {
+    const until = time + this.rules.failAnimation;
+    const due: { time: number; index: number }[] = [];
+    for (const object of this.beatmap.hitObjects) {
+      if (this.states[object.index]!.result !== null) continue;
+      const slider = this.sliders.runtimes[object.index];
+      let at: number;
+      if (object.kind === 'spinner') at = object.endTime;
+      else if (!slider || this.sliders.isHeadPending(slider)) {
+        at = object.time + this.hitWindows.missAfter;
+      } else at = this.rules.slider.endTime?.(slider.slider) ?? object.endTime;
+      if (at <= until) due.push({ time: Math.max(at, time), index: object.index });
+    }
+    due.sort((a, b) => a.time - b.time || a.index - b.index);
+    for (const { time: at, index } of due) {
+      const object = this.beatmap.hitObjects[index]!;
+      const slider = this.sliders.runtimes[index];
+      const spinner = this.spinners.runtimes[index];
+      if (slider && this.sliders.isHeadPending(slider)) {
+        this.judge.judgeObject(object, 0, at, events);
+      } else if (slider) {
+        this.sliders.endAfterFail(slider, at, events);
+      } else if (spinner) {
+        this.judge.judgeObject(object, spinner.model.result(), at, events);
+      } else {
+        this.judge.judgeObject(object, 0, at, events);
+      }
+    }
   }
 
   private inputTime(time: number): number {
@@ -487,6 +530,7 @@ export class Game {
       this.clicks.click(now, source, events);
       if (this.judge.ended) return;
     }
+    this.player.commitKeys();
     this.spinners.updateAll(now, this.player.cursor, this.player.anyHeld, events);
     if (this.judge.ended) return;
     this.sliders.evaluateAll(now, events);
@@ -513,6 +557,7 @@ export class Game {
     if (this.player.isHeld(source)) return;
     const wasHeld = this.player.anyHeld;
     this.player.press(source);
+    this.player.commitKeys();
     // Rotation only counts while held: measure from where the cursor is now.
     if (!wasHeld) this.spinners.updateAll(now, this.player.cursor, true, events);
     this.clicks.click(now, source, events);
@@ -527,6 +572,7 @@ export class Game {
     this.spinners.updateAll(now, this.player.cursor, heldAfter, events);
     if (this.judge.ended) return;
     for (const source of sources) this.player.release(source);
+    this.player.commitKeys();
     this.sliders.evaluateAll(now, events);
     this.spinners.refreshRpms(this.time);
   }

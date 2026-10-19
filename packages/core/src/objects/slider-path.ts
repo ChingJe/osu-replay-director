@@ -9,6 +9,7 @@
 import { clamp, distance } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 import type { SliderCurveType } from '../beatmap/types.ts';
+import type { CircularArc } from './path-approximator.ts';
 import {
   CATMULL_DETAIL,
   bezierToPiecewiseLinear,
@@ -32,6 +33,11 @@ export interface SliderPath {
   readonly length: number;
   /** Length of the curve as drawn by its control points, before trimming or extending. */
   readonly calculatedLength: number;
+  /**
+   * The circular arc the whole curve is, for a perfect-circle slider drawn
+   * as one (`points` approximates it); absent otherwise.
+   */
+  readonly arc?: CircularArc;
 }
 
 /** A control point; one with a type starts a new segment of that curve type. */
@@ -92,6 +98,8 @@ interface SubPath {
   points: Vec2[];
   /** Length removed by Catmull optimisation that still counts towards the path length. */
   optimisedLength: number;
+  /** The arc the sub-path approximates, when it is one. */
+  arc?: CircularArc;
 }
 
 function catmullSubPath(vertices: readonly Vec2[]): SubPath {
@@ -135,7 +143,7 @@ function calculateSubPath(vertices: readonly Vec2[], type: SliderCurveType): Sub
       const arc = circularArcProperties(vertices[0]!, vertices[1]!, vertices[2]!);
       if (arc === null) break;
       if (circularArcPointCount(arc) >= MAX_ARC_POINTS) break;
-      return { points: circularArcToPiecewiseLinear(arc), optimisedLength: 0 };
+      return { points: circularArcToPiecewiseLinear(arc), optimisedLength: 0, arc };
     }
     case 'C':
       return catmullSubPath(vertices);
@@ -160,6 +168,7 @@ export function createSliderPath(
   const control = toControlPoints(curveType, controlPoints);
   const points: Vec2[] = [];
   let optimisedLength = 0;
+  const arcs: (CircularArc | undefined)[] = [];
 
   let start = 0;
   for (let i = 0; i < control.length; i++) {
@@ -171,6 +180,7 @@ export function createSliderPath(
       points.push(vertices[0]!);
     } else if (vertices.length > 1) {
       const sub = calculateSubPath(vertices, type);
+      arcs.push(sub.arc);
       optimisedLength += sub.optimisedLength;
       // The segment starts where the previous one ended; do not repeat that vertex.
       const skipFirst =
@@ -194,11 +204,13 @@ export function createSliderPath(
     fitToLength(points, cumulativeLength, calculatedLength, expected);
   }
 
+  const arc = arcs.length === 1 ? arcs[0] : undefined;
   return {
     points,
     cumulativeLength,
     length: cumulativeLength.at(-1)!,
     calculatedLength,
+    ...(arc ? { arc } : {}),
   };
 }
 

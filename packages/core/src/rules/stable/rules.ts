@@ -1,39 +1,84 @@
 /** The rules of osu! stable, as far as the engine models them. */
 
+import { clockRate, hasMod } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { RuleSet } from '../types.ts';
 import { StableHealthProcessor } from './health-processor.ts';
 import { hitWindows, resolveClick } from './judgement.ts';
 import { StableScoreProcessor } from './score-processor.ts';
 import { stableSliderRules } from './slider.ts';
-import { spinnerRequirement } from './spinner.ts';
+import { spinnerDuration, spinnerHalfSpins, spinnerRequirement } from './spinner.ts';
 import { StableSpinnerModel } from './spinner-model.ts';
 
 /**
- * Interval of the evaluation grid (`RuleSet.evaluation`) the rules use for
- * now. Stable itself evaluates at replay frames only; switching to that is
- * a separate change.
+ * How much time stable's fail animation lets pass, in beatmap milliseconds:
+ * the objects that come due meanwhile are missed and counted in the score.
+ *
+ * The value was fitted on failed replays, almost all without rate-changing
+ * mods: their frames end at the fail, and the misses in their header beyond
+ * the engine's are the objects due within about 1260-1275 ms after it. It is
+ * applied in beatmap time; whether stable's animation runs in beatmap time
+ * (so 1270 ms of the beatmap under DT and HT too) or in real time (1270 ms
+ * times the clock rate of the beatmap) is not known, as too few failed DT or
+ * HT replays were available to tell.
  */
-export const EVALUATION_INTERVAL = 8;
+const FAIL_ANIMATION = 1270;
 
 /**
- * Stable's rules for `mods` (already normalised): notelock, sliders judged
- * by the share of scoring points hit, ScoreV1 and a simplified health model.
- * Everything scheduled happens at its own time, and an input comes after
- * what happens at the same millisecond. No mod changes the hit windows or
- * the spinners yet.
- *
- * `_replayVersion` is the game version of a replay (see `RulesOptions`).
- * The rules that changed between versions are not modelled yet, so every
- * version gets the same rules for now.
+ * Mods stable's rules judge as the game does: they leave the beatmap as it
+ * is, and the rules handle what they change (speed, spun-out spinners,
+ * failing). Mods that change the beatmap (HR, EZ, mirroring, ...) are only
+ * judged correctly once that change is applied.
  */
-export function createStableRules(mods: readonly AppliedMod[], _replayVersion?: number): RuleSet {
+export const STABLE_SUPPORTED_MODS: ReadonlySet<string> = new Set([
+  'CL',
+  'NF',
+  'HD',
+  'FL',
+  'DT',
+  'NC',
+  'HT',
+  'DC',
+  'SD',
+  'PF',
+  'SO',
+  'TD',
+]);
+
+/**
+ * Stable changed its spinners in its build of 2019-05-10. This is the only
+ * version boundary the rules apply. The earlier change of 2019-05-06, to
+ * when deadlines are judged (see `JudgementTiming`), is not applied: these
+ * rules judge everything at frames for every version, and the replay
+ * verification reports the replays from before and after it separately.
+ */
+const SPINNER_RULES_CHANGE = 20190510;
+
+/**
+ * Stable's rules for `mods` (already normalised), as its replays show them
+ * (the replay verification tool measures how well they do):
+ *
+ * - Everything is judged at frames: a frame's clicks first, then the
+ *   tracking of sliders and the turning of spinners, then the scoring
+ *   points, deadlines and ends due by the frame, at most one scoring point
+ *   of a slider per frame. Nothing happens between frames.
+ * - Hit windows in whole milliseconds, stable's notelock, sliders tracked
+ *   by the keys that own them and judged by the share of points hit,
+ *   spinners counted in half rotations with a smoothed speed, ScoreV1, and
+ *   stable's health bar.
+ *
+ * `replayVersion` is the game version of a replay: spinners of builds
+ * before 2019-05-10 follow the old rules.
+ */
+export function createStableRules(mods: readonly AppliedMod[], replayVersion?: number): RuleSet {
+  const oldSpinners = replayVersion !== undefined && replayVersion < SPINNER_RULES_CHANGE;
   return {
     client: 'stable',
     mods,
-    evaluation: { kind: 'fixedGrid', interval: EVALUATION_INTERVAL },
-    inputsBeforeEvents: false,
-    timing: { scoringPoints: 'atTime', deadlines: 'atTime', maxPointsPerFrame: Infinity },
+    evaluation: { kind: 'frames' },
+    failAnimation: FAIL_ANIMATION,
+    inputsBeforeEvents: true,
+    timing: { scoringPoints: 'atNextFrame', deadlines: 'atNextFrame', maxPointsPerFrame: 1 },
     hitWindows: (difficulty) => hitWindows(difficulty.overallDifficulty),
     resolveClick,
     slider: stableSliderRules,
@@ -41,10 +86,17 @@ export function createStableRules(mods: readonly AppliedMod[], _replayVersion?: 
       createModel: (spinner, difficulty) =>
         new StableSpinnerModel(
           spinner,
-          spinnerRequirement(spinner.endTime - spinner.time, difficulty.overallDifficulty),
+          spinnerRequirement(spinnerDuration(spinner), difficulty.overallDifficulty, oldSpinners),
+          { clockRate: clockRate(mods), spunOut: hasMod(mods, 'SO'), oldFirstFrame: oldSpinners },
         ),
     },
     createScoreProcessor: (beatmap) => new StableScoreProcessor(beatmap, mods),
-    createHealthProcessor: (beatmap) => new StableHealthProcessor(beatmap, mods),
+    createHealthProcessor: (beatmap) =>
+      new StableHealthProcessor(beatmap, {
+        mods,
+        oldSpinners,
+        spinnerHalfSpins: (spinner) =>
+          spinnerHalfSpins(spinnerDuration(spinner), beatmap.difficulty.overallDifficulty),
+      }),
   };
 }

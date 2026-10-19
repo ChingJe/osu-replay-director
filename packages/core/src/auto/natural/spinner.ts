@@ -42,13 +42,18 @@ export function naturalSpinSpeed(duration: number, od: number): number {
 /**
  * The cursor's position while spinning spinner `ob`, by time since its start
  * (0 to its duration). It starts at the angle the cursor comes `from`, or
- * at a random one, and speeds up over the first 120 ms.
+ * at a random one, and speeds up over the first 120 ms. The speed is the
+ * same in real time whatever the clock `rate`: a player's hand does not
+ * speed up with DT, and stable counts a spinner's speed in real time but
+ * its turn in beatmap time, so the speed in beatmap time is divided by the
+ * rate.
  */
 export function spinnerMotion(
   ob: NaturalObject,
   seed: number,
   od: number,
   from: Vec | null,
+  rate = 1,
 ): (t: number) => Vec {
   // Human-like spinning: counter-clockwise on screen, varying radius, ~380 rpm, wandering centre.
   const dur = ob.end - ob.t;
@@ -69,7 +74,9 @@ export function spinnerMotion(
   // angle: starts where the cursor comes from, decreasing (counter-clockwise on screen, y down)
   const a0 = from ? Math.atan2(from[1] - ob.y, from[0] - ob.x) : r0 * TAU;
   const omega = (t: number): number =>
-    w0 * (t < 120 ? 0.35 + 0.65 * (t / 120) : 1) * (1 + 0.06 * Math.sin((TAU * t) / 800 + ph[4]));
+    (w0 / rate) *
+    (t < 120 ? 0.35 + 0.65 * (t / 120) : 1) *
+    (1 + 0.06 * Math.sin((TAU * t) / 800 + ph[4]));
   // integrate angle on a 4 ms grid
   const angles = [a0];
   for (let t = 4; t <= dur + 4; t += 4) angles.push(angles[angles.length - 1]! - omega(t - 2) * 4);

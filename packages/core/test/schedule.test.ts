@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { buildSchedule } from '../src/game/schedule.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
-import { createRules } from '../src/rules/create.ts';
-import { makeGame, makeMap } from './game-helpers.ts';
+import { gridRules, makeGame, makeMap } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
 /**
  * 600 BPM (a beat, and so a slider tick, every 100 ms; sliders move 1.4 px/ms)
- * with hit windows 32 / 76 / 120 at OD 8:
+ * with circles missed 120 ms after their time:
  *
  * - 0: circle at 1000, hit window deadline 1120;
  * - 1: slider from 1020 to 1220 (280 px), tick at 1120, head deadline 1140;
@@ -19,11 +18,7 @@ import { applied } from './mods.ts';
  * order is starts, scoring points, deadlines, ends, whatever the object order.
  */
 const scheduleOf = (beatmap: ProcessedBeatmap) =>
-  buildSchedule(
-    beatmap,
-    createRules({ client: 'stable' }).hitWindows(beatmap.difficulty).hit50,
-    (slider, eventIndex) => slider.events[eventIndex]!.time,
-  );
+  buildSchedule(beatmap, 120, (slider, eventIndex) => slider.events[eventIndex]!.time);
 
 const MAP = {
   timingPoints: ['0,100,4,1,0,100,1,0'],
@@ -81,8 +76,9 @@ describe('schedule order at the same time', () => {
   });
 
   it('reports the tick before the circle’s miss in the game', () => {
-    const game = makeGame(MAP, { mods: applied('NF') });
-    const events = game.advance(1130).filter((event) => event.time === 1120);
+    // Missed 120.5 ms after their time: circle 0 at 1120.5, after the tick.
+    const game = makeGame(MAP, { rules: gridRules(applied('NF')) });
+    const events = game.advance(1130).filter((event) => event.time >= 1120);
     expect(
       events.map((event) => [event.type, 'objectIndex' in event && event.objectIndex]),
     ).toEqual([

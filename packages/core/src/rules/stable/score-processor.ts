@@ -24,8 +24,9 @@ import { SPINNER_BONUS_SCORE, SPINNER_SPIN_SCORE } from './spinner.ts';
  *   scoring points already did), and a miss breaks the combo.
  * - A hit slider head, repeat or tail scores 30 and a tick 10, each adding
  *   one combo; a missed one breaks the combo.
- * - A spinner rotation scores 100, a bonus rotation 1100, and leaves the
- *   combo alone.
+ * - A spinner's half rotations score 100 (`smallBonus`), 1100 for a bonus
+ *   (`largeBonus`), or nothing (`ignoreHit`, see `halfSpinScore`), and leave
+ *   the combo alone.
  * - Results that do not affect the combo (`affectsCombo`: small ticks,
  *   ignored results) neither add to it nor break it, whatever they belong
  *   to; ignored results (`isIgnored`, such as stable's missed tail) are

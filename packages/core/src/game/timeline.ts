@@ -39,7 +39,7 @@ export class Timeline {
   constructor(
     beatmap: ProcessedBeatmap,
     rules: RuleSet,
-    hit50: number,
+    missAfter: number,
     states: readonly MutableObjectState[],
     judge: Judge,
     sliders: SliderPlay,
@@ -53,8 +53,11 @@ export class Timeline {
     this.spinners = spinners;
     this.player = player;
     this.maxPointsPerFrame = rules.timing.maxPointsPerFrame;
-    const schedule = buildSchedule(beatmap, hit50, (slider, eventIndex) =>
-      sliders.pointTime(slider, eventIndex),
+    const schedule = buildSchedule(
+      beatmap,
+      missAfter,
+      (slider, eventIndex) => sliders.pointTime(slider, eventIndex),
+      (slider) => rules.slider.endTime?.(slider) ?? slider.endTime,
     );
     this.timed = schedule.filter((item) => rules.timing[item.group] === 'atTime');
     this.framed = schedule.filter((item) => rules.timing[item.group] === 'atNextFrame');
@@ -234,6 +237,7 @@ export class Timeline {
           this.player.cursor,
           this.player.anyHeld,
           time,
+          events,
         );
         break;
       case 'spinnerEnd':

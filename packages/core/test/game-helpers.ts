@@ -4,7 +4,11 @@ import type { Game } from '../src/game/game.ts';
 import type { GameEvent, GameInput, GameOptions, JudgementEvent } from '../src/game/types.ts';
 import type { InputSource } from '../src/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
+import { createRules } from '../src/rules/create.ts';
+import { circleRadius } from '../src/rules/difficulty.ts';
+import type { AppliedMod } from '../src/rules/mods.ts';
 import { StableScoreProcessor } from '../src/rules/stable/score-processor.ts';
+import type { RuleSet } from '../src/rules/types.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
 import { DEFAULT_DIFFICULTY, osuFile } from '../../../test-support/osu-file.ts';
 
@@ -24,7 +28,8 @@ export interface MapOptions {
  * Builds and processes a beatmap: 120 BPM, SliderMultiplier 1.4 (0.28 px/ms),
  * tick rate 1 (a tick every 140 px / 500 ms), no stacking.
  *
- * With the defaults: radius 36.48, preempt 600, hit windows 32 / 76 / 120.
+ * With the defaults: radius 36.49 (`RADIUS`), preempt 600, hit windows of
+ * 32 / 76 / 120 whole milliseconds.
  */
 export function makeMap(options: MapOptions): ProcessedBeatmap {
   const text = osuFile({
@@ -48,12 +53,36 @@ export function stableScoring(game: Game): StableScoreProcessor {
   return processor;
 }
 
+/**
+ * Stable's rules changed to judge everything at its own time, with sliders
+ * and spinners also evaluated on an 8 ms grid, an input coming after what
+ * happens at the same millisecond, and slider points and ends at their
+ * exact times: for tests of the engine's mechanics that do not depend on
+ * stable's frame rules.
+ */
+export function gridRules(mods: readonly AppliedMod[] = []): RuleSet {
+  const stable = createRules({ client: 'stable', mods });
+  const { ballPosition: _ball, endTime: _end, ...slider } = stable.slider;
+  return {
+    ...stable,
+    evaluation: { kind: 'fixedGrid', interval: 8 },
+    inputsBeforeEvents: false,
+    timing: { scoringPoints: 'atTime', deadlines: 'atTime', maxPointsPerFrame: Infinity },
+    slider: {
+      ...slider,
+      pointTiming: (_slider, point) => ({ time: point.time }),
+      pointResult: (context) =>
+        stable.slider.pointResult({ ...context, trackingSince: context.tracking ? 0 : null }),
+    },
+  };
+}
+
 export function makeGame(options: MapOptions, gameOptions: GameOptions = {}): Game {
   return createGame(makeMap(options), gameOptions);
 }
 
-/** Radius at the default CS 4. */
-export const RADIUS = 36.48;
+/** Radius at the default CS 4: 36.48 x 1.00041, in single precision (see the difficulty tests). */
+export const RADIUS = circleRadius(4);
 
 /** Moves the cursor and presses and releases `source`, all at `time`. */
 export function click(
@@ -85,33 +114,6 @@ export function sliderOf(game: Game, index = 0): Slider {
   const object = game.beatmap.hitObjects[index]!;
   if (object.kind !== 'slider') throw new Error(`Object ${index} is a ${object.kind}`);
   return object;
-}
-
-/**
- * Moves the cursor around the playfield centre at `speed` radians per
- * millisecond until `angle` radians have been covered, one sample every
- * `step` ms starting at `from`. Returns the events and the time of the last
- * sample.
- */
-export function spin(
-  game: Game,
-  from: number,
-  angle: number,
-  speed: number,
-  step = 4,
-): { events: GameEvent[]; end: number } {
-  const events: GameEvent[] = [];
-  const direction = Math.sign(speed) || 1;
-  const duration = angle / Math.abs(speed);
-  let end = from;
-  for (let elapsed = step; ; elapsed += step) {
-    const t = Math.min(elapsed, duration);
-    const a = direction * Math.abs(speed) * t;
-    end = from + t;
-    events.push(...game.moveCursor(end, 256 + 50 * Math.cos(a), 192 + 50 * Math.sin(a)));
-    if (t >= duration) break;
-  }
-  return { events, end };
 }
 
 /** A small deterministic random number generator (mulberry32), 0 <= value < 1. */
@@ -157,7 +159,8 @@ export function perturbInputs(inputs: readonly GameInput[], seed: number): GameI
 
 /**
  * Feeds `inputs` to `game`, optionally with `advance` calls at random times
- * in between (never past the next input), then advances to `endTime`.
+ * in between (never past the next input), then says no frame follows and
+ * advances to `endTime`.
  */
 export function playWithAdvances(
   game: Game,
@@ -182,6 +185,7 @@ export function playWithAdvances(
     previous = Math.max(previous, input.time);
   }
   advances(endTime);
+  events.push(...game.endInput());
   events.push(...game.advance(endTime));
   return events;
 }

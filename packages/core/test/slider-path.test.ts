@@ -170,6 +170,53 @@ describe('perfect-circle paths', () => {
   });
 });
 
+describe('the arc of a perfect-circle path', () => {
+  const P = (points: Vec2[]): SliderPath =>
+    createSliderPath('P', [{ x: 0, y: 0 }, ...points], null);
+
+  it('is given for one arc', () => {
+    // A half circle of radius 100 around (100, 0), clockwise on screen over the top.
+    const arc = P([
+      { x: 100, y: -100 },
+      { x: 200, y: 0 },
+    ]).arc!;
+    expect(arc.centre.x).toBeCloseTo(100, 9);
+    expect(arc.centre.y).toBeCloseTo(0, 9);
+    expect(arc.radius).toBeCloseTo(100, 9);
+    expect(arc.thetaRange).toBeCloseTo(Math.PI, 9);
+  });
+
+  it('is absent for collinear points and other curves', () => {
+    expect(
+      P([
+        { x: 50, y: 0 },
+        { x: 100, y: 0 },
+      ]).arc,
+    ).toBeUndefined();
+    expect(
+      createSliderPath(
+        'B',
+        [
+          { x: 0, y: 0 },
+          { x: 50, y: 50 },
+          { x: 100, y: 0 },
+        ],
+        null,
+      ).arc,
+    ).toBeUndefined();
+    expect(
+      createSliderPath(
+        'L',
+        [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ],
+        null,
+      ).arc,
+    ).toBeUndefined();
+  });
+});
+
 describe('bezier paths', () => {
   function quadratic(p0: Vec2, p1: Vec2, p2: Vec2, t: number): Vec2 {
     const u = 1 - t;

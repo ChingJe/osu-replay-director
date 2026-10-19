@@ -16,8 +16,8 @@ import type { Judgement, ScoreChange } from '../src/rules/types.ts';
 import { click, judgements, makeGame, stableScoring } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
-/** Acronyms of the mods the application offers so far. */
-type Mod = 'NF' | 'HD' | 'DT';
+/** Acronyms of the mods whose ScoreV1 multiplier is tested. */
+type Mod = 'NF' | 'HD' | 'DT' | 'SO';
 
 function counts(count300: number, count100 = 0, count50 = 0, countMiss = 0): HitCounts {
   return { count300, count100, count50, countMiss };
@@ -33,6 +33,8 @@ describe('mods', () => {
     [['NF', 'HD'], 0.53],
     [['NF', 'DT'], 0.56],
     [['NF', 'HD', 'DT'], 0.5 * 1.06 * 1.12],
+    [['SO'], 0.9],
+    [['HD', 'SO'], 1.06 * 0.9],
   ])('%j multiplies the score by %d', (mods, multiplier) => {
     expect(modScoreMultiplier(applied(...mods))).toBeCloseTo(multiplier, 12);
     expect(
@@ -276,7 +278,7 @@ describe('results that do not affect the combo', () => {
 
 describe('judgement arithmetic', () => {
   it('maps a timing error to a result with strict windows', () => {
-    const windows = { hit300: 32, hit100: 76, hit50: 120 };
+    const windows = { hit300: 32, hit100: 76, hit50: 120, missAfter: 120 };
     expect(resultForTimingError(0, windows)).toBe(300);
     expect(resultForTimingError(-31.9, windows)).toBe(300);
     expect(resultForTimingError(32, windows)).toBe(100);

@@ -1,0 +1,103 @@
+// Measures how well the engine reproduces real replays: plays every `.osr`
+// file of a folder on its beatmap (found by MD5 in an osu! stable Songs
+// folder) and compares the judgement counts, max combo and score with the
+// replay's header. Prints a summary and writes the mismatches as JSON.
+// Player names are never printed or written.
+//
+//   node scripts/verify-replays.mjs <replay folder> --songs <Songs folder>
+//     [--client stable|lazer|all] [--mods NM,HD,DT,...]
+//     [--limit N] [--out mismatches.json] [--cache index.json]
+//
+// --client  which replays to play, default stable
+// --mods    replays whose mods (Classic aside) are all in this list; NM stands
+//           for no mod. Default: the mods that leave the beatmap unchanged.
+// --limit   play at most this many replays (in sorted file order)
+// --out     where to write the JSON report
+// --cache   where to cache the beatmap index (default: the system's temp folder)
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { buildBeatmapIndex, defaultCachePath } from '../test-support/beatmap-index.ts';
+import { UNCHANGED_BEATMAP_MODS, verifyReplays } from '../test-support/replay-verification.ts';
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    songs: { type: 'string' },
+    client: { type: 'string', default: 'stable' },
+    mods: { type: 'string', default: UNCHANGED_BEATMAP_MODS.join(',') },
+    limit: { type: 'string' },
+    out: { type: 'string' },
+    cache: { type: 'string' },
+  },
+});
+
+if (positionals.length !== 1 || !values.songs) {
+  console.error(
+    'Usage: node scripts/verify-replays.mjs <replay folder> --songs <Songs folder> [options]',
+  );
+  process.exit(2);
+}
+
+function percent(part, whole) {
+  return whole === 0 ? '-' : `${((100 * part) / whole).toFixed(1)}%`;
+}
+
+function formatTally(name, tally) {
+  const { replays } = tally;
+  return [
+    name.padEnd(30),
+    String(replays).padStart(5),
+    percent(tally.counts, replays).padStart(8),
+    percent(tally.combo, replays).padStart(8),
+    percent(tally.both, replays).padStart(8),
+    percent(tally.score, replays).padStart(8),
+  ].join(' ');
+}
+
+const cachePath = values.cache ? path.resolve(values.cache) : defaultCachePath(values.songs);
+console.log(`Indexing ${values.songs} (cache: ${cachePath}) ...`);
+const beatmaps = buildBeatmapIndex(values.songs, cachePath, (done, total) =>
+  console.log(`  hashed ${done} / ${total}`),
+);
+console.log(`  ${beatmaps.size} beatmaps`);
+
+const replayDir = path.resolve(positionals[0]);
+const report = verifyReplays({
+  replayDir,
+  beatmaps,
+  client: values.client,
+  mods: values.mods.split(','),
+  ...(values.limit ? { limit: Number(values.limit) } : {}),
+  onProgress: (played) => {
+    if (played % 100 === 0) console.log(`  played ${played}`);
+  },
+});
+
+const { skipped } = report;
+console.log('');
+console.log(
+  `Played ${report.played}; skipped: other client ${skipped.client}, other mods ${skipped.mods}, ` +
+    `beatmap not found ${skipped.noBeatmap}, unreadable ${skipped.error}; errors ${report.errors.length}`,
+);
+console.log('');
+console.log(
+  `${'category'.padEnd(30)} ${'n'.padStart(5)} ${'counts'.padStart(8)} ${'combo'.padStart(8)} ${'both'.padStart(8)} ${'score'.padStart(8)}`,
+);
+console.log(formatTally('overall', report.overall));
+for (const category of Object.keys(report.byCategory).sort()) {
+  console.log(formatTally(category, report.byCategory[category]));
+}
+const kinds = Object.entries(report.mismatchKinds).sort((a, b) => b[1] - a[1]);
+console.log('Most common mismatches (+: the engine has more, -: fewer):');
+for (const [kind, n] of kinds.slice(0, 12)) console.log(`  ${String(n).padStart(4)}  ${kind}`);
+
+if (values.out) {
+  const output = {
+    replayDir,
+    options: { client: values.client, mods: values.mods, limit: values.limit ?? null },
+    ...report,
+  };
+  writeFileSync(path.resolve(values.out), `${JSON.stringify(output, null, 1)}\n`);
+  console.log(`\nReport written to ${path.resolve(values.out)}`);
+}

@@ -28,12 +28,18 @@ export type Grade = 'SSH' | 'SS' | 'SH' | 'S' | 'A' | 'B' | 'C' | 'D';
 /**
  * One-sided hit windows in milliseconds. A hit with timing error `e` earns a
  * result when `|e| < window`; a circle or slider head that is still
- * unjudged `hit50` after its time is missed.
+ * unjudged `missAfter` after its time is missed.
  */
 export interface HitWindows {
   hit300: number;
   hit100: number;
   hit50: number;
+  /**
+   * A circle or slider head still unjudged this long after its time is
+   * missed (when deadlines wait for frames: at the first frame at or after
+   * that). At least `hit50`.
+   */
+  missAfter: number;
 }
 
 // ------------------------------------------------------------------ timing
@@ -121,8 +127,8 @@ export interface ClickContext {
   readonly objects: readonly HitObject[];
   /**
    * Index into `objects` of the earliest circle or slider whose circle or
-   * head is unjudged (`objects.length` when there is none). Every circle and
-   * slider head before it is judged.
+   * head can still be clicked (`objects.length` when there is none). No
+   * circle or slider head before it can.
    */
   readonly firstPending: number;
   /**
@@ -138,7 +144,10 @@ export interface ClickContext {
    * set's decision.
    */
   readonly radius: number;
-  /** Whether the circle or slider head is still unjudged. */
+  /**
+   * Whether the circle or slider head can still be clicked: unjudged (and,
+   * for a head, see `SliderRules.headAfterEnd`).
+   */
   isPending(object: HitObject): boolean;
   /**
    * Whether the object has its final result: a judged circle, a slider
@@ -206,6 +215,15 @@ export interface TrackingSample {
   readonly cursor: Readonly<Vec2>;
   /** The click sources held, in the order they went down. */
   readonly keys: readonly InputSource[];
+  /** The click sources that went down at frame `frame`, in order. */
+  readonly pressed: readonly InputSource[];
+  /**
+   * The sets of held sources before the last two changes of `keys` (a
+   * frame that changes several keys is one change), the most recent first:
+   * `heldBefore[0]` was held until the last change, `heldBefore[1]` before
+   * that. Shorter while there were fewer changes.
+   */
+  readonly heldBefore: readonly (readonly InputSource[])[];
   /** Whether the slider was tracked at the previous evaluation. */
   readonly tracking: boolean;
   /** Where the ball is at `time` (stacked position). */
@@ -228,6 +246,11 @@ export interface SliderTracker {
   isTracking(sample: TrackingSample): boolean;
   /** A click landed on the slider's head with `source` (a hit, miss or shake). */
   headClicked?(source: InputSource, time: number): void;
+  /**
+   * The head received its result: from a click with `source`, or (null)
+   * missed by its deadline. Comes after `headClicked` for a click.
+   */
+  headJudged?(source: InputSource | null): void;
 }
 
 /** What decides a slider scoring point's result. */
@@ -257,7 +280,7 @@ export interface PassedPointsContext {
 /** A finished slider, for working out its result. */
 export interface SliderJudgementState {
   readonly slider: Slider;
-  /** One entry per `slider.events`: its result, or null when never judged. */
+  /** One entry per `slider.events`: its result, or null when not judged (yet). */
   readonly results: readonly (HitResult | null)[];
   /** The click source of the click that judged the head; null when none did. */
   readonly headSource: InputSource | null;
@@ -272,7 +295,17 @@ export interface SliderRules {
   headResult(result: BaseResult): HitResult;
   /** When a tick, repeat or tail (never the head) is judged. */
   pointTiming(slider: Slider, point: SliderEvent): SliderPointTiming;
+  /**
+   * When the slider ends for judging: its result is given (and its points
+   * stop being tracked) at this time. Absent: `slider.endTime`.
+   */
+  endTime?(slider: Slider): number;
   createTracker(slider: Slider): SliderTracker;
+  /**
+   * Where the ball is at `time` for tracking (stacked position). Absent:
+   * where it is drawn (`sliderBallPositionAt`).
+   */
+  ballPosition?(slider: Slider, time: number): Vec2;
   /** Result of a tick, repeat or tail when it is judged. */
   pointResult(context: SliderPointContext): HitResult;
   /**
@@ -282,13 +315,26 @@ export interface SliderRules {
    * is null, or every point when it returns null.
    */
   passedPointsResults?(context: PassedPointsContext): readonly (HitResult | null)[] | null;
-  /** Result of the whole slider once it has ended and its head is judged. */
+  /**
+   * What happens to a head still unjudged when its slider ends:
+   *
+   * - `'clickable'`: it can still be clicked until its deadline, and the
+   *   slider's result waits for it.
+   * - `'missed'`: the slider gets its result at once, the head counting as
+   *   missed; the head can no longer be clicked and is judged missed at its
+   *   deadline (stable).
+   */
+  readonly headAfterEnd: 'clickable' | 'missed';
+  /**
+   * Result of the whole slider: once it has ended and its head is judged,
+   * or at its end (see `headAfterEnd`).
+   */
   result(state: SliderJudgementState): HitResult;
 }
 
 // ---------------------------------------------------------------- spinners
 
-/** A full rotation (or whatever unit the rule set counts) a spinner completed. */
+/** A rotation (in whatever unit the rule set counts; stable: half rotations) a spinner completed. */
 export interface SpinnerSpin {
   /** Rotations completed so far, including this one. */
   readonly spins: number;
@@ -307,6 +353,12 @@ export interface SpinnerSample {
   readonly cursor: Readonly<Vec2>;
   /** Whether any click source is held from `time` on. */
   readonly held: boolean;
+  /**
+   * When the sample is a frame: the time of the frame before it (null when
+   * there is none). Absent for a sample that is not a frame (a grid point or
+   * the spinner's end).
+   */
+  readonly previousFrameTime?: number | null;
 }
 
 /**
@@ -336,8 +388,11 @@ export interface SpinnerModel {
   readonly progress: number;
   /** True once the requirement is met. */
   readonly cleared: boolean;
-  /** The spinner starts: the cursor and holding at its start time. */
-  start(sample: SpinnerSample): void;
+  /**
+   * The spinner starts: the cursor and holding at its start (or at the
+   * frame that starts it). Returns the rotations completed, like `update`.
+   */
+  start(sample: SpinnerSample): readonly SpinnerSpin[];
   /**
    * Turns the spinner up to `sample.time` and takes the new cursor and
    * holding. Returns the rotations completed, in order.
@@ -449,6 +504,13 @@ export interface RuleSet {
    */
   readonly inputsBeforeEvents: boolean;
   readonly timing: JudgementTiming;
+  /**
+   * How long (beatmap milliseconds) the clock keeps running after the
+   * player fails, during which the objects that come due are missed (stable
+   * goes on judging through its fail animation). 0: nothing is judged after
+   * a fail.
+   */
+  readonly failAnimation: number;
   /** Hit windows of circles and slider heads for the beatmap's OD. */
   hitWindows(difficulty: ProcessedDifficulty): HitWindows;
   /**

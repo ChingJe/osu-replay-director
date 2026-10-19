@@ -181,20 +181,23 @@ export interface ShakeEvent {
   readonly reason: ShakeReason;
 }
 
-/** A spinner completed another full rotation. */
+/** A spinner completed another rotation (stable: another half rotation). */
 export interface SpinnerSpinEvent {
   readonly type: 'spinnerSpin';
   readonly time: number;
   readonly objectIndex: number;
-  /** Full rotations completed so far, including this one. */
+  /** Rotations completed so far, including this one (stable: in steps of a half). */
   readonly spins: number;
-  /** Rotations needed for a 300. */
+  /** Rotations at which the spinner shows as cleared. */
   readonly requiredSpins: number;
   /** True when this rotation is the one that reaches `requiredSpins`. */
   readonly cleared: boolean;
-  /** True for a bonus rotation (with stable's rules: any beyond `requiredSpins`). */
+  /**
+   * True for a bonus rotation (with stable's rules: every second half
+   * rotation well beyond the requirement).
+   */
   readonly bonus: boolean;
-  /** Points added (with stable's rules: 100, or 1100 for a bonus rotation). */
+  /** Points added (with stable's rules: 0 or 100, or 1100 for a bonus rotation). */
   readonly scoreGained: number;
 }
 
@@ -263,7 +266,7 @@ export interface SpinnerState {
   /** Null until the spinner has ended. */
   readonly result: HitResult | null;
   readonly judgedTime: number | null;
-  /** Full rotations needed for a 300. */
+  /** Rotations at which the spinner shows as cleared (stable: may be a half). */
   readonly requiredSpins: number;
   /**
    * Signed angle of the spinner in radians (positive = clockwise on screen),
@@ -272,7 +275,7 @@ export interface SpinnerState {
   readonly angle: number;
   /** Counted rotation in radians. Never decreases. */
   readonly totalRotation: number;
-  /** Full rotations completed, in either direction. */
+  /** Rotations completed, in either direction (stable: in steps of a half). */
   readonly spins: number;
   /** Fraction of the requirement completed, 0 to 1; 1 when nothing is required. */
   readonly progress: number;

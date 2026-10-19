@@ -6,9 +6,15 @@ export class PlayerInput {
   readonly cursor: Vec2;
   /** Number of frames applied so far (see `TrackingSample.frame`). */
   frame = 0;
+  /** The sources that went down at the current frame, in order (see `TrackingSample.pressed`). */
+  pressed: InputSource[] = [];
+  /** See `TrackingSample.heldBefore`. */
+  heldBefore: readonly (readonly InputSource[])[] = [];
   private readonly held = new Set<InputSource>();
   /** `held` in the order the sources went down, rebuilt only when it changes. */
   private heldList: readonly InputSource[] = [];
+  /** `heldList` when the current frame began. */
+  private heldAtFrameStart: readonly InputSource[] = [];
 
   constructor(cursor: Readonly<Vec2>) {
     this.cursor = { x: cursor.x, y: cursor.y };
@@ -28,9 +34,37 @@ export class PlayerInput {
     return this.held.has(source);
   }
 
+  /** Time of the current frame; null before the first. */
+  frameTime: number | null = null;
+  /** Time of the frame before the current one; null when there is none. */
+  previousFrameTime: number | null = null;
+
+  /** A new frame begins at `time`: nothing has gone down at it yet. */
+  beginFrame(time: number): void {
+    this.frame++;
+    this.previousFrameTime = this.frameTime;
+    this.frameTime = time;
+    this.pressed = [];
+    this.heldAtFrameStart = this.heldList;
+  }
+
+  /**
+   * The frame's key changes are done: when the set of held sources differs
+   * from the one the frame began with, that one becomes the most recent of
+   * `heldBefore`.
+   */
+  commitKeys(): void {
+    const before = this.heldAtFrameStart;
+    const after = this.heldList;
+    if (before.length === after.length && before.every((source) => this.held.has(source))) return;
+    this.heldBefore = [before, ...this.heldBefore.slice(0, 1)];
+    this.heldAtFrameStart = after;
+  }
+
   press(source: InputSource): void {
     this.held.add(source);
     this.heldList = [...this.held];
+    this.pressed.push(source);
   }
 
   release(source: InputSource): void {

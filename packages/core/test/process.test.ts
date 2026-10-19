@@ -14,13 +14,15 @@ import type { OsuOptions } from './process-fixture.ts';
 describe('processBeatmap: difficulty', () => {
   it('converts CS, AR and OD', () => {
     const beatmap = process({ hitObjects: ['100,100,1000,1,0'] });
-    expect(beatmap.difficulty.radius).toBeCloseTo(36.48, 10);
+    // CS 4: (54.4 - 4.48 x 4) x 1.00041.
+    expect(beatmap.difficulty.radius).toBeCloseTo(36.48 * 1.00041, 4);
     expect(beatmap.difficulty.preempt).toBe(600);
     expect(beatmap.difficulty.fadeIn).toBe(400);
     expect(createRules({ client: 'stable' }).hitWindows(beatmap.difficulty)).toEqual({
-      hit300: 32,
-      hit100: 76,
-      hit50: 120,
+      hit300: 31.5,
+      hit100: 75.5,
+      hit50: 119.5,
+      missAfter: 120.5,
     });
   });
 
@@ -319,7 +321,7 @@ describe('slider queries', () => {
     });
     const lower = sliderAt(stacked, 0);
     expect(lower.stackHeight).toBe(1);
-    const offset = -6.4 * (36.48 / 64);
+    const offset = -6.4 * ((36.48 * 1.00041) / 64);
     expectPoint(lower.stackOffset, offset, offset);
     expectPoint(lower.stackedPosition, 100 + offset, 100 + offset);
     expectPoint(lower.stackedEndPosition, 240 + offset, 100 + offset);
@@ -387,8 +389,8 @@ describe('processBeatmap: stacking', () => {
       hitObjects: ['100,100,1000,1,0', '100,100,1100,1,0', '100,100,1200,1,0', '300,300,1300,1,0'],
     });
     expect(beatmap.hitObjects.map((object) => object.stackHeight)).toEqual([2, 1, 0, 0]);
-    const offset = -6.4 * (36.48 / 64);
-    expectPoint(beatmap.hitObjects[0]!.stackedPosition, 100 + 2 * offset, 100 + 2 * offset);
+    const offset = -6.4 * ((36.48 * 1.00041) / 64);
+    expectPoint(beatmap.hitObjects[0]!.stackedPosition, 100 + 2 * offset, 100 + 2 * offset, 4);
     expectPoint(beatmap.hitObjects[1]!.stackedPosition, 100 + offset, 100 + offset);
     expect(beatmap.hitObjects[2]!.stackedPosition).toEqual({ x: 100, y: 100 });
     expect(beatmap.hitObjects[0]!.position).toEqual({ x: 100, y: 100 });
@@ -412,7 +414,7 @@ describe('processBeatmap: stacking', () => {
       hitObjects: ['100,100,1000,2,0,L|240:100,1,140', '240,100,1700,1,0'],
     });
     expect(beatmap.hitObjects.map((object) => object.stackHeight)).toEqual([0, -1]);
-    const offset = 6.4 * (36.48 / 64);
+    const offset = 6.4 * ((36.48 * 1.00041) / 64);
     expectPoint(beatmap.hitObjects[1]!.stackedPosition, 240 + offset, 100 + offset);
   });
 

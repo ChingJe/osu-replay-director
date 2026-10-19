@@ -75,10 +75,10 @@ export class Clicks {
     if (click) this.apply(click, source, time, events);
   }
 
-  /** Whether the circle or slider head is still unjudged; never true for a spinner. */
+  /** Whether the circle or slider head can still be clicked; never true for a spinner. */
   private isPending(object: HitObject): boolean {
     const slider = this.sliders.runtimes[object.index];
-    if (slider) return this.sliders.isHeadPending(slider);
+    if (slider) return this.sliders.isHeadClickable(slider);
     return object.kind === 'circle' && this.states[object.index]!.result === null;
   }
 

@@ -7,25 +7,37 @@
  */
 
 import { distanceSquared } from '../../math.ts';
+import { difficultyRange } from '../difficulty.ts';
+import { stableEndTime } from './times.ts';
 import type { HitObject } from '../../objects/types.ts';
 import { isHit } from '../results.ts';
 import type { BaseResult } from '../results.ts';
 import type { ClickContext, ClickResolution, HitWindows, SliderJudgementState } from '../types.ts';
 
-/** Hit windows at the given OD. */
-export function hitWindows(overallDifficulty: number): HitWindows {
-  return {
-    hit300: 80 - 6 * overallDifficulty,
-    hit100: 140 - 8 * overallDifficulty,
-    hit50: 200 - 10 * overallDifficulty,
-  };
+/**
+ * One hit window: `floor(DifficultyRange(OD, ...)) - 0.5`, with OD in single
+ * precision. Stable truncates the window to whole milliseconds and compares
+ * whole-millisecond timing errors with `<`; half a millisecond less with `<`
+ * is the same for whole milliseconds and keeps the boundary clear for others.
+ */
+function hitWindow(overallDifficulty: number, od0: number, od5: number, od10: number): number {
+  return Math.floor(difficultyRange(Math.fround(overallDifficulty), od0, od5, od10)) - 0.5;
 }
 
 /**
- * A click this long (or longer) before an object's time is ignored and only
- * shakes the object; a closer one that is still outside the 50 window is a miss.
+ * Hit windows at the given OD. A circle or slider head is missed once a
+ * frame comes later than its time plus the whole-millisecond 50 window: a
+ * frame exactly there could still click it (as a miss) first.
  */
-export const EARLY_MISS_WINDOW = 400;
+export function hitWindows(overallDifficulty: number): HitWindows {
+  const hit50 = hitWindow(overallDifficulty, 200, 150, 100);
+  return {
+    hit300: hitWindow(overallDifficulty, 80, 50, 20),
+    hit100: hitWindow(overallDifficulty, 140, 100, 60),
+    hit50,
+    missAfter: hit50 + 1,
+  };
+}
 
 /**
  * Result of a click with timing error `error` (click time minus object time),
@@ -48,48 +60,76 @@ function isUnderCursor(context: ClickContext, object: HitObject): boolean {
 }
 
 /**
- * What a click does under stable's notelock: only the earliest unjudged
- * circle or slider head can be hit; a click on a later, already visible one
- * shakes it.
+ * Two objects closer in time than this are not locked behind each other:
+ * an unfinished object only locks a later one that starts more than this
+ * after the earlier one ends (a slider or spinner still going on allows
+ * objects placed during it, "2B" beatmaps).
+ */
+export const NOTELOCK_LENIENCY = 3;
+
+/**
+ * A click this far (or farther) from an object's time only shakes it, even
+ * when nothing locks it; a closer one outside the 50 window is a miss.
+ */
+export const HITTABLE_RANGE = 400;
+
+/**
+ * Whether an object no longer locks later ones at `time`: it has its
+ * result, or it is a slider or spinner whose end is due by then (a frame
+ * judges ends after its clicks, but its clicks already count them as over).
+ */
+function isOver(context: ClickContext, object: HitObject, time: number): boolean {
+  if (context.isFinished(object)) return true;
+  return object.kind !== 'circle' && stableEndTime(object) <= time;
+}
+
+/**
+ * What a click does under stable's rules. The click goes to the first
+ * object, in beatmap order, that is visible (from `preempt` before its
+ * time), can still be clicked (a circle or slider head not judged yet) and
+ * is under the cursor; objects not under the cursor let it pass. Then:
  *
- * Precondition: `objects` is sorted by time, as `processBeatmap` guarantees.
- * Then the hit window deadlines judge circles and slider heads in order and
- * clicks only ever judge the earliest unjudged one, so the judged ones always
- * form a prefix: every one before `firstPending` is judged and every one
- * after it is unjudged. The notelock search relies on that and does not look
- * back. It still skips judged ones after `firstPending`, a cheap guard so
- * that a hand-built, unsorted beatmap cannot make a click shake an object
- * that has already been judged. Spinners take no clicks.
+ * 1. A circle right after an unfinished stacked object (stack height above
+ *    0) takes the click without any effect, so that clicking a stack does
+ *    not shake the objects beneath the top one.
+ * 2. When any earlier object is unfinished (a circle not judged, a slider
+ *    or spinner not ended; see `isOver`) and ends more than
+ *    `NOTELOCK_LENIENCY` before the clicked object starts, the clicked
+ *    object shakes (notelock).
+ * 3. A click `HITTABLE_RANGE` or more from the object's time shakes it.
+ * 4. Otherwise the object is judged by the timing error: 300, 100 or 50,
+ *    or a miss outside the 50 window.
+ *
+ * Precondition: `objects` is sorted by time, as `processBeatmap`
+ * guarantees. Spinners take no clicks.
  */
 export function resolveClick(context: ClickContext): ClickResolution | null {
-  const { time, objects, firstPending, preempt, hitWindows } = context;
-  const earliest = objects[firstPending];
-  if (!earliest) return null;
+  const { time, objects, firstUnfinished, preempt, hitWindows } = context;
+  for (let i = firstUnfinished; i < objects.length; i++) {
+    const target = objects[i]!;
+    if (target.time - preempt > time) break;
+    if (!context.isPending(target) || !isUnderCursor(context, target)) continue;
 
-  if (isUnderCursor(context, earliest)) {
-    const error = time - earliest.time;
+    let previous: HitObject | null = null;
+    for (let j = i - 1; j >= firstUnfinished; j--) {
+      const object = objects[j]!;
+      if (!isOver(context, object, time)) {
+        previous = object;
+        break;
+      }
+    }
+    if (target.kind === 'circle' && previous !== null && previous.stackHeight > 0) return null;
+    for (let j = firstUnfinished; j < i; j++) {
+      const object = objects[j]!;
+      if (isOver(context, object, time)) continue;
+      if (object.endTime + NOTELOCK_LENIENCY < target.time) {
+        return { target, action: 'shake', reason: 'notelock' };
+      }
+    }
+    const error = time - target.time;
+    if (Math.abs(error) >= HITTABLE_RANGE) return { target, action: 'shake', reason: 'early' };
     const result = resultForTimingError(error, hitWindows);
-    if (result !== null) return { target: earliest, action: 'hit', result };
-    if (error > -EARLY_MISS_WINDOW) {
-      // Too early for the 50 window. (Too late cannot happen: the deadline
-      // has already judged the object by then.)
-      return { target: earliest, action: 'miss', result: 0 };
-    }
-    if (time >= earliest.time - preempt) {
-      return { target: earliest, action: 'shake', reason: 'early' };
-    }
-    return null;
-  }
-
-  // Notelock: a click on a later, already visible object only shakes it. An
-  // object is visible from `preempt` before its time on.
-  for (let i = firstPending + 1; i < objects.length; i++) {
-    const object = objects[i]!;
-    if (object.time - preempt > time) break;
-    if (object.kind === 'spinner') continue;
-    if (context.isPending(object) && isUnderCursor(context, object)) {
-      return { target: object, action: 'shake', reason: 'notelock' };
-    }
+    return { target, action: result === null ? 'miss' : 'hit', result: result ?? 0 };
   }
   return null;
 }

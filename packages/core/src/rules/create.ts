@@ -2,7 +2,7 @@
 
 import { normalizeMods } from './mods.ts';
 import type { AppliedMod } from './mods.ts';
-import { createStableRules } from './stable/rules.ts';
+import { STABLE_SUPPORTED_MODS, createStableRules } from './stable/rules.ts';
 import type { RuleSet, RulesClient } from './types.ts';
 
 export interface RulesOptions {
@@ -30,4 +30,30 @@ export function createRules(options: RulesOptions): RuleSet {
     case 'lazer':
       throw new RangeError('The rules of osu!lazer are not available yet.');
   }
+}
+
+/**
+ * The mods (upper-case acronyms) whose judgement under `client`'s rules
+ * matches the game's. Other mods can be played, but their results may
+ * differ. Lazer's rules do not exist yet, so none for lazer.
+ */
+export function supportedMods(client: RulesClient): ReadonlySet<string> {
+  switch (client) {
+    case 'stable':
+      return STABLE_SUPPORTED_MODS;
+    case 'lazer':
+      return new Set();
+  }
+}
+
+/**
+ * The acronyms of `mods` (normalised: upper case, without duplicates, in
+ * canonical order) that `client`'s rules do not judge as the game does; see
+ * `supportedMods`. Empty when the judgement is supported.
+ */
+export function unsupportedMods(mods: readonly AppliedMod[], client: RulesClient): string[] {
+  const supported = supportedMods(client);
+  return normalizeMods(mods)
+    .map((mod) => mod.acronym)
+    .filter((acronym) => !supported.has(acronym));
 }

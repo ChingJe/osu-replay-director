@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AUTO_CURSOR_DEFAULTS, normalizeAutoCursor } from '../src/auto/auto-cursor.ts';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
-import { generateAutoInputs } from '../src/auto/auto.ts';
+import { AUTO_SPINNER_FRAME_INTERVAL, generateAutoInputs } from '../src/auto/auto.ts';
 import { playInputs } from '../src/game/playback.ts';
 import { createGame } from '../src/game/game.ts';
 import { makeMap } from './game-helpers.ts';
@@ -131,7 +131,11 @@ describe('Auto cursor styles (synthetic map)', () => {
 
   it("'lazer' and 'dancer' play spinners the same way", () => {
     const reference = spinnerMoves({ style: 'lazer' });
-    expect(reference.length).toBeGreaterThan(6 * 100);
+    // One sample every AUTO_SPINNER_FRAME_INTERVAL ms of every spinner.
+    const spun = spinners.reduce((sum, object) => sum + object.endTime - object.time, 0);
+    expect(reference.length).toBeGreaterThanOrEqual(
+      Math.floor(spun / AUTO_SPINNER_FRAME_INTERVAL) - spinners.length,
+    );
     expect(spinnerMoves({ style: 'dancer' })).toEqual(reference);
   });
 

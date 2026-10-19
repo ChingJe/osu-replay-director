@@ -13,9 +13,34 @@
 /** Radius of a hit circle at CS 0 scale 1 (the size the skin textures are drawn for). */
 export const OBJECT_RADIUS = 64;
 
-/** Radius of a hit object in osu! pixels. */
+/**
+ * The radius is scaled up by this factor (in single precision). Stable's
+ * source explains it as an allowance for old replays: builds up to May 2013
+ * rounded the playfield size down, and the factor keeps their replays
+ * working; it is what replays are judged with.
+ */
+const BROKEN_GAMEFIELD_ROUNDING_ALLOWANCE = Math.fround(1.00041);
+
+/**
+ * `min` at difficulty 0, `mid` at 5 and `max` at 10, linear in between, as
+ * lazer's `IBeatmapDifficultyInfo.DifficultyRange` writes it (the order of
+ * operations decides how a value close to an integer is rounded).
+ */
+export function difficultyRange(difficulty: number, min: number, mid: number, max: number): number {
+  if (difficulty > 5) return mid + (max - mid) * ((difficulty - 5) / 5);
+  if (difficulty < 5) return mid + (mid - min) * ((difficulty - 5) / 5);
+  return mid;
+}
+
+/**
+ * Radius of a hit object in osu! pixels: `64 * (1 - 0.7 * (CS - 5) / 5) / 2`,
+ * times `BROKEN_GAMEFIELD_ROUNDING_ALLOWANCE`, in single precision like
+ * lazer's `CalculateScaleFromCircleSize(cs, applyFudge: true)`.
+ */
 export function circleRadius(circleSize: number): number {
-  return 54.4 - 4.48 * circleSize;
+  const unscaled = Math.fround(1 - Math.fround(0.7) * ((Math.fround(circleSize) - 5) / 5));
+  const scale = Math.fround(Math.fround(unscaled / 2) * BROKEN_GAMEFIELD_ROUNDING_ALLOWANCE);
+  return Math.fround(OBJECT_RADIUS * scale);
 }
 
 const PREEMPT_AR0 = 1800;
