@@ -143,6 +143,13 @@ export function clockRate(mods: Iterable<AppliedMod>): number {
   return 1;
 }
 
+/** The mod `acronym` among `mods` (in any case), or undefined. */
+export function findMod(mods: Iterable<AppliedMod>, acronym: string): AppliedMod | undefined {
+  const wanted = canonicalAcronym(acronym);
+  for (const mod of mods) if (canonicalAcronym(mod.acronym) === wanted) return mod;
+  return undefined;
+}
+
 /**
  * The value of setting `name` of the mod `acronym` among `mods` (in any
  * case), or undefined when the mod is absent or the setting is not given
@@ -153,9 +160,39 @@ export function modSetting(
   acronym: string,
   name: string,
 ): ModSettingValue | undefined {
-  const wanted = canonicalAcronym(acronym);
-  for (const mod of mods) {
-    if (canonicalAcronym(mod.acronym) === wanted) return mod.settings?.[name];
-  }
-  return undefined;
+  return findMod(mods, acronym)?.settings?.[name];
 }
+
+/**
+ * The number setting `name` of `mod`, or `fallback` (its default) when the
+ * mod is absent or does not give it: lazer writes only the settings that
+ * differ from their defaults.
+ */
+export function numberSetting(mod: AppliedMod | undefined, name: string, fallback: number): number {
+  const value = mod?.settings?.[name];
+  return typeof value === 'number' ? value : fallback;
+}
+
+/** The boolean setting `name` of `mod`, or `fallback` (its default); see `numberSetting`. */
+export function booleanSetting(
+  mod: AppliedMod | undefined,
+  name: string,
+  fallback: boolean,
+): boolean {
+  const value = mod?.settings?.[name];
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+/** The four difficulty settings. */
+export type DifficultySetting = 'circleSize' | 'approachRate' | 'overallDifficulty' | 'hpDrainRate';
+
+/**
+ * Lazer's Difficulty Adjust settings and the difficulty settings they set,
+ * in the order of lazer's score multiplier (CS, HP, OD, AR).
+ */
+export const DIFFICULTY_ADJUST_SETTINGS: readonly (readonly [string, DifficultySetting])[] = [
+  ['circle_size', 'circleSize'],
+  ['drain_rate', 'hpDrainRate'],
+  ['overall_difficulty', 'overallDifficulty'],
+  ['approach_rate', 'approachRate'],
+];

@@ -1,6 +1,6 @@
 /**
- * Lazer's score multipliers of mods. The table changed with score version
- * 30000017: replays recorded before it are scored with the first table.
+ * Lazer's score multipliers of mods: a first table, and the rebalanced
+ * second one of release 2026.620.0 on (score version 30000017).
  *
  * Ported from osu!lazer's `OsuScoreMultiplierCalculatorV1`,
  * `OsuScoreMultiplierCalculatorV2`, `ScoreMultiplierCalculator` and
@@ -9,14 +9,11 @@
  */
 
 import type { BeatmapDifficulty } from '../../beatmap/types.ts';
+import { DIFFICULTY_ADJUST_SETTINGS, booleanSetting, clockRate, numberSetting } from '../mods.ts';
+import type { AppliedMod, DifficultySetting } from '../mods.ts';
 
 /** The settings a multiplier may compare with. */
-type Settings = Pick<
-  BeatmapDifficulty,
-  'circleSize' | 'approachRate' | 'overallDifficulty' | 'hpDrainRate'
->;
-import { clockRate } from '../mods.ts';
-import type { AppliedMod, ModSettingValue } from '../mods.ts';
+type Settings = Pick<BeatmapDifficulty, DifficultySetting>;
 
 /** The score version that marks scores of the second (rebalanced) table. */
 export const REBALANCED_MULTIPLIERS_VERSION = 30000017;
@@ -28,16 +25,6 @@ interface MultiplierContext {
 }
 
 type Multiplier = number | ((mod: AppliedMod, context: MultiplierContext) => number);
-
-function numberSetting(mod: AppliedMod, name: string, fallback: number): number {
-  const value: ModSettingValue | undefined = mod.settings?.[name];
-  return typeof value === 'number' ? value : fallback;
-}
-
-function booleanSetting(mod: AppliedMod, name: string, fallback: boolean): boolean {
-  const value: ModSettingValue | undefined = mod.settings?.[name];
-  return typeof value === 'boolean' ? value : fallback;
-}
 
 /** The mod's own speed (see `clockRate`). */
 function speedOf(mod: AppliedMod): number {
@@ -117,13 +104,6 @@ function timeRampMultiplier(mod: AppliedMod, initial: number, final: number): nu
   return 0.8 * multiplier(Math.min(a, b)) + 0.2 * multiplier(Math.max(a, b));
 }
 
-const DIFFICULTY_ADJUST_SETTINGS: readonly (readonly [string, keyof Settings])[] = [
-  ['circle_size', 'circleSize'],
-  ['drain_rate', 'hpDrainRate'],
-  ['overall_difficulty', 'overallDifficulty'],
-  ['approach_rate', 'approachRate'],
-];
-
 function difficultyAdjustMultiplier(mod: AppliedMod, context: MultiplierContext): number {
   let multiplier = 1;
   for (const [name, key] of DIFFICULTY_ADJUST_SETTINGS) {
@@ -192,10 +172,9 @@ export function lazerScoreMultiplier(
   difficulty: Readonly<Settings>,
 ): number {
   const context: MultiplierContext = { difficulty };
-  const v2 = rebalanced;
   const remaining = new Map(mods.map((mod) => [mod.acronym, mod]));
   let result = 1;
-  if (v2 && remaining.size > 1) {
+  if (rebalanced && remaining.size > 1) {
     for (const [[a, b], multiplier] of V2_COMBINATIONS) {
       const first = remaining.get(a);
       const second = remaining.get(b);
@@ -205,7 +184,7 @@ export function lazerScoreMultiplier(
       remaining.delete(b);
     }
   }
-  const table = v2 ? V2_MULTIPLIERS : V1_MULTIPLIERS;
+  const table = rebalanced ? V2_MULTIPLIERS : V1_MULTIPLIERS;
   for (const mod of remaining.values()) {
     const multiplier = table.get(mod.acronym);
     if (multiplier !== undefined) result *= apply(multiplier, mod, context);

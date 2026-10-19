@@ -1,7 +1,7 @@
 /** The rules of osu!lazer, as far as the engine models them. */
 
-import { resultWindows, untruncatedResultWindows } from '../hit-windows.ts';
-import { clockRate, hasMod, modSetting } from '../mods.ts';
+import { MISS_WINDOW, resultWindows, untruncatedResultWindows } from '../hit-windows.ts';
+import { booleanSetting, clockRate, findMod, hasMod, numberSetting } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { RuleSet } from '../types.ts';
 import { lazerClickResolver } from './clicks.ts';
@@ -60,17 +60,6 @@ export const LAZER_SUPPORTED_MODS: ReadonlySet<string> = new Set([
  */
 export const LAZER_UNVERIFIED_MODS: ReadonlySet<string> = new Set(['SV2']);
 
-/** The default of a boolean setting of `acronym`. */
-function flag(
-  mods: readonly AppliedMod[],
-  acronym: string,
-  name: string,
-  fallback: boolean,
-): boolean {
-  const value = modSetting(mods, acronym, name);
-  return typeof value === 'boolean' ? value : fallback;
-}
-
 /** Hittable range of the classic note lock with Autopilot, less than the miss window by this. */
 const AUTOPILOT_HITTABLE_REDUCTION = 200;
 /** EZ's extra lives by default. */
@@ -87,8 +76,9 @@ function sliderStyle(mods: readonly AppliedMod[], release: number | null): Lazer
   if (hasMod(mods, 'ST')) {
     return release !== null && release < RELEASE_2025_710 ? 'strictCircleTail' : 'strict';
   }
-  const classic = hasMod(mods, 'CL') && flag(mods, 'CL', 'no_slider_head_accuracy', true);
-  return classic ? 'classic' : 'default';
+  const classic = findMod(mods, 'CL');
+  const classicSliders = classic && booleanSetting(classic, 'no_slider_head_accuracy', true);
+  return classicSliders ? 'classic' : 'default';
 }
 
 /**
@@ -122,10 +112,11 @@ export function createLazerRules(
   const release = lazerRelease(hints);
   const windowsOf =
     release !== null && release < RELEASE_2025_710 ? untruncatedResultWindows : resultWindows;
-  const classic = hasMod(mods, 'CL');
+  const classic = findMod(mods, 'CL');
   const sliders = sliderStyle(mods, release);
-  const classicNoteLock = classic && flag(mods, 'CL', 'classic_note_lock', true);
-  const classicHealth = classic && flag(mods, 'CL', 'classic_health', true);
+  const classicNoteLock =
+    classic !== undefined && booleanSetting(classic, 'classic_note_lock', true);
+  const classicHealth = classic !== undefined && booleanSetting(classic, 'classic_health', true);
   const rate = clockRate(mods);
   const rebalanced = rebalancedMultipliers(release, replayVersion);
   return {
@@ -147,7 +138,7 @@ export function createLazerRules(
     resolveClick: lazerClickResolver({
       classicNoteLock,
       classicHeads: sliders === 'classic',
-      hittableRange: 400 - (hasMod(mods, 'AP') ? AUTOPILOT_HITTABLE_REDUCTION : 0),
+      hittableRange: MISS_WINDOW - (hasMod(mods, 'AP') ? AUTOPILOT_HITTABLE_REDUCTION : 0),
     }),
     ...(hasMod(mods, 'AL') || hasMod(mods, 'SG')
       ? {
@@ -180,7 +171,7 @@ export function createLazerRules(
         classicHealth,
         sliders,
         suddenDeath: hasMod(mods, 'SD'),
-        failOnSliderTail: flag(mods, 'SD', 'fail_on_slider_tail', false),
+        failOnSliderTail: booleanSetting(findMod(mods, 'SD'), 'fail_on_slider_tail', false),
         perfect: hasMod(mods, 'PF'),
         failOverrides: failOverrides(mods),
         accuracyChallenge: accuracyChallenge(mods),
@@ -196,10 +187,8 @@ export function createLazerRules(
  */
 function failOverrides(mods: readonly AppliedMod[]): LazerFailOverride[] {
   const overrides: LazerFailOverride[] = [];
-  if (hasMod(mods, 'EZ')) {
-    const retries = modSetting(mods, 'EZ', 'retries');
-    overrides.push({ extraLives: typeof retries === 'number' ? retries : EASY_EXTRA_LIVES });
-  }
+  const easy = findMod(mods, 'EZ');
+  if (easy) overrides.push({ extraLives: numberSetting(easy, 'retries', EASY_EXTRA_LIVES) });
   if (hasMod(mods, 'NF')) overrides.push('noFail');
   return overrides;
 }
@@ -208,12 +197,12 @@ function failOverrides(mods: readonly AppliedMod[]): LazerFailOverride[] {
 function accuracyChallenge(
   mods: readonly AppliedMod[],
 ): { minimum: number; maximumAchievable: boolean } | null {
-  if (!hasMod(mods, 'AC')) return null;
-  const minimum = modSetting(mods, 'AC', 'minimum_accuracy');
+  const challenge = findMod(mods, 'AC');
+  if (!challenge) return null;
   // `AccuracyMode`: MaximumAchievable (0, the default) or Standard (1).
-  const mode = String(modSetting(mods, 'AC', 'accuracy_judge_mode') ?? '0').toLowerCase();
+  const mode = String(challenge.settings?.accuracy_judge_mode ?? '0').toLowerCase();
   return {
-    minimum: typeof minimum === 'number' ? minimum : 0.9,
+    minimum: numberSetting(challenge, 'minimum_accuracy', 0.9),
     maximumAchievable: mode !== '1' && mode !== 'standard',
   };
 }

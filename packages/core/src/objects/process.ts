@@ -7,7 +7,7 @@
 import { clamp } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 import type { Beatmap, BeatmapDifficulty, HitObjectData, SliderData } from '../beatmap/types.ts';
-import { hasMod, modSetting, normalizeMods } from '../rules/mods.ts';
+import { DIFFICULTY_ADJUST_SETTINGS, hasMod, modSetting, normalizeMods } from '../rules/mods.ts';
 import type { AppliedMod } from '../rules/mods.ts';
 import {
   approachFadeIn,
@@ -286,14 +286,6 @@ const MAX_EXTENDED_SETTING = 11;
 
 /** The lowest approach rate lazer's Difficulty Adjust allows with `extended_limits`. */
 const MIN_EXTENDED_APPROACH_RATE = -10;
-
-/** Lazer's Difficulty Adjust settings and the settings they set. */
-const DIFFICULTY_ADJUST_SETTINGS: readonly (readonly [string, keyof BeatmapDifficulty])[] = [
-  ['circle_size', 'circleSize'],
-  ['approach_rate', 'approachRate'],
-  ['overall_difficulty', 'overallDifficulty'],
-  ['drain_rate', 'hpDrainRate'],
-];
 
 /**
  * The settings lazer's Difficulty Adjust (DA) sets, following
