@@ -131,10 +131,18 @@ function manifestReplay(folder: string, key: string): LocalFile {
 function osuInstall(key: 'stable' | 'lazer', description: string): LocalFile {
   const file = path.join(LOCAL_DIR, 'osu-paths.json');
   if (!existsSync(file)) return { path: null, description, optional: false };
-  const parsed = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown> & {
-    windows?: Record<string, unknown>;
-  };
-  const entry = process.platform === 'win32' ? parsed.windows?.[key] : parsed[key];
+  let parsed: Record<string, unknown> & { windows?: Record<string, unknown> };
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    // Only the suites that need the folder fail (or skip), not every suite importing this module.
+    return {
+      path: null,
+      description: `${description}; osu-paths.json is not valid JSON`,
+      optional: false,
+    };
+  }
+  const entry = process.platform === 'win32' ? parsed.windows?.[key] : parsed?.[key];
   const folder = typeof entry === 'string' && existsSync(entry) ? entry : null;
   return { path: folder, description, optional: false };
 }

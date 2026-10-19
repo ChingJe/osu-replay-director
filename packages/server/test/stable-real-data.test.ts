@@ -51,11 +51,12 @@ describeWithLocalData(
     let stable: string;
     let manifest: InstallManifest;
     let root: string;
-    const watched = (): string[] => [
-      stable,
-      path.join(stable, 'Data', 'r'),
-      path.join(stable, 'Songs'),
-    ];
+    // The folders whose listings must not change. Stable must be closed while this runs: it
+    // writes osu!.db, scores and replays itself, which would look like a change made here.
+    const watched = (): string[] =>
+      ['', 'Data', path.join('Data', 'r'), 'Songs', 'Skins', 'Replays'].map((folder) =>
+        path.join(stable, folder),
+      );
     let before: string[][];
 
     beforeAll(async () => {
