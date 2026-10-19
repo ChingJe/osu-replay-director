@@ -18,51 +18,25 @@ import { applied } from './mods.ts';
 // How Auto's cursor moves: the options and what every style must do.
 
 describe('normalizeAutoCursor', () => {
-  it('fills in the defaults, with the lazer style', () => {
-    expect(AUTO_CURSOR_DEFAULTS).toEqual({
-      style: 'lazer',
-      flow: 0.5,
-      arrival: 0,
-      scatter: 0.5,
-      bow: 0.5,
-      follow: 0.5,
-      drift: 0.5,
-      wander: 0.5,
-      seed: 1,
-    });
+  it('fills in the defaults, with the lazer style and hybrid keys', () => {
+    expect(AUTO_CURSOR_DEFAULTS).toEqual({ style: 'lazer', keys: 'hybrid', seed: 1 });
     for (const value of [undefined, null, 3, 'natural', {}]) {
       expect(normalizeAutoCursor(value)).toEqual(AUTO_CURSOR_DEFAULTS);
     }
   });
 
-  it('clamps and rounds', () => {
-    expect(
-      normalizeAutoCursor({
-        style: 'natural',
-        flow: 2,
-        arrival: -1,
-        scatter: Number.NaN,
-        bow: 0.3,
-        follow: '1',
-        drift: 1,
-        wander: -2,
-        seed: 0,
-      }),
-    ).toEqual({
+  it('keeps known styles and key styles, clamps and rounds the seed', () => {
+    expect(normalizeAutoCursor({ style: 'natural', keys: 'single', seed: 0, flow: 1 })).toEqual({
       style: 'natural',
-      flow: 1,
-      arrival: 0,
-      scatter: 0.5,
-      bow: 0.3,
-      follow: 0.5,
-      drift: 1,
-      wander: 0,
+      keys: 'single',
       seed: 1,
     });
-    expect(normalizeAutoCursor({ style: 'dancer', seed: 2.6 })).toMatchObject({
+    expect(normalizeAutoCursor({ style: 'dancer', keys: 'alternate', seed: 2.6 })).toEqual({
       style: 'dancer',
+      keys: 'alternate',
       seed: 3,
     });
+    expect(normalizeAutoCursor({ keys: 'both' }).keys).toBe('hybrid');
     expect(normalizeAutoCursor({ seed: 1e12 }).seed).toBe(2 ** 31 - 1);
     expect(normalizeAutoCursor({ seed: Number.POSITIVE_INFINITY }).seed).toBe(1);
     expect(normalizeAutoCursor({ style: 'now' }).style).toBe('lazer');
@@ -106,9 +80,8 @@ describe('Auto cursor styles (synthetic map)', () => {
         expect(results(cursor)).toEqual(reference);
         continue;
       }
-      // 'natural' plays them the same way but does not set off towards the
-      // last circle before it appears, so the slider keeps the cursor after
-      // the circle: never worse than lazer.
+      // 'natural' plays them the same way (the travel to the last circle
+      // differs): never worse than lazer.
       const natural = results(cursor);
       natural.forEach((result, i) => {
         expect(result as number).toBeGreaterThanOrEqual(reference[i] as number);

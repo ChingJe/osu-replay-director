@@ -5,7 +5,7 @@
  * What it plays:
  *
  * - Every circle and slider head is clicked exactly on time, alternating
- *   between two click sources.
+ *   between two click sources (the natural style: see below).
  * - Sliders are held until their end while the cursor follows the ball.
  * - Spinners are held and spun clockwise faster than stable's speed cap.
  *
@@ -18,13 +18,12 @@
  * - `'dancer'`: as `'lazer'`, but between objects a cubic Bézier curve that
  *   leaves along the direction the cursor came from (at the end of a slider,
  *   the ball's direction) and arrives heading for the object after.
- * - `'natural'`: a path modelled on a human player's cursor; see
- *   `playNatural` and `natural-cursor.ts`. It plays spinners its own way
- *   (counter-clockwise, about 380 rpm, faster when a spinner needs it) and
- *   leaves a slider after its last scoring point (`sliderLastPoint`). It does
- *   not move towards an object before the object appears (`time - preempt`)
- *   plus a reaction time (`NATURAL_REACTION` real milliseconds), resting
- *   after the hit until then.
+ * - `'natural'`: a path, key presses and timing modelled on top players;
+ *   see `playNatural` and `natural-cursor.ts`. Its presses are off time by a
+ *   human error (always within three quarters of the 300 window), it uses
+ *   its keys as `AutoCursorOptions.keys` says, plays spinners its own way
+ *   (about 380 rpm, faster when a spinner needs it) and leaves a slider
+ *   after its last scoring point (`sliderLastPoint`).
  *
  * Spinners (except with `'natural'`) are played as described above whatever
  * the style, and the cursor travels to them in a straight line at constant
@@ -56,7 +55,10 @@ import { normalizeAutoCursor } from './auto-cursor.ts';
 import type { AutoCursorOptions, AutoCursorStyle } from './auto-cursor.ts';
 import { add, cubicBezier, distance, lerpPoint, normalize, point, scale, sub } from '../math.ts';
 import type { Point } from '../math.ts';
-import { NATURAL_REACTION, naturalPath } from './natural-cursor.ts';
+import { hitWindows } from '../rules/stable/judgement.ts';
+import { stableSliderTime } from '../rules/stable/times.ts';
+import { spinnerDuration, spinnerHalfSpins } from '../rules/stable/spinner.ts';
+import { naturalPath } from './natural-cursor.ts';
 import type { NaturalObject, NaturalRun } from './natural-cursor.ts';
 
 /** The two click sources Auto alternates between. */
@@ -87,8 +89,8 @@ export interface AutoOptions {
   readonly travel?: boolean;
   /**
    * Mods of the game the inputs are for. Only their clock rate matters, and
-   * only for the `'natural'` style, whose reaction time and rests are in
-   * real time (longer in beatmap time under DT).
+   * only for the `'natural'` style, whose timings are in real time (longer
+   * in beatmap time under DT).
    */
   readonly mods?: readonly AppliedMod[];
   /** How the cursor moves. Default: style `'lazer'`. */
@@ -106,6 +108,8 @@ interface Played {
   inputs: GameInput[];
   start: Point;
   end: Point;
+  /** When the key goes up (also among `inputs`). */
+  releaseTime: number;
 }
 
 const byTime = (a: Keyed, b: Keyed): number =>
@@ -161,7 +165,13 @@ function generate(beatmap: ProcessedBeatmap, options: AutoOptions, fromTime: num
   };
   if (cursor.style === 'natural') playNatural(context, cursor, fromTime);
   else playDirect(context, cursor.style);
-  return thinSpinnerMoves(output.sorted(), beatmap, spinnerFrameInterval(context, cursor.style));
+  clearBeforeLateHeads(output.entries, beatmap.hitObjects);
+  return thinSpinnerMoves(
+    output.sorted(),
+    beatmap,
+    spinnerFrameInterval(context, cursor.style),
+    cursor.style === 'natural',
+  );
 }
 
 /**
@@ -188,12 +198,17 @@ function spinnerFrameInterval(context: StyleContext, style: AutoCursorStyle): nu
 /**
  * Drops the cursor samples inside each spinner that come less than
  * `minimum` ms after the last one kept, unless another object overlaps the
- * spinner (its samples are needed). Presses and releases stay.
+ * spinner (its samples are needed). Presses and releases stay. With
+ * `keepEdges`, so do the samples within 1 ms after the spinner's start and
+ * before its end (in whole ms): the first frame inside a spinner only notes
+ * the cursor's angle and frames after the last one inside do not turn it,
+ * so these waste the least of a short spinner.
  */
 function thinSpinnerMoves(
   inputs: GameInput[],
   beatmap: ProcessedBeatmap,
   minimum: number,
+  keepEdges: boolean,
 ): GameInput[] {
   const objects = beatmap.hitObjects;
   const spinners = objects.filter(
@@ -215,12 +230,73 @@ function thinSpinnerMoves(
     const spinner = spinners[spinnerIndex];
     const inside = spinner !== undefined && input.time > spinner.time;
     if (input.type === 'move' && inside) {
-      if (input.time - lastKept < minimum) continue;
+      const edge =
+        keepEdges &&
+        (input.time <= Math.trunc(spinner.time) + 1 ||
+          (input.time >= Math.trunc(spinner.endTime) - 1 &&
+            input.time < Math.trunc(spinner.endTime)));
+      if (!edge && input.time - lastKept < minimum) continue;
     }
     if (input.type === 'move') lastKept = input.time;
     kept.push(input);
   }
   return kept;
+}
+
+/**
+ * Stable misses a slider's head once a frame comes at or after one
+ * millisecond before the slider's end (rounded up) without the head hit. A
+ * head pressed later than that (a slider of almost no length pressed on
+ * time) must have no frame in between: the cursor samples there are
+ * dropped and the releases there come half a millisecond before it (at the
+ * press itself they would make a frame of their own, without the press),
+ * but always after their own press, and before every gap overlapping
+ * theirs. Changes `entries` in place and leaves them in no particular
+ * order (the caller sorts them).
+ *
+ * @internal Exported for its tests.
+ */
+export function clearBeforeLateHeads(entries: Keyed[], objects: readonly HitObject[]): void {
+  const gaps: { from: number; to: number }[] = [];
+  for (const { input, objectIndex } of entries) {
+    if (input.type !== 'press') continue;
+    const object = objects[objectIndex];
+    if (object?.kind !== 'slider') continue;
+    const from = stableSliderTime(object.endTime);
+    if (input.time > from) gaps.push({ from, to: input.time });
+  }
+  if (gaps.length === 0) return;
+  // Gaps of objects milliseconds apart can overlap: merged, a release moved
+  // out of one is out of all of them.
+  gaps.sort((a, b) => a.from - b.from);
+  const merged: { from: number; to: number }[] = [];
+  for (const gap of gaps) {
+    const last = merged[merged.length - 1];
+    if (last && gap.from < last.to) last.to = Math.max(last.to, gap.to);
+    else merged.push({ ...gap });
+  }
+  entries.sort(byTime);
+  const lastPress = new Map<InputSource, number>();
+  const kept: Keyed[] = [];
+  let g = 0;
+  for (const entry of entries) {
+    const { input } = entry;
+    while (g < merged.length && merged[g]!.to <= input.time) g++;
+    const gap = merged[g] !== undefined && merged[g]!.from <= input.time ? merged[g] : undefined;
+    if (input.type === 'press') lastPress.set(input.source, input.time);
+    if (!gap || input.type === 'press') {
+      kept.push(entry);
+      continue;
+    }
+    if (input.type === 'move') continue;
+    const pressed = lastPress.get(input.source) ?? -Infinity;
+    // Half a millisecond before the gap, or halfway between the press and
+    // the gap when the press is closer to it than that.
+    const time = pressed < gap.from - 0.5 ? gap.from - 0.5 : (pressed + gap.from) / 2;
+    kept.push(pressed < gap.from ? { ...entry, input: { ...input, time } } : entry);
+  }
+  entries.length = 0;
+  entries.push(...kept);
 }
 
 /** Collects inputs with their sort keys. */
@@ -245,22 +321,20 @@ class Output {
 
 /**
  * A straight line at constant speed from where the cursor was left, sampled
- * every `interval` before `arrival`, setting off no earlier than `notBefore`.
- * Nothing when the cursor was left at or after `arrival`.
+ * every `interval` before `arrival`. Nothing when the cursor was left at or
+ * after `arrival`.
  */
 function straightTravel(
   leftAt: { time: number; position: Point },
-  notBefore: number,
   arrival: number,
   target: Point,
   interval: number,
   emit: (time: number, position: Point) => void,
 ): void {
   if (leftAt.time >= arrival) return;
-  const from = { time: Math.max(leftAt.time, notBefore), position: leftAt.position };
-  const span = arrival - from.time;
-  for (let time = from.time + interval; time < arrival; time += interval) {
-    emit(time, lerpPoint(from.position, target, (time - from.time) / span));
+  const span = arrival - leftAt.time;
+  for (let time = leftAt.time + interval; time < arrival; time += interval) {
+    emit(time, lerpPoint(leftAt.position, target, (time - leftAt.time) / span));
   }
 }
 
@@ -323,8 +397,9 @@ function playObject(
       break;
     }
   }
-  inputs.push(releaseInput(objects, index));
-  return { inputs, start, end };
+  const release = releaseInput(objects, index);
+  inputs.push(release);
+  return { inputs, start, end, releaseTime: release.time };
 }
 
 /** Lets go of object `index`: after the hold, or in time for the object after next. */
@@ -376,7 +451,7 @@ function playDirect(context: StyleContext, style: 'lazer' | 'dancer'): void {
         output.move(index, time, position);
       };
       if (object.kind === 'spinner') {
-        straightTravel(from, Number.NEGATIVE_INFINITY, object.time, played.start, interval, emit);
+        straightTravel(from, object.time, played.start, interval, emit);
       } else if (from.time < object.time) {
         const start = from.time;
         const a = from.position;
@@ -420,7 +495,7 @@ function sliderExitDirection(slider: Slider): Point | null {
 // ---------------------------------------------------------------- natural
 
 /**
- * Style `'natural'`; the path itself comes from `naturalPath`
+ * Style `'natural'`; the path and presses come from `naturalPath`
  * (`natural-cursor.ts`).
  *
  * The style plays runs of consecutive objects: the circles, sliders and
@@ -428,10 +503,9 @@ function sliderExitDirection(slider: Slider): Point | null {
  * starts before an earlier one ends or at the same time as the one before,
  * and that earlier one) are played as the direct styles play them, with a
  * straight travel to them; the run after one starts where it left the
- * cursor. The cursor does not set off towards an object before it has
- * appeared plus the reaction time (`notBefore`). With `travel: false` only
- * the moves during the objects are kept: the click, the follow of a slider
- * until the style leaves it, and the spinning.
+ * cursor. With `travel: false` only the moves during the objects are kept:
+ * the click, the follow of a slider until the style leaves it, and the
+ * spinning.
  */
 function playNatural(
   context: StyleContext,
@@ -440,7 +514,7 @@ function playNatural(
 ): void {
   const { beatmap, interval, travel, output } = context;
   const objects = beatmap.hitObjects;
-  const { style: _style, ...natural } = options;
+  const rate = context.clockRate > 0 ? context.clockRate : 1;
   // Only objects that overlap in time are not played by the style.
   const plain = objects.map(() => false);
   /** The object that ends last so far. */
@@ -457,27 +531,24 @@ function playNatural(
     if (latest < 0 || object.endTime >= objects[latest]!.endTime) latest = index;
   });
 
-  // The cursor does not anticipate: it does not set off towards an object
-  // before the object starts to fade in, plus a reaction time (real time, so
-  // longer in beatmap time under DT).
-  const reaction = NATURAL_REACTION * context.clockRate;
-  const notBefore = objects.map((object) =>
-    Math.min(object.time - beatmap.difficulty.preempt + reaction, object.time),
-  );
+  const window300 = hitWindows(beatmap.difficulty.overallDifficulty).hit300;
   let leftAt: { time: number; position: Point } | null = null;
   /** When the plain objects played so far end (the latest). */
   let plainUntil = Number.NEGATIVE_INFINITY;
+  /** When each key is let go by the plain objects so far. */
+  const keysFreeAt: [number, number] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
   for (let first = 0; first < objects.length;) {
     const object = objects[first]!;
     if (plain[first]) {
       const played = playObject(objects, first, interval, spinnerFrameInterval(context, 'natural'));
       const index = first;
       if (travel && leftAt) {
-        straightTravel(leftAt, notBefore[index]!, object.time, played.start, interval, (time, p) =>
+        straightTravel(leftAt, object.time, played.start, interval, (time, p) =>
           output.move(index, time, p),
         );
       }
       for (const input of played.inputs) output.add(index, input);
+      keysFreeAt[index % 2] = Math.max(keysFreeAt[index % 2]!, played.releaseTime);
       // Among overlapping objects, the one that ends last leaves the cursor
       // (a tap during a hold does not end the hold).
       const end = Math.max(object.endTime, object.time);
@@ -489,54 +560,43 @@ function playNatural(
     let last = first;
     while (last + 1 < objects.length && !plain[last + 1]) last++;
     const members = objects.slice(first, last + 1);
-    const run: NaturalRun = {
-      radius: beatmap.difficulty.radius,
-      od: beatmap.difficulty.overallDifficulty,
-      objects: members.map((member, k) =>
-        naturalObject(member, member.index, notBefore[first + k]!),
-      ),
-      ballAt: (k, time) => {
-        const ball = sliderBallPositionAt(members[k] as Slider, time);
-        return [ball.x, ball.y];
-      },
-      // The start of the map: the cursor waits in the middle of the
-      // playfield (where the game has it) until the first object appears.
-      start: leftAt
-        ? {
-            t: Math.max(leftAt.time, notBefore[first]!),
-            p: [leftAt.position.x, leftAt.position.y],
-          }
-        : { t: Math.min(notBefore[first]!, object.time - 1), p: [256, 192] },
-      nextTime: objects[last + 1]?.time ?? null,
-      endHold: last + 1 >= objects.length,
-      nextKnown: last + 1 < objects.length ? notBefore[last + 1]! : null,
-      clockRate: context.clockRate,
-      interval,
-    };
+    const after = objects[last + 1];
     // A run with nothing after `fromTime` (nor in the straight travel to the
     // object after it, which starts from where the run ends) is skipped.
-    const after = objects[last + 1];
-    const runEnd = Math.max(
-      objects[last]!.endTime + 1000,
-      run.nextKnown ?? Number.NEGATIVE_INFINITY,
-    );
+    const runEnd = objects[last]!.endTime + 1500 * rate;
     if (runEnd <= fromTime && (!after || after.time <= fromTime)) {
       leftAt = { time: runEnd, position: point(0, 0) };
       first = last + 1;
       continue;
     }
-    const path = naturalPath(run, natural);
+    const run: NaturalRun = {
+      radius: beatmap.difficulty.radius,
+      window300,
+      objects: members.map((member) => naturalObject(member, beatmap.difficulty)),
+      ballAt: (k, time) => {
+        const ball = sliderBallPositionAt(members[k] as Slider, time);
+        return [ball.x, ball.y];
+      },
+      start: leftAt ? { t: leftAt.time, p: [leftAt.position.x, leftAt.position.y] } : null,
+      next: after ? { t: after.time, key: ((last + 1) % 2) as 0 | 1 } : null,
+      keysFreeAt: [keysFreeAt[0], keysFreeAt[1]],
+      endHold: !after,
+      clockRate: context.clockRate,
+      interval,
+    };
+    const path = naturalPath(run, options);
     // A move belongs to the first object the style is not done with yet.
     let owner = 0;
     for (const [time, x, y] of path.moves) {
       while (owner + 1 < members.length && path.leaves[owner]! < time) owner++;
-      if (!travel && !(time >= members[owner]!.time && time <= path.leaves[owner]!)) continue;
+      if (!travel && !(time >= path.presses[owner]!.time && time <= path.leaves[owner]!)) continue;
       output.move(first + owner, time, point(x, y));
     }
-    for (let index = first; index <= last; index++) {
-      const source = AUTO_SOURCES[index % 2]!;
-      output.add(index, { type: 'press', time: objects[index]!.time, source });
-      output.add(index, releaseInput(objects, index));
+    for (const press of path.presses) {
+      const index = first + press.object;
+      const source = AUTO_SOURCES[press.key]!;
+      output.add(index, { type: 'press', time: press.time, source });
+      output.add(index, { type: 'release', time: press.release, source });
     }
     if (path.end) leftAt = { time: path.end.t, position: point(path.end.p[0], path.end.p[1]) };
     first = last + 1;
@@ -544,11 +604,14 @@ function playNatural(
 }
 
 /** Object `index` of the beatmap as `naturalPath` takes it. */
-function naturalObject(object: HitObject, index: number, notBefore: number): NaturalObject {
+function naturalObject(
+  object: HitObject,
+  difficulty: { readonly preempt: number; readonly overallDifficulty: number },
+): NaturalObject {
   const slider = object.kind === 'slider' ? object : null;
   return {
     kind: object.kind,
-    index,
+    index: object.index,
     t: object.time,
     end: object.endTime,
     x: object.stackedPosition.x,
@@ -567,6 +630,12 @@ function naturalObject(object: HitObject, index: number, notBefore: number): Nat
           sliderLastPoint(slider) + 1,
         ]
       : [],
-    notBefore,
+    slides: slider ? slider.slides : 1,
+    appear: object.time - difficulty.preempt,
+    // Stable's 300 needs the requirement plus one half rotation.
+    halfSpins:
+      object.kind === 'spinner'
+        ? spinnerHalfSpins(spinnerDuration(object), difficulty.overallDifficulty) + 1
+        : 0,
   };
 }

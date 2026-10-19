@@ -9,7 +9,7 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { stableBeatmapIndex } from '../../../test-support/osu-songs.ts';
-import { AUTO_CURSOR_STYLES } from '../src/auto/auto-cursor.ts';
+import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
 import { generateAutoInputs } from '../src/auto/auto.ts';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { framesFromInputs } from '../src/game/frames.ts';
@@ -19,9 +19,20 @@ import { processBeatmap } from '../src/objects/process.ts';
 import { createRules } from '../src/rules/create.ts';
 import { applied } from './mods.ts';
 
-/** Every this many beatmaps of the records one is played (all of them take minutes). */
-const STRIDE = 25;
-const TIMEOUT = 600_000;
+/**
+ * Every this many beatmaps of the records one is played (all of them take
+ * minutes); `ORD_AUTO_REAL_STRIDE=1` plays them all.
+ */
+const STRIDE = Number(process.env.ORD_AUTO_REAL_STRIDE) || 25;
+const TIMEOUT = 3_600_000;
+
+const CURSORS: AutoCursorOptions[] = [
+  { style: 'lazer' },
+  { style: 'dancer' },
+  { style: 'natural' },
+  { style: 'natural', keys: 'single', seed: 2 },
+  { style: 'natural', keys: 'alternate', seed: 3 },
+];
 
 interface BeatmapRecord {
   readonly id: number;
@@ -35,7 +46,7 @@ describeWithLocalData(
   [LOCAL_FILES.osuPaths, LOCAL_FILES.beatmapRecordsR1],
   () => {
     it(
-      'gets every object a 300 and the max combo, in every cursor style, with DT, HT, HR, EZ or none',
+      'gets every object a 300 and the max combo, in every cursor and key style, with DT, HT, HR, EZ or none',
       () => {
         const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
         const dir = localPath(LOCAL_FILES.beatmapRecordsR1);
@@ -58,11 +69,11 @@ describeWithLocalData(
             const rules = createRules({ client: 'stable', mods });
             const beatmap = processBeatmap(parsed, { mods: rules.mods });
             expect(beatmap.maxCombo, `${record.id}`).toBe(record.max_combo);
-            for (const style of AUTO_CURSOR_STYLES) {
+            for (const cursor of CURSORS) {
               const game = createGame(beatmap, { rules });
-              const inputs = generateAutoInputs(beatmap, { mods, cursor: { style } });
+              const inputs = generateAutoInputs(beatmap, { mods, cursor });
               playFrames(game, framesFromInputs(inputs));
-              const label = `${record.id} ${style} ${mods.map((mod) => mod.acronym).join('')}`;
+              const label = `${record.id} ${JSON.stringify(cursor)} ${mods.map((mod) => mod.acronym).join('')}`;
               expect(game.counts.count300, label).toBe(beatmap.hitObjects.length);
               expect(game.maxCombo, label).toBe(record.max_combo);
             }

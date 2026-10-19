@@ -49,17 +49,8 @@ const BEATMAP = makeMap({
 
 const CASES: Record<string, AutoCursorOptions> = {
   defaults: { style: 'natural' },
-  custom: {
-    style: 'natural',
-    seed: 7,
-    flow: 0.8,
-    arrival: 0.4,
-    scatter: 0.7,
-    bow: 0.65,
-    follow: 0.3,
-    drift: 0.8,
-    wander: 0.9,
-  },
+  single: { style: 'natural', keys: 'single', seed: 7 },
+  alternate: { style: 'natural', keys: 'alternate', seed: 11 },
 };
 
 type Sample = [time: number, x: number, y: number] | [time: number, action: string];

@@ -1,7 +1,11 @@
 /**
- * The natural cursor's randomness: deterministic numbers keyed by (seed, the
- * object's index in the whole beatmap, purpose), so that a part of a map
- * computed alone matches the whole map.
+ * The natural cursor's randomness: deterministic numbers keyed by (seed,
+ * index, purpose, k), so that a part of a map computed alone matches the
+ * whole map. The index is the object's index in the whole beatmap; -1 for
+ * draws made once per seed (the style of the play); for streams that follow
+ * the time rather than the objects (the wobble), the number of a knot in
+ * time. `k` numbers the draws of one purpose for one index; `gauss2(k)`
+ * uses draws 2k and 2k + 1, and `gauss(k)` the first of that pair.
  */
 
 import type { Vec } from './types.ts';
@@ -10,12 +14,19 @@ const TAU = Math.PI * 2;
 
 // Purposes of the random streams.
 export const P_AIM = 1;
-export const P_STACK = 2;
+export const P_TIMING = 2;
 export const P_BOW = 3;
-export const P_WOBBLE = 4;
-export const P_DRIFT = 5;
+export const P_FLOW = 4;
+export const P_GUESS = 5;
 export const P_SPIN = 6;
 export const P_WANDER = 7;
+export const P_KEYS = 8;
+export const P_HOLD = 9;
+export const P_FOLLOW = 10;
+export const P_TREMOR = 11;
+export const P_DWELL = 12;
+export const P_REST = 13;
+export const P_JITTER = 14;
 
 /** Deterministic random in [0, 1) for (seed, object index, purpose, k). */
 export function naturalRandom(seed: number, index: number, purpose: number, k = 0): number {
@@ -36,9 +47,14 @@ export function naturalRandom(seed: number, index: number, purpose: number, k = 
 }
 
 /** Standard normal pair (Box-Muller). */
-export function gauss2(seed: number, index: number, purpose: number): Vec {
-  const u = Math.max(1e-9, naturalRandom(seed, index, purpose, 0));
-  const v = naturalRandom(seed, index, purpose, 1);
+export function gauss2(seed: number, index: number, purpose: number, k = 0): Vec {
+  const u = Math.max(1e-9, naturalRandom(seed, index, purpose, 2 * k));
+  const v = naturalRandom(seed, index, purpose, 2 * k + 1);
   const r = Math.sqrt(-2 * Math.log(u));
   return [r * Math.cos(TAU * v), r * Math.sin(TAU * v)];
+}
+
+/** One standard normal number. */
+export function gauss(seed: number, index: number, purpose: number, k = 0): number {
+  return gauss2(seed, index, purpose, k)[0];
 }

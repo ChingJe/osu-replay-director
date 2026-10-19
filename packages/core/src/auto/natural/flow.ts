@@ -1,89 +1,97 @@
 /**
- * How much speed the natural cursor carries through a hit, and in which
- * direction: the velocity at a keypoint between the way in and the way out.
+ * The natural cursor's velocity where it presses a circle or slider head.
+ *
+ * Measured on top players: the speed at the hit as a share of the mean
+ * speed the moves in and out need is 0.92 to 0.96 in streams (under 100 ms
+ * between hits), 0.34 at 100 to 125 ms, 0.24 at 150 to 200 ms and 0.13 from
+ * 250 ms on, and the cursor comes to a stop on notes 400 ms or more apart.
+ * Straight on it carries much more (0.76 at 0 to 30 degrees for 100 to
+ * 250 ms) than turning back (0.21 beyond 150 degrees); the spread is wide
+ * (quartiles about half and one and a half times the median). At the hit
+ * the direction has turned about half way from the way in to the way out
+ * in streams, 0.8 of the way on jumps of 125 to 200 ms, and 0.63 on slower
+ * ones. (The shares are set a little higher for streams here: the moves
+ * between close hits run straighter than the velocities at their ends,
+ * see `gaps.ts`.)
  */
 
 import { clamp, lerp } from '../../math.ts';
+import { table } from './interpolate.ts';
+import { len, mul, rotate, unit, angleBetween } from './geometry.ts';
+import { P_FLOW, gauss } from './random.ts';
 import type { Vec } from './types.ts';
 
-/** How much slower sharp turns are taken at bow 0.5 (see `hitTangent`). */
-const TURN_DAMP = 0.7;
-const FLOW_PTS: readonly number[] = [0.7, 0.8, 0.26, 0.32];
+/** Speed share by the mean gap (real ms) to the neighbours. */
+const SHARE: readonly [number, number][] = [
+  [80, 1.15],
+  [95, 1.05],
+  [115, 0.3],
+  [175, 0.24],
+  [300, 0.13],
+  [400, 0.08],
+  [500, 0.02],
+];
+/** Factor by the turn (degrees), for gaps of 100 ms and more. */
+const TURN_FACTOR: readonly [number, number][] = [
+  [15, 2.1],
+  [45, 1.7],
+  [75, 1.27],
+  [105, 1.1],
+  [135, 0.86],
+  [165, 0.73],
+];
+/** Factor by the turn (degrees) in streams. */
+const STREAM_TURN_FACTOR: readonly [number, number][] = [
+  [60, 1],
+  [180, 0.55],
+];
+/** How far the direction has turned at the hit, by the mean gap (real ms). */
+const TURNED: readonly [number, number][] = [
+  [110, 0.62],
+  [150, 0.75],
+  [200, 0.75],
+  [260, 0.63],
+];
 
-/** Human speed carried through a hit, as a fraction of the Catmull-Rom tangent, by time to the neighbours. */
-export function flowFactor(gap: number): number {
-  const pts: [number, number][] = [
-    [0, FLOW_PTS[0]!],
-    [90, FLOW_PTS[0]!],
-    [125, FLOW_PTS[1]!],
-    [170, FLOW_PTS[2]!],
-    [330, FLOW_PTS[3]!],
-  ];
-  for (let k = 1; k < pts.length; k++) {
-    if (gap <= pts[k]![0]) {
-      return lerp(
-        pts[k - 1]![1],
-        pts[k]![1],
-        (gap - pts[k - 1]![0]) / (pts[k]![0] - pts[k - 1]![0]),
-      );
-    }
-  }
-  return FLOW_PTS[3]!;
-}
-
-interface FlowOptions {
-  readonly flow: number;
-  readonly bow: number;
+/** A move into or out of a hit: its displacement (px) and duration (beatmap ms). */
+export interface Leg {
+  readonly d: Vec;
+  readonly dt: number;
 }
 
 /**
- * Velocity at a keypoint between secants si (from the keypoint before, over hi ms) and so (to the keypoint
- * after, over ho ms). Magnitude: the time-weighted mean secant speed times flowFactor(gap) * 2 * flow.
- * Direction: between the way in and the way out; fast rhythms keep the way in (the turn comes after the
- * hit, a follow-through), slow ones already point the way out (anticipation), as measured on the human.
- * bow < 0.5 shrinks the velocity at sharp turns (less rounding).
+ * Velocity (px per beatmap ms) at a hit between the move in and the move
+ * out (either may be missing). `key` keys the randomness (the object's
+ * beatmap index).
  */
-export function hitTangent(
-  si: Vec,
-  so: Vec,
-  hi: number,
-  ho: number,
-  gap: number,
-  o: FlowOptions,
-  extra = 1,
-  gapIn = gap,
-  sideHint: Vec | null = null,
+export function hitVelocity(
+  legIn: Leg | null,
+  legOut: Leg | null,
+  rate: number,
+  seed: number,
+  key: number,
 ): Vec {
-  const li = Math.hypot(si[0], si[1]);
-  const lo = Math.hypot(so[0], so[1]);
-  const speed = (li * ho + lo * hi) / (hi + ho);
-  if (speed < 1e-9) return [0, 0];
-  const w = gapIn <= 125 ? 0.3 : gapIn >= 200 ? 0.9 : lerp(0.3, 0.9, (gapIn - 125) / 75);
-  const ui: Vec = li > 1e-9 ? [si[0] / li, si[1] / li] : [0, 0];
-  const uo: Vec = lo > 1e-9 ? [so[0] / lo, so[1] / lo] : [0, 0];
-  const wd: Vec = [(1 - w) * ui[0] + w * uo[0], (1 - w) * ui[1] + w * uo[1]];
-  const wl = Math.hypot(wd[0], wd[1]);
-  // Rounded turn: the bisector (ui + uo) is the direction at the apex of a U.
-  let bis: Vec = [ui[0] + uo[0], ui[1] + uo[1]];
-  let bl = Math.hypot(bis[0], bis[1]);
-  if (bl < 0.05) {
-    // an exact reversal: turn to the hinted side (the ball's way, or a random side)
-    const hint: Vec = sideHint ?? [-ui[1], ui[0]];
-    bis = hint;
-    bl = Math.hypot(hint[0], hint[1]) || 1;
+  const speed = (leg: Leg | null): number => (leg && leg.dt > 0 ? len(leg.d) / leg.dt : 0);
+  const legs = [legIn, legOut].filter((leg): leg is Leg => leg !== null && leg.dt > 0);
+  if (legs.length === 0) return [0, 0];
+  const gap = legs.reduce((sum, leg) => sum + leg.dt, 0) / legs.length / rate;
+  const uIn = legIn ? unit(legIn.d) : ([0, 0] as Vec);
+  const uOut = legOut ? unit(legOut.d) : ([0, 0] as Vec);
+  let share = table(SHARE, gap);
+  let direction: Vec;
+  if (len(uIn) > 0 && len(uOut) > 0) {
+    const turn = angleBetween(uIn, uOut);
+    const degrees = (Math.abs(turn) * 180) / Math.PI;
+    const streamFactor = table(STREAM_TURN_FACTOR, degrees);
+    const jumpFactor = table(TURN_FACTOR, degrees);
+    share *= lerp(streamFactor, jumpFactor, clamp((gap - 90) / 20, 0, 1));
+    direction = rotate(uIn, turn * table(TURNED, gap));
+  } else {
+    direction = len(uIn) > 0 ? uIn : uOut;
+    share *= 0.5;
   }
-  const cos = ui[0] * uo[0] + ui[1] * uo[1];
-  const turn = Math.acos(clamp(cos, -1, 1)); // 0..pi
-  const k = clamp((turn - Math.PI / 2) / (Math.PI / 3), 0, 1); // 90 deg -> 0, 150 deg and more -> 1
-  const ks = k * k * (3 - 2 * k);
-  const a1: Vec = wl > 1e-9 ? [wd[0] / wl, wd[1] / wl] : [bis[0] / bl, bis[1] / bl];
-  const d: Vec = [lerp(a1[0], bis[0] / bl, ks), lerp(a1[1], bis[1] / bl, ks)];
-  const dl = Math.hypot(d[0], d[1]);
-  if (dl < 1e-9) return [0, 0];
-  let mag = speed * Math.min(1.2, flowFactor(gap) * 2 * o.flow) * extra;
-  // Sharp turns are taken slower (a wide loop is not human): damping 0.7 at bow 0.5, none at bow 1.
-  if (li > 1e-9 && lo > 1e-9) {
-    mag *= lerp(1, (1 + cos) / 2, clamp(TURN_DAMP * 2 * (1 - o.bow), 0, 1));
-  }
-  return [(d[0] / dl) * mag, (d[1] / dl) * mag];
+  const mean = legs.reduce((sum, leg) => sum + speed(leg), 0) / legs.length;
+  const spread = clamp(Math.exp(0.55 * gauss(seed, key, P_FLOW)), 0.4, 2.2);
+  const magnitude = Math.min(share * spread * mean, 1.1 * Math.max(speed(legIn), speed(legOut)));
+  return mul(direction, magnitude);
 }

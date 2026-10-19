@@ -142,6 +142,7 @@ None of these are needed for normal use.
 | `ORD_LOCAL_DATA`            | `npm test`         | Folder with the real-world test data (default: `local` next to the repository folder)                          |
 | `ORD_REQUIRE_LOCAL_DATA`    | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                 |
 | `ORD_UPDATE_NATURAL_GOLDEN` | `npm test`         | `1` rewrites the stored output of the natural cursor style's golden test instead of comparing with it          |
+| `ORD_AUTO_REAL_STRIDE`      | `npm test`         | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)       |
 | `VITEST_MAX_WORKERS`        | `npm test`         | Most test files run at once (default 4; the suites are CPU-heavy)                                              |
 
 ## Disclaimer

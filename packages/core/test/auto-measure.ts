@@ -1,12 +1,31 @@
-import { AUTO_SOURCES } from '../src/auto/auto.ts';
 import { sliderLastPoint } from '../src/game/playback.ts';
-import type { GameInput } from '../src/game/types.ts';
+import type { GameInput, PressInput } from '../src/game/types.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
 import type { Vec2 } from '../src/types.ts';
 
 /** The cursor is also checked on a grid this fine (ms) from each slider's start. */
 const CHECK_INTERVAL = 8;
+
+/** A press with the cursor as the game has it when the press is applied. */
+export interface PressAt {
+  readonly input: PressInput;
+  readonly cursor: Vec2;
+}
+
+/**
+ * Auto's presses in order, with the cursor at each. Auto presses every
+ * object once, in the order of the objects, so press `k` is object `k`'s.
+ */
+export function pressesOf(inputs: readonly GameInput[]): PressAt[] {
+  let cursor: Vec2 = { x: 256, y: 192 };
+  const result: PressAt[] = [];
+  for (const input of inputs) {
+    if (input.type === 'move') cursor = { x: input.x, y: input.y };
+    if (input.type === 'press') result.push({ input, cursor });
+  }
+  return result;
+}
 
 /**
  * How close Auto's cursor stays to what it plays, in radii, for the circles
@@ -33,20 +52,22 @@ export function measureAuto(
   // Cursor after each input.
   const after: Vec2[] = [];
   let cursor: Vec2 = { x: 256, y: 192 };
-  const pressCursor = new Map<string, Vec2>();
   inputs.forEach((input) => {
     if (input.type === 'move') cursor = { x: input.x, y: input.y };
-    if (input.type === 'press') pressCursor.set(`${input.time}|${input.source}`, cursor);
     after.push(cursor);
   });
+  const presses = pressesOf(inputs);
+  if (presses.length !== objects.length) {
+    throw new Error(`${presses.length} presses for ${objects.length} objects`);
+  }
   const times = inputs.map((input) => input.time);
-  /** Index of the first input at or after `time` (`strict` false) or after it. */
-  const firstFrom = (time: number, strict: boolean): number => {
+  /** Index of the first input at or after `time`. */
+  const firstFrom = (time: number): number => {
     let lo = 0;
     let hi = times.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (strict ? times[mid]! <= time : times[mid]! < time) lo = mid + 1;
+      if (times[mid]! < time) lo = mid + 1;
       else hi = mid;
     }
     return lo;
@@ -59,8 +80,8 @@ export function measureAuto(
   let sliders = 0;
   objects.forEach((object, index) => {
     if (object.kind === 'spinner') return;
-    const at = pressCursor.get(`${object.time}|${AUTO_SOURCES[index % 2]}`);
-    if (!at) throw new Error(`no press for object ${index}`);
+    const press = presses[index]!;
+    const at = press.cursor;
     click = Math.max(
       click,
       Math.hypot(at.x - object.stackedPosition.x, at.y - object.stackedPosition.y) / radius,
@@ -72,26 +93,26 @@ export function measureAuto(
     );
     if (overlapped) return;
     sliders++;
-    follow = Math.max(
-      follow,
-      followDistance(object, inputs, after, firstFrom, object.endTime, false) / radius,
-    );
+    const context = { slider: object, pressTime: press.input.time, inputs, after, firstFrom };
+    follow = Math.max(follow, followDistance(context, object.endTime, false) / radius);
     followToLast = Math.max(
       followToLast,
-      followDistance(object, inputs, after, firstFrom, sliderLastPoint(object), true) / radius,
+      followDistance(context, sliderLastPoint(object), true) / radius,
     );
   });
   return { click, follow, followToLast, clicks, sliders };
 }
 
-function followDistance(
-  slider: Slider,
-  inputs: readonly GameInput[],
-  after: readonly Vec2[],
-  firstFrom: (time: number, strict: boolean) => number,
-  until: number,
-  inclusive: boolean,
-): number {
+interface FollowContext {
+  readonly slider: Slider;
+  readonly pressTime: number;
+  readonly inputs: readonly GameInput[];
+  readonly after: readonly Vec2[];
+  readonly firstFrom: (time: number) => number;
+}
+
+function followDistance(context: FollowContext, until: number, inclusive: boolean): number {
+  const { slider, pressTime, inputs, after, firstFrom } = context;
   const within = (time: number): boolean =>
     time < slider.endTime && (inclusive ? time <= until : time < until);
   let worst = 0;
@@ -99,7 +120,7 @@ function followDistance(
     const ball = sliderBallPositionAt(slider, time);
     worst = Math.max(worst, Math.hypot(position.x - ball.x, position.y - ball.y));
   };
-  // Scheduled checks: the cursor after every input before that time.
+  // Scheduled checks after the press: the cursor after every input before that time.
   const scheduled: number[] = [];
   for (let time = slider.time + CHECK_INTERVAL; within(time); time += CHECK_INTERVAL) {
     scheduled.push(time);
@@ -110,280 +131,101 @@ function followDistance(
     }
   }
   for (const time of scheduled) {
-    const k = firstFrom(time, false) - 1;
+    if (time <= pressTime) continue;
+    const k = firstFrom(time) - 1;
     if (k >= 0) check(after[k]!, time);
   }
   // Every input from the head press on.
-  let k = firstFrom(slider.time, false);
-  let pressed = false;
-  for (; k < inputs.length && within(inputs[k]!.time); k++) {
-    const input = inputs[k]!;
-    if (!pressed) {
-      pressed = input.type === 'press' && input.time === slider.time;
-      if (!pressed) continue;
-    }
-    check(after[k]!, input.time);
+  for (let k = firstFrom(pressTime); k < inputs.length && within(inputs[k]!.time); k++) {
+    check(after[k]!, inputs[k]!.time);
   }
   return worst;
 }
 
 /**
- * Cursor motion sampled at 60 fps: positions interpolated linearly between
- * moves, every 1000/60 ms from 100 ms before the first
- * object to the end of the last one, leaving out breaks (with 200 ms around
- * them) and spinners (with 100 ms around them), and the `exclude` intervals
- * (e.g. `naturalWaits`: where the natural style rests on purpose). Speeds
- * in px/ms between
- * consecutive frames:
- *
- * - `still`: fraction of speeds below 0.02;
- * - `starts`: a speed below 0.03 followed by one above 0.3;
- * - `stops`: a speed above 0.3 followed by one below 0.03.
+ * How far any move is outside the playfield, in osu! pixels (0 when none
+ * is), leaving out sliders and 200 ms after them (a slider may leave the
+ * playfield, and the cursor with it).
  */
-export function motionStats(
-  beatmap: ProcessedBeatmap,
-  inputs: readonly GameInput[],
-  exclude: readonly (readonly [number, number])[] = [],
-): { frames: number; still: number; starts: number; stops: number } {
-  const moves = inputs.filter((input) => input.type === 'move') as {
-    time: number;
-    x: number;
-    y: number;
-  }[];
-  const objects = beatmap.hitObjects;
-  const from = objects[0]!.time - 100;
-  let to = from;
-  for (const object of objects) to = Math.max(to, object.endTime);
-  const excluded: [number, number][] = [
-    ...beatmap.breaks.map((period): [number, number] => [
-      period.startTime - 200,
-      period.endTime + 200,
-    ]),
-    ...objects
-      .filter((object) => object.kind === 'spinner')
-      .map((object): [number, number] => [object.time - 100, object.endTime + 100]),
-  ];
-  excluded.push(...exclude.map(([low, high]): [number, number] => [low, high]));
-  let j = 0;
-  const at = (time: number): Vec2 => {
-    while (j + 1 < moves.length && moves[j + 1]!.time <= time) j++;
-    const a = moves[j]!;
-    const b = moves[j + 1];
-    if (!b || time <= a.time) return { x: a.x, y: a.y };
-    const u = (time - a.time) / (b.time - a.time);
-    return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
-  };
-  const step = 1000 / 60;
-  /** Each frame's position, null for a frame left out. */
-  const positions: (Vec2 | null)[] = [];
-  for (let k = 0; from + k * step <= to; k++) {
-    const time = from + k * step;
-    const out = excluded.some(([low, high]) => time > low && time < high);
-    positions.push(out ? null : at(time));
-  }
-  /** Speed from each frame to the next, null when either is left out. */
-  const speeds = positions.slice(0, -1).map((a, k) => {
-    const b = positions[k + 1];
-    return a && b ? Math.hypot(b.x - a.x, b.y - a.y) / step : null;
-  });
-  let frames = 0;
-  let still = 0;
-  let starts = 0;
-  let stops = 0;
-  speeds.forEach((speed, k) => {
-    if (speed === null) return;
-    frames++;
-    if (speed < 0.02) still++;
-    const next = speeds[k + 1];
-    if (next === null || next === undefined) return;
-    if (speed < 0.03 && next > 0.3) starts++;
-    if (speed > 0.3 && next < 0.03) stops++;
-  });
-  return { frames, still: frames > 0 ? still / frames : 0, starts, stops };
-}
-
-/**
- * How far the cursor strays in the gaps between objects, for the natural
- * style with the given follow: from where the style leaves the object before
- * (a slider's last scoring point, later with a follow above 0.5; the end
- * otherwise) to the next press, the largest distance from the straight line
- * between those two positions as a multiple of max(1 radius, 0.25 of its
- * length), and how far any move is outside the playfield, in osu! pixels.
- */
-export function gapExcursion(
-  beatmap: ProcessedBeatmap,
-  inputs: readonly GameInput[],
-  follow = 0.5,
-): { offChord: number; offChordAt: number; outside: number } {
-  const radius = beatmap.difficulty.radius;
-  const objects = beatmap.hitObjects;
-  const moves = inputs.filter((input) => input.type === 'move') as {
-    time: number;
-    x: number;
-    y: number;
-  }[];
+export function outsidePlayfield(beatmap: ProcessedBeatmap, inputs: readonly GameInput[]): number {
+  const sliders = beatmap.hitObjects.filter((object) => object.kind === 'slider');
   let outside = 0;
-  for (const move of moves) {
-    outside = Math.max(outside, -move.x, move.x - 512, -move.y, move.y - 384);
+  for (const input of inputs) {
+    if (input.type !== 'move') continue;
+    const off = Math.max(-input.x, input.x - 512, -input.y, input.y - 384);
+    if (off <= outside) continue;
+    if (sliders.some((s) => input.time >= s.time && input.time <= s.endTime + 200)) continue;
+    outside = off;
   }
-  const times = moves.map((move) => move.time);
-  /** Index of the last move at or before `time`. */
-  const lastAt = (time: number): number => {
-    let lo = 0;
-    let hi = times.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (times[mid]! <= time) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo - 1;
-  };
-  let offChord = 0;
-  let offChordAt = -1;
-  for (let i = 1; i < objects.length; i++) {
-    const before = objects[i - 1]!;
-    const object = objects[i]!;
-    let from = before.endTime;
-    if (before.kind === 'slider') {
-      const last = sliderLastPoint(before);
-      from = Math.min(
-        last + (before.endTime - last) * Math.max(0, (follow - 0.5) * 2),
-        Math.max(last, object.time - 8),
-      );
-    }
-    if (object.time <= from) continue;
-    const first = lastAt(from);
-    const end = lastAt(object.time);
-    if (first < 0 || end <= first) continue;
-    const a = moves[first]!;
-    const b = moves[end]!;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const l2 = dx * dx + dy * dy;
-    const allowed = Math.max(radius, 0.25 * Math.sqrt(l2));
-    for (let k = first; k <= end; k++) {
-      const m = moves[k]!;
-      const u = l2 > 0 ? Math.max(0, Math.min(1, ((m.x - a.x) * dx + (m.y - a.y) * dy) / l2)) : 0;
-      const off = Math.hypot(m.x - a.x - u * dx, m.y - a.y - u * dy) / allowed;
-      if (off > offChord) {
-        offChord = off;
-        offChordAt = i;
-      }
-    }
-  }
-  return { offChord, offChordAt, outside };
+  return outside;
 }
 
 /**
- * Whether the cursor moves towards objects before it may know about them
- * (no foresight). For each object, from `leftAt`
- * (when the cursor is done with the object before; the first move for the
- * first object) to `knownAt` (when it has appeared plus the reaction time),
- * the movement is projected onto the direction from where the cursor was at
- * `leftAt` to where it presses the object:
+ * How Auto's cursor anticipates objects before they appear (start to fade
+ * in, `time - preempt`). For each object that appears more than 50 ms after
+ * the object before is done with (a circle's press, a slider's or
+ * spinner's end), with `start` the cursor's distance from its centre then
+ * (radii):
  *
- * - `coast`: the largest projection over the whole interval, in px (slowing
- *   down to rest after the hit may happen to point that way);
- * - `rest`: the largest projection from `settle` ms after `leftAt` on,
- *   measured from the position then, in px (only drift is left).
+ * - `progress`: where `start` is at least `minStart`, how far the cursor has
+ *   got towards it when it appears (a share of the way; the most over the
+ *   time before it appears is `maxProgress`);
+ * - `angles`: where it got at least a tenth of the way, how far off (degrees)
+ *   the direction of that motion is;
+ * - `away`: where `start` is less than `minStart`, the most the cursor's
+ *   distance from the object grows before it appears (radii).
  */
-export function anticipation(
+export function beforeAppearing(
   beatmap: ProcessedBeatmap,
   inputs: readonly GameInput[],
-  knownAt: (index: number) => number,
-  leftAt: (index: number) => number,
-  settle = 250,
-): { coast: number; coastAt: number; rest: number; restAt: number; checked: number } {
-  const moves = inputs.filter((input) => input.type === 'move') as {
-    time: number;
-    x: number;
-    y: number;
-  }[];
-  const presses = new Map<string, Vec2>();
-  let cursor: Vec2 = { x: 256, y: 192 };
-  for (const input of inputs) {
-    if (input.type === 'move') cursor = { x: input.x, y: input.y };
-    if (input.type === 'press') presses.set(`${input.time}|${input.source}`, cursor);
-  }
-  const times = moves.map((move) => move.time);
-  const lastAt = (time: number): number => {
-    let lo = 0;
-    let hi = times.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (times[mid]! <= time) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo - 1;
-  };
-  let coast = 0;
-  let coastAt = -1;
-  let rest = 0;
-  let restAt = -1;
-  let checked = 0;
-  beatmap.hitObjects.forEach((object, index) => {
-    const target = presses.get(`${object.time}|${AUTO_SOURCES[index % 2]}`);
-    if (!target) return;
-    const from = index === 0 ? (times[0] ?? object.time) : leftAt(index - 1);
-    const until = Math.min(knownAt(index), object.time);
-    if (!(until > from)) return;
-    const k0 = Math.max(0, lastAt(from));
-    const origin = moves[k0];
-    if (!origin) return;
-    const dx = target.x - origin.x;
-    const dy = target.y - origin.y;
-    const length = Math.hypot(dx, dy);
-    if (length < 1) return;
-    const ux = dx / length;
-    const uy = dy / length;
-    checked++;
-    const settleAt = from + settle;
-    const k1 = lastAt(settleAt);
-    const settled = k1 >= k0 ? moves[k1]! : origin;
-    for (let k = k0; k < moves.length && moves[k]!.time <= until; k++) {
-      const m = moves[k]!;
-      const along = (m.x - origin.x) * ux + (m.y - origin.y) * uy;
-      if (along > coast) {
-        coast = along;
-        coastAt = index;
-      }
-      if (m.time >= settleAt) {
-        const later = (m.x - settled.x) * ux + (m.y - settled.y) * uy;
-        if (later > rest) {
-          rest = later;
-          restAt = index;
-        }
-      }
-    }
-  });
-  return { coast, coastAt, rest, restAt, checked };
-}
-
-/**
- * Where the natural style waits for an object to appear (no foresight):
- * from when it is done with the object before (a
- * slider's last scoring point, later with a follow above 0.5) to when the
- * object has appeared plus the reaction time (`reaction`, in beatmap
- * milliseconds), and `after` more for setting off again.
- */
-export function naturalWaits(
-  beatmap: ProcessedBeatmap,
-  follow = 0.5,
-  reaction = 120,
-  after = 100,
-): [number, number][] {
+  minStart = 2,
+): { progress: number[]; maxProgress: number; angles: number[]; away: number[] } {
+  const R = beatmap.difficulty.radius;
   const objects = beatmap.hitObjects;
-  const waits: [number, number][] = [];
-  for (let i = 1; i < objects.length; i++) {
-    const before = objects[i - 1]!;
-    const object = objects[i]!;
-    let left = before.endTime;
-    if (before.kind === 'slider') {
-      const last = sliderLastPoint(before);
-      left = last + (before.endTime - last) * Math.max(0, (follow - 0.5) * 2);
+  const presses = pressesOf(inputs);
+  const moves = inputs.filter((input) => input.type === 'move');
+  let cursor = 0;
+  const at = (time: number): Vec2 => {
+    while (cursor > 0 && moves[cursor]!.time > time) cursor--;
+    while (cursor + 1 < moves.length && moves[cursor + 1]!.time <= time) cursor++;
+    const move = moves[cursor];
+    return move ? { x: move.x, y: move.y } : { x: 256, y: 192 };
+  };
+  let maxProgress = Number.NEGATIVE_INFINITY;
+  const progress: number[] = [];
+  const angles: number[] = [];
+  const away: number[] = [];
+  for (let k = 1; k < objects.length; k++) {
+    const before = objects[k - 1]!;
+    const object = objects[k]!;
+    const done = before.kind === 'circle' ? presses[k - 1]!.input.time : before.endTime;
+    const appear = object.time - beatmap.difficulty.preempt;
+    if (!(appear > done + 50)) continue;
+    const centre = object.stackedPosition;
+    const start = at(done);
+    const d0 = Math.hypot(centre.x - start.x, centre.y - start.y);
+    let farthest = d0;
+    for (const move of moves) {
+      if (move.time < done) continue;
+      if (move.time > appear) break;
+      const d = Math.hypot(move.x - centre.x, move.y - centre.y);
+      farthest = Math.max(farthest, d);
+      if (d0 >= minStart * R) maxProgress = Math.max(maxProgress, (d0 - d) / d0);
     }
-    const known = Math.min(object.time, object.time - beatmap.difficulty.preempt + reaction);
-    if (known > left) waits.push([left, Math.min(object.time, known + after)]);
+    if (d0 < minStart * R) {
+      away.push((farthest - d0) / R);
+      continue;
+    }
+    const end = at(appear);
+    const da = Math.hypot(centre.x - end.x, centre.y - end.y);
+    progress.push((d0 - da) / d0);
+    const mx = end.x - start.x;
+    const my = end.y - start.y;
+    const ml = Math.hypot(mx, my);
+    if (ml >= 0.1 * d0) {
+      const cos = (mx * (centre.x - start.x) + my * (centre.y - start.y)) / (ml * d0);
+      angles.push((Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI);
+    }
   }
-  return waits;
+  return { progress, maxProgress, angles, away };
 }
