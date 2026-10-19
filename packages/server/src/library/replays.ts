@@ -15,11 +15,14 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { isMd5Hex, parseOsr } from '@ord/core';
 import type { AppliedMod, ModSettingValue, Replay, ReplayCounts, ReplayInfo } from '@ord/core';
+import { writeFileAtomic } from '../atomic-write.ts';
 import { readReplayFile } from '../import/replay-file.ts';
+import { isFiniteNumber, isRecord } from '../json-guards.ts';
+import { compareCodeUnits } from '../ordering.ts';
 
 /** The index file inside the replays folder. */
 const INDEX_FILENAME = 'index.json';
@@ -76,14 +79,6 @@ export function describeReplay(replay: Replay, fileName: string): StoredReplay {
     maxCombo: replay.maxCombo,
     perfect: replay.perfect,
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
 }
 
 function isStringOrNull(value: unknown): value is string | null {
@@ -219,7 +214,7 @@ export interface ReplayLoadProblem {
 
 /** Newest first; replays set at the same moment in id order. */
 function byNewest(a: [string, StoredReplay], b: [string, StoredReplay]): number {
-  return b[1].timestamp - a[1].timestamp || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  return b[1].timestamp - a[1].timestamp || compareCodeUnits(a[0], b[0]);
 }
 
 /**
@@ -306,9 +301,6 @@ export class ReplayLibrary {
       indexVersion: REPLAY_INDEX_VERSION,
       replays: [...this.replays].sort(byNewest).map(([id, stored]) => ({ id, ...stored })),
     };
-    const target = path.join(this.dir, INDEX_FILENAME);
-    const temporary = `${target}.${process.pid}.tmp`;
-    await writeFile(temporary, JSON.stringify(file), 'utf-8');
-    await rename(temporary, target);
+    await writeFileAtomic(path.join(this.dir, INDEX_FILENAME), JSON.stringify(file));
   }
 }

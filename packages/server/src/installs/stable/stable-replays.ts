@@ -15,6 +15,7 @@ import { ReplayParseError, parseOsr } from '@ord/core';
 import { readReplayFile } from '../../import/replay-file.ts';
 import { describeReplay, replayIdOf } from '../../library/replays.ts';
 import type { StoredReplay } from '../../library/replays.ts';
+import { compareCodeUnits } from '../../ordering.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import type { CachedReplay } from './stable-cache.ts';
 
@@ -140,7 +141,7 @@ export async function indexReplays(options: ReplaysOptions): Promise<ReplaysResu
     else byId.set(entry.id, { id: entry.id, relPath, info: entry.info });
   }
   const replays = [...byId.values()].sort(
-    (a, b) => b.info.timestamp - a.info.timestamp || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    (a, b) => b.info.timestamp - a.info.timestamp || compareCodeUnits(a.id, b.id),
   );
   return { replays, files, counts };
 }

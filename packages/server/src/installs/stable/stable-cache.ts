@@ -6,9 +6,11 @@
  * read: anything unexpected throws it away (the next scan rebuilds it).
  */
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DifficultyInfo } from '@ord/core';
+import { writeFileAtomic } from '../../atomic-write.ts';
+import { isFiniteNumber, isRecord } from '../../json-guards.ts';
 import type { StoredReplay } from '../../library/replays.ts';
 import { isReplayId, storedReplayFromJson } from '../../library/replays.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
@@ -70,14 +72,6 @@ export interface StableCache {
 /** Where the cache of stable's index lives inside the cache folder. */
 export function stableCachePath(cacheDir: string): string {
   return path.join(cacheDir, 'local', 'stable-index.json');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
 }
 
 function metaFromJson(value: unknown): BeatmapSetMeta | null {
@@ -201,7 +195,7 @@ export async function readStableCache(
   return cache;
 }
 
-/** Writes the cache through a temporary file and a rename, so a crash never leaves half of one. */
+/** Writes the cache (atomically: a crash never leaves half of one). */
 export async function writeStableCache(cacheDir: string, cache: StableCache): Promise<void> {
   const target = stableCachePath(cacheDir);
   await mkdir(path.dirname(target), { recursive: true });
@@ -215,7 +209,5 @@ export async function writeStableCache(cacheDir: string, cache: StableCache): Pr
     songsScan: Object.fromEntries(cache.songsScan),
     replays: Object.fromEntries(cache.replays),
   };
-  const temporary = `${target}.${process.pid}.tmp`;
-  await writeFile(temporary, JSON.stringify(json), 'utf-8');
-  await rename(temporary, target);
+  await writeFileAtomic(target, JSON.stringify(json));
 }

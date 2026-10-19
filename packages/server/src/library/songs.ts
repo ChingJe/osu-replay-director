@@ -3,6 +3,8 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BeatmapParseError, isMd5Hex, parseBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
+import { isFiniteNumber, isRecord, isString } from '../json-guards.ts';
+import { compareCodeUnits } from '../ordering.ts';
 import { buildFileIndex, resolveInIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 
@@ -104,18 +106,6 @@ export async function scanBeatmapSet(
 export async function writeMeta(dir: string, meta: BeatmapSetMeta): Promise<void> {
   const file: MetaFile = { metaVersion: META_VERSION, ...meta };
   await writeFile(path.join(dir, META_FILENAME), JSON.stringify(file), 'utf-8');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === 'string';
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
 }
 
 /**
@@ -248,7 +238,7 @@ export class SongLibrary {
     this.sets.clear();
     const problems: SetLoadProblem[] = [];
     const entries = await readdir(this.songsDir, { withFileTypes: true });
-    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    entries.sort((a, b) => compareCodeUnits(a.name, b.name));
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       const setId = entry.name;

@@ -22,6 +22,7 @@ import { DEFAULT_IMPORT_LIMITS } from '../../import/limits.ts';
 import { buildFileIndex } from '../../library/file-index.ts';
 import { IdMap } from '../../library/id-map.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
+import { compareCodeUnits } from '../../ordering.ts';
 import { scanSkin } from '../../library/skins.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import { throttleProgress } from '../scan-progress.ts';
@@ -115,10 +116,6 @@ export interface StableScanOptions {
   maxReplayBytes?: number;
 }
 
-function byName(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
 /** The entry of `entries` named `name` in any case; exact spelling first. */
 function findEntry(entries: readonly Dirent[], name: string): Dirent | undefined {
   return (
@@ -129,7 +126,9 @@ function findEntry(entries: readonly Dirent[], name: string): Dirent | undefined
 
 async function listEntries(dir: string): Promise<Dirent[]> {
   try {
-    return (await readdir(dir, { withFileTypes: true })).sort((a, b) => byName(a.name, b.name));
+    return (await readdir(dir, { withFileTypes: true })).sort((a, b) =>
+      compareCodeUnits(a.name, b.name),
+    );
   } catch {
     return [];
   }

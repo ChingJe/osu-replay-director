@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { builtinSkinId, defaultSkinIni, parseSkinIni } from '@ord/core';
 import type { SkinInfo, SkinManifest } from '@ord/core';
+import { compareCodeUnits } from '../ordering.ts';
 import { isSafeSegment } from '../path-safety.ts';
 import { buildFileIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
@@ -65,7 +66,7 @@ export class SkinLibrary {
     this.skins.clear();
     const problems: SkinLoadProblem[] = [];
     const entries = await readdir(this.skinsDir, { withFileTypes: true });
-    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    entries.sort((a, b) => compareCodeUnits(a.name, b.name));
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       if (this.skins.has(entry.name)) {
@@ -123,7 +124,7 @@ export class BuiltinSkinLibrary {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return problems;
       throw error;
     }
-    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    entries.sort((a, b) => compareCodeUnits(a.name, b.name));
     for (const entry of entries) {
       // The folder name becomes part of ord://builtin/skins/<name>/ URLs.
       if (!entry.isDirectory() || !isSafeSegment(entry.name)) continue;

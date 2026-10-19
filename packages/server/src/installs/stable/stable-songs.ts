@@ -17,6 +17,7 @@ import type { DifficultyInfo } from '@ord/core';
 import { buildFileIndex } from '../../library/file-index.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
 import { scanBeatmapSet } from '../../library/songs.ts';
+import { compareCodeUnits } from '../../ordering.ts';
 import { isSafeSegment } from '../../path-safety.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import type { OsuDbBeatmap } from './osu-db.ts';
@@ -56,10 +57,10 @@ export function setsFromOsuDb(beatmaps: readonly OsuDbBeatmap[]): StableSet[] {
     });
   }
   return [...byFolder]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .sort(([a], [b]) => compareCodeUnits(a, b))
     .map(([folder, difficulties]) => {
       const sorted = [...difficulties.values()].sort((a, b) =>
-        a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0,
+        compareCodeUnits(a.filename, b.filename),
       );
       const first = sorted[0]!;
       return {

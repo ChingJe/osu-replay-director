@@ -5,8 +5,10 @@
  * the user picked, or leave it alone.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { writeFileAtomic } from '../atomic-write.ts';
+import { isRecord } from '../json-guards.ts';
 
 /** The settings file's format; a file of another version is ignored. */
 const SETTINGS_VERSION = 1;
@@ -35,10 +37,6 @@ export interface LocalSourceSettings {
 /** Detect both installations: what a missing or broken settings file means. */
 export function defaultLocalSourceSettings(): LocalSourceSettings {
   return { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isAbsolutePath(value: unknown): value is string {
@@ -101,7 +99,5 @@ export async function writeLocalSourceSettings(
   if (localSourceSettingsFromJson(json) === null) {
     throw new Error('The local source settings are malformed.');
   }
-  const temporary = `${file}.${process.pid}.tmp`;
-  await writeFile(temporary, JSON.stringify(json, null, 2), 'utf-8');
-  await rename(temporary, file);
+  await writeFileAtomic(file, JSON.stringify(json, null, 2));
 }
