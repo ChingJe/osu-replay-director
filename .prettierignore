@@ -4,6 +4,7 @@ packages/builtin-skin/manifest.json
 
 # Build output and lockfiles
 dist/
+helpers/ord-helper/artifacts/
 out/
 package-lock.json
 test-results/

@@ -1,0 +1,11 @@
+<Project>
+  <!-- Package versions in one place. Realm matches the version osu!lazer uses, so that adding
+       lazer's own packages later does not pull in a second Realm. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Realm" Version="20.1.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.1" />
+  </ItemGroup>
+</Project>

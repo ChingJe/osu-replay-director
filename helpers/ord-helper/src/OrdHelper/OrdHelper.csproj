@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ord-helper</AssemblyName>
+    <RootNamespace>OrdHelper</RootNamespace>
+    <Version>0.1.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Published as a folder, not a single file: Realm's native library would otherwise be
+         extracted to a temporary folder at start-up. Not trimmed: the dynamic Realm API uses
+         reflection. -->
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Realm" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OrdHelper.Tests" />
+  </ItemGroup>
+</Project>
