@@ -261,9 +261,20 @@ export class SliderPlay {
     else this.finishIfDone(slider, time, events);
   }
 
-  /** No frame follows: what waited for the next evaluation is judged when it comes due. */
-  endInput(): void {
+  /**
+   * No frame follows (at `time`, the last frame's): points that waited for
+   * a judged head are judged now, as no evaluation will come, and the
+   * slider gets its result when it has ended. Later ones are judged when
+   * they come due.
+   */
+  endInput(time: number, events: GameEvent[]): void {
     this.inputEnded = true;
+    for (const slider of [...this.active]) {
+      if (this.judge.ended) return;
+      if (slider.waiting.length > 0 && !this.isHeadPending(slider)) {
+        this.evaluate(slider, time, events);
+      }
+    }
   }
 
   /**

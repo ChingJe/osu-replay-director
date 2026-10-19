@@ -204,6 +204,49 @@ describe("lazer's rules", () => {
       ]);
     });
 
+    describe('a short, fast slider whose head is judged after its end', () => {
+      // 1000 to 1100 out to x 212 (1.12 px/ms); OD 0: 50 window 199.5 ms.
+      const fast = {
+        od: 0,
+        timingPoints: ['0,125,4,1,0,100,1,0'],
+        hitObjects: ['100,100,1000,2,0,L|212:100,1,112'],
+      };
+      const sliderEvents = (events: readonly GameEvent[]) =>
+        events
+          .filter((event) => event.type === 'sliderPoint' || event.type === 'judgement')
+          .map((event) =>
+            event.type === 'sliderPoint'
+              ? `${event.kind} ${String(event.result)} @${event.time}`
+              : `slider ${String(event.result)} @${event.time}`,
+          );
+
+      it('waits for the points the late head left before its result', () => {
+        // Clicked at the head, far from where the ball ended: the head
+        // judges nothing it passed; the frame's evaluation misses the tail,
+        // and only then the slider gets its result.
+        const events = play(lazerGame(fast), [
+          frame(900, 0, 0),
+          frame(1150, 100, 100, ['left']),
+          frame(1170, 100, 100),
+        ]);
+        expect(sliderEvents(events)).toEqual([
+          'head 50 @1150',
+          'tail ignoreMiss @1150',
+          'slider ignoreHit @1150',
+        ]);
+      });
+
+      it('gets its result when the last frame comes at the head’s deadline', () => {
+        const game = lazerGame(fast);
+        const events = play(game, [frame(900, 0, 0), frame(1200, 0, 0)]);
+        expect(sliderEvents(events)).toEqual([
+          'head 0 @1200',
+          'tail ignoreMiss @1200',
+          'slider ignoreMiss @1200',
+        ]);
+      });
+    });
+
     it('only let the key that hit the head track while another was held before', () => {
       // `right` is held from before the slider; `left` hits the head. When
       // `left` is let go, `right` alone does not track the slider.
