@@ -1,0 +1,64 @@
+/**
+ * Which lazer release recorded a play (`lazerRelease`), and the rules that
+ * changed with a release: hit windows, Strict Tracking's tail and the mod
+ * multipliers.
+ */
+import { describe, expect, it } from 'vitest';
+import type { ProcessedDifficulty } from '../src/objects/types.ts';
+import { createRules } from '../src/rules/create.ts';
+import type { RulesOptions } from '../src/rules/create.ts';
+import { lazerRelease, releaseOfClientVersion } from '../src/rules/lazer/releases.ts';
+import { applied } from './mods.ts';
+
+/** .NET's `DateTime.MinValue` (0001-01-01) in milliseconds since 1970. */
+const YEAR_ONE = -62_135_596_800_000;
+/** OD 8.3: the 300 window is 30.2 ms exactly, 29.5 ms truncated. */
+const OD = { overallDifficulty: 8.3 } as ProcessedDifficulty;
+
+describe('lazerRelease', () => {
+  it('reads the release day from a client version', () => {
+    expect(releaseOfClientVersion('2025.710.0-lazer-windows')).toBe(Date.UTC(2025, 6, 10));
+    expect(releaseOfClientVersion('2026.1015.1-tachyon-linux')).toBe(Date.UTC(2026, 9, 15));
+    expect(releaseOfClientVersion('')).toBeNull();
+    expect(releaseOfClientVersion('local-dev')).toBeNull();
+    expect(releaseOfClientVersion('2025.1340.0')).toBeNull();
+  });
+
+  it('prefers the client version to the time of play', () => {
+    expect(
+      lazerRelease({ playedAt: Date.UTC(2026, 0, 1), clientVersion: '2025.605.0-lazer' }),
+    ).toBe(Date.UTC(2025, 5, 5));
+    expect(lazerRelease({ playedAt: Date.UTC(2026, 0, 1), clientVersion: '' })).toBe(
+      Date.UTC(2026, 0, 1),
+    );
+  });
+
+  it('knows nothing from a missing or implausible date', () => {
+    expect(lazerRelease({})).toBeNull();
+    expect(lazerRelease({ playedAt: 0 })).toBeNull();
+    expect(lazerRelease({ playedAt: YEAR_ONE })).toBeNull();
+    expect(lazerRelease({ playedAt: Date.UTC(2017, 11, 31) })).toBeNull();
+    expect(lazerRelease({ playedAt: Number.NaN })).toBeNull();
+  });
+});
+
+describe('rules that changed with a release', () => {
+  const rules = (options: Omit<RulesOptions, 'client'>) =>
+    createRules({ client: 'lazer', ...options });
+  const hit300 = (options: Omit<RulesOptions, 'client'>) => rules(options).hitWindows(OD).hit300;
+
+  it('take the current rules when the release is unknown', () => {
+    for (const playedAt of [undefined, 0, YEAR_ONE]) {
+      const options = playedAt === undefined ? {} : { playedAt };
+      expect(hit300(options)).toBe(29.5);
+      expect(rules({ ...options, mods: applied('ST') }).slider.strictTracking).toBe(true);
+    }
+  });
+
+  it('follow the client version over the date', () => {
+    const playedAt = Date.UTC(2026, 0, 1);
+    expect(hit300({ playedAt })).toBe(29.5);
+    expect(hit300({ playedAt, clientVersion: '2025.605.0-lazer' })).toBeCloseTo(30.2, 4);
+    expect(hit300({ playedAt: Date.UTC(2025, 0, 1), clientVersion: '2025.710.0' })).toBe(29.5);
+  });
+});

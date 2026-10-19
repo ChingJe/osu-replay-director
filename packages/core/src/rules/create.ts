@@ -10,6 +10,7 @@ import {
 } from './stable/rules.ts';
 import { LAZER_SUPPORTED_MODS, LAZER_UNVERIFIED_MODS, createLazerRules } from './lazer/rules.ts';
 import type { RuleSet, RulesClient } from './types.ts';
+import type { Replay } from '../replay/types.ts';
 
 export interface RulesOptions {
   /** Whose rules: osu! stable's or osu!lazer's. */
@@ -27,6 +28,29 @@ export interface RulesOptions {
    * of the replay version. Default: the current rules.
    */
   readonly playedAt?: number;
+  /**
+   * The client version in a lazer replay's score information (e.g.
+   * `2025.710.0-lazer-windows`): for lazer's rules, it tells the release
+   * more surely than `playedAt`.
+   */
+  readonly clientVersion?: string;
+}
+
+/**
+ * The rules of a replay: those of the client that recorded it, for its
+ * mods, its version and what tells the release that recorded it.
+ */
+export function replayRulesOptions(
+  replay: Pick<Replay, 'client' | 'mods' | 'version' | 'timestamp' | 'lazer'>,
+): RulesOptions {
+  const clientVersion = replay.lazer?.clientVersion;
+  return {
+    client: replay.client,
+    mods: replay.mods,
+    replayVersion: replay.version,
+    playedAt: replay.timestamp,
+    ...(clientVersion ? { clientVersion } : {}),
+  };
 }
 
 /** The rules a play is judged, scored and failed by. Auto and replays are played by rules made here. */
@@ -36,7 +60,10 @@ export function createRules(options: RulesOptions): RuleSet {
     case 'stable':
       return createStableRules(mods, options.replayVersion);
     case 'lazer':
-      return createLazerRules(mods, options.replayVersion, options.playedAt);
+      return createLazerRules(mods, options.replayVersion, {
+        ...(options.playedAt !== undefined ? { playedAt: options.playedAt } : {}),
+        ...(options.clientVersion !== undefined ? { clientVersion: options.clientVersion } : {}),
+      });
   }
 }
 

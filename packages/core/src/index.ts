@@ -33,7 +33,13 @@ export { comboColourOf, resolveComboColours } from './objects/combo.ts';
 export * from './rules/mods.ts';
 export type * from './rules/types.ts';
 export * from './rules/results.ts';
-export { approximateMods, createRules, unsupportedMods, unverifiedMods } from './rules/create.ts';
+export {
+  approximateMods,
+  createRules,
+  replayRulesOptions,
+  unsupportedMods,
+  unverifiedMods,
+} from './rules/create.ts';
 export { accuracy } from './rules/stable/scoring.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';

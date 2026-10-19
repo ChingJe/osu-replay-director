@@ -5,6 +5,8 @@ import { clockRate, hasMod, modSetting } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { RuleSet } from '../types.ts';
 import { lazerClickResolver } from './clicks.ts';
+import { RELEASE_2025_710, RELEASE_2026_620, lazerRelease } from './releases.ts';
+import type { ReleaseHints } from './releases.ts';
 import type { LazerSliderStyle } from './judgements.ts';
 import { LazerHealthProcessor } from './health.ts';
 import { inputBlockingFilter } from './input-blocking.ts';
@@ -73,35 +75,16 @@ const AUTOPILOT_HITTABLE_REDUCTION = 200;
 /** EZ's extra lives by default. */
 const EASY_EXTRA_LIVES = 2;
 
-/**
- * The day of release 2025.710.0, which changed two rules: lazer truncates
- * its hit windows to whole milliseconds as stable does (ppy/osu pull
- * request 33882), where plays before it were judged with the exact
- * windows; and Strict Tracking judges the tail as a tail that a miss turns
- * into a large tick miss (pull request 33752), where it was judged like a
- * circle. Replays recorded on either side show the change (see the replay
- * verification tool).
- */
-const RELEASE_2025_710 = Date.UTC(2025, 6, 10);
-
-/**
- * The day of release 2026.620.0, the first to score with the rebalanced
- * mod multipliers (ppy/osu pull request 37967). Its replays still carry
- * score version 30000016: the version that marks the change came later.
- */
-const RELEASE_2026_620 = Date.UTC(2026, 5, 20);
-
-/** Whether a play from `playedAt` with score version `replayVersion` has the rebalanced multipliers. */
-function rebalancedMultipliers(replayVersion?: number, playedAt?: number): boolean {
+/** Whether a play of release `release` (null: unknown) with score version `replayVersion` has the rebalanced multipliers. */
+function rebalancedMultipliers(release: number | null, replayVersion?: number): boolean {
   if (replayVersion !== undefined && replayVersion >= REBALANCED_MULTIPLIERS_VERSION) return true;
-  if (playedAt !== undefined) return playedAt >= RELEASE_2026_620;
-  return replayVersion === undefined;
+  return release === null || release >= RELEASE_2026_620;
 }
 
-/** How sliders are judged under `mods`, in a play from `playedAt`. */
-function sliderStyle(mods: readonly AppliedMod[], playedAt: number | undefined): LazerSliderStyle {
+/** How sliders are judged under `mods`, in a play of release `release` (null: unknown). */
+function sliderStyle(mods: readonly AppliedMod[], release: number | null): LazerSliderStyle {
   if (hasMod(mods, 'ST')) {
-    return playedAt !== undefined && playedAt < RELEASE_2025_710 ? 'strictCircleTail' : 'strict';
+    return release !== null && release < RELEASE_2025_710 ? 'strictCircleTail' : 'strict';
   }
   const classic = hasMod(mods, 'CL') && flag(mods, 'CL', 'no_slider_head_accuracy', true);
   return classic ? 'classic' : 'default';
@@ -115,34 +98,35 @@ function sliderStyle(mods: readonly AppliedMod[], playedAt: number | undefined):
  * - Every frame: its clicks, then the tracking of sliders and the turning
  *   of spinners, then everything due by the frame, any number of slider
  *   points at once. Hit windows as stable's, compared with `<=` (not
- *   truncated for plays before `playedAt` 2025-07-10).
+ *   truncated before release 2025.710.0).
  * - `StartTimeOrderedHitPolicy` (a hit misses every earlier unjudged
  *   object), or the classic note lock with the Classic mod.
  * - Slider heads judged like circles, nothing judged before the head and
  *   the late head's passed points judged at once, tails from 36 ms before
  *   the end; with the Classic mod's slider setting the stable-like slider
  *   (see `LazerSliderStyle`).
+ * - Rules that changed with a release follow the one `hints` tell of (see
+ *   `lazerRelease`); the current rules when they tell nothing.
  * - Spinners turned by the cursor without a speed limit, standardised
  *   scoring with the mod multipliers of the play (the rebalanced ones
- *   for score version 30000017 on, plays from 2026-06-20 on, and when
- *   neither is known), and lazer's health (the classic one with the
+ *   for score version 30000017 on, from release 2026.620.0 on, and when
+ *   the release is not known), and lazer's health (the classic one with the
  *   Classic mod's `classic_health`).
  */
 export function createLazerRules(
   mods: readonly AppliedMod[],
   replayVersion?: number,
-  playedAt?: number,
+  hints: ReleaseHints = {},
 ): RuleSet {
+  const release = lazerRelease(hints);
   const windowsOf =
-    playedAt !== undefined && playedAt < RELEASE_2025_710
-      ? untruncatedResultWindows
-      : resultWindows;
+    release !== null && release < RELEASE_2025_710 ? untruncatedResultWindows : resultWindows;
   const classic = hasMod(mods, 'CL');
-  const sliders = sliderStyle(mods, playedAt);
+  const sliders = sliderStyle(mods, release);
   const classicNoteLock = classic && flag(mods, 'CL', 'classic_note_lock', true);
   const classicHealth = classic && flag(mods, 'CL', 'classic_health', true);
   const rate = clockRate(mods);
-  const rebalanced = rebalancedMultipliers(replayVersion, playedAt);
+  const rebalanced = rebalancedMultipliers(release, replayVersion);
   const retries = modSetting(mods, 'EZ', 'retries');
   return {
     client: 'lazer',

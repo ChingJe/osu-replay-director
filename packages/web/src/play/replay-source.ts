@@ -8,6 +8,7 @@ import {
   approximateMods,
   createRules,
   parseOsr,
+  replayRulesOptions,
   replayUrl,
   unsupportedMods,
   unverifiedMods,
@@ -56,19 +57,11 @@ export function replayNotices(replay: {
   return notices;
 }
 
-/**
- * The rules a replay is played by: those of the client that recorded it,
- * for its mods, version and the time it was played.
- */
+/** The rules a replay is played by: those of the client that recorded it (`replayRulesOptions`). */
 export function replayRules(
-  replay: Pick<Replay, 'client' | 'mods' | 'version' | 'timestamp'>,
+  replay: Pick<Replay, 'client' | 'mods' | 'version' | 'timestamp' | 'lazer'>,
 ): RuleSet {
-  return createRules({
-    client: replay.client,
-    mods: replay.mods,
-    replayVersion: replay.version,
-    playedAt: replay.timestamp,
-  });
+  return createRules(replayRulesOptions(replay));
 }
 
 /** Fetches and reads an imported replay. Throws `PlayLoadError` when it cannot be read. */

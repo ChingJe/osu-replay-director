@@ -19,6 +19,7 @@ import {
   playFrames,
   processBeatmap,
   replayFrames,
+  replayRulesOptions,
   unsupportedMods,
 } from '../packages/core/src/index.ts';
 import type {
@@ -290,12 +291,7 @@ function recordedValues(replay: Replay): ComparedValues {
  * that recorded it, for its mods and version.
  */
 export function playReplay(replay: Replay, beatmapText: string): PlayedReplay {
-  const rules = createRules({
-    client: replay.client,
-    mods: replay.mods,
-    replayVersion: replay.version,
-    playedAt: replay.timestamp,
-  });
+  const rules = createRules(replayRulesOptions(replay));
   const beatmap = processBeatmap(parseBeatmap(beatmapText), { mods: rules.mods });
   const frames = assistedFrames(
     replayFrames(replay, beatmap.timeOffset),
