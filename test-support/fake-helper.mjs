@@ -15,7 +15,8 @@
 //   hangOn          a method never answered (until cancelled)
 //   progress        number of progress notifications sent before answering lazer.readIndex
 //   ignoreShutdown  answer helper.shutdown but keep running
-//   record          a file each received message is appended to (one JSON per line)
+//   record          a file each received message is appended to (one JSON per line, with
+//                   the fake's `pid` added)
 import { appendFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
@@ -91,7 +92,9 @@ function answer(request) {
 const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
 lines.on('line', (line) => {
   const message = JSON.parse(line);
-  if (behaviour.record) appendFileSync(behaviour.record, `${line}\n`);
+  if (behaviour.record) {
+    appendFileSync(behaviour.record, `${JSON.stringify({ ...message, pid: process.pid })}\n`);
+  }
   if (behaviour.silent) return;
   if (message.method === '$/cancel') {
     waiting.get(message.params.id)?.();

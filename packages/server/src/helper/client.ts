@@ -81,6 +81,13 @@ export interface HelperRequestOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   onProgress?: (progress: HelperProgressParams) => void;
+  /**
+   * The request reads untrusted input (a copy of a database that may be torn or corrupt) that
+   * can make the helper's native code abort. The process ending during it fails the request
+   * with EXITED as usual, but does not count toward the restart limit: a bad file is not a
+   * broken helper, and the caller handles it (by copying again, then reporting busy).
+   */
+  inputMayCrash?: boolean;
 }
 
 /** The methods callers may send; the handshake and shutdown are the client's own. */
@@ -94,6 +101,7 @@ interface Pending {
   resolve: (result: unknown) => void;
   reject: (error: HelperError) => void;
   onProgress: ((progress: HelperProgressParams) => void) | undefined;
+  inputMayCrash: boolean;
 }
 
 interface Running {
@@ -109,6 +117,15 @@ const DEFAULT_READ_INDEX_TIMEOUT_MS = 180_000;
 const DEFAULT_SHUTDOWN_GRACE_MS = 2_000;
 const DEFAULT_MAX_RESTARTS = 3;
 const DEFAULT_RESTART_WINDOW_MS = 5 * 60_000;
+/** How long to wait for a killed process to end. */
+const EXIT_WAIT_MS = 5_000;
+
+/** Waits for `promise`, but no longer than `ms`. */
+async function settled(promise: Promise<void>, ms: number): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  await Promise.race([promise, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
+  clearTimeout(timer);
+}
 
 export class HelperClient {
   readonly #options: HelperClientOptions;
@@ -122,7 +139,13 @@ export class HelperClient {
 
   constructor(options: HelperClientOptions) {
     this.#options = options;
-    this.#log = options.log ?? (() => {});
+    const log = options.log;
+    // A failing log callback must not break the client.
+    this.#log = (message) => {
+      try {
+        log?.(message);
+      } catch {}
+    };
     this.#now = options.now ?? Date.now;
   }
 
@@ -176,16 +199,17 @@ export class HelperClient {
     running.stopping = true;
     const grace = this.#options.shutdownGraceMs ?? DEFAULT_SHUTDOWN_GRACE_MS;
     this.#send(running, 'helper.shutdown', {}, { timeoutMs: grace }).catch(() => {});
-    let timer: NodeJS.Timeout | undefined;
-    const timedOut = new Promise<boolean>((resolve) => {
-      timer = setTimeout(() => resolve(true), grace);
-    });
-    const ended = await Promise.race([running.exited.then(() => false), timedOut]);
-    clearTimeout(timer);
-    if (ended) {
+    let ended = false;
+    await settled(
+      running.exited.then(() => {
+        ended = true;
+      }),
+      grace,
+    );
+    if (!ended) {
       this.#log('The helper did not end after helper.shutdown; killing it');
       running.child.kill('SIGKILL');
-      await running.exited;
+      await settled(running.exited, EXIT_WAIT_MS);
     }
   }
 
@@ -203,7 +227,8 @@ export class HelperClient {
   }
 
   #giveUp(reason: HelperUnavailableReason, message: string): HelperError {
-    this.#unavailable = reason;
+    // Once closed, the client stays closed, whatever a start in progress runs into.
+    if (this.#unavailable !== 'closed') this.#unavailable = reason;
     this.#log(message);
     return new HelperError('UNAVAILABLE', message);
   }
@@ -247,7 +272,7 @@ export class HelperClient {
     } catch (error) {
       running.stopping = true;
       child.kill('SIGKILL');
-      await running.exited;
+      await settled(running.exited, EXIT_WAIT_MS);
       if (error instanceof HelperError && error.code === 'UNAVAILABLE') throw error;
       const detail = error instanceof Error ? error.message : String(error);
       throw this.#giveUp('startFailed', `The helper did not complete its handshake: ${detail}`);
@@ -277,8 +302,15 @@ export class HelperClient {
       this.#onExit(running, description);
       markExited();
     };
-    child.on('error', (error) => onEnd(`failed: ${error.message}`));
-    child.on('exit', (code, signal) =>
+    child.on('error', (error) => {
+      // Without a pid the process never started; otherwise the error is about something else
+      // (a failed kill, for example) and the process may still run.
+      if (child.pid === undefined) onEnd(`failed to start: ${error.message}`);
+      else this.#log(`The helper process reported an error: ${error.message}`);
+    });
+    // 'close' comes after 'exit', once the output streams are closed too, so every answer the
+    // helper wrote has been read before the requests still waiting are failed.
+    child.on('close', (code, signal) =>
       onEnd(signal ? `ended by ${signal}` : `exited with ${code}`),
     );
     return running;
@@ -286,12 +318,15 @@ export class HelperClient {
 
   #onExit(running: Running, description: string): void {
     if (this.#running === running) this.#running = null;
-    for (const pending of running.pending.values()) {
-      pending.reject(new HelperError('EXITED', `The helper ${description} before answering`));
+    const pending = [...running.pending.values()];
+    const inputMayCrash = pending.some((request) => request.inputMayCrash);
+    for (const request of pending) {
+      request.reject(new HelperError('EXITED', `The helper ${description} before answering`));
     }
     running.pending.clear();
     if (running.stopping) return;
     this.#log(`The helper ${description}`);
+    if (inputMayCrash) return;
     const now = this.#now();
     const window = this.#options.restartWindowMs ?? DEFAULT_RESTART_WINDOW_MS;
     this.#crashes = [...this.#crashes.filter((time) => now - time < window), now];
@@ -310,7 +345,12 @@ export class HelperClient {
       return;
     }
     if ('method' in message) {
-      running.pending.get(message.params.requestId)?.onProgress?.(message.params);
+      const onProgress = running.pending.get(message.params.requestId)?.onProgress;
+      try {
+        onProgress?.(message.params);
+      } catch (error) {
+        this.#log(`A progress callback failed: ${String(error)}`);
+      }
       return;
     }
     const pending = running.pending.get(message.id);
@@ -364,13 +404,18 @@ export class HelperClient {
           reject(error);
         },
         onProgress: options.onProgress,
+        inputMayCrash: options.inputMayCrash ?? false,
       });
       timer = setTimeout(() => {
         settle();
-        reject(new HelperError('TIMEOUT', `${method}: no answer within ${timeoutMs} ms`));
-        // An unresponsive helper is stopped; the next request starts a new one.
+        // An unresponsive helper is stopped; the next request starts a new one. The request
+        // fails once the process has ended (or after a bound), so that the caller does not
+        // touch files the helper may still hold open (Windows refuses to remove them).
         this.#log(`${method} timed out; stopping the helper`);
         running.child.kill('SIGKILL');
+        void settled(running.exited, EXIT_WAIT_MS).then(() =>
+          reject(new HelperError('TIMEOUT', `${method}: no answer within ${timeoutMs} ms`)),
+        );
       }, timeoutMs);
       signal?.addEventListener('abort', onAbort, { once: true });
       this.#write(running, { id, method, params } as HelperRequest);

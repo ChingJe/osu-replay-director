@@ -72,14 +72,29 @@ async function errorOf(promise: Promise<unknown>): Promise<HelperError> {
   throw new Error('expected the promise to fail');
 }
 
-async function recorded(
-  file: string,
-): Promise<{ id?: number; method: string; params?: unknown }[]> {
+interface Recorded {
+  id?: number;
+  method: string;
+  params?: unknown;
+  /** The fake helper's process. */
+  pid: number;
+}
+
+async function recorded(file: string): Promise<Recorded[]> {
   const text = await readFile(file, 'utf8');
   return text
     .split('\n')
     .filter((line) => line !== '')
-    .map((line) => JSON.parse(line) as { id?: number; method: string; params?: unknown });
+    .map((line) => JSON.parse(line) as Recorded);
+}
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Waits (up to 5 s) until `condition` holds. */
@@ -248,13 +263,22 @@ describe('HelperClient', () => {
 
   describe('when a request takes long', () => {
     it('times out, stops the helper and starts a new one for the next request', async () => {
-      const client = fakeClient({ delayMs: { 'lazer.readIndex': 5_000 } });
+      const record = path.join(root, 'record.ndjson');
+      const client = fakeClient({ delayMs: { 'lazer.readIndex': 5_000 }, record });
       await client.start();
       const started = Date.now();
       const error = await errorOf(client.readLazerIndex(readIndexParams(), { timeoutMs: 200 }));
       expect(error.code).toBe('TIMEOUT');
       expect(Date.now() - started).toBeLessThan(3_000);
       expect(client.unavailableReason).toBeNull();
+      // The request failed only once the process had ended.
+      const first = (await recorded(record))[0]!.pid;
+      expect(alive(first)).toBe(false);
+      // The next request starts a new process.
+      await client.start();
+      const hellos = (await recorded(record)).filter((m) => m.method === 'helper.hello');
+      expect(hellos).toHaveLength(2);
+      expect(hellos[1]!.pid).not.toBe(first);
     });
 
     it('cancels a request: it fails at once and the helper is told', async () => {
@@ -285,7 +309,62 @@ describe('HelperClient', () => {
     });
   });
 
+  describe('callbacks', () => {
+    it('survive a log callback that throws', async () => {
+      const client = fakeClient(
+        { stderr: 'noise' },
+        {
+          log: () => {
+            throw new Error('log broke');
+          },
+        },
+      );
+      const result = await client.readLazerIndex(readIndexParams());
+      expect(result.counts.beatmaps).toBe(2);
+    });
+
+    it('survive a progress callback that throws', async () => {
+      const client = fakeClient({ progress: 2 });
+      const result = await client.readLazerIndex(readIndexParams(), {
+        onProgress: () => {
+          throw new Error('progress broke');
+        },
+      });
+      expect(result.counts.beatmaps).toBe(2);
+      expect(logs.some((line) => line.includes('progress callback failed'))).toBe(true);
+    });
+  });
+
+  describe('inputMayCrash', () => {
+    it('keeps exits during such requests out of the restart limit', async () => {
+      const client = fakeClient({ crashOn: 'lazer.readIndex' });
+      for (let crash = 0; crash < 6; crash++) {
+        const error = await errorOf(
+          client.readLazerIndex(readIndexParams(), { inputMayCrash: true }),
+        );
+        expect(error.code).toBe('EXITED');
+      }
+      expect(client.unavailableReason).toBeNull();
+    });
+  });
+
   describe('close', () => {
+    it('stays closed when called while the helper starts', async () => {
+      const client = fakeClient({ delayMs: { 'helper.hello': 300 } });
+      const starting = client.start();
+      await client.close();
+      await starting.catch(() => {});
+      expect(client.unavailableReason).toBe('closed');
+    });
+
+    it('stays closed when the start it waited for fails', async () => {
+      const client = fakeClient({ silent: true }, { timeoutMs: 200 });
+      const starting = client.start();
+      await client.close();
+      await starting.catch(() => {});
+      expect(client.unavailableReason).toBe('closed');
+    });
+
     it('shuts the helper down and refuses further requests', async () => {
       const record = path.join(root, 'record.ndjson');
       const client = fakeClient({ record });
