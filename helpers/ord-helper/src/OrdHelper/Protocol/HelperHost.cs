@@ -25,6 +25,8 @@ internal sealed class HelperHost
     private readonly Dictionary<string, IHelperMethod> methods;
     private readonly BlockingCollection<Request> queue = new();
     private readonly ConcurrentDictionary<long, CancellationTokenSource> pending = new();
+    /// <summary>Held while a pending request's source is cancelled, or removed and disposed.</summary>
+    private readonly Lock cancelGate = new();
 
     private sealed record Request(long Id, string Method, JsonElement Params, CancellationTokenSource Cancellation);
 
@@ -89,8 +91,12 @@ internal sealed class HelperHost
         }
         finally
         {
-            pending.TryRemove(request.Id, out _);
-            request.Cancellation.Dispose();
+            // Under the gate, so that a $/cancel arriving now never cancels a disposed source.
+            lock (cancelGate)
+            {
+                pending.TryRemove(request.Id, out _);
+                request.Cancellation.Dispose();
+            }
         }
     }
 
@@ -142,8 +148,11 @@ internal sealed class HelperHost
             if (method == CancelMethod && parameters.ValueKind == JsonValueKind.Object
                 && parameters.TryGetProperty("id", out var target) && target.TryGetInt64(out var targetId))
             {
-                if (pending.TryGetValue(targetId, out var source))
-                    TryCancel(source);
+                lock (cancelGate)
+                {
+                    if (pending.TryGetValue(targetId, out var source))
+                        source.Cancel();
+                }
             }
             else
             {
@@ -169,19 +178,10 @@ internal sealed class HelperHost
 
     private void CancelAll()
     {
-        foreach (var source in pending.Values)
-            TryCancel(source);
-    }
-
-    private static void TryCancel(CancellationTokenSource source)
-    {
-        try
+        lock (cancelGate)
         {
-            source.Cancel();
-        }
-        catch (ObjectDisposedException)
-        {
-            // The request finished in the meantime.
+            foreach (var source in pending.Values)
+                source.Cancel();
         }
     }
 }
