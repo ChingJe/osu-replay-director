@@ -5,10 +5,10 @@ import type { TestProject } from 'vitest/node';
 import { LOCAL_DIR, REQUIRE_LOCAL_DATA, readSkippedSuites } from './local-data.ts';
 
 /**
- * Vitest global setup: gives the test workers a file to note the real-data
- * suites they skip in, and at the end of the run lists them (with
- * `ORD_REQUIRE_LOCAL_DATA=1`, where only optional ones can be skipped) or
- * reminds that real-data suites skip unless forced.
+ * Vitest global setup: gives the test workers a file to note the suites they
+ * skip for missing data in (real-data suites, and suites that need the built
+ * helper), lists them at the end of the run, and reminds that real-data
+ * suites skip unless forced.
  */
 export default function setup(project: TestProject): () => void {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'ord-skipped-'));
@@ -22,11 +22,12 @@ export default function setup(project: TestProject): () => void {
         `Real-data suites read from ${LOCAL_DIR} and are skipped when their files are missing; ` +
           'set ORD_REQUIRE_LOCAL_DATA=1 to make missing data a failure.',
       );
-      return;
     }
     if (skipped.length === 0) return;
+    // With ORD_REQUIRE_LOCAL_DATA=1 only optional real-data suites can be here, besides the
+    // suites that need the built helper (unless ORD_REQUIRE_HELPER=1).
     console.info(
-      `Optional real-data suites skipped (their files are not in ${LOCAL_DIR}):\n` +
+      `Suites skipped (local data in ${LOCAL_DIR}, or the helper build, missing):\n` +
         skipped.map((suite) => `  - ${suite.name}: ${suite.missing}`).join('\n'),
     );
   };

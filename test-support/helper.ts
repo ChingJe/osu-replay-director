@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
 import { helperExecutableName, helperRid } from '../packages/server/src/helper/location.ts';
+import { noteSkipped } from './local-data.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(REPO_ROOT, 'helpers', 'ord-helper', 'dist');
@@ -69,5 +70,6 @@ export function describeWithHelper(name: string, suite: () => void): void {
     `Skipping "${name}": ${list} not found. Run npm run test:helper (needs the .NET SDK) ` +
       'to build it; set ORD_REQUIRE_HELPER=1 to make this a failure.',
   );
+  noteSkipped({ name, missing: `${list} (no helper build; ORD_REQUIRE_HELPER=1 makes this fail)` });
   describe.skip(name, suite);
 }

@@ -27,8 +27,8 @@ interface SkippedSuite {
   readonly missing: string;
 }
 
-/** Notes a skipped suite for the list at the end of the run. */
-function noteSkipped(suite: SkippedSuite): void {
+/** Notes a skipped suite for the list at the end of the run (see `global-setup.ts`). */
+export function noteSkipped(suite: SkippedSuite): void {
   // Absent when the run has no global setup that collects them (end-to-end tests).
   const log = inject('ordSkippedSuitesLog') as string | undefined;
   if (log) appendFileSync(log, `${JSON.stringify(suite)}\n`);
