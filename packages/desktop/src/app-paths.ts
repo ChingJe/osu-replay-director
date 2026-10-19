@@ -14,7 +14,8 @@
  * copies the folders there, outside the app archive, so they are plain files.
  * `<exe>` is `ord-helper` (`ord-helper.exe` on Windows) and `<rid>` the .NET
  * runtime identifier of the platform (`win-x64`, `linux-x64`, `osx-arm64`…).
- * `ORD_HELPER_PATH` names another helper executable (development and tests).
+ * `ORD_HELPER_PATH` names another helper executable when run from the
+ * repository (development and tests); a packaged app ignores it.
  */
 import path from 'node:path';
 import { helperExecutableName, helperRid } from '@ord/server';
@@ -42,16 +43,18 @@ export interface AppPathsContext {
   /** The platform and architecture (default: this process's). */
   platform?: NodeJS.Platform;
   arch?: string;
-  /** The environment, for `ORD_HELPER_PATH` (default: this process's). */
+  /** The environment, for `ORD_HELPER_PATH` when not packaged (default: this process's). */
   env?: Readonly<Record<string, string | undefined>>;
 }
 
 function resolveHelper(context: AppPathsContext): string | null {
-  const override = (context.env ?? process.env).ORD_HELPER_PATH;
-  if (override) return path.resolve(override);
   const platform = context.platform ?? process.platform;
   const executable = helperExecutableName(platform);
+  // A packaged app always runs its own helper: an environment variable must not be able to
+  // swap in another program.
   if (context.isPackaged) return path.join(context.resourcesPath, 'helper', executable);
+  const override = (context.env ?? process.env).ORD_HELPER_PATH;
+  if (override) return path.resolve(override);
   const rid = helperRid(platform, context.arch ?? process.arch);
   if (rid === null) return null;
   return path.join(context.repoRoot, 'helpers', 'ord-helper', 'dist', rid, executable);

@@ -35,17 +35,17 @@ describe('resolveAppPaths', () => {
     expect(helper('freebsd', 'x64')).toBeNull();
   });
 
-  it('takes the helper from ORD_HELPER_PATH when it is set', () => {
+  it('takes the helper from ORD_HELPER_PATH only when run from the repository', () => {
     const custom = path.resolve('/tmp/custom/ord-helper');
-    for (const isPackaged of [false, true]) {
-      const paths = resolveAppPaths({
+    const helper = (isPackaged: boolean) =>
+      resolveAppPaths({
         isPackaged,
         resourcesPath,
         repoRoot,
         ...linux,
         env: { ORD_HELPER_PATH: custom },
-      });
-      expect(paths.helper).toBe(custom);
-    }
+      }).helper;
+    expect(helper(false)).toBe(custom);
+    expect(helper(true)).toBe(path.join(resourcesPath, 'helper', 'ord-helper'));
   });
 });
