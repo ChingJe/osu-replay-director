@@ -53,6 +53,8 @@ export interface OsuDbEntry {
   readonly beatmapSetId?: number;
   /** Star ratings written per mode (osu!, taiko, catch, mania). Default: 2 each. */
   readonly starRatings?: number;
+  /** The star rating count written before them, when it should lie. Default: `starRatings`. */
+  readonly starRatingCount?: number;
   /** Default: 3. */
   readonly timingPoints?: number;
   /** Default: `'tag1 tag2'`. */
@@ -177,7 +179,7 @@ function writeEntry(
   if (!small) {
     for (let mode = 0; mode < 4; mode++) {
       const count = entry.starRatings ?? 2;
-      writer.int32(count);
+      writer.int32(entry.starRatingCount ?? count);
       for (let i = 0; i < count; i++) {
         writer.byte(0x08);
         writer.int32(i * 64);

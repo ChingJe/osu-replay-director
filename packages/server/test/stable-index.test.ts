@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { osuDbFile } from '../../../test-support/osu-db.ts';
@@ -337,6 +337,154 @@ describe('scanStable', () => {
     expect([...last.keys()]).toEqual(['osuDb', 'songs', 'skins', 'replays']);
     for (const report of last.values()) expect(report.done).toBe(report.total);
   });
+
+  it('reads osu!.db again once it changed', async () => {
+    await scan();
+    const dbFile = path.join(install.root, 'osu!.db');
+    await writeFile(
+      dbFile,
+      osuDbFile({
+        entries: [
+          {
+            folder: install.folders.alpha,
+            osuFile: 'alpha.osu',
+            title: 'Renamed',
+            md5: 'd'.repeat(32),
+          },
+          {
+            folder: install.folders.beta,
+            osuFile: 'beta easy.osu',
+            title: 'Beta',
+            md5: 'e'.repeat(32),
+          },
+        ],
+      }),
+    );
+    await utimes(dbFile, new Date(), new Date(2030, 0, 1));
+    const { index, report } = await scan();
+    expect(report.osuDb.status).toBe('read');
+    expect(index.listBeatmapSets().map((set) => [set.title, set.difficulties[0]!.md5])).toEqual([
+      ['Beta', 'e'.repeat(32)],
+      ['Gamma', install.md5.gamma],
+      ['Renamed', 'd'.repeat(32)],
+    ]);
+  });
+
+  it('keeps the last entry of a .osu file osu!.db lists twice', async () => {
+    await writeFile(
+      path.join(install.root, 'osu!.db'),
+      osuDbFile({
+        entries: [
+          { folder: install.folders.alpha, osuFile: 'alpha.osu', md5: 'a'.repeat(32) },
+          { folder: install.folders.alpha, osuFile: 'alpha.osu', md5: 'b'.repeat(32) },
+        ],
+      }),
+    );
+    const { index } = await scan();
+    const alpha = index
+      .listBeatmapSets()
+      .find((set) => set.id === `stable:${install.folders.alpha}`);
+    expect(alpha?.difficulties.map((d) => d.md5)).toEqual(['b'.repeat(32)]);
+  });
+
+  it('accepts the Songs folder when exactly half of the sampled folders are missing', async () => {
+    await writeFile(
+      path.join(install.root, 'osu!.db'),
+      osuDbFile({
+        entries: [install.folders.alpha, install.folders.beta, 'gone 1', 'gone 2'].map(
+          (folder, i) => ({ folder, md5: i.toString(16).padStart(32, '0') }),
+        ),
+      }),
+    );
+    const { problem, report } = await scan();
+    expect(problem).toBeNull();
+    expect(report.songs.missingFolders).toBe(2);
+  });
+
+  it('ignores the cache of another stable folder with the same Songs folder', async () => {
+    const songsPath = path.join(install.root, 'Songs');
+    await scan({ songsPath });
+    const other = await makeFakeStableInstall(path.join(root, 'other'));
+    const { report } = await scan({ root: other.root, songsPath });
+    expect(report.osuDb.status).toBe('read');
+    expect(report.replays.readNow).toBe(5);
+  });
+
+  it('ignores the cache of another Songs folder of the same stable folder', async () => {
+    await scan();
+    const copy = path.join(root, 'Songs copy');
+    await cp(path.join(install.root, 'Songs'), copy, { recursive: true });
+    const { report } = await scan({ songsPath: copy });
+    expect(report.osuDb.status).toBe('read');
+    expect(report.songs.scannedNow).toBe(3);
+  });
+
+  it('reads a skin.ini again when its folder changed, and only then', async () => {
+    const skin = path.join(install.root, 'Skins', 'Clean Skin');
+    // Whole seconds, so that setting the time again gives exactly the same value.
+    const time = new Date(2025, 0, 1);
+    await utimes(skin, time, time);
+    await scan();
+    await writeFile(path.join(skin, 'skin.ini'), '[General]\nName: Renamed\n');
+    // Edited in place: the folder's time is unchanged, so the cached name stays.
+    await utimes(skin, time, time);
+    const unchanged = await scan();
+    expect(unchanged.report.skins.readNow).toBe(0);
+    expect(unchanged.index.listSkins().map((s) => s.name)).toContain('Clean');
+    await utimes(skin, new Date(), new Date(2030, 0, 1));
+    const changed = await scan();
+    expect(changed.report.skins.readNow).toBe(1);
+    expect(changed.index.listSkins().map((s) => s.name)).toContain('Renamed');
+  });
+
+  it('tries a replay that cannot be read again on the next scan', async () => {
+    await writeFile(path.join(install.root, 'Replays', 'broken.osr'), new Uint8Array([0, 1, 2]));
+    const first = await scan();
+    expect(first.report.replays).toMatchObject({ unreadable: 1, otherModes: 1, readNow: 5 });
+    const second = await scan();
+    expect(second.report.replays).toMatchObject({ unreadable: 1, otherModes: 1, readNow: 0 });
+    expect(warnings.filter((w) => w.includes('broken.osr'))).toHaveLength(2);
+  });
+
+  it('stops the Songs scan as soon as it is cancelled', async () => {
+    const controller = new AbortController();
+    const songs: ScanProgress[] = [];
+    const scanning = scan({
+      signal: controller.signal,
+      onProgress: (report) => {
+        if (report.phase !== 'songs') return;
+        songs.push(report);
+        // The first report comes before the first folder; reports in between are throttled.
+        if (report.done === 0) controller.abort(new Error('cancelled'));
+      },
+    });
+    await expect(scanning).rejects.toThrow('cancelled');
+    expect(songs.map((report) => report.done)).toEqual([0]);
+  });
+
+  it('writes no cache when cancelled after the last replay', async () => {
+    const controller = new AbortController();
+    const scanning = scan({
+      signal: controller.signal,
+      onProgress: (report) => {
+        if (report.phase === 'replays' && report.done === report.total) {
+          controller.abort(new Error('cancelled'));
+        }
+      },
+    });
+    await expect(scanning).rejects.toThrow('cancelled');
+    await expect(readFile(stableCachePath(cacheDir))).rejects.toThrow();
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'leaves out skin folders whose names cannot be served',
+    async () => {
+      await mkdir(path.join(install.root, 'Skins', 'Trailing dot.'));
+      const { index, report } = await scan();
+      expect(report.skins.skipped).toBe(1);
+      expect(index.listSkins()).toHaveLength(3);
+    },
+  );
 
   it.skipIf(process.platform === 'win32')(
     'leaves out folders whose names cannot be served or differ from another only in case',

@@ -97,6 +97,14 @@ describe('parseOsuDb', () => {
     ]);
   });
 
+  it.each([20_140_609, 20_191_106])(
+    'reads version %i, the first of its layout, with the newer layout',
+    (version) => {
+      const db = parseOsuDb(osuDbFile({ version, entries: ENTRIES }));
+      expect(db.beatmaps.map((b) => b.md5)).toEqual([MD5_A, MD5_B]);
+    },
+  );
+
   it('keeps fractional difficulty settings of the float layout', () => {
     const db = parseOsuDb(
       osuDbFile({ entries: [{ md5: MD5_A, difficulty: [9.3, 4.2, 5.5, 8.7] }] }),
@@ -174,6 +182,18 @@ describe('parseOsuDb', () => {
   it('rejects an entry count far beyond any real database', () => {
     const bytes = osuDbFile({ entries: [{ md5: MD5_A }], entryCount: 2_000_000 });
     expect(() => parseOsuDb(bytes)).toThrow(/not plausible/);
+  });
+
+  it('rejects a folder count far beyond any real Songs folder', () => {
+    const bytes = osuDbFile({ entries: [{ md5: MD5_A }], folderCount: 2_000_000 });
+    expect(() => parseOsuDb(bytes)).toThrow(/folder count 2000000 is not plausible/);
+  });
+
+  it('rejects a star rating count that does not fit in the file', () => {
+    const bytes = osuDbFile({ entries: [{ md5: MD5_A, starRatingCount: 1_000_000_000 }] });
+    expect(() => parseOsuDb(bytes)).toThrow(/star rating count \(1000000000\) does not fit/);
+    const negative = osuDbFile({ entries: [{ md5: MD5_A, starRatingCount: -1 }] });
+    expect(() => parseOsuDb(negative)).toThrow(/star rating count \(-1\) does not fit/);
   });
 
   it('rejects more entries than the file holds', () => {

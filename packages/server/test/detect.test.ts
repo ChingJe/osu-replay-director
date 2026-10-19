@@ -239,6 +239,16 @@ describe('detectLazer', () => {
     expect(await detectLazer({ mode: 'auto' }, host)).toBe('/mnt/games/osu');
   });
 
+  it('follows storage.ini in a manually chosen folder too', async () => {
+    const host = fakeHost({
+      platform: 'linux',
+      homedir: '/home/me',
+      texts: { '/picked/osu/storage.ini': 'FullPath = /mnt/games/osu\n' },
+      ...lazerAt('/mnt/games/osu'),
+    });
+    expect(await detectLazer({ mode: 'manual', path: '/picked/osu' }, host)).toBe('/mnt/games/osu');
+  });
+
   it('finds nothing when storage.ini points at a folder that is not there', async () => {
     const host = fakeHost({
       platform: 'linux',
