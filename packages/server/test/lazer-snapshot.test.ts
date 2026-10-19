@@ -1,0 +1,207 @@
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  SUPPORTED_REALM_FILE_FORMAT,
+  parseRealmHeader,
+  snapshotLazerRealm,
+} from '../src/installs/lazer/snapshot.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+/** A file that starts with a Realm header (the rest is filler; nothing here opens it). */
+function realmBytes(options: { format?: number; topRef?: number; size?: number } = {}): Buffer {
+  const bytes = Buffer.alloc(options.size ?? 4096, 7);
+  bytes.writeBigUInt64LE(BigInt(options.topRef ?? 1000), 0);
+  bytes.writeBigUInt64LE(0n, 8);
+  bytes.write('T-DB', 16, 'latin1');
+  bytes[20] = options.format ?? SUPPORTED_REALM_FILE_FORMAT;
+  bytes[21] = options.format ?? SUPPORTED_REALM_FILE_FORMAT;
+  bytes[22] = 0;
+  bytes[23] = 0;
+  return bytes;
+}
+
+let root: string;
+let lazerDir: string;
+let cacheDir: string;
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  lazerDir = path.join(root, 'lazer');
+  cacheDir = path.join(root, 'cache', 'lazer');
+  await mkdir(lazerDir);
+});
+
+afterEach(async () => {
+  await removeTempRoot(root);
+});
+
+/** Every file of lazer's folder with its size, time and content hash. */
+async function fingerprint(): Promise<string[]> {
+  const entries = await readdir(lazerDir);
+  return Promise.all(
+    entries.sort().map(async (name) => {
+      const file = path.join(lazerDir, name);
+      const info = await stat(file);
+      const hash = createHash('sha256')
+        .update(await readFile(file))
+        .digest('hex');
+      return `${name} ${info.size} ${info.mtimeMs} ${hash}`;
+    }),
+  );
+}
+
+describe('parseRealmHeader', () => {
+  it('reads the file format of the current top ref', () => {
+    const bytes = realmBytes({ format: 24 });
+    bytes[21] = 22;
+    expect(parseRealmHeader(bytes)).toEqual({ topRefs: [1000n, 0n], fileFormat: 24, flags: 0 });
+    bytes[23] = 1;
+    expect(parseRealmHeader(bytes)?.fileFormat).toBe(22);
+  });
+
+  it('refuses what is not a Realm header', () => {
+    expect(parseRealmHeader(Buffer.alloc(24))).toBeNull();
+    expect(parseRealmHeader(realmBytes().subarray(0, 23))).toBeNull();
+  });
+});
+
+describe('snapshotLazerRealm', () => {
+  it("copies client.realm into the cache and leaves lazer's folder as it was", async () => {
+    const content = realmBytes({ size: 300_000 });
+    await writeFile(path.join(lazerDir, 'client.realm'), content);
+    await writeFile(path.join(lazerDir, 'client.realm.lock'), 'lock');
+    const before = await fingerprint();
+
+    const snapshot = await snapshotLazerRealm({ lazerDir, cacheDir });
+
+    expect(snapshot).toEqual({
+      status: 'ok',
+      path: path.join(cacheDir, 'snapshot.realm'),
+      fileFormat: SUPPORTED_REALM_FILE_FORMAT,
+    });
+    expect(await readFile(path.join(cacheDir, 'snapshot.realm'))).toEqual(content);
+    expect(await readdir(cacheDir)).toEqual(['snapshot.realm']);
+    expect(await fingerprint()).toEqual(before);
+  });
+
+  it('reports a missing database', async () => {
+    expect(await snapshotLazerRealm({ lazerDir, cacheDir })).toEqual({ status: 'notFound' });
+    expect(await snapshotLazerRealm({ lazerDir: path.join(root, 'nowhere'), cacheDir })).toEqual({
+      status: 'notFound',
+    });
+  });
+
+  it('reports a file that is not a Realm database without copying it', async () => {
+    await writeFile(path.join(lazerDir, 'client.realm'), 'not a database');
+    expect(await snapshotLazerRealm({ lazerDir, cacheDir })).toEqual({ status: 'notRealm' });
+    expect(await readdir(cacheDir)).toEqual([]);
+  });
+
+  it('reports a newer file format without copying it', async () => {
+    await writeFile(
+      path.join(lazerDir, 'client.realm'),
+      realmBytes({ format: SUPPORTED_REALM_FILE_FORMAT + 1 }),
+    );
+    expect(await snapshotLazerRealm({ lazerDir, cacheDir })).toEqual({
+      status: 'formatNewer',
+      fileFormat: SUPPORTED_REALM_FILE_FORMAT + 1,
+    });
+    expect(await readdir(cacheDir)).toEqual([]);
+  });
+
+  it('copies an older file format (the helper upgrades the copy)', async () => {
+    await writeFile(path.join(lazerDir, 'client.realm'), realmBytes({ format: 23 }));
+    expect(await snapshotLazerRealm({ lazerDir, cacheDir })).toMatchObject({
+      status: 'ok',
+      fileFormat: 23,
+    });
+  });
+
+  it('copies again when lazer committed a write during the copy', async () => {
+    const source = path.join(lazerDir, 'client.realm');
+    await writeFile(source, realmBytes({ topRef: 1000 }));
+    let copies = 0;
+    const snapshot = await snapshotLazerRealm({
+      lazerDir,
+      cacheDir,
+      retryDelayMs: 1,
+      copy: async (from, to) => {
+        copies++;
+        await copyFile(from, to);
+        // A commit switches the top ref; the first copy may be inconsistent.
+        if (copies === 1) await writeFile(source, realmBytes({ topRef: 2000 }));
+      },
+    });
+    expect(copies).toBe(2);
+    expect(snapshot.status).toBe('ok');
+    const copied = await readFile(path.join(cacheDir, 'snapshot.realm'));
+    expect(parseRealmHeader(copied)?.topRefs[0]).toBe(2000n);
+  });
+
+  it('notices a size change even when the header is the same', async () => {
+    const source = path.join(lazerDir, 'client.realm');
+    await writeFile(source, realmBytes({ size: 4096 }));
+    let copies = 0;
+    await snapshotLazerRealm({
+      lazerDir,
+      cacheDir,
+      retryDelayMs: 1,
+      copy: async (from, to) => {
+        copies++;
+        await copyFile(from, to);
+        if (copies === 1) await writeFile(source, realmBytes({ size: 8192 }));
+      },
+    });
+    expect(copies).toBe(2);
+  });
+
+  it('gives up as busy when the file keeps changing', async () => {
+    const source = path.join(lazerDir, 'client.realm');
+    await writeFile(source, realmBytes());
+    let topRef = 1000;
+    let copies = 0;
+    const snapshot = await snapshotLazerRealm({
+      lazerDir,
+      cacheDir,
+      retryDelayMs: 1,
+      copy: async (from, to) => {
+        copies++;
+        await copyFile(from, to);
+        topRef += 8;
+        await writeFile(source, realmBytes({ topRef }));
+      },
+    });
+    expect(snapshot).toEqual({ status: 'busy' });
+    expect(copies).toBe(3);
+    expect(await readdir(cacheDir)).toEqual([]);
+  });
+
+  it('retries a copy the system refuses for the moment', async () => {
+    await writeFile(path.join(lazerDir, 'client.realm'), realmBytes());
+    let copies = 0;
+    const snapshot = await snapshotLazerRealm({
+      lazerDir,
+      cacheDir,
+      retryDelayMs: 1,
+      copy: async (from, to) => {
+        copies++;
+        if (copies === 1) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+        await copyFile(from, to);
+      },
+    });
+    expect(snapshot.status).toBe('ok');
+    expect(copies).toBe(2);
+  });
+
+  it('stops when cancelled', async () => {
+    await writeFile(path.join(lazerDir, 'client.realm'), realmBytes());
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      snapshotLazerRealm({ lazerDir, cacheDir, signal: controller.signal }),
+    ).rejects.toThrow();
+    expect(await readdir(cacheDir)).toEqual([]);
+  });
+});

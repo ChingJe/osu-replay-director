@@ -1,6 +1,7 @@
 /**
- * The protocol between the application and its .NET helper (`helpers/ord-helper`). The helper
- * implements the same names and shapes (`Protocol/Messages.cs`).
+ * The protocol between the application and its .NET helper (`helpers/ord-helper`), and the
+ * format of the lazer index the helper writes. The helper implements the same names and shapes
+ * (`Protocol/Messages.cs`, `Lazer/LazerIndexWriter.cs`).
  *
  * Transport: newline-delimited JSON over the helper's standard input and output, one message
  * per line (UTF-8), shaped like a subset of JSON-RPC 2.0 without the `jsonrpc` member. Requests
@@ -161,3 +162,85 @@ export function parseHelperMessage(line: string): HelperMessage | null {
   if (typeof done !== 'number' || typeof total !== 'number') return null;
   return { method: 'progress', params: { requestId, done, total, phase } };
 }
+
+/** A beatmap of a lazer beatmap set in the index. */
+export interface LazerBeatmap {
+  /** `Beatmap.ID`, a lower-case GUID. */
+  id: string;
+  /** `Ruleset.ShortName`: 'osu', 'taiko', 'fruits', 'mania'; empty when unknown. */
+  ruleset: string;
+  difficultyName: string;
+  md5: string;
+  /** The `.osu` file's SHA-256; the file is the set's file with this hash. */
+  sha256: string;
+  /** The set's file whose hash is `sha256`, or null when there is none. */
+  osuFile: string | null;
+  title: string;
+  titleUnicode: string;
+  artist: string;
+  artistUnicode: string;
+  /** `Metadata.Author.Username`. */
+  creator: string;
+  audioFile: string;
+  backgroundFile: string;
+  /** -1 when not set. */
+  previewTime: number;
+  cs: number;
+  ar: number;
+  od: number;
+  hp: number;
+  lengthMs: number;
+  bpm: number;
+  objectCount: number;
+  /** lazer's own star rating, -1 when not computed; for display only. */
+  starRating: number;
+  hidden: boolean;
+}
+
+/** A file of a set, skin or score: [name in the set, SHA-256 of the content]. */
+export type LazerFile = [name: string, sha256: string];
+
+/**
+ * One line of the lazer index (`lazer-index.ndjson`): a header first, then the beatmap sets,
+ * skins and scores in that order. Every entry is written, deleted and protected ones included.
+ */
+export type LazerIndexLine =
+  | { type: 'header'; format: 1; helperVersion: string; schema: LazerSchemaSummary }
+  | {
+      type: 'set';
+      /** `BeatmapSet.ID`, a lower-case GUID. */
+      id: string;
+      /** -1 when the set has none. */
+      onlineId: number;
+      /** Milliseconds since the Unix epoch. */
+      dateAdded: number;
+      deletePending: boolean;
+      protected: boolean;
+      files: LazerFile[];
+      beatmaps: LazerBeatmap[];
+    }
+  | {
+      type: 'skin';
+      id: string;
+      name: string;
+      creator: string;
+      protected: boolean;
+      instantiation: string;
+      deletePending: boolean;
+      files: LazerFile[];
+    }
+  | {
+      type: 'score';
+      id: string;
+      /** The MD5 of the linked beatmap (`Score.BeatmapInfo.MD5Hash`); null without a link. */
+      beatmapMd5: string | null;
+      /** `Score.BeatmapHash`: the SHA-256 of the `.osu` file when the score was set. */
+      beatmapHash: string | null;
+      ruleset: string;
+      isLegacy: boolean;
+      deletePending: boolean;
+      /** Milliseconds since the Unix epoch. */
+      date: number;
+      /** Usually one `.osr` file. */
+      files: LazerFile[];
+    };
