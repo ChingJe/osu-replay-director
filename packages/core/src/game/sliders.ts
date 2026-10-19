@@ -380,10 +380,11 @@ export class SliderPlay {
     }
   }
 
-  /** With `SliderRules.strictTracking`, losing the slider after its start misses its tail. */
+  /** With `SliderRules.missTailWhenTrackingLost`, losing the slider after its start misses its tail. */
   private trackingLost(slider: SliderRuntime, time: number, events: GameEvent[]): void {
     const { tailIndex } = slider;
-    if (!this.rules.strictTracking || time < slider.slider.time || slider.finished) return;
+    if (!this.rules.missTailWhenTrackingLost || time < slider.slider.time || slider.finished)
+      return;
     if (tailIndex < 0 || slider.results[tailIndex] !== null || this.judge.ended) return;
     const waiting = slider.waiting.indexOf(tailIndex);
     if (waiting >= 0) slider.waiting.splice(waiting, 1);

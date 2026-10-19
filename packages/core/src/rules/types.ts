@@ -383,11 +383,11 @@ export interface SliderRules {
    */
   readonly headAfterEnd: 'clickable' | 'missed';
   /**
-   * A slider that stops being tracked (at an evaluation) after its start
-   * misses its tail at once, by `pointResult` untracked (lazer's Strict
-   * Tracking). Absent: false.
+   * A slider that stops being tracked after its start (at an evaluation,
+   * or when a late head decides it) misses its tail at once, by
+   * `pointResult` untracked (lazer's Strict Tracking). Absent: false.
    */
-  readonly strictTracking?: boolean;
+  readonly missTailWhenTrackingLost?: boolean;
   /**
    * Result of the whole slider: once it has ended and its head and points
    * are judged, or at its end (see `headAfterEnd`).

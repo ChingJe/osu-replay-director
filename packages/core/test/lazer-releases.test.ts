@@ -51,7 +51,7 @@ describe('rules that changed with a release', () => {
     for (const playedAt of [undefined, 0, YEAR_ONE]) {
       const options = playedAt === undefined ? {} : { playedAt };
       expect(hit300(options)).toBe(29.5);
-      expect(rules({ ...options, mods: applied('ST') }).slider.strictTracking).toBe(true);
+      expect(rules({ ...options, mods: applied('ST') }).slider.missTailWhenTrackingLost).toBe(true);
     }
   });
 

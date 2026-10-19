@@ -191,7 +191,7 @@ export function lazerSliderRules(style: LazerSliderStyle): SliderRules {
     pointResult: ({ point, tracking }) => pointResult(point, tracking),
     passedPointsResults: (context) => passedPointsResults(context, pointResult),
     headAfterEnd: 'clickable',
-    strictTracking: style === 'strict' || style === 'strictCircleTail',
+    missTailWhenTrackingLost: style === 'strict' || style === 'strictCircleTail',
     result: classic ? sliderPointsResult : anyPointHit,
   };
 }
