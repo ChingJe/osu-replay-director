@@ -11,6 +11,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.listSkins': async () => [],
     'library.beatmapSetManifest': async ({ id }) => ({ id, files: {} }),
     'library.skinManifest': async ({ id }) => ({ id, files: {}, ini: defaultSkinIni() }),
+    'library.listReplays': async () => [],
     'library.import': async ({ paths }) =>
       paths.map((path) => ({ path, ok: true as const, type: 'skin' as const, id: 'x' })),
     'dialog.openImportFiles': async () => [],
@@ -89,6 +90,10 @@ describe('request validation', () => {
       expect(isValidRequest('library.beatmapSetManifest', { id })).toBe(true);
     }
     expect(isValidRequest('library.import', { paths: [] })).toBe(true);
+    expect(isValidRequest('library.listReplays', {})).toBe(true);
+    expect(
+      isValidRequest('library.listReplays', { beatmapMd5: '0123456789abcdef'.repeat(2) }),
+    ).toBe(true);
     expect(isValidRequest('library.import', { paths: ['/a.osz', 'C:\\b.osk'] })).toBe(true);
     expect(
       isValidRequest('library.import', { paths: [] }) &&
@@ -139,6 +144,19 @@ describe('request validation', () => {
       { paths: Array.from({ length: 1001 }, () => '/a') },
     ];
     for (const request of imports) expect(isValidRequest('library.import', request)).toBe(false);
+
+    const replayLists: unknown[] = [
+      { beatmapMd5: undefined },
+      { beatmapMd5: null },
+      { beatmapMd5: 'A'.repeat(32) },
+      { beatmapMd5: 'a'.repeat(31) },
+      { beatmapMd5: 'g'.repeat(32) },
+      { beatmapMd5: 'a'.repeat(32), extra: 1 },
+      { md5: 'a'.repeat(32) },
+    ];
+    for (const request of replayLists) {
+      expect(isValidRequest('library.listReplays', request)).toBe(false);
+    }
   });
 
   it('rejects objects with symbol keys', () => {

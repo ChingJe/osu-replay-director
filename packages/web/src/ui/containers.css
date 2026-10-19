@@ -186,3 +186,76 @@
 .time span {
   color: var(--color-text-3);
 }
+/* Badge: a status label, never clickable */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 18px;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--color-surface-4);
+  color: var(--color-text-2);
+  flex: none;
+}
+.badge--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+.badge .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.25;
+}
+/* Mod badges, coloured by kind of mod */
+.mods {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+}
+.mod {
+  display: inline-grid;
+  place-items: center;
+  height: 16px;
+  min-width: 22px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  font-size: 10.5px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  /* Mods without a colour of their own (and NM) are light text on a dark fill. */
+  color: var(--mc-text, var(--color-mod-none-text));
+  background: var(--mc, var(--color-mod-none-bg));
+}
+.mod--EZ,
+.mod--NF,
+.mod--HT,
+.mod--DC {
+  --mc: var(--color-mod-reduce);
+  --mc-text: var(--color-text-on-light);
+}
+.mod--HD,
+.mod--FL {
+  --mc: var(--color-mod-hidden);
+  --mc-text: var(--color-text-on-light);
+}
+.mod--HR {
+  --mc: var(--color-mod-hardrock);
+  --mc-text: var(--color-text-on-light);
+}
+.mod--DT,
+.mod--NC {
+  --mc: var(--color-mod-speed);
+  --mc-text: var(--color-text-on-light);
+}
+.mod--RX,
+.mod--AP,
+.mod--SO,
+.mod--AT {
+  --mc: var(--color-mod-auto);
+  --mc-text: var(--color-text-on-light);
+}

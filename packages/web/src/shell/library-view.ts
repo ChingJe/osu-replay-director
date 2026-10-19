@@ -1,12 +1,19 @@
 /**
- * The library screen: the imported beatmap sets with their difficulties, the
+ * The library screen: the imported beatmap sets with their difficulties and
+ * the replays of each difficulty, the replays whose beatmap is missing, the
  * import button (files can also be dropped anywhere on the window), the
  * playback options (skin, Auto's cursor, 300 judgements) and the button that
  * plays the selected difficulty with Auto. The lists follow the library: they
  * are reloaded whenever the main process announces `library.changed`.
  */
 
-import type { AutoCursorStyle, BeatmapSetInfo, DifficultyInfo, ImportResult } from '@ord/core';
+import type {
+  AutoCursorStyle,
+  BeatmapSetInfo,
+  DifficultyInfo,
+  ImportResult,
+  ReplayInfo,
+} from '@ord/core';
 import { el } from '../dom.ts';
 import { bridge, call, onLibraryChanged } from '../library/ipc.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
@@ -17,6 +24,9 @@ import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { describeError, importSummary } from './messages.ts';
 import { difficultyLabel, pickSkin, sortDifficulties, sortSets } from './library-model.ts';
+import { groupReplays } from './replay-model.ts';
+import type { ReplayGroups } from './replay-model.ts';
+import { replayRow, unmatchedReplaysSection } from './replay-rows.ts';
 
 /** A difficulty chosen in the list. */
 export interface Selection {
@@ -27,6 +37,8 @@ export interface Selection {
 interface PlayRequest extends Selection {
   /** "Artist - Title [Version]", for the playback's title while it loads. */
   readonly title: string;
+  /** The replay to play; null plays Auto. */
+  readonly replay: ReplayInfo | null;
 }
 
 export interface LibraryViewOptions {
@@ -53,6 +65,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   const listen = { signal: lifetime.signal };
   let prefs: Prefs = { ...options.prefs };
   let sets: BeatmapSetInfo[] = [];
+  let replays: ReplayGroups = { byBeatmap: new Map(), unmatched: [] };
   let selection: Selection | null = options.selection;
   let disposed = false;
   /** Numbers the refreshes in the order they start; only the latest one is shown. */
@@ -71,7 +84,11 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     'button',
     {
       class: 'btn',
-      attrs: { id: 'import-button', type: 'button', 'data-tip': 'Import .osz and .osk files' },
+      attrs: {
+        id: 'import-button',
+        type: 'button',
+        'data-tip': 'Import .osz, .osk and .osr files',
+      },
     },
     [icon('upload'), 'Import…'],
   );
@@ -151,14 +168,16 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
 
   async function refresh(): Promise<void> {
     const number = ++refreshesStarted;
-    const [nextSets, skins] = await Promise.all([
+    const [nextSets, skins, nextReplays] = await Promise.all([
       call('library.listBeatmapSets', {}),
       call('library.listSkins', {}),
+      call('library.listReplays', {}),
     ]);
     // A refresh that started later shows newer lists.
     if (disposed || number !== refreshesStarted) return;
     refreshShown = number;
     sets = sortSets(nextSets);
+    replays = groupReplays(sets, nextReplays);
     skinSelect.setOptions(
       skins.map((skin) => ({
         value: skin.id,
@@ -222,13 +241,15 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     playButton.disabled = false;
   }
 
-  function play(): void {
+  /** Plays the selected difficulty with Auto, or with `replay`. */
+  function play(replay: ReplayInfo | null = null): void {
     if (selection === null) return;
     const difficulty = findDifficulty(selection);
     if (!difficulty) return;
     options.onPlay({
       ...selection,
       title: `${difficulty.artist} - ${difficulty.title} [${difficulty.version}]`,
+      replay,
     });
   }
 
@@ -236,6 +257,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     list.dataset.state = 'ready';
     list.dataset.count = String(sets.length);
     playButton.disabled = selection === null;
+    const unmatched = unmatchedReplaysSection(replays.unmatched);
     if (sets.length === 0) {
       list.replaceChildren(
         el('div', { class: 'empty dropzone' }, [
@@ -245,6 +267,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
             text: 'Import .osz beatmap sets and .osk skins, or drop them anywhere on this window.',
           }),
         ]),
+        ...unmatched,
       );
       return;
     }
@@ -255,9 +278,18 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
             el('span', { class: 'library-set__title', text: `${set.artist} - ${set.title}` }),
             el('span', { class: 'faint', text: set.creator }),
           ]),
-          ...sortDifficulties(set.difficulties).map((difficulty) => difficultyRow(set, difficulty)),
+          ...sortDifficulties(set.difficulties).flatMap((difficulty) => [
+            difficultyRow(set, difficulty),
+            ...(replays.byBeatmap.get(difficulty.md5) ?? []).map((replay) =>
+              replayRow(replay, () => {
+                select({ setId: set.id, filename: difficulty.filename });
+                play(replay);
+              }),
+            ),
+          ]),
         ]),
       ),
+      ...unmatched,
     );
   }
 

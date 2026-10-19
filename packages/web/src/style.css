@@ -178,3 +178,42 @@ body {
 .timeline__track:focus-visible {
   outline-offset: 2px;
 }
+
+/* ---- Replays in the library ------------------------------------------------ */
+
+.library-replay {
+  padding-left: var(--space-10);
+  min-height: 30px;
+}
+
+.library-replay__player {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-unmatched .library-replay {
+  padding-left: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.library-replay__missing {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-2);
+}
+
+.library-replay__missing .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playback-notice {
+  flex: none;
+}

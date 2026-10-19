@@ -37,7 +37,7 @@ export async function moveWithRetry(from: string, to: string): Promise<void> {
       if (delay === undefined) {
         throw new OrdError(
           'IN_USE',
-          'The beatmap set or skin is in use by another program. Close it and try again.',
+          'The files are in use by another program. Close it and try again.',
           error,
         );
       }

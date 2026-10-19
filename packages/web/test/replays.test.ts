@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import { clockRate } from '@ord/core';
+import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo } from '@ord/core';
+import { replayNotices, replayRules } from '../src/play/replay-source.ts';
+import { importSummary } from '../src/shell/messages.ts';
+import {
+  formatAccuracy,
+  formatReplayDate,
+  groupReplays,
+  playerLabel,
+  replayAccuracy,
+  replayLabel,
+  shownMods,
+} from '../src/shell/replay-model.ts';
+
+const MD5_A = 'a'.repeat(32);
+const MD5_B = 'b'.repeat(32);
+
+function replay(overrides: Partial<ReplayInfo> = {}): ReplayInfo {
+  return {
+    id: 'imported:1',
+    fileName: 'r.osr',
+    beatmapMd5: MD5_A,
+    playerName: 'Player',
+    client: 'stable',
+    version: 20_260_412,
+    mods: [{ acronym: 'CL' }],
+    timestamp: new Date(2024, 4, 6, 12).getTime(),
+    counts: { n300: 90, n100: 6, n50: 2, geki: 0, katu: 0, miss: 2 },
+    score: 1000,
+    maxCombo: 321,
+    perfect: false,
+    ...overrides,
+  };
+}
+
+function setWith(...md5s: string[]): BeatmapSetInfo {
+  return {
+    id: 'imported:set',
+    title: 'Song',
+    artist: 'Artist',
+    creator: 'Mapper',
+    difficulties: md5s.map((md5) => ({ md5, filename: `${md5}.osu` }) as DifficultyInfo),
+  };
+}
+
+describe('matching replays to difficulties', () => {
+  it('groups replays by the MD5 of a listed difficulty, keeping their order', () => {
+    const first = replay({ id: 'imported:1' });
+    const second = replay({ id: 'imported:2', beatmapMd5: MD5_B });
+    const third = replay({ id: 'imported:3' });
+    const missing = replay({ id: 'imported:4', beatmapMd5: 'c'.repeat(32) });
+    const unknown = replay({ id: 'imported:5', beatmapMd5: null });
+    const groups = groupReplays(
+      [setWith(MD5_A), setWith(MD5_B)],
+      [first, missing, second, third, unknown],
+    );
+    expect(groups.byBeatmap.get(MD5_A)).toEqual([first, third]);
+    expect(groups.byBeatmap.get(MD5_B)).toEqual([second]);
+    expect(groups.unmatched).toEqual([missing, unknown]);
+  });
+
+  it('puts every replay among the unmatched when there are no beatmaps', () => {
+    const groups = groupReplays([], [replay()]);
+    expect(groups.byBeatmap.size).toBe(0);
+    expect(groups.unmatched).toHaveLength(1);
+  });
+});
+
+describe('describing a replay', () => {
+  it('computes and formats the accuracy as the game does', () => {
+    const counts = { n300: 90, n100: 6, n50: 2, geki: 0, katu: 0, miss: 2 };
+    // (300*90 + 100*6 + 50*2) / (300*100) = 27700 / 30000
+    expect(replayAccuracy(counts)).toBeCloseTo(0.923333, 6);
+    expect(formatAccuracy(replayAccuracy(counts))).toBe('92.33%');
+    expect(formatAccuracy(1)).toBe('100.00%');
+    // Rounded down, never up to a better accuracy.
+    expect(formatAccuracy(0.99999)).toBe('99.99%');
+    expect(replayAccuracy({ n300: 0, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 })).toBe(1);
+  });
+
+  it('shows the mods without Classic, NM for none', () => {
+    expect(shownMods([{ acronym: 'CL' }])).toEqual(['NM']);
+    expect(shownMods([])).toEqual(['NM']);
+    expect(shownMods([{ acronym: 'HD' }, { acronym: 'DT' }, { acronym: 'CL' }])).toEqual([
+      'HD',
+      'DT',
+    ]);
+  });
+
+  it('labels a row with accuracy, counts, combo and date', () => {
+    expect(formatReplayDate(new Date(2024, 0, 9, 23, 59).getTime())).toBe('2024-01-09');
+    expect(replayLabel(replay())).toBe('92.33% · 90 / 6 / 2 / 2 · 321x · 2024-05-06');
+    expect(playerLabel(replay())).toBe('Player');
+    expect(playerLabel(replay({ playerName: null }))).toBe('Unknown player');
+    expect(playerLabel(replay({ playerName: '  ' }))).toBe('Unknown player');
+  });
+
+  it('counts imported replays in the import summary', () => {
+    expect(
+      importSummary([
+        { path: '/a/r.osr', ok: true, type: 'replay', id: 'imported:1' },
+        { path: '/a/s.osr', ok: true, type: 'replay', id: 'imported:2' },
+        { path: '/a/x.osz', ok: true, type: 'beatmapset', id: 'imported:x' },
+        { path: '/a/k.osk', ok: true, type: 'skin', id: 'imported:k' },
+        {
+          path: '/a/bad.osr',
+          ok: false,
+          error: { code: 'INVALID_REPLAY', message: 'Not a valid replay.' },
+        },
+      ]),
+    ).toEqual([
+      { text: 'Imported 1 beatmap set, 1 skin and 2 replays.', kind: 'success' },
+      { text: 'bad.osr: Not a valid replay.', kind: 'error' },
+    ]);
+    expect(
+      importSummary([{ path: '/a/r.osr', ok: true, type: 'replay', id: 'imported:1' }]),
+    ).toEqual([{ text: 'Imported 1 replay.', kind: 'success' }]);
+  });
+});
+
+describe('the judgement of a replay', () => {
+  it('has nothing to say about stable replays with mods that leave the beatmap alone', () => {
+    for (const acronyms of [['CL'], ['HD', 'DT', 'CL'], ['NC', 'FL', 'NF', 'CL'], ['HT', 'SO']]) {
+      const mods = acronyms.map((acronym) => ({ acronym }));
+      expect(replayNotices({ client: 'stable', mods }), acronyms.join()).toEqual([]);
+    }
+  });
+
+  it('says when the beatmap-changing mods are not judged yet', () => {
+    const notices = replayNotices({
+      client: 'stable',
+      mods: [{ acronym: 'HD' }, { acronym: 'HR' }, { acronym: 'CL' }],
+    });
+    expect(notices.map((notice) => notice.label)).toEqual(['HR: judgement later']);
+    expect(notices[0]?.detail).toMatch(/HR is not supported yet/);
+    expect(
+      replayNotices({ client: 'stable', mods: [{ acronym: 'EZ' }, { acronym: 'MR' }] })[0]?.label,
+    ).toBe('EZ, MR: judgement later');
+  });
+
+  it("says that lazer replays are judged by stable's rules", () => {
+    const notices = replayNotices({ client: 'lazer', mods: [{ acronym: 'DA' }] });
+    expect(notices.map((notice) => notice.label)).toEqual([
+      "Judged by stable's rules",
+      'DA: judgement later',
+    ]);
+  });
+
+  it("plays every replay by stable's rules for its mods, with the mods' clock rate", () => {
+    const lazerDt = replayRules({
+      mods: [{ acronym: 'DT', settings: { speed_change: 1.3 } }],
+      version: 30_000_016,
+    });
+    expect(lazerDt.client).toBe('stable');
+    expect(clockRate(lazerDt.mods)).toBe(1.3);
+    const stableHt = replayRules({ mods: [{ acronym: 'HT' }, { acronym: 'CL' }], version: 1 });
+    expect(clockRate(stableHt.mods)).toBe(0.75);
+  });
+});

@@ -28,10 +28,10 @@ export interface HandlerContext {
 }
 
 export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
-  title: 'Import beatmaps and skins',
+  title: 'Import beatmaps, skins and replays',
   properties: ['openFile', 'multiSelections'],
   filters: [
-    { name: 'osu! beatmaps and skins', extensions: ['osz', 'osk'] },
+    { name: 'osu! beatmaps, skins and replays', extensions: ['osz', 'osk', 'osr'] },
     { name: 'All files', extensions: ['*'] },
   ],
 };
@@ -41,6 +41,7 @@ export function changedKinds(results: readonly ImportResult[]): LibraryKind[] {
   const kinds: LibraryKind[] = [];
   if (results.some((result) => result.ok && result.type === 'beatmapset')) kinds.push('songs');
   if (results.some((result) => result.ok && result.type === 'skin')) kinds.push('skins');
+  if (results.some((result) => result.ok && result.type === 'replay')) kinds.push('replays');
   return kinds;
 }
 
@@ -52,6 +53,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'library.listSkins': () => library.listSkins(),
     'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),
     'library.skinManifest': ({ id }) => library.skinManifest(id),
+    'library.listReplays': ({ beatmapMd5 }) => library.listReplays(beatmapMd5),
     'library.import': async ({ paths }) => {
       const results = await library.importPaths(paths);
       const kinds = changedKinds(results);

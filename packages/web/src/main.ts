@@ -9,6 +9,7 @@ import './style.css';
 import 'pixi.js/unsafe-eval';
 import { mountPlayback } from './play/playback-view.ts';
 import { loadPrefs, savePrefs } from './prefs.ts';
+import type { ReplayInfo } from '@ord/core';
 import { mountLibrary } from './shell/library-view.ts';
 import type { Selection } from './shell/library-view.ts';
 import { installTooltips } from './ui/tooltip.ts';
@@ -50,17 +51,23 @@ function showLibrary(): void {
     },
     onPlay(request) {
       lastSelection = { setId: request.setId, filename: request.filename };
-      showPlayback(request.setId, request.filename, request.title);
+      showPlayback(request.setId, request.filename, request.title, request.replay);
     },
   });
 }
 
-function showPlayback(setId: string, filename: string, title: string): void {
+function showPlayback(
+  setId: string,
+  filename: string,
+  title: string,
+  replay: ReplayInfo | null,
+): void {
   dispose();
   // Created (or resumed) from the click that starts the playback, which lets it run.
   const { audio, master } = audioOutput();
   dispose = mountPlayback(app, {
     target: { setId, filename, skinId: prefs.skinId },
+    replay,
     title,
     autoCursorStyle: prefs.autoCursorStyle,
     showHit300: prefs.showHit300,

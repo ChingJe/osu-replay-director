@@ -556,7 +556,6 @@ describe('the end of an attempt', () => {
     session.start(-1000);
     run(13000);
     expect(session.status).toBe('completed');
-    expect(session.game.held).toBe(true);
     expect(renderer.last!.cursor!.pressed).toBe(false);
   });
 

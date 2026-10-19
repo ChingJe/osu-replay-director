@@ -4,7 +4,8 @@ import type { LibraryService } from '@ord/server';
 import { IMPORT_DIALOG_OPTIONS, changedKinds, createHandlers } from '../src/handlers.ts';
 import type { HandlerContext } from '../src/handlers.ts';
 
-const ok = (type: 'beatmapset' | 'skin', id: string): ImportResult => ({
+type ImportedType = Extract<ImportResult, { ok: true }>['type'];
+const ok = (type: ImportedType, id: string): ImportResult => ({
   path: `/in/${id}`,
   ok: true,
   type,
@@ -21,6 +22,7 @@ function setup(results: ImportResult[] = []) {
   const library = {
     importPaths: vi.fn(async () => results),
     listBeatmapSets: vi.fn(async () => []),
+    listReplays: vi.fn(async () => []),
   } as unknown as LibraryService;
   const context: HandlerContext = {
     library,
@@ -56,6 +58,21 @@ describe('changedKinds', () => {
     expect(changedKinds([ok('skin', 'a'), ok('skin', 'b')])).toEqual(['skins']);
     expect(changedKinds([ok('beatmapset', 'a'), failed])).toEqual(['songs']);
     expect(changedKinds([ok('skin', 'a'), ok('beatmapset', 'b')])).toEqual(['songs', 'skins']);
+    expect(changedKinds([ok('replay', 'r'), ok('skin', 'a'), ok('beatmapset', 'b')])).toEqual([
+      'songs',
+      'skins',
+      'replays',
+    ]);
+  });
+});
+
+describe('library.listReplays', () => {
+  it('passes the beatmap MD5 filter on, or none', async () => {
+    const { handlers, library } = setup();
+    await handlers['library.listReplays']({});
+    await handlers['library.listReplays']({ beatmapMd5: 'a'.repeat(32) });
+    expect(library.listReplays).toHaveBeenNthCalledWith(1, undefined);
+    expect(library.listReplays).toHaveBeenNthCalledWith(2, 'a'.repeat(32));
   });
 });
 
@@ -69,6 +86,7 @@ describe('other channels', () => {
     });
     expect(await handlers['dialog.openImportFiles']({})).toEqual(['/picked.osz']);
     expect(context.showOpenDialog).toHaveBeenCalledWith(IMPORT_DIALOG_OPTIONS);
+    expect(IMPORT_DIALOG_OPTIONS.filters[0]?.extensions).toEqual(['osz', 'osk', 'osr']);
     expect(events).toEqual([]);
   });
 });

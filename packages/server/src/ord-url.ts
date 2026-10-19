@@ -5,6 +5,7 @@
  * | ---------------------------------------- | ------------------------------------- |
  * | `ord://imported/songs/<setId>/<path>`    | `<songs>/<setId>/<path>`              |
  * | `ord://imported/skins/<skinId>/<path>`   | `<skins>/<skinId>/<path>`             |
+ * | `ord://imported/replays/<id>.osr`        | `<replays>/<id>.osr`                  |
  * | `ord://builtin/skins/<name>/<path>`      | `<builtinSkins>/<name>/<path>`        |
  * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
  *
@@ -17,8 +18,9 @@
  * `isSafeSegment`) are rejected rather than normalised. Names are then looked
  * up in the actual directory listings, case-insensitively (skins and beatmap
  * sets often reference `Hit300.PNG` as `hit300.png`), so a file is only ever
- * reached through names that really exist. Finally the real path of the result (symbolic links resolved) must
- * still lie inside the real path of the area's root folder.
+ * reached through names that really exist. Finally the real path of the
+ * result (symbolic links resolved) must still lie inside the real path of
+ * the area's root folder.
  */
 
 import { realpath, stat } from 'node:fs/promises';
@@ -31,6 +33,8 @@ export interface OrdRoots {
   songs: string;
   /** Folder with one sub-folder per imported skin (`DataPaths.skins`). */
   skins: string;
+  /** Folder holding the imported replays' `.osr` files (`DataPaths.replays`). */
+  replays: string;
   /** Folder containing one sub-folder per built-in skin. */
   builtinSkins: string;
   /** Built renderer files served under `ord://app/`; null when not served. */
@@ -161,6 +165,14 @@ export async function resolveOrdUrl(
   if (host === 'app') {
     if (roots.app === null) return fail(404, 'app files are not served');
     return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
+  }
+  if (host === 'imported' && segments[0] === 'replays') {
+    // A replay is a single file directly in its folder, never a folder.
+    const name = segments[1];
+    if (segments.length !== 2 || !name?.toLowerCase().endsWith('.osr')) {
+      return fail(404, 'unknown replay path');
+    }
+    return resolveBelow(roots.replays, [name], listings);
   }
   const root = libraryRoot(host, segments[0], roots);
   // The item id and at least one path segment must follow the kind.

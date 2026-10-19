@@ -3,11 +3,14 @@
 A replay video studio for osu!standard. Play stable and lazer replays or an Auto run, arrange every on-screen element freely, and render the result to a video.
 
 > **Status:** early development. The current version can import beatmap sets
-> (`.osz`) and skins (`.osk`), play any osu!standard difficulty with Auto in
-> one of three cursor styles and any imported or built-in skin, and control
+> (`.osz`), skins (`.osk`) and replays (`.osr`), play any osu!standard
+> difficulty with Auto in one of three cursor styles or play an imported
+> replay on its difficulty, with any imported or built-in skin, and control
 > the playback (pause, seek on the timeline, step frames, change the speed,
-> hide the HUD) in a 16:9 preview of the output frame. Replays, the layout
-> editor and video export are not there yet.
+> hide the HUD) in a 16:9 preview of the output frame. Replays are judged by
+> osu! stable's rules; mods that change the beatmap (HR, EZ, …) and
+> osu!lazer's own rules are not judged correctly yet. The layout editor and
+> video export are not there yet.
 
 ## Planned features
 
@@ -90,15 +93,20 @@ Inside it, `songs/<id>/` holds each extracted beatmap set (plus a `meta.json`
 cache of its difficulties), `skins/<id>/` each extracted skin, and
 `.ord-import-tmp/` the imports in progress (left-overs of an import that was
 interrupted are removed on the next start). The id is the imported file's name without its extension;
-importing a file with the same name again replaces the earlier import. The
-original `.osz` / `.osk` files are only read, never moved or changed.
+importing a file with the same name again replaces the earlier import.
+`replays/` holds each imported replay as `<id>.osr`, where the id comes from
+the file's contents (importing the same replay twice keeps one copy), and an
+`index.json` of their headers, which is rebuilt from the files when it is
+missing or damaged. The original `.osz` / `.osk` / `.osr` files are only read,
+never moved or changed.
 
 Every beatmap set and skin has a library id of the form `<source>:<id>`:
 `imported:<id>` for imported items (the `<id>` above) and `builtin:<folder>`
 for the built-in skins. Their files are served from
 `ord://<source>/<songs|skins>/<id>/<file>`, for example
 `ord://imported/songs/<id>/audio.mp3` or
-`ord://builtin/skins/clean/hitcircle@2x.png`.
+`ord://builtin/skins/clean/hitcircle@2x.png`. Replays have library ids
+`imported:<id>` as well and are served from `ord://imported/replays/<id>.osr`.
 
 ### Tests that need real data
 

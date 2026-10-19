@@ -1,5 +1,5 @@
 import type { Stats } from 'node:fs';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportKind } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
@@ -7,39 +7,59 @@ import { OrdError } from '../errors.ts';
 import { sanitizeId } from '../ids.ts';
 import { scanSkin } from '../library/skins.ts';
 import type { SkinLibrary } from '../library/skins.ts';
+import { describeReplay, replayFileName, replayIdOf } from '../library/replays.ts';
+import type { ReplayLibrary } from '../library/replays.ts';
 import { scanBeatmapSet, writeMeta } from '../library/songs.ts';
 import type { SongLibrary } from '../library/songs.ts';
 import { extractArchive } from './extract.ts';
 import type { ImportLimits } from './limits.ts';
 import { moveWithRetry } from './move.ts';
+import { parseReplay, readReplayFile } from './replay-file.ts';
 import { nameVariants, newWorkDir, parkedPath } from './scratch.ts';
 import type { LibraryDirName } from './scratch.ts';
 
 const KIND_BY_EXTENSION: Readonly<Record<string, ImportKind>> = {
   '.osz': 'beatmapset',
   '.osk': 'skin',
+  '.osr': 'replay',
 };
 
+/** The archive kinds: imported by extracting them into a folder named after the file. */
+type ArchiveKind = Exclude<ImportKind, 'replay'>;
+
 export interface ImportTarget {
-  kind: ImportKind;
+  kind: ArchiveKind;
   id: string;
 }
 
-/**
- * Decides what a file is and which id it gets, from its name alone. Both `/`
- * and `\` count as separators, so Windows paths work on every platform.
- * Throws when the extension is not `.osz`/`.osk` or no usable id remains.
- */
-export function resolveImportTarget(fileName: string): ImportTarget {
-  const baseName = fileName.replaceAll('\\', '/').split('/').pop() ?? '';
-  const extension = path.extname(baseName).toLowerCase();
-  const kind = KIND_BY_EXTENSION[extension];
+/** The last segment of a path; both `/` and `\` count as separators, so Windows paths work everywhere. */
+function baseNameOf(filePath: string): string {
+  return filePath.replaceAll('\\', '/').split('/').pop() ?? '';
+}
+
+/** What a file is, from its extension. Throws when it is not one the library imports. */
+function importKindOf(fileName: string): ImportKind {
+  const kind = KIND_BY_EXTENSION[path.extname(baseNameOf(fileName)).toLowerCase()];
   if (!kind) {
     throw new OrdError(
       'UNSUPPORTED_TYPE',
-      'Only .osz (beatmap set) and .osk (skin) files can be imported.',
+      'Only .osz (beatmap set), .osk (skin) and .osr (replay) files can be imported.',
     );
   }
+  return kind;
+}
+
+/**
+ * Decides what an archive is and which id it gets, from its name alone.
+ * Throws when the file is not an `.osz`/`.osk` archive or no usable id remains.
+ */
+export function resolveImportTarget(fileName: string): ImportTarget {
+  const kind = importKindOf(fileName);
+  if (kind === 'replay') {
+    throw new OrdError('UNSUPPORTED_TYPE', 'A replay is not an archive.');
+  }
+  const baseName = baseNameOf(fileName);
+  const extension = path.extname(baseName);
   const id = sanitizeId(baseName.slice(0, baseName.length - extension.length));
   if (id === null) {
     throw new OrdError(
@@ -104,6 +124,9 @@ export interface ImporterOptions {
   limits: ImportLimits;
   songs: SongLibrary;
   skins: SkinLibrary;
+  replays: ReplayLibrary;
+  /** Told about problems that do not fail an import. */
+  warn(message: string, error: unknown): void;
 }
 
 export interface ImportOutcome {
@@ -132,15 +155,20 @@ export class Importer {
     this.options = options;
   }
 
-  /** Imports one `.osz` or `.osk` file. Rejects with an {@link OrdError} for problems with the file. */
+  /**
+   * Imports one `.osz`, `.osk` or `.osr` file. Rejects with an
+   * {@link OrdError} for problems with the file.
+   */
   async importFile(filePath: string): Promise<ImportOutcome> {
-    const target = resolveImportTarget(filePath);
+    const target: ImportTarget | 'replay' =
+      importKindOf(filePath) === 'replay' ? 'replay' : resolveImportTarget(filePath);
     await checkSourceFile(filePath);
     return this.enqueue(async () => {
       const workDir = newWorkDir(this.options.paths);
       let keepWorkDir = false;
       try {
         await mkdir(workDir, { recursive: true });
+        if (target === 'replay') return await this.installReplay(filePath, workDir);
         return await this.install(target, filePath, workDir);
       } catch (error) {
         // Replaced data that could not be put back is still parked in the
@@ -188,6 +216,31 @@ export class Importer {
       skins.set(target.id, manifest);
     }
     return { type: target.kind, id: target.id };
+  }
+
+  /**
+   * Validates a replay by parsing it, copies it into the work folder and
+   * moves the copy into the replays folder under the id of its contents
+   * (replacing an identical earlier copy), then lists it.
+   */
+  private async installReplay(filePath: string, workDir: string): Promise<ImportOutcome> {
+    const { paths, limits, replays } = this.options;
+    const bytes = await readReplayFile(filePath, limits.maxReplayBytes);
+    const replay = parseReplay(bytes);
+    const id = replayIdOf(bytes);
+    const copy = path.join(workDir, replayFileName(id));
+    await writeFile(copy, bytes);
+    await mkdir(paths.replays, { recursive: true });
+    await moveWithRetry(copy, path.join(paths.replays, replayFileName(id)));
+    try {
+      await replays.add(id, describeReplay(replay, baseNameOf(filePath)));
+    } catch (error) {
+      this.options.warn(
+        'The replay index could not be saved; it is rebuilt on the next start.',
+        error,
+      );
+    }
+    return { type: 'replay', id };
   }
 
   /**

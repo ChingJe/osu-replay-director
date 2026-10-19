@@ -4,7 +4,7 @@
  * must have exactly the expected shape, otherwise the call fails with
  * `BAD_REQUEST` without reaching any handler.
  */
-import { isIpcChannel, parseLibraryId } from '@ord/core';
+import { isIpcChannel, isMd5Hex, parseLibraryId } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 
@@ -46,6 +46,12 @@ function isIdRequest(value: unknown): boolean {
   );
 }
 
+/** `{}` or `{ beatmapMd5 }` with an MD5 in lower-case hex. */
+function isListReplaysRequest(value: unknown): boolean {
+  if (hasExactKeys(value, [])) return true;
+  return hasExactKeys(value, ['beatmapMd5']) && isMd5Hex(value.beatmapMd5);
+}
+
 function isPathsRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['paths'])) return false;
   const { paths } = value;
@@ -65,6 +71,7 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'library.listSkins': isEmptyRequest,
   'library.beatmapSetManifest': isIdRequest,
   'library.skinManifest': isIdRequest,
+  'library.listReplays': isListReplaysRequest,
   'library.import': isPathsRequest,
   'dialog.openImportFiles': isEmptyRequest,
 };

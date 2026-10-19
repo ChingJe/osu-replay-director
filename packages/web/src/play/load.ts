@@ -1,7 +1,7 @@
 /** Loads what a playback needs that does not depend on the browser's audio or graphics. */
 
 import { BeatmapParseError, DEFAULT_SKIN_ID, parseBeatmap, processBeatmap } from '@ord/core';
-import type { Beatmap, BeatmapSetManifest, ProcessedBeatmap } from '@ord/core';
+import type { AppliedMod, Beatmap, BeatmapSetManifest, ProcessedBeatmap } from '@ord/core';
 import { fetchText } from '../fetch.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../library/ipc.ts';
@@ -29,8 +29,14 @@ export interface PlayData {
   backgroundUrl: string | null;
 }
 
-/** Fetches and processes the difficulty and resolves the skin. Throws `PlayLoadError` or an IPC error. */
-export async function loadPlayData(target: PlayTarget): Promise<PlayData> {
+/**
+ * Fetches the difficulty and processes it for the play's mods, and resolves
+ * the skin. Throws `PlayLoadError` or an IPC error.
+ */
+export async function loadPlayData(
+  target: PlayTarget,
+  mods: readonly AppliedMod[] = [],
+): Promise<PlayData> {
   const manifest = await call('library.beatmapSetManifest', { id: target.setId });
   const osuUrl = beatmapSetFileUrlByName(manifest, target.filename);
   if (osuUrl === null) throw new PlayLoadError('The beatmap file of this difficulty is missing.');
@@ -51,7 +57,7 @@ export async function loadPlayData(target: PlayTarget): Promise<PlayData> {
     }
     throw error;
   }
-  const beatmap = processBeatmap(parsed);
+  const beatmap = processBeatmap(parsed, { mods });
   if (beatmap.hitObjects.length === 0) throw new PlayLoadError('This difficulty has no objects.');
 
   const audioUrl = beatmapSetFileUrlByName(manifest, parsed.general.audioFilename);

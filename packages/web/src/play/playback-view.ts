@@ -1,14 +1,15 @@
 /**
- * The playback screen: a difficulty played by Auto, with a top bar (back to
- * the library, the title) above the picture and the player's control bar
- * below it.
+ * The playback screen: a difficulty played by Auto or by a replay, with a
+ * top bar (back to the library, the title, notes on the judgement) above the
+ * picture and the player's control bar below it.
  */
 
-import type { AutoCursorStyle } from '@ord/core';
+import type { AutoCursorStyle, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import { el } from '../dom.ts';
 import { IpcCallError } from '../library/ipc.ts';
 import { describeError } from '../shell/messages.ts';
+import { playerLabel, shownMods } from '../shell/replay-model.ts';
 import { icon } from '../ui/icons.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
 import { contextRecovery } from './context-recovery.ts';
@@ -35,6 +36,8 @@ const IDLE_AFTER_MS = 1000;
 
 export interface PlaybackOptions {
   readonly target: PlayTarget;
+  /** The replay to play; null plays Auto. */
+  readonly replay: ReplayInfo | null;
   /** Shown in the top bar while loading. */
   readonly title: string;
   readonly autoCursorStyle: AutoCursorStyle;
@@ -265,7 +268,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     onLost: () => loaded?.session.pause(),
     create: () =>
       loaded
-        ? createPlaybackRenderer(loaded.data, rendererSettings)
+        ? createPlaybackRenderer(loaded.data, loaded.rules, rendererSettings)
         : Promise.reject(new Error('No playback is loaded.')),
     install(renderer) {
       if (!loaded) return;
@@ -312,6 +315,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   async function load(): Promise<Loaded> {
     const setup = await setUpPlayback({
       target: options.target,
+      replay: options.replay,
       autoCursorStyle: options.autoCursorStyle,
       speed,
       renderer: rendererSettings,
@@ -329,7 +333,9 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     status.replaceChildren(
       el('div', { class: 'empty' }, [
         el('div', { class: 'empty__icon' }, [icon('circle-x')]),
-        el('h4', { text: 'Cannot play this difficulty' }),
+        el('h4', {
+          text: options.replay ? 'Cannot play this replay' : 'Cannot play this difficulty',
+        }),
         el('p', { text: message }),
       ]),
     );
@@ -353,9 +359,24 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       watchContext(result.renderer);
       const { data } = result;
       const general = data.parsed.metadata;
+      const player = options.replay
+        ? `${playerLabel(options.replay)} · ${shownMods(options.replay.mods).join('')}`
+        : 'Auto';
       title.replaceChildren(
         el('b', { text: `${general.artist} - ${general.title}` }),
-        el('span', { text: ` [${general.version}] · Auto` }),
+        el('span', { text: ` [${general.version}] · ${player}` }),
+      );
+      title.after(
+        ...result.notices.map((notice) =>
+          el(
+            'span',
+            {
+              class: 'badge badge--warning playback-notice',
+              attrs: { 'data-tip': notice.detail, 'aria-label': notice.detail },
+            },
+            [icon('triangle-alert'), notice.label],
+          ),
+        ),
       );
       bottom.replaceChildren(result.panel.element);
       status.hidden = true;

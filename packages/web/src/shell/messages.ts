@@ -5,13 +5,15 @@ import { IpcCallError } from '../library/ipc.ts';
 import type { ToastKind } from '../ui/toast.ts';
 
 const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
-  UNSUPPORTED_TYPE: 'Only .osz and .osk files can be imported.',
+  UNSUPPORTED_TYPE: 'Only .osz, .osk and .osr files can be imported.',
   INVALID_NAME: 'The file name cannot be used.',
   INVALID_ARCHIVE: 'The archive is corrupt or cannot be extracted.',
   UNSAFE_PATH: 'The archive contains unsafe paths and was rejected.',
   ARCHIVE_TOO_LARGE: 'The archive is too large when extracted.',
   TOO_MANY_FILES: 'The archive contains too many files.',
   NO_STANDARD_DIFFICULTY: 'The beatmap set has no osu!standard difficulty.',
+  INVALID_REPLAY: 'The file is not a valid osu!standard replay.',
+  FILE_TOO_LARGE: 'The file is too large.',
   NOT_FOUND: 'Not found.',
   BAD_REQUEST: 'The request was malformed.',
   IN_USE: 'The files are in use (for example by a playing beatmap). Close it and try again.',
@@ -38,20 +40,21 @@ export function importSummary(
   results: readonly ImportResult[],
 ): { text: string; kind: ToastKind }[] {
   const messages: { text: string; kind: ToastKind }[] = [];
-  let sets = 0;
-  let skins = 0;
+  const imported = { beatmapset: 0, skin: 0, replay: 0 };
   for (const result of results) {
-    if (result.ok) {
-      if (result.type === 'beatmapset') sets++;
-      else skins++;
-    }
+    if (result.ok) imported[result.type]++;
   }
-  if (sets + skins > 0) {
-    const parts = [
-      sets > 0 ? `${sets} beatmap set${sets === 1 ? '' : 's'}` : null,
-      skins > 0 ? `${skins} skin${skins === 1 ? '' : 's'}` : null,
-    ].filter((part) => part !== null);
-    messages.push({ text: `Imported ${parts.join(' and ')}.`, kind: 'success' });
+  const plural = (count: number, noun: string): string | null =>
+    count > 0 ? `${count} ${noun}${count === 1 ? '' : 's'}` : null;
+  const parts = [
+    plural(imported.beatmapset, 'beatmap set'),
+    plural(imported.skin, 'skin'),
+    plural(imported.replay, 'replay'),
+  ].filter((part) => part !== null);
+  if (parts.length > 0) {
+    const list =
+      parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+    messages.push({ text: `Imported ${list}.`, kind: 'success' });
   }
   for (const result of results) {
     if (!result.ok) {

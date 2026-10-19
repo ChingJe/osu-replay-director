@@ -34,9 +34,9 @@ function importFile(
   return importBytes(library, tempRoot, fileName, content).then(outcome);
 }
 
-/** Asserts that the library folder holds nothing but the three empty top-level folders. */
+/** Asserts that the library folder holds nothing but its empty top-level folders. */
 async function expectNoStoredData(): Promise<void> {
-  expect(await listTree(dataDir)).toEqual(['.ord-import-tmp', 'skins', 'songs']);
+  expect(await listTree(dataDir)).toEqual(['.ord-import-tmp', 'replays', 'skins', 'songs']);
 }
 
 beforeEach(async () => {

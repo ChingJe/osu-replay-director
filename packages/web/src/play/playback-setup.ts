@@ -1,7 +1,7 @@
 /**
  * Sets up a playback: the data, the renderer, the samples, the music and the
- * session playing Auto's inputs, everything the playback screen drives once
- * it is loaded.
+ * session playing Auto's inputs or a replay's frames, everything the
+ * playback screen drives once it is loaded.
  */
 
 import {
@@ -10,9 +10,11 @@ import {
   createRules,
   framesFromInputs,
   generateAutoInputs,
+  hasMod,
+  replayFrames,
   resolveComboColours,
 } from '@ord/core';
-import type { AutoCursorOptions, AutoCursorStyle, RuleSet } from '@ord/core';
+import type { AutoCursorOptions, AutoCursorStyle, GameFrame, ReplayInfo, RuleSet } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
@@ -23,6 +25,8 @@ import { GameRenderer } from '../render/renderer.ts';
 import type { TimelineRange } from './controls.ts';
 import { PlayLoadError, loadPlayData } from './load.ts';
 import type { PlayData, PlayTarget } from './load.ts';
+import { loadReplay, replayNotices, replayRules } from './replay-source.ts';
+import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import { playStartTime } from './start-time.ts';
 
@@ -49,22 +53,23 @@ export interface RendererSettings {
   hudHidden(): boolean;
 }
 
-/** Creates a renderer for the playback of `data`. */
+/** Creates a renderer for the playback of `data` by `rules` (and their mods). */
 export async function createPlaybackRenderer(
   data: PlayData,
+  rules: RuleSet,
   settings: RendererSettings,
 ): Promise<GameRenderer> {
   const renderer = await GameRenderer.create({
     container: settings.stage,
     beatmap: data.beatmap,
-    hitWindows: AUTO_RULES.hitWindows(data.beatmap.difficulty),
+    hitWindows: rules.hitWindows(data.beatmap.difficulty),
     skin: data.skin,
     comboColours: resolveComboColours(data.parsed.colours.combo, data.skin.ini.colours.combo),
     sliderBorder: data.parsed.colours.sliderBorder,
     sliderTrackOverride: data.parsed.colours.sliderTrackOverride,
     backgroundUrl: data.backgroundUrl,
     options: {
-      hidden: false,
+      hidden: hasMod(rules.mods, 'HD'),
       backgroundDim: BACKGROUND_DIM,
       hideHit300: !settings.showHit300,
     },
@@ -75,6 +80,8 @@ export async function createPlaybackRenderer(
 
 export interface PlaybackSetupOptions {
   readonly target: PlayTarget;
+  /** The replay to play; null plays Auto. */
+  readonly replay: ReplayInfo | null;
   readonly autoCursorStyle: AutoCursorStyle;
   /** Playback speed to start with. */
   readonly speed: number;
@@ -87,6 +94,10 @@ export interface PlaybackSetupOptions {
 
 export interface PlaybackSetup {
   readonly data: PlayData;
+  /** The rules the play is judged by, made for its mods. */
+  readonly rules: RuleSet;
+  /** What the user should know about the judgement of the replay; empty for Auto. */
+  readonly notices: readonly ReplayNotice[];
   readonly renderer: GameRenderer;
   readonly bank: SampleBank;
   readonly session: PlaybackSession;
@@ -102,10 +113,12 @@ export interface PlaybackSetup {
  */
 export async function setUpPlayback(options: PlaybackSetupOptions): Promise<PlaybackSetup> {
   const { audio, master, music } = options;
-  const data = await loadPlayData(options.target);
+  const replay = options.replay === null ? null : await loadReplay(options.replay);
+  const rules = replay === null ? AUTO_RULES : replayRules(replay);
+  const data = await loadPlayData(options.target, rules.mods);
   const bank = new SampleBank(audio, { destination: master });
   const hitSounds = new HitSoundPlayer(bank, createSampleSources(data.manifest, data.skin));
-  const rendererPromise = createPlaybackRenderer(data, options.renderer);
+  const rendererPromise = createPlaybackRenderer(data, rules, options.renderer);
   try {
     const [renderer, buffer, missingSamples] = await Promise.all([
       rendererPromise,
@@ -125,14 +138,22 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     const startTime = playStartTime(data.beatmap, data.parsed.general.audioLeadIn);
     const range: TimelineRange = {
       start: startTime,
-      end: Math.max(startTime + 1, beatmapEndTime(data.beatmap, AUTO_RULES) + 1000),
+      end: Math.max(startTime + 1, beatmapEndTime(data.beatmap, rules) + 1000),
     };
     const beatmap = data.beatmap;
-    const cursor: AutoCursorOptions = { style: options.autoCursorStyle };
+    let frames: GameFrame[];
+    if (replay === null) {
+      const cursor: AutoCursorOptions = { style: options.autoCursorStyle };
+      frames = framesFromInputs(generateAutoInputs(beatmap, { cursor }));
+    } else {
+      frames = replayFrames(replay, beatmap.timeOffset);
+    }
+    // A replay's cursor starts where its first frame is; Auto's at the centre.
+    const first = replay === null ? undefined : frames[0]?.position;
     const session = new PlaybackSession({
       beatmap,
-      frames: framesFromInputs(generateAutoInputs(beatmap, { cursor })),
-      createGame: () => createGame(beatmap, { rules: AUTO_RULES }),
+      frames,
+      createGame: () => createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) }),
       introStart: startTime,
       renderer,
       music,
@@ -140,7 +161,16 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
     });
     session.setPlaybackSpeed(options.speed);
-    return { data, renderer, bank, session, range, audioMissing: data.audioUrl === null };
+    return {
+      data,
+      rules,
+      notices: replay === null ? [] : replayNotices(replay),
+      renderer,
+      bank,
+      session,
+      range,
+      audioMissing: data.audioUrl === null,
+    };
   } catch (error) {
     void rendererPromise.then(
       (renderer) => renderer.destroy(),

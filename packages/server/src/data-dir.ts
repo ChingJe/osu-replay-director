@@ -55,6 +55,8 @@ export interface DataPaths {
   songs: string;
   /** One folder per imported skin. */
   skins: string;
+  /** Imported replays: one `.osr` file each, and their index (see `library/replays.ts`). */
+  replays: string;
   /**
    * Scratch space for imports in progress. It lives inside the library folder
    * so that moving a finished import into place is a rename on one file system.
@@ -70,6 +72,7 @@ export function dataPaths(dataDir: string): DataPaths {
     root: dataDir,
     songs: path.join(dataDir, 'songs'),
     skins: path.join(dataDir, 'skins'),
+    replays: path.join(dataDir, 'replays'),
     scratch: path.join(dataDir, '.ord-import-tmp'),
   };
 }

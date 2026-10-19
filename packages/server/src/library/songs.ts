@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BeatmapParseError, parseBeatmap } from '@ord/core';
+import { BeatmapParseError, isMd5Hex, parseBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
 import { buildFileIndex, resolveInIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
@@ -110,9 +110,6 @@ function isString(value: unknown): value is string {
   return typeof value === 'string';
 }
 
-/** An MD5 digest as `DifficultyInfo.md5` stores it. */
-const MD5_HEX = /^[0-9a-f]{32}$/;
-
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -157,7 +154,7 @@ function difficultyFromJson(
   if (![cs, ar, od, hp, lengthMs, objectCount, previewTime].every(isFiniteNumber)) return null;
   if (!isIndexedPathOrNull(audio, actualPaths) || !isIndexedPathOrNull(background, actualPaths))
     return null;
-  if (!isString(md5) || !MD5_HEX.test(md5)) return null;
+  if (!isMd5Hex(md5)) return null;
   return {
     filename,
     version: version as string,

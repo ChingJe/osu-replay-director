@@ -78,13 +78,14 @@ describe('play states from engine events', () => {
   it('records misses: results, missed slider points, and the head time', () => {
     const game = createGame(beatmap, { mods: [{ acronym: 'NF' }] });
     const states = new PlayStates(beatmap);
-    for (const event of game.advance(20000)) states.apply(event);
+    // No frame at all: everything happens at its own time.
+    for (const event of game.endInput(20000)) states.apply(event);
 
     expect(states.objects[0]!.result).toBe(0);
-    expect(states.objects[0]!.judgedTime).toBe(1000 + game.hitWindows.hit50);
+    expect(states.objects[0]!.judgedTime).toBe(1000 + game.hitWindows.missAfter);
     const sliderState = states.objects[1]!;
     expect(sliderState.result).toBe(0);
-    expect(sliderState.headJudgedTime).toBe(2000 + game.hitWindows.hit50);
+    expect(sliderState.headJudgedTime).toBe(2000 + game.hitWindows.missAfter);
     expect(sliderState.sliderPoints).toEqual(slider.events.map(() => false));
     expect(sliderState.tracking).toBe(false);
     expect(sliderState.trackingChangedAt).toBeNull();

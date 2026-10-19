@@ -82,6 +82,7 @@ const paths = dataPaths(dataDir);
 const roots: OrdRoots = {
   songs: paths.songs,
   skins: paths.skins,
+  replays: paths.replays,
   builtinSkins: appPaths.builtinSkins,
   app: devServer ? null : appPaths.webDist,
 };

@@ -4,6 +4,7 @@ import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
   ImportResult,
+  ReplayInfo,
   SkinInfo,
   SkinManifest,
 } from '@ord/core';
@@ -13,11 +14,12 @@ import { Importer } from './import/importer.ts';
 import { DEFAULT_IMPORT_LIMITS } from './import/limits.ts';
 import type { ImportLimits } from './import/limits.ts';
 import { recoverScratch } from './import/scratch.ts';
+import { ReplayLibrary } from './library/replays.ts';
 import { BuiltinSkinLibrary, SkinLibrary } from './library/skins.ts';
 import { SongLibrary } from './library/songs.ts';
 
 /**
- * Access to the imported beatmap sets and skins (and the built-in skins).
+ * Access to the imported beatmap sets, skins and replays (and the built-in skins).
  * Items are named by library ids (`imported:<folder>`, `builtin:<name>`; see
  * `LibraryRef` in `@ord/core`); ids of sources this library does not hold
  * (`stable:`, `lazer:`) are simply not found. Methods reject with an {@link OrdError} for expected failures such as an
@@ -32,7 +34,12 @@ export interface LibraryService {
   /** Rejects with `NOT_FOUND` for an unknown id. Works for built-in skins as well. */
   skinManifest(id: string): Promise<SkinManifest>;
   /**
-   * Imports `.osz` / `.osk` archives; one result per path, in order, with the
+   * The imported replays, newest first; only those of the difficulty whose
+   * `.osu` file has the MD5 `beatmapMd5` when it is given.
+   */
+  listReplays(beatmapMd5?: string): Promise<ReplayInfo[]>;
+  /**
+   * Imports `.osz` / `.osk` archives and `.osr` replays; one result per path, in order, with the
    * library id of each imported item. Never rejects for a single bad file.
    */
   importPaths(paths: readonly string[]): Promise<ImportResult[]>;
@@ -90,6 +97,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   await Promise.all([
     mkdir(paths.songs, { recursive: true }),
     mkdir(paths.skins, { recursive: true }),
+    mkdir(paths.replays, { recursive: true }),
     mkdir(paths.scratch, { recursive: true }),
   ]);
   await recoverScratch(paths);
@@ -97,10 +105,12 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   const songs = new SongLibrary(paths.songs);
   const skins = new SkinLibrary(paths.skins);
   const builtinSkins = new BuiltinSkinLibrary(options.builtinSkins);
-  const [songProblems, skinProblems, builtinProblems] = await Promise.all([
+  const replays = new ReplayLibrary(paths.replays, limits.maxReplayBytes);
+  const [songProblems, skinProblems, builtinProblems, replayProblems] = await Promise.all([
     songs.load(),
     skins.load(),
     builtinSkins.load(),
+    replays.load(),
   ]);
   for (const problem of songProblems) {
     logger.warn(
@@ -114,7 +124,23 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     logger.warn(`Skin "${problem.skinId}" could not be read and was left out.`, problem.error);
   }
 
-  const importer = new Importer({ paths, limits, songs, skins });
+  for (const problem of replayProblems) {
+    logger.warn(
+      problem.kind === 'skipped'
+        ? `Replay "${problem.fileName}" could not be read and was left out.`
+        : 'The replay index was rebuilt but could not be saved.',
+      problem.error,
+    );
+  }
+
+  const importer = new Importer({
+    paths,
+    limits,
+    songs,
+    skins,
+    replays,
+    warn: (message, error) => logger.warn(message, error),
+  });
 
   return {
     listBeatmapSets: async () => songs.list().map((set) => ({ ...set, id: importedId(set.id) })),
@@ -140,6 +166,8 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       if (!manifest) throw new OrdError('NOT_FOUND', 'Skin not found.');
       return manifest;
     },
+    listReplays: async (beatmapMd5) =>
+      replays.list(beatmapMd5).map(({ id, stored }) => ({ id: importedId(id), ...stored })),
     importPaths: async (filePaths) => {
       const results: ImportResult[] = [];
       for (const filePath of filePaths) {
@@ -158,7 +186,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   };
 }
 
-/** The library id of the imported item stored in the folder `folder`. */
-function importedId(folder: string): string {
-  return formatLibraryId({ source: 'imported', id: folder });
+/** The library id of the imported item stored under `name` (its folder, or a replay's id). */
+function importedId(name: string): string {
+  return formatLibraryId({ source: 'imported', id: name });
 }
