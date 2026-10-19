@@ -8,9 +8,9 @@ A replay video studio for osu!standard. Play stable and lazer replays or an Auto
 > replay on its difficulty, with any imported or built-in skin, and control
 > the playback (pause, seek on the timeline, step frames, change the speed,
 > hide the HUD) in a 16:9 preview of the output frame. Replays are judged by
-> osu! stable's rules; mods that change the beatmap (HR, EZ, …) and
-> osu!lazer's own rules are not judged correctly yet. The layout editor and
-> video export are not there yet.
+> the rules of the client that recorded them, osu! stable's or osu!lazer's,
+> with their mods (a few lazer fun mods aside). The layout editor and video
+> export are not there yet.
 
 ## Planned features
 
