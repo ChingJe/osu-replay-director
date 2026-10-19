@@ -34,6 +34,9 @@ internal sealed class HelperState
 {
     /// <summary>The only folder the helper writes in, set by <c>helper.configure</c>.</summary>
     public string? CacheDir { get; set; }
+
+    /// <summary>The cache folder with the links in its own path followed.</summary>
+    public string? CacheDirReal { get; set; }
 }
 
 internal static class MethodJson

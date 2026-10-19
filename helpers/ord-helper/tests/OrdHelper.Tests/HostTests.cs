@@ -104,6 +104,43 @@ public sealed class HostTests : IDisposable
     }
 
     [Fact]
+    public void RefusesPathsThatLeadThroughALinkInsideTheCacheFolder()
+    {
+        using var host = new HostHarness();
+        Configure(host);
+        using var outside = new TempFolder();
+        var realmPath = folder.File("snapshot.realm");
+        SyntheticLazerRealm.Create(realmPath);
+        Directory.CreateDirectory(folder.File("sub"));
+        Links.Directory(Path.Combine(folder.Path, "sub", "link"), outside.Path);
+        Links.File(folder.File("file-link.realm"), realmPath);
+
+        var throughLink = Path.Combine(folder.Path, "sub", "link", "deeper", "index.ndjson");
+        Assert.Equal(HelperErrorCode.BadRequest, ErrorCode(host.Call(2, "lazer.readIndex", new { realmPath, outPath = throughLink })));
+        Assert.Equal(HelperErrorCode.BadRequest, ErrorCode(host.Call(3, "lazer.readIndex", new { realmPath = folder.File("file-link.realm"), outPath = folder.File("i.ndjson") })));
+        Assert.Empty(outside.Entries());
+    }
+
+    [Fact]
+    public void AcceptsTheCacheFolderUnderItsRealPath()
+    {
+        // The cache folder is named through a link (like macOS's /var → /private/var); requests
+        // may use either form.
+        using var parent = new TempFolder();
+        var linked = Path.Combine(parent.Path, "cache-link");
+        Links.Directory(linked, folder.Path);
+        using var host = new HostHarness();
+        Assert.True(host.Call(1, "helper.configure", new { cacheDir = linked }).TryGetProperty("result", out _));
+        var realmPath = folder.File("snapshot.realm");
+        SyntheticLazerRealm.Create(realmPath);
+
+        var viaReal = host.Call(2, "lazer.readIndex", new { realmPath, outPath = folder.File("a.ndjson") });
+        Assert.True(viaReal.TryGetProperty("result", out _), viaReal.ToString());
+        var viaLink = host.Call(3, "lazer.readIndex", new { realmPath = Path.Combine(linked, "snapshot.realm"), outPath = Path.Combine(linked, "b.ndjson") });
+        Assert.True(viaLink.TryGetProperty("result", out _), viaLink.ToString());
+    }
+
+    [Fact]
     public void SendsTheSchemaProblemsWithTheError()
     {
         using var host = new HostHarness();

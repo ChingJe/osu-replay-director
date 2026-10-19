@@ -16,7 +16,7 @@ internal sealed class ConfigureMethod : IHelperMethod
         var request = MethodJson.Parse(parameters, ProtocolJson.Default.ConfigureParams, Name);
         if (!Path.IsPathFullyQualified(request.CacheDir))
             throw HelperException.BadRequest($"{Name}: cacheDir must be an absolute path");
-        context.State.CacheDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.CacheDir));
+        (context.State.CacheDir, context.State.CacheDirReal) = CachePaths.Configure(request.CacheDir);
         return MethodJson.Empty;
     }
 }
