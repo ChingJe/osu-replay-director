@@ -136,14 +136,15 @@ The helper (`helpers/ord-helper`), which reads osu!lazer's database, is
 published as a self-contained program: it includes the .NET runtime and the
 packages below. Its test-only packages (xUnit) are not distributed.
 
-| Component                                                                              | Version | License    | Copyright                                       |
-| -------------------------------------------------------------------------------------- | ------- | ---------- | ----------------------------------------------- |
-| [Realm .NET](https://github.com/realm/realm-dotnet) (`Realm`, with its native library) | 20.1.0  | Apache-2.0 | Copyright Realm Inc.                            |
-| [realm-core](https://github.com/realm/realm-core) (inside Realm's native library)      | —       | Apache-2.0 | Copyright Realm Inc.; third-party notices below |
-| [MongoDB.Bson](https://github.com/mongodb/mongo-csharp-driver)                         | 2.21.0  | Apache-2.0 | Copyright © 2010-present MongoDB Inc.           |
-| [Remotion.Linq](https://github.com/re-motion/Relinq) (re-linq)                         | 2.2.0   | Apache-2.0 | Copyright (c) rubicon IT GmbH                   |
-| [OpenSSL](https://www.openssl.org/) (inside Realm's native library for Linux)          | 3.3.1   | Apache-2.0 | Copyright (c) The OpenSSL Project Authors       |
-| [.NET runtime](https://github.com/dotnet/runtime)                                      | 10.0    | MIT        | Copyright (c) .NET Foundation and Contributors  |
+| Component                                                                                                   | Version | License    | Copyright                                       |
+| ----------------------------------------------------------------------------------------------------------- | ------- | ---------- | ----------------------------------------------- |
+| [Realm .NET](https://github.com/realm/realm-dotnet) (`Realm`, with its native library)                      | 20.1.0  | Apache-2.0 | Copyright Realm Inc.                            |
+| [realm-core](https://github.com/realm/realm-core) (inside Realm's native library)                           | —       | Apache-2.0 | Copyright Realm Inc.; third-party notices below |
+| [S2 Geometry](https://github.com/google/s2geometry) (vendored in realm-core, inside Realm's native library) | —       | Apache-2.0 | Copyright Google Inc.                           |
+| [MongoDB.Bson](https://github.com/mongodb/mongo-csharp-driver)                                              | 2.21.0  | Apache-2.0 | Copyright © 2010-present MongoDB Inc.           |
+| [Remotion.Linq](https://github.com/re-motion/Relinq) (re-linq)                                              | 2.2.0   | Apache-2.0 | Copyright (c) rubicon IT GmbH                   |
+| [OpenSSL](https://www.openssl.org/) (inside Realm's native library for Linux)                               | 3.3.1   | Apache-2.0 | Copyright (c) The OpenSSL Project Authors       |
+| [.NET runtime](https://github.com/dotnet/runtime)                                                           | 10.0    | MIT        | Copyright (c) .NET Foundation and Contributors  |
 
 The .NET runtime's own third-party notices (`THIRD-PARTY-NOTICES.TXT` of the
 runtime) will ship with release builds of the helper.
@@ -296,8 +297,8 @@ DEALINGS IN THE SOFTWARE.
 
 ### Apache License 2.0
 
-Applies to lzma1, Realm .NET, realm-core, MongoDB.Bson, Remotion.Linq and
-OpenSSL, as listed above.
+Applies to lzma1, Realm .NET, realm-core, S2 Geometry, MongoDB.Bson,
+Remotion.Linq and OpenSSL, as listed above.
 
 ```
 
