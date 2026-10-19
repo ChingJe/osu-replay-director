@@ -23,6 +23,15 @@ export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.
 export const lerpPoint = (a: Point, b: Point, u: number): Vec2 =>
   point(lerp(a.x, b.x, u), lerp(a.y, b.y, u));
 
+/** Rounds to the nearest integer, halves to the even one, like C#'s `Math.Round`. */
+export function roundHalfToEven(value: number): number {
+  const floor = Math.floor(value);
+  const fraction = value - floor;
+  if (fraction < 0.5) return floor;
+  if (fraction > 0.5) return floor + 1;
+  return floor % 2 === 0 ? floor : floor + 1;
+}
+
 export function distanceSquared(a: Point, b: Point): number {
   const dx = a.x - b.x;
   const dy = a.y - b.y;

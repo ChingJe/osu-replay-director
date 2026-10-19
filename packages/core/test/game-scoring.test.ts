@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DOUBLE_TIME_RATE, clockRate } from '../src/rules/mods.ts';
-import { resultForTimingError, sliderResult } from '../src/rules/stable/judgement.ts';
+import { resultForTimingError } from '../src/rules/stable/judgement.ts';
+import { sliderResult } from '../src/rules/slider-result.ts';
+import { roundHalfToEven } from '../src/math.ts';
 import {
   accuracy,
   computeGrade,
   difficultyMultiplier,
   hitScore,
   modScoreMultiplier,
-  roundHalfToEven,
   scoringDrainSeconds,
 } from '../src/rules/stable/scoring.ts';
 import type { HitObject, Slider } from '../src/objects/types.ts';

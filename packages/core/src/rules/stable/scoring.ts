@@ -6,6 +6,7 @@
  * `OsuLegacyScoreSimulator` (Copyright (c) ppy Pty Ltd, MIT Licence).
  */
 
+import { roundHalfToEven } from '../../math.ts';
 import { hasMod } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { BaseResult, HitCounts } from '../results.ts';
@@ -64,15 +65,6 @@ export interface DifficultyMultiplierInput {
   objectCount: number;
   /** Play time in whole seconds, breaks excluded; see `scoringDrainSeconds`. */
   drainSeconds: number;
-}
-
-/** Rounds to the nearest integer, halves to the even one, like C#'s `Math.Round`. */
-export function roundHalfToEven(value: number): number {
-  const floor = Math.floor(value);
-  const fraction = value - floor;
-  if (fraction < 0.5) return floor;
-  if (fraction > 0.5) return floor + 1;
-  return floor % 2 === 0 ? floor : floor + 1;
 }
 
 /**

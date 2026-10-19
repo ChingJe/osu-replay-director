@@ -11,7 +11,7 @@ import type { Slider, SliderEvent, SliderEventKind } from '../../objects/types.t
 import type { BaseResult, HitResult } from '../results.ts';
 import type { InputSource } from '../../types.ts';
 import type { SliderRules, SliderTracker, TrackingSample } from '../types.ts';
-import { sliderPointsResult } from './judgement.ts';
+import { sliderPointsResult } from '../slider-result.ts';
 import { stableBallPosition } from './ball.ts';
 import { stableSliderTime } from './times.ts';
 
