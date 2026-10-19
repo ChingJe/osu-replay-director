@@ -16,7 +16,7 @@ import type { HitResult } from '../results.ts';
 import type { HealthProcessor, Judgement } from '../types.ts';
 import { affectsAccuracy, isBonus, lazerJudgement, maxResultOf } from './judgements.ts';
 import type { LazerJudged, LazerSliderStyle } from './judgements.ts';
-import { Tally, perfectPlay } from './score-processor.ts';
+import { Tally, perfectPlay } from './tally.ts';
 import type { LazerSpinnerRequirement } from './spinner.ts';
 
 /** Health below this after a judgement fails the player (`Precision.AlmostBigger`). */
