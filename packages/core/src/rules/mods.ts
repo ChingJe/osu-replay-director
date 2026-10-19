@@ -142,3 +142,20 @@ export function clockRate(mods: Iterable<AppliedMod>): number {
   }
   return 1;
 }
+
+/**
+ * The value of setting `name` of the mod `acronym` among `mods` (in any
+ * case), or undefined when the mod is absent or the setting is not given
+ * (it then takes its default).
+ */
+export function modSetting(
+  mods: Iterable<AppliedMod>,
+  acronym: string,
+  name: string,
+): ModSettingValue | undefined {
+  const wanted = canonicalAcronym(acronym);
+  for (const mod of mods) {
+    if (canonicalAcronym(mod.acronym) === wanted) return mod.settings?.[name];
+  }
+  return undefined;
+}

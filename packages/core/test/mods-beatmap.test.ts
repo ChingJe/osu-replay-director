@@ -1,7 +1,8 @@
 /**
- * What HR and EZ do: the difficulty settings (`difficultyWithMods`), HR's
- * mirroring of the objects, and the parts of scoring and health that look
- * at the settings. Expected values follow from the rules as documented.
+ * What HR and EZ (and lazer's DA and MR) do: the difficulty settings
+ * (`difficultyWithMods`), the mirroring of the objects, and the parts of
+ * scoring and health that look at the settings. Expected values follow
+ * from the rules as documented.
  */
 import { describe, expect, it } from 'vitest';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
@@ -50,6 +51,20 @@ describe('difficultyWithMods', () => {
     });
   });
 
+  it('sets what Difficulty Adjust sets, beyond 10 only with extended limits', () => {
+    const da = (settings: Record<string, number | boolean>) =>
+      difficultyWithMods(SETTINGS, [{ acronym: 'DA', settings }]);
+    expect(da({ overall_difficulty: 9.5, circle_size: 5 })).toEqual({
+      ...SETTINGS,
+      overallDifficulty: 9.5,
+      circleSize: 5,
+    });
+    expect(da({ approach_rate: 10.5 }).approachRate).toBe(10);
+    expect(da({ approach_rate: 10.5, extended_limits: true }).approachRate).toBe(10.5);
+    // Single precision, as lazer keeps the settings.
+    expect(da({ approach_rate: 9.3 }).approachRate).toBe(Math.fround(9.3));
+  });
+
   it('leaves the settings alone without either', () => {
     expect(difficultyWithMods(SETTINGS, applied('HD', 'DT'))).toBe(SETTINGS);
   });
@@ -90,6 +105,16 @@ describe('processBeatmap with HR and EZ', () => {
     expectPoint(slider.endPosition, plainEnd.x, 384 - plainEnd.y, 4);
     const tail = slider.events.find((event) => event.kind === 'tail')!;
     expectPoint(tail.stackedPosition, plainEnd.x, 384 - plainEnd.y, 4);
+  });
+
+  it('mirrors the objects with Mirror, left to right unless set otherwise', () => {
+    const position = (settings?: Record<string, string>) =>
+      processBeatmap(parseBeatmap(osu({ hitObjects: ['100,100,1000,1,0'] })), {
+        mods: [settings ? { acronym: 'MR', settings } : { acronym: 'MR' }],
+      }).hitObjects[0]!.position;
+    expect(position()).toEqual({ x: 412, y: 100 });
+    expect(position({ reflection: '1' })).toEqual({ x: 100, y: 284 });
+    expect(position({ reflection: '2' })).toEqual({ x: 412, y: 284 });
   });
 
   it('stacks mirrored objects up and left, like unmirrored ones', () => {

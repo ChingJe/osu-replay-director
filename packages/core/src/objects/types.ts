@@ -154,7 +154,10 @@ export interface Spinner extends HitObjectBase {
 export type HitObject = HitCircle | Slider | Spinner;
 
 export interface ProcessedDifficulty {
-  /** Settings after clamping to the ranges stable enforces. */
+  /**
+   * Settings after clamping to the ranges stable enforces (lazer's
+   * Difficulty Adjust may go beyond them).
+   */
   readonly circleSize: number;
   readonly approachRate: number;
   readonly overallDifficulty: number;
@@ -173,7 +176,7 @@ export interface ProcessedBeatmap {
   readonly formatVersion: number;
   /** Milliseconds added to every time of the file: 24 for formats before v5, otherwise 0. */
   readonly timeOffset: number;
-  /** Difficulty with the mods' changes (HR, EZ) applied. */
+  /** Difficulty with the mods' changes (HR, EZ, DA) applied. */
   readonly difficulty: ProcessedDifficulty;
   /**
    * The settings of the file before any mod changed them, clamped like

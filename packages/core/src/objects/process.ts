@@ -7,7 +7,7 @@
 import { clamp } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 import type { Beatmap, BeatmapDifficulty, HitObjectData, SliderData } from '../beatmap/types.ts';
-import { hasMod, normalizeMods } from '../rules/mods.ts';
+import { hasMod, modSetting, normalizeMods } from '../rules/mods.ts';
 import type { AppliedMod } from '../rules/mods.ts';
 import {
   approachFadeIn,
@@ -39,6 +39,7 @@ const EARLY_VERSION_TIME_OFFSET = 24;
 const FIRST_LAZER_VERSION = 128;
 
 const PLAYFIELD_CENTRE: Readonly<Vec2> = { x: 256, y: 192 };
+const PLAYFIELD_WIDTH = 512;
 const PLAYFIELD_HEIGHT = 384;
 
 /** Shallowly writable version of a processed type, for use while building it. */
@@ -64,8 +65,7 @@ function clampedSettings(settings: Readonly<BeatmapDifficulty>): BeatmapDifficul
   };
 }
 
-function processDifficulty(settings: Readonly<BeatmapDifficulty>): ProcessedDifficulty {
-  const clamped = clampedSettings(settings);
+function processDifficulty(clamped: Readonly<BeatmapDifficulty>): ProcessedDifficulty {
   const preempt = approachPreempt(clamped.approachRate);
   return {
     circleSize: clamped.circleSize,
@@ -116,17 +116,20 @@ interface Context {
   timeOffset: number;
   /** Converts a coordinate from the file to the value stable works with. */
   coordinate: (value: number) => number;
-  /** HR: objects are mirrored top to bottom. */
-  flipped: boolean;
+  /** Objects are mirrored left to right (lazer's Mirror). */
+  mirroredX: boolean;
+  /** Objects are mirrored top to bottom (HR, lazer's Mirror). */
+  mirroredY: boolean;
 }
 
 /** The playfield position of an object placed at (`x`, `y`) in the file. */
 function placedPosition(x: number, y: number, context: Context): Vec2 {
   const { coordinate } = context;
+  const placedX = coordinate(clamp(x, 0, 512));
   const placedY = coordinate(clamp(y, 0, 512));
   return {
-    x: coordinate(clamp(x, 0, 512)),
-    y: context.flipped ? PLAYFIELD_HEIGHT - placedY : placedY,
+    x: context.mirroredX ? PLAYFIELD_WIDTH - placedX : placedX,
+    y: context.mirroredY ? PLAYFIELD_HEIGHT - placedY : placedY,
   };
 }
 
@@ -134,15 +137,17 @@ function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
   const { beatmap, difficulty, timing, coordinate } = context;
   const time = data.time + context.timeOffset;
   const position = placedPosition(data.x, data.y, context);
+  const headX = coordinate(clamp(data.x, 0, 512));
   const headY = coordinate(clamp(data.y, 0, 512));
 
-  // Control points are relative to the head; HR mirrors them about it.
+  // Control points are relative to the head; mirroring reflects them about it.
   const controlPoints: Vec2[] = [{ x: 0, y: 0 }];
   for (const point of data.curvePoints) {
+    const x = coordinate(point.x) - headX;
     const y = coordinate(point.y) - headY;
     controlPoints.push({
-      x: coordinate(point.x) - position.x,
-      y: context.flipped ? -y : y,
+      x: context.mirroredX ? -x : x,
+      y: context.mirroredY ? -y : y,
     });
   }
   const path = createSliderPath(
@@ -275,22 +280,54 @@ const HARD_ROCK_RATIO = Math.fround(1.4);
 const HARD_ROCK_CS_RATIO = Math.fround(1.3);
 const EASY_RATIO = 0.5;
 const MAX_SETTING = 10;
+/** The highest setting lazer's Difficulty Adjust allows with `extended_limits`. */
+const MAX_EXTENDED_SETTING = 11;
+
+/** Lazer's Difficulty Adjust settings and the settings they set. */
+const DIFFICULTY_ADJUST_SETTINGS: readonly (readonly [string, keyof BeatmapDifficulty])[] = [
+  ['circle_size', 'circleSize'],
+  ['approach_rate', 'approachRate'],
+  ['overall_difficulty', 'overallDifficulty'],
+  ['drain_rate', 'hpDrainRate'],
+];
+
+/**
+ * The settings lazer's Difficulty Adjust (DA) sets, following
+ * `ModDifficultyAdjust` and `OsuModDifficultyAdjust` (Copyright (c) ppy Pty
+ * Ltd, MIT Licence): each one given replaces the beatmap's, in single
+ * precision, within 0 to 10 (11 with `extended_limits`).
+ */
+function difficultyAdjusted(
+  settings: Readonly<BeatmapDifficulty>,
+  mods: readonly AppliedMod[],
+): BeatmapDifficulty {
+  const max =
+    modSetting(mods, 'DA', 'extended_limits') === true ? MAX_EXTENDED_SETTING : MAX_SETTING;
+  const adjusted = { ...settings };
+  for (const [name, key] of DIFFICULTY_ADJUST_SETTINGS) {
+    const value = modSetting(mods, 'DA', name);
+    if (typeof value === 'number') adjusted[key] = Math.fround(clamp(value, 0, max));
+  }
+  return adjusted;
+}
 
 /**
  * The difficulty settings as the mods leave them, following osu!lazer's
  * `ModHardRock`, `OsuModHardRock`, `ModEasy` and `OsuModEasy` (Copyright (c)
  * ppy Pty Ltd, MIT Licence): HR multiplies CS by 1.3 and AR, OD and HP by
- * 1.4, each capped at 10; EZ halves all four. The settings are single
- * precision floats in both clients, and so are the products. The file's
- * settings are clamped to their ranges first, as stable does on loading
- * (AR 12 with EZ is AR 5). Without HR or EZ, `file` itself.
+ * 1.4, each capped at 10; EZ halves all four; lazer's DA sets them (see
+ * `difficultyAdjusted`). The settings are single precision floats in both
+ * clients, and so are the products. The file's settings are clamped to
+ * their ranges first, as stable does on loading (AR 12 with EZ is AR 5).
+ * Without HR, EZ or DA, `file` itself.
  */
 export function difficultyWithMods(
   file: Readonly<BeatmapDifficulty>,
   mods: readonly AppliedMod[],
 ): Readonly<BeatmapDifficulty> {
-  if (!hasMod(mods, 'HR') && !hasMod(mods, 'EZ')) return file;
+  if (!hasMod(mods, 'HR') && !hasMod(mods, 'EZ') && !hasMod(mods, 'DA')) return file;
   const settings = clampedSettings(file);
+  if (hasMod(mods, 'DA')) return difficultyAdjusted(settings, mods);
   if (hasMod(mods, 'HR')) {
     const harder = (value: number, ratio: number) =>
       Math.min(Math.fround(Math.fround(value) * ratio), MAX_SETTING);
@@ -312,18 +349,50 @@ export function difficultyWithMods(
   };
 }
 
+/** Lazer's Mirror `reflection` setting: horizontal (the default), vertical or both. */
+const MIRROR_REFLECTIONS: readonly (readonly [x: boolean, y: boolean])[] = [
+  [true, false],
+  [false, true],
+  [true, true],
+];
+const MIRROR_REFLECTION_NAMES = ['horizontal', 'vertical', 'both'];
+
+/**
+ * How the mods mirror the objects: HR top to bottom; lazer's Mirror (MR)
+ * left to right, top to bottom or both, by its `reflection` setting (lazer
+ * writes the index of `OsuModMirror.MirrorType`, sometimes as a string).
+ */
+function mirroring(mods: readonly AppliedMod[]): { mirroredX: boolean; mirroredY: boolean } {
+  if (hasMod(mods, 'HR')) return { mirroredX: false, mirroredY: true };
+  if (!hasMod(mods, 'MR')) return { mirroredX: false, mirroredY: false };
+  const setting = modSetting(mods, 'MR', 'reflection');
+  const name = typeof setting === 'string' ? setting.toLowerCase() : '';
+  const index =
+    typeof setting === 'number'
+      ? setting
+      : MIRROR_REFLECTION_NAMES.includes(name)
+        ? MIRROR_REFLECTION_NAMES.indexOf(name)
+        : Number(setting ?? 0);
+  const [mirroredX, mirroredY] = MIRROR_REFLECTIONS[index] ?? MIRROR_REFLECTIONS[0]!;
+  return { mirroredX, mirroredY };
+}
+
 /**
  * Processes a parsed beatmap into playable hit objects, with the effects of
- * `options.mods` on the beatmap itself: the settings HR and EZ change (see
- * `difficultyWithMods`), and HR's mirroring of every object top to bottom
- * (before stacking, as osu!lazer's `OsuModHardRock` does). The input is not
+ * `options.mods` on the beatmap itself: the settings HR, EZ and DA change
+ * (see `difficultyWithMods`), and the mirroring of every object by HR (top
+ * to bottom) and lazer's Mirror (see `mirroring`), before stacking, as
+ * osu!lazer's `OsuModHardRock` and `OsuModMirror` do. The input is not
  * modified.
  */
 export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): ProcessedBeatmap {
   const mods = normalizeMods(options.mods ?? []);
   const timeOffset = beatmap.formatVersion < EARLY_VERSION_LIMIT ? EARLY_VERSION_TIME_OFFSET : 0;
   const settings = difficultyWithMods(beatmap.difficulty, mods);
-  const difficulty = processDifficulty(settings);
+  // The mods' settings are already in range (Difficulty Adjust may go beyond stable's).
+  const difficulty = processDifficulty(
+    settings === beatmap.difficulty ? clampedSettings(settings) : settings,
+  );
   const timing = createTimingLookup(beatmap.timingPoints, timeOffset);
   const context: Context = {
     beatmap,
@@ -331,7 +400,7 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     timing,
     timeOffset,
     coordinate: beatmap.formatVersion >= FIRST_LAZER_VERSION ? (value) => value : Math.trunc,
-    flipped: hasMod(mods, 'HR'),
+    ...mirroring(mods),
   };
 
   // Hand-edited files can list objects out of order. Array.prototype.sort is
@@ -412,7 +481,9 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     timeOffset,
     difficulty,
     baseDifficulty:
-      settings === beatmap.difficulty ? difficulty : processDifficulty(beatmap.difficulty),
+      settings === beatmap.difficulty
+        ? difficulty
+        : processDifficulty(clampedSettings(beatmap.difficulty)),
     timing,
     breaks,
     hitObjects,
