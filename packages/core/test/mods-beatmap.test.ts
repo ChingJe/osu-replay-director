@@ -51,7 +51,7 @@ describe('difficultyWithMods', () => {
     });
   });
 
-  it('sets what Difficulty Adjust sets, beyond 10 only with extended limits', () => {
+  it('sets what Difficulty Adjust sets, beyond 0 to 10 only with extended limits', () => {
     const da = (settings: Record<string, number | boolean>) =>
       difficultyWithMods(SETTINGS, [{ acronym: 'DA', settings }]);
     expect(da({ overall_difficulty: 9.5, circle_size: 5 })).toEqual({
@@ -61,6 +61,11 @@ describe('difficultyWithMods', () => {
     });
     expect(da({ approach_rate: 10.5 }).approachRate).toBe(10);
     expect(da({ approach_rate: 10.5, extended_limits: true }).approachRate).toBe(10.5);
+    // Extended limits also let the approach rate go down to -10, nothing else below 0.
+    expect(da({ approach_rate: -5 }).approachRate).toBe(0);
+    expect(da({ approach_rate: -5, extended_limits: true }).approachRate).toBe(-5);
+    expect(da({ approach_rate: -12, extended_limits: true }).approachRate).toBe(-10);
+    expect(da({ circle_size: -5, extended_limits: true }).circleSize).toBe(0);
     // Single precision, as lazer keeps the settings.
     expect(da({ approach_rate: 9.3 }).approachRate).toBe(Math.fround(9.3));
   });

@@ -283,6 +283,9 @@ const MAX_SETTING = 10;
 /** The highest setting lazer's Difficulty Adjust allows with `extended_limits`. */
 const MAX_EXTENDED_SETTING = 11;
 
+/** The lowest approach rate lazer's Difficulty Adjust allows with `extended_limits`. */
+const MIN_EXTENDED_APPROACH_RATE = -10;
+
 /** Lazer's Difficulty Adjust settings and the settings they set. */
 const DIFFICULTY_ADJUST_SETTINGS: readonly (readonly [string, keyof BeatmapDifficulty])[] = [
   ['circle_size', 'circleSize'],
@@ -295,18 +298,20 @@ const DIFFICULTY_ADJUST_SETTINGS: readonly (readonly [string, keyof BeatmapDiffi
  * The settings lazer's Difficulty Adjust (DA) sets, following
  * `ModDifficultyAdjust` and `OsuModDifficultyAdjust` (Copyright (c) ppy Pty
  * Ltd, MIT Licence): each one given replaces the beatmap's, in single
- * precision, within 0 to 10 (11 with `extended_limits`).
+ * precision, within 0 to 10; with `extended_limits` up to 11, and the
+ * approach rate down to -10.
  */
 function difficultyAdjusted(
   settings: Readonly<BeatmapDifficulty>,
   mods: readonly AppliedMod[],
 ): BeatmapDifficulty {
-  const max =
-    modSetting(mods, 'DA', 'extended_limits') === true ? MAX_EXTENDED_SETTING : MAX_SETTING;
+  const extended = modSetting(mods, 'DA', 'extended_limits') === true;
+  const max = extended ? MAX_EXTENDED_SETTING : MAX_SETTING;
   const adjusted = { ...settings };
   for (const [name, key] of DIFFICULTY_ADJUST_SETTINGS) {
     const value = modSetting(mods, 'DA', name);
-    if (typeof value === 'number') adjusted[key] = Math.fround(clamp(value, 0, max));
+    const min = extended && key === 'approachRate' ? MIN_EXTENDED_APPROACH_RATE : 0;
+    if (typeof value === 'number') adjusted[key] = Math.fround(clamp(value, min, max));
   }
   return adjusted;
 }
