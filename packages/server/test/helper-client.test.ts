@@ -1,0 +1,324 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { HelperClient, HelperError } from '../src/helper/client.ts';
+import type { HelperClientOptions } from '../src/helper/client.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const FAKE_HELPER = fileURLToPath(
+  new URL('../../../test-support/fake-helper.mjs', import.meta.url),
+);
+
+/** The behaviours of `test-support/fake-helper.mjs`. */
+interface FakeBehaviour {
+  protocol?: number;
+  exitAtStart?: number;
+  silent?: boolean;
+  stderr?: string;
+  delayMs?: Record<string, number>;
+  errors?: Record<string, { code: string; message: string; data?: unknown }>;
+  crashOn?: string;
+  garbageOn?: string;
+  hangOn?: string;
+  progress?: number;
+  ignoreShutdown?: boolean;
+  record?: string;
+}
+
+let root: string;
+let clients: HelperClient[];
+let logs: string[];
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  clients = [];
+  logs = [];
+});
+
+afterEach(async () => {
+  // Leave no helper processes behind, whatever the test did.
+  await Promise.all(clients.map((client) => client.close()));
+  await removeTempRoot(root);
+});
+
+function fakeClient(
+  behaviour: FakeBehaviour = {},
+  options: Partial<HelperClientOptions> = {},
+): HelperClient {
+  const client = new HelperClient({
+    executable: process.execPath,
+    args: [FAKE_HELPER, JSON.stringify(behaviour)],
+    cacheDir: root,
+    log: (message) => logs.push(message),
+    ...options,
+  });
+  clients.push(client);
+  return client;
+}
+
+const readIndexParams = () => ({
+  realmPath: path.join(root, 'snapshot.realm'),
+  outPath: path.join(root, 'lazer-index.ndjson'),
+});
+
+async function errorOf(promise: Promise<unknown>): Promise<HelperError> {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(HelperError);
+    return error as HelperError;
+  }
+  throw new Error('expected the promise to fail');
+}
+
+async function recorded(
+  file: string,
+): Promise<{ id?: number; method: string; params?: unknown }[]> {
+  const text = await readFile(file, 'utf8');
+  return text
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => JSON.parse(line) as { id?: number; method: string; params?: unknown });
+}
+
+/** Waits (up to 5 s) until `condition` holds. */
+async function until(condition: () => Promise<boolean>): Promise<void> {
+  const deadline = Date.now() + 5_000;
+  while (!(await condition())) {
+    if (Date.now() > deadline) throw new Error('timed out waiting');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+describe('HelperClient', () => {
+  it('starts the helper, checks its protocol, configures it and sends requests', async () => {
+    const record = path.join(root, 'record.ndjson');
+    const client = fakeClient({ record, stderr: 'hello from stderr' });
+    const result = await client.readLazerIndex(readIndexParams());
+    expect(result.counts.beatmaps).toBe(2);
+    expect((result as unknown as { echo: unknown }).echo).toEqual(readIndexParams());
+    const messages = await recorded(record);
+    expect(messages.map((m) => m.method)).toEqual([
+      'helper.hello',
+      'helper.configure',
+      'lazer.readIndex',
+    ]);
+    expect(messages[0]!.params).toEqual({ protocol: 1 });
+    expect(messages[1]!.params).toEqual({ cacheDir: root });
+    expect(client.unavailableReason).toBeNull();
+    expect(logs).toContain('[helper] hello from stderr');
+    expect(logs.some((line) => line.startsWith('Helper fake started'))).toBe(true);
+  });
+
+  it('starts one process for concurrent first requests', async () => {
+    const record = path.join(root, 'record.ndjson');
+    const client = fakeClient({ record });
+    await Promise.all([
+      client.readLazerIndex(readIndexParams()),
+      client.readLazerIndex(readIndexParams()),
+    ]);
+    const methods = (await recorded(record)).map((m) => m.method);
+    expect(methods.filter((m) => m === 'helper.hello')).toHaveLength(1);
+  });
+
+  it('passes progress notifications to the request they belong to', async () => {
+    const client = fakeClient({ progress: 3 });
+    const progress: number[] = [];
+    await client.readLazerIndex(readIndexParams(), { onProgress: (p) => progress.push(p.done) });
+    expect(progress).toEqual([1, 2, 3]);
+  });
+
+  it("passes the helper's errors on with their code and data", async () => {
+    const client = fakeClient({
+      errors: {
+        'lazer.readIndex': {
+          code: 'REALM_SCHEMA_UNSUPPORTED',
+          message: 'missing things',
+          data: { missing: ['Beatmap.StarRating'] },
+        },
+      },
+    });
+    const error = await errorOf(client.readLazerIndex(readIndexParams()));
+    expect(error.code).toBe('REALM_SCHEMA_UNSUPPORTED');
+    expect(error.data).toEqual({ missing: ['Beatmap.StarRating'] });
+    // An error answer is not a crash: the helper stays usable.
+    expect(client.unavailableReason).toBeNull();
+    await expect(client.readLazerIndex(readIndexParams())).rejects.toThrow('missing things');
+  });
+
+  it('treats an unknown error code as INTERNAL', async () => {
+    const client = fakeClient({
+      errors: { 'lazer.readIndex': { code: 'SOMETHING_NEW', message: 'new' } },
+    });
+    expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('INTERNAL');
+  });
+
+  describe('when the helper cannot be used', () => {
+    it('is unavailable without an executable', async () => {
+      const client = fakeClient({}, { executable: path.join(root, 'no-such-helper'), args: [] });
+      expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('UNAVAILABLE');
+      expect(client.unavailableReason).toBe('missing');
+      const none = fakeClient({}, { executable: null });
+      await expect(none.start()).rejects.toThrow(HelperError);
+      expect(none.unavailableReason).toBe('missing');
+    });
+
+    it('is unavailable when the executable cannot run', async () => {
+      // A file that exists but is not a program.
+      const notAProgram = path.join(root, 'not-a-program');
+      await writeFile(notAProgram, 'text');
+      const client = fakeClient({}, { executable: notAProgram, args: [] });
+      expect((await errorOf(client.start())).code).toBe('UNAVAILABLE');
+      expect(client.unavailableReason).toBe('startFailed');
+    });
+
+    it('is unavailable when the process ends at start', async () => {
+      const client = fakeClient({ exitAtStart: 1 });
+      expect((await errorOf(client.start())).code).toBe('UNAVAILABLE');
+      expect(client.unavailableReason).toBe('startFailed');
+      // It stays off; no new process is started for later requests.
+      expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('UNAVAILABLE');
+    });
+
+    it('is unavailable when the handshake gets no answer', async () => {
+      const client = fakeClient({ silent: true }, { timeoutMs: 300 });
+      expect((await errorOf(client.start())).code).toBe('UNAVAILABLE');
+      expect(client.unavailableReason).toBe('startFailed');
+    });
+
+    it('is unavailable when the protocol version differs', async () => {
+      const client = fakeClient({ protocol: 99 });
+      expect((await errorOf(client.start())).code).toBe('UNAVAILABLE');
+      expect(client.unavailableReason).toBe('versionMismatch');
+      expect(logs.some((line) => line.includes('protocol 99'))).toBe(true);
+    });
+
+    it('can be tried again after resetAvailability', async () => {
+      const client = fakeClient({ exitAtStart: 1 });
+      await expect(client.start()).rejects.toThrow(HelperError);
+      client.resetAvailability();
+      expect(client.unavailableReason).toBeNull();
+      await expect(client.start()).rejects.toThrow(HelperError);
+      expect(client.unavailableReason).toBe('startFailed');
+    });
+  });
+
+  describe('when the helper crashes', () => {
+    it('fails the request in flight and restarts for the next one', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const client = fakeClient({ crashOn: 'lazer.readIndex', record });
+      const error = await errorOf(client.readLazerIndex(readIndexParams()));
+      expect(error.code).toBe('EXITED');
+      expect(client.unavailableReason).toBeNull();
+      await expect(client.readLazerIndex(readIndexParams())).rejects.toThrow(HelperError);
+      const hellos = (await recorded(record)).filter((m) => m.method === 'helper.hello');
+      expect(hellos).toHaveLength(2);
+    });
+
+    it('gives up after three restarts within five minutes', async () => {
+      let now = 0;
+      const client = fakeClient({ crashOn: 'lazer.readIndex' }, { now: () => now });
+      for (let crash = 1; crash <= 3; crash++) {
+        expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('EXITED');
+        expect(client.unavailableReason).toBeNull();
+        now += 60_000;
+      }
+      expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('EXITED');
+      expect(client.unavailableReason).toBe('crashed');
+      expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('UNAVAILABLE');
+    });
+
+    it('forgets crashes older than five minutes', async () => {
+      let now = 0;
+      const client = fakeClient({ crashOn: 'lazer.readIndex' }, { now: () => now });
+      for (let crash = 1; crash <= 6; crash++) {
+        await expect(client.readLazerIndex(readIndexParams())).rejects.toThrow(HelperError);
+        now += 120_000;
+      }
+      expect(client.unavailableReason).toBeNull();
+    });
+
+    it('stops a helper that writes something other than messages', async () => {
+      const client = fakeClient({ garbageOn: 'lazer.readIndex' });
+      expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('EXITED');
+      expect(logs.some((line) => line.includes('invalid message'))).toBe(true);
+    });
+  });
+
+  describe('when a request takes long', () => {
+    it('times out, stops the helper and starts a new one for the next request', async () => {
+      const client = fakeClient({ delayMs: { 'lazer.readIndex': 5_000 } });
+      await client.start();
+      const started = Date.now();
+      const error = await errorOf(client.readLazerIndex(readIndexParams(), { timeoutMs: 200 }));
+      expect(error.code).toBe('TIMEOUT');
+      expect(Date.now() - started).toBeLessThan(3_000);
+      expect(client.unavailableReason).toBeNull();
+    });
+
+    it('cancels a request: it fails at once and the helper is told', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const client = fakeClient({ hangOn: 'lazer.readIndex', record });
+      await client.start();
+      const controller = new AbortController();
+      const request = client.readLazerIndex(readIndexParams(), { signal: controller.signal });
+      await until(async () => (await recorded(record)).some((m) => m.method === 'lazer.readIndex'));
+      controller.abort();
+      expect((await errorOf(request)).code).toBe('CANCELLED');
+      // The helper keeps working for the next request.
+      await expect(
+        client.request('lazer.readIndex', readIndexParams(), { timeoutMs: 200 }),
+      ).rejects.toThrow(HelperError);
+      const cancels = (await recorded(record)).filter((m) => m.method === '$/cancel');
+      expect(cancels).toHaveLength(1);
+    });
+
+    it('does not send a request whose signal is already aborted', async () => {
+      const client = fakeClient();
+      const controller = new AbortController();
+      controller.abort();
+      const error = await errorOf(
+        client.readLazerIndex(readIndexParams(), { signal: controller.signal }),
+      );
+      expect(error.code).toBe('CANCELLED');
+    });
+  });
+
+  describe('close', () => {
+    it('shuts the helper down and refuses further requests', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const client = fakeClient({ record });
+      await client.start();
+      await client.close();
+      expect((await recorded(record)).at(-1)?.method).toBe('helper.shutdown');
+      expect(client.unavailableReason).toBe('closed');
+      expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('UNAVAILABLE');
+      client.resetAvailability();
+      expect(client.unavailableReason).toBe('closed');
+    });
+
+    it('kills a helper that does not end after shutdown', async () => {
+      const client = fakeClient({ ignoreShutdown: true }, { shutdownGraceMs: 200 });
+      await client.start();
+      const started = Date.now();
+      await client.close();
+      expect(Date.now() - started).toBeLessThan(3_000);
+      expect(logs.some((line) => line.includes('killing it'))).toBe(true);
+    });
+
+    it('fails the requests still in flight', async () => {
+      const client = fakeClient({ hangOn: 'lazer.readIndex' });
+      await client.start();
+      const request = client.readLazerIndex(readIndexParams());
+      await client.close();
+      expect((await errorOf(request)).code).toBe('EXITED');
+    });
+
+    it('does nothing when the helper never started', async () => {
+      const client = fakeClient();
+      await client.close();
+      expect(client.unavailableReason).toBe('closed');
+    });
+  });
+});
