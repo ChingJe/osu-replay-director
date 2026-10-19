@@ -165,26 +165,36 @@ describe('the judgement of a replay', () => {
   });
 
   it("does not call lazer's Autopilot approximate: lazer records its cursor", () => {
-    const notices = replayNotices({ client: 'lazer', mods: [{ acronym: 'AP' }] });
-    expect(notices.map((notice) => notice.label)).toEqual(["Judged by stable's rules"]);
+    expect(replayNotices({ client: 'lazer', mods: [{ acronym: 'AP' }] })).toEqual([]);
   });
 
-  it("says that lazer replays are judged by stable's rules", () => {
-    const notices = replayNotices({ client: 'lazer', mods: [{ acronym: 'DA' }] });
-    expect(notices.map((notice) => notice.label)).toEqual([
-      "Judged by stable's rules",
-      'DA: judgement later',
-    ]);
+  it("judges lazer replays by lazer's rules, with lazer's mods", () => {
+    expect(
+      replayNotices({
+        client: 'lazer',
+        mods: [{ acronym: 'DA', settings: { approach_rate: 9.5 } }, { acronym: 'CL' }],
+      }),
+    ).toEqual([]);
+    const notices = replayNotices({ client: 'lazer', mods: [{ acronym: 'WU' }] });
+    expect(notices.map((notice) => notice.label)).toEqual(['WU: judgement later']);
   });
 
-  it("plays every replay by stable's rules for its mods, with the mods' clock rate", () => {
+  it('plays every replay by the rules of its client, with the mods’ clock rate', () => {
     const lazerDt = replayRules({
+      client: 'lazer',
       mods: [{ acronym: 'DT', settings: { speed_change: 1.3 } }],
       version: 30_000_016,
+      timestamp: Date.UTC(2026, 0, 1),
     });
-    expect(lazerDt.client).toBe('stable');
+    expect(lazerDt.client).toBe('lazer');
     expect(clockRate(lazerDt.mods)).toBe(1.3);
-    const stableHt = replayRules({ mods: [{ acronym: 'HT' }, { acronym: 'CL' }], version: 1 });
+    const stableHt = replayRules({
+      client: 'stable',
+      mods: [{ acronym: 'HT' }, { acronym: 'CL' }],
+      version: 1,
+      timestamp: 0,
+    });
+    expect(stableHt.client).toBe('stable');
     expect(clockRate(stableHt.mods)).toBe(0.75);
   });
 });

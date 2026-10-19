@@ -16,12 +16,6 @@ import type { AppliedMod, Replay, ReplayInfo, RuleSet, RulesClient } from '@ord/
 import { fetchBytes } from '../fetch.ts';
 import { PlayLoadError } from './load.ts';
 
-/**
- * Whose rules replays are played by. The rules of osu!lazer do not exist
- * yet, so lazer replays are judged by stable's too (see {@link replayNotices}).
- */
-const REPLAY_RULES: RulesClient = 'stable';
-
 /** Something about a replay's judgement worth telling the user, in a short and a long form. */
 export interface ReplayNotice {
   readonly label: string;
@@ -34,14 +28,7 @@ export function replayNotices(replay: {
   readonly mods: readonly AppliedMod[];
 }): ReplayNotice[] {
   const notices: ReplayNotice[] = [];
-  if (replay.client === 'lazer') {
-    notices.push({
-      label: "Judged by stable's rules",
-      detail:
-        "osu!lazer's judgement is not supported yet: this replay is judged by osu! stable's rules, so the results may differ from the game.",
-    });
-  }
-  const unjudged = unsupportedMods(replay.mods, REPLAY_RULES);
+  const unjudged = unsupportedMods(replay.mods, replay.client);
   if (unjudged.length > 0) {
     const list = unjudged.join(', ');
     notices.push({
@@ -50,7 +37,7 @@ export function replayNotices(replay: {
     });
   }
   // Lazer records the cursor its Autopilot moved; only stable's is rebuilt.
-  const approximated = replay.client === 'stable' ? approximateMods(replay.mods, REPLAY_RULES) : [];
+  const approximated = replay.client === 'stable' ? approximateMods(replay.mods, 'stable') : [];
   if (approximated.length > 0) {
     const list = approximated.join(', ');
     notices.push({
@@ -58,7 +45,7 @@ export function replayNotices(replay: {
       detail: `The game does not record the cursor of ${list} in a replay: it is rebuilt from Auto's, so the results may differ from the game.`,
     });
   }
-  const unverified = unverifiedMods(replay.mods, REPLAY_RULES);
+  const unverified = unverifiedMods(replay.mods, replay.client);
   if (unverified.length > 0) {
     const list = unverified.join(', ');
     notices.push({
@@ -69,9 +56,19 @@ export function replayNotices(replay: {
   return notices;
 }
 
-/** The rules a replay is played by (`REPLAY_RULES`), for its mods and version. */
-export function replayRules(replay: Pick<Replay, 'mods' | 'version'>): RuleSet {
-  return createRules({ client: REPLAY_RULES, mods: replay.mods, replayVersion: replay.version });
+/**
+ * The rules a replay is played by: those of the client that recorded it,
+ * for its mods, version and the time it was played.
+ */
+export function replayRules(
+  replay: Pick<Replay, 'client' | 'mods' | 'version' | 'timestamp'>,
+): RuleSet {
+  return createRules({
+    client: replay.client,
+    mods: replay.mods,
+    replayVersion: replay.version,
+    playedAt: replay.timestamp,
+  });
 }
 
 /** Fetches and reads an imported replay. Throws `PlayLoadError` when it cannot be read. */
