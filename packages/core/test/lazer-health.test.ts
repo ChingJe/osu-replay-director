@@ -4,7 +4,7 @@ import type { GameFrame } from '../src/game/types.ts';
 import type { AppliedMod } from '../src/rules/mods.ts';
 import { lazerCombos } from '../src/rules/lazer/health.ts';
 import { makeMap } from './game-helpers.ts';
-import { frame, lazerGame, play, tap } from './lazer-helpers.ts';
+import { frame, lazerGame, play, results, tap } from './lazer-helpers.ts';
 import { applied } from './mods.ts';
 
 /** Circles every 500 ms from 1000, along y = 100. */
@@ -121,6 +121,62 @@ describe("lazer's health", () => {
 });
 
 describe('the fail conditions of lazer’s mods', () => {
+  // A hit on a circle misses the earlier circles still waiting first
+  // (StartTimeOrderedHitPolicy). When such a miss fails the play, lazer's
+  // HealthProcessor marks every later result as failed at judgement and
+  // ScoreProcessor skips those: the hit that caused the miss is not counted.
+  /** Circles at 1000 and 1100, the second hit at 1080 while the first waits. */
+  const pair = { hitObjects: ['100,100,1000,1,0', '300,100,1100,1,0'] };
+  const hitSecond = (mods: readonly AppliedMod[]) => {
+    const game = lazerGame(pair, mods);
+    const events = play(game, tap(1080, 300, 100));
+    return { game, events };
+  };
+
+  it('drop the hit whose forced miss fails Sudden Death or Perfect', () => {
+    for (const mod of ['SD', 'PF']) {
+      const { game, events } = hitSecond(applied(mod));
+      expect(game.failed).toBe(true);
+      expect(results(events)).toEqual([[0, 0]]);
+      expect(game.statistics).toEqual({ 0: 1 });
+      expect(game.combo).toBe(0);
+    }
+    const { game, events } = hitSecond([]);
+    expect(game.failed).toBe(false);
+    expect(results(events)).toEqual([
+      [0, 0],
+      [1, 300],
+    ]);
+  });
+
+  it('drop the hit whose forced miss empties the bar', () => {
+    /** `misses` circles missed, then the pair of `hitSecond` after them. */
+    const playWith = (misses: number) => {
+      const end = 1000 + misses * 500;
+      const objects = Array.from(
+        { length: misses },
+        (_v, i) => `${100 + i * 10},50,${1000 + i * 500},1,0`,
+      );
+      objects.push(`100,100,${end},1,0`, `300,100,${end + 100},1,0`);
+      const game = lazerGame({ hp: 10, hitObjects: objects });
+      const frames: GameFrame[] = [];
+      for (let time = 1200; time < end; time += 500) frames.push(frame(time, 0, 0));
+      frames.push(...tap(end + 80, 300, 100));
+      play(game, frames);
+      return game;
+    };
+    let misses = 0;
+    while (misses < 20 && !playWith(misses).failed) misses++;
+    // The forced miss is the one that fails: one fewer, and the hit counts.
+    expect(misses).toBeGreaterThan(0);
+    expect(misses).toBeLessThan(20);
+    const failed = playWith(misses);
+    expect(failed.statistics).toEqual({ 0: misses + 1 });
+    const survived = playWith(misses - 1);
+    expect(survived.failed).toBe(false);
+    expect(survived.statistics).toEqual({ 0: misses, 300: 1 });
+  });
+
   it('fail Perfect on a missed slider tail', () => {
     // A slider from 1000 to 2000: the head and tick are hit, the key goes up before the tail.
     const slider = { hitObjects: ['100,100,1000,2,0,L|380:100,1,280'] };

@@ -102,6 +102,10 @@ export class Clicks {
       events.push({ type: 'shake', time, objectIndex: object.index, reason: click.reason });
       return;
     }
+    // A miss that fails the play ends it: the target is not judged. Lazer
+    // judges the target all the same, but its ScoreProcessor skips every
+    // result that comes after a fail (`FailedAtJudgement`), which is the
+    // same as not judging it.
     for (const missed of click.missedBefore ?? []) {
       if (this.judge.ended) return;
       if (this.isPending(missed)) this.judgeTarget(missed, 0, null, time, events);
