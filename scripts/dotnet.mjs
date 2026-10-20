@@ -100,13 +100,9 @@ export function runDotnet(dotnet, args, env = {}) {
   });
 }
 
-/**
- * Publishes a self-contained build of `project` for `rid` into `outDir` (emptied first, so no
- * file of an earlier build stays behind).
- */
-export function publish(dotnet, project, rid, outDir) {
-  rmSync(outDir, { recursive: true, force: true });
-  return runDotnet(dotnet, [
+/** The arguments of `dotnet publish` for a self-contained build of `project` for `rid`. */
+function publishArgs(project, rid, outDir) {
+  return [
     'publish',
     project,
     '-c',
@@ -117,12 +113,34 @@ export function publish(dotnet, project, rid, outDir) {
     '-o',
     outDir,
     '--disable-build-servers',
-  ]);
+  ];
+}
+
+/**
+ * Publishes a self-contained build of `project` for `rid` into `outDir` (emptied first, so no
+ * file of an earlier build stays behind).
+ */
+export function publish(dotnet, project, rid, outDir) {
+  rmSync(outDir, { recursive: true, force: true });
+  return runDotnet(dotnet, publishArgs(project, rid, outDir));
+}
+
+/** Build settings in the helper's folder that MSBuild or NuGet read besides the project. */
+function isBuildSetting(name) {
+  const lower = name.toLowerCase();
+  return (
+    lower.startsWith('directory.build.') ||
+    lower === 'directory.packages.props' ||
+    lower === 'global.json' ||
+    lower === 'nuget.config'
+  );
 }
 
 /** The files a build of the helper depends on, relative to its folder. */
 function helperInputs() {
-  const files = ['Directory.Build.props', 'Directory.Packages.props', 'global.json'];
+  const files = readdirSync(helperDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && isBuildSetting(entry.name))
+    .map((entry) => entry.name);
   const walk = (relative) => {
     for (const entry of readdirSync(path.join(helperDir, relative), { withFileTypes: true })) {
       const child = path.join(relative, entry.name);
@@ -134,9 +152,12 @@ function helperInputs() {
   return files.sort();
 }
 
-/** A hash of the inputs of the helper's build for `rid` with the SDK `sdk`. */
+const HELPER_PROJECT = path.join('src', 'OrdHelper', 'OrdHelper.csproj');
+
+/** A hash of everything the helper's build for `rid` with the SDK `sdk` depends on. */
 function helperInputHash(rid, sdk) {
-  const hash = createHash('sha256').update(`${rid}\n${sdk}\n`);
+  const args = publishArgs(HELPER_PROJECT, rid, '<out>').join(' ');
+  const hash = createHash('sha256').update(`${rid}\n${sdk}\n${args}\n`);
   for (const file of helperInputs()) {
     hash.update(`${file.split(path.sep).join('/')}\n`);
     hash.update(readFileSync(path.join(helperDir, file)));
@@ -144,30 +165,50 @@ function helperInputHash(rid, sdk) {
   return hash.digest('hex');
 }
 
-const STAMP_FILE = '.build-stamp';
+/** The files of a build folder, relative and `/`-separated, without the stamp. */
+function buildFiles(outDir) {
+  return readdirSync(outDir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name !== STAMP_FILE)
+    .map((entry) => path.relative(outDir, path.join(entry.parentPath, entry.name)))
+    .map((file) => file.split(path.sep).join('/'))
+    .sort();
+}
 
 /**
- * Publishes the helper for `rid` into `dist/<rid>`, unless the build there was made from the
- * same sources with the same SDK (recorded in `.build-stamp`). Skipping matters beyond speed:
- * republishing empties the folder, which fails on Windows while a helper from it is running.
+ * The stamp of a build folder, recording what it was built from and the files it holds. It is
+ * build bookkeeping, not part of the helper: packaging (stage 6) must leave it out.
+ */
+const STAMP_FILE = '.build-stamp';
+
+/** Whether `outDir` holds a complete build made from `inputs`. */
+function upToDate(outDir, inputs) {
+  try {
+    const stamp = JSON.parse(readFileSync(path.join(outDir, STAMP_FILE), 'utf8'));
+    if (stamp.inputs !== inputs || !Array.isArray(stamp.files)) return false;
+    return stamp.files.every((file) => existsSync(path.join(outDir, file)));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Publishes the helper for `rid` into `dist/<rid>`, unless the build there is complete and was
+ * made from the same sources, build settings, publish arguments and SDK (recorded in
+ * `.build-stamp`). Skipping matters beyond speed: republishing empties the folder, which fails
+ * on Windows while a helper from it is running.
  * @returns {Promise<number>} the exit code (0 when up to date)
  */
 export async function publishHelper(dotnet, rid, sdk) {
   const outDir = path.join(helperDist, rid);
-  const stamp = path.join(outDir, STAMP_FILE);
   const inputs = helperInputHash(rid, sdk);
-  if (existsSync(helperExecutable(rid)) && existsSync(stamp)) {
-    if (readFileSync(stamp, 'utf8').trim() === inputs) {
-      console.log(`The helper for ${rid} is up to date`);
-      return 0;
-    }
+  if (upToDate(outDir, inputs)) {
+    console.log(`The helper for ${rid} is up to date`);
+    return 0;
   }
-  const code = await publish(
-    dotnet,
-    path.join('src', 'OrdHelper', 'OrdHelper.csproj'),
-    rid,
-    outDir,
-  );
-  if (code === 0) writeFileSync(stamp, `${inputs}\n`);
+  const code = await publish(dotnet, HELPER_PROJECT, rid, outDir);
+  if (code === 0) {
+    const stamp = { inputs, files: buildFiles(outDir) };
+    writeFileSync(path.join(outDir, STAMP_FILE), `${JSON.stringify(stamp)}\n`);
+  }
   return code;
 }
