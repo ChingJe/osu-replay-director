@@ -115,17 +115,23 @@ export class SongsListing {
 /**
  * One set from two `osu!.db` folder names that are one folder on disk (they
  * differ only in case): the difficulties of both, sorted by file name, with
- * a file that both list (in any case) once, as `later` describes it.
+ * the set's title, artist and creator taken from the first, as for any set.
+ *
+ * `osu!.db` does not say which of the two names is current, so when both list
+ * a file (in any case) the choice is only made stable: the entry of `second`,
+ * the folder name that comes later in code-unit order (the order
+ * {@link setsFromOsuDb} returns sets in), is kept.
  */
-function mergeSets(earlier: BeatmapSetMeta, later: BeatmapSetMeta): BeatmapSetMeta {
+function mergeSets(first: BeatmapSetMeta, second: BeatmapSetMeta): BeatmapSetMeta {
   const byFile = new Map<string, DifficultyInfo>();
-  for (const difficulty of [...earlier.difficulties, ...later.difficulties]) {
+  for (const difficulty of [...first.difficulties, ...second.difficulties]) {
     byFile.set(foldName(difficulty.filename), difficulty);
   }
   const difficulties = [...byFile.values()].sort((a, b) =>
     compareCodeUnits(a.filename, b.filename),
   );
-  return { ...earlier, difficulties };
+  const head = difficulties[0]!;
+  return { title: head.title, artist: head.artist, creator: head.creator, difficulties };
 }
 
 /** Reads the Songs folder's listing; null when it cannot be read. */

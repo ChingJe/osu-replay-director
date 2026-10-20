@@ -280,17 +280,17 @@ describe('scanStable', () => {
   });
 
   it('merges the sets of osu!.db folder names that differ only in case, once per file', async () => {
+    // The lower-case name sorts after the folder's own spelling, so its sets come second.
+    const second = install.folders.alpha.toLowerCase();
+    const first = install.folders.alpha;
     await writeFile(
       path.join(install.root, 'osu!.db'),
       osuDbFile({
         entries: [
-          {
-            folder: install.folders.alpha.toLowerCase(),
-            osuFile: 'alpha.osu',
-            md5: 'a'.repeat(32),
-          },
-          { folder: install.folders.alpha, osuFile: 'ALPHA.osu', md5: 'b'.repeat(32) },
-          { folder: install.folders.alpha, osuFile: 'extra.osu', md5: 'c'.repeat(32) },
+          { folder: second, osuFile: 'alpha.osu', md5: 'a'.repeat(32), title: 'Second' },
+          { folder: second, osuFile: 'aaa.osu', md5: 'd'.repeat(32), title: 'Head' },
+          { folder: first, osuFile: 'ALPHA.osu', md5: 'b'.repeat(32), title: 'First' },
+          { folder: first, osuFile: 'extra.osu', md5: 'c'.repeat(32), title: 'First' },
         ],
       }),
     );
@@ -298,11 +298,14 @@ describe('scanStable', () => {
     const alpha = index
       .listBeatmapSets()
       .find((set) => set.id === `stable:${install.folders.alpha}`);
-    // alpha.osu and ALPHA.osu are one file: listed once, whichever spelling.
-    expect(alpha?.difficulties.map((d) => d.filename.toLowerCase())).toEqual([
-      'alpha.osu',
-      'extra.osu',
+    // alpha.osu and ALPHA.osu are one file: the second name's entry is kept. The merged
+    // difficulties are sorted, and the set is named after the first of them.
+    expect(alpha?.difficulties.map((d) => [d.filename, d.md5[0]])).toEqual([
+      ['aaa.osu', 'd'],
+      ['alpha.osu', 'a'],
+      ['extra.osu', 'c'],
     ]);
+    expect(alpha?.title).toBe('Head');
   });
 
   it('rebuilds a damaged cache and ignores the cache of another installation', async () => {
