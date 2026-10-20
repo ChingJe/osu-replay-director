@@ -9,6 +9,7 @@
 //   --publish-tests  instead of running the tests, publish them as a self-contained program
 //                    for <rid> into helpers/ord-helper/dist/tests-<rid> (to run them on a
 //                    machine without the .NET SDK, e.g. win-x64 from Linux)
+import { spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -69,12 +70,27 @@ if (built !== 0) process.exit(built);
 // servers off through environment variables instead. The test program is a framework-dependent
 // apphost, which finds the runtime through DOTNET_ROOT when .NET is not installed system-wide
 // (for example in ~/.dotnet), so DOTNET_ROOT is set to the SDK that runs the tests.
+/**
+ * DOTNET_ROOT for the test program: the folder of the `dotnet` that runs the tests, when it is a
+ * real installation (the executable, followed through links, is named dotnet). A launcher in
+ * front of it (snap's /usr/bin/snap, say) is not the root; the root is then taken from where
+ * `dotnet --list-sdks` says the SDKs are, and left unset when that fails too.
+ */
+function dotnetRoot() {
+  if (process.env.DOTNET_ROOT) return {};
+  const real = realpathSync(found.dotnet);
+  if (/^dotnet(\.exe)?$/i.test(path.basename(real))) return { DOTNET_ROOT: path.dirname(real) };
+  const sdks = spawnSync(found.dotnet, ['--list-sdks'], { encoding: 'utf8', windowsHide: true });
+  const folder = /\[(.+)\]\s*$/m.exec(sdks.stdout ?? '')?.[1];
+  return folder ? { DOTNET_ROOT: path.dirname(folder) } : {};
+}
+
 const code = await runDotnet(
   found.dotnet,
   ['test', '--solution', 'OrdHelper.sln', '-c', 'Release'],
   {
     ORD_HELPER_FIXTURES: helperFixtures,
-    DOTNET_ROOT: process.env.DOTNET_ROOT || path.dirname(realpathSync(found.dotnet)),
+    ...dotnetRoot(),
   },
 );
 process.exit(code);
