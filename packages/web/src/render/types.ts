@@ -11,6 +11,7 @@
 
 import type {
   HitCounts,
+  HitRecord,
   HitResult,
   HitWindows,
   ProcessedBeatmap,
@@ -129,8 +130,8 @@ export interface KeyOverlayState {
 export interface HitErrorMark {
   /** Timing error in beatmap ms, negative when early. */
   offset: number;
-  result: 300 | 100 | 50;
-  /** How far the mark has faded, 0 (new) to 1 (gone). */
+  result: HitRecord['result'];
+  /** How far the mark has faded, 0 (new) to just under 1. */
   fade: number;
 }
 

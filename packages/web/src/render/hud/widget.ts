@@ -5,7 +5,10 @@
  *
  * A widget is placed by a rectangle in the pixels of a 1920x1080 output
  * frame, as the layout editor shows it, and drawn at its natural size in
- * those pixels; a frame of another size scales it with the frame's height.
+ * those pixels. A frame of another size scales it with the frame's height
+ * (as the skin's HUD) and keeps it at the same scaled distance from the
+ * nearest horizontal edge or the centre (see `widgetX`), so that on a frame
+ * of another shape it neither leaves the frame nor runs into its neighbours.
  */
 
 import { Container, Text } from 'pixi.js';
@@ -102,10 +105,7 @@ export abstract class Widget implements HudElement {
 
   layout({ frame, resolution }: FrameLayout): void {
     const scale = frame.height / REFERENCE_FRAME.height;
-    this.root.position.set(
-      (this.rect.x / REFERENCE_FRAME.width) * frame.width,
-      this.rect.y * scale,
-    );
+    this.root.position.set(widgetX(this.rect, frame.width, scale), this.rect.y * scale);
     this.root.scale.set(scale);
     for (const text of this.texts) text.resolution = Math.max(1, scale * resolution);
   }
@@ -119,6 +119,21 @@ export abstract class Widget implements HudElement {
   destroy(): void {
     this.display.destroy({ children: true });
   }
+}
+
+/**
+ * Where a widget's left edge is in a frame `frameWidth` wide whose pixels
+ * are `scale` reference pixels: a widget whose centre is in the left third
+ * of the reference frame keeps its distance from the left edge, one in the
+ * right third from the right edge, and one in the middle third from the
+ * centre. In a 1920 pixel wide frame (scale 1) this is `rect.x`.
+ */
+export function widgetX(rect: WidgetRect, frameWidth: number, scale: number): number {
+  const centre = rect.x + rect.width / 2;
+  const third = REFERENCE_FRAME.width / 3;
+  if (centre < third) return rect.x * scale;
+  if (centre > 2 * third) return frameWidth - (REFERENCE_FRAME.width - rect.x) * scale;
+  return frameWidth / 2 + (rect.x - REFERENCE_FRAME.width / 2) * scale;
 }
 
 /** Sets a text's content when it changed (a new content redraws its texture). */

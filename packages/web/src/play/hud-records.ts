@@ -6,11 +6,8 @@
 
 import { countsAt, keyStateAt, recentHits, unstableRate } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
-import { MAX_HIT_ERROR_MARKS } from '../render/hud/widget-hit-error.ts';
+import { HIT_ERROR_FADE_MS, MAX_HIT_ERROR_MARKS } from '../render/hud/widget-hit-error.ts';
 import type { HitErrorMark, HudState } from '../render/types.ts';
-
-/** How long a mark of the hit error bar takes to fade out, in real ms. */
-export const HIT_ERROR_FADE_MS = 8000;
 
 export interface HudRecords {
   readonly play: PlayRecord;

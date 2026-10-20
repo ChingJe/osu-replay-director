@@ -20,6 +20,9 @@ export interface HitErrorBarOptions {
 /** The most marks shown at once. */
 export const MAX_HIT_ERROR_MARKS = 20;
 
+/** How long a mark takes to fade out, in real ms. */
+export const HIT_ERROR_FADE_MS = 8000;
+
 /** The layout in pixels: the text line above the bar, the bar, the bands and the marks in it. */
 const BAR = {
   width: 400,
@@ -97,7 +100,7 @@ export class HitErrorBar extends Widget {
     for (let index = 0; index < this.marks.length; index++) {
       const view = this.marks[index]!;
       const mark = index < shown ? marks[shown - 1 - index]! : undefined;
-      view.visible = mark !== undefined && mark.fade < 1;
+      view.visible = mark !== undefined;
       if (mark === undefined) continue;
       const position = Math.max(-1, Math.min(1, mark.offset / this.halfWindow));
       view.x = (BAR.width / 2) * (1 + position);

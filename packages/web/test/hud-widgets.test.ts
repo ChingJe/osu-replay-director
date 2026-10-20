@@ -9,17 +9,21 @@ import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
-import { HIT_ERROR_FADE_MS, applyHudRecords } from '../src/play/hud-records.ts';
+import { applyHudRecords } from '../src/play/hud-records.ts';
 import { DEFAULT_WIDGETS, Hud } from '../src/render/hud/hud.ts';
 import {
   WidgetCombo,
   formatWidgetAccuracy,
   formatWidgetScore,
 } from '../src/render/hud/widget-counters.ts';
-import { HitErrorBar, formatUnstableRate } from '../src/render/hud/widget-hit-error.ts';
+import {
+  HIT_ERROR_FADE_MS,
+  HitErrorBar,
+  formatUnstableRate,
+} from '../src/render/hud/widget-hit-error.ts';
 import { JudgementCounts } from '../src/render/hud/widget-judgements.ts';
 import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
-import { JUDGEMENT_COLOURS } from '../src/render/hud/widget.ts';
+import { JUDGEMENT_COLOURS, widgetX } from '../src/render/hud/widget.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -94,6 +98,27 @@ describe('the HUD widgets by default', () => {
     expect(root!.scale.x).toBeCloseTo(720 / 1080, 9);
     // Text is drawn for the size it is shown at.
     expect(textNodes(keys.display)[0]!.resolution).toBeCloseTo((2 * 720) / 1080, 9);
+  });
+
+  it('keep their distance from the nearest edge or the centre on a frame of another shape', () => {
+    const { keys, hitError, combo } = DEFAULT_WIDGETS;
+    // 4:3 at 1440x1080: the same scale, 480 pixels narrower.
+    expect(widgetX(keys.rect, 1440, 1)).toBe(1832 - 480);
+    expect(widgetX(hitError.rect, 1440, 1)).toBe(760 - 240);
+    expect(widgetX(combo.rect, 1440, 1)).toBe(24);
+    // Every default widget stays inside the frame.
+    for (const { rect } of Object.values(DEFAULT_WIDGETS)) {
+      for (const [width, height] of [
+        [1440, 1080],
+        [2560, 1080],
+        [1080, 1080],
+      ] as const) {
+        const scale = height / 1080;
+        const x = widgetX(rect, width, scale);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x + rect.width * scale).toBeLessThanOrEqual(width);
+      }
+    }
   });
 });
 
