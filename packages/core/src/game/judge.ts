@@ -68,8 +68,17 @@ export class Judge {
     return this.judgedCount === this.states.length;
   }
 
-  /** Gives a circle, a whole slider or a spinner its result. */
-  judgeObject(object: HitObject, result: HitResult, time: number, events: GameEvent[]): void {
+  /**
+   * Gives a circle, a whole slider or a spinner its result; `hitOffset` is
+   * the timing error of the click that hit a circle (see `JudgementEvent`).
+   */
+  judgeObject(
+    object: HitObject,
+    result: HitResult,
+    time: number,
+    events: GameEvent[],
+    hitOffset?: number,
+  ): void {
     const state = this.states[object.index]!;
     state.result = result;
     state.judgedTime = time;
@@ -85,6 +94,7 @@ export class Judge {
       position: object.kind === 'slider' ? object.stackedEndPosition : object.stackedPosition,
       scoreGained,
       combo: this.scoreProcessor.combo,
+      ...(hitOffset === undefined ? {} : { hitOffset }),
     });
     this.reportComboBreak(comboLost, time, events);
     this.applyHealth(judgement, time, events);
@@ -92,13 +102,17 @@ export class Judge {
     if (!this.ended && this.allJudged) this.complete(time, events);
   }
 
-  /** Scores a slider's head, tick, repeat or tail. */
+  /**
+   * Scores a slider's head, tick, repeat or tail; `hitOffset` is the timing
+   * error of the click that hit the head (see `SliderPointEvent`).
+   */
   judgeSliderPoint(
     slider: Slider,
     eventIndex: number,
     result: HitResult,
     time: number,
     events: GameEvent[],
+    hitOffset?: number,
   ): void {
     const point = slider.events[eventIndex]!;
     const judgement: Judgement = { type: 'sliderPoint', slider, point, result };
@@ -114,6 +128,7 @@ export class Judge {
       position: point.stackedPosition,
       scoreGained,
       combo: this.scoreProcessor.combo,
+      ...(hitOffset === undefined ? {} : { hitOffset }),
     });
     this.reportComboBreak(comboLost, time, events);
     this.applyHealth(judgement, time, events);

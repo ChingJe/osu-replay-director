@@ -121,8 +121,10 @@ export class Clicks {
     time: number,
     events: GameEvent[],
   ): void {
+    // Only a click that hits has a timing error worth showing.
+    const hitOffset = source !== null && result !== 0 ? time - object.time : undefined;
     const slider = this.sliders.runtimes[object.index];
-    if (slider) this.sliders.judgeHead(slider, result, source, time, events);
-    else this.judge.judgeObject(object, result, time, events);
+    if (slider) this.sliders.judgeHead(slider, result, source, time, events, hitOffset);
+    else this.judge.judgeObject(object, result, time, events, hitOffset);
   }
 }

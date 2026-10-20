@@ -191,7 +191,7 @@ describe('slider: head', () => {
     const game = makeGame(LONG);
     const events = click(game, 1000 + error, 100, 100);
     expect(ofType(events, 'sliderPoint')).toMatchObject([
-      { kind: 'head', hit: true, time: 1000 + error, scoreGained: 30, combo: 1 },
+      { kind: 'head', hit: true, time: 1000 + error, scoreGained: 30, combo: 1, hitOffset: error },
     ]);
     expect(judgements(events)).toEqual([]);
     expect(game.objects[0]).toMatchObject({ headJudgedTime: 1000 + error, result: null });
@@ -214,7 +214,9 @@ describe('slider: head', () => {
 
   it('is missed by a click that is early but within 400 ms', () => {
     const game = makeGame(LONG, { mods: applied('NF') });
-    expect(summary(click(game, 800, 100, 100))).toEqual([['head', false, 800]]);
+    const early = click(game, 800, 100, 100);
+    expect(summary(early)).toEqual([['head', false, 800]]);
+    expect(ofType(early, 'sliderPoint')[0]).not.toHaveProperty('hitOffset');
     // The head is gone; a later click only starts and stops tracking.
     expect(ofType(click(game, 1000, 100, 100), 'sliderPoint')).toEqual([]);
     expect(game.objects[0]).toMatchObject({ headJudgedTime: 800 });

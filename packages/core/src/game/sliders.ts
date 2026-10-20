@@ -241,6 +241,7 @@ export class SliderPlay {
    * rules resolve at once (`SliderRules.passedPointsResults`), the others
    * at the slider's next evaluation (at once when no frame follows). Then
    * the slider, when it has ended and nothing is left to judge.
+   * `hitOffset` is the timing error of a click that hit the head.
    */
   judgeHead(
     slider: SliderRuntime,
@@ -248,12 +249,20 @@ export class SliderPlay {
     source: InputSource | null,
     time: number,
     events: GameEvent[],
+    hitOffset?: number,
   ): void {
     slider.state.headJudgedTime = time;
     if (source !== null) slider.headSource = source;
     slider.headTiming = result;
     slider.tracker.headJudged?.(source);
-    this.judgePoint(slider, slider.headIndex, this.rules.headResult(result), time, events);
+    this.judgePoint(
+      slider,
+      slider.headIndex,
+      this.rules.headResult(result),
+      time,
+      events,
+      hitOffset,
+    );
     if (this.judge.ended) return;
     this.resolvePassedPoints(slider, time, events);
     if (this.judge.ended) return;
@@ -320,10 +329,11 @@ export class SliderPlay {
     result: HitResult,
     time: number,
     events: GameEvent[],
+    hitOffset?: number,
   ): void {
     slider.results[eventIndex] = result;
     slider.state.points[eventIndex] = isHit(result);
-    this.judge.judgeSliderPoint(slider.slider, eventIndex, result, time, events);
+    this.judge.judgeSliderPoint(slider.slider, eventIndex, result, time, events, hitOffset);
   }
 
   /** Points with an early window are hit as soon as a tracked slider reaches them in order. */

@@ -106,6 +106,12 @@ export interface JudgementEvent {
   readonly scoreGained: number;
   /** Combo after this judgement. */
   readonly combo: number;
+  /**
+   * For a circle hit by a click: the click's time minus the circle's time
+   * (beatmap ms, negative when early). Absent for everything else (a miss,
+   * a slider, a spinner).
+   */
+  readonly hitOffset?: number;
 }
 
 /**
@@ -135,6 +141,11 @@ export interface SliderPointEvent {
   readonly scoreGained: number;
   /** Combo after this event. */
   readonly combo: number;
+  /**
+   * For a head hit by a click: the click's time minus the slider's time
+   * (beatmap ms, negative when early). Absent for everything else.
+   */
+  readonly hitOffset?: number;
 }
 
 /**
