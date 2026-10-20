@@ -57,8 +57,9 @@ import { add, cubicBezier, distance, lerpPoint, normalize, point, scale, sub } f
 import type { Point } from '../math.ts';
 import { hitWindows } from '../rules/stable/judgement.ts';
 import { stableSliderTime } from '../rules/stable/times.ts';
+import { stableBallPosition } from '../rules/stable/ball.ts';
 import { spinnerDuration, spinnerHalfSpins } from '../rules/stable/spinner.ts';
-import { naturalPath } from './natural-cursor.ts';
+import { NATURAL_FRAME, naturalPath } from './natural-cursor.ts';
 import type { NaturalObject, NaturalRun } from './natural-cursor.ts';
 
 /** The two click sources Auto alternates between. */
@@ -185,15 +186,18 @@ export const AUTO_SPINNER_FRAME_INTERVAL = 20;
 /**
  * The least time between spinner samples in beatmap milliseconds. The
  * direct styles turn faster than the speed cap, which leaves room for
- * samples that come more often than every 20 real ms under DT; the natural
- * style turns at a human speed and keeps them 20 real ms apart.
+ * samples that come more often than every 20 real ms under DT. The natural
+ * style turns at a human speed, so its samples stay at least one 60 fps
+ * frame apart in real time (closer ones would count as slower spinning),
+ * less a hundredth of a millisecond for the rounding of its sample grid.
  */
 function spinnerFrameInterval(context: StyleContext, style: AutoCursorStyle): number {
   const rate = context.clockRate > 0 ? context.clockRate : 1;
-  return style === 'natural'
-    ? AUTO_SPINNER_FRAME_INTERVAL * Math.max(1, rate)
-    : AUTO_SPINNER_FRAME_INTERVAL;
+  return style === 'natural' ? NATURAL_FRAME * rate - GRID_ROUNDING : AUTO_SPINNER_FRAME_INTERVAL;
 }
+
+/** Room for the rounding of the natural style's sample grid (beatmap ms). */
+const GRID_ROUNDING = 0.01;
 
 /**
  * Drops the cursor samples inside each spinner that come less than
@@ -236,6 +240,13 @@ function thinSpinnerMoves(
           (input.time >= Math.trunc(spinner.endTime) - 1 &&
             input.time < Math.trunc(spinner.endTime)));
       if (!edge && input.time - lastKept < minimum) continue;
+      // The frame at the start only notes the angle: the next one may follow
+      // it closely (its turn is measured as slightly slow, but the spinner's
+      // speed cannot rise faster than that so early).
+      if (edge && input.time <= Math.trunc(spinner.time) + 1) {
+        kept.push(input);
+        continue;
+      }
     }
     if (input.type === 'move') lastKept = input.time;
     kept.push(input);
@@ -554,7 +565,9 @@ function playNatural(
   for (let first = 0; first < objects.length;) {
     const object = objects[first]!;
     if (plain[first]) {
-      const played = playObject(objects, first, interval, spinnerFrameInterval(context, 'natural'));
+      // Plain objects are played the direct way (a spinner turns faster than
+      // the speed cap), so they take the direct styles' spacing.
+      const played = playObject(objects, first, interval, AUTO_SPINNER_FRAME_INTERVAL);
       const index = first;
       if (travel && leftAt) {
         straightTravel(leftAt, object.time, played.start, interval, (time, p) =>
@@ -583,20 +596,24 @@ function playNatural(
       first = last + 1;
       continue;
     }
+    const ballAt = (k: number, time: number): [number, number] => {
+      const ball = sliderBallPositionAt(members[k] as Slider, time);
+      return [ball.x, ball.y];
+    };
     const run: NaturalRun = {
       radius: beatmap.difficulty.radius,
       window300,
       objects: members.map((member) => naturalObject(member, beatmap.difficulty)),
-      ballAt: (k, time) => {
-        const ball = sliderBallPositionAt(members[k] as Slider, time);
-        return [ball.x, ball.y];
+      ballAt,
+      checkedBallsAt: (k, time) => {
+        const stable = stableBallPosition(members[k] as Slider, time);
+        return [ballAt(k, time), [stable.x, stable.y]];
       },
       start: leftAt ? { t: leftAt.time, p: [leftAt.position.x, leftAt.position.y] } : null,
       next: after ? { t: after.time, key: ((last + 1) % 2) as 0 | 1 } : null,
       keysFreeAt: [keysFreeAt[0], keysFreeAt[1]],
       endHold: !after,
       clockRate: context.clockRate,
-      interval,
     };
     const path = naturalPath(run, options);
     // A move belongs to the first object the style is not done with yet.

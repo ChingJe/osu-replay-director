@@ -199,8 +199,8 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
           if (times.length < 6) continue;
           // Whole turns only (the last is cut short by the end); the first
           // apart, which a slow start would lengthen (by about 4 %; steady,
-          // about 1 %). The rest vary by about 3 % with the centre's drift,
-          // 13 % with the speed's wave.
+          // about 1 %). The rest hardly vary (spun steadily, the circle does
+          // not drift either); with the speed's wave, by 13 %.
           const [first, ...rest] = times.slice(0, -1) as [number, ...number[]];
           const middle = [...rest].sort((a, b) => a - b)[rest.length >> 1]!;
           const label = `seed ${seed}, ${duration} ms`;
@@ -212,6 +212,100 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
       }
     }
     expect(checked).toBe(3);
+  });
+
+  it('spins a spinner that needs the speed on a circle about its centre', () => {
+    // A small circle wandering off the centre turns unevenly about it: a
+    // 280 ms spinner at OD 10 then lost a half rotation.
+    let steady = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const ob: NaturalObject = {
+        kind: 'spinner',
+        index: 9,
+        t: 1756,
+        end: 2035,
+        x: 256,
+        y: 192,
+        ex: 256,
+        ey: 192,
+        last: 2035,
+        checks: [],
+        slides: 1,
+        appear: 1300,
+        halfSpins: 3,
+      };
+      const z = gauss(seed, ob.index, P_SPIN, 0);
+      const own = spinStyle(seed).speed * Math.min(1.07, Math.max(0.93, 1 + 0.04 * z));
+      if (!naturalSpinSpeed(ob.end - ob.t, 1, ob.halfSpins, own).steady) continue;
+      steady++;
+      const { piece } = spinPiece(ob, seed, [388, 42], 1);
+      const distances: number[] = [];
+      for (let t = ob.t; t <= ob.end; t += 1) {
+        const [x, y] = piece.at(t);
+        distances.push(Math.hypot(x - ob.x, y - ob.y));
+      }
+      expect(Math.max(...distances) - Math.min(...distances), `seed ${seed}`).toBeLessThan(0.01);
+    }
+    expect(steady).toBeGreaterThan(20);
+  });
+
+  it('starts spinning off the circles shown, widened only within the playfield', () => {
+    // Circles shown all over the middle of the playfield, out to `fill` px,
+    // the cursor coming from below: the start widens past them while the
+    // whole circle, narrowing back, fits on the playfield.
+    const ob: NaturalObject = {
+      kind: 'spinner',
+      index: 9,
+      t: 1756,
+      end: 2035,
+      x: 256,
+      y: 192,
+      ex: 256,
+      ey: 192,
+      last: 2035,
+      checks: [],
+      slides: 1,
+      appear: 1300,
+      halfSpins: 3,
+    };
+    const filled = (fill: number): { p: [number, number]; r: number }[] => {
+      const clear: { p: [number, number]; r: number }[] = [];
+      for (let r = 0; r <= fill; r += 30) {
+        const n = Math.max(1, Math.ceil((2 * Math.PI * r) / 30));
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * 2 * Math.PI;
+          clear.push({ p: [256 + r * Math.cos(a), 192 + r * Math.sin(a)], r: 20 });
+        }
+      }
+      return clear;
+    };
+    let widened = 0;
+    for (const fill of [90, 120, 150, 180]) {
+      const clear = filled(fill);
+      for (let seed = 1; seed <= 40; seed++) {
+        const { piece } = spinPiece(ob, seed, [256, 380], 1, clear);
+        for (let t = ob.t; t <= ob.end; t += 2) {
+          const [x, y] = piece.at(t);
+          expect(x >= 0 && x <= 512 && y >= 0 && y <= 384, `fill ${fill} seed ${seed}`).toBe(true);
+        }
+        const [x, y] = piece.at(ob.t);
+        const off = clear.every((c) => Math.hypot(x - c.p[0], y - c.p[1]) > c.r);
+        // Room enough to widen past circles out to 120 px.
+        if (fill <= 120) expect(off, `fill ${fill} seed ${seed}`).toBe(true);
+        // Spun steadily (on a circle about the centre), the widening shows alone.
+        const z = gauss(seed, ob.index, P_SPIN, 0);
+        const own = spinStyle(seed).speed * Math.min(1.07, Math.max(0.93, 1 + 0.04 * z));
+        if (!naturalSpinSpeed(ob.end - ob.t, 1, ob.halfSpins, own).steady) continue;
+        const distance = (time: number): number => {
+          const p = piece.at(ob.t + time);
+          return Math.hypot(p[0] - ob.x, p[1] - ob.y);
+        };
+        if (distance(0) > distance(200) + 1) widened++;
+        // No kink where the narrowing ends (150 ms in).
+        expect(Math.abs(distance(152) - 2 * distance(150) + distance(148))).toBeLessThan(0.1);
+      }
+    }
+    expect(widened).toBeGreaterThan(20);
   });
 
   it('gets a 300 from short spinners (200 to 300 ms) at any OD, also under DT and HT', () => {
@@ -470,6 +564,74 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
     expect(away[away.length - 1]!).toBeLessThan(1);
   });
 
+  it('rests by a near object off the playfield, not pulled onto the playfield away from it', () => {
+    // Circles 70 px below the playfield, the second 4 px from the first
+    // and 6 s later: near the cursor, though the point it was left at,
+    // pulled onto the playfield, is more than 2 radii away.
+    const map = makeMap({ cs: 6, ar: 10, hitObjects: ['103,457,1000,1,0', '100,454,7000,1,0'] });
+    const R = map.difficulty.radius;
+    let beyond = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const inputs = generateAutoInputs(map, { cursor: { style: 'natural', seed } });
+      expectPerfect(map, inputs);
+      // Wandering about it, it gets as far off the playfield as the object
+      // is now and then (not held back on the playfield's side of it).
+      const waiting = moves(inputs).filter((move) => move.time >= 1100 && move.time <= 6900);
+      if (waiting.some((move) => move.y >= 453.5)) beyond++;
+      const measured = beforeAppearing(map, inputs);
+      // Near: measured as such, not as progress towards it.
+      expect(measured.maxProgress).toBe(Number.NEGATIVE_INFINITY);
+      expect(Math.max(...measured.away)).toBeLessThan(1);
+      const distances = waiting.map((move) => Math.hypot(move.x - 100, move.y - 454));
+      expect(Math.max(...distances)).toBeLessThan(1.5 * R);
+    }
+    expect(beyond).toBeGreaterThan(14);
+  });
+
+  it('rests by a near object at the edge after a slider ending off the playfield', () => {
+    // The slider ends 2 radii or more from the next object, but the point
+    // it ends at, pulled onto the playfield, is near it: off the top, the
+    // right and the left.
+    const cases = [
+      ['256,100,1000,2,0,L|256:-70,1,170', '256,10,6000,1,0'],
+      ['400,300,1000,2,0,L|600:300,1,200', '505,300,6000,1,0'],
+      ['100,200,1000,2,0,L|-80:200,1,180', '5,200,6000,1,0'],
+    ];
+    for (const hitObjects of cases) {
+      for (const mods of [[], applied('HR')]) {
+        for (const cs of [2, 4, 6]) {
+          const map = makeMap({ cs, ar: 9, hitObjects }, mods);
+          const R = map.difficulty.radius;
+          const [slider, circle] = map.hitObjects as [Slider, (typeof map.hitObjects)[number]];
+          const centre = circle.stackedPosition;
+          const appear = circle.time - map.difficulty.preempt;
+          for (let seed = 1; seed <= 10; seed++) {
+            const inputs = generateAutoInputs(map, { cursor: { style: 'natural', seed }, mods });
+            const distances = moves(inputs)
+              .filter((move) => move.time >= slider.endTime + 400 && move.time <= appear)
+              .map((move) => Math.hypot(move.x - centre.x, move.y - centre.y));
+            const label = `${hitObjects[1]} ${mods.length ? 'HR' : 'NM'} cs${cs} seed ${seed}`;
+            // Near, measured as such (not as progress towards it).
+            const measured = beforeAppearing(map, inputs);
+            expect(measured.maxProgress, label).toBe(Number.NEGATIVE_INFINITY);
+            expect(measured.away, label).toHaveLength(1);
+            // Never further than it was (after the coast) by more than a radius.
+            expect(Math.max(...distances) - distances[0]!, label).toBeLessThan(R);
+          }
+        }
+      }
+    }
+  });
+
+  it('measures an object right where the cursor was left as near, even with no least start', () => {
+    // A stack 2 s apart: the direct style rests exactly on it.
+    const map = makeMap({ ar: 10, hitObjects: ['200,200,1000,1,0', '200,200,3000,1,0'] });
+    const inputs = generateAutoInputs(map, { cursor: { style: 'lazer' } });
+    const measured = beforeAppearing(map, inputs, 0);
+    expect(measured.progress).toEqual([]);
+    expect(measured.away).toHaveLength(1);
+  });
+
   it('leaves a slider after its last scoring point, loosely following the ball', () => {
     const map = makeMap({
       hitObjects: ['100,100,1000,2,0,L|450:100,1,350', '100,350,2350,1,0'],
@@ -528,10 +690,12 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
     }
     const median = (values: number[]): number =>
       [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
-    // Players (100 to 150 ms): 1.38 radii from the end, 26 % of the way on.
+    // Players (100 to 150 ms): 1.38 radii from the end, 26 % of the way on
+    // (here less: getting that far by then took a flick off the slider,
+    // which looks like cutting it at the wrong moment).
     expect(median(endDistance)).toBeGreaterThan(1.2);
     expect(median(endDistance)).toBeLessThan(1.8);
-    expect(median(towardNext)).toBeGreaterThan(0.12);
+    expect(median(towardNext)).toBeGreaterThan(0.1);
     expect(median(towardNext)).toBeLessThan(0.4);
     // Still all 300s under every timing the game uses, also EZ with DT.
     for (const mods of [[], applied('DT'), applied('HT'), applied('EZ', 'DT'), applied('HR')]) {
@@ -721,7 +885,7 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
     }
   });
 
-  it('never stands still, not even on a stack', () => {
+  it('never stands still while playing, not even on a stack', () => {
     const map = makeMap({
       hitObjects: [
         '100,100,1000,1,0',
@@ -732,7 +896,8 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
     for (const cursor of NATURAL) {
       const inputs = generateAutoInputs(map, { cursor });
       expectPerfect(map, inputs);
-      expect(standsStill(moves(inputs), 900, 3600)).toBe(false);
+      // Through the stack (waiting, a cursor may stop dead).
+      expect(standsStill(moves(inputs), 2000, 2800)).toBe(false);
       const clicks = pressPositions(inputs).slice(1, 7);
       expect(new Set(clicks.map(([, x, y]) => `${x},${y}`)).size).toBe(6);
     }
@@ -743,6 +908,12 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
     const next = (): number => {
       state = (state * 1103515245 + 12345) & 0x7fffffff;
       return state / 0x7fffffff;
+    };
+    // The fast sliders' own draws (the other draws as before they were added).
+    let fastState = 91;
+    const fast = (): number => {
+      fastState = (fastState * 1103515245 + 12345) & 0x7fffffff;
+      return fastState / 0x7fffffff;
     };
     for (let trial = 0; trial < 30; trial++) {
       const ar = [3, 5, 7, 9, 10][Math.floor(next() * 5)]!;
@@ -759,6 +930,15 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
           const d = 400 + Math.floor(next() * 600);
           hitObjects.push(`256,192,${t},12,0,${t + d}`);
           time += d;
+        } else if (kind < 0.25 && fast() < 0.6) {
+          // A long curved slider (fast at a high slider velocity).
+          const length = 200 + Math.floor(fast() * 250);
+          const repeats = 1 + Math.floor(fast() * 3);
+          const [x1, y1] = [Math.min(500, x + 150), Math.min(380, y + 150)];
+          hitObjects.push(
+            `${x},${y},${t},2,0,B|${x1}:${y1}|${Math.min(500, x + 300)}:${y},${repeats},${length}`,
+          );
+          time += (length / 140) * 500 * repeats;
         } else if (kind < 0.55) {
           const length = 30 + Math.floor(next() * 150);
           const repeats = 1 + Math.floor(next() * 2);
@@ -771,7 +951,10 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
         }
         time += 30 + next() * (next() < 0.5 ? 200 : 1500);
       }
-      const map = makeMap({ ar, od, hitObjects });
+      // Slider velocity up to 8 times (fast sliders, every frame of them tracked).
+      const sv = fast() < 0.5 ? 1 + Math.floor(fast() * 8) : 1;
+      const timingPoints = ['0,500,4,1,0,100,1,0', `0,${-100 / sv},4,1,0,100,0,0`];
+      const map = makeMap({ ar, od, hitObjects, timingPoints });
       const cursor: AutoCursorOptions = {
         style: 'natural',
         keys: (['hybrid', 'single', 'alternate'] as const)[trial % 3]!,

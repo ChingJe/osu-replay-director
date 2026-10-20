@@ -23,6 +23,7 @@ import {
   stackOffsetPerLevel,
 } from '../rules/difficulty.ts';
 import { computeCombos } from './combo.ts';
+import { PLAYFIELD_CENTRE, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './playfield.ts';
 import { resolveHitSound } from './samples.ts';
 import { computeSliderTiming, generateSliderEvents, tailJudgeTime } from './slider-events.ts';
 import { createSliderPath, pathPositionAt } from './slider-path.ts';
@@ -44,10 +45,6 @@ const EARLY_VERSION_TIME_OFFSET = 24;
 
 /** Formats from this version on are written by lazer and keep fractional coordinates. */
 const FIRST_LAZER_VERSION = 128;
-
-const PLAYFIELD_CENTRE: Readonly<Vec2> = { x: 256, y: 192 };
-const PLAYFIELD_WIDTH = 512;
-const PLAYFIELD_HEIGHT = 384;
 
 /** Shallowly writable version of a processed type, for use while building it. */
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };

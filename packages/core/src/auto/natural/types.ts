@@ -1,5 +1,6 @@
 /** Types shared by the parts of the natural cursor. Positions are `[x, y]` pairs. */
 
+import type { NaturalStyle } from './style.ts';
 import type { AutoKeyStyle } from '../auto-cursor.ts';
 
 export type Vec = [number, number];
@@ -41,8 +42,19 @@ export interface NaturalRun {
    */
   readonly window300: number;
   readonly objects: readonly NaturalObject[];
-  /** The slider ball of object `k` (index into `objects`) at `time`, stacked. */
+  /**
+   * The slider ball of object `k` (index into `objects`) at `time`, stacked,
+   * as it moves along the path: the cursor follows it.
+   */
   readonly ballAt: (k: number, time: number) => Vec;
+  /**
+   * Every place the game may take that ball to be when it checks the
+   * tracking at `time`, by the rules it may play under: the exact ball, and
+   * stable's (moving along straight pieces with whole-millisecond times, up
+   * to a millisecond ahead, with chords of its own on a perfect circle).
+   * The press on a slider head keeps within reach of each.
+   */
+  readonly checkedBallsAt: (k: number, time: number) => readonly Vec[];
   /**
    * Where and when the cursor was left before the run (by an object the
    * style does not play). Null at the start of the map: the cursor then
@@ -60,8 +72,6 @@ export interface NaturalRun {
   readonly endHold: boolean;
   /** Beatmap milliseconds per real millisecond (DT): the model's timings are in real time. */
   readonly clockRate: number;
-  /** Spacing of the sample grid (usually 8 ms). */
-  readonly interval: number;
 }
 
 export interface NaturalOptions {
@@ -96,6 +106,10 @@ export interface Piece {
   readonly t0: number;
   readonly t1: number;
   readonly at: (time: number) => Vec;
+  /** Waiting for the next object (see `idle`), not moving towards it. */
+  readonly waiting?: boolean;
+  /** Spans in which the position stops dead, without even the tremor (see `idle`). */
+  readonly still?: readonly (readonly [number, number])[];
 }
 
 /** Position and velocity (px per beatmap ms) at a time. */
@@ -111,4 +125,6 @@ export interface Context {
   readonly seed: number;
   /** `run.clockRate`, or 1 when that is not positive. */
   readonly rate: number;
+  /** The seed's style (see `naturalStyle`). */
+  readonly style: NaturalStyle;
 }

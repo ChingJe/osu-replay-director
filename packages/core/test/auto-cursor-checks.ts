@@ -1,6 +1,8 @@
 /** Checks and fixtures shared by the Auto cursor tests. */
 
 import { expect } from 'vitest';
+import { PROGRESS_CAP } from '../src/auto/natural/gaps.ts';
+import { LONGEST_REPORT_PERIOD } from '../src/auto/natural/style.ts';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
 import { playInputs } from '../src/game/playback.ts';
 import { createGame } from '../src/game/game.ts';
@@ -16,10 +18,10 @@ export const PLAYFIELD_MARGIN = 64;
 /**
  * Before an object appears, the natural cursor gets at most this share of
  * the way towards it (from where the object before left it, for objects 2
- * radii or more away): its cap of 0.6 and the tremor. Players: 0.69 at the
- * 90th percentile, 0.94 at the 99th.
+ * radii or more away): its cap and the tremor. Players: 0.69 at the 90th
+ * percentile, 0.94 at the 99th.
  */
-export const PROGRESS_BEFORE_APPEARING = 0.65;
+export const PROGRESS_BEFORE_APPEARING = PROGRESS_CAP + 0.05;
 
 export function moves(inputs: readonly GameInput[]): CursorMoveInput[] {
   return inputs.filter((input): input is CursorMoveInput => input.type === 'move');
@@ -94,13 +96,30 @@ export function expectWithinBounds(
   return measured;
 }
 
-/** Whether two consecutive moves in [from, to] are at the same spot. */
-export function standsStill(list: readonly CursorMoveInput[], from: number, to: number): boolean {
+/**
+ * Whether two consecutive moves in [from, to], more than a pen's longest
+ * time between reports apart (beatmap ms at `rate`), are at the same spot.
+ * (Frames closer than that may show the same report of a tablet, as
+ * players' replays do.)
+ */
+export function standsStill(
+  list: readonly CursorMoveInput[],
+  from: number,
+  to: number,
+  rate = 1,
+): boolean {
   let previous: CursorMoveInput | null = null;
   for (const move of list) {
     if (move.time < from) continue;
     if (move.time > to) break;
-    if (previous && move.x === previous.x && move.y === previous.y) return true;
+    if (
+      previous &&
+      move.time - previous.time > LONGEST_REPORT_PERIOD * rate &&
+      move.x === previous.x &&
+      move.y === previous.y
+    ) {
+      return true;
+    }
     previous = move;
   }
   return false;

@@ -17,11 +17,20 @@
  * rather than follow each ball and turn back. Here the short sliders keep
  * little offset of their own, carry little of the speed at the head into
  * the follow and lean late.
+ *
+ * Here the cursor trails the ball less than measured and leans only in the
+ * last 40 ms before it leaves, no faster than it sets off for the next
+ * object: players stay within 0.6 radii of the ball
+ * until 37 ms before the end of a slider under 250 ms (median; 21 ms on
+ * sliders of 250 to 500 ms, 4 ms on longer ones) and then leave towards
+ * the next object (11 to 17 degrees off its direction, median), where
+ * trailing and leaning early lost the ball sooner and looks like cutting
+ * the slider at the wrong moment and angle.
  */
 
 import { clamp, lerp } from '../../math.ts';
 import { add, capLength, len, mul, sub, unit } from './geometry.ts';
-import { table } from './interpolate.ts';
+import { smoothstep, table } from './interpolate.ts';
 import { P_FOLLOW, naturalRandom } from './random.ts';
 import type { Context, NaturalObject, Piece, Vec } from './types.ts';
 
@@ -29,10 +38,10 @@ const TAU = Math.PI * 2;
 
 /** Lag behind the ball (real ms) by the slider's duration (real ms), one span. */
 const LAG: readonly [number, number][] = [
-  [60, 40],
-  [100, 32],
-  [250, 26],
-  [425, 14],
+  [60, 20],
+  [100, 16],
+  [250, 13],
+  [425, 10],
   [600, 2],
   [1000, -4],
 ];
@@ -53,9 +62,9 @@ const OFFSET: readonly [number, number][] = [
  * cut towards the next object.
  */
 const LAZY: readonly [number, number][] = [
-  [80, 0.5],
-  [150, 0.75],
-  [250, 0.92],
+  [80, 0.7],
+  [150, 0.85],
+  [250, 0.95],
   [400, 1],
 ];
 /**
@@ -69,9 +78,15 @@ const REPEAT_LAZY = 0.85;
 /** Most the cursor leans towards the next object at the end (radii), by the duration (real ms). */
 const LEAN: readonly [number, number][] = [
   [150, 1.4],
-  [400, 0.6],
-  [700, 0.25],
+  [400, 0.8],
+  [700, 0.6],
 ];
+/**
+ * How long (real ms) before it leaves the cursor leans, at most, and the
+ * mean speed (px per real ms) of the lean at most.
+ */
+const LEAN_MS = 40;
+const LEAN_SPEED = 0.8;
 /** Share of the speed at the head carried into the follow. */
 const HEAD_CARRY = 0.4;
 /** The cursor is kept within this many radii of the ball (the game allows 2.4). */
@@ -81,9 +96,10 @@ const START_LIMIT = 0.85;
 
 /**
  * The follow of slider `k` (index into the run) from its press at `press`
- * on `aim` with velocity `vHead` until `leave`, leaning towards `nextAim` at
- * the end. Loosened as measured, tightened where that would stray more than
- * `FOLLOW_LIMIT` radii from the ball where the game checks it.
+ * on `aim` with velocity `vHead` until `leave`, leaning towards `nextAim`
+ * (pressed at `nextPress`) at the end. Loosened as measured, tightened
+ * where that would stray more than `FOLLOW_LIMIT` radii from the ball
+ * where the game checks it.
  */
 export function followSlider(
   context: Context,
@@ -93,9 +109,10 @@ export function followSlider(
   vHead: Vec,
   leave: number,
   nextAim: Vec | null,
+  nextPress: number | null,
 ): Piece {
   for (const scale of [1, 0.5, 0.25, 0.1, 0]) {
-    const piece = followPiece(context, k, press, aim, vHead, leave, nextAim, scale);
+    const piece = followPiece(context, k, press, aim, vHead, leave, nextAim, nextPress, scale);
     if (scale === 0 || followHolds(context, k, press, piece)) return piece;
   }
   throw new Error('unreachable');
@@ -109,6 +126,7 @@ function followPiece(
   vHead: Vec,
   leave: number,
   nextAim: Vec | null,
+  nextPress: number | null,
   scale: number,
 ): Piece {
   const { run, seed, rate } = context;
@@ -147,8 +165,7 @@ function followPiece(
   const from = Math.max(press, ob.t);
   const offset = (time: number): Vec => {
     const s = (time - press) / 1000;
-    const v = clamp((time - from) / (40 * rate), 0, 1);
-    const grow = v * v * (3 - 2 * v);
+    const grow = smoothstep((time - from) / (40 * rate));
     return [
       grow * (base * Math.cos(baseAngle + 0.8 * s) + wobble * Math.sin(TAU * f1 * s + r(4) * TAU)),
       grow * (base * Math.sin(baseAngle + 0.8 * s) + wobble * Math.sin(TAU * f2 * s + r(5) * TAU)),
@@ -168,20 +185,29 @@ function followPiece(
     ((scale > 0 ? 1 : 0.2) * R) / tau,
   );
   // At the end: leaning towards the next object, more on short sliders.
-  // The last 60 ms, or less of a short slider (it leans late).
-  const leanTime = Math.min(60 * rate, 0.4 * (ob.end - ob.t), leave - press);
+  // The last `LEAN_MS`, or less of a short slider (it leans late).
+  const leanTime = Math.min(LEAN_MS * rate, 0.25 * (ob.end - ob.t), leave - press);
   let lean: Vec = [0, 0];
   if (nextAim && leanTime > 0) {
     const toward = sub(nextAim, target(leave));
     // A repeating slider by its span: the last span is what is left to lean from.
     const most = table(LEAN, ob.slides > 1 ? spanReal : durReal) * R;
-    lean = mul(unit(toward), Math.min(0.4 * len(toward), most) * scale);
+    // At a mean speed of at most `LEAN_SPEED`, and half that of the move on
+    // to the next object (easing in, it leaves at twice its mean speed): a
+    // quicker lean reads as a flick off the slider, and before a slow move
+    // as a flick and a wait.
+    const onward =
+      nextPress !== null && nextPress > leave ? len(toward) / (nextPress - leave) : Infinity;
+    const speed = Math.min(LEAN_SPEED / rate, onward / 2);
+    const far = Math.min(0.4 * len(toward), most, speed * leanTime);
+    lean = mul(unit(toward), far * scale);
   }
   const at = (time: number): Vec => {
     const dt = Math.max(0, time - press);
     const fade = Math.exp(-dt / tau);
+    // Easing in only: it leaves already moving towards the next object.
     const u = leanTime > 0 ? clamp((time - (leave - leanTime)) / leanTime, 0, 1) : 0;
-    const s = u * u * (3 - 2 * u);
+    const s = u * u;
     const p = add(target(time), offset(time));
     return [
       p[0] + (start[0] + kick[0] * dt) * fade + lean[0] * s,

@@ -1,12 +1,11 @@
 /**
- * The kinds of path pieces of the natural cursor: Hermite moves, drifts
- * (slow moves towards a goal with a wander), and the small tremor added to
- * the whole path.
+ * Path pieces of the natural cursor: Hermite moves, and the small tremor
+ * added to the whole path.
  */
 
 import { clamp } from '../../math.ts';
 import { add, capLength, len, mul, sub } from './geometry.ts';
-import { P_TREMOR, P_WANDER, naturalRandom } from './random.ts';
+import { P_TREMOR, naturalRandom } from './random.ts';
 import type { Piece, State, Vec } from './types.ts';
 
 const TAU = Math.PI * 2;
@@ -17,8 +16,10 @@ export interface MoveShape {
    * 0.3 puts it at about 0.4 of the move (as measured on players).
    */
   readonly warp: number;
-  /** Sideways bow at the middle, as a fraction of the distance (signed). */
+  /** Sideways bow at its peak, as a fraction of the distance (signed). */
   readonly bend: number;
+  /** When (share of the time, 0.5 by default) the bow peaks. */
+  readonly bendAt?: number;
   /** Largest end tangent (px): keeps fast ends from looping. */
   readonly tangentCap: number;
   /**
@@ -60,6 +61,10 @@ export function hermiteMove(a: State, b: State, shape: MoveShape): Piece {
   const side1 = mul(normal, m1[0] * normal[0] + m1[1] * normal[1]);
   const p0 = shape.turnNearStart ?? 0;
   const side0 = mul(normal, m0[0] * normal[0] + m0[1] * normal[1]);
+  // The bow's profile u^ka (1 - u)^2, peaking (at 1) at `bendAt`.
+  const peak = clamp(shape.bendAt ?? 0.5, 0.2, 0.8);
+  const ka = (2 * peak) / (1 - peak);
+  const scale = 1 / (peak ** ka * (1 - peak) ** 2);
   const at = (time: number): Vec => {
     if (!(h > 0)) return b.p;
     const u0 = clamp((time - a.t) / h, 0, 1);
@@ -72,8 +77,8 @@ export function hermiteMove(a: State, b: State, shape: MoveShape): Piece {
     const h10 = u - 6 * u3 + 8 * u4 - 3 * u5;
     const h01 = 10 * u3 - 15 * u4 + 6 * u5;
     const h11 = -4 * u3 + 7 * u4 - 3 * u5;
-    // By the time (not the warped progress): the bow peaks mid-move.
-    const bow = shape.bend * D * 16 * u0 * u0 * (1 - u0) * (1 - u0);
+    // By the time (not the warped progress).
+    const bow = shape.bend * D * scale * u0 ** ka * (1 - u0) * (1 - u0);
     // The end tangent's part across weighted towards the end (none when p is 0).
     const late = p > 0 ? u ** p - 1 : 0;
     const early = p0 > 0 ? (1 - u) ** p0 - 1 : 0;
@@ -94,40 +99,12 @@ export function hermiteMove(a: State, b: State, shape: MoveShape): Piece {
 }
 
 /**
- * A slow, aimless wander: three sines per axis, `rms` px (both axes), 0.3 to
- * 1.2 real Hz, drawn from (seed, `key`, `purpose`).
- */
-export function wander(
-  seed: number,
-  key: number,
-  rms: number,
-  rate: number,
-  purpose = P_WANDER,
-): (time: number) => Vec {
-  const amplitude = rms / Math.sqrt(3);
-  const f = [0, 1, 2, 3, 4, 5].map(
-    (j) => (0.3 + 0.9 * naturalRandom(seed, key, purpose, j)) / rate,
-  );
-  const ph = [0, 1, 2, 3, 4, 5].map((j) => naturalRandom(seed, key, purpose, j + 6) * TAU);
-  return (time) => {
-    const s = time / 1000;
-    let x = 0;
-    let y = 0;
-    for (let j = 0; j < 3; j++) {
-      x += Math.sin(TAU * f[j]! * s + ph[j]!);
-      y += Math.sin(TAU * f[j + 3]! * s + ph[j + 3]!);
-    }
-    return [x * amplitude, y * amplitude];
-  };
-}
-
-/**
  * The hand's tremor over the whole path: about 1.3 px (both axes, root mean
- * square) at 4 to 10 Hz, as measured on players holding the cursor still.
+ * square) at 3 to 7 Hz, as measured on players holding the cursor still.
  * A function of the time alone (per seed).
  */
 export function tremor(seed: number, rate: number): (time: number) => Vec {
-  const f = [0, 1, 2, 3, 4, 5].map((j) => (4 + 6 * naturalRandom(seed, j, P_TREMOR, 0)) / rate);
+  const f = [0, 1, 2, 3, 4, 5].map((j) => (3 + 4 * naturalRandom(seed, j, P_TREMOR, 0)) / rate);
   const ph = [0, 1, 2, 3, 4, 5].map((j) => naturalRandom(seed, j, P_TREMOR, 1) * TAU);
   const slow = (0.21 + 0.2 * naturalRandom(seed, 6, P_TREMOR, 0)) / rate;
   const amplitude = 0.45;
@@ -144,102 +121,45 @@ export function tremor(seed: number, rate: number): (time: number) => Vec {
   };
 }
 
-/** How far (osu! px) a drift may leave the playfield, and where it starts to be held back. */
-const EDGE = 48;
-const EDGE_SOFT = 24;
-/** A drift starting off the playfield is back within reach of it in this share of its `ramp`. */
-const EDGE_RETURN = 0.6;
-
 /**
- * `x` kept above `lo`: unchanged from `lo + w` on, below that approaching
- * `lo` exponentially (smooth at `lo + w`).
+ * The tremor (`jitter`) as it is where the cursor stops dead: in the
+ * `still` spans (beatmap ms) it stays as it was when the stop began, and
+ * after one it comes back to its own course gradually, over `blend` ms (the
+ * hand starts again from where it stopped).
  */
-function softAbove(x: number, lo: number, w: number): number {
-  return x >= lo + w ? x : lo + w * Math.exp((x - lo - w) / w);
-}
-
-/** A position kept within `EDGE` px of the playfield, softly. */
-export function withinPlayfield(p: Vec): Vec {
-  const x = -softAbove(-softAbove(p[0], -EDGE, EDGE_SOFT), -512 - EDGE, EDGE_SOFT);
-  const y = -softAbove(-softAbove(p[1], -EDGE, EDGE_SOFT), -384 - EDGE, EDGE_SOFT);
-  return [x, y];
-}
-
-/**
- * `x` kept below `hi`: unchanged up to `hi - w`, above that approaching
- * `hi` exponentially (smooth at `hi - w`).
- */
-function softBelow(x: number, hi: number, w: number): number {
-  return x <= hi - w ? x : hi - w * Math.exp(-(x - hi + w) / w);
-}
-
-export interface DriftSpec {
-  /** Start (zero velocity) and end time. */
-  readonly from: State;
-  readonly t1: number;
-  /** The goal at a time (it may move: a guess, then the corrected goal). */
-  readonly goal: (time: number) => Vec;
-  /** Time constant (beatmap ms) of the approach. */
-  readonly tau: number;
-  /**
-   * The wander added, faded in over `ramp` ms; the pull back towards the
-   * playfield (from a start off it) fades in over `EDGE_RETURN` of it.
-   */
-  readonly wander: ((time: number) => Vec) | null;
-  readonly ramp: number;
-  /**
-   * How far the drift may get towards an object (not to be reached before
-   * it appears): measured from `origin` along the unit `toward`, at most
-   * `share` of `distance` (softly). It only holds the drift back along that
-   * line, never pushes it away.
-   */
-  readonly cap: {
-    readonly origin: Vec;
-    readonly toward: Vec;
-    readonly distance: number;
-    readonly share: number;
-  } | null;
-}
-
-/**
- * A drift: from rest, a critically damped approach towards a goal plus a
- * wander, held back by `cap` and kept near the playfield. A start outside
- * the playfield (a slider ending off it) is brought back over part of
- * `ramp` rather than at once.
- */
-export function drift(spec: DriftSpec): Piece {
-  const { from, goal, tau, ramp, cap } = spec;
-  const at = (time: number): Vec => {
-    const s = Math.max(0, time - from.t);
-    const x = s / tau;
-    const reach = 1 - Math.exp(-x) * (1 + x);
-    let p = add(from.p, mul(sub(goal(time), from.p), reach));
-    const v = clamp(s / ramp, 0, 1);
-    const fade = v * v * (3 - 2 * v);
-    if (spec.wander) {
-      const w = spec.wander(time);
-      const w0 = spec.wander(from.t);
-      p = add(p, mul(sub(w, w0), fade));
-    }
-    /** Held back along the cap's way (only ever back). */
-    const holdBack = (q: Vec): Vec => {
-      if (!cap) return q;
-      const along =
-        ((q[0] - cap.origin[0]) * cap.toward[0] + (q[1] - cap.origin[1]) * cap.toward[1]) /
-        cap.distance;
-      const kept = softBelow(along, cap.share, 0.1);
-      return kept === along ? q : add(q, mul(cap.toward, (kept - along) * cap.distance));
-    };
-    // Held back and kept near the playfield, twice: the way the cap holds
-    // it back along may leave the playfield at a slant, and the pull into
-    // the playfield may take it on along that way. The cap's origin is
-    // within reach of the playfield too (see the caller), so the two
-    // settle within two passes.
-    const e = clamp(s / (EDGE_RETURN * ramp), 0, 1);
-    const keepNear = (q: Vec): Vec => add(q, mul(sub(withinPlayfield(q), q), e * e * (3 - 2 * e)));
-    return keepNear(holdBack(keepNear(holdBack(p))));
+export function stillWhenStopped(
+  still: readonly (readonly [number, number])[],
+  jitter: (time: number) => Vec,
+  blend: number,
+): (time: number) => Vec {
+  const spans = [...still].sort((a, b) => a[0] - b[0]);
+  /** The offset after span `j` ended at its `frozen` value, at `time`. */
+  const after = (j: number, frozen: Vec, time: number): Vec => {
+    const end = spans[j]![1];
+    if (time <= end) return frozen;
+    if (time >= end + blend) return jitter(time);
+    const u = (time - end) / blend;
+    return add(frozen, mul(sub(jitter(time), frozen), u * u * (3 - 2 * u)));
   };
-  return { t0: from.t, t1: spec.t1, at };
+  // Each stop holds the offset shown when it began: still on its way back
+  // from the stop before when that ended less than `blend` before.
+  const frozen: Vec[] = [];
+  spans.forEach(([start], j) => {
+    frozen.push(j > 0 ? after(j - 1, frozen[j - 1]!, start) : jitter(start));
+  });
+  return (time) => {
+    let lo = 0;
+    let hi = spans.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (spans[mid]![0] <= time) lo = mid;
+      else hi = mid - 1;
+    }
+    const span = spans[lo];
+    if (!span || time < span[0]) return jitter(time);
+    if (time <= span[1]) return frozen[lo]!;
+    return after(lo, frozen[lo]!, time);
+  };
 }
 
 /** The state of a piece at `time`: its position and a central-difference velocity. */

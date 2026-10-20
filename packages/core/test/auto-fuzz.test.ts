@@ -13,8 +13,9 @@ import { makeMap } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
 // Auto on small random maps with the odd objects that break it: sliders of
-// no length (stacked on circles or not), buzz sliders, kick sliders,
-// spinners, under every mod set. Seeded, so a failure always reproduces.
+// no length (stacked on circles or not), buzz sliders, kick sliders (over
+// within a few ms; straight, perfect circles and zigzags), spinners, under
+// every mod set. Seeded, so a failure always reproduces.
 
 const MODS = [[], ['DT'], ['HT'], ['EZ'], ['HR'], ['EZ', 'DT'], ['HR', 'DT'], ['EZ', 'HT']];
 
@@ -28,6 +29,7 @@ function randomMap(rnd: () => number): {
   const beat = 60000 / pick([120, 180, 240]);
   const sv = pick([-100, -50, -200]);
   const hitObjects: string[] = [];
+  const timingPoints = [`0,${beat},4,2,0,100,1,0`, `0,${sv},4,2,0,100,0,0`];
   let t = 1000;
   let [px, py] = [256, 192];
   const count = 10 + Math.floor(rnd() * 15);
@@ -43,6 +45,22 @@ function randomMap(rnd: () => number): {
     } else if (kind < 0.25) {
       // No length at all.
       hitObjects.push(`${x},${y},${time},2,0,L|${x}:${y},${1 + Math.floor(rnd() * 3)},0`);
+    } else if (kind < 0.32) {
+      // A kick slider: 16 times as fast, over within a few ms; straight, a
+      // half circle back (a perfect circle) or a zigzag.
+      const size = pick([8, 12, 16, 24]);
+      const slides = pick([1, 2, 3, 6]);
+      const [ax, ay] = [Math.min(505 - size, x), Math.min(370 - 2 * size, y)];
+      const [path, length] = pick([
+        [`L|${ax + size}:${ay}`, size],
+        [`P|${ax + size}:${ay + size}|${ax}:${ay + 2 * size}`, Math.round(Math.PI * size * 0.9)],
+        [
+          `L|${ax + size}:${ay}|${ax}:${ay + size / 3}|${ax + size}:${ay + (2 * size) / 3}`,
+          2.5 * size,
+        ],
+      ] as const);
+      timingPoints.push(`${time},-6.25,4,2,0,100,0,0`, `${time + 1},${sv},4,2,0,100,0,0`);
+      hitObjects.push(`${ax},${ay},${time},2,0,${path},${slides},${length}`);
     } else if (kind < 0.55) {
       const length = pick([5, 20, 60, 140, 250]);
       const slides = 1 + Math.floor(rnd() * 4);
@@ -58,7 +76,7 @@ function randomMap(rnd: () => number): {
   }
   return {
     hitObjects,
-    timingPoints: [`0,${beat},4,2,0,100,1,0`, `0,${sv},4,2,0,100,0,0`],
+    timingPoints,
     difficulty: {
       HPDrainRate: 5,
       CircleSize: pick([2, 4, 6]),

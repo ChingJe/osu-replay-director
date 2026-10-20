@@ -11,6 +11,7 @@
 
 import { clamp, lerp } from '../../math.ts';
 import { P_SPIN, gauss, naturalRandom } from './random.ts';
+import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './playfield.ts';
 import type { NaturalObject, Piece, State, Vec } from './types.ts';
 
 const TAU = Math.PI * 2;
@@ -28,14 +29,18 @@ const COUNTED_MAX = 0.05;
 /** Share of the speed at the start (it reaches full speed within 50 ms). */
 const START_SHARE = 0.8;
 const SPIN_UP = 50;
+/** How far (px) the circle's centre wanders. */
+const WANDER = 8;
 /** Variation of the speed over a spinner (share, either way). */
 const WAVE = 0.08;
 /**
- * Real ms between the cursor's samples in a spinner (see Auto's thinning).
- * The first sample inside only notes the angle and the game's speed follows
- * a sample later, so about two of them are lost.
+ * Real ms of a spinner lost to its first samples, at most: the first sample
+ * inside only notes the angle, the next (up to two frames later, as the
+ * samples lie on a grid) only sets the game's speed, and it turns from
+ * there on. With the spinning's own wander around the centre this leaves
+ * a margin.
  */
-const FRAME = 20;
+const LOST_AT_START = 40;
 
 /** Per seed: counter-clockwise on screen or not, the speed (rad per real ms) and the radius (px). */
 export function spinStyle(seed: number): { ccw: boolean; speed: number; radius: number } {
@@ -57,11 +62,10 @@ export function spinStyle(seed: number): { ccw: boolean; speed: number; radius: 
  *
  * The game turns the spinner by its own speed (rad per real ms) times the
  * beatmap time, so `w * duration` is the turn at a steady speed `w`, capped
- * at the game's count of 0.05. Taken off: two samples (the first only notes
- * the angle, and the speed follows a sample late), the game's spinner
- * catching up with the cursor
- * (by `0.00008 + (5000 - d) / 2000000` rad/ms per real ms), and with the
- * seed's speed its variation and slow start.
+ * at the game's count of 0.05. Taken off: the first samples (see
+ * `LOST_AT_START`), the game's spinner catching up with the cursor (by
+ * `0.00008 + (5000 - d) / 2000000` rad/ms per real ms), and with the seed's
+ * speed its variation and slow start.
  */
 export function naturalSpinSpeed(
   duration: number,
@@ -74,7 +78,7 @@ export function naturalSpinSpeed(
   const turn = (w: number, steady: boolean): number => {
     const counted = Math.min(COUNTED_MAX, steady ? w : w * (1 - WAVE));
     const start = steady ? 0 : SPIN_UP * (1 - START_SHARE);
-    const lost = (2 * FRAME + counted / catchUp / 2 + start) * rate;
+    const lost = (LOST_AT_START + counted / catchUp / 2 + start) * rate;
     return counted * Math.max(0, duration - lost);
   };
   if (turn(speed, false) >= need) return { speed, steady: false };
@@ -94,12 +98,19 @@ export function naturalSpinSpeed(
  * The spinning of spinner `ob` (duration in beatmap ms, `rate` beatmap ms per
  * real ms), starting at the angle the cursor comes `from`. Returns the
  * piece and its state at the start (for the move into it).
+ *
+ * `clear` are circles (centre and radius) the cursor must not be on at the
+ * start, where the spinner is pressed: the objects after it already shown
+ * (the game shakes an object clicked while the one before is not done).
+ * The spinning then starts at the nearest angle off them, widened at first
+ * when no angle is.
  */
 export function spinPiece(
   ob: NaturalObject,
   seed: number,
   from: Vec | null,
   rate: number,
+  clear: readonly Circle[] = [],
 ): { piece: Piece; start: State } {
   const style = spinStyle(seed);
   const dur = ob.end - ob.t;
@@ -112,13 +123,38 @@ export function spinPiece(
   // gauss k 0 and 1 draw k 0 to 3; the phases draw k 10 on.
   const r = (j: number): number => naturalRandom(seed, ob.index, P_SPIN, 10 + j) * TAU;
   const baseRadius = style.radius * clamp(1 + 0.12 * gauss(seed, ob.index, P_SPIN, 1), 0.75, 1.25);
-  const radius = (s: number): number =>
+  // Spun steadily (a spinner that needs the speed), the circle neither
+  // wanders nor changes its size: seen from the spinner's centre, a small
+  // circle off the centre turns unevenly, and part of the turn is lost.
+  const loose = steady ? 0 : 1;
+  const cx = (s: number): number => ob.x + loose * WANDER * Math.sin((TAU * s) / 900 + r(2));
+  const cy = (s: number): number => ob.y + loose * WANDER * Math.cos((TAU * s) / 1100 + r(3));
+  const ownRadius = (s: number): number =>
     baseRadius *
-    (1 + 0.25 * Math.sin((TAU * s) / 650 + r(0)) + 0.1 * Math.sin((TAU * s) / 230 + r(1)));
-  const cx = (s: number): number => ob.x + 8 * Math.sin((TAU * s) / 900 + r(2));
-  const cy = (s: number): number => ob.y + 8 * Math.cos((TAU * s) / 1100 + r(3));
+    (1 +
+      loose * (0.25 * Math.sin((TAU * s) / 650 + r(0)) + 0.1 * Math.sin((TAU * s) / 230 + r(1))));
+  // A widened start narrows back smoothly (no kink when it is done).
+  const narrowing = (s: number): number => {
+    const u = clamp(s / WIDEN_MS, 0, 1);
+    return 1 - u * u * (3 - 2 * u);
+  };
+  let a0 = from ? Math.atan2(from[1] - ob.y, from[0] - ob.x) : r(4);
+  let widen = 0;
+  if (clear.length > 0) {
+    // Widened no further than keeps the whole circle on the playfield while
+    // it narrows back.
+    let room = WIDEN_MOST;
+    for (let s = 0; s < WIDEN_MS; s += 2) {
+      const [x, y] = [cx(s), cy(s)];
+      const edge = Math.min(x, PLAYFIELD_WIDTH - x, y, PLAYFIELD_HEIGHT - y);
+      room = Math.min(room, (edge - ownRadius(s)) / narrowing(s));
+    }
+    const start = clearStart([cx(0), cy(0)], ownRadius(0), a0, clear, room);
+    a0 = start.angle;
+    widen = start.widen;
+  }
+  const radius = (s: number): number => ownRadius(s) + widen * narrowing(s);
   const sign = style.ccw ? -1 : 1;
-  const a0 = from ? Math.atan2(from[1] - ob.y, from[0] - ob.x) : r(4);
   /** Angular speed (rad per real ms) at `s` real ms into the spinner. */
   const omega = (s: number): number =>
     w0 *
@@ -143,4 +179,64 @@ export function spinPiece(
   const p0 = at(ob.t);
   const p1 = at(ob.t + rate);
   return { piece, start: { t: ob.t, p: p0, v: [(p1[0] - p0[0]) / rate, (p1[1] - p0[1]) / rate] } };
+}
+
+/** Room (px) kept from a circle the spinning must start off (the tremor's reach and more). */
+const CLEAR_MARGIN = 6;
+/** Real ms over which a start widened to keep off a circle narrows back. */
+const WIDEN_MS = 150;
+
+/**
+ * The circles (of radius `R`) of the objects after spinner `k` that are
+ * shown when it starts, which its spinning starts off (see `spinPiece`).
+ * The objects come in time order, so those shown by then come first.
+ */
+export function shownAfter(objects: readonly NaturalObject[], k: number, R: number): Circle[] {
+  const start = objects[k]!.t;
+  const shown: Circle[] = [];
+  for (let j = k + 1; j < objects.length && objects[j]!.appear <= start; j++) {
+    const later = objects[j]!;
+    if (later.kind !== 'spinner') shown.push({ p: [later.x, later.y], r: R });
+  }
+  return shown;
+}
+
+/** A circle on the playfield: centre and radius (px). */
+interface Circle {
+  readonly p: Vec;
+  readonly r: number;
+}
+
+/** Steps (radians) between the start angles tried, and (px) between the widenings. */
+const ANGLE_STEP = Math.PI / 36;
+const WIDEN_STEP = 4;
+/** The most (px) a start is widened to keep off circles. */
+const WIDEN_MOST = 160;
+
+/**
+ * The start angle nearest `angle` on the circle of `radius` around `centre`
+ * whose point is off every circle of `clear` (by `CLEAR_MARGIN`), and how
+ * much wider (px), at most `room`, the circle has to start when none is
+ * (unchanged when even the widest start is not off them).
+ */
+function clearStart(
+  centre: Vec,
+  radius: number,
+  angle: number,
+  clear: readonly Circle[],
+  room: number,
+): { angle: number; widen: number } {
+  const off = (a: number, r: number): boolean => {
+    const x = centre[0] + r * Math.cos(a);
+    const y = centre[1] + r * Math.sin(a);
+    return clear.every((c) => Math.hypot(x - c.p[0], y - c.p[1]) >= c.r + CLEAR_MARGIN);
+  };
+  for (let widen = 0; widen <= Math.max(0, Math.min(WIDEN_MOST, room)); widen += WIDEN_STEP) {
+    for (let k = 0; k * ANGLE_STEP <= Math.PI; k++) {
+      for (const a of k === 0 ? [angle] : [angle + k * ANGLE_STEP, angle - k * ANGLE_STEP]) {
+        if (off(a, radius + widen)) return { angle: a, widen };
+      }
+    }
+  }
+  return { angle, widen: 0 };
 }

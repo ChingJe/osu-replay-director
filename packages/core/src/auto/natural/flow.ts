@@ -19,12 +19,44 @@ import { clamp, lerp } from '../../math.ts';
 import { table } from './interpolate.ts';
 import { len, mul, rotate, unit, angleBetween } from './geometry.ts';
 import { P_FLOW, gauss } from './random.ts';
+import type { NaturalStyle } from './style.ts';
 import type { Vec } from './types.ts';
+
+/**
+ * How much a hit `gapReal` ms (real, the mean to its neighbours) and
+ * `spacing` radii from its neighbours belongs to a stream (1) rather than
+ * to jumps (0): close in time and in space. In streams
+ * players' cursors flow through the notes on one smooth curve: the speed
+ * at a click is that halfway between clicks (1.01 times, median; the
+ * spread from note to note 0.35 in log), turning is spread over the way
+ * between notes (two thirds of it near the clicks, against nine tenths for
+ * a polygon), and the path cuts the corners (0.98 of the length through
+ * the centres).
+ */
+export function streamShare(gapReal: number, spacing: number): number {
+  const time = clamp((STREAM_UNTIL - gapReal) / (STREAM_UNTIL - STREAM_FROM), 0, 1);
+  const space = clamp(
+    (STREAM_SPACING_UNTIL - spacing) / (STREAM_SPACING_UNTIL - STREAM_SPACING),
+    0,
+    1,
+  );
+  return time * space;
+}
+const STREAM_FROM = 100;
+const STREAM_UNTIL = 130;
+/**
+ * Spacing (radii) up to which hits close in time make a stream, and from
+ * which they are jumps (fast big jumps run nearly straight and turn at the
+ * hits: their arcs over the middle of the way are 0.06 of the distance,
+ * standard deviation, and do not follow the move before).
+ */
+const STREAM_SPACING = 2;
+const STREAM_SPACING_UNTIL = 3.5;
 
 /** Speed share by the mean gap (real ms) to the neighbours. */
 const SHARE: readonly [number, number][] = [
-  [80, 1.15],
-  [95, 1.05],
+  [80, 1],
+  [95, 1],
   [115, 0.3],
   [175, 0.24],
   [300, 0.13],
@@ -47,11 +79,26 @@ const STREAM_TURN_FACTOR: readonly [number, number][] = [
 ];
 /** How far the direction has turned at the hit, by the mean gap (real ms). */
 const TURNED: readonly [number, number][] = [
+  [95, 0.5],
   [110, 0.62],
   [150, 0.75],
   [200, 0.75],
   [260, 0.63],
 ];
+
+/**
+ * Spread (log, standard deviation) of the speed at a hit from hit to hit,
+ * and of how far its direction has turned (share of the turn): players'
+ * moves leave some hits nearly stopped and others at speed (the speed of
+ * the first frame after a hit as a share of the move's mean: 0.06 to 0.94
+ * for the 10th to 90th percentile), and set off up to 85 degrees off the
+ * straight way (90th percentile).
+ */
+const SPEED_SPREAD = 0.95;
+const TURNED_SPREAD = 0.2;
+/** The same in streams (players' speed at clicks over that halfway between them: 0.35 in log from note to note). */
+const STREAM_SPEED_SPREAD = 0.25;
+const STREAM_TURNED_SPREAD = 0.08;
 
 /** A move into or out of a hit: its displacement (px) and duration (beatmap ms). */
 export interface Leg {
@@ -61,8 +108,15 @@ export interface Leg {
 
 /**
  * Velocity (px per beatmap ms) at a hit between the move in and the move
- * out (either may be missing). `key` keys the randomness (the object's
- * beatmap index).
+ * out (either may be missing), as it arrives and as it leaves. `key` keys
+ * the randomness (the object's beatmap index).
+ *
+ * It arrives with its direction turned part of the way towards the move
+ * out (players' turn into a hit late). Out of a jump it leaves straight for
+ * the next object, turning the rest of the way at the hit itself: a turn
+ * still to come after the hit reads as a bend at the start of the move. In
+ * a stream it leaves as it arrives (the curve through the notes turns
+ * evenly).
  */
 export function hitVelocity(
   legIn: Leg | null,
@@ -70,28 +124,50 @@ export function hitVelocity(
   rate: number,
   seed: number,
   key: number,
-): Vec {
+  style: NaturalStyle,
+  radius: number,
+): { arrive: Vec; leave: Vec } {
   const speed = (leg: Leg | null): number => (leg && leg.dt > 0 ? len(leg.d) / leg.dt : 0);
   const legs = [legIn, legOut].filter((leg): leg is Leg => leg !== null && leg.dt > 0);
-  if (legs.length === 0) return [0, 0];
+  if (legs.length === 0) return { arrive: [0, 0], leave: [0, 0] };
   const gap = legs.reduce((sum, leg) => sum + leg.dt, 0) / legs.length / rate;
   const uIn = legIn ? unit(legIn.d) : ([0, 0] as Vec);
   const uOut = legOut ? unit(legOut.d) : ([0, 0] as Vec);
   let share = table(SHARE, gap);
+  const spacing = legs.reduce((sum, leg) => sum + len(leg.d), 0) / legs.length / radius;
+  const stream = streamShare(gap, spacing);
   let direction: Vec;
+  let leaving: Vec;
   if (len(uIn) > 0 && len(uOut) > 0) {
     const turn = angleBetween(uIn, uOut);
     const degrees = (Math.abs(turn) * 180) / Math.PI;
     const streamFactor = table(STREAM_TURN_FACTOR, degrees);
     const jumpFactor = table(TURN_FACTOR, degrees);
     share *= lerp(streamFactor, jumpFactor, clamp((gap - 90) / 20, 0, 1));
-    direction = rotate(uIn, turn * table(TURNED, gap));
+    // How far it has turned varies from hit to hit and from player to player
+    // (in streams little: the curve through the notes turns evenly).
+    const turned = clamp(
+      table(TURNED, gap) +
+        (1 - stream) * style.turnedBias +
+        lerp(TURNED_SPREAD, STREAM_TURNED_SPREAD, stream) * gauss(seed, key, P_FLOW, 1),
+      -0.1,
+      1.2,
+    );
+    direction = rotate(uIn, turn * turned);
+    leaving = rotate(uIn, turn * lerp(1, turned, stream));
   } else {
     direction = len(uIn) > 0 ? uIn : uOut;
+    leaving = direction;
     share *= 0.5;
   }
   const mean = legs.reduce((sum, leg) => sum + speed(leg), 0) / legs.length;
-  const spread = clamp(Math.exp(0.55 * gauss(seed, key, P_FLOW)), 0.4, 2.2);
+  // In streams the speed stays even (and the player's own habit at hits matters little).
+  const spread = clamp(
+    style.flow ** (1 - stream) *
+      Math.exp(lerp(SPEED_SPREAD, STREAM_SPEED_SPREAD, stream) * gauss(seed, key, P_FLOW)),
+    0.02,
+    3,
+  );
   const magnitude = Math.min(share * spread * mean, 1.1 * Math.max(speed(legIn), speed(legOut)));
-  return mul(direction, magnitude);
+  return { arrive: mul(direction, magnitude), leave: mul(leaving, magnitude) };
 }
