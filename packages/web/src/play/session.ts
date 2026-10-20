@@ -21,15 +21,17 @@
  * everything before it is played exactly as it would have been.
  */
 
-import { hasMod, playFrames } from '@ord/core';
-import type { Game, GameEvent, GameFrame, ProcessedBeatmap } from '@ord/core';
+import { hasMod, recordKeys, recordPlay } from '@ord/core';
+import type { Game, GameEvent, GameFrame, KeyFrame, ProcessedBeatmap } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import type { SoundHandle } from '../audio/sample-bank.ts';
 import type { GameRenderer } from '../render/renderer.ts';
-import type { RenderFrame, RenderNotification } from '../render/types.ts';
+import type { HudState, RenderFrame, RenderNotification } from '../render/types.ts';
 import { countdownAt, countdownSections } from './countdown.ts';
 import { flashlightAt, flashlightTimeline } from './flashlight.ts';
+import { applyHudRecords } from './hud-records.ts';
+import type { HudRecords } from './hud-records.ts';
 import type { FlashlightTimeline } from './flashlight.ts';
 import type { CountdownSection } from './countdown.ts';
 import { PlayStates } from './play-states.ts';
@@ -80,9 +82,16 @@ export interface SessionOptions {
   /** Every frame of the play, in time order (beatmap time). */
   frames: readonly GameFrame[];
   /**
+   * The keys the key overlay shows, in time order: a replay's recorded keys,
+   * or the frames' own (see `replayKeyFrames`, `assistedKeyFrames`,
+   * `autoKeyFrames`).
+   */
+  keyFrames: readonly KeyFrame[];
+  /**
    * Makes a fresh engine for the beatmap, with the rules and the mods of the
-   * play; called once per attempt and once to work out the sounds. The
-   * engine's clock rate (DT, HT and their speed setting) is the playback's.
+   * play; called once per attempt and once to work out the sounds and the
+   * HUD's records. The engine's clock rate (DT, HT and their speed setting)
+   * is the playback's.
    */
   createGame(): Game;
   /** Where the playback starts from the beginning: the start of the song progress pie's intro. */
@@ -133,14 +142,18 @@ export class PlaybackSession {
   private speed = 1;
   /** Where the Flashlight mod's light is over the playback; null without the mod. */
   private readonly flashlight: FlashlightTimeline | null;
+  /** What the HUD widgets show over the playback. */
+  private readonly records: HudRecords;
 
   constructor(options: SessionOptions) {
     this.options = options;
     this.renderer = options.renderer;
     this.beatmap = options.beatmap;
     this.frames = options.frames;
-    const events = playFrames(options.createGame(), this.frames);
+    // One run of the whole play gives the sounds, the light and the HUD's records.
+    const { events, record } = recordPlay(options.createGame(), this.frames);
     this.sounds = soundTimeline(events, this.beatmap);
+    this.records = { play: record, keys: recordKeys(options.keyFrames, this.beatmap, record) };
     this.engine = options.createGame();
     this.flashlight = hasMod(this.engine.mods, 'FL')
       ? flashlightTimeline(this.beatmap, this.frames, events)
@@ -158,6 +171,9 @@ export class PlaybackSession {
         showSkip: false,
         countdown: null,
         songProgress: null,
+        keys: { labels: this.records.keys.labels, down: [false, false], counts: [0, 0] },
+        hitError: { unstableRate: null, marks: [] },
+        judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
       },
       objects: this.states.objects,
       notifications: this.notifications,
@@ -173,6 +189,11 @@ export class PlaybackSession {
   /** The engine of the current attempt. A new one is created by every `prepare`. */
   get game(): Game {
     return this.engine;
+  }
+
+  /** What the HUD shows, as of the last drawn frame. */
+  get hud(): Readonly<HudState> {
+    return this.frame.hud;
   }
 
   /** Whether the clock runs (also after everything is judged, while the music plays on). */
@@ -472,6 +493,7 @@ export class PlaybackSession {
     hud.countdown =
       this.current === 'completed' ? null : countdownAt(this.countdowns, now, this.modsRate);
     hud.songProgress = songProgressAt(this.progressBounds, now);
+    applyHudRecords(this.records, now, hud);
     // The cursor shows whatever the clock does: paused, it stands where it is.
     frame.cursor = {
       x: engine.cursor.x,

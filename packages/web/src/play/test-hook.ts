@@ -37,6 +37,16 @@ export function exposePlaybackHook(
         score: game.score,
         accuracy: game.accuracy,
         speed: current.playbackSpeed,
+        hud: {
+          unstableRate: current.hud.hitError.unstableRate,
+          marks: current.hud.hitError.marks.length,
+          judgements: { ...current.hud.judgements },
+          keys: {
+            labels: [...current.hud.keys.labels],
+            down: [...current.hud.keys.down],
+            counts: [...current.hud.keys.counts],
+          },
+        },
       };
     },
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, framesFromInputs, generateAutoInputs } from '@ord/core';
+import { autoKeyFrames, createGame, framesFromInputs, generateAutoInputs } from '@ord/core';
 import type { AppliedMod, GameInput, HitSoundInfo, ProcessedBeatmap } from '@ord/core';
 import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play/session.ts';
 import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
@@ -146,9 +146,11 @@ function setup(options: SetupOptions = {}) {
   const renderer = new FakeRenderer();
   let completed = 0;
   const introStart = playStartTime(beatmap, 0);
+  const frames = framesFromInputs(options.inputs ?? generateAutoInputs(beatmap));
   const session = new PlaybackSession({
     beatmap,
-    frames: framesFromInputs(options.inputs ?? generateAutoInputs(beatmap)),
+    frames,
+    keyFrames: autoKeyFrames(frames),
     createGame: () => createGame(beatmap, { mods }),
     introStart,
     renderer,
@@ -322,6 +324,58 @@ describe('a session of other fixed inputs', () => {
     session.moveTo(0);
     run(1200);
     expect(hits(hitSounds.calls)).toBe(1);
+  });
+});
+
+describe('the HUD widgets of a session', () => {
+  /** The circle hit 20 ms late, the slider's head 30 ms early, the spinner missed. */
+  const inputs: GameInput[] = [
+    { type: 'move', time: 900, x: 100, y: 100 },
+    { type: 'press', time: 1020, source: 'auto1' },
+    { type: 'release', time: 1060, source: 'auto1' },
+    { type: 'move', time: 1900, x: 100, y: 200 },
+    { type: 'press', time: 1970, source: 'auto2' },
+    { type: 'release', time: 2100, source: 'auto2' },
+  ];
+  const mods = [{ acronym: 'NF' }];
+  const widgets = (frame: RenderFrame) => ({
+    keys: frame.hud.keys,
+    hitError: frame.hud.hitError,
+    judgements: frame.hud.judgements,
+  });
+
+  it('shows the keys, the hits and the counts of the play', () => {
+    const { session, run, renderer } = setup({ inputs, mods });
+    session.start(-1000);
+    run(1030);
+    expect(widgets(renderer.last!)).toEqual({
+      keys: { labels: ['K1', 'K2'], down: [true, false], counts: [1, 0] },
+      hitError: {
+        unstableRate: 0,
+        marks: [{ offset: 20, result: 300, fade: 10 / 8000 }],
+      },
+      judgements: { count300: 1, count100: 0, count50: 0, countMiss: 0 },
+    });
+    run(13000);
+    const end = renderer.last!.hud;
+    expect(end.judgements).toEqual(session.game.counts);
+    // Errors 20 and -30: mean -5, deviation 25.
+    expect(end.hitError.unstableRate).toBeCloseTo(250, 10);
+    expect(end.keys).toEqual({ labels: ['K1', 'K2'], down: [false, false], counts: [1, 1] });
+  });
+
+  it('shows the same at a time whether played or moved there', () => {
+    for (const time of [500, 1020, 1059, 1500, 1970, 2050, 6500, 12500]) {
+      const played = setup({ inputs, mods });
+      played.session.start(-1000);
+      played.run(time);
+      const moved = setup({ inputs, mods });
+      moved.session.start(9000);
+      moved.run(9100);
+      moved.session.moveTo(time);
+      moved.session.update();
+      expect(widgets(moved.renderer.last!)).toEqual(widgets(played.renderer.last!));
+    }
   });
 });
 

@@ -56,7 +56,7 @@ function kiElementFor(health: number): 'scorebar-ki' | 'scorebar-kidanger' | 'sc
 }
 
 export class HealthBar implements HudElement {
-  readonly id = 'health';
+  readonly id = 'skinHealth';
   /** The skin's background, fill and marker, or the built-in bar. */
   readonly display = new Container();
   private readonly fill: Sprite;

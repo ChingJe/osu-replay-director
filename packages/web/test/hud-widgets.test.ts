@@ -1,0 +1,255 @@
+/**
+ * The application's own HUD widgets: which show by default, where they
+ * are, and what each shows for a state (texts, lit keys, the marks of the
+ * hit error bar), plus the formats of their numbers and the values the
+ * playback hands them from the play's records.
+ */
+import { Graphics, Text } from 'pixi.js';
+import type { Container } from 'pixi.js';
+import { describe, expect, it } from 'vitest';
+import { defaultSkinIni } from '@ord/core';
+import type { KeyRecord, PlayRecord } from '@ord/core';
+import { HIT_ERROR_FADE_MS, applyHudRecords } from '../src/play/hud-records.ts';
+import { DEFAULT_WIDGETS, Hud } from '../src/render/hud/hud.ts';
+import {
+  WidgetCombo,
+  formatWidgetAccuracy,
+  formatWidgetScore,
+} from '../src/render/hud/widget-counters.ts';
+import { HitErrorBar, formatUnstableRate } from '../src/render/hud/widget-hit-error.ts';
+import { JudgementCounts } from '../src/render/hud/widget-judgements.ts';
+import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
+import { JUDGEMENT_COLOURS } from '../src/render/hud/widget.ts';
+import { computeLayout } from '../src/render/layout.ts';
+import type { SkinTextures } from '../src/render/skin-textures.ts';
+import type { HudState } from '../src/render/types.ts';
+
+const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
+const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
+
+const STATE: HudState = {
+  score: 123456,
+  combo: 12,
+  accuracy: 0.98765,
+  health: 1,
+  showSkip: false,
+  countdown: null,
+  songProgress: null,
+  keys: { labels: ['K1', 'K2'], down: [true, false], counts: [3, 2] },
+  hitError: { unstableRate: 81.649, marks: [] },
+  judgements: { count300: 40, count100: 3, count50: 1, countMiss: 2 },
+};
+
+/** Every text a widget shows, top to bottom in its tree. */
+function texts(container: Container): string[] {
+  const found: string[] = [];
+  const walk = (node: Container) => {
+    if (node instanceof Text) found.push(node.text);
+    for (const child of node.children) walk(child);
+  };
+  walk(container);
+  return found;
+}
+
+function textNodes(container: Container): Text[] {
+  const found: Text[] = [];
+  const walk = (node: Container) => {
+    if (node instanceof Text) found.push(node);
+    for (const child of node.children) walk(child);
+  };
+  walk(container);
+  return found;
+}
+
+describe('the HUD widgets by default', () => {
+  const textures = {
+    image: () => null,
+    animation: () => [],
+    font: () => new Map(),
+  } as unknown as SkinTextures;
+
+  it("shows the key overlay, the hit error bar and the judgement counts, not the widgets' score, accuracy and combo", () => {
+    const hud = new Hud(textures, defaultSkinIni(), WINDOWS);
+    // The widgets are stacked last, in this order.
+    const widgets = hud.container.children.slice(-6).map((child) => child.visible);
+    expect(widgets).toEqual([true, true, true, false, false, false]);
+    expect(Object.keys(DEFAULT_WIDGETS)).toEqual([
+      'keys',
+      'hitError',
+      'judgements',
+      'score',
+      'accuracy',
+      'combo',
+    ]);
+  });
+
+  it("are placed at the layout editor's default positions, scaled with the frame", () => {
+    const keys = new KeyOverlay(DEFAULT_WIDGETS.keys.rect, { counts: true });
+    keys.layout(FULL_HD);
+    const [root] = keys.display.children;
+    expect([root!.x, root!.y, root!.scale.x]).toEqual([1832, 380, 1]);
+    keys.layout({ frame: computeLayout(1280, 720), resolution: 2 });
+    expect(root!.x).toBeCloseTo((1832 * 1280) / 1920, 9);
+    expect(root!.y).toBeCloseTo(380 * (720 / 1080), 9);
+    expect(root!.scale.x).toBeCloseTo(720 / 1080, 9);
+    // Text is drawn for the size it is shown at.
+    expect(textNodes(keys.display)[0]!.resolution).toBeCloseTo((2 * 720) / 1080, 9);
+  });
+});
+
+describe('the key overlay', () => {
+  it('fills a held key and shows the labels and counts', () => {
+    const keys = new KeyOverlay(DEFAULT_WIDGETS.keys.rect, { counts: true });
+    keys.update(STATE);
+    expect(texts(keys.display)).toEqual(['K1', '3', 'K2', '2']);
+    const [root] = keys.display.children;
+    const lit = (index: number) => (root!.children[index * 3] as Container).children[1]!.visible;
+    expect([lit(0), lit(1)]).toEqual([true, false]);
+    const [k1, , k2] = textNodes(keys.display);
+    expect(k1!.tint).toBe(0x0b1220);
+    expect(k2!.tint).toBe(0xffffff);
+    keys.update({ ...STATE, keys: { labels: ['M1', 'M2'], down: [false, true], counts: [3, 3] } });
+    expect(texts(keys.display)).toEqual(['M1', '3', 'M2', '3']);
+    expect([lit(0), lit(1)]).toEqual([false, true]);
+  });
+
+  it('leaves out the counts when asked to', () => {
+    const keys = new KeyOverlay(DEFAULT_WIDGETS.keys.rect, { counts: false });
+    keys.update(STATE);
+    expect(texts(keys.display)).toEqual(['K1', 'K2']);
+  });
+});
+
+describe('the hit error bar', () => {
+  const marks = (bar: HitErrorBar) =>
+    bar.display.children[0]!.children.filter(
+      (child): child is Graphics => child instanceof Graphics,
+    ).slice(1);
+
+  it('shows the unstable rate with two decimals, 0.00 before the first hit', () => {
+    expect(formatUnstableRate(null)).toBe('UR 0.00');
+    expect(formatUnstableRate(81.6497)).toBe('UR 81.65');
+    const bar = new HitErrorBar(DEFAULT_WIDGETS.hitError.rect, WINDOWS, { ur: true });
+    bar.update(STATE);
+    expect(texts(bar.display)).toEqual(['UR 81.65']);
+    const hidden = new HitErrorBar(DEFAULT_WIDGETS.hitError.rect, WINDOWS, { ur: false });
+    hidden.update(STATE);
+    expect(texts(hidden.display)).toEqual([]);
+  });
+
+  it('puts a mark at its error, the 50 window at either end, in its colour, fading', () => {
+    const bar = new HitErrorBar(DEFAULT_WIDGETS.hitError.rect, WINDOWS, { ur: true });
+    bar.update({
+      ...STATE,
+      hitError: {
+        unstableRate: 1,
+        marks: [
+          { offset: 0, result: 300, fade: 0 },
+          { offset: -59.75, result: 100, fade: 0.5 },
+          { offset: 500, result: 50, fade: 0.9 },
+        ],
+      },
+    });
+    const views = marks(bar);
+    expect(views).toHaveLength(20);
+    // The oldest first, under the newer ones.
+    const shown = views.filter((view) => view.visible);
+    expect(shown.map((view) => view.x)).toEqual([400, 100, 200]);
+    expect(shown.map((view) => view.tint)).toEqual([
+      JUDGEMENT_COLOURS[50],
+      JUDGEMENT_COLOURS[100],
+      JUDGEMENT_COLOURS[300],
+    ]);
+    expect(shown[0]!.alpha).toBeCloseTo(0.095, 9);
+    expect(shown[1]!.alpha).toBeCloseTo(0.475, 9);
+    expect(shown[2]!.alpha).toBeCloseTo(0.95, 9);
+  });
+
+  it('shows at most 20 marks: the latest', () => {
+    const bar = new HitErrorBar(DEFAULT_WIDGETS.hitError.rect, WINDOWS, { ur: true });
+    const many = Array.from({ length: 30 }, (_, index) => ({
+      offset: index,
+      result: 300 as const,
+      fade: 0,
+    }));
+    bar.update({ ...STATE, hitError: { unstableRate: 1, marks: many } });
+    const shown = marks(bar).filter((view) => view.visible);
+    expect(shown).toHaveLength(20);
+    // The latest (offset 0) on top.
+    expect(shown.at(-1)!.x).toBe(200);
+    bar.update({ ...STATE, hitError: { unstableRate: 1, marks: [] } });
+    expect(marks(bar).some((view) => view.visible)).toBe(false);
+  });
+});
+
+describe('the judgement counts', () => {
+  it('lists the 300s, 100s, 50s and misses', () => {
+    const counts = new JudgementCounts(DEFAULT_WIDGETS.judgements.rect);
+    counts.update(STATE);
+    expect(texts(counts.display)).toEqual(['300', '40', '100', '3', '50', '1', 'Miss', '2']);
+  });
+});
+
+describe("the widgets' score, accuracy and combo", () => {
+  it('shows the score with eight digits', () => {
+    expect(formatWidgetScore(0)).toBe('00000000');
+    expect(formatWidgetScore(123456)).toBe('00123456');
+    expect(formatWidgetScore(1_000_000)).toBe('01000000');
+    expect(formatWidgetScore(123_456_789)).toBe('123456789');
+  });
+
+  it('rounds the accuracy down to two decimals', () => {
+    expect(formatWidgetAccuracy(1)).toBe('100.00%');
+    expect(formatWidgetAccuracy(0.99999)).toBe('99.99%');
+    expect(formatWidgetAccuracy(0.98765)).toBe('98.76%');
+    expect(formatWidgetAccuracy(0.29)).toBe('29.00%');
+    expect(formatWidgetAccuracy(0)).toBe('0.00%');
+  });
+
+  it('puts the x of the combo after its digits', () => {
+    const combo = new WidgetCombo(DEFAULT_WIDGETS.combo.rect);
+    combo.update(STATE);
+    expect(texts(combo.display)).toEqual(['COMBO', '12', 'x']);
+    const suffix = textNodes(combo.display)[2]!;
+    const twoDigits = suffix.x;
+    combo.update({ ...STATE, combo: 1234 });
+    expect(suffix.x).toBeCloseTo(twoDigits * 2, 9);
+  });
+});
+
+describe('the values handed to the widgets', () => {
+  const keys: KeyRecord = { presses: [], byKey: [[], []], labels: ['M1', 'M2'] };
+  const play = (clockRate: number): PlayRecord => ({
+    hits: [
+      { time: 1000, offset: -10, result: 300 },
+      { time: 2000, offset: 40, result: 100 },
+    ],
+    unstableRates: [0, 250],
+    counts: [
+      { time: 1000, counts: { count300: 1, count100: 0, count50: 0, countMiss: 0 } },
+      { time: 2000, counts: { count300: 1, count100: 1, count50: 0, countMiss: 0 } },
+    ],
+    hitWindows: WINDOWS,
+    clockRate,
+    urTimeBase: 'beatmap',
+    client: 'stable',
+    endTime: 2000,
+  });
+
+  it('fades the marks over 8 seconds of real time', () => {
+    const hud = { ...STATE };
+    applyHudRecords({ play: play(1), keys }, 6000, hud);
+    expect(hud.hitError).toEqual({
+      unstableRate: 250,
+      marks: [
+        { offset: 40, result: 100, fade: 4000 / HIT_ERROR_FADE_MS },
+        { offset: -10, result: 300, fade: 5000 / HIT_ERROR_FADE_MS },
+      ],
+    });
+    expect(hud.judgements).toEqual({ count300: 1, count100: 1, count50: 0, countMiss: 0 });
+    expect(hud.keys).toEqual({ labels: ['M1', 'M2'], down: [false, false], counts: [0, 0] });
+    // At 1.5 times the speed, 12 seconds of beatmap time.
+    applyHudRecords({ play: play(1.5), keys }, 10_000, hud);
+    expect(hud.hitError.marks.map((mark) => mark.fade)).toEqual([8000 / 12_000, 9000 / 12_000]);
+  });
+});

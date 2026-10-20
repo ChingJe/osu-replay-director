@@ -6,20 +6,30 @@
 
 import {
   assistedFrames,
+  assistedKeyFrames,
+  autoKeyFrames,
   beatmapEndTime,
   createGame,
   createRules,
   hasMod,
   replayFrames,
+  replayKeyFrames,
   resolveComboColours,
 } from '@ord/core';
-import type { AutoCursorStyle, AutoKeyStyle, GameFrame, ReplayInfo, RuleSet } from '@ord/core';
+import type {
+  AutoCursorStyle,
+  AutoKeyStyle,
+  GameFrame,
+  KeyFrame,
+  ReplayInfo,
+  RuleSet,
+} from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
-import { HUD_ELEMENT_IDS } from '../render/hud/element.ts';
+import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { TimelineRange } from './controls.ts';
 import { autoFrames } from './auto-frames.ts';
@@ -37,11 +47,11 @@ const AUTO_RULES: RuleSet = createRules({ client: 'stable' });
 const BACKGROUND_DIM = 0.7;
 
 /**
- * Applies the "hide UI" toggle: it hides every element of the HUD; the
- * judgements and the cursor stay.
+ * Applies the "hide UI" toggle: it hides the whole HUD; the judgements and
+ * the cursor stay.
  */
 export function showHud(renderer: GameRenderer, shown: boolean): void {
-  for (const id of HUD_ELEMENT_IDS) renderer.setHudElementVisible(id, shown);
+  renderer.setHudShown(shown);
 }
 
 /** How a playback's renderer is made. */
@@ -87,6 +97,12 @@ export interface PlaybackSetupOptions {
   readonly autoKeys: AutoKeyStyle;
   /** Playback speed to start with. */
   readonly speed: number;
+  /**
+   * The key overlay's option: whether it shows the clicks stable's Relax
+   * makes (which its replays do not record). Default: off, as the game
+   * shows no keys then.
+   */
+  readonly showAssistClicks?: boolean;
   readonly renderer: RendererSettings;
   /** The audio graph of the page, and the music player (the clock) the session runs on. */
   readonly audio: AudioContext;
@@ -122,8 +138,14 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
   const hitSounds = new HitSoundPlayer(bank, createSampleSources(data.manifest, data.skin));
   const rendererPromise = createPlaybackRenderer(data, rules, options.renderer);
   try {
-    const [renderer, buffer, missingSamples] = await Promise.all([
+    const [renderer, , buffer, missingSamples] = await Promise.all([
       rendererPromise,
+      // Nothing is drawn before the widgets' font is there: the picture is
+      // the same on every computer.
+      loadHudFont().catch((error: unknown) => {
+        console.error(error);
+        throw new PlayLoadError('The font of the HUD cannot be loaded.');
+      }),
       data.audioUrl === null
         ? Promise.resolve(null)
         : loadAudioBuffer(audio, data.audioUrl).catch((error: unknown) => {
@@ -144,8 +166,10 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     };
     const beatmap = data.beatmap;
     let frames: GameFrame[];
+    let keyFrames: KeyFrame[];
     if (replay === null) {
       frames = autoFrames(beatmap, options);
+      keyFrames = autoKeyFrames(frames);
     } else {
       frames = assistedFrames(
         replayFrames(replay, beatmap.timeOffset),
@@ -153,12 +177,20 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         rules,
         replay.client,
       );
+      // The keys the replay records, unless the clicks of stable's Relax
+      // (which it does not record) are asked for.
+      const relaxClicks =
+        options.showAssistClicks === true && replay.client === 'stable' && hasMod(rules.mods, 'RX');
+      keyFrames = relaxClicks
+        ? assistedKeyFrames(frames)
+        : replayKeyFrames(replay, beatmap.timeOffset);
     }
     // A replay's cursor starts where its first frame is; Auto's at the centre.
     const first = replay === null ? undefined : frames[0]?.position;
     const session = new PlaybackSession({
       beatmap,
       frames,
+      keyFrames,
       createGame: () => createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) }),
       introStart: startTime,
       renderer,

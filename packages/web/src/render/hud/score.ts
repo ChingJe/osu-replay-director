@@ -9,7 +9,7 @@ import type { FrameLayout, HudElement, HudSkin } from './element.ts';
 import { SCORE_MARGIN, SCORE_SCALE, shownScore } from './score-layout.ts';
 
 export class ScoreCounter implements HudElement {
-  readonly id = 'score';
+  readonly id = 'skinScore';
   readonly display = new Container();
   private readonly text: SpriteText;
   private shown = -1;

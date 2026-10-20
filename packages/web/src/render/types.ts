@@ -9,7 +9,14 @@
  * and never writes to them.
  */
 
-import type { HitResult, HitWindows, ProcessedBeatmap, Rgb, SliderState } from '@ord/core';
+import type {
+  HitCounts,
+  HitResult,
+  HitWindows,
+  ProcessedBeatmap,
+  Rgb,
+  SliderState,
+} from '@ord/core';
 import type { SkinResolver } from '../skin/types.ts';
 import type { FrameSize } from './layout.ts';
 
@@ -100,6 +107,38 @@ export interface HudState {
   countdown: CountdownState | null;
   /** The song progress pie; null draws none. */
   songProgress: SongProgressState | null;
+  /** The key overlay. */
+  keys: KeyOverlayState;
+  /** The hit error bar and the unstable rate. */
+  hitError: HitErrorState;
+  /** The 300s, 100s, 50s and misses so far. */
+  judgements: Readonly<HitCounts>;
+}
+
+/** The two keys of the key overlay. */
+export interface KeyOverlayState {
+  /** `K1`, `K2` or `M1`, `M2`. */
+  labels: readonly [string, string];
+  /** Which keys are held. */
+  down: readonly [boolean, boolean];
+  /** The presses counted so far. */
+  counts: readonly [number, number];
+}
+
+/** One mark of the hit error bar: a recent hit. */
+export interface HitErrorMark {
+  /** Timing error in beatmap ms, negative when early. */
+  offset: number;
+  result: 300 | 100 | 50;
+  /** How far the mark has faded, 0 (new) to 1 (gone). */
+  fade: number;
+}
+
+export interface HitErrorState {
+  /** The unstable rate so far; null before the first hit. */
+  unstableRate: number | null;
+  /** The recent hits, the latest first. */
+  marks: readonly HitErrorMark[];
 }
 
 /** Cursor position in osu! pixels (may lie outside the playfield). */

@@ -39,7 +39,6 @@ import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { Cursor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
-import type { HudElementId } from './hud/element.ts';
 import { Hud } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
 import { ShakeTimes } from './shakes.ts';
@@ -230,7 +229,7 @@ export class GameRenderer {
       pixelsPerUnit: 1,
     });
 
-    this.hud = new Hud(textures, skin.ini);
+    this.hud = new Hud(textures, skin.ini, config.hitWindows);
     this.cursor = new Cursor(textures, skin.ini, config.options.cursorSize ?? 1);
     this.stage.addChild(this.flashlight.container, this.hud.container, this.cursor.container);
 
@@ -396,9 +395,12 @@ export class GameRenderer {
     for (let i = 0; i < active.length; i++) this.followViews[active[i]!]!.update(time);
   }
 
-  /** Shows or hides one element of the HUD from the next frame on. */
-  setHudElementVisible(id: HudElementId, visible: boolean): void {
-    this.hud.setVisible(id, visible);
+  /**
+   * Shows or hides the whole HUD from the next frame on (the "hide UI"
+   * toggle); each element keeps its own setting.
+   */
+  setHudShown(shown: boolean): void {
+    this.hud.setShown(shown);
   }
 
   /**

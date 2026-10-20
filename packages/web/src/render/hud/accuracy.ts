@@ -11,7 +11,7 @@ import type { FrameLayout, HudElement, HudSkin } from './element.ts';
 import { ACCURACY_MARGIN_X, ACCURACY_SCALE, accuracyTop, shownScore } from './score-layout.ts';
 
 export class AccuracyCounter implements HudElement {
-  readonly id = 'accuracy';
+  readonly id = 'skinAccuracy';
   readonly display = new Container();
   private readonly text: SpriteText;
   private readonly scoreFont: GlyphMap;

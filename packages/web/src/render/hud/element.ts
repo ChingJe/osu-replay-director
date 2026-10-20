@@ -10,15 +10,25 @@ import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
 
-/** Every HUD element. */
+/**
+ * Every HUD element: the skin's (drawn with its images and fonts, named
+ * `skin*`), the skip button and the countdown, then the application's own
+ * widgets.
+ */
 export const HUD_ELEMENT_IDS = [
-  'score',
-  'accuracy',
-  'progress',
-  'health',
-  'combo',
+  'skinScore',
+  'skinAccuracy',
+  'skinProgress',
+  'skinHealth',
+  'skinCombo',
   'skip',
   'countdown',
+  'keys',
+  'hitError',
+  'judgements',
+  'score',
+  'accuracy',
+  'combo',
 ] as const;
 
 export type HudElementId = (typeof HUD_ELEMENT_IDS)[number];

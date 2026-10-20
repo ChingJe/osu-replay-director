@@ -21,7 +21,7 @@ const COMBO_BUMP_SCALE = 1.1;
 const COMBO_POP_MAX_STEP = 250;
 
 export class ComboCounter implements HudElement {
-  readonly id = 'combo';
+  readonly id = 'skinCombo';
   readonly display = new Container();
   private readonly combo: SpriteText;
   private readonly pop: SpriteText;

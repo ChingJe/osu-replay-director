@@ -24,6 +24,18 @@ interface OrdPlaybackSnapshot {
   readonly accuracy: number;
   /** Playback speed, 1 = normal. */
   readonly speed: number;
+  /** What the HUD widgets show, as of the last drawn frame. */
+  readonly hud: {
+    readonly unstableRate: number | null;
+    /** How many marks the hit error bar has. */
+    readonly marks: number;
+    readonly judgements: OrdPlaybackSnapshot['counts'];
+    readonly keys: {
+      readonly labels: string[];
+      readonly down: boolean[];
+      readonly counts: number[];
+    };
+  };
 }
 
 declare global {

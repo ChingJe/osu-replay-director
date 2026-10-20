@@ -16,12 +16,12 @@ import {
   createRules,
   parseBeatmap,
   parseOsr,
-  playFrames,
   processBeatmap,
   replayFrames,
   replayRulesOptions,
   unsupportedMods,
 } from '../packages/core/src/index.ts';
+import { playFrames } from '../packages/core/src/game/playback.ts';
 import type {
   GameEvent,
   HitResult,

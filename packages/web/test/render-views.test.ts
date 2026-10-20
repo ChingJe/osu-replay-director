@@ -94,12 +94,17 @@ describe('the HUD', () => {
     showSkip: true,
     countdown: { remainingSeconds: 3, progress: 0.5, alpha: 1 },
     songProgress: { progress: 0.5, intro: false },
+    keys: { labels: ['K1', 'K2'], down: [true, false], counts: [3, 2] },
+    hitError: { unstableRate: 80, marks: [{ offset: 10, result: 300, fade: 0.5 }] },
+    judgements: { count300: 4, count100: 1, count50: 0, countMiss: 0 },
   };
   const frame = { frame: computeLayout(1920, 1080), resolution: 1 };
+  const windows = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
 
   it('hides one element and leaves the others alone', () => {
-    const hud = new Hud(textures, skin.ini);
+    const hud = new Hud(textures, skin.ini, windows);
     hud.layout(frame);
+    for (const id of HUD_ELEMENT_IDS) hud.setVisible(id, true);
     hud.update(state, 1000);
     const shown = () => hud.container.children.map((child) => child.visible);
     expect(shown().every(Boolean)).toBe(true);
@@ -107,7 +112,7 @@ describe('the HUD', () => {
       hud.setVisible(id, false);
       hud.update(state, 1016);
       // The pie has two parts: its fill under the health bar and its frame over it.
-      expect(shown().filter((visible) => !visible)).toHaveLength(id === 'progress' ? 2 : 1);
+      expect(shown().filter((visible) => !visible)).toHaveLength(id === 'skinProgress' ? 2 : 1);
       hud.setVisible(id, true);
       hud.update(state, 1032);
       expect(shown().every(Boolean)).toBe(true);
@@ -115,8 +120,9 @@ describe('the HUD', () => {
   });
 
   it('stacks the elements in stable’s order, the health bar between the pie’s fill and frame', () => {
-    const hud = new Hud(textures, skin.ini);
+    const hud = new Hud(textures, skin.ini, windows);
     hud.layout(frame);
+    for (const id of HUD_ELEMENT_IDS) hud.setVisible(id, true);
     hud.update(state, 1000);
     // Which element each child of the container (bottom to top) belongs to.
     const owners: string[] = hud.container.children.map(() => '');
@@ -128,14 +134,20 @@ describe('the HUD', () => {
       hud.setVisible(id, true);
     }
     expect(owners).toEqual([
-      'score',
-      'accuracy',
-      'progress',
-      'health',
-      'progress',
-      'combo',
+      'skinScore',
+      'skinAccuracy',
+      'skinProgress',
+      'skinHealth',
+      'skinProgress',
+      'skinCombo',
       'skip',
       'countdown',
+      'keys',
+      'hitError',
+      'judgements',
+      'score',
+      'accuracy',
+      'combo',
     ]);
   });
 

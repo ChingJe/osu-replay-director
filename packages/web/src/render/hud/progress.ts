@@ -53,7 +53,7 @@ export function pieSector(
 }
 
 export class SongProgressPie implements HudElement {
-  readonly id = 'progress';
+  readonly id = 'skinProgress';
   /** The pie's border and centre dot, in front of the health bar (as in stable). */
   readonly display = new Container();
   /**
