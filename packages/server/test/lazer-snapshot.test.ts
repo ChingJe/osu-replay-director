@@ -1,5 +1,17 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, readdir, stat, symlink, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -93,6 +105,57 @@ describe('foldersOverlap', () => {
   it('keeps folders on different drives apart', () => {
     expect(foldersOverlap('C:\\osu', 'D:\\osu\\cache', true, win32)).toBe(false);
     expect(foldersOverlap('C:\\osu', 'C:\\osu\\..cache', true, win32)).toBe(true);
+  });
+});
+
+/** Whether `root` is on a Linux file system that tells case apart (not drvfs under /mnt). */
+const caseSensitiveTemp = () => process.platform === 'linux' && !root.startsWith('/mnt/');
+
+/** A scratch folder under Windows' temp folder, from WSL (drvfs ignores case), or null. */
+function windowsScratchParent(): string | null {
+  if (process.platform !== 'linux' || !existsSync('/mnt/c')) return null;
+  const temp = spawnSync('cmd.exe', ['/d', '/c', 'echo %TEMP%'], {
+    cwd: '/mnt/c',
+    encoding: 'utf8',
+  });
+  if (temp.status !== 0) return null;
+  // C:\Users\me\AppData\Local\Temp → /mnt/c/Users/me/AppData/Local/Temp
+  const match = /^([A-Za-z]):\\(.*)$/.exec(temp.stdout.trim());
+  const folder = match ? `/mnt/${match[1]!.toLowerCase()}/${match[2]!.replaceAll('\\', '/')}` : '';
+  return folder && existsSync(folder) ? folder : null;
+}
+
+describe('the case of folder names', () => {
+  it('tells case apart where the file system does', async (context) => {
+    if (!caseSensitiveTemp()) {
+      context.skip('needs a case-sensitive temporary folder (Linux, outside /mnt)');
+    }
+    // lazer in <root>/osu, the cache in <root>/OSU/cache: different folders on ext4.
+    const osu = path.join(root, 'osu');
+    await mkdir(osu);
+    await writeFile(path.join(osu, 'client.realm'), realmBytes());
+    const snapshot = await snapshotLazerRealm({
+      lazerDir: osu,
+      cacheDir: path.join(root, 'OSU', 'cache'),
+    });
+    expect(snapshot.status).toBe('ok');
+  });
+
+  it('ignores case on a Windows drive in WSL', async (context) => {
+    const parent = windowsScratchParent();
+    if (parent === null) context.skip('needs WSL with the Windows drive at /mnt/c');
+    const scratch = await mkdtemp(path.join(parent!, 'ord-case-test-'));
+    try {
+      const osu = path.join(scratch, 'osu');
+      await mkdir(osu);
+      await writeFile(path.join(osu, 'client.realm'), realmBytes());
+      await expect(
+        snapshotLazerRealm({ lazerDir: osu, cacheDir: path.join(scratch, 'OSU', 'cache') }),
+      ).rejects.toThrow('must not overlap');
+      expect(await readdir(osu)).toEqual(['client.realm']);
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
   });
 });
 

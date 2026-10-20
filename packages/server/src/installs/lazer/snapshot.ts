@@ -170,10 +170,16 @@ export function defaultCaseInsensitive(platform: NodeJS.Platform, folder: string
  */
 async function caseInsensitiveAt(folder: string): Promise<boolean> {
   const name = path.basename(folder);
-  const flipped = [...name]
-    .map((c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()))
-    .join('');
-  if (flipped === name) return defaultCaseInsensitive(process.platform, folder);
+  const chars = [...name];
+  const flippedChars = chars.map((c) =>
+    c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase(),
+  );
+  const flipped = flippedChars.join('');
+  // A name without letters says nothing, and one whose letters change length when flipped
+  // ("ß" → "SS") cannot be compared name for name: assume the platform's usual behaviour,
+  // which errs towards ignoring case (refusing more folders, never fewer).
+  const comparable = flippedChars.every((c, i) => c.length === chars[i]!.length);
+  if (flipped === name || !comparable) return defaultCaseInsensitive(process.platform, folder);
   try {
     const [real, other] = await Promise.all([
       stat(folder),
