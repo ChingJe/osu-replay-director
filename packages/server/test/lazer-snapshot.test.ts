@@ -4,6 +4,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   SUPPORTED_REALM_FILE_FORMAT,
+  defaultCaseInsensitive,
+  foldersOverlap,
   parseRealmHeader,
   snapshotLazerRealm,
 } from '../src/installs/lazer/snapshot.ts';
@@ -64,6 +66,44 @@ describe('parseRealmHeader', () => {
   it('refuses what is not a Realm header', () => {
     expect(parseRealmHeader(Buffer.alloc(24))).toBeNull();
     expect(parseRealmHeader(realmBytes().subarray(0, 23))).toBeNull();
+  });
+});
+
+describe('foldersOverlap', () => {
+  const posix = path.posix;
+  const win32 = path.win32;
+
+  it('treats a child whose name starts with ".." as inside, and a sibling as outside', () => {
+    expect(foldersOverlap('/x/osu', '/x/osu/..cache', false, posix)).toBe(true);
+    expect(foldersOverlap('/x/osu', '/x/osu/a/../..b', false, posix)).toBe(true);
+    expect(foldersOverlap('/x/osu', '/x/cache', false, posix)).toBe(false);
+    expect(foldersOverlap('/x/osu', '/x/osu-cache', false, posix)).toBe(false);
+    expect(foldersOverlap('/x/osu/cache', '/x/osu', false, posix)).toBe(true);
+    expect(foldersOverlap('/x/osu', '/x/osu', false, posix)).toBe(true);
+  });
+
+  it('compares without case only where the file system ignores it', () => {
+    expect(foldersOverlap('/x/osu', '/x/OSU/cache', false, posix)).toBe(false);
+    expect(foldersOverlap('/x/osu', '/x/OSU/cache', true, posix)).toBe(true);
+    expect(foldersOverlap('C:\\Users\\Me\\osu', 'c:\\users\\me\\OSU\\cache', true, win32)).toBe(
+      true,
+    );
+  });
+
+  it('keeps folders on different drives apart', () => {
+    expect(foldersOverlap('C:\\osu', 'D:\\osu\\cache', true, win32)).toBe(false);
+    expect(foldersOverlap('C:\\osu', 'C:\\osu\\..cache', true, win32)).toBe(true);
+  });
+});
+
+describe('defaultCaseInsensitive', () => {
+  it('holds on Windows, macOS and Windows drives in WSL', () => {
+    expect(defaultCaseInsensitive('win32', 'C:\\osu')).toBe(true);
+    expect(defaultCaseInsensitive('darwin', '/Users/me/osu')).toBe(true);
+    expect(defaultCaseInsensitive('linux', '/mnt/c/Users/me/osu')).toBe(true);
+    expect(defaultCaseInsensitive('linux', '/mnt/d')).toBe(true);
+    expect(defaultCaseInsensitive('linux', '/home/me/osu')).toBe(false);
+    expect(defaultCaseInsensitive('linux', '/mnt/data/osu')).toBe(false);
   });
 });
 
@@ -213,6 +253,14 @@ describe('snapshotLazerRealm', () => {
     it('when the cache would be inside the lazer folder, without creating it', async () => {
       const inside = path.join(lazerDir, 'cache', 'lazer');
       await expect(snapshotLazerRealm({ lazerDir, cacheDir: inside })).rejects.toThrow(
+        'must not overlap',
+      );
+      expect(await readdir(lazerDir)).toEqual(['client.realm']);
+    });
+
+    it('when the cache is a child folder whose name starts with two dots', async () => {
+      const dotted = path.join(lazerDir, '..cache');
+      await expect(snapshotLazerRealm({ lazerDir, cacheDir: dotted })).rejects.toThrow(
         'must not overlap',
       );
       expect(await readdir(lazerDir)).toEqual(['client.realm']);
