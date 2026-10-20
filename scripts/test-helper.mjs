@@ -9,6 +9,7 @@
 //   --publish-tests  instead of running the tests, publish them as a self-contained program
 //                    for <rid> into helpers/ord-helper/dist/tests-<rid> (to run them on a
 //                    machine without the .NET SDK, e.g. win-x64 from Linux)
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -62,9 +63,18 @@ if (publishTests !== undefined) {
 
 const built = await publishHelper(found.dotnet, hostRid(), found.sdk);
 if (built !== 0) process.exit(built);
+// With Microsoft.Testing.Platform, `dotnet test` passes unknown arguments on to the test program,
+// which refuses them and exits with code 5 (no tests run): build switches such as
+// --disable-build-servers or -nodeReuse:false must not be given here. runDotnet turns the build
+// servers off through environment variables instead. The test program is a framework-dependent
+// apphost, which finds the runtime through DOTNET_ROOT when .NET is not installed system-wide
+// (for example in ~/.dotnet), so DOTNET_ROOT is set to the SDK that runs the tests.
 const code = await runDotnet(
   found.dotnet,
   ['test', '--solution', 'OrdHelper.sln', '-c', 'Release'],
-  { ORD_HELPER_FIXTURES: helperFixtures },
+  {
+    ORD_HELPER_FIXTURES: helperFixtures,
+    DOTNET_ROOT: process.env.DOTNET_ROOT || path.dirname(realpathSync(found.dotnet)),
+  },
 );
 process.exit(code);
