@@ -11,6 +11,7 @@ import {
   LATEST_KNOWN_OSU_DB_VERSION,
   OsuDbFormatError,
   parseOsuDb,
+  shortestFloat32,
 } from '../src/installs/stable/osu-db.ts';
 
 const MD5_A = 'a'.repeat(32);
@@ -110,12 +111,19 @@ describe('parseOsuDb', () => {
       osuDbFile({ entries: [{ md5: MD5_A, difficulty: [9.3, 4.2, 5.5, 8.7] }] }),
     );
     const beatmap = db.beatmaps[0]!;
-    expect([beatmap.ar, beatmap.cs, beatmap.hp, beatmap.od].map((v) => v.toFixed(1))).toEqual([
-      '9.3',
-      '4.2',
-      '5.5',
-      '8.7',
-    ]);
+    // As the decimals stable shows, not as the nearest doubles of the stored floats.
+    expect([beatmap.ar, beatmap.cs, beatmap.hp, beatmap.od]).toEqual([9.3, 4.2, 5.5, 8.7]);
+  });
+
+  it('reads a float as the shortest decimal that is the same float', () => {
+    for (const value of [0, 1, 9.2, 4.2, 0.1, 5.25, 10, 1 / 3, 123456.7]) {
+      const stored = Math.fround(value);
+      const read = shortestFloat32(stored);
+      expect(Math.fround(read)).toBe(stored);
+      expect(String(read).length).toBeLessThanOrEqual(String(value).length);
+    }
+    expect(shortestFloat32(Math.fround(9.2))).toBe(9.2);
+    expect(shortestFloat32(Number.NaN)).toBeNaN();
   });
 
   it('reads an empty database', () => {

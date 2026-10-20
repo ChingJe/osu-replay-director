@@ -1,8 +1,6 @@
 /** Progress reports of a scan of a local osu! installation, and their throttling. */
 
-/** The steps of a scan; `done` and `total` count the step's own units. */
-export type ScanPhase =
-  'detect' | 'osuDb' | 'songs' | 'skins' | 'replays' | 'lazerCopy' | 'lazerRead';
+import type { ScanPhase } from '@ord/core';
 
 export interface ScanProgress {
   phase: ScanPhase;

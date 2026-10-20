@@ -550,3 +550,51 @@
     transform: translateY(6px);
   }
 }
+/* "?" help button and its popover */
+.help {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-3);
+  flex: none;
+  vertical-align: middle;
+}
+.help .icon {
+  width: 16px;
+  height: 16px;
+}
+.help:hover,
+.help[aria-expanded='true'] {
+  color: var(--color-accent);
+}
+.popover {
+  position: fixed;
+  z-index: var(--z-popover);
+  width: 300px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  display: none;
+  animation: pop-in var(--duration-fast) var(--ease-out);
+}
+.popover.is-open {
+  display: block;
+}
+.popover h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+.popover p {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--color-text-2);
+}

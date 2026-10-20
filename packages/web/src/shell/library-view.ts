@@ -1,10 +1,14 @@
 /**
- * The library screen: the imported beatmap sets with their difficulties and
- * the replays of each difficulty, the replays whose beatmap is missing, the
- * import button (files can also be dropped anywhere on the window), the
- * playback options (skin, Auto's cursor and keys, 300 judgements) and the button that
- * plays the selected difficulty with Auto. The lists follow the library: they
- * are reloaded whenever the main process announces `library.changed`.
+ * The library screen: the beatmap sets of every source (imported, and the
+ * local osu! stable and lazer folders) with their difficulties and the
+ * replays of each difficulty, the replays whose beatmap is missing, the
+ * source chips that filter them, the import button (files can also be
+ * dropped anywhere on the window), Rescan and the osu! folder settings, the
+ * playback options (skin, Auto's cursor and keys, 300 judgements) and the
+ * button that plays the selected difficulty with Auto. The lists follow the
+ * library: they are reloaded whenever the main process announces
+ * `library.changed`. With no osu! found and nothing imported, a welcome with
+ * ways to start replaces the list.
  */
 
 import type {
@@ -13,21 +17,32 @@ import type {
   BeatmapSetInfo,
   DifficultyInfo,
   ImportResult,
+  LocalSourceStatus,
   ReplayInfo,
+  SkinInfo,
 } from '@ord/core';
+import { parseLibraryId } from '@ord/core';
 import { el } from '../dom.ts';
 import { bridge, call, onLibraryChanged } from '../library/ipc.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { Prefs } from '../prefs.ts';
+import { attachDropdown } from '../ui/dropdown.ts';
+import { helpButton } from '../ui/help.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { describeError, importSummary } from './messages.ts';
 import { difficultyLabel, pickSkin, sortDifficulties, sortSets } from './library-model.ts';
-import { groupReplays } from './replay-model.ts';
+import { openFoldersDialog } from './folders-dialog.ts';
+import { onboarding } from './onboarding.ts';
+import { difficultyKey, groupReplays } from './replay-model.ts';
 import type { ReplayGroups } from './replay-model.ts';
 import { replayRow, unmatchedReplaysSection } from './replay-rows.ts';
+import { itemBadges } from './source-badges.ts';
+import { filterBySource, showsOnboarding, sourceCounts } from './source-model.ts';
+import type { FilterSource } from './source-model.ts';
+import { SourcesBar } from './sources-bar.ts';
 
 /** A difficulty chosen in the list. */
 export interface Selection {
@@ -72,8 +87,13 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   const lifetime = new AbortController();
   const listen = { signal: lifetime.signal };
   let prefs: Prefs = { ...options.prefs };
+  /** Every listed set, sorted; `sets` are those the source chips let through. */
+  let allSets: BeatmapSetInfo[] = [];
   let sets: BeatmapSetInfo[] = [];
+  let allReplays: ReplayInfo[] = [];
   let replays: ReplayGroups = { byBeatmap: new Map(), unmatched: [] };
+  let statuses: readonly LocalSourceStatus[] | null = null;
+  let filter: ReadonlySet<FilterSource> = new Set();
   let selection: Selection | null = options.selection;
   let disposed = false;
   /** Numbers the refreshes in the order they start; only the latest one is shown. */
@@ -100,13 +120,37 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     },
     [icon('upload'), 'Import…'],
   );
-  importButton.addEventListener(
-    'click',
-    () => {
-      void (async () => importPaths(await call('dialog.openImportFiles', {})))().catch(reportError);
+  const pickFiles = (): void => {
+    void (async () => importPaths(await call('dialog.openImportFiles', {})))().catch(reportError);
+  };
+  importButton.addEventListener('click', pickFiles, listen);
+  const showFolders = (): void => openFoldersDialog({ statuses, onError: reportError });
+  const gearButton = el('button', {
+    class: 'icon-btn',
+    attrs: {
+      id: 'settings-button',
+      type: 'button',
+      'aria-label': 'Settings',
+      'data-tip': 'Settings',
     },
-    listen,
-  );
+  });
+  gearButton.append(icon('settings'));
+  attachDropdown(gearButton, [
+    { label: 'osu! folder settings…', icon: 'folder', name: 'osu-folders', run: showFolders },
+  ]);
+  const sourcesBar: SourcesBar = new SourcesBar({
+    onFilterChange(selected) {
+      filter = selected;
+      applyFilter();
+      renderList();
+    },
+    onStatuses(next) {
+      const wasOnboarding = showsOnboarding(statuses, allSets, allReplays);
+      statuses = next;
+      if (showsOnboarding(statuses, allSets, allReplays) !== wasOnboarding) renderList();
+    },
+    onError: (error) => reportError(error),
+  });
   const skinSelect = new Select<string>({
     label: 'Skin',
     prefix: 'Skin',
@@ -168,18 +212,37 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     },
   });
   const footer = el('div', { class: 'library-footer faint', attrs: { id: 'app-info' } });
+  const countText = el('span', { attrs: { id: 'set-count' } });
+  sourcesBar.rowEnd.append(
+    countText,
+    el('span', { class: 'lock-legend' }, [
+      icon('lock'),
+      '= from osu! folder, read-only',
+      helpButton(
+        'lock',
+        'Read-only items',
+        "Items with a lock are read directly from the osu! folders. The app never modifies or deletes osu!'s files, so they cannot be deleted here.",
+      ),
+    ]),
+  );
   const screen = el('div', { class: 'library' }, [
-    el('div', { class: 'toolbar' }, [
-      el('span', { class: 'brand', text: 'osu-replay-director' }),
-      el('span', { class: 'toolbar__sep' }),
-      importButton,
-      el('span', { class: 'toolbar__spacer' }),
-      skinSelect.element,
-      cursorSelect.element,
-      keysSelect.element,
-      show300,
-      el('span', { class: 'toolbar__sep' }),
-      playButton,
+    el('div', { class: 'library-top' }, [
+      el('div', { class: 'toolbar' }, [
+        el('span', { class: 'brand', text: 'osu-replay-director' }),
+        el('span', { class: 'toolbar__sep' }),
+        importButton,
+        sourcesBar.rescanGroup,
+        gearButton,
+        el('span', { class: 'toolbar__spacer' }),
+        skinSelect.element,
+        cursorSelect.element,
+        keysSelect.element,
+        show300,
+        el('span', { class: 'toolbar__sep' }),
+        playButton,
+      ]),
+      sourcesBar.chipsRow,
+      sourcesBar.scanLine,
     ]),
     list,
     footer,
@@ -204,14 +267,11 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     // A refresh that started later shows newer lists.
     if (disposed || number !== refreshesStarted) return;
     refreshShown = number;
-    sets = sortSets(nextSets);
-    replays = groupReplays(sets, nextReplays);
-    skinSelect.setOptions(
-      skins.map((skin) => ({
-        value: skin.id,
-        label: skin.builtin ? `${skin.name} (built-in)` : skin.name,
-      })),
-    );
+    allSets = sortSets(nextSets);
+    allReplays = nextReplays;
+    replays = groupReplays(allSets, nextReplays);
+    applyFilter();
+    skinSelect.setOptions(skins.map((skin) => ({ value: skin.id, label: skinLabel(skin) })));
     const skinId = pickSkin(skins, prefs.skinId, DEFAULT_PREFS.skinId);
     if (skinId !== null) {
       skinSelect.setValue(skinId);
@@ -238,6 +298,15 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     const imported = refreshShown > refreshesBefore ? firstDifficultyOf(firstSet.id) : null;
     if (imported) select(imported);
     else pendingSetId = firstSet.id;
+  }
+
+  /** Lets through the sets of the selected sources; the selection moves when its set goes. */
+  function applyFilter(): void {
+    sets = filterBySource(allSets, filter);
+    sourcesBar.setCounts(sourceCounts(allSets));
+    const difficulties = sets.reduce((total, set) => total + set.difficulties.length, 0);
+    countText.textContent = `${sets.length.toLocaleString('en-US')} sets · ${difficulties.toLocaleString('en-US')} difficulties`;
+    if (selection && !findDifficulty(selection)) selection = firstSelection();
   }
 
   /** The first difficulty of the listed set `setId`; null when it is not listed. */
@@ -285,7 +354,23 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     list.dataset.state = 'ready';
     list.dataset.count = String(sets.length);
     playButton.disabled = selection === null;
-    const unmatched = unmatchedReplaysSection(replays.unmatched);
+    if (showsOnboarding(statuses, allSets, allReplays)) {
+      list.replaceChildren(onboarding({ onPickFiles: pickFiles, onLocateOsu: showFolders }));
+      return;
+    }
+    // The source chips filter the replays without a beatmap too.
+    const unmatched = unmatchedReplaysSection(filterBySource(replays.unmatched, filter));
+    if (sets.length === 0 && allSets.length > 0) {
+      list.replaceChildren(
+        el('div', { class: 'empty' }, [
+          el('div', { class: 'empty__icon' }, [icon('music')]),
+          el('h4', { text: 'No beatmaps from these sources' }),
+          el('p', { text: 'Select other source chips, or none to show every source.' }),
+        ]),
+        ...unmatched,
+      );
+      return;
+    }
     if (sets.length === 0) {
       list.replaceChildren(
         el('div', { class: 'empty dropzone' }, [
@@ -305,10 +390,11 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
           el('div', { class: 'library-set__head' }, [
             el('span', { class: 'library-set__title', text: `${set.artist} - ${set.title}` }),
             el('span', { class: 'faint', text: set.creator }),
+            el('span', { class: 'library-set__sources' }, itemBadges(set)),
           ]),
           ...sortDifficulties(set.difficulties).flatMap((difficulty) => [
             difficultyRow(set, difficulty),
-            ...(replays.byBeatmap.get(difficulty.md5) ?? []).map((replay) =>
+            ...(replays.byBeatmap.get(difficultyKey(set.id, difficulty.md5)) ?? []).map((replay) =>
               replayRow(replay, () => {
                 select({ setId: set.id, filename: difficulty.filename });
                 play(replay);
@@ -415,6 +501,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     footer.dataset.state = 'ready';
   }, reportError);
   refresh().catch(reportError);
+  sourcesBar.start();
   // Without the bridge (a plain browser) the calls above already report the problem.
   const stopListening = onLibraryChanged(window.ord, () => {
     refresh().catch(reportError);
@@ -423,9 +510,17 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   return () => {
     disposed = true;
     stopListening();
+    sourcesBar.dispose();
     lifetime.abort();
     skinSelect.destroy();
     cursorSelect.destroy();
     keysSelect.destroy();
   };
+}
+
+/** A skin's name in the menu: where it comes from, when not imported. */
+function skinLabel(skin: SkinInfo): string {
+  if (skin.builtin) return `${skin.name} (built-in)`;
+  const source = parseLibraryId(skin.id)?.source;
+  return skin.readOnly && source !== undefined ? `${skin.name} (osu! ${source})` : skin.name;
 }

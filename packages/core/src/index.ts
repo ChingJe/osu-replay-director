@@ -9,6 +9,7 @@ export { fileIndexKey, foldName } from './file-names.ts';
 export type * from './api.ts';
 export {
   DEFAULT_SKIN_ID,
+  LOCAL_SOURCES,
   builtinSkinId,
   formatLibraryId,
   isIpcChannel,

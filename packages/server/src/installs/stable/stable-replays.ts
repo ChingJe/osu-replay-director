@@ -17,6 +17,7 @@ import { describeReplay, replayIdOf } from '../../library/replays.ts';
 import type { StoredReplay } from '../../library/replays.ts';
 import { compareCodeUnits } from '../../ordering.ts';
 import type { ProgressListener } from '../scan-progress.ts';
+import { isReplayRelPath } from './replay-paths.ts';
 import type { CachedReplay } from './stable-cache.ts';
 
 /** A replay ready to list. */
@@ -127,7 +128,11 @@ export async function indexReplays(options: ReplaysOptions): Promise<ReplaysResu
   onProgress({ phase: 'replays', done: 0, total: relPaths.length });
   for (const [done, relPath] of relPaths.entries()) {
     signal?.throwIfAborted();
-    const found = await entryOf(path.join(root, ...relPath.split('/')), relPath, options);
+    // A name that is not safe on every platform (`aux.osr`, say) could be
+    // neither cached nor served: it counts as unreadable.
+    const found = isReplayRelPath(relPath)
+      ? await entryOf(path.join(root, ...relPath.split('/')), relPath, options)
+      : null;
     onProgress({ phase: 'replays', done: done + 1, total: relPaths.length });
     if (found === null) {
       counts.unreadable++;

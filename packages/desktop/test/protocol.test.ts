@@ -21,6 +21,7 @@ beforeAll(async () => {
     replays: path.join(base, 'library', 'replays'),
     builtinSkins: path.join(base, 'builtin'),
     app: null,
+    local: null,
   };
 });
 

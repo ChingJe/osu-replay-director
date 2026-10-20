@@ -1,0 +1,140 @@
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fakeLazerIndex, lazerHash } from '../../../test-support/lazer-install.ts';
+import { DirectoryListings } from '../src/directory-listings.ts';
+import { resolveLazerFile } from '../src/installs/lazer/lazer-files.ts';
+import {
+  LazerIndex,
+  LazerIndexFormatError,
+  isSha256Hex,
+  readLazerIndexFile,
+} from '../src/installs/lazer/lazer-index.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const SET = '0a7c4c5e-3b1f-4c55-9a51-111111111111';
+
+let root: string;
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+});
+
+afterEach(async () => {
+  await removeTempRoot(root);
+});
+
+async function read(text: string) {
+  const file = path.join(root, 'index.ndjson');
+  await writeFile(file, text);
+  return readLazerIndexFile(file);
+}
+
+describe('readLazerIndexFile', () => {
+  it('keeps osu!standard difficulties with a .osu file, of sets not being deleted', async () => {
+    const text = fakeLazerIndex({
+      sets: [
+        {
+          id: SET.toUpperCase(),
+          files: {
+            'b.osu': 'second',
+            'a.osu': 'first',
+            'taiko.osu': 'drums',
+            'Audio.MP3': 'audio',
+            '../escape.png': 'escape',
+            'sb/ok.png': 'ok',
+          },
+          beatmaps: [
+            { osuFile: 'b.osu', title: 'Bee', difficultyName: 'B' },
+            { osuFile: 'a.osu', title: 'Ay', difficultyName: 'A', audioFile: 'audio.mp3' },
+            { osuFile: 'taiko.osu', ruleset: 'taiko' },
+          ],
+        },
+        {
+          id: '0b7c4c5e-3b1f-4c55-9a51-222222222222',
+          files: { 'x.osu': 'x' },
+          beatmaps: [{ osuFile: 'x.osu' }],
+          deletePending: true,
+        },
+        {
+          id: '0c7c4c5e-3b1f-4c55-9a51-333333333333',
+          files: { 'x.osu': 'only taiko' },
+          beatmaps: [{ osuFile: 'x.osu', ruleset: 'taiko' }],
+        },
+      ],
+      skins: [
+        { id: 'aa', name: 'With files', files: { 'skin.ini': '[General]' } },
+        { id: 'bb', name: 'Built-in', files: {} },
+      ],
+      scores: [
+        { id: 's1', replay: new Uint8Array([1]), beatmapMd5: 'A'.repeat(32) },
+        { id: 's2', replay: new Uint8Array([1]) },
+        { id: 's3', replay: new Uint8Array([2]), ruleset: 'mania' },
+      ],
+      // lazer names the .osu in another case than the set's file: matched case-insensitively.
+    }).replace('"osuFile":"a.osu"', '"osuFile":"A.OSU"');
+    const contents = await read(`${text}not json\n{"type":"mystery","id":"x"}\n`);
+    expect(contents.helperVersion).toBe('fake');
+    expect(contents.skippedLines).toBe(2);
+    expect([...contents.sets.keys()]).toEqual([SET]);
+    expect([...contents.skins.keys()]).toEqual(['aa']);
+    expect(contents.scores).toEqual([
+      { hash: lazerHash(new Uint8Array([1])), fileName: 'replay.osr', beatmapMd5: 'a'.repeat(32) },
+    ]);
+
+    const index = new LazerIndex(root, contents, new Map());
+    const [set] = index.listBeatmapSets();
+    // Named after the first difficulty in file name order, as every other set.
+    expect(set).toMatchObject({ id: `lazer:${SET}`, title: 'Ay' });
+    expect(set!.difficulties.map((d) => [d.filename, d.version, d.audio])).toEqual([
+      ['a.osu', 'A', 'Audio.MP3'],
+      ['b.osu', 'B', null],
+    ]);
+    // Unsafe names are not served.
+    expect(Object.values(index.beatmapSetFiles(SET) ?? {})).not.toContain('../escape.png');
+    expect(index.fileHash('songs', SET.toUpperCase(), 'SB/OK.png')).toBe(lazerHash('ok'));
+    expect(index.fileHash('songs', SET, '../escape.png')).toBeNull();
+    expect(index.fileHash('skins', SET, 'b.osu')).toBeNull();
+  });
+
+  it('refuses an index without a header of the known format', async () => {
+    await expect(read('')).rejects.toBeInstanceOf(LazerIndexFormatError);
+    await expect(read('{"type":"set","id":"x"}\n')).rejects.toBeInstanceOf(LazerIndexFormatError);
+    await expect(read('{"type":"header","format":2}\n')).rejects.toBeInstanceOf(
+      LazerIndexFormatError,
+    );
+  });
+});
+
+describe('lazer file hashes', () => {
+  it('takes only 64 lower-case hexadecimal digits as a hash', () => {
+    expect(isSha256Hex('0123456789abcdef'.repeat(4))).toBe(true);
+    for (const bad of [
+      '0123456789ABCDEF'.repeat(4),
+      '0123456789abcdef'.repeat(4).slice(1),
+      `${'0123456789abcdef'.repeat(4)}0`,
+      `../${'a'.repeat(61)}`,
+      `${'a'.repeat(63)}/`,
+      '',
+    ]) {
+      expect(isSha256Hex(bad), bad).toBe(false);
+    }
+  });
+
+  it('never serves a file whose hash the index gives in another form', async () => {
+    // An index whose hashes were not checked (the real index drops such entries).
+    const index = {
+      root,
+      fileHash: () => `../../${'a'.repeat(58)}`,
+      replayHash: () => 'A'.repeat(64),
+    } as unknown as LazerIndex;
+    const listings = new DirectoryListings();
+    expect(await resolveLazerFile(index, 'songs', [SET, 'x.osu'], listings)).toMatchObject({
+      ok: false,
+      status: 403,
+    });
+    expect(
+      await resolveLazerFile(index, 'replays', [`${'0'.repeat(32)}.osr`], listings),
+    ).toMatchObject({ ok: false, status: 403 });
+  });
+});

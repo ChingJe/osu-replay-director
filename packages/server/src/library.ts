@@ -1,9 +1,11 @@
 import { mkdir } from 'node:fs/promises';
-import { formatLibraryId, parseLibraryId } from '@ord/core';
+import { LOCAL_SOURCES, formatLibraryId, parseLibraryId } from '@ord/core';
 import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
   ImportResult,
+  LocalSource,
+  LocalSourceStatus,
   ReplayInfo,
   SkinInfo,
   SkinManifest,
@@ -14,30 +16,49 @@ import { Importer } from './import/importer.ts';
 import { DEFAULT_IMPORT_LIMITS } from './import/limits.ts';
 import type { ImportLimits } from './import/limits.ts';
 import { recoverScratch } from './import/scratch.ts';
+import { mergeBeatmapSets, mergeReplays } from './installs/merge.ts';
+import type { LocalSources, SourceConfiguration } from './installs/sources.ts';
 import { ReplayLibrary } from './library/replays.ts';
 import { BuiltinSkinLibrary, SkinLibrary } from './library/skins.ts';
 import { SongLibrary } from './library/songs.ts';
 
 /**
- * Access to the imported beatmap sets, skins and replays (and the built-in skins).
- * Items are named by library ids (`imported:<folder>`, `builtin:<name>`; see
- * `LibraryRef` in `@ord/core`); ids of sources this library does not hold
- * (`stable:`, `lazer:`) are simply not found. Methods reject with an {@link OrdError} for expected failures such as an
- * unknown id; any other rejection is treated as an internal error.
+ * Access to the library: the imported beatmap sets, skins and replays, the
+ * built-in skins, and the items of the local osu! installations (when the
+ * library has {@link LibraryOptions.local}). Items are named by library ids
+ * (`imported:<folder>`, `builtin:<name>`, `stable:…`, `lazer:…`; see
+ * `LibraryRef` in `@ord/core`). The same beatmap set or replay in several
+ * sources is listed once (see `installs/merge.ts`). Methods reject with an
+ * {@link OrdError} for expected failures such as an unknown id; any other
+ * rejection is treated as an internal error.
  */
 export interface LibraryService {
   listBeatmapSets(): Promise<BeatmapSetInfo[]>;
-  /** Built-in skins (`builtin: true`) first, then the imported ones; each group sorted by name. */
+  /**
+   * Built-in skins (`builtin: true`) first, then the imported ones, then
+   * stable's and lazer's (`readOnly: true`); each group sorted by name.
+   */
   listSkins(): Promise<SkinInfo[]>;
-  /** Rejects with `NOT_FOUND` for an unknown id. */
+  /**
+   * Rejects with `NOT_FOUND` for an unknown id, and with `SOURCE_UNAVAILABLE`
+   * for an item of a local installation that cannot be read right now.
+   */
   beatmapSetManifest(id: string): Promise<BeatmapSetManifest>;
-  /** Rejects with `NOT_FOUND` for an unknown id. Works for built-in skins as well. */
+  /** Rejects like {@link beatmapSetManifest}. Works for built-in skins as well. */
   skinManifest(id: string): Promise<SkinManifest>;
   /**
-   * The imported replays, newest first; only those of the difficulty whose
-   * `.osu` file has the MD5 `beatmapMd5` when it is given.
+   * The replays of every source, newest first; only those of the difficulty
+   * whose `.osu` file has the MD5 `beatmapMd5` when it is given.
    */
   listReplays(beatmapMd5?: string): Promise<ReplayInfo[]>;
+  /** The state of the local installations (none without {@link LibraryOptions.local}). */
+  sources(): Promise<LocalSourceStatus[]>;
+  /** See the `sources.configure` channel; `SOURCE_UNAVAILABLE` without local installations. */
+  configureSource(configuration: SourceConfiguration): Promise<LocalSourceStatus>;
+  /** See the `library.rescan` channel. */
+  rescan(sources?: readonly LocalSource[]): Promise<LocalSourceStatus[]>;
+  /** See the `sources.check` channel. */
+  checkSources(): Promise<LocalSourceStatus[]>;
   /**
    * Imports `.osz` / `.osk` archives and `.osr` replays; one result per path, in order, with the
    * library id of each imported item. Never rejects for a single bad file.
@@ -70,6 +91,8 @@ export interface LibraryOptions {
    * drop cached directory listings of the folders being served.
    */
   onChange?: () => void;
+  /** The local osu! installations to list along with the imported items (started by the caller). */
+  local?: LocalSources | null;
 }
 
 const consoleLogger: LibraryLogger = {
@@ -142,20 +165,50 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     warn: (message, error) => logger.warn(message, error),
   });
 
+  const local = options.local ?? null;
+  /** One list per local installation, stable first (none without them). */
+  /**
+   * The local items, once the local installations have read their settings
+   * and cached indexes (a request that comes before must not see defaults).
+   */
+  const localList = async <T>(
+    list: (sources: LocalSources, source: LocalSource) => T[],
+  ): Promise<T[][]> => {
+    if (local === null) return [];
+    await local.start();
+    return LOCAL_SOURCES.map((source) => list(local, source));
+  };
+  /** The local installations; without them, their items are simply not found. */
+  const withLocal = (notFound = 'Not found.'): LocalSources => {
+    if (local === null) throw new OrdError('NOT_FOUND', notFound);
+    return local;
+  };
+
   return {
-    listBeatmapSets: async () => songs.list().map((set) => ({ ...set, id: importedId(set.id) })),
+    listBeatmapSets: async () =>
+      mergeBeatmapSets([
+        songs.list().map((set) => ({ ...set, id: importedId(set.id) })),
+        ...(await localList((sources, source) => sources.listBeatmapSets(source))),
+      ]),
     listSkins: async () => [
       ...builtinSkins.list(),
       ...skins.list().map((skin) => ({ ...skin, id: importedId(skin.id) })),
+      ...(await localList((sources, source) => sources.listSkins(source))).flat(),
     ],
     beatmapSetManifest: async (id) => {
       const ref = parseLibraryId(id);
+      if (ref?.source === 'stable' || ref?.source === 'lazer') {
+        return withLocal('Beatmap set not found.').beatmapSetManifest(ref.source, ref.id);
+      }
       const stored = ref?.source === 'imported' ? songs.get(ref.id) : undefined;
       if (!stored) throw new OrdError('NOT_FOUND', 'Beatmap set not found.');
       return { id: importedId(stored.id), files: stored.value.files };
     },
     skinManifest: async (id) => {
       const ref = parseLibraryId(id);
+      if (ref?.source === 'stable' || ref?.source === 'lazer') {
+        return withLocal('Skin not found.').skinManifest(ref.source, ref.id);
+      }
       let manifest: SkinManifest | undefined;
       if (ref?.source === 'builtin') {
         manifest = builtinSkins.manifest(id);
@@ -167,7 +220,19 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       return manifest;
     },
     listReplays: async (beatmapMd5) =>
-      replays.list(beatmapMd5).map(({ id, stored }) => ({ id: importedId(id), ...stored })),
+      mergeReplays([
+        replays.list(beatmapMd5).map(({ id, stored }) => ({ id: importedId(id), ...stored })),
+        ...(await localList((sources, source) => sources.listReplays(source, beatmapMd5))),
+      ]),
+    sources: async () => (local === null ? [] : local.currentStatuses()),
+    configureSource: async (configuration) => {
+      if (local === null) {
+        throw new OrdError('SOURCE_UNAVAILABLE', 'Local osu! installations are not read.');
+      }
+      return local.configure(configuration);
+    },
+    rescan: async (sources) => (local === null ? [] : local.rescan(sources)),
+    checkSources: async () => (local === null ? [] : local.check()),
     importPaths: async (filePaths) => {
       const results: ImportResult[] = [];
       for (const filePath of filePaths) {

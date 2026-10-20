@@ -86,6 +86,13 @@ export interface BeatmapSetInfo {
   creator: string;
   /** osu!standard difficulties only. */
   difficulties: DifficultyInfo[];
+  /**
+   * Library ids of the same set in other sources, listed once under `id`:
+   * sets whose osu!standard difficulties have exactly the same MD5s. The
+   * listed id is the first source in the order imported, stable, lazer.
+   * Absent when the set is in one source only.
+   */
+  alsoIn?: string[];
 }
 
 export interface SkinInfo {
@@ -95,6 +102,13 @@ export interface SkinInfo {
   author: string;
   /** True for the skins that ship with the application. */
   builtin: boolean;
+  /**
+   * True for the skins of a local osu! installation, which the application
+   * only reads and never changes or deletes. Absent for the others.
+   */
+  readOnly?: boolean;
+  /** Never set: skins are not merged across sources (equal names do not mean equal files). */
+  alsoIn?: string[];
 }
 
 /**
@@ -118,12 +132,23 @@ export interface SkinManifest {
 }
 
 /**
- * An imported `.osr` replay: what its header says, enough to list it and
- * match it to a difficulty without reading the file again.
+ * A `.osr` replay of the library (imported, or in a local osu!
+ * installation): what its header says, enough to list it and match it to a
+ * difficulty without reading the file again.
  */
 export interface ReplayInfo {
-  /** Library id, `<source>:<id>` (see {@link LibraryRef}). */
+  /**
+   * Library id, `<source>:<id>` (see {@link LibraryRef}). The id after the
+   * source is the start of the SHA-256 of the file in every source, so the
+   * same replay has the same id everywhere.
+   */
   id: string;
+  /**
+   * Library ids of the same replay (the same file contents) in other
+   * sources, listed once under `id` (the first source in the order imported,
+   * stable, lazer). Absent when the replay is in one source only.
+   */
+  alsoIn?: string[];
   /**
    * Name of the file the replay was imported from (no folders), for display;
    * the stored file's name (`<id>.osr`) if the library lost its index.
@@ -278,6 +303,79 @@ export interface AppInfo {
 }
 
 // ---------------------------------------------------------------------------
+// Local osu! installations
+// ---------------------------------------------------------------------------
+
+/** The local osu! installations the library reads (and never writes). */
+export const LOCAL_SOURCES = ['stable', 'lazer'] as const;
+export type LocalSource = (typeof LOCAL_SOURCES)[number];
+
+/** How an installation is found: detected, a folder the user picked, or not read at all. */
+export type LocalSourceMode = 'auto' | 'manual' | 'off';
+
+/** Why an installation's items are incomplete or out of date. */
+export type LocalSourceProblem =
+  /** A file was locked or being written; it is tried again on the next check. */
+  | 'busy'
+  /** The helper program that reads osu!lazer's database is missing or does not start (lazer only). */
+  | 'helperMissing'
+  /** osu!lazer's database is newer than this version of the application can read. */
+  | 'schemaUnsupported'
+  /** stable's `osu!.db` could not be parsed (reported only when no fallback was possible). */
+  | 'formatUnsupported'
+  /** stable's Songs folder is not where expected; the user should pick it. */
+  | 'songsMissing'
+  /**
+   * The folder overlaps the application's cache folder (one is inside the
+   * other), so it is not read; the user should pick another.
+   */
+  | 'overlapsCache'
+  /** Another error; the log has the details. */
+  | 'unreadable';
+
+export interface LocalSourceStatus {
+  source: LocalSource;
+  mode: LocalSourceMode;
+  /**
+   * The folder read (a path on the user's own computer, shown to them); null
+   * when none was found.
+   */
+  path: string | null;
+  /** stable's Songs folder when the user picked one other than `<path>/Songs`. */
+  songsPath?: string | null;
+  state:
+    /** No installation was found, or the folder the user picked is not one. */
+    | 'notFound'
+    | 'off'
+    /** Being read; the items listed are those of the cache, if any. */
+    | 'scanning'
+    | 'ready'
+    /** The last read failed (see `problem`); the items listed are those of the cache. */
+    | 'stale'
+    /** The last read failed and there is nothing to list. */
+    | 'error';
+  problem?: LocalSourceProblem;
+  /** When the installation was last read successfully (ms since 1970-01-01 UTC); null if never. */
+  scannedAt: number | null;
+  counts: { beatmapSets: number; skins: number; replays: number };
+}
+
+/** The steps of reading an installation; `done` and `total` count each step's own units. */
+export type ScanPhase =
+  | 'detect'
+  /** Reading stable's `osu!.db`. */
+  | 'osuDb'
+  /** Scanning stable's beatmap folders that `osu!.db` does not list (units: folders). */
+  | 'songs'
+  | 'skins'
+  /** Reading replay headers (units: files). */
+  | 'replays'
+  /** Copying osu!lazer's database. */
+  | 'lazerCopy'
+  /** The helper reading the copy (units: as the helper reports them). */
+  | 'lazerRead';
+
+// ---------------------------------------------------------------------------
 // Errors and results
 // ---------------------------------------------------------------------------
 
@@ -296,6 +394,11 @@ export const API_ERROR_CODES = [
   'NOT_FOUND',
   /** A file or folder is locked by another program (common on Windows); retrying later may work. */
   'IN_USE',
+  /**
+   * The local osu! installation an item belongs to cannot be read right now
+   * (for example osu!lazer's items while the helper program is missing).
+   */
+  'SOURCE_UNAVAILABLE',
   'BAD_REQUEST',
   'INTERNAL',
 ] as const;
@@ -327,14 +430,49 @@ export interface IpcContract {
   /** Works for built-in skins as well. `id` is a library id, as for beatmap sets. */
   'library.skinManifest': { request: { id: string }; response: SkinManifest };
   /**
-   * The imported replays, newest first; only those of one difficulty when
-   * `beatmapMd5` (lower-case hex) is given.
+   * The replays of every source, newest first, each listed once (see
+   * `ReplayInfo.alsoIn`); only those of one difficulty when `beatmapMd5`
+   * (lower-case hex) is given.
    */
   'library.listReplays': { request: { beatmapMd5?: string }; response: ReplayInfo[] };
   /** One result per given path, in the same order. */
   'library.import': { request: { paths: string[] }; response: ImportResult[] };
   /** The paths the user picked; an empty array when the dialog was cancelled. */
   'dialog.openImportFiles': { request: EmptyRequest; response: string[] };
+  /** The state of both local osu! installations (stable first). */
+  'sources.status': { request: EmptyRequest; response: LocalSourceStatus[] };
+  /**
+   * Changes the settings of one local installation, then scans it again
+   * (cancelling a scan in progress). `path` and `songsPath` are only used,
+   * and `path` is required, when `mode` is `manual`; both must be absolute.
+   * `songsPath` is for stable only.
+   */
+  'sources.configure': {
+    request: {
+      source: LocalSource;
+      mode: LocalSourceMode;
+      path?: string;
+      songsPath?: string | null;
+    };
+    response: LocalSourceStatus;
+  };
+  /**
+   * Reads the given installations again (both when `sources` is absent),
+   * ignoring what the cache says is unchanged. An installation already being
+   * read this way is not started again; a lighter check in progress is
+   * cancelled and replaced. Answers at once with the states; progress and
+   * the end come as events.
+   */
+  'library.rescan': { request: { sources?: LocalSource[] }; response: LocalSourceStatus[] };
+  /**
+   * Checks both installations for changes cheaply (file sizes, times and
+   * folder listings) and updates what changed; nothing happens for one that
+   * is being read. The library screen calls it when the window gains focus
+   * and every minute while it is shown.
+   */
+  'sources.check': { request: EmptyRequest; response: LocalSourceStatus[] };
+  /** Shows a folder picker; resolves to the chosen folder, or null when cancelled. */
+  'dialog.pickFolder': { request: { title: string }; response: string | null };
 }
 
 export type IpcChannel = keyof IpcContract;
@@ -351,6 +489,11 @@ export const IPC_CHANNELS = [
   'library.listReplays',
   'library.import',
   'dialog.openImportFiles',
+  'sources.status',
+  'sources.configure',
+  'library.rescan',
+  'sources.check',
+  'dialog.pickFolder',
 ] as const satisfies readonly IpcChannel[];
 
 // Fails to compile when a channel is added to IpcContract but not to IPC_CHANNELS.
@@ -373,12 +516,20 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
 export interface IpcEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
   'library.changed': { kinds: LibraryKind[] };
+  /** Progress of reading a local installation; at most every 100 ms per source. */
+  'library.scanProgress': { source: LocalSource; phase: ScanPhase; done: number; total: number };
+  /** The state of a local installation changed (a scan started, ended or failed; new settings). */
+  'sources.changed': { statuses: LocalSourceStatus[] };
 }
 
 export type IpcEventName = keyof IpcEvents;
 
 /** Every event of {@link IpcEvents}; the compiler checks the list is complete. */
-export const IPC_EVENTS = ['library.changed'] as const satisfies readonly IpcEventName[];
+export const IPC_EVENTS = [
+  'library.changed',
+  'library.scanProgress',
+  'sources.changed',
+] as const satisfies readonly IpcEventName[];
 
 // Fails to compile when an event is added to IpcEvents but not to IPC_EVENTS.
 type MissingEvents = Exclude<IpcEventName, (typeof IPC_EVENTS)[number]>;

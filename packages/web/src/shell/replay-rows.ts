@@ -8,6 +8,7 @@ import type { ReplayInfo } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { playerLabel, replayLabel, shownMods } from './replay-model.ts';
+import { itemBadges } from './source-badges.ts';
 
 function modBadges(replay: ReplayInfo): HTMLElement {
   return el(
@@ -19,7 +20,7 @@ function modBadges(replay: ReplayInfo): HTMLElement {
   );
 }
 
-/** The parts every replay row shows: mods, player, accuracy and counts, client. */
+/** The parts every replay row shows: mods, player, accuracy and counts, client, sources. */
 function replayCells(replay: ReplayInfo): HTMLElement[] {
   return [
     modBadges(replay),
@@ -30,6 +31,7 @@ function replayCells(replay: ReplayInfo): HTMLElement[] {
       text: replay.client,
       attrs: { 'data-tip': `Recorded with osu! ${replay.client}` },
     }),
+    ...itemBadges(replay),
   ];
 }
 

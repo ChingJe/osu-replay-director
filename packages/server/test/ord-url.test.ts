@@ -6,7 +6,8 @@ import { ordUrl } from '@ord/core';
 import { DirectoryListings, resolveOrdUrl } from '../src/index.ts';
 import { isSafeSegment } from '../src/path-safety.ts';
 import type { OrdRoots } from '../src/index.ts';
-import type { OrdResolution } from '../src/ord-url.ts';
+import type { OrdResolution } from '../src/file-resolution.ts';
+import type { LocalFileResolver } from '../src/ord-url.ts';
 
 let base: string;
 let roots: OrdRoots;
@@ -75,6 +76,7 @@ beforeAll(async () => {
     replays: path.join(library, 'replays'),
     builtinSkins: builtin,
     app,
+    local: null,
   };
 });
 
@@ -281,12 +283,44 @@ describe('resolveOrdUrl: not found', () => {
     }
   });
 
-  it('reserves stable and lazer: 404 for now, even for names that exist elsewhere', async () => {
+  it('answers 404 for stable and lazer when they are not served, even for names that exist elsewhere', async () => {
     for (const source of ['stable', 'lazer', 'STABLE']) {
       for (const tail of ['songs/123%20Artist%20-%20Title/Audio.MP3', 'skins/MySkin/skin.ini']) {
         expectStatus(await resolveOrdUrl(`ord://${source}/${tail}`, roots), 404);
       }
     }
+  });
+
+  it('hands stable and lazer URLs to the local resolver only after checking them', async () => {
+    const calls: unknown[] = [];
+    const local: LocalFileResolver = {
+      resolve: async (source, kind, segments) => {
+        calls.push([source, kind, segments]);
+        return { ok: false, status: 404, reason: 'recorded' };
+      },
+    };
+    const withLocal = { ...roots, local };
+    await resolveOrdUrl('ord://stable/songs/1%20Set/Sub/A%20B.png', withLocal);
+    await resolveOrdUrl('ord://LAZER/replays/abc.osr', withLocal);
+    await resolveOrdUrl('ord://lazer/skins/id/skin.ini', withLocal);
+    expect(calls).toEqual([
+      ['stable', 'songs', ['1 Set', 'Sub', 'A B.png']],
+      ['lazer', 'replays', ['abc.osr']],
+      ['lazer', 'skins', ['id', 'skin.ini']],
+    ]);
+    calls.length = 0;
+    for (const url of [
+      'ord://stable/songs/1%20Set/..%2Fx',
+      'ord://stable/songs/1%20Set/../x',
+      'ord://stable/songs/1%20Set',
+      'ord://stable/replays/a/b.osr',
+      'ord://stable/files/a/b',
+      'ord://lazer/songs/x/C%3A%5Cwindows',
+      'ord://lazer/songs/x/%00',
+    ]) {
+      expect((await resolveOrdUrl(url, withLocal)).ok, url).toBe(false);
+    }
+    expect(calls).toEqual([]);
   });
 
   it('returns 404 for a directory', async () => {

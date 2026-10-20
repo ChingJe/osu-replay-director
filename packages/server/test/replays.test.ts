@@ -359,6 +359,7 @@ describe('serving replays', () => {
       replays: paths.replays,
       builtinSkins: path.join(tempRoot, 'none'),
       app: null,
+      local: null,
     };
     const url = replayUrl(replay!.id);
     expect(url).toBe(`ord://imported/replays/${sha(bytes)}.osr`);

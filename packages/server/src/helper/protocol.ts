@@ -201,6 +201,9 @@ export interface LazerBeatmap {
 export type LazerFile = [name: string, sha256: string];
 
 /**
+ * @internal The format's reference (the helper's tests and fakes write it); the application
+ * reads the file field by field, as untrusted input (`installs/lazer/lazer-index.ts`).
+ *
  * One line of the lazer index (`lazer-index.ndjson`): a header first, then the beatmap sets,
  * skins and scores in that order. Every entry is written, deleted and protected ones included.
  */

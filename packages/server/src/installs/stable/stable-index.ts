@@ -28,7 +28,7 @@ import type { ProgressListener } from '../scan-progress.ts';
 import { throttleProgress } from '../scan-progress.ts';
 import { LATEST_KNOWN_OSU_DB_VERSION, OsuDbFormatError, parseOsuDb } from './osu-db.ts';
 import type { StableCache, StableSet, StableSkin } from './stable-cache.ts';
-import { readStableCache, writeStableCache } from './stable-cache.ts';
+import { readStableCache, stableCachePath, writeStableCache } from './stable-cache.ts';
 import type { FoundReplay } from './stable-replays.ts';
 import { indexReplays } from './stable-replays.ts';
 import { indexSkins } from './stable-skins.ts';
@@ -366,6 +366,55 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
   };
 }
 
+/**
+ * The index of the last scan of the installation at `options.root`, from
+ * the cache alone, to list at once while the scan runs; null when there is
+ * no cache of this folder. Only the folder names of the top of the stable
+ * folder and of Songs are read (to find Songs and Skins as the scan does,
+ * and to leave out deleted sets); the scan that follows does the rest.
+ */
+export async function cachedStableIndex(
+  options: Pick<StableScanOptions, 'root' | 'songsPath' | 'cacheDir'>,
+): Promise<{ index: StableIndex; scannedAt: number } | null> {
+  const { root } = options;
+  const rootEntries = await listEntries(root);
+  const songsPath =
+    options.songsPath ?? path.join(root, findEntry(rootEntries, 'Songs')?.name ?? 'Songs');
+  const cache = await readStableCache(options.cacheDir, root, songsPath);
+  if (cache === null) return null;
+  const listing = await listSongs(songsPath);
+  const sets = new Map<string, FoundSet>();
+  const candidates: StableSet[] = [...cache.sets];
+  for (const [folder, scanned] of cache.songsScan) {
+    if (scanned.set !== null) candidates.push({ folder, meta: scanned.set });
+  }
+  for (const { folder, meta } of candidates) {
+    const onDisk = listing?.find(folder) ?? null;
+    if (onDisk !== null && !sets.has(onDisk)) sets.set(onDisk, { folder: onDisk, meta });
+  }
+  const replays = new Map<string, FoundReplay>();
+  for (const [relPath, cached] of cache.replays) {
+    if (cached.id !== null && cached.info !== null && !replays.has(cached.id)) {
+      replays.set(cached.id, { id: cached.id, relPath, info: cached.info });
+    }
+  }
+  let scannedAt = Date.now();
+  try {
+    scannedAt = (await stat(stableCachePath(options.cacheDir))).mtimeMs;
+  } catch {}
+  const index = new StableIndex({
+    root,
+    songsPath,
+    skinsPath: path.join(root, findEntry(rootEntries, 'Skins')?.name ?? 'Skins'),
+    sets: [...sets.values()],
+    skins: cache.skins,
+    replays: [...replays.values()].sort(
+      (a, b) => b.info.timestamp - a.info.timestamp || compareCodeUnits(a.id, b.id),
+    ),
+  });
+  return { index, scannedAt };
+}
+
 export interface StableIndexContents {
   root: string;
   songsPath: string;
@@ -429,6 +478,7 @@ export class StableIndex {
         name: skin.name,
         author: skin.author,
         builtin: false,
+        readOnly: true,
       }))
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   }
@@ -455,8 +505,13 @@ export class StableIndex {
 
   /** The file of the replay `id`; null when there is no such replay. */
   replayFile(id: string): string | null {
-    const replay = this.replays.get(id);
-    return replay ? path.join(this.root, ...replay.relPath.split('/')) : null;
+    const relPath = this.replayRelPath(id);
+    return relPath === null ? null : path.join(this.root, ...relPath.split('/'));
+  }
+
+  /** The `/`-separated path of the replay `id`'s file relative to the stable folder; null when there is no such replay. */
+  replayRelPath(id: string): string | null {
+    return this.replays.get(id)?.relPath ?? null;
   }
 
   /** The files of the set `folder`, indexed now; null when there is no such set. */

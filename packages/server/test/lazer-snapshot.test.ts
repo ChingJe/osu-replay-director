@@ -15,9 +15,12 @@ import {
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  SUPPORTED_REALM_FILE_FORMAT,
+  caseInsensitiveAt,
   defaultCaseInsensitive,
   foldersOverlap,
+} from '../src/installs/folder-overlap.ts';
+import {
+  SUPPORTED_REALM_FILE_FORMAT,
   parseRealmHeader,
   snapshotLazerRealm,
 } from '../src/installs/lazer/snapshot.ts';
@@ -139,6 +142,24 @@ describe('the case of folder names', () => {
       cacheDir: path.join(root, 'OSU', 'cache'),
     });
     expect(snapshot.status).toBe('ok');
+  });
+
+  it("assumes the platform's usual case rule for a folder that does not exist", async () => {
+    // Where Windows drives are mounted in WSL: case is ignored there by default.
+    const missing = '/mnt/c/ord-missing-folder-for-a-test/Songs';
+    expect(await caseInsensitiveAt(missing)).toBe(true);
+    expect(await caseInsensitiveAt(path.join(root, 'missing', 'Songs'))).toBe(
+      defaultCaseInsensitive(process.platform, path.join(root, 'missing', 'Songs')),
+    );
+  });
+
+  it('says case matters for an existing folder whose flipped name is not there', async (context) => {
+    if (!caseSensitiveTemp()) {
+      context.skip('needs a case-sensitive temporary folder (Linux, outside /mnt)');
+    }
+    const songs = path.join(root, 'Songs');
+    await mkdir(songs);
+    expect(await caseInsensitiveAt(songs)).toBe(false);
   });
 
   it('ignores case on a Windows drive in WSL', async (context) => {

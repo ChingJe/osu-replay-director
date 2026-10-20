@@ -42,6 +42,19 @@ const PAIR_FLOAT = 0x0c;
 /** A timing point: f64 beat length, f64 offset, bool uninherited. */
 const TIMING_POINT_BYTES = 17;
 
+/**
+ * The shortest decimal number that is the same single-precision value: stable stores the
+ * difficulty settings as floats, so 9.2 reads back as 9.199999809265137 otherwise.
+ */
+export function shortestFloat32(value: number): number {
+  if (!Number.isFinite(value)) return value;
+  for (let digits = 1; digits <= 9; digits++) {
+    const candidate = Number(value.toPrecision(digits));
+    if (Math.fround(candidate) === value) return candidate;
+  }
+  return value;
+}
+
 /** What an `osu!.db` entry says about one osu!standard difficulty. */
 export interface OsuDbBeatmap {
   /** The beatmap set's folder, relative to the Songs folder (as stable wrote it). */
@@ -236,7 +249,7 @@ function readEntry(reader: Reader, version: number): OsuDbBeatmap | 'other' | 'i
   reader.skip(8, 'the modification time');
   const difficulty = small
     ? [0, 0, 0, 0].map(() => reader.byte('the difficulty settings'))
-    : [0, 0, 0, 0].map(() => reader.float32('the difficulty settings'));
+    : [0, 0, 0, 0].map(() => shortestFloat32(reader.float32('the difficulty settings')));
   reader.skip(8, 'the slider velocity');
   if (!small) for (let mode = 0; mode < 4; mode++) skipStarRatings(reader);
   reader.skip(4, 'the drain time');

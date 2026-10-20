@@ -3,6 +3,8 @@
 import type {
   ApiErrorCode,
   IpcChannel,
+  IpcEventName,
+  IpcEvents,
   IpcRequest,
   IpcResponse,
   LibraryKind,
@@ -47,4 +49,16 @@ export function onLibraryChanged(
   onChange: (kinds: readonly LibraryKind[]) => void,
 ): () => void {
   return ord?.on('library.changed', ({ kinds }) => onChange(kinds)) ?? (() => {});
+}
+
+/**
+ * Calls `listener` whenever the main process sends `event`; returns the
+ * function that stops listening. Without a bridge nothing is ever sent.
+ */
+export function onEvent<E extends IpcEventName>(
+  ord: Pick<OrdBridge, 'on'> | undefined,
+  event: E,
+  listener: (payload: IpcEvents[E]) => void,
+): () => void {
+  return ord?.on(event, listener) ?? (() => {});
 }

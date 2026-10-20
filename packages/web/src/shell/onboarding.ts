@@ -1,0 +1,76 @@
+/**
+ * The welcome shown instead of the empty list when no osu! installation was
+ * found and nothing was imported: three ways to start. Pasting a score link
+ * needs the osu! API, which comes later; its card is shown, turned off.
+ */
+
+import { el } from '../dom.ts';
+import { icon } from '../ui/icons.ts';
+import type { IconName } from '../ui/icons.ts';
+
+export interface OnboardingOptions {
+  onPickFiles(): void;
+  onLocateOsu(): void;
+}
+
+function card(options: {
+  name: string;
+  iconName: IconName;
+  title: string;
+  text: string;
+  onClick: (() => void) | null;
+  note?: string;
+}): HTMLElement {
+  const button = el(
+    'button',
+    {
+      class: 'onboarding__card',
+      attrs: { type: 'button', 'data-card': options.name },
+    },
+    [
+      el('span', { class: 'onboarding__icon' }, [icon(options.iconName)]),
+      el('b', { text: options.title }),
+      el('small', { text: options.text }),
+      options.note ? el('span', { class: 'badge', text: options.note }) : null,
+    ],
+  );
+  if (options.onClick === null) button.disabled = true;
+  else button.addEventListener('click', options.onClick);
+  return button;
+}
+
+export function onboarding(options: OnboardingOptions): HTMLElement {
+  return el('div', { class: 'onboarding', attrs: { id: 'onboarding' } }, [
+    el('div', { class: 'onboarding__logo' }),
+    el('h2', { text: 'Welcome to osu-replay-director' }),
+    el('p', { text: 'osu! was not found on this computer. No problem, start with any of these:' }),
+    el('div', { class: 'onboarding__cards' }, [
+      card({
+        name: 'files',
+        iconName: 'download',
+        title: 'Drop or choose files',
+        text: '.osz beatmaps, .osk skins, .osr replays: just drag them into the window',
+        onClick: options.onPickFiles,
+      }),
+      card({
+        name: 'score-link',
+        iconName: 'link',
+        title: 'Paste a score link',
+        text: 'Download a replay from the osu! website (needs osu! API)',
+        onClick: null,
+        note: 'Coming later',
+      }),
+      card({
+        name: 'locate',
+        iconName: 'folder',
+        title: 'Locate osu! folder',
+        text: 'If osu! is in a non-default place or on an external drive',
+        onClick: options.onLocateOsu,
+      }),
+    ]),
+    el('div', { class: 'onboarding__note' }, [
+      icon('check'),
+      'Works without osu! installed: imported files are kept in the app’s own library.',
+    ]),
+  ]);
+}

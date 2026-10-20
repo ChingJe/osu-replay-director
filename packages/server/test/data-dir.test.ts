@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { resolveCacheDir } from '../src/data-dir.ts';
 import { dataPaths, resolveDataDir } from '../src/index.ts';
 
 describe('resolveDataDir', () => {
@@ -87,5 +88,44 @@ describe('dataPaths', () => {
     expect(paths.songs).toBe(path.join(path.resolve('lib'), 'songs'));
     expect(paths.skins).toBe(path.join(path.resolve('lib'), 'skins'));
     expect(paths.scratch).toBe(path.join(path.resolve('lib'), '.ord-import-tmp'));
+  });
+});
+
+describe('resolveCacheDir', () => {
+  it('uses LOCALAPPDATA on Windows', () => {
+    expect(
+      resolveCacheDir({
+        platform: 'win32',
+        env: { LOCALAPPDATA: 'C:\\Users\\me\\AppData\\Local' },
+        homedir: 'C:\\Users\\me',
+      }),
+    ).toBe('C:\\Users\\me\\AppData\\Local\\osu-replay-director\\cache');
+    expect(resolveCacheDir({ platform: 'win32', env: {}, homedir: 'C:\\Users\\me' })).toBe(
+      'C:\\Users\\me\\AppData\\Local\\osu-replay-director\\cache',
+    );
+  });
+
+  it('uses Library/Caches on macOS', () => {
+    expect(resolveCacheDir({ platform: 'darwin', env: {}, homedir: '/Users/me' })).toBe(
+      '/Users/me/Library/Caches/osu-replay-director',
+    );
+  });
+
+  it('uses an absolute XDG_CACHE_HOME on Linux, defaulting to ~/.cache', () => {
+    expect(
+      resolveCacheDir({ platform: 'linux', env: { XDG_CACHE_HOME: '/c' }, homedir: '/home/me' }),
+    ).toBe('/c/osu-replay-director');
+    expect(
+      resolveCacheDir({ platform: 'linux', env: { XDG_CACHE_HOME: 'rel' }, homedir: '/home/me' }),
+    ).toBe('/home/me/.cache/osu-replay-director');
+  });
+
+  it('lets a non-empty ORD_CACHE_DIR override everything', () => {
+    expect(
+      resolveCacheDir({ platform: 'linux', env: { ORD_CACHE_DIR: '/tmp/c' }, homedir: '/h' }),
+    ).toBe('/tmp/c');
+    expect(resolveCacheDir({ platform: 'linux', env: { ORD_CACHE_DIR: '' }, homedir: '/h' })).toBe(
+      '/h/.cache/osu-replay-director',
+    );
   });
 });

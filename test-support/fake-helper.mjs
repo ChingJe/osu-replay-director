@@ -19,8 +19,10 @@
 //                   this process has exited (the output pipe stays open until then)
 //   record          a file each received message is appended to (one JSON per line, with
 //                   the fake's `pid` added)
+//   indexFile       a lazer index that lazer.readIndex copies to its `outPath` (as the real
+//                   helper writes one), so tests can serve made-up lazer libraries
 import { spawn } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const behaviour = JSON.parse(process.argv[2] ?? '{}');
@@ -81,6 +83,7 @@ function answer(request) {
           params: { requestId: id, done, total: behaviour.progress, phase: 'beatmapSets' },
         });
       }
+      if (behaviour.indexFile) copyFileSync(behaviour.indexFile, params.outPath);
       send({
         id,
         result: {

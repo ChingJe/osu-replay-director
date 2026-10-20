@@ -15,9 +15,10 @@ import type { StoredReplay } from '../../library/replays.ts';
 import { isReplayId, storedReplayFromJson } from '../../library/replays.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
 import { difficultyFromJson } from '../../library/songs.ts';
+import { isReplayRelPath } from './replay-paths.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */
-const CACHE_FORMAT = 1;
+const CACHE_FORMAT = 2;
 
 /** A beatmap set as `osu!.db` describes it. */
 export interface StableSet {
@@ -149,10 +150,15 @@ function allOf<T>(values: unknown, check: (value: unknown) => T | null): T[] | n
 }
 
 /** Every entry of the object `values` checked by `check`; null when any fails. */
-function mapOf<T>(values: unknown, check: (value: unknown) => T | null): Map<string, T> | null {
+function mapOf<T>(
+  values: unknown,
+  check: (value: unknown) => T | null,
+  checkKey: (key: string) => boolean = () => true,
+): Map<string, T> | null {
   if (!isRecord(values)) return null;
   const checked = new Map<string, T>();
   for (const [key, value] of Object.entries(values)) {
+    if (!checkKey(key)) return null;
     const item = check(value);
     if (item === null) return null;
     checked.set(key, item);
@@ -169,7 +175,7 @@ export function stableCacheFromJson(value: unknown): StableCache | null {
   const sets = allOf(value.sets, setFromJson);
   const skins = allOf(value.skins, skinFromJson);
   const songsScan = mapOf(value.songsScan, scannedFromJson);
-  const replays = mapOf(value.replays, replayFromJson);
+  const replays = mapOf(value.replays, replayFromJson, isReplayRelPath);
   if (osuDb === undefined || !sets || !skins || !songsScan || !replays) return null;
   return { root, songsPath, osuDb, sets, skins, songsScan, replays };
 }

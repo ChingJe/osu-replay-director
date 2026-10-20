@@ -23,11 +23,16 @@ function setup(results: ImportResult[] = []) {
     importPaths: vi.fn(async () => results),
     listBeatmapSets: vi.fn(async () => []),
     listReplays: vi.fn(async () => []),
+    sources: vi.fn(async () => []),
+    configureSource: vi.fn(async () => ({ source: 'lazer' })),
+    rescan: vi.fn(async () => []),
+    checkSources: vi.fn(async () => []),
   } as unknown as LibraryService;
   const context: HandlerContext = {
     library,
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
+    pickFolder: vi.fn(async () => '/picked'),
     emit: <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => {
       events.push([event, payload]);
     },
@@ -87,6 +92,29 @@ describe('other channels', () => {
     expect(await handlers['dialog.openImportFiles']({})).toEqual(['/picked.osz']);
     expect(context.showOpenDialog).toHaveBeenCalledWith(IMPORT_DIALOG_OPTIONS);
     expect(IMPORT_DIALOG_OPTIONS.filters[0]?.extensions).toEqual(['osz', 'osk', 'osr']);
+    expect(events).toEqual([]);
+  });
+});
+
+describe('local source channels', () => {
+  it('pass the requests on to the library and the folder picker', async () => {
+    const { handlers, library, context, events } = setup();
+    await handlers['sources.status']({});
+    await handlers['sources.configure']({ source: 'lazer', mode: 'manual', path: '/l' });
+    await handlers['library.rescan']({});
+    await handlers['library.rescan']({ sources: ['stable'] });
+    await handlers['sources.check']({});
+    expect(await handlers['dialog.pickFolder']({ title: 'Pick' })).toBe('/picked');
+    expect(library.sources).toHaveBeenCalledTimes(1);
+    expect(library.configureSource).toHaveBeenCalledWith({
+      source: 'lazer',
+      mode: 'manual',
+      path: '/l',
+    });
+    expect(library.rescan).toHaveBeenNthCalledWith(1, undefined);
+    expect(library.rescan).toHaveBeenNthCalledWith(2, ['stable']);
+    expect(library.checkSources).toHaveBeenCalledTimes(1);
+    expect(context.pickFolder).toHaveBeenCalledWith('Pick');
     expect(events).toEqual([]);
   });
 });

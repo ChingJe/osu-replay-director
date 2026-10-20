@@ -108,6 +108,41 @@ for the built-in skins. Their files are served from
 `ord://builtin/skins/clean/hitcircle@2x.png`. Replays have library ids
 `imported:<id>` as well and are served from `ord://imported/replays/<id>.osr`.
 
+### Local osu! installations
+
+The app also lists the beatmaps, skins and replays of osu! stable and
+osu!lazer on the same computer. It finds them in their default places (on
+Windows, stable through the registry as well), or in folders chosen in
+_Settings → osu! folder settings…_, where either can also be turned off. Both
+are only ever read: nothing in them is created, changed or deleted.
+
+- **stable**: `osu!.db` (the beatmap database stable writes when it exits),
+  the folders of `Songs` it does not list yet, `Skins`, and the replays in
+  `Data/r` and `Replays`. Account settings (`osu!.<user>.cfg`) are never read.
+- **lazer**: its database `client.realm` is copied into the cache and read
+  by a small .NET helper program (`helpers/ord-helper`); the files come from
+  lazer's `files/` folder. Only `storage.ini` of lazer's settings is read
+  (it says where the data was moved to). Without the helper, lazer's
+  database cannot be read; what was read before is still listed.
+
+The same beatmap set in several sources (its osu!standard difficulties have
+the same MD5s) is listed once, under imported, stable or lazer in that order,
+with the other sources shown as fainter labels; so is the same replay file.
+Their library ids are `stable:<folder>` and `lazer:<id>`, served from
+`ord://stable/...` and `ord://lazer/...` (replays from
+`ord://<stable|lazer>/replays/<id>.osr`).
+
+What was read is cached, so a start lists it at once and then only reads
+what changed. The app checks for changes when its window gains focus and
+every minute while the library is shown; _Rescan_ reads everything again.
+The cache can be deleted at any time:
+
+| Platform | Folder                                                         |
+| -------- | -------------------------------------------------------------- |
+| Windows  | `%LOCALAPPDATA%\osu-replay-director\cache`                     |
+| macOS    | `~/Library/Caches/osu-replay-director`                         |
+| Linux    | `$XDG_CACHE_HOME/osu-replay-director` (default `~/.cache/...`) |
+
 ### Tests that need real data
 
 Some tests need real beatmaps, skins or replays, which cannot be committed to
@@ -134,6 +169,10 @@ None of these are needed for normal use.
 | --------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `ORD_DATA_DIR`              | the app            | Folder of the library (beatmap sets and skins) instead of the platform default                                 |
 | `ORD_USER_DATA_DIR`         | the app            | Electron's own settings folder instead of the platform default                                                 |
+| `ORD_CACHE_DIR`             | the app            | Cache folder (what was read from the local osu! installations) instead of the platform default                 |
+| `ORD_STABLE_PATH`           | the app            | osu! stable folder to read, instead of the settings and detection (for tests)                                  |
+| `ORD_LAZER_PATH`            | the app            | osu!lazer data folder to read, instead of the settings and detection (for tests)                               |
+| `ORD_HELPER_PATH`           | the app            | Another helper executable (only when run from the repository, never in a packaged app)                         |
 | `ORD_MUTE_AUDIO`            | the app            | `1` mutes all sound (the end-to-end tests set it)                                                              |
 | `ORD_DEV_SERVER_URL`        | the app            | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine) |
 | `ORD_WEB_PORT`              | `npm run dev`      | Port of the Vite dev server (default 5173)                                                                     |
@@ -141,6 +180,7 @@ None of these are needed for normal use.
 | `ORD_E2E_XVFB`              | `npm run test:e2e` | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                    |
 | `ORD_LOCAL_DATA`            | `npm test`         | Folder with the real-world test data (default: `local` next to the repository folder)                          |
 | `ORD_REQUIRE_LOCAL_DATA`    | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                 |
+| `ORD_REQUIRE_HELPER`        | `npm test`         | `1` makes a missing helper build a failure instead of a skip                                                   |
 | `ORD_UPDATE_NATURAL_GOLDEN` | `npm test`         | `1` rewrites the stored output of the natural cursor style's golden test instead of comparing with it          |
 | `ORD_AUTO_REAL_STRIDE`      | `npm test`         | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)       |
 | `VITEST_MAX_WORKERS`        | `npm test`         | Most test files run at once (default 4; the suites are CPU-heavy)                                              |

@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DetectHost } from '../src/installs/detect.ts';
 import {
   STABLE_REGISTRY_KEYS,
@@ -304,6 +304,26 @@ describe('nodeDetectHost', () => {
     } finally {
       await removeTempRoot(root);
     }
+  });
+
+  describe('the test overrides of the folders', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it('are kept by default and dropped without pathOverrides', () => {
+      vi.stubEnv('ORD_STABLE_PATH', '/somewhere/stable');
+      vi.stubEnv('ORD_LAZER_PATH', '/somewhere/lazer');
+      vi.stubEnv('ORD_OTHER', 'kept');
+      expect(nodeDetectHost().env).toMatchObject({
+        ORD_STABLE_PATH: '/somewhere/stable',
+        ORD_LAZER_PATH: '/somewhere/lazer',
+      });
+      const packaged = nodeDetectHost({ pathOverrides: false }).env;
+      expect(packaged.ORD_STABLE_PATH).toBeUndefined();
+      expect(packaged.ORD_LAZER_PATH).toBeUndefined();
+      expect(packaged.ORD_OTHER).toBe('kept');
+    });
   });
 
   it.runIf(process.platform === 'win32')('queries the registry without failing', async () => {

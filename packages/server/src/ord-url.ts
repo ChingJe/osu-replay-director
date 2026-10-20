@@ -9,9 +9,12 @@
  * | `ord://builtin/skins/<name>/<path>`      | `<builtinSkins>/<name>/<path>`        |
  * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
  *
- * The host is the item's library source (see `LibrarySource` in `@ord/core`);
- * `stable` and `lazer` are reserved for the local osu! installations and
- * answer 404 until they are served.
+ * | `ord://stable/<kind>/<id>/<path>`        | a local osu! stable installation      |
+ * | `ord://lazer/<kind>/<id>/<path>`         | a local osu!lazer installation        |
+ *
+ * The host is the item's library source (see `LibrarySource` in `@ord/core`).
+ * The files of `stable` and `lazer` are found by the {@link LocalFileResolver}
+ * after the URL passed the checks below.
  *
  * The URL is untrusted input. Every path segment is decoded and checked on its
  * own; segments that are not a plain, portable entry name (see
@@ -23,10 +26,27 @@
  * the area's root folder.
  */
 
-import { realpath, stat } from 'node:fs/promises';
-import path from 'node:path';
+import type { LibraryKind } from '@ord/core';
 import { DirectoryListings } from './directory-listings.ts';
+import { fail, resolveBelow } from './file-resolution.ts';
+import type { OrdResolution } from './file-resolution.ts';
 import { isSafeSegment } from './path-safety.ts';
+
+/**
+ * Serves the files of the local osu! installations (`ord://stable/...`,
+ * `ord://lazer/...`), which only the code that reads them knows how to find.
+ */
+export interface LocalFileResolver {
+  /**
+   * `segments` are the decoded, checked path segments after the kind: the
+   * item's id, then the file's path (for replays, just `<id>.osr`).
+   */
+  resolve(
+    source: 'stable' | 'lazer',
+    kind: LibraryKind,
+    segments: readonly string[],
+  ): Promise<OrdResolution>;
+}
 
 export interface OrdRoots {
   /** Folder with one sub-folder per imported beatmap set (`DataPaths.songs`). */
@@ -39,27 +59,15 @@ export interface OrdRoots {
   builtinSkins: string;
   /** Built renderer files served under `ord://app/`; null when not served. */
   app: string | null;
+  /** The local osu! installations; null when they are not served. */
+  local: LocalFileResolver | null;
 }
-
-export type OrdResolution =
-  | { ok: true; filePath: string }
-  | {
-      ok: false;
-      /** 400 malformed URL, 403 unsafe path, 404 not found. */
-      status: 400 | 403 | 404;
-      /** Short explanation for logs; never contains absolute paths. */
-      reason: string;
-    };
 
 const SCHEME = 'ord:';
 
 /** Upper bounds that keep a hostile URL from causing excessive work. */
 const MAX_URL_LENGTH = 8192;
 const MAX_SEGMENTS = 64;
-
-function fail(status: 400 | 403 | 404, reason: string): OrdResolution {
-  return { ok: false, status, reason };
-}
 
 /**
  * Splits a URL path into decoded segments. Returns a failed resolution when
@@ -82,52 +90,6 @@ function decodeSegments(pathname: string): string[] | OrdResolution {
     segments.push(decoded);
   }
   return segments;
-}
-
-function isInside(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
-}
-
-/**
- * Resolves `segments` below `root` through the real directory listings and
- * checks the result is a regular file whose real path stays inside `root`.
- */
-async function resolveBelow(
-  root: string,
-  segments: readonly string[],
-  listings: DirectoryListings,
-): Promise<OrdResolution> {
-  let realRoot: string;
-  try {
-    realRoot = await realpath(root);
-  } catch {
-    return fail(404, 'area folder does not exist');
-  }
-
-  let current = realRoot;
-  for (const segment of segments) {
-    if (!isSafeSegment(segment)) return fail(403, 'unsafe path segment');
-    const entry = await listings.find(current, segment);
-    if (entry === null) return fail(404, 'not found');
-    current = path.join(current, entry);
-  }
-
-  let realFile: string;
-  try {
-    realFile = await realpath(current);
-  } catch {
-    return fail(404, 'not found');
-  }
-  if (!isInside(realRoot, realFile)) return fail(403, 'path escapes its folder');
-
-  try {
-    const info = await stat(realFile);
-    if (!info.isFile()) return fail(404, 'not a file');
-  } catch {
-    return fail(404, 'not found');
-  }
-  return { ok: true, filePath: realFile };
 }
 
 /**
@@ -174,6 +136,19 @@ export async function resolveOrdUrl(
     }
     return resolveBelow(roots.replays, [name], listings);
   }
+  if (host === 'stable' || host === 'lazer') {
+    const kind = segments[0];
+    if (roots.local === null) return fail(404, 'local installations are not served');
+    if (kind !== 'songs' && kind !== 'skins' && kind !== 'replays') {
+      return fail(404, 'unknown library path');
+    }
+    const rest = segments.slice(1);
+    // A replay is one file named after its id; other items have an id and a path.
+    if (kind === 'replays' ? rest.length !== 1 : rest.length < 2) {
+      return fail(404, 'unknown library path');
+    }
+    return roots.local.resolve(host, kind, rest);
+  }
   const root = libraryRoot(host, segments[0], roots);
   // The item id and at least one path segment must follow the kind.
   if (root === null || segments.length < 3) return fail(404, 'unknown library path');
@@ -188,7 +163,6 @@ function libraryRoot(source: string, kind: string | undefined, roots: OrdRoots):
     case 'builtin':
       return kind === 'skins' ? roots.builtinSkins : null;
     default:
-      // `stable` and `lazer` are reserved; anything else is unknown.
       return null;
   }
 }

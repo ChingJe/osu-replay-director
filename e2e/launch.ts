@@ -27,30 +27,38 @@ export interface LaunchedApp {
 
 /**
  * Launches the app. `prepare` runs before the launch with the temporary
- * folder, e.g. to put files into the library.
+ * folder, e.g. to put files into the library; `env` gives more environment
+ * variables for the app (for example `ORD_STABLE_PATH`). The app never sees
+ * the machine's own osu! folders: unless `env` names others, the osu!
+ * folders point at a folder that does not exist, and the cache is temporary.
  */
 export async function launchApp(
   prepare?: (paths: { tempDir: string; dataDir: string }) => Promise<void>,
+  env: (paths: { tempDir: string; dataDir: string }) => Record<string, string> = () => ({}),
 ): Promise<LaunchedApp> {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-e2e-'));
   const dataDir = path.join(tempDir, 'library');
   await prepare?.({ tempDir, dataDir });
 
   const executablePath = createRequire(path.join(desktopDir, 'package.json'))('electron') as string;
-  const env: Record<string, string> = {};
+  const appEnv: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined && key !== 'ORD_DEV_SERVER_URL' && key !== 'ELECTRON_RUN_AS_NODE')
-      env[key] = value;
+      appEnv[key] = value;
   }
-  env.ORD_DATA_DIR = dataDir;
-  env.ORD_USER_DATA_DIR = path.join(tempDir, 'user-data');
+  appEnv.ORD_DATA_DIR = dataDir;
+  appEnv.ORD_USER_DATA_DIR = path.join(tempDir, 'user-data');
+  appEnv.ORD_CACHE_DIR = path.join(tempDir, 'cache');
+  appEnv.ORD_STABLE_PATH = path.join(tempDir, 'no-osu');
+  appEnv.ORD_LAZER_PATH = path.join(tempDir, 'no-osu');
+  Object.assign(appEnv, env({ tempDir, dataDir }));
   // Tests must stay silent; the audio still runs, only its output is muted.
-  env.ORD_MUTE_AUDIO = '1';
+  appEnv.ORD_MUTE_AUDIO = '1';
 
   const app = await electron.launch({
     executablePath,
     args: ['--mute-audio', desktopDir],
-    env,
+    env: appEnv,
     cwd: root,
   });
   const page = await app.firstWindow();

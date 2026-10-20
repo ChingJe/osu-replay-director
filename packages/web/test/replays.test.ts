@@ -3,8 +3,10 @@ import { clockRate } from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo } from '@ord/core';
 import { replayNotices, replayRules } from '../src/play/replay-source.ts';
 import { importSummary } from '../src/shell/messages.ts';
+import { filterBySource } from '../src/shell/source-model.ts';
 import {
   formatAccuracy,
+  difficultyKey,
   formatReplayDate,
   groupReplays,
   playerLabel,
@@ -35,8 +37,12 @@ function replay(overrides: Partial<ReplayInfo> = {}): ReplayInfo {
 }
 
 function setWith(...md5s: string[]): BeatmapSetInfo {
+  return setIn('imported:set', ...md5s);
+}
+
+function setIn(id: string, ...md5s: string[]): BeatmapSetInfo {
   return {
-    id: 'imported:set',
+    id,
     title: 'Song',
     artist: 'Artist',
     creator: 'Mapper',
@@ -55,15 +61,50 @@ describe('matching replays to difficulties', () => {
       [setWith(MD5_A), setWith(MD5_B)],
       [first, missing, second, third, unknown],
     );
-    expect(groups.byBeatmap.get(MD5_A)).toEqual([first, third]);
-    expect(groups.byBeatmap.get(MD5_B)).toEqual([second]);
+    expect(groups.byBeatmap.get(difficultyKey('imported:set', MD5_A))).toEqual([first, third]);
+    expect(groups.byBeatmap.get(difficultyKey('imported:set', MD5_B))).toEqual([second]);
     expect(groups.unmatched).toEqual([missing, unknown]);
+  });
+
+  it('lists a replay under one set when several have its difficulty: its own source first', () => {
+    const sets = [setIn('lazer:new', MD5_A, MD5_B), setIn('stable:old', MD5_A)];
+    const fromLazer = replay({ id: 'lazer:1' });
+    const fromStable = replay({ id: 'stable:2' });
+    const imported = replay({ id: 'imported:3' });
+    const groups = groupReplays(sets, [fromLazer, fromStable, imported]);
+    expect(groups.byBeatmap.get(difficultyKey('lazer:new', MD5_A))).toEqual([fromLazer]);
+    // Neither set is imported: stable comes before lazer.
+    expect(groups.byBeatmap.get(difficultyKey('stable:old', MD5_A))).toEqual([
+      fromStable,
+      imported,
+    ]);
   });
 
   it('puts every replay among the unmatched when there are no beatmaps', () => {
     const groups = groupReplays([], [replay()]);
     expect(groups.byBeatmap.size).toBe(0);
     expect(groups.unmatched).toHaveLength(1);
+  });
+});
+
+describe('the replays without a beatmap and the source chips', () => {
+  it('lets through the unmatched replays of the selected sources only', () => {
+    const { unmatched } = groupReplays(
+      [setWith(MD5_A)],
+      [
+        replay({ id: 'stable:1', beatmapMd5: MD5_B }),
+        replay({ id: 'lazer:2', beatmapMd5: MD5_B }),
+        replay({ id: 'stable:3', beatmapMd5: null, alsoIn: ['lazer:3'] }),
+        replay({ id: 'stable:4' }),
+      ],
+    );
+    expect(unmatched.map((r) => r.id)).toEqual(['stable:1', 'lazer:2', 'stable:3']);
+    expect(filterBySource(unmatched, new Set(['lazer'])).map((r) => r.id)).toEqual([
+      'lazer:2',
+      'stable:3',
+    ]);
+    expect(filterBySource(unmatched, new Set(['imported']))).toEqual([]);
+    expect(filterBySource(unmatched, new Set())).toEqual(unmatched);
   });
 });
 

@@ -1,32 +1,76 @@
-/** Matching imported replays to difficulties, and how a replay is described in the list. Pure. */
+/** Matching the library's replays to difficulties, and how a replay is described in the list. Pure. */
 
-import { accuracy } from '@ord/core';
-import type { AppliedMod, BeatmapSetInfo, ReplayCounts, ReplayInfo } from '@ord/core';
+import { accuracy, parseLibraryId } from '@ord/core';
+import type {
+  AppliedMod,
+  BeatmapSetInfo,
+  LibrarySource,
+  ReplayCounts,
+  ReplayInfo,
+} from '@ord/core';
 
-/** The library's replays: by the MD5 of the difficulty they were played on, and those of no listed difficulty. */
+/** The library's replays: by the difficulty they were played on, and those of no listed difficulty. */
 export interface ReplayGroups {
-  /** Replays of each listed difficulty, by `DifficultyInfo.md5`; each list keeps the given order. */
+  /**
+   * Replays of each listed difficulty, by {@link difficultyKey} of the set
+   * and the difficulty's MD5; each list keeps the given order.
+   */
   readonly byBeatmap: ReadonlyMap<string, readonly ReplayInfo[]>;
   /** Replays whose beatmap is not in the library (or not known), in the given order. */
   readonly unmatched: readonly ReplayInfo[];
+}
+
+/** The key of a difficulty in {@link ReplayGroups.byBeatmap}. */
+export function difficultyKey(setId: string, md5: string): string {
+  return `${setId}\n${md5}`;
+}
+
+/** The order in which sources are preferred for a replay of a difficulty in several listed sets. */
+const SOURCE_PREFERENCE: readonly LibrarySource[] = ['imported', 'stable', 'lazer'];
+
+function sourceOf(id: string): LibrarySource | undefined {
+  return parseLibraryId(id)?.source;
+}
+
+/**
+ * The set a replay is listed under when several listed sets have its
+ * difficulty (different versions of a set in different sources): the one of
+ * the replay's own source, otherwise imported, stable, lazer, in that order.
+ */
+function preferredSet(candidates: readonly BeatmapSetInfo[], replay: ReplayInfo): BeatmapSetInfo {
+  const own = sourceOf(replay.id);
+  for (const source of [own, ...SOURCE_PREFERENCE]) {
+    const found = candidates.find((set) => sourceOf(set.id) === source);
+    if (found) return found;
+  }
+  return candidates[0]!;
 }
 
 export function groupReplays(
   sets: readonly BeatmapSetInfo[],
   replays: readonly ReplayInfo[],
 ): ReplayGroups {
-  const known = new Set(sets.flatMap((set) => set.difficulties.map((d) => d.md5)));
+  const setsByMd5 = new Map<string, BeatmapSetInfo[]>();
+  for (const set of sets) {
+    for (const md5 of new Set(set.difficulties.map((difficulty) => difficulty.md5))) {
+      const list = setsByMd5.get(md5);
+      if (list) list.push(set);
+      else setsByMd5.set(md5, [set]);
+    }
+  }
   const byBeatmap = new Map<string, ReplayInfo[]>();
   const unmatched: ReplayInfo[] = [];
   for (const replay of replays) {
     const md5 = replay.beatmapMd5;
-    if (md5 === null || !known.has(md5)) {
+    const candidates = md5 === null ? undefined : setsByMd5.get(md5);
+    if (md5 === null || candidates === undefined) {
       unmatched.push(replay);
       continue;
     }
-    const list = byBeatmap.get(md5);
+    const key = difficultyKey(preferredSet(candidates, replay).id, md5);
+    const list = byBeatmap.get(key);
     if (list) list.push(replay);
-    else byBeatmap.set(md5, [replay]);
+    else byBeatmap.set(key, [replay]);
   }
   return { byBeatmap, unmatched };
 }

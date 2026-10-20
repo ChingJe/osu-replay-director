@@ -26,7 +26,282 @@ body {
 .library {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  /* As wide as the window, never as wide as the top bar's contents. */
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
+}
+
+/* The top bar and the source chips, with the scan line along their bottom edge. */
+.library-top {
+  position: relative;
+  background: var(--color-surface-1);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.library-top .toolbar {
+  border-bottom: 0;
+}
+
+.btn-with-help {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+/* Shrinks (with an ellipsis) before anything else in its row does. */
+.scan-text {
+  display: none;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-accent);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.scan-text > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scan-text .spinner {
+  flex: none;
+}
+
+.scan-text[data-state='scanning'] {
+  display: inline-flex;
+}
+
+.scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--color-surface-3);
+  overflow: hidden;
+  display: none;
+}
+
+.scan-line[data-state='scanning'] {
+  display: block;
+}
+
+.scan-line i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--color-accent-fill);
+  transition: width var(--duration-base) var(--ease-standard);
+}
+
+.library-sources {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0 var(--space-4) var(--space-2-5, 10px);
+  min-width: 0;
+}
+
+.library-sources .label,
+.library-sources__end {
+  font-size: var(--text-sm);
+  color: var(--color-text-3);
+}
+
+.library-sources .label {
+  margin-right: var(--space-1);
+}
+
+.library-sources__end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  white-space: nowrap;
+}
+
+.lock-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.lock-legend > .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.library-set__sources {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: auto;
+  align-self: center;
+}
+
+/* ---- Welcome (no osu! found, nothing imported) ---------------------------- */
+
+.onboarding {
+  max-width: 900px;
+  margin: var(--space-8) auto;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.onboarding__logo {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--space-3);
+  border-radius: 50%;
+  background: conic-gradient(
+    from 200deg,
+    var(--color-accent),
+    var(--color-src-lazer),
+    var(--color-src-stable),
+    var(--color-accent)
+  );
+}
+
+.onboarding h2 {
+  margin: 0 0 var(--space-1-5);
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.onboarding > p {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-2);
+  font-size: var(--text-base);
+}
+
+.onboarding__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.onboarding__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-1);
+  color: var(--color-text);
+  text-align: center;
+  transition:
+    border-color var(--duration-fast),
+    background var(--duration-fast);
+}
+
+.onboarding__card:hover:not(:disabled) {
+  border-color: var(--color-accent-border);
+  background: var(--color-surface-2);
+}
+
+.onboarding__card:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.onboarding__card b {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.onboarding__card small {
+  font-size: var(--text-sm);
+  color: var(--color-text-2);
+}
+
+.onboarding__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.onboarding__icon .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.onboarding__note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding: var(--space-1-5) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: var(--text-md);
+}
+
+/* ---- osu! folders dialog --------------------------------------------------- */
+
+.folder-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+  color: var(--color-text);
+}
+
+.folder-row b {
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.folder-row__path {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-row__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: 24px;
+  margin: var(--space-1) 0 var(--space-2) 100px;
+  font-size: var(--text-sm);
+  color: var(--color-text-3);
+}
+
+.folder-row__status.is-ok {
+  color: var(--color-success);
+}
+
+.folder-row__status .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.folder-row__status .btn {
+  margin-left: var(--space-1);
+}
+
+.folder-note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-2);
 }
 
 .library.is-over .library-list {

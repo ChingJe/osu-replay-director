@@ -1,0 +1,344 @@
+// End-to-end checks of the local osu! installations on the library screen,
+// with fake stable and lazer folders (and a fake helper for lazer): both
+// sources listed, the same set merged into one row with a faint second
+// label, the source chips, the scan line during a rescan, the osu! folders
+// dialog, playing a beatmap with Auto and a replay from each source (to the
+// counts of its header), and the welcome when no osu! is found. The fake
+// folders must be unchanged afterwards.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { osrFile } from '../test-support/osr.ts';
+import { snapshotTree } from '../test-support/stable-install.ts';
+import { LAZER_SET, STABLE_FOLDER, makePlayableLazer, makePlayableStable } from './fake-osu.ts';
+import { launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
+import { SYNTHETIC_REPLAY_RESULT } from './synthetic-replay.ts';
+
+/**
+ * The fake lazer helper runs through a script with a shebang, which Windows
+ * cannot start (nor a `.cmd`, which Node does not spawn without a shell): the
+ * lazer tests are skipped there, and listed as skipped. stable needs no
+ * helper and is tested on every platform.
+ */
+const onWindows = process.platform === 'win32';
+
+const STABLE_SET = `stable:${STABLE_FOLDER}`;
+const LAZER_SET_ID = `lazer:${LAZER_SET}`;
+
+async function shot(page: Page, name: string): Promise<void> {
+  await mkdir(screenshotDir, { recursive: true });
+  await page.screenshot({ path: path.join(screenshotDir, name) });
+}
+
+/** Waits until no installation is being read (the scan line is gone). */
+async function waitForScans(page: Page): Promise<void> {
+  await page.waitForFunction(async () => {
+    const result = await window.ord?.invoke('sources.status', {});
+    return result?.ok === true && result.value.every((status) => status.state !== 'scanning');
+  });
+  await page.waitForSelector('#scan-line[data-state="idle"]', { state: 'attached' });
+}
+
+async function expectReplayEnd(page: Page): Promise<void> {
+  await waitForPlayback(page, (state) => state.playing);
+  await page.keyboard.press('Digit6');
+  const end = await waitForPlayback(
+    page,
+    (state) => !state.playing && state.time >= state.range.end,
+  );
+  const { counts, maxCombo } = SYNTHETIC_REPLAY_RESULT;
+  expect(end.status).toBe('completed');
+  expect(end.counts).toEqual({
+    count300: counts.n300,
+    count100: counts.n100,
+    count50: counts.n50,
+    countMiss: counts.miss,
+  });
+  expect(end.maxCombo).toBe(maxCombo);
+}
+
+async function backToLibrary(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"] [data-set-id]');
+}
+
+describe('local osu! stable, on every platform', () => {
+  let launched: LaunchedApp;
+  let page: Page;
+  let stableRoot: string;
+  let before: Record<string, string>;
+
+  beforeAll(async () => {
+    launched = await launchApp(
+      async ({ tempDir }) => {
+        stableRoot = path.join(tempDir, 'osu!');
+        await makePlayableStable(stableRoot);
+        // A replay whose beatmap is in no source.
+        await mkdir(path.join(stableRoot, 'Replays'), { recursive: true });
+        await writeFile(
+          path.join(stableRoot, 'Replays', 'unmatched.osr'),
+          osrFile({ beatmapMd5: 'f'.repeat(32), timestamp: Date.UTC(2026, 4, 1) }),
+        );
+        before = await snapshotTree(stableRoot);
+      },
+      () => ({ ORD_STABLE_PATH: stableRoot }),
+    );
+    page = launched.page;
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  it('lists the stable set and the replay without a beatmap, filtered by the chips', async () => {
+    await page.waitForSelector(`[data-set-id="${STABLE_SET}"]`, { timeout: 60_000 });
+    await waitForScans(page);
+    const count = () => page.getAttribute('#beatmap-sets', 'data-count');
+    expect(await count()).toBe('1');
+    expect(await page.isVisible('#unmatched-replays')).toBe(true);
+    await page.click('[data-source-chip="lazer"]');
+    expect(await count()).toBe('0');
+    expect(await page.$('#unmatched-replays')).toBeNull();
+    await page.click('[data-source-chip="stable"]');
+    expect(await count()).toBe('1');
+    expect(await page.isVisible('#unmatched-replays')).toBe(true);
+    await page.click('[data-source-chip="stable"]');
+    await page.click('[data-source-chip="lazer"]');
+  });
+
+  it('plays a stable beatmap with Auto and its replay', async () => {
+    await page.dblclick(`[data-set="${STABLE_SET}"][data-difficulty]`);
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (state) => state.playing && state.time > 1200);
+    await backToLibrary(page);
+    await page.click(
+      `.library-set[data-set-id="${STABLE_SET}"] [data-replay^="stable:"] [data-action="play-replay"]`,
+    );
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await expectReplayEnd(page);
+    await backToLibrary(page);
+  });
+
+  it('left the stable folder as it was', async () => {
+    expect(await snapshotTree(stableRoot)).toEqual(before);
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
+
+describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fake helper)', () => {
+  let launched: LaunchedApp;
+  let page: Page;
+  let stableRoot: string;
+  let lazerRoot: string;
+  let before: { stable: Record<string, string>; lazer: Record<string, string> };
+
+  beforeAll(async () => {
+    let helper = '';
+    launched = await launchApp(
+      async ({ tempDir }) => {
+        stableRoot = path.join(tempDir, 'osu!');
+        lazerRoot = path.join(tempDir, 'lazer');
+        await makePlayableStable(stableRoot);
+        // A slow read, so that the scan line can be seen.
+        helper = await makePlayableLazer(lazerRoot, path.join(tempDir, 'helper'), {
+          delayMs: { 'lazer.readIndex': 1500 },
+          progress: 3,
+        });
+        before = { stable: await snapshotTree(stableRoot), lazer: await snapshotTree(lazerRoot) };
+      },
+      () => ({ ORD_STABLE_PATH: stableRoot, ORD_LAZER_PATH: lazerRoot, ORD_HELPER_PATH: helper }),
+    );
+    page = launched.page;
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  it('lists both sources, the shared set once with a faint second label', async () => {
+    await page.waitForSelector(`[data-set-id="${LAZER_SET_ID}"]`, { timeout: 60_000 });
+    await waitForScans(page);
+    const rows = await page.$$eval('.library-set[data-set-id]', (sets) =>
+      sets.map((set) => ({
+        id: set.getAttribute('data-set-id'),
+        sources: [...set.querySelectorAll('.library-set__sources .src')].map(
+          (badge) =>
+            `${badge.getAttribute('data-source')}${badge.hasAttribute('data-also') ? ' (also)' : ''}${badge.querySelector('svg') ? ' lock' : ''}`,
+        ),
+      })),
+    );
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { id: STABLE_SET, sources: ['stable lock', 'lazer (also) lock'] },
+        { id: LAZER_SET_ID, sources: ['lazer lock'] },
+      ]),
+    );
+    expect(rows).toHaveLength(2);
+    const chips = await page.$$eval('[data-source-chip]', (buttons) =>
+      buttons.map((button) => [
+        button.getAttribute('data-source-chip'),
+        button.querySelector('b')?.textContent,
+      ]),
+    );
+    expect(chips).toEqual([
+      ['stable', '1'],
+      ['lazer', '2'],
+      ['imported', '0'],
+    ]);
+    // stable's replay is lazer's too: listed once, under the stable set.
+    const replays = await page.$$eval('[data-replay]', (items) =>
+      items.map((item) => item.getAttribute('data-replay')?.split(':')[0]),
+    );
+    expect(replays.sort()).toEqual(['lazer', 'stable']);
+    await shot(page, 'sources-library-1440.png');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await shot(page, 'sources-library-1280.png');
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  it('filters by the source chips', async () => {
+    const count = () => page.getAttribute('#beatmap-sets', 'data-count');
+    await page.click('[data-source-chip="stable"]');
+    expect(await count()).toBe('1');
+    expect(await page.getAttribute('[data-source-chip="stable"]', 'aria-pressed')).toBe('true');
+    await shot(page, 'sources-chip-stable.png');
+    await page.click('[data-source-chip="imported"]');
+    expect(await count()).toBe('1');
+    await page.click('[data-source-chip="stable"]');
+    expect(await count()).toBe('0');
+    await page.click('[data-source-chip="lazer"]');
+    expect(await count()).toBe('2');
+    await page.click('[data-source-chip="lazer"]');
+    await page.click('[data-source-chip="imported"]');
+    expect(await count()).toBe('2');
+  });
+
+  it('shows the scan line while rescanning, then sums it up', async () => {
+    await page.click('#rescan-button');
+    await page.waitForSelector('#scan-line[data-state="scanning"]');
+    await page.waitForSelector('#scan-text[data-state="scanning"]');
+    await page.waitForFunction(() =>
+      /Reading lazer database|Copying lazer database/.test(
+        document.querySelector('#scan-text')?.textContent ?? '',
+      ),
+    );
+    expect(await page.isDisabled('#rescan-button')).toBe(true);
+    await shot(page, 'sources-scanning.png');
+    // The scan text gives way in a narrower window; nothing is pushed off the screen.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    expect(
+      await page.evaluate(
+        () =>
+          (document.querySelector('#play-button')?.getBoundingClientRect().right ?? Infinity) <=
+          window.innerWidth,
+      ),
+    ).toBe(true);
+    await shot(page, 'sources-scanning-1280.png');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForSelector(
+      '.toast >> text=/Scan finished: stable 1 set, lazer 2 sets, nothing new/',
+      {
+        timeout: 30_000,
+      },
+    );
+    await waitForScans(page);
+    expect(await page.isDisabled('#rescan-button')).toBe(false);
+  });
+
+  it('shows the folders in the osu! folder settings', async () => {
+    await page.click('#settings-button');
+    await page.click('[data-item="osu-folders"]');
+    await page.waitForSelector('dialog[data-dialog="osu-folders"][open]');
+    const rows = await page.$$eval('[data-folder]', (items) =>
+      items.map((item) => [
+        item.getAttribute('data-folder'),
+        item.querySelector('code')?.textContent,
+      ]),
+    );
+    expect(rows).toEqual([
+      ['stable', stableRoot],
+      ['lazer', lazerRoot],
+    ]);
+    const states = await page.$$eval('[data-field="status"]', (items) =>
+      items.map((item) => item.textContent),
+    );
+    expect(states).toEqual(['Detected', 'Detected']);
+    expect(await page.textContent('dialog[data-dialog="osu-folders"]')).toContain(
+      'The app only reads these folders and never modifies their files.',
+    );
+    // Past the dialog's opening animation.
+    await page.waitForTimeout(400);
+    await shot(page, 'sources-folders-dialog.png');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="osu-folders"]', { state: 'detached' });
+  });
+
+  it('plays a lazer beatmap with Auto and its replay', async () => {
+    await page.dblclick(`[data-set="${LAZER_SET_ID}"][data-difficulty]`);
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (state) => state.playing && state.time > 1200);
+    await shot(page, 'sources-lazer-playing.png');
+    await backToLibrary(page);
+    await page.click(
+      `.library-set[data-set-id="${LAZER_SET_ID}"] [data-replay^="lazer:"] [data-action="play-replay"]`,
+    );
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await expectReplayEnd(page);
+    await backToLibrary(page);
+  });
+
+  it('left the osu! folders as they were', async () => {
+    expect(await snapshotTree(stableRoot)).toEqual(before.stable);
+    expect(await snapshotTree(lazerRoot)).toEqual(before.lazer);
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
+
+describe('without osu!', () => {
+  let launched: LaunchedApp;
+  let page: Page;
+
+  beforeAll(async () => {
+    launched = await launchApp();
+    page = launched.page;
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  it('greets with three ways to start, the score link coming later', async () => {
+    await page.waitForSelector('#onboarding');
+    const cards = await page.$$eval('[data-card]', (items) =>
+      items.map((item) => [item.getAttribute('data-card'), (item as HTMLButtonElement).disabled]),
+    );
+    expect(cards).toEqual([
+      ['files', false],
+      ['score-link', true],
+      ['locate', false],
+    ]);
+    expect(await page.textContent('[data-card="score-link"]')).toContain('Coming later');
+    await shot(page, 'sources-onboarding-1440.png');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await shot(page, 'sources-onboarding-1280.png');
+  });
+
+  it('opens the osu! folder settings from the welcome', async () => {
+    await page.click('[data-card="locate"]');
+    await page.waitForSelector('dialog[data-dialog="osu-folders"][open]');
+    const states = await page.$$eval('[data-field="status"]', (items) =>
+      items.map((item) => item.textContent),
+    );
+    expect(states).toEqual(['Not found', 'Not found']);
+    await page.waitForTimeout(400);
+    await shot(page, 'sources-folders-not-found.png');
+    await page.keyboard.press('Escape');
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});

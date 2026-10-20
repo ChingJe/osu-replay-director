@@ -15,6 +15,18 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.import': async ({ paths }) =>
       paths.map((path) => ({ path, ok: true as const, type: 'skin' as const, id: 'x' })),
     'dialog.openImportFiles': async () => [],
+    'sources.status': async () => [],
+    'sources.configure': async ({ source, mode }) => ({
+      source,
+      mode,
+      path: null,
+      state: 'notFound',
+      scannedAt: null,
+      counts: { beatmapSets: 0, skins: 0, replays: 0 },
+    }),
+    'library.rescan': async () => [],
+    'sources.check': async () => [],
+    'dialog.pickFolder': async () => null,
     ...overrides,
   };
 }
@@ -161,5 +173,56 @@ describe('request validation', () => {
 
   it('rejects objects with symbol keys', () => {
     expect(isValidRequest('app.info', { [Symbol('x')]: 1 })).toBe(false);
+  });
+});
+
+describe('local source channels', () => {
+  const absolute = process.platform === 'win32' ? 'C:\\osu!' : '/home/me/osu!';
+  const songs = process.platform === 'win32' ? 'D:\\Songs' : '/mnt/songs';
+
+  it('accepts the documented shapes', () => {
+    for (const request of [
+      { source: 'stable', mode: 'auto' },
+      { source: 'lazer', mode: 'off' },
+      { source: 'lazer', mode: 'manual', path: absolute },
+      { source: 'stable', mode: 'manual', path: absolute, songsPath: songs },
+      { source: 'stable', mode: 'manual', path: absolute, songsPath: null },
+    ]) {
+      expect(isValidRequest('sources.configure', request), JSON.stringify(request)).toBe(true);
+    }
+    expect(isValidRequest('library.rescan', {})).toBe(true);
+    expect(isValidRequest('library.rescan', { sources: ['lazer'] })).toBe(true);
+    expect(isValidRequest('library.rescan', { sources: ['stable', 'lazer'] })).toBe(true);
+    expect(isValidRequest('sources.status', {})).toBe(true);
+    expect(isValidRequest('sources.check', {})).toBe(true);
+    expect(isValidRequest('dialog.pickFolder', { title: 'Choose' })).toBe(true);
+  });
+
+  it('rejects anything else', () => {
+    for (const request of [
+      {},
+      { source: 'imported', mode: 'auto' },
+      { source: 'stable', mode: 'sometimes' },
+      { source: 'stable', mode: 'manual' },
+      { source: 'stable', mode: 'manual', path: 'relative/osu' },
+      { source: 'stable', mode: 'manual', path: `${absolute}\0` },
+      { source: 'stable', mode: 'auto', path: absolute },
+      { source: 'lazer', mode: 'manual', path: absolute, songsPath: songs },
+      { source: 'stable', mode: 'manual', path: absolute, songsPath: 'Songs' },
+      { source: 'stable', mode: 'manual', path: absolute, extra: 1 },
+    ]) {
+      expect(isValidRequest('sources.configure', request), JSON.stringify(request)).toBe(false);
+    }
+    for (const request of [
+      { sources: ['imported'] },
+      { sources: ['lazer', 'lazer'] },
+      { sources: 'lazer' },
+      { sources: ['stable'], force: true },
+    ]) {
+      expect(isValidRequest('library.rescan', request), JSON.stringify(request)).toBe(false);
+    }
+    expect(isValidRequest('sources.check', { now: true })).toBe(false);
+    expect(isValidRequest('dialog.pickFolder', {})).toBe(false);
+    expect(isValidRequest('dialog.pickFolder', { title: 'x'.repeat(201) })).toBe(false);
   });
 });

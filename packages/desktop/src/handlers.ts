@@ -24,6 +24,8 @@ export interface HandlerContext {
   appInfo: AppInfo;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  /** Shows a folder picker; resolves to the chosen folder, null when cancelled. */
+  pickFolder(title: string): Promise<string | null>;
   emit: EmitEvent;
 }
 
@@ -63,5 +65,10 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return results;
     },
     'dialog.openImportFiles': () => context.showOpenDialog(IMPORT_DIALOG_OPTIONS),
+    'sources.status': () => library.sources(),
+    'sources.configure': (request) => library.configureSource(request),
+    'library.rescan': ({ sources }) => library.rescan(sources),
+    'sources.check': () => library.checkSources(),
+    'dialog.pickFolder': ({ title }) => context.pickFolder(title),
   };
 }

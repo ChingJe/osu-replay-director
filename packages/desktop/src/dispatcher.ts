@@ -4,7 +4,8 @@
  * must have exactly the expected shape, otherwise the call fails with
  * `BAD_REQUEST` without reaching any handler.
  */
-import { isIpcChannel, isMd5Hex, parseLibraryId } from '@ord/core';
+import path from 'node:path';
+import { LOCAL_SOURCES, isIpcChannel, isMd5Hex, parseLibraryId } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 
@@ -16,8 +17,10 @@ export type IpcHandlers = {
 const MAX_ID_LENGTH = 512;
 /** Most paths accepted in one import request. */
 const MAX_IMPORT_PATHS = 1000;
-/** Longest path accepted in an import request. */
+/** Longest path accepted in a request. */
 const MAX_PATH_LENGTH = 32_767;
+/** Longest title accepted for a dialog. */
+const MAX_TITLE_LENGTH = 200;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -52,17 +55,59 @@ function isListReplaysRequest(value: unknown): boolean {
   return hasExactKeys(value, ['beatmapMd5']) && isMd5Hex(value.beatmapMd5);
 }
 
+function isPath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= MAX_PATH_LENGTH &&
+    !value.includes('\0')
+  );
+}
+
+function isLocalSource(value: unknown): boolean {
+  return (LOCAL_SOURCES as readonly unknown[]).includes(value);
+}
+
+/**
+ * `{ source, mode, path?, songsPath? }`: a manual mode needs an absolute
+ * `path`; the others take no folders; only stable has a Songs folder.
+ */
+function isConfigureRequest(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  const keys = Reflect.ownKeys(value);
+  const allowed = ['source', 'mode', 'path', 'songsPath'];
+  if (!keys.every((key) => typeof key === 'string' && allowed.includes(key))) return false;
+  const { source, mode, songsPath } = value;
+  if (!isLocalSource(source)) return false;
+  if (mode === 'auto' || mode === 'off') {
+    return !Object.hasOwn(value, 'path') && !Object.hasOwn(value, 'songsPath');
+  }
+  if (mode !== 'manual') return false;
+  if (!isPath(value.path) || !path.isAbsolute(value.path)) return false;
+  if (!Object.hasOwn(value, 'songsPath') || songsPath === null) return true;
+  return source === 'stable' && isPath(songsPath) && path.isAbsolute(songsPath);
+}
+
+/** `{}` or `{ sources }` with distinct local sources. */
+function isRescanRequest(value: unknown): boolean {
+  if (hasExactKeys(value, [])) return true;
+  if (!hasExactKeys(value, ['sources']) || !Array.isArray(value.sources)) return false;
+  const { sources } = value;
+  return sources.every(isLocalSource) && new Set(sources).size === sources.length;
+}
+
+function isTitleRequest(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['title']) &&
+    typeof value.title === 'string' &&
+    value.title.length <= MAX_TITLE_LENGTH
+  );
+}
+
 function isPathsRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['paths'])) return false;
   const { paths } = value;
-  return (
-    Array.isArray(paths) &&
-    paths.length <= MAX_IMPORT_PATHS &&
-    paths.every(
-      (p) =>
-        typeof p === 'string' && p.length > 0 && p.length <= MAX_PATH_LENGTH && !p.includes('\0'),
-    )
-  );
+  return Array.isArray(paths) && paths.length <= MAX_IMPORT_PATHS && paths.every(isPath);
 }
 
 const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } = {
@@ -74,6 +119,11 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'library.listReplays': isListReplaysRequest,
   'library.import': isPathsRequest,
   'dialog.openImportFiles': isEmptyRequest,
+  'sources.status': isEmptyRequest,
+  'sources.configure': isConfigureRequest,
+  'library.rescan': isRescanRequest,
+  'sources.check': isEmptyRequest,
+  'dialog.pickFolder': isTitleRequest,
 };
 
 /** True when `request` has the shape `channel` expects. */

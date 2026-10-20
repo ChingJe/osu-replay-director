@@ -13,6 +13,17 @@ export interface DataDirOptions {
   homedir?: string;
 }
 
+/** `%LOCALAPPDATA%`, or its usual place in the home folder when it is unset or not absolute. */
+export function windowsLocalAppData(
+  env: Readonly<Record<string, string | undefined>>,
+  homedir: string,
+): string {
+  const localAppData = env.LOCALAPPDATA;
+  return localAppData && path.win32.isAbsolute(localAppData)
+    ? localAppData
+    : path.win32.join(homedir, 'AppData', 'Local');
+}
+
 /**
  * The library folder where imported beatmap sets and skins are stored:
  *
@@ -35,11 +46,7 @@ export function resolveDataDir(options: DataDirOptions = {}): string {
 
   let base: string;
   if (platform === 'win32') {
-    const localAppData = env.LOCALAPPDATA;
-    base =
-      localAppData && p.isAbsolute(localAppData)
-        ? localAppData
-        : p.join(homedir, 'AppData', 'Local');
+    base = windowsLocalAppData(env, homedir);
   } else if (platform === 'darwin') {
     base = p.join(homedir, 'Library', 'Application Support');
   } else {
@@ -47,6 +54,36 @@ export function resolveDataDir(options: DataDirOptions = {}): string {
     base = xdg && p.isAbsolute(xdg) ? xdg : p.join(homedir, '.local', 'share');
   }
   return p.join(base, APP_DIR_NAME, 'library');
+}
+
+/** Environment variable that overrides the cache folder (tests always set it). */
+const CACHE_DIR_ENV = 'ORD_CACHE_DIR';
+
+/**
+ * The cache folder, for what can be rebuilt at any time (the indexes of the
+ * local osu! installations); deleting it only means a slower next start:
+ *
+ * - Windows: `%LOCALAPPDATA%\osu-replay-director\cache`
+ * - macOS: `~/Library/Caches/osu-replay-director`
+ * - Linux and others: `$XDG_CACHE_HOME/osu-replay-director`
+ *   (`~/.cache/...` when `XDG_CACHE_HOME` is unset or not absolute)
+ *
+ * `ORD_CACHE_DIR`, when set to a non-empty value, replaces the whole path.
+ * The result is always absolute; the folder is not created.
+ */
+export function resolveCacheDir(options: DataDirOptions = {}): string {
+  const env = options.env ?? process.env;
+  const platform = options.platform ?? process.platform;
+  const homedir = options.homedir ?? os.homedir();
+  const p = platform === 'win32' ? path.win32 : path.posix;
+
+  const override = env[CACHE_DIR_ENV];
+  if (override) return p.resolve(override);
+
+  if (platform === 'win32') return p.join(windowsLocalAppData(env, homedir), APP_DIR_NAME, 'cache');
+  if (platform === 'darwin') return p.join(homedir, 'Library', 'Caches', APP_DIR_NAME);
+  const xdg = env.XDG_CACHE_HOME;
+  return p.join(xdg && p.isAbsolute(xdg) ? xdg : p.join(homedir, '.cache'), APP_DIR_NAME);
 }
 
 export interface DataPaths {

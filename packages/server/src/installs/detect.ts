@@ -10,6 +10,7 @@ import { execFile } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { windowsLocalAppData } from '../data-dir.ts';
 import type { LazerSetting, StableSetting } from './settings.ts';
 
 /** Test override of the stable folder; it takes precedence over the settings and detection. */
@@ -56,11 +57,19 @@ function runRegQuery(key: string): Promise<string | null> {
   });
 }
 
-/** The real machine. */
-export function nodeDetectHost(): DetectHost {
+/**
+ * The real machine. Without `pathOverrides` (the packaged app), the test
+ * overrides `ORD_STABLE_PATH` and `ORD_LAZER_PATH` are ignored.
+ */
+export function nodeDetectHost(options: { pathOverrides?: boolean } = {}): DetectHost {
+  const env: Record<string, string | undefined> = { ...process.env };
+  if (options.pathOverrides === false) {
+    delete env[STABLE_PATH_ENV];
+    delete env[LAZER_PATH_ENV];
+  }
   return {
     platform: process.platform,
-    env: process.env,
+    env,
     homedir: os.homedir(),
     async kind(target) {
       try {
@@ -178,12 +187,7 @@ async function stableCandidates(host: DetectHost): Promise<string[]> {
       const folder = output === null ? null : folderFromRegistryOutput(output, host.env);
       if (folder !== null) candidates.push(folder);
     }
-    const localAppData = host.env.LOCALAPPDATA;
-    const base =
-      localAppData && p.isAbsolute(localAppData)
-        ? localAppData
-        : p.join(host.homedir, 'AppData', 'Local');
-    candidates.push(p.join(base, 'osu!'));
+    candidates.push(p.join(windowsLocalAppData(host.env, host.homedir), 'osu!'));
     return candidates;
   }
   candidates.push(p.join(host.homedir, '.local', 'share', 'osu!'), p.join(host.homedir, '.osu'));

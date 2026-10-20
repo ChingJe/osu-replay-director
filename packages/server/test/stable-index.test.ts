@@ -7,7 +7,11 @@ import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stabl
 import type { FakeStableInstall } from '../../../test-support/stable-install.ts';
 import { replayIdOf } from '../src/library/replays.ts';
 import type { ScanProgress } from '../src/installs/scan-progress.ts';
+import { isReplayRelPath } from '../src/installs/stable/replay-paths.ts';
 import { stableCachePath } from '../src/installs/stable/stable-cache.ts';
+import { resolveStableFile } from '../src/installs/stable/stable-files.ts';
+import type { StableIndex } from '../src/installs/stable/stable-index.ts';
+import { DirectoryListings } from '../src/directory-listings.ts';
 import { scanStable } from '../src/installs/stable/stable-index.ts';
 import type { StableScanOptions } from '../src/installs/stable/stable-index.ts';
 import { isCaseSensitiveDir, makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -103,9 +107,9 @@ describe('scanStable', () => {
   it('lists the skins by their skin.ini, or by folder without one', async () => {
     const { index, report } = await scan();
     expect(index.listSkins()).toEqual([
-      { id: 'stable:Clean Skin', name: 'Clean', author: 'Me', builtin: false },
-      { id: 'stable:No Ini', name: 'No Ini', author: '', builtin: false },
-      { id: 'stable:Upper', name: 'Shouting', author: '', builtin: false },
+      { id: 'stable:Clean Skin', name: 'Clean', author: 'Me', builtin: false, readOnly: true },
+      { id: 'stable:No Ini', name: 'No Ini', author: '', builtin: false, readOnly: true },
+      { id: 'stable:Upper', name: 'Shouting', author: '', builtin: false, readOnly: true },
     ]);
     expect(report.skins).toEqual({ count: 3, readNow: 3, skipped: 0, unreadable: 0 });
     const manifest = await index.skinManifest('clean skin');
@@ -310,12 +314,86 @@ describe('scanStable', () => {
 
   it('rebuilds a damaged cache and ignores the cache of another installation', async () => {
     await scan();
-    await writeFile(stableCachePath(cacheDir), '{"format":1,"root":');
+    await writeFile(stableCachePath(cacheDir), '{"format":2,"root":');
     expect((await scan()).report.osuDb.status).toBe('read');
     const other = await makeFakeStableInstall(path.join(root, 'other'));
     const { report } = await scan({ root: other.root });
     expect(report.osuDb.status).toBe('read');
     expect(report.replays.readNow).toBe(5);
+  });
+
+  it('throws away a cache whose replay paths leave Data/r and Replays', async () => {
+    const { index } = await scan();
+    const id = replayIdOf(install.replays.exported);
+    const file = stableCachePath(cacheDir);
+    const json = JSON.parse(await readFile(file, 'utf-8'));
+    const entry = json.replays['Replays/exported.OSR'];
+    expect(entry).toBeDefined();
+    delete json.replays['Replays/exported.OSR'];
+    json.replays['../secret.osr'] = entry;
+    await writeFile(file, JSON.stringify(json));
+    const second = await scan();
+    expect(second.report.osuDb.status).toBe('read');
+    expect(second.report.replays.readNow).toBe(5);
+    expect(second.index.replayFile(id)).toBe(index.replayFile(id));
+  });
+
+  // Windows cannot make a file named like a device; stable on Linux or macOS (wine) can.
+  it.skipIf(process.platform === 'win32')(
+    'skips a replay whose name is not safe everywhere, and keeps the cache',
+    async () => {
+      await cp(
+        path.join(install.root, 'Replays', 'exported.OSR'),
+        path.join(install.root, 'Replays', 'aux.osr'),
+      );
+      before = await snapshotTree(install.root);
+      const first = await scan();
+      expect(first.report.replays).toMatchObject({ count: 3, files: 6, unreadable: 1 });
+      const second = await scan();
+      expect(second.report.osuDb.status).toBe('cached');
+      expect(second.report.replays).toMatchObject({ count: 3, readNow: 0, unreadable: 1 });
+      expect(second.index.listBeatmapSets()).toHaveLength(3);
+      await expectUntouched();
+    },
+  );
+
+  it('takes only .osr files directly inside Data/r or Replays as replay paths', () => {
+    for (const ok of ['Data/r/a.osr', 'data/R/b.OSR', 'Replays/c.osr', 'REPLAYS/d.osr']) {
+      expect(isReplayRelPath(ok), ok).toBe(true);
+    }
+    for (const bad of [
+      '../secret.osr',
+      'Replays/../secret.osr',
+      'Replays/sub/a.osr',
+      'Data/a.osr',
+      'Data/r',
+      'Songs/a.osr',
+      'a.osr',
+      '/Replays/a.osr',
+      'C:/Replays/a.osr',
+      'Replays\\..\\a.osr',
+      'Replays/a.txt',
+      'Replays/',
+      'Data//r/a.osr',
+    ]) {
+      expect(isReplayRelPath(bad), bad).toBe(false);
+    }
+  });
+
+  it('never serves a replay outside the replay folders, whatever the index says', async () => {
+    // An index whose paths were not checked (the scan and the cache reader drop such paths).
+    const { index } = await scan();
+    for (const relPath of ['Songs/x.osr', 'osu!.db', '../secret.osr', 'Replays/sub/a.osr']) {
+      const unchecked = Object.create(index) as StableIndex;
+      unchecked.replayRelPath = () => relPath;
+      const result = await resolveStableFile(
+        unchecked,
+        'replays',
+        [`${'a'.repeat(32)}.osr`],
+        new DirectoryListings(),
+      );
+      expect(result, relPath).toMatchObject({ ok: false, status: 403 });
+    }
   });
 
   it('stops when cancelled, without writing a cache', async () => {

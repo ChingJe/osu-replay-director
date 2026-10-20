@@ -11,10 +11,11 @@
  */
 import { createReadStream, createWriteStream } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { mkdir, open, readdir, realpath, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { caseInsensitiveAt, foldersOverlap, realPathOf } from '../folder-overlap.ts';
 
 /** The Realm file format of the helper's Realm (Realm .NET 20.1.0, the one lazer uses). */
 export const SUPPORTED_REALM_FILE_FORMAT = 24;
@@ -151,82 +152,6 @@ export async function removeSnapshots(
       log(`Could not remove ${name} from the lazer cache: ${String(error)}`);
     }
   }
-}
-
-/**
- * Whether file names are compared without case by default on `platform`, for a folder at
- * `folder`: Windows and macOS, and Windows drives mounted under /mnt/<letter> in WSL (drvfs).
- * Used when probing the folder itself says nothing.
- */
-export function defaultCaseInsensitive(platform: NodeJS.Platform, folder: string): boolean {
-  if (platform === 'win32' || platform === 'darwin') return true;
-  return platform === 'linux' && /^\/mnt\/[a-z](\/|$)/i.test(folder);
-}
-
-/**
- * Whether the file system holding `folder` (an existing, real path) ignores case: the same path
- * with the case of its last name's letters flipped names the same file. Falls back to
- * `defaultCaseInsensitive` when the name has no letters or the probe fails otherwise.
- */
-async function caseInsensitiveAt(folder: string): Promise<boolean> {
-  const name = path.basename(folder);
-  const chars = [...name];
-  const flippedChars = chars.map((c) =>
-    c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase(),
-  );
-  const flipped = flippedChars.join('');
-  // A name without letters says nothing, and one whose letters change length when flipped
-  // ("ß" → "SS") cannot be compared name for name: assume the platform's usual behaviour,
-  // which errs towards ignoring case (refusing more folders, never fewer).
-  const comparable = flippedChars.every((c, i) => c.length === chars[i]!.length);
-  if (flipped === name || !comparable) return defaultCaseInsensitive(process.platform, folder);
-  try {
-    const [real, other] = await Promise.all([
-      stat(folder),
-      stat(path.join(path.dirname(folder), flipped)),
-    ]);
-    return real.dev === other.dev && real.ino === other.ino;
-  } catch (error) {
-    if (errorCode(error) === 'ENOENT') return false;
-    return defaultCaseInsensitive(process.platform, folder);
-  }
-}
-
-/** The real path of `target`, following links in the part of it that exists. */
-async function realPathOf(target: string): Promise<string> {
-  const missing: string[] = [];
-  let existing = path.resolve(target);
-  for (;;) {
-    try {
-      return path.join(await realpath(existing), ...missing.reverse());
-    } catch (error) {
-      const parent = path.dirname(existing);
-      if (errorCode(error) !== 'ENOENT' || parent === existing) throw error;
-      missing.push(path.basename(existing));
-      existing = parent;
-    }
-  }
-}
-
-/**
- * Whether the absolute paths `a` and `b` name the same folder or one lies inside the other.
- * A name that merely starts with ".." (a folder called "..cache") is inside; a path on another
- * drive is not.
- */
-export function foldersOverlap(
-  a: string,
-  b: string,
-  caseInsensitive: boolean,
-  paths: path.PlatformPath = path,
-): boolean {
-  const norm = (p: string) => (caseInsensitive ? p.toLowerCase() : p);
-  const inside = (child: string, parent: string) => {
-    const relative = paths.relative(norm(parent), norm(child));
-    if (relative === '') return true;
-    if (paths.isAbsolute(relative)) return false; // another drive
-    return relative !== '..' && !relative.startsWith(`..${paths.sep}`);
-  };
-  return inside(a, b) || inside(b, a);
 }
 
 /**

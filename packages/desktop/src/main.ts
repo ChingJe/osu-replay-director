@@ -10,7 +10,17 @@ import { fileURLToPath } from 'node:url';
 import { BrowserWindow, app, dialog, ipcMain, protocol, session, shell } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import type { IpcEventName, IpcEvents } from '@ord/core';
-import { DirectoryListings, dataPaths, openLibrary, resolveDataDir } from '@ord/server';
+import {
+  DirectoryListings,
+  HelperClient,
+  LocalSources,
+  dataPaths,
+  lazerCacheDir,
+  nodeDetectHost,
+  openLibrary,
+  resolveCacheDir,
+  resolveDataDir,
+} from '@ord/server';
 import type { OrdRoots } from '@ord/server';
 import { resolveAppPaths } from './app-paths.ts';
 import {
@@ -79,17 +89,39 @@ protocol.registerSchemesAsPrivileged([
 
 const dataDir = resolveDataDir();
 const paths = dataPaths(dataDir);
+/** Directory listings cached for ord:// lookups; dropped whenever an import changes the library. */
+const listings = new DirectoryListings();
+
+let mainWindow: BrowserWindow | null = null;
+
+// The local osu! installations, read (never written) in the background. The
+// helper reads osu!lazer's database; it starts at its first use.
+const cacheDir = resolveCacheDir();
+const helper = new HelperClient({
+  executable: appPaths.helper,
+  cacheDir: lazerCacheDir(cacheDir),
+  log: (message) => console.log(`[helper] ${message}`),
+});
+const local = new LocalSources({
+  settingsFile: path.join(app.getPath('userData'), 'local-sources.json'),
+  cacheDir,
+  helper,
+  // The test overrides of the osu! folders are for development builds only.
+  host: nodeDetectHost({ pathOverrides: !app.isPackaged }),
+  warn: (message, error) => console.warn(message, ...(error === undefined ? [] : [error])),
+  onStatus: (statuses) => sendEvent('sources.changed', { statuses }),
+  onProgress: (source, progress) => sendEvent('library.scanProgress', { source, ...progress }),
+  onChange: (kinds) => sendEvent('library.changed', { kinds }),
+});
+
 const roots: OrdRoots = {
   songs: paths.songs,
   skins: paths.skins,
   replays: paths.replays,
   builtinSkins: appPaths.builtinSkins,
   app: devServer ? null : appPaths.webDist,
+  local,
 };
-/** Directory listings cached for ord:// lookups; dropped whenever an import changes the library. */
-const listings = new DirectoryListings();
-
-let mainWindow: BrowserWindow | null = null;
 
 /** Only the app's own top-level page may call IPC; never subframes or other pages. */
 function isTrustedSender(event: IpcMainInvokeEvent): boolean {
@@ -164,6 +196,26 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
+/** How long quitting waits for the scans and the helper to end. */
+const SHUTDOWN_TIMEOUT_MS = 3000;
+
+// Scans are cancelled and the helper is asked to exit before the app does,
+// but a scan stuck on a slow disk must not keep the app from quitting.
+let shuttingDown = false;
+app.on('before-quit', (event) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  event.preventDefault();
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, SHUTDOWN_TIMEOUT_MS);
+  });
+  void Promise.race([Promise.allSettled([local.close(), helper.close()]), timeout]).finally(() => {
+    clearTimeout(timer);
+    app.quit();
+  });
+});
+
 app
   .whenReady()
   .then(async () => {
@@ -172,7 +224,10 @@ app
       paths,
       builtinSkins: roots.builtinSkins,
       onChange: () => listings.clear(),
+      local,
     });
+    // Lists the cached indexes at once; the scans that update them go on in the background.
+    void local.start().catch((error: unknown) => console.error('Reading osu! failed:', error));
     const dispatch = createDispatcher(
       createHandlers({
         library,
@@ -182,6 +237,13 @@ app
             ? await dialog.showOpenDialog(mainWindow, options)
             : await dialog.showOpenDialog(options);
           return result.canceled ? [] : result.filePaths;
+        },
+        pickFolder: async (title) => {
+          const options = { title, properties: ['openDirectory' as const] };
+          const result = mainWindow
+            ? await dialog.showOpenDialog(mainWindow, options)
+            : await dialog.showOpenDialog(options);
+          return result.canceled ? null : (result.filePaths[0] ?? null);
         },
         emit: sendEvent,
       }),
