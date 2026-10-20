@@ -85,7 +85,16 @@ async function streamCopy(
 }
 
 export type RealmSnapshot =
-  | { status: 'ok'; path: string; fileFormat: number }
+  | {
+      status: 'ok';
+      path: string;
+      fileFormat: number;
+      /**
+       * The source's header and size when it was copied: two copies with the same fingerprint
+       * were taken from the same unchanged file.
+       */
+      fingerprint: string;
+    }
   /** There is no `client.realm`. */
   | { status: 'notFound' }
   /** The file is not a Realm database. */
@@ -219,6 +228,9 @@ export function foldersOverlap(
  * its path, or why it could not. lazer's file is only ever read. Throws when the two folders
  * overlap (compared by their real paths), before anything is created: the cache must never be
  * inside lazer's folder, nor lazer's folder inside the cache, which is cleaned.
+ *
+ * One reader per cache folder: calls on the same `cacheDir` must not run at the same time (each
+ * removes the copies it finds there). The caller serialises them.
  */
 export async function snapshotLazerRealm(options: SnapshotOptions): Promise<RealmSnapshot> {
   let lazerReal: string;
@@ -269,7 +281,8 @@ export async function snapshotLazerRealm(options: SnapshotOptions): Promise<Real
       const copied = await readState(temp);
       if (sameState(before, after) && sameState(before, copied)) {
         await rename(temp, target);
-        return { status: 'ok', path: target, fileFormat: header.fileFormat };
+        const fingerprint = `${before.head.toString('hex')}:${before.size}`;
+        return { status: 'ok', path: target, fileFormat: header.fileFormat, fingerprint };
       }
     } catch (error) {
       const code = errorCode(error);

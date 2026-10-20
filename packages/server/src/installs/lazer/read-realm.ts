@@ -23,7 +23,10 @@ export type LazerRealmRead =
     }
   /** lazer's folder has no `client.realm`. */
   | { status: 'notFound' }
-  /** The file kept changing while it was copied, or no copy could be opened. */
+  /**
+   * The file kept changing while it was copied, or no copy could be read (lazer was probably
+   * writing it).
+   */
   | { status: 'busy' }
   /**
    * The database cannot be read by this version: a newer Realm file format, a class or
@@ -31,9 +34,16 @@ export type LazerRealmRead =
    * `detail` names what (for the log).
    */
   | { status: 'unsupported'; reason: 'formatNewer' | 'schema' | 'notRealm'; detail: string[] }
-  /** The helper is missing, would not start, or crashed too often (`HelperClient.unavailableReason`). */
+  /**
+   * The helper is missing, would not start, crashed too often, or was closed during the read
+   * (`HelperClient.unavailableReason`).
+   */
   | { status: 'helperUnavailable' }
-  /** The helper failed in another way (crashed, timed out, internal error); `message` is for the log. */
+  /**
+   * The helper failed in another way: it timed out, answered an unexpected error, or died on
+   * two copies of the same unchanged file (it cannot read this file; not "busy"). `message` is
+   * for the log.
+   */
   | { status: 'failed'; message: string };
 
 export interface ReadLazerRealmOptions {
@@ -62,6 +72,9 @@ function missingOf(data: unknown): string[] {
 /**
  * Copies and reads lazer's database. Cancelling (`signal`) rejects with the signal's reason or
  * a CANCELLED `HelperError`.
+ *
+ * One reader per cache folder: reads on the same `cacheDir` must not run at the same time (each
+ * removes the copies it finds there and writes the same index). The caller serialises them.
  */
 export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<LazerRealmRead> {
   const indexPath = path.join(options.cacheDir, LAZER_INDEX_FILE);
@@ -84,6 +97,8 @@ export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<La
     ...(options.onProgress ? { onProgress: options.onProgress } : {}),
   };
 
+  // The fingerprints of the copies the helper died on (EXITED or INTERNAL).
+  const crashedOn: string[] = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
     const snapshot = await snapshotLazerRealm(snapshotOptions);
     switch (snapshot.status) {
@@ -115,6 +130,9 @@ export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<La
         case 'REALM_OPEN_FAILED':
         case 'EXITED':
         case 'INTERNAL':
+          // close() ends the helper too: that is not the copy's fault, and no retry is wanted.
+          if (options.client.unavailableReason === 'closed') return { status: 'helperUnavailable' };
+          if (error.code !== 'REALM_OPEN_FAILED') crashedOn.push(snapshot.fingerprint);
           log(`Reading the copy of lazer's database failed (${error.code}): ${error.message}`);
           continue;
         case 'REALM_FORMAT_NEWER':
@@ -132,6 +150,14 @@ export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<La
       // Never throws: a copy the helper still holds open is removed next time.
       await removeSnapshots(options.cacheDir, log);
     }
+  }
+  // Two copies of the same unchanged file both killed the helper: lazer is not writing, the
+  // helper cannot read this file. Reported as a failure, so it is not taken for "busy".
+  if (crashedOn.length === 2 && crashedOn[0] === crashedOn[1]) {
+    return {
+      status: 'failed',
+      message: 'The helper failed on two copies of the same, unchanged database',
+    };
   }
   return { status: 'busy' };
 }

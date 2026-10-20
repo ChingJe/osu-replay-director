@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
 import { chmod, copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,12 +53,17 @@ function fakeClient(behaviour: object = {}): HelperClient {
 }
 
 /** A file with a Realm header, enough for the copy step (the fake helper never opens it). */
-async function writeFakeRealm(): Promise<void> {
+function fakeRealmBytes(topRef = 0): Buffer {
   const bytes = Buffer.alloc(1024);
+  bytes.writeBigUInt64LE(BigInt(topRef), 0);
   bytes.write('T-DB', 16, 'latin1');
   bytes[20] = SUPPORTED_REALM_FILE_FORMAT;
   bytes[21] = SUPPORTED_REALM_FILE_FORMAT;
-  await writeFile(path.join(lazerDir, 'client.realm'), bytes);
+  return bytes;
+}
+
+async function writeFakeRealm(topRef = 0): Promise<void> {
+  await writeFile(path.join(lazerDir, 'client.realm'), fakeRealmBytes(topRef));
 }
 
 /** Every file of lazer's folder with its size, time and content hash. */
@@ -151,20 +157,66 @@ describe('readLazerRealm', () => {
   it('copies again when the helper dies reading the copy, and does not give the helper up', async () => {
     await writeFakeRealm();
     const helper = fakeClient({ crashOn: 'lazer.readIndex' });
+    let topRef = 0;
     const logs: string[] = [];
-    // More crashes than the restart limit allows: a corrupt copy is not a broken helper.
+    // More crashes than the restart limit allows: a corrupt copy is not a broken helper. lazer
+    // commits a write between the two copies of each read, so each read is "busy".
     for (let read = 0; read < 3; read++) {
       const result = await readLazerRealm({
         client: helper,
         lazerDir,
         cacheDir,
-        log: (line) => logs.push(line),
+        log: (line) => {
+          logs.push(line);
+          if (line.includes('(EXITED)')) {
+            topRef += 8;
+            writeFileSync(path.join(lazerDir, 'client.realm'), fakeRealmBytes(topRef));
+          }
+        },
       });
       expect(result).toEqual({ status: 'busy' });
     }
     expect(helper.unavailableReason).toBeNull();
     expect(logs.filter((line) => line.includes('(EXITED)'))).toHaveLength(6);
     expect(await readdir(cacheDir)).toEqual([]);
+  });
+
+  it('reports a failure when the helper dies on two copies of the same unchanged file', async () => {
+    await writeFakeRealm();
+    const helper = fakeClient({ crashOn: 'lazer.readIndex' });
+    const read = await readLazerRealm({ client: helper, lazerDir, cacheDir });
+    expect(read).toMatchObject({ status: 'failed' });
+    expect(helper.unavailableReason).toBeNull();
+    const errors = { 'lazer.readIndex': { code: 'INTERNAL', message: 'odd' } };
+    const internal = await readLazerRealm({ client: fakeClient({ errors }), lazerDir, cacheDir });
+    expect(internal).toMatchObject({ status: 'failed' });
+  });
+
+  it('does not copy again when the client is closed during the read', async () => {
+    await writeFakeRealm();
+    const record = path.join(root, 'record.ndjson');
+    const helper = fakeClient({ hangOn: 'lazer.readIndex', record });
+    let copies = 0;
+    const reading = readLazerRealm({
+      client: helper,
+      lazerDir,
+      cacheDir,
+      snapshot: {
+        copy: async (from, to) => {
+          copies++;
+          await copyFile(from, to);
+        },
+      },
+    });
+    // Close once the helper has the request.
+    const deadline = Date.now() + 5_000;
+    while (!(await readFile(record, 'utf8').catch(() => '')).includes('lazer.readIndex')) {
+      if (Date.now() > deadline) throw new Error('the request never arrived');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await helper.close();
+    expect(await reading).toEqual({ status: 'helperUnavailable' });
+    expect(copies).toBe(1);
   });
 
   it('copies again after an internal error', async () => {
@@ -285,10 +337,12 @@ describeWithHelper('readLazerRealm with the real helper', () => {
     await helper.close();
   });
 
-  it('survives corrupt copies: every read ends as ok, busy or unsupported', async () => {
+  it('survives corrupt copies: every read ends cleanly and the helper stays usable', async () => {
     // Random bytes changed after the header, with a fixed seed (a small linear congruential
     // generator), like a copy torn by lazer writing during it. Realm's native code may abort
     // the helper on such a file; the read must still end cleanly and keep the helper usable.
+    // The file does not change between the two copies of a read, so a file that kills the
+    // helper twice is reported as failed; one it cannot open, as busy.
     const base = await readFile(SYNTHETIC_REALM);
     let seed = 12345;
     const random = () => {
@@ -304,7 +358,7 @@ describeWithHelper('readLazerRealm with the real helper', () => {
       }
       await writeFile(path.join(lazerDir, 'client.realm'), bytes);
       const read = await readLazerRealm({ client: helper, lazerDir, cacheDir });
-      expect(['ok', 'busy', 'unsupported']).toContain(read.status);
+      expect(['ok', 'busy', 'unsupported', 'failed']).toContain(read.status);
       outcomes.set(read.status, (outcomes.get(read.status) ?? 0) + 1);
     }
     expect(helper.unavailableReason).toBeNull();
