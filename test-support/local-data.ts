@@ -123,6 +123,13 @@ function manifestReplay(folder: string, key: string): LocalFile {
   };
 }
 
+/** `value[key]` when `value` is an object (JSON may hold anything); otherwise undefined. */
+function field(value: unknown, key: string): unknown {
+  return typeof value === 'object' && value !== null
+    ? (value as Record<string, unknown>)[key]
+    : undefined;
+}
+
 /**
  * An osu! installation named in `osu-paths.json` (`<key>` on Linux and macOS, `windows.<key>`
  * on Windows). Missing when the file, the entry or the folder is. The folder is the user's
@@ -131,7 +138,7 @@ function manifestReplay(folder: string, key: string): LocalFile {
 function osuInstall(key: 'stable' | 'lazer', description: string): LocalFile {
   const file = path.join(LOCAL_DIR, 'osu-paths.json');
   if (!existsSync(file)) return { path: null, description, optional: false };
-  let parsed: Record<string, unknown> & { windows?: Record<string, unknown> };
+  let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(file, 'utf8'));
   } catch {
@@ -142,7 +149,8 @@ function osuInstall(key: 'stable' | 'lazer', description: string): LocalFile {
       optional: false,
     };
   }
-  const entry = process.platform === 'win32' ? parsed.windows?.[key] : parsed?.[key];
+  const entries = process.platform === 'win32' ? field(parsed, 'windows') : parsed;
+  const entry = field(entries, key);
   const folder = typeof entry === 'string' && existsSync(entry) ? entry : null;
   return { path: folder, description, optional: false };
 }

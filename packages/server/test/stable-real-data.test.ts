@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -20,6 +21,8 @@ interface InstallManifest {
 
 /** The names, sizes and times of a folder's entries: what reading must leave unchanged. */
 async function listing(folder: string): Promise<string[]> {
+  // A stable folder may lack Skins or Replays; a missing folder must stay missing.
+  if (!existsSync(folder)) return ['(missing)'];
   const names = (await readdir(folder)).sort();
   return Promise.all(
     names.map(async (name) => {
