@@ -6,7 +6,7 @@ import { scanStable } from '../src/installs/stable/stable-index.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 /** Reads of files named `osu!.db` fail as on Windows while stable writes it, `busyReads` times. */
-const busy = vi.hoisted(() => ({ reads: 0, busyReads: 0 }));
+const busy = vi.hoisted(() => ({ reads: 0, busyReads: 0, code: 'EBUSY' }));
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:fs/promises')>();
@@ -14,7 +14,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     if (String(args[0]).endsWith('osu!.db')) {
       busy.reads++;
       if (busy.reads <= busy.busyReads) {
-        throw Object.assign(new Error('resource busy or locked'), { code: 'EBUSY' });
+        throw Object.assign(new Error('resource busy or locked'), { code: busy.code });
       }
     }
     return original.readFile(...args);
@@ -30,6 +30,7 @@ beforeEach(async () => {
   install = await makeFakeStableInstall(path.join(root, 'osu!'));
   busy.reads = 0;
   busy.busyReads = 0;
+  busy.code = 'EBUSY';
 });
 
 afterEach(async () => {
@@ -69,5 +70,27 @@ describe('scanStable while stable holds osu!.db', () => {
     const { index, problem } = await scan(false);
     expect(problem).toBe('busy');
     expect(index.listBeatmapSets().map((set) => set.title)).toEqual(['Alpha', 'Beta', 'Gamma']);
+  });
+
+  describe.each([
+    { platform: 'win32', busyOnEperm: true },
+    { platform: 'linux', busyOnEperm: false },
+  ] as const)('EPERM on $platform', ({ platform, busyOnEperm }) => {
+    const realPlatform = process.platform;
+    beforeEach(() => {
+      Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+    });
+    afterEach(() => {
+      Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true });
+    });
+
+    it(busyOnEperm ? 'is a locked file, retried' : 'is a real error, not retried', async () => {
+      busy.code = 'EPERM';
+      busy.busyReads = 100;
+      const { problem, report } = await scan(false);
+      expect(busy.reads).toBe(busyOnEperm ? 4 : 1);
+      expect(problem).toBe(busyOnEperm ? 'busy' : null);
+      expect(report.osuDb.status).toBe(busyOnEperm ? 'busy' : 'unreadable');
+    });
   });
 });

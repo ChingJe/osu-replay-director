@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { osuDbFile } from '../../../test-support/osu-db.ts';
@@ -503,6 +503,31 @@ describe('scanStable', () => {
       const { index, report } = await scan();
       expect(report.songs.skippedNames).toBe(caseSensitive ? 2 : 1);
       expect(index.listBeatmapSets()).toHaveLength(3);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    "reports a skin folder's progress after reading it",
+    async () => {
+      // The last skin folder cannot be listed, so reading it warns.
+      const upper = path.join(install.root, 'Skins', 'Upper');
+      await chmod(upper, 0o000);
+      try {
+        const events: string[] = [];
+        await scanStable({
+          root: install.root,
+          cacheDir,
+          warn: (message) => {
+            if (message.includes('Upper')) events.push('warning');
+          },
+          onProgress: (report) => {
+            if (report.phase === 'skins' && report.done === report.total) events.push('done');
+          },
+        });
+        expect(events).toEqual(['warning', 'done']);
+      } finally {
+        await chmod(upper, 0o755);
+      }
     },
   );
 
