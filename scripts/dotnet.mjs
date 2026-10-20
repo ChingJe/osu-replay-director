@@ -176,7 +176,7 @@ function buildFiles(outDir) {
 
 /**
  * The stamp of a build folder, recording what it was built from and the files it holds. It is
- * build bookkeeping, not part of the helper: packaging (stage 6) must leave it out.
+ * build bookkeeping, not part of the helper: packaging must leave it out.
  */
 const STAMP_FILE = '.build-stamp';
 
