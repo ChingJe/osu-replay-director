@@ -34,6 +34,7 @@ describe('circle judgement: hit windows', () => {
         scoreGained: result,
         combo: 1,
         hitOffset: error,
+        hitResult: result,
       },
     ]);
     expect(game.objects[0]).toEqual({
@@ -56,6 +57,7 @@ describe('circle judgement: hit windows', () => {
     expect(judgements(events)).toMatchObject([{ time: 1121, result: 0, scoreGained: 0, combo: 0 }]);
     // A miss has no timing error to show.
     expect(judgements(events)[0]).not.toHaveProperty('hitOffset');
+    expect(judgements(events)[0]).not.toHaveProperty('hitResult');
     expect(game2.counts.countMiss).toBe(1);
   });
 

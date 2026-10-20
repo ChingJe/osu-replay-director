@@ -13,7 +13,13 @@ import type {
   ScoreProcessor,
   SpinnerSpin,
 } from '../rules/types.ts';
-import type { CircleState, GameEvent, SliderState, SpinnerState } from './types.ts';
+import type { CircleState, GameEvent, SliderState, SpinnerState, TimingResult } from './types.ts';
+
+/** A click that hit a circle or a slider head: its timing error and result. */
+export interface ClickHit {
+  readonly offset: number;
+  readonly result: TimingResult;
+}
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
@@ -69,15 +75,15 @@ export class Judge {
   }
 
   /**
-   * Gives a circle, a whole slider or a spinner its result; `hitOffset` is
-   * the timing error of the click that hit a circle (see `JudgementEvent`).
+   * Gives a circle, a whole slider or a spinner its result; `hit` is the
+   * click that hit a circle (see `JudgementEvent.hitOffset`).
    */
   judgeObject(
     object: HitObject,
     result: HitResult,
     time: number,
     events: GameEvent[],
-    hitOffset?: number,
+    hit?: ClickHit,
   ): void {
     const state = this.states[object.index]!;
     state.result = result;
@@ -94,7 +100,7 @@ export class Judge {
       position: object.kind === 'slider' ? object.stackedEndPosition : object.stackedPosition,
       scoreGained,
       combo: this.scoreProcessor.combo,
-      ...(hitOffset === undefined ? {} : { hitOffset }),
+      ...(hit === undefined ? {} : { hitOffset: hit.offset, hitResult: hit.result }),
     });
     this.reportComboBreak(comboLost, time, events);
     this.applyHealth(judgement, time, events);
@@ -103,8 +109,8 @@ export class Judge {
   }
 
   /**
-   * Scores a slider's head, tick, repeat or tail; `hitOffset` is the timing
-   * error of the click that hit the head (see `SliderPointEvent`).
+   * Scores a slider's head, tick, repeat or tail; `hit` is the click that
+   * hit the head (see `SliderPointEvent.hitOffset`).
    */
   judgeSliderPoint(
     slider: Slider,
@@ -112,7 +118,7 @@ export class Judge {
     result: HitResult,
     time: number,
     events: GameEvent[],
-    hitOffset?: number,
+    hit?: ClickHit,
   ): void {
     const point = slider.events[eventIndex]!;
     const judgement: Judgement = { type: 'sliderPoint', slider, point, result };
@@ -128,7 +134,7 @@ export class Judge {
       position: point.stackedPosition,
       scoreGained,
       combo: this.scoreProcessor.combo,
-      ...(hitOffset === undefined ? {} : { hitOffset }),
+      ...(hit === undefined ? {} : { hitOffset: hit.offset, hitResult: hit.result }),
     });
     this.reportComboBreak(comboLost, time, events);
     this.applyHealth(judgement, time, events);

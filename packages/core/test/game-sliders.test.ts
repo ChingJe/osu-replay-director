@@ -191,7 +191,16 @@ describe('slider: head', () => {
     const game = makeGame(LONG);
     const events = click(game, 1000 + error, 100, 100);
     expect(ofType(events, 'sliderPoint')).toMatchObject([
-      { kind: 'head', hit: true, time: 1000 + error, scoreGained: 30, combo: 1, hitOffset: error },
+      {
+        kind: 'head',
+        hit: true,
+        time: 1000 + error,
+        scoreGained: 30,
+        combo: 1,
+        hitOffset: error,
+        // Stable's head is only hit; the click's own timing gives the result.
+        hitResult: Math.abs(error) < 31.5 ? 300 : Math.abs(error) < 75.5 ? 100 : 50,
+      },
     ]);
     expect(judgements(events)).toEqual([]);
     expect(game.objects[0]).toMatchObject({ headJudgedTime: 1000 + error, result: null });

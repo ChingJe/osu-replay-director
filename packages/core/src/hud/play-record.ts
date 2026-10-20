@@ -14,7 +14,7 @@
 
 import type { Game } from '../game/game.ts';
 import { playFrames } from '../game/playback.ts';
-import type { GameEvent, GameFrame } from '../game/types.ts';
+import type { GameEvent, GameFrame, TimingResult } from '../game/types.ts';
 import { hitCounts } from '../rules/results.ts';
 import type { BaseResult, HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
 import type { HitWindows, RulesClient } from '../rules/types.ts';
@@ -25,8 +25,8 @@ export interface HitRecord {
   readonly time: number;
   /** The click's timing error: beatmap ms, negative when early. */
   readonly offset: number;
-  /** Its timing result: 300, 100 or 50 (lazer's great, ok and meh). */
-  readonly result: Exclude<BaseResult, 0>;
+  /** The click's timing result: 300, 100 or 50 (lazer's great, ok and meh). */
+  readonly result: TimingResult;
 }
 
 /** The judgement counts from `time` on. */
@@ -88,12 +88,8 @@ export function recordPlay(game: Game, frames: readonly GameFrame[]): RecordedPl
     }
     if (event.type !== 'judgement' && event.type !== 'sliderPoint') continue;
     if (isBaseResult(event.result)) changes.push({ time: event.time, result: event.result });
-    if (event.hitOffset === undefined) continue;
-    hits.push({
-      time: event.time,
-      offset: event.hitOffset,
-      result: timingResult(event.result, event.hitOffset, hitWindows),
-    });
+    if (event.hitOffset === undefined || event.hitResult === undefined) continue;
+    hits.push({ time: event.time, offset: event.hitOffset, result: event.hitResult });
   }
   // `Array.prototype.sort` is stable: events of the same time keep their order.
   hits.sort((a, b) => a.time - b.time);
@@ -117,24 +113,6 @@ export function recordPlay(game: Game, frames: readonly GameFrame[]): RecordedPl
 
 function isBaseResult(result: HitResult): result is BaseResult {
   return result === 300 || result === 100 || result === 50 || result === 0;
-}
-
-/**
- * The timing result of a hit: the result itself for a circle (and lazer's
- * slider heads), and for stable's heads, which are only hit or missed, the
- * result the click's timing error would give a circle. The windows end half
- * a millisecond off whole milliseconds, so `<` and `<=` agree.
- */
-function timingResult(
-  result: HitResult,
-  offset: number,
-  windows: Readonly<HitWindows>,
-): HitRecord['result'] {
-  if (result === 300 || result === 100 || result === 50) return result;
-  const error = Math.abs(offset);
-  if (error < windows.hit300) return 300;
-  if (error < windows.hit100) return 100;
-  return 50;
 }
 
 /**

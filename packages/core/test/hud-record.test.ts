@@ -145,6 +145,27 @@ describe('recordPlay: hits and unstable rate', () => {
     expect(points.every((event) => !('hitOffset' in event))).toBe(true);
   });
 
+  it("takes a head's timing result from the click, by the rules' own windows", () => {
+    // OD 5: lazer before 2025-07-10 has an untruncated 300 window of exactly
+    // 50 ms, which a 50 ms error is within. With Classic its heads are only
+    // hit or missed, so the result must come from the click.
+    const map = { od: 5, hitObjects: ['100,100,1000,2,0,L|300:100,1,200', '100,100,3000,1,0'] };
+    const rules = createRules({
+      client: 'lazer',
+      mods: applied('CL'),
+      playedAt: Date.UTC(2025, 0, 1),
+    });
+    const frames = [frame(1050, ['left']), frame(1100), frame(2000), ...taps(3050)];
+    const beatmap = makeMap(map, rules.mods);
+    const { record: play, events } = recordPlay(createGame(beatmap, { rules }), frames);
+    const head = events.find((event) => event.type === 'sliderPoint' && event.kind === 'head');
+    expect(head).toMatchObject({ result: 'largeTickHit', hitOffset: 50, hitResult: 300 });
+    expect(play.hits).toEqual([
+      { time: 1050, offset: 50, result: 300 },
+      { time: 3050, offset: 50, result: 300 },
+    ]);
+  });
+
   it('lists the recent hits, the latest first, within the window and the limit', () => {
     const map = {
       hitObjects: Array.from({ length: 6 }, (_, index) => `100,100,${1000 + index * 1000},1,0`),

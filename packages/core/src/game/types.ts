@@ -11,7 +11,7 @@
 import type { InputSource, Vec2 } from '../types.ts';
 import type { SliderEventKind } from '../objects/types.ts';
 import type { AppliedMod } from '../rules/mods.ts';
-import type { HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
+import type { BaseResult, HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
 import type { Grade, RuleSet, ShakeReason } from '../rules/types.ts';
 
 /** The cursor moved to a position. */
@@ -112,6 +112,8 @@ export interface JudgementEvent {
    * a slider, a spinner).
    */
   readonly hitOffset?: number;
+  /** With `hitOffset`: the click's timing result (here the same as `result`). */
+  readonly hitResult?: TimingResult;
 }
 
 /**
@@ -146,7 +148,16 @@ export interface SliderPointEvent {
    * (beatmap ms, negative when early). Absent for everything else.
    */
   readonly hitOffset?: number;
+  /**
+   * With `hitOffset`: the click's timing result by the rules' hit windows,
+   * also when the head's own `result` only says it was hit (stable's and
+   * lazer's Classic heads).
+   */
+  readonly hitResult?: TimingResult;
 }
+
+/** The timing result of a click that hit: a 300, 100 or 50. */
+export type TimingResult = Exclude<BaseResult, 0>;
 
 /**
  * The slider started or stopped being tracked (follow circle shown or hidden,

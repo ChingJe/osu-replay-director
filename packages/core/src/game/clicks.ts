@@ -8,7 +8,7 @@ import type { HitObject, ProcessedBeatmap } from '../objects/types.ts';
 import type { BaseResult } from '../rules/results.ts';
 import type { ClickFilter, ClickResolution, HitWindows, RuleSet } from '../rules/types.ts';
 import type { InputSource } from '../types.ts';
-import type { Judge, MutableObjectState } from './judge.ts';
+import type { ClickHit, Judge, MutableObjectState } from './judge.ts';
 import type { PlayerInput } from './player.ts';
 import type { SliderPlay } from './sliders.ts';
 import type { GameEvent } from './types.ts';
@@ -122,9 +122,10 @@ export class Clicks {
     events: GameEvent[],
   ): void {
     // Only a click that hits has a timing error worth showing.
-    const hitOffset = source !== null && result !== 0 ? time - object.time : undefined;
+    const hit: ClickHit | undefined =
+      source !== null && result !== 0 ? { offset: time - object.time, result } : undefined;
     const slider = this.sliders.runtimes[object.index];
-    if (slider) this.sliders.judgeHead(slider, result, source, time, events, hitOffset);
-    else this.judge.judgeObject(object, result, time, events, hitOffset);
+    if (slider) this.sliders.judgeHead(slider, result, source, time, events, hit);
+    else this.judge.judgeObject(object, result, time, events, hit);
   }
 }
