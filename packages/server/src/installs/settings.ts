@@ -97,7 +97,11 @@ export async function writeLocalSourceSettings(
   file: string,
   settings: LocalSourceSettings,
 ): Promise<void> {
-  const checked = localSourceSettingsFromJson({ version: SETTINGS_VERSION, ...settings });
+  const checked = localSourceSettingsFromJson({
+    version: SETTINGS_VERSION,
+    stable: settings.stable,
+    lazer: settings.lazer,
+  });
   if (checked === null) throw new Error('The local source settings are malformed.');
   const json = { version: SETTINGS_VERSION, stable: checked.stable, lazer: checked.lazer };
   await writeFileAtomic(file, JSON.stringify(json, null, 2));

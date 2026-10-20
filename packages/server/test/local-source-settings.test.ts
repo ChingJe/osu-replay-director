@@ -91,6 +91,20 @@ describe('local source settings', () => {
     });
   });
 
+  it('writes its own version whatever the settings object carries', async () => {
+    const settings = {
+      version: 2,
+      stable: { mode: 'off' },
+      lazer: { mode: 'auto' },
+    } as unknown as LocalSourceSettings;
+    await writeLocalSourceSettings(file, settings);
+    expect(JSON.parse(await readFile(file, 'utf-8')).version).toBe(1);
+    expect(await readLocalSourceSettings(file)).toEqual({
+      stable: { mode: 'off' },
+      lazer: { mode: 'auto' },
+    });
+  });
+
   it('refuses to write malformed settings', async () => {
     await expect(
       writeLocalSourceSettings(file, { stable: { mode: 'manual' }, lazer: { mode: 'auto' } }),
