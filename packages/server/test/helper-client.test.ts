@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +14,7 @@ const FAKE_HELPER = fileURLToPath(
 
 /** The behaviours of `test-support/fake-helper.mjs`. */
 interface FakeBehaviour {
+  answerAfterExit?: string;
   protocol?: number;
   exitAtStart?: number;
   silent?: boolean;
@@ -306,6 +309,37 @@ describe('HelperClient', () => {
         client.readLazerIndex(readIndexParams(), { signal: controller.signal }),
       );
       expect(error.code).toBe('CANCELLED');
+    });
+  });
+
+  describe('the end of the process', () => {
+    it('is only taken once its output is read to the end', async () => {
+      // The answer arrives after the process exited (a child of it holds the pipe open), so a
+      // client that failed the request on 'exit' rather than 'close' would lose it.
+      const client = fakeClient({ answerAfterExit: 'lazer.readIndex' });
+      const result = await client.readLazerIndex(readIndexParams());
+      expect(result).toEqual({ late: true });
+    });
+
+    it('is not an error event of a process that runs', async () => {
+      const record = path.join(root, 'record.ndjson');
+      let child: ChildProcess | undefined;
+      const client = fakeClient(
+        { record },
+        {
+          spawnProcess: ((...args: Parameters<typeof spawn>) => {
+            child = spawn(...args);
+            return child;
+          }) as typeof spawn,
+        },
+      );
+      await client.start();
+      // What a failed kill reports: the process keeps running.
+      child!.emit('error', new Error('kill failed'));
+      const result = await client.readLazerIndex(readIndexParams());
+      expect(result.counts.beatmaps).toBe(2);
+      expect((await recorded(record)).filter((m) => m.method === 'helper.hello')).toHaveLength(1);
+      expect(logs.some((line) => line.includes('kill failed'))).toBe(true);
     });
   });
 

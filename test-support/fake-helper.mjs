@@ -15,8 +15,11 @@
 //   hangOn          a method never answered (until cancelled)
 //   progress        number of progress notifications sent before answering lazer.readIndex
 //   ignoreShutdown  answer helper.shutdown but keep running
+//   answerAfterExit a method whose answer is written by a short-lived child process after
+//                   this process has exited (the output pipe stays open until then)
 //   record          a file each received message is appended to (one JSON per line, with
 //                   the fake's `pid` added)
+import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
@@ -37,6 +40,15 @@ function answer(request) {
   if (behaviour.garbageOn === method) {
     process.stdout.write('this is not JSON\n');
     return;
+  }
+  if (behaviour.answerAfterExit === method) {
+    const line = JSON.stringify({ id, result: { late: true } });
+    spawn(
+      process.execPath,
+      ['-e', `setTimeout(() => process.stdout.write(${JSON.stringify(`${line}\n`)}), 300)`],
+      { stdio: ['ignore', 'inherit', 'inherit'] },
+    );
+    process.exit(0);
   }
   const count = (seen.get(method) ?? 0) + 1;
   seen.set(method, count);

@@ -74,6 +74,8 @@ export interface HelperClientOptions {
   restartWindowMs?: number;
   /** The clock, for tests. */
   now?: () => number;
+  /** Starts the process (`child_process.spawn`); tests wrap it to reach the process. */
+  spawnProcess?: typeof spawn;
 }
 
 export interface HelperRequestOptions {
@@ -243,7 +245,7 @@ export class HelperClient {
     }
     let child: ChildProcess;
     try {
-      child = spawn(executable, [...(this.#options.args ?? [])], {
+      child = (this.#options.spawnProcess ?? spawn)(executable, [...(this.#options.args ?? [])], {
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,
       });
