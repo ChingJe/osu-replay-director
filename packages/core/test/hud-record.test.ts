@@ -1,0 +1,382 @@
+/**
+ * The records the HUD reads (`recordPlay`, `recordKeys`) and the values
+ * looked up in them: the hits of the hit error bar, the unstable rate in
+ * stable's and lazer's units, the judgement counts, and the key overlay's
+ * presses, labels and counting. A value looked up at any time must equal
+ * what an engine brought up to that time shows.
+ */
+import { describe, expect, it } from 'vitest';
+import { assistedFrames } from '../src/assist/assist.ts';
+import { createGame } from '../src/game/game.ts';
+import type { Game } from '../src/game/game.ts';
+import type { GameEvent, GameFrame } from '../src/game/types.ts';
+import { countsAt, keyStateAt, recentHits, unstableRate } from '../src/hud/hud-values.ts';
+import {
+  assistedKeyFrames,
+  autoKeyFrames,
+  recordKeys,
+  replayKeyFrames,
+} from '../src/hud/key-record.ts';
+import type { KeyFrame } from '../src/hud/key-record.ts';
+import { recordPlay } from '../src/hud/play-record.ts';
+import type { PlayRecord } from '../src/hud/play-record.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
+import { framesFromInputs } from '../src/game/frames.ts';
+import { ReplayButton } from '../src/replay/types.ts';
+import { createRules } from '../src/rules/create.ts';
+import type { RulesClient } from '../src/rules/types.ts';
+import type { InputSource } from '../src/types.ts';
+import { makeMap } from './game-helpers.ts';
+import type { MapOptions } from './game-helpers.ts';
+import { applied, dt } from './mods.ts';
+
+/** Circles at (100, 100) at 1000, 2000 and 3000. OD 8: 300 within 31 ms, 100 within 75, 50 within 119. */
+const THREE = {
+  hitObjects: ['100,100,1000,1,0', '100,100,2000,1,0', '100,100,3000,1,0'],
+};
+
+function frame(time: number, keys: readonly InputSource[] = [], x = 100, y = 100): GameFrame {
+  return { time, position: { x, y }, keys };
+}
+
+/** Taps `left` at each time: down there, up 10 ms later. */
+function taps(...times: number[]): GameFrame[] {
+  return times.flatMap((time) => [frame(time, ['left']), frame(time + 10)]);
+}
+
+function game(
+  map: MapOptions,
+  client: RulesClient = 'stable',
+  mods = applied(),
+  frames: readonly GameFrame[] = [],
+): Game {
+  const rules = createRules({ client, mods });
+  const first = frames[0]?.position;
+  return createGame(makeMap(map, rules.mods), { rules, ...(first ? { cursor: first } : {}) });
+}
+
+function record(
+  map: MapOptions,
+  frames: GameFrame[],
+  client: RulesClient = 'stable',
+  mods = applied(),
+) {
+  return recordPlay(game(map, client, mods, frames), frames);
+}
+
+/** Ten times the population standard deviation, worked out plainly. */
+function plainUnstableRate(offsets: readonly number[]): number {
+  const mean = offsets.reduce((sum, value) => sum + value, 0) / offsets.length;
+  const variance = offsets.reduce((sum, value) => sum + (value - mean) ** 2, 0) / offsets.length;
+  return 10 * Math.sqrt(variance);
+}
+
+describe('recordPlay: hits and unstable rate', () => {
+  it('records each hit circle with its timing error and result', () => {
+    const { record: play } = record(THREE, taps(990, 2050, 3100));
+    expect(play.hits).toEqual([
+      { time: 990, offset: -10, result: 300 },
+      { time: 2050, offset: 50, result: 100 },
+      { time: 3100, offset: 100, result: 50 },
+    ]);
+    expect(play.urTimeBase).toBe('beatmap');
+    expect(play.client).toBe('stable');
+    expect(play.endTime).toBe(3100);
+  });
+
+  it('works out a small example by hand: errors -10, 10 and 0 give 10 * sqrt(200 / 3)', () => {
+    const { record: play } = record(THREE, taps(990, 2010, 3000));
+    expect(unstableRate(play, 989)).toBeNull();
+    expect(unstableRate(play, 990)).toBe(0);
+    // Errors -10 and 10: mean 0, variance 100.
+    expect(unstableRate(play, 2010)).toBeCloseTo(100, 10);
+    expect(unstableRate(play, 2999)).toBeCloseTo(100, 10);
+    expect(unstableRate(play, 3000)).toBeCloseTo(10 * Math.sqrt(200 / 3), 10);
+    expect(unstableRate(play, 1e9)).toBeCloseTo(81.6497, 4);
+  });
+
+  it('leaves out misses: a circle never clicked counts as a miss but not as a hit', () => {
+    const { record: play } = record(THREE, [...taps(1000), frame(2500), ...taps(3020)]);
+    expect(play.hits.map((hit) => hit.offset)).toEqual([0, 20]);
+    expect(countsAt(play, 1e9)).toEqual({ count300: 2, count100: 0, count50: 0, countMiss: 1 });
+  });
+
+  it('measures beatmap time for stable and real time for lazer, both at DT', () => {
+    const frames = taps(985, 2015);
+    const stable = record(THREE, frames, 'stable', [dt(1.5)]).record;
+    const lazer = record(THREE, frames, 'lazer', [dt(1.5)]).record;
+    expect(stable.hits.map((hit) => hit.offset)).toEqual([-15, 15]);
+    expect(lazer.hits.map((hit) => hit.offset)).toEqual([-15, 15]);
+    expect(stable.clockRate).toBe(1.5);
+    expect(lazer.clockRate).toBe(1.5);
+    expect(stable.urTimeBase).toBe('beatmap');
+    expect(lazer.urTimeBase).toBe('real');
+    expect(unstableRate(stable, 2015)).toBeCloseTo(150, 10);
+    expect(unstableRate(lazer, 2015)).toBeCloseTo(100, 10);
+  });
+
+  it('takes slider heads (by their timing) but no ticks, tails or spinners', () => {
+    const map = {
+      hitObjects: [
+        // Head at 1000, a tick at 1500, the tail near 1714.
+        '100,100,1000,2,0,L|300:100,1,200',
+        '256,192,2500,8,0,3500',
+        '100,100,4000,1,0',
+      ],
+    };
+    const frames = [
+      frame(1040, ['left']),
+      frame(1700, ['left'], 300, 100),
+      frame(1800),
+      frame(3000, [], 256, 192),
+      ...taps(3990),
+    ];
+    const { record: play, events } = record(map, frames);
+    // Stable's head is a tick hit: the error of 40 ms makes it a 100.
+    expect(play.hits).toEqual([
+      { time: 1040, offset: 40, result: 100 },
+      { time: 3990, offset: -10, result: 300 },
+    ]);
+    const lazer = record(map, frames, 'lazer').record;
+    expect(lazer.hits[0]).toEqual({ time: 1040, offset: 40, result: 100 });
+    // Every judgement of a scoring point that is not a head has no error.
+    const points = events.filter((event) => event.type === 'sliderPoint' && event.kind !== 'head');
+    expect(points.length).toBeGreaterThan(0);
+    expect(points.every((event) => !('hitOffset' in event))).toBe(true);
+  });
+
+  it('lists the recent hits, the latest first, within the window and the limit', () => {
+    const map = {
+      hitObjects: Array.from({ length: 6 }, (_, index) => `100,100,${1000 + index * 1000},1,0`),
+    };
+    const { record: play } = record(map, taps(1000, 2001, 3002, 4003, 5004, 6005));
+    expect(recentHits(play, 999, 8000, 20)).toEqual([]);
+    expect(recentHits(play, 4003, 8000, 20).map((hit) => hit.offset)).toEqual([3, 2, 1, 0]);
+    expect(recentHits(play, 6005, 8000, 2).map((hit) => hit.offset)).toEqual([5, 4]);
+    // 2.5 s back from 6500: the hits after 4000.
+    expect(recentHits(play, 6500, 2500, 20).map((hit) => hit.offset)).toEqual([5, 4, 3]);
+  });
+});
+
+describe('recordPlay: seeking', () => {
+  // Circles, a slider whose ticks are missed, an unspun spinner, and a
+  // skipped circle: hits, misses and changes of every kind.
+  const map = {
+    hitObjects: [
+      '100,100,1000,1,0',
+      '200,100,1400,1,0',
+      '100,100,2000,2,0,L|300:100,1,200',
+      '256,192,3000,8,0,4000',
+      '300,300,4500,1,0',
+      '100,300,5000,1,0',
+      '200,300,5400,1,0',
+    ],
+  };
+  const frames: GameFrame[] = [
+    frame(980, ['left']),
+    frame(990),
+    frame(1430, ['right'], 200, 100),
+    frame(1440, [], 200, 100),
+    frame(2060, ['left']),
+    frame(2100),
+    frame(3500, [], 256, 192),
+    frame(4700, [], 300, 300),
+    frame(4920, ['left'], 100, 300),
+    frame(4930, [], 100, 300),
+    frame(5390, ['right'], 200, 300),
+    frame(5400, [], 200, 300),
+  ];
+
+  /** An engine brought up to `time`, as a playback moved there does it. */
+  function engineAt(time: number): { game: Game; events: GameEvent[] } {
+    const fresh = game(map, 'stable', applied('NF'), frames);
+    const events: GameEvent[] = [];
+    const due = frames.filter((entry) => entry.time <= time);
+    for (const entry of due) events.push(...fresh.applyFrame(entry));
+    if (due.length === frames.length) events.push(...fresh.endInput());
+    events.push(...fresh.advance(time));
+    return { game: fresh, events };
+  }
+
+  it('gives at every time what an engine brought up to that time shows', () => {
+    const { record: play } = recordPlay(game(map, 'stable', applied('NF'), frames), frames);
+    // The two circles, the slider head (a 100 by its timing), and the last two circles.
+    expect(play.hits.map((hit) => [hit.offset, hit.result])).toEqual([
+      [-20, 300],
+      [30, 300],
+      [60, 100],
+      [-80, 50],
+      [-10, 300],
+    ]);
+    let checked = 0;
+    for (let time = 0; time <= 6000; time += 7) {
+      const { game: engine, events } = engineAt(time);
+      expect(countsAt(play, time)).toEqual(engine.counts);
+      const offsets = events.flatMap((event) =>
+        (event.type === 'judgement' || event.type === 'sliderPoint') &&
+        event.hitOffset !== undefined
+          ? [event.hitOffset]
+          : [],
+      );
+      const rate = unstableRate(play, time);
+      if (offsets.length === 0) expect(rate).toBeNull();
+      else expect(rate).toBeCloseTo(plainUnstableRate(offsets), 9);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(800);
+    // The slider, its ticks missed, is a 50; the spinner and the skipped circle are misses.
+    expect(countsAt(play, 6000)).toEqual({ count300: 3, count100: 0, count50: 2, countMiss: 2 });
+  });
+});
+
+describe('recordKeys', () => {
+  /** A key frame with the left (L), right (R) or no key at `time`. */
+  function keys(time: number, held: '' | 'L' | 'R' | 'LR', keyboard = true): KeyFrame {
+    return { time, left: held.includes('L'), right: held.includes('R'), keyboard };
+  }
+
+  // The first object at 4000 with preempt 600: counting starts at 2000. A
+  // break from 5000 to 8000 stops it from 5000 to 7675; one of 600 ms
+  // (8500 to 9100) is too short to stop it.
+  const BREAKS = {
+    events: ['2,5000,8000', '2,8500,9100'],
+    hitObjects: ['100,100,4000,1,0', '100,100,8200,1,0', '100,100,9500,1,0'],
+  };
+  const play: Pick<PlayRecord, 'client' | 'endTime'> = { client: 'stable', endTime: 9500 };
+
+  it('counts only from the start of the gameplay, outside breaks and up to the end', () => {
+    const beatmap = makeMap(BREAKS);
+    const times = [1999, 2000, 4990, 5000, 6000, 7675, 7676, 8800, 9500, 9501];
+    const frames = times.flatMap((time) => [keys(time, 'L'), keys(time + 0.5, '')]);
+    const presses = recordKeys(frames, beatmap, play).presses;
+    expect(presses.map((press) => [press.down, press.counted])).toEqual([
+      [1999, false],
+      [2000, true],
+      [4990, true],
+      [5000, false],
+      [6000, false],
+      [7675, false],
+      [7676, true],
+      [8800, true],
+      [9500, true],
+      [9501, false],
+    ]);
+  });
+
+  it('takes the preempt as the lead when it is longer than 2 seconds', () => {
+    const map = makeMap({ hitObjects: ['100,100,3000,1,0'] });
+    // No AR of osu!standard gives such a preempt; lazer's Difficulty Adjust can.
+    const beatmap = { ...map, difficulty: { ...map.difficulty, preempt: 2500 } };
+    const frames = [keys(499, 'L'), keys(500, ''), keys(500, 'R')];
+    const record = recordKeys(frames, beatmap, { client: 'lazer', endTime: null });
+    expect(record.presses.map((press) => press.counted)).toEqual([false, true]);
+  });
+
+  it('lights a key whenever it is held, counted or not, and looks up any time', () => {
+    const beatmap = makeMap(BREAKS);
+    const frames = [
+      keys(1500, 'L'),
+      keys(1600, 'LR'),
+      keys(1700, ''),
+      keys(3000, 'L'),
+      keys(3100, ''),
+      keys(6000, 'R'),
+      keys(6100, ''),
+      keys(9000, 'R'),
+    ];
+    const record = recordKeys(frames, beatmap, play);
+    expect(keyStateAt(record, 0)).toEqual({ down: [false, false], counts: [0, 0] });
+    expect(keyStateAt(record, 1600)).toEqual({ down: [true, true], counts: [0, 0] });
+    expect(keyStateAt(record, 1700)).toEqual({ down: [false, false], counts: [0, 0] });
+    expect(keyStateAt(record, 3050)).toEqual({ down: [true, false], counts: [1, 0] });
+    expect(keyStateAt(record, 6050)).toEqual({ down: [false, true], counts: [1, 0] });
+    expect(keyStateAt(record, 6100)).toEqual({ down: [false, false], counts: [1, 0] });
+    expect(keyStateAt(record, 1e9)).toEqual({ down: [false, true], counts: [1, 1] });
+
+    // Played through in order, a key counter that counts a press while
+    // counting is on shows the same at every time.
+    const counted = (time: number) =>
+      time >= 2000 && time <= 9500 && !(time >= 5000 && time <= 7675);
+    for (let time = 0; time <= 10_000; time += 13) {
+      const shown: [number, number] = [0, 0];
+      const held: [boolean, boolean] = [false, false];
+      for (const entry of frames) {
+        if (entry.time > time) break;
+        const now = [entry.left, entry.right] as const;
+        for (const key of [0, 1] as const) {
+          if (now[key] && !held[key] && counted(entry.time)) shown[key]++;
+          held[key] = now[key];
+        }
+      }
+      expect(keyStateAt(record, time)).toEqual({ down: held, counts: shown });
+    }
+  });
+
+  it('labels K1 and K2 when a stable replay uses the keyboard, M1 and M2 when not', () => {
+    const beatmap = makeMap(THREE);
+    const stable = { client: 'stable', endTime: null } as const;
+    const lazer = { client: 'lazer', endTime: null } as const;
+    const mouse = [keys(1000, 'L', false)];
+    const keyboard = [keys(1000, 'L', false), keys(1100, 'R', true)];
+    expect(recordKeys(mouse, beatmap, stable).labels).toEqual(['M1', 'M2']);
+    expect(recordKeys(keyboard, beatmap, stable).labels).toEqual(['K1', 'K2']);
+    // Lazer writes only the mouse bits: its replays cannot tell.
+    expect(recordKeys(mouse, beatmap, lazer).labels).toEqual(['K1', 'K2']);
+  });
+
+  it('reads the keys of replay frames, K1 and M1 as one key', () => {
+    const frames = replayKeyFrames(
+      {
+        frames: [
+          { time: 10, x: 0, y: 0, buttons: ReplayButton.M1 | ReplayButton.K1 },
+          { time: 20, x: 0, y: 0, buttons: ReplayButton.M2 },
+          { time: 30, x: 0, y: 0, buttons: ReplayButton.Smoke },
+        ],
+      },
+      24,
+    );
+    expect(frames).toEqual([
+      { time: 34, left: true, right: false, keyboard: true },
+      { time: 44, left: false, right: true, keyboard: false },
+      { time: 54, left: false, right: false, keyboard: false },
+    ]);
+  });
+
+  it("presses Auto's keys with the keyboard", () => {
+    const beatmap = makeMap(THREE);
+    const frames = framesFromInputs(generateAutoInputs(beatmap));
+    const record = recordKeys(autoKeyFrames(frames), beatmap, { client: 'stable', endTime: 3000 });
+    expect(record.labels).toEqual(['K1', 'K2']);
+    expect(record.presses.map((press) => [press.key, press.down])).toEqual([
+      [0, 1000],
+      [1, 2000],
+      [0, 3000],
+    ]);
+  });
+
+  it("leaves out stable Relax's added clicks unless asked to show them", () => {
+    const rules = createRules({ client: 'stable', mods: applied('RX') });
+    const beatmap = makeMap(THREE, rules.mods);
+    // A Relax replay holds no keys; the cursor rests on the circles.
+    const raw = Array.from({ length: 400 }, (_, index) => ({
+      time: 800 + index * 10,
+      x: 100,
+      y: 100,
+      buttons: 0,
+    }));
+    const engineFrames = raw.map((entry) => frame(entry.time, [], entry.x, entry.y));
+    const assisted = assistedFrames(engineFrames, beatmap, rules, 'stable');
+    const { record: played } = recordPlay(
+      createGame(beatmap, { rules, cursor: { x: 100, y: 100 } }),
+      assisted,
+    );
+    expect(played.hits).toHaveLength(3);
+
+    const recorded = recordKeys(replayKeyFrames({ frames: raw }), beatmap, played);
+    expect(recorded.presses).toEqual([]);
+    expect(recorded.labels).toEqual(['M1', 'M2']);
+    const shown = recordKeys(assistedKeyFrames(assisted), beatmap, played);
+    expect(shown.presses).toHaveLength(3);
+    expect(keyStateAt(shown, 1e9).counts[0] + keyStateAt(shown, 1e9).counts[1]).toBe(3);
+  });
+});

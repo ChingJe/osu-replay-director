@@ -1,0 +1,168 @@
+/**
+ * The key overlay's record of a play: every press of the two keys, whether
+ * it is counted, and the keys' labels.
+ *
+ * Which presses are counted follows osu!lazer, for both clients (stable's
+ * rule is not documented): a key counter counts only while it is not "break
+ * time" (`Player.onBreakTimeChanged` setting `IsCounting`), and
+ * `BreakTracker` makes it break time before the gameplay starts, in the
+ * breaks that have an effect (`BreakPeriod.HasEffect`, at least 650 ms long)
+ * up to their fade-out (`BreakOverlay.BREAK_FADE_DURATION`, half of that
+ * before their end), and once the score has completed. Copyright (c) ppy Pty
+ * Ltd <contact@ppy.sh>, MIT Licence; see THIRD_PARTY_NOTICES.md. A key
+ * lights up whenever it is held, counted or not.
+ */
+
+import { AUTO_SOURCES } from '../auto/auto.ts';
+import type { GameFrame } from '../game/types.ts';
+import type { ProcessedBeatmap } from '../objects/types.ts';
+import { REPLAY_SOURCES } from '../replay/frames.ts';
+import { ReplayButton } from '../replay/types.ts';
+import type { Replay } from '../replay/types.ts';
+import type { InputSource } from '../types.ts';
+import type { PlayRecord } from './play-record.ts';
+
+/** The keys held at one moment. */
+export interface KeyFrame {
+  readonly time: number;
+  /** The left key (K1 or M1) is held. */
+  readonly left: boolean;
+  /** The right key (K2 or M2) is held. */
+  readonly right: boolean;
+  /** The player uses the keyboard: the frame has stable's K1 or K2 bit. */
+  readonly keyboard: boolean;
+}
+
+/** One press of a key. */
+export interface KeyPress {
+  /** 0 for the left key, 1 for the right one. */
+  readonly key: 0 | 1;
+  /** When the key went down and up (beatmap ms); `up` is Infinity when it never does. */
+  readonly down: number;
+  readonly up: number;
+  /** Whether the key counter counts it. */
+  readonly counted: boolean;
+  /** The counted presses of this key up to and with this one. */
+  readonly count: number;
+}
+
+export interface KeyRecord {
+  /** Every press, in the order the keys went down. */
+  readonly presses: readonly KeyPress[];
+  /** The presses of the left key and of the right key, each in order. */
+  readonly byKey: readonly [readonly KeyPress[], readonly KeyPress[]];
+  /** `K1`, `K2` or `M1`, `M2`. */
+  readonly labels: readonly [string, string];
+}
+
+type MutablePress = { -readonly [K in keyof KeyPress]: KeyPress[K] };
+
+/** Gameplay starts this long before the first object, or its preempt when longer. */
+const GAMEPLAY_LEAD = 2000;
+/** Shorter breaks do not stop the counting (lazer's `BreakPeriod.MIN_BREAK_DURATION`). */
+const MIN_BREAK_DURATION = 650;
+/** A break stops counting until this long before its end (lazer's `BREAK_FADE_DURATION`). */
+const BREAK_FADE_DURATION = MIN_BREAK_DURATION / 2;
+
+/**
+ * The presses in `frames` (in time order), counted by lazer's rule (see the
+ * file header) for the play `play`.
+ *
+ * Labels: `M1` and `M2` for a stable play whose frames never use the
+ * keyboard, otherwise `K1` and `K2` (lazer records only the mouse bits, so
+ * its replays cannot tell).
+ */
+export function recordKeys(
+  frames: readonly KeyFrame[],
+  beatmap: ProcessedBeatmap,
+  play: Pick<PlayRecord, 'client' | 'endTime'>,
+): KeyRecord {
+  const counting = countingRule(beatmap, play.endTime);
+  const presses: MutablePress[] = [];
+  const byKey: [KeyPress[], KeyPress[]] = [[], []];
+  // The press of each key that is still down.
+  const open: [MutablePress | null, MutablePress | null] = [null, null];
+  const counts = [0, 0];
+  let keyboard = false;
+
+  const press = (key: 0 | 1, time: number): void => {
+    const counted = counting(time);
+    if (counted) counts[key]!++;
+    const entry = { key, down: time, up: Infinity, counted, count: counts[key]! };
+    open[key] = entry;
+    presses.push(entry);
+    byKey[key].push(entry);
+  };
+
+  for (const frame of frames) {
+    keyboard ||= frame.keyboard;
+    const held = [frame.left, frame.right] as const;
+    for (const key of [0, 1] as const) {
+      const down = open[key];
+      if (down !== null && !held[key]) {
+        down.up = frame.time;
+        open[key] = null;
+      }
+    }
+    for (const key of [0, 1] as const) {
+      if (open[key] === null && held[key]) press(key, frame.time);
+    }
+  }
+
+  const labels: [string, string] =
+    play.client === 'stable' && !keyboard ? ['M1', 'M2'] : ['K1', 'K2'];
+  return { presses, byKey, labels };
+}
+
+/** Whether a press at a time is counted. */
+function countingRule(
+  beatmap: ProcessedBeatmap,
+  endTime: number | null,
+): (time: number) => boolean {
+  const first = beatmap.hitObjects[0];
+  const start =
+    first === undefined ? 0 : first.time - Math.max(GAMEPLAY_LEAD, beatmap.difficulty.preempt);
+  const breaks = beatmap.breaks
+    .filter((period) => period.endTime - period.startTime >= MIN_BREAK_DURATION)
+    .map((period) => ({ start: period.startTime, end: period.endTime - BREAK_FADE_DURATION }));
+  return (time) =>
+    time >= start &&
+    (endTime === null || time <= endTime) &&
+    !breaks.some((period) => time >= period.start && time <= period.end);
+}
+
+/** The keys of a replay's recorded frames (`timeOffset` as for `replayFrames`). */
+export function replayKeyFrames(replay: Pick<Replay, 'frames'>, timeOffset = 0): KeyFrame[] {
+  return replay.frames.map((frame) => ({
+    time: frame.time + timeOffset,
+    left: (frame.buttons & (ReplayButton.M1 | ReplayButton.K1)) !== 0,
+    right: (frame.buttons & (ReplayButton.M2 | ReplayButton.K2)) !== 0,
+    keyboard: (frame.buttons & (ReplayButton.K1 | ReplayButton.K2)) !== 0,
+  }));
+}
+
+/**
+ * The keys of the engine frames of a replay (`replayFrames`), as rebuilt for
+ * an automation mod (`assistedFrames`): Relax's clicks included.
+ */
+export function assistedKeyFrames(frames: readonly GameFrame[]): KeyFrame[] {
+  return sourceKeyFrames(frames, [REPLAY_SOURCES.left, REPLAY_SOURCES.right], false);
+}
+
+/** The keys of Auto's frames; Auto plays with the keyboard. */
+export function autoKeyFrames(frames: readonly GameFrame[]): KeyFrame[] {
+  return sourceKeyFrames(frames, AUTO_SOURCES, true);
+}
+
+function sourceKeyFrames(
+  frames: readonly GameFrame[],
+  [left, right]: readonly [InputSource, InputSource],
+  keyboard: boolean,
+): KeyFrame[] {
+  return frames.map((frame) => ({
+    time: frame.time,
+    left: frame.keys.includes(left),
+    right: frame.keys.includes(right),
+    keyboard,
+  }));
+}

@@ -31,6 +31,8 @@ names its source in its header or next to the ported code.
 | `packages/core/src/objects/timing.ts`            | timing point handling of `LegacyBeatmapDecoder`                                                                                                                |
 | `packages/core/src/objects/process.ts`           | difficulty changes of `ModHardRock`, `OsuModHardRock`, `ModEasy`, `OsuModEasy`; HR's mirroring (`OsuHitObjectGenerationUtils.ReflectVerticallyAlongPlayfield`) |
 | `packages/core/src/assist/assist.ts`             | `OsuModRelax` (playing stable's Relax replays)                                                                                                                 |
+| `packages/core/src/hud/play-record.ts`           | which hits count towards the unstable rate and how it is worked out (`HitEventExtensions`)                                                                     |
+| `packages/core/src/hud/key-record.ts`            | when the key counter counts (`Player`, `BreakTracker`, `BreakPeriod`, `BreakOverlay`)                                                                          |
 | `packages/core/src/rules/difficulty.ts`          | `IBeatmapDifficultyInfo.DifficultyRange`, `OsuHitObject`, `LegacyRulesetExtensions.CalculateScaleFromCircleSize`                                               |
 | `packages/core/src/rules/stable/judgement.ts`    | `OsuHitWindows`                                                                                                                                                |
 | `packages/core/src/rules/stable/scoring.ts`      | `LegacyRulesetExtensions.CalculateDifficultyPeppyStars`, `OsuLegacyScoreSimulator` (incl. `GetLegacyScoreMultiplier`)                                          |
