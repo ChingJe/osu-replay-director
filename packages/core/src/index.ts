@@ -56,5 +56,5 @@ export { assistedFrames } from './assist/assist.ts';
 export type * from './hud/play-record.ts';
 export { recordPlay } from './hud/play-record.ts';
 export type * from './hud/key-record.ts';
-export { assistedKeyFrames, autoKeyFrames, recordKeys, replayKeyFrames } from './hud/key-record.ts';
+export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
 export { countsAt, keyStateAt, recentHits, unstableRate } from './hud/hud-values.ts';

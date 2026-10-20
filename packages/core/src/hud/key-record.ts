@@ -1,6 +1,6 @@
 /**
- * The key overlay's record of a play: every press of the two keys, whether
- * it is counted, and the keys' labels.
+ * The key overlay's record of a play: every press of the two keys, how
+ * many of them are counted, and the keys' labels.
  *
  * Which presses are counted follows osu!lazer, for both clients (stable's
  * rule is not documented): a key counter counts only while it is not "break
@@ -17,6 +17,7 @@ import { AUTO_SOURCES } from '../auto/auto.ts';
 import type { GameFrame } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import { REPLAY_SOURCES } from '../replay/frames.ts';
+import { hasMod } from '../rules/mods.ts';
 import { ReplayButton } from '../replay/types.ts';
 import type { Replay } from '../replay/types.ts';
 import type { InputSource } from '../types.ts';
@@ -35,22 +36,19 @@ export interface KeyFrame {
 
 /** One press of a key. */
 export interface KeyPress {
-  /** 0 for the left key, 1 for the right one. */
-  readonly key: 0 | 1;
   /** When the key went down and up (beatmap ms); `up` is Infinity when it never does. */
   readonly down: number;
   readonly up: number;
-  /** Whether the key counter counts it. */
-  readonly counted: boolean;
-  /** The counted presses of this key up to and with this one. */
+  /**
+   * The counted presses of this key up to and with this one: one more than
+   * the press before when the key counter counts this press.
+   */
   readonly count: number;
 }
 
 export interface KeyRecord {
-  /** Every press, in the order the keys went down. */
-  readonly presses: readonly KeyPress[];
   /** The presses of the left key and of the right key, each in order. */
-  readonly byKey: readonly [readonly KeyPress[], readonly KeyPress[]];
+  readonly presses: readonly [readonly KeyPress[], readonly KeyPress[]];
   /** `K1`, `K2` or `M1`, `M2`. */
   readonly labels: readonly [string, string];
 }
@@ -68,9 +66,10 @@ const BREAK_FADE_DURATION = MIN_BREAK_DURATION / 2;
  * The presses in `frames` (in time order), counted by lazer's rule (see the
  * file header) for the play `play`.
  *
- * Labels: `M1` and `M2` for a stable play whose frames never use the
- * keyboard, otherwise `K1` and `K2` (lazer records only the mouse bits, so
- * its replays cannot tell).
+ * Labels are this application's: `M1` and `M2` for a stable play whose
+ * frames never use the keyboard, otherwise `K1` and `K2`, as stable names
+ * its keys (lazer records only the mouse bits, so its replays cannot tell;
+ * lazer's own key overlay labels the two B1 and B2).
  */
 export function recordKeys(
   frames: readonly KeyFrame[],
@@ -78,20 +77,17 @@ export function recordKeys(
   play: Pick<PlayRecord, 'client' | 'endTime'>,
 ): KeyRecord {
   const counting = countingRule(beatmap, play.endTime);
-  const presses: MutablePress[] = [];
-  const byKey: [KeyPress[], KeyPress[]] = [[], []];
+  const presses: [KeyPress[], KeyPress[]] = [[], []];
   // The press of each key that is still down.
   const open: [MutablePress | null, MutablePress | null] = [null, null];
   const counts = [0, 0];
   let keyboard = false;
 
   const press = (key: 0 | 1, time: number): void => {
-    const counted = counting(time);
-    if (counted) counts[key]!++;
-    const entry = { key, down: time, up: Infinity, counted, count: counts[key]! };
+    if (counting(time)) counts[key]!++;
+    const entry = { down: time, up: Infinity, count: counts[key]! };
     open[key] = entry;
-    presses.push(entry);
-    byKey[key].push(entry);
+    presses[key].push(entry);
   };
 
   for (const frame of frames) {
@@ -111,7 +107,7 @@ export function recordKeys(
 
   const labels: [string, string] =
     play.client === 'stable' && !keyboard ? ['M1', 'M2'] : ['K1', 'K2'];
-  return { presses, byKey, labels };
+  return { presses, labels };
 }
 
 /** Whether a press at a time is counted. */
@@ -132,7 +128,7 @@ function countingRule(
 }
 
 /** The keys of a replay's recorded frames (`timeOffset` as for `replayFrames`). */
-export function replayKeyFrames(replay: Pick<Replay, 'frames'>, timeOffset = 0): KeyFrame[] {
+function replayKeyFrames(replay: Pick<Replay, 'frames'>, timeOffset = 0): KeyFrame[] {
   return replay.frames.map((frame) => ({
     time: frame.time + timeOffset,
     left: (frame.buttons & (ReplayButton.M1 | ReplayButton.K1)) !== 0,
@@ -142,11 +138,23 @@ export function replayKeyFrames(replay: Pick<Replay, 'frames'>, timeOffset = 0):
 }
 
 /**
- * The keys of the engine frames of a replay (`replayFrames`), as rebuilt for
- * an automation mod (`assistedFrames`): Relax's clicks included.
+ * The keys the key overlay shows for a replay: those it records
+ * (`replayKeyFrames`), or, when `showAssistClicks` is on and the replay is a
+ * stable Relax one, those of the frames it is played with (`frames`, from
+ * `assistedFrames`), which add the clicks stable's Relax does not record.
+ * The game shows no keys for those, hence the default. Lazer records the
+ * keys its Relax pressed, so its replays always show what they record.
  */
-export function assistedKeyFrames(frames: readonly GameFrame[]): KeyFrame[] {
-  return sourceKeyFrames(frames, [REPLAY_SOURCES.left, REPLAY_SOURCES.right], false);
+export function keyOverlayFrames(
+  replay: Pick<Replay, 'frames' | 'client' | 'mods'>,
+  frames: readonly GameFrame[],
+  options: { readonly timeOffset: number; readonly showAssistClicks: boolean },
+): KeyFrame[] {
+  const relaxClicks =
+    options.showAssistClicks && replay.client === 'stable' && hasMod(replay.mods, 'RX');
+  return relaxClicks
+    ? sourceKeyFrames(frames, [REPLAY_SOURCES.left, REPLAY_SOURCES.right], false)
+    : replayKeyFrames(replay, options.timeOffset);
 }
 
 /** The keys of Auto's frames; Auto plays with the keyboard. */

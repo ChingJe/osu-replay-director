@@ -11,13 +11,8 @@ import { createGame } from '../src/game/game.ts';
 import type { Game } from '../src/game/game.ts';
 import type { GameEvent, GameFrame } from '../src/game/types.ts';
 import { countsAt, keyStateAt, recentHits, unstableRate } from '../src/hud/hud-values.ts';
-import {
-  assistedKeyFrames,
-  autoKeyFrames,
-  recordKeys,
-  replayKeyFrames,
-} from '../src/hud/key-record.ts';
-import type { KeyFrame } from '../src/hud/key-record.ts';
+import { autoKeyFrames, keyOverlayFrames, recordKeys } from '../src/hud/key-record.ts';
+import type { KeyFrame, KeyRecord } from '../src/hud/key-record.ts';
 import { recordPlay } from '../src/hud/play-record.ts';
 import type { PlayRecord } from '../src/hud/play-record.ts';
 import { generateAutoInputs } from '../src/auto/auto.ts';
@@ -79,7 +74,6 @@ describe('recordPlay: hits and unstable rate', () => {
       { time: 2050, offset: 50, result: 100 },
       { time: 3100, offset: 100, result: 50 },
     ]);
-    expect(play.urTimeBase).toBe('beatmap');
     expect(play.client).toBe('stable');
     expect(play.endTime).toBe(3100);
   });
@@ -109,8 +103,6 @@ describe('recordPlay: hits and unstable rate', () => {
     expect(lazer.hits.map((hit) => hit.offset)).toEqual([-15, 15]);
     expect(stable.clockRate).toBe(1.5);
     expect(lazer.clockRate).toBe(1.5);
-    expect(stable.urTimeBase).toBe('beatmap');
-    expect(lazer.urTimeBase).toBe('real');
     expect(unstableRate(stable, 2015)).toBeCloseTo(150, 10);
     expect(unstableRate(lazer, 2015)).toBeCloseTo(100, 10);
   });
@@ -176,6 +168,9 @@ describe('recordPlay: hits and unstable rate', () => {
     expect(recentHits(play, 6005, 8000, 2).map((hit) => hit.offset)).toEqual([5, 4]);
     // 2.5 s back from 6500: the hits after 4000.
     expect(recentHits(play, 6500, 2500, 20).map((hit) => hit.offset)).toEqual([5, 4, 3]);
+    // A hit exactly `windowMs` old is out: the window is open at its far end.
+    expect(recentHits(play, 6502, 2500, 20).map((hit) => hit.offset)).toEqual([5, 4, 3]);
+    expect(recentHits(play, 6503, 2500, 20).map((hit) => hit.offset)).toEqual([5, 4]);
   });
 });
 
@@ -250,6 +245,19 @@ describe('recordPlay: seeking', () => {
   });
 });
 
+/** Every press as [key, down time, counted], in the order the keys went down. */
+function pressList(record: KeyRecord): [number, number, boolean][] {
+  return ([0, 1] as const)
+    .flatMap((key) =>
+      record.presses[key].map((press, index): [number, number, boolean] => [
+        key,
+        press.down,
+        press.count > (record.presses[key][index - 1]?.count ?? 0),
+      ]),
+    )
+    .sort((a, b) => a[1] - b[1]);
+}
+
 describe('recordKeys', () => {
   /** A key frame with the left (L), right (R) or no key at `time`. */
   function keys(time: number, held: '' | 'L' | 'R' | 'LR', keyboard = true): KeyFrame {
@@ -258,7 +266,7 @@ describe('recordKeys', () => {
 
   // The first object at 4000 with preempt 600: counting starts at 2000. A
   // break from 5000 to 8000 stops it from 5000 to 7675; one of 600 ms
-  // (8500 to 9100) is too short to stop it.
+  // (8500 to 9100) is too short to stop it: a press at 8600 counts.
   const BREAKS = {
     events: ['2,5000,8000', '2,8500,9100'],
     hitObjects: ['100,100,4000,1,0', '100,100,8200,1,0', '100,100,9500,1,0'],
@@ -267,10 +275,10 @@ describe('recordKeys', () => {
 
   it('counts only from the start of the gameplay, outside breaks and up to the end', () => {
     const beatmap = makeMap(BREAKS);
-    const times = [1999, 2000, 4990, 5000, 6000, 7675, 7676, 8800, 9500, 9501];
+    const times = [1999, 2000, 4990, 5000, 6000, 7675, 7676, 8600, 8800, 9500, 9501];
     const frames = times.flatMap((time) => [keys(time, 'L'), keys(time + 0.5, '')]);
-    const presses = recordKeys(frames, beatmap, play).presses;
-    expect(presses.map((press) => [press.down, press.counted])).toEqual([
+    const presses = pressList(recordKeys(frames, beatmap, play));
+    expect(presses.map(([, down, counted]) => [down, counted])).toEqual([
       [1999, false],
       [2000, true],
       [4990, true],
@@ -278,6 +286,7 @@ describe('recordKeys', () => {
       [6000, false],
       [7675, false],
       [7676, true],
+      [8600, true],
       [8800, true],
       [9500, true],
       [9501, false],
@@ -290,7 +299,7 @@ describe('recordKeys', () => {
     const beatmap = { ...map, difficulty: { ...map.difficulty, preempt: 2500 } };
     const frames = [keys(499, 'L'), keys(500, ''), keys(500, 'R')];
     const record = recordKeys(frames, beatmap, { client: 'lazer', endTime: null });
-    expect(record.presses.map((press) => press.counted)).toEqual([false, true]);
+    expect(pressList(record).map(([, , counted]) => counted)).toEqual([false, true]);
   });
 
   it('lights a key whenever it is held, counted or not, and looks up any time', () => {
@@ -346,15 +355,18 @@ describe('recordKeys', () => {
   });
 
   it('reads the keys of replay frames, K1 and M1 as one key', () => {
-    const frames = replayKeyFrames(
+    const frames = keyOverlayFrames(
       {
+        client: 'stable',
+        mods: [],
         frames: [
           { time: 10, x: 0, y: 0, buttons: ReplayButton.M1 | ReplayButton.K1 },
           { time: 20, x: 0, y: 0, buttons: ReplayButton.M2 },
           { time: 30, x: 0, y: 0, buttons: ReplayButton.Smoke },
         ],
       },
-      24,
+      [],
+      { timeOffset: 24, showAssistClicks: true },
     );
     expect(frames).toEqual([
       { time: 34, left: true, right: false, keyboard: true },
@@ -368,36 +380,82 @@ describe('recordKeys', () => {
     const frames = framesFromInputs(generateAutoInputs(beatmap));
     const record = recordKeys(autoKeyFrames(frames), beatmap, { client: 'stable', endTime: 3000 });
     expect(record.labels).toEqual(['K1', 'K2']);
-    expect(record.presses.map((press) => [press.key, press.down])).toEqual([
+    expect(pressList(record).map(([key, down]) => [key, down])).toEqual([
       [0, 1000],
       [1, 2000],
       [0, 3000],
     ]);
   });
 
-  it("leaves out stable Relax's added clicks unless asked to show them", () => {
-    const rules = createRules({ client: 'stable', mods: applied('RX') });
-    const beatmap = makeMap(THREE, rules.mods);
-    // A Relax replay holds no keys; the cursor rests on the circles.
-    const raw = Array.from({ length: 400 }, (_, index) => ({
-      time: 800 + index * 10,
-      x: 100,
-      y: 100,
-      buttons: 0,
-    }));
-    const engineFrames = raw.map((entry) => frame(entry.time, [], entry.x, entry.y));
-    const assisted = assistedFrames(engineFrames, beatmap, rules, 'stable');
-    const { record: played } = recordPlay(
-      createGame(beatmap, { rules, cursor: { x: 100, y: 100 } }),
-      assisted,
-    );
-    expect(played.hits).toHaveLength(3);
+  describe('which keys a replay shows (backlog F21)', () => {
+    /** A replay whose recorded keys hold the left key from 1000 to 1050. */
+    const recorded = [
+      { time: 1000, x: 100, y: 100, buttons: ReplayButton.M1 },
+      { time: 1050, x: 100, y: 100, buttons: 0 },
+    ];
+    /** Frames it is played with that add a click of the right key. */
+    const played = [frame(1000, ['left']), frame(1050), frame(2000, ['right']), frame(2050)];
+    const shows = (client: 'stable' | 'lazer', mods: string[], showAssistClicks: boolean) =>
+      keyOverlayFrames({ client, mods: applied(...mods), frames: recorded }, played, {
+        timeOffset: 0,
+        showAssistClicks,
+      }).map((entry) => [entry.time, entry.left, entry.right]);
+    const asRecorded = [
+      [1000, true, false],
+      [1050, false, false],
+    ];
+    const asPlayed = [
+      [1000, true, false],
+      [1050, false, false],
+      [2000, false, true],
+      [2050, false, false],
+    ];
 
-    const recorded = recordKeys(replayKeyFrames({ frames: raw }), beatmap, played);
-    expect(recorded.presses).toEqual([]);
-    expect(recorded.labels).toEqual(['M1', 'M2']);
-    const shown = recordKeys(assistedKeyFrames(assisted), beatmap, played);
-    expect(shown.presses).toHaveLength(3);
-    expect(keyStateAt(shown, 1e9).counts[0] + keyStateAt(shown, 1e9).counts[1]).toBe(3);
+    it('shows the recorded keys by default, also for stable Relax', () => {
+      expect(shows('stable', [], false)).toEqual(asRecorded);
+      expect(shows('stable', ['RX'], false)).toEqual(asRecorded);
+    });
+
+    it('shows the played frames only for stable Relax with the option on', () => {
+      expect(shows('stable', ['RX'], true)).toEqual(asPlayed);
+      expect(shows('stable', ['HD'], true)).toEqual(asRecorded);
+      // Lazer records the keys its Relax pressed.
+      expect(shows('lazer', ['RX'], true)).toEqual(asRecorded);
+    });
+
+    it("leaves out a stable Relax replay's added clicks unless asked to show them", () => {
+      const rules = createRules({ client: 'stable', mods: applied('RX') });
+      const beatmap = makeMap(THREE, rules.mods);
+      // A Relax replay holds no keys; the cursor rests on the circles.
+      const raw = Array.from({ length: 400 }, (_, index) => ({
+        time: 800 + index * 10,
+        x: 100,
+        y: 100,
+        buttons: 0,
+      }));
+      const engineFrames = raw.map((entry) => frame(entry.time, [], entry.x, entry.y));
+      const assisted = assistedFrames(engineFrames, beatmap, rules, 'stable');
+      const { record: playedRecord } = recordPlay(
+        createGame(beatmap, { rules, cursor: { x: 100, y: 100 } }),
+        assisted,
+      );
+      expect(playedRecord.hits).toHaveLength(3);
+      const replay = { client: 'stable', mods: rules.mods, frames: raw } as const;
+      const options = { timeOffset: 0, showAssistClicks: false };
+
+      const keysOf = (showAssistClicks: boolean) =>
+        recordKeys(
+          keyOverlayFrames(replay, assisted, { ...options, showAssistClicks }),
+          beatmap,
+          playedRecord,
+        );
+      const hidden = keysOf(false);
+      expect(pressList(hidden)).toEqual([]);
+      expect(hidden.labels).toEqual(['M1', 'M2']);
+      const shown = keysOf(true);
+      expect(pressList(shown)).toHaveLength(3);
+      const counts = keyStateAt(shown, 1e9).counts;
+      expect(counts[0] + counts[1]).toBe(3);
+    });
   });
 });

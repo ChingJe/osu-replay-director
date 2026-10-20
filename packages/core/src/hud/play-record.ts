@@ -17,7 +17,7 @@ import { playFrames } from '../game/playback.ts';
 import type { GameEvent, GameFrame, TimingResult } from '../game/types.ts';
 import { hitCounts } from '../rules/results.ts';
 import type { BaseResult, HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
-import type { HitWindows, RulesClient } from '../rules/types.ts';
+import type { RulesClient } from '../rules/types.ts';
 
 /** A circle or slider head hit by a click. */
 export interface HitRecord {
@@ -43,19 +43,17 @@ export interface PlayRecord {
    * with hit windows, hit).
    */
   readonly hits: readonly HitRecord[];
-  /** The unstable rate once `hits[i]` is in, for every `i`. */
+  /**
+   * The unstable rate once `hits[i]` is in, for every `i`: in beatmap time
+   * for stable (a DT play shows 1.5 times its real spread), in real time
+   * for lazer (since 2023.1130.0), whose errors are divided by the clock
+   * rate.
+   */
   readonly unstableRates: readonly number[];
   /** The 300s, 100s, 50s and misses so far, at every time they change, in time order. */
   readonly counts: readonly CountsEntry[];
-  /** The hit windows of the play (the scale of the hit error bar). */
-  readonly hitWindows: Readonly<HitWindows>;
   /** Beatmap ms per real ms (DT, HT and their speed setting). */
   readonly clockRate: number;
-  /**
-   * The unit of the unstable rate: stable measures beatmap time (a DT play
-   * shows 1.5 times its real spread), lazer real time (since 2023.1130.0).
-   */
-  readonly urTimeBase: 'beatmap' | 'real';
   /** The client whose rules judged the play. */
   readonly client: RulesClient;
   /** When the play ended: the last judgement or the fail; null when neither came. */
@@ -75,8 +73,6 @@ export interface RecordedPlay {
  */
 export function recordPlay(game: Game, frames: readonly GameFrame[]): RecordedPlay {
   const events = playFrames(game, frames);
-  const hitWindows = game.hitWindows;
-  const urTimeBase = game.rules.client === 'lazer' ? 'real' : 'beatmap';
 
   const hits: HitRecord[] = [];
   const changes: { time: number; result: BaseResult }[] = [];
@@ -95,16 +91,14 @@ export function recordPlay(game: Game, frames: readonly GameFrame[]): RecordedPl
   hits.sort((a, b) => a.time - b.time);
   changes.sort((a, b) => a.time - b.time);
 
-  const rate = urTimeBase === 'real' && game.clockRate > 0 ? game.clockRate : 1;
+  const rate = game.rules.client === 'lazer' && game.clockRate > 0 ? game.clockRate : 1;
   return {
     events,
     record: {
       hits,
       unstableRates: unstableRates(hits, rate),
       counts: cumulativeCounts(changes),
-      hitWindows,
       clockRate: game.clockRate,
-      urTimeBase,
       client: game.rules.client,
       endTime,
     },

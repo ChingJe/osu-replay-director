@@ -6,14 +6,13 @@
 
 import {
   assistedFrames,
-  assistedKeyFrames,
   autoKeyFrames,
   beatmapEndTime,
   createGame,
   createRules,
   hasMod,
+  keyOverlayFrames,
   replayFrames,
-  replayKeyFrames,
   resolveComboColours,
 } from '@ord/core';
 import type {
@@ -177,13 +176,10 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         rules,
         replay.client,
       );
-      // The keys the replay records, unless the clicks of stable's Relax
-      // (which it does not record) are asked for.
-      const relaxClicks =
-        options.showAssistClicks === true && replay.client === 'stable' && hasMod(rules.mods, 'RX');
-      keyFrames = relaxClicks
-        ? assistedKeyFrames(frames)
-        : replayKeyFrames(replay, beatmap.timeOffset);
+      keyFrames = keyOverlayFrames(replay, frames, {
+        timeOffset: beatmap.timeOffset,
+        showAssistClicks: options.showAssistClicks ?? false,
+      });
     }
     // A replay's cursor starts where its first frame is; Auto's at the centre.
     const first = replay === null ? undefined : frames[0]?.position;

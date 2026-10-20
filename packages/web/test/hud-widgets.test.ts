@@ -218,7 +218,7 @@ describe("the widgets' score, accuracy and combo", () => {
 });
 
 describe('the values handed to the widgets', () => {
-  const keys: KeyRecord = { presses: [], byKey: [[], []], labels: ['M1', 'M2'] };
+  const keys: KeyRecord = { presses: [[], []], labels: ['M1', 'M2'] };
   const play = (clockRate: number): PlayRecord => ({
     hits: [
       { time: 1000, offset: -10, result: 300 },
@@ -229,9 +229,7 @@ describe('the values handed to the widgets', () => {
       { time: 1000, counts: { count300: 1, count100: 0, count50: 0, countMiss: 0 } },
       { time: 2000, counts: { count300: 1, count100: 1, count50: 0, countMiss: 0 } },
     ],
-    hitWindows: WINDOWS,
     clockRate,
-    urTimeBase: 'beatmap',
     client: 'stable',
     endTime: 2000,
   });

@@ -78,7 +78,7 @@ export function keyStateAt(record: KeyRecord, time: number): KeyState {
     const last = presses[count - 1]!;
     return [time < last.up, last.count];
   };
-  const [leftDown, leftCount] = state(record.byKey[0]);
-  const [rightDown, rightCount] = state(record.byKey[1]);
+  const [leftDown, leftCount] = state(record.presses[0]);
+  const [rightDown, rightCount] = state(record.presses[1]);
   return { down: [leftDown, rightDown], counts: [leftCount, rightCount] };
 }
