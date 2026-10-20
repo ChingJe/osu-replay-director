@@ -83,8 +83,7 @@ export interface SessionOptions {
   frames: readonly GameFrame[];
   /**
    * The keys the key overlay shows, in time order: a replay's recorded keys,
-   * or the frames' own (see `replayKeyFrames`, `assistedKeyFrames`,
-   * `autoKeyFrames`).
+   * or the frames' own (see `keyOverlayFrames`, `autoKeyFrames`).
    */
   keyFrames: readonly KeyFrame[];
   /**

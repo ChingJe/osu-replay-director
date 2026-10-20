@@ -387,7 +387,7 @@ describe('recordKeys', () => {
     ]);
   });
 
-  describe('which keys a replay shows (backlog F21)', () => {
+  describe('which keys a replay shows', () => {
     /** A replay whose recorded keys hold the left key from 1000 to 1050. */
     const recorded = [
       { time: 1000, x: 100, y: 100, buttons: ReplayButton.M1 },
