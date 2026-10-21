@@ -20,6 +20,8 @@
   --color-switch-track: #3a4150;
   --color-switch-track-hover: #474f61;
   --color-switch-knob: #c9cfdb;
+  --color-slider-track: #3a4150;
+  --color-slider-thumb: #ffffff;
   --color-kbd-on-fill: rgba(255, 255, 255, 0.14);
   --color-kbd-on-fill-border: rgba(255, 255, 255, 0.22);
   /* text */
@@ -90,6 +92,9 @@
   --color-transition-ff: #c6a2ff;
   --color-transition-card: #efc659;
   --color-transition-fade: #8a93a6;
+  /* where players are, on the natural cursor's option sliders */
+  --color-players-band: rgba(95, 212, 154, 0.3);
+  --color-players-tick: #5fd49a;
   /* layout editor element groups + guides */
   --color-group-gameplay: #6fe0c0;
   --color-group-ours: var(--color-accent);

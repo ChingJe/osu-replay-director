@@ -5,37 +5,44 @@
  * Measured on top players (real time):
  *
  * - Up to about 220 ms the cursor flows from hit to hit in one move.
- * - Longer gaps: it leaves quickly (15 % of the way after about a fifth of
- *   the gap, at most about 180 ms), is fastest at about 0.4 of the move,
- *   and is inside the circle for about 0.4 of the gap before the press (at
- *   most about 170 ms); the last move takes about 260 ms from its onset.
- *   Paths bow by about 0.043 of their length (median), more on slow moves.
- * - While waiting, the cursor is now quiet, now active (see `idle`), and
- *   gets part of the way towards the next object, also before it appears:
- *   43 % of the way when it appears (median; 22 % and 62 % at the
- *   quartiles). In a long wait it sets off soon after it is let go and then
- *   stays about there, even through waits of several seconds. That
- *   anticipation comes from the rhythm and from knowing the map, not from
- *   seeing the object: its direction is off by about 20 degrees (median),
- *   and the direction changes visibly once the object is there.
+ * - Longer gaps: it carries on from the hit into a wait of one kind (see
+ *   `waits.ts`), then makes the last move to the object: fastest at about
+ *   0.4 of it, inside the circle for about 0.4 of the gap before the press
+ *   (at most about 170 ms); the last move takes about 260 ms from its onset.
+ * - While waiting, many get part of the way towards the next object, also
+ *   before it appears: 43 % of the way when it appears (median; 22 % and
+ *   62 % at the quartiles). That anticipation comes from the rhythm and
+ *   from knowing the map, not from seeing the object: its direction is off
+ *   by about 20 degrees (median), and the direction changes visibly once
+ *   the object is there.
  *
- * Before an object appears, the cursor here sets off towards a guess of
- * where it is (its direction and distance off at random), and never gets
- * more than `PROGRESS_CAP` of the way from where the object before left it
- * (players: 0.69 at the 90th percentile); it corrects towards the object
- * `REACTION` ms after it appears. An object already near the cursor
- * (within `CAP_FROM` radii) is not moved away from: the cursor rests there
- * and only twitches.
+ * Before an object appears, the cursor here heads for a guess of where it
+ * is (its direction and distance off at random), and never gets more than
+ * `NaturalTuning.progressCap` of the way from where the object before left
+ * it (0.6 by default; players get at most 0.53 of the way, median, and
+ * 0.89 at the 90th percentile); it corrects towards the object `REACTION`
+ * ms after it appears. An object already near the cursor (within
+ * `CAP_FROM` radii) is not moved away from further than
+ * `NaturalTuning.nearAway` radii (none by default), and one a few radii
+ * off only a little more (see `waitTowards`).
+ *
+ * Every move's shape comes from the velocities at its ends: no bow or turn
+ * is added (players' jumps run close to straight, curving slightly and
+ * irregularly, see `jitter.ts`), unless `NaturalTuning.jumpArc` asks for
+ * irregular arcs on the flowing moves.
  */
 
 import { clamp, lerp } from '../../math.ts';
+import { farArea, nearArea, openArea } from './area.ts';
+import type { Area } from './area.ts';
 import { streamShare } from './flow.ts';
-import { anticipation, flickTime, idle } from './idle.ts';
 import { table } from './interpolate.ts';
-import { add, capLength, len, mul, rotate, sub, unit } from './geometry.ts';
+import { add, len, mul, rotate, sub, unit } from './geometry.ts';
 import { hermiteMove, stateOf } from './pieces.ts';
-import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, inPlayfield, onPlayfield } from './playfield.ts';
-import { P_BOW, P_DWELL, P_GUESS, gauss, gauss2, naturalRandom } from './random.ts';
+import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, inPlayfield } from './playfield.ts';
+import { P_WARP, P_DWELL, P_GUESS, gauss, gauss2, naturalRandom } from './random.ts';
+import { moveTime } from './submoves.ts';
+import { planWait } from './waits.ts';
 import type { Context, Piece, State, Vec } from './types.ts';
 
 /** Longest gap (real ms) moved in one flowing move. */
@@ -43,83 +50,45 @@ const SINGLE_MOVE = 220;
 /** Real ms after an object appears before the cursor corrects towards it. */
 const REACTION = 120;
 /**
- * Most of the way (share) the cursor gets towards an object before it may
- * correct (players often get further: 0.76 and 0.92 of the way at the 75th
- * and 90th percentiles of the most they get in a wait).
+ * Arcs on flowing moves (`NaturalTuning.jumpArc` 1): their standard
+ * deviation as a share of the way (players' median arc is 0.034 of the
+ * way, some of it from the velocities at the ends), and the share of the
+ * arc of the move before taken off (players' arcs alternate a little: a
+ * correlation of -0.2 from one jump to the next).
  */
-export const PROGRESS_CAP = 0.6;
-/**
- * The coast after a hit: the share of its speed the cursor keeps at its
- * end, at most `COAST_FASTEST` px per real ms.
- */
-const COAST_KEEP = 0.4;
-const COAST_FASTEST = 0.6;
-/**
- * How long it coasts (real ms): median and log spread, at least
- * `COAST_SHORTEST`, at most `COAST_LONGEST` (`COAST_LONGEST_OFF` off the
- * playfield, where it soon turns back) and `COAST_SHARE` of the gap.
- */
-const COAST_MS = 60;
-const COAST_SPREAD = 0.9;
-const COAST_SHORTEST = 10;
-const COAST_LONGEST = 300;
-const COAST_LONGEST_OFF = 40;
-const COAST_SHARE = 0.3;
-/** The most of the way to the next object (share) the coast covers. */
-const COAST_WAY = 0.2;
-/** Below this speed (px per real ms) at the hit the coast shortens (to the shortest when stopped). */
-const COAST_FROM_SPEED = 0.5;
+const ARC_SPREAD = 0.04;
+const ARC_BACK = 0.4;
 /**
  * Ways shorter than `SLOW_WAY_UNTIL` radii (blended in over the radius
  * below) are moved slowly, over up to `SLOW_MOVE_LONGEST` real ms.
  */
 const SLOW_WAY_UNTIL = 4;
 const SLOW_MOVE_LONGEST = 700;
-/** How far (share of the way) inside the cap the anticipation rests at most. */
-const HOME_MARGIN = 0.08;
+/** How far (share of the way) inside the cap the anticipation heads at most. */
+const HOME_MARGIN = 0.04;
 /** The cap holds for objects at least this many radii from where the cursor was left. */
 const CAP_FROM = 2;
+/** Objects closer than this many radii keep the cursor from wandering far off (see `waitTowards`). */
+const BOUND_UNTIL = 4;
 /** Standard deviation (radians) of the guessed direction. */
 const GUESS_ANGLE = (24 * Math.PI) / 180;
 /** Standard deviation of the guessed distance (log). */
 const GUESS_DISTANCE = 0.25;
-/**
- * Flowing moves: the share kept of the end tangents' parts across the move,
- * and how late the turn into the hit comes (players' direction hardly turns
- * in the last 30 % of a move: about 10 degrees). The end tangent's part
- * across the move is weighted by `u^24` (`MoveShape.turnNearEnd`): 0.1 % at
- * three quarters of the time, 8 % at 90 %, 29 % at 95 %, so the turn falls
- * in the last few percent; with it the last 30 % turn 6 to 20 degrees on
- * fast jumps (players 7 to 12).
- */
-const ACROSS_KEPT = 0.4;
-const TURN_NEAR_END = 24;
+/** A wait shorter than this (real ms) is left out: the last move starts at once. */
+const SHORTEST_WAIT = 60;
 /**
  * Spread (standard deviation) of a flowing move's time warp from move to
  * move: players' fastest point lies at 0.25 to 0.75 of the move (10th to
- * 90th percentile), at 0.42 to 0.59 on average per player.
+ * 90th percentile), at 0.44 to 0.57 on average per player.
  */
 const WARP_SPREAD = 0.2;
 /**
- * The size of a move's own bow (share of the distance, median): moves under
- * `BOW_LONG_FROM` real ms, and longer ones (see `bend`).
+ * By a near object, where the first move of a wait heads: the share of
+ * the distance from the object it ends at (range), and how far round the
+ * object from where it was left (radians, standard deviation).
  */
-const BOW = 0.035;
-const BOW_LONG = 0.045;
-const BOW_LONG_FROM = 600;
-/**
- * When the bow peaks (share of the time, median and standard deviation):
- * players' paths stray more late in a move than early (0.033 of the
- * distance three quarters of the way, against 0.016 a quarter of the way,
- * median absolute), as the aim is corrected on the way in.
- */
-const BOW_AT = 0.46;
-const BOW_AT_SPREAD = 0.1;
-/** How soon a flowing move leaves its way in (see `MoveShape.turnNearStart`), by its length in radii. */
-const STRAIGHT_START: readonly [number, number][] = [
-  [2, 2],
-  [6, 6],
-];
+const NEAR_SHARE: readonly [number, number] = [0.3, 0.9];
+const NEAR_ANGLE = (70 * Math.PI) / 180;
 
 export interface Gap {
   /** Where and when the object before leaves the cursor. */
@@ -131,6 +100,12 @@ export interface Gap {
   readonly appear: number;
   /** Keys the randomness (the object's beatmap index). */
   readonly key: number;
+  /**
+   * Share of the asked-for arc (`NaturalTuning.jumpArc`) the move may take:
+   * less where either end turns back, so that a back-and-forth jump keeps
+   * a sharp cusp. 1 when left out.
+   */
+  readonly arcRoom?: number;
 }
 
 /** The pieces that take the cursor through a gap, in order, from `gap.exit.t` to `gap.hit.t`. */
@@ -149,79 +124,45 @@ export function planGap(context: Context, gap: Gap): Piece[] {
     // Where the move is fastest varies from move to move and player to player.
     const warp = clamp(
       jump *
-        (0.28 / (1 + (speedLength / (D0 + 1)) ** 2) +
+        (0.15 / (1 + (speedLength / (D0 + 1)) ** 2) +
           context.style.warpShift +
-          WARP_SPREAD * gauss(seed, key, P_BOW, 5)),
+          WARP_SPREAD * gauss(seed, key, P_WARP, 5)),
       -0.6,
       0.6,
     );
-    return [
-      hermiteMove(exit, hit, {
-        warp,
-        bend: jump * bend(context, gap, gReal),
-        bendAt: bendAt(context, gap),
-        tangentCap: D0 + 0.5 * R,
-        // Players run nearly straight between close hits and turn at them.
-        across: lerp(1, ACROSS_KEPT, jump),
-        turnNearEnd: jump * TURN_NEAR_END,
-        // Big jumps leave nearly straight for the target (the way in is not
-        // carried on): players' paths bulge evenly, peaking mid-move.
-        turnNearStart: jump * table(STRAIGHT_START, D0 / R),
-      }),
-    ];
+    const shape = { warp, tangentCap: D0 + 0.5 * R };
+    const arc = context.tuning.jumpArc * jump * (gap.arcRoom ?? 1);
+    if (!(arc > 0)) return [hermiteMove(exit, hit, shape)];
+    // Irregular arcs: to either side at random, a little against the move before.
+    const bend =
+      arc * ARC_SPREAD * (gauss(seed, key, P_WARP, 7) - ARC_BACK * gauss(seed, key - 1, P_WARP, 7));
+    const straight = hermiteMove(exit, hit, shape);
+    // The whole bow, at the middle (by time): `bend` across the way.
+    const across: Vec = [(exit.p[1] - hit.p[1]) * bend, (hit.p[0] - exit.p[0]) * bend];
+    const room = bowRoom((u) => straight.at(exit.t + u * g), across);
+    return [hermiteMove(exit, hit, { ...shape, bend: bend * room })];
   }
   const pieces: Piece[] = [];
-  // Carrying on after the hit, slowing down (players keep moving for a
-  // while after a hit: 33 ms before they first nearly rest, median, 370 ms
-  // at the 75th percentile; here 60 ms, median, at most 300 ms and a
-  // radius, shorter when it was barely moving), then waiting. That
-  // momentum may carry the cursor a little past the cap or away from a
-  // near object, as it does players'; the waiting that follows only never
-  // takes it further (see `waitTowards`). Off the playfield (a slider
-  // ending off it) it soon turns back.
-  const outside = !onPlayfield(exit.p);
-  // Barely moving at the hit, there is nothing to coast on: the waiting
-  // (which starts moving at once) takes over.
-  const moving = clamp((len(exit.v) * rate) / COAST_FROM_SPEED, 0, 1);
   // A short way with time to spare is taken slowly over most of the gap
   // (players are half way at 0.39 of it, median, on ways of 0.5 to 3 radii
-  // and gaps of 250 ms or more), not in a quick hop and a wait: hardly any
-  // coast first.
-  /** How short the way is: 1 up to `SLOW_WAY_UNTIL` - 1 radii, 0 from `SLOW_WAY_UNTIL`. */
+  // and gaps of 250 ms or more).
   const shortWay = clamp((SLOW_WAY_UNTIL * R - D0) / R, 0, 1);
-  const coastReal = clamp(
-    (1 - shortWay) * COAST_MS * moving * Math.exp(COAST_SPREAD * gauss(seed, key, P_DWELL, 2)),
-    COAST_SHORTEST,
-    Math.min(outside ? COAST_LONGEST_OFF : COAST_LONGEST, COAST_SHARE * gReal),
-  );
-  const coast = coastReal * rate;
-  // It carries on at a share of its speed (the waiting takes over from there).
-  const carry = outside
-    ? ([0, 0] as Vec)
-    : capLength(mul(exit.v, lerp(COAST_KEEP, 1, shortWay)), COAST_FASTEST / rate);
-  const coastEnd: State = {
-    t: exit.t + coast,
-    p: add(exit.p, capLength(mul(add(exit.v, carry), 0.5 * coast), Math.min(R, COAST_WAY * D0))),
-    v: carry,
-  };
-  pieces.push(hermiteMove(exit, coastEnd, { warp: 0, bend: 0, tangentCap: R }));
-  const ts = coastEnd.t;
   const dwellWanted = Math.min(0.2 * gReal, 90) * rate;
   const moveWanted = Math.min(0.75 * gReal, lerp(240, SLOW_MOVE_LONGEST, shortWay)) * rate;
   const known = gap.appear + REACTION * rate;
-  let tm = Math.max(ts, hit.t - dwellWanted - moveWanted);
-  if (known > ts) tm = Math.max(tm, Math.min(known, hit.t - 130 * rate), gap.appear);
+  let tm = Math.max(exit.t, hit.t - dwellWanted - moveWanted);
+  if (known > exit.t) tm = Math.max(tm, Math.min(known, hit.t - 130 * rate), gap.appear);
   // From off the playfield (a slider ending off it), a wait too short to
   // come back unhurried is left out: the last move takes the cursor on
-  // from there in all the time there is, rather than in what is left after
-  // a hurried return.
-  const off = len(sub(inPlayfield(coastEnd.p), coastEnd.p));
-  if (off > 0.5 && tm - ts < flickTime(off) * rate) tm = ts;
+  // from there in all the time there is.
+  const off = len(sub(inPlayfield(exit.p), exit.p));
+  if (off > 0.5 && tm - exit.t < moveTime(off) * rate) tm = exit.t;
+  if (tm - exit.t < SHORTEST_WAIT * rate) tm = exit.t;
   const available = hit.t - tm;
   const dwell = clamp(available - moveWanted, Math.min(30 * rate, available / 4), dwellWanted);
-  let from: State = coastEnd;
-  if (tm - ts > 1) {
-    const waiting = waitTowards(context, gap, coastEnd, tm, known);
+  let from: State = exit;
+  if (tm > exit.t) {
+    const waiting = waitTowards(context, gap, tm, known);
     pieces.push(waiting);
     from = stateOf(waiting, tm);
   }
@@ -236,157 +177,149 @@ export function planGap(context: Context, gap: Gap): Piece[] {
   );
   const arrival: State = { t: hit.t - dwell, p: add(hit.p, settle), v: [0, 0] };
   const distance = len(sub(arrival.p, from.p));
-  pieces.push(
-    hermiteMove(from, arrival, {
-      warp: 0.3,
-      bend: bend(context, gap, gReal),
-      bendAt: bendAt(context, gap),
-      tangentCap: distance + 0.5 * R,
-    }),
-  );
-  pieces.push(hermiteMove(arrival, hit, { warp: 0, bend: 0, tangentCap: 0.5 * R }));
+  pieces.push(hermiteMove(from, arrival, { warp: 0.3, tangentCap: distance + 0.5 * R }));
+  pieces.push(hermiteMove(arrival, hit, { warp: 0, tangentCap: 0.5 * R }));
   return pieces;
 }
 
 /**
- * Waiting from `start` (the end of the coast after the hit) until `tm`:
- * quiet and active by turns (see `idle`), part of the way towards the
- * object (a guess of it until it is known at `known`), never past
- * `PROGRESS_CAP` of the way from where the object before left the cursor,
- * and near an object that is near (within `CAP_FROM` radii).
+ * Waiting from the exit until `tm` (see `planWait`), in the area allowed
+ * (see `area.ts`) and heading first for the anticipation (a guess of the
+ * object until it is known at `known`).
  *
  * Whether the object is near is judged from where the object before left
- * the cursor (a circle's press, a slider's end), not from where the coast
- * took it, so the coast does not change it. It is near when it is near
- * that point or that point pulled into the playfield (from where the cap
- * of a far object counts): a slider may end off the playfield beside an
- * object either on it or off it. Near, the cursor is kept within the distance the coast
- * left it at: it may have carried the cursor away a little, and from there
- * on it is never further.
+ * the cursor (a circle's press, a slider's end) and from that point pulled
+ * into the playfield (from where the cap of a far object counts): a slider
+ * may end off the playfield beside an object either on it or off it.
  */
-function waitTowards(context: Context, gap: Gap, start: State, tm: number, known: number): Piece {
-  const { run, seed } = context;
+function waitTowards(context: Context, gap: Gap, tm: number, known: number): Piece {
+  const { run, seed, rate } = context;
   const R = run.radius;
-  const { key } = gap;
-  // From within the playfield when it was left off it (a slider ending off it).
-  const origin = inPlayfield(gap.exit.p);
+  const { key, exit } = gap;
+  const origin = inPlayfield(exit.p);
   const distance = len(sub(gap.centre, origin));
-  const close = Math.min(len(sub(gap.centre, gap.exit.p)), distance) < CAP_FROM * R;
-  let limit = inPlayfield;
-  let home: Vec | null = null;
-  if (close) {
-    // Not away from it: within the distance it was left at (or half a
-    // radius), and within the playfield or, for an object off it, as far
-    // off as the object is.
-    const area = (q: Vec): Vec => [
-      clamp(q[0], Math.min(0, gap.centre[0]), Math.max(PLAYFIELD_WIDTH, gap.centre[0])),
-      clamp(q[1], Math.min(0, gap.centre[1]), Math.max(PLAYFIELD_HEIGHT, gap.centre[1])),
-    ];
-    const reach = Math.max(len(sub(gap.centre, area(start.p))), 0.5 * R);
-    limit = (q) => towards(gap.centre, area(q), reach);
+  const nearest = Math.min(len(sub(gap.centre, exit.p)), distance);
+  let area: Area;
+  let home: Vec;
+  if (nearest < CAP_FROM * R) {
+    const away = context.tuning.nearAway * R;
+    // (Left off the playfield, it counts from where it comes back on.)
+    area = nearArea(gap.centre, Math.max(nearest, 0.5 * R) + away);
+    // Anywhere about the object no further than it was left (players move
+    // around a near object as much as a far one, 2 radii and more), or as
+    // much further as the tuning allows.
+    const share = lerp(NEAR_SHARE[0], NEAR_SHARE[1], naturalRandom(seed, key, P_GUESS, 10));
+    const angle = NEAR_ANGLE * gauss(seed, key, P_GUESS, 2);
+    home = add(gap.centre, mul(rotate(sub(exit.p, gap.centre), angle), share));
+    if (away > 0) {
+      // Sometimes away from the object and back, mostly a little.
+      const out = away * naturalRandom(seed, key, P_GUESS, 11) ** 2;
+      const from = sub(home, gap.centre);
+      home = add(gap.centre, mul(len(from) > 1e-6 ? unit(from) : [1, 0], len(from) + out));
+    }
   } else {
-    const way = unit(sub(gap.centre, origin));
-    /** `q` within the playfield and at most `share` of the way along (towards the origin). */
-    const within = (q: Vec, share: number): Vec => {
-      const r = inPlayfield(q);
-      const along = (r[0] - origin[0]) * way[0] + (r[1] - origin[1]) * way[1];
-      const most = share * distance;
-      // Back towards the origin (within the playfield too, as both ends are).
-      return along > most ? add(origin, mul(sub(r, origin), most / along)) : r;
-    };
-    limit = (q) => within(q, PROGRESS_CAP);
-    const share = anticipation(naturalRandom(seed, key, P_GUESS, 3), PROGRESS_CAP);
+    const cap = context.tuning.progressCap;
+    // Within a few radii: no further away than it was left (counted as for
+    // a near object), give or take what a near object allows, with more
+    // freedom the further the object is, none left at `BOUND_UNTIL`. The
+    // bound meets the near one at `CAP_FROM`, so a cursor left just past it
+    // does not wander off from an object that is near in effect.
+    let reach = Infinity;
+    const past = nearest - CAP_FROM * R;
+    const span = (BOUND_UNTIL - CAP_FROM) * R;
+    if (past < span) {
+      const freedom = past / (1 - past / span);
+      reach = nearest + Math.max(context.tuning.nearAway * R, freedom);
+    }
+    area = farArea(origin, gap.centre, cap, reach);
+    const share = Math.min(cap - HOME_MARGIN, anticipation(naturalRandom(seed, key, P_GUESS, 10)));
     let off = 0;
     let far = 1;
-    if (known > start.t) {
+    if (known > exit.t) {
       // Not seen yet: a guess, off in direction and distance.
       off = GUESS_ANGLE * gauss(seed, key, P_GUESS, 0);
       far = Math.exp(GUESS_DISTANCE * gauss(seed, key, P_GUESS, 1));
     }
     // `share` is players' progress (by the distance left): the point that
     // much nearer the object, seen from the object `off` to one side.
-    // It rests clear of the cap: resting on the cap's line, every move
-    // away from the origin would stop against it at once.
-    home = within(
-      add(gap.hit.p, mul(rotate(sub(origin, gap.hit.p), off), 1 - share * far)),
-      PROGRESS_CAP - HOME_MARGIN,
-    );
+    home = add(gap.hit.p, mul(rotate(sub(origin, gap.hit.p), off), 1 - share * far));
   }
-  return idle(context, {
-    from: start,
+  const lengthReal = (gap.appear > exit.t ? gap.appear - exit.t : tm - exit.t) / rate;
+  return planWait(context, {
+    from: exit,
     t1: tm,
     key,
     stream: 0,
+    area,
     home,
-    limit,
-    calm: close,
-    appear: gap.appear,
-  });
-}
-
-/** `p`, or the point towards `centre` from it at most `reach` from `centre`. */
-function towards(centre: Vec, p: Vec, reach: number): Vec {
-  const d = len(sub(p, centre));
-  return d > reach ? add(centre, mul(sub(p, centre), reach / d)) : p;
+    lengthReal,
+    distanceR: nearest / R,
+  }).piece;
 }
 
 /**
- * The bow added to a move, to either side (see `bowSide`), plus
- * the player's own by the direction (see `NaturalStyle`). Players' jumps of
- * 4 radii or more run close to straight: the best arc over the middle of
- * the way is 0.031 to 0.034 of the distance (median, absolute; standard
- * deviation 0.05 within a replay), the rest of the deviation an irregular
- * wobble (see `motionJitter`) and the hooks at the ends.
+ * The progress towards the next object it heads for, as a share of the
+ * way, for a uniform draw `u`: the most of the way players get before it
+ * appears (0.12, 0.32, 0.53, 0.75 and 0.89 at the 10th, 25th, 50th, 75th
+ * and 90th percentiles), held under the cap by the caller.
  */
-function bend(context: Context, gap: Gap, gReal: number): number {
-  const { seed } = context;
-  const { key } = gap;
-  const median = gReal >= BOW_LONG_FROM ? BOW_LONG : BOW;
-  const size = Math.min(0.15, median * Math.exp(0.6 * gauss(seed, key, P_BOW, 0)));
-  // The player's own bow by direction on screen, and to one side.
-  const { style } = context;
-  const d = sub(gap.hit.p, gap.exit.p);
-  const own = style.pivotAmp * Math.cos(Math.atan2(d[1], d[0]) - style.pivotPhase) + style.bowBias;
-  return bowSide(context, gap) * size + own;
+function anticipation(u: number): number {
+  return table(
+    [
+      [0, -0.1],
+      [0.1, 0.12],
+      [0.25, 0.32],
+      [0.5, 0.53],
+      [0.75, 0.75],
+      [1, 0.95],
+    ],
+    u,
+  );
 }
 
-/** When a move's bow peaks (see `BOW_AT`). */
-function bendAt(context: Context, gap: Gap): number {
-  return BOW_AT + BOW_AT_SPREAD * gauss(context.seed, gap.key, P_BOW, 7);
-}
+/** Points along a move where `bowRoom` checks the bow. */
+const BOW_CHECKS = 32;
 
 /**
- * +1 or -1: the side it bows to, at random. (Players' arcs over the middle
- * of a jump go to either side about evenly, whichever side the objects
- * before and after lie on: 52 % away from the object after when both lie
- * on the same side, 54 % when they lie on opposite sides.)
+ * The share (0 to 1) of a bow that keeps a move (`at`, by the share of its
+ * time; `across` the bow at the middle, see `hermiteMove`) within the
+ * playfield everywhere along it, which leaves the edge margin for the
+ * hand's wobble on top (it follows the path's direction, so a bowed path
+ * near an edge wobbles towards it). Where the move runs off the playfield
+ * already (a fast end overshooting), the bow may not take it further off
+ * than it is.
  */
-function bowSide(context: Context, gap: Gap): number {
-  return naturalRandom(context.seed, gap.key, P_BOW, 3) < 0.5 ? 1 : -1;
+function bowRoom(at: (u: number) => Vec, across: Vec): number {
+  let room = 1;
+  const limits = [PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT];
+  for (let j = 1; j < BOW_CHECKS; j++) {
+    const u = j / BOW_CHECKS;
+    const p = at(u);
+    const share = 64 * (u * (1 - u)) ** 3;
+    for (const axis of [0, 1]) {
+      const o = across[axis]! * share;
+      const lo = Math.min(0, p[axis]!);
+      const hi = Math.max(limits[axis]!, p[axis]!);
+      if (o > 0) room = Math.min(room, (hi - p[axis]!) / o);
+      else if (o < 0) room = Math.min(room, (lo - p[axis]!) / o);
+    }
+  }
+  return clamp(room, 0, 1);
 }
 
-/** Resting after the last object: coasting to rest, then waiting (see `idle`) for `duration` ms. */
+/** Resting after the last object: a wait (see `planWait`) of `duration` ms. */
 export function planRest(context: Context, exit: State, duration: number, key: number): Piece[] {
-  const { run, rate } = context;
-  const coast = 40 * rate;
-  const coastEnd: State = {
-    t: exit.t + coast,
-    p: add(exit.p, capLength(mul(exit.v, 0.5 * coast), 0.5 * run.radius)),
-    v: [0, 0],
-  };
   return [
-    hermiteMove(exit, coastEnd, { warp: 0, bend: 0, tangentCap: run.radius }),
-    idle(context, {
-      from: coastEnd,
-      t1: exit.t + Math.max(duration, coast + 1),
+    planWait(context, {
+      from: exit,
+      t1: exit.t + Math.max(duration, context.rate),
       key,
       // Its own draws: the wait before the same object uses stream 0.
       stream: 1,
+      area: openArea(),
       home: null,
-      limit: inPlayfield,
-      calm: false,
-      // Nothing comes next.
-      appear: Number.POSITIVE_INFINITY,
-    }),
+      lengthReal: duration / context.rate,
+      distanceR: Number.POSITIVE_INFINITY,
+    }).piece,
   ];
 }

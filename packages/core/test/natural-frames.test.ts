@@ -13,6 +13,7 @@ import { createRules } from '../src/rules/create.ts';
 import { expectPerfect, moves } from './auto-cursor-checks.ts';
 import { makeMap } from './game-helpers.ts';
 import { applied } from './mods.ts';
+import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural-tuning.ts';
 
 // The natural cursor's frames: like a replay's between objects, exact on objects.
 
@@ -64,10 +65,11 @@ describe("the natural cursor's frames", () => {
       if (period === 1 && fast.length < 6) fast.push(seed);
     }
     /**
-     * Share of the frames 1.5 to 7.5 ms after the one before at the same
-     * spot, while the cursor moves (from the frame before to the one after).
+     * The frames 1.5 to 7.5 ms after the one before at the same spot, and
+     * all those frames, while the cursor moves (from the frame before to the
+     * one after).
      */
-    const repeated = (seed: number): number => {
+    const repeated = (seed: number): [same: number, close: number] => {
       const list = between(moves(generateAutoInputs(wait, { cursor: { style: 'natural', seed } })));
       let close = 0;
       let same = 0;
@@ -78,13 +80,19 @@ describe("the natural cursor's frames", () => {
         close++;
         if (a.x === b.x && a.y === b.y) same++;
       }
-      return same / Math.max(1, close);
+      return [same, close];
+    };
+    // Over the seeds together (a calm wait has few frames that move).
+    const share = (seeds: readonly number[]): number => {
+      const [same, close] = seeds.map(repeated).reduce(([a, b], [c, d]) => [a + c, b + d], [0, 0]);
+      expect(close).toBeGreaterThan(30);
+      return same / close;
     };
     // Frames within one report of the frame before often show the same
     // report; with a pen reporting every ms, hardly ever (where it stops
     // dead).
-    for (const seed of slow) expect(repeated(seed), `seed ${seed}`).toBeGreaterThan(0.1);
-    for (const seed of fast) expect(repeated(seed), `seed ${seed}`).toBeLessThan(0.06);
+    expect(share(slow)).toBeGreaterThan(0.1);
+    expect(share(fast)).toBeLessThan(0.06);
   });
 
   it('come about 60 a second, with another frame in between now and then', () => {
@@ -170,6 +178,13 @@ describe("the natural cursor's slider heads", () => {
     }
   }, 120_000);
 
+  /**
+   * The defaults, and the tuning that strays furthest from the ball at a
+   * slider's start: the loosest follow, the fastest arrival and the widest
+   * scatter together.
+   */
+  const TRACKING_TUNINGS = [{}, { followSlack: 1.6, arriveSpeed: 1.6, scatter: 1.8 }];
+
   it('presses curved kick sliders within reach of the ball as either client tracks it', () => {
     // Half circles back towards the head (perfect circles, which stable cuts
     // into chords of its own) and zigzags, 0.3 to 0.9 radii across, over
@@ -186,7 +201,7 @@ describe("the natural cursor's slider heads", () => {
       ],
     };
     const cases = [
-      ['arc', [0.3, 0.45, 0.6]],
+      ['arc', [0.3, 0.45, 0.6, 0.9]],
       ['zig', [0.6, 0.75, 0.9]],
     ] as const;
     for (const cs of [5, 7]) {
@@ -225,11 +240,13 @@ describe("the natural cursor's slider heads", () => {
                 playInputs(game, generateAutoInputs(map, { cursor: { style: 'lazer' }, mods }));
                 if (game.counts.count300 !== map.hitObjects.length) continue;
                 for (let seed = 1; seed <= 4; seed++) {
-                  const inputs = generateAutoInputs(map, {
-                    cursor: { style: 'natural', seed },
-                    mods,
-                  });
-                  expectPerfect(map, inputs, { rules });
+                  for (const tuning of TRACKING_TUNINGS) {
+                    const inputs = generateAutoInputs(map, {
+                      cursor: { style: 'natural', seed, tuning },
+                      mods,
+                    });
+                    expectPerfect(map, inputs, { rules });
+                  }
                 }
               }
             }
@@ -275,6 +292,7 @@ describe("the natural cursor's press on a slider head", () => {
         seed: 1,
         rate: 1,
         style: naturalStyle(1),
+        tuning: NATURAL_TUNING_DEFAULTS,
       };
       return pressSpot(context, 0, [200 - 0.5 * R, 205], 1000);
     };

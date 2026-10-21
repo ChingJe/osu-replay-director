@@ -172,15 +172,14 @@ export function outsidePlayfield(beatmap: ProcessedBeatmap, inputs: readonly Gam
  *   got towards it when it appears (a share of the way, by the distance
  *   left, as players' is measured);
  * - `maxProgress`: the most of the way it gets before it appears, measured
- *   as the natural cursor caps it: along the line from `start` (pulled into
- *   the playfield, for a slider ending off it) towards the object, for
- *   objects far: `minStart` radii or more both from `start` and from it
- *   pulled into the playfield. The cap itself
- *   counts from where the cursor left the object before, which for a
- *   short slider is right after its last scoring point rather than its
- *   end, and the coast right after leaving (up to a radius) may carry the
- *   cursor past it before the wait brings it back: after short sliders and
- *   for objects only a few radii away this measure can exceed the cap;
+ *   as the natural cursor caps it: along the line from where the cursor
+ *   left the object before (pulled into the playfield, for a slider ending
+ *   off it) towards the object, for objects far: `minStart` radii or more
+ *   both from that point and from it pulled into the playfield. A slider
+ *   may be left anywhere from right after its last scoring point to its
+ *   end, so for a slider each point the cursor was at over that time is
+ *   tried as where it left: the object is far only from all of them, and
+ *   the progress counts from the one it is least from;
  * - `angles`: where it got at least a tenth of the way, how far off (degrees)
  *   the direction of that motion is;
  * - `away`: for near objects (not far), the most the cursor's
@@ -215,9 +214,18 @@ export function beforeAppearing(
     const centre = object.stackedPosition;
     const start = at(done);
     const d0 = Math.hypot(centre.x - start.x, centre.y - start.y);
-    const origin = { x: clamp(start.x, 0, 512), y: clamp(start.y, 0, 384) };
-    const way = { x: centre.x - origin.x, y: centre.y - origin.y };
-    const length = Math.hypot(way.x, way.y);
+    // Where the cursor may have left the object before (see `maxProgress`).
+    const leftAt: Vec2[] = [start];
+    if (before.kind === 'slider') {
+      for (let t = sliderLastPoint(before) + 1; t < done; t += 4) leftAt.push(at(t));
+    }
+    const ways = leftAt.map((point) => {
+      const origin = { x: clamp(point.x, 0, 512), y: clamp(point.y, 0, 384) };
+      const way = { x: centre.x - origin.x, y: centre.y - origin.y };
+      const d = Math.hypot(centre.x - point.x, centre.y - point.y);
+      return { origin, way, length: Math.hypot(way.x, way.y), d };
+    });
+    const isFar = ways.every(({ d, length }) => Math.min(d, length) >= minStart * R && length > 0);
     let farthest = d0;
     for (const move of moves) {
       if (move.time < done) continue;
@@ -227,13 +235,17 @@ export function beforeAppearing(
       // Capped only for objects near neither where the cursor was left nor
       // that point pulled into the playfield, as the natural cursor caps
       // it; measured from the point pulled into the playfield.
-      if (Math.min(d0, length) >= minStart * R && length > 0) {
-        const along = (move.x - origin.x) * way.x + (move.y - origin.y) * way.y;
-        maxProgress = Math.max(maxProgress, along / (length * length));
+      if (isFar) {
+        let least = Number.POSITIVE_INFINITY;
+        for (const { origin, way, length } of ways) {
+          const along = (move.x - origin.x) * way.x + (move.y - origin.y) * way.y;
+          least = Math.min(least, along / (length * length));
+        }
+        maxProgress = Math.max(maxProgress, least);
       }
     }
     // (Right on the object, even with `minStart` 0: there is no way to go.)
-    if (Math.min(d0, length) < minStart * R || !(d0 > 0)) {
+    if (!isFar || !(d0 > 0)) {
       away.push((farthest - d0) / R);
       continue;
     }

@@ -15,18 +15,17 @@ const TAU = Math.PI * 2;
 // Purposes of the random streams.
 export const P_AIM = 1;
 export const P_TIMING = 2;
-export const P_BOW = 3;
+export const P_WARP = 3;
 export const P_FLOW = 4;
 export const P_GUESS = 5;
 export const P_SPIN = 6;
 export const P_KEYS = 8;
 export const P_HOLD = 9;
-export const P_FOLLOW = 10;
 export const P_TREMOR = 11;
 export const P_DWELL = 12;
 export const P_JITTER = 14;
 export const P_STYLE = 15;
-export const P_IDLE = 16;
+export const P_WAIT = 16;
 export const P_FRAME = 17;
 
 /** Deterministic random in [0, 1) for (seed, object index, purpose, k). */

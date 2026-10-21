@@ -24,6 +24,11 @@ interface OrdPlaybackSnapshot {
   readonly accuracy: number;
   /** Playback speed, 1 = normal. */
   readonly speed: number;
+  /**
+   * Auto only: how often it was generated again (a change of its cursor or
+   * options) and a checksum of the latest frames' cursor path.
+   */
+  readonly autoGenerations: { readonly count: number; readonly checksum: number } | null;
   /** What the HUD widgets show, as of the last drawn frame. */
   readonly hud: {
     readonly unstableRate: number | null;

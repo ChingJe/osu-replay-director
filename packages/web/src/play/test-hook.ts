@@ -5,15 +5,31 @@
  * removed as dead code.
  */
 
-import type { ProcessedBeatmap } from '@ord/core';
+import type { GameFrame, ProcessedBeatmap } from '@ord/core';
 import type { TimelineRange } from './controls.ts';
 import type { PlaybackSession } from './session.ts';
 
 declare const __ORD_TEST_HOOKS__: boolean;
 
+/** How often Auto was generated again in the playback (a change of its cursor), and the latest frames. */
+export interface AutoGenerations {
+  count: number;
+  frames: readonly GameFrame[];
+}
+
+/** A number that changes with the cursor's path. */
+function pathChecksum(frames: readonly GameFrame[]): number {
+  let sum = 0;
+  frames.forEach((frame, k) => {
+    if (frame.position) sum += (frame.position.x + 2 * frame.position.y) * ((k % 97) + 1);
+  });
+  return Math.round(sum % 1e9);
+}
+
 /** Exposes the playback until `signal` aborts. Does nothing outside test builds. */
 export function exposePlaybackHook(
   session: () => PlaybackSession,
+  auto: Readonly<AutoGenerations> | null,
   range: TimelineRange,
   beatmap: ProcessedBeatmap,
   signal: AbortSignal,
@@ -37,6 +53,9 @@ export function exposePlaybackHook(
         score: game.score,
         accuracy: game.accuracy,
         speed: current.playbackSpeed,
+        autoGenerations: auto
+          ? { count: auto.count, checksum: auto.count > 0 ? pathChecksum(auto.frames) : 0 }
+          : null,
         hud: {
           unstableRate: current.hud.hitError.unstableRate,
           marks: current.hud.hitError.marks.length,

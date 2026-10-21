@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
-import { clearBeforeLateHeads, generateAutoInputs } from '../src/auto/auto.ts';
+import {
+  clearBeforeLateHeads,
+  generateAutoInputs,
+  generateAutoInputsFrom,
+} from '../src/auto/auto.ts';
+import { NATURAL_TUNING_RANGES } from '../src/auto/natural-tuning.ts';
+import type { NaturalTuning } from '../src/auto/natural-tuning.ts';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { createGame } from '../src/game/game.ts';
 import { playInputs } from '../src/game/playback.ts';
@@ -141,6 +147,67 @@ describe('Auto on random maps', () => {
     }
     expect(failures).toEqual([]);
     expect(impossible).toBeLessThan(runs / 4);
+  });
+
+  it('does so with any tuning of the natural cursor, the same every time and in part', () => {
+    let state = 20261021;
+    const rnd = (): number => {
+      state = (state * 1103515245 + 12345) & 0x7fffffff;
+      return state / 0x7fffffff;
+    };
+    /** Each field at either end of its range or anywhere between. */
+    const pick = ([lo, hi]: readonly [number, number]): number => {
+      const u = rnd();
+      return u < 0.25 ? lo : u < 0.5 ? hi : lo + (hi - lo) * rnd();
+    };
+    const randomTuning = (): Partial<NaturalTuning> =>
+      Object.fromEntries(
+        Object.entries(NATURAL_TUNING_RANGES).map(([key, range]) => [
+          key,
+          key === 'kindBias' ? [0, 1, 2, 3].map(() => pick(range)) : pick(range),
+        ]),
+      );
+    const failures: string[] = [];
+    let runs = 0;
+    for (let trial = 0; trial < 8; trial++) {
+      const map = randomMap(rnd);
+      for (const mods of MODS) {
+        const rules = createRules({ client: 'stable', mods: applied(...mods) });
+        const beatmap = processBeatmap(
+          parseBeatmap(osuFile({ ...map, general: { StackLeniency: 0.7 } })),
+          { mods: rules.mods },
+        );
+        const cursor: AutoCursorOptions = {
+          style: 'natural',
+          keys: (['hybrid', 'single', 'alternate'] as const)[runs % 3]!,
+          seed: 1 + Math.floor(rnd() * 100000),
+          tuning: randomTuning(),
+        };
+        runs++;
+        const lazer = generateAutoInputs(beatmap, {
+          cursor: { style: 'lazer' },
+          mods: applied(...mods),
+        });
+        if (!perfect(beatmap, lazer, mods)) continue;
+        const options = { cursor, mods: applied(...mods) };
+        const inputs = generateAutoInputs(beatmap, options);
+        const label = `trial ${trial} ${mods.join('') || 'NM'} ${JSON.stringify(cursor)}`;
+        if (!perfect(beatmap, inputs, mods)) failures.push(`not perfect: ${label}`);
+        if (inputs.some((input) => input.type === 'move' && !Number.isFinite(input.x + input.y))) {
+          failures.push(`not finite: ${label}`);
+        }
+        if (JSON.stringify(generateAutoInputs(beatmap, options)) !== JSON.stringify(inputs)) {
+          failures.push(`not the same twice: ${label}`);
+        }
+        const objects = beatmap.hitObjects;
+        const from = objects[Math.floor(rnd() * objects.length)]!.time - 50;
+        const part = generateAutoInputsFrom(beatmap, options, from);
+        if (JSON.stringify(part) !== JSON.stringify(inputs.filter((input) => input.time > from))) {
+          failures.push(`part differs from the whole: ${label}`);
+        }
+      }
+    }
+    expect(failures).toEqual([]);
   });
 
   it('leaves no frame between a short slider’s end and its late head', () => {

@@ -10,13 +10,14 @@
  * slow ones. A cursor at rest only has the tremor.
  *
  * Here: independent normal values at knots in real time (40 ms apart
- * along the path, 60 ms across it), linear in between, scaled by the
+ * along the path, 80 ms across it), linear in between, scaled by the
  * path's speed (across, by a lower power of it). Smaller and slower than
  * measured: the measured amount looks like a hand changing its course too
  * often. A function of the time alone (per seed), so a part of a map
  * computed alone matches the whole map.
  */
 
+import { lerp } from '../../math.ts';
 import { add, len, mul, sub } from './geometry.ts';
 import { smoothstep } from './interpolate.ts';
 import { P_JITTER, gauss } from './random.ts';
@@ -26,55 +27,59 @@ import type { Piece, Vec } from './types.ts';
 /** Knot spacing (real ms) along the path. */
 const KNOT_ALONG = 40;
 /** Knot spacing (real ms) across it: slower, or a fast move would change its turning too often. */
-const KNOT_ACROSS = 60;
+const KNOT_ACROSS = 80;
 /**
  * Spread at the knots along the path (real ms of motion) and across it (px
  * at 1 px per real ms); linear interpolation between independent knots
  * lowers the root mean square seen at random times.
  */
-const ALONG = 2.4;
-const ACROSS = 1.2;
+const ALONG = 3;
+const ACROSS = 2.4;
 /** The sideways wobble grows as this power of the speed (px per real ms). */
 const ACROSS_POWER = 0.6;
 
 /** How long (real ms) the wobble of a move fades in after leaving an object and out before a press. */
 const FADE = 8;
 
-/** The wobble along the path in streams, as a share of that elsewhere. */
-const STREAM_ALONG = 0.4;
-
 /**
- * The share of the wobble along the path kept on a move that belongs to a
- * stream by `stream` (see `streamShare`): players' paths through a stream
- * flow at an even speed.
+ * The wobble along the path and across it in streams, as a share of that
+ * elsewhere: players' paths through a stream flow at an even speed on one
+ * curve, while their jumps meander (the largest sideways offset over the
+ * middle of a jump is 0.042 of its length, median).
  */
-function alongShare(stream: number): number {
-  return 1 + (STREAM_ALONG - 1) * stream;
-}
+const STREAM_ALONG = 0.4;
+const STREAM_ACROSS = 0.5;
 
 /**
  * A span of moving: from `t0` to `t1`, with the wobble along the path
- * scaled by `along` (in streams players' speed stays more even: the
- * frame-to-frame change of the speed is 0.2 of the mean, median, against
- * 0.26 with the full wobble).
+ * scaled by `along` and across it by `across` (in streams players' speed
+ * stays more even: the frame-to-frame change of the speed is 0.2 of the
+ * mean, median, against 0.26 with the full wobble).
  */
-export type MovingSpan = readonly [t0: number, t1: number, along: number];
+export type MovingSpan = readonly [t0: number, t1: number, along: number, across: number];
 
 /**
  * The moving spans of the way through a gap (`pieces`, in order) of
  * `gapReal` real ms over `spacing` radii: the pieces but the waiting (a
- * resting cursor does not wobble), with less wobble along the path in a
- * stream (see `streamShare` and `alongShare`).
+ * resting cursor does not wobble), with less wobble in a stream (see
+ * `streamShare`), that less scaled by `streamJitter`.
  */
-export function gapSpans(pieces: readonly Piece[], gapReal: number, spacing: number): MovingSpan[] {
-  const along = alongShare(streamShare(gapReal, spacing));
+export function gapSpans(
+  pieces: readonly Piece[],
+  gapReal: number,
+  spacing: number,
+  streamJitter: number,
+): MovingSpan[] {
+  const stream = streamShare(gapReal, spacing);
+  const along = lerp(1, STREAM_ALONG * streamJitter, stream);
+  const across = lerp(1, STREAM_ACROSS * streamJitter, stream);
   const spans: MovingSpan[] = [];
   let span: MovingSpan | null = null;
   for (const piece of pieces) {
     if (piece.waiting) {
       if (span) spans.push(span);
       span = null;
-    } else span = [span ? span[0] : piece.t0, piece.t1, along];
+    } else span = [span ? span[0] : piece.t0, piece.t1, along, across];
   }
   if (span) spans.push(span);
   return spans;
@@ -101,7 +106,7 @@ export function motionJitter(
     return a + (b - a) * (u - j);
   };
   return (time) => {
-    const [w, alongScale] = weight(time);
+    const [w, alongScale, acrossScale] = weight(time);
     if (w <= 0) return [0, 0];
     const h = 2 * rate;
     const v = mul(sub(path(time + h), path(time - h)), 1 / (2 * h));
@@ -114,7 +119,7 @@ export function motionJitter(
     const along = noise(time, KNOT_ALONG, 0);
     const across = noise(time, KNOT_ACROSS, 1);
     // Across, it grows more slowly than the speed: slow moves meander too.
-    const sideways = ACROSS * real ** ACROSS_POWER;
+    const sideways = ACROSS * acrossScale * real ** ACROSS_POWER;
     return mul(add(mul(t, along * ALONG * alongScale * real), mul(n, across * sideways)), w);
   };
 }
@@ -122,12 +127,12 @@ export function motionJitter(
 /**
  * 1 inside the moves between objects, 0 outside, faded in and out over
  * `fade` ms at their ends (the presses and objects keep their exact
- * paths); with the span's scale of the wobble along the path.
+ * paths); with the span's scales of the wobble along the path and across it.
  */
 function movingWeight(
   moving: readonly MovingSpan[],
   fade: number,
-): (time: number) => readonly [number, number] {
+): (time: number) => readonly [number, number, number] {
   return (time) => {
     let lo = 0;
     let hi = moving.length - 1;
@@ -137,8 +142,8 @@ function movingWeight(
       else hi = mid - 1;
     }
     const span = moving[lo];
-    if (!span || time <= span[0] || time >= span[1]) return [0, 1];
+    if (!span || time <= span[0] || time >= span[1]) return [0, 1, 1];
     const ease = (x: number): number => smoothstep(x / fade);
-    return [ease(time - span[0]) * ease(span[1] - time), span[2]];
+    return [ease(time - span[0]) * ease(span[1] - time), span[2], span[3]];
   };
 }

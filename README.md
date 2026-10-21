@@ -4,13 +4,40 @@ A replay video studio for osu!standard. Play stable and lazer replays or an Auto
 
 > **Status:** early development. The current version can import beatmap sets
 > (`.osz`), skins (`.osk`) and replays (`.osr`), play any osu!standard
-> difficulty with Auto in one of three cursor styles or play an imported
-> replay on its difficulty, with any imported or built-in skin, and control
-> the playback (pause, seek on the timeline, step frames, change the speed,
-> hide the HUD) in a 16:9 preview of the output frame. Replays are judged by
-> the rules of the client that recorded them, osu! stable's or osu!lazer's,
-> with their mods (a few lazer fun mods aside). The layout editor and video
-> export are not there yet.
+> difficulty with Auto in one of three cursor styles (the natural one with
+> adjustable options, below) or play an imported replay on its difficulty,
+> with any imported or built-in skin, and control the playback (pause, seek
+> on the timeline, step frames, change the speed, hide the HUD) in a 16:9
+> preview of the output frame. Replays are judged by the rules of the client
+> that recorded them, osu! stable's or osu!lazer's, with their mods (a few
+> lazer fun mods aside). The layout editor and video export are not there
+> yet.
+
+## Auto's natural cursor
+
+Auto plays in one of three cursor styles: lazer's straight moves, a curving
+"dancer", or a natural cursor modelled on measurements of top players'
+replays. In the player, **Auto options** opens the natural cursor's panel:
+
+- **Style preset**: Conservative (the default), Like players, Smooth, Snappy
+  or Loose. Changing any option shows the preset as Custom, with a reset.
+- **Keys and seed**: Hybrid, Single tap or Alternate; each seed is one
+  virtual player.
+- **Main options**: anticipation (how far the cursor heads for an object
+  before it appears), jump arc, departure angle spread, wait activity and
+  slider follow.
+- **Advanced**: the share of each kind of wait, the motion at rest, jump
+  speeds and scatter, stream jitter and spacing, the lean off a slider and
+  the anticipation's limits.
+
+Each slider marks where players are (10th to 90th percentile and the
+median) and the default. The options change how the cursor travels between
+presses; the scatter options also move where it presses, always within
+0.85 of the circle's radius from its centre. No option changes when it
+presses, and every object stays a 300 with full combo; the same seed and
+options always give the same play. A change
+regenerates the play at once, off the main thread, and the settings are
+remembered.
 
 ## Planned features
 

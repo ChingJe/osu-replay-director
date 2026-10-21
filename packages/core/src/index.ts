@@ -47,8 +47,26 @@ export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { framesFromInputs } from './game/frames.ts';
 export { beatmapEndTime } from './game/playback.ts';
 export { generateAutoInputs } from './auto/auto.ts';
-export { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES } from './auto/auto-cursor.ts';
+export { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES, normalizeAutoCursor } from './auto/auto-cursor.ts';
 export type { AutoCursorOptions, AutoCursorStyle, AutoKeyStyle } from './auto/auto-cursor.ts';
+export { PRESS_REACH as NATURAL_PRESS_REACH } from './auto/natural/aim.ts';
+export { SLACK_MEAN as NATURAL_SLACK_MEAN } from './auto/natural/style.ts';
+export {
+  NATURAL_PRESETS,
+  NATURAL_PRESET_IDS,
+  naturalAnticipation,
+  sameNaturalTuning,
+  withNaturalAnticipation,
+} from './auto/natural-presets.ts';
+export type { NaturalPresetId } from './auto/natural-presets.ts';
+export {
+  NATURAL_TUNING_DEFAULTS,
+  NATURAL_TUNING_PLAYERS,
+  NATURAL_TUNING_RANGES,
+  NATURAL_WAIT_KINDS_PLAYERS,
+  normalizeNaturalTuning,
+} from './auto/natural-tuning.ts';
+export type { NaturalTuning, NaturalTuningScalar } from './auto/natural-tuning.ts';
 export type * from './replay/types.ts';
 export { parseOsr } from './replay/osr.ts';
 export { ReplayParseError } from './replay/reader.ts';

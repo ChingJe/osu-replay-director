@@ -1,10 +1,11 @@
 /**
  * The playback screen: a difficulty played by Auto or by a replay, with a
- * top bar (back to the library, the title, notes on the judgement) above the
- * picture and the player's control bar below it.
+ * top bar (back to the library, the title, notes on the judgement; for Auto,
+ * its cursor and options) above the picture and the player's control bar
+ * below it. The natural cursor's options open in a panel beside them.
  */
 
-import type { AutoCursorStyle, AutoKeyStyle, ReplayInfo } from '@ord/core';
+import type { GameFrame, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import { el } from '../dom.ts';
 import { IpcCallError } from '../library/ipc.ts';
@@ -12,6 +13,9 @@ import { describeError } from '../shell/messages.ts';
 import { playerLabel, shownMods } from '../shell/replay-model.ts';
 import { icon } from '../ui/icons.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
+import { AutoGenerator } from './auto-generator.ts';
+import { AutoOptions, autoChoiceOf } from './auto-options.ts';
+import type { AutoCursorChoice } from './auto-options.ts';
 import { contextRecovery } from './context-recovery.ts';
 import { clampToTimeline, playerKey, stepTarget } from './controls.ts';
 import type { PlayerAction } from './controls.ts';
@@ -21,6 +25,7 @@ import { PlayerPanel } from './player-panel.ts';
 import { createPlaybackRenderer, setUpPlayback, showHud } from './playback-setup.ts';
 import type { PlaybackSetup, RendererSettings } from './playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
+import type { AutoGenerations } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
 
 /** Bins of the timeline's density graph. */
@@ -40,19 +45,27 @@ export interface PlaybackOptions {
   readonly replay: ReplayInfo | null;
   /** Shown in the top bar while loading. */
   readonly title: string;
-  readonly autoCursorStyle: AutoCursorStyle;
-  readonly autoKeys: AutoKeyStyle;
+  /** Auto's cursor, when Auto plays. */
+  readonly auto: AutoCursorChoice;
   readonly showHit300: boolean;
   /** The audio graph of the page: the context and the node everything plays through. */
   readonly audio: AudioContext;
   readonly master: AudioNode;
+  /** Auto's cursor was changed in the player (to remember it). */
+  onAutoChoice(choice: AutoCursorChoice): void;
   onExit(): void;
 }
 
-/** A loaded playback; its renderer is replaced when the WebGL context is restored. */
-interface Loaded extends Omit<PlaybackSetup, 'renderer'> {
+/**
+ * A loaded playback; its renderer is replaced when the WebGL context is
+ * restored, its session when Auto is generated again.
+ */
+interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session'> {
   renderer: PlaybackSetup['renderer'];
+  session: PlaybackSetup['session'];
   readonly panel: PlayerPanel;
+  /** Auto's cursor and options; null for a replay. */
+  readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
 }
 
 /**
@@ -75,6 +88,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   let animationFrame = 0;
   let hudHidden = false;
   let speed = 1;
+  /** How often Auto was generated again, and its latest frames (for the tests). */
+  const autoGenerations: AutoGenerations = { count: 0, frames: [] };
   /** A drag of the timeline: the time to move to on the next frame, and whether it was playing. */
   let pendingScrub: number | null = null;
   let resumeAfterScrub = false;
@@ -317,15 +332,55 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     const setup = await setUpPlayback({
       target: options.target,
       replay: options.replay,
-      autoCursorStyle: options.autoCursorStyle,
-      autoKeys: options.autoKeys,
+      auto: autoChoiceOf(options.auto),
       speed,
       renderer: rendererSettings,
       audio,
       master,
       music,
     });
-    return { ...setup, panel: createPanel(setup) };
+    return {
+      ...setup,
+      panel: createPanel(setup),
+      auto: options.replay ? null : autoOptions(setup),
+    };
+  }
+
+  /** Auto's cursor menu and options, regenerating the play on every change. */
+  function autoOptions(setup: PlaybackSetup): NonNullable<Loaded['auto']> {
+    const generator = new AutoGenerator(setup.data.beatmap, setup.data.parsed, setup.rules.mods);
+    const auto = new AutoOptions({
+      choice: options.auto,
+      generator,
+      onChoice: options.onAutoChoice,
+      onFrames: playAutoFrames,
+      onPanel() {
+        // The picture's area changes; the resize observer refits it.
+        wake();
+      },
+    });
+    return { options: auto, generator };
+  }
+
+  /**
+   * Plays Auto's new `frames` from where the playback is, as it was (running
+   * or not): a fresh session of the same playback.
+   */
+  function playAutoFrames(frames: GameFrame[]): void {
+    if (!loaded) return;
+    const old = loaded.session;
+    const time = old.time;
+    const wasPlaying = old.playing;
+    old.stop();
+    const session = loaded.autoSession(frames);
+    session.setRenderer(loaded.renderer);
+    session.setPlaybackSpeed(speed);
+    loaded.session = session;
+    session.prepare(clampToTimeline(time, loaded.range));
+    if (wasPlaying) session.begin();
+    autoGenerations.count++;
+    autoGenerations.frames = frames;
+    wake();
   }
 
   function fail(error: unknown): void {
@@ -346,6 +401,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
 
   function release(target: Loaded): void {
     target.session.stop();
+    target.auto?.options.dispose();
+    target.auto?.generator.dispose();
     target.panel.destroy();
     target.bank.dispose();
     target.renderer.destroy();
@@ -381,12 +438,22 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
         ),
       );
       bottom.replaceChildren(result.panel.element);
+      if (result.auto) {
+        top.append(...result.auto.options.controls);
+        screen.append(result.auto.options.host);
+      }
       status.hidden = true;
       setState('ready');
       if (result.audioMissing) {
         showToast('The audio file of this beatmap is missing; it plays without music.', 'warning');
       }
-      exposePlaybackHook(() => result.session, result.range, data.beatmap, lifetime.signal);
+      exposePlaybackHook(
+        () => loaded?.session ?? result.session,
+        result.auto ? autoGenerations : null,
+        result.range,
+        data.beatmap,
+        lifetime.signal,
+      );
       result.session.start(result.range.start);
     },
     (error: unknown) => {

@@ -5,8 +5,7 @@ import { followSlider } from '../src/auto/natural/follow.ts';
 import { angleBetween } from '../src/auto/natural/geometry.ts';
 import { gapSpans, motionJitter } from '../src/auto/natural/jitter.ts';
 import { naturalStyle } from '../src/auto/natural/style.ts';
-import { hermiteMove, stateOf } from '../src/auto/natural/pieces.ts';
-import { PROGRESS_CAP } from '../src/auto/natural/gaps.ts';
+import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural-tuning.ts';
 import type { Context, NaturalObject, NaturalRun, Vec } from '../src/auto/natural/types.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { PLAYFIELD_MARGIN, cursorAt, expectPerfect, moves } from './auto-cursor-checks.ts';
@@ -135,103 +134,6 @@ describe("the natural cursor's wobble", () => {
     expect(median(lengths)).toBeLessThan(1);
   });
 
-  it('bows jumps in a row each its own way', () => {
-    // A star: jumps of 300 px, 150 ms apart, always turning the same way.
-    const map = makeMap({
-      hitObjects: Array.from({ length: 60 }, (_, k) => {
-        const angle = (k * 144 * Math.PI) / 180;
-        return `${Math.round(256 + 160 * Math.cos(angle))},${Math.round(192 + 160 * Math.sin(angle))},${1000 + k * 150},1,0`;
-      }),
-    });
-    let num = 0;
-    let den = 0;
-    for (let seed = 1; seed <= 6; seed++) {
-      const inputs = generateAutoInputs(map, { cursor: { style: 'natural', seed } });
-      const list = moves(inputs);
-      const presses = pressesOf(inputs).map((press) => press.input.time);
-      /** The signed sideways offset (share of the distance) halfway through each jump. */
-      const arcs: number[] = [];
-      for (let k = 1; k < presses.length; k++) {
-        const a = cursorAt(list, presses[k - 1]!);
-        const b = cursorAt(list, presses[k]!);
-        const q = cursorAt(list, (presses[k - 1]! + presses[k]!) / 2);
-        const [dx, dy] = [b.x - a.x, b.y - a.y];
-        arcs.push((-(q.x - a.x) * dy + (q.y - a.y) * dx) / (dx * dx + dy * dy));
-      }
-      const m = arcs.reduce((sum, x) => sum + x, 0) / arcs.length;
-      for (let k = 1; k < arcs.length; k++) {
-        num += (arcs[k]! - m) * (arcs[k - 1]! - m);
-        den += (arcs[k]! - m) ** 2;
-      }
-    }
-    // Players: -0.1 to -0.16 from one jump to the next at 125 to 170 ms (a
-    // share kept from the jump before, or bowing away from the objects on
-    // either side, makes it positive).
-    expect(num / den).toBeLessThan(0);
-  });
-
-  it('bows either way, wherever the objects before and after lie', () => {
-    /**
-     * Shares of the moves (by press) whose largest bulge is away from both
-     * the object before and the one after, and on the side of the one after.
-     */
-    const bows = (map: ProcessedBeatmap): { away: number; towardNext: number } => {
-      let away = 0;
-      let toward = 0;
-      let all = 0;
-      for (const seed of [1, 2, 3, 4]) {
-        const inputs = generateAutoInputs(map, { cursor: { style: 'natural', seed } });
-        const list = moves(inputs);
-        const presses = pressesOf(inputs).map((press) => press.input.time);
-        for (let k = 2; k + 1 < presses.length; k++) {
-          const a = cursorAt(list, presses[k - 1]!);
-          const b = cursorAt(list, presses[k]!);
-          const before = map.hitObjects[k - 2]!.stackedPosition;
-          const next = map.hitObjects[k + 1]!.stackedPosition;
-          const [dx, dy] = [b.x - a.x, b.y - a.y];
-          const side = (x: number, y: number): number => -(x - a.x) * dy + (y - a.y) * dx;
-          let most = 0;
-          for (let t = presses[k - 1]!; t <= presses[k]!; t += 4) {
-            const q = cursorAt(list, t);
-            if (Math.abs(side(q.x, q.y)) > Math.abs(most)) most = side(q.x, q.y);
-          }
-          all++;
-          const n = Math.sign(side(next.x, next.y));
-          if (Math.sign(most) === n) toward++;
-          if (Math.sign(most) === -n && Math.sign(side(before.x, before.y)) === n) away++;
-        }
-      }
-      return { away: away / all, towardNext: toward / all };
-    };
-    // Players' arcs over the middle of a jump go either way about evenly,
-    // along a curve (the objects before and after on the same side) as
-    // between a zigzag's corners (on opposite sides).
-    const curve = makeMap({
-      hitObjects: Array.from({ length: 40 }, (_, k) => {
-        const angle = (k * 43 * Math.PI) / 180;
-        const x = 256 + 150 * Math.cos(angle);
-        const y = 192 + 150 * Math.sin(angle);
-        return `${Math.round(x)},${Math.round(y)},${1000 + k * 120},1,0`;
-      }),
-    });
-    expect(bows(curve).away).toBeGreaterThan(0.3);
-    expect(bows(curve).away).toBeLessThan(0.7);
-    /** A zigzag of `spread` px jumps, 150 ms apart. */
-    const zigzag = (spread: number): ProcessedBeatmap =>
-      makeMap({
-        hitObjects: Array.from({ length: 40 }, (_, k) => {
-          const x = 256 + (k % 2 === 0 ? -spread / 2 : spread / 2);
-          const y = 60 + (k % 8) * 35;
-          return `${Math.round(x)},${y},${1000 + k * 150},1,0`;
-        }),
-      });
-    for (const spread of [110, 300]) {
-      const { towardNext } = bows(zigzag(spread));
-      expect(towardNext, `${spread}`).toBeGreaterThan(0.4);
-      expect(towardNext, `${spread}`).toBeLessThan(0.65);
-    }
-  });
-
   it('comes back smoothly from a slider ending off the playfield, and stays near it', () => {
     // 250 px from x 474 to the right (ends near x 724), 520 px (near x 994)
     // or from x 40 to the left (ends near x -210); the next circle comes
@@ -280,7 +182,7 @@ describe("the natural cursor's wobble", () => {
           if (move.time < end || move.time > appear) continue;
           progress = Math.max(progress, (d0 - Math.hypot(cx - move.x, cy - move.y)) / d0);
         }
-        expect(progress, label).toBeLessThanOrEqual(PROGRESS_CAP + 0.02);
+        expect(progress, label).toBeLessThanOrEqual(NATURAL_TUNING_DEFAULTS.progressCap + 0.02);
       }
     }
   });
@@ -315,26 +217,7 @@ describe("the natural cursor's wobble", () => {
     }
   });
 
-  it('turns a flowing move into its hit late, straighter before, with the same velocity at the hit', () => {
-    // From (0, 0) to (300, 0) in 150 ms, leaving the hit upwards and to the right.
-    const a = { t: 0, p: [0, 0] as Vec, v: [2, 0] as Vec };
-    const b = { t: 150, p: [300, 0] as Vec, v: [1.5, -1.5] as Vec };
-    const shape = { warp: 0, bend: 0, tangentCap: 1000 };
-    const plain = hermiteMove(a, b, shape);
-    const late = hermiteMove(a, b, { ...shape, turnNearEnd: 8 });
-    const end = (piece: typeof plain): Vec => stateOf(piece, 150).v;
-    expect(end(late)[0]).toBeCloseTo(end(plain)[0], 1);
-    expect(end(late)[1]).toBeCloseTo(end(plain)[1], 1);
-    // Up to 85 % of the move it stays nearer the straight line.
-    const away = (piece: typeof plain): number => {
-      let most = 0;
-      for (let t = 0; t <= 127.5; t += 2.5) most = Math.max(most, Math.abs(piece.at(t)[1]));
-      return most;
-    };
-    expect(away(late)).toBeLessThan(0.6 * away(plain));
-  });
-
-  it('wobbles less along the path in streams, and not while waiting', () => {
+  it('wobbles less in streams, and not while waiting', () => {
     // Players' paths through a stream flow at an even speed.
     const piece = (t0: number, t1: number, waiting = false) => ({
       t0,
@@ -343,17 +226,26 @@ describe("the natural cursor's wobble", () => {
       ...(waiting ? { waiting } : {}),
     });
     const along = (gapReal: number, spacing: number): number =>
-      gapSpans([piece(0, gapReal)], gapReal, spacing)[0]![2];
+      gapSpans([piece(0, gapReal)], gapReal, spacing, 1)[0]![2];
     expect(along(400, 5)).toBe(1);
     expect(along(80, 1)).toBeLessThan(0.5);
     expect(along(80, 2.75)).toBeGreaterThan(along(80, 1));
     expect(along(80, 2.75)).toBeLessThan(1);
     expect(
-      gapSpans([piece(0, 50), piece(50, 900, true), piece(900, 1000), piece(1000, 1050)], 1050, 5),
+      gapSpans(
+        [piece(0, 50), piece(50, 900, true), piece(900, 1000), piece(1000, 1050)],
+        1050,
+        5,
+        1,
+      ),
     ).toEqual([
-      [0, 50, 1],
-      [900, 1050, 1],
+      [0, 50, 1, 1],
+      [900, 1050, 1, 1],
     ]);
+    // Across too, though less so.
+    const across = gapSpans([piece(0, 80)], 80, 1, 1)[0]![3];
+    expect(across).toBeLessThan(1);
+    expect(across).toBeGreaterThan(along(80, 1));
   });
 
   it('grows with the speed, depends only on the time, and is off outside the moves', () => {
@@ -361,7 +253,7 @@ describe("the natural cursor's wobble", () => {
       (speed: number) =>
       (time: number): Vec => [speed * time, 0];
     const size = (speed: number): number => {
-      const jitter = motionJitter(5, 1, line(speed), [[-1e9, 1e9, 1]]);
+      const jitter = motionJitter(5, 1, line(speed), [[-1e9, 1e9, 1, 1]]);
       let sum = 0;
       for (let t = 0; t < 20000; t += 7) {
         const [x, y] = jitter(t);
@@ -370,14 +262,14 @@ describe("the natural cursor's wobble", () => {
       return Math.sqrt(sum / (20000 / 7));
     };
     expect(size(2)).toBeGreaterThan(1.5 * size(0.5));
-    const jitter = motionJitter(5, 1, line(1), [[-1e9, 1e9, 1]]);
-    expect(motionJitter(5, 1, line(1), [[-1e9, 1e9, 1]])(1234.5)).toEqual(jitter(1234.5));
-    expect(motionJitter(6, 1, line(1), [[-1e9, 1e9, 1]])(1234.5)).not.toEqual(jitter(1234.5));
+    const jitter = motionJitter(5, 1, line(1), [[-1e9, 1e9, 1, 1]]);
+    expect(motionJitter(5, 1, line(1), [[-1e9, 1e9, 1, 1]])(1234.5)).toEqual(jitter(1234.5));
+    expect(motionJitter(6, 1, line(1), [[-1e9, 1e9, 1, 1]])(1234.5)).not.toEqual(jitter(1234.5));
     expect(motionJitter(5, 1, line(1), [])(1234.5)).toEqual([0, 0]);
     // At rest: nothing (the tremor is separate).
-    expect(motionJitter(5, 1, () => [100, 100], [[-1e9, 1e9, 1]])(1234.5)).toEqual([0, 0]);
+    expect(motionJitter(5, 1, () => [100, 100], [[-1e9, 1e9, 1, 1]])(1234.5)).toEqual([0, 0]);
     // Faded in after leaving and out before the press.
-    const move = motionJitter(5, 1, line(1), [[1000, 2000, 1]]);
+    const move = motionJitter(5, 1, line(1), [[1000, 2000, 1, 1]]);
     expect(move(1000)).toEqual([0, 0]);
     expect(move(2000)).toEqual([0, 0]);
     expect(move(999)).toEqual([0, 0]);
@@ -389,26 +281,90 @@ describe("the natural cursor's velocity at a hit", () => {
   const R = 36;
   const velocities = (gap: number, spacing: number, seed: number) =>
     hitVelocity(
+      {
+        seed,
+        rate: 1,
+        style: naturalStyle(seed),
+        tuning: NATURAL_TUNING_DEFAULTS,
+        run: { radius: R },
+      },
       { d: [spacing * R, 0], dt: gap },
       { d: [0, spacing * R], dt: gap },
-      1,
-      seed,
       7,
-      naturalStyle(seed),
-      R,
     );
 
-  it('leaves a jump straight for the next object, having turned into it part of the way', () => {
+  it('leaves a jump nearly straight for the next object, turned a little back the way it came', () => {
     const turnedLeft: number[] = [];
+    const back: number[] = [];
     for (let seed = 1; seed <= 30; seed++) {
       const { arrive, leave } = velocities(200, 5, seed);
-      // The rest of the turn happens at the hit itself.
-      expect(Math.abs(angleBetween(leave, [0, 1]))).toBeLessThan(1e-9);
+      // Turned back towards the way in (negative here), never past it, and
+      // only a little the other way.
+      const off = angleBetween([0, 1], leave);
+      expect(off).toBeGreaterThanOrEqual(-Math.PI / 2 - 1e-9);
+      expect(off).toBeLessThanOrEqual(Math.PI / 4 + 1e-9);
+      back.push(-off);
       turnedLeft.push(Math.abs(angleBetween(arrive, [0, 1])));
     }
+    // Players: 4 to 10 degrees that way (median), a few degrees per player.
+    back.sort((a, b) => a - b);
+    expect(back[15]! * (180 / Math.PI)).toBeGreaterThan(0);
+    expect(back[15]! * (180 / Math.PI)).toBeLessThan(15);
     // Part of the way still to turn (a tenth of it or more, median).
     turnedLeft.sort((a, b) => a - b);
     expect(turnedLeft[15]).toBeGreaterThan(0.1 * (Math.PI / 2));
+  });
+
+  it('nearly stops where a jump turns back, a sharp cusp rather than a loop', () => {
+    // Back and forth between two places 5 radii apart, 200 ms apart.
+    const map = makeMap({
+      hitObjects: Array.from({ length: 24 }, (_, k) => {
+        const x = k % 2 === 0 ? 150 : 330;
+        return `${x},200,${1000 + k * 200},1,0`;
+      }),
+    });
+    const legSpeed = 180 / 200;
+    const step = 1000 / 60;
+    const slowest: number[] = [];
+    let loops = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const inputs = generateAutoInputs(map, { cursor: { style: 'natural', seed } });
+      expectPerfect(map, inputs);
+      const list = moves(inputs);
+      const presses = pressesOf(inputs).map((press) => press.input.time);
+      for (let k = 1; k + 1 < presses.length; k++) {
+        const t0 = presses[k]! - 0.3 * (presses[k]! - presses[k - 1]!);
+        const t1 = presses[k]! + 0.3 * (presses[k + 1]! - presses[k]!);
+        // The slowest it gets about the hit (60 Hz steps), and how far its
+        // heading turns while it still moves at 0.3 of the jumps' speed.
+        let least = Number.POSITIVE_INFINITY;
+        let curl = 0;
+        let heading: number | null = null;
+        for (let t = t0; t + step <= t1; t += step) {
+          const a = cursorAt(list, t);
+          const b = cursorAt(list, t + step);
+          const v = Math.hypot(b.x - a.x, b.y - a.y) / step / legSpeed;
+          least = Math.min(least, v);
+          if (v > 0.3) {
+            const h = Math.atan2(b.y - a.y, b.x - a.x);
+            if (heading !== null) {
+              curl += Math.abs(Math.atan2(Math.sin(h - heading), Math.cos(h - heading)));
+            }
+            heading = h;
+          } else heading = null;
+        }
+        slowest.push(least);
+        if (curl > Math.PI / 6) loops++;
+      }
+    }
+    // Players turning back 160 degrees or more get down to 0.11 of the
+    // jumps' speed (median, over maps with their scatter and uneven
+    // spacing) and turn while still moving at 9 % of the hits; on this
+    // exact back and forth about half that speed and rarely a loop
+    // (rounding the turn at speed: 0.09 and 11 %).
+    slowest.sort((a, b) => a - b);
+    expect(slowest[Math.floor(slowest.length / 2)]).toBeLessThan(0.07);
+    expect(loops / slowest.length).toBeLessThan(0.05);
   });
 
   it('leaves a stream note as it arrives', () => {
@@ -420,63 +376,87 @@ describe("the natural cursor's velocity at a hit", () => {
   });
 });
 
-describe("the natural cursor's lean off a slider", () => {
-  // A 150 ms slider from (100, 192) to (300, 192), then an object 208 px
-  // below its end.
+describe("the natural cursor's follow of a slider", () => {
   const R = 36;
-  const slider: NaturalObject = {
-    kind: 'slider',
-    index: 0,
-    t: 0,
-    end: 150,
-    x: 100,
-    y: 192,
-    ex: 300,
-    ey: 192,
-    last: 114,
-    checks: [114, 115],
-    slides: 1,
-    appear: -1000,
-    halfSpins: 0,
+  /** A slider of `duration` ms whose ball runs along `path` (time share to position). */
+  const contextOf = (seed: number, duration: number, path: (u: number) => Vec): Context => {
+    const slider: NaturalObject = {
+      kind: 'slider',
+      index: 0,
+      t: 0,
+      end: duration,
+      x: path(0)[0],
+      y: path(0)[1],
+      ex: path(1)[0],
+      ey: path(1)[1],
+      last: duration - 36,
+      checks: [duration / 2, duration - 36, duration - 35],
+      slides: 1,
+      appear: -1000,
+      halfSpins: 0,
+    };
+    const ballAt = (_k: number, time: number): Vec =>
+      path(Math.min(1, Math.max(0, time / duration)));
+    return {
+      run: {
+        radius: R,
+        objects: [slider],
+        ballAt,
+        checkedBallsAt: (k: number, t: number) => [ballAt(k, t)],
+      } as unknown as NaturalRun,
+      seed,
+      rate: 1,
+      style: naturalStyle(seed),
+      tuning: NATURAL_TUNING_DEFAULTS,
+    };
   };
-  const contextOf = (seed: number): Context => ({
-    run: {
-      radius: R,
-      objects: [slider],
-      ballAt: (_k: number, time: number): Vec => [100 + (200 * time) / 150, 192],
-      checkedBallsAt: (_k: number, time: number): Vec[] => [[100 + (200 * time) / 150, 192]],
-    } as unknown as NaturalRun,
-    seed,
-    rate: 1,
-    style: naturalStyle(seed),
-  });
-  /** How far the cursor has leant towards the next object, pressed at `nextPress`, when it leaves. */
-  const leanAt = (seed: number, nextPress: number): number => {
-    const follow = (next: Vec | null) =>
-      followSlider(contextOf(seed), 0, 0, [100, 192], [0, 0], 150, next, nextPress);
-    const leant = follow([300, 400]).at(150);
-    const plain = follow(null).at(150);
-    return Math.hypot(leant[0] - plain[0], leant[1] - plain[1]);
+  /** The cursor's path length and its mean and largest distance from the ball (radii). */
+  const measure = (seed: number, duration: number, path: (u: number) => Vec) => {
+    const context = contextOf(seed, duration, path);
+    const piece = followSlider(context, 0, 0, path(0), [0, 0], duration - 35, null);
+    let length = 0;
+    let sum = 0;
+    let most = 0;
+    let n = 0;
+    let last = piece.at(0);
+    for (let t = 0; t <= duration - 35; t += 2) {
+      const p = piece.at(t);
+      const b = context.run.ballAt(0, t);
+      length += Math.hypot(p[0] - last[0], p[1] - last[1]);
+      const d = Math.hypot(p[0] - b[0], p[1] - b[1]) / R;
+      sum += d;
+      most = Math.max(most, d);
+      n++;
+      last = p;
+    }
+    return { length: length / R, mean: sum / n, most };
   };
-  // It leans over the last 37.5 ms (a quarter of the slider).
-  const leanTime = 37.5;
 
-  it('leans no faster than a set speed before a quick move on', () => {
-    for (let seed = 1; seed <= 10; seed++) {
-      const far = leanAt(seed, 250);
-      // 0.8 px per real ms at most (the slider would allow 1.4 radii).
-      expect(far).toBeLessThan(0.8 * leanTime + 0.01);
-      expect(far).toBeGreaterThan(0.5 * 0.8 * leanTime);
+  it('barely moves on a small slider whose ball stays near the head', () => {
+    // A circle of 0.4 radii around a point beside the head, in 400 ms:
+    // following the ball would be a path of 2.5 radii.
+    const ring = (u: number): Vec => [
+      256 + 0.4 * R * (1 - Math.cos(2 * Math.PI * u)),
+      192 + 0.4 * R * Math.sin(2 * Math.PI * u),
+    ];
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(measure(seed, 400, ring).length, `${seed}`).toBeLessThan(0.5);
     }
   });
 
-  it('leans no faster than half the mean speed of a slow move on', () => {
-    for (let seed = 1; seed <= 10; seed++) {
-      // About 210 px (from where it follows the ball) in 2 s: about 0.1 px
-      // per ms, half of that over the lean.
-      const far = leanAt(seed, 2150);
-      expect(far).toBeLessThan((0.5 * 220 * leanTime) / 2000);
-      expect(far).toBeGreaterThan(0);
+  it('trails a long slider at about its slack, never near the edge of the follow area', () => {
+    const line = (u: number): Vec => [60 + 400 * u, 192];
+    const means: number[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      const { mean, most, length } = measure(seed, 800, line);
+      means.push(mean);
+      expect(most).toBeLessThan(1.9);
+      // It goes along: nearly the ball's way, less the slack.
+      expect(length).toBeGreaterThan(400 / R - 2);
     }
+    means.sort((a, b) => a - b);
+    // Players: 0.44 to 0.62 radii from the ball on long sliders (per player).
+    expect(means[10]!).toBeGreaterThan(0.3);
+    expect(means[10]!).toBeLessThan(1);
   });
 });

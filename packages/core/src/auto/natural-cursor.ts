@@ -19,9 +19,9 @@
  *    follow of a slider (`natural/follow.ts`), the spinning
  *    (`natural/spinner.ts`) and the way between objects (`natural/gaps.ts`):
  *    one flowing move between close hits (in streams one curve through
- *    the notes); otherwise coasting, then waiting (`natural/idle.ts`) and
+ *    the notes); otherwise a wait of one kind (`natural/waits.ts`), often
  *    getting part of the way towards the next object (towards a guess of
- *    it before it appears), the last move and settling.
+ *    it before it appears), then the last move and settling.
  * 5. Samples like a replay's frames, exact at every press and while an
  *    object is tracked, plus the hand's tremor and wobble.
  *
@@ -31,16 +31,16 @@
  * that a part of a map computed alone matches the whole map.
  */
 
-import { add, len, sub } from './natural/geometry.ts';
+import { add, angleBetween, len, sub } from './natural/geometry.ts';
 import { FRAME } from './natural/frame.ts';
 import { PLAYFIELD_CENTRE } from '../objects/playfield.ts';
-import { STILL_BLEND } from './natural/idle.ts';
+import { STILL_BLEND } from './natural/waits.ts';
 import { aimSpots, pressSpot } from './natural/aim.ts';
-import { hitVelocity } from './natural/flow.ts';
+import { hitVelocity, turningBack } from './natural/flow.ts';
 import type { Leg } from './natural/flow.ts';
 import { followSlider, leaveTime } from './natural/follow.ts';
 import { planGap, planRest } from './natural/gaps.ts';
-import { naturalStyle } from './natural/style.ts';
+import { naturalStyle, tunedStyle } from './natural/style.ts';
 import { planKeys } from './natural/keys.ts';
 import { stateOf, stillWhenStopped, tremor } from './natural/pieces.ts';
 import { shownAfter, spinPiece } from './natural/spinner.ts';
@@ -73,7 +73,14 @@ const REST_AFTER = 1000;
 export function naturalPath(run: NaturalRun, options: NaturalOptions): NaturalPath {
   const seed = Math.max(1, Math.round(options.seed)) | 0;
   const rate = run.clockRate > 0 ? run.clockRate : 1;
-  const context: Context = { run, seed, rate, style: naturalStyle(seed) };
+  const { tuning } = options;
+  const context: Context = {
+    run,
+    seed,
+    rate,
+    style: tunedStyle(naturalStyle(seed), tuning),
+    tuning,
+  };
   const objs = run.objects;
   const R = run.radius;
   const presses = pressTimes(context);
@@ -124,15 +131,7 @@ export function naturalPath(run: NaturalRun, options: NaturalOptions): NaturalPa
     } else if (next && next.kind !== 'spinner') {
       out = { d: sub([next.x, next.y], [ob.x, ob.y]), dt: presses[k + 1]! - press };
     }
-    const { arrive: v, leave: vOut } = hitVelocity(
-      legIn(k),
-      out,
-      rate,
-      seed,
-      ob.index,
-      context.style,
-      R,
-    );
+    const { arrive: v, leave: vOut } = hitVelocity(context, legIn(k), out, ob.index);
     const entry: State = { t: press, p: aim, v };
     entries.push(entry);
     if (ob.kind === 'circle') {
@@ -142,8 +141,15 @@ export function naturalPath(run: NaturalRun, options: NaturalOptions): NaturalPa
       continue;
     }
     const leave = leaveTime(ob, nextPress, rate);
-    const nextAim = next && next.kind !== 'spinner' ? aims[k + 1]! : null;
-    const follow = followSlider(context, k, press, aim, v, leave, nextAim, nextPress);
+    const follow = followSlider(
+      context,
+      k,
+      press,
+      aim,
+      v,
+      leave,
+      next && next.kind !== 'spinner' ? { aim: aims[k + 1]!, t: presses[k + 1]! } : null,
+    );
     objectPieces.push(follow);
     exits.push(stateOf(follow, leave));
     leaves.push(leave);
@@ -168,8 +174,10 @@ export function naturalPath(run: NaturalRun, options: NaturalOptions): NaturalPa
       centre: [ob.x, ob.y],
       appear: ob.appear,
       key: ob.index,
+      arcRoom: 1 - Math.max(turnsBack(objs, k - 1), turnsBack(objs, k)),
     });
-    moving.push(...gapSpans(way, (entry.t - exit.t) / rate, len(sub(entry.p, exit.p)) / R));
+    const gapReal = (entry.t - exit.t) / rate;
+    moving.push(...gapSpans(way, gapReal, len(sub(entry.p, exit.p)) / R, tuning.streamJitter));
     pieces.push(...way);
     const own = objectPieces[k];
     if (own) pieces.push(own);
@@ -202,6 +210,22 @@ export function naturalPath(run: NaturalRun, options: NaturalOptions): NaturalPa
     end: last ? { t: last.t, p: last.p } : null,
     at,
   };
+}
+
+/**
+ * How much the way turns back at circle `k` of `objs` (0 to 1, see
+ * `turningBack`), from the places of it and its neighbours; 0 where it is
+ * no circle between two objects the cursor moves between.
+ */
+function turnsBack(objs: NaturalRun['objects'], k: number): number {
+  const [a, b, c] = [objs[k - 1], objs[k], objs[k + 1]];
+  if (!a || !b || !c || a.kind === 'spinner' || b.kind !== 'circle' || c.kind === 'spinner') {
+    return 0;
+  }
+  const into = sub([b.x, b.y], [a.ex, a.ey]);
+  const onward = sub([c.x, c.y], [b.x, b.y]);
+  if (len(into) < 1e-6 || len(onward) < 1e-6) return 0;
+  return turningBack((Math.abs(angleBetween(into, onward)) * 180) / Math.PI);
 }
 
 /** The path as one function of time over its pieces (clamped at both ends). */

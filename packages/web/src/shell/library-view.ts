@@ -4,16 +4,16 @@
  * replays of each difficulty, the replays whose beatmap is missing, the
  * source chips that filter them, the import button (files can also be
  * dropped anywhere on the window), Rescan and the osu! folder settings, the
- * playback options (skin, Auto's cursor and keys, 300 judgements) and the
- * button that plays the selected difficulty with Auto. The lists follow the
- * library: they are reloaded whenever the main process announces
+ * playback options (skin, Auto's cursor, 300 judgements) and the button
+ * that plays the selected difficulty with Auto (the natural cursor's keys and
+ * other options are set in the player). The lists follow the library: they
+ * are reloaded whenever the main process announces
  * `library.changed`. With no osu! found and nothing imported, a welcome with
  * ways to start replaces the list.
  */
 
 import type {
   AutoCursorStyle,
-  AutoKeyStyle,
   BeatmapSetInfo,
   DifficultyInfo,
   ImportResult,
@@ -69,13 +69,6 @@ const CURSOR_STYLES: readonly { value: AutoCursorStyle; label: string }[] = [
   { value: 'natural', label: 'Natural' },
   { value: 'lazer', label: 'lazer' },
   { value: 'dancer', label: 'Dancer' },
-];
-
-/** How the natural cursor uses its keys (the other cursors always alternate). */
-const KEY_STYLES: readonly { value: AutoKeyStyle; label: string }[] = [
-  { value: 'hybrid', label: 'Hybrid' },
-  { value: 'single', label: 'Single tap' },
-  { value: 'alternate', label: 'Alternate' },
 ];
 
 /** Elements that handle Enter themselves; elsewhere Enter plays. */
@@ -165,27 +158,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     name: 'cursor',
     options: CURSOR_STYLES,
     value: prefs.autoCursorStyle,
-    onChange: (autoCursorStyle) => {
-      update({ autoCursorStyle });
-      syncKeys();
-    },
+    onChange: (autoCursorStyle) => update({ autoCursorStyle }),
   });
-  const keysSelect = new Select<AutoKeyStyle>({
-    label: "Auto's keys (natural cursor)",
-    prefix: 'Keys',
-    name: 'keys',
-    options: KEY_STYLES,
-    value: prefs.autoKeys,
-    onChange: (autoKeys) => update({ autoKeys }),
-  });
-  /** Only the natural cursor uses its keys as a player would; the others click on time. */
-  function syncKeys(): void {
-    keysSelect.setDisabled(
-      prefs.autoCursorStyle !== 'natural',
-      'Only the natural cursor chooses its keys; the others alternate them',
-    );
-  }
-  syncKeys();
   const show300 = createSwitch({
     label: 'Show 300s',
     checked: prefs.showHit300,
@@ -236,7 +210,6 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
         el('span', { class: 'toolbar__spacer' }),
         skinSelect.element,
         cursorSelect.element,
-        keysSelect.element,
         show300,
         el('span', { class: 'toolbar__sep' }),
         playButton,
@@ -514,7 +487,6 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     lifetime.abort();
     skinSelect.destroy();
     cursorSelect.destroy();
-    keysSelect.destroy();
   };
 }
 

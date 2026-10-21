@@ -12,14 +12,21 @@ import {
   expectWithinBounds,
   SYNTHETIC,
   STYLES,
+  TUNED_STYLES,
 } from './auto-cursor-checks.ts';
+import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural-tuning.ts';
 import { applied } from './mods.ts';
 
 // How Auto's cursor moves: the options and what every style must do.
 
 describe('normalizeAutoCursor', () => {
   it('fills in the defaults, with the lazer style and hybrid keys', () => {
-    expect(AUTO_CURSOR_DEFAULTS).toEqual({ style: 'lazer', keys: 'hybrid', seed: 1 });
+    expect(AUTO_CURSOR_DEFAULTS).toEqual({
+      style: 'lazer',
+      keys: 'hybrid',
+      seed: 1,
+      tuning: NATURAL_TUNING_DEFAULTS,
+    });
     for (const value of [undefined, null, 3, 'natural', {}]) {
       expect(normalizeAutoCursor(value)).toEqual(AUTO_CURSOR_DEFAULTS);
     }
@@ -30,11 +37,13 @@ describe('normalizeAutoCursor', () => {
       style: 'natural',
       keys: 'single',
       seed: 1,
+      tuning: NATURAL_TUNING_DEFAULTS,
     });
     expect(normalizeAutoCursor({ style: 'dancer', keys: 'alternate', seed: 2.6 })).toEqual({
       style: 'dancer',
       keys: 'alternate',
       seed: 3,
+      tuning: NATURAL_TUNING_DEFAULTS,
     });
     expect(normalizeAutoCursor({ keys: 'both' }).keys).toBe('hybrid');
     expect(normalizeAutoCursor({ seed: 1e12 }).seed).toBe(2 ** 31 - 1);
@@ -46,7 +55,7 @@ describe('normalizeAutoCursor', () => {
 describe('Auto cursor styles (synthetic map)', () => {
   const { beatmap } = SYNTHETIC;
 
-  it.each(STYLES)('%j: perfect, within the bounds', (cursor) => {
+  it.each([...STYLES, ...TUNED_STYLES])('%j: perfect, within the bounds', (cursor) => {
     for (const travel of [true, false]) {
       const inputs = generateAutoInputs(beatmap, { cursor, travel });
       expectPerfect(beatmap, inputs);

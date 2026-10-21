@@ -52,7 +52,7 @@ import type { AppliedMod } from '../rules/mods.ts';
 import type { GameInput } from '../game/types.ts';
 import { sliderLastPoint } from '../game/playback.ts';
 import { normalizeAutoCursor } from './auto-cursor.ts';
-import type { AutoCursorOptions, AutoCursorStyle } from './auto-cursor.ts';
+import type { AutoCursorOptions, AutoCursorStyle, NormalizedAutoCursor } from './auto-cursor.ts';
 import { add, cubicBezier, distance, lerpPoint, normalize, point, scale, sub } from '../math.ts';
 import type { Point } from '../math.ts';
 import { hitWindows } from '../rules/stable/judgement.ts';
@@ -534,7 +534,7 @@ function sliderExitDirection(slider: Slider): Point | null {
  */
 function playNatural(
   context: StyleContext,
-  options: Required<AutoCursorOptions>,
+  options: NormalizedAutoCursor,
   fromTime = Number.NEGATIVE_INFINITY,
 ): void {
   const { beatmap, interval, travel, output } = context;

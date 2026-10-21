@@ -2,6 +2,7 @@
 
 import type { NaturalStyle } from './style.ts';
 import type { AutoKeyStyle } from '../auto-cursor.ts';
+import type { NaturalTuning } from '../natural-tuning.ts';
 
 export type Vec = [number, number];
 
@@ -77,6 +78,8 @@ export interface NaturalRun {
 export interface NaturalOptions {
   readonly seed: number;
   readonly keys: AutoKeyStyle;
+  /** Filled in and within its ranges (see `normalizeNaturalTuning`). */
+  readonly tuning: NaturalTuning;
 }
 
 /** A key press of the style: which object, when, which key, and when it is let go. */
@@ -106,9 +109,9 @@ export interface Piece {
   readonly t0: number;
   readonly t1: number;
   readonly at: (time: number) => Vec;
-  /** Waiting for the next object (see `idle`), not moving towards it. */
+  /** Waiting for the next object (see `planWait`), not moving towards it. */
   readonly waiting?: boolean;
-  /** Spans in which the position stops dead, without even the tremor (see `idle`). */
+  /** Spans in which the position stops dead, without even the tremor (see `planWait`). */
   readonly still?: readonly (readonly [number, number])[];
 }
 
@@ -125,6 +128,7 @@ export interface Context {
   readonly seed: number;
   /** `run.clockRate`, or 1 when that is not positive. */
   readonly rate: number;
-  /** The seed's style (see `naturalStyle`). */
+  /** The seed's style (see `naturalStyle`) with the tuning's factors applied (see `tunedStyle`). */
   readonly style: NaturalStyle;
+  readonly tuning: NaturalTuning;
 }

@@ -15,14 +15,7 @@ import {
   replayFrames,
   resolveComboColours,
 } from '@ord/core';
-import type {
-  AutoCursorStyle,
-  AutoKeyStyle,
-  GameFrame,
-  KeyFrame,
-  ReplayInfo,
-  RuleSet,
-} from '@ord/core';
+import type { GameFrame, KeyFrame, ReplayInfo, RuleSet } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
@@ -32,6 +25,7 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { TimelineRange } from './controls.ts';
 import { autoFrames } from './auto-frames.ts';
+import type { AutoChoice } from './auto-frames.ts';
 import { PlayLoadError, loadPlayData } from './load.ts';
 import type { PlayData, PlayTarget } from './load.ts';
 import { loadReplay, replayNotices, replayRules } from './replay-source.ts';
@@ -91,9 +85,8 @@ export interface PlaybackSetupOptions {
   readonly target: PlayTarget;
   /** The replay to play; null plays Auto. */
   readonly replay: ReplayInfo | null;
-  readonly autoCursorStyle: AutoCursorStyle;
-  /** How the natural cursor uses its keys. */
-  readonly autoKeys: AutoKeyStyle;
+  /** Auto's cursor (when Auto plays). */
+  readonly auto: AutoChoice;
   /** Playback speed to start with. */
   readonly speed: number;
   /**
@@ -118,6 +111,8 @@ export interface PlaybackSetup {
   readonly renderer: GameRenderer;
   readonly bank: SampleBank;
   readonly session: PlaybackSession;
+  /** A new session of the same playback that plays Auto's `frames` (Auto regenerated). */
+  autoSession(frames: GameFrame[]): PlaybackSession;
   readonly range: TimelineRange;
   /** The set has no audio file of the name the beatmap gives: the playback is silent. */
   readonly audioMissing: boolean;
@@ -167,7 +162,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     let frames: GameFrame[];
     let keyFrames: KeyFrame[];
     if (replay === null) {
-      frames = autoFrames(beatmap, options);
+      frames = autoFrames(beatmap, options.auto);
       keyFrames = autoKeyFrames(frames);
     } else {
       frames = assistedFrames(
@@ -183,17 +178,20 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     }
     // A replay's cursor starts where its first frame is; Auto's at the centre.
     const first = replay === null ? undefined : frames[0]?.position;
-    const session = new PlaybackSession({
-      beatmap,
-      frames,
-      keyFrames,
-      createGame: () => createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) }),
-      introStart: startTime,
-      renderer,
-      music,
-      hitSounds,
-      spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
-    });
+    const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession =>
+      new PlaybackSession({
+        beatmap,
+        frames: played,
+        keyFrames: keys,
+        createGame: () => createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) }),
+        introStart: startTime,
+        // The renderer of a session made later is set by its owner (it may have been replaced).
+        renderer,
+        music,
+        hitSounds,
+        spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
+      });
+    const session = sessionOf(frames, keyFrames);
     session.setPlaybackSpeed(options.speed);
     return {
       data,
@@ -202,6 +200,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       renderer,
       bank,
       session,
+      autoSession: (auto) => sessionOf(auto, autoKeyFrames(auto)),
       range,
       audioMissing: data.audioUrl === null,
     };

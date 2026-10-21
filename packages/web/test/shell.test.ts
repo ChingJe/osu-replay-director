@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, DifficultyInfo, IpcEvents, OrdBridge, SkinInfo } from '@ord/core';
 import { IpcCallError, onLibraryChanged } from '../src/library/ipc.ts';
+import { NATURAL_PRESETS, NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs } from '../src/prefs.ts';
+import type { Prefs } from '../src/prefs.ts';
 import {
   difficultyLabel,
   formatLength,
@@ -110,11 +112,14 @@ describe('messages', () => {
 });
 
 describe('remembered choices', () => {
-  it('default to the Clean skin, the natural cursor with hybrid keys and hidden 300s', () => {
+  it('default to the Clean skin, the conservative natural cursor and hidden 300s', () => {
     expect(DEFAULT_PREFS).toEqual({
       skinId: 'builtin:clean',
       autoCursorStyle: 'natural',
       autoKeys: 'hybrid',
+      autoSeed: 1,
+      naturalPreset: 'conservative',
+      naturalTuning: NATURAL_TUNING_DEFAULTS,
       showHit300: false,
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
@@ -132,6 +137,7 @@ describe('remembered choices', () => {
         }),
       ),
     ).toEqual({
+      ...DEFAULT_PREFS,
       skinId: 'imported:mine',
       autoCursorStyle: 'dancer',
       autoKeys: 'single',
@@ -140,6 +146,29 @@ describe('remembered choices', () => {
     expect(
       parsePrefs(JSON.stringify({ skinId: '', autoCursorStyle: 'danser', autoKeys: 'both' })),
     ).toEqual(DEFAULT_PREFS);
+  });
+
+  it("keep the natural cursor's seed, preset and options, clamped", () => {
+    const parsed = parsePrefs(
+      JSON.stringify({
+        autoSeed: 3.4,
+        naturalPreset: 'snappy',
+        naturalTuning: { scatter: 99, jumpArc: 'x', kindBias: [2] },
+      }),
+    );
+    expect(parsed.autoSeed).toBe(3);
+    expect(parsed.naturalPreset).toBe('snappy');
+    expect(parsed.naturalTuning).toEqual({
+      ...NATURAL_TUNING_DEFAULTS,
+      scatter: 1.8,
+      kindBias: [2, 1, 1, 1],
+    });
+    const fallback = parsePrefs(
+      JSON.stringify({ autoSeed: -5, naturalPreset: 'fast', naturalTuning: 4 }),
+    );
+    expect(fallback.autoSeed).toBe(1);
+    expect(fallback.naturalPreset).toBe('conservative');
+    expect(fallback.naturalTuning).toEqual(NATURAL_TUNING_DEFAULTS);
   });
 
   it('migrate skin ids saved before ids had a source', () => {
@@ -167,12 +196,15 @@ describe('remembered choices', () => {
       getItem: (name: string) => store.get(name) ?? null,
       setItem: (name: string, value: string) => void store.set(name, value),
     };
-    const prefs = {
+    const prefs: Prefs = {
       skinId: 'imported:mine',
       autoCursorStyle: 'lazer',
       autoKeys: 'alternate',
+      autoSeed: 42,
+      naturalPreset: 'loose',
+      naturalTuning: { ...NATURAL_PRESETS.loose, jumpArc: 0.5 },
       showHit300: true,
-    } as const;
+    };
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);
     const broken = {

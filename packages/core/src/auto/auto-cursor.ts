@@ -3,6 +3,9 @@
  * normalisation. The styles themselves are played in `auto.ts`.
  */
 
+import { NATURAL_TUNING_DEFAULTS, normalizeNaturalTuning } from './natural-tuning.ts';
+import type { NaturalTuning } from './natural-tuning.ts';
+
 /**
  * - `'lazer'`: a straight line between objects that starts fast and slows
  *   down on approach (lazer's Auto).
@@ -29,22 +32,30 @@ export type AutoKeyStyle = 'hybrid' | 'single' | 'alternate';
 
 export const AUTO_KEY_STYLES: readonly AutoKeyStyle[] = ['hybrid', 'single', 'alternate'];
 
-/** Auto's cursor. `keys` and `seed` only matter for `'natural'`. */
+/** Auto's cursor. `keys`, `seed` and `tuning` only matter for `'natural'`. */
 export interface AutoCursorOptions {
   readonly style?: AutoCursorStyle;
   readonly keys?: AutoKeyStyle;
   /** Positive integer: the same seed gives the same motion, keys and timing. */
   readonly seed?: number;
+  /** The natural cursor's trade-offs; fields left out keep their defaults (see `NaturalTuning`). */
+  readonly tuning?: Partial<NaturalTuning>;
+}
+
+/** `AutoCursorOptions` with every field filled in. */
+export interface NormalizedAutoCursor extends Required<Omit<AutoCursorOptions, 'tuning'>> {
+  readonly tuning: NaturalTuning;
 }
 
 /**
  * Defaults of `normalizeAutoCursor`. The style defaults to `'lazer'` here;
  * an application may choose another default for its users.
  */
-export const AUTO_CURSOR_DEFAULTS: Readonly<Required<AutoCursorOptions>> = {
+export const AUTO_CURSOR_DEFAULTS: NormalizedAutoCursor = {
   style: 'lazer',
   keys: 'hybrid',
   seed: 1,
+  tuning: NATURAL_TUNING_DEFAULTS,
 };
 
 /** Largest seed; larger ones are clamped to it. */
@@ -53,16 +64,17 @@ const SEED_MAX = 2 ** 31 - 1;
 /**
  * Fills in and clamps Auto cursor options: an unknown style or key style
  * gives the default, the seed is rounded and clamped to 1..2^31-1, and a
- * seed that is not a finite number gives the default. Unknown fields are
+ * seed that is not a finite number gives the default, and the tuning is
+ * filled in and clamped (see `normalizeNaturalTuning`). Unknown fields are
  * ignored.
  */
-export function normalizeAutoCursor(value: unknown): Required<AutoCursorOptions> {
+export function normalizeAutoCursor(value: unknown): NormalizedAutoCursor {
   const source = (typeof value === 'object' && value !== null ? value : {}) as Record<
     string,
     unknown
   >;
   const defaults = AUTO_CURSOR_DEFAULTS;
-  const { style, keys, seed } = source;
+  const { style, keys, seed, tuning } = source;
   return {
     style: AUTO_CURSOR_STYLES.includes(style as AutoCursorStyle)
       ? (style as AutoCursorStyle)
@@ -72,5 +84,6 @@ export function normalizeAutoCursor(value: unknown): Required<AutoCursorOptions>
       typeof seed === 'number' && Number.isFinite(seed)
         ? Math.min(SEED_MAX, Math.max(1, Math.round(seed)))
         : defaults.seed,
+    tuning: normalizeNaturalTuning(tuning),
   };
 }

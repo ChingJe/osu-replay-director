@@ -1,7 +1,12 @@
 /** Checks and fixtures shared by the Auto cursor tests. */
 
 import { expect } from 'vitest';
-import { PROGRESS_CAP } from '../src/auto/natural/gaps.ts';
+import {
+  NATURAL_TUNING_DEFAULTS,
+  NATURAL_TUNING_RANGES,
+  normalizeNaturalTuning,
+} from '../src/auto/natural-tuning.ts';
+import type { NaturalTuning } from '../src/auto/natural-tuning.ts';
 import { LONGEST_REPORT_PERIOD } from '../src/auto/natural/style.ts';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
 import { playInputs } from '../src/game/playback.ts';
@@ -18,10 +23,10 @@ export const PLAYFIELD_MARGIN = 64;
 /**
  * Before an object appears, the natural cursor gets at most this share of
  * the way towards it (from where the object before left it, for objects 2
- * radii or more away): its cap and the tremor. Players: 0.69 at the 90th
- * percentile, 0.94 at the 99th.
+ * radii or more away): its cap and the tremor. Players: see
+ * `NATURAL_TUNING_PLAYERS.progressCap`.
  */
-export const PROGRESS_BEFORE_APPEARING = PROGRESS_CAP + 0.05;
+export const PROGRESS_BEFORE_APPEARING = NATURAL_TUNING_DEFAULTS.progressCap + 0.05;
 
 export function moves(inputs: readonly GameInput[]): CursorMoveInput[] {
   return inputs.filter((input): input is CursorMoveInput => input.type === 'move');
@@ -89,8 +94,10 @@ export function expectWithinBounds(
     expect(measured.follow).toBeLessThanOrEqual(FOLLOW_LIMIT);
   } else {
     expect(outsidePlayfield(beatmap, inputs)).toBeLessThanOrEqual(PLAYFIELD_MARGIN);
+    // Its cap, and the tremor.
+    const cap = normalizeNaturalTuning(cursor.tuning).progressCap;
     expect(beforeAppearing(beatmap, inputs).maxProgress).toBeLessThanOrEqual(
-      PROGRESS_BEFORE_APPEARING,
+      PROGRESS_BEFORE_APPEARING - NATURAL_TUNING_DEFAULTS.progressCap + cap,
     );
   }
   return measured;
@@ -158,6 +165,27 @@ export const STYLES: AutoCursorOptions[] = [
   { style: 'natural', keys: 'single', seed: 2 },
   { style: 'natural', keys: 'alternate', seed: 3 },
   { style: 'natural', keys: 'hybrid', seed: 9 },
+];
+
+/** Every field of the natural cursor's tuning at the same end of its range. */
+export function tuningAtEnd(end: 0 | 1): NaturalTuning {
+  const entries = Object.entries(NATURAL_TUNING_RANGES).map(([key, range]) => [
+    key,
+    key === 'kindBias' ? [0, 1, 2, 3].map(() => range[end]) : range[end],
+  ]);
+  return normalizeNaturalTuning(Object.fromEntries(entries));
+}
+
+/** The natural cursor with its tuning changed, and at both ends of every range. */
+export const TUNED_STYLES: AutoCursorOptions[] = [
+  {
+    style: 'natural',
+    seed: 4,
+    tuning: { progressCap: 0.9, nearAway: 2, jumpArc: 1, departureSpread: 2, arriveSpeed: 0.8 },
+  },
+  { style: 'natural', keys: 'single', seed: 5, tuning: { followSlack: 1.15, scatter: 1.15 } },
+  { style: 'natural', keys: 'alternate', seed: 6, tuning: tuningAtEnd(1) },
+  { style: 'natural', seed: 7, tuning: tuningAtEnd(0) },
 ];
 
 /** Signed angle swept around `centre` by `list` within [from, to]; positive is clockwise. */

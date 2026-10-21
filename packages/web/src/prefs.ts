@@ -1,17 +1,22 @@
 /**
- * The choices of the library screen that are remembered between sessions:
- * the skin, Auto's cursor and key styles and whether 300 judgements show. Stored in
- * `localStorage`; anything missing or malformed falls back to the default.
+ * The choices that are remembered between sessions: the skin, Auto's cursor
+ * (its style, and the natural cursor's keys, seed and options) and whether
+ * 300 judgements show. Stored in `localStorage`; anything missing or
+ * malformed falls back to the default.
  */
 
 import {
   AUTO_CURSOR_STYLES,
   AUTO_KEY_STYLES,
   DEFAULT_SKIN_ID,
+  NATURAL_PRESET_IDS,
+  NATURAL_TUNING_DEFAULTS,
   formatLibraryId,
+  normalizeAutoCursor,
+  normalizeNaturalTuning,
   parseLibraryId,
 } from '@ord/core';
-import type { AutoCursorStyle, AutoKeyStyle } from '@ord/core';
+import type { AutoCursorStyle, AutoKeyStyle, NaturalPresetId, NaturalTuning } from '@ord/core';
 
 export interface Prefs {
   /** Library id of the selected skin; the built-in Clean skin by default. */
@@ -19,6 +24,11 @@ export interface Prefs {
   autoCursorStyle: AutoCursorStyle;
   /** How the natural cursor uses its keys. */
   autoKeys: AutoKeyStyle;
+  /** The natural cursor's seed (one virtual player per seed). */
+  autoSeed: number;
+  /** The preset the natural cursor's options started from (shown as changed when they differ). */
+  naturalPreset: NaturalPresetId;
+  naturalTuning: NaturalTuning;
   /** Whether 300 judgements are drawn; off by default. */
   showHit300: boolean;
 }
@@ -27,6 +37,9 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   skinId: DEFAULT_SKIN_ID,
   autoCursorStyle: 'natural',
   autoKeys: 'hybrid',
+  autoSeed: 1,
+  naturalPreset: 'conservative',
+  naturalTuning: NATURAL_TUNING_DEFAULTS,
   showHit300: false,
 });
 
@@ -67,6 +80,7 @@ export function parsePrefs(text: string | null): Prefs {
   const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const style = source.autoCursorStyle;
   const keys = source.autoKeys;
+  const preset = source.naturalPreset;
   return {
     skinId: migrateSkinId(source.skinId),
     autoCursorStyle: AUTO_CURSOR_STYLES.includes(style as AutoCursorStyle)
@@ -75,6 +89,11 @@ export function parsePrefs(text: string | null): Prefs {
     autoKeys: AUTO_KEY_STYLES.includes(keys as AutoKeyStyle)
       ? (keys as AutoKeyStyle)
       : DEFAULT_PREFS.autoKeys,
+    autoSeed: normalizeAutoCursor({ seed: source.autoSeed }).seed,
+    naturalPreset: NATURAL_PRESET_IDS.includes(preset as NaturalPresetId)
+      ? (preset as NaturalPresetId)
+      : DEFAULT_PREFS.naturalPreset,
+    naturalTuning: normalizeNaturalTuning(source.naturalTuning),
     showHit300:
       typeof source.showHit300 === 'boolean' ? source.showHit300 : DEFAULT_PREFS.showHit300,
   };

@@ -370,12 +370,24 @@ body {
 /* ---- Playback ------------------------------------------------------------ */
 
 /* Top bar, the picture, and the control bar below it: the bars never cover
-   the HUD, which is drawn at the edges of the picture. */
+   the HUD, which is drawn at the edges of the picture. The natural cursor's
+   options panel, when open, takes a column at the right beside them. */
 .playback {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;
   background: var(--color-bg);
+}
+
+.playback-top {
+  grid-column: 1 / -1;
+}
+
+.playback-view,
+.playback-bottom {
+  grid-column: 1;
+  min-width: 0;
 }
 
 .playback-top {
@@ -491,4 +503,251 @@ body {
 
 .playback-notice {
   flex: none;
+}
+
+.playback-top .select,
+.playback-top [data-player='auto-options'] {
+  flex: none;
+}
+
+/* ---- The natural cursor's options ------------------------------------------ */
+
+.natural-panel-host {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  display: none;
+  width: 360px;
+  min-height: 0;
+  border-left: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-1);
+}
+
+.natural-panel-host[data-open] {
+  display: flex;
+}
+
+/* Narrow windows: a sheet that slides up from the bottom over the controls. */
+@media (max-width: 900px) {
+  .natural-panel-host {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-popover);
+    display: flex;
+    width: auto;
+    max-height: 70vh;
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: var(--shadow-3);
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform var(--duration-slow) var(--ease-standard),
+      visibility 0s linear var(--duration-slow);
+  }
+
+  .natural-panel-host[data-open] {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--duration-slow) var(--ease-standard);
+  }
+}
+
+.natural-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+.natural-panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.natural-panel__head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.natural-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  overflow: auto;
+}
+
+.natural-panel__body > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.natural-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.natural-panel__row > .select {
+  flex: 1;
+  min-width: 140px;
+}
+
+.natural-panel__grow {
+  flex: 1;
+  min-width: 120px;
+}
+
+.natural-panel__seed {
+  width: 96px;
+}
+
+.natural-panel__state,
+.natural-panel__status {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--color-text-3);
+}
+
+.natural-panel__state.is-custom {
+  color: var(--color-warning);
+}
+
+.natural-panel__status:empty {
+  display: none;
+}
+
+.natural-panel__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-3);
+}
+
+.natural-panel__legend i {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: var(--space-1);
+}
+
+.natural-panel__legend .natural-option__band {
+  width: 14px;
+  height: 4px;
+}
+
+.natural-panel__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.natural-panel__group .section-label {
+  margin-top: var(--space-2);
+}
+
+.natural-option {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.natural-option:first-of-type,
+.natural-panel__group .section-label + .natural-option {
+  border-top: 0;
+}
+
+.natural-option__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.natural-option__head label {
+  flex: 1;
+  font-weight: var(--weight-medium);
+}
+
+.natural-option__value {
+  font-size: var(--text-sm);
+  color: var(--color-accent);
+}
+
+/* The marks sit under the track, as wide as the thumb's travel. */
+.natural-option__track {
+  padding: 0 7px;
+}
+
+.natural-option__track .slider {
+  width: calc(100% + 14px);
+  margin: 0 -7px;
+}
+
+.natural-option__marks {
+  position: relative;
+  height: 8px;
+  margin-top: 1px;
+}
+
+.natural-option__band {
+  position: absolute;
+  top: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-players-band);
+}
+
+.natural-option__median {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--color-players-tick);
+}
+
+.natural-option__default {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  margin-left: -4px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--color-text-3);
+}
+
+.natural-option__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  line-height: 14px;
+  color: var(--color-text-3);
+}
+
+.natural-option__players {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  line-height: 14px;
+  color: var(--color-players-tick);
+}
+
+.natural-option__limit {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  line-height: 14px;
+  color: var(--color-text-3);
 }

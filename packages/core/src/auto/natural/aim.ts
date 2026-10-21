@@ -43,6 +43,9 @@ const HEAD_AIM_LIMIT = 0.6;
  */
 const BALL_REACH = 0.85;
 const BALL_CHECKS = 8;
+
+/** The furthest (radii) any press is from the centre of its circle or slider head, whatever the scatter. */
+export const PRESS_REACH = Math.max(AIM_LIMIT, HEAD_AIM_LIMIT, BALL_REACH);
 /**
  * A slider whose ball gets too far for a press within `BALL_REACH` of it
  * everywhere: pressed on the middle (see `pressSpot`) while that is at
@@ -85,7 +88,15 @@ export function aimSpots(context: Context): (Vec | null)[] {
     const fresh = Math.sqrt(1 - rho * rho);
     noise = first ? g : [rho * noise[0] + fresh * g[0], rho * noise[1] + fresh * g[1]];
     restart = false;
-    const sd = lerp(lerp(0.25, 0.21, clamp((gapReal - 150) / 100, 0, 1)), STREAM_SD, stream) * R;
+    // The player's own scatter (see `NaturalStyle.aimScale`).
+    const sd =
+      lerp(
+        lerp(0.25, 0.21, clamp((gapReal - 150) / 100, 0, 1)),
+        STREAM_SD * context.tuning.streamScatter,
+        stream,
+      ) *
+      R *
+      context.style.aimScale;
     const way = from ? unit(sub(centre, from)) : ([0, 0] as Vec);
     let offset: Vec;
     if (len(way) > 0) {

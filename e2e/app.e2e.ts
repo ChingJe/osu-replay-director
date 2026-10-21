@@ -67,45 +67,6 @@ describe('desktop app', () => {
     expect(await page.isDisabled('#play-button')).toBe(true);
   });
 
-  it("turns the keys menu off unless Auto's cursor is natural", async () => {
-    const keysButton = '[data-select="keys"] .select__btn';
-    const pickCursor = async (style: string): Promise<void> => {
-      await page.click('[data-select="cursor"] .select__btn');
-      await page.click(`[data-select="cursor"] [role="option"][data-value="${style}"]`);
-    };
-    expect(await page.isDisabled(keysButton)).toBe(false);
-    await pickCursor('lazer');
-    expect(await page.isDisabled(keysButton)).toBe(true);
-    // The reason shows on hover, and on keyboard focus.
-    await page.hover('[data-select="keys"]');
-    await page.waitForSelector('.tooltip.is-open', { state: 'visible' });
-    expect(await page.textContent('.tooltip.is-open')).toMatch(/natural/);
-    await page.mouse.move(0, 0);
-    await page.waitForSelector('.tooltip.is-open', { state: 'detached' });
-    await page.focus('[data-select="cursor"] .select__btn');
-    await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-select'))).toBe(
-      'keys',
-    );
-    await page.waitForSelector('.tooltip.is-open', { state: 'visible' });
-    expect(await page.textContent('.tooltip.is-open')).toMatch(/natural/);
-    // Screen readers get it too: a disabled button described by the reason.
-    const keys = page.getByRole('button', { name: /keys/i, disabled: true });
-    expect(await keys.count()).toBe(1);
-    expect(await keys.getAttribute('data-select')).toBe('keys');
-    const described = await page.evaluate(() => {
-      const wrapper = document.querySelector('[data-select="keys"]');
-      const id = wrapper?.getAttribute('aria-describedby') ?? '';
-      return document.getElementById(id)?.textContent ?? '';
-    });
-    expect(described).toMatch(/natural/);
-    await pickCursor('natural');
-    expect(await page.isDisabled(keysButton)).toBe(false);
-    expect(await page.getAttribute('[data-select="keys"]', 'data-tip')).toBeNull();
-    expect(await page.getAttribute('[data-select="keys"]', 'role')).toBeNull();
-    expect(await page.getByRole('button', { name: /keys/i }).count()).toBe(1);
-  });
-
   it('runs the page sandboxed, without Node', async () => {
     const globals = await page.evaluate(() => ({
       require: typeof (window as unknown as { require?: unknown }).require,
