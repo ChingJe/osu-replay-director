@@ -1,7 +1,8 @@
 // Times the library model on made-up data the size of a large local library (about 3,000 sets,
 // 16,000 difficulties and 1,500 replays). Each key stroke in the search box parses the box and
 // queries again; the target for that is 50 ms. The limits asserted here are looser, so that a
-// slow or busy machine does not fail the suite; the measured times are printed.
+// slow or busy machine does not fail the suite; the measured times are always printed, with the
+// ones over the target marked.
 import { describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo } from '@ord/core';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
@@ -100,7 +101,28 @@ function median(runs: number, work: () => void): number {
   return times[Math.floor(runs / 2)]!;
 }
 
-const round = (ms: number): number => Math.round(ms * 10) / 10;
+/** The target for a key stroke (parse the box and query again), in ms. */
+const TARGET_MS = 50;
+/** The limit asserted for a query, looser than the target. */
+const QUERY_LIMIT_MS = 250;
+
+/** `ms` for the report, marked when it is over the target. */
+const timing = (ms: number): string =>
+  `${Math.round(ms * 10) / 10} ms${ms > TARGET_MS ? ` (over the ${TARGET_MS} ms target)` : ''}`;
+
+/** The test process's stdout (the web package's tests are typed without Node's types). */
+const stdout = (globalThis as { process?: { stdout?: { write(text: string): unknown } } }).process
+  ?.stdout;
+
+/**
+ * Prints the report. Written to stdout directly rather than with `console.log`, which some
+ * reporters (vitest's minimal one) hide for passing tests.
+ */
+function report(lines: readonly string[]): void {
+  const text = lines.join('\n');
+  if (stdout) stdout.write(`${text}\n`);
+  else console.log(text);
+}
 
 describe('library model performance', () => {
   const { sets, replays } = library();
@@ -143,16 +165,15 @@ describe('library model performance', () => {
       ),
     );
 
-    console.log(
-      [
-        `buildIndex: ${round(buildMs)} ms`,
-        `queryBeatmaps, no filter, title sort: ${round(noFilterMs)} ms`,
-        ...strokes.map((input, i) => `key stroke "${input}": ${round(strokeMs[i]!)} ms`),
-        `queryReplays with conditions: ${round(replaysMs)} ms`,
-      ].join('\n'),
-    );
+    report([
+      `Library model timings (median of 5; target ${TARGET_MS} ms per query, asserted limit ${QUERY_LIMIT_MS} ms):`,
+      `  buildIndex: ${Math.round(buildMs)} ms`,
+      `  queryBeatmaps, no filter, title sort: ${timing(noFilterMs)}`,
+      ...strokes.map((input, i) => `  key stroke "${input}": ${timing(strokeMs[i]!)}`),
+      `  queryReplays with conditions: ${timing(replaysMs)}`,
+    ]);
     expect(typeOne(strokes.at(-1)!).sets.length).toBeGreaterThan(0);
-    expect(Math.max(...strokeMs, noFilterMs, replaysMs)).toBeLessThan(250);
+    expect(Math.max(...strokeMs, noFilterMs, replaysMs)).toBeLessThan(QUERY_LIMIT_MS);
     expect(buildMs).toBeLessThan(1000);
   });
 });
