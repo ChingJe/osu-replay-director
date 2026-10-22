@@ -88,6 +88,20 @@ describe('measureLoudness', () => {
     expect(Math.abs(result - -20)).toBeLessThanOrEqual(0.1);
   });
 
+  it('gates out a signal quieter than -70 LUFS on its own (absolute gate)', () => {
+    // About -80 LUFS: every block is below the absolute gate, so nothing is left to measure.
+    expect(measureLoudness(stereo(sine(10, -80))).integratedLufs).toBe(Number.NEGATIVE_INFINITY);
+  });
+
+  it('sets the relative gate from the blocks above the absolute gate only', () => {
+    // From the loud blocks alone the gate is about -32.8, which leaves the -34 part out (-20).
+    // From every block, the long silence would lower it below -34 and give about -22.8.
+    const result = measureLoudness(
+      stereo(joined(sine(10, -20), sine(10, -34), new Float32Array(200 * RATE))),
+    ).integratedLufs;
+    expect(Math.abs(result - -20)).toBeLessThanOrEqual(0.1);
+  });
+
   it('keeps parts within 10 LU in', () => {
     // Half at -20, half at -26: the mean power of the two, not either level.
     const result = measureLoudness(stereo(joined(sine(10, -20), sine(10, -26)))).integratedLufs;
