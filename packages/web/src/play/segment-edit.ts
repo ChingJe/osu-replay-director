@@ -255,10 +255,14 @@ export class SegmentEditorState {
     };
   }
 
-  /** I: the start of the segment at `time` moves there, or an in point waits for O. */
+  /**
+   * I: the start of the segment at `time` moves there, or an in point waits for O. Where two
+   * segments touch (a split), that is the start of the second.
+   */
   setIn(time: number): EditResult {
     const t = this.clamp(time);
-    const index = segmentIndexAt(this.segments, t);
+    const starting = this.segments.findIndex((segment) => segment.start <= t && t < segment.end);
+    const index = starting >= 0 ? starting : segmentIndexAt(this.segments, t);
     const segment = this.segments[index];
     if (segment && segment.end - t >= MIN_SEGMENT_MS) {
       const segments = moveEdge(this.segments, index, 'start', t, this.span);

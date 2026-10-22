@@ -157,6 +157,17 @@ describe('SegmentEditorState', () => {
     expect(spans(state.segments)).toEqual(['12000-20000']);
   });
 
+  it('takes I where two segments touch as the start of the second', () => {
+    const state = new SegmentEditorState(PLAY, {
+      segments: [seg(10_000, 20_000), seg(20_000, 30_000)],
+      hudContinuity: 'continue',
+    });
+    expect(state.setIn(20_000).message).toBe('Segment B now starts at 0:20.0');
+    expect(state.pendingIn).toBeNull();
+    expect(state.selected).toBe(1);
+    expect(spans(state.segments)).toEqual(['10000-20000', '20000-30000']);
+  });
+
   it('splits the whole play when nothing is kept yet', () => {
     const state = new SegmentEditorState(PLAY);
     expect(state.split(40_000).changed).toBe(true);
