@@ -35,7 +35,13 @@ export interface IndexedDifficulty {
   readonly lengthSeconds: number;
   /** `info.bpm`, null when absent or unknown. */
   readonly bpm: number | null;
-  /** Replays of this difficulty (as matched in {@link IndexedReplay.difficulty}). */
+  /**
+   * The replays of this difficulty (those whose {@link IndexedReplay.difficulty} is this one),
+   * best first: by `info.score` descending, then `info.timestamp` descending, then id (code
+   * unit order). The detail panel lists these as they are.
+   */
+  readonly replays: readonly IndexedReplay[];
+  /** `replays.length`. */
   readonly replayCount: number;
   /** The newest of their timestamps (ms since 1970-01-01 UTC); null without replays. */
   readonly lastPlayed: number | null;
@@ -141,6 +147,8 @@ export interface LibraryIndex {
   readonly difficulties: ReadonlyMap<DifficultyKey, IndexedDifficulty>;
   /** Every replay, in the order given (newest first, as the main process lists them). */
   readonly replays: readonly IndexedReplay[];
+  /** The replays whose beatmap is not in the library (`difficulty` null), in the order given. */
+  readonly unmatchedReplays: readonly IndexedReplay[];
   /** Every named player, most replays first, then by name (case-insensitive). */
   readonly players: readonly PlayerEntry[];
   readonly sourceCounts: SourceCounts;

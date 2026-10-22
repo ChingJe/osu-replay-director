@@ -18,7 +18,12 @@
  * - A token with a known key and operator but an empty or invalid value (`ar>`, `ar>x`,
  *   `length=1:75`) is incomplete: ignored, neither a condition nor text, so typing `ar>9` does
  *   not flash `ar>` as text.
+ * - A number may not end in a dot: `stars>6.` is incomplete (still typing), not 6.
+ * - A quoted value ends at its closing quote; anything right after it, up to the next
+ *   whitespace, starts a new token (`diff="hard"x` is the name `hard` and the text `x`).
  * - Every other token is free text, including unknown keys (`foo>3`) and lone operators.
+ *   Quotes in free text are ordinary characters: `"blue zenith"` is the two words `"blue` and
+ *   `zenith"`, matched literally (there are no phrase searches).
  */
 
 import type { LibraryFilter, RangeKey } from './filter.ts';

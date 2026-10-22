@@ -5,6 +5,10 @@
  * Text comparisons use one collator: `Intl.Collator('en', { sensitivity: 'base', numeric:
  * true })` (case- and accent-insensitive, `2` before `10`). Values that are unknown (null star
  * ratings, dates, pp) always sort after the known ones, in either direction.
+ *
+ * The sort's direction applies to its key only: the tie-breakers below always run in their own
+ * stated direction, and the final tie-break on `id` compares UTF-16 code units (plain `<`), so
+ * the order is total and the same on every machine.
  */
 
 import type { LibraryFilter } from './filter.ts';
@@ -51,7 +55,8 @@ export type BeatmapSort = SortOrder<BeatmapSortKey>;
  *   first when ascending;
  * - `combo`: `info.maxCombo`; `misses`: `info.counts.miss`; `score`: `info.score`;
  * - `date`: `info.timestamp`;
- * - `source`: the first source, in the order stable, lazer, imported.
+ * - `source`: the replay's best-ranked source in the order stable, lazer, imported (a replay in
+ *   both stable and lazer sorts as stable).
  */
 export const REPLAY_SORT_KEYS = [
   'grade',
