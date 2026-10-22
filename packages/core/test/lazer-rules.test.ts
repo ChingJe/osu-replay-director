@@ -294,6 +294,38 @@ describe("lazer's rules", () => {
         time: 1616,
       });
     });
+
+    // The slider appears at 400 (preempt 600). The key goes down far from
+    // the head at 300, so the head is never clicked: any key tracks.
+    const keyDown = frame(300, 0, 0, ['left']);
+    /** The ball followed 55 px (1.5 radii) below it, from the start to the end. */
+    const below = (keys: InputSource[]): GameFrame[] => [
+      ...follow(1000, 2000, keys).map((f) => frame(f.time, f.position!.x, 155, keys)),
+      frame(2010, 0, 0),
+    ];
+    const tick = (events: readonly GameEvent[]) =>
+      ofType(events, 'sliderPoint').find((event) => event.kind === 'tick')?.result;
+
+    it('track from when the slider appears, with the ball at the head', () => {
+      // On the head before the start: tracked, so from the start the
+      // follow area is 2.4 radii and 55 px below the ball is within it.
+      // Not tracked before the start, the cursor never reaches the ball.
+      const early = (time: number) => [
+        keyDown,
+        frame(time, 100, 100, ['left']),
+        ...below(['left']),
+      ];
+      expect(tick(play(lazerGame(slider), early(950)))).toBe('largeTickHit');
+      expect(tick(play(lazerGame(slider), early(400)))).toBe('largeTickHit');
+      expect(tick(play(lazerGame(slider), early(399)))).toBe('largeTickMiss');
+      expect(tick(play(lazerGame(slider), [keyDown, ...below(['left'])]))).toBe('largeTickMiss');
+      // Tracked before the start, the wider area holds before it too.
+      const wider = [keyDown, frame(950, 100, 100, ['left']), frame(980, 100, 155, ['left'])];
+      expect(tick(play(lazerGame(slider), [...wider, ...below(['left'])]))).toBe('largeTickHit');
+      // The tracking shows (follow circle, slide sound) from the start only.
+      const shown = ofType(play(lazerGame(slider), early(950)), 'sliderTracking');
+      expect(shown[0]).toMatchObject({ time: 1000, tracking: true });
+    });
   });
 
   describe('spinners', () => {

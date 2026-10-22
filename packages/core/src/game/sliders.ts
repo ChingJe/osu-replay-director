@@ -45,6 +45,12 @@ export interface SliderRuntime {
   headSource: InputSource | null;
   /** The timing result of the click or deadline that judged the head. */
   headTiming: BaseResult | null;
+  /**
+   * Whether the slider is tracked, as the rules judge it. It may be
+   * tracked before its start (`SliderRules.trackBeforeStart`, or a head hit
+   * early); `state.tracking` (what is shown) follows it from the start on.
+   */
+  tracked: boolean;
   /** When the current tracking began; null while not tracked. */
   trackingSince: number | null;
   /** The slider's end time has passed. */
@@ -86,6 +92,7 @@ function createRuntime(slider: Slider, rules: SliderRules): SliderRuntime {
     waiting: [],
     headSource: null,
     headTiming: null,
+    tracked: false,
     trackingSince: null,
     ended: false,
     finished: false,
@@ -100,6 +107,15 @@ export class SliderPlay {
   readonly active: SliderRuntime[] = [];
   /** Sliders whose head was clicked before they started, until they start. */
   private readonly clickedEarly: SliderRuntime[] = [];
+  /**
+   * With `SliderRules.trackBeforeStart`: every slider in time order, how
+   * many of them have appeared, and those that have but not started yet.
+   */
+  private readonly byTime: readonly SliderRuntime[];
+  private appearedCount = 0;
+  private readonly appeared: SliderRuntime[] = [];
+  /** How long before its time a slider appears. */
+  private readonly preempt: number;
   private readonly rules: SliderRules;
   private readonly judge: Judge;
   private readonly player: PlayerInput;
@@ -122,11 +138,15 @@ export class SliderPlay {
     this.judge = judge;
     this.player = player;
     this.radius = beatmap.difficulty.radius;
+    this.preempt = beatmap.difficulty.preempt;
     this.gridInterval = gridInterval;
     this.recordedFrames = rules.timing.recordedFrames ?? null;
     this.runtimes = beatmap.hitObjects.map((object) =>
       object.kind === 'slider' ? createRuntime(object, rules.slider) : null,
     );
+    this.byTime = this.runtimes
+      .filter((runtime) => runtime !== null)
+      .sort((a, b) => a.slider.time - b.slider.time);
   }
 
   /** When the slider's scoring point `eventIndex` is judged. */
@@ -147,7 +167,10 @@ export class SliderPlay {
   start(slider: SliderRuntime, time: number, events: GameEvent[]): void {
     const early = this.clickedEarly.indexOf(slider);
     if (early >= 0) this.clickedEarly.splice(early, 1);
+    const appeared = this.appeared.indexOf(slider);
+    if (appeared >= 0) this.appeared.splice(appeared, 1);
     this.active.push(slider);
+    this.showTracking(slider, time, events);
     const firstCheck =
       this.gridInterval === null ? Number.POSITIVE_INFINITY : time + this.gridInterval;
     slider.nextCheck = firstCheck < slider.slider.endTime ? firstCheck : Number.POSITIVE_INFINITY;
@@ -162,8 +185,13 @@ export class SliderPlay {
     this.evaluate(slider, time, events);
   }
 
-  /** Evaluates every active slider at `time`. */
+  /**
+   * Evaluates every active slider at `time`, and with
+   * `SliderRules.trackBeforeStart` the tracking of those that have appeared
+   * and not started yet.
+   */
   evaluateAll(time: number, events: GameEvent[]): void {
+    if (this.rules.trackBeforeStart) this.trackBeforeStart(time, events);
     for (const slider of this.clickedEarly) {
       slider.tracker.frameBeforeStart?.(time, this.player.keysBeforeFrame);
     }
@@ -177,20 +205,8 @@ export class SliderPlay {
    * that, and the points a tracked slider may hit early.
    */
   evaluate(slider: SliderRuntime, time: number, events: GameEvent[]): void {
-    const tracking = slider.tracker.isTracking({
-      time,
-      frame: this.player.frame,
-      cursor: this.player.cursor,
-      keys: this.player.keys,
-      pressed: this.player.pressed,
-      previousKeys: this.player.keysBeforeFrame,
-      heldBefore: this.player.heldBefore,
-      tracking: slider.state.tracking,
-      ball:
-        this.rules.ballPosition?.(slider.slider, time) ?? sliderBallPositionAt(slider.slider, time),
-      radius: this.radius,
-    });
-    const wasTracking = slider.state.tracking;
+    const tracking = this.isTracking(slider, time);
+    const wasTracking = slider.tracked;
     this.setTracking(slider, tracking, time, events);
     if (wasTracking && !tracking) this.trackingLost(slider, time, events);
     if (this.judgesNow()) {
@@ -200,6 +216,43 @@ export class SliderPlay {
       if (tracking) this.judgeEarlyPoints(slider, time, events);
     }
     this.finishIfDone(slider, time, events);
+  }
+
+  /** Asks the slider's tracker whether the slider is tracked at `time`. */
+  private isTracking(slider: SliderRuntime, time: number): boolean {
+    return slider.tracker.isTracking({
+      time,
+      frame: this.player.frame,
+      cursor: this.player.cursor,
+      keys: this.player.keys,
+      pressed: this.player.pressed,
+      previousKeys: this.player.keysBeforeFrame,
+      heldBefore: this.player.heldBefore,
+      tracking: slider.tracked,
+      ball:
+        this.rules.ballPosition?.(slider.slider, time) ?? sliderBallPositionAt(slider.slider, time),
+      radius: this.radius,
+    });
+  }
+
+  /**
+   * The tracking of the sliders that have appeared by `time` and start
+   * later: only whether they are tracked (the ball is at the head), as
+   * nothing of theirs is judged before they start.
+   */
+  private trackBeforeStart(time: number, events: GameEvent[]): void {
+    const { byTime } = this;
+    while (
+      this.appearedCount < byTime.length &&
+      byTime[this.appearedCount]!.slider.time - this.preempt <= time
+    ) {
+      const slider = byTime[this.appearedCount++]!;
+      if (slider.slider.time > time && !slider.finished) this.appeared.push(slider);
+    }
+    for (const slider of this.appeared) {
+      if (slider.slider.time <= time || slider.finished) continue;
+      this.setTracking(slider, this.isTracking(slider, time), time, events);
+    }
   }
 
   /**
@@ -319,10 +372,26 @@ export class SliderPlay {
     time: number,
     events: GameEvent[],
   ): void {
-    if (slider.state.tracking === tracking) return;
-    slider.state.tracking = tracking;
+    if (slider.tracked === tracking) return;
+    slider.tracked = tracking;
     slider.trackingSince = tracking ? time : null;
-    events.push({ type: 'sliderTracking', time, objectIndex: slider.slider.index, tracking });
+    if (time >= slider.slider.time) this.showTracking(slider, time, events);
+  }
+
+  /**
+   * Shows the slider's tracking at `time` when it changed: from its start
+   * on, as nothing (follow circle, slide sound) shows it before.
+   */
+  private showTracking(slider: SliderRuntime, time: number, events: GameEvent[]): void {
+    const { tracked } = slider;
+    if (slider.state.tracking === tracked) return;
+    slider.state.tracking = tracked;
+    events.push({
+      type: 'sliderTracking',
+      time,
+      objectIndex: slider.slider.index,
+      tracking: tracked,
+    });
   }
 
   private pointResult(slider: SliderRuntime, eventIndex: number, time: number): HitResult {
@@ -330,7 +399,7 @@ export class SliderPlay {
       slider: slider.slider,
       point: slider.slider.events[eventIndex]!,
       time,
-      tracking: slider.state.tracking,
+      tracking: slider.tracked,
       trackingSince: slider.trackingSince,
       headResult: slider.results[slider.headIndex] ?? null,
     });
@@ -402,7 +471,7 @@ export class SliderPlay {
       this.judgePoint(slider, eventIndex, result, time, events);
     });
     if (resolution.tracking !== undefined && !this.judge.ended) {
-      const wasTracking = slider.state.tracking;
+      const wasTracking = slider.tracked;
       this.setTracking(slider, resolution.tracking, time, events);
       if (wasTracking && !resolution.tracking) this.trackingLost(slider, time, events);
     }

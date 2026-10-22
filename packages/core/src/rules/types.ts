@@ -282,8 +282,10 @@ export interface TrackingSample {
  * Decides, for one slider in one play, whether the slider is tracked.
  *
  * It may keep state (which key owns the slider, what was held before). It is
- * asked at every evaluation point while the slider is active, possibly more
- * than once at the same time (a frame and a scoring point at its time). A
+ * asked at every evaluation point while the slider is active (and at every
+ * frame from when it appears, with `SliderRules.trackBeforeStart`),
+ * possibly more than once at the same time (a frame and a scoring point at
+ * its time). A
  * frame is evaluated once, after all its changes and clicks; only under the
  * legacy rules that evaluate per change (see `RuleSet.inputsBeforeEvents`)
  * it is asked after every change of a frame, in order.
@@ -298,8 +300,9 @@ export interface SliderTracker {
   headClicked?(source: InputSource, time: number, previousKeys: readonly InputSource[]): void;
   /**
    * A frame at `time`, which began with `previousKeys` held, between a
-   * click on the head and the slider's start, when the tracker is not yet
-   * asked about tracking.
+   * click on the head and the slider's start. With
+   * `SliderRules.trackBeforeStart` it comes after the tracker was asked
+   * about the frame's tracking.
    */
   frameBeforeStart?(time: number, previousKeys: readonly InputSource[]): void;
   /**
@@ -413,6 +416,13 @@ export interface SliderRules {
    * `pointResult` untracked (lazer's Strict Tracking). Absent: false.
    */
   readonly missTailWhenTrackingLost?: boolean;
+  /**
+   * The slider is tracked from when it appears (`preempt` before its
+   * time), at every frame, not only from its start: the ball sits at the
+   * head until then, and a slider tracked at its start starts with the
+   * wider follow area. Nothing is judged before the start. Absent: false.
+   */
+  readonly trackBeforeStart?: boolean;
   /**
    * Result of the whole slider: once it has ended and its head and points
    * are judged, or at its end (see `headAfterEnd`).

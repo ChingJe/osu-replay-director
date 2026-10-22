@@ -162,7 +162,7 @@ function anyPointHit(state: SliderJudgementState): HitResult {
  * points hit, as in stable. Otherwise the head is judged like a circle,
  * the tail adds to the combo and the slider itself is ignored. With Strict
  * Tracking, losing the slider misses the tail at once, and a missed tail
- * breaks the combo.
+ * breaks the combo. Sliders are tracked from when they appear.
  */
 export function lazerSliderRules(style: LazerSliderStyle): SliderRules {
   const classic = style === 'classic';
@@ -193,6 +193,9 @@ export function lazerSliderRules(style: LazerSliderStyle): SliderRules {
     pointResult: ({ point, tracking }) => pointResult(point, tracking),
     passedPointsResults: (context) => passedPointsResults(context, pointResult),
     headAfterEnd: 'clickable',
+    // `SliderInputManager` updates the tracking from when the slider is
+    // alive, before its start too.
+    trackBeforeStart: true,
     missTailWhenTrackingLost: style === 'strict' || style === 'strictCircleTail',
     result: classic ? sliderPointsResult : anyPointHit,
   };
