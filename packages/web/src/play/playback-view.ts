@@ -19,7 +19,6 @@ import { icon } from '../ui/icons.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
 import { AutoGenerator } from './auto-generator.ts';
 import { AutoOptions } from './auto-options.ts';
-import { autoModsText } from './auto-play.ts';
 import { contextRecovery } from './context-recovery.ts';
 import { playerKey } from './controls.ts';
 import { PlayLoadError } from './load.ts';
@@ -345,9 +344,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       const general = data.parsed.metadata;
       const player = options.replay
         ? `${playerLabel(options.replay)} · ${shownMods(options.replay.mods).join('')}`
-        : options.auto.mods.length > 0
-          ? `Auto ${autoModsText(options.auto.mods)}`
-          : 'Auto';
+        : 'Auto';
       title.replaceChildren(
         el('b', { text: `${general.artist} - ${general.title}` }),
         el('span', { text: ` [${general.version}] · ${player}` }),
