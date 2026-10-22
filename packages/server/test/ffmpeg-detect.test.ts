@@ -1,0 +1,347 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { FfmpegInfo } from '@ord/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { RunProgram } from '../src/ffmpeg/detect.ts';
+import {
+  createFfmpegService,
+  locateFfmpeg,
+  parseFfmpegVersion,
+  testEncoders,
+} from '../src/ffmpeg/detect.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const VERSION_OUTPUT = [
+  'ffmpeg version 7.1 Copyright (c) 2000-2024 the FFmpeg developers',
+  'built with gcc 14.2.0',
+  'configuration: --enable-gpl --enable-libx264',
+].join('\n');
+
+const ENCODERS_OUTPUT = [
+  'Encoders:',
+  ' V..... = Video',
+  ' A..... = Audio',
+  ' S..... = Subtitle',
+  ' ------',
+  ' V....D libx264              libx264 H.264 / AVC / MPEG-4 AVC (codec h264)',
+  ' V....D h264_nvenc           NVIDIA NVENC H.264 encoder (codec h264)',
+  ' V....D hevc_nvenc           NVIDIA NVENC hevc encoder (codec hevc)',
+  ' V..... h264_qsv             H.264 / AVC (Intel Quick Sync Video acceleration) (codec h264)',
+  ' A....D aac                  AAC (Advanced Audio Coding)',
+  ' A....D libopus              libopus Opus (codec opus)',
+].join('\n');
+
+interface FakeProgram {
+  version?: string;
+  encoders?: string;
+  /** Exit code of the version query (default 0). */
+  versionCode?: number | null;
+  /** Hardware encoders whose one-frame test works. */
+  working?: readonly string[];
+  /** Throws instead of answering (e.g. the run timed out or the file cannot be executed). */
+  throws?: boolean;
+}
+
+/** A fake `RunProgram` answering as the programs in `programs` would; records every call. */
+function fakeRun(programs: Record<string, FakeProgram>) {
+  const calls: { file: string; args: readonly string[]; timeoutMs: number }[] = [];
+  const run: RunProgram = async (file, args, { timeoutMs }) => {
+    calls.push({ file, args, timeoutMs });
+    const program = programs[file];
+    if (!program) throw new Error(`spawn ${file} ENOENT`);
+    if (program.throws) throw new Error('timed out');
+    if (args.includes('-version')) {
+      return { code: program.versionCode ?? 0, stdout: program.version ?? '', stderr: '' };
+    }
+    if (args.includes('-encoders')) return { code: 0, stdout: program.encoders ?? '', stderr: '' };
+    const encoder = args[args.indexOf('-c:v') + 1] ?? '';
+    const works = program.working?.includes(encoder) ?? false;
+    return { code: works ? 0 : 1, stdout: '', stderr: works ? '' : 'Cannot load nvcuda.dll' };
+  };
+  return { run, calls };
+}
+
+const FFMPEG: FakeProgram = { version: VERSION_OUTPUT, encoders: ENCODERS_OUTPUT };
+
+function files(...present: string[]) {
+  const set = new Set(present);
+  return async (file: string) => set.has(file);
+}
+
+describe('parseFfmpegVersion', () => {
+  it('reads release numbers and git builds', () => {
+    expect(parseFfmpegVersion(VERSION_OUTPUT)).toBe('7.1');
+    expect(parseFfmpegVersion('ffmpeg version n7.1-3-g1234567 Copyright')).toBe('7.1');
+    expect(parseFfmpegVersion('ffmpeg version 6.1.1-3ubuntu5 Copyright')).toBe('6.1.1');
+    expect(parseFfmpegVersion('ffmpeg version 7.1-essentials_build-www.gyan.dev')).toBe('7.1');
+    expect(parseFfmpegVersion('ffmpeg version 2024-10-21-git-baa23e40c1-full_build')).toBe(
+      '2024-10-21-git-baa23e40c1-full_build',
+    );
+    expect(parseFfmpegVersion('ffmpeg version N-117000-gabcdef Copyright')).toBe(
+      'N-117000-gabcdef',
+    );
+  });
+
+  it('is null for other programs', () => {
+    expect(parseFfmpegVersion('ffprobe version 7.1')).toBeNull();
+    expect(parseFfmpegVersion('Python 3.12.1')).toBeNull();
+    expect(parseFfmpegVersion('')).toBeNull();
+  });
+});
+
+describe('locateFfmpeg', () => {
+  it('finds ffmpeg on PATH and reads its encoders', async () => {
+    const { run, calls } = fakeRun({ '/opt/bin/ffmpeg': FFMPEG });
+    const info = await locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'linux',
+      env: { PATH: '/nothing/here:/opt/bin' },
+      isFile: files('/opt/bin/ffmpeg'),
+    });
+    expect(info).toEqual<FfmpegInfo>({
+      found: true,
+      path: '/opt/bin/ffmpeg',
+      userChosen: false,
+      version: '7.1',
+      encoders: [
+        { encoder: 'libx264', state: 'available' },
+        { encoder: 'h264_nvenc', state: 'untested' },
+        { encoder: 'hevc_nvenc', state: 'untested' },
+        { encoder: 'av1_nvenc', state: 'missing' },
+        { encoder: 'h264_qsv', state: 'untested' },
+        { encoder: 'hevc_qsv', state: 'missing' },
+        { encoder: 'av1_qsv', state: 'missing' },
+        { encoder: 'h264_amf', state: 'missing' },
+        { encoder: 'hevc_amf', state: 'missing' },
+        { encoder: 'av1_amf', state: 'missing' },
+      ],
+      aac: true,
+    });
+    expect(calls.map((call) => [call.file, call.args.join(' '), call.timeoutMs])).toEqual([
+      ['/opt/bin/ffmpeg', '-version', 5000],
+      ['/opt/bin/ffmpeg', '-hide_banner -encoders', 5000],
+    ]);
+  });
+
+  it('skips files that are not a working ffmpeg', async () => {
+    const { run } = fakeRun({
+      '/a/ffmpeg': { throws: true },
+      '/b/ffmpeg': { version: 'ffmpeg version 7.0', versionCode: 1 },
+      '/c/ffmpeg': { version: 'something else' },
+      '/d/ffmpeg': FFMPEG,
+    });
+    const info = await locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'linux',
+      env: { PATH: '/a:/b:/c:/d:relative' },
+      isFile: files('/a/ffmpeg', '/b/ffmpeg', '/c/ffmpeg', '/d/ffmpeg', 'relative/ffmpeg'),
+    });
+    expect(info.path).toBe('/d/ffmpeg');
+  });
+
+  it('looks in the package managers’ places on Windows after PATH', async () => {
+    const { run, calls } = fakeRun({ 'C:\\ffmpeg\\bin\\ffmpeg.exe': FFMPEG });
+    const info = await locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'win32',
+      env: {
+        Path: 'C:\\Windows\\system32;"C:\\Tools";C:\\windows\\System32',
+        LOCALAPPDATA: 'C:\\Users\\Ann\\AppData\\Local',
+        USERPROFILE: 'C:\\Users\\Ann',
+      },
+      // Every candidate exists, so the order of the runs is the search order.
+      isFile: async () => true,
+    });
+    expect(info.path).toBe('C:\\ffmpeg\\bin\\ffmpeg.exe');
+    expect(calls.filter((call) => call.args[0] === '-version').map((call) => call.file)).toEqual([
+      'C:\\Windows\\system32\\ffmpeg.exe',
+      'C:\\Tools\\ffmpeg.exe',
+      'C:\\Users\\Ann\\AppData\\Local\\Microsoft\\WinGet\\Links\\ffmpeg.exe',
+      'C:\\Users\\Ann\\scoop\\shims\\ffmpeg.exe',
+      'C:\\ProgramData\\chocolatey\\bin\\ffmpeg.exe',
+      'C:\\ffmpeg\\bin\\ffmpeg.exe',
+    ]);
+  });
+
+  it('looks in Homebrew’s places on macOS and the system’s on Linux', async () => {
+    const order = async (platform: NodeJS.Platform) => {
+      const { run, calls } = fakeRun({});
+      const info = await locateFfmpeg({
+        chosen: null,
+        run,
+        platform,
+        env: { PATH: '/usr/local/bin' },
+        isFile: async () => true,
+      });
+      expect(info.found).toBe(false);
+      return calls.map((call) => call.file);
+    };
+    expect(await order('darwin')).toEqual(['/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg']);
+    expect(await order('linux')).toEqual([
+      '/usr/local/bin/ffmpeg',
+      '/usr/bin/ffmpeg',
+      '/snap/bin/ffmpeg',
+    ]);
+  });
+
+  it('does not run files that do not exist', async () => {
+    const { run, calls } = fakeRun({ '/usr/bin/ffmpeg': FFMPEG });
+    const info = await locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'linux',
+      env: {},
+      isFile: files('/usr/bin/ffmpeg'),
+    });
+    expect(info.path).toBe('/usr/bin/ffmpeg');
+    expect(calls.every((call) => call.file === '/usr/bin/ffmpeg')).toBe(true);
+  });
+
+  it('uses the chosen file', async () => {
+    const { run } = fakeRun({ '/home/ann/ffmpeg-7/ffmpeg': FFMPEG, '/usr/bin/ffmpeg': FFMPEG });
+    const info = await locateFfmpeg({
+      chosen: '/home/ann/ffmpeg-7/ffmpeg',
+      run,
+      platform: 'linux',
+      env: { PATH: '/usr/bin' },
+      isFile: async () => true,
+    });
+    expect(info).toMatchObject({
+      found: true,
+      path: '/home/ann/ffmpeg-7/ffmpeg',
+      userChosen: true,
+    });
+  });
+
+  it('does not fall back to another ffmpeg when the chosen file fails', async () => {
+    const { run, calls } = fakeRun({ '/usr/bin/ffmpeg': FFMPEG, '/home/ann/x': { throws: true } });
+    for (const chosen of ['/home/ann/missing', '/home/ann/x']) {
+      const info = await locateFfmpeg({
+        chosen,
+        run,
+        platform: 'linux',
+        env: { PATH: '/usr/bin' },
+        isFile: files('/usr/bin/ffmpeg', '/home/ann/x'),
+      });
+      expect(info).toEqual({
+        found: false,
+        path: null,
+        userChosen: true,
+        version: null,
+        encoders: expect.arrayContaining([{ encoder: 'libx264', state: 'missing' }]),
+        aac: false,
+      });
+      expect(info.encoders.every((support) => support.state === 'missing')).toBe(true);
+    }
+    expect(calls.some((call) => call.file === '/usr/bin/ffmpeg')).toBe(false);
+  });
+
+  it('reports a build without libx264 or AAC', async () => {
+    const { run } = fakeRun({
+      '/usr/bin/ffmpeg': { version: VERSION_OUTPUT, encoders: ' V....D h264_amf  AMD AMF' },
+    });
+    const info = await locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'linux',
+      env: {},
+      isFile: files('/usr/bin/ffmpeg'),
+    });
+    expect(info.aac).toBe(false);
+    expect(info.encoders.find((support) => support.encoder === 'libx264')?.state).toBe('missing');
+    expect(info.encoders.find((support) => support.encoder === 'h264_amf')?.state).toBe('untested');
+  });
+});
+
+describe('testEncoders', () => {
+  it('tries each listed hardware encoder with one black frame', async () => {
+    const { run, calls } = fakeRun({
+      '/usr/bin/ffmpeg': { ...FFMPEG, working: ['h264_nvenc'] },
+    });
+    const located = await locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'linux',
+      env: {},
+      isFile: files('/usr/bin/ffmpeg'),
+    });
+    calls.length = 0;
+    const tested = await testEncoders(located, run);
+    expect(tested.encoders.slice(0, 5)).toEqual([
+      { encoder: 'libx264', state: 'available' },
+      { encoder: 'h264_nvenc', state: 'available' },
+      { encoder: 'hevc_nvenc', state: 'failed' },
+      { encoder: 'av1_nvenc', state: 'missing' },
+      { encoder: 'h264_qsv', state: 'failed' },
+    ]);
+    expect(calls.map((call) => call.timeoutMs)).toEqual([10_000, 10_000, 10_000]);
+    expect(calls[0]?.args.join(' ')).toBe(
+      '-hide_banner -loglevel error -f lavfi -i color=black:s=256x256:r=1 -frames:v 1 -c:v h264_nvenc -f null -',
+    );
+  });
+
+  it('leaves a missing ffmpeg as it is', async () => {
+    const { run, calls } = fakeRun({});
+    const info = await locateFfmpeg({ chosen: '/x', run, isFile: async () => false });
+    expect(await testEncoders(info, run)).toEqual(info);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('createFfmpegService', () => {
+  let root: string;
+  beforeEach(async () => {
+    root = await makeTempRoot();
+  });
+  afterEach(async () => {
+    await removeTempRoot(root);
+  });
+
+  it('keeps the chosen file in the settings and the last result in memory', async () => {
+    const settingsFile = path.join(root, 'settings', 'ffmpeg.json');
+    const chosen = path.join(root, 'my-ffmpeg');
+    await writeFile(chosen, '');
+    const { run, calls } = fakeRun({ [chosen]: { ...FFMPEG, working: ['hevc_nvenc'] } });
+    const service = createFfmpegService({ settingsFile, run });
+
+    const configured = await service.configure(chosen);
+    expect(configured).toMatchObject({ found: true, path: chosen, userChosen: true });
+    expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({ path: chosen });
+
+    const runs = calls.length;
+    expect(await service.status()).toEqual(configured);
+    expect(calls.length).toBe(runs);
+    expect(await service.executable()).toBe(chosen);
+
+    const tested = await service.testEncoders();
+    expect(tested.encoders.find((support) => support.encoder === 'hevc_nvenc')?.state).toBe(
+      'available',
+    );
+    expect(await service.status()).toEqual(tested);
+
+    // A new service reads the choice back.
+    const again = createFfmpegService({ settingsFile, run });
+    expect((await again.status()).path).toBe(chosen);
+
+    expect((await service.configure(null)).userChosen).toBe(false);
+    expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({ path: null });
+  });
+
+  it('rejects with FFMPEG_UNAVAILABLE when there is no working ffmpeg', async () => {
+    const settingsFile = path.join(root, 'ffmpeg.json');
+    await writeFile(settingsFile, JSON.stringify({ path: path.join(root, 'gone') }));
+    const service = createFfmpegService({ settingsFile, run: fakeRun({}).run });
+    expect((await service.status()).found).toBe(false);
+    await expect(service.executable()).rejects.toMatchObject({ code: 'FFMPEG_UNAVAILABLE' });
+  });
+
+  it('ignores an unreadable settings file', async () => {
+    const settingsFile = path.join(root, 'ffmpeg.json');
+    await writeFile(settingsFile, '{ not json');
+    const info = await createFfmpegService({ settingsFile, run: fakeRun({}).run }).status();
+    expect(info).toMatchObject({ found: false, userChosen: false });
+  });
+});
