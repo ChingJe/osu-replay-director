@@ -4,8 +4,11 @@
  * closes up instead of showing holes:
  *
  * 1. A panel (one not inside another panel) holds the elements inside its rectangle. It is left
- *    out when none of them is drawn, and otherwise shrinks to what is drawn of them, keeping its
- *    margins (the smallest distance from each of its edges to its content in the template).
+ *    out, with all it holds, when none of its content is drawn, and otherwise shrinks to what is
+ *    drawn of it, keeping its margins (the smallest distance from each of its edges to its
+ *    content in the template). Texts without a field (headings, labels) and avatars are not
+ *    content on their own: they are always there, and a panel of only them would say nothing.
+ *    (A panel that holds nothing else counts them.)
  * 2. The panels and the elements outside any panel form rows: those whose rectangles overlap
  *    vertically in the template. A row that is centred in the frame in the template is centred
  *    again with what is left of it (moving each panel with its content).
@@ -17,6 +20,7 @@
  */
 
 import type { SceneElement, SceneRect } from '@ord/core';
+import { textHasFields } from './scene-rules.ts';
 
 const FRAME = { width: 1920, height: 1080 } as const;
 
@@ -51,6 +55,12 @@ function bounds(rects: readonly SceneRect[]): Bounds | null {
 
 function moved(rect: SceneRect, dx: number, dy: number): SceneRect {
   return { x: rect.x + dx, y: rect.y + dy, width: rect.width, height: rect.height };
+}
+
+/** Whether an element only dresses its panel (see 1. above). */
+function decoration(element: SceneElement): boolean {
+  if (element.type === 'avatar') return true;
+  return element.type === 'text' && !textHasFields(element.text ?? '');
 }
 
 /** A panel with the elements it holds, or an element outside any panel. */
@@ -114,7 +124,9 @@ export function arrangeScene(
     const { element, content } = item;
     if (!shown.has(element.id)) continue;
     const drawn = content.filter((child) => shown.has(child.id));
-    if (content.length > 0 && drawn.length === 0) continue;
+    const substance = content.filter((child) => !decoration(child));
+    const counted = substance.length > 0 ? substance : content;
+    if (counted.length > 0 && !counted.some((child) => shown.has(child.id))) continue;
     visible.add(item);
     for (const child of drawn) placed.set(child.id, child.rect);
     const full = bounds(content.map((child) => child.rect));

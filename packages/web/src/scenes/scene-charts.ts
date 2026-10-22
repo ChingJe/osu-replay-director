@@ -360,6 +360,9 @@ function scoreRow(data: SceneData, score: OsuScore): TopRow {
   };
 }
 
+/** The heading's height above the rows, and its size (that of the results' panel headings). */
+const HEADING_HEIGHT = 40;
+const HEADING_SIZE = 22;
 /** The distance between rows and a row's height. */
 const ROW_STEP = 52;
 const ROW_HEIGHT = 48;
@@ -376,12 +379,36 @@ function topPlaysView(
   const online = data.online;
   const scores = online?.topPlays ?? [];
   const index = online?.topPlayIndex ?? null;
-  const slots = Math.max(1, Math.floor((size.height + ROW_STEP - ROW_HEIGHT) / ROW_STEP));
+  const height = size.height - HEADING_HEIGHT;
+  const slots = Math.max(1, Math.floor((height + ROW_STEP - ROW_HEIGHT) / ROW_STEP));
   const now = data.player.playedAt ?? Math.max(0, ...scores.map((s) => s.endedAt));
   const font = element.style.size;
   const display = new Container();
+
+  // The heading belongs to the list, so that a panel holding the list goes with it.
+  const heading = sceneLabel(`${data.player.name} · top plays`, {
+    size: HEADING_SIZE,
+    weight: 600,
+    fill: SCENE_COLOURS.muted,
+  });
+  heading.anchor.set(0, 0.5);
+  heading.position.set(0, HEADING_HEIGHT / 2 - 5);
+  display.addChild(heading);
+  if (index !== null) {
+    const note = sceneLabel(`this play: #${index + 1}`, {
+      size: HEADING_SIZE,
+      weight: 600,
+      fill: context.accent,
+    });
+    note.anchor.set(1, 0.5);
+    note.position.set(size.width, HEADING_HEIGHT / 2 - 5);
+    display.addChild(note);
+    fitWidth(heading, size.width - note.width - 24);
+  } else fitWidth(heading, size.width);
+
   const list = new Container();
-  const mask = new Graphics().rect(0, 0, size.width, size.height).fill(0xffffff);
+  list.y = HEADING_HEIGHT;
+  const mask = new Graphics().rect(0, HEADING_HEIGHT, size.width, height).fill(0xffffff);
   list.mask = mask;
   display.addChild(list, mask);
 

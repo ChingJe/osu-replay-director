@@ -158,6 +158,61 @@ describe('arrangeScene', () => {
     expect(arrangeScene([panel, inside], new Set(['panel'])).size).toBe(0);
     expect([...arrangeScene([panel], new Set(['panel'])).keys()]).toEqual(['panel']);
   });
+
+  it('does not keep a panel for its heading or avatar alone', () => {
+    const panel = element({
+      id: 'panel',
+      type: 'panel',
+      rect: { x: 0, y: 0, width: 400, height: 400 },
+    });
+    const heading = element({ id: 'heading', text: 'Player rank' });
+    const avatar = element({
+      id: 'avatar',
+      type: 'avatar',
+      rect: { x: 0, y: 50, width: 80, height: 80 },
+    });
+    const value = element({
+      id: 'value',
+      text: '{online.totalPp}',
+      rect: { x: 100, y: 50, width: 200, height: 40 },
+    });
+    const all = [panel, heading, avatar, value];
+    expect(arrangeScene(all, new Set(['panel', 'heading', 'avatar'])).size).toBe(0);
+    const kept = arrangeScene(all, new Set(['panel', 'heading', 'avatar', 'value']));
+    expect([...kept.keys()].sort()).toEqual(['avatar', 'heading', 'panel', 'value']);
+    // A panel of nothing but a heading is shown with it.
+    const alone = arrangeScene([panel, heading], new Set(['panel', 'heading']));
+    expect([...alone.keys()].sort()).toEqual(['heading', 'panel']);
+  });
+
+  it('leaves out the results panels whose data is missing, headings and all', () => {
+    const template = builtinSceneTemplate('results', { align: 'center' });
+    const right = ['top-plays-panel', 'leaderboard-panel', 'total-pp-panel'];
+    const panels = (data: SceneData): string[] => {
+      const rects = drawn(template, data);
+      const kept = right.filter((id) => rects.has(id));
+      // Nothing of a panel that is left out is drawn.
+      for (const e of template.elements) {
+        const holder = right.find((id) => e.id.startsWith(id.replace('-panel', '')));
+        if (holder && !kept.includes(holder)) expect(rects.has(e.id), e.id).toBe(false);
+      }
+      return kept;
+    };
+    expect(panels(ONLINE)).toEqual(right);
+    // A failed play places nowhere and adds no pp; its best scores are still shown.
+    expect(panels(FAILED)).toEqual(['top-plays-panel']);
+    const unranked = structuredClone(ONLINE);
+    unranked.online!.leaderboardRank = null;
+    unranked.online!.previousFirst = null;
+    expect(panels(unranked)).toEqual(['top-plays-panel', 'total-pp-panel']);
+    const notImproving = structuredClone(ONLINE);
+    notImproving.online!.topPlayIndex = null;
+    notImproving.online!.totalPpAfter = null;
+    expect(panels(notImproving)).toEqual(['top-plays-panel', 'leaderboard-panel']);
+    const noTopPlays = structuredClone(notImproving);
+    noTopPlays.online!.topPlays = [];
+    expect(panels(noTopPlays)).toEqual(['leaderboard-panel']);
+  });
 });
 
 describe('scene timing', () => {

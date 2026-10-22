@@ -383,13 +383,7 @@ function results(): SceneTemplate {
         enter: motion('slide', 400),
         requires: online,
       }),
-      element('top-plays-heading', 'text', rect(846, 196, 974, 30), {
-        text: '{player.name} · top plays',
-        style: heading,
-        enter: motion('slide', 400),
-        requires: online,
-      }),
-      element('top-plays', 'topPlays', rect(846, 236, 974, 440), {
+      element('top-plays', 'topPlays', rect(846, 196, 974, 480), {
         style: { size: 23, colour: 'text' },
         enter: motion('slide', 400),
         requires: online,

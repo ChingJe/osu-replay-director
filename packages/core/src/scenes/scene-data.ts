@@ -386,7 +386,8 @@ export interface SceneRect {
  * - `judgementCounts`: 300, 100, 50 and miss with their colours.
  * - `playCountGraph`: the player's plays per month.
  * - `strainGraph`: the beatmap's strain over time.
- * - `topPlays`: the player's best scores with this play inserted at its place and highlighted.
+ * - `topPlays`: under a heading, the player's best scores with this play inserted at its place
+ *   and highlighted.
  * - `leaderboardPlace`: where the play places on the beatmap's leaderboard (and who was first).
  * - `progressBar`: how much of the beatmap a failed play got through.
  * - `stamp`: a FAILED stamp.

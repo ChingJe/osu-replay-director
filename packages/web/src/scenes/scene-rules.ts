@@ -27,6 +27,13 @@ function meets(requirement: SceneRequirement, data: SceneData): boolean {
   }
 }
 
+/** Whether a text has any `{field}` placeholder (a heading or label has none). */
+export function textHasFields(text: string): boolean {
+  for (const [, name] of text.matchAll(/\{([^{}]*)\}/g))
+    if (name && isSceneField(name)) return true;
+  return false;
+}
+
 /**
  * A text with its `{field}` placeholders filled in with `sceneText`; null when any of its fields
  * has no value. Braces around anything that is not a field are kept as they are.
