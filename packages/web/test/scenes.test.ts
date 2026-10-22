@@ -1,0 +1,191 @@
+/**
+ * The scenes' rules that do not need a picture: which elements are drawn for which data, how a
+ * scene closes up around the ones left out, and how it moves over its time.
+ * The pictures themselves are checked by the end-to-end screenshots (`e2e/scenes.e2e.ts`).
+ */
+import { describe, expect, it } from 'vitest';
+import { builtinSceneTemplate } from '@ord/core';
+import type { SceneData, SceneElement, SceneRect, SceneTemplate } from '@ord/core';
+import { arrangeScene } from '../src/scenes/scene-layout.ts';
+import {
+  countUpText,
+  elementShown,
+  fillSceneText,
+  statGridValues,
+} from '../src/scenes/scene-rules.ts';
+import { cardLook, motionLook, motionProgress, templateTime } from '../src/scenes/scene-timing.ts';
+import { sampleSceneData } from '../../../test-support/scene-data.ts';
+
+const ONLINE = sampleSceneData({ online: true, failed: false });
+const OFFLINE = sampleSceneData({ online: false, failed: false });
+const FAILED = sampleSceneData({ online: true, failed: true });
+
+/** The ids of a template's elements that are drawn for `data`, after closing up. */
+function drawn(template: SceneTemplate, data: SceneData): Map<string, SceneRect> {
+  const shown = new Set(template.elements.filter((e) => elementShown(e, data)).map((e) => e.id));
+  return arrangeScene(template.elements, shown);
+}
+
+function element(overrides: Partial<SceneElement> & Pick<SceneElement, 'id'>): SceneElement {
+  return {
+    type: 'text',
+    rect: { x: 0, y: 0, width: 100, height: 40 },
+    text: 'x',
+    style: { size: 20, weight: 400, colour: 'text', align: 'left', font: 'body' },
+    enter: { delayMs: 0, durationMs: 400, effect: 'fade' },
+    requires: [],
+    ...overrides,
+  };
+}
+
+describe('scene text and data', () => {
+  it('fills in fields, and has no text when a field has no value', () => {
+    expect(fillSceneText('{beatmap.title} [{beatmap.version}]', ONLINE)).toBe(
+      'Velvet Horizon [Crimson Insane]',
+    );
+    expect(fillSceneText('Level {player.level}', OFFLINE)).toBeNull();
+    expect(fillSceneText('{not.a.field} and {}', OFFLINE)).toBe('{not.a.field} and {}');
+  });
+
+  it('lists the statistics that have values', () => {
+    const fields = [
+      { label: 'Plays', field: 'beatmap.playCount' as const },
+      { label: 'Length', field: 'beatmap.length' as const },
+    ];
+    expect(statGridValues({ fields }, ONLINE)).toEqual([
+      { label: 'Plays', value: '1,204,331' },
+      { label: 'Length', value: '2:08' },
+    ]);
+    expect(statGridValues({ fields }, OFFLINE)).toEqual([{ label: 'Length', value: '2:08' }]);
+  });
+
+  it('counts numbers up the way they are written', () => {
+    expect(countUpText('#1,284', 0.5)).toBe('#642');
+    expect(countUpText('98.71%', 0.25)).toBe('24.68%');
+    expect(countUpText('9,872 → 9,901pp', 0)).toBe('0 → 0pp');
+    expect(countUpText('52,418,270', 0.1)).toBe('5,241,827');
+    expect(countUpText('52,418,270', 1)).toBe('52,418,270');
+    expect(countUpText('no digits', 0.3)).toBe('no digits');
+  });
+
+  it('hides elements whose requirements or data are missing', () => {
+    const requires = (r: SceneElement['requires']) => element({ id: 'e', requires: r });
+    expect(elementShown(requires(['online']), ONLINE)).toBe(true);
+    expect(elementShown(requires(['online']), OFFLINE)).toBe(false);
+    expect(elementShown(requires(['pp']), FAILED)).toBe(false);
+    expect(elementShown(requires(['failed']), FAILED)).toBe(true);
+    expect(elementShown(requires(['failed']), ONLINE)).toBe(false);
+    expect(elementShown(requires(['passed']), FAILED)).toBe(false);
+    // Elements that draw online data need it, whatever they say.
+    for (const type of ['country', 'playCountGraph', 'topPlays', 'leaderboardPlace'] as const) {
+      expect(elementShown(element({ id: type, type }), ONLINE), type).toBe(true);
+      expect(elementShown(element({ id: type, type }), OFFLINE), type).toBe(false);
+    }
+    expect(elementShown(element({ id: 'p', type: 'progressBar' }), ONLINE)).toBe(false);
+    expect(elementShown(element({ id: 'p', type: 'progressBar' }), FAILED)).toBe(true);
+    const noStrains = structuredClone(ONLINE);
+    noStrains.beatmap.strains = null;
+    expect(elementShown(element({ id: 's', type: 'strainGraph' }), ONLINE)).toBe(true);
+    expect(elementShown(element({ id: 's', type: 'strainGraph' }), noStrains)).toBe(false);
+    expect(elementShown(element({ id: 't', text: '{play.pp}' }), FAILED)).toBe(false);
+    expect(elementShown(element({ id: 'g', type: 'statGrid', fields: [] }), ONLINE)).toBe(false);
+  });
+
+  it('draws every element of every template with all the data', () => {
+    for (const kind of ['playerCard', 'beatmapCard'] as const) {
+      const template = builtinSceneTemplate(kind, { align: 'center' });
+      const rects = drawn(template, ONLINE);
+      expect([...rects.keys()].sort()).toEqual(template.elements.map((e) => e.id).sort());
+      // Exactly where the template says.
+      for (const e of template.elements) expect(rects.get(e.id)).toEqual(e.rect);
+    }
+    const results = builtinSceneTemplate('results', { align: 'center' });
+    const passed = drawn(results, ONLINE);
+    const failedOnly = results.elements.filter((e) => e.requires.includes('failed'));
+    expect(passed.size).toBe(results.elements.length - failedOnly.length);
+  });
+});
+
+describe('arrangeScene', () => {
+  it('shrinks the player card to what is left without the API and centres it again', () => {
+    const template = builtinSceneTemplate('playerCard', { align: 'center' });
+    const rects = drawn(template, OFFLINE);
+    expect([...rects.keys()].sort()).toEqual(['avatar', 'card', 'name', 'played']);
+    const card = rects.get('card')!;
+    // The left column (420 wide) with the card's margins of 60.
+    expect(card.width).toBe(540);
+    expect(card.x + card.width / 2).toBe(960);
+    expect(card.y + card.height / 2).toBe(540);
+    // The content moved with its card.
+    const name = rects.get('name')!;
+    expect(name.x - card.x).toBe(60);
+    expect(name.width).toBe(420);
+  });
+
+  it('keeps a left-aligned card at the left', () => {
+    const template = builtinSceneTemplate('playerCard', { align: 'left' });
+    const card = drawn(template, OFFLINE).get('card')!;
+    expect(card.x).toBe(template.elements[0]!.rect.x);
+    expect(card.width).toBe(480);
+  });
+
+  it('centres the results without the API, and leaves the header and footnote alone', () => {
+    const template = builtinSceneTemplate('results', { align: 'center' });
+    const rects = drawn(template, OFFLINE);
+    for (const id of ['top-plays-panel', 'top-plays', 'leaderboard-panel', 'total-pp-panel'])
+      expect(rects.has(id), id).toBe(false);
+    const main = rects.get('main')!;
+    expect(main.x + main.width / 2).toBe(960);
+    expect(rects.get('header')).toEqual(template.elements.find((e) => e.id === 'header')!.rect);
+    expect(rects.get('pp-source')).toEqual(
+      template.elements.find((e) => e.id === 'pp-source')!.rect,
+    );
+    // A failed play: the pp box goes, its failure line shows in the same card.
+    const failed = drawn(template, sampleSceneData({ online: false, failed: true }));
+    expect(failed.has('pp-box')).toBe(false);
+    expect(failed.has('failed')).toBe(true);
+    expect(failed.has('failed-progress')).toBe(true);
+    expect(failed.has('pp-source')).toBe(false);
+  });
+
+  it('leaves out a panel when nothing in it is drawn', () => {
+    const panel = element({
+      id: 'panel',
+      type: 'panel',
+      rect: { x: 0, y: 0, width: 400, height: 400 },
+    });
+    const inside = element({ id: 'inside', rect: { x: 50, y: 50, width: 100, height: 40 } });
+    expect(arrangeScene([panel, inside], new Set(['panel'])).size).toBe(0);
+    expect([...arrangeScene([panel], new Set(['panel'])).keys()]).toEqual(['panel']);
+  });
+});
+
+describe('scene timing', () => {
+  it('runs a short scene faster so that everything appears', () => {
+    expect(templateTime(1000, 9000, 6500)).toBe(1000);
+    expect(templateTime(1000, 3250, 6500)).toBe(2000);
+    expect(templateTime(3250, 3250, 6500)).toBe(6500);
+    const motion = { delayMs: 1000, durationMs: 500, effect: 'rise' as const };
+    expect(motionProgress(motion, templateTime(400, 3250, 6500))).toBe(0);
+    expect(motionProgress(motion, templateTime(625, 3250, 6500))).toBe(0.5);
+    expect(motionProgress(motion, templateTime(750, 3250, 6500))).toBe(1);
+  });
+
+  it('moves elements in by their effect', () => {
+    expect(motionLook('fade', 0, false)).toEqual({ alpha: 0, dx: 0, dy: 0, scale: 1 });
+    expect(motionLook('rise', 0, false).dy).toBe(34);
+    expect(motionLook('slide', 0, false).dx).toBe(-50);
+    expect(motionLook('slide', 0, true).dx).toBe(50);
+    expect(motionLook('scale', 0, false).scale).toBeCloseTo(0.94);
+    for (const effect of ['fade', 'rise', 'slide', 'scale'] as const)
+      expect(motionLook(effect, 1, true)).toEqual({ alpha: 1, dx: 0, dy: 0, scale: 1 });
+  });
+
+  it('fades the card in and out with the scene', () => {
+    const template = { inMs: 500, outMs: 400 };
+    expect(cardLook(template, 0, 5000)).toEqual({ alpha: 0, scale: 0.96 });
+    expect(cardLook(template, 2000, 5000)).toEqual({ alpha: 1, scale: 1 });
+    expect(cardLook(template, 4800, 5000).alpha).toBeCloseTo(0.5);
+    expect(cardLook(template, 5000, 5000).alpha).toBe(0);
+  });
+});

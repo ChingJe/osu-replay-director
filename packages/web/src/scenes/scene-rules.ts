@@ -1,0 +1,114 @@
+/**
+ * Which elements of a scene are drawn and what their text says: an element is left out when the
+ * data it needs is missing (no API, no pp, a passed play for a failure element, a field without
+ * a value), never drawn as an empty box.
+ */
+
+import { SCENE_FIELDS, sceneText } from '@ord/core';
+import type { SceneData, SceneElement, SceneField, SceneRequirement } from '@ord/core';
+
+const FIELDS: ReadonlySet<string> = new Set(SCENE_FIELDS);
+
+function isSceneField(name: string): name is SceneField {
+  return FIELDS.has(name);
+}
+
+/** Whether `data` has what `requirement` asks for. */
+function meets(requirement: SceneRequirement, data: SceneData): boolean {
+  switch (requirement) {
+    case 'online':
+      return data.online !== null;
+    case 'pp':
+      return data.play.pp !== null;
+    case 'failed':
+      return data.play.failed !== null;
+    case 'passed':
+      return data.play.failed === null;
+  }
+}
+
+/**
+ * A text with its `{field}` placeholders filled in with `sceneText`; null when any of its fields
+ * has no value. Braces around anything that is not a field are kept as they are.
+ */
+export function fillSceneText(text: string, data: SceneData): string | null {
+  let missing = false;
+  const filled = text.replace(/\{([^{}]*)\}/g, (placeholder, name: string) => {
+    if (!isSceneField(name)) return placeholder;
+    const value = sceneText(data, name);
+    if (value === null) missing = true;
+    return value ?? '';
+  });
+  return missing ? null : filled;
+}
+
+/** The fields of a `statGrid` that have values, with their texts. */
+export function statGridValues(
+  element: Pick<SceneElement, 'fields'>,
+  data: SceneData,
+): { label: string; value: string }[] {
+  const values: { label: string; value: string }[] = [];
+  for (const { label, field } of element.fields ?? []) {
+    const value = sceneText(data, field);
+    if (value !== null) values.push({ label, value });
+  }
+  return values;
+}
+
+/** Whether `data` has what an element of this type draws (besides its requirements). */
+function hasData(element: SceneElement, data: SceneData): boolean {
+  switch (element.type) {
+    case 'text':
+      return element.text !== undefined && fillSceneText(element.text, data) !== null;
+    case 'statGrid':
+      return statGridValues(element, data).length > 0;
+    case 'country':
+      return (data.player.online?.countryCode ?? null) !== null;
+    case 'playCountGraph':
+      return (data.player.online?.monthlyPlayCounts.length ?? 0) >= 2;
+    case 'strainGraph':
+      return strainLength(data) >= 2;
+    case 'topPlays':
+      return (data.online?.topPlays.length ?? 0) > 0;
+    case 'leaderboardPlace':
+      return (data.online?.leaderboardRank ?? null) !== null;
+    case 'progressBar':
+      return data.play.failed !== null;
+    default:
+      return true;
+  }
+}
+
+/** How many sections the beatmap's strain graph has (0 without one). */
+function strainLength(data: SceneData): number {
+  const skills = data.beatmap.strains?.skills ?? {};
+  return Math.max(0, ...Object.values(skills).map((values) => values.length));
+}
+
+/**
+ * Whether an element is drawn for `data`: its requirements are met and the data it shows is
+ * there. A panel is further left out when nothing it holds is drawn (see `arrangeScene`).
+ */
+export function elementShown(element: SceneElement, data: SceneData): boolean {
+  return (
+    element.requires.every((requirement) => meets(requirement, data)) && hasData(element, data)
+  );
+}
+
+/**
+ * A text with every number in it counted up to `progress` (0–1) of its value, written the way
+ * the number was: the same decimals, thousands separators if it had them (`#1,284` at half is
+ * `#642`, `98.71%` is `49.36%`). Used for numbers that count up while they appear.
+ */
+export function countUpText(text: string, progress: number): string {
+  if (progress >= 1) return text;
+  const p = Math.max(0, progress);
+  return text.replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g, (number) => {
+    const grouped = number.includes(',');
+    const decimals = number.includes('.') ? number.length - number.indexOf('.') - 1 : 0;
+    const value = Number(number.replaceAll(',', '')) * p;
+    const [whole = '0', fraction] = value.toFixed(decimals).split('.');
+    const digits = grouped ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : whole;
+    return fraction === undefined ? digits : `${digits}.${fraction}`;
+  });
+}
