@@ -278,12 +278,13 @@ describe('grades', () => {
     expect(indexedReplay({ rank: 'SH', counts: counts(1, 0, 0, 99) }).grade).toBe('SH');
   });
 
-  it('follows stable rules on the header counts', () => {
+  it("follows core's grade on the header counts", () => {
     expect(grade(100)).toBe('X');
     expect(grade(91, 9)).toBe('S');
-    expect(grade(91, 8, 1)).toBe('A'); // n50 must stay under 1 %
-    expect(grade(950, 40, 10)).toBe('A'); // exactly 1 % 50s is not under 1 %
-    expect(grade(950, 41, 9)).toBe('S');
+    expect(grade(91, 8, 1)).toBe('S'); // 1 % 50s is allowed
+    expect(grade(950, 40, 10)).toBe('S');
+    expect(grade(950, 39, 11)).toBe('A'); // more than 1 % 50s
+    expect(grade(91, 7, 2)).toBe('A');
     expect(grade(90, 10)).toBe('A'); // n300 exactly 90 % is not over 90 %
     expect(grade(95, 4, 0, 1)).toBe('A'); // over 90 % with a miss
     expect(grade(81, 19)).toBe('A');
@@ -293,12 +294,13 @@ describe('grades', () => {
     expect(grade(75, 24, 0, 1)).toBe('C');
     expect(grade(61, 39)).toBe('C');
     expect(grade(60, 40)).toBe('D');
-    expect(grade(0)).toBe('D');
+    expect(grade(0)).toBe('X'); // nothing judged: full accuracy, as core grades it
   });
 
-  it('gives silver grades with HD or FL', () => {
+  it('gives silver grades with HD, as the player does', () => {
     expect(grade(100, 0, 0, 0, [{ acronym: 'HD' }])).toBe('XH');
-    expect(grade(95, 5, 0, 0, [{ acronym: 'fl' }])).toBe('SH');
+    expect(grade(95, 5, 0, 0, [{ acronym: 'hd' }])).toBe('SH');
+    expect(grade(95, 5, 0, 0, [{ acronym: 'FL' }])).toBe('S');
     expect(grade(85, 15, 0, 0, [{ acronym: 'HD' }])).toBe('A');
     expect(grade(95, 5, 0, 0, [{ acronym: 'HR' }])).toBe('S');
   });

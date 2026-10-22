@@ -8,8 +8,8 @@
  * Pure data and functions, no DOM.
  */
 
-import { accuracy, foldName, hasMod, parseLibraryId } from '@ord/core';
-import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo, ReplayRank } from '@ord/core';
+import { accuracy, computeGrade, foldName, hasMod, parseLibraryId } from '@ord/core';
+import type { BeatmapSetInfo, DifficultyInfo, Grade, ReplayInfo, ReplayRank } from '@ord/core';
 import { BEATMAP_SOURCES } from './filter.ts';
 import type { BeatmapSource } from './filter.ts';
 
@@ -105,11 +105,12 @@ export interface IndexedReplay {
   /** `info.playerName` trimmed; null when absent or blank. */
   readonly player: string | null;
   /**
-   * `info.rank` when present. Otherwise `F` when {@link failed}, else stable's rule on the
-   * header counts, with n = n300 + n100 + n50 + miss and silver grades (`XH`, `SH`) when the
-   * mods include HD or FL: `X` when n300 = n; `S` when n300 > 90 % of n, n50 < 1 % of n and no
-   * miss; `A` when (n300 > 80 % and no miss) or n300 > 90 %; `B` when (n300 > 70 % and no miss)
-   * or n300 > 80 %; `C` when n300 > 60 %; else `D`. (n = 0 gives `D`.)
+   * `info.rank` when present. Otherwise `F` when {@link failed}, else core's `computeGrade` on
+   * the header counts, the grade the player shows, with silver grades (`XH`, `SH`) when the
+   * mods include HD. With n = n300 + n100 + n50 + miss: `X` when n300 = n (so also when n = 0);
+   * `S` when n300 > 90 % of n, n50 ≤ 1 % of n and no miss; `A` when (n300 > 80 % and no miss)
+   * or n300 > 90 %; `B` when (n300 > 70 % and no miss) or n300 > 80 %; `C` when n300 > 60 %;
+   * else `D`.
    */
   readonly grade: ReplayRank;
   /**
@@ -216,21 +217,23 @@ function compareReplays(a: IndexedReplay, b: IndexedReplay): number {
   );
 }
 
-/** Stable's grade of the header counts (see {@link IndexedReplay.grade}). */
-function stableGrade(info: ReplayInfo): ReplayRank {
+/** Core's grades under the names replay files use. */
+const RANK_OF_GRADE: Readonly<Record<Grade, ReplayRank>> = {
+  SSH: 'XH',
+  SS: 'X',
+  SH: 'SH',
+  S: 'S',
+  A: 'A',
+  B: 'B',
+  C: 'C',
+  D: 'D',
+};
+
+/** The grade of the header counts, as the player computes it (see {@link IndexedReplay.grade}). */
+function countsGrade(info: ReplayInfo): ReplayRank {
   const { n300, n100, n50, miss } = info.counts;
-  const n = n300 + n100 + n50 + miss;
-  if (n === 0) return 'D';
-  const silver = hasMod(info.mods, 'HD') || hasMod(info.mods, 'FL');
-  // Ratios compared in integers so that the boundaries are exact.
-  const over = (tenths: number): boolean => n300 * 10 > n * tenths;
-  const noMiss = miss === 0;
-  if (n300 === n) return silver ? 'XH' : 'X';
-  if (over(9) && n50 * 100 < n && noMiss) return silver ? 'SH' : 'S';
-  if ((over(8) && noMiss) || over(9)) return 'A';
-  if ((over(7) && noMiss) || over(8)) return 'B';
-  if (over(6)) return 'C';
-  return 'D';
+  const counts = { count300: n300, count100: n100, count50: n50, countMiss: miss };
+  return RANK_OF_GRADE[computeGrade(counts, hasMod(info.mods, 'HD'))];
 }
 
 /** The order in which sources are preferred for a replay of an MD5 listed in several sets. */
@@ -293,7 +296,7 @@ function indexReplay(
     difficulty,
     sources,
     player,
-    grade: rank ?? (failed ? 'F' : stableGrade(info)),
+    grade: rank ?? (failed ? 'F' : countsGrade(info)),
     accuracy:
       knownNumber(info.accuracy) ??
       accuracy({ count300: n300, count100: n100, count50: n50, countMiss: miss }),

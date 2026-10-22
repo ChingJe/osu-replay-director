@@ -39,7 +39,7 @@ export * from './mods.ts';
 export type * from './rules/types.ts';
 export * from './rules/results.ts';
 export { approximateMods, createRules, unsupportedMods, unverifiedMods } from './rules/create.ts';
-export { accuracy } from './rules/stable/scoring.ts';
+export { accuracy, computeGrade } from './rules/stable/scoring.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { framesFromInputs } from './game/frames.ts';

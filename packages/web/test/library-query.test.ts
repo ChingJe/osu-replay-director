@@ -409,8 +409,8 @@ describe('sorting the replays tab', () => {
       { key: 'grade', direction: 'desc' },
       NOW,
     ).replays.map((r) => r.grade);
-    expect(grades).toEqual(['X', 'SH', 'A', 'A']);
-    expect(sorted('grade')).toEqual(['stable:r2', 'imported:r3', 'lazer:r1', 'stable:r4']);
+    expect(grades).toEqual(['X', 'SH', 'SH', 'S']);
+    expect(sorted('grade')).toEqual(['stable:r2', 'lazer:r1', 'imported:r3', 'stable:r4']);
   });
 
   it('puts unknown players, beatmaps, star ratings and pp last', () => {
