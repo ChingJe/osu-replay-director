@@ -85,9 +85,9 @@ describe('messages', () => {
   it('summarises an import and lists each failure by file name', () => {
     expect(
       importSummary([
-        { path: '/a/x.osz', ok: true, type: 'beatmapset', id: 'x' },
-        { path: '/a/y.osz', ok: true, type: 'beatmapset', id: 'y' },
-        { path: 'C:\\b\\s.osk', ok: true, type: 'skin', id: 's' },
+        { path: '/a/x.osz', ok: true, type: 'beatmapset', id: 'x', change: 'added' },
+        { path: '/a/y.osz', ok: true, type: 'beatmapset', id: 'y', change: 'added' },
+        { path: 'C:\\b\\s.osk', ok: true, type: 'skin', id: 's', change: 'added' },
         {
           path: 'C:\\b\\broken.osz',
           ok: false,
@@ -100,6 +100,26 @@ describe('messages', () => {
     ]);
     expect(importSummary([])).toEqual([]);
     expect(baseName('/x/y/z.osz')).toBe('z.osz');
+  });
+
+  it('tells what was added, what was updated and what was already in the library', () => {
+    expect(
+      importSummary([
+        { path: '/a/x.osz', ok: true, type: 'beatmapset', id: 'x', change: 'unchanged' },
+        { path: '/a/y.osz', ok: true, type: 'beatmapset', id: 'y', change: 'updated' },
+        { path: '/a/z.osz', ok: true, type: 'beatmapset', id: 'z', change: 'added' },
+        { path: '/a/r.osr', ok: true, type: 'replay', id: 'r', change: 'unchanged' },
+      ]),
+    ).toEqual([
+      { text: 'Imported 1 beatmap set.', kind: 'success' },
+      { text: 'Updated 1 beatmap set.', kind: 'success' },
+      { text: 'Already in the library: 1 beatmap set and 1 replay.', kind: 'info' },
+    ]);
+    expect(
+      importSummary([
+        { path: '/a/x.osz', ok: true, type: 'beatmapset', id: 'x', change: 'unchanged' },
+      ]),
+    ).toEqual([{ text: 'Already in the library: 1 beatmap set.', kind: 'info' }]);
   });
 
   it('describes failures for the user', () => {

@@ -100,6 +100,9 @@ describe('importing replays', () => {
     const first = await importBytes(library, tempRoot, 'a.osr', bytes);
     const second = await importBytes(library, tempRoot, 'b.OSR', bytes);
     expect(outcome(second)).toEqual(outcome(first));
+    // The second time the replay was already in the library.
+    expect(first.ok && first.change).toBe('added');
+    expect(second.ok && second.change).toBe('unchanged');
     const listed = await library.listReplays();
     expect(listed.map((replay) => replay.fileName)).toEqual(['b.OSR']);
     expect((await readdir(replaysDir())).sort()).toEqual([`${sha(bytes)}.osr`, 'index.json']);

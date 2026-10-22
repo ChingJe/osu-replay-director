@@ -1,6 +1,6 @@
 /** Messages for the user about failed calls and imports. */
 
-import type { ApiErrorCode, ImportResult } from '@ord/core';
+import type { ApiErrorCode, ImportChange, ImportKind, ImportResult } from '@ord/core';
 import { IpcCallError } from '../library/ipc.ts';
 import type { ToastKind } from '../ui/toast.ts';
 
@@ -32,30 +32,43 @@ export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }
 
+/** The beginning of the message for each change an import made, and its kind. */
+const IMPORT_CHANGES: readonly { change: ImportChange; lead: string; kind: ToastKind }[] = [
+  { change: 'added', lead: 'Imported', kind: 'success' },
+  { change: 'updated', lead: 'Updated', kind: 'success' },
+  { change: 'unchanged', lead: 'Already in the library:', kind: 'info' },
+];
+
+/** "2 beatmap sets and 1 skin", or null when the counts are all 0. */
+function countList(counts: Readonly<Record<ImportKind, number>>): string | null {
+  const plural = (count: number, noun: string): string | null =>
+    count > 0 ? `${count} ${noun}${count === 1 ? '' : 's'}` : null;
+  const parts = [
+    plural(counts.beatmapset, 'beatmap set'),
+    plural(counts.skin, 'skin'),
+    plural(counts.replay, 'replay'),
+  ].filter((part) => part !== null);
+  if (parts.length === 0) return null;
+  return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+}
+
 /**
- * What to tell the user about an import: one success message counting what
- * was imported, and one error message per file that failed (the main
- * process's message, which never contains absolute paths).
+ * What to tell the user about an import: one message for each change it
+ * made (what was added, what was updated, and what was already in the
+ * library unchanged), counting the items, and one error message per file that
+ * failed (the main process's message, which never contains absolute paths).
  */
 export function importSummary(
   results: readonly ImportResult[],
 ): { text: string; kind: ToastKind }[] {
   const messages: { text: string; kind: ToastKind }[] = [];
-  const imported = { beatmapset: 0, skin: 0, replay: 0 };
-  for (const result of results) {
-    if (result.ok) imported[result.type]++;
-  }
-  const plural = (count: number, noun: string): string | null =>
-    count > 0 ? `${count} ${noun}${count === 1 ? '' : 's'}` : null;
-  const parts = [
-    plural(imported.beatmapset, 'beatmap set'),
-    plural(imported.skin, 'skin'),
-    plural(imported.replay, 'replay'),
-  ].filter((part) => part !== null);
-  if (parts.length > 0) {
-    const list =
-      parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
-    messages.push({ text: `Imported ${list}.`, kind: 'success' });
+  for (const { change, lead, kind } of IMPORT_CHANGES) {
+    const counts = { beatmapset: 0, skin: 0, replay: 0 };
+    for (const result of results) {
+      if (result.ok && result.change === change) counts[result.type]++;
+    }
+    const list = countList(counts);
+    if (list !== null) messages.push({ text: `${lead} ${list}.`, kind });
   }
   for (const result of results) {
     if (!result.ok) {

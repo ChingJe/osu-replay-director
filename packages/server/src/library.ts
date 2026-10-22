@@ -237,9 +237,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       const results: ImportResult[] = [];
       for (const filePath of filePaths) {
         try {
-          const { type, id } = await importer.importFile(filePath);
+          const { type, id, change } = await importer.importFile(filePath);
           options.onChange?.();
-          results.push({ path: filePath, ok: true, type, id: importedId(id) });
+          results.push({ path: filePath, ok: true, type, id: importedId(id), change });
         } catch (error) {
           const ipcError = toIpcError(error);
           if (ipcError.code === 'INTERNAL') logger.error(`Importing "${filePath}" failed.`, error);

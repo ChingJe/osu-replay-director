@@ -140,10 +140,10 @@ describe('describing a replay', () => {
   it('counts imported replays in the import summary', () => {
     expect(
       importSummary([
-        { path: '/a/r.osr', ok: true, type: 'replay', id: 'imported:1' },
-        { path: '/a/s.osr', ok: true, type: 'replay', id: 'imported:2' },
-        { path: '/a/x.osz', ok: true, type: 'beatmapset', id: 'imported:x' },
-        { path: '/a/k.osk', ok: true, type: 'skin', id: 'imported:k' },
+        { path: '/a/r.osr', ok: true, type: 'replay', id: 'imported:1', change: 'added' },
+        { path: '/a/s.osr', ok: true, type: 'replay', id: 'imported:2', change: 'added' },
+        { path: '/a/x.osz', ok: true, type: 'beatmapset', id: 'imported:x', change: 'added' },
+        { path: '/a/k.osk', ok: true, type: 'skin', id: 'imported:k', change: 'added' },
         {
           path: '/a/bad.osr',
           ok: false,
@@ -155,7 +155,9 @@ describe('describing a replay', () => {
       { text: 'bad.osr: Not a valid replay.', kind: 'error' },
     ]);
     expect(
-      importSummary([{ path: '/a/r.osr', ok: true, type: 'replay', id: 'imported:1' }]),
+      importSummary([
+        { path: '/a/r.osr', ok: true, type: 'replay', id: 'imported:1', change: 'added' },
+      ]),
     ).toEqual([{ text: 'Imported 1 replay.', kind: 'success' }]);
   });
 });

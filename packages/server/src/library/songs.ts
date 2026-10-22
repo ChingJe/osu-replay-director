@@ -16,7 +16,7 @@ const META_FILENAME = 'meta.json';
  * The library's own files in a set's folder, which are not the set's: `meta.json` and the
  * temporary files it is written through.
  */
-function isOwnFile(relativePath: string): boolean {
+export function isOwnFile(relativePath: string): boolean {
   return (
     fileIndexKey(relativePath) === fileIndexKey(META_FILENAME) ||
     isAtomicTemporaryOf(relativePath, META_FILENAME)

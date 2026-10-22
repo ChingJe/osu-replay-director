@@ -259,6 +259,39 @@ describe('import with synthetic archives', () => {
     expect(await library.listSkins()).toEqual([]);
   });
 
+  it('tells whether an import added, updated or left an item unchanged', async () => {
+    const library = await open();
+    const change = async (fileName: string, content: Uint8Array): Promise<unknown> => {
+      const result = await importBytes(library, tempRoot, fileName, content);
+      return result.ok ? result.change : result.error.code;
+    };
+    expect(await change('My Set.osz', simpleSet())).toBe('added');
+    // The same contents again, whatever the archive's own bytes (the order of its entries).
+    expect(await change('My Set.osz', simpleSet())).toBe('unchanged');
+    expect(
+      await change(
+        'My Set.osz',
+        makeZip([
+          { name: 'audio.mp3', data: 'not really audio' },
+          { name: 'Artist - Song (Mapper) [Easy].osu', data: sampleOsuFile({ version: 'Easy' }) },
+        ]),
+      ),
+    ).toBe('unchanged');
+    expect(await change('My Set.osz', simpleSet('Hard'))).toBe('updated');
+    expect(
+      await change('My Set.osz', simpleSet('Hard', [{ name: 'bg.jpg', data: 'not an image' }])),
+    ).toBe('updated');
+    expect(await change('My Set.osz', simpleSet('Hard'))).toBe('updated');
+    expect((await library.listBeatmapSets()).map((set) => set.id)).toEqual(['imported:My Set']);
+
+    const skin = makeZip([{ name: 'cursor.png', data: 'png' }]);
+    expect(await change('Skin.osk', skin)).toBe('added');
+    expect(await change('Skin.osk', skin)).toBe('unchanged');
+    expect(await change('Skin.osk', makeZip([{ name: 'cursor.png', data: 'PNG' }]))).toBe(
+      'updated',
+    );
+  });
+
   it('rejects an archive over the extracted size limit', async () => {
     const library = await open({ maxExtractedBytes: 3000 });
     const result = await importFile(

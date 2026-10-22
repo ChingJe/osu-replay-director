@@ -1,7 +1,8 @@
+import { existsSync } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ImportKind } from '@ord/core';
+import type { ImportChange, ImportKind } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { sanitizeId } from '../ids.ts';
@@ -9,12 +10,13 @@ import { scanSkin } from '../library/skins.ts';
 import type { SkinLibrary } from '../library/skins.ts';
 import { describeReplay, replayFileName, replayIdOf } from '../library/replays.ts';
 import type { ReplayLibrary } from '../library/replays.ts';
-import { scanBeatmapSet, writeMeta } from '../library/songs.ts';
+import { isOwnFile, scanBeatmapSet, writeMeta } from '../library/songs.ts';
 import type { SongLibrary } from '../library/songs.ts';
 import { extractArchive } from './extract.ts';
 import type { ImportLimits } from './limits.ts';
 import { moveWithRetry } from './move.ts';
 import { parseReplay, readReplayFile } from './replay-file.ts';
+import { sameFiles } from './same-files.ts';
 import { nameVariants, newWorkDir, parkedPath } from './scratch.ts';
 import type { LibraryDirName } from './scratch.ts';
 
@@ -132,6 +134,7 @@ export interface ImporterOptions {
 export interface ImportOutcome {
   type: ImportKind;
   id: string;
+  change: ImportChange;
 }
 
 /**
@@ -207,15 +210,38 @@ export class Importer {
           'The beatmap set contains no osu!standard difficulty.',
         );
       }
+      const change = await this.changeOf(rootDir, 'songs', target.id, isOwnFile);
       await writeMeta(rootDir, scanned.meta);
       await this.swapIn(rootDir, 'songs', target.id, workDir);
       songs.set(target.id, scanned);
-    } else {
-      const manifest = await scanSkin(rootDir, target.id);
-      await this.swapIn(rootDir, 'skins', target.id, workDir);
-      skins.set(target.id, manifest);
+      return { type: target.kind, id: target.id, change };
     }
-    return { type: target.kind, id: target.id };
+    const manifest = await scanSkin(rootDir, target.id);
+    const change = await this.changeOf(rootDir, 'skins', target.id);
+    await this.swapIn(rootDir, 'skins', target.id, workDir);
+    skins.set(target.id, manifest);
+    return { type: target.kind, id: target.id, change };
+  }
+
+  /**
+   * What putting `contentDir` in place of the library's entry `id` changes: nothing when the
+   * entry has the same files (`ignore` names the library's own, which are left out), which
+   * is replaced all the same. An entry spelt in another case is updated (renamed).
+   */
+  private async changeOf(
+    contentDir: string,
+    library: LibraryDirName,
+    id: string,
+    ignore?: (relativePath: string) => boolean,
+  ): Promise<ImportChange> {
+    const libraryDir = this.options.paths[library];
+    const variants = await nameVariants(libraryDir, id);
+    if (variants.length === 0) return 'added';
+    const same =
+      variants.length === 1 &&
+      variants[0] === id &&
+      (await sameFiles(contentDir, path.join(libraryDir, id), ignore));
+    return same ? 'unchanged' : 'updated';
   }
 
   /**
@@ -229,9 +255,12 @@ export class Importer {
     const replay = parseReplay(bytes);
     const id = replayIdOf(bytes);
     const copy = path.join(workDir, replayFileName(id));
+    const stored = path.join(paths.replays, replayFileName(id));
+    // The id is that of the contents: a replay stored under it is the same replay.
+    const change: ImportChange = existsSync(stored) ? 'unchanged' : 'added';
     await writeFile(copy, bytes);
     await mkdir(paths.replays, { recursive: true });
-    await moveWithRetry(copy, path.join(paths.replays, replayFileName(id)));
+    await moveWithRetry(copy, stored);
     try {
       await replays.add(id, describeReplay(replay, baseNameOf(filePath)));
     } catch (error) {
@@ -240,7 +269,7 @@ export class Importer {
         error,
       );
     }
-    return { type: 'replay', id };
+    return { type: 'replay', id, change };
   }
 
   /**

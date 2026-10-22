@@ -10,6 +10,7 @@ const ok = (type: ImportedType, id: string): ImportResult => ({
   ok: true,
   type,
   id: `imported:${id}`,
+  change: 'added',
 });
 const failed: ImportResult = {
   path: '/in/broken.osz',

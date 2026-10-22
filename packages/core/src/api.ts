@@ -290,9 +290,15 @@ export function replayUrl(libraryId: string): string {
   return `ord://${ref.source}/replays/${encodeURIComponent(`${ref.id}.osr`)}`;
 }
 
+/**
+ * What an import did to the library: added a new item, replaced one with different
+ * contents, or found the same contents already there.
+ */
+export type ImportChange = 'added' | 'updated' | 'unchanged';
+
 /** Outcome of importing one path given to `library.import`; `id` is the new item's library id. */
 export type ImportResult =
-  | { path: string; ok: true; type: ImportKind; id: string }
+  | { path: string; ok: true; type: ImportKind; id: string; change: ImportChange }
   | { path: string; ok: false; error: IpcError };
 
 export interface AppInfo {

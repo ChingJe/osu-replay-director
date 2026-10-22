@@ -13,7 +13,13 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.skinManifest': async ({ id }) => ({ id, files: {}, ini: defaultSkinIni() }),
     'library.listReplays': async () => [],
     'library.import': async ({ paths }) =>
-      paths.map((path) => ({ path, ok: true as const, type: 'skin' as const, id: 'x' })),
+      paths.map((path) => ({
+        path,
+        ok: true as const,
+        type: 'skin' as const,
+        id: 'x',
+        change: 'added' as const,
+      })),
     'dialog.openImportFiles': async () => [],
     'sources.status': async () => [],
     'sources.configure': async ({ source, mode }) => ({
