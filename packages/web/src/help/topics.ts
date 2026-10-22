@@ -164,8 +164,37 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     keywords: ['hud', 'interface', 'score', 'combo', 'clean'],
     screen: 'player',
   },
-  // Player topics still to come: timeline markers, the failed flag,
-  // full screen, the skin menu in the top bar.
+  {
+    id: 'timeline-markers',
+    title: 'Timeline markers',
+    body: [
+      'Marks above the timeline show where the replay missed, broke a slider or hit a 100 or 50; hover one for details, click it to go there. Where the player failed, a flag marks the spot and the rest of the timeline is greyed out.',
+      'The chips above the timeline choose which kinds are shown. N jumps to the next marker of the kinds shown and Shift+N to the previous one, landing a moment before it. Auto plays have no markers.',
+    ],
+    keywords: [
+      'marker',
+      'miss',
+      'slider break',
+      '100',
+      '50',
+      'fail',
+      'flag',
+      'next',
+      'previous',
+      'N',
+    ],
+    screen: 'player',
+  },
+  {
+    id: 'fullscreen',
+    title: 'Fullscreen',
+    body: [
+      'F, or the fullscreen button, fills the screen with the player; press it again to leave. In fullscreen, Esc leaves fullscreen instead of going back to the library.',
+    ],
+    keywords: ['fullscreen', 'full screen', 'maximize', 'F', 'Esc'],
+    screen: 'player',
+  },
+  // Player topics still to come: the skin menu in the top bar.
   {
     id: 'natural-cursor',
     title: 'Natural cursor options',
