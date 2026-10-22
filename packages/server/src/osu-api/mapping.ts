@@ -1,0 +1,237 @@
+/**
+ * The osu! API's JSON (v2, `x-api-version: 20240529`) mapped to the application's own types.
+ * Everything from the website is checked: a field of the wrong type fails the whole answer
+ * with API_ERROR rather than reaching the renderer half-formed. Optional fields the website
+ * leaves out get their documented defaults (0 counts, null dates).
+ */
+
+import { isSettingValue } from '@ord/core';
+import type {
+  AppliedMod,
+  ModSettingValue,
+  OsuBeatmap,
+  OsuRankStatus,
+  OsuScore,
+  OsuUser,
+  ReplayRank,
+  ScoreStatistics,
+} from '@ord/core';
+import { OrdError } from '../errors.ts';
+import { isFiniteNumber, isRecord } from '../json-guards.ts';
+
+type Json = Record<string, unknown>;
+
+/** The error of an answer that is not shaped as documented. */
+export function unexpectedAnswer(detail: string): OrdError {
+  return new OrdError(
+    'API_ERROR',
+    'The osu! website gave an unexpected answer.',
+    new Error(detail),
+  );
+}
+
+function record(value: unknown, what: string): Json {
+  if (!isRecord(value)) throw unexpectedAnswer(`${what} is not an object`);
+  return value;
+}
+
+function integer(value: unknown, what: string): number {
+  if (!Number.isSafeInteger(value)) throw unexpectedAnswer(`${what} is not an integer`);
+  return value as number;
+}
+
+function count(value: unknown, what: string): number {
+  if (value === undefined || value === null) return 0;
+  const result = integer(value, what);
+  if (result < 0) throw unexpectedAnswer(`${what} is negative`);
+  return result;
+}
+
+function text(value: unknown, what: string): string {
+  if (typeof value !== 'string') throw unexpectedAnswer(`${what} is not a string`);
+  return value;
+}
+
+function finite(value: unknown, what: string): number {
+  if (!isFiniteNumber(value)) throw unexpectedAnswer(`${what} is not a number`);
+  return value;
+}
+
+/** A positive id, or null for a missing, null or 0 one (the website writes 0 for "none"). */
+function optionalId(value: unknown, what: string): number | null {
+  if (value === undefined || value === null || value === 0) return null;
+  const id = integer(value, what);
+  return id > 0 ? id : null;
+}
+
+/** An ISO 8601 date as ms since 1970; null when missing or null. */
+function optionalDate(value: unknown, what: string): number | null {
+  if (value === undefined || value === null) return null;
+  const time = Date.parse(text(value, what));
+  if (Number.isNaN(time)) throw unexpectedAnswer(`${what} is not a date`);
+  return time;
+}
+
+const RANK_STATUSES: readonly OsuRankStatus[] = [
+  'graveyard',
+  'wip',
+  'pending',
+  'ranked',
+  'approved',
+  'qualified',
+  'loved',
+];
+
+const RANKS: readonly ReplayRank[] = ['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D', 'F'];
+
+/** The country code in upper case, or null. */
+function countryCode(value: unknown): string | null {
+  return typeof value === 'string' && /^[A-Za-z]{2}$/.test(value) ? value.toUpperCase() : null;
+}
+
+/**
+ * A difficulty (`BeatmapExtended`); its set comes from `beatmap.beatmapset` unless given
+ * (the score endpoint sends them side by side).
+ */
+export function mapBeatmap(value: unknown, beatmapset?: unknown): OsuBeatmap {
+  const beatmap = record(value, 'beatmap');
+  const set = record(beatmapset ?? beatmap.beatmapset, 'beatmapset');
+  const checksum = beatmap.checksum;
+  const status = beatmap.status ?? set.status;
+  return {
+    beatmapId: integer(beatmap.id, 'beatmap.id'),
+    beatmapsetId: integer(beatmap.beatmapset_id ?? set.id, 'beatmap.beatmapset_id'),
+    md5:
+      typeof checksum === 'string' && /^[0-9a-fA-F]{32}$/.test(checksum)
+        ? checksum.toLowerCase()
+        : null,
+    version: text(beatmap.version, 'beatmap.version'),
+    title: text(set.title, 'beatmapset.title'),
+    artist: text(set.artist, 'beatmapset.artist'),
+    creator: text(set.creator, 'beatmapset.creator'),
+    status: RANK_STATUSES.includes(status as OsuRankStatus) ? (status as OsuRankStatus) : 'pending',
+    maxCombo:
+      beatmap.max_combo === undefined || beatmap.max_combo === null
+        ? null
+        : count(beatmap.max_combo, 'beatmap.max_combo'),
+    playCount: count(beatmap.playcount, 'beatmap.playcount'),
+    passCount: count(beatmap.passcount, 'beatmap.passcount'),
+    favouriteCount: count(set.favourite_count, 'beatmapset.favourite_count'),
+    rankedDate: optionalDate(set.ranked_date, 'beatmapset.ranked_date'),
+  };
+}
+
+function mapMods(value: unknown, stable: boolean): AppliedMod[] {
+  if (!Array.isArray(value)) throw unexpectedAnswer('score.mods is not a list');
+  const mods: AppliedMod[] = value.map((item, index) => {
+    const mod = record(item, `score.mods[${index}]`);
+    const acronym = text(mod.acronym, `score.mods[${index}].acronym`).toUpperCase();
+    if (!isRecord(mod.settings) || Object.keys(mod.settings).length === 0) return { acronym };
+    const settings: Record<string, ModSettingValue> = {};
+    for (const [key, setting] of Object.entries(mod.settings)) {
+      if (!isSettingValue(setting)) throw unexpectedAnswer(`score.mods[${index}].settings.${key}`);
+      settings[key] = setting;
+    }
+    return { acronym, settings };
+  });
+  // A replay of a stable score carries Classic, as osu!lazer's import of one does.
+  if (stable && !mods.some((mod) => mod.acronym === 'CL')) mods.push({ acronym: 'CL' });
+  return mods;
+}
+
+function mapStatistics(value: unknown): ScoreStatistics {
+  const statistics = value === undefined || value === null ? {} : record(value, 'statistics');
+  const field = (name: string) => count(statistics[name], `statistics.${name}`);
+  return {
+    great: field('great'),
+    ok: field('ok'),
+    meh: field('meh'),
+    miss: field('miss'),
+    largeTickHit: field('large_tick_hit'),
+    largeTickMiss: field('large_tick_miss'),
+    smallTickHit: field('small_tick_hit'),
+    smallTickMiss: field('small_tick_miss'),
+    sliderTailHit: field('slider_tail_hit'),
+  };
+}
+
+/** Whether a score is of osu!standard (the only ruleset the application plays). */
+export function isStandardScore(value: unknown): boolean {
+  return isRecord(value) && (value.ruleset_id ?? 0) === 0;
+}
+
+/** A score (`Score`, the "solo score" format of API version 20220705 and later). */
+export function mapScore(value: unknown): OsuScore {
+  const score = record(value, 'score');
+  const user = isRecord(score.user) ? score.user : {};
+  const legacyScoreId = optionalId(score.legacy_score_id, 'score.legacy_score_id');
+  const stable = legacyScoreId !== null;
+  const accuracy = finite(score.accuracy, 'score.accuracy');
+  const rank = score.rank;
+  const beatmapId = isRecord(score.beatmap) ? score.beatmap.id : score.beatmap_id;
+  const pp = score.pp;
+  return {
+    scoreId: integer(score.id, 'score.id'),
+    legacyScoreId,
+    user: {
+      userId: integer(score.user_id ?? user.id, 'score.user_id'),
+      username: text(user.username ?? '', 'score.user.username'),
+      countryCode: countryCode(user.country_code),
+    },
+    beatmapId: integer(beatmapId, 'score.beatmap_id'),
+    mods: mapMods(score.mods ?? [], stable),
+    statistics: mapStatistics(score.statistics),
+    maxCombo: count(score.max_combo, 'score.max_combo'),
+    accuracy: Math.min(1, Math.max(0, accuracy)),
+    rank: RANKS.includes(rank as ReplayRank) ? (rank as ReplayRank) : 'F',
+    pp: pp === undefined || pp === null ? null : finite(pp, 'score.pp'),
+    totalScore: count(score.total_score, 'score.total_score'),
+    legacyTotalScore: stable ? count(score.legacy_total_score, 'score.legacy_total_score') : null,
+    endedAt: optionalDate(score.ended_at, 'score.ended_at') ?? 0,
+    passed: score.passed === true,
+    hasReplay: (score.has_replay ?? score.replay) === true,
+  };
+}
+
+/** The website's picture for players who have not chosen one. */
+const GUEST_AVATAR = /\/avatar-guest\.png(?:[?#]|$)/;
+
+/** A profile (`UserExtended` with its osu! `statistics`), and where its picture is. */
+export function mapUser(
+  value: unknown,
+  fetchedAt: number,
+): { user: OsuUser; avatarUrl: string | null } {
+  const json = record(value, 'user');
+  const statistics = isRecord(json.statistics) ? json.statistics : {};
+  const level = isRecord(statistics.level) ? statistics.level : {};
+  const monthly = Array.isArray(json.monthly_playcounts) ? json.monthly_playcounts : [];
+  const avatar = json.avatar_url;
+  const avatarUrl = typeof avatar === 'string' && !GUEST_AVATAR.test(avatar) ? avatar : null;
+  const rank = (name: string): number | null => optionalId(statistics[name], `statistics.${name}`);
+  const user: OsuUser = {
+    userId: integer(json.id, 'user.id'),
+    username: text(json.username, 'user.username'),
+    countryCode: countryCode(json.country_code),
+    globalRank: rank('global_rank'),
+    countryRank: rank('country_rank'),
+    pp: isFiniteNumber(statistics.pp) ? statistics.pp : 0,
+    accuracy: isFiniteNumber(statistics.hit_accuracy) ? statistics.hit_accuracy / 100 : 0,
+    playCount: count(statistics.play_count, 'statistics.play_count'),
+    playTimeSeconds: count(statistics.play_time, 'statistics.play_time'),
+    level:
+      count(level.current, 'statistics.level.current') +
+      (isFiniteNumber(level.progress) ? level.progress / 100 : 0),
+    badges: Array.isArray(json.badges) ? json.badges.length : 0,
+    monthlyPlayCounts: monthly
+      .map((item, index) => {
+        const entry = record(item, `monthly_playcounts[${index}]`);
+        const month = text(entry.start_date, `monthly_playcounts[${index}].start_date`);
+        if (!/^\d{4}-\d{2}/.test(month)) throw unexpectedAnswer('monthly_playcounts start_date');
+        return { month: month.slice(0, 7), count: count(entry.count, 'monthly_playcounts.count') };
+      })
+      .sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0)),
+    hasAvatar: avatarUrl !== null,
+    fetchedAt,
+  };
+  return { user, avatarUrl };
+}

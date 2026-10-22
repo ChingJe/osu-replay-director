@@ -1,0 +1,20 @@
+{
+  "id": 6000001,
+  "username": "Fixture Player",
+  "country_code": "ZZ",
+  "avatar_url": "https://a.ppy.sh/6000001?1700000000.png",
+  "badges": [{ "description": "made up" }, { "description": "also made up" }],
+  "monthly_playcounts": [
+    { "start_date": "2024-02-01", "count": 50 },
+    { "start_date": "2024-01-01", "count": 40 }
+  ],
+  "statistics": {
+    "global_rank": 12345,
+    "country_rank": 678,
+    "pp": 6543.21,
+    "hit_accuracy": 98.765,
+    "play_count": 54321,
+    "play_time": 3600000,
+    "level": { "current": 101, "progress": 64 }
+  }
+}

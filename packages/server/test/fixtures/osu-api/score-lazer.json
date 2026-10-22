@@ -1,0 +1,49 @@
+{
+  "id": 5000000001,
+  "user_id": 6000001,
+  "beatmap_id": 9000001,
+  "ruleset_id": 0,
+  "legacy_score_id": null,
+  "build_id": 7700,
+  "mods": [{ "acronym": "HD" }, { "acronym": "DT", "settings": { "speed_change": 1.3 } }],
+  "statistics": {
+    "great": 700,
+    "ok": 20,
+    "meh": 1,
+    "miss": 2,
+    "large_tick_hit": 150,
+    "slider_tail_hit": 90
+  },
+  "maximum_statistics": { "great": 723, "large_tick_hit": 150, "slider_tail_hit": 90 },
+  "max_combo": 790,
+  "accuracy": 0.9734,
+  "rank": "SH",
+  "pp": 512.34,
+  "total_score": 987654,
+  "legacy_total_score": 0,
+  "ended_at": "2024-06-07T08:09:10Z",
+  "passed": true,
+  "has_replay": true,
+  "type": "solo_score",
+  "user": { "id": 6000001, "username": "Fixture Player", "country_code": "zz" },
+  "beatmap": {
+    "id": 9000001,
+    "beatmapset_id": 8000001,
+    "mode": "osu",
+    "status": "ranked",
+    "version": "Fixture Insane",
+    "checksum": "0123456789abcdef0123456789abcdef",
+    "max_combo": 812,
+    "playcount": 123456,
+    "passcount": 23456
+  },
+  "beatmapset": {
+    "id": 8000001,
+    "title": "Placeholder Song",
+    "artist": "Placeholder Artist",
+    "creator": "Fixture Mapper",
+    "favourite_count": 4321,
+    "ranked_date": "2021-03-04T05:06:07Z",
+    "status": "ranked"
+  }
+}

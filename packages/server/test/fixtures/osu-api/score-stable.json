@@ -1,0 +1,21 @@
+{
+  "id": 5000000002,
+  "user_id": 6000002,
+  "beatmap_id": 9000001,
+  "ruleset_id": 0,
+  "legacy_score_id": 4000000002,
+  "build_id": null,
+  "mods": [{ "acronym": "HR" }],
+  "statistics": { "great": 690, "ok": 30, "meh": 0, "miss": 3 },
+  "max_combo": 640,
+  "accuracy": 0.9681,
+  "rank": "A",
+  "pp": null,
+  "total_score": 812345,
+  "legacy_total_score": 45678901,
+  "ended_at": "2019-01-02T03:04:05+00:00",
+  "passed": true,
+  "has_replay": false,
+  "user": { "id": 6000002, "username": "Second Fixture", "country_code": null },
+  "beatmap": { "id": 9000001, "version": "Fixture Insane" }
+}

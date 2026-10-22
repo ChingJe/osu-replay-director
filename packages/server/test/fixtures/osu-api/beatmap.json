@@ -1,0 +1,20 @@
+{
+  "id": 9000001,
+  "beatmapset_id": 8000001,
+  "mode": "osu",
+  "status": "ranked",
+  "version": "Fixture Insane",
+  "checksum": "0123456789abcdef0123456789abcdef",
+  "max_combo": 812,
+  "playcount": 123456,
+  "passcount": 23456,
+  "beatmapset": {
+    "id": 8000001,
+    "title": "Placeholder Song",
+    "artist": "Placeholder Artist",
+    "creator": "Fixture Mapper",
+    "favourite_count": 4321,
+    "ranked_date": "2021-03-04T05:06:07Z",
+    "status": "ranked"
+  }
+}

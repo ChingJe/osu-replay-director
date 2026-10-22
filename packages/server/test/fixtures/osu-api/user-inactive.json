@@ -1,0 +1,15 @@
+{
+  "id": 6000003,
+  "username": "Quiet Fixture",
+  "country_code": "ZZ",
+  "avatar_url": "https://osu.ppy.sh/images/layout/avatar-guest.png",
+  "statistics": {
+    "global_rank": null,
+    "country_rank": null,
+    "pp": 0,
+    "hit_accuracy": 0,
+    "play_count": 0,
+    "play_time": null,
+    "level": { "current": 1, "progress": 0 }
+  }
+}
