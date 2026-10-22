@@ -36,7 +36,7 @@ export interface CliExportContext {
   library: Pick<LibraryService, 'importPaths' | 'listReplays' | 'listBeatmapSets'>;
   exports: Pick<ExportQueue, 'enqueue' | 'state' | 'cancel' | 'move' | 'setPaused' | 'outputPath'>;
   readFile(file: string): Promise<string>;
-  /** The job of a replay of the library, from the saved export defaults and player settings. */
+  /** The job of a replay of the library (for now always {@link defaultReplayJob}'s). */
   replayJob(replay: ReplayInfo, beatmap: ExportBeatmap): Promise<ExportJob>;
   /** Starts rendering (the render window); rejects when it cannot. */
   startRenderer(): Promise<void>;
@@ -104,7 +104,8 @@ export function applyOverrides(
 
 /**
  * The job of a replay with the application's default settings (the built-in skin, the default
- * look, volumes and export settings), for when the saved settings cannot be read.
+ * look, volumes and export settings). The command line uses it for every replay: the settings
+ * the user saved are kept by the page, which the command line cannot read yet.
  */
 export function defaultReplayJob(replay: ReplayInfo, beatmap: ExportBeatmap): ExportJob {
   return structuredClone({

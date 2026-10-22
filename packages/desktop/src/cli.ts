@@ -6,10 +6,12 @@
  * ```
  *
  * Each input is a `.osr` replay (imported into the library first, as dropping it would) or a
- * `.json` job file (an `ExportJob`, see `checkExportJob`). A replay's job is made from the
- * export defaults saved in the settings (`Prefs.export`) and the player's settings (skin,
- * volumes); its beatmap must be in the library. Options override those defaults for every
- * input (job files keep their own settings except `--out`):
+ * `.json` job file (an `ExportJob`, see `checkExportJob`). A replay's job has the application's
+ * default settings (`defaultReplayJob`: the built-in skin, the default look, volumes and export
+ * settings); its beatmap must be in the library. The settings the user saved in the
+ * application are not used yet: the page keeps them, and the command line cannot read them
+ * until the render window does. Options override the job's settings for every input (job
+ * files keep their own settings except `--out`):
  *
  * | option | value |
  * | --- | --- |
@@ -80,7 +82,9 @@ export type CliCommand =
 export const CLI_USAGE = `Usage: osu-replay-director --export [options] <input>...
 
 Exports videos without showing a window. Each input is a .osr replay (imported into the
-library first; its beatmap must be in the library) or a .json export job file.
+library first; its beatmap must be in the library) or a .json export job file. Replays are
+exported with the default settings and the built-in skin, not the settings saved in the
+application.
 
 Options (they apply to every input; job files keep their own settings but --out):
   --out <folder>              output folder
