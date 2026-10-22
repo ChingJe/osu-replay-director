@@ -11,7 +11,6 @@
  * to the screen's shortcuts.
  */
 
-import './help.css';
 import { el } from '../dom.ts';
 import { controlUsesKey } from '../ui/control-keys.ts';
 import { icon } from '../ui/icons.ts';

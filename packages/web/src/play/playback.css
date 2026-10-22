@@ -11,6 +11,11 @@
   background: var(--color-bg);
 }
 
+/* While the manual drawer is open (help.css), the player makes room for it. */
+body[data-manual='open'] .playback {
+  padding-right: var(--manual-width);
+}
+
 .playback-top {
   grid-column: 1 / -1;
 }

@@ -146,11 +146,6 @@
   text-align: center;
 }
 
-/* While the manual is open, the player makes room for it. */
-body[data-manual='open'] .playback {
-  padding-right: var(--manual-width);
-}
-
 /* The shortcut list, in the dialog and in the manual */
 .shortcut-group + .shortcut-group {
   margin-top: var(--space-4);

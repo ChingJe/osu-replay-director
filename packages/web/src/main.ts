@@ -15,6 +15,7 @@ import './shell/folders-dialog.css';
 import './play/playback.css';
 import './shell/replays.css';
 import './play/natural-panel.css';
+import './help/help.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
