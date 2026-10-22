@@ -33,6 +33,7 @@ import type {
 } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
+import { musicPitch } from '../audio/music-rate.ts';
 import type { SoundHandle } from '../audio/sample-bank.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { HudState, RenderFrame, RenderNotification } from '../render/types.ts';
@@ -128,6 +129,8 @@ export class PlaybackSession {
   private upcoming: FrameIterator;
   /** Beatmap ms per real ms at normal playback speed: the mods' clock rate. */
   private readonly modsRate: number;
+  /** Factor the mods apply to the music's pitch (Nightcore's 1.5, say); the playback speed keeps it. */
+  private readonly modsPitch: number;
   private engine: Game;
   private states: PlayStates;
   private current: SessionStatus = 'idle';
@@ -174,6 +177,7 @@ export class PlaybackSession {
         })
       : null;
     this.modsRate = this.engine.clockRate;
+    this.modsPitch = musicPitch(this.engine.mods);
     this.states = new PlayStates(this.beatmap);
     this.frame = {
       time: 0,
@@ -221,7 +225,10 @@ export class PlaybackSession {
     return this.options.music.currentTime();
   }
 
-  /** The playback speed (1 = normal); it multiplies the mods' clock rate. */
+  /**
+   * The playback speed (1 = normal); it multiplies the mods' clock rate and
+   * leaves the music's pitch as the mods have it.
+   */
   get playbackSpeed(): number {
     return this.speed;
   }
@@ -239,7 +246,7 @@ export class PlaybackSession {
 
   private applyRate(): void {
     const { music } = this.options;
-    music.setRate(this.rate);
+    music.setRate(this.rate, this.modsPitch);
     // The sounds ahead were scheduled for the old rate.
     if (music.isPlaying) this.cancelSoundsAfter(music.currentTime());
   }

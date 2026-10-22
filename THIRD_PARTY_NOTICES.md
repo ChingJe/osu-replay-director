@@ -67,6 +67,7 @@ names its source in its header or next to the ported code.
 | `packages/web/src/render/flashlight.ts`                    | the circular flashlight's shape (`ModFlashlight`, `OsuModFlashlight`)                                                                                                                                         |
 | `packages/web/src/play/song-progress.ts`                   | progress of `SongProgress`                                                                                                                                                                                    |
 | `packages/web/src/play/sounds.ts`                          | spinner spin sound pitch constants of `DrawableSpinner`                                                                                                                                                       |
+| `packages/web/src/audio/music-rate.ts`                     | how the speed mods adjust the track's tempo and frequency (`ModDoubleTime`, `ModHalfTime`, `ModNightcore`, `ModDaycore`, `RateAdjustModHelper`)                                                               |
 | `packages/web/src/render/skin-textures.ts`                 | whether a skin provides a font (`LegacySkinExtensions.HasFont`)                                                                                                                                               |
 
 ```

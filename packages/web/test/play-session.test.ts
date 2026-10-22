@@ -37,6 +37,8 @@ class FakeMusic implements SessionMusic {
   time = 0;
   isPlaying = false;
   rate = 1;
+  /** The music's pitch factor, as the last `setRate` gave it. */
+  pitch = 1;
   /** Beatmap time and context time of the last anchor. */
   private anchorTime = 0;
   private anchorContext = CONTEXT_ORIGIN;
@@ -68,9 +70,10 @@ class FakeMusic implements SessionMusic {
     this.time = time;
     this.anchorTime = time;
   }
-  setRate(rate: number): void {
+  setRate(rate: number, pitch = rate): void {
     this.reanchor();
     this.rate = rate;
+    this.pitch = pitch;
   }
 }
 
@@ -468,6 +471,22 @@ describe('pausing and the playback speed', () => {
     expect(dt.music.rate).toBe(3);
     const slow = setup({ mods: [{ acronym: 'HT', settings: { speed_change: 0.6 } }] });
     expect(slow.music.rate).toBeCloseTo(0.6);
+  });
+
+  it("gives the music the mods' pitch, which the playback speed keeps", () => {
+    const cases: [AppliedMod[], number, number][] = [
+      [[], 1, 1],
+      [[{ acronym: 'DT' }], 1.5, 1],
+      [[{ acronym: 'HT' }], 0.75, 1],
+      [[{ acronym: 'NC' }], 1.5, 1.5],
+      [[{ acronym: 'DC' }], 0.75, 0.75],
+    ];
+    for (const [mods, rate, pitch] of cases) {
+      const { session, music } = setup({ mods });
+      expect([music.rate, music.pitch]).toEqual([rate, pitch]);
+      session.setPlaybackSpeed(0.5);
+      expect([music.rate, music.pitch]).toEqual([rate * 0.5, pitch]);
+    }
   });
 });
 
