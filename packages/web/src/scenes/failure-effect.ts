@@ -191,6 +191,7 @@ class FreezeEffect extends BaseEffect {
   private stampDrawn = false;
   private readonly stampElement = freezeCardElement('stamp');
   private readonly noteElement = freezeCardElement('stamp-note');
+  private readonly data: SceneData;
   /** The line under the stamp; null when the play has no fail to tell. */
   private readonly note: string | null;
   /** How far (template pixels) the stamp moves right of the card's place: 0, or to the centre. */
@@ -200,6 +201,7 @@ class FreezeEffect extends BaseEffect {
     super();
     this.display.addChild(this.stamp);
     const { data, showCard } = options;
+    this.data = data;
     const text = this.noteElement.text ?? '';
     this.note = elementShown(this.noteElement, data) ? fillSceneText(text, data) : null;
     const { rect } = this.stampElement;
@@ -220,7 +222,10 @@ class FreezeEffect extends BaseEffect {
     this.stamp.addChild(drawn);
     if (this.note !== null) {
       const note = this.noteElement;
-      const label = sceneLabel(this.note, labelOptions(note.style, SCENE_COLOURS.text));
+      const label = sceneLabel(
+        this.note,
+        labelOptions(note.style, { accent: SCENE_COLOURS.text, data: this.data }),
+      );
       placeText(label, note.style.align, note.rect.x - centre.x, 0, note.rect.width);
       label.anchor.y = 0.5;
       label.y = note.rect.y + note.rect.height / 2 - centre.y;

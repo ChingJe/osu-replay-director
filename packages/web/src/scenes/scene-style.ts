@@ -8,6 +8,7 @@ import type { TextStyleFontWeight, Texture } from 'pixi.js';
 import type { ReplayRank, SceneData, SceneTextStyle } from '@ord/core';
 import { HUD_FONT_FAMILY } from '../render/hud/font.ts';
 import { JUDGEMENT_COLOURS } from '../render/hud/widget.ts';
+import { starColor } from '../ui/star-colors.ts';
 import { clampUnit, easeOut } from './scene-timing.ts';
 
 export const SCENE_COLOURS = {
@@ -39,17 +40,32 @@ export function parseColour(hex: string, fallback: number): number {
   return /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : fallback;
 }
 
-/** The colour of a text style (`accent` is the scene style's, `judgement` the failure red). */
-export function styleColour(colour: SceneTextStyle['colour'], accent: number): number {
+/** What the colours of text styles depend on: the scene style's accent and the play. */
+export interface StylePalette {
+  accent: number;
+  data: SceneData;
+}
+
+/**
+ * The colour of a text style (`accent` is the scene style's, `judgement` the failure red, `stars`
+ * the star rating's, or the text colour while the rating is not known).
+ */
+export function styleColour(colour: SceneTextStyle['colour'], palette: StylePalette): number {
   switch (colour) {
     case 'text':
       return SCENE_COLOURS.text;
     case 'muted':
       return SCENE_COLOURS.muted;
     case 'accent':
-      return accent;
+      return palette.accent;
     case 'judgement':
       return SCENE_COLOURS.failed;
+    case 'stars': {
+      const stars = palette.data.beatmap.stars;
+      return stars === null
+        ? SCENE_COLOURS.text
+        : parseColour(starColor(stars), SCENE_COLOURS.text);
+    }
   }
 }
 
@@ -90,11 +106,11 @@ export function sceneLabel(content: string, options: SceneTextOptions): Text {
 }
 
 /** A text element's style as label options. */
-export function labelOptions(style: SceneTextStyle, accent: number): SceneTextOptions {
+export function labelOptions(style: SceneTextStyle, palette: StylePalette): SceneTextOptions {
   return {
     size: style.size,
     weight: style.weight,
-    fill: styleColour(style.colour, accent),
+    fill: styleColour(style.colour, palette),
     font: style.font,
   };
 }
@@ -207,10 +223,7 @@ function hslToNumber(hue: number, saturation: number, lightness: number): number
 }
 
 /** What every element can draw from. */
-export interface ElementContext {
-  data: SceneData;
-  /** The scene style's accent colour. */
-  accent: number;
+export interface ElementContext extends StylePalette {
   /** The player's picture, when there is one. */
   avatar: Texture | null;
 }

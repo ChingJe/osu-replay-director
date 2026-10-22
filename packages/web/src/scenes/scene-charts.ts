@@ -53,7 +53,7 @@ function difficultyView(
   const display = new Container();
   const { data } = context;
   const rowHeight = size.height / DIFFICULTY_ROWS.length;
-  const colour = labelOptions(element.style, context.accent).fill;
+  const colour = labelOptions(element.style, context).fill;
   const bars: { graphics: Graphics; fraction: number; y: number }[] = [];
   DIFFICULTY_ROWS.forEach((row, index) => {
     const top = index * rowHeight + (rowHeight - element.style.size * 1.2 - 22) / 2;
@@ -527,7 +527,7 @@ function leaderboardView(
   const display = new Container();
   const online = context.data.online;
   const place = sceneLabel(sceneText(context.data, 'online.leaderboardRank') ?? '', {
-    ...labelOptions(element.style, context.accent),
+    ...labelOptions(element.style, context),
   });
   const suffix = sceneLabel('on this map', { size: 30, weight: 600, fill: SCENE_COLOURS.text });
   place.position.set(0, 0);

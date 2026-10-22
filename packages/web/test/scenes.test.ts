@@ -14,6 +14,8 @@ import {
   statGridValues,
 } from '../src/scenes/scene-rules.ts';
 import { cardLook, motionLook, motionProgress, templateTime } from '../src/scenes/scene-timing.ts';
+import { SCENE_COLOURS, styleColour } from '../src/scenes/scene-style.ts';
+import { starColor } from '../src/ui/star-colors.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const ONLINE = sampleSceneData({ online: true, failed: false });
@@ -91,6 +93,15 @@ describe('scene text and data', () => {
     expect(elementShown(element({ id: 's', type: 'strainGraph' }), noStrains)).toBe(false);
     expect(elementShown(element({ id: 't', text: '{play.pp}' }), FAILED)).toBe(false);
     expect(elementShown(element({ id: 'g', type: 'statGrid', fields: [] }), ONLINE)).toBe(false);
+  });
+
+  it('colours a text by the star rating, or as text while it is not known', () => {
+    const palette = { accent: 0x123456, data: ONLINE };
+    expect(styleColour('stars', palette)).toBe(Number.parseInt(starColor(7.214).slice(1), 16));
+    const noStars = structuredClone(ONLINE);
+    noStars.beatmap.stars = null;
+    expect(styleColour('stars', { ...palette, data: noStars })).toBe(SCENE_COLOURS.text);
+    expect(styleColour('accent', palette)).toBe(0x123456);
   });
 
   it('draws every element of every template with all the data', () => {

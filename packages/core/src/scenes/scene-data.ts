@@ -424,8 +424,12 @@ export interface SceneTextStyle {
   /** Pixels at 1920x1080. */
   size: number;
   weight: 400 | 500 | 600 | 700 | 800;
-  /** `accent` is `SceneStyle.accent`. */
-  colour: 'text' | 'muted' | 'accent' | 'judgement';
+  /**
+   * `accent` is `SceneStyle.accent`; `judgement` the failure red; `stars` the colour of the
+   * beatmap's star rating (osu!'s difficulty spectrum). A text in `stars` is drawn on a pill of
+   * that colour, as osu! shows a star rating.
+   */
+  colour: 'text' | 'muted' | 'accent' | 'judgement' | 'stars';
   align: 'left' | 'center' | 'right';
   font: 'display' | 'body' | 'mono';
 }

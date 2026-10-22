@@ -229,7 +229,7 @@ function beatmapCard(align: Align): SceneTemplate {
       }),
       element('stars', 'text', rect(x, 416, 170, 48), {
         text: '★ {beatmap.stars}',
-        style: { size: 30, weight: 800, colour: 'text' },
+        style: { size: 30, weight: 800, colour: 'stars' },
         enter: motion('rise', 360),
       }),
       element('version', 'text', rect(x + 190, 416, factsWidth - 190, 48), {
@@ -307,7 +307,7 @@ function results(): SceneTemplate {
       }),
       element('stars', 'text', rect(1210, 76, 150, 48), {
         text: '★ {beatmap.stars}',
-        style: { size: 24, weight: 800, colour: 'text' },
+        style: { size: 24, weight: 800, colour: 'stars' },
         enter: motion('fade', 80),
       }),
       element('attributes', 'text', rect(1380, 80, 440, 40), {

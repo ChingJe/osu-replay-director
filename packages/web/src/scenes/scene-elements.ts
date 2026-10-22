@@ -39,11 +39,11 @@ function textView(element: SceneElement, size: SceneRect, context: ElementContex
   const filled = fillSceneText(source, context.data) ?? '';
   const display = new Container();
   const { style } = element;
-  const options = labelOptions(style, context.accent);
+  const options = labelOptions(style, context);
 
-  // The star rating is drawn as a pill in its colour.
+  // A text in the star rating's colour is drawn on a pill of it.
   const stars = context.data.beatmap.stars;
-  if (source.includes('{beatmap.stars}') && stars !== null) {
+  if (style.colour === 'stars' && stars !== null) {
     const label = sceneLabel(filled, {
       ...options,
       fill: parseColour(starTextColor(stars), 0),
@@ -151,7 +151,7 @@ function countryView(element: SceneElement, size: SceneRect, context: ElementCon
       .fill(0x2f5fa8)
       .stroke({ width: 1.5, color: 0xffffff, alpha: 0.25, alignment: 1 }),
   );
-  const label = sceneLabel(code, { ...labelOptions(element.style, context.accent), glow: null });
+  const label = sceneLabel(code, { ...labelOptions(element.style, context), glow: null });
   label.anchor.set(0.5);
   label.position.set(x + width / 2, height / 2);
   display.addChild(label);
@@ -188,7 +188,7 @@ function statGridView(
       Math.floor(index / columns) * (tileHeight + gap),
     );
     tile.addChild(drawTile(tileWidth, tileHeight));
-    const valueText = sceneLabel(value, labelOptions(style, context.accent));
+    const valueText = sceneLabel(value, labelOptions(style, context));
     const labelText = sceneLabel(label, { size: labelSize, fill: SCENE_COLOURS.muted });
     const contentHeight = style.size * 1.2 + labelSize * 1.3;
     const top = (tileHeight - contentHeight) / 2;
@@ -273,7 +273,7 @@ function judgementsView(
     const swatch = new Graphics().roundRect(0, 0, 14, 14, 4).fill(judgement.colour);
     const name = sceneLabel(judgement.name, { size: 22, fill: SCENE_COLOURS.muted });
     const value = sceneLabel(sceneText(context.data, `play.${judgement.key}`) ?? '0', {
-      ...labelOptions(element.style, context.accent),
+      ...labelOptions(element.style, context),
       fill: SCENE_COLOURS.text,
     });
     swatch.y = element.style.size * 0.6 - 7;
