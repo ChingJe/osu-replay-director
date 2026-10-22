@@ -14,6 +14,13 @@ export interface MusicSpeed {
   readonly pitch: number;
 }
 
+/**
+ * Frames of the stretched stream read at once for resampling. The history
+ * kept for interpolation never holds much more than one block, so its size
+ * does not grow with the length of the music.
+ */
+const HISTORY_BLOCK = 1024;
+
 /** Rates closer to 1 than this are treated as 1. */
 const UNITY_TOLERANCE = 1e-9;
 
@@ -68,7 +75,8 @@ class SourceStream implements FrameStream {
  */
 export class MusicRenderer {
   readonly speed: MusicSpeed;
-  private readonly channelCount: number;
+  /** Channels of the output: those of the source. */
+  readonly channelCount: number;
   private readonly stream: FrameStream;
   private readonly tempo: number;
   private readonly resample: boolean;
@@ -114,9 +122,14 @@ export class MusicRenderer {
     this.rendered = 0;
   }
 
-  /** The next `count` output frames, one new array per channel. */
-  render(count: number): Float32Array[] {
-    const out = Array.from({ length: this.channelCount }, () => new Float32Array(count));
+  /**
+   * The next `count` output frames, one array per channel: written into
+   * `out` (arrays of at least `count` frames) when given, else new arrays.
+   */
+  render(
+    count: number,
+    out: Float32Array[] = Array.from({ length: this.channelCount }, () => new Float32Array(count)),
+  ): Float32Array[] {
     if (!this.resample) {
       this.stream.read(out, 0, count);
       return out;
@@ -153,7 +166,7 @@ export class MusicRenderer {
     if (last < end) return;
 
     // Read a block at once rather than frame by frame.
-    const block = Math.max(last + 1 - end, 1024);
+    const block = Math.max(last + 1 - end, HISTORY_BLOCK);
     this.reserve(this.historyLength + block);
     this.stream.read(this.history, this.historyLength, block);
     this.historyLength += block;

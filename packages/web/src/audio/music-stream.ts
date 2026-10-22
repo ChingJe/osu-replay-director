@@ -12,11 +12,11 @@ const LOOKAHEAD_SECONDS = 1;
 /** How often the schedule is topped up, in ms. */
 const PUMP_INTERVAL_MS = 100;
 /**
- * Most pieces rendered at once (a few ms of work each), so that starting
- * and topping up never hold the main thread for long. Two per interval
- * still fill the lookahead within a few intervals.
+ * Most pieces rendered by one tick of the timer (a few ms of work each),
+ * so that topping up never holds the main thread for long. Starting fills
+ * the whole lookahead at once, so that a stall right after it leaves no gap.
  */
-const MAX_CHUNKS_PER_PUMP = 2;
+const MAX_CHUNKS_PER_TICK = 2;
 /**
  * A chunk due sooner than this (seconds) can no longer be started on time:
  * the stream skips ahead instead, so that it stays on the clock.
@@ -28,7 +28,11 @@ export interface StreamedMusicOptions {
   destination: AudioNodeLike;
   renderer: MusicRenderer;
   sampleRate: number;
-  /** Context time (s) at which output frame 0 plays. */
+  /**
+   * Context time (s) at which output frame 0 plays. It is rounded to a
+   * sample of `sampleRate` (the context's rate, for decoded audio), so that
+   * every piece starts on a sample.
+   */
   when: number;
   /** Source frame that output frame 0 corresponds to. */
   position: number;
@@ -39,8 +43,8 @@ export interface StreamedMusicOptions {
 /**
  * Plays a {@link MusicRenderer}'s output on the context clock: rendered a
  * quarter of a second at a time, each piece an `AudioBufferSourceNode`
- * started exactly where the previous one ends. Half a second is scheduled
- * at once; a timer then keeps about a second scheduled ahead of the clock.
+ * started on the sample where the previous one ends. About a second is
+ * rendered at once; a timer then keeps it topped up.
  *
  * Output frame j plays at `when + j / sampleRate` and corresponds to source
  * frame `position + j x rate`. If the timer fell so far behind that the next
@@ -50,6 +54,8 @@ export interface StreamedMusicOptions {
 export class StreamedMusic {
   private readonly options: StreamedMusicOptions;
   private readonly rate: number;
+  /** `options.when`, on a sample. */
+  private readonly when: number;
   /** Output frames up to which the stream is scheduled. */
   private scheduled = 0;
   /** Output frames in total, up to the end of the source. */
@@ -60,11 +66,12 @@ export class StreamedMusic {
   constructor(options: StreamedMusicOptions) {
     this.options = options;
     this.rate = options.renderer.speed.rate;
+    this.when = Math.round(options.when * options.sampleRate) / options.sampleRate;
     this.total = Math.max(0, Math.ceil((options.sourceLength - options.position) / this.rate));
     options.renderer.seek(options.position);
-    this.pump();
+    this.pump(Number.POSITIVE_INFINITY);
     if (this.scheduled < this.total) {
-      this.timer = setInterval(() => this.pump(), PUMP_INTERVAL_MS);
+      this.timer = setInterval(() => this.pump(MAX_CHUNKS_PER_TICK), PUMP_INTERVAL_MS);
     }
   }
 
@@ -84,12 +91,13 @@ export class StreamedMusic {
     this.sources.clear();
   }
 
-  /** Renders and schedules output up to the lookahead. */
-  private pump(): void {
-    const { context, renderer, sampleRate, when, position } = this.options;
+  /** Renders and schedules up to `maxChunks` pieces, as far as the lookahead. */
+  private pump(maxChunks: number): void {
+    const { context, renderer, sampleRate, position } = this.options;
+    const { when } = this;
     const now = context.currentTime;
     const chunk = Math.max(1, Math.round(CHUNK_SECONDS * sampleRate));
-    for (let n = 0; n < MAX_CHUNKS_PER_PUMP && this.scheduled < this.total; n++) {
+    for (let n = 0; n < maxChunks && this.scheduled < this.total; n++) {
       let at = when + this.scheduled / sampleRate;
       if (at > now + LOOKAHEAD_SECONDS) break;
       if (at < now + MIN_LEAD_SECONDS) {
@@ -100,7 +108,7 @@ export class StreamedMusic {
         at = when + this.scheduled / sampleRate;
       }
       const count = Math.min(chunk, this.total - this.scheduled);
-      this.play(renderer.render(count), at);
+      this.play(count, at);
       this.scheduled += count;
     }
     if (this.scheduled >= this.total && this.timer !== null) {
@@ -109,10 +117,14 @@ export class StreamedMusic {
     }
   }
 
-  private play(channels: Float32Array[], at: number): void {
-    const { context, destination, sampleRate } = this.options;
-    const buffer = context.createBuffer(channels.length, channels[0]!.length, sampleRate);
-    for (let c = 0; c < channels.length; c++) buffer.getChannelData(c).set(channels[c]!);
+  /** Renders the next `count` frames straight into a new buffer and starts it at `at`. */
+  private play(count: number, at: number): void {
+    const { context, destination, renderer, sampleRate } = this.options;
+    const buffer = context.createBuffer(renderer.channelCount, count, sampleRate);
+    renderer.render(
+      count,
+      Array.from({ length: renderer.channelCount }, (_, c) => buffer.getChannelData(c)),
+    );
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.connect(destination);

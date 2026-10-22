@@ -78,17 +78,49 @@ describe('MusicPlayer with time-stretching', () => {
       const end = previous.started!.when + (previous.buffer as FakeBuffer).length / SR;
       expect(list[i]!.started!.when).toBeCloseTo(end, 9);
     }
-    // Half a second is rendered at once, then about a second is kept
-    // scheduled ahead; never the whole song.
+    // About a second is rendered at once (a stall right after the start
+    // leaves no gap), then kept scheduled ahead; never the whole song.
     const scheduledTo = (list: FakeSource[]): number => {
       const last = list.at(-1)!;
       return last.started!.when + (last.buffer as FakeBuffer).length / SR;
     };
-    expect(scheduledTo(list) - t0).toBeCloseTo(LEAD + 0.5, 9);
+    expect(scheduledTo(list) - t0).toBeGreaterThan(1);
+    expect(scheduledTo(list) - t0).toBeLessThan(1.3);
     advance(300);
     const later = pieces(context);
     expect(scheduledTo(later) - context.currentTime).toBeGreaterThan(0.9);
     expect(scheduledTo(later) - context.currentTime).toBeLessThan(1.3);
+  });
+
+  it('reads the song when the buffer or the speed is set, not when playback starts', () => {
+    const song = toneBuffer(10, 0);
+    const read = vi.spyOn(song, 'getChannelData');
+    player.setRate(1.5, 1);
+    player.setBuffer(song);
+    expect(read).toHaveBeenCalledTimes(2);
+    player.start(1000);
+    player.seek(3000);
+    player.pause();
+    player.resume();
+    expect(read).toHaveBeenCalledTimes(2);
+    // The same speed again reuses what was read; a new one reads again.
+    player.setRate(1.5, 1);
+    expect(read).toHaveBeenCalledTimes(2);
+    player.setRate(0.75, 1);
+    expect(read).toHaveBeenCalledTimes(4);
+  });
+
+  it('starts every piece on a sample', () => {
+    // A clock between two samples.
+    context.advance(0.03);
+    player.setBuffer(toneBuffer(10, 0));
+    player.setRate(1.5, 1);
+    player.start(1000);
+    for (const source of pieces(context)) {
+      const frames = source.started!.when * SR;
+      expect(Math.abs(frames - Math.round(frames))).toBeLessThan(1e-6);
+    }
+    expect(pieces(context)[0]!.started!.when).toBeCloseTo(context.currentTime + LEAD, 4);
   });
 
   it('keeps the schedule topped up as the clock runs, without gaps', () => {

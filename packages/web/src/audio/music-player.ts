@@ -73,8 +73,12 @@ export class MusicPlayer {
   private playbackRate = 1;
   /** Factor applied to the music's frequencies; see {@link setRate}. */
   private pitch = 1;
-  /** The renderer of the last time-stretched playback, kept for the next one. */
-  private renderer: { buffer: AudioBufferLike; renderer: MusicRenderer } | null = null;
+  /**
+   * Renders the buffer time-stretched to the current speed; null when the
+   * speed plays the buffer as it is.
+   */
+  private stretch: { readonly buffer: AudioBufferLike; readonly renderer: MusicRenderer } | null =
+    null;
   private playing = false;
   /** Track time (ms) at the anchor while playing; the held position otherwise. */
   private position = 0;
@@ -92,7 +96,7 @@ export class MusicPlayer {
   setBuffer(buffer: AudioBufferLike | null): void {
     this.rebase(() => {
       this.buffer = buffer;
-      if (this.renderer?.buffer !== buffer) this.renderer = null;
+      this.updateRenderer();
     });
   }
 
@@ -105,17 +109,18 @@ export class MusicPlayer {
    * per real ms. `pitch` is the factor applied to the music's frequencies:
    * equal to the rate (the default), the audio is simply played faster or
    * slower; any other value has the music time-stretched so that its pitch
-   * changes by `pitch` only (1 keeps it). Time-stretched audio is rendered a
-   * little ahead of the clock, which costs a few ms of work whenever playback
-   * (re)starts.
+   * changes by `pitch` only (1 keeps it). Time-stretched audio is rendered
+   * about a second ahead of the clock, which costs a few ms of work whenever
+   * playback (re)starts; the first stretched rate of a buffer also analyses
+   * the whole buffer once (tens of ms for a song).
    */
   setRate(rate: number, pitch: number = rate): void {
-    for (const value of [rate, pitch]) {
-      if (!(value > 0) || !Number.isFinite(value)) throw new RangeError(`Invalid rate: ${value}`);
-    }
+    if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate: ${rate}`);
+    if (!(pitch > 0) || !Number.isFinite(pitch)) throw new RangeError(`Invalid pitch: ${pitch}`);
     this.rebase(() => {
       this.playbackRate = rate;
       this.pitch = pitch;
+      this.updateRenderer();
     });
   }
 
@@ -220,12 +225,12 @@ export class MusicPlayer {
     const bufferOffset = Math.max(0, (when - trackStart) * rate);
     if (bufferOffset >= buffer.duration) return;
 
-    const speed: MusicSpeed = { rate, pitch: this.pitch };
-    if (needsStretch(speed)) {
+    const renderer = this.stretch?.renderer;
+    if (renderer !== undefined) {
       this.source = new StreamedMusic({
         context: this.context,
         destination: this.gain,
-        renderer: this.rendererFor(buffer, speed),
+        renderer,
         sampleRate: buffer.sampleRate,
         when,
         position: bufferOffset * buffer.sampleRate,
@@ -247,23 +252,32 @@ export class MusicPlayer {
     this.source = source;
   }
 
-  /** A renderer of `buffer` at `speed`; the last one is reused (it is seeked by its user). */
-  private rendererFor(buffer: AudioBufferLike, speed: MusicSpeed): MusicRenderer {
-    const cached = this.renderer;
+  /**
+   * Makes `stretch` the time-stretching renderer of the buffer at the
+   * current speed, or null when the speed needs none. Done when the buffer
+   * or the speed is set, so that starting and seeking never pay for
+   * analysing the buffer.
+   */
+  private updateRenderer(): void {
+    const { buffer } = this;
+    const speed: MusicSpeed = { rate: this.playbackRate, pitch: this.pitch };
+    if (buffer === null || !needsStretch(speed)) {
+      this.stretch = null;
+      return;
+    }
+    const current = this.stretch;
     if (
-      cached !== null &&
-      cached.buffer === buffer &&
-      cached.renderer.speed.rate === speed.rate &&
-      cached.renderer.speed.pitch === speed.pitch
+      current?.buffer === buffer &&
+      current.renderer.speed.rate === speed.rate &&
+      current.renderer.speed.pitch === speed.pitch
     ) {
-      return cached.renderer;
+      return;
     }
     const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) =>
       buffer.getChannelData(c),
     );
     const renderer = new MusicRenderer({ channels, sampleRate: buffer.sampleRate }, speed);
-    this.renderer = { buffer, renderer };
-    return renderer;
+    this.stretch = { buffer, renderer };
   }
 
   private stopSource(): void {
