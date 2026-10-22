@@ -247,10 +247,12 @@ describe('replays', () => {
     await page.dblclick(row);
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     expect(await page.textContent('.playback-title')).toContain('Later Song');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#replay-table[data-count="6"]');
+    await page.click('[data-tab="beatmaps"]');
   });
 
   it('goes back to the library and logged no console errors', async () => {
-    await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     expect(launched.consoleErrors).toEqual([]);
   });
