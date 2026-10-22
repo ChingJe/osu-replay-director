@@ -136,12 +136,14 @@ describe('the thumbnails', () => {
       signal: AbortSignal;
     }[] = [];
     const timers = new Map<number, () => void>();
+    const released: string[] = [];
     let next = 1;
     const thumbnails = new Thumbnails<string>({
       capacity: 2,
       concurrency: 1,
       decode: (url, width, signal) =>
         new Promise((resolve) => decodes.push({ url, width, resolve, signal })),
+      release: (image) => released.push(image),
       setTimer: (run) => {
         timers.set(next, run);
         return next++;
@@ -154,7 +156,7 @@ describe('the thumbnails', () => {
         run();
       }
     };
-    return { thumbnails, decodes, timers, fire };
+    return { thumbnails, decodes, timers, released, fire };
   }
 
   it('decodes after the delay, a few at a time, and caches the result', async () => {
@@ -197,5 +199,19 @@ describe('the thumbnails', () => {
     await expect(running).rejects.toBeInstanceOf(ThumbnailCancelled);
     await expect(waiting).rejects.toBeInstanceOf(ThumbnailCancelled);
     expect(decodes[0]!.signal.aborted).toBe(true);
+  });
+
+  it('frees an image whose decoding ends after it was cancelled', async () => {
+    const { thumbnails, decodes, released, fire } = harness();
+    const gone = new AbortController();
+    const request = thumbnails.request('ord://a', 192, 0, gone.signal);
+    fire();
+    gone.abort();
+    await expect(request).rejects.toBeInstanceOf(ThumbnailCancelled);
+    // The decoder did not stop in time and still hands an image over.
+    decodes[0]!.resolve('A');
+    await Promise.resolve();
+    expect(released).toEqual(['A']);
+    expect(thumbnails.cached('ord://a', 192)).toBeNull();
   });
 });

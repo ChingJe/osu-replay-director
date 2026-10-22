@@ -111,6 +111,7 @@ export class Thumbnails<T> {
   private readonly running = new Set<Pending<T>>();
   private readonly concurrency: number;
   private readonly decode: ThumbnailDecoder<T>;
+  private readonly release: ((image: T) => void) | undefined;
   private readonly setTimer: (run: () => void, ms: number) => number;
   private readonly clearTimer: (id: number) => void;
   private readonly delayed = new Set<Pending<T>>();
@@ -119,6 +120,7 @@ export class Thumbnails<T> {
     this.cache = new LruCache(options.capacity ?? 200, options.release);
     this.concurrency = Math.max(1, options.concurrency ?? 4);
     this.decode = options.decode;
+    this.release = options.release;
     this.setTimer = options.setTimer ?? ((run, ms) => window.setTimeout(run, ms));
     this.clearTimer = options.clearTimer ?? ((id) => window.clearTimeout(id));
   }
@@ -193,7 +195,11 @@ export class Thumbnails<T> {
       this.running.add(pending);
       this.decode(pending.url, pending.width, controller.signal).then(
         (image) => {
-          if (!this.running.delete(pending)) return;
+          if (!this.running.delete(pending)) {
+            // Cancelled while it decoded: nobody takes the image, so it is freed here.
+            this.release?.(image);
+            return;
+          }
           this.cache.set(pending.key, image);
           pending.resolve(image);
           this.pump();
