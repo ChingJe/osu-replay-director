@@ -19,6 +19,7 @@ import { DEFAULT_AUTO_SETTINGS } from '../prefs.ts';
 import type { AutoSettings, NaturalPart } from '../prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
+import { controlUsesKey } from '../ui/control-keys.ts';
 import { Select } from '../ui/select.ts';
 import {
   ADVANCED_GROUPS,
@@ -56,31 +57,6 @@ const STEPS = 1000;
 
 /** Largest seed a new one is drawn up to (any positive integer works). */
 const NEW_SEED_MOST = 99_999;
-
-/** Keys a range slider moves itself with. */
-const SLIDER_KEYS = new Set([
-  'ArrowLeft',
-  'ArrowRight',
-  'ArrowUp',
-  'ArrowDown',
-  'Home',
-  'End',
-  'PageUp',
-  'PageDown',
-]);
-
-/**
- * Whether the focused control `target` acts on `key` itself, so that the player must not act
- * on it as well: a slider on its arrows and paging keys, a field on everything typed into it,
- * a button on Space and Enter.
- */
-function controlUsesKey(target: Element | null, key: string): boolean {
-  if (!target?.matches) return false;
-  if (target.matches('input[type="range"]')) return SLIDER_KEYS.has(key);
-  if (target.matches('input, textarea')) return true;
-  if (target.matches('button, summary')) return key === ' ' || key === 'Enter';
-  return false;
-}
 
 interface SliderControl {
   readonly option: NaturalOption;
