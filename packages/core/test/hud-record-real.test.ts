@@ -20,7 +20,8 @@ import { processBeatmap } from '../src/objects/process.ts';
 import { replayFrames } from '../src/replay/frames.ts';
 import { parseOsr } from '../src/replay/osr.ts';
 import type { Replay } from '../src/replay/types.ts';
-import { createRules, replayRulesOptions, unsupportedMods } from '../src/rules/create.ts';
+import { createRules, unsupportedMods } from '../src/rules/create.ts';
+import { replayRulesOptions } from '../src/replay/rules-options.ts';
 import { clockRate } from '../src/mods.ts';
 import type { HitCounts } from '../src/rules/results.ts';
 

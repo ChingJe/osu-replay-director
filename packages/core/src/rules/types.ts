@@ -18,7 +18,7 @@ import type {
   SliderEvent,
   Spinner,
 } from '../objects/types.ts';
-import type { InputSource, Vec2 } from '../types.ts';
+import type { InputSource, RulesClient, Vec2 } from '../types.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { BaseResult, HitResult, HitStatistics } from './results.ts';
 
@@ -584,9 +584,6 @@ export interface HealthProcessor {
 }
 
 // ---------------------------------------------------------------- rule set
-
-/** Which game client's rules. */
-export type RulesClient = 'stable' | 'lazer';
 
 /**
  * The rules of one game client for one set of mods. Everything here is a

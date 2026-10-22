@@ -1,4 +1,7 @@
-/** Shared primitive types used across beatmap and skin data. */
+/** Shared primitive types used across beatmap, skin, rules and replay data. */
+
+/** Which game client's rules: osu! stable's or osu!lazer's. */
+export type RulesClient = 'stable' | 'lazer';
 
 export interface Vec2 {
   x: number;

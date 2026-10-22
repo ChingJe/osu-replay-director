@@ -19,9 +19,9 @@ import { distanceSquared } from '../math.ts';
 import type { ProcessedBeatmap, Slider } from '../objects/types.ts';
 import { sliderBallPositionAt } from '../objects/slider.ts';
 import { hasMod } from '../mods.ts';
-import type { RuleSet, RulesClient } from '../rules/types.ts';
+import type { RuleSet } from '../rules/types.ts';
 import { REPLAY_SOURCES } from '../replay/frames.ts';
-import type { InputSource, Vec2 } from '../types.ts';
+import type { InputSource, RulesClient, Vec2 } from '../types.ts';
 
 /** Relax clicks an object this many milliseconds before its time at the earliest. */
 export const RELAX_LENIENCY = 12;

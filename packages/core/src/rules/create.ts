@@ -9,8 +9,8 @@ import {
   createStableRules,
 } from './stable/rules.ts';
 import { LAZER_SUPPORTED_MODS, LAZER_UNVERIFIED_MODS, createLazerRules } from './lazer/rules.ts';
-import type { RuleSet, RulesClient } from './types.ts';
-import type { Replay } from '../replay/types.ts';
+import type { RuleSet } from './types.ts';
+import type { RulesClient } from '../types.ts';
 
 export interface RulesOptions {
   /** Whose rules: osu! stable's or osu!lazer's. */
@@ -40,23 +40,6 @@ export interface RulesOptions {
    * `FrameUpdates`); at least `MIN_DISPLAY_INTERVAL`. Default: 1 ms.
    */
   readonly displayInterval?: number;
-}
-
-/**
- * The rules of a replay: those of the client that recorded it, for its
- * mods, its version and what tells the release that recorded it.
- */
-export function replayRulesOptions(
-  replay: Pick<Replay, 'client' | 'mods' | 'version' | 'timestamp' | 'lazer'>,
-): RulesOptions {
-  const clientVersion = replay.lazer?.clientVersion;
-  return {
-    client: replay.client,
-    mods: replay.mods,
-    replayVersion: replay.version,
-    playedAt: replay.timestamp,
-    ...(clientVersion ? { clientVersion } : {}),
-  };
 }
 
 /** The rules a play is judged, scored and failed by. Auto and replays are played by rules made here. */

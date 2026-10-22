@@ -11,7 +11,7 @@
 
 import type { ReplayCounts } from './replay/types.ts';
 import type { AppliedMod } from './mods.ts';
-import type { RulesClient } from './rules/types.ts';
+import type { RulesClient } from './types.ts';
 import type { SkinIni } from './skin/skin-ini.ts';
 
 // ---------------------------------------------------------------------------

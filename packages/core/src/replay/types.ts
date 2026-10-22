@@ -7,7 +7,7 @@
  */
 
 import type { AppliedMod } from '../mods.ts';
-import type { RulesClient } from '../rules/types.ts';
+import type { RulesClient } from '../types.ts';
 
 /** The judgement counts of the header, as stable's score screen shows them. */
 export interface ReplayCounts {

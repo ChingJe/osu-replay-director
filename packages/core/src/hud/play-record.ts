@@ -17,7 +17,7 @@ import { playFrames } from '../game/playback.ts';
 import type { GameEvent, GameFrame, TimingResult } from '../game/types.ts';
 import { hitCounts } from '../rules/results.ts';
 import type { BaseResult, HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
-import type { RulesClient } from '../rules/types.ts';
+import type { RulesClient } from '../types.ts';
 
 /** A circle or slider head hit by a click. */
 export interface HitRecord {

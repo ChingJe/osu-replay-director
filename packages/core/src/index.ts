@@ -35,13 +35,7 @@ export { comboColourOf, resolveComboColours } from './objects/combo.ts';
 export * from './mods.ts';
 export type * from './rules/types.ts';
 export * from './rules/results.ts';
-export {
-  approximateMods,
-  createRules,
-  replayRulesOptions,
-  unsupportedMods,
-  unverifiedMods,
-} from './rules/create.ts';
+export { approximateMods, createRules, unsupportedMods, unverifiedMods } from './rules/create.ts';
 export { accuracy } from './rules/stable/scoring.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
@@ -72,6 +66,7 @@ export type * from './replay/types.ts';
 export { parseOsr } from './replay/osr.ts';
 export { ReplayParseError } from './replay/reader.ts';
 export { replayFrames } from './replay/frames.ts';
+export { replayRulesOptions } from './replay/rules-options.ts';
 export { assistedFrames } from './assist/assist.ts';
 export type * from './hud/play-record.ts';
 export { recordPlay } from './hud/play-record.ts';

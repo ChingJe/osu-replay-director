@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ProcessedDifficulty } from '../src/objects/types.ts';
 import type { LazerScoreInfo } from '../src/replay/types.ts';
-import { createRules, replayRulesOptions } from '../src/rules/create.ts';
+import { createRules } from '../src/rules/create.ts';
+import { replayRulesOptions } from '../src/replay/rules-options.ts';
 import type { RulesOptions } from '../src/rules/create.ts';
 import {
   RELEASE_2025_710,
