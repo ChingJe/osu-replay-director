@@ -101,9 +101,19 @@ Packages may depend on each other only in this direction: `server` uses `core`;
 `desktop` uses `core` and `server` (and `builtin-skin` in a test that checks it
 serves the generated skins); `web` uses `core` only and reaches the main process
 through `window.ord`; `builtin-skin` imports no other package. `core` and the
-renderer code in `packages/web/src` do not import Node.js modules. A file that
-has to stay over the size limit for now is listed in `file-size.config.json`
-with the reason.
+renderer code in `packages/web/src` do not import Node.js modules.
+
+Inside `core` the folders are layered the same way: the leaf modules
+(`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`), `beatmap/` and
+`skin/` come first, then `objects/`, `rules/`, `game/` and `replay/`, and
+`auto/`, `hud/` and `assist/` on top; the lint keeps each lower layer from
+importing the ones above it.
+In `biome.json`, an override's `noRestrictedImports` replaces the options of any
+earlier override that matches the same file instead of adding to them, so each
+of these folder rules repeats the list of packages `core` must not import.
+
+A file that has to stay over the size limit for now is listed in
+`file-size.config.json` with the reason.
 
 ### Project layout
 

@@ -87,6 +87,165 @@
       }
     },
     {
+      "includes": [
+        "packages/core/src/mods.ts",
+        "packages/core/src/types.ts",
+        "packages/core/src/math.ts",
+        "packages/core/src/text.ts",
+        "packages/core/src/file-names.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "core is pure logic and imports no other workspace package."
+                  },
+                  {
+                    "group": [
+                      "**/objects/**",
+                      "**/rules/**",
+                      "**/game/**",
+                      "**/replay/**",
+                      "**/auto/**",
+                      "**/hud/**",
+                      "**/assist/**"
+                    ],
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; the leaf modules must not import objects, rules, game, replay, auto, hud or assist."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/beatmap/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "core is pure logic and imports no other workspace package."
+                  },
+                  {
+                    "group": [
+                      "**/objects/**",
+                      "**/rules/**",
+                      "**/game/**",
+                      "**/replay/**",
+                      "**/auto/**",
+                      "**/hud/**",
+                      "**/assist/**"
+                    ],
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; beatmap must not import objects, rules, game, replay, auto, hud or assist."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/skin/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "core is pure logic and imports no other workspace package."
+                  },
+                  {
+                    "group": [
+                      "**/objects/**",
+                      "**/rules/**",
+                      "**/game/**",
+                      "**/replay/**",
+                      "**/auto/**",
+                      "**/hud/**",
+                      "**/assist/**"
+                    ],
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; skin must not import objects, rules, game, replay, auto, hud or assist."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/core/src/objects/**"],
       "linter": {
         "rules": {
@@ -122,12 +281,12 @@
                     "group": [
                       "**/rules/**",
                       "**/game/**",
+                      "**/replay/**",
                       "**/auto/**",
                       "**/hud/**",
-                      "**/assist/**",
-                      "**/replay/**"
+                      "**/assist/**"
                     ],
-                    "message": "core is layered beatmap/mods <- objects <- rules <- game <- replay <- hud/assist: objects must not import rules, game, auto, hud, assist or replay."
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; objects must not import rules, game, replay, auto, hud or assist."
                   }
                 ]
               }
@@ -176,7 +335,7 @@
                       "**/hud/**",
                       "**/assist/**"
                     ],
-                    "message": "core is layered beatmap/mods <- objects <- rules <- game <- replay <- hud/assist: rules must not import game, replay, auto, hud or assist."
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; rules must not import game, replay, auto, hud or assist."
                   }
                 ]
               }
@@ -218,8 +377,51 @@
                     "message": "core is pure logic and imports no other workspace package."
                   },
                   {
-                    "group": ["**/auto/**", "**/hud/**", "**/assist/**", "**/replay/**"],
-                    "message": "core is layered beatmap/mods <- objects <- rules <- game <- replay <- hud/assist: game must not import auto, hud, assist or replay."
+                    "group": ["**/replay/**", "**/auto/**", "**/hud/**", "**/assist/**"],
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; game must not import replay, auto, hud or assist."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/replay/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "core is pure logic and imports no other workspace package."
+                  },
+                  {
+                    "group": ["**/auto/**", "**/hud/**", "**/assist/**"],
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; replay must not import auto, hud or assist."
                   }
                 ]
               }
