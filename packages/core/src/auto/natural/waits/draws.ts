@@ -18,9 +18,8 @@ const NORMALS_FROM = 500_000;
 
 /**
  * The draws of the wait keyed `key` on its `stream` (a million random
- * numbers each), from `random`, the `k`-th random number of the wait.
- *
- * @internal Exported for its tests, which pass their own `random`.
+ * numbers each), from `random`, the `k`-th random number of the wait
+ * (tests pass their own).
  */
 export function waitDraws(
   seed: number,

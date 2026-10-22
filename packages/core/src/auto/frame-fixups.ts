@@ -102,8 +102,6 @@ export function thinSpinnerMoves(
  * but always after their own press, and before every gap overlapping
  * theirs. Changes `entries` in place and leaves them in no particular
  * order (the caller sorts them).
- *
- * @internal Exported for its tests.
  */
 export function clearBeforeLateHeads(entries: Keyed[], objects: readonly HitObject[]): void {
   const gaps: { from: number; to: number }[] = [];
