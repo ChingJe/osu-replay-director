@@ -3,8 +3,9 @@
  * local osu! stable and lazer folders) with their difficulties and the
  * replays of each difficulty, the replays whose beatmap is missing, the
  * source chips that filter them, the import button (files can also be
- * dropped anywhere on the window), Rescan and the osu! folder settings, the
- * playback options (skin, Auto's cursor, 300 judgements) and the button
+ * dropped anywhere on the window), Rescan, the osu! folder settings and the
+ * appearance (theme and layout), the playback options (skin, Auto's cursor,
+ * 300 judgements) and the button
  * that plays the selected difficulty with Auto (the natural cursor's keys and
  * other options are set in the player). The lists follow the library: they
  * are reloaded whenever the main process announces
@@ -26,6 +27,7 @@ import { el } from '../dom.ts';
 import { bridge, call, onLibraryChanged } from '../library/ipc.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { Prefs } from '../prefs.ts';
+import { openAppearanceDialog } from '../ui/appearance-dialog.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { helpButton } from '../ui/help.ts';
 import { icon } from '../ui/icons.ts';
@@ -143,6 +145,16 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   gearButton.append(icon('settings'));
   attachDropdown(gearButton, [
     { label: 'osu! folder settings…', icon: 'folder', name: 'osu-folders', run: showFolders },
+    {
+      label: 'Appearance…',
+      icon: 'sliders-horizontal',
+      name: 'appearance',
+      run: () =>
+        openAppearanceDialog({
+          appearance: prefs.appearance,
+          onChange: (appearance) => update({ appearance }),
+        }),
+    },
   ]);
   const sourcesBar: SourcesBar = new SourcesBar({
     onFilterChange(selected) {

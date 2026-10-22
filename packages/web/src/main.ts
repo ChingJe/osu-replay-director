@@ -6,6 +6,7 @@ import './ui/base.css';
 import './ui/controls.css';
 import './ui/containers.css';
 import './ui/backdrop.css';
+import './ui/appearance.css';
 // The screens' styles, in this order: later rules win over earlier ones of the same weight.
 import './shell/app.css';
 import './shell/library.css';
@@ -23,6 +24,7 @@ import { loadPrefs, savePrefs } from './prefs.ts';
 import type { ReplayInfo } from '@ord/core';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition } from './shell/library-view.ts';
+import { applyAppearance } from './ui/appearance.ts';
 import { installTooltips } from './ui/tooltip.ts';
 
 const root = document.querySelector<HTMLElement>('#app');
@@ -32,6 +34,8 @@ const app: HTMLElement = root;
 /** Takes down the screen currently shown. */
 let dispose: () => void = () => {};
 let prefs = loadPrefs();
+// The stylesheets select on the root's appearance attributes; they are set before anything shows.
+applyAppearance(document.documentElement, prefs.appearance);
 /** Where the user was in the library, given back when they return to it from a playback. */
 let libraryPosition: LibraryPosition | null = null;
 
@@ -62,6 +66,7 @@ function showLibrary(): void {
     },
     onPrefsChange(next) {
       prefs = next;
+      applyAppearance(document.documentElement, prefs.appearance);
       savePrefs(prefs);
     },
     onPlay(request) {
