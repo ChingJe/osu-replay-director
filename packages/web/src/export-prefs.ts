@@ -1,0 +1,253 @@
+/**
+ * The settings of the Playback and Video export categories that are remembered (part of the
+ * prefs, see `prefs.ts`): their shapes, defaults, and how they are read back from storage, where
+ * anything may be missing or malformed. Every field that is missing or out of range falls back
+ * to its default on its own; the rest is kept.
+ *
+ * The export defaults are what a new export starts from (the export dialog may change them for
+ * one job); the look and the volumes of an export come from the player (what the preview shows).
+ */
+
+import {
+  AAC_BITRATES,
+  DEFAULT_AUDIO_MIX,
+  DEFAULT_FILE_NAME_TEMPLATE,
+  DEFAULT_PROGRAM_SETTINGS,
+  DEFAULT_SCENE_STYLE,
+  DEFAULT_VIDEO_SETTINGS,
+  FAILURE_LIMITS,
+  FAILURE_STYLES,
+  FFMPEG_VIDEO_ENCODERS,
+  FRAME_RATES,
+  HUD_CONTINUITY,
+  MAX_TEMPLATE_LENGTH,
+  MOTION_BLUR_LIMITS,
+  OUTPUT_RESOLUTIONS,
+  QUALITY_PRESETS,
+  SCENE_DURATION_LIMITS,
+  TARGET_LUFS_LIMITS,
+  WEBCODECS_CODECS,
+} from '@ord/core';
+import type {
+  AudioSettings,
+  EncoderSettings,
+  FailureSettings,
+  IntroSettings,
+  OutputSettings,
+  OutroSettings,
+  ProgramSettings,
+  SceneSlot,
+  SceneStyle,
+  VideoSettings,
+} from '@ord/core';
+
+/** The Playback category's defaults for the player. */
+export interface PlaybackPrefs {
+  /** Background dim behind gameplay, percent (0–100); 70 by default. */
+  readonly backgroundDim: number;
+  /** Cursor size, 1 being the skin's; 0.5–2, in steps of 0.05. */
+  readonly cursorSize: number;
+  /**
+   * Audio offset of the preview on this computer, ms (-100–100): positive plays the audio later.
+   * Exports are always in sync and ignore it.
+   */
+  readonly audioOffsetMs: number;
+}
+
+export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
+  backgroundDim: 70,
+  cursorSize: 1,
+  audioOffsetMs: 0,
+});
+
+/** The Video export category: what a new export starts from. */
+export interface ExportPrefs {
+  readonly video: VideoSettings;
+  /** The audio settings but the volumes (those are the player's). */
+  readonly audio: Omit<AudioSettings, 'music' | 'effects'>;
+  readonly output: OutputSettings;
+  /** The program's choices but the segments (those belong to one replay). */
+  readonly program: Omit<ProgramSettings, 'segments'>;
+  readonly scenes: SceneStyle;
+}
+
+const { segments: _segments, ...DEFAULT_PROGRAM_CHOICES } = DEFAULT_PROGRAM_SETTINGS;
+
+export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
+  video: DEFAULT_VIDEO_SETTINGS,
+  audio: DEFAULT_AUDIO_MIX,
+  output: Object.freeze({ folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE }),
+  program: DEFAULT_PROGRAM_CHOICES,
+  scenes: DEFAULT_SCENE_STYLE,
+});
+
+function record(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function oneOf<T>(options: readonly T[], value: unknown, fallback: T): T {
+  return options.includes(value as T) ? (value as T) : fallback;
+}
+
+/** `value` when it is a finite number within `[min, max]`, else `fallback` (never clamped). */
+function inRange(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+    ? value
+    : fallback;
+}
+
+function flag(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+/** Reads the Playback category's prefs. */
+export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
+  const source = record(value);
+  const fallback = DEFAULT_PLAYBACK_PREFS;
+  return {
+    backgroundDim: inRange(source.backgroundDim, 0, 100, fallback.backgroundDim),
+    cursorSize: inRange(source.cursorSize, 0.5, 2, fallback.cursorSize),
+    audioOffsetMs: inRange(source.audioOffsetMs, -100, 100, fallback.audioOffsetMs),
+  };
+}
+
+function parseEncoder(value: unknown): EncoderSettings {
+  const source = record(value);
+  const fallback = DEFAULT_VIDEO_SETTINGS.encoder;
+  if (source.kind === 'ffmpeg') {
+    return {
+      kind: 'ffmpeg',
+      encoder: oneOf(FFMPEG_VIDEO_ENCODERS, source.encoder, 'libx264'),
+      audioBitrate: oneOf(AAC_BITRATES, source.audioBitrate, 256_000),
+    };
+  }
+  if (source.kind === 'webcodecs') {
+    const codec = fallback.kind === 'webcodecs' ? fallback.codec : 'h264';
+    return { kind: 'webcodecs', codec: oneOf(WEBCODECS_CODECS, source.codec, codec) };
+  }
+  return { ...fallback };
+}
+
+function parseVideo(value: unknown): VideoSettings {
+  const source = record(value);
+  const fallback = DEFAULT_VIDEO_SETTINGS;
+  const size = OUTPUT_RESOLUTIONS.find(
+    ({ width, height }) => width === source.width && height === source.height,
+  ) ?? { width: fallback.width, height: fallback.height };
+  const blur = record(source.motionBlur);
+  const { frames, shutter } = MOTION_BLUR_LIMITS;
+  const blurFrames = inRange(blur.frames, frames.min, frames.max, fallback.motionBlur.frames);
+  return {
+    width: size.width,
+    height: size.height,
+    fps: oneOf(FRAME_RATES, source.fps, fallback.fps),
+    quality: oneOf(QUALITY_PRESETS, source.quality, fallback.quality),
+    motionBlur: {
+      enabled: flag(blur.enabled, fallback.motionBlur.enabled),
+      frames: Number.isInteger(blurFrames) ? blurFrames : fallback.motionBlur.frames,
+      shutter: inRange(blur.shutter, shutter.min, shutter.max, fallback.motionBlur.shutter),
+    },
+    encoder: parseEncoder(source.encoder),
+  };
+}
+
+function parseAudio(value: unknown): ExportPrefs['audio'] {
+  const source = record(value);
+  const fallback = DEFAULT_AUDIO_MIX;
+  return {
+    normalize: flag(source.normalize, fallback.normalize),
+    targetLufs: inRange(
+      source.targetLufs,
+      TARGET_LUFS_LIMITS.min,
+      TARGET_LUFS_LIMITS.max,
+      fallback.targetLufs,
+    ),
+    fadeInMs: inRange(source.fadeInMs, 0, 5000, fallback.fadeInMs),
+    fadeOutMs: inRange(source.fadeOutMs, 0, 10_000, fallback.fadeOutMs),
+  };
+}
+
+function parseOutput(value: unknown): OutputSettings {
+  const source = record(value);
+  const { folder, fileNameTemplate } = source;
+  return {
+    folder:
+      typeof folder === 'string' && folder.length > 0 && !folder.includes('\0') ? folder : null,
+    fileNameTemplate:
+      typeof fileNameTemplate === 'string' &&
+      fileNameTemplate.length > 0 &&
+      fileNameTemplate.length <= MAX_TEMPLATE_LENGTH &&
+      !fileNameTemplate.includes('\0')
+        ? fileNameTemplate
+        : DEFAULT_FILE_NAME_TEMPLATE,
+  };
+}
+
+function parseSlot(value: unknown, fallback: SceneSlot): SceneSlot {
+  const source = record(value);
+  return {
+    enabled: flag(source.enabled, fallback.enabled),
+    durationMs: inRange(
+      source.durationMs,
+      SCENE_DURATION_LIMITS.min,
+      SCENE_DURATION_LIMITS.max,
+      fallback.durationMs,
+    ),
+  };
+}
+
+function parseProgram(value: unknown): ExportPrefs['program'] {
+  const source = record(value);
+  const fallback = DEFAULT_PROGRAM_CHOICES;
+  const intro = record(source.intro);
+  const outro = record(source.outro);
+  const failure = record(source.failure);
+  const parsedIntro: IntroSettings = {
+    playerCard: parseSlot(intro.playerCard, fallback.intro.playerCard),
+    beatmapCard: parseSlot(intro.beatmapCard, fallback.intro.beatmapCard),
+    music: oneOf(['preview', 'none'] as const, intro.music, fallback.intro.music),
+  };
+  const parsedOutro: OutroSettings = {
+    results: parseSlot(outro.results, fallback.outro.results),
+    music: oneOf(['continue', 'none'] as const, outro.music, fallback.outro.music),
+  };
+  const { effectMs, cardMs } = FAILURE_LIMITS;
+  const parsedFailure: FailureSettings = {
+    style: oneOf(FAILURE_STYLES, failure.style, fallback.failure.style),
+    effectMs: inRange(failure.effectMs, effectMs.min, effectMs.max, fallback.failure.effectMs),
+    showCard: flag(failure.showCard, fallback.failure.showCard),
+    cardMs: inRange(failure.cardMs, cardMs.min, cardMs.max, fallback.failure.cardMs),
+    continueToOutro: flag(failure.continueToOutro, fallback.failure.continueToOutro),
+  };
+  return {
+    hudContinuity: oneOf(HUD_CONTINUITY, source.hudContinuity, fallback.hudContinuity),
+    intro: parsedIntro,
+    outro: parsedOutro,
+    failure: parsedFailure,
+  };
+}
+
+function parseSceneStyle(value: unknown): SceneStyle {
+  const source = record(value);
+  return {
+    accent:
+      typeof source.accent === 'string' && /^#[0-9a-f]{6}$/.test(source.accent)
+        ? source.accent
+        : DEFAULT_SCENE_STYLE.accent,
+    align: oneOf(['center', 'left'] as const, source.align, DEFAULT_SCENE_STYLE.align),
+  };
+}
+
+/** Reads the Video export category's prefs. */
+export function parseExportPrefs(value: unknown): ExportPrefs {
+  const source = record(value);
+  return {
+    video: parseVideo(source.video),
+    audio: parseAudio(source.audio),
+    output: parseOutput(source.output),
+    program: parseProgram(source.program),
+    scenes: parseSceneStyle(source.scenes),
+  };
+}

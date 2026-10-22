@@ -2,8 +2,10 @@
  * The choices that are remembered between sessions: the skin, how Auto plays
  * (its cursor's style, the natural cursor's keys, seed and options, and its mods),
  * whether 300 judgements show, the volume, the library screen's tab, filter, sorts and
- * selection, and the interface's theme and layout. Stored in `localStorage`; anything missing
- * or malformed falls back to the default, so prefs saved by older versions still load.
+ * selection, the interface's theme and layout, the player's look (background dim, cursor size,
+ * audio offset), the export defaults and the rebound shortcut keys. Stored in `localStorage`;
+ * anything missing or malformed falls back to the default, so prefs saved by older versions
+ * still load.
  */
 
 import {
@@ -18,9 +20,18 @@ import {
 import type { AppliedMod, AutoCursorStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
 import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from './audio/volume.ts';
 import type { VolumeSettings } from './audio/volume.ts';
+import {
+  DEFAULT_EXPORT_PREFS,
+  DEFAULT_PLAYBACK_PREFS,
+  parseExportPrefs,
+  parsePlaybackPrefs,
+} from './export-prefs.ts';
+import type { ExportPrefs, PlaybackPrefs } from './export-prefs.ts';
 import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from './library-prefs.ts';
 import type { LibraryPrefs } from './library-prefs.ts';
 import { normalizeAutoMods } from './play/auto-mods.ts';
+import { DEFAULT_SHORTCUT_PREFS, parseShortcutPrefs } from './shortcut-prefs.ts';
+import type { ShortcutPrefs } from './shortcut-prefs.ts';
 import { DEFAULT_APPEARANCE, parseAppearance } from './ui/themes.ts';
 import type { AppearanceSettings } from './ui/themes.ts';
 
@@ -49,6 +60,12 @@ export interface Prefs {
   library: LibraryPrefs;
   /** The interface's theme and layout options. */
   appearance: AppearanceSettings;
+  /** The player's look and the preview's audio offset (the settings' Playback category). */
+  playback: PlaybackPrefs;
+  /** What a new export starts from (the settings' Video export category). */
+  export: ExportPrefs;
+  /** Rebound shortcut keys (the settings' Keyboard shortcuts category). */
+  shortcuts: ShortcutPrefs;
 }
 
 /**
@@ -83,6 +100,9 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   volume: DEFAULT_VOLUME,
   library: DEFAULT_LIBRARY_PREFS,
   appearance: DEFAULT_APPEARANCE,
+  playback: DEFAULT_PLAYBACK_PREFS,
+  export: DEFAULT_EXPORT_PREFS,
+  shortcuts: DEFAULT_SHORTCUT_PREFS,
 });
 
 const STORAGE_KEY = 'ord.prefs';
@@ -176,6 +196,9 @@ export function parsePrefs(text: string | null): Prefs {
     volume: parseVolume(source.volume),
     library: parseLibraryPrefs(source.library),
     appearance: parseAppearance(source.appearance),
+    playback: parsePlaybackPrefs(source.playback),
+    export: parseExportPrefs(source.export),
+    shortcuts: parseShortcutPrefs(source.shortcuts),
   };
 }
 

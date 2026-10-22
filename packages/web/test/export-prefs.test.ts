@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_VIDEO_SETTINGS } from '@ord/core';
+import {
+  DEFAULT_EXPORT_PREFS,
+  DEFAULT_PLAYBACK_PREFS,
+  parseExportPrefs,
+  parsePlaybackPrefs,
+} from '../src/export-prefs.ts';
+import { DEFAULT_PREFS, parsePrefs } from '../src/prefs.ts';
+import { parseShortcutPrefs } from '../src/shortcut-prefs.ts';
+
+describe('prefs saved before the settings screen', () => {
+  it('load with the default playback, export and shortcut settings and keep the rest', () => {
+    const old = JSON.stringify({
+      skinId: 'builtin:neon',
+      showHit300: true,
+      volume: { master: 10, music: 20, effects: 30 },
+      appearance: { theme: 'a' },
+    });
+    const prefs = parsePrefs(old);
+    expect(prefs.skinId).toBe('builtin:neon');
+    expect(prefs.appearance.theme).toBe('a');
+    expect(prefs.playback).toEqual(DEFAULT_PLAYBACK_PREFS);
+    expect(prefs.export).toEqual(DEFAULT_EXPORT_PREFS);
+    expect(prefs.shortcuts).toEqual({});
+  });
+
+  it('start from 1080p60 H.264 at high quality, normalised to -14 LUFS, freeze on failure', () => {
+    expect(DEFAULT_PREFS.playback).toEqual({ backgroundDim: 70, cursorSize: 1, audioOffsetMs: 0 });
+    expect(DEFAULT_PREFS.export.video).toEqual({
+      width: 1920,
+      height: 1080,
+      fps: 60,
+      quality: 'high',
+      motionBlur: { enabled: false, frames: 8, shutter: 1 },
+      encoder: { kind: 'webcodecs', codec: 'h264' },
+    });
+    expect(DEFAULT_PREFS.export.audio).toEqual({
+      normalize: true,
+      targetLufs: -14,
+      fadeInMs: 1000,
+      fadeOutMs: 2000,
+    });
+    expect(DEFAULT_PREFS.export.program.failure.style).toBe('freeze');
+    expect(DEFAULT_PREFS.export.output).toEqual({
+      folder: null,
+      fileNameTemplate: '{player} - {artist} - {title} [{diff}] {mods} {acc}%',
+    });
+  });
+});
+
+describe('reading stored settings', () => {
+  it('keeps what is valid and replaces each bad field by its default alone', () => {
+    const prefs = parseExportPrefs({
+      video: {
+        width: 3840,
+        height: 2160,
+        fps: 50,
+        quality: 'ultra',
+        motionBlur: { enabled: true, frames: 2.5, shutter: 0.5 },
+        encoder: { kind: 'ffmpeg', encoder: 'libx265', audioBitrate: 320_000 },
+      },
+      audio: { normalize: false, targetLufs: -40, fadeInMs: 500 },
+      output: { folder: '', fileNameTemplate: 'x'.repeat(201) },
+      program: {
+        hudContinuity: 'hide',
+        intro: { playerCard: { enabled: false, durationMs: 1 }, music: 'none' },
+        failure: { style: 'classic', effectMs: 99_999 },
+      },
+      scenes: { accent: '#FFFFFF', align: 'left' },
+    });
+    expect(prefs.video).toEqual({
+      width: 3840,
+      height: 2160,
+      fps: 60,
+      quality: 'high',
+      motionBlur: { enabled: true, frames: 8, shutter: 0.5 },
+      encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 320_000 },
+    });
+    expect(prefs.audio).toEqual({
+      normalize: false,
+      targetLufs: -14,
+      fadeInMs: 500,
+      fadeOutMs: 2000,
+    });
+    expect(prefs.output).toEqual(DEFAULT_EXPORT_PREFS.output);
+    expect(prefs.program.hudContinuity).toBe('hide');
+    expect(prefs.program.intro).toEqual({
+      playerCard: { enabled: false, durationMs: 5000 },
+      beatmapCard: DEFAULT_PROGRAM_SETTINGS.intro.beatmapCard,
+      music: 'none',
+    });
+    expect(prefs.program.failure).toEqual({
+      ...DEFAULT_PROGRAM_SETTINGS.failure,
+      style: 'classic',
+    });
+    expect(prefs.scenes).toEqual({ accent: '#7cc4ff', align: 'left' });
+  });
+
+  it('falls back to the defaults for anything that is not an object', () => {
+    for (const value of [null, 1, 'x', []]) {
+      expect(parseExportPrefs(value)).toEqual(DEFAULT_EXPORT_PREFS);
+      expect(parsePlaybackPrefs(value)).toEqual(DEFAULT_PLAYBACK_PREFS);
+      expect(parseShortcutPrefs(value)).toEqual({});
+    }
+    expect(parseExportPrefs({ video: { width: 1000, height: 1000 } }).video).toEqual(
+      DEFAULT_VIDEO_SETTINGS,
+    );
+  });
+
+  it('keeps the playback values only within their ranges', () => {
+    expect(
+      parsePlaybackPrefs({ backgroundDim: 101, cursorSize: 0.25, audioOffsetMs: -100 }),
+    ).toEqual({ backgroundDim: 70, cursorSize: 1, audioOffsetMs: -100 });
+  });
+
+  it('keeps only well-formed rebound keys', () => {
+    expect(
+      parseShortcutPrefs({
+        'player.toggleHud': { code: 'KeyJ', shift: false },
+        'library.play': { code: 'Enter', shift: null },
+        'editor.undo': { code: 'KeyZ', shift: false },
+        'player.back': { code: 'Esc ape', shift: false },
+        'player.frame': { code: 'Comma', shift: 'yes' },
+        'player.speed': null,
+      }),
+    ).toEqual({
+      'player.toggleHud': { code: 'KeyJ', shift: false },
+      'library.play': { code: 'Enter', shift: null },
+    });
+  });
+});

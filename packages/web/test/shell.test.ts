@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, DifficultyInfo, IpcEvents, OrdBridge, SkinInfo } from '@ord/core';
 import { IpcCallError, onLibraryChanged } from '../src/library/ipc.ts';
 import { NATURAL_PRESETS, NATURAL_TUNING_DEFAULTS } from '@ord/core';
+import { DEFAULT_EXPORT_PREFS, DEFAULT_PLAYBACK_PREFS } from '../src/export-prefs.ts';
 import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs, withNaturalPart } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
@@ -159,6 +160,9 @@ describe('remembered choices', () => {
         arc: true,
         backdrop: { a: { blur: 20, dim: 25 }, b: { blur: 36, dim: 45 }, c: { blur: 28, dim: 62 } },
       },
+      playback: DEFAULT_PLAYBACK_PREFS,
+      export: DEFAULT_EXPORT_PREFS,
+      shortcuts: {},
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -262,12 +266,18 @@ describe('remembered choices', () => {
       volume: DEFAULT_PREFS.volume,
       library: DEFAULT_PREFS.library,
       appearance: DEFAULT_PREFS.appearance,
+      playback: DEFAULT_PREFS.playback,
+      export: DEFAULT_PREFS.export,
+      shortcuts: DEFAULT_PREFS.shortcuts,
     });
     savePrefs(migrated, storage);
     expect(Object.keys(JSON.parse(store.get('ord.prefs')!)).sort()).toEqual([
       'appearance',
       'auto',
+      'export',
       'library',
+      'playback',
+      'shortcuts',
       'showHit300',
       'skinId',
       'volume',
@@ -368,6 +378,17 @@ describe('remembered choices', () => {
         listStyle: 'grid',
         backdrop: { ...DEFAULT_APPEARANCE.backdrop, c: { blur: 10, dim: 80 } },
       },
+      playback: { backgroundDim: 55, cursorSize: 1.25, audioOffsetMs: -12 },
+      export: {
+        ...DEFAULT_EXPORT_PREFS,
+        video: {
+          ...DEFAULT_EXPORT_PREFS.video,
+          fps: 120,
+          encoder: { kind: 'ffmpeg', encoder: 'hevc_nvenc', audioBitrate: 320_000 },
+        },
+        output: { folder: '/videos', fileNameTemplate: '{title} {acc}' },
+      },
+      shortcuts: { 'player.toggleHud': { code: 'KeyJ', shift: false } },
     };
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);

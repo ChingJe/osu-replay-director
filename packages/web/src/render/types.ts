@@ -17,6 +17,7 @@ import type {
   ProcessedBeatmap,
   Rgb,
   SliderState,
+  WidgetFrame,
 } from '@ord/core';
 import type { SkinResolver } from '../skin/types.ts';
 import type { FrameSize } from './layout.ts';
@@ -114,6 +115,12 @@ export interface HudState {
   hitError: HitErrorState;
   /** The 300s, 100s, 50s and misses so far. */
   judgements: Readonly<HitCounts>;
+  /**
+   * What the information widgets show (pp, stars, BPM, strain graph, leaderboard, player info,
+   * health, progress): `widgetFrameAt` of the play at this frame's time. Absent or null until
+   * the widgets' sources are loaded; the widgets then show nothing.
+   */
+  widgets?: WidgetFrame | null;
 }
 
 /** The two keys of the key overlay. */
@@ -208,6 +215,12 @@ export interface RenderFrame {
   objects: readonly ObjectPlayState[];
   /** Events that happened since the previous frame; may be omitted or empty. */
   notifications?: readonly RenderNotification[];
+  /**
+   * Wall-clock time in ms for the few animations that run in real time (the cursor trail);
+   * `performance.now()` when absent. An export passes the frame's video time, so that a frame
+   * is drawn the same in every run.
+   */
+  wallTime?: number;
 }
 
 interface RendererOptions {

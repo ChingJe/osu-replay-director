@@ -1,0 +1,50 @@
+/**
+ * The two ways an export is encoded, behind one interface so that the export runner does not
+ * care which: the built-in encoder (WebCodecs video and Opus audio, muxed into MP4 here and
+ * written by the main process at byte positions) and ffmpeg (raw frames and float PCM handed to
+ * the user's ffmpeg in the main process).
+ *
+ * Order of calls: `writeAudio` once with the whole normalised mix, then `addFrame` for every
+ * frame in order, then `finish`; `cancel` at any time. Back-pressure: `addFrame` resolves when the
+ * encoder can take the next frame (WebCodecs: its queue is under 4 frames; ffmpeg: the main
+ * process took the bytes), so memory stays bounded however fast frames are drawn.
+ *
+ * Muxer: `mp4-muxer` (MIT), version pinned; `fastStart: false` (the index goes at the end, so
+ * nothing is held in memory) and a stream target whose chunks go to `exportWorker.writeFile`.
+ */
+
+import type { ExportJob, RawFrameFormat } from '@ord/core';
+import type { Pcm } from '../audio/mix-plan.ts';
+
+/** The calls of the `exportWorker.*` channels an encoder uses (the bridge, or a fake in tests). */
+export interface ExportSink {
+  writeFile(position: number, data: ArrayBuffer): Promise<void>;
+  writeAudio(position: number, data: ArrayBuffer): Promise<void>;
+  startFfmpeg(format: RawFrameFormat): Promise<void>;
+  writeFrames(data: ArrayBuffer): Promise<void>;
+}
+
+export interface ExportEncoder {
+  /** The mixed audio (48 kHz stereo); called once, before the first frame. */
+  writeAudio(pcm: Pcm): Promise<void>;
+  /**
+   * Frame `index` (0, 1, 2, … without gaps), drawn on `canvas` at the video's size. The canvas is
+   * read before the promise resolves; it may be drawn on again afterwards.
+   */
+  addFrame(canvas: HTMLCanvasElement | OffscreenCanvas, index: number): Promise<void>;
+  /** Flushes and closes the file (the main process names it on `exportWorker.finish`). */
+  finish(): Promise<void>;
+  /** Stops at once; the main process deletes the partial file. */
+  cancel(): void;
+}
+
+/**
+ * The encoder for `job.video.encoder`: WebCodecs (with `mp4-muxer`) or ffmpeg (raw `rgba`
+ * frames read back from the canvas). Rejects with an error whose message is for the user when
+ * the configuration is not supported.
+ */
+export function createExportEncoder(job: ExportJob, sink: ExportSink): Promise<ExportEncoder> {
+  void job;
+  void sink;
+  return Promise.reject(new Error('not implemented'));
+}

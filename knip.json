@@ -22,6 +22,12 @@
     "packages/desktop/src/cli.ts": ["files"],
     "packages/desktop/src/keychain.ts": ["files"],
     "packages/desktop/src/render-window.ts": ["files"],
+    "packages/web/src/export/**/*.ts": ["exports"],
+    "packages/web/src/play/segment-model.ts": ["exports"],
+    "packages/web/src/play/widget-sources.ts": ["exports"],
+    "packages/web/src/render/hud/info-widgets.ts": ["exports"],
+    "packages/web/src/scenes/*.ts": ["exports"],
+    "packages/web/src/settings/*.ts": ["exports"],
     "packages/core/src/export/frame-clock.ts": ["exports"],
     "packages/core/src/export/file-name.ts": ["exports"]
   },
