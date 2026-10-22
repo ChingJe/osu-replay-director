@@ -324,11 +324,19 @@ describe('the library screen', () => {
     expect([...players].sort((a, b) => a.localeCompare(b))).toEqual(players);
     await page.click('[data-sort="player"]');
     expect(await page.getAttribute('[data-sort="player"]', 'aria-sort')).toBe('descending');
-    // A row shows its replay in the panel; pp is not shown before it is computed.
-    await page.click('#replay-table [data-replay]:not([data-unknown])');
+    // Once the helper has computed them, the table shows stars and a pp column, and a row
+    // shows its replay with its pp in the panel.
+    await page.waitForSelector('[data-sort="pp"]', { timeout: 60_000 });
+    await page.waitForSelector('#replay-table .c-stars .sr:not(.sr--unknown)');
+    const withPp = await page.$$eval('#replay-table [data-replay]', (rows) =>
+      rows
+        .filter((row) => /^\d+\.\d$/.test(row.querySelector('.c-pp')?.textContent ?? ''))
+        .map((row) => row.getAttribute('data-replay')),
+    );
+    expect(withPp.length).toBeGreaterThan(0);
+    await page.click(`#replay-table [data-replay="${withPp[0]}"]`);
     expect(await page.getAttribute('#replay-panel', 'data-state')).toBe('ready');
-    expect(await page.$('#replay-panel [data-value="pp"]')).toBeNull();
-    expect(await page.$('[data-sort="pp"]')).toBeNull();
+    expect(await page.textContent('#replay-panel [data-value="pp"]')).toMatch(/\d/);
     await shot('library-replays-table.png');
     await page.click('[data-tab="beatmaps"]');
   });
