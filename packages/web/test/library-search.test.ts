@@ -321,12 +321,22 @@ describe('formatting the search box', () => {
     expect(formatSearch(EMPTY_FILTER)).toBe('');
   });
 
-  it('rounds to the range decimals without trailing zeros', () => {
+  it('writes bounds exactly, not rounded to the range decimals', () => {
     const filter = filterWith(
       {},
       { stars: atLeast(6.499), ar: atLeast(9.25), length: atLeast(89.6), bpm: atLeast(180.0) },
     );
-    expect(formatSearch(filter)).toBe('stars>=6.5 ar>=9.3 length>=90 bpm>=180');
+    expect(formatSearch(filter)).toBe('stars>=6.499 ar>=9.25 length>=89.6 bpm>=180');
+  });
+
+  it('writes very small and very large bounds without an exponent', () => {
+    const filter = filterWith(
+      {},
+      { stars: atLeast(1.5e-7), ar: atLeast(5e-324), bpm: atLeast(1.25e22), hp: below(1e21) },
+    );
+    expect(formatSearch(filter)).toBe(
+      `stars>=0.00000015 ar>=0.${'0'.repeat(323)}5 hp<1${'0'.repeat(21)} bpm>=125${'0'.repeat(20)}`,
+    );
   });
 
   it('writes equal bounds as one condition only when both are inclusive', () => {
@@ -384,12 +394,32 @@ describe('the search box round trip', () => {
       'len=1:05 bpm>180 bpm>200 "blue zenith"',
       'diff="hard"x ar> stars>6. cs<=4.04',
       'diff="unterminated name',
+      'ar>9.25 stars>0.005 od=8.75 length>90.5 bpm<=180.125',
+      'stars>0.0000001 cs<.05 hp>=00.10 bpm>12345678901234567890123',
+      `ar>1${'0'.repeat(400)}`,
     ];
     for (const input of inputs) {
       const once = formatSearch(typed(input));
       const twice = formatSearch(typed(once));
       expect(twice, input).toBe(once);
       expect(held(typed(twice)), input).toEqual(held(typed(once)));
+    }
+  });
+
+  it('keeps typed bounds exactly as typed', () => {
+    const cases: [string, string][] = [
+      ['ar>9.25', 'ar>9.25'],
+      ['stars>0.005', 'stars>0.005'],
+      ['stars>=6.50 stars<6.505', 'stars>=6.5 stars<6.505'],
+      ['length=1:30.5', ''],
+      ['length>90.25', 'length>90.25'],
+      ['cs<.05', 'cs<0.05'],
+      ['od=7.123456789', 'od=7.123456789'],
+    ];
+    for (const [input, written] of cases) {
+      const filter = typed(input);
+      expect(formatSearch(filter), input).toBe(written);
+      expect(held(typed(formatSearch(filter))), input).toEqual(held(filter));
     }
   });
 

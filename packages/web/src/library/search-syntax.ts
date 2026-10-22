@@ -26,7 +26,7 @@
  *   `zenith"`, matched literally (there are no phrase searches).
  */
 
-import { OPEN_RANGE, RANGE_KEYS, RANGE_SPECS } from './filter.ts';
+import { OPEN_RANGE, RANGE_KEYS } from './filter.ts';
 import type { LibraryFilter, RangeFilter, RangeKey } from './filter.ts';
 
 export type ComparisonOperator = '<' | '<=' | '>' | '>=' | '=';
@@ -210,30 +210,47 @@ export function filterFromSearch(filter: LibraryFilter, parsed: ParsedSearch): L
   return { ...filter, text: parsed.text, ranges, difficultyName };
 }
 
-/** `value` with at most `decimals` decimals and no trailing zeros. */
-function formatNumber(value: number, decimals: number): string {
-  return String(Number(value.toFixed(decimals)));
+/**
+ * `value` as the shortest plain decimal that parses back to exactly `value`, with no exponent
+ * (which the syntax does not accept): `9.25`, `0.005`, `0.0000001`. Infinity (typed as a
+ * digit string too long for a double) is written as such a digit string again.
+ */
+function formatNumber(value: number): string {
+  if (!Number.isFinite(value)) return `1${'0'.repeat(400)}`;
+  const shortest = String(value);
+  const exponentForm = /^(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(shortest);
+  if (!exponentForm) return shortest;
+  // Below 1e-6 or from 1e21 up: move the point by hand, keeping the same digits.
+  const digits = exponentForm[1]! + (exponentForm[2] ?? '');
+  const exponent = Number(exponentForm[3]);
+  return exponent < 0
+    ? `0.${'0'.repeat(-exponent - 1)}${digits}`
+    : `${digits}${'0'.repeat(exponent + 1 - digits.length)}`;
 }
 
 /**
  * The search box's content for `filter`: its text, then one condition per bound in
  * `RANGE_KEYS` order (`key=v` when both bounds are equal and inclusive, else `key>=v` /
  * `key>v` then `key<=v` / `key<v`), then `diff=<name>` (quoted when it contains whitespace;
- * any `"` in the name is dropped). Numbers are written with at most the range's `decimals`
- * and no trailing zeros; `length` in whole seconds. Only lower-case canonical keys are written.
+ * any `"` in the name is dropped). Only lower-case canonical keys are written.
+ *
+ * Numbers are written exactly, as the shortest decimal that parses back to the same value
+ * (`length` in seconds). They are not rounded to the range's `decimals`: `ar>9.25` and
+ * `stars>0.005` stay as typed when a chip or the panel rewrites the box. The panel should
+ * therefore store slider values rounded to its step (`0.1 * 3` is `0.30000000000000004` and
+ * would be written so).
  *
  * Round trip: `filterFromSearch(filter, parseSearch(formatSearch(filter)))` gives back the same
- * text, ranges and name for any filter whose bounds are written exactly at those decimals.
+ * text, ranges and name for any filter with non-negative bounds, so in particular for any
+ * filter parsed from the search box.
  */
 export function formatSearch(filter: LibraryFilter): string {
   const parts = filter.text.split(/\s+/).filter((word) => word !== '');
   for (const key of RANGE_KEYS) {
     const { min, max } = filter.ranges[key];
-    const { decimals } = RANGE_SPECS[key];
-    const low = min === null ? null : formatNumber(min.value, decimals);
-    const high = max === null ? null : formatNumber(max.value, decimals);
-    // Bounds that are written the same are equal for the search box.
-    if (min?.inclusive && max?.inclusive && low === high) {
+    const low = min === null ? null : formatNumber(min.value);
+    const high = max === null ? null : formatNumber(max.value);
+    if (min?.inclusive && max?.inclusive && min.value === max.value) {
       parts.push(`${key}=${low}`);
       continue;
     }
