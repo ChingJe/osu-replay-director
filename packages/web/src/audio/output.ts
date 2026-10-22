@@ -4,9 +4,11 @@ import type { AudioContextLike } from './context.ts';
  * A request to the context not carried out within this many ms is taken as
  * done (failed, if the context is not as asked): the device may never answer,
  * and the user must then hear that the output stopped rather than see the
- * playback stand still.
+ * playback stand still. Starting a device can take seconds (after the system
+ * slept, when a Bluetooth device connects); one that starts later still is
+ * simply running at the next play.
  */
-export const REQUEST_TIMEOUT_MS = 2000;
+export const REQUEST_TIMEOUT_MS = 5000;
 
 /** What the output needs of the context, beyond what the players use. */
 export interface ControllableContextLike extends AudioContextLike {

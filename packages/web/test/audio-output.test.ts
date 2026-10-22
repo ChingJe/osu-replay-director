@@ -320,6 +320,34 @@ describe('the player and the audio output', () => {
     expect(context.resumeCalls).toBe(2);
   });
 
+  it('plays at once after a resume that answered after the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const { context, controller, session, toasts } = setUp();
+      context.setState('suspended');
+      context.resumeHangs = true;
+      controller.playPause();
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 100);
+      expect(toasts).toHaveLength(1);
+      // The device does not answer in time: the playback pauses and says so again.
+      await vi.advanceTimersByTimeAsync(200);
+      expect(session.playing).toBe(false);
+      expect(toasts).toHaveLength(2);
+      // It starts late: the next play runs at once, without a new request.
+      context.answerResume();
+      await vi.advanceTimersByTimeAsync(0);
+      const resumes = context.resumeCalls;
+      const held = session.time;
+      controller.playPause();
+      expect(context.resumeCalls).toBe(resumes);
+      context.advance(500);
+      expect(session.playing).toBe(true);
+      expect(session.time).toBeCloseTo(held + 500, 3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lets the output go when disposed', () => {
     const { context, controller, toasts } = setUp();
     controller.dispose();
