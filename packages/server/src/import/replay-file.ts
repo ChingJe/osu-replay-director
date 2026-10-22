@@ -5,7 +5,8 @@ import { ReplayParseError, parseOsr } from '@ord/core';
 import type { Replay } from '@ord/core';
 import { OrdError } from '../errors.ts';
 
-function tooLarge(maxBytes: number): OrdError {
+/** The error of a replay larger than the import limit. */
+export function replayTooLarge(maxBytes: number): OrdError {
   const megabyte = 1024 * 1024;
   const limit =
     maxBytes % megabyte === 0
@@ -23,14 +24,14 @@ export async function readReplayFile(filePath: string, maxBytes: number): Promis
   const handle = await open(filePath, 'r');
   try {
     const { size } = await handle.stat();
-    if (size > maxBytes) throw tooLarge(maxBytes);
+    if (size > maxBytes) throw replayTooLarge(maxBytes);
     const buffer = new Uint8Array(Math.min(size, maxBytes) + 1);
     let length = 0;
     for (;;) {
       const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length);
       if (bytesRead === 0) break;
       length += bytesRead;
-      if (length > maxBytes) throw tooLarge(maxBytes);
+      if (length > maxBytes) throw replayTooLarge(maxBytes);
       if (length === buffer.length) {
         throw new OrdError('BAD_REQUEST', 'The file changed while it was being read.');
       }

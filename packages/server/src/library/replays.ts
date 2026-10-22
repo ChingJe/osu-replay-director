@@ -125,7 +125,9 @@ export function storedReplayFromJson(value: unknown): StoredReplay | null {
   if (checkedMods.some((mod) => mod === null)) return null;
   const counts = countsFromJson(value.counts);
   if (counts === null) return null;
-  return {
+  const apiScoreId = apiScoreIdFromJson(value.apiScoreId);
+  if (apiScoreId === null) return null;
+  const stored: StoredReplay = {
     fileName,
     beatmapMd5: md5,
     playerName,
@@ -138,6 +140,14 @@ export function storedReplayFromJson(value: unknown): StoredReplay | null {
     maxCombo: maxCombo as number,
     perfect,
   };
+  if (apiScoreId !== undefined) stored.apiScoreId = apiScoreId;
+  return stored;
+}
+
+/** A stored `apiScoreId`: undefined when absent, null when malformed. */
+function apiScoreIdFromJson(value: unknown): number | undefined | null {
+  if (value === undefined) return undefined;
+  return Number.isSafeInteger(value) && (value as number) > 0 ? (value as number) : null;
 }
 
 /** Rebuilds an index entry from untrusted JSON, copying only the known fields; null when malformed. */
@@ -147,26 +157,36 @@ function entryFromJson(value: unknown): { id: string; stored: StoredReplay } | n
   return stored === null ? null : { id: value.id, stored };
 }
 
+/** What a rebuild takes from an old index. */
+interface RebuildHints {
+  fileName: string;
+  apiScoreId?: number;
+}
+
 /** What the index file says, as far as it can be trusted. */
 interface IndexContents {
   /** Its entries; null when it is missing, unreadable, of another version or has a malformed entry. */
   entries: Map<string, StoredReplay> | null;
-  /** The file names it gives replays, read from any index that lists them, for a rebuild. */
-  fileNames: Map<string, string>;
+  /** What it says of each replay beyond the file, read from any index that lists them, for a rebuild. */
+  hints: Map<string, RebuildHints>;
 }
 
-/** The file names an index of any version gives the replays it lists. */
-function fileNamesOf(parsed: unknown): Map<string, string> {
-  const names = new Map<string, string>();
-  if (!isRecord(parsed) || !Array.isArray(parsed.replays)) return names;
+/**
+ * What an index of any version says that only it knows of the replays it lists: the names of
+ * the files they were imported from, and the scores they were downloaded for.
+ */
+function rebuildHintsOf(parsed: unknown): Map<string, RebuildHints> {
+  const hints = new Map<string, RebuildHints>();
+  if (!isRecord(parsed) || !Array.isArray(parsed.replays)) return hints;
   for (const value of parsed.replays) {
     if (!isRecord(value)) continue;
     const { id, fileName } = value;
     if (typeof id === 'string' && isReplayId(id) && typeof fileName === 'string') {
-      names.set(id, fileName);
+      const apiScoreId = apiScoreIdFromJson(value.apiScoreId);
+      hints.set(id, typeof apiScoreId === 'number' ? { fileName, apiScoreId } : { fileName });
     }
   }
-  return names;
+  return hints;
 }
 
 /** Reads the index file in `dir`. */
@@ -175,21 +195,21 @@ async function readIndex(dir: string): Promise<IndexContents> {
   try {
     parsed = JSON.parse(await readFile(path.join(dir, INDEX_FILENAME), 'utf-8'));
   } catch {
-    return { entries: null, fileNames: new Map() };
+    return { entries: null, hints: new Map() };
   }
-  const fileNames = fileNamesOf(parsed);
+  const hints = rebuildHintsOf(parsed);
   if (!isRecord(parsed) || parsed.indexVersion !== REPLAY_INDEX_VERSION) {
-    return { entries: null, fileNames };
+    return { entries: null, hints };
   }
-  if (!Array.isArray(parsed.replays)) return { entries: null, fileNames };
+  if (!Array.isArray(parsed.replays)) return { entries: null, hints };
   const entries = new Map<string, StoredReplay>();
   for (const value of parsed.replays) {
     const entry = entryFromJson(value);
     // One bad entry makes the whole index suspect: rebuild it from the files.
-    if (entry === null) return { entries: null, fileNames };
+    if (entry === null) return { entries: null, hints };
     entries.set(entry.id, entry.stored);
   }
-  return { entries, fileNames };
+  return { entries, hints };
 }
 
 /** Something that went wrong while loading the replays. */
@@ -239,7 +259,7 @@ export class ReplayLibrary {
       .map((entry) => REPLAY_FILE.exec(entry.name)?.[1])
       .filter((id) => id !== undefined)
       .sort();
-    const { entries: index, fileNames } = await readIndex(this.dir);
+    const { entries: index, hints: oldHints } = await readIndex(this.dir);
     // A missing index needs writing only once there is something to list;
     // one that lists files that are gone needs writing even if nothing is new.
     let changed = index === null ? ids.length > 0 : index.size !== ids.length;
@@ -253,7 +273,10 @@ export class ReplayLibrary {
       const fileName = replayFileName(id);
       try {
         const bytes = await readReplayFile(path.join(this.dir, fileName), this.maxBytes);
-        this.replays.set(id, describeReplay(parseOsr(bytes), fileNames.get(id) ?? fileName));
+        const hints = oldHints.get(id);
+        const stored = describeReplay(parseOsr(bytes), hints?.fileName ?? fileName);
+        if (hints?.apiScoreId !== undefined) stored.apiScoreId = hints.apiScoreId;
+        this.replays.set(id, stored);
       } catch (error) {
         problems.push({ kind: 'skipped', fileName, error });
       }
@@ -275,6 +298,11 @@ export class ReplayLibrary {
       .filter(([, stored]) => wanted === undefined || stored.beatmapMd5 === wanted)
       .sort(byNewest)
       .map(([id, stored]) => ({ id, stored }));
+  }
+
+  /** What is kept of the replay `id`, if it is listed. */
+  get(id: string): StoredReplay | undefined {
+    return this.replays.get(id);
   }
 
   /**

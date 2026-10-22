@@ -66,6 +66,15 @@ export interface LibraryService {
    * library id of each imported item. Never rejects for a single bad file.
    */
   importPaths(paths: readonly string[]): Promise<ImportResult[]>;
+  /**
+   * Imports a replay downloaded from the osu! website for the score `apiScoreId` (listed with
+   * `ReplayInfo.apiScoreId`), as importing it from a file named `fileName` would; the result's
+   * `path` is `fileName`. Never rejects for a bad replay.
+   */
+  importDownloadedReplay(
+    bytes: Uint8Array,
+    options: { fileName: string; apiScoreId: number },
+  ): Promise<ImportResult>;
 }
 
 /**
@@ -251,6 +260,17 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
         }
       }
       return results;
+    },
+    importDownloadedReplay: async (bytes, { fileName, apiScoreId }) => {
+      try {
+        const { type, id, change } = await importer.importReplayBytes(bytes, fileName, apiScoreId);
+        options.onChange?.();
+        return { path: fileName, ok: true, type, id: importedId(id), change };
+      } catch (error) {
+        const ipcError = toIpcError(error);
+        if (ipcError.code === 'INTERNAL') logger.error(`Importing "${fileName}" failed.`, error);
+        return { path: fileName, ok: false, error: ipcError };
+      }
     },
   };
   return withPerformance(library, options.performance ?? null);

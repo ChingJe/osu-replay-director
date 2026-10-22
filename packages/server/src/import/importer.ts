@@ -15,7 +15,7 @@ import type { SongLibrary } from '../library/songs.ts';
 import { extractArchive } from './extract.ts';
 import type { ImportLimits } from './limits.ts';
 import { moveWithRetry } from './move.ts';
-import { parseReplay, readReplayFile } from './replay-file.ts';
+import { parseReplay, readReplayFile, replayTooLarge } from './replay-file.ts';
 import { sameFiles } from './same-files.ts';
 import { nameVariants, newWorkDir, parkedPath } from './scratch.ts';
 import type { LibraryDirName } from './scratch.ts';
@@ -171,7 +171,11 @@ export class Importer {
       let keepWorkDir = false;
       try {
         await mkdir(workDir, { recursive: true });
-        if (target === 'replay') return await this.installReplay(filePath, workDir);
+        if (target === 'replay') {
+          const { limits } = this.options;
+          const bytes = await readReplayFile(filePath, limits.maxReplayBytes);
+          return await this.installReplay(bytes, baseNameOf(filePath), workDir);
+        }
         return await this.install(target, filePath, workDir);
       } catch (error) {
         // Replaced data that could not be put back is still parked in the
@@ -180,6 +184,29 @@ export class Importer {
         throw error;
       } finally {
         if (!keepWorkDir) await rm(workDir, { recursive: true, force: true });
+      }
+    });
+  }
+
+  /**
+   * Imports a replay that is not a file of its own (one downloaded from the osu! website), as
+   * {@link importFile} would import the same bytes from `fileName`. `apiScoreId` marks it as
+   * the download of that score (`ReplayInfo.apiScoreId`).
+   */
+  async importReplayBytes(
+    bytes: Uint8Array,
+    fileName: string,
+    apiScoreId?: number,
+  ): Promise<ImportOutcome> {
+    const { limits } = this.options;
+    if (bytes.length > limits.maxReplayBytes) throw replayTooLarge(limits.maxReplayBytes);
+    return this.enqueue(async () => {
+      const workDir = newWorkDir(this.options.paths);
+      try {
+        await mkdir(workDir, { recursive: true });
+        return await this.installReplay(bytes, fileName, workDir, apiScoreId);
+      } finally {
+        await rm(workDir, { recursive: true, force: true });
       }
     });
   }
@@ -247,11 +274,16 @@ export class Importer {
   /**
    * Validates a replay by parsing it, copies it into the work folder and
    * moves the copy into the replays folder under the id of its contents
-   * (replacing an identical earlier copy), then lists it.
+   * (replacing an identical earlier copy), then lists it. A replay listed as
+   * a download keeps that mark when the same file is imported again.
    */
-  private async installReplay(filePath: string, workDir: string): Promise<ImportOutcome> {
-    const { paths, limits, replays } = this.options;
-    const bytes = await readReplayFile(filePath, limits.maxReplayBytes);
+  private async installReplay(
+    bytes: Uint8Array,
+    fileName: string,
+    workDir: string,
+    apiScoreId?: number,
+  ): Promise<ImportOutcome> {
+    const { paths, replays } = this.options;
     const replay = parseReplay(bytes);
     const id = replayIdOf(bytes);
     const copy = path.join(workDir, replayFileName(id));
@@ -261,8 +293,11 @@ export class Importer {
     await writeFile(copy, bytes);
     await mkdir(paths.replays, { recursive: true });
     await moveWithRetry(copy, stored);
+    const description = describeReplay(replay, fileName);
+    const scoreId = apiScoreId ?? replays.get(id)?.apiScoreId;
+    if (scoreId !== undefined) description.apiScoreId = scoreId;
     try {
-      await replays.add(id, describeReplay(replay, baseNameOf(filePath)));
+      await replays.add(id, description);
     } catch (error) {
       this.options.warn(
         'The replay index could not be saved; it is rebuilt on the next start.',
