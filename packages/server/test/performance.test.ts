@@ -112,14 +112,14 @@ class FakeHelper implements PerformanceHelper {
   ppStars: PerformanceHelper['ppStars'] = async (params, options) => {
     this.calls.push({ method: 'pp.stars', params });
     if (this.failWith) throw this.failWith;
-    params.beatmaps.forEach((_, index) =>
+    params.beatmaps.forEach((_, index) => {
       options?.onProgress?.({
         requestId: 1,
         done: index + 1,
         total: params.beatmaps.length,
         phase: 'stars',
-      }),
-    );
+      });
+    });
     return {
       calculatorVersion: this.version,
       results: params.beatmaps.map((beatmap) =>
