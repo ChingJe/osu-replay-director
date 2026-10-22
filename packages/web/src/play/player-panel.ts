@@ -19,14 +19,12 @@ import {
 } from './controls.ts';
 import type { PlayerAction, TimelineRange } from './controls.ts';
 import type { TimelineSpan } from './timeline-data.ts';
+import { TimelineDrag } from './timeline-drag.ts';
+import type { ScrubHandlers } from './timeline-drag.ts';
 
-export interface PlayerHandlers {
+export interface PlayerHandlers extends ScrubHandlers {
   playPause(): void;
   step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void;
-  /** A drag (or click) on the timeline begins, moves to `time`, and ends. */
-  scrubStart(): void;
-  scrub(time: number): void;
-  scrubEnd(): void;
   setSpeed(speed: number): void;
   toggleHud(): void;
 }
@@ -55,9 +53,10 @@ export class PlayerPanel {
   private readonly frameButtons: HTMLButtonElement[];
   private readonly hideButton: HTMLButtonElement;
   private readonly speedSelect: Select<string>;
-  private readonly handlers: PlayerHandlers;
   private playing: boolean | null = null;
-  private dragging = false;
+  private readonly drag: TimelineDrag;
+  /** Ends the listeners on the window. */
+  private readonly lifetime = new AbortController();
   private shownTime = '';
   private readonly resizeObserver: ResizeObserver;
 
@@ -65,7 +64,7 @@ export class PlayerPanel {
     const { handlers } = config;
     this.range = config.range;
     this.density = config.density;
-    this.handlers = handlers;
+    this.drag = new TimelineDrag(handlers);
 
     this.canvas = el('canvas', { class: 'timeline__density' });
     this.played = el('div', { class: 'timeline__played' });
@@ -213,29 +212,24 @@ export class PlayerPanel {
       return timeAtFraction((clientX - rect.left) / Math.max(1, rect.width), this.range);
     };
     track.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || this.dragging) return;
-      this.dragging = true;
+      if (event.button !== 0 || !this.drag.press(timeAt(event.clientX))) return;
       try {
         track.setPointerCapture(event.pointerId);
       } catch {
-        // The pointer may already be gone; its end still comes.
+        // The pointer may already be gone; the next move without a button ends the drag.
       }
-      this.handlers.scrubStart();
-      this.handlers.scrub(timeAt(event.clientX));
     });
     track.addEventListener('pointermove', (event) => {
       const rect = track.getBoundingClientRect();
       this.hover.style.left = `${event.clientX - rect.left}px`;
-      if (this.dragging) this.handlers.scrub(timeAt(event.clientX));
+      this.drag.move(timeAt(event.clientX), event.buttons);
     });
-    const end = (): void => {
-      if (!this.dragging) return;
-      this.dragging = false;
-      this.handlers.scrubEnd();
-    };
+    const end = (): void => this.drag.end();
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
       track.addEventListener(type, end);
     }
+    // The release may never arrive once another window has the focus.
+    window.addEventListener('blur', end, { signal: this.lifetime.signal });
   }
 
   /** Shows the time of the playback and whether it runs. Cheap when nothing changed. */
@@ -304,6 +298,7 @@ export class PlayerPanel {
   }
 
   destroy(): void {
+    this.lifetime.abort();
     this.resizeObserver.disconnect();
     this.speedSelect.destroy();
   }
