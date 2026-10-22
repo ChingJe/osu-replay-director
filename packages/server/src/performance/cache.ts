@@ -13,9 +13,10 @@ import { isFiniteNumber, isRecord } from '../json-guards.ts';
 
 /**
  * Raised when the meaning of the stored values changes; older files are then ignored. 2: lazer
- * replays' pp against their own maximum statistics.
+ * replays' pp against their own maximum statistics. 3: beatmaps before format v5 read as
+ * osu!'s difficulty calculation reads them.
  */
-const CACHE_FORMAT = 2;
+const CACHE_FORMAT = 3;
 
 export interface StarsValue {
   starRating: number;

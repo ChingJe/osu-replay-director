@@ -251,6 +251,18 @@ export const LOCAL_FILES = {
     'osu-install.manifest',
     'The osu! installation manifest (osu-install.manifest.json)',
   ),
+  /**
+   * Official star ratings and SS pp (from osu-tools) of beatmaps in the stable Songs folder
+   * (`pp/official.manifest.json`: `beatmaps[]` with `osuPath` relative to Songs, `md5`, `mods`
+   * and the values), so the helper can be compared with osu! on real beatmaps.
+   */
+  ppOfficialManifest: localFile(
+    '.json',
+    'official.manifest',
+    'The official pp manifest (pp/official.manifest.json)',
+    false,
+    'pp',
+  ),
   /** The first replay set: stable and lazer replays of top plays (`r1/replays`). */
   replaySetR1: localFolder('r1/replays', 'The replay set r1 (r1/replays)'),
   /**

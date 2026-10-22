@@ -13,8 +13,9 @@ using OrdHelper.Protocol;
 namespace OrdHelper.Performance;
 
 /// <summary>
-/// Reads the inputs of the <c>pp.*</c> methods the way osu!lazer reads them: a <c>.osu</c> file
-/// with lazer's own decoder, and mods as lazer's <c>APIMod</c> JSON.
+/// Reads the inputs of the <c>pp.*</c> methods the way osu! computes star ratings and pp: a
+/// <c>.osu</c> file with lazer's decoder set up as its difficulty calculation sets it up, and
+/// mods as lazer's <c>APIMod</c> JSON.
 /// </summary>
 internal static class BeatmapInput
 {
@@ -37,6 +38,13 @@ internal static class BeatmapInput
     /// <summary>
     /// Reads a <c>.osu</c> file. NOT_FOUND when there is no such file; INVALID_BEATMAP when it
     /// cannot be parsed, is not an osu!standard beatmap or has no hit objects.
+    /// <para>
+    /// Files of formats before v5 are read without the 24 ms osu! adds to their times for
+    /// gameplay, as osu!'s difficulty calculation reads them (osu-tools and the website use
+    /// <c>LegacyDifficultyCalculatorBeatmapDecoder</c>, which turns <c>ApplyOffsets</c> off):
+    /// the star ratings and pp then match the official ones. The times the methods report are
+    /// moved back onto the gameplay timeline (see <see cref="GameplayOffset"/>).
+    /// </para>
     /// </summary>
     public static FlatWorkingBeatmap Load(string path, string method)
     {
@@ -50,7 +58,10 @@ internal static class BeatmapInput
                 throw new HelperException(HelperErrorCode.InvalidBeatmap, $"{method}: not an osu!standard beatmap");
             using var stream = new MemoryStream(bytes, writable: false);
             using var reader = new LineBufferedReader(stream);
-            beatmap = Decoder.GetDecoder<Beatmap>(reader).Decode(reader);
+            var decoder = Decoder.GetDecoder<Beatmap>(reader);
+            if (decoder is LegacyBeatmapDecoder legacy)
+                legacy.ApplyOffsets = false;
+            beatmap = decoder.Decode(reader);
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -65,6 +76,13 @@ internal static class BeatmapInput
         beatmap.BeatmapInfo.Ruleset = Ruleset.RulesetInfo;
         return new FlatWorkingBeatmap(beatmap);
     }
+
+    /// <summary>
+    /// The milliseconds osu! adds to every time of a beatmap of this format for gameplay, which
+    /// <see cref="Load"/> leaves out: 24 before format v5, else 0.
+    /// </summary>
+    public static double GameplayOffset(int formatVersion) =>
+        formatVersion < 5 ? LegacyBeatmapDecoder.EARLY_VERSION_TIMING_OFFSET : 0;
 
     /// <summary>
     /// Reads mods given as a JSON array of lazer's <c>APIMod</c>s (settings under lazer's names,

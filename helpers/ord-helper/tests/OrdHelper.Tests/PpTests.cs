@@ -47,12 +47,17 @@ public sealed class PpTests : IDisposable
 
     private static object[] NoMods => [];
 
-    /// <summary>The star rating osu!'s calculator gives for the file, called the way osu! calls it.</summary>
+    /// <summary>
+    /// The star rating osu!'s calculator gives for the file, called the way osu-tools calls it:
+    /// read with <c>LegacyDifficultyCalculatorBeatmapDecoder</c> (no offset for formats before v5).
+    /// </summary>
     private static (double Stars, int MaxCombo) Official(string path, params Mod[] mods)
     {
         using var stream = File.OpenRead(path);
         using var reader = new LineBufferedReader(stream);
-        var beatmap = Decoder.GetDecoder<Beatmap>(reader).Decode(reader);
+        var header = reader.ReadLine()!;
+        var version = int.Parse(header[(header.LastIndexOf('v') + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+        var beatmap = new LegacyDifficultyCalculatorBeatmapDecoder(version).Decode(reader);
         var ruleset = new OsuRuleset();
         beatmap.BeatmapInfo.Ruleset = ruleset.RulesetInfo;
         var attributes = ruleset.CreateDifficultyCalculator(new FlatWorkingBeatmap(beatmap)).Calculate(mods);
@@ -196,6 +201,24 @@ public sealed class PpTests : IDisposable
         // Times stay in beatmap time under DT.
         Assert.Equal(1000, fast.GetProperty("timedStars")[0].GetProperty("time").GetDouble());
         Assert.True(fast.GetProperty("ssPp").GetDouble() > noMod.GetProperty("ssPp").GetDouble());
+    }
+
+    [Fact]
+    public void ReadsOldFormatsLikeOsusDifficultyCalculationButReportsGameplayTimes()
+    {
+        var current = SyntheticBeatmaps.Jumps();
+        var currentPath = Write("jumps-v14.osu", current);
+        var oldPath = Write("jumps-v4.osu", current.Replace("osu file format v14", "osu file format v4", StringComparison.Ordinal));
+        var old = Result("pp.difficulty", new { path = oldPath, mods = NoMods });
+        var now = Result("pp.difficulty", new { path = currentPath, mods = NoMods });
+        // The star rating is computed without the 24 ms osu! adds to such files for gameplay.
+        Assert.Equal(Official(oldPath).Stars, old.GetProperty("starRating").GetDouble());
+        Assert.Equal(Official(oldPath).Stars, Result("pp.stars", new { beatmaps = new[] { new { path = oldPath, mods = NoMods } } })
+            .GetProperty("results")[0].GetProperty("starRating").GetDouble());
+        // The times are on the gameplay timeline, where the player shows them: 24 ms later.
+        double[] Times(JsonElement result) => [.. result.GetProperty("timedStars").EnumerateArray().Select(t => t.GetProperty("time").GetDouble())];
+        Assert.Equal(Times(now).Select(time => time + 24), Times(old));
+        Assert.Equal(now.GetProperty("strains").GetProperty("startTime").GetDouble() + 24, old.GetProperty("strains").GetProperty("startTime").GetDouble());
     }
 
     [Fact]
