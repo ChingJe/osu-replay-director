@@ -3,9 +3,9 @@
  * player's controller asking for it on play and pausing when it stops by itself, with the
  * real music clock on a fake context.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MusicPlayer } from '../src/audio/music-player.ts';
-import { AudioOutput } from '../src/audio/output.ts';
+import { AudioOutput, REQUEST_TIMEOUT_MS } from '../src/audio/output.ts';
 import type { ControllableContextLike } from '../src/audio/output.ts';
 import { PlaybackController } from '../src/play/playback-controller.ts';
 import type { ControlledRenderer, ControlledSession } from '../src/play/playback-controller.ts';
@@ -68,6 +68,42 @@ describe('the audio output', () => {
     await settle();
     expect(context.state).toBe('suspended');
     expect(stops()).toBe(2);
+  });
+
+  describe('with a request that never settles', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('says the output stopped after the timeout, and counts a late answer once', async () => {
+      vi.useFakeTimers();
+      const context = new FakeContext();
+      const output = new AudioOutput(context);
+      const stops = watch(output);
+      context.setState('suspended');
+      expect(stops()).toBe(1);
+      context.resumeHangs = true;
+      output.ensureRunning();
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 100);
+      expect(stops()).toBe(1);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(stops()).toBe(2);
+      // The late answer changes nothing: no request is counted as pending.
+      context.answerResume();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(context.state).toBe('running');
+      expect(stops()).toBe(2);
+      // Later changes of the state are judged as before.
+      context.setState('suspended');
+      expect(stops()).toBe(3);
+      context.resumeHangs = false;
+      output.ensureRunning();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(context.state).toBe('running');
+      expect(stops()).toBe(3);
+      context.setState('interrupted');
+      expect(stops()).toBe(4);
+    });
   });
 
   it('stops telling a listener once its signal aborts', () => {

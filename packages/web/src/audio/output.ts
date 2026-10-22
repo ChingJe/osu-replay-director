@@ -1,5 +1,13 @@
 import type { AudioContextLike } from './context.ts';
 
+/**
+ * A request to the context not carried out within this many ms is taken as
+ * done (failed, if the context is not as asked): the device may never answer,
+ * and the user must then hear that the output stopped rather than see the
+ * playback stand still.
+ */
+export const REQUEST_TIMEOUT_MS = 2000;
+
 /** What the output needs of the context, beyond what the players use. */
 export interface ControllableContextLike extends AudioContextLike {
   readonly state: string;
@@ -72,10 +80,16 @@ export class AudioOutput<C extends ControllableContextLike = ControllableContext
 
   private send(request: Promise<void>): void {
     this.pending++;
+    let settled = false;
     const done = (): void => {
+      // A request that settles after its timeout was already counted as done.
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
       this.pending--;
       if (this.pending === 0) this.check();
     };
+    const timeout = setTimeout(done, REQUEST_TIMEOUT_MS);
     request.then(done, done);
   }
 

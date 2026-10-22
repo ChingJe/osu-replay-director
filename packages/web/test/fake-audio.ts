@@ -147,15 +147,32 @@ export class FakeContext implements AudioContextLike {
   suspendCalls = 0;
   /** When set, `resume()` fails and the context stays as it is (the device is gone). */
   resumeFails = false;
+  /** When set, `resume()` never settles (a device that does not answer); `answerResume()` settles it. */
+  resumeHangs = false;
+  private hungResume: (() => void) | null = null;
   private readonly stateListeners = new Set<() => void>();
 
   /** Like a real context, carries the request out later, after the requests before it. */
   resume(): Promise<void> {
     this.resumeCalls++;
+    if (this.resumeHangs) {
+      return new Promise((resolve) => {
+        this.hungResume = () => {
+          this.setState('running');
+          resolve();
+        };
+      });
+    }
     return Promise.resolve().then(() => {
       if (this.resumeFails) throw new Error('The audio device is not available.');
       this.setState('running');
     });
+  }
+
+  /** Carries out a resume that hung, late. */
+  answerResume(): void {
+    this.hungResume?.();
+    this.hungResume = null;
   }
 
   suspend(): Promise<void> {
