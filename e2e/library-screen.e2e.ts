@@ -1,0 +1,391 @@
+// End-to-end checks of the library screen with a fake library of many sets (and the fake osu!
+// stable folder, whose items are read-only): each list style scrolls virtually, selects and
+// plays; the filter panel, the condition chips and the search syntax edit the same filter;
+// deleting asks first (and can be told not to); no window from 1280×720 up scrolls sideways.
+// One screenshot per theme and list style.
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { STABLE_FOLDER, makePlayableStable } from './fake-osu.ts';
+import { makeFakeLibrary } from './fake-library.ts';
+import type { FakeLibrary } from './fake-library.ts';
+import { launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+
+const SET_COUNT = 60;
+/** The fake library's sets plus the stable one. */
+const ALL_SETS = SET_COUNT + 1;
+const STABLE_SET = `stable:${STABLE_FOLDER}`;
+const THEMES = ['a', 'b', 'c'] as const;
+const LIST_STYLES = ['rows', 'banners', 'grid'] as const;
+
+let launched: LaunchedApp;
+let page: Page;
+let library: FakeLibrary;
+
+async function shot(name: string): Promise<void> {
+  await mkdir(screenshotDir, { recursive: true });
+  await page.screenshot({ path: path.join(screenshotDir, name) });
+}
+
+/** Chooses a theme and a list style in the appearance dialog. */
+async function appearance(theme: string, listStyle: string): Promise<void> {
+  await page.click('#settings-button');
+  await page.click('[data-item="appearance"]');
+  await page.waitForSelector('dialog[data-dialog="appearance"][open]');
+  await page.click(`[data-segmented="theme"] [data-value="${theme}"]`);
+  await page.click(`[data-segmented="list-style"] [data-value="${listStyle}"]`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('dialog[data-dialog="appearance"]', { state: 'detached' });
+}
+
+/** Waits for the frames the virtual list renders after a scroll. */
+async function frames(): Promise<void> {
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+}
+
+/** The ids of the set items in the DOM, and the list's scroll position and height. */
+function listState(): Promise<{ rendered: string[]; scrollTop: number; scrollHeight: number }> {
+  return page.evaluate(() => {
+    const list = document.querySelector<HTMLElement>('#beatmap-sets')!;
+    return {
+      // In display order (the DOM order of a virtual list's items is not).
+      rendered: [...list.querySelectorAll<HTMLElement>('[data-set-id]')]
+        .sort((a, b) => a.offsetTop - b.offsetTop || a.offsetLeft - b.offsetLeft)
+        .map((item) => item.dataset.setId!),
+      scrollTop: list.scrollTop,
+      scrollHeight: list.scrollHeight,
+    };
+  });
+}
+
+/** Sets a range input's value as a user dragging it would. */
+async function slide(selector: string, value: number): Promise<void> {
+  await page.$eval(
+    selector,
+    (input, next) => {
+      (input as HTMLInputElement).value = String(next);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    value,
+  );
+}
+
+const count = (): Promise<string | null> => page.getAttribute('#beatmap-sets', 'data-count');
+
+/**
+ * What scrolls sideways on the page: the page itself, or a scroll area whose content is wider
+ * than it (described by its id and class). Empty when nothing does.
+ */
+function sidewaysScrolls(): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const root = document.documentElement;
+    if (root.scrollWidth > root.clientWidth) found.push(`page ${root.scrollWidth}`);
+    for (const element of document.querySelectorAll<HTMLElement>('.library, .library *')) {
+      const overflow = getComputedStyle(element).overflowX;
+      if (overflow !== 'auto' && overflow !== 'scroll') continue;
+      if (element.scrollWidth > element.clientWidth + 1) {
+        found.push(
+          `${element.id || element.className} ${element.scrollWidth}/${element.clientWidth}`,
+        );
+      }
+    }
+    return found;
+  });
+}
+
+beforeAll(async () => {
+  let stableRoot = '';
+  launched = await launchApp(
+    async ({ tempDir }) => {
+      library = await makeFakeLibrary(path.join(tempDir, 'picked'), SET_COUNT);
+      stableRoot = path.join(tempDir, 'osu!');
+      await makePlayableStable(stableRoot);
+    },
+    () => ({ ORD_STABLE_PATH: stableRoot }),
+  );
+  page = launched.page;
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the library screen', () => {
+  it('lists the imported sets and the stable one', async () => {
+    await page.waitForSelector(`[data-set-id="${STABLE_SET}"]`, { timeout: 60_000 });
+    const paths = [...library.sets.map((set) => set.archive), ...library.replays];
+    const result = await page.evaluate(
+      (list) => window.ord!.invoke('library.import', { paths: list }),
+      paths,
+    );
+    expect(result.ok).toBe(true);
+    await page.waitForSelector(`#beatmap-sets[data-count="${ALL_SETS}"]`, { timeout: 60_000 });
+    expect(await page.textContent('#set-count')).toBe(
+      `${ALL_SETS} sets · ${library.sets.reduce((n, set) => n + set.versions.length, 1)} difficulties · ${library.replays.length + 1} replays`,
+    );
+  });
+
+  for (const style of LIST_STYLES) {
+    it(`scrolls, selects and plays in the ${style} style`, async () => {
+      await appearance('b', style);
+      await page.waitForSelector(`#beatmap-sets [data-set-id]`);
+      await page.$eval('#beatmap-sets', (list) => {
+        list.scrollTop = 0;
+      });
+      await frames();
+      // Only the items in view are in the DOM.
+      const top = await listState();
+      expect(top.rendered.length).toBeGreaterThan(0);
+      expect(top.rendered.length).toBeLessThan(ALL_SETS);
+      // Scrolled to the end, the last set is rendered and the first is not.
+      await page.$eval('#beatmap-sets', (list) => {
+        list.scrollTop = list.scrollHeight;
+      });
+      await frames();
+      const bottom = await listState();
+      expect(bottom.scrollTop).toBeGreaterThan(0);
+      expect(bottom.rendered).not.toContain(top.rendered[0]);
+      const last = bottom.rendered.at(-1)!;
+      await page.click(`#beatmap-sets [data-set-id="${last}"]`);
+      expect(
+        await page.getAttribute(`#beatmap-sets [data-set-id="${last}"]`, 'aria-selected'),
+      ).toBe('true');
+      expect(await page.getAttribute('#detail', 'data-set-id')).toBe(last);
+      // Revealing a shifted banner does not scroll the list sideways.
+      expect(await page.$eval('#beatmap-sets', (list) => list.scrollLeft)).toBe(0);
+      // The keys move through the sets too.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press('ArrowLeft');
+      const previous = await page.getAttribute('#detail', 'data-set-id');
+      expect(previous).not.toBe(last);
+      expect(
+        await page.getAttribute(`#beatmap-sets [data-set-id="${previous}"]`, 'aria-selected'),
+      ).toBe('true');
+      const before = await listState();
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+      await page.keyboard.press('Escape');
+      await page.waitForSelector(`#beatmap-sets[data-count="${ALL_SETS}"] [data-set-id]`);
+      await frames();
+      expect(await page.getAttribute('#detail', 'data-set-id')).toBe(previous);
+      expect(Math.abs((await listState()).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  it('filters from the panel, which floats over the list', async () => {
+    await appearance('b', 'rows');
+    const listBox = await page.locator('#beatmap-sets').boundingBox();
+    await page.click('#filter-button');
+    await page.waitForSelector('#filter-panel:not([hidden])');
+    // The panel does not push the list down.
+    expect(await page.locator('#beatmap-sets').boundingBox()).toEqual(listBox);
+    await slide('#filter-panel [data-range="ar"] input.lo', 8);
+    expect(await page.textContent('#filter-chips')).toContain('AR ≥ 8');
+    expect(await page.inputValue('#library-search')).toBe('ar>=8');
+    expect(await page.textContent('#filter-button .filter-count')).toBe('1');
+    const narrowed = Number(await count());
+    expect(narrowed).toBeLessThan(ALL_SETS);
+    expect(narrowed).toBeGreaterThan(0);
+    await waitForStableLayout(page, ['#filter-panel']);
+    await shot('library-filter-panel.png');
+    await page.click('#filter-panel [data-action="reset-filters"]');
+    expect(await count()).toBe(String(ALL_SETS));
+    expect(await page.inputValue('#library-search')).toBe('');
+    expect(await page.isHidden('#filter-chips')).toBe(true);
+    await page.click('#filter-button');
+    await page.waitForSelector('#filter-panel', { state: 'hidden' });
+  });
+
+  it('takes conditions in the search box, in step with the panel and the chips', async () => {
+    await page.fill('#library-search', 'diff=extra ar>9');
+    // Only sets with an "Extra" difficulty of AR above 9 are listed, each "1 of n".
+    const listed = Number(await count());
+    expect(listed).toBeGreaterThan(0);
+    expect(listed).toBe(library.sets.filter((set) => set.versions.includes('Extra')).length);
+    expect(await page.textContent('#beatmap-sets [data-field="matches"]')).toBe('1 of 6');
+    const chips = await page.$$eval('#filter-chips [data-chip]', (items) =>
+      items.map((item) => item.getAttribute('data-chip')),
+    );
+    expect(chips).toEqual(['range:ar', 'difficultyName']);
+    // The other difficulties of the selected set are faded in the detail panel.
+    expect(await page.locator('#detail .difficulty-row.is-dim').count()).toBe(5);
+    expect(await page.textContent('#detail .difficulty-row[aria-selected="true"]')).toContain(
+      'Extra',
+    );
+    // The panel shows the same.
+    await page.click('#filter-button');
+    expect(await page.textContent('#filter-panel [data-range="ar"] output')).toBe('> 9');
+    expect(await page.inputValue('#filter-panel [data-field="difficulty-name"]')).toBe('extra');
+    await page.click('#filter-button');
+    await shot('library-search-syntax.png');
+    // Removing a chip rewrites the box.
+    await page.click('#filter-chips [data-chip-remove="range:ar"]');
+    expect(await page.inputValue('#library-search')).toBe('diff=extra');
+    await page.click('#filter-chips [data-action="clear-filters"]');
+    expect(await page.inputValue('#library-search')).toBe('');
+    expect(await count()).toBe(String(ALL_SETS));
+    // A search that finds nothing says so.
+    await page.fill('#library-search', 'zzzz');
+    expect(await count()).toBe('0');
+    expect(await page.isVisible('.list-empty [data-action="clear-filters"]')).toBe(true);
+    await page.click('.list-empty [data-action="clear-filters"]');
+    expect(await count()).toBe(String(ALL_SETS));
+  });
+
+  it('asks before deleting an imported set, and not once told not to', async () => {
+    // Calls that are not available yet fail with a message; the screen reports them.
+    launched.ignoreConsole = (message) => /Not implemented|IpcCallError/.test(message.text());
+    // The last set's number is in no other title.
+    const target = library.sets.at(-1)!.title;
+    await page.fill('#library-search', target);
+    await page.waitForSelector('#beatmap-sets[data-count="1"]');
+    await page.click('#detail [data-action="set-menu"]');
+    await page.click('.menu [data-item="delete"]');
+    await page.waitForSelector('dialog[data-dialog="confirm-delete"][open]');
+    const text = await page.textContent('dialog[data-dialog="confirm-delete"]');
+    expect(text).toContain('Delete this beatmap set?');
+    expect(text).toContain('Its replays are kept');
+    expect(text).toContain('trash');
+    await waitForStableLayout(page, ['dialog[data-dialog="confirm-delete"]']);
+    await shot('library-delete-confirm.png');
+    // Cancel deletes nothing.
+    await page.click('dialog[data-dialog="confirm-delete"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="confirm-delete"]', { state: 'detached' });
+    // Confirmed with "Don't ask again", the request goes to the main process.
+    await page.click('#detail [data-action="set-menu"]');
+    await page.click('.menu [data-item="delete"]');
+    await page.check('dialog[data-dialog="confirm-delete"] [data-field="dont-ask"]');
+    await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
+    await page.waitForSelector('.toast');
+    // The next delete does not ask.
+    await page.click('#detail [data-action="set-menu"]');
+    await page.click('.menu [data-item="delete"]');
+    await page.waitForTimeout(300);
+    expect(await page.$('dialog[data-dialog="confirm-delete"]')).toBeNull();
+    const stored = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('ord.prefs') ?? '{}').library?.confirmDelete,
+    );
+    expect(stored).toBe(false);
+    await page.fill('#library-search', '');
+  });
+
+  it('keeps the osu! folder’s items read-only, and lazer-free of “Show in folder”', async () => {
+    await page.fill('#library-search', 'synthetic');
+    await page.click(`#beatmap-sets [data-set-id="${STABLE_SET}"]`);
+    await page.click('#detail [data-action="set-menu"]');
+    expect(await page.getAttribute('.menu [data-item="delete"]', 'aria-disabled')).toBe('true');
+    expect(await page.textContent('.menu [data-item="delete"]')).toContain('Read-only');
+    expect(
+      await page.getAttribute('.menu [data-item="show-in-folder"]', 'aria-disabled'),
+    ).toBeNull();
+    await page.keyboard.press('Escape');
+    await page.fill('#library-search', '');
+  });
+
+  it('sorts the replays tab by its columns', async () => {
+    await page.click('[data-tab="replays"]');
+    await page.waitForSelector(`#replay-table[data-count="${library.replays.length + 1}"]`);
+    expect(await page.getAttribute('#replay-table', 'data-count')).toBe(
+      String(library.replays.length + 1),
+    );
+    expect(await page.getAttribute('[data-sort="date"]', 'aria-sort')).toBe('descending');
+    await page.click('[data-sort="player"]');
+    expect(await page.getAttribute('[data-sort="player"]', 'aria-sort')).toBe('ascending');
+    const players = await page.$$eval('#replay-table [data-replay]', (rows) =>
+      (rows as HTMLElement[])
+        .sort((a, b) => a.offsetTop - b.offsetTop)
+        .map((row) => row.querySelector('.c-player')?.textContent ?? ''),
+    );
+    expect([...players].sort((a, b) => a.localeCompare(b))).toEqual(players);
+    await page.click('[data-sort="player"]');
+    expect(await page.getAttribute('[data-sort="player"]', 'aria-sort')).toBe('descending');
+    // A row shows its replay in the panel; pp is not shown before it is computed.
+    await page.click('#replay-table [data-replay]:not([data-unknown])');
+    expect(await page.getAttribute('#replay-panel', 'data-state')).toBe('ready');
+    expect(await page.$('#replay-panel [data-value="pp"]')).toBeNull();
+    expect(await page.$('[data-sort="pp"]')).toBeNull();
+    await shot('library-replays-table.png');
+    await page.click('[data-tab="beatmaps"]');
+  });
+
+  it('lists the library’s keys with F1, from the same table the keys use', async () => {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('F1');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"][open]');
+    const groups = await page.$$eval('dialog[data-dialog="shortcuts"] .shortcut-group', (items) =>
+      items.map((item) => item.getAttribute('data-shortcuts')),
+    );
+    expect(groups).toEqual(['library', 'common']);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"]', { state: 'detached' });
+    // / goes to the search box.
+    await page.keyboard.press('Slash');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('library-search');
+    await page.keyboard.press('Escape');
+  });
+
+  it('shows the library’s location, failing gently while moving is not available', async () => {
+    await page.click('#settings-button');
+    await page.click('[data-item="library-location"]');
+    await page.waitForSelector('dialog[data-dialog="library-location"][open]');
+    // Until the main process can move the library, the dialog says what went wrong.
+    await page.waitForFunction(
+      () => !document.querySelector('dialog[data-dialog="library-location"] .spinner'),
+    );
+    expect(
+      await page.isDisabled('dialog[data-dialog="library-location"] [data-action="move"]'),
+    ).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="library-location"]', { state: 'detached' });
+  });
+
+  it('never scrolls sideways at 1280×720 or 1920×1080', async () => {
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 1920, height: 1080 },
+    ]) {
+      await page.setViewportSize(size);
+      for (const style of LIST_STYLES) {
+        await appearance('b', style);
+        for (const tab of ['beatmaps', 'replays']) {
+          await page.click(`[data-tab="${tab}"]`);
+          await frames();
+          expect(await sidewaysScrolls(), `${size.width} ${style} ${tab}`).toEqual([]);
+        }
+        await page.click('[data-tab="beatmaps"]');
+        await page.click('#filter-button');
+        expect(await sidewaysScrolls(), `${size.width} ${style} filters`).toEqual([]);
+        await page.click('#filter-button');
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  for (const theme of THEMES) {
+    for (const style of LIST_STYLES) {
+      it(`shows theme ${theme} with ${style}`, async () => {
+        await appearance(theme, style);
+        await page.click(`#beatmap-sets [data-set-id]`);
+        // Past the thumbnails' fade-in and the detail panel's.
+        await page.waitForFunction(
+          () =>
+            document.querySelectorAll('#beatmap-sets [data-thumb-loading]').length === 0 &&
+            document.querySelectorAll('#beatmap-sets [data-thumb="ready"]').length > 0,
+        );
+        await waitForStableLayout(page, ['#detail', '#beatmap-sets']);
+        await shot(`library-${theme}-${style}.png`);
+      });
+    }
+  }
+
+  it('logged no console errors', () => {
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
