@@ -61,8 +61,15 @@ export function attachDropdown(button: HTMLButtonElement, items: readonly Dropdo
     menu.style.left = `${Math.max(8, rect.right - menu.offsetWidth)}px`;
     const lifetime = new AbortController();
     const listen = { signal: lifetime.signal };
+    // The menu lives in the body: it closes when its button is taken off the page (the view
+    // re-rendered or went away), or it would stay open with nothing to belong to.
+    const removal = new MutationObserver(() => {
+      if (!button.isConnected) close?.();
+    });
+    removal.observe(document.body, { childList: true, subtree: true });
     close = () => {
       lifetime.abort();
+      removal.disconnect();
       menu.remove();
       button.setAttribute('aria-expanded', 'false');
       close = null;

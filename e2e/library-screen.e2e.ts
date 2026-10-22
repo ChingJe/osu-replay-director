@@ -297,7 +297,14 @@ describe('the library screen', () => {
       await page.getAttribute('.menu [data-item="show-in-folder"]', 'aria-disabled'),
     ).toBeNull();
     await page.keyboard.press('Escape');
+    // A menu whose button goes away (the panel is drawn anew) closes with it.
+    await page.click('#detail [data-action="set-menu"]');
+    await page.waitForSelector('.menu');
+    await page.$eval('#detail [data-action="set-menu"]', (button) => button.remove());
+    await page.waitForSelector('.menu', { state: 'detached' });
     await page.fill('#library-search', '');
+    await page.click(`#beatmap-sets [data-set-id]:not([data-set-id="${STABLE_SET}"])`);
+    await page.waitForSelector('#detail [data-action="set-menu"]');
   });
 
   it('sorts the replays tab by its columns', async () => {
