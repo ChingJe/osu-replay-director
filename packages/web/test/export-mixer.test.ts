@@ -50,13 +50,16 @@ const ASSETS: MixAssets = {
   samples: new Map([
     ['hit', click()],
     ['spin', { sampleRate: OUT, channels: [song(0.3, OUT, 300, 0.2).channels[0]!] }],
+    ['slide', { sampleRate: OUT, channels: [song(0.25, OUT, 400, 0.2).channels[0]!] }],
     ['failsound', click(OUT)],
   ]),
 };
 
+const INFO = { volume: 80 } as never;
+
 const SOUNDS: TimedSound[] = Array.from({ length: 300 }, (_, i) => ({
   time: i * 100,
-  action: { type: 'hit', info: { volume: 80 } as never },
+  action: { type: 'hit', info: INFO },
 }));
 
 /** A clip before it is placed on the time line. */
@@ -119,7 +122,7 @@ function busyPlan(): MixPlan {
     timeline,
     sounds: SOUNDS,
     loops: [
-      { kind: 'slide', start: 1000, end: 2600, info: { volume: 80 } as never },
+      { kind: 'slide', start: 1000, end: 2600, info: INFO },
       {
         kind: 'spin',
         start: 8500,
@@ -130,10 +133,18 @@ function busyPlan(): MixPlan {
         ],
       },
     ],
-    samplesOf: (action) =>
-      action.type === 'skin' && action.name === 'spinnerspin'
-        ? [{ url: 'spin', gain: 1 }]
-        : [{ url: 'hit', gain: 0.8 }],
+    samplesOf: (action) => {
+      switch (action.type) {
+        case 'hit':
+          return [{ url: 'hit', gain: 0.8 }];
+        case 'slide':
+          return [{ url: 'slide', gain: 0.8 }];
+        case 'skin':
+          return action.name === 'spinnerspin' ? [{ url: 'spin', gain: 1 }] : [];
+        case 'tick':
+          return [];
+      }
+    },
     speed: { rate, pitch: 1 },
     previewTime: -1,
     songLengthMs: 40_000,

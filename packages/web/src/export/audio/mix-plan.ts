@@ -108,8 +108,13 @@ export interface MixSources {
   /** The play's sounds in beatmap time (`soundTimeline` of one run of the whole play). */
   sounds: readonly TimedSound[];
   loops: readonly LoopSpan[];
-  /** Resolves a sound to its sample files and gains (the `HitSoundPlayer`'s lookup, without playing). */
-  samplesOf(sound: TimedSound['action']): readonly { url: string; gain: number }[];
+  /**
+   * Resolves a sound to its sample files and gains (the `HitSoundPlayer`'s lookup, without
+   * playing; `mixSampleLookup`): the sounds of `sounds`, the slide loop of a slider (`slide`) and
+   * the spinner's spin loop (the skin sound `spinnerspin`). A sound it has no sample for gives
+   * an empty list.
+   */
+  samplesOf(sound: MixSoundAction): readonly { url: string; gain: number }[];
   /** The music's speed in gameplay (rate = clock rate, pitch = `musicPitch`). */
   speed: MusicSpeed;
   /**
@@ -243,9 +248,7 @@ function planGameplay(
     const at = toVideo(start);
     const loopUntil = toVideo(end);
     if (span.kind === 'slide') {
-      // A slide loop is looked up as such; see `MixSoundAction`.
-      const action: MixSoundAction = { type: 'slide', info: span.info };
-      for (const sample of samplesOfLoop(sources, action)) {
+      for (const sample of sources.samplesOf({ type: 'slide', info: span.info })) {
         sounds.push({ at, sample: sample.url, gain: sample.gain, loopUntil, ...withEnvelope });
       }
     } else {
@@ -270,20 +273,6 @@ function planGameplay(
     speed: sources.speed,
     gain: minCurve(lead.curve, tail.curve),
   };
-}
-
-/**
- * The samples of a slide loop. `samplesOf` is typed for the sounds of `soundTimeline`; the
- * export's lookup (`mixSampleLookup`) also answers the slide loop. A lookup that does not know
- * it gives nothing.
- */
-function samplesOfLoop(
-  sources: MixSources,
-  action: MixSoundAction,
-): readonly { url: string; gain: number }[] {
-  const lookup = sources.samplesOf as (action: MixSoundAction) => unknown;
-  const samples = lookup(action);
-  return Array.isArray(samples) ? (samples as { url: string; gain: number }[]) : [];
 }
 
 /** The spin loop's rate over the part `start`–`end` (beatmap ms) of `span`, in video time. */
