@@ -60,7 +60,6 @@ import type {
 } from './types.ts';
 
 export type { NaturalObject, NaturalRun } from './types.ts';
-export { FRAME as NATURAL_FRAME } from './frame.ts';
 
 /** Share of the frames with another frame before the next. */
 const EXTRA_FRAMES = 0.35;
