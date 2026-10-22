@@ -50,6 +50,7 @@ export interface PcmSource {
 
 /** The mono, decimated copy of a source the coarse search runs on. */
 interface Analysis {
+  readonly channels: readonly Float32Array[];
   readonly factor: number;
   readonly signal: Float32Array;
 }
@@ -58,10 +59,19 @@ const analyses = new WeakMap<Float32Array, Analysis>();
 
 /** Mean of the channels and of each run of `factor` samples (a crude low-pass). */
 function analysisOf(source: PcmSource, factor: number): Analysis {
-  const key = source.channels[0];
-  if (key === undefined) return { factor, signal: new Float32Array(0) };
+  const { channels } = source;
+  const key = channels[0];
+  if (key === undefined) return { channels, factor, signal: new Float32Array(0) };
+  // Keyed by the first channel's array; valid only for the very same arrays.
   const cached = analyses.get(key);
-  if (cached !== undefined && cached.factor === factor) return cached;
+  if (
+    cached !== undefined &&
+    cached.factor === factor &&
+    cached.channels.length === channels.length &&
+    cached.channels.every((channel, c) => channel === channels[c])
+  ) {
+    return cached;
+  }
 
   const length = Math.ceil(key.length / factor);
   const signal = new Float32Array(length);
@@ -70,7 +80,7 @@ function analysisOf(source: PcmSource, factor: number): Analysis {
     for (let i = 0; i < channel.length; i++) signal[(i / factor) | 0]! += channel[i]!;
   }
   for (let i = 0; i < length; i++) signal[i]! *= scale;
-  const analysis = { factor, signal };
+  const analysis = { channels: [...channels], factor, signal };
   analyses.set(key, analysis);
   return analysis;
 }

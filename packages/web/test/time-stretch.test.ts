@@ -273,6 +273,21 @@ describe('TempoStretcher', () => {
     }
   });
 
+  it('analyses a source again when only its later channels differ', () => {
+    const shared = sine(440, 1, 1).channels[0]!;
+    const left = sine(300, 1, 1).channels[0]!;
+    const right = sine(523, 1, 1).channels[0]!;
+    const speed = { rate: 0.75, pitch: 1 };
+    // Renders with [shared, left] first, then [shared, right], which must
+    // give what a source that was never seen before gives.
+    render({ channels: [shared, left], sampleRate: RATE }, speed);
+    const reused = render({ channels: [shared, right], sampleRate: RATE }, speed);
+    const fresh = render({ channels: [shared.slice(), right], sampleRate: RATE }, speed);
+    // Compared as one flag: a diff of arrays this long would take minutes.
+    const same = reused.every((channel, c) => channel.every((v, i) => v === fresh[c]![i]));
+    expect(same).toBe(true);
+  });
+
   it('turns silence into silence', () => {
     for (const tempo of TEMPOS) {
       const out = render(silence(RATE / 2), { rate: tempo, pitch: 1 });
