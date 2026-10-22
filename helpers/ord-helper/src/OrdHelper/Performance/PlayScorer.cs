@@ -39,7 +39,7 @@ internal sealed class PlayScorer(WorkingBeatmap beatmap, Mod[] mods)
         long? legacyTotalScore,
         bool legacyAccuracy)
     {
-        var counts = Statistics(statistics);
+        var counts = Counts(statistics);
         double accuracy = legacyAccuracy
             ? StandardisedScoreMigrationTools.ComputeAccuracy(BasicCounts(statistics), BasicMaximum(statistics), processor)
             : StandardisedScoreMigrationTools.ComputeAccuracy(counts, maximum, processor);
@@ -49,6 +49,7 @@ internal sealed class PlayScorer(WorkingBeatmap beatmap, Mod[] mods)
             MaxCombo = maxCombo,
             Accuracy = accuracy,
             Statistics = counts,
+            MaximumStatistics = new Dictionary<HitResult, int>(maximum),
             LegacyTotalScore = legacyTotalScore,
         };
         return Finite(calculator.Calculate(score, attributes).Total);
@@ -98,7 +99,8 @@ internal sealed class PlayScorer(WorkingBeatmap beatmap, Mod[] mods)
     /// <summary>A value for the protocol: JSON has no NaN or infinity, so those become 0.</summary>
     public static double Finite(double value) => double.IsFinite(value) ? value : 0;
 
-    private static Dictionary<HitResult, int> Statistics(ScoreStatisticsParams s) => new()
+    /// <summary>The counts as osu!'s statistics.</summary>
+    public static Dictionary<HitResult, int> Counts(ScoreStatisticsParams s) => new()
     {
         [HitResult.Great] = s.Great,
         [HitResult.Ok] = s.Ok,

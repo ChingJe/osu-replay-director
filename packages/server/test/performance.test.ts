@@ -350,6 +350,48 @@ describe('PerformanceService', () => {
     expect(h.helper.methods()).toEqual(['pp.info']);
   });
 
+  it("passes a lazer replay's maximum statistics on when its file has them", async () => {
+    const mods: AppliedMod[] = [{ acronym: 'SV2' }];
+    await writeFile(
+      path.join(root, 'r1.osr'),
+      osrFile({
+        version: LAZER_VERSION,
+        lazer: {
+          onlineId: null,
+          mods,
+          statistics: { great: 32, miss: 1, large_tick_hit: 12, ignore_hit: 9 },
+          // ScoreV2 does not judge slider tails: they are stored as ignore_hit.
+          maximumStatistics: { great: 33, large_tick_hit: 12, ignore_hit: 9 },
+          clientVersion: '',
+          rank: 'A',
+          userId: null,
+          totalScoreWithoutMods: null,
+          pauses: [],
+        },
+      }),
+    );
+    const lists = {
+      sets: [set('lazer:a', [difficulty(6, 33)])],
+      replays: [replay('lazer:r1', 6, { client: 'lazer' as const, mods, rank: 'A' as const })],
+    };
+    const h = harness(lists);
+    await run(h);
+    const scores = (
+      h.helper.calls.find((call) => call.method === 'pp.scores')!.params as { scores: PpScore[] }
+    ).scores;
+    expect(scores[0]!.maximumStatistics).toEqual({
+      great: 33,
+      ok: 0,
+      meh: 0,
+      miss: 0,
+      largeTickHit: 12,
+      largeTickMiss: 0,
+      smallTickHit: 0,
+      smallTickMiss: 0,
+      sliderTailHit: 0,
+    });
+  });
+
   it('gives unfinished plays a star rating but no pp', async () => {
     const lists = {
       sets: [set('stable:a', [difficulty(2, 10)]), set('lazer:b', [difficulty(3, 10)])],
@@ -383,7 +425,7 @@ describe('PerformanceService', () => {
     await first.service.close();
     const saved = JSON.parse(await readFile(path.join(root, 'cache', 'performance.json'), 'utf8'));
     expect(saved).toMatchObject({
-      format: 1,
+      format: 2,
       calculatorVersion: '2026.1.0',
       stars: { [md5(3)]: [3, 100] },
       scores: { r1: [3.5, 108] },

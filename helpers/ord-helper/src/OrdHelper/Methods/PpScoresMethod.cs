@@ -18,7 +18,11 @@ internal sealed class PpScoresMethod : IHelperMethod
     {
         var request = MethodJson.Parse(parameters, ProtocolJson.Default.PpScoresParams, Name);
         foreach (var score in request.Scores)
+        {
             PlayScorer.Validate(score.Statistics, score.MaxCombo, Name);
+            if (score.MaximumStatistics is { } stored)
+                PlayScorer.Validate(stored, 0, Name);
+        }
         var results = PpBatch.Run(
             request.Scores,
             context,
@@ -28,9 +32,15 @@ internal sealed class PpScoresMethod : IHelperMethod
                 var beatmap = BeatmapInput.Load(item.Path, Name);
                 var mods = BeatmapInput.Mods(item.Mods, Name);
                 var analysis = DifficultyAnalysis.Run(beatmap, mods, withTimed: false, cancellation);
+                // A lazer replay's own maximum statistics win over the beatmap's, as in lazer and
+                // osu-tools: a play whose slider tails are not judged (ScoreV2, for example)
+                // stores them as results that do not count toward the accuracy.
+                var maximum = item.MaximumStatistics is { } stored
+                    ? PlayScorer.Counts(stored)
+                    : analysis.Maximum.Upto(analysis.ObjectCount);
                 var pp = new PlayScorer(beatmap, mods).Pp(
                     analysis.Attributes,
-                    analysis.Maximum.Upto(analysis.ObjectCount),
+                    maximum,
                     item.Statistics,
                     item.MaxCombo,
                     item.LegacyTotalScore,

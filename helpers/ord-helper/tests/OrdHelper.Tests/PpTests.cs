@@ -315,6 +315,27 @@ public sealed class PpTests : IDisposable
     }
 
     [Fact]
+    public void ComputesTheAccuracyAgainstTheMaximumStatisticsOfTheReplay()
+    {
+        const int groups = 12;
+        var path = Write("jumps.osu", SyntheticBeatmaps.Jumps(groups));
+        var objects = SyntheticBeatmaps.JumpsObjects(groups);
+        var maxCombo = SyntheticBeatmaps.JumpsMaxCombo(groups);
+        // A ScoreV2 play judges no slider tails: lazer stores them as ignore_hit, which does not
+        // count toward the accuracy, in its statistics and in its maximum statistics alike.
+        var statistics = Statistics(great: objects - 3, ok: 3, largeTickHit: 3 * groups);
+        double Pp(object? maximumStatistics) => Result("pp.scores", new
+        {
+            scores = new[] { new { path, mods = NoMods, maxCombo, statistics, maximumStatistics } },
+        }).GetProperty("results")[0].GetProperty("pp").GetDouble();
+        var beatmapMaximum = Statistics(great: objects, largeTickHit: 3 * groups, sliderTailHit: groups);
+        var storedMaximum = Statistics(great: objects, largeTickHit: 3 * groups);
+        // Against the beatmap's maximum the unjudged tails would count as missed.
+        Assert.Equal(Pp(null), Pp(beatmapMaximum), 9);
+        Assert.True(Pp(storedMaximum) > Pp(null));
+    }
+
+    [Fact]
     public void UsesTheTotalScoreOfStablePlaysToEstimateSliderBreaks()
     {
         const int groups = 12;

@@ -414,7 +414,15 @@ export class PerformanceService {
     try {
       const lazer = parseOsr(await readReplayFile(replayFile, this.#maxReplayBytes())).lazer;
       if (lazer === null) return 'none';
-      return { ...base, statistics: lazerStatistics(lazer.statistics) };
+      const maximum = lazerStatistics(lazer.maximumStatistics);
+      return {
+        ...base,
+        statistics: lazerStatistics(lazer.statistics),
+        // Older lazer replays store none.
+        ...(Object.values(maximum).some((count) => count > 0)
+          ? { maximumStatistics: maximum }
+          : {}),
+      };
     } catch (error) {
       this.#log(`Replay ${replay.id} could not be read`, error);
       return null;

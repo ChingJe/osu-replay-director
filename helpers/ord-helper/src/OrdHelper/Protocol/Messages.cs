@@ -79,6 +79,11 @@ internal sealed record ScoreStatisticsParams
 internal sealed record PpScoreParams : PpBeatmapParams
 {
     public required ScoreStatisticsParams Statistics { get; init; }
+    /// <summary>
+    /// The maximum statistics a lazer replay stores, when it has them: lazer computes the play's
+    /// accuracy against these rather than against the beatmap.
+    /// </summary>
+    public ScoreStatisticsParams? MaximumStatistics { get; init; }
     public required int MaxCombo { get; init; }
     public long? LegacyTotalScore { get; init; }
 }

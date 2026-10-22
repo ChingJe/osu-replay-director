@@ -11,8 +11,11 @@ import path from 'node:path';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { isFiniteNumber, isRecord } from '../json-guards.ts';
 
-/** Raised when the meaning of the stored values changes; older files are then ignored. */
-const CACHE_FORMAT = 1;
+/**
+ * Raised when the meaning of the stored values changes; older files are then ignored. 2: lazer
+ * replays' pp against their own maximum statistics.
+ */
+const CACHE_FORMAT = 2;
 
 export interface StarsValue {
   starRating: number;

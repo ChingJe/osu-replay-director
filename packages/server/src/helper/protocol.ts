@@ -149,6 +149,12 @@ export interface PpBeatmap {
  */
 export interface PpScore extends PpBeatmap {
   statistics: ScoreStatistics;
+  /**
+   * A lazer replay's maximum statistics, when the file stores them. The accuracy is computed
+   * against these, as osu!lazer and osu-tools do; otherwise against the beatmap's (a play whose
+   * slider tails are not judged, such as one with ScoreV2, stores fewer than the beatmap gives).
+   */
+  maximumStatistics?: ScoreStatistics;
   maxCombo: number;
   /**
    * Stable's total score (ScoreV1) of a stable replay (mods with `CL`, without `SV2`): osu!lazer's
