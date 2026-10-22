@@ -58,8 +58,9 @@ export async function loadAudioBuffer(
  * avoids it.
  *
  * Time-stretched music (a pitch other than the rate, see {@link setRate})
- * follows the clock as closely on average; within each 20 ms piece it may
- * be up to 12 ms ahead or behind, where the stretching found the best match.
+ * follows the clock to within a few ms on average; each 40 ms frame of it
+ * may be up to 8 ms ahead or behind, where the stretching found the best
+ * match.
  */
 export class MusicPlayer {
   private readonly context: AudioContextLike;

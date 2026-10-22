@@ -5,14 +5,16 @@
  * modification of speech", ICASSP 1993).
  *
  * The output is built from frames of the source, each `FRAME_SECONDS` long,
- * Hann-windowed and overlapped by half. Frame k would ideally be read at
- * `k x hop x tempo` in the source; it is read up to `SEARCH_SECONDS` before
- * or after that instead, wherever its start best matches the natural
+ * Hann-windowed and overlapped by half. The middle of frame k (where its
+ * window peaks) plays at output `k x hop` and should hold the source at
+ * `k x hop x tempo`; the frame is read up to `SEARCH_SECONDS` before or
+ * after that instead, wherever its start best matches the natural
  * continuation of frame k - 1 (the part of the source that would follow it
- * unchanged). Matching waveforms are added in phase, which is what keeps
- * tones clean. Locally the output is therefore up to `SEARCH_SECONDS` ahead
- * of or behind the ideal position; it never drifts, since every frame's
- * ideal position is computed from its index.
+ * unchanged), with a preference for the ideal position. Matching waveforms
+ * are added in phase, which is what keeps tones clean. Each frame may thus
+ * be up to `SEARCH_SECONDS` off; on average the output stays within a few
+ * ms of the ideal timing, and it never drifts, since every frame's ideal
+ * position is computed from its index.
  *
  * The search runs on a mono, decimated copy of the source (computed once per
  * source and cached) and is then refined around the best match at the full
@@ -25,7 +27,16 @@
 /** Length of a frame. Long enough for low notes, short enough not to smear beats. */
 const FRAME_SECONDS = 0.04;
 /** How far a frame may be moved from its ideal position to find the best match. */
-const SEARCH_SECONDS = 0.012;
+const SEARCH_SECONDS = 0.008;
+/**
+ * Penalty on the normalised similarity (-1..1) of a candidate at the edge
+ * of the search range, falling off quadratically towards its centre.
+ * Without it, the best match tends to be the natural continuation itself,
+ * which lies ahead of the ideal position when slowing down and behind it
+ * when speeding up: the output would run constantly early or late by up to
+ * the search range.
+ */
+const CENTRE_WEIGHT = 0.5;
 /** Sample rate the coarse search runs at (approximately). */
 const COARSE_RATE = 11_025;
 /** Keeps the normalised similarity finite on silence. */
@@ -156,7 +167,8 @@ export class TempoStretcher {
       channel.fill(0, frame - hop);
     }
     const k = this.nextFrame++;
-    const ideal = Math.round(this.origin + (k - 1) * hop * this.tempo);
+    // The window peaks `hop` into the frame, at output `k x hop`.
+    const ideal = Math.round(this.origin + k * hop * this.tempo - hop);
     const start = k === 0 ? ideal : this.bestStart(ideal, this.previousStart + hop);
     this.previousStart = start;
 
@@ -181,7 +193,14 @@ export class TempoStretcher {
     const target = Math.round(continuation / factor);
     const centre = Math.round(ideal / factor);
     const reach = Math.ceil(this.search / factor);
-    const coarse = bestMatch((i) => sampleAt(signal, i), target, centre, reach, length);
+    const coarse = bestMatch(
+      (i) => sampleAt(signal, i),
+      target,
+      centre,
+      reach,
+      length,
+      CENTRE_WEIGHT,
+    );
     if (factor === 1) return coarse;
     return bestMatch(
       (i) => this.monoAt(i),
@@ -215,13 +234,19 @@ function bestMatch(
   centre: number,
   reach: number,
   length: number,
+  centreWeight = 0,
 ): number {
   const first = centre - reach;
   const span = 2 * reach + length;
   const values = new Float64Array(span);
   for (let i = 0; i < span; i++) values[i] = sample(first + i);
   const wanted = new Float64Array(length);
-  for (let i = 0; i < length; i++) wanted[i] = sample(target + i);
+  let wantedEnergy = 0;
+  for (let i = 0; i < length; i++) {
+    wanted[i] = sample(target + i);
+    wantedEnergy += wanted[i]! * wanted[i]!;
+  }
+  const norm = Math.sqrt(wantedEnergy + ENERGY_FLOOR);
 
   let energy = 0;
   for (let i = 0; i < length; i++) energy += values[i]! * values[i]!;
@@ -236,8 +261,10 @@ function bestMatch(
     }
     let dot = 0;
     for (let i = 0; i < length; i++) dot += values[offset + i]! * wanted[i]!;
-    const score = dot / Math.sqrt(Math.max(energy, 0) + ENERGY_FLOOR);
     const distance = Math.abs(offset - reach);
+    const score =
+      dot / Math.sqrt(Math.max(energy, 0) + ENERGY_FLOOR) / norm -
+      (reach > 0 ? centreWeight * (distance / reach) ** 2 : 0);
     const tolerance = 1e-9 * Math.abs(bestScore);
     if (
       score > bestScore + tolerance ||

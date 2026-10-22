@@ -84,6 +84,61 @@ function render(source: PcmSource, speed: MusicSpeed, frames?: number, at = 0): 
 
 const TEMPOS = [0.5, 0.75, 1.25, 1.5, 2];
 
+/** Gain of the amplitude modulation used to measure timing: two smooth swells a second. */
+function swell(seconds: number): number {
+  return 0.15 + 0.85 * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2 * seconds));
+}
+
+/** `carrier` (a function of the frame index), modulated by {@link swell}, mono. */
+function swelling(seconds: number, carrier: (i: number) => number): PcmSource {
+  const data = new Float32Array(Math.round(seconds * RATE));
+  for (let i = 0; i < data.length; i++) data[i] = swell(i / RATE) * carrier(i);
+  return { channels: [data], sampleRate: RATE };
+}
+
+/**
+ * How early the output plays the source, in real ms (negative: late): the
+ * shift that best fits the output's energy envelope (log energy in 10 ms
+ * windows) to the source's swell at `rate`.
+ */
+function timingOffset(source: PcmSource, speed: MusicSpeed): number {
+  const [out] = render(source, speed);
+  const window = Math.round(0.01 * RATE);
+  const step = Math.round(0.001 * RATE);
+  const envelope: number[] = [];
+  for (let start = 0; start + window <= out!.length; start += step) {
+    let sum = 0;
+    for (let i = start; i < start + window; i++) sum += out![i]! ** 2;
+    envelope.push(Math.log(sum / window + 1e-12));
+  }
+  // The carrier's own level, so that only the swell's shape is compared.
+  const mean = envelope.reduce((a, b) => a + b, 0) / envelope.length;
+  let best = 0;
+  let bestError = Number.POSITIVE_INFINITY;
+  for (let shift = -0.04; shift <= 0.04; shift += 0.00025) {
+    let error = 0;
+    let expectedMean = 0;
+    const expected: number[] = [];
+    // Away from the ends, where the stream starts and the source runs out.
+    for (let k = 500; k < envelope.length - 500; k += 2) {
+      const t = (k * step + window / 2) / RATE;
+      const value = 2 * Math.log(swell(t * speed.rate + shift));
+      expected.push(value);
+      expectedMean += value;
+    }
+    expectedMean /= expected.length;
+    let n = 0;
+    for (let k = 500; k < envelope.length - 500; k += 2) {
+      error += (envelope[k]! - mean - (expected[n++]! - expectedMean)) ** 2;
+    }
+    if (error < bestError) {
+      bestError = error;
+      best = shift;
+    }
+  }
+  return (best / speed.rate) * 1000;
+}
+
 describe('TempoStretcher', () => {
   for (const tempo of TEMPOS) {
     it(`keeps the pitch of a sine at tempo ${tempo}`, () => {
@@ -132,6 +187,30 @@ describe('TempoStretcher', () => {
       }
     });
   }
+
+  describe('plays each part of the source when the clock reaches it', () => {
+    const tone = swelling(6, (i) => 0.5 * Math.sin((2 * Math.PI * 440 * i) / RATE));
+    let seed = 1;
+    const noise = swelling(6, () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return (seed / 4294967296) * 2 - 1;
+    });
+    for (const [rate, pitch] of [
+      [0.25, 1],
+      [0.5, 1],
+      [0.75, 1],
+      [1.2, 1.5],
+      [1.5, 1],
+      [2, 1],
+    ] as const) {
+      it(`at rate ${rate}, pitch ${pitch}`, () => {
+        // A tone lines up exactly; noise, which only matches its own
+        // continuation, pulls the frames towards it, a little.
+        expect(Math.abs(timingOffset(tone, { rate, pitch }))).toBeLessThan(1);
+        expect(Math.abs(timingOffset(noise, { rate, pitch }))).toBeLessThan(4.5);
+      });
+    }
+  });
 
   it('maps output time to source time at the tempo', () => {
     // Silence with a burst of tone at 1 s and at 3 s.
