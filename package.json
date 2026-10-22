@@ -16,6 +16,7 @@
     "build": "npm run build --workspaces --if-present && node scripts/build-helper.mjs",
     "start": "npm run build && node scripts/start.mjs",
     "test": "vitest run",
+    "test:unit": "vitest run --exclude \"**/*-real*.test.ts\"",
     "test:helper": "node scripts/test-helper.mjs",
     "test:e2e": "node scripts/test-e2e.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",

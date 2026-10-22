@@ -65,7 +65,8 @@ and the rest of the application works as before.
 npm ci              # install dependencies (Electron is downloaded on first launch)
 npm run dev         # run the app with hot reload (Vite dev server + Electron)
 npm start           # build and run the production version
-npm test            # unit tests (Vitest)
+npm test            # every Vitest test, the real-data suites included
+npm run test:unit   # the same without the slow real-data suites (files named *-real*.test.ts)
 npm run test:helper # build the .NET helper and run its tests (needs the .NET SDK)
 npm run test:e2e    # build, then drive the app with Playwright
 npm run typecheck   # type-check every package
