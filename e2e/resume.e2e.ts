@@ -1,6 +1,7 @@
 // End-to-end checks that a paused playback can always be played again after
-// the user has been away from the window: a menu left open while the window
-// was in the background gives the keyboard back.
+// the user has been away from the window: the audio context, which the system
+// may have stopped meanwhile, is started again by play, and a menu left open
+// while the window was in the background gives the keyboard back.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -18,6 +19,18 @@ beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   await page.setViewportSize({ width: 1280, height: 720 });
+  // Keeps the page's audio context where the test can reach it. The context
+  // is made when the first playback starts, after this.
+  await page.evaluate(() => {
+    const Original = window.AudioContext;
+    const reachable = window as unknown as { testAudioContext?: AudioContext };
+    window.AudioContext = class extends Original {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        reachable.testAudioContext = this;
+      }
+    };
+  });
 });
 
 afterAll(async () => {
@@ -61,6 +74,24 @@ describe('playing again after leaving the window', () => {
     await page.keyboard.press('Enter');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await waitForPlayback(page, (state) => state.playing);
+    await pause();
+  });
+
+  it('plays with Space after the system stopped the audio context while paused', async () => {
+    const paused = (await playbackSnapshot(page))!;
+    const state = await page.evaluate(async () => {
+      const context = (window as unknown as { testAudioContext: AudioContext }).testAudioContext;
+      await context.suspend();
+      return context.state;
+    });
+    expect(state).toBe('suspended');
+    await page.keyboard.press('Space');
+    const playing = await waitForPlayback(
+      page,
+      (snapshot) => snapshot.playing && snapshot.time > paused.time + 300,
+      5000,
+    );
+    expect(playing.status).toBe('running');
     await pause();
   });
 

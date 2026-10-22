@@ -7,6 +7,7 @@
 
 import type { ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
+import type { AudioOutput } from '../audio/output.ts';
 import { el } from '../dom.ts';
 import { IpcCallError } from '../library/ipc.ts';
 import type { AutoSettings } from '../prefs.ts';
@@ -39,8 +40,8 @@ export interface PlaybackOptions {
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
   readonly showHit300: boolean;
-  /** The audio graph of the page: the context and the node everything plays through. */
-  readonly audio: AudioContext;
+  /** The audio graph of the page: the context's output and the node everything plays through. */
+  readonly output: AudioOutput<AudioContext>;
   readonly master: AudioNode;
   /** Auto's settings were changed in the player (to remember them). */
   onAutoChange(settings: AutoSettings): void;
@@ -69,7 +70,8 @@ function loadErrorMessage(error: unknown): string {
 
 /** Mounts the playback screen into `root`; returns the function that takes it down again. */
 export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () => void {
-  const { audio, master } = options;
+  const { output, master } = options;
+  const audio = output.context;
   const lifetime = new AbortController();
   const listen = { signal: lifetime.signal };
   let disposed = false;
@@ -79,7 +81,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   const music = new MusicPlayer(audio, { destination: master });
   const controller = new PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>({
     music,
-    toast: (message) => showToast(message),
+    output,
+    toast: (message, kind) => showToast(message, kind),
     exit: () => exit(),
   });
   const wake = (): void => controller.wake();
@@ -146,10 +149,12 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     'visibilitychange',
     () => {
       wake();
-      if (document.visibilityState === 'hidden' && controller.playing) controller.pause();
+      if (document.visibilityState === 'hidden') controller.pauseWhileAway();
+      else controller.cameBack();
     },
     listen,
   );
+  window.addEventListener('focus', () => controller.cameBack(), listen);
   // A file dropped here is not an import; without this the page would open it.
   for (const type of ['dragover', 'drop'] as const) {
     window.addEventListener(type, (event) => event.preventDefault(), listen);

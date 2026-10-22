@@ -142,6 +142,48 @@ export class FakeContext implements AudioContextLike {
     );
   }
 
+  /** How often `resume()` and `suspend()` were called. */
+  resumeCalls = 0;
+  suspendCalls = 0;
+  /** When set, `resume()` fails and the context stays as it is (the device is gone). */
+  resumeFails = false;
+  private readonly stateListeners = new Set<() => void>();
+
+  /** Like a real context, carries the request out later, after the requests before it. */
+  resume(): Promise<void> {
+    this.resumeCalls++;
+    return Promise.resolve().then(() => {
+      if (this.resumeFails) throw new Error('The audio device is not available.');
+      this.setState('running');
+    });
+  }
+
+  suspend(): Promise<void> {
+    this.suspendCalls++;
+    return Promise.resolve().then(() => this.setState('suspended'));
+  }
+
+  addEventListener(type: 'statechange', listener: () => void): void {
+    if (type === 'statechange') this.stateListeners.add(listener);
+  }
+
+  /**
+   * Changes the state now and dispatches `statechange` (as the system stopping the audio
+   * device does). The context time stands still while the context is not running and goes
+   * on from there when it runs again.
+   */
+  setState(state: string): void {
+    if (state === this.state) return;
+    if (this.state === 'running') {
+      this.frozenAt ??= this.currentTime;
+    } else if (state === 'running' && this.frozenAt !== null) {
+      this.origin = this.perf - this.frozenAt * 1000;
+      this.frozenAt = null;
+    }
+    this.state = state;
+    for (const listener of this.stateListeners) listener();
+  }
+
   /** Sources that were started and not stopped. */
   get activeSources(): FakeSource[] {
     return this.sources.filter((source) => source.started !== null && !source.stopped);

@@ -7,6 +7,8 @@
  */
 
 import type { GameFrame } from '@ord/core';
+import type { AudioOutput } from '../audio/output.ts';
+import type { ToastKind } from '../ui/toast.ts';
 import { clampToTimeline, stepTarget } from './controls.ts';
 import type { PlayerAction, TimelineRange } from './controls.ts';
 import type { PlayerPanel } from './player-panel.ts';
@@ -72,8 +74,13 @@ const ANIMATION_FRAMES: FrameScheduler = {
 export interface PlaybackControllerConfig {
   /** Read on frames that draw nothing, so that the clock's estimate keeps improving. */
   readonly music: { currentTime(): unknown };
+  /**
+   * The audio output the clock runs on: asked to run on every play command, and watched for
+   * stopping by itself.
+   */
+  readonly output?: Pick<AudioOutput, 'ensureRunning' | 'onStopped'>;
   /** Tells the user something (a toast). */
-  toast(message: string): void;
+  toast(message: string, kind?: ToastKind): void;
   /** Leaves the playback (Esc). */
   exit(): void;
   readonly scheduler?: FrameScheduler;
@@ -103,11 +110,16 @@ export class PlaybackController<
   private wasPlaying = false;
   private animationFrame = 0;
   private running = false;
+  /** Paused while the user was away (the window hidden) or the audio output stopped. */
+  private pausedAway = false;
+  /** Ends the watch on the audio output. */
+  private readonly lifetime = new AbortController();
 
   constructor(config: PlaybackControllerConfig) {
     this.config = config;
     this.scheduler = config.scheduler ?? ANIMATION_FRAMES;
     this.lastActivity = this.scheduler.now();
+    config.output?.onStopped(() => this.audioStopped(), this.lifetime.signal);
   }
 
   get speed(): number {
@@ -141,6 +153,7 @@ export class PlaybackController<
 
   /** Stops the frame loop and lets the playback go (the owner releases it). */
   dispose(): void {
+    this.lifetime.abort();
     this.running = false;
     this.scheduler.cancel(this.animationFrame);
     this.playback = null;
@@ -179,10 +192,12 @@ export class PlaybackController<
     const playback = this.playback;
     if (!playback) return;
     const { session, range } = playback;
+    this.pausedAway = false;
     if (session.playing) {
       session.pause();
       return;
     }
+    this.runAudio();
     // At the end, play starts over.
     if (session.time >= range.end - 1) {
       session.start(range.start);
@@ -195,6 +210,40 @@ export class PlaybackController<
   /** Pauses the clock (a completed playback's music too). */
   pause(): void {
     this.playback?.session.pause();
+  }
+
+  /** The window was hidden: a playing playback pauses until the user plays it again. */
+  pauseWhileAway(): void {
+    if (!this.playing) return;
+    this.pause();
+    this.pausedAway = true;
+  }
+
+  /**
+   * The user is back (the window has the focus, or is shown, again). When the playback was
+   * paused while they were away, the audio output is started again once, so that play works
+   * at once; the playback itself waits for the user.
+   */
+  cameBack(): void {
+    if (!this.pausedAway) return;
+    this.pausedAway = false;
+    this.runAudio();
+  }
+
+  /**
+   * The audio output stopped by itself (the system took the device away, say). Its clock
+   * stands still, so a playing playback pauses rather than seeming to play frozen.
+   */
+  private audioStopped(): void {
+    if (!this.playing) return;
+    this.pause();
+    this.pausedAway = true;
+    this.config.toast('The audio output stopped. Press play to try again.', 'warning');
+  }
+
+  /** The clock runs on the audio output: it must run whenever the playback is to play. */
+  private runAudio(): void {
+    this.config.output?.ensureRunning();
   }
 
   /** Draws with `renderer` from now on (the WebGL context was restored). */
@@ -214,6 +263,7 @@ export class PlaybackController<
       return;
     }
     const { session, range } = playback;
+    if (session.playing) this.runAudio();
     session.moveTo(stepTarget(session.time, action, range));
   }
 
@@ -248,7 +298,10 @@ export class PlaybackController<
       playback.session.prepare(this.pendingScrub);
       this.pendingScrub = null;
     }
-    if (this.resumeAfterScrub) playback.session.begin();
+    if (this.resumeAfterScrub) {
+      this.runAudio();
+      playback.session.begin();
+    }
     this.resumeAfterScrub = false;
   }
 
@@ -270,7 +323,10 @@ export class PlaybackController<
     session.setPlaybackSpeed(this.speedValue);
     playback.session = session;
     session.prepare(clampToTimeline(time, playback.range));
-    if (wasPlaying) session.begin();
+    if (wasPlaying) {
+      this.runAudio();
+      session.begin();
+    }
     this.autoGenerations.count++;
     this.autoGenerations.frames = frames;
     this.wake();

@@ -14,6 +14,7 @@ import './play/natural-panel.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
+import { AudioOutput } from './audio/output.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import { loadPrefs, savePrefs } from './prefs.ts';
 import type { ReplayInfo } from '@ord/core';
@@ -31,24 +32,24 @@ let prefs = loadPrefs();
 let lastSelection: Selection | null = null;
 
 /** One audio context for the page, and the node everything played through it goes to. */
-let output: { audio: AudioContext; master: GainNode } | null = null;
+let audioGraph: { output: AudioOutput<AudioContext>; master: GainNode } | null = null;
 
-function audioOutput(): { audio: AudioContext; master: GainNode } {
-  if (output === null) {
+function audioOutput(): { output: AudioOutput<AudioContext>; master: GainNode } {
+  if (audioGraph === null) {
     const audio = new AudioContext({ latencyHint: 'interactive' });
     const master = audio.createGain();
     master.connect(audio.destination);
-    output = { audio, master };
+    audioGraph = { output: new AudioOutput(audio), master };
   }
-  if (output.audio.state === 'suspended') void output.audio.resume().catch(() => {});
-  return output;
+  audioGraph.output.ensureRunning();
+  return audioGraph;
 }
 
 function showLibrary(): void {
   dispose();
   // Nothing plays outside a playback: a suspended context stops the audio
   // thread from running for nothing. The next playback resumes it.
-  if (output?.audio.state === 'running') void output.audio.suspend().catch(() => {});
+  audioGraph?.output.suspend();
   dispose = mountLibrary(app, {
     prefs,
     selection: lastSelection,
@@ -71,7 +72,7 @@ function showPlayback(
 ): void {
   dispose();
   // Created (or resumed) from the click that starts the playback, which lets it run.
-  const { audio, master } = audioOutput();
+  const { output, master } = audioOutput();
   dispose = mountPlayback(app, {
     target: { setId, filename, skinId: prefs.skinId },
     replay,
@@ -82,7 +83,7 @@ function showPlayback(
       savePrefs(prefs);
     },
     showHit300: prefs.showHit300,
-    audio,
+    output,
     master,
     onExit: showLibrary,
   });
