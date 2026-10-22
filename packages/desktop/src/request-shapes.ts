@@ -1,0 +1,71 @@
+/**
+ * The building blocks of request validation, shared by the dispatcher's checks of every
+ * channel: plain objects with exact keys, paths, library ids, counts and byte buffers. The
+ * renderer is not trusted, so each check accepts only the plain data the contract describes
+ * (no class instances, no inherited or extra keys).
+ */
+import { isSettingValue, parseLibraryId } from '@ord/core';
+
+/** Longest id accepted in a request; real ids are far shorter. */
+export const MAX_ID_LENGTH = 512;
+/** Longest path accepted in a request. */
+export const MAX_PATH_LENGTH = 32_767;
+/** Most settings accepted per mod; real mods have far fewer. */
+const MAX_MOD_SETTINGS = 16;
+
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/** A plain object whose own keys are exactly `keys`. */
+export function hasExactKeys(
+  value: unknown,
+  keys: readonly string[],
+): value is Record<string, unknown> {
+  if (!isPlainObject(value)) return false;
+  const own = Reflect.ownKeys(value);
+  return own.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+}
+
+export function isEmptyRequest(value: unknown): boolean {
+  return hasExactKeys(value, []);
+}
+
+export function isPath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= MAX_PATH_LENGTH &&
+    !value.includes('\0')
+  );
+}
+
+/** A library id (`<source>:<id>`, a known source) of an accepted length. */
+export function isLibraryId(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.length <= MAX_ID_LENGTH && parseLibraryId(value) !== null
+  );
+}
+
+/** An `AppliedMod`: an acronym of letters and digits, and optional settings of plain values. */
+export function isMod(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  const keys = Reflect.ownKeys(value);
+  if (!keys.every((key) => key === 'acronym' || key === 'settings')) return false;
+  if (typeof value.acronym !== 'string' || !/^[A-Za-z0-9]{1,4}$/.test(value.acronym)) return false;
+  if (!Object.hasOwn(value, 'settings')) return true;
+  const { settings } = value;
+  if (!isPlainObject(settings)) return false;
+  const entries = Reflect.ownKeys(settings);
+  return (
+    entries.length <= MAX_MOD_SETTINGS &&
+    entries.every((key) => typeof key === 'string' && isSettingValue(settings[key]))
+  );
+}
+
+/** A non-negative safe integer. */
+export function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}

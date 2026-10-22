@@ -5,27 +5,32 @@
  * `BAD_REQUEST` without reaching any handler.
  */
 import path from 'node:path';
-import { isIpcChannel, isLocalSource, isMd5Hex, isSettingValue, parseLibraryId } from '@ord/core';
+import { isIpcChannel, isLocalSource, isMd5Hex, parseLibraryId } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
+import {
+  MAX_ID_LENGTH,
+  hasExactKeys,
+  isCount,
+  isEmptyRequest,
+  isLibraryId,
+  isMod,
+  isPath,
+  isPlainObject,
+} from './request-shapes.ts';
 
 export type IpcHandlers = {
   [C in IpcChannel]: (request: IpcRequest<C>) => Promise<IpcResponse<C>>;
 };
 
-/** Longest id accepted in a request; real ids are far shorter. */
-const MAX_ID_LENGTH = 512;
 /** Most paths accepted in one import request. */
 const MAX_IMPORT_PATHS = 1000;
-/** Longest path accepted in a request. */
-const MAX_PATH_LENGTH = 32_767;
 /** Longest title accepted for a dialog. */
 const MAX_TITLE_LENGTH = 200;
 /** Most items accepted in one delete request. */
 const MAX_DELETE_ITEMS = 1000;
-/** Most mods accepted in a pp request, and settings per mod; real plays have far fewer. */
+/** Most mods accepted in a pp request; real plays have far fewer. */
 const MAX_MODS = 32;
-const MAX_MOD_SETTINGS = 16;
 /** Most judgement snapshots accepted in one `pp.play` request. */
 const MAX_SNAPSHOTS = 100_000;
 /** The library kinds, as `LibraryKind` lists them. */
@@ -43,23 +48,6 @@ const STATISTICS_KEYS = [
   'sliderTailHit',
 ] as const;
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
-
-/** A plain object whose own keys are exactly `keys`. */
-function hasExactKeys(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
-  if (!isPlainObject(value)) return false;
-  const own = Reflect.ownKeys(value);
-  return own.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
-}
-
-function isEmptyRequest(value: unknown): boolean {
-  return hasExactKeys(value, []);
-}
-
 /** `{ id }` with a library id (`<source>:<id>`, a known source). */
 function isIdRequest(value: unknown): boolean {
   return (
@@ -74,15 +62,6 @@ function isIdRequest(value: unknown): boolean {
 function isListReplaysRequest(value: unknown): boolean {
   if (hasExactKeys(value, [])) return true;
   return hasExactKeys(value, ['beatmapMd5']) && isMd5Hex(value.beatmapMd5);
-}
-
-function isPath(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value.length > 0 &&
-    value.length <= MAX_PATH_LENGTH &&
-    !value.includes('\0')
-  );
 }
 
 /**
@@ -121,13 +100,6 @@ function isTitleRequest(value: unknown): boolean {
   );
 }
 
-/** A library id (`<source>:<id>`, a known source) of an accepted length. */
-function isLibraryId(value: unknown): value is string {
-  return (
-    typeof value === 'string' && value.length <= MAX_ID_LENGTH && parseLibraryId(value) !== null
-  );
-}
-
 /** `{ kind, id }`: a library kind and a library id. */
 function isItemKey(value: unknown): boolean {
   return (
@@ -148,26 +120,6 @@ function isDeleteRequest(value: unknown): boolean {
 /** `{ target }` with an absolute path. */
 function isTargetRequest(value: unknown): boolean {
   return hasExactKeys(value, ['target']) && isPath(value.target) && path.isAbsolute(value.target);
-}
-
-/** An `AppliedMod`: an acronym of letters and digits, and optional settings of plain values. */
-function isMod(value: unknown): boolean {
-  if (!isPlainObject(value)) return false;
-  const keys = Reflect.ownKeys(value);
-  if (!keys.every((key) => key === 'acronym' || key === 'settings')) return false;
-  if (typeof value.acronym !== 'string' || !/^[A-Za-z0-9]{1,4}$/.test(value.acronym)) return false;
-  if (!Object.hasOwn(value, 'settings')) return true;
-  const { settings } = value;
-  if (!isPlainObject(settings)) return false;
-  const entries = Reflect.ownKeys(settings);
-  return (
-    entries.length <= MAX_MOD_SETTINGS &&
-    entries.every((key) => typeof key === 'string' && isSettingValue(settings[key]))
-  );
-}
-
-function isCount(value: unknown): boolean {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
 const SNAPSHOT_KEYS = ['time', 'objects', 'maxCombo', 'statistics'];
