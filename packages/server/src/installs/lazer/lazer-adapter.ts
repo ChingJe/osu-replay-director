@@ -128,9 +128,10 @@ export class LazerAdapter implements SourceAdapter {
 
   async scan(request: ScanRequest): Promise<ScanOutcome> {
     const { warn } = this.#context;
-    // A rescan reports every replay that cannot be read again; its list
-    // replaces the old one only when it is applied.
-    const reported = request.force ? new Set<string>() : this.#reported;
+    // A rescan reports every replay that cannot be read again. The scan
+    // works on its own copy, which replaces the list only when it is
+    // applied: a cancelled scan leaves the list as it was.
+    const reported = new Set<string>(request.force ? [] : this.#reported);
     const kept = this.#kept;
     const previous = kept !== null && performance.now() < kept.retryAt ? kept : null;
     const result = await scanLazer({
