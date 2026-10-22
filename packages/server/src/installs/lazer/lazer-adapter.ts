@@ -2,7 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { defaultSkinIni, parseSkinIni } from '@ord/core';
-import type { LocalSourceStatus, SkinManifest } from '@ord/core';
+import type { SkinManifest } from '@ord/core';
 import type { HelperClient } from '../../helper/client.ts';
 import { detectLazer } from '../detect.ts';
 import type {
@@ -13,6 +13,7 @@ import type {
   SettingChange,
   SourceAdapter,
   SourceItems,
+  StatusDetails,
 } from '../source-adapter.ts';
 import type { LocalSourceSettings } from '../settings.ts';
 import { resolveLazerFile } from './lazer-files.ts';
@@ -103,7 +104,7 @@ export class LazerAdapter implements SourceAdapter {
     return { ...settings, lazer: mode === 'manual' ? { mode, path } : { mode } };
   }
 
-  statusDetails(): Partial<LocalSourceStatus> {
+  statusDetails(): StatusDetails {
     return {};
   }
 

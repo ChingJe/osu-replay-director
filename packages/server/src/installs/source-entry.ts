@@ -22,16 +22,10 @@
 import type { LibraryKind, LocalSource, LocalSourceProblem, LocalSourceStatus } from '@ord/core';
 import { overlapsAny } from './folder-overlap.ts';
 import type { ScanProgress } from './scan-progress.ts';
-import type { LocalSourceSettings } from './settings.ts';
-import type { ScanOutcome, SourceAdapter, SourceItems } from './source-adapter.ts';
+import type { ScanOutcome, SourceAdapter, SourceItems, SourcesContext } from './source-adapter.ts';
 
 /** What an entry needs from the `LocalSources` that holds it. */
-export interface EntryContext {
-  /** The application's cache folder. */
-  readonly cacheDir: string;
-  readonly warn: (message: string, error?: unknown) => void;
-  /** The current settings (they change with every configuration). */
-  settings(): LocalSourceSettings;
+export interface EntryContext extends SourcesContext {
   /** True once the sources are closed: nothing is found or scanned any more. */
   closed(): boolean;
   /** An index changed: drop the listings for serving files and recompute the lists. */

@@ -1,7 +1,6 @@
 /** A local osu! stable installation as a source of the library (see `SourceAdapter`). */
 
 import path from 'node:path';
-import type { LocalSourceStatus } from '@ord/core';
 import { detectStable } from '../detect.ts';
 import type {
   AdapterContext,
@@ -11,6 +10,7 @@ import type {
   SettingChange,
   SourceAdapter,
   SourceItems,
+  StatusDetails,
 } from '../source-adapter.ts';
 import type { LocalSourceSettings } from '../settings.ts';
 import { resolveStableFile } from './stable-files.ts';
@@ -55,7 +55,7 @@ export class StableAdapter implements SourceAdapter {
     return { ...settings, stable };
   }
 
-  statusDetails(): Partial<LocalSourceStatus> {
+  statusDetails(): StatusDetails {
     return { songsPath: this.songsPath() };
   }
 

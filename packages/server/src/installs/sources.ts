@@ -39,7 +39,7 @@ import { readLocalSourceSettings, writeLocalSourceSettings } from './settings.ts
 import type { LocalSourceSettings } from './settings.ts';
 import { SourceEntry } from './source-entry.ts';
 import type { EntryContext } from './source-entry.ts';
-import type { AdapterContext, SourceItems } from './source-adapter.ts';
+import type { AdapterContext, SourceItems, SourcesContext } from './source-adapter.ts';
 import { EMPTY_LISTS, listsFingerprint } from './source-lists.ts';
 import type { ListsFingerprint } from './source-lists.ts';
 import { StableAdapter } from './stable/stable-adapter.ts';
@@ -111,16 +111,14 @@ export class LocalSources implements LocalFileResolver {
         warn(message, error);
       } catch {}
     };
-    const adapterContext: AdapterContext = {
-      host: this.host,
+    const shared: SourcesContext = {
       cacheDir: options.cacheDir,
       warn: this.warn,
       settings: () => this.settings,
     };
+    const adapterContext: AdapterContext = { ...shared, host: this.host };
     const context: EntryContext = {
-      cacheDir: options.cacheDir,
-      warn: this.warn,
-      settings: () => this.settings,
+      ...shared,
       closed: () => this.closed,
       indexChanged: () => {
         this.listings.clear();

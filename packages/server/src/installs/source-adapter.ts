@@ -23,9 +23,8 @@ import type { DetectHost } from './detect.ts';
 import type { ProgressListener } from './scan-progress.ts';
 import type { LocalSourceSettings } from './settings.ts';
 
-/** What an adapter needs from the `LocalSources` that holds it. */
-export interface AdapterContext {
-  readonly host: DetectHost;
+/** What both an adapter and its `SourceEntry` need from the `LocalSources` that holds them. */
+export interface SourcesContext {
   /** The application's cache folder. */
   readonly cacheDir: string;
   readonly warn: (message: string, error?: unknown) => void;
@@ -33,13 +32,25 @@ export interface AdapterContext {
   settings(): LocalSourceSettings;
 }
 
-/** A change of one installation's settings (see the `sources.configure` channel). */
+/** What an adapter needs from the `LocalSources` that holds it. */
+export interface AdapterContext extends SourcesContext {
+  readonly host: DetectHost;
+}
+
+/**
+ * A change of one installation's settings, as the `sources.configure`
+ * channel asks for it (checked already).
+ */
 export interface SettingChange {
   mode: LocalSourceSettings[LocalSource]['mode'];
   /** The folder; set (and absolute) for a manual mode. */
   path: string;
+  /** stable only: the Songs folder the user picked, for a manual mode; ignored by other sources. */
   songsPath?: string | null | undefined;
 }
+
+/** What an installation adds to its status: only fields that belong to one kind of source. */
+export type StatusDetails = Partial<Pick<LocalSourceStatus, 'songsPath'>>;
 
 /** The items of an installation's index, as the library lists and serves them. */
 export interface SourceItems {
@@ -79,7 +90,10 @@ export interface ScanRequest {
   root: string;
   /** A full read (a rescan) rather than a check for changes. */
   force: boolean;
-  /** Cancelling it rejects the scan. */
+  /**
+   * Cancels the scan. A scan cancelled early rejects; one cancelled late may
+   * still resolve, and the entry then drops its outcome without applying it.
+   */
   signal: AbortSignal;
   onProgress: ProgressListener;
 }
@@ -91,7 +105,7 @@ export interface SourceAdapter {
   /** The settings with this installation's changed. */
   configured(settings: LocalSourceSettings, change: SettingChange): LocalSourceSettings;
   /** What this installation adds to its status. */
-  statusDetails(): Partial<LocalSourceStatus>;
+  statusDetails(): StatusDetails;
   /** The folder to read (see `detect.ts`); null when there is none or the setting is off. */
   detect(): Promise<string | null>;
   /** The folders read from the installation at `root`, which the cache folder must keep clear of. */
