@@ -7,7 +7,13 @@
  * short ones dropped.
  */
 
+import { DEFAULT_TRANSITION, MIN_SEGMENT_MS } from '@ord/core';
 import type { Segment, Transition } from '@ord/core';
+
+/** A copy of `segment` that shares nothing with it. */
+function copy(segment: Segment): Segment {
+  return { start: segment.start, end: segment.end, transition: { ...segment.transition } };
+}
 
 /** The repaired list (see above) within `[playStart, playEnd]`. */
 export function normalizeSegments(
@@ -15,10 +21,23 @@ export function normalizeSegments(
   playStart: number,
   playEnd: number,
 ): Segment[] {
-  void segments;
-  void playStart;
-  void playEnd;
-  throw new Error('not implemented');
+  const clamped: Segment[] = [];
+  for (const segment of segments) {
+    const start = Math.max(playStart, segment.start);
+    const end = Math.min(playEnd, segment.end);
+    // NaN fails the comparison too.
+    if (!(end - start >= MIN_SEGMENT_MS)) continue;
+    clamped.push({ start, end, transition: { ...segment.transition } });
+  }
+  // A stable sort: of two segments that start together, the first listed comes first.
+  clamped.sort((a, b) => a.start - b.start);
+  const result: Segment[] = [];
+  for (const segment of clamped) {
+    const last = result[result.length - 1];
+    if (last && segment.start < last.end) last.end = Math.max(last.end, segment.end);
+    else result.push(segment);
+  }
+  return result;
 }
 
 /** Adds `[start, end]` (either order) with the default transition, then repairs the list. */
@@ -28,25 +47,35 @@ export function addSegment(
   end: number,
   play: { start: number; end: number },
 ): Segment[] {
-  void segments;
-  void start;
-  void end;
-  void play;
-  throw new Error('not implemented');
+  const added: Segment = {
+    start: Math.min(start, end),
+    end: Math.max(start, end),
+    transition: { ...DEFAULT_TRANSITION },
+  };
+  return normalizeSegments([...segments, added], play.start, play.end);
 }
 
 /** Splits the segment containing `time` in two there (a cut between them); unchanged when none does or a part would be too short. */
 export function splitSegment(segments: readonly Segment[], time: number): Segment[] {
-  void segments;
-  void time;
-  throw new Error('not implemented');
+  const index = segments.findIndex((segment) => segment.start < time && time < segment.end);
+  const result = segments.map(copy);
+  const target = result[index];
+  if (!target || time - target.start < MIN_SEGMENT_MS || target.end - time < MIN_SEGMENT_MS) {
+    return result;
+  }
+  const second: Segment = { start: time, end: target.end, transition: target.transition };
+  result.splice(
+    index,
+    1,
+    { start: target.start, end: time, transition: { ...DEFAULT_TRANSITION } },
+    second,
+  );
+  return result;
 }
 
 /** Removes segment `index`. */
 export function removeSegment(segments: readonly Segment[], index: number): Segment[] {
-  void segments;
-  void index;
-  throw new Error('not implemented');
+  return segments.filter((_, i) => i !== index).map(copy);
 }
 
 /** Sets the transition after segment `index` (or after every segment with `all`). */
@@ -55,10 +84,11 @@ export function setTransition(
   index: number | 'all',
   transition: Transition,
 ): Segment[] {
-  void segments;
-  void index;
-  void transition;
-  throw new Error('not implemented');
+  return segments.map((segment, i) =>
+    index === 'all' || i === index
+      ? { ...copy(segment), transition: { ...transition } }
+      : copy(segment),
+  );
 }
 
 /**
@@ -66,8 +96,15 @@ export function setTransition(
  * object starts and ends, other segments' edges, the playhead), or unchanged.
  */
 export function snapTime(time: number, targets: readonly number[], toleranceMs: number): number {
-  void time;
-  void targets;
-  void toleranceMs;
-  throw new Error('not implemented');
+  let best = time;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  // The nearest; of two as near, the first listed.
+  for (const target of targets) {
+    const distance = Math.abs(target - time);
+    if (distance <= toleranceMs && distance < bestDistance) {
+      best = target;
+      bestDistance = distance;
+    }
+  }
+  return best;
 }
