@@ -175,7 +175,7 @@ export class SourcesBar {
     if (this.rescanFrom !== null) return;
     this.rescanFrom = this.statuses ?? [];
     this.rescanButton.disabled = true;
-    call('library.rescan', {})
+    call('sources.rescan', {})
       .then((statuses) => this.setStatuses(statuses))
       .catch((error: unknown) => {
         this.rescanFrom = null;

@@ -463,7 +463,7 @@ export interface IpcContract {
    * cancelled and replaced. Answers at once with the states; progress and
    * the end come as events.
    */
-  'library.rescan': { request: { sources?: LocalSource[] }; response: LocalSourceStatus[] };
+  'sources.rescan': { request: { sources?: LocalSource[] }; response: LocalSourceStatus[] };
   /**
    * Checks both installations for changes cheaply (file sizes, times and
    * folder listings) and updates what changed; nothing happens for one that
@@ -491,7 +491,7 @@ export const IPC_CHANNELS = [
   'dialog.openImportFiles',
   'sources.status',
   'sources.configure',
-  'library.rescan',
+  'sources.rescan',
   'sources.check',
   'dialog.pickFolder',
 ] as const satisfies readonly IpcChannel[];

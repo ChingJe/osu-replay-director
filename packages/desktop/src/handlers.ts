@@ -67,7 +67,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'dialog.openImportFiles': () => context.showOpenDialog(IMPORT_DIALOG_OPTIONS),
     'sources.status': () => library.sources(),
     'sources.configure': (request) => library.configureSource(request),
-    'library.rescan': ({ sources }) => library.rescan(sources),
+    'sources.rescan': ({ sources }) => library.rescan(sources),
     'sources.check': () => library.checkSources(),
     'dialog.pickFolder': ({ title }) => context.pickFolder(title),
   };

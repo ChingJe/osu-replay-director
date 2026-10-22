@@ -101,8 +101,8 @@ describe('local source channels', () => {
     const { handlers, library, context, events } = setup();
     await handlers['sources.status']({});
     await handlers['sources.configure']({ source: 'lazer', mode: 'manual', path: '/l' });
-    await handlers['library.rescan']({});
-    await handlers['library.rescan']({ sources: ['stable'] });
+    await handlers['sources.rescan']({});
+    await handlers['sources.rescan']({ sources: ['stable'] });
     await handlers['sources.check']({});
     expect(await handlers['dialog.pickFolder']({ title: 'Pick' })).toBe('/picked');
     expect(library.sources).toHaveBeenCalledTimes(1);

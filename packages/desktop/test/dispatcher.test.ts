@@ -24,7 +24,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       scannedAt: null,
       counts: { beatmapSets: 0, skins: 0, replays: 0 },
     }),
-    'library.rescan': async () => [],
+    'sources.rescan': async () => [],
     'sources.check': async () => [],
     'dialog.pickFolder': async () => null,
     ...overrides,
@@ -190,9 +190,9 @@ describe('local source channels', () => {
     ]) {
       expect(isValidRequest('sources.configure', request), JSON.stringify(request)).toBe(true);
     }
-    expect(isValidRequest('library.rescan', {})).toBe(true);
-    expect(isValidRequest('library.rescan', { sources: ['lazer'] })).toBe(true);
-    expect(isValidRequest('library.rescan', { sources: ['stable', 'lazer'] })).toBe(true);
+    expect(isValidRequest('sources.rescan', {})).toBe(true);
+    expect(isValidRequest('sources.rescan', { sources: ['lazer'] })).toBe(true);
+    expect(isValidRequest('sources.rescan', { sources: ['stable', 'lazer'] })).toBe(true);
     expect(isValidRequest('sources.status', {})).toBe(true);
     expect(isValidRequest('sources.check', {})).toBe(true);
     expect(isValidRequest('dialog.pickFolder', { title: 'Choose' })).toBe(true);
@@ -219,7 +219,7 @@ describe('local source channels', () => {
       { sources: 'lazer' },
       { sources: ['stable'], force: true },
     ]) {
-      expect(isValidRequest('library.rescan', request), JSON.stringify(request)).toBe(false);
+      expect(isValidRequest('sources.rescan', request), JSON.stringify(request)).toBe(false);
     }
     expect(isValidRequest('sources.check', { now: true })).toBe(false);
     expect(isValidRequest('dialog.pickFolder', {})).toBe(false);

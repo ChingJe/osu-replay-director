@@ -121,7 +121,7 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'dialog.openImportFiles': isEmptyRequest,
   'sources.status': isEmptyRequest,
   'sources.configure': isConfigureRequest,
-  'library.rescan': isRescanRequest,
+  'sources.rescan': isRescanRequest,
   'sources.check': isEmptyRequest,
   'dialog.pickFolder': isTitleRequest,
 };

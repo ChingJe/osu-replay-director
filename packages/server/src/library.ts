@@ -55,7 +55,7 @@ export interface LibraryService {
   sources(): Promise<LocalSourceStatus[]>;
   /** See the `sources.configure` channel; `SOURCE_UNAVAILABLE` without local installations. */
   configureSource(configuration: SourceConfiguration): Promise<LocalSourceStatus>;
-  /** See the `library.rescan` channel. */
+  /** See the `sources.rescan` channel. */
   rescan(sources?: readonly LocalSource[]): Promise<LocalSourceStatus[]>;
   /** See the `sources.check` channel. */
   checkSources(): Promise<LocalSourceStatus[]>;

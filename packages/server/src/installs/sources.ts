@@ -267,7 +267,7 @@ export class LocalSources implements LocalFileResolver {
     return saved;
   }
 
-  /** Reads the given installations (both by default) fully again; see the `library.rescan` channel. */
+  /** Reads the given installations (both by default) fully again; see the `sources.rescan` channel. */
   rescan(sources: readonly LocalSource[] = LOCAL_SOURCES): Promise<LocalSourceStatus[]> {
     return this.track(async () => {
       await this.start();
