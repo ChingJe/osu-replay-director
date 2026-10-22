@@ -1,8 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
+import type { DifficultyPerformance, LibraryLocation, ScoreSnapshot } from '@ord/core';
 import { OrdError } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
 import type { IpcHandlers } from '../src/dispatcher.ts';
+
+const location: LibraryLocation = {
+  path: '/data',
+  defaultPath: '/data',
+  isDefault: true,
+  fixed: false,
+  files: 0,
+  bytes: 0,
+};
+const difficulty: DifficultyPerformance = {
+  starRating: 1,
+  maxCombo: 1,
+  ssPp: 1,
+  timedStars: [],
+  strains: { sectionMs: 400, startTime: 0, skills: {} },
+  calculatorVersion: 'test',
+};
 
 function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
   return {
@@ -33,6 +51,27 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'sources.rescan': async () => [],
     'sources.check': async () => [],
     'dialog.pickFolder': async () => null,
+    'library.delete': async ({ items }) => items.map(({ kind, id }) => ({ kind, id, ok: true })),
+    'shell.showItem': async () => null,
+    'shell.openLibraryFolder': async () => null,
+    'library.location': async () => location,
+    'library.checkMove': async ({ target }) => ({
+      target,
+      problem: null,
+      files: 0,
+      bytes: 0,
+      freeBytes: null,
+    }),
+    'library.move': async ({ target }) => ({ ...location, path: target, isDefault: false }),
+    'library.resetLocation': async () => location,
+    'pp.difficulty': async () => difficulty,
+    'pp.play': async ({ snapshots }) => ({
+      points: snapshots.map(({ time }) => ({ time, starRating: 1, pp: 1 })),
+      finalPp: 1,
+      fcPp: 1,
+      ssPp: 1,
+      calculatorVersion: 'test',
+    }),
     ...overrides,
   };
 }
@@ -230,5 +269,114 @@ describe('local source channels', () => {
     expect(isValidRequest('sources.check', { now: true })).toBe(false);
     expect(isValidRequest('dialog.pickFolder', {})).toBe(false);
     expect(isValidRequest('dialog.pickFolder', { title: 'x'.repeat(201) })).toBe(false);
+  });
+});
+
+describe('library operation and pp channels', () => {
+  const target = process.platform === 'win32' ? 'D:\\Library' : '/mnt/library';
+  const md5 = '0123456789abcdef'.repeat(2);
+  const beatmap = { setId: 'stable:123', md5 };
+  const statistics = {
+    great: 1,
+    ok: 0,
+    meh: 0,
+    miss: 0,
+    largeTickHit: 0,
+    largeTickMiss: 0,
+    smallTickHit: 0,
+    smallTickMiss: 0,
+    sliderTailHit: 0,
+  };
+  const snapshot = (time: number): ScoreSnapshot => ({ time, objects: 1, maxCombo: 1, statistics });
+  const valid: Array<[Parameters<typeof isValidRequest>[0], unknown]> = [
+    ['library.delete', { items: [{ kind: 'replays', id: 'imported:abc' }] }],
+    ['shell.showItem', { kind: 'songs', id: 'stable:12 Artist - Title' }],
+    ['shell.openLibraryFolder', {}],
+    ['library.location', {}],
+    ['library.checkMove', { target }],
+    ['library.move', { target }],
+    ['library.resetLocation', {}],
+    ['pp.difficulty', { beatmap, mods: [] }],
+    [
+      'pp.difficulty',
+      { beatmap, mods: [{ acronym: 'DT', settings: { speed_change: 1.3 } }, { acronym: 'HD' }] },
+    ],
+    ['pp.play', { beatmap, mods: [{ acronym: 'CL' }], snapshots: [snapshot(0), snapshot(0)] }],
+  ];
+
+  it('route every new channel to its handler', async () => {
+    const dispatch = createDispatcher(handlers());
+    for (const [channel, request] of valid) {
+      const result = await dispatch(channel, request);
+      expect(result.ok, `${channel} ${JSON.stringify(request)}`).toBe(true);
+    }
+    expect(await dispatch('library.move', { target })).toEqual({
+      ok: true,
+      value: { ...location, path: target, isDefault: false },
+    });
+  });
+
+  it('reject malformed requests before any handler runs', async () => {
+    const spy = vi.fn();
+    const dispatch = createDispatcher(
+      handlers({ 'library.delete': spy, 'pp.play': spy, 'library.move': spy }),
+    );
+    for (const [channel, request] of [
+      ['library.delete', { items: [] }],
+      ['library.delete', { items: [{ kind: 'maps', id: 'imported:a' }] }],
+      ['library.delete', { items: [{ kind: 'songs', id: 'nope' }] }],
+      ['library.delete', { items: [{ kind: 'songs', id: 'imported:a', extra: 1 }] }],
+      [
+        'library.delete',
+        { items: Array.from({ length: 1001 }, () => ({ kind: 'songs', id: 'imported:a' })) },
+      ],
+      ['library.move', { target: 'relative/folder' }],
+      ['library.move', { target: `${target}\0` }],
+      ['library.move', {}],
+      ['pp.play', { beatmap, mods: [], snapshots: [snapshot(5), snapshot(4)] }],
+      ['pp.play', { beatmap, mods: [], snapshots: [{ ...snapshot(0), objects: -1 }] }],
+      ['pp.play', { beatmap, mods: [], snapshots: [{ ...snapshot(0), time: Number.NaN }] }],
+      [
+        'pp.play',
+        { beatmap, mods: [], snapshots: [{ ...snapshot(0), statistics: { ...statistics, x: 1 } }] },
+      ],
+      ['pp.play', { beatmap, mods: [] }],
+    ] as const) {
+      expect(await dispatch(channel, request), JSON.stringify(request)).toMatchObject({
+        ok: false,
+        error: { code: 'BAD_REQUEST' },
+      });
+    }
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('check the shapes of item keys and pp requests', () => {
+    for (const request of [
+      { kind: 'skins', id: 'builtin:clean' },
+      { kind: 'replays', id: 'lazer:abc' },
+    ]) {
+      expect(isValidRequest('shell.showItem', request)).toBe(true);
+    }
+    for (const request of [{}, { kind: 'songs' }, { id: 'imported:a' }, { kind: 1, id: 'x:y' }]) {
+      expect(isValidRequest('shell.showItem', request), JSON.stringify(request)).toBe(false);
+    }
+    for (const request of [
+      { beatmap, mods: [], extra: 1 },
+      { beatmap: { setId: 'stable:1' }, mods: [] },
+      { beatmap: { setId: 'nope', md5 }, mods: [] },
+      { beatmap: { setId: 'stable:1', md5: md5.toUpperCase() }, mods: [] },
+      { beatmap, mods: 'HD' },
+      { beatmap, mods: [{ acronym: '' }] },
+      { beatmap, mods: [{ acronym: 'H D' }] },
+      { beatmap, mods: [{ acronym: 'DT', settings: { speed_change: null } }] },
+      { beatmap, mods: [{ acronym: 'DT', settings: [] }] },
+      { beatmap, mods: [{ acronym: 'DT', extra: 1 }] },
+      { beatmap, mods: Array.from({ length: 33 }, () => ({ acronym: 'HD' })) },
+    ]) {
+      expect(isValidRequest('pp.difficulty', request), JSON.stringify(request)).toBe(false);
+    }
+    expect(isValidRequest('library.location', { now: 1 })).toBe(false);
+    expect(isValidRequest('library.resetLocation', { target })).toBe(false);
+    expect(isValidRequest('shell.openLibraryFolder', { id: 'x' })).toBe(false);
   });
 });

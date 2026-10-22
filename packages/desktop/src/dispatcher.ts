@@ -5,7 +5,7 @@
  * `BAD_REQUEST` without reaching any handler.
  */
 import path from 'node:path';
-import { isIpcChannel, isLocalSource, isMd5Hex, parseLibraryId } from '@ord/core';
+import { isIpcChannel, isLocalSource, isMd5Hex, isSettingValue, parseLibraryId } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 
@@ -21,6 +21,27 @@ const MAX_IMPORT_PATHS = 1000;
 const MAX_PATH_LENGTH = 32_767;
 /** Longest title accepted for a dialog. */
 const MAX_TITLE_LENGTH = 200;
+/** Most items accepted in one delete request. */
+const MAX_DELETE_ITEMS = 1000;
+/** Most mods accepted in a pp request, and settings per mod; real plays have far fewer. */
+const MAX_MODS = 32;
+const MAX_MOD_SETTINGS = 16;
+/** Most judgement snapshots accepted in one `pp.play` request. */
+const MAX_SNAPSHOTS = 100_000;
+/** The library kinds, as `LibraryKind` lists them. */
+const LIBRARY_KINDS: readonly string[] = ['songs', 'skins', 'replays'];
+/** The fields of `ScoreStatistics`. */
+const STATISTICS_KEYS = [
+  'great',
+  'ok',
+  'meh',
+  'miss',
+  'largeTickHit',
+  'largeTickMiss',
+  'smallTickHit',
+  'smallTickMiss',
+  'sliderTailHit',
+] as const;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -100,6 +121,99 @@ function isTitleRequest(value: unknown): boolean {
   );
 }
 
+/** A library id (`<source>:<id>`, a known source) of an accepted length. */
+function isLibraryId(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.length <= MAX_ID_LENGTH && parseLibraryId(value) !== null
+  );
+}
+
+/** `{ kind, id }`: a library kind and a library id. */
+function isItemKey(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['kind', 'id']) &&
+    typeof value.kind === 'string' &&
+    LIBRARY_KINDS.includes(value.kind) &&
+    isLibraryId(value.id)
+  );
+}
+
+/** `{ items }` with 1 to `MAX_DELETE_ITEMS` item keys. */
+function isDeleteRequest(value: unknown): boolean {
+  if (!hasExactKeys(value, ['items']) || !Array.isArray(value.items)) return false;
+  const { items } = value;
+  return items.length > 0 && items.length <= MAX_DELETE_ITEMS && items.every(isItemKey);
+}
+
+/** `{ target }` with an absolute path. */
+function isTargetRequest(value: unknown): boolean {
+  return hasExactKeys(value, ['target']) && isPath(value.target) && path.isAbsolute(value.target);
+}
+
+/** An `AppliedMod`: an acronym of letters and digits, and optional settings of plain values. */
+function isMod(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  const keys = Reflect.ownKeys(value);
+  if (!keys.every((key) => key === 'acronym' || key === 'settings')) return false;
+  if (typeof value.acronym !== 'string' || !/^[A-Za-z0-9]{1,4}$/.test(value.acronym)) return false;
+  if (!Object.hasOwn(value, 'settings')) return true;
+  const { settings } = value;
+  if (!isPlainObject(settings)) return false;
+  const entries = Reflect.ownKeys(settings);
+  return (
+    entries.length <= MAX_MOD_SETTINGS &&
+    entries.every((key) => typeof key === 'string' && isSettingValue(settings[key]))
+  );
+}
+
+function isCount(value: unknown): boolean {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** A `ScoreSnapshot` with non-negative integer counts and a finite time. */
+function isSnapshot(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['time', 'objects', 'maxCombo', 'statistics']) &&
+    typeof value.time === 'number' &&
+    Number.isFinite(value.time) &&
+    isCount(value.objects) &&
+    isCount(value.maxCombo) &&
+    hasExactKeys(value.statistics, STATISTICS_KEYS) &&
+    STATISTICS_KEYS.every((key) => isCount((value.statistics as Record<string, unknown>)[key]))
+  );
+}
+
+/** The fields of a `pp.difficulty` request: `beatmap` (set id and MD5) and `mods`. */
+function hasBeatmapAndMods(value: Record<string, unknown>): boolean {
+  const { beatmap, mods } = value;
+  return (
+    hasExactKeys(beatmap, ['setId', 'md5']) &&
+    isLibraryId(beatmap.setId) &&
+    isMd5Hex(beatmap.md5) &&
+    Array.isArray(mods) &&
+    mods.length <= MAX_MODS &&
+    mods.every(isMod)
+  );
+}
+
+function isDifficultyPerformanceRequest(value: unknown): boolean {
+  return hasExactKeys(value, ['beatmap', 'mods']) && hasBeatmapAndMods(value);
+}
+
+/** As `pp.difficulty`, plus up to `MAX_SNAPSHOTS` snapshots in non-decreasing time order. */
+function isPlayPerformanceRequest(value: unknown): boolean {
+  if (!hasExactKeys(value, ['beatmap', 'mods', 'snapshots']) || !hasBeatmapAndMods(value)) {
+    return false;
+  }
+  const { snapshots } = value;
+  if (!Array.isArray(snapshots) || snapshots.length > MAX_SNAPSHOTS) return false;
+  if (!snapshots.every(isSnapshot)) return false;
+  return snapshots.every(
+    (snapshot: { time: number }, index) =>
+      index === 0 || snapshot.time >= snapshots[index - 1].time,
+  );
+}
+
 function isPathsRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['paths'])) return false;
   const { paths } = value;
@@ -120,6 +234,15 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'sources.rescan': isRescanRequest,
   'sources.check': isEmptyRequest,
   'dialog.pickFolder': isTitleRequest,
+  'library.delete': isDeleteRequest,
+  'shell.showItem': isItemKey,
+  'shell.openLibraryFolder': isEmptyRequest,
+  'library.location': isEmptyRequest,
+  'library.checkMove': isTargetRequest,
+  'library.move': isTargetRequest,
+  'library.resetLocation': isEmptyRequest,
+  'pp.difficulty': isDifficultyPerformanceRequest,
+  'pp.play': isPlayPerformanceRequest,
 };
 
 /** True when `request` has the shape `channel` expects. */

@@ -91,6 +91,8 @@ export function scanText(progress: ScanProgressEvent | null, source: string): st
       return 'Copying lazer database…';
     case 'lazerRead':
       return `Reading lazer database…${count}`;
+    case 'backgrounds':
+      return `Reading stable backgrounds…${count}`;
   }
 }
 

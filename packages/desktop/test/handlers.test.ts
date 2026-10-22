@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ImportResult, IpcEventName, IpcEvents } from '@ord/core';
 import type { LibraryService } from '@ord/server';
+import { createDispatcher } from '../src/dispatcher.ts';
 import { IMPORT_DIALOG_OPTIONS, changedKinds, createHandlers } from '../src/handlers.ts';
 import type { HandlerContext } from '../src/handlers.ts';
 
@@ -116,6 +117,34 @@ describe('local source channels', () => {
     expect(library.rescan).toHaveBeenNthCalledWith(2, ['stable']);
     expect(library.checkSources).toHaveBeenCalledTimes(1);
     expect(context.pickFolder).toHaveBeenCalledWith('Pick');
+    expect(events).toEqual([]);
+  });
+});
+
+describe('channels not implemented yet', () => {
+  it('answer an INTERNAL "not implemented" error through the dispatcher', async () => {
+    const { handlers, events } = setup();
+    const unexpected = vi.fn();
+    const dispatch = createDispatcher(handlers, unexpected);
+    const beatmap = { setId: 'imported:a', md5: 'a'.repeat(32) };
+    const requests: Array<[string, unknown]> = [
+      ['library.delete', { items: [{ kind: 'songs', id: 'imported:a' }] }],
+      ['shell.showItem', { kind: 'songs', id: 'imported:a' }],
+      ['shell.openLibraryFolder', {}],
+      ['library.location', {}],
+      ['library.checkMove', { target: '/new' }],
+      ['library.move', { target: '/new' }],
+      ['library.resetLocation', {}],
+      ['pp.difficulty', { beatmap, mods: [] }],
+      ['pp.play', { beatmap, mods: [], snapshots: [] }],
+    ];
+    for (const [channel, request] of requests) {
+      expect(await dispatch(channel, request), channel).toEqual({
+        ok: false,
+        error: { code: 'INTERNAL', message: 'Not implemented yet.' },
+      });
+    }
+    expect(unexpected).toHaveBeenCalledTimes(requests.length);
     expect(events).toEqual([]);
   });
 });

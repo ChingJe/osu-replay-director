@@ -1,5 +1,5 @@
 export { dataPaths, resolveCacheDir, resolveDataDir } from './data-dir.ts';
-/** @internal The error type, for the desktop tests that make one. */
+/** The error type with an API error code, for the desktop handlers that raise one. */
 export { OrdError } from './errors.ts';
 export { toIpcError } from './errors.ts';
 export { openLibrary } from './library.ts';

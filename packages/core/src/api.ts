@@ -11,6 +11,20 @@
 
 import type { ReplayCounts } from './replay/types.ts';
 import type { AppliedMod } from './mods.ts';
+import type {
+  DeleteResult,
+  LibraryItemKey,
+  LibraryLocation,
+  MoveCheck,
+  MoveProgress,
+} from './api-operations.ts';
+import type {
+  DifficultyPerformance,
+  DifficultyPerformanceRequest,
+  PerformanceProgress,
+  PlayPerformance,
+  PlayPerformanceRequest,
+} from './api-performance.ts';
 import type { RulesClient } from './types.ts';
 import type { SkinIni } from './skin/skin-ini.ts';
 
@@ -76,6 +90,21 @@ export interface DifficultyInfo {
    * which is out of date if the file was edited outside stable.
    */
   md5: string;
+  /**
+   * Star rating with no mods, computed by the application with osu!'s own calculator (see
+   * `pp.difficulty`), never the value osu! stored. Null until it is computed (it is computed in
+   * the background after a scan or import, see the `library.ppProgress` event; the list then
+   * changes) and when it cannot be (the `.osu` file is missing or unreadable). Absent from
+   * older versions: treat absent like null.
+   */
+  starRating?: number | null;
+  /**
+   * The main BPM with no mods: the tempo whose beat length lasts longest between the first and
+   * the last hit object (osu!lazer's `GetMostCommonBeatLength`), rounded to 2 decimals. For
+   * filtering and sorting; the detail panel shows the range from the parsed `.osu`. Null when
+   * unknown (no uninherited timing point); absent like null.
+   */
+  bpm?: number | null;
 }
 
 export interface BeatmapSetInfo {
@@ -93,6 +122,14 @@ export interface BeatmapSetInfo {
    * Absent when the set is in one source only.
    */
   alsoIn?: string[];
+  /**
+   * When the set was added, in milliseconds since 1970-01-01 UTC: osu!lazer's `DateAdded`; for
+   * stable, the modification time of the set's folder in Songs (stable records no date added,
+   * and the folder's time also changes when the set is edited); for an imported set, when it
+   * was imported (the folder's modification time for sets imported by older versions). Null
+   * when unknown; absent like null.
+   */
+  dateAdded?: number | null;
 }
 
 export interface SkinInfo {
@@ -171,7 +208,34 @@ export interface ReplayInfo {
   maxCombo: number;
   /** The play has no miss and no slider break (the header's "perfect" flag). */
   perfect: boolean;
+  /**
+   * The grade osu!lazer gave the play, from the score data a lazer replay file carries; `F`
+   * for a failed play. Absent for stable replays (the renderer computes their grade from
+   * `counts` and the mods, by stable's rules) and for lazer files without it.
+   */
+  rank?: ReplayRank;
+  /**
+   * Accuracy (0–1) by osu!lazer's formula, from the full judgement statistics a lazer replay
+   * file carries (slider ticks and ends count). Absent for stable replays and lazer files
+   * without the statistics; the renderer then computes it from `counts`.
+   */
+  accuracy?: number;
+  /**
+   * Star rating of the beatmap under the replay's mods, computed like
+   * `DifficultyInfo.starRating`. Null until computed and when the beatmap is not in the
+   * library; absent like null. Filled in when listing, not stored with the replay.
+   */
+  starRating?: number | null;
+  /**
+   * pp of the play by osu!'s current formula, from the header's judgement counts (and the lazer
+   * statistics when present); null like `starRating`. Not what the play was given when it was
+   * set: the formula changes over time.
+   */
+  pp?: number | null;
 }
+
+/** osu!lazer's grades (`ScoreRank`): XH and SH are the silver SS and S (with HD or FL); F is a failed play. */
+export type ReplayRank = 'XH' | 'X' | 'SH' | 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
 
 export type ImportKind = 'beatmapset' | 'skin' | 'replay';
 
@@ -384,7 +448,9 @@ export type ScanPhase =
   /** Copying osu!lazer's database. */
   | 'lazerCopy'
   /** The helper reading the copy (units: as the helper reports them). */
-  | 'lazerRead';
+  | 'lazerRead'
+  /** Reading the background image's name from a `.osu` of each stable set (units: sets). */
+  | 'backgrounds';
 
 // ---------------------------------------------------------------------------
 // Errors and results
@@ -412,6 +478,16 @@ export const API_ERROR_CODES = [
   'SOURCE_UNAVAILABLE',
   'BAD_REQUEST',
   'INTERNAL',
+  /** Asked to delete or change an item of a local osu! installation or a built-in skin. */
+  'READ_ONLY',
+  /** The folder to move the library to is not empty. */
+  'TARGET_NOT_EMPTY',
+  /** The drive to move the library to has too little free space. */
+  'NO_SPACE',
+  /** The library is being moved; try again when the move has ended. */
+  'LIBRARY_MOVING',
+  /** The helper program that computes star ratings and pp is missing or does not work. */
+  'HELPER_UNAVAILABLE',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -484,6 +560,44 @@ export interface IpcContract {
   'sources.check': { request: EmptyRequest; response: LocalSourceStatus[] };
   /** Shows a folder picker; resolves to the chosen folder, or null when cancelled. */
   'dialog.pickFolder': { request: { title: string }; response: string | null };
+  /**
+   * Deletes imported items (at most 1,000): beatmap sets and skins with their folders, replays
+   * with their files, moved to the system's trash. One result per item, in the same order; the
+   * others are deleted even when one fails. Replays of a deleted beatmap set are kept (they are
+   * then listed without a beatmap). Sends `library.changed` for the kinds that changed.
+   */
+  'library.delete': { request: { items: LibraryItemKey[] }; response: DeleteResult[] };
+  /**
+   * Shows an item in the system's file manager: a set's or skin's folder, a replay's file.
+   * Only for imported and stable items; a lazer item (its files have hashed names) or a
+   * built-in skin fails with BAD_REQUEST. The path is never sent to the renderer.
+   */
+  'shell.showItem': { request: LibraryItemKey; response: null };
+  /** Opens the library folder in the system's file manager. */
+  'shell.openLibraryFolder': { request: EmptyRequest; response: null };
+  /** Where the library is stored, and how much it holds. */
+  'library.location': { request: EmptyRequest; response: LibraryLocation };
+  /** Checks whether the library can move to `target` (an absolute path); changes nothing. */
+  'library.checkMove': { request: { target: string }; response: MoveCheck };
+  /**
+   * Moves the library to `target` (an absolute path to an empty or new folder): stops playback
+   * and imports, copies and verifies every file, switches to the new folder, then removes the
+   * old files. On any failure the copy is removed and the library stays where it was. Answers
+   * when done; progress comes as `library.moveProgress` events. Fails with the code of the
+   * first problem `library.checkMove` would report (`TARGET_NOT_EMPTY`, `NO_SPACE`, otherwise
+   * BAD_REQUEST), `LIBRARY_MOVING`, or `IN_USE`. Other channels that change or list the library
+   * fail with `LIBRARY_MOVING` while it runs.
+   */
+  'library.move': { request: { target: string }; response: LibraryLocation };
+  /** Moves the library back to the default folder, like `library.move`; nothing when it is there. */
+  'library.resetLocation': { request: EmptyRequest; response: LibraryLocation };
+  /**
+   * Star rating, SS pp, strain graph and the build-up of the star rating of a difficulty under
+   * some mods. NOT_FOUND for a set or MD5 not in the library; HELPER_UNAVAILABLE.
+   */
+  'pp.difficulty': { request: DifficultyPerformanceRequest; response: DifficultyPerformance };
+  /** pp over time of a play given as judgement snapshots, with its final and FC pp; errors as `pp.difficulty`. */
+  'pp.play': { request: PlayPerformanceRequest; response: PlayPerformance };
 }
 
 export type IpcChannel = keyof IpcContract;
@@ -505,6 +619,15 @@ export const IPC_CHANNELS = [
   'sources.rescan',
   'sources.check',
   'dialog.pickFolder',
+  'library.delete',
+  'shell.showItem',
+  'shell.openLibraryFolder',
+  'library.location',
+  'library.checkMove',
+  'library.move',
+  'library.resetLocation',
+  'pp.difficulty',
+  'pp.play',
 ] as const satisfies readonly IpcChannel[];
 
 // Fails to compile when a channel is added to IpcContract but not to IPC_CHANNELS.
@@ -531,6 +654,10 @@ export interface IpcEvents {
   'library.scanProgress': { source: LocalSource; phase: ScanPhase; done: number; total: number };
   /** The state of a local installation changed (a scan started, ended or failed; new settings). */
   'sources.changed': { statuses: LocalSourceStatus[] };
+  /** Progress of `library.move` or `library.resetLocation`. */
+  'library.moveProgress': MoveProgress;
+  /** Progress of computing the library's star ratings and pp in the background. */
+  'library.ppProgress': PerformanceProgress;
 }
 
 export type IpcEventName = keyof IpcEvents;
@@ -540,6 +667,8 @@ export const IPC_EVENTS = [
   'library.changed',
   'library.scanProgress',
   'sources.changed',
+  'library.moveProgress',
+  'library.ppProgress',
 ] as const satisfies readonly IpcEventName[];
 
 // Fails to compile when an event is added to IpcEvents but not to IPC_EVENTS.

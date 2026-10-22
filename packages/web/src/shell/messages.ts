@@ -19,6 +19,11 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   BAD_REQUEST: 'The request was malformed.',
   IN_USE: 'The files are in use (for example by a playing beatmap). Close it and try again.',
   INTERNAL: 'Something went wrong in the application.',
+  READ_ONLY: 'Items from an osu! folder are read-only and cannot be changed here.',
+  TARGET_NOT_EMPTY: 'The destination folder must be empty.',
+  NO_SPACE: 'There is not enough free space at the destination.',
+  LIBRARY_MOVING: 'The library is being moved. Try again when the move has finished.',
+  HELPER_UNAVAILABLE: 'Star ratings and pp cannot be computed: the helper program is missing.',
 };
 
 /** Turns any failure into a message for the user. */

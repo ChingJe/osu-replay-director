@@ -5,6 +5,7 @@
  * without either.
  */
 import type { AppInfo, ImportResult, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
+import { OrdError } from '@ord/server';
 import type { LibraryService } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 
@@ -47,6 +48,14 @@ export function changedKinds(results: readonly ImportResult[]): LibraryKind[] {
   return kinds;
 }
 
+/**
+ * The answer of a channel whose contract is fixed but whose work is not written yet: an
+ * `INTERNAL` error the page reports like any other failure.
+ */
+async function notImplemented(): Promise<never> {
+  throw new OrdError('INTERNAL', 'Not implemented yet.');
+}
+
 export function createHandlers(context: HandlerContext): IpcHandlers {
   const { library } = context;
   return {
@@ -70,5 +79,14 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'sources.rescan': ({ sources }) => library.rescan(sources),
     'sources.check': () => library.checkSources(),
     'dialog.pickFolder': ({ title }) => context.pickFolder(title),
+    'library.delete': notImplemented,
+    'shell.showItem': notImplemented,
+    'shell.openLibraryFolder': notImplemented,
+    'library.location': notImplemented,
+    'library.checkMove': notImplemented,
+    'library.move': notImplemented,
+    'library.resetLocation': notImplemented,
+    'pp.difficulty': notImplemented,
+    'pp.play': notImplemented,
   };
 }

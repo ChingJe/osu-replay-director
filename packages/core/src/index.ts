@@ -7,6 +7,8 @@ export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
 export * from './skin/skin-ini.ts';
 export { fileIndexKey, foldName } from './file-names.ts';
 export type * from './api.ts';
+export type * from './api-operations.ts';
+export type * from './api-performance.ts';
 export {
   DEFAULT_SKIN_ID,
   LOCAL_SOURCES,
