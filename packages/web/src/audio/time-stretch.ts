@@ -12,13 +12,17 @@
  * continuation of frame k - 1 (the part of the source that would follow it
  * unchanged), with a preference for the ideal position. Matching waveforms
  * are added in phase, which is what keeps tones clean. Each frame may thus
- * be up to `SEARCH_SECONDS` off; on average the output stays within a few
- * ms of the ideal timing, and it never drifts, since every frame's ideal
- * position is computed from its index.
+ * be up to `SEARCH_SECONDS` of source time off, which is
+ * `SEARCH_SECONDS / rate` of real time (32 ms at a quarter speed); on
+ * average the output stays within a few ms of the ideal timing, and it
+ * never drifts, since every frame's ideal position is computed from its
+ * index.
  *
  * The search runs on a mono, decimated copy of the source (computed once per
  * source and cached) and is then refined around the best match at the full
- * rate, which makes it about twenty times cheaper than a full search.
+ * rate, which makes it about twenty times cheaper than a full search. The
+ * preference for the ideal position applies to that coarse search only; the
+ * refinement, a few samples either way, takes the best match as it is.
  *
  * Everything here works on plain `Float32Array`s, so the same code serves
  * real-time playback (rendered a little at a time) and offline rendering.
@@ -26,11 +30,12 @@
 
 /** Length of a frame. Long enough for low notes, short enough not to smear beats. */
 const FRAME_SECONDS = 0.04;
-/** How far a frame may be moved from its ideal position to find the best match. */
+/** How far a frame may be moved from its ideal position, in source time. */
 const SEARCH_SECONDS = 0.008;
 /**
  * Penalty on the normalised similarity (-1..1) of a candidate at the edge
- * of the search range, falling off quadratically towards its centre.
+ * of the search range, falling off quadratically towards its centre. Used
+ * by the coarse search only, not by the refinement around its result.
  * Without it, the best match tends to be the natural continuation itself,
  * which lies ahead of the ideal position when slowing down and behind it
  * when speeding up: the output would run constantly early or late by up to
