@@ -21,6 +21,8 @@ import type { LocalSources, SourceConfiguration } from './installs/sources.ts';
 import { ReplayLibrary } from './library/replays.ts';
 import { BuiltinSkinLibrary, SkinLibrary } from './library/skins.ts';
 import { SongLibrary } from './library/songs.ts';
+import { withPerformance } from './performance/library-hook.ts';
+import type { PerformanceService } from './performance/service.ts';
 
 /**
  * Access to the library: the imported beatmap sets, skins and replays, the
@@ -93,6 +95,8 @@ export interface LibraryOptions {
   onChange?: () => void;
   /** The local osu! installations to list along with the imported items (started by the caller). */
   local?: LocalSources | null;
+  /** Adds the computed star ratings and pp to the lists (see `performance/library-hook.ts`). */
+  performance?: PerformanceService | null;
 }
 
 const consoleLogger: LibraryLogger = {
@@ -184,7 +188,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     return local;
   };
 
-  return {
+  const library: LibraryService = {
     listBeatmapSets: async () =>
       mergeBeatmapSets([
         songs.list().map((set) => ({ ...set, id: importedId(set.id) })),
@@ -249,6 +253,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       return results;
     },
   };
+  return withPerformance(library, options.performance ?? null);
 }
 
 /** The library id of the imported item stored under `name` (its folder, or a replay's id). */

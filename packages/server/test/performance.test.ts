@@ -1,0 +1,616 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type {
+  AppliedMod,
+  BeatmapSetInfo,
+  DifficultyInfo,
+  LibraryKind,
+  PerformanceProgress,
+  ReplayInfo,
+} from '@ord/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { LAZER_VERSION, osrFile } from '../../../test-support/osr.ts';
+import { HelperError } from '../src/helper/client.ts';
+import type { PpScore } from '../src/helper/protocol.ts';
+import { PerformanceService } from '../src/performance/service.ts';
+import type { PerformanceHelper, PerformanceOptions } from '../src/performance/service.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+let root: string;
+let services: PerformanceService[];
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  services = [];
+});
+
+afterEach(async () => {
+  await Promise.all(services.map((service) => service.close()));
+  await removeTempRoot(root);
+});
+
+const md5 = (n: number): string => n.toString(16).padStart(32, '0');
+
+function difficulty(n: number, objectCount = 10): DifficultyInfo {
+  return {
+    filename: `${n}.osu`,
+    version: `Diff ${n}`,
+    title: 'Song',
+    artist: 'Artist',
+    creator: 'Mapper',
+    cs: 4,
+    ar: 9,
+    od: 8,
+    hp: 5,
+    lengthMs: 60_000,
+    objectCount,
+    audio: null,
+    previewTime: -1,
+    background: null,
+    md5: md5(n),
+  };
+}
+
+function set(id: string, difficulties: DifficultyInfo[], alsoIn?: string[]): BeatmapSetInfo {
+  return {
+    id,
+    title: 'Song',
+    artist: 'Artist',
+    creator: 'Mapper',
+    difficulties,
+    ...(alsoIn && { alsoIn }),
+  };
+}
+
+function replay(
+  id: string,
+  beatmap: number | null,
+  overrides: Partial<ReplayInfo> = {},
+): ReplayInfo {
+  return {
+    id,
+    fileName: `${id}.osr`,
+    beatmapMd5: beatmap === null ? null : md5(beatmap),
+    playerName: 'player',
+    client: 'stable',
+    version: 20260101,
+    mods: [{ acronym: 'HD' }, { acronym: 'CL' }],
+    timestamp: 0,
+    counts: { n300: 8, n100: 1, n50: 0, geki: 0, katu: 0, miss: 1 },
+    score: 123_456,
+    maxCombo: 7,
+    perfect: false,
+    ...overrides,
+  };
+}
+
+/** A helper that computes made-up values: the star rating is the beatmap's number. */
+class FakeHelper implements PerformanceHelper {
+  version = '2026.1.0';
+  calls: { method: string; params: unknown }[] = [];
+  failWith: HelperError | null = null;
+  /** Files (by name) answered with this error code. */
+  errors = new Map<string, string>();
+
+  #number(file: string): number {
+    return Number(path.basename(file, '.osu'));
+  }
+
+  #item<T>(file: string, value: () => T) {
+    const code = this.errors.get(path.basename(file));
+    return code
+      ? { ok: false as const, error: { code: code as 'INTERNAL', message: code } }
+      : { ok: true as const, ...value() };
+  }
+
+  async ppInfo() {
+    this.calls.push({ method: 'pp.info', params: {} });
+    if (this.failWith) throw this.failWith;
+    return { calculatorVersion: this.version };
+  }
+
+  ppStars: PerformanceHelper['ppStars'] = async (params, options) => {
+    this.calls.push({ method: 'pp.stars', params });
+    if (this.failWith) throw this.failWith;
+    params.beatmaps.forEach((_, index) =>
+      options?.onProgress?.({
+        requestId: 1,
+        done: index + 1,
+        total: params.beatmaps.length,
+        phase: 'stars',
+      }),
+    );
+    return {
+      calculatorVersion: this.version,
+      results: params.beatmaps.map((beatmap) =>
+        this.#item(beatmap.path, () => ({ starRating: this.#number(beatmap.path), maxCombo: 100 })),
+      ),
+    };
+  };
+
+  ppScores: PerformanceHelper['ppScores'] = async (params) => {
+    this.calls.push({ method: 'pp.scores', params });
+    if (this.failWith) throw this.failWith;
+    return {
+      calculatorVersion: this.version,
+      results: params.scores.map((score) =>
+        this.#item(score.path, () => ({
+          starRating: this.#number(score.path) + 0.5,
+          pp: 100 + score.statistics.great,
+        })),
+      ),
+    };
+  };
+
+  ppDifficulty: PerformanceHelper['ppDifficulty'] = async (params) => {
+    this.calls.push({ method: 'pp.difficulty', params });
+    if (this.failWith) throw this.failWith;
+    return {
+      starRating: 1,
+      maxCombo: 1,
+      ssPp: 1,
+      timedStars: [],
+      strains: { sectionMs: 400, startTime: 0, skills: {} },
+      calculatorVersion: this.version,
+    };
+  };
+
+  ppPlay: PerformanceHelper['ppPlay'] = async (params) => {
+    this.calls.push({ method: 'pp.play', params });
+    if (this.failWith) throw this.failWith;
+    return { points: [], finalPp: 0, fcPp: 0, ssPp: 1, calculatorVersion: this.version };
+  };
+
+  methods(): string[] {
+    return this.calls.map((call) => call.method);
+  }
+}
+
+interface Harness {
+  service: PerformanceService;
+  helper: FakeHelper;
+  progress: PerformanceProgress[];
+  changes: LibraryKind[][];
+  logs: string[];
+  clock: { now: number };
+  lists: { sets: BeatmapSetInfo[]; replays: ReplayInfo[] };
+}
+
+/**
+ * A service over made-up lists. `ord://<source>/songs/<set>/<n>.osu` resolves to `<root>/<n>.osu`
+ * for every set in `files` (all sets by default); replays resolve to `<root>/<id>.osr`.
+ */
+function harness(
+  lists: { sets: BeatmapSetInfo[]; replays: ReplayInfo[] },
+  options: Partial<PerformanceOptions> & { helper?: FakeHelper; files?: string[] } = {},
+): Harness {
+  const helper = options.helper ?? new FakeHelper();
+  const progress: PerformanceProgress[] = [];
+  const changes: LibraryKind[][] = [];
+  const logs: string[] = [];
+  const clock = { now: 0 };
+  const service = new PerformanceService({
+    helper,
+    cacheFile: path.join(root, 'cache', 'performance.json'),
+    resolveFile: async (url) => {
+      const match = /^ord:\/\/\w+\/(songs|replays)\/([^/]+)(?:\/(.+))?$/.exec(url);
+      if (!match) return null;
+      const [, kind, id, file] = match;
+      if (kind === 'replays') return path.join(root, decodeURIComponent(id!));
+      const setId = `${url.split('/')[2]}:${decodeURIComponent(id!)}`;
+      if (options.files && !options.files.includes(setId)) return null;
+      return path.join(root, decodeURIComponent(file!));
+    },
+    onProgress: (update) => progress.push(update),
+    onChange: (kinds) => changes.push(kinds),
+    log: (message) => logs.push(message),
+    now: () => clock.now,
+    ...options,
+  });
+  services.push(service);
+  service.attach({
+    listBeatmapSets: async () => lists.sets,
+    listReplays: async () => lists.replays,
+  });
+  return { service, helper, progress, changes, logs, clock, lists };
+}
+
+async function run(h: Harness): Promise<void> {
+  h.service.update();
+  await h.service.idle();
+}
+
+describe('PerformanceService', () => {
+  it('computes every difficulty, then every replay, and adds the values to the lists', async () => {
+    const lists = {
+      sets: [set('stable:a', [difficulty(3), difficulty(5)]), set('imported:b', [difficulty(7)])],
+      replays: [replay('stable:r1', 5), replay('imported:r2', 9), replay('stable:r3', null)],
+    };
+    const h = harness(lists);
+    expect(
+      (await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties[0]!.starRating,
+    ).toBeNull();
+    await run(h);
+    expect(h.helper.methods()).toEqual(['pp.info', 'pp.stars', 'pp.scores']);
+    const sets = await h.service.annotateBeatmapSets(lists.sets);
+    expect(sets.flatMap((s) => s.difficulties.map((d) => d.starRating))).toEqual([3, 5, 7]);
+    const replays = await h.service.annotateReplays(lists.replays);
+    // r2's beatmap is not in the library and r3 has none: nothing is computed for them.
+    expect(replays.map((r) => [r.starRating, r.pp])).toEqual([
+      [5.5, 108],
+      [null, null],
+      [null, null],
+    ]);
+    // The inputs are left unchanged.
+    expect(lists.sets[0]!.difficulties[0]).not.toHaveProperty('starRating');
+  });
+
+  it('sends a stable replay as its header and total score, without ScoreV2', async () => {
+    const lists = {
+      sets: [set('stable:a', [difficulty(4)])],
+      replays: [
+        replay('stable:r1', 4),
+        replay('stable:r2', 4, { mods: [{ acronym: 'CL' }, { acronym: 'SV2' }] }),
+      ],
+    };
+    const h = harness(lists);
+    await run(h);
+    const scores = (
+      h.helper.calls.find((call) => call.method === 'pp.scores')!.params as { scores: PpScore[] }
+    ).scores;
+    expect(scores[0]).toEqual({
+      path: path.join(root, '4.osu'),
+      mods: [{ acronym: 'HD' }, { acronym: 'CL' }],
+      maxCombo: 7,
+      statistics: {
+        great: 8,
+        ok: 1,
+        meh: 0,
+        miss: 1,
+        largeTickHit: 0,
+        largeTickMiss: 0,
+        smallTickHit: 0,
+        smallTickMiss: 0,
+        sliderTailHit: 0,
+      },
+      legacyTotalScore: 123_456,
+    });
+    expect(scores[1]).not.toHaveProperty('legacyTotalScore');
+  });
+
+  it("reads a lazer replay's statistics from its file", async () => {
+    const statistics = {
+      great: 30,
+      ok: 2,
+      miss: 1,
+      large_tick_hit: 12,
+      large_tick_miss: 1,
+      slider_tail_hit: 9,
+    };
+    const mods: AppliedMod[] = [{ acronym: 'DT', settings: { speed_change: 1.3 } }];
+    await writeFile(
+      path.join(root, 'r1.osr'),
+      osrFile({
+        version: LAZER_VERSION,
+        lazer: {
+          onlineId: null,
+          mods,
+          statistics,
+          maximumStatistics: {},
+          clientVersion: '',
+          rank: 'A',
+          userId: null,
+          totalScoreWithoutMods: null,
+          pauses: [],
+        },
+      }),
+    );
+    // A lazer replay file without score data can never be computed; one that is missing, later.
+    await writeFile(path.join(root, 'r2.osr'), osrFile({ version: LAZER_VERSION }));
+    const lazer = { client: 'lazer' as const, mods, rank: 'A' as const };
+    const lists = {
+      sets: [set('lazer:a', [difficulty(6, 33)])],
+      replays: [
+        replay('lazer:r1', 6, lazer),
+        replay('lazer:r2', 6, lazer),
+        replay('lazer:r3', 6, lazer),
+      ],
+    };
+    const h = harness(lists);
+    await run(h);
+    const scores = (
+      h.helper.calls.find((call) => call.method === 'pp.scores')!.params as { scores: PpScore[] }
+    ).scores;
+    expect(scores).toEqual([
+      {
+        path: path.join(root, '6.osu'),
+        mods,
+        maxCombo: 7,
+        statistics: {
+          great: 30,
+          ok: 2,
+          meh: 0,
+          miss: 1,
+          largeTickHit: 12,
+          largeTickMiss: 1,
+          smallTickHit: 0,
+          smallTickMiss: 0,
+          sliderTailHit: 9,
+        },
+      },
+    ]);
+    expect((await h.service.annotateReplays(lists.replays)).map((r) => r.pp)).toEqual([
+      130,
+      null,
+      null,
+    ]);
+    h.helper.calls = [];
+    await run(h);
+    // Only the missing file is tried again.
+    expect(h.helper.methods()).toEqual(['pp.info']);
+  });
+
+  it('gives unfinished plays a star rating but no pp', async () => {
+    const lists = {
+      sets: [set('stable:a', [difficulty(2, 10)]), set('lazer:b', [difficulty(3, 10)])],
+      replays: [
+        // 9 judgements of 10 objects: the play ended early.
+        replay('stable:r1', 2, { counts: { n300: 8, n100: 0, n50: 0, geki: 0, katu: 0, miss: 1 } }),
+        replay('stable:r2', 2),
+        // lazer's grade decides when there is one.
+        replay('stable:r3', 3, { rank: 'F' }),
+        replay('stable:r4', 3, {
+          rank: 'B',
+          counts: { n300: 1, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
+        }),
+      ],
+    };
+    const h = harness(lists);
+    await run(h);
+    const replays = await h.service.annotateReplays(lists.replays);
+    expect(replays.map((r) => [r.starRating, r.pp])).toEqual([
+      [2.5, null],
+      [2.5, 108],
+      [3.5, null],
+      [3.5, 101],
+    ]);
+  });
+
+  it('keeps the values in the cache folder, under the calculator version', async () => {
+    const lists = { sets: [set('stable:a', [difficulty(3)])], replays: [replay('stable:r1', 3)] };
+    const first = harness(lists);
+    await run(first);
+    await first.service.close();
+    const saved = JSON.parse(await readFile(path.join(root, 'cache', 'performance.json'), 'utf8'));
+    expect(saved).toMatchObject({
+      format: 1,
+      calculatorVersion: '2026.1.0',
+      stars: { [md5(3)]: [3, 100] },
+      scores: { r1: [3.5, 108] },
+    });
+
+    const second = harness(lists);
+    expect((await second.service.annotateReplays(lists.replays))[0]!.pp).toBe(108);
+    await run(second);
+    expect(second.helper.methods()).toEqual(['pp.info']);
+
+    // Another calculator: everything is computed again, and the lists are told at once.
+    const helper = new FakeHelper();
+    helper.version = '2027.1.0';
+    const third = harness(lists, { helper });
+    third.service.update();
+    await third.service.idle();
+    expect(third.helper.methods()).toEqual(['pp.info', 'pp.stars', 'pp.scores']);
+    expect(third.changes[0]).toEqual(['songs', 'replays']);
+  });
+
+  it('ignores a cache file it cannot read', async () => {
+    const lists = { sets: [set('stable:a', [difficulty(3)])], replays: [] };
+    const h = harness(lists, { cacheFile: path.join(root, 'broken.json') });
+    await writeFile(path.join(root, 'broken.json'), '{ not json');
+    await run(h);
+    expect((await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties[0]!.starRating).toBe(
+      3,
+    );
+  });
+
+  it('remembers beatmaps that cannot be computed, and tries missing files again', async () => {
+    const lists = {
+      sets: [set('stable:a', [difficulty(1), difficulty(2), difficulty(3)])],
+      replays: [replay('stable:r1', 1)],
+    };
+    const h = harness(lists);
+    h.helper.errors.set('1.osu', 'INVALID_BEATMAP');
+    h.helper.errors.set('2.osu', 'NOT_FOUND');
+    await run(h);
+    expect(
+      (await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties.map((d) => d.starRating),
+    ).toEqual([null, null, 3]);
+    // No replay of an uncomputable beatmap is sent.
+    expect(h.helper.methods()).toEqual(['pp.info', 'pp.stars']);
+    h.helper.calls = [];
+    h.helper.errors.clear();
+    await run(h);
+    expect(h.helper.calls[1]!.params).toEqual({
+      beatmaps: [{ path: path.join(root, '2.osu'), mods: [] }],
+    });
+
+    // Files that are gone are tried again too, and logged once per run.
+    const gone = harness(
+      { sets: [set('stable:z', [difficulty(1), difficulty(2)])], replays: [] },
+      { files: [], cacheFile: path.join(root, 'other-cache.json') },
+    );
+    await run(gone);
+    expect(gone.logs).toEqual(['2 beatmap files were not found; tried again next time']);
+    expect(gone.helper.methods()).toEqual(['pp.info']);
+  });
+
+  it('finds the file through the other sources of a merged set', async () => {
+    const lists = {
+      sets: [set('imported:a', [difficulty(8)], ['stable:a', 'lazer:a'])],
+      replays: [],
+    };
+    const h = harness(lists, { files: ['lazer:a'] });
+    await run(h);
+    expect((await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties[0]!.starRating).toBe(
+      8,
+    );
+  });
+
+  it('paces the progress and change events', async () => {
+    const lists = {
+      sets: [
+        set(
+          'stable:a',
+          Array.from({ length: 10 }, (_, i) => difficulty(i + 1)),
+        ),
+      ],
+      replays: [],
+    };
+    const h = harness(lists, { batchSize: 2 });
+    const stars = h.helper.ppStars;
+    // Each batch takes 100 ms of the clock; values come in every batch.
+    h.helper.ppStars = async (params, options) => {
+      h.clock.now += 100;
+      return stars(params, options);
+    };
+    await run(h);
+    const times = h.progress.map((p) => p.done);
+    expect(h.progress[0]).toEqual({ phase: 'difficulties', done: 0, total: 10 });
+    expect(h.progress.at(-1)).toEqual({ phase: 'difficulties', done: 10, total: 10 });
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    // 500 ms in all: progress at most every 250 ms, plus the first and the last.
+    expect(h.progress.length).toBeLessThanOrEqual(4);
+    // Less than 5 s: one change, at the end of the phase.
+    expect(h.changes).toEqual([['songs']]);
+  });
+
+  it('reports changes at most every 5 seconds while a phase runs', async () => {
+    const lists = {
+      sets: [
+        set(
+          'stable:a',
+          Array.from({ length: 12 }, (_, i) => difficulty(i + 1)),
+        ),
+      ],
+      replays: [],
+    };
+    const h = harness(lists, { batchSize: 1 });
+    const stars = h.helper.ppStars;
+    h.helper.ppStars = async (params, options) => {
+      h.clock.now += 1_000;
+      return stars(params, options);
+    };
+    await run(h);
+    // 12 s: changes after 5 s and 10 s, and the last one at the end.
+    expect(h.changes).toEqual([['songs'], ['songs'], ['songs']]);
+  });
+
+  it('stays quiet without a helper, and logs it once', async () => {
+    const lists = { sets: [set('stable:a', [difficulty(1)])], replays: [] };
+    const h = harness(lists);
+    h.helper.failWith = new HelperError('UNAVAILABLE', 'missing');
+    await run(h);
+    await run(h);
+    expect(h.progress).toEqual([]);
+    expect(h.logs).toHaveLength(1);
+    h.helper.failWith = null;
+    await run(h);
+    expect((await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties[0]!.starRating).toBe(
+      1,
+    );
+  });
+
+  it('ends a phase when the helper stops working', async () => {
+    const lists = {
+      sets: [set('stable:a', [difficulty(1), difficulty(2), difficulty(3)])],
+      replays: [],
+    };
+    const h = harness(lists, { batchSize: 1 });
+    const stars = h.helper.ppStars;
+    let calls = 0;
+    h.helper.ppStars = async (params, options) => {
+      if (++calls === 2) throw new HelperError('EXITED', 'crashed');
+      return stars(params, options);
+    };
+    await run(h);
+    expect(h.progress.at(-1)).toEqual({ phase: 'difficulties', done: 3, total: 3 });
+    expect(h.changes).toEqual([['songs']]);
+    await run(h);
+    expect(
+      (await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties.map((d) => d.starRating),
+    ).toEqual([1, 2, 3]);
+  });
+
+  it('runs again when the library changes during a run', async () => {
+    const lists = { sets: [set('stable:a', [difficulty(1)])], replays: [] as ReplayInfo[] };
+    const h = harness(lists);
+    const stars = h.helper.ppStars;
+    let first = true;
+    // The library gains a set while the first star ratings are computed.
+    h.helper.ppStars = async (params, options) => {
+      if (first) {
+        first = false;
+        lists.sets = [...lists.sets, set('stable:b', [difficulty(2)])];
+        h.service.update();
+      }
+      return stars(params, options);
+    };
+    await run(h);
+    expect(h.helper.methods().filter((m) => m === 'pp.stars')).toHaveLength(2);
+    expect(
+      (await h.service.annotateBeatmapSets(lists.sets)).map((s) => s.difficulties[0]!.starRating),
+    ).toEqual([1, 2]);
+  });
+
+  describe('pp.difficulty and pp.play', () => {
+    const request = { beatmap: { setId: 'stable:a', md5: md5(4) }, mods: [{ acronym: 'DT' }] };
+    const lists = () => ({ sets: [set('imported:x', [difficulty(4)], ['stable:a'])], replays: [] });
+
+    it('find the file of a difficulty by its set and MD5', async () => {
+      const h = harness(lists());
+      await h.service.difficulty(request);
+      await h.service.play({ ...request, snapshots: [] });
+      expect(h.helper.calls.map((call) => call.params)).toEqual([
+        { path: path.join(root, '4.osu'), mods: [{ acronym: 'DT' }] },
+        { path: path.join(root, '4.osu'), mods: [{ acronym: 'DT' }], snapshots: [] },
+      ]);
+    });
+
+    it('fail with NOT_FOUND for a difficulty not in the library', async () => {
+      const h = harness(lists());
+      for (const beatmap of [
+        { setId: 'stable:a', md5: md5(5) },
+        { setId: 'stable:zz', md5: md5(4) },
+      ]) {
+        await expect(h.service.difficulty({ ...request, beatmap })).rejects.toMatchObject({
+          code: 'NOT_FOUND',
+        });
+      }
+      const missing = harness(lists(), { files: [] });
+      await expect(missing.service.play({ ...request, snapshots: [] })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    });
+
+    it("turn the helper's errors into the page's", async () => {
+      const h = harness(lists());
+      const cases: [string, string][] = [
+        ['UNAVAILABLE', 'HELPER_UNAVAILABLE'],
+        ['EXITED', 'HELPER_UNAVAILABLE'],
+        ['NOT_FOUND', 'NOT_FOUND'],
+        ['BAD_REQUEST', 'BAD_REQUEST'],
+        ['INVALID_BEATMAP', 'INTERNAL'],
+        ['TIMEOUT', 'INTERNAL'],
+      ];
+      for (const [code, expected] of cases) {
+        h.helper.failWith = new HelperError(code as 'INTERNAL', `/secret/path: ${code}`);
+        const error = (await h.service.difficulty(request).catch((e: unknown) => e)) as Error & {
+          code: string;
+        };
+        expect(error).toMatchObject({ name: 'OrdError', code: expected });
+        expect(error.message).not.toContain('/secret/path');
+      }
+    });
+  });
+});

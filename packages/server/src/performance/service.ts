@@ -1,0 +1,510 @@
+/**
+ * Star ratings and pp of the library, computed by the .NET helper with osu!'s own calculators.
+ *
+ * In the background (after `update`, which the application calls once the library is open and
+ * whenever a scan or an import changed it), every difficulty's star rating with no mods is
+ * computed, then every replay's star rating under its mods and its pp; the values are kept in
+ * the cache folder (see `cache.ts`) and added to the lists when they are listed. The player's
+ * `pp.difficulty` and `pp.play` go to the helper directly.
+ *
+ * Without the helper nothing is computed and the values stay null; the next `update` tries
+ * again.
+ */
+import { ordUrl, parseLibraryId, parseOsr, replayUrl } from '@ord/core';
+import type {
+  BeatmapKey,
+  BeatmapSetInfo,
+  DifficultyPerformance,
+  DifficultyPerformanceRequest,
+  LibraryKind,
+  PerformanceProgress,
+  PlayPerformance,
+  PlayPerformanceRequest,
+  ReplayInfo,
+} from '@ord/core';
+import { OrdError } from '../errors.ts';
+import type { HelperClient } from '../helper/client.ts';
+import { HelperError } from '../helper/client.ts';
+import type { PpScore } from '../helper/protocol.ts';
+import { readReplayFile } from '../import/replay-file.ts';
+import { PerformanceCache } from './cache.ts';
+import type { ScoreValue } from './cache.ts';
+import { headerStatistics, isUnfinishedPlay, lazerStatistics, legacyTotalScore } from './inputs.ts';
+import { PhaseReporter } from './reporter.ts';
+
+/** The helper's methods the service uses. */
+export type PerformanceHelper = Pick<
+  HelperClient,
+  'ppInfo' | 'ppStars' | 'ppScores' | 'ppDifficulty' | 'ppPlay'
+>;
+
+/** The library's lists without the computed values (the library hands them over, see `attach`). */
+export interface PerformanceLists {
+  listBeatmapSets(): Promise<BeatmapSetInfo[]>;
+  listReplays(): Promise<ReplayInfo[]>;
+}
+
+export interface PerformanceOptions {
+  helper: PerformanceHelper;
+  /** Where the computed values are kept (a file in the cache folder). */
+  cacheFile: string;
+  /** The file an `ord://` URL names, or null when there is none (see `resolveOrdUrl`). */
+  resolveFile(url: string): Promise<string | null>;
+  onProgress?: (progress: PerformanceProgress) => void;
+  /** The lists of these kinds have new values (see `PerformanceProgress` for the pacing). */
+  onChange?: (kinds: LibraryKind[]) => void;
+  /** Receives problems worth logging; they may name files and stay on this machine. */
+  log?: (message: string, error?: unknown) => void;
+  /** The clock that paces the events, for tests. */
+  now?: () => number;
+  /** Items per helper request (32): small enough that the player's requests wait little behind one. */
+  batchSize?: number;
+  /** Larger replay files are not read (32 MB, as imports). */
+  maxReplayBytes?: number;
+}
+
+/** A difficulty of the library: where its `.osu` file is, and how many objects it has. */
+interface DifficultyEntry {
+  /** The sets listing it (the listed id first, then `alsoIn`); the file is in each of them. */
+  setIds: string[];
+  filename: string;
+  objectCount: number;
+}
+
+const DEFAULT_BATCH_SIZE = 32;
+const DEFAULT_MAX_REPLAY_BYTES = 32 * 1024 * 1024;
+/** The cache file is written at most this often during a phase (and at the end of each). */
+const SAVE_INTERVAL_MS = 30_000;
+
+const HELPER_UNAVAILABLE_MESSAGE =
+  'The helper program that computes star ratings and pp is missing or does not work.';
+
+/**
+ * The error the page gets for a failed `pp.difficulty` or `pp.play`; helper messages are not
+ * passed on (they are for logs).
+ */
+function toOrdError(error: unknown): unknown {
+  if (!(error instanceof HelperError)) return error;
+  switch (error.code) {
+    case 'UNAVAILABLE':
+    case 'EXITED':
+      return new OrdError('HELPER_UNAVAILABLE', HELPER_UNAVAILABLE_MESSAGE, error);
+    case 'NOT_FOUND':
+      return new OrdError('NOT_FOUND', 'The beatmap file was not found.', error);
+    case 'INVALID_BEATMAP':
+      return new OrdError('INTERNAL', 'The beatmap file cannot be read.', error);
+    case 'BAD_REQUEST':
+      return new OrdError('BAD_REQUEST', 'The mods or judgements do not fit this beatmap.', error);
+    default:
+      return new OrdError('INTERNAL', 'Computing the pp failed.', error);
+  }
+}
+
+export class PerformanceService {
+  readonly #options: PerformanceOptions;
+  readonly #cache: PerformanceCache;
+  readonly #loaded: Promise<void>;
+  readonly #now: () => number;
+  readonly #abort = new AbortController();
+  #lists: PerformanceLists | null = null;
+  #running: Promise<void> | null = null;
+  #again = false;
+  #closed = false;
+  #helperProblemLogged = false;
+  #lastSave = Number.NEGATIVE_INFINITY;
+
+  constructor(options: PerformanceOptions) {
+    this.#options = options;
+    this.#now = options.now ?? Date.now;
+    this.#cache = new PerformanceCache(options.cacheFile);
+    this.#loaded = this.#cache.load();
+  }
+
+  /** Connects the service to the library's lists (the library does this when it opens). */
+  attach(lists: PerformanceLists): void {
+    this.#lists = lists;
+  }
+
+  /** The sets with each difficulty's computed star rating (null when there is none yet). */
+  async annotateBeatmapSets(sets: readonly BeatmapSetInfo[]): Promise<BeatmapSetInfo[]> {
+    await this.#loaded;
+    return sets.map((set) => ({
+      ...set,
+      difficulties: set.difficulties.map((difficulty) => ({
+        ...difficulty,
+        starRating: this.#cache.stars(difficulty.md5)?.starRating ?? null,
+      })),
+    }));
+  }
+
+  /** The replays with their computed star rating and pp (null when there are none yet). */
+  async annotateReplays(replays: readonly ReplayInfo[]): Promise<ReplayInfo[]> {
+    await this.#loaded;
+    return replays.map((replay) => {
+      const key = contentKey(replay.id);
+      const value = key === null ? undefined : this.#cache.score(key);
+      return { ...replay, starRating: value?.starRating ?? null, pp: value?.pp ?? null };
+    });
+  }
+
+  /**
+   * Computes what is missing, in the background: now, or after the computation that runs (the
+   * library changed while it ran). Never fails; problems are logged.
+   */
+  update(): void {
+    if (this.#closed) return;
+    this.#again = true;
+    this.#running ??= this.#loop();
+  }
+
+  /** Resolves when no computation runs (for tests and shutdown). */
+  async idle(): Promise<void> {
+    while (this.#running !== null) await this.#running;
+  }
+
+  /** Stops the background computation and saves what was computed. */
+  async close(): Promise<void> {
+    this.#closed = true;
+    this.#abort.abort();
+    await this.idle();
+    await this.#save(true);
+  }
+
+  /** `pp.difficulty`: NOT_FOUND for a difficulty not in the library, HELPER_UNAVAILABLE. */
+  async difficulty(request: DifficultyPerformanceRequest): Promise<DifficultyPerformance> {
+    const file = await this.#beatmapFileOf(request.beatmap);
+    try {
+      return await this.#options.helper.ppDifficulty({ path: file, mods: request.mods });
+    } catch (error) {
+      throw toOrdError(error);
+    }
+  }
+
+  /** `pp.play`: errors as {@link difficulty}; BAD_REQUEST for snapshots beyond the beatmap. */
+  async play(request: PlayPerformanceRequest): Promise<PlayPerformance> {
+    const file = await this.#beatmapFileOf(request.beatmap);
+    try {
+      return await this.#options.helper.ppPlay({
+        path: file,
+        mods: request.mods,
+        snapshots: request.snapshots,
+      });
+    } catch (error) {
+      throw toOrdError(error);
+    }
+  }
+
+  // ---- The background computation -------------------------------------------------
+
+  async #loop(): Promise<void> {
+    while (this.#again && !this.#closed) {
+      this.#again = false;
+      try {
+        await this.#pass();
+      } catch (error) {
+        this.#log('Computing star ratings and pp failed', error);
+      }
+    }
+    this.#running = null;
+  }
+
+  async #pass(): Promise<void> {
+    const lists = this.#lists;
+    if (lists === null) return;
+    await this.#loaded;
+    let version: string;
+    try {
+      version = (await this.#options.helper.ppInfo({ signal: this.#abort.signal }))
+        .calculatorVersion;
+    } catch (error) {
+      this.#helperFailed(error);
+      return;
+    }
+    if (this.#cache.useVersion(version)) this.#options.onChange?.(['songs', 'replays']);
+    const difficulties = difficultyEntries(await lists.listBeatmapSets());
+    if (!(await this.#computeStars(difficulties, version))) return;
+    const replays = await lists.listReplays();
+    await this.#computeScores(replays, difficulties, version);
+    await this.#save(true);
+  }
+
+  /** Computes the missing star ratings; false when the helper stopped working. */
+  async #computeStars(
+    difficulties: Map<string, DifficultyEntry>,
+    version: string,
+  ): Promise<boolean> {
+    const pending = [...difficulties].filter(([md5]) => this.#cache.stars(md5) === undefined);
+    if (pending.length === 0) return true;
+    const reporter = this.#reporter('difficulties', pending.length);
+    const batchSize = this.#options.batchSize ?? DEFAULT_BATCH_SIZE;
+    // osu!.db can list difficulties whose files are gone: counted, and logged once per run.
+    let missing = 0;
+    for (let start = 0; start < pending.length; start += batchSize) {
+      if (this.#closed) break;
+      const batch = await Promise.all(
+        pending.slice(start, start + batchSize).map(async ([md5, entry]) => ({
+          md5,
+          file: await this.#fileOf(entry),
+        })),
+      );
+      const found = batch.filter(
+        (item): item is { md5: string; file: string } => item.file !== null,
+      );
+      const skipped = batch.length - found.length;
+      missing += skipped;
+      let answer: Awaited<ReturnType<PerformanceHelper['ppStars']>> | null = null;
+      if (found.length > 0) {
+        try {
+          answer = await this.#options.helper.ppStars(
+            { beatmaps: found.map((item) => ({ path: item.file, mods: [] })) },
+            {
+              signal: this.#abort.signal,
+              onProgress: (update) => reporter.progress(start + skipped + update.done),
+            },
+          );
+        } catch (error) {
+          reporter.finish();
+          this.#helperFailed(error);
+          return false;
+        }
+        if (answer.calculatorVersion !== version) {
+          // Another helper answered (it was updated and restarted): start over with its version.
+          reporter.finish();
+          this.#again = true;
+          return false;
+        }
+      }
+      let added = false;
+      found.forEach((item, index) => {
+        const result = answer?.results[index];
+        if (result?.ok) {
+          this.#cache.setStars(item.md5, {
+            starRating: result.starRating,
+            maxCombo: result.maxCombo,
+          });
+          added = true;
+        } else if (result?.error.code === 'INVALID_BEATMAP') {
+          // The file will not become readable: remember that, rather than trying every time.
+          this.#cache.setStars(item.md5, null);
+        } else {
+          this.#log(
+            `The star rating of ${item.md5} could not be computed: ${result?.error.message}`,
+          );
+        }
+      });
+      reporter.progress(start + batch.length);
+      if (added) reporter.added();
+      await this.#save(false);
+    }
+    reporter.finish();
+    if (missing > 0) this.#log(`${missing} beatmap files were not found; tried again next time`);
+    return !this.#closed;
+  }
+
+  /** Computes the missing values of the replays whose beatmap has a star rating. */
+  async #computeScores(
+    replays: readonly ReplayInfo[],
+    difficulties: Map<string, DifficultyEntry>,
+    version: string,
+  ): Promise<void> {
+    const pending = new Map<string, { replay: ReplayInfo; entry: DifficultyEntry }>();
+    for (const replay of replays) {
+      const key = contentKey(replay.id);
+      const md5 = replay.beatmapMd5;
+      const entry = md5 === null ? undefined : difficulties.get(md5);
+      if (key === null || md5 === null || entry === undefined) continue;
+      if (this.#cache.score(key) !== undefined || !this.#cache.stars(md5)) continue;
+      pending.set(key, { replay, entry });
+    }
+    if (pending.size === 0) return;
+    const reporter = this.#reporter('replays', pending.size);
+    const items = [...pending];
+    const batchSize = this.#options.batchSize ?? DEFAULT_BATCH_SIZE;
+    for (let start = 0; start < items.length; start += batchSize) {
+      if (this.#closed) break;
+      const batch = await Promise.all(
+        items.slice(start, start + batchSize).map(async ([key, { replay, entry }]) => ({
+          key,
+          replay,
+          entry,
+          input: await this.#scoreInput(replay, entry),
+        })),
+      );
+      const ready = batch.filter((item) => item.input !== null && item.input !== 'none');
+      for (const item of batch) {
+        if (item.input === 'none') this.#cache.setScore(item.key, null);
+      }
+      const skipped = batch.length - ready.length;
+      let answer: Awaited<ReturnType<PerformanceHelper['ppScores']>> | null = null;
+      if (ready.length > 0) {
+        try {
+          answer = await this.#options.helper.ppScores(
+            { scores: ready.map((item) => item.input as PpScore) },
+            {
+              signal: this.#abort.signal,
+              onProgress: (update) => reporter.progress(start + skipped + update.done),
+            },
+          );
+        } catch (error) {
+          reporter.finish();
+          this.#helperFailed(error);
+          return;
+        }
+        if (answer.calculatorVersion !== version) {
+          reporter.finish();
+          this.#again = true;
+          return;
+        }
+      }
+      let added = false;
+      ready.forEach((item, index) => {
+        const result = answer?.results[index];
+        if (result?.ok) {
+          const unfinished = isUnfinishedPlay(item.replay, item.entry.objectCount);
+          const value: ScoreValue = {
+            starRating: result.starRating,
+            pp: unfinished ? null : result.pp,
+          };
+          this.#cache.setScore(item.key, value);
+          added = true;
+        } else if (result?.error.code === 'INVALID_BEATMAP') {
+          this.#cache.setScore(item.key, null);
+        } else {
+          this.#log(
+            `The pp of replay ${item.replay.id} could not be computed: ${result?.error.message}`,
+          );
+        }
+      });
+      reporter.progress(start + batch.length);
+      if (added) reporter.added();
+      await this.#save(false);
+    }
+    reporter.finish();
+  }
+
+  /**
+   * What `pp.scores` needs for a replay: null when its files cannot be read now (tried again
+   * next time), 'none' when it can never be computed (a lazer replay without its statistics).
+   */
+  async #scoreInput(replay: ReplayInfo, entry: DifficultyEntry): Promise<PpScore | 'none' | null> {
+    const file = await this.#fileOf(entry);
+    if (file === null) return null;
+    const base = { path: file, mods: replay.mods, maxCombo: replay.maxCombo };
+    if (replay.client === 'stable') {
+      const total = legacyTotalScore(replay);
+      return {
+        ...base,
+        statistics: headerStatistics(replay.counts),
+        ...(total === undefined ? {} : { legacyTotalScore: total }),
+      };
+    }
+    // A lazer replay's header holds approximate counts; the statistics are in its score data.
+    const replayFile = await this.#firstFile(
+      [replay.id, ...(replay.alsoIn ?? [])].map((id) => replayUrl(id)),
+    );
+    if (replayFile === null) return null;
+    try {
+      const lazer = parseOsr(await readReplayFile(replayFile, this.#maxReplayBytes())).lazer;
+      if (lazer === null) return 'none';
+      return { ...base, statistics: lazerStatistics(lazer.statistics) };
+    } catch (error) {
+      this.#log(`Replay ${replay.id} could not be read`, error);
+      return null;
+    }
+  }
+
+  // ---- Files ------------------------------------------------------------------------
+
+  /** The `.osu` file of a difficulty of the library; NOT_FOUND when there is none. */
+  async #beatmapFileOf(key: BeatmapKey): Promise<string> {
+    const lists = this.#lists;
+    if (lists !== null) {
+      const sets = await lists.listBeatmapSets();
+      const set = sets.find((item) => item.id === key.setId || item.alsoIn?.includes(key.setId));
+      const difficulty = set?.difficulties.find((item) => item.md5 === key.md5);
+      if (set && difficulty) {
+        const setIds = [key.setId, set.id, ...(set.alsoIn ?? [])];
+        const file = await this.#fileOf({
+          setIds: [...new Set(setIds)],
+          filename: difficulty.filename,
+          objectCount: difficulty.objectCount,
+        });
+        if (file !== null) return file;
+      }
+    }
+    throw new OrdError('NOT_FOUND', 'The beatmap was not found.');
+  }
+
+  #fileOf(entry: DifficultyEntry): Promise<string | null> {
+    return this.#firstFile(entry.setIds.map((setId) => ordUrl('songs', setId, entry.filename)));
+  }
+
+  async #firstFile(urls: readonly string[]): Promise<string | null> {
+    for (const url of urls) {
+      const file = await this.#options.resolveFile(url);
+      if (file !== null) return file;
+    }
+    return null;
+  }
+
+  // ---- Helpers ----------------------------------------------------------------------
+
+  #reporter(phase: PerformanceProgress['phase'], total: number): PhaseReporter {
+    return new PhaseReporter(phase, total, {
+      onProgress: (progress) => this.#options.onProgress?.(progress),
+      onChange: (kinds) => this.#options.onChange?.(kinds),
+      now: this.#now,
+    });
+  }
+
+  #helperFailed(error: unknown): void {
+    if (this.#closed) return;
+    // A missing helper is logged once, not at every update.
+    const unavailable = error instanceof HelperError && error.code === 'UNAVAILABLE';
+    if (unavailable && this.#helperProblemLogged) return;
+    this.#helperProblemLogged = unavailable;
+    this.#log('Star ratings and pp cannot be computed now', error);
+  }
+
+  async #save(force: boolean): Promise<void> {
+    const now = this.#now();
+    if (!force && now - this.#lastSave < SAVE_INTERVAL_MS) return;
+    this.#lastSave = now;
+    try {
+      await this.#cache.save();
+    } catch (error) {
+      this.#log('The computed star ratings and pp could not be saved', error);
+    }
+  }
+
+  #maxReplayBytes(): number {
+    return this.#options.maxReplayBytes ?? DEFAULT_MAX_REPLAY_BYTES;
+  }
+
+  #log(message: string, error?: unknown): void {
+    try {
+      this.#options.log?.(message, error);
+    } catch {}
+  }
+}
+
+/** Every difficulty of the lists by MD5 (the first set listing an MD5 gives its file name). */
+function difficultyEntries(sets: readonly BeatmapSetInfo[]): Map<string, DifficultyEntry> {
+  const entries = new Map<string, DifficultyEntry>();
+  for (const set of sets) {
+    for (const difficulty of set.difficulties) {
+      if (entries.has(difficulty.md5)) continue;
+      entries.set(difficulty.md5, {
+        setIds: [set.id, ...(set.alsoIn ?? [])],
+        filename: difficulty.filename,
+        objectCount: difficulty.objectCount,
+      });
+    }
+  }
+  return entries;
+}
+
+/** A replay's id without its source: the start of its file's SHA-256, the same in every source. */
+function contentKey(libraryId: string): string | null {
+  return parseLibraryId(libraryId)?.id ?? null;
+}
