@@ -26,6 +26,22 @@ const INITIAL_RESYNC_LAG = 0.5;
  */
 const STEP_MEMORY = 0.9;
 
+/**
+ * Samples further apart than this (ms of the performance clock) say nothing
+ * about the step size or the offset: no frames ran (a hidden window), and the
+ * audio clock may have lost time against the system clock meanwhile (a
+ * sleeping device, a throttled audio thread). The estimate starts again.
+ */
+const MAX_SAMPLE_GAP_MS = 250;
+
+/**
+ * However the estimate goes wrong, "now" is never more than the resync
+ * threshold, and at least this many seconds, ahead of `currentTime`: music
+ * anchored in the future would stay silent, and the clock stand still, until
+ * `currentTime` caught up.
+ */
+const MIN_MAX_LEAD = 0.1;
+
 export interface ContextClockOptions {
   /** Millisecond clock in the timebase of DOM event timestamps. Defaults to `performance.now()`. */
   now?: () => number;
@@ -95,6 +111,13 @@ export class ContextClock {
       return raw;
     }
 
+    if (this.lastRaw !== null && perf - this.lastPerf > MAX_SAMPLE_GAP_MS) {
+      // `lastNow` is kept: the context time only ever advances, so "now"
+      // catches up with it at once.
+      this.delta = null;
+      this.lastRaw = null;
+    }
+
     if (this.lastRaw !== null && raw > this.lastRaw) {
       // Polling slower than the steps over-estimates the step; that only
       // makes the resync threshold more tolerant for a while.
@@ -103,20 +126,24 @@ export class ContextClock {
     this.lastRaw = raw;
 
     const sample = raw - perf / 1000;
+    const resyncLag =
+      this.step > 0
+        ? Math.max(MIN_RESYNC_LAG, RESYNC_STEPS * this.step + RESYNC_MARGIN)
+        : INITIAL_RESYNC_LAG;
     if (this.delta === null || !this.smoothing) {
       this.delta = sample;
     } else {
       const decayed = this.delta - (DELTA_DECAY * Math.max(0, perf - this.lastPerf)) / 1000;
-      const resyncLag =
-        this.step > 0
-          ? Math.max(MIN_RESYNC_LAG, RESYNC_STEPS * this.step + RESYNC_MARGIN)
-          : INITIAL_RESYNC_LAG;
       this.delta = sample >= decayed || decayed - sample > resyncLag ? sample : decayed;
     }
     this.lastPerf = perf;
 
-    // "Now" is never before `currentTime` (the max also absorbs rounding).
-    if (performanceTimeMs >= perf) return Math.max(raw, perf / 1000 + this.delta);
+    // "Now" is never before `currentTime` (the max also absorbs rounding),
+    // nor far ahead of it.
+    if (performanceTimeMs >= perf) {
+      const maxLead = Math.max(resyncLag, MIN_MAX_LEAD);
+      return Math.min(raw + maxLead, Math.max(raw, perf / 1000 + this.delta));
+    }
     return performanceTimeMs / 1000 + this.delta;
   }
 }

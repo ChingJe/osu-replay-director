@@ -227,6 +227,32 @@ describe('ContextClock', () => {
     expect(clock.timeAt(context.perf)).toBe(stalledAt);
   });
 
+  for (const gap of [10, 120]) {
+    for (const rate of [1, 0.9, 0.5, 0.34]) {
+      it(`starts again after ${gap} s without reads in which the context ran at ${rate}x`, () => {
+        const context = new FakeContext();
+        const clock = new ContextClock(context, { now: context.now });
+        for (let i = 0; i < 300; i++) {
+          context.advance(16.7);
+          clock.now();
+        }
+        // No frames (a hidden window), and the audio clock loses time against the system clock.
+        context.advance(gap * 1000);
+        context.origin += (1 - rate) * gap * 1000;
+        let previous = clock.now();
+        expect(previous - context.currentTime).toBeLessThanOrEqual(0.02);
+        expect(previous).toBeGreaterThanOrEqual(context.currentTime);
+        for (let i = 0; i < 10; i++) {
+          context.advance(16.7);
+          const time = clock.now();
+          expect(time).toBeGreaterThan(previous);
+          expect(time - context.currentTime).toBeLessThanOrEqual(0.02);
+          previous = time;
+        }
+      });
+    }
+  }
+
   it('follows an audio clock that runs slower than the system clock', () => {
     const context = new FakeContext();
     const clock = new ContextClock(context, { now: context.now });
@@ -332,6 +358,28 @@ describe('MusicPlayer', () => {
       when: expect.closeTo(again + LEAD, 9),
       offset: expect.closeTo(1 + LEAD, 9),
     });
+  });
+
+  it('resumes on time after a long gap without reads in which the context lost time', () => {
+    player.start(0);
+    for (let i = 0; i < 100; i++) {
+      context.advance(16.7);
+      player.currentTime();
+    }
+    player.pause();
+    // Hidden for 60 s, the audio clock running at half speed meanwhile.
+    context.advance(60_000);
+    context.origin += 30_000;
+    // Back, and paused for 2 s of frames before play.
+    for (let i = 0; i < 120; i++) {
+      context.advance(16.7);
+      player.currentTime();
+    }
+    const position = player.currentTime();
+    player.resume();
+    expect(player.contextTimeAt(position)! - context.currentTime).toBeLessThanOrEqual(0.02);
+    context.advance(16.7);
+    expect(player.currentTime()).toBeGreaterThan(position);
   });
 
   it('ignores redundant pause and resume calls', () => {
