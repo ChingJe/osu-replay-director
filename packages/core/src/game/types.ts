@@ -39,6 +39,9 @@ export interface ReleaseInput {
 /** One input event; `framesFromInputs` turns a sequence of them into frames. */
 export type GameInput = CursorMoveInput | PressInput | ReleaseInput;
 
+/** The two click sources Auto's inputs alternate between. */
+export const AUTO_SOURCES: readonly [InputSource, InputSource] = ['auto1', 'auto2'];
+
 /**
  * What the player does at one moment: the engine's unit of input. A replay
  * frame is one, and so is every key or cursor event of live play.

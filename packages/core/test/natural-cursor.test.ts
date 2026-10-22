@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
-import { AUTO_SOURCES, generateAutoInputs } from '../src/auto/auto.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
+import { AUTO_SOURCES } from '../src/game/types.ts';
 import { playInputs, sliderLastPoint } from '../src/game/playback.ts';
 import { createGame } from '../src/game/game.ts';
 import type { GameInput, SpinnerState } from '../src/game/types.ts';

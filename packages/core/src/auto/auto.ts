@@ -54,6 +54,7 @@ import type { HitObject, ProcessedBeatmap, Slider } from '../objects/types.ts';
 import { SPINNER_MAX_SPEED } from '../rules/stable/spinner-model.ts';
 import { clockRate } from '../rules/mods.ts';
 import type { AppliedMod } from '../rules/mods.ts';
+import { AUTO_SOURCES } from '../game/types.ts';
 import type { GameInput } from '../game/types.ts';
 import { sliderLastPoint } from '../game/playback.ts';
 import { normalizeAutoCursor } from './auto-cursor.ts';
@@ -66,9 +67,6 @@ import { stableBallPosition } from '../rules/stable/ball.ts';
 import { spinnerDuration, spinnerHalfSpins } from '../rules/stable/spinner.ts';
 import { NATURAL_FRAME, naturalPath } from './natural-cursor.ts';
 import type { NaturalObject, NaturalRun } from './natural-cursor.ts';
-
-/** The two click sources Auto alternates between. */
-export const AUTO_SOURCES: readonly [InputSource, InputSource] = ['auto1', 'auto2'];
 
 /** How long Auto keeps a key down on a circle. */
 export const AUTO_CIRCLE_HOLD = 50;

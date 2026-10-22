@@ -13,7 +13,7 @@
  * lights up whenever it is held, counted or not.
  */
 
-import { AUTO_SOURCES } from '../auto/auto.ts';
+import { AUTO_SOURCES } from '../game/types.ts';
 import type { GameFrame } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import { REPLAY_SOURCES } from '../replay/frames.ts';
