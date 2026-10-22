@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ordUrl, replayUrl } from '@ord/core';
 import type { LibraryKind, LocalSourceStatus } from '@ord/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lazerHash, makeFakeLazerInstall } from '../../../test-support/lazer-install.ts';
 import type { FakeLazerContent } from '../../../test-support/lazer-install.ts';
 import { osrFile } from '../../../test-support/osr.ts';
@@ -375,6 +375,22 @@ describe('LocalSources', () => {
     await Promise.all([sources.rescan(), sources.rescan(), sources.check()]);
     await settled(sources);
     expect(await helperReads()).toBe(2);
+  });
+
+  it('lets the helper be tried again for a rescan of lazer only', async () => {
+    const helper = fakeHelper();
+    const reset = vi.spyOn(helper, 'resetAvailability');
+    const sources = makeSources({ helper });
+    await sources.start();
+    await settled(sources);
+    await sources.check();
+    await sources.rescan(['stable']);
+    expect(reset).not.toHaveBeenCalled();
+    await sources.rescan(['lazer']);
+    expect(reset).toHaveBeenCalledTimes(1);
+    await sources.rescan();
+    expect(reset).toHaveBeenCalledTimes(2);
+    await settled(sources);
   });
 
   it('cancels the running scan at once when closing', async () => {
