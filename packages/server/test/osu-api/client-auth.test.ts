@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OsuApiStatus } from '@ord/core';
 import { OrdError } from '../../src/errors.ts';
+import { readJson } from '../../src/osu-api/http.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { CLIENT_ID, SECRET, TOKEN, fixture, setupClient } from './fake-website.ts';
 import { flush } from './fake-clock.ts';
@@ -350,6 +351,21 @@ describe('errors', () => {
       expect(text).not.toContain('checksum');
       expect(text).not.toContain(md5(1));
     }
+  });
+
+  it('keeps no text of a malformed answer in the error', async () => {
+    const response = {
+      status: 200,
+      headers: { get: () => null },
+      json: async () => {
+        throw new SyntaxError(`Unexpected token in JSON: {"access_token":"${TOKEN}"`);
+      },
+      arrayBuffer: async () => new ArrayBuffer(0),
+    };
+    const error = await readJson(response, 'POST /oauth/token').catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: 'API_ERROR' });
+    const { cause } = error as Error;
+    expect(cause).toEqual({ label: 'POST /oauth/token', error: 'SyntaxError' });
   });
 
   it('counts every request sent in the last minute', async () => {

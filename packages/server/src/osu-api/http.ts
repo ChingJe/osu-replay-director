@@ -72,14 +72,17 @@ export function httpError(status: number): OrdError {
   return new OrdError('API_ERROR', `The osu! website answered with an error (HTTP ${status}).`);
 }
 
-/** The JSON of a response; API_ERROR when it is not JSON. */
+/**
+ * The JSON of a response; API_ERROR when it is not JSON. The parser's error is not kept, only
+ * its name: its message quotes the body, and the token endpoint's body can hold a token.
+ */
 export async function readJson(response: FetchResponse, label: string): Promise<unknown> {
   try {
     return await response.json();
   } catch (error) {
     throw new OrdError('API_ERROR', 'The osu! website gave an unexpected answer.', {
       label,
-      error,
+      error: error instanceof Error ? error.name : typeof error,
     });
   }
 }
