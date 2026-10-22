@@ -297,10 +297,12 @@ describe('grades', () => {
     expect(grade(0)).toBe('X'); // nothing judged: full accuracy, as core grades it
   });
 
-  it('gives silver grades with HD, as the player does', () => {
+  it('gives silver grades with HD or FL, as the player does', () => {
     expect(grade(100, 0, 0, 0, [{ acronym: 'HD' }])).toBe('XH');
     expect(grade(95, 5, 0, 0, [{ acronym: 'hd' }])).toBe('SH');
-    expect(grade(95, 5, 0, 0, [{ acronym: 'FL' }])).toBe('S');
+    expect(grade(100, 0, 0, 0, [{ acronym: 'FL' }])).toBe('XH');
+    expect(grade(95, 5, 0, 0, [{ acronym: 'FL' }])).toBe('SH');
+    expect(grade(85, 15, 0, 0, [{ acronym: 'FL' }])).toBe('A');
     expect(grade(85, 15, 0, 0, [{ acronym: 'HD' }])).toBe('A');
     expect(grade(95, 5, 0, 0, [{ acronym: 'HR' }])).toBe('S');
   });

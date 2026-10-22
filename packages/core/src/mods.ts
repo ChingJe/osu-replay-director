@@ -97,6 +97,14 @@ export function hasMod(mods: Iterable<AppliedMod>, acronym: string): boolean {
   return false;
 }
 
+/**
+ * Whether `mods` turn the SS and S grades silver (XH and SH): Hidden or Flashlight, in both
+ * stable and lazer (lazer's `ModHidden.AdjustRank` and `ModFlashlight.AdjustRank`).
+ */
+export function hasSilverGrades(mods: Iterable<AppliedMod>): boolean {
+  return hasMod(mods, 'HD') || hasMod(mods, 'FL');
+}
+
 /** Default rate at which beatmap time advances relative to real time with DT or NC. */
 export const DOUBLE_TIME_RATE = 1.5;
 /** Default rate with HT or DC. */

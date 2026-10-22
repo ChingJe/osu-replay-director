@@ -440,6 +440,9 @@ describe("lazer's rules", () => {
       play(hidden, [...tap(1000, 100, 100), ...tap(1500, 300, 100)]);
       expect(hidden.score).toBe(1_040_000);
       expect(hidden.grade).toBe('SSH');
+      const flashlight = lazerGame(circles, applied('FL'));
+      play(flashlight, [...tap(1000, 100, 100), ...tap(1500, 300, 100)]);
+      expect(flashlight.grade).toBe('SSH');
     });
 
     it('scores with the rebalanced multipliers from release 2026.620.0 on', () => {

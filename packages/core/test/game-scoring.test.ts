@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOUBLE_TIME_RATE, clockRate } from '../src/mods.ts';
+import { DOUBLE_TIME_RATE, clockRate, hasSilverGrades } from '../src/mods.ts';
 import { resultForTimingError } from '../src/rules/stable/judgement.ts';
 import { sliderResult } from '../src/rules/slider-result.ts';
 import { roundHalfToEven } from '../src/math.ts';
@@ -354,7 +354,10 @@ describe('grades', () => {
     expect(computeGrade(counts(98, 0, 1))).toBe('A');
   });
 
-  it('turns SS and S silver with Hidden, and nothing else', () => {
+  it('turns SS and S silver with Hidden or Flashlight, and nothing else', () => {
+    expect(hasSilverGrades(applied('HD'))).toBe(true);
+    expect(hasSilverGrades(applied('FL'))).toBe(true);
+    expect(hasSilverGrades(applied('HR', 'DT', 'NF'))).toBe(false);
     expect(computeGrade(counts(100), true)).toBe('SSH');
     expect(computeGrade(counts(99, 1), true)).toBe('SH');
     expect(computeGrade(counts(85, 15), true)).toBe('A');
@@ -372,5 +375,16 @@ describe('grades', () => {
     click(game, 2040, 100, 100); // a 100
     expect(game.grade).toBe('D'); // 50% 300s
     expect(game.accuracy).toBeCloseTo(4 / 6, 12);
+  });
+
+  it('is silver with Flashlight, as in stable', () => {
+    const game = makeGame(
+      { hitObjects: ['100,100,1000,1,0', '100,100,2000,1,0'] },
+      { mods: applied('FL') },
+    );
+    click(game, 1000, 100, 100);
+    expect(game.grade).toBe('SSH');
+    click(game, 2040, 100, 100); // a 100
+    expect(game.grade).toBe('D');
   });
 });

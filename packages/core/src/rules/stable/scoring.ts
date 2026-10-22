@@ -141,18 +141,19 @@ export function accuracy(counts: Readonly<HitCounts>): number {
 }
 
 /**
- * Grade of a set of results. `hidden` turns SS and S into their silver
- * versions. Without any judgement the grade is SS, matching the accuracy of 1.
+ * Grade of a set of results. `silver` turns SS and S into their silver
+ * versions (see `hasSilverGrades`: Hidden or Flashlight). Without any
+ * judgement the grade is SS, matching the accuracy of 1.
  */
-export function computeGrade(counts: Readonly<HitCounts>, hidden = false): Grade {
+export function computeGrade(counts: Readonly<HitCounts>, silver = false): Grade {
   const { count300, count50, countMiss } = counts;
   const total = count300 + counts.count100 + count50 + countMiss;
   // Ratios are compared in integers so that boundaries are exact.
   const over = (tenths: number): boolean => count300 * 10 > total * tenths;
   const noMiss = countMiss === 0;
 
-  if (count300 === total) return hidden ? 'SSH' : 'SS';
-  if (over(9) && count50 * 100 <= total && noMiss) return hidden ? 'SH' : 'S';
+  if (count300 === total) return silver ? 'SSH' : 'SS';
+  if (over(9) && count50 * 100 <= total && noMiss) return silver ? 'SH' : 'S';
   if ((over(8) && noMiss) || over(9)) return 'A';
   if ((over(7) && noMiss) || over(8)) return 'B';
   if (over(6)) return 'C';

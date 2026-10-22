@@ -8,7 +8,7 @@
  * Pure data and functions, no DOM.
  */
 
-import { accuracy, computeGrade, foldName, hasMod, parseLibraryId } from '@ord/core';
+import { accuracy, computeGrade, foldName, hasSilverGrades, parseLibraryId } from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, Grade, ReplayInfo, ReplayRank } from '@ord/core';
 import { BEATMAP_SOURCES } from './filter.ts';
 import type { BeatmapSource } from './filter.ts';
@@ -107,7 +107,7 @@ export interface IndexedReplay {
   /**
    * `info.rank` when present. Otherwise `F` when {@link failed}, else core's `computeGrade` on
    * the header counts, the grade the player shows, with silver grades (`XH`, `SH`) when the
-   * mods include HD. With n = n300 + n100 + n50 + miss: `X` when n300 = n (so also when n = 0);
+   * mods include HD or FL. With n = n300 + n100 + n50 + miss: `X` when n300 = n (so also when n = 0);
    * `S` when n300 > 90 % of n, n50 ≤ 1 % of n and no miss; `A` when (n300 > 80 % and no miss)
    * or n300 > 90 %; `B` when (n300 > 70 % and no miss) or n300 > 80 %; `C` when n300 > 60 %;
    * else `D`.
@@ -233,7 +233,7 @@ const RANK_OF_GRADE: Readonly<Record<Grade, ReplayRank>> = {
 function countsGrade(info: ReplayInfo): ReplayRank {
   const { n300, n100, n50, miss } = info.counts;
   const counts = { count300: n300, count100: n100, count50: n50, countMiss: miss };
-  return RANK_OF_GRADE[computeGrade(counts, hasMod(info.mods, 'HD'))];
+  return RANK_OF_GRADE[computeGrade(counts, hasSilverGrades(info.mods))];
 }
 
 /** The order in which sources are preferred for a replay of an MD5 listed in several sets. */

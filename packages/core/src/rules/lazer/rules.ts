@@ -1,7 +1,14 @@
 /** The rules of osu!lazer, as far as the engine models them. */
 
 import { MISS_WINDOW, resultWindows, untruncatedResultWindows } from '../hit-windows.ts';
-import { booleanSetting, clockRate, findMod, hasMod, numberSetting } from '../../mods.ts';
+import {
+  booleanSetting,
+  clockRate,
+  findMod,
+  hasMod,
+  hasSilverGrades,
+  numberSetting,
+} from '../../mods.ts';
 import type { AppliedMod } from '../../mods.ts';
 import type { RuleSet } from '../types.ts';
 import { lazerClickResolver } from './clicks.ts';
@@ -228,7 +235,7 @@ export function createLazerRules(
     createScoreProcessor: (beatmap) =>
       new LazerScoreProcessor(beatmap, {
         sliders,
-        silver: hasMod(mods, 'HD') || hasMod(mods, 'FL'),
+        silver: hasSilverGrades(mods),
         multiplier: lazerScoreMultiplier(mods, rebalanced, beatmap.baseDifficulty),
         roundOnce: release !== null && release < RELEASE_2024_519,
         spinnerRequirement: (spinner) =>

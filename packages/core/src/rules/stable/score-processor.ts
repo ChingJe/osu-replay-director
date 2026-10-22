@@ -1,7 +1,7 @@
 /** Stable's ScoreV1 score, combo and hit counts of a play. */
 
 import type { ProcessedBeatmap } from '../../objects/types.ts';
-import { hasMod } from '../../mods.ts';
+import { hasSilverGrades } from '../../mods.ts';
 import type { AppliedMod } from '../../mods.ts';
 import { affectsCombo, hitCounts, isHit, isIgnored } from '../results.ts';
 import type { HitResult, HitStatistics } from '../results.ts';
@@ -40,7 +40,8 @@ export class StableScoreProcessor implements ScoreProcessor {
   /** Product of the score multipliers of the mods. */
   readonly modMultiplier: number;
 
-  private readonly hidden: boolean;
+  /** Hidden or Flashlight: the silver grades. */
+  private readonly silver: boolean;
   private totalScore = 0;
   private currentCombo = 0;
   private highestCombo = 0;
@@ -57,7 +58,7 @@ export class StableScoreProcessor implements ScoreProcessor {
       drainSeconds: scoringDrainSeconds(beatmap.hitObjects, beatmap.breaks),
     });
     this.modMultiplier = modScoreMultiplier(mods);
-    this.hidden = hasMod(mods, 'HD');
+    this.silver = hasSilverGrades(mods);
   }
 
   get score(): number {
@@ -82,7 +83,7 @@ export class StableScoreProcessor implements ScoreProcessor {
 
   /** Silver SS and S with Hidden. */
   get grade(): Grade {
-    return computeGrade(hitCounts(this.counted), this.hidden);
+    return computeGrade(hitCounts(this.counted), this.silver);
   }
 
   apply(judgement: Judgement): ScoreChange {
