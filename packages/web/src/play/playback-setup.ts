@@ -9,13 +9,19 @@ import {
   autoKeyFrames,
   beatmapEndTime,
   createGame,
-  createRules,
   hasMod,
   keyOverlayFrames,
   replayFrames,
   resolveComboColours,
 } from '@ord/core';
-import type { GameFrame, KeyFrame, NormalizedAutoCursor, ReplayInfo, RuleSet } from '@ord/core';
+import type {
+  AppliedMod,
+  GameFrame,
+  KeyFrame,
+  NormalizedAutoCursor,
+  ReplayInfo,
+  RuleSet,
+} from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
@@ -25,15 +31,13 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { TimelineRange } from './controls.ts';
 import { autoFrames } from './auto-frames.ts';
+import { autoRules } from './auto-play.ts';
 import { PlayLoadError, loadPlayData } from './load.ts';
 import type { PlayData, PlayTarget } from './load.ts';
 import { loadReplay, replayNotices, replayRules } from './replay-source.ts';
 import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import { playStartTime } from './start-time.ts';
-
-/** Auto plays by stable's rules, without mods. */
-const AUTO_RULES: RuleSet = createRules({ client: 'stable' });
 
 /** Background dim of the playback, 0–1. */
 const BACKGROUND_DIM = 0.7;
@@ -79,6 +83,8 @@ export interface PlaybackSetupOptions {
   readonly replay: ReplayInfo | null;
   /** Auto's cursor (when Auto plays). */
   readonly auto: NormalizedAutoCursor;
+  /** The mods Auto plays with (normalized as the prefs keep them). */
+  readonly autoMods: readonly AppliedMod[];
   /** Playback speed to start with. */
   readonly speed: number;
   /**
@@ -118,7 +124,7 @@ export interface PlaybackSetup {
 export async function setUpPlayback(options: PlaybackSetupOptions): Promise<PlaybackSetup> {
   const { audio, master, music } = options;
   const replay = options.replay === null ? null : await loadReplay(options.replay);
-  const rules = replay === null ? AUTO_RULES : replayRules(replay);
+  const rules = replay === null ? autoRules(options.autoMods) : replayRules(replay);
   const data = await loadPlayData(options.target, rules.mods);
   const bank = new SampleBank(audio, { destination: master });
   const hitSounds = new HitSoundPlayer(bank, createSampleSources(data.manifest, data.skin));
@@ -154,7 +160,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     let frames: GameFrame[];
     let keyFrames: KeyFrame[];
     if (replay === null) {
-      frames = autoFrames(beatmap, options.auto);
+      frames = autoFrames(beatmap, options.auto, rules.mods);
       keyFrames = autoKeyFrames(frames);
     } else {
       frames = assistedFrames(

@@ -21,17 +21,19 @@ export type AutoWorkerResponse =
   | { readonly id: number; readonly error: string };
 
 let beatmap: ProcessedBeatmap | null = null;
+let mods: readonly AppliedMod[] = [];
 
 self.addEventListener('message', (event: MessageEvent<AutoWorkerRequest>) => {
   const request = event.data;
   if (request.type === 'load') {
     beatmap = processBeatmap(request.parsed, { mods: request.mods });
+    mods = request.mods;
     return;
   }
   let response: AutoWorkerResponse;
   try {
     if (beatmap === null) throw new Error('No beatmap is loaded.');
-    response = { id: request.id, frames: packFrames(autoFrames(beatmap, request.cursor)) };
+    response = { id: request.id, frames: packFrames(autoFrames(beatmap, request.cursor, mods)) };
   } catch (error) {
     response = { id: request.id, error: String(error) };
   }

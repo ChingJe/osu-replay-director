@@ -1,10 +1,11 @@
 /**
- * Auto's cursor in the player: the cursor style menu and the "Auto options"
- * button of the top bar, the natural cursor's panel they open, and the
- * regeneration of the play whenever a choice changes. Changes come fast
- * while a slider is dragged: they are gathered for `SETTLE_MS`, and while
- * the frames for one choice are worked out (in a worker, see
- * `AutoGenerator`) newer changes wait for it and only the latest is played.
+ * Auto in the player: its mods and speed (shown only: they are chosen in the
+ * library), the cursor style menu and the "Auto options" button of the top
+ * bar, the natural cursor's panel they open, and the regeneration of the
+ * play whenever a choice changes. Changes come fast while a slider is
+ * dragged: they are gathered for `SETTLE_MS`, and while the frames for one
+ * choice are worked out (in a worker, see `AutoGenerator`) newer changes wait
+ * for it and only the latest is played.
  */
 
 import { AUTO_CURSOR_STYLES } from '@ord/core';
@@ -15,6 +16,7 @@ import type { AutoSettings } from '../prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import type { AutoGenerator } from './auto-generator.ts';
+import { autoModsText } from './auto-play.ts';
 import { LatestRun } from './latest-run.ts';
 import { NATURAL_PANEL_ID, NaturalPanel } from './natural-panel.ts';
 
@@ -93,7 +95,19 @@ export class AutoOptions {
       },
     });
     this.host = el('div', { class: 'natural-panel-host' }, [this.panel.element]);
-    this.controls = [this.cursorSelect.element, this.button];
+    const mods = el(
+      'span',
+      {
+        class: 'badge',
+        attrs: {
+          tabindex: '0',
+          'data-tip': "Auto's mods and speed; choose them in the library's Auto tab",
+          'data-player': 'auto-mods',
+        },
+      },
+      [autoModsText(this.settings.mods)],
+    );
+    this.controls = [mods, this.cursorSelect.element, this.button];
     this.regeneration = new LatestRun(
       async () => {
         const started = performance.now();

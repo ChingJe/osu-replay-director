@@ -26,6 +26,7 @@ export class AutoGenerator {
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
   private readonly beatmap: ProcessedBeatmap;
+  private readonly mods: readonly AppliedMod[];
 
   /**
    * `parsed` and `mods` make the worker's copy of `beatmap`
@@ -33,6 +34,7 @@ export class AutoGenerator {
    */
   constructor(beatmap: ProcessedBeatmap, parsed: Beatmap, mods: readonly AppliedMod[]) {
     this.beatmap = beatmap;
+    this.mods = mods;
     try {
       this.worker = new Worker(new URL('./auto-worker.ts', import.meta.url), { type: 'module' });
     } catch (error) {
@@ -52,7 +54,7 @@ export class AutoGenerator {
 
   /** Auto's frames for `cursor`. */
   generate(cursor: NormalizedAutoCursor): Promise<GameFrame[]> {
-    if (this.worker === null) return Promise.resolve(autoFrames(this.beatmap, cursor));
+    if (this.worker === null) return Promise.resolve(autoFrames(this.beatmap, cursor, this.mods));
     const id = this.nextId++;
     return new Promise((resolve) => {
       this.pending.set(id, { cursor, resolve });
@@ -76,7 +78,7 @@ export class AutoGenerator {
       return;
     }
     console.warn('Auto could not be generated in the worker:', response.error);
-    request.resolve(autoFrames(this.beatmap, request.cursor));
+    request.resolve(autoFrames(this.beatmap, request.cursor, this.mods));
   }
 
   /** The worker is gone: what it had not answered is generated here. */
@@ -84,7 +86,7 @@ export class AutoGenerator {
     this.worker?.terminate();
     this.worker = null;
     for (const request of this.pending.values()) {
-      request.resolve(autoFrames(this.beatmap, request.cursor));
+      request.resolve(autoFrames(this.beatmap, request.cursor, this.mods));
     }
     this.pending.clear();
   }
