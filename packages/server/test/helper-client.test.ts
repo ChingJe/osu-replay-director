@@ -27,6 +27,7 @@ interface FakeBehaviour {
   progress?: number;
   ignoreShutdown?: boolean;
   record?: string;
+  answers?: Record<string, object>;
 }
 
 let root: string;
@@ -437,9 +438,55 @@ describe('HelperClient', () => {
 });
 
 describe('pp methods', () => {
-  it('have their shapes fixed but fail as not implemented yet', async () => {
+  const beatmap = { path: '/songs/a.osu', mods: [{ acronym: 'DT' }] };
+
+  it('send their requests and pass the answers on', async () => {
+    const answers = {
+      'pp.info': { calculatorVersion: '1.2.3' },
+      'pp.stars': {
+        calculatorVersion: '1.2.3',
+        results: [{ ok: true, starRating: 5, maxCombo: 9 }],
+      },
+      'pp.scores': { calculatorVersion: '1.2.3', results: [] },
+      'pp.difficulty': { starRating: 5 },
+      'pp.play': { finalPp: 100 },
+    };
+    const client = fakeClient({ answers });
+    expect(await client.ppInfo()).toMatchObject({ calculatorVersion: '1.2.3' });
+    expect(await client.ppStars({ beatmaps: [beatmap] })).toMatchObject({
+      results: [{ ok: true, starRating: 5, maxCombo: 9 }],
+      echo: { beatmaps: [beatmap] },
+    });
+    expect(await client.ppScores({ scores: [] })).toMatchObject({ echo: { scores: [] } });
+    expect(await client.ppDifficulty(beatmap)).toMatchObject({ starRating: 5, echo: beatmap });
+    expect(await client.ppPlay({ ...beatmap, snapshots: [] })).toMatchObject({
+      finalPp: 100,
+      echo: { ...beatmap, snapshots: [] },
+    });
+  });
+
+  it('give batches more time the more items they have', async () => {
+    const answers = { 'pp.stars': { calculatorVersion: '1', results: [] } };
+    const options = { timeoutMs: 1_000, ppItemTimeoutMs: 600 };
+    // 1,000 ms plus 600 ms for each of the three items: enough for an answer after 2 s.
+    const slow = fakeClient({ answers, delayMs: { 'pp.stars': 2_000 } }, options);
+    await expect(slow.ppStars({ beatmaps: [beatmap, beatmap, beatmap] })).resolves.toBeDefined();
+    // 1,600 ms for a single item is not.
+    expect((await errorOf(slow.ppStars({ beatmaps: [beatmap] }))).code).toBe('TIMEOUT');
+  });
+
+  it('give one difficulty or play its own time limit', async () => {
+    const answers = { 'pp.difficulty': {}, 'pp.play': {} };
+    const behaviour = { answers, delayMs: { 'pp.difficulty': 600, 'pp.play': 600 } };
+    const client = fakeClient(behaviour, { timeoutMs: 200, ppTimeoutMs: 2_000 });
+    await expect(client.ppDifficulty(beatmap)).resolves.toBeDefined();
+    await expect(client.ppPlay({ ...beatmap, snapshots: [] })).resolves.toBeDefined();
+    const strict = fakeClient(behaviour, { ppTimeoutMs: 200 });
+    expect((await errorOf(strict.ppDifficulty(beatmap))).code).toBe('TIMEOUT');
+  });
+
+  it('fail as unavailable without a helper', async () => {
     const client = new HelperClient({ executable: null, cacheDir: '/cache' });
-    const beatmap = { path: '/songs/a.osu', mods: [] };
     for (const call of [
       () => client.ppInfo(),
       () => client.ppStars({ beatmaps: [beatmap] }),

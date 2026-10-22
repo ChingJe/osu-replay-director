@@ -67,6 +67,14 @@ export interface HelperClientOptions {
   timeoutMs?: number;
   /** Time `lazer.readIndex` may take (180 s). */
   readIndexTimeoutMs?: number;
+  /** Time `pp.difficulty` and `pp.play` may take (120 s): long beatmaps, many snapshots. */
+  ppTimeoutMs?: number;
+  /**
+   * Time each item of `pp.stars` and `pp.scores` adds to `timeoutMs` (2 s), so a batch may take
+   * longer the more items it has. Typical items take tens of milliseconds; the helper fails a
+   * single item that takes over a minute on its own.
+   */
+  ppItemTimeoutMs?: number;
   /** How long `close` waits for the process to end after `helper.shutdown` (2 s). */
   shutdownGraceMs?: number;
   /** Restarts allowed within `restartWindowMs` before the helper is given up (3). */
@@ -116,6 +124,8 @@ interface Running {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_READ_INDEX_TIMEOUT_MS = 180_000;
+const DEFAULT_PP_TIMEOUT_MS = 120_000;
+const DEFAULT_PP_ITEM_TIMEOUT_MS = 2_000;
 const DEFAULT_SHUTDOWN_GRACE_MS = 2_000;
 const DEFAULT_MAX_RESTARTS = 3;
 const DEFAULT_RESTART_WINDOW_MS = 5 * 60_000;
@@ -127,11 +137,6 @@ async function settled(promise: Promise<void>, ms: number): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   await Promise.race([promise, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
   clearTimeout(timer);
-}
-
-/** The answer of a method whose shape is fixed but which the helper does not implement yet. */
-async function notImplemented(method: string): Promise<never> {
-  throw new HelperError('UNAVAILABLE', `${method} is not implemented yet.`);
 }
 
 export class HelperClient {
@@ -185,41 +190,58 @@ export class HelperClient {
     });
   }
 
-  /** The calculator's version (see `pp.info`). Not implemented yet: always fails with UNAVAILABLE. */
-  ppInfo(_options: HelperRequestOptions = {}): Promise<HelperMethods['pp.info']['result']> {
-    return notImplemented('pp.info');
+  /** The calculator's version (see `pp.info`). */
+  ppInfo(options: HelperRequestOptions = {}): Promise<HelperMethods['pp.info']['result']> {
+    return this.request('pp.info', {}, options);
   }
 
-  /** Star ratings of many difficulties (see `pp.stars`). Not implemented yet: always fails with UNAVAILABLE. */
+  /** Star ratings of many difficulties (see `pp.stars`); the time allowed grows with their number. */
   ppStars(
-    _params: HelperMethods['pp.stars']['params'],
-    _options: HelperRequestOptions = {},
+    params: HelperMethods['pp.stars']['params'],
+    options: HelperRequestOptions = {},
   ): Promise<HelperMethods['pp.stars']['result']> {
-    return notImplemented('pp.stars');
+    return this.request('pp.stars', params, {
+      ...options,
+      timeoutMs: options.timeoutMs ?? this.#batchTimeout(params.beatmaps.length),
+    });
   }
 
-  /** pp of many finished plays (see `pp.scores`). Not implemented yet: always fails with UNAVAILABLE. */
+  /** pp of many finished plays (see `pp.scores`); the time allowed grows with their number. */
   ppScores(
-    _params: HelperMethods['pp.scores']['params'],
-    _options: HelperRequestOptions = {},
+    params: HelperMethods['pp.scores']['params'],
+    options: HelperRequestOptions = {},
   ): Promise<HelperMethods['pp.scores']['result']> {
-    return notImplemented('pp.scores');
+    return this.request('pp.scores', params, {
+      ...options,
+      timeoutMs: options.timeoutMs ?? this.#batchTimeout(params.scores.length),
+    });
   }
 
-  /** One difficulty under some mods (see `pp.difficulty`). Not implemented yet: always fails with UNAVAILABLE. */
+  /** One difficulty under some mods (see `pp.difficulty`). */
   ppDifficulty(
-    _params: HelperMethods['pp.difficulty']['params'],
-    _options: HelperRequestOptions = {},
+    params: HelperMethods['pp.difficulty']['params'],
+    options: HelperRequestOptions = {},
   ): Promise<HelperMethods['pp.difficulty']['result']> {
-    return notImplemented('pp.difficulty');
+    return this.request('pp.difficulty', params, {
+      ...options,
+      timeoutMs: options.timeoutMs ?? this.#options.ppTimeoutMs ?? DEFAULT_PP_TIMEOUT_MS,
+    });
   }
 
-  /** pp over time of one play (see `pp.play`). Not implemented yet: always fails with UNAVAILABLE. */
+  /** pp over time of one play (see `pp.play`). */
   ppPlay(
-    _params: HelperMethods['pp.play']['params'],
-    _options: HelperRequestOptions = {},
+    params: HelperMethods['pp.play']['params'],
+    options: HelperRequestOptions = {},
   ): Promise<HelperMethods['pp.play']['result']> {
-    return notImplemented('pp.play');
+    return this.request('pp.play', params, {
+      ...options,
+      timeoutMs: options.timeoutMs ?? this.#options.ppTimeoutMs ?? DEFAULT_PP_TIMEOUT_MS,
+    });
+  }
+
+  #batchTimeout(items: number): number {
+    const base = this.#options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    return base + items * (this.#options.ppItemTimeoutMs ?? DEFAULT_PP_ITEM_TIMEOUT_MS);
   }
 
   /** Sends a request, starting the helper first when needed. */

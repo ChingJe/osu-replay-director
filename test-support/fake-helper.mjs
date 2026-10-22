@@ -21,6 +21,8 @@
 //                   the fake's `pid` added)
 //   indexFile       a lazer index that lazer.readIndex copies to its `outPath` (as the real
 //                   helper writes one), so tests can serve made-up lazer libraries
+//   answers         { [method]: result } to answer other methods with (the result as given,
+//                   with the request's params added as `echo`)
 import { spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -103,6 +105,10 @@ function answer(request) {
       if (!behaviour.ignoreShutdown) process.exit(0);
       return;
     default:
+      if (behaviour.answers?.[method] !== undefined) {
+        send({ id, result: { ...behaviour.answers[method], echo: params } });
+        return;
+      }
       send({ id, error: { code: 'BAD_REQUEST', message: `Unknown method: ${method}` } });
   }
 }
