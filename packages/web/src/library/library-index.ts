@@ -8,7 +8,9 @@
  * Pure data and functions, no DOM.
  */
 
+import { accuracy, foldName, hasMod, parseLibraryId } from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo, ReplayRank } from '@ord/core';
+import { BEATMAP_SOURCES } from './filter.ts';
 import type { BeatmapSource } from './filter.ts';
 
 /** Identifies a difficulty of a listed set: see {@link difficultyKey}. */
@@ -154,13 +156,253 @@ export interface LibraryIndex {
   readonly sourceCounts: SourceCounts;
 }
 
+/** The source of a library id, when it is one a beatmap set or replay can have. */
+function beatmapSourceOf(id: string): BeatmapSource | null {
+  const source = parseLibraryId(id)?.source;
+  return source !== undefined && (BEATMAP_SOURCES as readonly string[]).includes(source)
+    ? (source as BeatmapSource)
+    : null;
+}
+
+/** The sources of an item: that of `id`, then those of `alsoIn`, each once. */
+function sourcesOf(id: string, alsoIn: readonly string[] | undefined): BeatmapSource[] {
+  const sources: BeatmapSource[] = [];
+  for (const other of [id, ...(alsoIn ?? [])]) {
+    const source = beatmapSourceOf(other);
+    if (source !== null && !sources.includes(source)) sources.push(source);
+  }
+  return sources;
+}
+
+/** Searchable text: the fields folded and joined by `\n`. */
+function searchText(fields: readonly string[]): string {
+  return foldName(fields.join('\n'));
+}
+
+/** `value` when it is a finite number, else null (absent, null or not a number). */
+function knownNumber(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+const byNumber = (a: number, b: number): number => a - b;
+const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The display order of a set's difficulties (see {@link IndexedSet.difficulties}). */
+function sortDifficulties(difficulties: MutableDifficulty[]): void {
+  const allRated = difficulties.every((difficulty) => difficulty.starRating !== null);
+  difficulties.sort(
+    (a, b) =>
+      (allRated ? byNumber(a.starRating!, b.starRating!) : 0) ||
+      byNumber(a.info.ar, b.info.ar) ||
+      byNumber(a.info.od, b.info.od) ||
+      byNumber(a.info.objectCount, b.info.objectCount),
+  );
+}
+
+/** Best first: score, then date (both descending), then id. */
+function compareReplays(a: IndexedReplay, b: IndexedReplay): number {
+  return (
+    byNumber(b.info.score, a.info.score) ||
+    byNumber(b.info.timestamp, a.info.timestamp) ||
+    byCodeUnits(a.id, b.id)
+  );
+}
+
+/** Stable's grade of the header counts (see {@link IndexedReplay.grade}). */
+function stableGrade(info: ReplayInfo): ReplayRank {
+  const { n300, n100, n50, miss } = info.counts;
+  const n = n300 + n100 + n50 + miss;
+  if (n === 0) return 'D';
+  const silver = hasMod(info.mods, 'HD') || hasMod(info.mods, 'FL');
+  // Ratios compared in integers so that the boundaries are exact.
+  const over = (tenths: number): boolean => n300 * 10 > n * tenths;
+  const noMiss = miss === 0;
+  if (n300 === n) return silver ? 'XH' : 'X';
+  if (over(9) && n50 * 100 < n && noMiss) return silver ? 'SH' : 'S';
+  if ((over(8) && noMiss) || over(9)) return 'A';
+  if ((over(7) && noMiss) || over(8)) return 'B';
+  if (over(6)) return 'C';
+  return 'D';
+}
+
+/** The order in which sources are preferred for a replay of an MD5 listed in several sets. */
+const SOURCE_PREFERENCE: readonly BeatmapSource[] = ['imported', 'stable', 'lazer'];
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+/** An {@link IndexedDifficulty} while it is built. */
+interface MutableDifficulty extends Mutable<IndexedDifficulty> {
+  replays: IndexedReplay[];
+}
+
+/** A listed difficulty that a replay may have been played on, and the source of its set. */
+interface Candidate {
+  readonly difficulty: MutableDifficulty;
+  readonly source: BeatmapSource | null;
+}
+
+/** The difficulty a replay was played on, among the listed ones with its MD5. */
+function preferredDifficulty(
+  candidates: readonly Candidate[],
+  own: BeatmapSource | null,
+): MutableDifficulty {
+  for (const source of own === null ? SOURCE_PREFERENCE : [own, ...SOURCE_PREFERENCE]) {
+    const found = candidates.find((candidate) => candidate.source === source);
+    if (found) return found.difficulty;
+  }
+  return candidates[0]!.difficulty;
+}
+
+function indexDifficulty(setId: string, info: DifficultyInfo): MutableDifficulty {
+  return {
+    key: difficultyKey(setId, info.md5),
+    setId,
+    info,
+    starRating: knownNumber(info.starRating),
+    lengthSeconds: info.lengthMs / 1000,
+    bpm: knownNumber(info.bpm),
+    replays: [],
+    replayCount: 0,
+    lastPlayed: null,
+    searchText: searchText([info.version, info.creator, info.md5]),
+  };
+}
+
+function indexReplay(
+  info: ReplayInfo,
+  difficulty: IndexedDifficulty | null,
+  sources: readonly BeatmapSource[],
+): IndexedReplay {
+  const player = info.playerName?.trim() || null;
+  const { n300, n100, n50, miss } = info.counts;
+  const judged = n300 + n100 + n50 + miss;
+  const objects = difficulty?.info.objectCount ?? 0;
+  const rank = info.rank ?? null;
+  const failed = rank === 'F' || (rank === null && difficulty !== null && judged < objects);
+  return {
+    id: info.id,
+    info,
+    difficulty,
+    sources,
+    player,
+    grade: rank ?? (failed ? 'F' : stableGrade(info)),
+    accuracy:
+      knownNumber(info.accuracy) ??
+      accuracy({ count300: n300, count100: n100, count50: n50, countMiss: miss }),
+    failed,
+    progress:
+      failed && difficulty !== null && objects > 0
+        ? Math.min(1, Math.max(0, judged / objects))
+        : null,
+    starRating: knownNumber(info.starRating),
+    pp: knownNumber(info.pp),
+    searchText: searchText([player ?? '', info.beatmapMd5 ?? '', info.fileName]),
+  };
+}
+
+/** Most replays first, then by name, case-insensitively (then exactly, for a total order). */
+function listPlayers(replays: readonly IndexedReplay[]): PlayerEntry[] {
+  const counts = new Map<string, number>();
+  for (const replay of replays) {
+    if (replay.player !== null) counts.set(replay.player, (counts.get(replay.player) ?? 0) + 1);
+  }
+  const folded = new Map([...counts.keys()].map((name) => [name, foldName(name)]));
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        byCodeUnits(folded.get(a.name)!, folded.get(b.name)!) ||
+        byCodeUnits(a.name, b.name),
+    );
+}
+
+const maxOrNull = (a: number | null, b: number | null): number | null =>
+  a === null ? b : b === null ? a : Math.max(a, b);
+
 /**
  * Builds the index. Linear in the input; sets and replays with ids of an unknown source are
  * kept, with no source. Never throws on missing optional fields.
  */
 export function buildIndex(
-  _sets: readonly BeatmapSetInfo[],
-  _replays: readonly ReplayInfo[],
+  sets: readonly BeatmapSetInfo[],
+  replays: readonly ReplayInfo[],
 ): LibraryIndex {
-  throw new Error('not implemented');
+  const sourceCounts = Object.fromEntries(
+    BEATMAP_SOURCES.map((source) => [source, { sets: 0, replays: 0 }]),
+  ) as Record<BeatmapSource, { sets: number; replays: number }>;
+
+  // Difficulties first, so that replays can be matched to them.
+  const setDifficulties: MutableDifficulty[][] = [];
+  const difficulties = new Map<DifficultyKey, MutableDifficulty>();
+  const byMd5 = new Map<string, Candidate[]>();
+  for (const set of sets) {
+    const source = beatmapSourceOf(set.id);
+    const list: MutableDifficulty[] = [];
+    for (const info of set.difficulties) {
+      const difficulty = indexDifficulty(set.id, info);
+      // The same file twice in a set would share a key: it is listed once.
+      if (difficulties.has(difficulty.key)) continue;
+      difficulties.set(difficulty.key, difficulty);
+      list.push(difficulty);
+      const sameMd5 = byMd5.get(info.md5);
+      if (sameMd5) sameMd5.push({ difficulty, source });
+      else byMd5.set(info.md5, [{ difficulty, source }]);
+    }
+    sortDifficulties(list);
+    setDifficulties.push(list);
+  }
+
+  const indexedReplays: IndexedReplay[] = [];
+  const unmatchedReplays: IndexedReplay[] = [];
+  for (const info of replays) {
+    const sources = sourcesOf(info.id, info.alsoIn);
+    for (const source of sources) sourceCounts[source].replays++;
+    const candidates = info.beatmapMd5 === null ? undefined : byMd5.get(info.beatmapMd5);
+    const difficulty = candidates
+      ? preferredDifficulty(candidates, beatmapSourceOf(info.id))
+      : null;
+    const replay = indexReplay(info, difficulty, sources);
+    indexedReplays.push(replay);
+    if (difficulty) difficulty.replays.push(replay);
+    else unmatchedReplays.push(replay);
+  }
+
+  const indexedSets = sets.map((info, i): IndexedSet => {
+    const sources = sourcesOf(info.id, info.alsoIn);
+    for (const source of sources) sourceCounts[source].sets++;
+    const list = setDifficulties[i]!;
+    const players = new Set<string>();
+    let replayCount = 0;
+    let lastPlayed: number | null = null;
+    for (const difficulty of list) {
+      difficulty.replays.sort(compareReplays);
+      difficulty.replayCount = difficulty.replays.length;
+      for (const replay of difficulty.replays) {
+        difficulty.lastPlayed = maxOrNull(difficulty.lastPlayed, replay.info.timestamp);
+        if (replay.player !== null) players.add(replay.player);
+      }
+      replayCount += difficulty.replayCount;
+      lastPlayed = maxOrNull(lastPlayed, difficulty.lastPlayed);
+    }
+    return {
+      id: info.id,
+      info,
+      sources,
+      difficulties: list,
+      dateAdded: knownNumber(info.dateAdded),
+      replayCount,
+      lastPlayed,
+      searchText: searchText([info.title, info.artist, ...sources, ...players]),
+    };
+  });
+
+  return {
+    sets: indexedSets,
+    difficulties,
+    replays: indexedReplays,
+    unmatchedReplays,
+    players: listPlayers(indexedReplays),
+    sourceCounts,
+  };
 }
