@@ -25,15 +25,7 @@ import {
 } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
-import {
-  ApiCache,
-  apiCacheDir,
-  createAppServices,
-  createStorageService,
-  dataPaths,
-  resolveCacheDir,
-  resolveDataDir,
-} from '@ord/server';
+import { createAppServices, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
 import { resolveAppPaths } from './app-paths.ts';
 import {
@@ -333,7 +325,6 @@ app
     services = started;
     started.start();
 
-    const paths = dataPaths(dataDir);
     protocol.handle('ord', (request) =>
       handleOrdRequest(request, {
         roots: started.roots,
@@ -348,11 +339,7 @@ app
       ffmpeg: started.ffmpeg,
       osuApi: started.osuApi,
       exports: started.exports,
-      storage: createStorageService({
-        paths,
-        apiCache: new ApiCache({ folder: apiCacheDir(cacheDir) }),
-        exports: started.exports,
-      }),
+      storage: started.storage,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
       showOpenDialog: async (options) => {
         const result = mainWindow

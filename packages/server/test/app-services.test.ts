@@ -1,6 +1,6 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
@@ -178,5 +178,14 @@ describe('createAppServices', () => {
     await writeFile(path.join(temp, 'left.f32'), new Uint8Array(5));
     expect((await storage.usage()).exportTemp).toBe(5);
     expect((await storage.clear('exportTemp')).exportTemp).toBe(0);
+  });
+
+  it('measures and clears the one API cache', async () => {
+    const size = vi.spyOn(services.apiCache, 'size').mockResolvedValue(7);
+    const clear = vi.spyOn(services.apiCache, 'clear').mockResolvedValue();
+    expect((await services.storage.usage()).apiCache).toBe(7);
+    await services.storage.clear('apiCache');
+    expect(clear).toHaveBeenCalledOnce();
+    expect(size).toHaveBeenCalledTimes(2);
   });
 });

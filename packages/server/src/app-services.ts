@@ -30,7 +30,8 @@ import { EncryptedFileCredentialStore } from './osu-api/credentials.ts';
 import type { Encryption } from './osu-api/credentials.ts';
 import { RateLimiter } from './osu-api/rate-limit.ts';
 import { PerformanceService, performanceCacheFile } from './performance/service.ts';
-import { apiCacheDir } from './storage-usage.ts';
+import { apiCacheDir, createStorageService } from './storage-usage.ts';
+import type { StorageService } from './storage-usage.ts';
 
 export interface AppServicesOptions {
   /** The library folder (`resolveDataDir`). */
@@ -74,6 +75,10 @@ export interface AppServices {
   osuApi: OsuApiService;
   ffmpeg: FfmpegService;
   exports: ExportQueue;
+  /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
+  apiCache: ApiCache;
+  /** What the application stores on disk, and its clean-ups (`storage.*`). */
+  storage: StorageService;
   /**
    * Sends an event to the page, as `options.emit`; a changed library also starts computing what
    * its new items need (the handlers send their events through it).
@@ -159,13 +164,15 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     logger: log,
   });
 
+  // One cache: what "Clear the API cache" deletes is what the client reads.
+  const apiCache = new ApiCache({ folder: apiCacheDir(cacheDir) });
   // The osu! API, when the user has set it up; the keychain is asked only when it is needed.
   const osuApi = new OsuApiClient({
     credentials: new EncryptedFileCredentialStore({
       file: settingsFile('credentials'),
       encryption: options.encryption,
     }),
-    cache: new ApiCache({ folder: apiCacheDir(cacheDir) }),
+    cache: apiCache,
     limiter: new RateLimiter({
       perMinute: OSU_API_REQUESTS_PER_MINUTE,
       maxWaitMs: API_MAX_WAIT_MS,
@@ -186,6 +193,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onProgress: (id, progress) => emit('export.progress', { id, progress }),
     wake: () => emit('exportWorker.wake', {}),
   });
+  const storage = createStorageService({ paths, apiCache, exports });
 
   return {
     library,
@@ -197,6 +205,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     osuApi,
     ffmpeg,
     exports,
+    apiCache,
+    storage,
     emit,
     start() {
       // Computes what the cache lacks; scans and imports start it again (libraryChanged).
