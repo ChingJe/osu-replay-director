@@ -1,9 +1,10 @@
 /**
- * Safety net for refactoring the rules: every stable replay of the local replay sets must make
- * the engine produce exactly the events it did when the digests were stored (see
- * `test-support/judgement-digest.ts`). Unlike the verification test next to it, which checks the
- * rules against what the replays record, this one checks that a change meant to keep the
- * behaviour really does, replay by replay. The replays, beatmaps and digests are local data.
+ * Safety net for refactoring the rules: every stable and lazer replay of the local replay sets
+ * (lazer's judged between their frames too, as lazer does) must make the engine produce exactly
+ * the events it did when the digests were stored (see `test-support/judgement-digest.ts`). Unlike
+ * the verification test next to it, which checks the rules against what the replays record, this
+ * one checks that a change meant to keep the behaviour really does, replay by replay. The replays,
+ * beatmaps and digests are local data.
  *
  * When the behaviour is changed on purpose, store the digests again:
  *
@@ -37,13 +38,18 @@ const SETS = [
   ['validation', LOCAL_FILES.replaySetValidation],
 ] as const;
 
+/** Every set with every client: each client's replays are played by its own rules. */
+const CASES = SETS.flatMap(([name, folder]) =>
+  (['stable', 'lazer'] as const).map((client) => [client, name, folder] as const),
+);
+
 function readStored(): JudgementDigestFile {
   if (!existsSync(DIGEST_FILE)) return { format: JUDGEMENT_DIGEST_FORMAT, sets: {} };
   return JSON.parse(readFileSync(DIGEST_FILE, 'utf8')) as JudgementDigestFile;
 }
 
 describeWithLocalData(
-  "the engine's events on real stable replays, against stored digests (local data)",
+  "the engine's events on real replays, against stored digests (local data)",
   [
     LOCAL_FILES.osuPaths,
     LOCAL_FILES.replaySetR1,
@@ -54,14 +60,14 @@ describeWithLocalData(
   () => {
     const beatmaps = () => stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
 
-    it.each(SETS)(
-      'reproduces the events of every stable replay of the %s set',
-      (name, folder) => {
-        const current = digestReplaySet(localPath(folder), beatmaps(), 'stable');
+    it.each(CASES)(
+      'reproduces the events of every %s replay of the %s set',
+      (client, name, folder) => {
+        const current = digestReplaySet(localPath(folder), beatmaps(), client);
         expect(Object.keys(current).length).toBeGreaterThan(50);
         const stored = readStored();
         if (UPDATE) {
-          const sets = { ...stored.sets, [name]: { ...stored.sets[name], stable: current } };
+          const sets = { ...stored.sets, [name]: { ...stored.sets[name], [client]: current } };
           mkdirSync(path.dirname(DIGEST_FILE), { recursive: true });
           writeFileSync(
             DIGEST_FILE,
@@ -70,7 +76,7 @@ describeWithLocalData(
           return;
         }
         expect(stored.format, 'stored with another digest format').toBe(JUDGEMENT_DIGEST_FORMAT);
-        const differences = compareDigests(stored.sets[name]?.stable ?? {}, current);
+        const differences = compareDigests(stored.sets[name]?.[client] ?? {}, current);
         expect(differences).toEqual({
           added: [],
           removed: [],
