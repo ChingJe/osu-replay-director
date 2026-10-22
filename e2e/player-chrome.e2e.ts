@@ -103,10 +103,14 @@ describe("the player's top bar and window", () => {
     const chosen = await page.textContent('[data-select="player-skin"] .val');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    // The next playback starts with the skin chosen.
+    await playAuto();
     await page.waitForFunction(
-      (name) => document.querySelector('[data-select="skin"] .val')?.textContent === name,
+      (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
       chosen,
     );
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });
 
   it('turns fullscreen on with F, and Esc leaves it before the player', async () => {

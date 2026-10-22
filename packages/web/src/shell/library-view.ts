@@ -13,7 +13,7 @@
  * with ways to start replaces the lists.
  */
 
-import type { ImportResult, LocalSourceStatus, SkinInfo } from '@ord/core';
+import type { ImportResult, LocalSourceStatus } from '@ord/core';
 import { el } from '../dom.ts';
 import type { LibraryAction } from '../help/shortcuts.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
@@ -111,7 +111,6 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   let index: LibraryIndex = buildIndex([], []);
   let beatmaps: BeatmapResults = queryBeatmaps(index, state.filter, state.beatmapSort, Date.now());
   let replays: ReplayResults = queryReplays(index, state.filter, state.replaySort, Date.now());
-  let skins: SkinInfo[] = [];
   let statuses: readonly LocalSourceStatus[] | null = null;
   let listed = false;
   let disposed = false;
@@ -245,10 +244,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     onFolders: showFolders,
     onPlaybackOptions: () =>
       openPlaybackOptions({
-        skins,
-        skinId: prefs.skinId,
         showHit300: prefs.showHit300,
-        onSkin: (skinId) => update({ skinId }),
         onShowHit300: (showHit300) => update({ showHit300 }),
       }),
     onAppearance: () =>
@@ -394,8 +390,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     if (disposed || number !== refreshesStarted) return;
     refreshShown = number;
     index = buildIndex(nextSets, nextReplays);
-    skins = nextSkins;
-    const skinId = pickSkin(skins, prefs.skinId, DEFAULT_PREFS.skinId);
+    const skinId = pickSkin(nextSkins, prefs.skinId, DEFAULT_PREFS.skinId);
     if (skinId !== null && skinId !== prefs.skinId) update({ skinId });
     const firstShow = !listed;
     listed = true;

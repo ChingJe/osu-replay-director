@@ -1,19 +1,18 @@
 /**
  * The library screen's dialogs: the confirmation before deleting imported items (with "Don't
  * ask again"), moving the library folder (its location, the check of the new folder, the
- * progress of the move), and the playback options (the skin and 300 judgements).
+ * progress of the move), and the playback options (whether 300 judgements show; the skin is chosen in the
+ * player's top bar).
  */
 
-import type { LibraryLocation, MoveCheck, SkinInfo } from '@ord/core';
+import type { LibraryLocation, MoveCheck } from '@ord/core';
 import { el } from '../dom.ts';
 import { IpcCallError, call, onEvent } from '../library/ipc.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
-import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { MOVE_PROBLEM_TEXTS, describeError, formatBytes, moveProgressText } from './messages.ts';
-import { skinLabel } from './library-model.ts';
 
 function button(
   label: (Node | string)[],
@@ -243,32 +242,19 @@ export function openMoveDialog(options: MoveDialogOptions): void {
 // ---- Playback options -----------------------------------------------------------------------------
 
 export interface PlaybackOptionsDialog {
-  readonly skins: readonly SkinInfo[];
-  readonly skinId: string;
   readonly showHit300: boolean;
-  onSkin(skinId: string): void;
   onShowHit300(show: boolean): void;
 }
 
-/** The skin playbacks are drawn with, and whether 300 judgements show. */
+/** Whether 300 judgements show (the skin menu is in the player's top bar). */
 export function openPlaybackOptions(options: PlaybackOptionsDialog): void {
-  const skin = new Select<string>({
-    label: 'Skin',
-    prefix: 'Skin',
-    name: 'skin',
-    options: options.skins.map((entry) => ({ value: entry.id, label: skinLabel(entry) })),
-    value: options.skinId,
-    onChange: options.onSkin,
-  });
   const { body, footer, close } = openDialog({
     title: 'Playback options',
     name: 'playback-options',
     size: 'sm',
-    onClose: () => skin.destroy(),
   });
   body.append(
     el('div', { class: 'option-rows' }, [
-      skin.element,
       createSwitch({
         label: 'Show 300s',
         checked: options.showHit300,
@@ -278,7 +264,7 @@ export function openPlaybackOptions(options: PlaybackOptionsDialog): void {
     ]),
     el('p', {
       class: 'faint',
-      text: 'These apply to replays and Auto alike, and are remembered.',
+      text: 'This applies to replays and Auto alike, and is remembered. The skin is chosen in the player’s top bar.',
     }),
   );
   footer.append(button(['Close'], 'btn btn--primary', 'close', close));

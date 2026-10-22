@@ -176,8 +176,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'playback-options',
     title: 'Playback options',
     body: [
-      'Playback options… in the settings menu chooses the skin playbacks are drawn with. “Show 300s” draws the 300 judgements too, which osu! normally hides.',
-      'These choices are remembered and apply to replays and Auto alike.',
+      '“Show 300s” in Playback options… of the settings menu draws the 300 judgements too, which osu! normally hides. It is remembered and applies to replays and Auto alike.',
+      'The skin playbacks are drawn with is chosen in the player’s top bar; the choice is remembered.',
     ],
     keywords: ['skin', '300', 'hit300', 'judgement', 'options'],
     screen: 'library',

@@ -33,23 +33,16 @@ function isExpectedFailure(message: ConsoleMessage): boolean {
   );
 }
 
-/** The skins in the playback options' menu, and the selected one. */
-async function skinMenu(): Promise<{ value: string | null; ids: string[]; labels: string[] }> {
-  await page.click('#settings-button');
-  await page.click('[data-item="playback-options"]');
-  await page.waitForSelector('dialog[data-dialog="playback-options"][open]');
-  const menu = await page.evaluate(() => ({
-    value: document.querySelector('[data-select="skin"] .val')?.textContent ?? null,
-    ids: [...document.querySelectorAll('[data-select="skin"] [role="option"]')].map(
-      (item) => item.getAttribute('data-value') ?? '',
-    ),
-    labels: [...document.querySelectorAll('[data-select="skin"] [role="option"]')].map(
-      (item) => item.textContent ?? '',
-    ),
-  }));
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('dialog[data-dialog="playback-options"]', { state: 'detached' });
-  return menu;
+/** The skins the library lists (the skin menu itself is in the player's top bar). */
+async function listedSkins(): Promise<{ ids: string[]; labels: string[] }> {
+  return page.evaluate(async () => {
+    const result = await window.ord!.invoke('library.listSkins', {});
+    if (!result.ok) throw new Error('listing skins failed');
+    return {
+      ids: result.value.map((skin) => skin.id),
+      labels: result.value.map((skin) => skin.name),
+    };
+  });
 }
 
 beforeAll(async () => {
@@ -75,17 +68,22 @@ describe('desktop app', () => {
     expect(await page.textContent('[data-field="dataDir"]')).toBe(dataDir);
   });
 
-  it('lists the (empty) library and the built-in skins, Clean selected', async () => {
+  it('lists the (empty) library and the built-in skins', async () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     expect(await page.getAttribute('#beatmap-sets', 'data-count')).toBe('0');
     // Nothing to play: no difficulty is shown.
     expect(await page.$('#play-button')).toBeNull();
-    expect(await skinMenu()).toEqual(
-      expect.objectContaining({
-        value: 'Clean (built-in)',
-        ids: expect.arrayContaining(['builtin:clean']),
-      }),
-    );
+    expect((await listedSkins()).ids).toContain('builtin:clean');
+    // Playback options hold Show 300s only; the skin menu is in the player's top bar.
+    await page.click('#settings-button');
+    await page.click('[data-item="playback-options"]');
+    await page.waitForSelector('dialog[data-dialog="playback-options"][open]');
+    expect(
+      await page.$('dialog[data-dialog="playback-options"] [data-switch="showHit300"]'),
+    ).not.toBeNull();
+    expect(await page.$('dialog[data-dialog="playback-options"] [data-select]')).toBeNull();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="playback-options"]', { state: 'detached' });
   });
 
   it('runs the page sandboxed, without Node', async () => {
@@ -232,7 +230,7 @@ describe('desktop app', () => {
     );
     expect(await page.textContent('#beatmap-sets .library-set__title')).toBe('E2E Song');
     expect(await page.textContent('#beatmap-sets .library-set__artist')).toBe('Test Artist');
-    expect((await skinMenu()).labels).toContain('E2E Skin');
+    expect((await listedSkins()).labels).toContain('E2E Skin');
     // The new set's difficulty is selected and can be played.
     expect(await page.getAttribute('[data-difficulty]', 'aria-selected')).toBe('true');
     expect(await page.isEnabled('#play-button')).toBe(true);

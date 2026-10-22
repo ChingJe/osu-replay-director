@@ -7,7 +7,7 @@ import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs, withNaturalPart } from
 import type { Prefs } from '../src/prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_APPEARANCE } from '../src/ui/themes.ts';
-import { formatLength, pickSkin, skinLabel } from '../src/shell/library-model.ts';
+import { formatLength, pickSkin } from '../src/shell/library-model.ts';
 import { baseName, describeError, importSummary } from '../src/shell/messages.ts';
 
 function _difficulty(overrides: Partial<DifficultyInfo>): DifficultyInfo {
@@ -39,18 +39,6 @@ describe('the library list', () => {
   it('writes lengths as m:ss', () => {
     expect(formatLength(95_000)).toBe('1:35');
     expect(formatLength(4_400)).toBe('0:04');
-  });
-
-  it('names a skin by where it comes from', () => {
-    expect(skinLabel({ id: 'builtin:clean', name: 'Clean', author: '', builtin: true })).toBe(
-      'Clean (built-in)',
-    );
-    expect(
-      skinLabel({ id: 'stable:Mine', name: 'Mine', author: '', builtin: false, readOnly: true }),
-    ).toBe('Mine (osu! stable)');
-    expect(skinLabel({ id: 'imported:Mine', name: 'Mine', author: '', builtin: false })).toBe(
-      'Mine',
-    );
   });
 
   it('keeps the remembered skin, else the default, else a built-in one', () => {
