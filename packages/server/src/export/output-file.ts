@@ -7,41 +7,148 @@
  * exports never pick the same name.
  */
 
+import { lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
+import path from 'node:path';
+import { isLockError, retryWhileLocked } from '../file-locks.ts';
+
+const VIDEO_EXTENSION = '.mp4';
+const PART_EXTENSION = '.part';
+/** Most numbered names tried before giving up (a folder full of `title (n).mp4`). */
+const MAX_NAME_ATTEMPTS = 10_000;
+/** Waits before retrying a rename refused because a file is in use (Windows: a scanner, an indexer). */
+const RENAME_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1000, 1000];
+
+/** `name`, then `name (2)`, `name (3)`, … */
+function candidate(name: string, attempt: number): string {
+  return attempt === 1 ? name : `${name} (${attempt})`;
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await lstat(file);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
+function isAlreadyThere(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException).code === 'EEXIST';
+}
+
+/**
+ * Creates the `.part` file of the first free numbered name at or after `firstAttempt`; resolves to
+ * that name (without extension) and its attempt. A name is free when neither its video nor its
+ * `.part` exists.
+ */
+async function reserve(
+  folder: string,
+  name: string,
+  firstAttempt: number,
+): Promise<{ base: string; attempt: number }> {
+  for (let attempt = firstAttempt; attempt < firstAttempt + MAX_NAME_ATTEMPTS; attempt++) {
+    const base = candidate(name, attempt);
+    const video = path.join(folder, base + VIDEO_EXTENSION);
+    if (await exists(video)) continue;
+    try {
+      const handle = await open(video + PART_EXTENSION, 'wx');
+      await handle.close();
+      return { base, attempt };
+    } catch (error) {
+      if (isAlreadyThere(error)) continue;
+      throw error;
+    }
+  }
+  throw new Error(`No free file name for "${name}" in ${folder}.`);
+}
+
 export class OutputFile {
+  private readonly folder: string;
+  private readonly name: string;
+  private base: string;
+  private attempt: number;
+  private handle: FileHandle | null = null;
+  /** Set once finished or aborted: no more writes. */
+  private ended = false;
+
+  private constructor(folder: string, name: string, base: string, attempt: number) {
+    this.folder = folder;
+    this.name = name;
+    this.base = base;
+    this.attempt = attempt;
+  }
+
   /**
    * Reserves a unique name in `folder` (absolute; created when missing) for `name` (already a
    * valid file name, see `formatFileName`) and creates its `.part` file.
    */
-  static create(folder: string, name: string): Promise<OutputFile> {
-    void folder;
-    void name;
-    return Promise.reject(new Error('not implemented'));
+  static async create(folder: string, name: string): Promise<OutputFile> {
+    await mkdir(folder, { recursive: true });
+    const { base, attempt } = await reserve(folder, name, 1);
+    return new OutputFile(folder, name, base, attempt);
   }
 
   /** The final file name (no folder), e.g. `title (2).mp4`. */
   get fileName(): string {
-    throw new Error('not implemented');
+    return this.base + VIDEO_EXTENSION;
   }
 
   /** The `.part` file's path, for ffmpeg to write to. */
   get partPath(): string {
-    throw new Error('not implemented');
+    return path.join(this.folder, this.base + VIDEO_EXTENSION + PART_EXTENSION);
   }
 
   /** Writes `data` at byte `position` (the muxer may go back to patch sizes). */
-  writeAt(position: number, data: Uint8Array): Promise<void> {
-    void position;
-    void data;
-    return Promise.reject(new Error('not implemented'));
+  async writeAt(position: number, data: Uint8Array): Promise<void> {
+    if (this.ended) throw new Error('The output file is closed.');
+    // Opened on the first write only: an ffmpeg export never writes here, ffmpeg does.
+    this.handle ??= await open(this.partPath, 'r+');
+    let written = 0;
+    while (written < data.length) {
+      const result = await this.handle.write(
+        data,
+        written,
+        data.length - written,
+        position + written,
+      );
+      written += result.bytesWritten;
+    }
   }
 
   /** Closes the file and renames it to its final name; resolves to its size in bytes. */
-  finish(): Promise<number> {
-    return Promise.reject(new Error('not implemented'));
+  async finish(): Promise<number> {
+    if (this.ended) throw new Error('The output file is closed.');
+    this.ended = true;
+    await this.closeHandle();
+    const part = this.partPath;
+    // A file of the final name may have appeared while the video was written (the user's own,
+    // or another program's): never overwrite it, take the next free name instead.
+    while (await exists(path.join(this.folder, this.fileName))) {
+      const next = await reserve(this.folder, this.name, this.attempt + 1);
+      this.base = next.base;
+      this.attempt = next.attempt;
+      // Only the name was wanted; the video is the `.part` written so far.
+      await rm(this.partPath, { force: true });
+    }
+    await retryWhileLocked(() => rename(part, path.join(this.folder, this.fileName)), {
+      delaysMs: RENAME_RETRY_DELAYS_MS,
+      isLocked: (error) => isLockError(error),
+    });
+    return (await stat(path.join(this.folder, this.fileName))).size;
   }
 
   /** Closes and deletes the `.part` file; safe to call more than once. */
-  abort(): Promise<void> {
-    return Promise.reject(new Error('not implemented'));
+  async abort(): Promise<void> {
+    this.ended = true;
+    await this.closeHandle();
+    await rm(this.partPath, { force: true });
+  }
+
+  private async closeHandle(): Promise<void> {
+    const handle = this.handle;
+    this.handle = null;
+    await handle?.close();
   }
 }
