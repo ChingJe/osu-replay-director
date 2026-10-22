@@ -2,8 +2,9 @@
  * The information widgets (`INFO_WIDGET_IDS`): pp, stars, BPM, strain graph, the beatmap's live
  * leaderboard, player info, health and progress. Like the other widgets they are `Widget`s placed
  * by a rectangle of the 1920x1080 frame, drawn in the widgets' look (white text, soft shadow,
- * the theme colour), and they draw only from `HudState.widgets` (`widgetFrameAt`), so the
- * preview and the video show the same; nothing shows while it is null.
+ * the theme colour), and they draw only from the frame's state: `HudState.widgets`
+ * (`widgetFrameAt`) and the fixed `HudState.widgetSources` it was worked out from, so the
+ * preview and the video show the same; nothing shows while they are null.
  *
  * - `pp`: the current pp (`123pp`), with the FC pp below when it differs (`FC 140`); `—` when
  *   unknown.
@@ -13,13 +14,18 @@
  *   sections), the played part tinted with the theme colour up to `strainPosition`.
  * - `leaderboard`: up to `rows` rows (5 by default) around the live row: rank, name, pp (or
  *   score), the live row highlighted; a row moving up slides over 300 ms.
- * - `playerInfo`: avatar (or initial), name, country, global rank, the play's mods.
+ * - `playerInfo`: a badge with the initial (no profile picture yet), name, country, global rank,
+ *   the play's mods.
  * - `health`: a bar of the engine's health (the skin's health bar is a separate element).
  * - `progress`: elapsed / total time and a bar (the skin's pie is separate).
  */
 
 import type { InfoWidgetId } from '@ord/core';
 import type { Widget, WidgetRect } from './widget.ts';
+import { BpmWidget, HealthWidget, PpWidget, ProgressWidget, StarsWidget } from './widget-info.ts';
+import { LeaderboardWidget } from './widget-leaderboard.ts';
+import { PlayerInfoWidget } from './widget-player.ts';
+import { StrainGraphWidget } from './widget-strain.ts';
 
 /**
  * Where each information widget is by default and whether it shows: the layout editor demo's
@@ -45,16 +51,35 @@ export interface InfoWidgetOptions {
   leaderboardRows?: number;
   /** Show the FC pp under the pp. */
   ppShowFc?: boolean;
+  /**
+   * The colour of a star rating (`#rrggbb`) for the stars widget: the interface's `starColor`,
+   * which the renderer cannot import. White when absent.
+   */
+  starColour?: (stars: number) => string;
 }
 
 /** Creates one information widget at `rect`. */
 export function createInfoWidget(
   id: InfoWidgetId,
   rect: WidgetRect,
-  options?: InfoWidgetOptions,
+  options: InfoWidgetOptions = {},
 ): Widget {
-  void id;
-  void rect;
-  void options;
-  throw new Error('not implemented');
+  switch (id) {
+    case 'pp':
+      return new PpWidget(rect, options.ppShowFc ?? true);
+    case 'stars':
+      return new StarsWidget(rect, options.starColour);
+    case 'bpm':
+      return new BpmWidget(rect);
+    case 'strainGraph':
+      return new StrainGraphWidget(rect);
+    case 'leaderboard':
+      return new LeaderboardWidget(rect, options.leaderboardRows);
+    case 'playerInfo':
+      return new PlayerInfoWidget(rect);
+    case 'health':
+      return new HealthWidget(rect);
+    case 'progress':
+      return new ProgressWidget(rect);
+  }
 }

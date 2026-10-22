@@ -18,8 +18,10 @@ import type {
   Rgb,
   SliderState,
   WidgetFrame,
+  WidgetSources,
 } from '@ord/core';
 import type { SkinResolver } from '../skin/types.ts';
+import type { HudOptions } from './hud/hud.ts';
 import type { FrameSize } from './layout.ts';
 
 /**
@@ -121,6 +123,12 @@ export interface HudState {
    * the widgets' sources are loaded; the widgets then show nothing.
    */
   widgets?: WidgetFrame | null;
+  /**
+   * What `widgets` was worked out from, the same object on every frame of a playback: the
+   * fixed part some widgets draw (the strain graph's peaks, the player's name, profile and mods,
+   * the leaderboard's order). Absent or null as `widgets`.
+   */
+  widgetSources?: Readonly<WidgetSources> | null;
 }
 
 /** The two keys of the key overlay. */
@@ -262,4 +270,6 @@ export interface RendererConfig {
   /** Background image, null for a plain black background. */
   backgroundUrl: string | null;
   options: RendererOptions;
+  /** Where the HUD's elements are and which show, and the information widgets' options. */
+  hud?: HudOptions;
 }

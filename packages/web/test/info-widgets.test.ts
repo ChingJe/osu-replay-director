@@ -1,0 +1,515 @@
+/**
+ * The information widgets (pp, stars, BPM, strain graph, leaderboard, player info, health,
+ * progress) and the skin's key overlay: what each shows for the play's widget values, that
+ * nothing shows before those are known, the formats of their numbers, and the HUD placing and
+ * showing every element as the layout asks.
+ */
+import { Text, Texture } from 'pixi.js';
+import type { Container, Sprite } from 'pixi.js';
+import { describe, expect, it } from 'vitest';
+import { defaultSkinIni } from '@ord/core';
+import type { LeaderboardRow, OsuUser, WidgetFrame, WidgetSources } from '@ord/core';
+import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
+import { Hud } from '../src/render/hud/hud.ts';
+import {
+  colourNumber,
+  formatClock,
+  formatPp,
+  formatStars,
+  groupDigits,
+} from '../src/render/hud/info-format.ts';
+import { DEFAULT_INFO_WIDGETS, createInfoWidget } from '../src/render/hud/info-widgets.ts';
+import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
+import { widgetX } from '../src/render/hud/widget.ts';
+import { ROW_SLIDE_MS, shortName, visibleRows } from '../src/render/hud/widget-leaderboard.ts';
+import { initialOf, shownMods } from '../src/render/hud/widget-player.ts';
+import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
+import { computeLayout } from '../src/render/layout.ts';
+import type { SkinTextures } from '../src/render/skin-textures.ts';
+import type { HudState } from '../src/render/types.ts';
+
+const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
+const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
+
+function row(rank: number, username: string, score: number, live = false): LeaderboardRow {
+  return {
+    rank,
+    username,
+    userId: live ? null : rank,
+    pp: score,
+    score,
+    accuracy: 0.98,
+    maxCombo: 100,
+    misses: 0,
+    mods: [],
+    live,
+  };
+}
+
+const FRAME: WidgetFrame = {
+  time: 30_000,
+  progress: { fraction: 0.25, elapsedMs: 65_400, totalMs: 241_000, intro: false },
+  bpm: 179.6,
+  stars: 5.437,
+  pp: { current: 123.4, fc: 140.2, ss: 300 },
+  health: 0.5,
+  strainPosition: 0.5,
+  leaderboard: {
+    rows: [row(1, 'Alpha', 400), row(2, 'Bravo', 300), row(3, 'Player', 123, true)],
+    liveRank: 3,
+  },
+  failed: false,
+};
+
+const SOURCES: WidgetSources = {
+  client: 'stable',
+  mods: [{ acronym: 'HD' }, { acronym: 'DT' }, { acronym: 'CL' }],
+  clockRate: 1.5,
+  firstObjectTime: 1000,
+  lastObjectEnd: 241_000,
+  introStart: 0,
+  bpm: [],
+  difficulty: {
+    starRating: 6,
+    maxCombo: 500,
+    ssPp: 300,
+    timedStars: [],
+    strains: { sectionMs: 400, startTime: 0, skills: { aim: [1, 2, 4, 2], speed: [1, 2, 0, 2] } },
+    calculatorVersion: '1',
+  },
+  performance: null,
+  leaderboard: { scores: [], order: 'pp' },
+  player: null,
+  playerName: 'Player',
+  failTime: null,
+};
+
+const BASE: HudState = {
+  score: 0,
+  combo: 0,
+  accuracy: 1,
+  health: 1,
+  showSkip: false,
+  countdown: null,
+  songProgress: null,
+  keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+  hitError: { unstableRate: null, marks: [] },
+  judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
+};
+
+function state(widgets: WidgetFrame | null, sources: WidgetSources | null = SOURCES): HudState {
+  return { ...BASE, widgets, widgetSources: sources };
+}
+
+/** The texts shown, top to bottom in the tree, leaving out hidden parts. */
+function texts(node: Container): string[] {
+  if (!node.visible) return [];
+  if (node instanceof Text) return [node.text];
+  return node.children.flatMap((child) => texts(child));
+}
+
+function textNodes(node: Container): Text[] {
+  if (node instanceof Text) return [node];
+  return node.children.flatMap((child) => textNodes(child));
+}
+
+function widget(id: Parameters<typeof createInfoWidget>[0], options = {}) {
+  const made = createInfoWidget(id, DEFAULT_INFO_WIDGETS[id].rect, options);
+  made.layout(FULL_HD);
+  return made;
+}
+
+describe('the numbers of the information widgets', () => {
+  it('groups thousands, rounds pp, rounds stars down and writes times as m:ss', () => {
+    expect(groupDigits(0)).toBe('0');
+    expect(groupDigits(1234567.6)).toBe('1,234,568');
+    expect(groupDigits(-1500)).toBe('-1,500');
+    expect(formatPp(123.5)).toBe('124');
+    expect(formatPp(1499.4)).toBe('1,499');
+    expect(formatPp(null)).toBe('—');
+    expect(formatStars(5.999)).toBe('5.99');
+    expect(formatStars(4.35)).toBe('4.35');
+    expect(formatStars(-1)).toBe('0.00');
+    expect(formatClock(0)).toBe('0:00');
+    expect(formatClock(65_999)).toBe('1:05');
+    expect(formatClock(3_600_000)).toBe('60:00');
+    expect(colourNumber('#4fc0ff')).toBe(0x4fc0ff);
+    expect(colourNumber('red')).toBe(0xffffff);
+  });
+});
+
+describe('the information widgets', () => {
+  it('show nothing before the play’s values are known', () => {
+    for (const id of Object.keys(DEFAULT_INFO_WIDGETS) as (keyof typeof DEFAULT_INFO_WIDGETS)[]) {
+      const made = widget(id);
+      made.update(state(null), 0);
+      expect(texts(made.display), id).toEqual([]);
+      expect(made.display.children[0]!.visible, id).toBe(false);
+      made.update({ ...BASE }, 0);
+      expect(made.display.children[0]!.visible, id).toBe(false);
+    }
+  });
+
+  it('pp: the current pp with its unit, the FC pp below while it differs', () => {
+    const pp = widget('pp');
+    pp.update(state(FRAME), 0);
+    expect(texts(pp.display)).toEqual(['123', 'PP', 'FC 140']);
+    pp.update(state({ ...FRAME, pp: { current: 140.4, fc: 140.2, ss: 300 } }), 0);
+    expect(texts(pp.display)).toEqual(['140', 'PP']);
+    pp.update(state({ ...FRAME, pp: { current: null, fc: null, ss: null } }), 0);
+    expect(texts(pp.display)).toEqual(['—', 'PP']);
+    const plain = widget('pp', { ppShowFc: false });
+    plain.update(state(FRAME), 0);
+    expect(texts(plain.display)).toEqual(['123', 'PP']);
+  });
+
+  it('stars: the rating so far in its colour, nothing when unknown', () => {
+    const asked: number[] = [];
+    const stars = widget('stars', {
+      starColour: (value: number) => {
+        asked.push(value);
+        return '#ff8068';
+      },
+    });
+    stars.update(state(FRAME), 0);
+    expect(texts(stars.display)).toEqual(['5.43']);
+    // The colour of the rating as shown.
+    expect(asked).toEqual([5.43]);
+    expect(textNodes(stars.display)[0]!.tint).toBe(0xff8068);
+    stars.update(state({ ...FRAME, stars: null }), 0);
+    expect(stars.display.children[0]!.visible).toBe(false);
+    const white = widget('stars');
+    white.update(state(FRAME), 0);
+    expect(textNodes(white.display)[0]!.tint).toBe(0xffffff);
+  });
+
+  it('BPM: the tempo as heard, rounded, the unit after its digits', () => {
+    const bpm = widget('bpm');
+    bpm.update(state(FRAME), 0);
+    expect(texts(bpm.display)).toEqual(['180', 'BPM']);
+    const [value, unit] = textNodes(bpm.display);
+    expect(unit!.x).toBeGreaterThan(value!.x + 3 * 26 * 0.6);
+    bpm.update(state({ ...FRAME, bpm: null }), 0);
+    expect(bpm.display.children[0]!.visible).toBe(false);
+  });
+
+  it('progress: the time played and the length', () => {
+    const progress = widget('progress');
+    progress.update(state(FRAME), 0);
+    expect(texts(progress.display)).toEqual(['1:05', '4:01']);
+  });
+
+  it('health: a bar, shown while the values are known', () => {
+    const health = widget('health');
+    health.update(state(FRAME), 0);
+    expect(health.display.children[0]!.visible).toBe(true);
+  });
+
+  it('strain graph: needs the peaks and a position', () => {
+    const graph = widget('strainGraph');
+    graph.update(state(FRAME), 0);
+    expect(graph.display.children[0]!.visible).toBe(true);
+    graph.update(state({ ...FRAME, strainPosition: null }), 0);
+    expect(graph.display.children[0]!.visible).toBe(false);
+    graph.update(state(FRAME, { ...SOURCES, difficulty: null }), 0);
+    expect(graph.display.children[0]!.visible).toBe(false);
+  });
+});
+
+describe('the strain curve', () => {
+  const strains = {
+    sectionMs: 400,
+    startTime: 0,
+    skills: {
+      aim: [1, 2, 4, 2],
+      speed: [1, 2, 0, 2],
+      aimNoSliders: [9, 9, 9, 9],
+      other: [50, 50, 50, 50],
+    },
+  };
+
+  it('sums aim and speed, smooths over three sections and fills the height', () => {
+    // Sums 2, 4, 4, 4; smoothed 2, 3.5, 4, 3.
+    const curve = strainCurve(strains, 800, 60);
+    expect(curve.map((point) => point.x)).toEqual([100, 300, 500, 700]);
+    const y = (value: number) => 58 - (value / 4) * 52;
+    [2, 3.5, 4, 3].forEach((value, index) => {
+      expect(curve[index]!.y).toBeCloseTo(y(value), 9);
+    });
+  });
+
+  it('is empty without sections and flat without strain', () => {
+    expect(strainCurve({ sectionMs: 400, startTime: 0, skills: {} }, 800, 60)).toEqual([]);
+    const flat = strainCurve({ sectionMs: 400, startTime: 0, skills: { aim: [0, 0] } }, 800, 60);
+    expect(flat.map((point) => point.y)).toEqual([58, 58]);
+  });
+
+  it('outlines the area under the curve up to a point, cut where it ends', () => {
+    const curve = [
+      { x: 100, y: 40 },
+      { x: 300, y: 20 },
+    ];
+    expect(areaUnder(curve, 200, 60)).toEqual([0, 60, 0, 40, 100, 40, 200, 30, 200, 60]);
+    expect(areaUnder(curve, 800, 60)).toEqual([0, 60, 0, 40, 100, 40, 300, 20, 800, 20, 800, 60]);
+    expect(areaUnder(curve, 0, 60)).toEqual([]);
+    expect(areaUnder([], 400, 60)).toEqual([]);
+  });
+});
+
+describe('the leaderboard', () => {
+  const rows = [
+    row(1, 'Alpha', 900),
+    row(2, 'Bravo', 800),
+    row(3, 'Charlie', 700),
+    row(4, 'Delta', 600),
+    row(5, 'Echo', 500),
+    row(6, 'Player', 100, true),
+  ];
+
+  it('shows the first rows, or the first but one and the live row below them', () => {
+    expect(visibleRows(rows, 5).map((r) => r.username)).toEqual([
+      'Alpha',
+      'Bravo',
+      'Charlie',
+      'Delta',
+      'Player',
+    ]);
+    expect(visibleRows(rows, 6)).toHaveLength(6);
+    expect(visibleRows(rows.slice(0, 2), 5)).toHaveLength(2);
+  });
+
+  it('cuts long names short', () => {
+    expect(shortName('Short')).toBe('Short');
+    expect(shortName('ThisNameIsTooLongToFit')).toBe('ThisNameIsToo…');
+    expect([...shortName('ThisNameIsTooLongToFit')]).toHaveLength(14);
+  });
+
+  it('writes pp or the score by the order, and highlights the live row', () => {
+    const board = widget('leaderboard');
+    board.update(state(FRAME), 0);
+    expect(texts(board.display)).toEqual([
+      '#1',
+      'Alpha',
+      '400pp',
+      '#2',
+      'Bravo',
+      '300pp',
+      '#3',
+      'Player',
+      '123pp',
+    ]);
+    const bySource = { ...SOURCES, leaderboard: { scores: [], order: 'score' as const } };
+    const scored = {
+      ...FRAME,
+      leaderboard: {
+        rows: [row(1, 'Alpha', 1_234_567), row(2, 'Player', 5000, true)],
+        liveRank: 2,
+      },
+    };
+    board.update(state(scored, bySource), 0);
+    expect(texts(board.display)).toEqual(['#1', 'Alpha', '1,234,567', '#2', 'Player', '5,000']);
+    const root = board.display.children[0]!;
+    const boxes = root.children as Container[];
+    // Each row: its plain and its live background, then its texts.
+    const backgrounds = (box: Container) => [box.children[0]!.visible, box.children[1]!.visible];
+    expect(boxes.slice(0, 2).map(backgrounds)).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    expect(boxes.slice(2).map((box) => box.visible)).toEqual([false, false, false]);
+  });
+
+  it('keeps between 3 and 10 rows', () => {
+    const many = Array.from({ length: 12 }, (_, i) => row(i + 1, `P${i}`, 100 - i));
+    const shown = (rowsOption: number) => {
+      const board = widget('leaderboard', { leaderboardRows: rowsOption });
+      board.update(state({ ...FRAME, leaderboard: { rows: many, liveRank: 1 } }), 0);
+      return texts(board.display).length / 3;
+    };
+    expect(shown(5)).toBe(5);
+    expect(shown(1)).toBe(3);
+    expect(shown(20)).toBe(10);
+  });
+
+  it('slides a row that moves up to its new place, and places it at once after a move back', () => {
+    const board = widget('leaderboard');
+    const before = { rows: [row(1, 'Alpha', 400), row(2, 'Player', 300, true)], liveRank: 2 };
+    const after = {
+      rows: [{ ...row(1, 'Player', 500, true) }, { ...row(2, 'Alpha', 400), userId: 1 }],
+      liveRank: 1,
+    };
+    const boxes = () => (board.display.children[0]!.children as Container[]).slice(0, 2);
+    board.update(state({ ...FRAME, leaderboard: before }), 1000);
+    expect(boxes().map((box) => box.y)).toEqual([0, 44]);
+    board.update(state({ ...FRAME, leaderboard: after }), 2000);
+    // The live row is shown first now, still where it was; Alpha where it was.
+    expect(boxes().map((box) => box.y)).toEqual([44, 0]);
+    board.update(state({ ...FRAME, leaderboard: after }), 2000 + ROW_SLIDE_MS / 2);
+    const [live, alpha] = boxes().map((box) => box.y);
+    expect(live).toBeGreaterThan(0);
+    expect(live).toBeLessThan(22);
+    expect(alpha).toBeGreaterThan(22);
+    board.update(state({ ...FRAME, leaderboard: after }), 2000 + ROW_SLIDE_MS);
+    expect(boxes().map((box) => box.y)).toEqual([0, 44]);
+    // Back in time: placed at once.
+    board.update(state({ ...FRAME, leaderboard: before }), 1500);
+    expect(boxes().map((box) => box.y)).toEqual([0, 44]);
+  });
+});
+
+describe('the player info', () => {
+  const PLAYER = {
+    userId: 2,
+    username: 'Kiseki',
+    countryCode: 'TW',
+    globalRank: 1284,
+  } as OsuUser;
+
+  it('takes the initial and leaves Classic out of a stable play’s mods', () => {
+    expect(initialOf(' kiseki')).toBe('K');
+    expect(initialOf('')).toBe('?');
+    expect(shownMods(['HD', 'CL'], true)).toEqual(['HD']);
+    expect(shownMods(['HD', 'CL'], false)).toEqual(['HD', 'CL']);
+  });
+
+  it('shows the name and the mods without the API, country and rank with it', () => {
+    const info = widget('playerInfo');
+    info.update(state(FRAME), 0);
+    expect(texts(info.display)).toEqual(['P', 'Player', 'HD', 'DT']);
+    info.update(state(FRAME, { ...SOURCES, player: PLAYER }), 0);
+    // In the tree, the rank comes before the mods; it is drawn after them.
+    expect(texts(info.display)).toEqual(['K', 'Kiseki', 'TW', '#1,284', 'HD', 'DT']);
+    info.update(state(FRAME, null), 0);
+    expect(info.display.children[0]!.visible).toBe(false);
+  });
+});
+
+describe("the skin's key overlay", () => {
+  it('gives the play’s two keys to K1 and K2 or to M1 and M2 by their labels', () => {
+    expect(skinKeyStates({ labels: ['K1', 'K2'], down: [true, false], counts: [3, 0] })).toEqual([
+      { held: true, text: '3' },
+      { held: false, text: 'K2' },
+      { held: false, text: 'M1' },
+      { held: false, text: 'M2' },
+    ]);
+    expect(skinKeyStates({ labels: ['M1', 'M2'], down: [false, true], counts: [1, 2] })).toEqual([
+      { held: false, text: 'K1' },
+      { held: false, text: 'K2' },
+      { held: false, text: '1' },
+      { held: true, text: '2' },
+    ]);
+  });
+
+  it('draws nothing without the skin’s key image', () => {
+    const textures = { image: () => null } as unknown as SkinTextures;
+    const keys = new SkinKeyOverlay({ textures, ini: defaultSkinIni() });
+    keys.layout(FULL_HD);
+    keys.update(BASE);
+    expect(keys.display.children[0]!.visible).toBe(false);
+  });
+
+  it('tints and shrinks a held key', () => {
+    const textures = { image: () => Texture.WHITE } as unknown as SkinTextures;
+    const keys = new SkinKeyOverlay({ textures, ini: defaultSkinIni() });
+    keys.layout(FULL_HD);
+    keys.update({ ...BASE, keys: { labels: ['M1', 'M2'], down: [true, false], counts: [1, 0] } });
+    const root = keys.display.children[0]!;
+    // The background, then the four keys.
+    const boxes = root.children.slice(1) as Container[];
+    expect(boxes.map((box) => box.scale.x)).toEqual([1, 1, 0.75, 1]);
+    expect((boxes[2]!.children[0] as Sprite).tint).toBe(SKIN_KEY_COLOURS.mouse);
+    expect((boxes[0]!.children[0] as Sprite).tint).toBe(0xffffff);
+    // Down the right edge, top to bottom.
+    const right = FULL_HD.frame.width / FULL_HD.frame.skinScale;
+    expect(boxes.every((box) => box.x < right && box.x > right - 40)).toBe(true);
+    expect(boxes.map((box) => box.y)).toEqual([...boxes.map((box) => box.y)].sort((a, b) => a - b));
+  });
+});
+
+describe('the HUD’s layout', () => {
+  const textures = {
+    image: () => null,
+    animation: () => [],
+    font: () => new Map(),
+  } as unknown as SkinTextures;
+
+  /** Whether each element shows, by its id (by hiding it and seeing which child goes). */
+  function shown(hud: Hud): Record<string, boolean> {
+    const before = hud.container.children.map((child) => child.visible);
+    const result: Record<string, boolean> = {};
+    for (const id of HUD_ELEMENT_IDS) {
+      hud.setVisible(id, false);
+      const index = hud.container.children.findIndex((child, i) => before[i] !== child.visible);
+      result[id] = index >= 0;
+      // Whatever it was before, it goes back.
+      if (index >= 0) hud.setVisible(id, true);
+    }
+    return result;
+  }
+
+  it('shows the layout editor’s defaults: pp, progress, player info and leaderboard', () => {
+    const visible = shown(new Hud(textures, defaultSkinIni(), WINDOWS));
+    expect(visible).toMatchObject({
+      skinScore: true,
+      skinKeys: false,
+      keys: true,
+      score: false,
+      pp: true,
+      stars: false,
+      bpm: false,
+      strainGraph: false,
+      leaderboard: true,
+      playerInfo: true,
+      health: false,
+      progress: true,
+    });
+  });
+
+  it('shows, hides and moves elements as the layout asks, ignoring ids it does not know', () => {
+    const hud = new Hud(textures, defaultSkinIni(), WINDOWS, {
+      elements: {
+        skinScore: { visible: false },
+        skinKeys: { visible: true },
+        pp: { visible: false },
+        strainGraph: { visible: true, rect: { x: 100, y: 900, width: 800, height: 60 } },
+        keys: { visible: true, rect: { x: 50, y: 400, width: 72, height: 160 } },
+        removedLongAgo: { visible: true },
+      },
+    });
+    hud.layout(FULL_HD);
+    expect(shown(hud)).toMatchObject({
+      skinScore: false,
+      skinKeys: true,
+      pp: false,
+      strainGraph: true,
+      keys: true,
+    });
+    // Where a shown element's widget is: the child that its hiding hides.
+    const position = (id: (typeof HUD_ELEMENT_IDS)[number]) => {
+      const children = hud.container.children;
+      const before = children.map((child) => child.visible);
+      hud.setVisible(id, false);
+      const index = children.findIndex((child, i) => before[i] && !child.visible);
+      hud.setVisible(id, true);
+      const root = children[index]!.children[0]!;
+      return [root.x, root.y];
+    };
+    expect(position('strainGraph')).toEqual([100, 900]);
+    expect(position('keys')).toEqual([50, 400]);
+  });
+
+  it('keeps every information widget inside frames of other shapes', () => {
+    for (const { rect } of Object.values(DEFAULT_INFO_WIDGETS)) {
+      for (const [width, height] of [
+        [1440, 1080],
+        [2560, 1080],
+        [1080, 1080],
+      ] as const) {
+        const scale = height / 1080;
+        const x = widgetX(rect, width, scale);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x + rect.width * scale).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+});

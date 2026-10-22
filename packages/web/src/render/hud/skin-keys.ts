@@ -1,0 +1,143 @@
+/**
+ * The skin's key overlay, as stable draws it with a skin's `inputoverlay-*` images: the
+ * background turned on its side at the right edge of the frame, and four keys over it (K1, K2,
+ * M1, M2, top to bottom), each `inputoverlay-key` with the key's name, then its count, written
+ * on it. A held key is tinted (yellow for the keyboard, pink for the mouse) and shrinks.
+ *
+ * The overlay has the play's two keys (left and right, `HudState.keys`): they are K1 and K2 or
+ * M1 and M2 by their labels, and the other pair stays unpressed. Not shown by default (the
+ * application's own key overlay is), and not at all when the skin has no key image.
+ *
+ * The arrangement follows osu!lazer's `LegacyKeyCounterDisplay` and `LegacyKeyCounter`
+ * (Copyright (c) ppy Pty Ltd <contact@ppy.sh>, MIT Licence; see THIRD_PARTY_NOTICES.md): the
+ * background is rotated a quarter turn and widened 1.05 times, the keys are a column 24 / 4 *
+ * 1.05 pixels in from its edge, and a held key shrinks to 0.75.
+ */
+
+import { Container, Sprite, Texture } from 'pixi.js';
+import type { Text } from 'pixi.js';
+import type { HudState } from '../types.ts';
+import { skinFrameSize } from './element.ts';
+import type { FrameLayout, HudElement, HudSkin } from './element.ts';
+import { widgetText } from './widget.ts';
+
+/** The keys, top to bottom. */
+export const SKIN_KEY_NAMES = ['K1', 'K2', 'M1', 'M2'] as const;
+
+/** The tint of a held key: keyboard keys yellow, mouse buttons pink. */
+export const SKIN_KEY_COLOURS = { keyboard: 0xffde00, mouse: 0xf8009e } as const;
+
+/** Where the overlay's top is, in skin pixels from the top of the frame. */
+const OVERLAY_TOP = 300;
+/** The background's widening (along the frame's height once rotated). */
+const BACKGROUND_STRETCH = 1.05;
+/** The keys' column: in from the right edge, and the distance between their centres. */
+const KEY_COLUMN = { inset: (24 / 4) * BACKGROUND_STRETCH, pitch: 47 } as const;
+/** A held key's size. */
+const HELD_SCALE = 0.75;
+/** The size of the text on a key, in skin pixels. */
+const KEY_TEXT_SIZE = 14;
+/** The text's colour (stable's default `InputOverlayText`). */
+const KEY_TEXT_COLOUR = 0x000000;
+
+/**
+ * What each of the four keys shows for the play's two keys: whether it is held, and its text
+ * (its name until it was first pressed, then the count).
+ */
+export function skinKeyStates(
+  keys: HudState['keys'],
+): readonly { readonly held: boolean; readonly text: string }[] {
+  const mouse = keys.labels[0].startsWith('M');
+  return SKIN_KEY_NAMES.map((name, index) => {
+    const own = index >= 2 === mouse;
+    const key = (index % 2) as 0 | 1;
+    const count = own ? keys.counts[key] : 0;
+    return { held: own && keys.down[key], text: count > 0 ? String(count) : name };
+  });
+}
+
+interface KeyView {
+  readonly box: Container;
+  readonly sprite: Sprite;
+  readonly text: Text;
+}
+
+export class SkinKeyOverlay implements HudElement {
+  readonly id = 'skinKeys';
+  readonly display = new Container();
+  /** Everything drawn; empty and hidden when the skin has no key image. */
+  private readonly root = new Container();
+  private readonly background: Sprite | null;
+  private readonly keys: readonly KeyView[];
+  private readonly drawn: boolean;
+  private readonly keyWidth: number;
+
+  constructor({ textures }: HudSkin) {
+    const background = textures.image('inputoverlay-background');
+    const key = textures.image('inputoverlay-key');
+    this.drawn = key !== null;
+    this.keyWidth = key?.width ?? 0;
+    this.background = background === null ? null : new Sprite(background);
+    if (this.background !== null) {
+      // A quarter turn clockwise about its top left corner lays the image down from there, its
+      // top edge on the right; the corner goes at the frame's right edge.
+      this.background.rotation = Math.PI / 2;
+      this.background.scale.set(BACKGROUND_STRETCH, 1);
+      this.root.addChild(this.background);
+    }
+    this.keys = SKIN_KEY_NAMES.map((name) => {
+      const box = new Container();
+      const sprite = new Sprite(key ?? Texture.EMPTY);
+      sprite.anchor.set(0.5);
+      const text = widgetText({
+        size: KEY_TEXT_SIZE,
+        weight: '400',
+        fill: KEY_TEXT_COLOUR,
+        shadow: false,
+        anchorX: 0.5,
+        anchorY: 0.5,
+      });
+      text.text = name;
+      box.addChild(sprite, text);
+      this.root.addChild(box);
+      return { box, sprite, text };
+    });
+    this.root.visible = this.drawn;
+    this.display.addChild(this.root);
+  }
+
+  layout({ frame, resolution }: FrameLayout): void {
+    this.display.scale.set(frame.skinScale);
+    const { width } = skinFrameSize(frame);
+    this.background?.position.set(width, OVERLAY_TOP);
+    const x = width - KEY_COLUMN.inset - this.keyWidth / 2;
+    this.keys.forEach((view, index) => {
+      view.box.position.set(x, OVERLAY_TOP + KEY_COLUMN.pitch * (index + 0.5));
+      view.text.resolution = Math.max(1, frame.skinScale * resolution);
+    });
+  }
+
+  update(state: Readonly<HudState>): void {
+    if (!this.drawn) return;
+    skinKeyStates(state.keys).forEach(({ held, text }, index) => {
+      const view = this.keys[index]!;
+      view.box.scale.set(held ? HELD_SCALE : 1);
+      view.sprite.tint = held
+        ? index < 2
+          ? SKIN_KEY_COLOURS.keyboard
+          : SKIN_KEY_COLOURS.mouse
+        : 0xffffff;
+      if (view.text.text !== text) view.text.text = text;
+      const weight = held ? '700' : '400';
+      if (view.text.style.fontWeight !== weight) view.text.style.fontWeight = weight;
+    });
+  }
+
+  setVisible(visible: boolean): void {
+    this.display.visible = visible;
+  }
+
+  destroy(): void {
+    this.display.destroy({ children: true });
+  }
+}

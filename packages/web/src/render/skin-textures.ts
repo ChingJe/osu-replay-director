@@ -41,6 +41,8 @@ const IMAGE_NAMES = [
   'cursortrail',
   'cursormiddle',
   'scorebar-marker',
+  'inputoverlay-background',
+  'inputoverlay-key',
 ] as const;
 type ImageName = (typeof IMAGE_NAMES)[number];
 

@@ -99,10 +99,10 @@ export abstract class Widget implements HudElement {
     this.display.addChild(this.root);
   }
 
-  /** Adds a text that is kept sharp. */
-  protected addText(text: Text): Text {
+  /** Adds a text that is kept sharp, to the widget or to one of its parts. */
+  protected addText(text: Text, parent: Container = this.root): Text {
     this.texts.push(text);
-    this.root.addChild(text);
+    parent.addChild(text);
     return text;
   }
 

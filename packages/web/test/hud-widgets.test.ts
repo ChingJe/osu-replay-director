@@ -75,8 +75,10 @@ describe('the HUD widgets by default', () => {
 
   it("shows the key overlay, the hit error bar and the judgement counts, not the widgets' score, accuracy and combo", () => {
     const hud = new Hud(textures, defaultSkinIni(), WINDOWS);
-    // The widgets are stacked last, in this order.
-    const widgets = hud.container.children.slice(-6).map((child) => child.visible);
+    // The widgets are stacked after the skin's elements, in this order, the information widgets
+    // after them.
+    const children = hud.container.children;
+    const widgets = children.slice(-14, -8).map((child) => child.visible);
     expect(widgets).toEqual([true, true, true, false, false, false]);
     expect(Object.keys(DEFAULT_WIDGETS)).toEqual([
       'keys',

@@ -229,7 +229,7 @@ export class GameRenderer {
       pixelsPerUnit: 1,
     });
 
-    this.hud = new Hud(textures, skin.ini, config.hitWindows);
+    this.hud = new Hud(textures, skin.ini, config.hitWindows, config.hud);
     this.cursor = new Cursor(textures, skin.ini, config.options.cursorSize ?? 1);
     this.stage.addChild(this.flashlight.container, this.hud.container, this.cursor.container);
 

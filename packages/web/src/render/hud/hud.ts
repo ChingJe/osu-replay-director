@@ -1,14 +1,18 @@
 /**
- * The HUD: the skin's score, accuracy, song progress pie, combo and health
- * bar, the skip button and the break / intro countdown, and the
+ * The HUD: the skin's score, accuracy, song progress pie, combo, health
+ * bar and key overlay, the skip button and the break / intro countdown, the
  * application's own widgets (key overlay, hit error bar, judgement counts,
- * score, accuracy, combo), each an independent {@link HudElement}. This puts
- * them into the scene (the skin's in stable's order, the widgets above) and
- * passes the layout and every frame's state on to all of them.
+ * score, accuracy, combo) and its information widgets (pp, stars, BPM,
+ * strain graph, leaderboard, player info, health, progress), each an
+ * independent {@link HudElement}. This puts them into the scene (the skin's
+ * in stable's order, the widgets above), places and shows them as the
+ * layout asks (`HudOptions.elements`), and passes the layout and every
+ * frame's state on to all of them.
  */
 
 import { Container } from 'pixi.js';
-import type { HitWindows, SkinIni } from '@ord/core';
+import { INFO_WIDGET_IDS } from '@ord/core';
+import type { ElementPlacement, HitWindows, SkinIni } from '@ord/core';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
 import { AccuracyCounter } from './accuracy.ts';
@@ -16,6 +20,9 @@ import { ComboCounter } from './combo.ts';
 import { Countdown } from './countdown.ts';
 import type { FrameLayout, HudElement, HudElementId } from './element.ts';
 import { HealthBar } from './health.ts';
+import { DEFAULT_INFO_WIDGETS, createInfoWidget } from './info-widgets.ts';
+import type { InfoWidgetOptions } from './info-widgets.ts';
+import { SkinKeyOverlay } from './skin-keys.ts';
 import { SongProgressPie } from './progress.ts';
 import { ScoreCounter } from './score.ts';
 import { SkipButton } from './skip.ts';
@@ -53,20 +60,44 @@ export const DEFAULT_WIDGETS: Readonly<
   combo: { rect: { x: 24, y: 970, width: 220, height: 86 }, visible: false },
 };
 
+/** The skin's elements that are not shown unless the layout asks for them. */
+const HIDDEN_SKIN_ELEMENTS: ReadonlySet<HudElementId> = new Set(['skinKeys']);
+
+/** How the HUD is set up. */
+export interface HudOptions {
+  /**
+   * Where each element is and whether it shows, by its id (`ExportLook.elements`): ids the HUD
+   * does not know are ignored, and an element not listed keeps its default. The skin's elements
+   * keep the skin's places; only whether they show is taken from here.
+   */
+  readonly elements?: Readonly<Record<string, ElementPlacement>>;
+  /** The information widgets' options. */
+  readonly infoWidgets?: InfoWidgetOptions;
+}
+
 export class Hud {
   readonly container = new Container();
   private readonly elements: readonly HudElement[];
 
-  constructor(textures: SkinTextures, ini: SkinIni, hitWindows: Readonly<HitWindows>) {
+  constructor(
+    textures: SkinTextures,
+    ini: SkinIni,
+    hitWindows: Readonly<HitWindows>,
+    options: HudOptions = {},
+  ) {
     const skin = { textures, ini };
     const score = new ScoreCounter(skin);
     const accuracy = new AccuracyCounter(skin);
     const progress = new SongProgressPie(skin);
     const health = new HealthBar(skin);
     const combo = new ComboCounter(skin);
+    const keys = new SkinKeyOverlay(skin);
     const skip = new SkipButton(skin);
     const countdown = new Countdown();
-    const rect = (id: WidgetId) => DEFAULT_WIDGETS[id].rect;
+    const placements = options.elements ?? {};
+    const placement = (id: HudElementId): ElementPlacement | undefined =>
+      Object.hasOwn(placements, id) ? placements[id] : undefined;
+    const rect = (id: WidgetId) => placement(id)?.rect ?? DEFAULT_WIDGETS[id].rect;
     const byId: Record<WidgetId, Widget> = {
       keys: new KeyOverlay(rect('keys'), { counts: true }),
       hitError: new HitErrorBar(rect('hitError'), hitWindows, { ur: true }),
@@ -76,10 +107,24 @@ export class Hud {
       combo: new WidgetCombo(rect('combo')),
     };
     const widgets = WIDGET_IDS.map((id) => {
-      byId[id].setVisible(DEFAULT_WIDGETS[id].visible);
+      byId[id].setVisible(placement(id)?.visible ?? DEFAULT_WIDGETS[id].visible);
       return byId[id];
     });
-    this.elements = [score, accuracy, progress, health, combo, skip, countdown, ...widgets];
+    const infoWidgets = INFO_WIDGET_IDS.map((id) => {
+      const defaults = DEFAULT_INFO_WIDGETS[id];
+      const widget = createInfoWidget(
+        id,
+        placement(id)?.rect ?? defaults.rect,
+        options.infoWidgets,
+      );
+      widget.setVisible(placement(id)?.visible ?? defaults.visible);
+      return widget;
+    });
+    const skinElements = [score, accuracy, progress, health, combo, keys];
+    for (const element of [...skinElements, skip, countdown]) {
+      element.setVisible(placement(element.id)?.visible ?? !HIDDEN_SKIN_ELEMENTS.has(element.id));
+    }
+    this.elements = [...skinElements, skip, countdown, ...widgets, ...infoWidgets];
     // As in stable, the health bar is in front of the score, the accuracy and
     // the pie's fill, so that a skin's full-window `scorebar-bg` can frame
     // them; the pie's border and dot are in front of the health bar (stable
@@ -92,9 +137,11 @@ export class Hud {
       health.display,
       progress.display,
       combo.display,
+      keys.display,
       skip.display,
       countdown.display,
       ...widgets.map((widget) => widget.display),
+      ...infoWidgets.map((widget) => widget.display),
     );
   }
 

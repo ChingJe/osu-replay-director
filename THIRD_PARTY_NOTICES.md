@@ -70,6 +70,7 @@ names its source in its header or next to the ported code.
 | `packages/web/src/ui/star-colors.ts`                       | the star rating colour spectrum and how it is sampled (`OsuColour.ForStarDifficulty`); osu!framework's `ColourUtils.SampleFromLinearGradient`                                                                 |
 | `packages/web/src/play/sounds.ts`                          | spinner spin sound pitch constants of `DrawableSpinner`                                                                                                                                                       |
 | `packages/web/src/render/skin-textures.ts`                 | whether a skin provides a font (`LegacySkinExtensions.HasFont`)                                                                                                                                               |
+| `packages/web/src/render/hud/skin-keys.ts`                 | arrangement of `LegacyKeyCounterDisplay` and `LegacyKeyCounter` (rotated background, key column, held key scale)                                                                                              |
 | `packages/core/src/widgets/snapshots.ts`                   | Classic's slider tail judgement (`SliderTailCircle`, `LegacyTailJudgement`)                                                                                                                                   |
 
 ```

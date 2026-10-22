@@ -5,6 +5,7 @@
  */
 
 import type { Container } from 'pixi.js';
+import { INFO_WIDGET_IDS } from '@ord/core';
 import type { SkinIni } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
@@ -13,7 +14,7 @@ import type { HudState } from '../types.ts';
 /**
  * Every HUD element: the skin's (drawn with its images and fonts, named
  * `skin*`), the skip button and the countdown, then the application's own
- * widgets.
+ * widgets and its information widgets (`INFO_WIDGET_IDS`).
  */
 export const HUD_ELEMENT_IDS = [
   'skinScore',
@@ -21,6 +22,7 @@ export const HUD_ELEMENT_IDS = [
   'skinProgress',
   'skinHealth',
   'skinCombo',
+  'skinKeys',
   'skip',
   'countdown',
   'keys',
@@ -29,6 +31,7 @@ export const HUD_ELEMENT_IDS = [
   'score',
   'accuracy',
   'combo',
+  ...INFO_WIDGET_IDS,
 ] as const;
 
 export type HudElementId = (typeof HUD_ELEMENT_IDS)[number];

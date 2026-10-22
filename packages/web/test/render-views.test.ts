@@ -140,6 +140,7 @@ describe('the HUD', () => {
       'skinHealth',
       'skinProgress',
       'skinCombo',
+      'skinKeys',
       'skip',
       'countdown',
       'keys',
@@ -148,6 +149,14 @@ describe('the HUD', () => {
       'score',
       'accuracy',
       'combo',
+      'pp',
+      'stars',
+      'bpm',
+      'strainGraph',
+      'leaderboard',
+      'playerInfo',
+      'health',
+      'progress',
     ]);
   });
 
