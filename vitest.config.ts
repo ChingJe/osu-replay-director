@@ -11,7 +11,7 @@ export default defineConfig({
     globalSetup: ['test-support/global-setup.ts'],
     testTimeout: 60_000,
     maxWorkers,
-    // Vitest hands tests empty CSS by default; a test reads the design tokens' values.
-    css: { include: [/tokens\.css/] },
+    // Vitest hands tests empty CSS by default; tests read the design tokens and the themes.
+    css: { include: [/tokens\.css/, /themes\.css/] },
   },
 });

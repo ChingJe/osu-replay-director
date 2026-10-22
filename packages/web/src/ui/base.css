@@ -112,3 +112,17 @@ a:hover {
 .icon--solid {
   fill: currentColor;
 }
+/* Titles in the theme's display face. */
+.display {
+  font-family: var(--font-display);
+}
+/*
+ * Sheared elements (the theme's --shear; 0deg in most themes): the element is skewed and its
+ * direct children are skewed back, so text stays upright.
+ */
+.sheared {
+  transform: skewX(var(--shear));
+}
+.sheared > * {
+  transform: skewX(calc(-1 * var(--shear)));
+}

@@ -173,6 +173,31 @@
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
+  /*
+   * Theme tokens. Each theme (ui/themes.css, selected by the root's data-theme attribute)
+   * defines its own values; these are the fallbacks for a root without one.
+   */
+  --radius-control: var(--radius-md);
+  --radius-panel: var(--radius-lg);
+  --shear: 0deg;
+  --font-display: var(--font-ui);
+  --color-glass: rgba(18, 21, 28, 0.92);
+  --shadow-panel: none;
+  --color-row: transparent;
+  --color-selection: var(--color-accent-soft);
+  --selection-ring: inset 0 0 0 1px var(--color-accent-border);
+  --color-hover-layer: rgba(255, 255, 255, 0.06);
+  --hover-blend: normal;
+  --duration-hover-in: var(--duration-fast);
+  --duration-hover-out: var(--duration-fast);
+  --duration-emphasis: var(--duration-base);
+  --ease-emphasis: var(--ease-standard);
+  --banner-bleed: 0px;
+  --banner-offset: 18px;
+  --banner-gap: 4px;
+  /* how much the page background is darkened, 0–1; set by script from the theme's settings */
+  --backdrop-dim: 0.45;
+
   /* layers */
   --z-base: 0;
   --z-sticky: 10;
@@ -185,10 +210,15 @@
   --z-tooltip: 600;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  /* The doubled attribute out-ranks the theme blocks (:root[data-theme='x']) whatever their order. */
+  :root,
+  :root[data-theme][data-theme] {
     --duration-instant: 0ms;
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
+    --duration-hover-in: 0ms;
+    --duration-hover-out: 0ms;
+    --duration-emphasis: 0ms;
   }
 }

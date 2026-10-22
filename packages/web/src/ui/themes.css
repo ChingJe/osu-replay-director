@@ -1,0 +1,63 @@
+/*
+ * The themes: one block per theme, selected by the root's data-theme attribute, defining every
+ * token of THEME_TOKENS (ui/themes.ts). Components refer only to tokens; the few rules after
+ * the blocks are each theme's own decorations. Every text token keeps WCAG AA contrast
+ * (4.5:1) on every surface of its theme (checked by the unit tests).
+ */
+
+/*
+ * Theme B (the default): a tool look made richer. The surfaces are a step lighter than the
+ * fallbacks to separate them, panels are translucent glass over the page background, titles
+ * use a display face, and transitions ease out with a long tail.
+ */
+:root[data-theme='b'] {
+  --color-bg: #0d1016;
+  --color-field: #11141b;
+  --color-surface-1: #151922;
+  --color-surface-2: #1c212c;
+  --color-surface-3: #252b38;
+  --color-surface-4: #2c3342;
+  --color-border-subtle: #262c39;
+  --color-border: #323a4a;
+  --color-border-strong: #434c5f;
+  --color-text: #e8ebf2;
+  --color-text-2: #adb4c3;
+  --color-text-3: #959db0;
+  --color-accent: #8e9aff;
+  --color-accent-hover: #a9b2ff;
+  --color-accent-fill: #4e5ce0;
+  --color-accent-fill-hover: #5b69ea;
+  --color-accent-fill-active: #4451c9;
+  --color-accent-soft: rgba(142, 154, 255, 0.14);
+  --color-accent-soft-hover: rgba(142, 154, 255, 0.22);
+  --color-accent-border: rgba(142, 154, 255, 0.55);
+  --color-focus: #a9b2ff;
+  --focus-ring: 0 0 0 3px rgba(142, 154, 255, 0.28);
+  --color-timeline-track: #161a22;
+  --color-timeline-played: rgba(142, 154, 255, 0.1);
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --shear: 0deg;
+  --font-display: 'Outfit', var(--font-ui);
+  --color-glass: rgba(21, 25, 34, 0.9);
+  --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 28px -14px rgba(0, 0, 0, 0.7);
+  --color-row: transparent;
+  --color-selection: var(--color-accent-soft);
+  --selection-ring: 0 0 0 2px var(--color-accent);
+  --color-hover-layer: rgba(255, 255, 255, 0.06);
+  --hover-blend: normal;
+  --duration-hover-in: 120ms;
+  --duration-hover-out: 400ms;
+  --duration-emphasis: 400ms;
+  --ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+  --banner-bleed: 0px;
+  --banner-offset: 18px;
+  --banner-gap: 4px;
+}
+
+/* ---- Decorations: the page background's scrim, over the image and its dim ---- */
+
+/* B: darker towards the bottom, where the lists end. */
+:root[data-theme='b'] .backdrop__scrim {
+  background: linear-gradient(180deg, rgba(13, 16, 22, 0.35), rgba(13, 16, 22, 0.8) 70%);
+}
