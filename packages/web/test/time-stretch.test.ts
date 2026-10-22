@@ -361,14 +361,23 @@ describe('MusicRenderer', () => {
     expect(out[0]).toEqual(source.channels[0]);
   });
 
-  it('starts a resampled stream at a fractional position', () => {
-    const source = sine(440, 1, 1);
+  it('resamples with cubic interpolation, from a fractional position', () => {
+    // 2 kHz is high enough that linear interpolation would be off by 0.005.
+    const source = sine(2000, 1, 1);
     const position = 1000.5;
-    const [out] = render(source, { rate: 1.5, pitch: 1.5 }, 2000, position);
-    // Away from the very first frames, it follows the source at 1.5x exactly.
-    for (let j = 10; j < 2000; j++) {
-      const expected = 0.5 * Math.sin((2 * Math.PI * 440 * (position + j * 1.5)) / RATE);
+    const [out] = render(source, { rate: 1.37, pitch: 1.37 }, 4000, position);
+    // Away from the very first frames, it follows the source at 1.37x.
+    for (let j = 10; j < 4000; j++) {
+      const expected = 0.5 * Math.sin((2 * Math.PI * 2000 * (position + j * 1.37)) / RATE);
       expect(Math.abs(out![j]! - expected)).toBeLessThan(1e-3);
     }
+  });
+
+  it('keeps a bounded history however long it renders', () => {
+    const renderer = new MusicRenderer(sine(440, 20), { rate: 1.2, pitch: 1.5 });
+    for (let i = 0; i < 80; i++) renderer.render(RATE / 4);
+    // The frames kept for interpolation (private; read here on purpose).
+    const history = renderer['history'] as Float32Array[];
+    expect(history[0]!.length).toBeLessThan(4096);
   });
 });
