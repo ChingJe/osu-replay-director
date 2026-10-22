@@ -1,7 +1,9 @@
 // End-to-end checks that a paused playback can always be played again after
 // the user has been away from the window: the audio context, which the system
-// may have stopped meanwhile, is started again by play, and a menu left open
-// while the window was in the background gives the keyboard back.
+// may have stopped meanwhile, is started again by play, the audio clock having
+// lost time while the window was hidden does not hold the playback back, and a
+// menu left open while the window was in the background gives the keyboard
+// back. An audio clock that stands still while playing pauses with a warning.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -12,6 +14,13 @@ import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 
+/** What the test adds to the page's window to reach and steer its audio context. */
+interface AudioTestHooks {
+  testAudioContext: AudioContext;
+  testAudioLost: number;
+  testAudioFrozenAt: number | null;
+}
+
 let launched: LaunchedApp;
 let page: Page;
 
@@ -19,15 +28,30 @@ beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   await page.setViewportSize({ width: 1280, height: 720 });
-  // Keeps the page's audio context where the test can reach it. The context
-  // is made when the first playback starts, after this.
+  // Keeps the page's audio context where the test can reach it, with a
+  // `currentTime` the test can hold back (`testAudioLost` seconds, as an
+  // audio clock that lost time against the system clock) or freeze
+  // (`testAudioFrozenAt`, as a device that stopped answering while the
+  // context reads as running). The context is made when the first playback
+  // starts, after this.
   await page.evaluate(() => {
     const Original = window.AudioContext;
-    const reachable = window as unknown as { testAudioContext?: AudioContext };
+    const reachable = window as unknown as AudioTestHooks;
+    const realTime = Object.getOwnPropertyDescriptor(
+      BaseAudioContext.prototype,
+      'currentTime',
+    )!.get!;
+    reachable.testAudioLost = 0;
+    reachable.testAudioFrozenAt = null;
     window.AudioContext = class extends Original {
       constructor(options?: AudioContextOptions) {
         super(options);
         reachable.testAudioContext = this;
+        Object.defineProperty(this, 'currentTime', {
+          get: () =>
+            reachable.testAudioFrozenAt ??
+            Math.max(0, (realTime.call(this) as number) - reachable.testAudioLost),
+        });
       }
     };
   });
@@ -80,7 +104,7 @@ describe('playing again after leaving the window', () => {
   it('plays with Space after the system stopped the audio context while paused', async () => {
     const paused = (await playbackSnapshot(page))!;
     const state = await page.evaluate(async () => {
-      const context = (window as unknown as { testAudioContext: AudioContext }).testAudioContext;
+      const context = (window as unknown as AudioTestHooks).testAudioContext;
       await context.suspend();
       return context.state;
     });
@@ -105,6 +129,58 @@ describe('playing again after leaving the window', () => {
     expect(playing.speed).toBe(before.speed);
     expect(await page.isVisible('[data-select="speed"] [role="option"]')).toBe(false);
     await pause();
+  });
+
+  it('plays at once with Space after the window was hidden and the audio clock lost time', async () => {
+    const { app } = launched;
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+    await page.waitForTimeout(6000);
+    // Meanwhile the audio clock fell 3 s behind the system clock (a device
+    // that slept, an audio thread that was throttled).
+    await page.evaluate(() => {
+      (window as unknown as AudioTestHooks).testAudioLost += 3;
+    });
+    await app.evaluate(({ BrowserWindow }) => {
+      const window = BrowserWindow.getAllWindows()[0]!;
+      window.show();
+      window.focus();
+    });
+    await page.waitForTimeout(1000);
+    const paused = (await playbackSnapshot(page))!;
+    expect(paused.playing).toBe(false);
+    await page.keyboard.press('Space');
+    await waitForPlayback(
+      page,
+      (snapshot) => snapshot.playing && snapshot.time > paused.time + 300,
+      1200,
+    );
+    await pause();
+  });
+
+  it('pauses with a warning when the audio clock stands still while playing', async () => {
+    const before = (await playbackSnapshot(page))!;
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (state) => state.playing && state.time > before.time + 100, 5000);
+    await page.evaluate(() => {
+      const hooks = window as unknown as AudioTestHooks;
+      hooks.testAudioFrozenAt = hooks.testAudioContext.currentTime;
+    });
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll('.toast .msg')].some(
+          (message) =>
+            message.textContent === 'The audio device is not responding. Press play to try again.',
+        ),
+      undefined,
+      { timeout: 5000 },
+    );
+    await waitForPlayback(page, (state) => !state.playing, 1000);
+    expect(
+      await page.evaluate(() => (window as unknown as AudioTestHooks).testAudioContext.state),
+    ).toBe('running');
+    await page.evaluate(() => {
+      (window as unknown as AudioTestHooks).testAudioFrozenAt = null;
+    });
   });
 
   it('logged no console errors', () => {
