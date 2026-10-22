@@ -23,7 +23,6 @@ import {
   popoverContent,
 } from '../src/help/topics.ts';
 import type { HelpTopic } from '../src/help/topics.ts';
-import { playerKey } from '../src/play/controls.ts';
 
 const press = (code: string, modifiers: Partial<Omit<KeyPress, 'code'>> = {}): KeyPress => ({
   code,
@@ -73,27 +72,6 @@ describe('matchShortcut', () => {
   it('returns null for keys outside the table', () => {
     expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyQ'))).toBeNull();
     expect(matchShortcut(PLAYER_SHORTCUTS, press('Digit7'))).toBeNull();
-  });
-});
-
-describe('the player table', () => {
-  it('gives every key the same action as the player key handling', () => {
-    const codes = new Set(['KeyA', 'KeyQ', 'Enter', 'Tab', 'F1', 'Minus', 'Digit0']);
-    for (let digit = 1; digit <= 9; digit++) codes.add(`Digit${digit}`);
-    for (const row of PLAYER_SHORTCUTS.rows) {
-      for (const binding of row.bindings) codes.add(binding.chord.code);
-    }
-    for (const code of codes) {
-      for (const shiftKey of [false, true]) {
-        for (const ctrlKey of [false, true]) {
-          const key = press(code, { shiftKey, ctrlKey });
-          expect(
-            matchShortcut(PLAYER_SHORTCUTS, key)?.action ?? null,
-            `${code} ${shiftKey}`,
-          ).toEqual(playerKey(key));
-        }
-      }
-    }
   });
 });
 

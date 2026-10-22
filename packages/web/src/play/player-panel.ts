@@ -10,15 +10,10 @@ import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { Select } from '../ui/select.ts';
-import {
-  LONG_JUMP_MS,
-  PLAYBACK_SPEEDS,
-  formatPlayerTime,
-  formatSpeed,
-  timeAtFraction,
-  timelineFraction,
-} from './controls.ts';
-import type { PlayerAction, TimelineRange } from './controls.ts';
+import { LONG_JUMP_MS, PLAYBACK_SPEEDS } from '../help/shortcuts.ts';
+import type { PlayerAction } from '../help/shortcuts.ts';
+import { formatPlayerTime, formatSpeed, timeAtFraction, timelineFraction } from './controls.ts';
+import type { TimelineRange } from './controls.ts';
 import type { TimelineSpan } from './timeline-data.ts';
 import { TimelineDrag } from './timeline-drag.ts';
 import type { ScrubHandlers } from './timeline-drag.ts';

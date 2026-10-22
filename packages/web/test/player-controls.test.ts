@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   FRAME_STEP_MS,
-  PLAYBACK_SPEEDS,
   clampToTimeline,
   formatPlayerTime,
   formatSpeed,
@@ -10,7 +9,8 @@ import {
   timeAtFraction,
   timelineFraction,
 } from '../src/play/controls.ts';
-import type { KeyPress } from '../src/play/controls.ts';
+import { PLAYBACK_SPEEDS } from '../src/help/shortcuts.ts';
+import type { KeyPress } from '../src/help/shortcuts.ts';
 import { breakSpans, objectDensity } from '../src/play/timeline-data.ts';
 import { makeMap } from './play-helpers.ts';
 
@@ -29,6 +29,7 @@ describe('player keys', () => {
     expect(playerKey(key('Period'))).toEqual({ type: 'frame', frames: 1 });
     expect(playerKey(key('KeyH'))).toEqual({ type: 'toggleHud' });
     expect(playerKey(key('Escape'))).toEqual({ type: 'back' });
+    expect(playerKey(key('Escape', { shiftKey: true }))).toEqual({ type: 'back' });
   });
 
   it('chooses the speeds with 1 to 6', () => {
@@ -36,7 +37,9 @@ describe('player keys', () => {
     expect([1, 2, 3, 4, 5, 6].map((digit) => playerKey(key(`Digit${digit}`)))).toEqual(
       PLAYBACK_SPEEDS.map((speed) => ({ type: 'speed', speed })),
     );
-    expect(playerKey(key('Digit7'))).toBeNull();
+    for (const code of ['Digit7', 'Digit8', 'Digit9', 'Digit0']) {
+      expect(playerKey(key(code))).toBeNull();
+    }
     expect(playerKey(key('Digit1', { shiftKey: true }))).toBeNull();
   });
 
@@ -47,6 +50,9 @@ describe('player keys', () => {
     }
     expect(playerKey(key('KeyQ'))).toBeNull();
     expect(playerKey(key('Space', { shiftKey: true }))).toBeNull();
+    for (const code of ['Comma', 'Period', 'KeyH']) {
+      expect(playerKey(key(code, { shiftKey: true }))).toBeNull();
+    }
   });
 });
 

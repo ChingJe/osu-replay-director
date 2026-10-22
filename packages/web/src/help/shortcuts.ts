@@ -9,8 +9,6 @@
  * is a shortcut here: those combinations stay the system's.
  */
 
-import type { PlayerAction } from '../play/controls.ts';
-
 /** Which screen a shortcut or a help topic belongs to; `common` is everywhere. */
 export type HelpScreen = 'library' | 'player' | 'common';
 
@@ -60,6 +58,15 @@ export type CommonAction = 'shortcuts' | 'close';
 /** Shortcuts of the library screen. */
 export type LibraryAction = 'play' | 'select' | 'next' | 'previous';
 
+/** What a key does in the player. */
+export type PlayerAction =
+  | { readonly type: 'playPause' }
+  | { readonly type: 'jump'; readonly ms: number }
+  | { readonly type: 'frame'; readonly frames: 1 | -1 }
+  | { readonly type: 'speed'; readonly speed: number }
+  | { readonly type: 'toggleHud' }
+  | { readonly type: 'back' };
+
 const key = (code: string, shift: boolean | null = false): KeyChord => ({ code, shift });
 
 const bind = <A>(chord: KeyChord, action: A): ShortcutBinding<A> => ({ chord, action });
@@ -97,12 +104,12 @@ export const LIBRARY_SHORTCUTS: ShortcutTable<LibraryAction> = {
 
 /** The jump of the arrow keys alone, in ms. */
 const SHORT_JUMP_MS = 1000;
-/** The jump of Shift + arrow keys, in ms. */
-const LONG_JUMP_MS = 5000;
-/** The playback speeds chosen with the keys 1 to 6. */
-const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2] as const;
+/** The jump of Shift + arrow keys and of the player's seek buttons, in ms. */
+export const LONG_JUMP_MS = 5000;
+/** The playback speeds offered, in order; the keys 1 to 6 choose them. */
+export const PLAYBACK_SPEEDS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2];
 
-/** The player's keys. */
+/** The player's keys; `playerKey` in the player is `matchShortcut` on this table. */
 export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
   screen: 'player',
   title: 'Player',
@@ -130,9 +137,11 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
       text: 'One frame back / on (while paused)',
     },
     {
-      bindings: SPEEDS.map((speed, i) => bind(key(`Digit${i + 1}`), { type: 'speed', speed })),
-      text: `Preview speed: ${SPEEDS.map((speed) => `${speed}×`).join(', ')}`,
-      label: `1 – ${SPEEDS.length}`,
+      bindings: PLAYBACK_SPEEDS.map((speed, i) =>
+        bind(key(`Digit${i + 1}`), { type: 'speed', speed }),
+      ),
+      text: `Preview speed: ${PLAYBACK_SPEEDS.map((speed) => `${speed}×`).join(', ')}`,
+      label: `1 – ${PLAYBACK_SPEEDS.length}`,
     },
     { bindings: [bind(key('KeyH'), { type: 'toggleHud' })], text: 'Hide or show the HUD' },
     { bindings: [bind(key('Escape', null), { type: 'back' })], text: 'Back to the library' },

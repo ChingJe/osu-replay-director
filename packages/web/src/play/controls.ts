@@ -4,36 +4,15 @@
  * Kept apart from the DOM so that they can be tested.
  */
 
+import { PLAYER_SHORTCUTS, matchShortcut } from '../help/shortcuts.ts';
+import type { KeyPress, PlayerAction } from '../help/shortcuts.ts';
+
 /** One frame of the frame step: 1/60 s. */
 export const FRAME_STEP_MS = 1000 / 60;
-/** The jump of the seek buttons and of Shift + arrow keys, in ms. */
-export const LONG_JUMP_MS = 5000;
-/** The jump of the arrow keys alone, in ms. */
-const SHORT_JUMP_MS = 1000;
-
-/** The playback speeds offered, in order; the keys 1 to 6 choose them. */
-export const PLAYBACK_SPEEDS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2];
-
-/** What a key does in the player. */
-export type PlayerAction =
-  | { readonly type: 'playPause' }
-  | { readonly type: 'jump'; readonly ms: number }
-  | { readonly type: 'frame'; readonly frames: 1 | -1 }
-  | { readonly type: 'speed'; readonly speed: number }
-  | { readonly type: 'toggleHud' }
-  | { readonly type: 'back' };
-
-/** What `playerKey` needs of a `KeyboardEvent`. */
-export interface KeyPress {
-  readonly code: string;
-  readonly shiftKey: boolean;
-  readonly ctrlKey: boolean;
-  readonly altKey: boolean;
-  readonly metaKey: boolean;
-}
 
 /**
- * The action of a key in the player, null for a key that is none of its own.
+ * The action of a key in the player, null for a key that is none of its own. The keys are
+ * those of `PLAYER_SHORTCUTS`, the table the shortcut list shows, so the two cannot drift:
  *
  * | Key | Action |
  * | --- | --- |
@@ -48,30 +27,7 @@ export interface KeyPress {
  * Nothing with Ctrl, Alt or Meta, which stay the system's.
  */
 export function playerKey(press: KeyPress): PlayerAction | null {
-  if (press.ctrlKey || press.altKey || press.metaKey) return null;
-  const digit = /^Digit([1-9])$/.exec(press.code);
-  if (digit && !press.shiftKey) {
-    const speed = PLAYBACK_SPEEDS[Number(digit[1]) - 1];
-    return speed === undefined ? null : { type: 'speed', speed };
-  }
-  switch (press.code) {
-    case 'Space':
-      return press.shiftKey ? null : { type: 'playPause' };
-    case 'ArrowLeft':
-      return { type: 'jump', ms: -(press.shiftKey ? LONG_JUMP_MS : SHORT_JUMP_MS) };
-    case 'ArrowRight':
-      return { type: 'jump', ms: press.shiftKey ? LONG_JUMP_MS : SHORT_JUMP_MS };
-    case 'Comma':
-      return press.shiftKey ? null : { type: 'frame', frames: -1 };
-    case 'Period':
-      return press.shiftKey ? null : { type: 'frame', frames: 1 };
-    case 'KeyH':
-      return press.shiftKey ? null : { type: 'toggleHud' };
-    case 'Escape':
-      return { type: 'back' };
-    default:
-      return null;
-  }
+  return matchShortcut(PLAYER_SHORTCUTS, press)?.action ?? null;
 }
 
 /** The span of the timeline: from where the playback starts to where everything is judged. */
