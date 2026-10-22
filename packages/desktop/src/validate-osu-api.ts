@@ -1,0 +1,77 @@
+/**
+ * Request checks of the osu! API channels (`OsuApiChannels` in `@ord/core`). Ids are positive
+ * integers, the secret is checked for its length only (it is never logged), mod filters are
+ * upper-case acronyms.
+ */
+import { isMd5Hex } from '@ord/core';
+import type { OsuApiChannels } from '@ord/core';
+import { hasExactKeys, isEmptyRequest, isIntegerIn, isText } from './request-shapes.ts';
+
+/** Largest id accepted for users, beatmaps and scores (the website's ids are far smaller). */
+const MAX_ID = Number.MAX_SAFE_INTEGER;
+/** Longest client secret accepted (the website's are 40 characters). */
+const MAX_SECRET_LENGTH = 200;
+/** Longest pasted score link. */
+const MAX_LINK_LENGTH = 2048;
+/** Most mods in a leaderboard filter. */
+const MAX_FILTER_MODS = 16;
+
+function isUserRequest(value: unknown): boolean {
+  return hasExactKeys(value, ['userId']) && isIntegerIn(value.userId, 1, MAX_ID);
+}
+
+/** A player's name as the website allows them: letters, digits, spaces, `_`, `-`, `[`, `]`. */
+function isUsernameRequest(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['username']) &&
+    typeof value.username === 'string' &&
+    /^[A-Za-z0-9 _\-[\]]{1,32}$/.test(value.username)
+  );
+}
+
+/** A secret of printable characters only (no spaces or control characters). */
+function isSecret(value: unknown): boolean {
+  return isText(value, MAX_SECRET_LENGTH) && /^[\x21-\x7e]+$/.test(value);
+}
+
+function isScoreLink(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['kind', 'id']) &&
+    (value.kind === 'score' || value.kind === 'legacy') &&
+    isIntegerIn(value.id, 1, MAX_ID)
+  );
+}
+
+export const OSU_API_VALIDATORS: {
+  readonly [C in keyof OsuApiChannels]: (request: unknown) => boolean;
+} = {
+  'osuApi.status': isEmptyRequest,
+  'osuApi.connect': (value) =>
+    hasExactKeys(value, ['clientId', 'clientSecret']) &&
+    isIntegerIn(value.clientId, 1, MAX_ID) &&
+    isSecret(value.clientSecret),
+  'osuApi.test': isEmptyRequest,
+  'osuApi.disconnect': isEmptyRequest,
+  'osuApi.beatmap': (value) => hasExactKeys(value, ['md5']) && isMd5Hex(value.md5),
+  'osuApi.leaderboard': (value) => {
+    if (!hasExactKeys(value, ['beatmapId', 'mods', 'limit'])) return false;
+    const { beatmapId, mods, limit } = value;
+    return (
+      isIntegerIn(beatmapId, 1, MAX_ID) &&
+      isIntegerIn(limit, 1, 100) &&
+      Array.isArray(mods) &&
+      mods.length <= MAX_FILTER_MODS &&
+      mods.every((mod) => typeof mod === 'string' && /^[A-Z0-9]{2,4}$/.test(mod)) &&
+      new Set(mods).size === mods.length
+    );
+  },
+  'osuApi.user': (value) => isUserRequest(value) || isUsernameRequest(value),
+  'osuApi.userBest': (value) =>
+    hasExactKeys(value, ['userId', 'limit']) &&
+    isIntegerIn(value.userId, 1, MAX_ID) &&
+    isIntegerIn(value.limit, 1, 100),
+  'osuApi.avatar': isUserRequest,
+  'osuApi.scoreLink': (value) =>
+    hasExactKeys(value, ['link']) && isText(value.link, MAX_LINK_LENGTH),
+  'osuApi.downloadReplay': (value) => hasExactKeys(value, ['score']) && isScoreLink(value.score),
+};

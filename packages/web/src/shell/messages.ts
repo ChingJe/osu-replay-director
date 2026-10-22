@@ -25,6 +25,18 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   LIBRARY_MOVING: 'The library is being moved. Try again when the move has finished.',
   HELPER_UNAVAILABLE:
     'Star ratings and pp cannot be computed: the helper program is missing or not working.',
+  API_NOT_CONFIGURED: 'The osu! API is not set up. Connect it in Settings → osu! API.',
+  API_UNAUTHORIZED:
+    'The osu! website refused the client id or secret. Check them in Settings → osu! API.',
+  API_UNREACHABLE: 'The osu! website cannot be reached. Check your internet connection.',
+  API_RATE_LIMITED: 'Too many requests to the osu! website. Try again in a minute.',
+  API_ERROR: 'The osu! website answered with an error. Try again later.',
+  REPLAY_UNAVAILABLE: 'The osu! website has no replay for this score.',
+  KEYCHAIN_UNAVAILABLE:
+    'This system offers no keychain to keep the osu! API secret in, so the API cannot be set up.',
+  FFMPEG_UNAVAILABLE: 'No working ffmpeg was found. Choose it in Settings → Video export.',
+  ENCODER_UNAVAILABLE: 'The chosen video encoder does not work on this computer.',
+  CANCELLED: 'The export was cancelled.',
 };
 
 /** Turns any failure into a message for the user. */

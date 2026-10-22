@@ -1,0 +1,137 @@
+/**
+ * Request checks of the export channels (`ExportChannels` in `@ord/core`): the queue, ffmpeg,
+ * storage and the render window's `exportWorker.*` channels. A job must pass `checkExportJob`
+ * and, when it names an output folder, that folder must be absolute on this system.
+ */
+import path from 'node:path';
+import { FRAME_RATES, checkExportJob } from '@ord/core';
+import type { ExportChannels } from '@ord/core';
+import {
+  hasExactKeys,
+  isBytes,
+  isCount,
+  isEmptyRequest,
+  isIntegerIn,
+  isPath,
+  isText,
+} from './request-shapes.ts';
+
+/** Longest queue item id; the queue's ids are far shorter. */
+const MAX_JOB_ID_LENGTH = 64;
+/** Most ids in one `export.remove`. */
+const MAX_REMOVE_IDS = 1000;
+/** Most bytes in one write from the render window. */
+export const MAX_WRITE_BYTES = 256 * 1024 * 1024;
+/** Largest file position a write may reach (64 GiB). */
+const MAX_FILE_BYTES = 64 * 1024 ** 3;
+/** Longest failure message from the render window. */
+const MAX_MESSAGE_LENGTH = 1000;
+/** Longest dialog title. */
+const MAX_TITLE_LENGTH = 200;
+/** Largest raw frame side accepted (8K). */
+const MAX_FRAME_SIDE = 8192;
+const PROGRESS_PHASES: readonly unknown[] = ['preparing', 'audio', 'video', 'finishing'];
+
+function isJobId(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.length <= MAX_JOB_ID_LENGTH && /^[A-Za-z0-9_-]+$/.test(value)
+  );
+}
+
+function isIdRequest(value: unknown): boolean {
+  return hasExactKeys(value, ['id']) && isJobId(value.id);
+}
+
+/** `{ job }`: a valid job whose output folder, if any, is absolute. */
+function isEnqueueRequest(value: unknown): boolean {
+  if (!hasExactKeys(value, ['job']) || checkExportJob(value.job) !== null) return false;
+  const { folder } = (value.job as { output: { folder: string | null } }).output;
+  return folder === null || path.isAbsolute(folder);
+}
+
+function isNullOrNonNegative(value: unknown): boolean {
+  return value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
+}
+
+/** An `ExportProgress`: a known phase, `frame <= frames`, and optional rates. */
+function isProgress(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['phase', 'frame', 'frames', 'renderFps', 'etaSeconds']) &&
+    PROGRESS_PHASES.includes(value.phase) &&
+    isCount(value.frame) &&
+    isCount(value.frames) &&
+    value.frame <= value.frames &&
+    isNullOrNonNegative(value.renderFps) &&
+    isNullOrNonNegative(value.etaSeconds)
+  );
+}
+
+/** `{ id, position, data }`: bytes to write at a position, within 64 GiB. */
+function isWriteAtRequest(value: unknown): boolean {
+  if (!hasExactKeys(value, ['id', 'position', 'data'])) return false;
+  const { id, position, data } = value;
+  if (!isJobId(id) || !isCount(position) || !isBytes(data, MAX_WRITE_BYTES)) return false;
+  const length = data instanceof ArrayBuffer ? data.byteLength : data.length;
+  return position + length <= MAX_FILE_BYTES;
+}
+
+/** A `RawFrameFormat`: even sides up to 8K, a frame rate of the settings, a known pixel format. */
+function isRawFrameFormat(value: unknown): boolean {
+  if (!hasExactKeys(value, ['width', 'height', 'fps', 'pixelFormat'])) return false;
+  const { width, height, fps, pixelFormat } = value;
+  return (
+    isIntegerIn(width, 2, MAX_FRAME_SIDE) &&
+    isIntegerIn(height, 2, MAX_FRAME_SIDE) &&
+    width % 2 === 0 &&
+    height % 2 === 0 &&
+    (FRAME_RATES as readonly unknown[]).includes(fps) &&
+    (pixelFormat === 'rgba' || pixelFormat === 'yuv420p')
+  );
+}
+
+export const EXPORT_VALIDATORS: {
+  readonly [C in keyof ExportChannels]: (request: unknown) => boolean;
+} = {
+  'export.enqueue': isEnqueueRequest,
+  'export.queue': isEmptyRequest,
+  'export.cancel': isIdRequest,
+  'export.remove': (value) =>
+    hasExactKeys(value, ['ids']) &&
+    Array.isArray(value.ids) &&
+    value.ids.length > 0 &&
+    value.ids.length <= MAX_REMOVE_IDS &&
+    value.ids.every(isJobId),
+  'export.move': (value) =>
+    hasExactKeys(value, ['id', 'index']) && isJobId(value.id) && isIntegerIn(value.index, 0, 1e6),
+  'export.setPaused': (value) =>
+    hasExactKeys(value, ['paused']) && typeof value.paused === 'boolean',
+  'export.showFile': isIdRequest,
+  'ffmpeg.status': isEmptyRequest,
+  'ffmpeg.configure': (value) =>
+    hasExactKeys(value, ['path']) &&
+    (value.path === null || (isPath(value.path) && path.isAbsolute(value.path))),
+  'ffmpeg.testEncoders': isEmptyRequest,
+  'dialog.pickExecutable': (value) =>
+    hasExactKeys(value, ['title']) &&
+    typeof value.title === 'string' &&
+    value.title.length <= MAX_TITLE_LENGTH,
+  'storage.usage': isEmptyRequest,
+  'storage.clear': (value) =>
+    hasExactKeys(value, ['kind']) && (value.kind === 'apiCache' || value.kind === 'exportTemp'),
+  'exportWorker.next': isEmptyRequest,
+  'exportWorker.progress': (value) =>
+    hasExactKeys(value, ['id', 'progress']) && isJobId(value.id) && isProgress(value.progress),
+  'exportWorker.writeFile': isWriteAtRequest,
+  'exportWorker.writeAudio': isWriteAtRequest,
+  'exportWorker.startFfmpeg': (value) =>
+    hasExactKeys(value, ['id', 'format']) && isJobId(value.id) && isRawFrameFormat(value.format),
+  'exportWorker.writeFrames': (value) =>
+    hasExactKeys(value, ['id', 'data']) &&
+    isJobId(value.id) &&
+    isBytes(value.data, MAX_WRITE_BYTES),
+  'exportWorker.finish': isIdRequest,
+  'exportWorker.fail': (value) =>
+    hasExactKeys(value, ['id', 'message']) &&
+    isJobId(value.id) &&
+    isText(value.message, MAX_MESSAGE_LENGTH),
+};

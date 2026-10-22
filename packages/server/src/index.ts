@@ -13,3 +13,23 @@ export { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 export { HelperClient } from './helper/client.ts';
 export { contentTypeFor, parseRange } from './content.ts';
 export { helperExecutableName, helperRid } from './helper/location.ts';
+export { createAppServices } from './app-services.ts';
+export type { AppServices, AppServicesOptions } from './app-services.ts';
+export { OsuApiClient } from './osu-api/client.ts';
+export type { FetchLike, OsuApiService } from './osu-api/client.ts';
+export { ApiCache, CACHE_LIFETIMES } from './osu-api/cache.ts';
+export { RateLimiter } from './osu-api/rate-limit.ts';
+export { EncryptedFileCredentialStore } from './osu-api/credentials.ts';
+export type { CredentialStore, Encryption } from './osu-api/credentials.ts';
+export {
+  createFfmpegService,
+  locateFfmpeg,
+  parseFfmpegVersion,
+  testEncoders,
+} from './ffmpeg/detect.ts';
+export type { FfmpegService, RunProgram } from './ffmpeg/detect.ts';
+export { ffmpegExportArgs, parseFfmpegProgress } from './ffmpeg/args.ts';
+export { FfmpegEncoder } from './ffmpeg/encoder.ts';
+export { ExportQueue } from './export/queue.ts';
+export type { ExportQueueOptions } from './export/queue.ts';
+export { OutputFile } from './export/output-file.ts';

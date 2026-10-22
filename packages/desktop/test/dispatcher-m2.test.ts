@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import type { IpcChannel, IpcEventName, IpcEvents } from '@ord/core';
+import type { LibraryService } from '@ord/server';
+import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
+import { createHandlers } from '../src/handlers.ts';
+import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+
+const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/someone/Videos';
+const bytes = new ArrayBuffer(16);
+const progress = { phase: 'video', frame: 10, frames: 100, renderFps: 42.5, etaSeconds: 3 };
+const format = { width: 1920, height: 1080, fps: 60, pixelFormat: 'rgba' };
+
+/** A valid request of every channel of milestone 2. */
+const VALID: Record<string, unknown[]> = {
+  'export.enqueue': [
+    { job: sampleExportJob() },
+    { job: sampleReplayJob() },
+    { job: { ...sampleExportJob(), output: { folder: absolute, fileNameTemplate: '{title}' } } },
+  ],
+  'export.queue': [{}],
+  'export.cancel': [{ id: 'job-1' }],
+  'export.remove': [{ ids: ['a', 'b_2'] }],
+  'export.move': [{ id: 'a', index: 0 }],
+  'export.setPaused': [{ paused: true }],
+  'export.showFile': [{ id: 'a' }],
+  'ffmpeg.status': [{}],
+  'ffmpeg.configure': [{ path: null }, { path: absolute }],
+  'ffmpeg.testEncoders': [{}],
+  'dialog.pickExecutable': [{ title: 'Choose ffmpeg' }],
+  'storage.usage': [{}],
+  'storage.clear': [{ kind: 'apiCache' }, { kind: 'exportTemp' }],
+  'exportWorker.next': [{}],
+  'exportWorker.progress': [
+    { id: 'a', progress },
+    { id: 'a', progress: { ...progress, renderFps: null, etaSeconds: null } },
+  ],
+  'exportWorker.writeFile': [
+    { id: 'a', position: 0, data: bytes },
+    { id: 'a', position: 1024, data: new Uint8Array(4) },
+  ],
+  'exportWorker.writeAudio': [{ id: 'a', position: 0, data: bytes }],
+  'exportWorker.startFfmpeg': [
+    { id: 'a', format },
+    { id: 'a', format: { ...format, pixelFormat: 'yuv420p', fps: 240 } },
+  ],
+  'exportWorker.writeFrames': [{ id: 'a', data: bytes }],
+  'exportWorker.finish': [{ id: 'a' }],
+  'exportWorker.fail': [{ id: 'a', message: 'The encoder stopped.' }],
+  'osuApi.status': [{}],
+  'osuApi.connect': [{ clientId: 38214, clientSecret: 'test-secret-not-real-0000000000000000000' }],
+  'osuApi.test': [{}],
+  'osuApi.disconnect': [{}],
+  'osuApi.beatmap': [{ md5: 'a'.repeat(32) }],
+  'osuApi.leaderboard': [
+    { beatmapId: 1, mods: [], limit: 50 },
+    { beatmapId: 1, mods: ['HD', 'DT'], limit: 100 },
+  ],
+  'osuApi.user': [{ userId: 2 }, { username: 'night whisk_[1]-' }],
+  'osuApi.userBest': [{ userId: 2, limit: 100 }],
+  'osuApi.avatar': [{ userId: 2 }],
+  'osuApi.scoreLink': [{ link: 'https://osu.ppy.sh/scores/123' }],
+  'osuApi.downloadReplay': [
+    { score: { kind: 'score', id: 123 } },
+    { score: { kind: 'legacy', id: 456 } },
+  ],
+};
+
+/** Requests every channel above must refuse. */
+const INVALID: Record<string, unknown[]> = {
+  'export.enqueue': [
+    {},
+    { job: {} },
+    { job: { ...sampleExportJob(), version: 2 } },
+    { job: { ...sampleExportJob(), output: { folder: 'Videos', fileNameTemplate: '{title}' } } },
+    { job: sampleExportJob(), extra: 1 },
+  ],
+  'export.queue': [{ a: 1 }],
+  'export.cancel': [{}, { id: '' }, { id: '../x' }, { id: 'a'.repeat(65) }, { id: 1 }],
+  'export.remove': [{ ids: [] }, { ids: ['a b'] }, { ids: 'a' }],
+  'export.move': [{ id: 'a', index: -1 }, { id: 'a', index: 1.5 }, { id: 'a' }],
+  'export.setPaused': [{ paused: 'yes' }, {}],
+  'ffmpeg.configure': [{}, { path: 'ffmpeg' }, { path: '' }, { path: `${absolute}\0` }],
+  'dialog.pickExecutable': [{ title: 'x'.repeat(201) }, {}],
+  'storage.clear': [{ kind: 'library' }, {}],
+  'exportWorker.progress': [
+    { id: 'a', progress: { ...progress, phase: 'done' } },
+    { id: 'a', progress: { ...progress, frame: 101 } },
+    { id: 'a', progress: { ...progress, renderFps: -1 } },
+    { id: 'a', progress: { ...progress, extra: 1 } },
+  ],
+  'exportWorker.writeFile': [
+    { id: 'a', position: -1, data: bytes },
+    { id: 'a', position: 0, data: new ArrayBuffer(0) },
+    { id: 'a', position: 0, data: [1, 2, 3] },
+    { id: 'a', position: 64 * 1024 ** 3, data: bytes },
+    { id: 'a', position: 0.5, data: bytes },
+  ],
+  'exportWorker.startFfmpeg': [
+    { id: 'a', format: { ...format, width: 1921 } },
+    { id: 'a', format: { ...format, fps: 59.94 } },
+    { id: 'a', format: { ...format, pixelFormat: 'bgra' } },
+  ],
+  'exportWorker.writeFrames': [{ id: 'a', data: 'frames' }, { id: 'a' }],
+  'exportWorker.fail': [
+    { id: 'a', message: '' },
+    { id: 'a', message: 'x'.repeat(1001) },
+  ],
+  'osuApi.connect': [
+    { clientId: 0, clientSecret: 'secret' },
+    { clientId: '38214', clientSecret: 'secret' },
+    { clientId: 1, clientSecret: '' },
+    { clientId: 1, clientSecret: 'has space' },
+    { clientId: 1, clientSecret: 'x'.repeat(201) },
+    { clientId: 1 },
+  ],
+  'osuApi.beatmap': [{ md5: 'A'.repeat(32) }, { md5: 'a' }],
+  'osuApi.leaderboard': [
+    { beatmapId: 1, mods: [], limit: 0 },
+    { beatmapId: 1, mods: [], limit: 101 },
+    { beatmapId: 1, mods: ['hd'], limit: 50 },
+    { beatmapId: 1, mods: ['HD', 'HD'], limit: 50 },
+    { beatmapId: -1, mods: [], limit: 50 },
+  ],
+  'osuApi.user': [
+    { userId: 0 },
+    { userId: 'someone' },
+    { username: '' },
+    { username: 'a/b' },
+    { username: 'x'.repeat(33) },
+    { userId: 2, username: 'someone' },
+  ],
+  'osuApi.userBest': [{ userId: 2, limit: 0 }],
+  'osuApi.scoreLink': [{ link: '' }, { link: 'x'.repeat(2049) }],
+  'osuApi.downloadReplay': [
+    { score: { kind: 'beatmap', id: 1 } },
+    { score: { kind: 'score', id: 0 } },
+  ],
+};
+
+function setup() {
+  const context = {
+    library: {} as LibraryService,
+    appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
+    showOpenDialog: async () => [],
+    pickFolder: async () => null,
+    emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
+  };
+  return createDispatcher(createHandlers(context));
+}
+
+describe('milestone 2 channels', () => {
+  it('accept their requests and answer "not implemented" for now', async () => {
+    const dispatch = setup();
+    for (const [channel, requests] of Object.entries(VALID)) {
+      for (const request of requests) {
+        expect(isValidRequest(channel as IpcChannel, request), channel).toBe(true);
+        expect(await dispatch(channel, request), channel).toEqual({
+          ok: false,
+          error: { code: 'INTERNAL', message: 'Not implemented yet.' },
+        });
+      }
+    }
+  });
+
+  it('refuse malformed requests before any handler', async () => {
+    const dispatch = setup();
+    for (const [channel, requests] of Object.entries(INVALID)) {
+      for (const request of [...requests, null, [], 'x']) {
+        expect(
+          isValidRequest(channel as IpcChannel, request),
+          `${channel} ${JSON.stringify(request)}`,
+        ).toBe(false);
+        expect(await dispatch(channel, request)).toEqual({
+          ok: false,
+          error: { code: 'BAD_REQUEST', message: `Invalid request for ${channel}.` },
+        });
+      }
+    }
+  });
+});

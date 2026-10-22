@@ -120,6 +120,14 @@ library model in `packages/web/src/library/`, and the theme contract in
 `packages/web/src/ui/themes.ts`, whose token list only the tests read) is listed
 under `ignoreIssues` in `knip.json`, so that its exports are not reported as
 unused; the entry is removed once the screens use them.
+The interfaces of video export, the information widgets, the scenes, the osu!
+API and the settings are fixed the same way before their code exists: their
+modules are stubs whose functions throw "not implemented" and whose IPC
+channels answer `INTERNAL` "Not implemented yet.". These modules, the
+`@ord/core` and `@ord/server` entry points that re-export them, and the desktop
+modules nothing loads yet (`cli.ts`, `keychain.ts`, `render-window.ts`) are
+listed under `ignoreIssues` too; each entry is removed when its module is
+implemented and used.
 
 ### Project layout
 

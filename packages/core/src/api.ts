@@ -18,6 +18,10 @@ import type {
   MoveCheck,
   MoveProgress,
 } from './api-operations.ts';
+import { EXPORT_IPC_CHANNELS } from './api-export.ts';
+import type { ExportChannels, ExportEvents } from './api-export.ts';
+import { OSU_API_IPC_CHANNELS } from './api-osu.ts';
+import type { OsuApiChannels, OsuApiEvents } from './api-osu.ts';
 import type {
   DifficultyPerformance,
   DifficultyPerformanceRequest,
@@ -236,6 +240,11 @@ export interface ReplayInfo {
    * differ from the player's `pp.play`, which counts with our judging engine.
    */
   pp?: number | null;
+  /**
+   * The osu! website's score id the replay was downloaded for (`osuApi.downloadReplay`, a
+   * pasted score link): the library marks it as downloaded. Absent for every other replay.
+   */
+  apiScoreId?: number;
 }
 
 /** osu!lazer's grades (`ScoreRank`): XH and SH are the silver SS and S (with HD or FL); F is a failed play. */
@@ -492,6 +501,26 @@ export const API_ERROR_CODES = [
   'LIBRARY_MOVING',
   /** The helper program that computes star ratings and pp is missing or does not work. */
   'HELPER_UNAVAILABLE',
+  /** The osu! API is not set up (no client id and secret stored). */
+  'API_NOT_CONFIGURED',
+  /** The osu! website refused the client id and secret (or the token they gave). */
+  'API_UNAUTHORIZED',
+  /** The osu! website could not be reached. */
+  'API_UNREACHABLE',
+  /** The request would have waited too long for the rate limit, or the website answered 429. */
+  'API_RATE_LIMITED',
+  /** The osu! website answered with an error other than the above. */
+  'API_ERROR',
+  /** The score has no replay on the osu! website. */
+  'REPLAY_UNAVAILABLE',
+  /** The system offers no keychain to keep the osu! API secret in. */
+  'KEYCHAIN_UNAVAILABLE',
+  /** No working ffmpeg was found (or the chosen file is not one). */
+  'FFMPEG_UNAVAILABLE',
+  /** The chosen encoder does not work here (a codec the system lacks, a missing GPU encoder). */
+  'ENCODER_UNAVAILABLE',
+  /** The export job was cancelled. */
+  'CANCELLED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -511,7 +540,11 @@ export type IpcResult<T> = { ok: true; value: T } | { ok: false; error: IpcError
 /** A request that carries no parameters. */
 export type EmptyRequest = Record<string, never>;
 
-export interface IpcContract {
+/**
+ * Every channel. The channels of milestone 2 are declared next to their payloads:
+ * `ExportChannels` (`api-export.ts`) and `OsuApiChannels` (`api-osu.ts`).
+ */
+export interface IpcContract extends ExportChannels, OsuApiChannels {
   'app.info': { request: EmptyRequest; response: AppInfo };
   'library.listBeatmapSets': { request: EmptyRequest; response: BeatmapSetInfo[] };
   /** Includes the built-in skins (`builtin: true`). */
@@ -645,6 +678,8 @@ export const IPC_CHANNELS = [
   'library.resetLocation',
   'pp.difficulty',
   'pp.play',
+  ...EXPORT_IPC_CHANNELS,
+  ...OSU_API_IPC_CHANNELS,
 ] as const satisfies readonly IpcChannel[];
 
 // Fails to compile when a channel is added to IpcContract but not to IPC_CHANNELS.
@@ -664,7 +699,7 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
  * Events the main process sends to the page, with their payloads. Like
  * channels, events may be added but an existing payload must not change.
  */
-export interface IpcEvents {
+export interface IpcEvents extends ExportEvents, OsuApiEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
   'library.changed': { kinds: LibraryKind[] };
   /** Progress of reading a local installation; at most every 100 ms per source. */
@@ -686,6 +721,10 @@ export const IPC_EVENTS = [
   'sources.changed',
   'library.moveProgress',
   'library.ppProgress',
+  'export.changed',
+  'export.progress',
+  'exportWorker.wake',
+  'osuApi.changed',
 ] as const satisfies readonly IpcEventName[];
 
 // Fails to compile when an event is added to IpcEvents but not to IPC_EVENTS.

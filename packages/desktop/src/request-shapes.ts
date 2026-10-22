@@ -69,3 +69,32 @@ export function isMod(value: unknown): boolean {
 export function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
+
+/** A safe integer from `min` to `max`. */
+export function isIntegerIn(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
+}
+
+/** Text of 1 to `maxLength` characters without NUL. */
+export function isText(value: unknown, maxLength: number): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= maxLength &&
+    !value.includes('\0')
+  );
+}
+
+/**
+ * Bytes sent by the page: an `ArrayBuffer` (what the contract types), or the `Uint8Array` the
+ * IPC layer may turn it into, of 1 to `maxBytes` bytes.
+ */
+export function isBytes(value: unknown, maxBytes: number): value is ArrayBuffer | Uint8Array {
+  const length =
+    value instanceof ArrayBuffer
+      ? value.byteLength
+      : value instanceof Uint8Array
+        ? value.length
+        : 0;
+  return length > 0 && length <= maxBytes;
+}

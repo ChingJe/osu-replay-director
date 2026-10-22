@@ -8,6 +8,8 @@ import path from 'node:path';
 import { isIpcChannel, isLocalSource, isMd5Hex, parseLibraryId } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
+import { EXPORT_VALIDATORS } from './validate-export.ts';
+import { OSU_API_VALIDATORS } from './validate-osu-api.ts';
 import {
   MAX_ID_LENGTH,
   hasExactKeys,
@@ -202,6 +204,8 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'library.resetLocation': isEmptyRequest,
   'pp.difficulty': isDifficultyPerformanceRequest,
   'pp.play': isPlayPerformanceRequest,
+  ...EXPORT_VALIDATORS,
+  ...OSU_API_VALIDATORS,
 };
 
 /** True when `request` has the shape `channel` expects. */

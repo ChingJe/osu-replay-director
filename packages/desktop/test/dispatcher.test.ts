@@ -72,7 +72,49 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       ssPp: 1,
       calculatorVersion: 'test',
     }),
+    ...unimplemented(),
     ...overrides,
+  };
+}
+
+/** The channels of milestone 2, whose handlers are not written yet: each rejects. */
+function unimplemented() {
+  const reject = async () => {
+    throw new OrdError('INTERNAL', 'Not implemented yet.');
+  };
+  return {
+    'export.enqueue': reject,
+    'export.queue': reject,
+    'export.cancel': reject,
+    'export.remove': reject,
+    'export.move': reject,
+    'export.setPaused': reject,
+    'export.showFile': reject,
+    'ffmpeg.status': reject,
+    'ffmpeg.configure': reject,
+    'ffmpeg.testEncoders': reject,
+    'dialog.pickExecutable': reject,
+    'storage.usage': reject,
+    'storage.clear': reject,
+    'exportWorker.next': reject,
+    'exportWorker.progress': reject,
+    'exportWorker.writeFile': reject,
+    'exportWorker.writeAudio': reject,
+    'exportWorker.startFfmpeg': reject,
+    'exportWorker.writeFrames': reject,
+    'exportWorker.finish': reject,
+    'exportWorker.fail': reject,
+    'osuApi.status': reject,
+    'osuApi.connect': reject,
+    'osuApi.test': reject,
+    'osuApi.disconnect': reject,
+    'osuApi.beatmap': reject,
+    'osuApi.leaderboard': reject,
+    'osuApi.user': reject,
+    'osuApi.userBest': reject,
+    'osuApi.avatar': reject,
+    'osuApi.scoreLink': reject,
+    'osuApi.downloadReplay': reject,
   };
 }
 
