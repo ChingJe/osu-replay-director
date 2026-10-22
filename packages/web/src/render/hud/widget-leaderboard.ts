@@ -21,6 +21,12 @@ const ROW = { height: 40, gap: 4, radius: 8, padding: 10, rankWidth: 34, columnG
 /** How long a row takes to slide to its new place, in ms of the play. */
 export const ROW_SLIDE_MS = 300;
 
+/**
+ * The largest step forward between two drawn frames (ms of the beatmap) that still counts as
+ * playing on; a larger one is a seek, and the rows are placed without sliding.
+ */
+const MAX_SLIDE_STEP_MS = 250;
+
 /** Names longer than this many characters are cut short with an ellipsis. */
 const NAME_LENGTH = 14;
 
@@ -123,7 +129,8 @@ export class LeaderboardWidget extends InfoWidget {
     if (board === null) return false;
     const order = state.widgetSources?.leaderboard?.order ?? 'pp';
     const rows = visibleRows(board.rows, this.views.length);
-    const moved = time >= this.lastTime;
+    const step = time - this.lastTime;
+    const moved = step >= 0 && step <= MAX_SLIDE_STEP_MS;
     this.lastTime = time;
     const slides = new Map<string, Slide>();
     this.views.forEach((view, index) => {
@@ -133,7 +140,7 @@ export class LeaderboardWidget extends InfoWidget {
       const key = rowKey(row);
       const to = index * (ROW.height + ROW.gap);
       const before = this.slides.get(key);
-      // Forward play slides a row from where it is shown; a move back in time places it.
+      // Playing on slides a row from where it is shown; a seek places it.
       const slide =
         before === undefined || !moved
           ? { from: to, to, start: time }

@@ -331,7 +331,7 @@ describe('the leaderboard', () => {
     expect(shown(20)).toBe(10);
   });
 
-  it('slides a row that moves up to its new place, and places it at once after a move back', () => {
+  it('slides a row that moves up while playing on, and places it at once after a seek', () => {
     const board = widget('leaderboard');
     const before = { rows: [row(1, 'Alpha', 400), row(2, 'Player', 300, true)], liveRank: 2 };
     const after = {
@@ -339,7 +339,7 @@ describe('the leaderboard', () => {
       liveRank: 1,
     };
     const boxes = () => (board.display.children[0]!.children as Container[]).slice(0, 2);
-    board.update(state({ ...FRAME, leaderboard: before }), 1000);
+    board.update(state({ ...FRAME, leaderboard: before }), 1900);
     expect(boxes().map((box) => box.y)).toEqual([0, 44]);
     board.update(state({ ...FRAME, leaderboard: after }), 2000);
     // The live row is shown first now, still where it was; Alpha where it was.
@@ -354,6 +354,12 @@ describe('the leaderboard', () => {
     // Back in time: placed at once.
     board.update(state({ ...FRAME, leaderboard: before }), 1500);
     expect(boxes().map((box) => box.y)).toEqual([0, 44]);
+    // A seek forward, further than a frame or two: placed at once too.
+    board.update(state({ ...FRAME, leaderboard: after }), 1500 + 251);
+    expect(boxes().map((box) => box.y)).toEqual([0, 44]);
+    // A step of 250 ms still slides.
+    board.update(state({ ...FRAME, leaderboard: before }), 1500 + 251 + 250);
+    expect(boxes().map((box) => box.y)).toEqual([44, 0]);
   });
 });
 
