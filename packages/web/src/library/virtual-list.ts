@@ -35,31 +35,64 @@ export interface VisibleRange {
   readonly totalHeight: number;
 }
 
+/** The number of rows `count` items take. */
+function rowCount(count: number, geometry: ListGeometry): number {
+  return Math.ceil(Math.max(0, count) / Math.max(1, geometry.columns));
+}
+
+/** The height of `rows` rows with the gaps between them, without padding. */
+function rowsHeight(rows: number, geometry: ListGeometry): number {
+  return rows === 0 ? 0 : rows * geometry.rowHeight + (rows - 1) * geometry.gap;
+}
+
 /**
  * The items of `count` that are in view for `scrollTop` and `viewportHeight`, plus `overscan`
  * whole rows before and after (clamped to the list). Negative or too large `scrollTop` is
  * clamped.
  */
 export function visibleRange(
-  _count: number,
-  _geometry: ListGeometry,
-  _scrollTop: number,
-  _viewportHeight: number,
-  _overscan: number,
+  count: number,
+  geometry: ListGeometry,
+  scrollTop: number,
+  viewportHeight: number,
+  overscan: number,
 ): VisibleRange {
-  throw new Error('not implemented');
+  const columns = Math.max(1, geometry.columns);
+  const items = Math.max(0, count);
+  const rows = rowCount(items, geometry);
+  const totalHeight = geometry.paddingTop + rowsHeight(rows, geometry) + geometry.paddingBottom;
+  const viewport = Math.max(0, viewportHeight);
+  const top = Math.min(Math.max(0, scrollTop), Math.max(0, totalHeight - viewport));
+  const pitch = geometry.rowHeight + geometry.gap;
+  const extra = Math.max(0, Math.floor(overscan));
+
+  // A row is in view when its bottom is below the viewport's top and its top above the
+  // viewport's bottom; rows in the gaps or the padding are not.
+  const firstInView = Math.floor((top - geometry.paddingTop - geometry.rowHeight) / pitch) + 1;
+  const lastInView = Math.ceil((top + viewport - geometry.paddingTop) / pitch) - 1;
+  const firstRow = Math.min(rows, Math.max(0, firstInView - extra));
+  const lastRow = Math.min(rows - 1, Math.max(firstInView - 1, lastInView) + extra);
+
+  const first = Math.min(items, firstRow * columns);
+  const end = Math.max(first, Math.min(items, (lastRow + 1) * columns));
+  return { first, end, offsetTop: geometry.paddingTop + firstRow * pitch, totalHeight };
 }
 
 /**
  * The scroll position that brings item `index` fully into view with the least movement from
  * `scrollTop` (unchanged when it already is), for keyboard selection and keeping the selected
- * set in view after the filter changes.
+ * set in view after the filter changes. A row taller than the viewport is aligned to its top.
  */
 export function scrollToReveal(
-  _index: number,
-  _geometry: ListGeometry,
-  _scrollTop: number,
-  _viewportHeight: number,
+  index: number,
+  geometry: ListGeometry,
+  scrollTop: number,
+  viewportHeight: number,
 ): number {
-  throw new Error('not implemented');
+  const row = Math.floor(Math.max(0, index) / Math.max(1, geometry.columns));
+  const top = geometry.paddingTop + row * (geometry.rowHeight + geometry.gap);
+  const bottom = top + geometry.rowHeight;
+  if (top < scrollTop) return top;
+  if (bottom > scrollTop + viewportHeight) return Math.min(top, bottom - viewportHeight);
+  return scrollTop;
 }
