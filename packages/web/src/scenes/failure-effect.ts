@@ -7,22 +7,26 @@
  *   the playfield sinks (down by 0–20 % of the frame's height, ease-in) and fades, with a red
  *   tint rising to 40 %.
  * - `freeze`: the frame at the fail, desaturated over the first 300 ms, then a FAILED stamp lands
- *   (scale 1.6 → 1 with a slight rotation, 250 ms) and stays, with the progress reached under it.
+ *   (scale 1.6 → 1 with a slight rotation, 250 ms) and stays, with where the play failed and how
+ *   much of the beatmap it got through under it.
  *
- * The failure card that may follow is a scene (`failCard` template).
+ * The failure card that may follow is a scene (`failCard` template). When one follows, the stamp
+ * and its line land where the built-in `freeze` card shows them (left of centre, beside the
+ * partial result), so that the card takes over without them jumping; when none follows, they are
+ * centred. Their place, size and text are taken from that template, so the two always agree.
  *
- * The stamp lands where the `freeze` failure card shows it (left of centre, beside the partial
- * result), so that the card takes over without it jumping. The effect itself has no data about
- * the play, so the progress reached is shown by the card. Times within the effect (the 300 ms of
- * desaturation, the stamp's 250 ms) are measured with the effect length last given to
- * `gameplayTime`, which the caller asks for every frame before drawing it.
+ * Times within the effect (the 300 ms of desaturation, the stamp's 250 ms) are measured with the
+ * effect length last given to `gameplayTime`, which the caller asks for every frame before
+ * drawing it.
  */
 
 import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
-import { DEFAULT_PROGRAM_SETTINGS } from '@ord/core';
-import type { FailureStyle } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, builtinSceneTemplate } from '@ord/core';
+import type { FailureStyle, SceneData, SceneElement } from '@ord/core';
 import { drawStamp } from './scene-elements.ts';
+import { elementShown, fillSceneText } from './scene-rules.ts';
+import { SCENE_COLOURS, labelOptions, placeText, sceneLabel } from './scene-style.ts';
 import { clampUnit, easeOut } from './scene-timing.ts';
 
 export interface FailureEffect {
@@ -35,6 +39,14 @@ export interface FailureEffect {
   /** Applies the effect at `progress` to `gameplay` (the renderer's stage) and draws its overlay. */
   update(gameplay: Container, progress: number, frame: { width: number; height: number }): void;
   destroy(): void;
+}
+
+/** What the effect shows of the play. */
+export interface FailureEffectOptions {
+  /** The play (its `play.failed` gives the line under the freeze stamp). */
+  data: SceneData;
+  /** Whether a failure card follows the effect; without one the freeze stamp is centred. */
+  showCard: boolean;
 }
 
 /** How far the classic effect sinks the playfield (of the frame's height) and its red at most. */
@@ -50,8 +62,16 @@ const STAMP_FROM_SCALE = 1.6;
 const STAMP_TURN = (-6 * Math.PI) / 180;
 /** How much darker the frozen frame gets with its colour. */
 const FREEZE_DARKEN = 0.35;
-/** Where the stamp lands and how large, in a 1920x1080 frame (the freeze card's stamp). */
-const STAMP = { x: 170, y: 330, width: 820, height: 220, fontSize: 150 } as const;
+const FRAME_WIDTH = 1920;
+const FRAME_HEIGHT = 1080;
+
+/** An element of the built-in `freeze` failure card, which the stamp lands on. */
+function freezeCardElement(id: string): SceneElement {
+  const template = builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' });
+  const element = template.elements.find((e) => e.id === id);
+  if (!element) throw new Error(`The freeze failure card has no ${id}`);
+  return element;
+}
 
 const IDENTITY: ColorMatrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
 
@@ -165,16 +185,47 @@ class ClassicEffect extends BaseEffect {
 class FreezeEffect extends BaseEffect {
   /** Made on the first update: a filter needs the page's WebGL support to be made. */
   private filter: ColorMatrixFilter | null = null;
+  /** The stamp and the line under it, turning and scaling about the stamp's centre. */
   private readonly stamp = new Container();
-  private stampSize = 0;
+  /** Whether the stamp is drawn (on the first update, like the filter). */
+  private stampDrawn = false;
+  private readonly stampElement = freezeCardElement('stamp');
+  private readonly noteElement = freezeCardElement('stamp-note');
+  /** The line under the stamp; null when the play has no fail to tell. */
+  private readonly note: string | null;
+  /** How far (template pixels) the stamp moves right of the card's place: 0, or to the centre. */
+  private readonly shift: number;
 
-  constructor() {
+  constructor(options: FailureEffectOptions) {
     super();
     this.display.addChild(this.stamp);
+    const { data, showCard } = options;
+    const text = this.noteElement.text ?? '';
+    this.note = elementShown(this.noteElement, data) ? fillSceneText(text, data) : null;
+    const { rect } = this.stampElement;
+    this.shift = showCard ? 0 : FRAME_WIDTH / 2 - (rect.x + rect.width / 2);
   }
 
   protected time(at: number): number {
     return at;
+  }
+
+  /** Draws the stamp and its line, in template pixels about the stamp's centre. */
+  private drawStamp(): void {
+    for (const child of this.stamp.removeChildren()) child.destroy({ children: true });
+    const { rect, style } = this.stampElement;
+    const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    const drawn = drawStamp(style.size, rect);
+    drawn.position.set(-rect.width / 2, -rect.height / 2);
+    this.stamp.addChild(drawn);
+    if (this.note !== null) {
+      const note = this.noteElement;
+      const label = sceneLabel(this.note, labelOptions(note.style, SCENE_COLOURS.text));
+      placeText(label, note.style.align, note.rect.x - centre.x, 0, note.rect.width);
+      label.anchor.y = 0.5;
+      label.y = note.rect.y + note.rect.height / 2 - centre.y;
+      this.stamp.addChild(label);
+    }
   }
 
   update(gameplay: Container, progress: number, frame: { width: number; height: number }): void {
@@ -184,24 +235,22 @@ class FreezeEffect extends BaseEffect {
     this.filter.matrix = freezeMatrix(easeOut(clampUnit(elapsed / DESATURATE_MS)));
     gameplay.filters = [...(saved.filters ?? []), this.filter];
 
-    const scale = frame.height / 1080;
-    if (this.stampSize !== frame.height) {
-      this.stampSize = frame.height;
-      for (const child of this.stamp.removeChildren()) child.destroy({ children: true });
-      const drawn = drawStamp(STAMP.fontSize, STAMP);
-      drawn.position.set(-STAMP.width / 2, -STAMP.height / 2);
-      this.stamp.addChild(drawn);
+    const scale = frame.height / FRAME_HEIGHT;
+    if (!this.stampDrawn) {
+      this.stampDrawn = true;
+      this.drawStamp();
     }
     const landing = Math.max(1, Math.min(STAMP_MS, this.effectMs - DESATURATE_MS));
     const u = clampUnit((elapsed - DESATURATE_MS) / landing);
     const settle = easeOut(u);
+    const { rect } = this.stampElement;
     this.stamp.visible = elapsed > DESATURATE_MS;
     this.stamp.alpha = clampUnit(u * 3);
     this.stamp.scale.set(scale * (STAMP_FROM_SCALE - (STAMP_FROM_SCALE - 1) * settle));
     this.stamp.rotation = STAMP_TURN * (1 - settle);
     this.stamp.position.set(
-      frame.width / 2 + (STAMP.x + STAMP.width / 2 - 960) * scale,
-      (STAMP.y + STAMP.height / 2) * scale,
+      frame.width / 2 + (rect.x + rect.width / 2 + this.shift - FRAME_WIDTH / 2) * scale,
+      (rect.y + rect.height / 2) * scale,
     );
   }
 
@@ -211,6 +260,10 @@ class FreezeEffect extends BaseEffect {
   }
 }
 
-export function createFailureEffect(style: FailureStyle): FailureEffect {
-  return style === 'classic' ? new ClassicEffect() : new FreezeEffect();
+/** The failure effect of `style` for a play (`classic` uses nothing of `options`). */
+export function createFailureEffect(
+  style: FailureStyle,
+  options: FailureEffectOptions,
+): FailureEffect {
+  return style === 'classic' ? new ClassicEffect() : new FreezeEffect(options);
 }

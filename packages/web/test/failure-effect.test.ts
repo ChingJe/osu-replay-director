@@ -5,12 +5,14 @@
 import { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { createFailureEffect, freezeMatrix, slowedTime } from '../src/scenes/failure-effect.ts';
+import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const FRAME = { width: 1920, height: 1080 };
+const OPTIONS = { data: sampleSceneData({ online: false, failed: true }), showCard: true };
 
 describe('failure effects', () => {
   it('slows the classic effect down to a stop', () => {
-    const effect = createFailureEffect('classic');
+    const effect = createFailureEffect('classic', OPTIONS);
     // Speed falls linearly from the play's rate: half the distance of full speed in all.
     expect(effect.gameplayTime(10_000, 0, 1500, 1.5)).toBe(10_000);
     expect(effect.gameplayTime(10_000, 1, 1500, 1.5)).toBe(10_000 + 1500 * 1.5 * 0.5);
@@ -24,14 +26,14 @@ describe('failure effects', () => {
   });
 
   it('freezes the frame at the fail', () => {
-    const effect = createFailureEffect('freeze');
+    const effect = createFailureEffect('freeze', OPTIONS);
     for (const progress of [0, 0.3, 1])
       expect(effect.gameplayTime(12_345, progress, 1500, 1.5)).toBe(12_345);
     effect.destroy();
   });
 
   it('sinks and fades the playfield with the classic effect, and puts it back', () => {
-    const effect = createFailureEffect('classic');
+    const effect = createFailureEffect('classic', OPTIONS);
     const gameplay = new Container();
     gameplay.y = 10;
     effect.update(gameplay, 0, FRAME);

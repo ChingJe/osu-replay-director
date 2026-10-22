@@ -28,6 +28,8 @@ export interface SceneShot {
 
 export interface FailureShot {
   style: FailureStyle;
+  /** Whether a failure card follows (without one the freeze stamp is centred). */
+  showCard: boolean;
   progress: number;
   effectMs: number;
   width: number;
@@ -183,7 +185,10 @@ window.__sceneHarness = {
   async failure(shot) {
     const app = await application(shot.width, shot.height);
     const gameplay = fakeGameplay(shot.width, shot.height);
-    const effect = createFailureEffect(shot.style);
+    const effect = createFailureEffect(shot.style, {
+      data: sampleSceneData({ online: false, failed: true }),
+      showCard: shot.showCard,
+    });
     app.stage.addChild(gameplay, effect.display);
     effect.gameplayTime(14_000, shot.progress, shot.effectMs, 1);
     effect.update(gameplay, shot.progress, { width: shot.width, height: shot.height });

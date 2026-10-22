@@ -214,7 +214,13 @@ describe('scenes', () => {
     for (const style of ['classic', 'freeze'] as const) {
       const pictures: string[] = [];
       for (const progress of [0, 0.15, 0.5, 1]) {
-        const picture = await failure({ style, progress, effectMs: 1500, ...FULL_HD });
+        const picture = await failure({
+          style,
+          progress,
+          effectMs: 1500,
+          showCard: true,
+          ...FULL_HD,
+        });
         await save(`effect-${style}-${Math.round(progress * 100)}`, picture);
         pictures.push(picture);
       }
@@ -223,6 +229,23 @@ describe('scenes', () => {
       expect(new Set(moving).size, style).toBe(moving.length);
       if (style === 'freeze') expect(pictures[3]).toBe(pictures[2]);
     }
+    // Without a failure card to follow, the freeze stamp lands in the middle instead.
+    const alone = await failure({
+      style: 'freeze',
+      progress: 1,
+      effectMs: 1500,
+      showCard: false,
+      ...FULL_HD,
+    });
+    await save('effect-freeze-100-no-card', alone);
+    const withCard = await failure({
+      style: 'freeze',
+      progress: 1,
+      effectMs: 1500,
+      showCard: true,
+      ...FULL_HD,
+    });
+    expect((await compare(alone, withCard)).pixels).toBeGreaterThan(1000);
     expect(pageErrors).toEqual([]);
   });
 });
