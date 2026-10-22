@@ -19,6 +19,7 @@ import type {
   Segment,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import { controlUsesKey } from '../ui/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { createSwitch } from '../ui/switch.ts';
 import type { ToastKind } from '../ui/toast.ts';
@@ -470,7 +471,9 @@ export class SegmentMode {
     // An open modal dialog (the shortcut list, say) has the keys, Esc included: this listens in
     // the capture phase, before the dialog could keep them from the screen behind it.
     if (target?.closest?.('dialog') || document.querySelector('dialog[open]')) return;
-    if (target?.closest?.('input, textarea, select, .menu')) return;
+    // A focused control keeps the keys it uses (a slider its arrows, a field what is typed);
+    // the others still work, so that T, I and O act with the focus on a slider.
+    if (target?.closest?.('select, .menu') || controlUsesKey(target, event.key)) return;
     if (event.code === 'Escape' && this.escape()) {
       event.preventDefault();
       event.stopPropagation();
