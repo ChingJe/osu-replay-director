@@ -15,9 +15,7 @@ internal sealed class PpDifficultyMethod : IHelperMethod
     public JsonElement Invoke(JsonElement parameters, RequestContext context)
     {
         var request = MethodJson.Parse(parameters, ProtocolJson.Default.PpBeatmapParams, Name);
-        var beatmap = BeatmapInput.Load(request.Path, Name);
-        var mods = BeatmapInput.Mods(request.Mods, Name);
-        var analysis = DifficultyAnalysis.Run(beatmap, mods, withTimed: true, context.Cancellation);
+        var (beatmap, mods, analysis) = TimedAnalyses.Get(request.Path, request.Mods, Name, context.Cancellation);
         var ssPp = new PlayScorer(beatmap, mods).SsPp(analysis.Attributes, analysis.Maximum.Upto(analysis.ObjectCount));
         var result = new DifficultyPerformance(
             PlayScorer.Finite(analysis.Attributes.StarRating),

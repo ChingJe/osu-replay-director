@@ -333,4 +333,18 @@ public sealed class PpTests : IDisposable
         Assert.True(Pp(2_000) < Pp(1_000_000));
         Assert.NotEqual(Pp(null), Pp(2_000));
     }
+
+    [Fact]
+    public void ComputesAChangedFileAgain()
+    {
+        var path = Write("changing.osu", SyntheticBeatmaps.Jumps(groups: 4));
+        var first = Result("pp.difficulty", new { path, mods = NoMods });
+        Assert.Equal(first.GetProperty("starRating").GetDouble(), Result("pp.difficulty", new { path, mods = NoMods }).GetProperty("starRating").GetDouble());
+        File.WriteAllText(path, SyntheticBeatmaps.Jumps(groups: 8));
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
+        var changed = Result("pp.difficulty", new { path, mods = NoMods });
+        Assert.Equal(SyntheticBeatmaps.JumpsObjects(8), changed.GetProperty("timedStars").GetArrayLength());
+        var other = Result("pp.difficulty", new { path, mods = new object[] { new { acronym = "HR" } } });
+        Assert.NotEqual(changed.GetProperty("starRating").GetDouble(), other.GetProperty("starRating").GetDouble());
+    }
 }

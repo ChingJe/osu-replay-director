@@ -25,9 +25,7 @@ internal sealed class PpPlayMethod : IHelperMethod
                 throw HelperException.BadRequest($"{Name}: snapshots must be in time order");
             previousTime = snapshot.Time;
         }
-        var beatmap = BeatmapInput.Load(request.Path, Name);
-        var mods = BeatmapInput.Mods(request.Mods, Name);
-        var analysis = DifficultyAnalysis.Run(beatmap, mods, withTimed: true, context.Cancellation);
+        var (beatmap, mods, analysis) = TimedAnalyses.Get(request.Path, request.Mods, Name, context.Cancellation);
         if (request.Snapshots.Any(snapshot => snapshot.Objects < 1 || snapshot.Objects > analysis.ObjectCount))
             throw HelperException.BadRequest($"{Name}: objects must be between 1 and the beatmap's {analysis.ObjectCount} hit objects");
 
