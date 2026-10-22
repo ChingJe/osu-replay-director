@@ -57,7 +57,11 @@ function placeOnLeaderboard(input: SceneOnlineInput): {
   if (others.length > 0 && ranked.length === 0) return none;
   const pp = input.pp;
   const rank = 1 + ranked.filter((score) => (score.pp ?? 0) >= pp).length;
-  if (rank > others.length && others.length >= LEADERBOARD_SIZE) return none;
+  // Below every score of a full leaderboard (the player's own included), the play may be below
+  // scores the website did not list: its place is not known.
+  const board = input.leaderboard;
+  const amongAll = 1 + board.filter((score) => score.pp !== null && score.pp >= pp).length;
+  if (board.length >= LEADERBOARD_SIZE && amongAll > board.length) return none;
   const best = [...ranked].sort((a, b) => (b.pp ?? 0) - (a.pp ?? 0))[0] ?? null;
   return { rank, previousFirst: rank === 1 ? best : null };
 }

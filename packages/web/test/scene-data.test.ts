@@ -58,6 +58,10 @@ describe('sceneOnline', () => {
       sampleScore(900 - i, { userId: 100 + i, beatmapId: 9001 }),
     );
     expect(sceneOnline(onlineInput({ leaderboard: full, pp: 100 }))!.leaderboardRank).toBeNull();
+    // A full leaderboard that lists the player's own score is still full.
+    const withOwn = [...full.slice(0, LEADERBOARD_SIZE - 1), sampleScore(150, { beatmapId: 9001 })];
+    expect(sceneOnline(onlineInput({ leaderboard: withOwn, pp: 100 }))!.leaderboardRank).toBeNull();
+    expect(sceneOnline(onlineInput({ leaderboard: withOwn, pp: 200 }))!.leaderboardRank).toBe(50);
     // Nor does a play without a player (Auto, or no profile).
     expect(sceneOnline(onlineInput({ player: null }))!.leaderboardRank).toBeNull();
     // A failed play, or one without pp, does not place.
