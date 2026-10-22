@@ -4,6 +4,7 @@ import { fetchBytes } from '../fetch.ts';
 import { MusicRenderer, needsStretch } from './music-render.ts';
 import type { MusicSpeed } from './music-render.ts';
 import { StreamedMusic } from './music-stream.ts';
+import { clampVolume } from './context.ts';
 import type {
   AudioBufferLike,
   AudioBufferSourceLike,
@@ -99,6 +100,16 @@ export class MusicPlayer {
       this.buffer = buffer;
       this.updateRenderer();
     });
+  }
+
+  /** The music's volume, a gain (0..1). */
+  get volume(): number {
+    return this.gain.gain.value;
+  }
+
+  /** Sets the music's volume, a gain (0..1), at once, also while playing. */
+  setVolume(gain: number): void {
+    this.gain.gain.value = clampVolume(gain);
   }
 
   get isPlaying(): boolean {

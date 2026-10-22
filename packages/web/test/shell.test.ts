@@ -132,7 +132,7 @@ describe('messages', () => {
 });
 
 describe('remembered choices', () => {
-  it('default to the Clean skin, the conservative natural cursor and hidden 300s', () => {
+  it('default to the Clean skin, the conservative natural cursor, hidden 300s and half volume', () => {
     expect(DEFAULT_PREFS).toEqual({
       skinId: 'builtin:clean',
       auto: {
@@ -140,6 +140,7 @@ describe('remembered choices', () => {
         naturalPreset: 'conservative',
       },
       showHit300: false,
+      volume: { master: 50, music: 80, effects: 80 },
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -239,12 +240,14 @@ describe('remembered choices', () => {
         naturalPreset: 'loose',
       },
       showHit300: true,
+      volume: DEFAULT_PREFS.volume,
     });
     savePrefs(migrated, storage);
     expect(Object.keys(JSON.parse(store.get('ord.prefs')!)).sort()).toEqual([
       'auto',
       'showHit300',
       'skinId',
+      'volume',
     ]);
     expect(loadPrefs(storage)).toEqual(migrated);
     // An `auto` that is not an object is passed over for the flat fields.
@@ -315,6 +318,7 @@ describe('remembered choices', () => {
         naturalPreset: 'loose',
       },
       showHit300: true,
+      volume: { master: 30, music: 100, effects: 0 },
     };
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);

@@ -1,13 +1,14 @@
 /**
  * The control bar of the player: the timeline (object density, breaks, the
  * part played, the playhead) and the transport row (±5 s, play / pause,
- * frame steps, the time, the playback speed, and the toggle that hides the
+ * frame steps, the time, the playback speed, the volume, and the toggle that hides the
  * HUD). The DOM only: what the controls do is the owner's (`PlayerHandlers`).
  */
 
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
+import type { VolumeSettings } from '../audio/volume.ts';
 import { Select } from '../ui/select.ts';
 import {
   LONG_JUMP_MS,
@@ -21,11 +22,13 @@ import type { PlayerAction, TimelineRange } from './controls.ts';
 import type { TimelineSpan } from './timeline-data.ts';
 import { TimelineDrag } from './timeline-drag.ts';
 import type { ScrubHandlers } from './timeline-drag.ts';
+import { VolumeControl } from './volume-control.ts';
 
 export interface PlayerHandlers extends ScrubHandlers {
   playPause(): void;
   step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void;
   setSpeed(speed: number): void;
+  setVolume(volume: VolumeSettings): void;
   toggleHud(): void;
 }
 
@@ -35,6 +38,7 @@ export interface PlayerPanelConfig {
   readonly density: readonly number[];
   readonly breaks: readonly TimelineSpan[];
   readonly speed: number;
+  readonly volume: VolumeSettings;
   readonly hudHidden: boolean;
   readonly handlers: PlayerHandlers;
 }
@@ -53,6 +57,7 @@ export class PlayerPanel {
   private readonly frameButtons: HTMLButtonElement[];
   private readonly hideButton: HTMLButtonElement;
   private readonly speedSelect: Select<string>;
+  private readonly volumeControl: VolumeControl;
   private playing: boolean | null = null;
   private readonly drag: TimelineDrag;
   /** Ends the listeners on the window. */
@@ -168,6 +173,11 @@ export class PlayerPanel {
       onChange: (value) => handlers.setSpeed(Number(value)),
     });
 
+    this.volumeControl = new VolumeControl({
+      volume: config.volume,
+      onChange: (volume) => handlers.setVolume(volume),
+    });
+
     this.hideButton = el(
       'button',
       {
@@ -195,6 +205,7 @@ export class PlayerPanel {
         frameOn,
         this.timeText,
         this.speedSelect.element,
+        this.volumeControl.element,
         el('span', { class: 'toolbar__spacer' }),
         this.hideButton,
       ]),
@@ -301,5 +312,6 @@ export class PlayerPanel {
     this.lifetime.abort();
     this.resizeObserver.disconnect();
     this.speedSelect.destroy();
+    this.volumeControl.destroy();
   }
 }

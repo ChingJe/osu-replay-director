@@ -24,6 +24,8 @@ interface OrdPlaybackSnapshot {
   readonly accuracy: number;
   /** Playback speed, 1 = normal. */
   readonly speed: number;
+  /** The gains (0..1) of the master volume, the music and the effects. */
+  readonly gains: { readonly master: number; readonly music: number; readonly effects: number };
   /**
    * Auto only: how often it was generated again (a change of its cursor or
    * options) and a checksum of the latest frames' cursor path.

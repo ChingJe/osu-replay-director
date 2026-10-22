@@ -32,6 +32,7 @@ export function exposePlaybackHook(
   auto: Readonly<AutoGenerations> | null,
   range: TimelineRange,
   beatmap: ProcessedBeatmap,
+  gains: () => { master: number; music: number; effects: number },
   signal: AbortSignal,
 ): void {
   if (!__ORD_TEST_HOOKS__) return;
@@ -53,6 +54,7 @@ export function exposePlaybackHook(
         score: game.score,
         accuracy: game.accuracy,
         speed: current.playbackSpeed,
+        gains: gains(),
         autoGenerations: auto
           ? { count: auto.count, checksum: auto.count > 0 ? pathChecksum(auto.frames) : 0 }
           : null,

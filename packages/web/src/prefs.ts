@@ -1,7 +1,7 @@
 /**
  * The choices that are remembered between sessions: the skin, how Auto plays
- * (its cursor's style, and the natural cursor's keys, seed and options) and
- * whether 300 judgements show. Stored in `localStorage`; anything missing or
+ * (its cursor's style, and the natural cursor's keys, seed and options),
+ * whether 300 judgements show, and the volume. Stored in `localStorage`; anything missing or
  * malformed falls back to the default.
  */
 
@@ -15,6 +15,8 @@ import {
   parseLibraryId,
 } from '@ord/core';
 import type { AutoCursorStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
+import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from './audio/volume.ts';
+import type { VolumeSettings } from './audio/volume.ts';
 
 /**
  * How Auto plays, as the user set it up. One value, so that what Auto will gain (its mods and
@@ -33,6 +35,8 @@ export interface Prefs {
   auto: AutoSettings;
   /** Whether 300 judgements are drawn; off by default. */
   showHit300: boolean;
+  /** The master, music and effects volumes, in percent. */
+  volume: VolumeSettings;
 }
 
 /**
@@ -63,6 +67,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   skinId: DEFAULT_SKIN_ID,
   auto: DEFAULT_AUTO_SETTINGS,
   showHit300: false,
+  volume: DEFAULT_VOLUME,
 });
 
 const STORAGE_KEY = 'ord.prefs';
@@ -128,6 +133,16 @@ function parseAutoSettings(source: Record<string, unknown>): AutoSettings {
   };
 }
 
+/** The stored volumes: each that is missing or not a number takes its default. */
+function parseVolume(value: unknown): VolumeSettings {
+  const source = asRecord(value);
+  const volume = { ...DEFAULT_VOLUME };
+  for (const channel of VOLUME_CHANNELS) {
+    volume[channel] = normalizePercent(source[channel]) ?? DEFAULT_VOLUME[channel];
+  }
+  return volume;
+}
+
 /** Reads stored prefs, keeping each valid field (migrated to its current form) and defaulting the rest. */
 export function parsePrefs(text: string | null): Prefs {
   let raw: unknown = null;
@@ -142,6 +157,7 @@ export function parsePrefs(text: string | null): Prefs {
     auto: parseAutoSettings(source),
     showHit300:
       typeof source.showHit300 === 'boolean' ? source.showHit300 : DEFAULT_PREFS.showHit300,
+    volume: parseVolume(source.volume),
   };
 }
 

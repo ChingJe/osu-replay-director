@@ -88,6 +88,11 @@ function showPlayback(
     showHit300: prefs.showHit300,
     output,
     master,
+    volume: prefs.volume,
+    onVolumeChange(volume) {
+      prefs = { ...prefs, volume };
+      savePrefs(prefs);
+    },
     onExit: showLibrary,
   });
 }

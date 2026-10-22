@@ -8,6 +8,8 @@
 import type { ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
+import { applyVolume } from '../audio/volume.ts';
+import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
 import { IpcCallError } from '../library/ipc.ts';
 import type { AutoSettings } from '../prefs.ts';
@@ -42,7 +44,11 @@ export interface PlaybackOptions {
   readonly showHit300: boolean;
   /** The audio graph of the page: the context's output and the node everything plays through. */
   readonly output: AudioOutput<AudioContext>;
-  readonly master: AudioNode;
+  readonly master: GainNode;
+  /** The user's volumes when the playback starts. */
+  readonly volume: VolumeSettings;
+  /** The user changed the volumes in the player (to remember them). */
+  onVolumeChange(volume: VolumeSettings): void;
   /** Auto's settings were changed in the player (to remember them). */
   onAutoChange(settings: AutoSettings): void;
   onExit(): void;
@@ -79,6 +85,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   // Created at once: its clock estimate improves with every read, so it has
   // settled by the time the playback starts.
   const music = new MusicPlayer(audio, { destination: master });
+  let volume = options.volume;
+  /** Sets the volumes on the output, the music and (once loaded) the effects. */
+  const applyVolumes = (): void =>
+    applyVolume(volume, { master, music, effects: loaded?.bank ?? null });
+  applyVolumes();
   const controller = new PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>({
     music,
     output,
@@ -187,6 +198,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       density: objectDensity(data.beatmap, range, DENSITY_BINS),
       breaks: breakSpans(data.beatmap, range),
       speed: controller.speed,
+      volume,
       hudHidden: controller.hudHidden,
       handlers: {
         playPause: () => controller.playPause(),
@@ -195,6 +207,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
         scrub: (time) => controller.scrub(time),
         scrubEnd: () => controller.scrubEnd(),
         setSpeed: (speed) => controller.setSpeed(speed),
+        setVolume: (next) => {
+          volume = next;
+          applyVolumes();
+          options.onVolumeChange(next);
+        },
         toggleHud: () => controller.toggleHud(),
       },
     });
@@ -273,6 +290,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
         return;
       }
       loaded = result;
+      applyVolumes();
       controller.attach({
         session: setup.session,
         renderer: setup.renderer,
@@ -317,6 +335,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
         result.auto ? controller.autoGenerations : null,
         result.range,
         data.beatmap,
+        () => ({ master: master.gain.value, music: music.volume, effects: result.bank.volume }),
         lifetime.signal,
       );
       setup.session.start(result.range.start);

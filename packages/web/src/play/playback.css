@@ -105,3 +105,41 @@
 .playback-top [data-player='auto-options'] {
   flex: none;
 }
+
+/* The volume button's popover: a labelled slider and its value per volume. */
+.volume {
+  display: inline-flex;
+  flex: none;
+}
+
+.volume-popover {
+  position: fixed;
+  z-index: var(--z-popover);
+  width: 280px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  animation: pop-in var(--duration-fast) var(--ease-out);
+}
+
+.volume-popover h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.volume-popover__row {
+  display: grid;
+  grid-template-columns: 64px 1fr 34px;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  font-size: var(--text-md);
+}
+
+.volume-popover__value {
+  text-align: right;
+  color: var(--color-text-2);
+}

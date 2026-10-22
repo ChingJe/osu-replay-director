@@ -65,6 +65,19 @@ export class SampleBank {
     this.output.connect(options.destination ?? context.destination);
   }
 
+  /** The volume of every sample, a gain (0..1). */
+  get volume(): number {
+    return this.output.gain.value;
+  }
+
+  /**
+   * Sets the volume of every sample, a gain (0..1) that multiplies each one's own, at once,
+   * also for sounds playing.
+   */
+  setVolume(gain: number): void {
+    this.output.gain.value = clampVolume(gain);
+  }
+
   /**
    * Loads a sample, once. Never rejects: resolves to null when the file
    * cannot be fetched or decoded. An undecodable or (nearly) empty file is
