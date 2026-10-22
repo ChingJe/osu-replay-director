@@ -6,7 +6,7 @@
  *
  * - Up to about 220 ms the cursor flows from hit to hit in one move.
  * - Longer gaps: it carries on from the hit into a wait of one kind (see
- *   `waits.ts`), then makes the last move to the object: fastest at about
+ *   `waits/plan.ts`), then makes the last move to the object: fastest at about
  *   0.4 of it, inside the circle for about 0.4 of the gap before the press
  *   (at most about 170 ms); the last move takes about 260 ms from its onset.
  * - While waiting, many get part of the way towards the next object, also
@@ -42,7 +42,7 @@ import { hermiteMove, stateOf } from './pieces.ts';
 import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, inPlayfield } from './playfield.ts';
 import { P_WARP, P_DWELL, P_GUESS, gauss, gauss2, naturalRandom } from './random.ts';
 import { moveTime } from './submoves.ts';
-import { planWait } from './waits.ts';
+import { planWait } from './waits/plan.ts';
 import type { Context, Piece, State, Vec } from './types.ts';
 
 /** Longest gap (real ms) moved in one flowing move. */

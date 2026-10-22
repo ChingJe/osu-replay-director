@@ -20,7 +20,7 @@
  * - how widely its hits scatter (0.25 to 0.31 radii per axis).
  *
  * Players with more slack also leave faster (correlation 0.51) and scatter
- * more (0.31). Waiting (see `waits.ts`), each kind is more or less common
+ * more (0.31). Waiting (see `waits/plan.ts`), each kind is more or less common
  * from player to player (up to 0.36, 0.46, 0.57 and 0.40 of the waits at
  * the 90th percentile), some keep more active, and about half sometimes
  * circle the cursor, always the same way round. Their pen or mouse reports

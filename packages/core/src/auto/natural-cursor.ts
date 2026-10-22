@@ -19,7 +19,7 @@
  *    follow of a slider (`natural/follow.ts`), the spinning
  *    (`natural/spinner.ts`) and the way between objects (`natural/gaps.ts`):
  *    one flowing move between close hits (in streams one curve through
- *    the notes); otherwise a wait of one kind (`natural/waits.ts`), often
+ *    the notes); otherwise a wait of one kind (`natural/waits/`), often
  *    getting part of the way towards the next object (towards a guess of
  *    it before it appears), then the last move and settling.
  * 5. Samples like a replay's frames, exact at every press and while an
@@ -34,7 +34,7 @@
 import { add, angleBetween, len, sub } from './natural/geometry.ts';
 import { FRAME } from './natural/frame.ts';
 import { PLAYFIELD_CENTRE } from '../objects/playfield.ts';
-import { STILL_BLEND } from './natural/waits.ts';
+import { STILL_BLEND } from './natural/waits/lift.ts';
 import { aimSpots, pressSpot } from './natural/aim.ts';
 import { hitVelocity, turningBack } from './natural/flow.ts';
 import type { Leg } from './natural/flow.ts';
