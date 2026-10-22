@@ -368,8 +368,9 @@ app
       console.error('IPC handler failed:', error),
     );
 
-    // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts).
-    if (process.env.ORD_TEST_EXPORT_WORKER === '1') {
+    // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts);
+    // never in a packaged build, whatever its environment.
+    if (!app.isPackaged && process.env.ORD_TEST_EXPORT_WORKER === '1') {
       (globalThis as { ordTestExportWorker?: unknown }).ordTestExportWorker = (
         channel: IpcChannel,
         request: unknown,
