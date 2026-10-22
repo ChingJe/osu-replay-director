@@ -57,10 +57,20 @@ interface PlayRequest extends Selection {
   readonly replay: ReplayInfo | null;
 }
 
+/** Where the user was in the list, to come back to after a playback. */
+export interface LibraryPosition {
+  /** The selected difficulty. */
+  readonly selection: Selection | null;
+  /** How far the list was scrolled, in CSS pixels. */
+  readonly scrollTop: number;
+}
+
 export interface LibraryViewOptions {
   readonly prefs: Prefs;
-  /** The difficulty selected when the screen was last shown. */
-  readonly selection: Selection | null;
+  /** Where the user was when the screen was last shown; null the first time. */
+  readonly position: LibraryPosition | null;
+  /** The screen is taken down (a playback starts): where the user was, to give back later. */
+  onLeave(position: LibraryPosition): void;
   onPrefsChange(prefs: Prefs): void;
   onPlay(request: PlayRequest): void;
 }
@@ -87,7 +97,9 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   let replays: ReplayGroups = { byBeatmap: new Map(), unmatched: [] };
   let statuses: readonly LocalSourceStatus[] | null = null;
   let filter: ReadonlySet<FilterSource> = new Set();
-  let selection: Selection | null = options.selection;
+  let selection: Selection | null = options.position?.selection ?? null;
+  /** The scroll position to restore once the list is first shown. */
+  let restoreScroll: number | null = options.position?.scrollTop ?? null;
   let disposed = false;
   /** Numbers the refreshes in the order they start; only the latest one is shown. */
   let refreshesStarted = 0;
@@ -256,6 +268,14 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     if (selection && !findDifficulty(selection)) selection = null;
     selection ??= firstSelection();
     renderList();
+    if (restoreScroll !== null && sets.length > 0) {
+      list.scrollTop = restoreScroll;
+      restoreScroll = null;
+      // Shown, should the list have changed meanwhile.
+      list.querySelector('[data-difficulty][aria-selected="true"]')?.scrollIntoView({
+        block: 'nearest',
+      });
+    }
     if (imported) select(imported);
   }
 
@@ -482,6 +502,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   });
 
   return () => {
+    options.onLeave({ selection, scrollTop: list.scrollTop });
     disposed = true;
     stopListening();
     sourcesBar.dispose();

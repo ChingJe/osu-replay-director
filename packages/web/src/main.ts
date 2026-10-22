@@ -19,7 +19,7 @@ import { mountPlayback } from './play/playback-view.ts';
 import { loadPrefs, savePrefs } from './prefs.ts';
 import type { ReplayInfo } from '@ord/core';
 import { mountLibrary } from './shell/library-view.ts';
-import type { Selection } from './shell/library-view.ts';
+import type { LibraryPosition } from './shell/library-view.ts';
 import { installTooltips } from './ui/tooltip.ts';
 
 const root = document.querySelector<HTMLElement>('#app');
@@ -29,7 +29,8 @@ const app: HTMLElement = root;
 /** Takes down the screen currently shown. */
 let dispose: () => void = () => {};
 let prefs = loadPrefs();
-let lastSelection: Selection | null = null;
+/** Where the user was in the library, given back when they return to it from a playback. */
+let libraryPosition: LibraryPosition | null = null;
 
 /** One audio context for the page, and the node everything played through it goes to. */
 let audioGraph: { output: AudioOutput<AudioContext>; master: GainNode } | null = null;
@@ -52,13 +53,15 @@ function showLibrary(): void {
   audioGraph?.output.suspend();
   dispose = mountLibrary(app, {
     prefs,
-    selection: lastSelection,
+    position: libraryPosition,
+    onLeave(position) {
+      libraryPosition = position;
+    },
     onPrefsChange(next) {
       prefs = next;
       savePrefs(prefs);
     },
     onPlay(request) {
-      lastSelection = { setId: request.setId, filename: request.filename };
       showPlayback(request.setId, request.filename, request.title, request.replay);
     },
   });
