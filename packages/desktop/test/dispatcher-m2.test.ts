@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { IpcChannel, IpcEventName, IpcEvents } from '@ord/core';
-import type { LibraryService } from '@ord/server';
+import type { FfmpegInfo, IpcChannel, IpcEventName, IpcEvents } from '@ord/core';
+import type { FfmpegService, LibraryService } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
 import type { PerformanceRequests } from '../src/handlers.ts';
@@ -138,28 +138,53 @@ const INVALID: Record<string, unknown[]> = {
   ],
 };
 
+const NO_FFMPEG: FfmpegInfo = {
+  found: false,
+  path: null,
+  userChosen: false,
+  version: null,
+  encoders: [],
+  aac: false,
+};
+
+/** What the channels that are written already answer to the requests above. */
+const ANSWERS: Record<string, unknown> = {
+  'ffmpeg.status': NO_FFMPEG,
+  'ffmpeg.configure': NO_FFMPEG,
+  'ffmpeg.testEncoders': NO_FFMPEG,
+  'dialog.pickExecutable': null,
+};
+
 function setup() {
+  const ffmpeg: FfmpegService = {
+    status: async () => NO_FFMPEG,
+    configure: async () => NO_FFMPEG,
+    testEncoders: async () => NO_FFMPEG,
+    executable: async () => '/usr/bin/ffmpeg',
+  };
   const context = {
     library: {} as LibraryService,
     performance: {} as PerformanceRequests,
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: async () => [],
     pickFolder: async () => null,
+    ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
   };
   return createDispatcher(createHandlers(context));
 }
 
 describe('milestone 2 channels', () => {
-  it('accept their requests and answer "not implemented" for now', async () => {
+  it('accept their requests and answer them, or "not implemented" for now', async () => {
     const dispatch = setup();
     for (const [channel, requests] of Object.entries(VALID)) {
       for (const request of requests) {
         expect(isValidRequest(channel as IpcChannel, request), channel).toBe(true);
-        expect(await dispatch(channel, request), channel).toEqual({
-          ok: false,
-          error: { code: 'INTERNAL', message: 'Not implemented yet.' },
-        });
+        expect(await dispatch(channel, request), channel).toEqual(
+          channel in ANSWERS
+            ? { ok: true, value: ANSWERS[channel] }
+            : { ok: false, error: { code: 'INTERNAL', message: 'Not implemented yet.' } },
+        );
       }
     }
   });

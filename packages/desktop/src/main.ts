@@ -15,6 +15,7 @@ import {
   HelperClient,
   LocalSources,
   PerformanceService,
+  createFfmpegService,
   dataPaths,
   lazerCacheDir,
   nodeDetectHost,
@@ -23,6 +24,7 @@ import {
   resolveCacheDir,
   resolveDataDir,
   resolveOrdUrl,
+  runProgram,
 } from '@ord/server';
 import type { OrdRoots } from '@ord/server';
 import { resolveAppPaths } from './app-paths.ts';
@@ -116,6 +118,12 @@ const local = new LocalSources({
   onStatus: (statuses) => sendEvent('sources.changed', { statuses }),
   onProgress: (source, progress) => sendEvent('library.scanProgress', { source, ...progress }),
   onChange: (kinds) => libraryChanged(kinds),
+});
+
+// The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
+const ffmpeg = createFfmpegService({
+  settingsFile: path.join(app.getPath('userData'), 'ffmpeg.json'),
+  run: runProgram,
 });
 
 const roots: OrdRoots = {
@@ -283,6 +291,7 @@ app
           return result.canceled ? null : (result.filePaths[0] ?? null);
         },
         performance,
+        ffmpeg,
         emit: emitEvent,
       }),
       (error) => console.error('IPC handler failed:', error),

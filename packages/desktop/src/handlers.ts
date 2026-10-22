@@ -16,7 +16,7 @@ import type {
   PlayPerformanceRequest,
 } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { LibraryService } from '@ord/server';
+import type { FfmpegService, LibraryService } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 
 /** Sends an event to the app's page (if it is open); never throws. */
@@ -47,6 +47,8 @@ export interface HandlerContext {
   showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
   /** Shows a folder picker; resolves to the chosen folder, null when cancelled. */
   pickFolder(title: string): Promise<string | null>;
+  /** The user's ffmpeg: where it is and which of its encoders work. */
+  ffmpeg: FfmpegService;
   emit: EmitEvent;
 }
 
@@ -58,6 +60,19 @@ export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
     { name: 'All files', extensions: ['*'] },
   ],
 };
+
+/** The open dialog of `dialog.pickExecutable`: one file, programs first on Windows. */
+export function executableDialogOptions(
+  title: string,
+  platform: NodeJS.Platform = process.platform,
+): OpenDialogOptions {
+  const all = { name: 'All files', extensions: ['*'] };
+  return {
+    title,
+    properties: ['openFile'],
+    filters: platform === 'win32' ? [{ name: 'Programs', extensions: ['exe'] }, all] : [all],
+  };
+}
 
 /** The kinds of library lists that the successful imports among `results` changed, in a fixed order. */
 export function changedKinds(results: readonly ImportResult[]): LibraryKind[] {
@@ -116,10 +131,13 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'export.move': notImplemented,
     'export.setPaused': notImplemented,
     'export.showFile': notImplemented,
-    'ffmpeg.status': notImplemented,
-    'ffmpeg.configure': notImplemented,
-    'ffmpeg.testEncoders': notImplemented,
-    'dialog.pickExecutable': notImplemented,
+    'ffmpeg.status': () => context.ffmpeg.status(),
+    'ffmpeg.configure': ({ path }) => context.ffmpeg.configure(path),
+    'ffmpeg.testEncoders': () => context.ffmpeg.testEncoders(),
+    'dialog.pickExecutable': async ({ title }) => {
+      const [file] = await context.showOpenDialog(executableDialogOptions(title));
+      return file ?? null;
+    },
     'storage.usage': notImplemented,
     'storage.clear': notImplemented,
     'exportWorker.next': notImplemented,

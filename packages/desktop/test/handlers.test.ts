@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ImportResult, IpcEventName, IpcEvents } from '@ord/core';
+import type { FfmpegInfo, ImportResult, IpcEventName, IpcEvents } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { LibraryService } from '@ord/server';
+import type { FfmpegService, LibraryService } from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
-import { IMPORT_DIALOG_OPTIONS, changedKinds, createHandlers } from '../src/handlers.ts';
+import {
+  IMPORT_DIALOG_OPTIONS,
+  changedKinds,
+  createHandlers,
+  executableDialogOptions,
+} from '../src/handlers.ts';
 import type { HandlerContext } from '../src/handlers.ts';
 
 type ImportedType = Extract<ImportResult, { ok: true }>['type'];
@@ -18,6 +23,15 @@ const failed: ImportResult = {
   path: '/in/broken.osz',
   ok: false,
   error: { code: 'INVALID_ARCHIVE', message: 'broken' },
+};
+
+const FFMPEG_INFO: FfmpegInfo = {
+  found: true,
+  path: '/usr/bin/ffmpeg',
+  userChosen: false,
+  version: '7.1',
+  encoders: [{ encoder: 'libx264', state: 'available' }],
+  aac: true,
 };
 
 function setup(results: ImportResult[] = []) {
@@ -50,6 +64,12 @@ function setup(results: ImportResult[] = []) {
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
     pickFolder: vi.fn(async () => '/picked'),
+    ffmpeg: {
+      status: vi.fn(async () => FFMPEG_INFO),
+      configure: vi.fn(async () => ({ ...FFMPEG_INFO, userChosen: true })),
+      testEncoders: vi.fn(async () => FFMPEG_INFO),
+      executable: vi.fn(async () => '/usr/bin/ffmpeg'),
+    } satisfies FfmpegService,
     emit: <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => {
       events.push([event, payload]);
     },
@@ -133,6 +153,41 @@ describe('local source channels', () => {
     expect(library.checkSources).toHaveBeenCalledTimes(1);
     expect(context.pickFolder).toHaveBeenCalledWith('Pick');
     expect(events).toEqual([]);
+  });
+});
+
+describe('ffmpeg channels', () => {
+  it('pass the requests on to the ffmpeg service', async () => {
+    const { handlers, context } = setup();
+    expect(await handlers['ffmpeg.status']({})).toEqual(FFMPEG_INFO);
+    expect((await handlers['ffmpeg.configure']({ path: '/opt/ffmpeg' })).userChosen).toBe(true);
+    await handlers['ffmpeg.configure']({ path: null });
+    expect(await handlers['ffmpeg.testEncoders']({})).toEqual(FFMPEG_INFO);
+    expect(context.ffmpeg.configure).toHaveBeenNthCalledWith(1, '/opt/ffmpeg');
+    expect(context.ffmpeg.configure).toHaveBeenNthCalledWith(2, null);
+    expect(context.ffmpeg.testEncoders).toHaveBeenCalledTimes(1);
+  });
+
+  it('pick one executable file, or null when cancelled', async () => {
+    const { handlers, context } = setup();
+    expect(await handlers['dialog.pickExecutable']({ title: 'Choose ffmpeg' })).toBe('/picked.osz');
+    expect(context.showOpenDialog).toHaveBeenCalledWith(executableDialogOptions('Choose ffmpeg'));
+    vi.mocked(context.showOpenDialog).mockResolvedValueOnce([]);
+    expect(await handlers['dialog.pickExecutable']({ title: 'Choose ffmpeg' })).toBeNull();
+  });
+
+  it('offer programs first on Windows', () => {
+    expect(executableDialogOptions('Pick', 'win32')).toEqual({
+      title: 'Pick',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Programs', extensions: ['exe'] },
+        { name: 'All files', extensions: ['*'] },
+      ],
+    });
+    expect(executableDialogOptions('Pick', 'darwin').filters).toEqual([
+      { name: 'All files', extensions: ['*'] },
+    ]);
   });
 });
 
