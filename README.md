@@ -115,6 +115,11 @@ of these folder rules repeats the list of packages `core` must not import.
 A file that has to stay over the size limit for now is listed in
 `file-size.config.json` with the reason.
 
+A module whose interface is fixed before the code that uses it is written (the
+library model in `packages/web/src/library/`) is listed under `ignoreIssues` in
+`knip.json`, so that its exports are not reported as unused; the entry is
+removed once the screens use them.
+
 ### Project layout
 
 | Folder                  | Contents                                                                                                                                   |

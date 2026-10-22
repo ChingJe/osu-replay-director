@@ -3,10 +3,10 @@ import { clockRate } from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo } from '@ord/core';
 import { replayNotices, replayRules } from '../src/play/replay-source.ts';
 import { importSummary } from '../src/shell/messages.ts';
+import { difficultyKey } from '../src/library/library-index.ts';
 import { filterBySource } from '../src/shell/source-model.ts';
 import {
   formatAccuracy,
-  difficultyKey,
   formatReplayDate,
   groupReplays,
   playerLabel,

@@ -1,6 +1,7 @@
 /** Matching the library's replays to difficulties, and how a replay is described in the list. Pure. */
 
 import { accuracy, parseLibraryId } from '@ord/core';
+import { difficultyKey } from '../library/library-index.ts';
 import type {
   AppliedMod,
   BeatmapSetInfo,
@@ -18,11 +19,6 @@ export interface ReplayGroups {
   readonly byBeatmap: ReadonlyMap<string, readonly ReplayInfo[]>;
   /** Replays whose beatmap is not in the library (or not known), in the given order. */
   readonly unmatched: readonly ReplayInfo[];
-}
-
-/** The key of a difficulty in {@link ReplayGroups.byBeatmap}. */
-export function difficultyKey(setId: string, md5: string): string {
-  return `${setId}\n${md5}`;
 }
 
 /** The order in which sources are preferred for a replay of a difficulty in several listed sets. */

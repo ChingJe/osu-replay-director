@@ -2,6 +2,11 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["reg.exe"],
+  "ignoreIssues": {
+    "packages/web/src/library/filter.ts": ["exports"],
+    "packages/web/src/library/library-index.ts": ["exports"],
+    "packages/web/src/library/query.ts": ["exports"]
+  },
   "workspaces": {
     ".": {
       "entry": ["scripts/*.mjs", "test-support/fake-helper.mjs"],
