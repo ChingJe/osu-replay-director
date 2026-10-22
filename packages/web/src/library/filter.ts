@@ -32,7 +32,8 @@ export type RangeKey = (typeof RANGE_KEYS)[number];
  *
  * Values are compared after rounding the item's value to `decimals` decimals (half away from
  * zero), so that `ar=9.3` matches an AR the list shows as 9.3, `length=90` matches 1:29.6, and
- * `stars>=6` does not match 5.996. The bounds themselves are used as given.
+ * `stars>=6` matches 5.995 (shown as 6.00) but not 5.994. The bounds themselves are used as
+ * given.
  */
 export interface RangeSpec {
   /** Shown in the panel and on chips: `Stars`, `AR`, ... */
