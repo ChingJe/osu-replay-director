@@ -1,6 +1,7 @@
 /**
  * One local osu! installation as `LocalSources` keeps it: where it was found,
- * its index and state, and the scans that read it.
+ * its state, and the scans that read it. What depends on the kind of
+ * installation (finding it, reading it, its index) is its `SourceAdapter`.
  *
  * Finding the folder (a detection) follows one rule: every detection is
  * numbered when it starts, and its result (a folder, none, or an error) is
@@ -18,33 +19,19 @@
  * replacing a light check).
  */
 
-import path from 'node:path';
 import type { LibraryKind, LocalSource, LocalSourceProblem, LocalSourceStatus } from '@ord/core';
-import type { HelperClient } from '../helper/client.ts';
-import { detectLazer, detectStable } from './detect.ts';
-import type { DetectHost } from './detect.ts';
 import { overlapsAny } from './folder-overlap.ts';
-import type { LazerIndex } from './lazer/lazer-index.ts';
-import { cachedLazerIndex, lazerCacheDir, scanLazer } from './lazer/lazer-scan.ts';
-import type { LazerScanResult } from './lazer/lazer-scan.ts';
 import type { ScanProgress } from './scan-progress.ts';
 import type { LocalSourceSettings } from './settings.ts';
-import { cachedStableIndex, scanStable } from './stable/stable-index.ts';
-import type { StableIndex } from './stable/stable-index.ts';
+import type { ScanOutcome, SourceAdapter, SourceItems } from './source-adapter.ts';
 
 /** What an entry needs from the `LocalSources` that holds it. */
 export interface EntryContext {
-  readonly host: DetectHost;
   /** The application's cache folder. */
   readonly cacheDir: string;
-  readonly helper: HelperClient | null;
-  /** How long a lazer index with unreadable replays is kept before they are tried again. */
-  readonly lazerRetryMs: number;
   readonly warn: (message: string, error?: unknown) => void;
   /** The current settings (they change with every configuration). */
   settings(): LocalSourceSettings;
-  /** stable's Songs folder when the user picked one, else null. */
-  songsPath(): string | null;
   /** True once the sources are closed: nothing is found or scanned any more. */
   closed(): boolean;
   /** An index changed: drop the listings for serving files and recompute the lists. */
@@ -69,13 +56,6 @@ interface Running {
 /** How long a check of a listed installation runs before it is shown as scanning. */
 const QUIET_SCAN_MS = 500;
 
-/** lazer's index as a scan made it, and when its unreadable replays are tried again. */
-interface KeptLazerIndex {
-  index: LazerIndex;
-  readAt: number;
-  retryAt: number;
-}
-
 /** A request waiting for a detection's result (see {@link SourceEntry.redetect}). */
 interface DetectionWaiter {
   /** Answered by the first result installed from a detection numbered this or later. */
@@ -83,21 +63,11 @@ interface DetectionWaiter {
   resolve: (answered: boolean) => void;
 }
 
-interface Outcome {
-  stable: StableIndex | null;
-  lazer: LazerIndex | null;
-  problem: LocalSourceProblem | null;
-  scannedAt: number | null;
-  state: LocalSourceStatus['state'];
-}
-
 export class SourceEntry {
   #path: string | null = null;
   #state: LocalSourceStatus['state'] = 'notFound';
   #problem: LocalSourceProblem | null = null;
   #scannedAt: number | null = null;
-  #stable: StableIndex | null = null;
-  #lazer: LazerIndex | null = null;
   #running: Running | null = null;
   /** The folder found overlaps the cache folder: it is neither read nor served. */
   #blocked = false;
@@ -108,16 +78,6 @@ export class SourceEntry {
    * scan is a full read too, so the rescan is not lost.
    */
   #rescanOwed = false;
-  /**
-   * lazer's index as the last scan without a problem made it; kept while
-   * nothing changes, until `retryAt` when some replay headers could not be
-   * read (they are tried again then, or at any earlier change or rescan).
-   * `retryAt` is on the monotonic clock (`performance.now()`), so a change of
-   * the system time neither delays nor hastens it.
-   */
-  #lazerScanned: KeptLazerIndex | null = null;
-  /** The lazer replays already reported as unreadable (see `LazerReplaysOptions.reported`). */
-  #lazerReported = new Set<string>();
   /** The scans of this installation, one after the other. */
   #queue: Promise<void> = Promise.resolve();
   /**
@@ -136,11 +96,18 @@ export class SourceEntry {
   #waiters: DetectionWaiter[] = [];
 
   readonly source: LocalSource;
+  readonly #adapter: SourceAdapter;
   readonly #context: EntryContext;
 
-  constructor(source: LocalSource, context: EntryContext) {
-    this.source = source;
+  constructor(adapter: SourceAdapter, context: EntryContext) {
+    this.source = adapter.source;
+    this.#adapter = adapter;
     this.#context = context;
+  }
+
+  /** What sets this installation apart (see `SourceAdapter`). */
+  get adapter(): SourceAdapter {
+    return this.#adapter;
   }
 
   /** The folder found; null when none was. */
@@ -156,17 +123,9 @@ export class SourceEntry {
     return this.#scannedAt;
   }
 
-  get stable(): StableIndex | null {
-    return this.#stable;
-  }
-
-  get lazer(): LazerIndex | null {
-    return this.#lazer;
-  }
-
-  /** The index of this installation, if any. */
-  get index(): StableIndex | LazerIndex | null {
-    return this.source === 'stable' ? this.#stable : this.#lazer;
+  /** The items of this installation's index; null when it has none. */
+  get items(): SourceItems | null {
+    return this.#adapter.items;
   }
 
   /** See {@link reconfigure}. */
@@ -273,11 +232,7 @@ export class SourceEntry {
     let blocked = false;
     let failure: { error: unknown } | null = null;
     try {
-      const settings = this.#context.settings();
-      found =
-        this.source === 'stable'
-          ? await detectStable(settings.stable, this.#context.host)
-          : await detectLazer(settings.lazer, this.#context.host);
+      found = await this.#adapter.detect();
       blocked = found !== null && (await this.overlapsCache(found));
     } catch (error) {
       failure = { error };
@@ -327,7 +282,7 @@ export class SourceEntry {
     // A scan under way must not end in a state that hides the failure.
     this.cancel();
     this.#detectionFailed = true;
-    this.#state = this.index !== null ? 'stale' : 'error';
+    this.#state = this.items !== null ? 'stale' : 'error';
     this.#problem = 'unreadable';
   }
 
@@ -336,10 +291,7 @@ export class SourceEntry {
     // A scan of the old folder must not install its result.
     this.cancel();
     this.#path = path;
-    this.#stable = null;
-    this.#lazer = null;
-    this.#lazerScanned = null;
-    this.#lazerReported = new Set();
+    this.#adapter.forget();
     this.#scannedAt = null;
     this.#problem = null;
     // Nothing of this folder was read yet.
@@ -348,46 +300,26 @@ export class SourceEntry {
   }
 
   /**
-   * Whether the installation's folders (and stable's Songs folder) and the
-   * cache folder overlap: the cache is written and cleaned, so it must never
-   * be inside them, nor they inside it.
+   * Whether the folders read from the installation (see
+   * `SourceAdapter.readFolders`) and the cache folder overlap: the cache is
+   * written and cleaned, so it must never be inside them, nor they inside it.
    */
   private overlapsCache(root: string): Promise<boolean> {
-    const folders =
-      this.source === 'stable'
-        ? [root, this.#context.songsPath() ?? path.join(root, 'Songs')]
-        : [root];
-    return overlapsAny(folders, this.#context.cacheDir);
+    return overlapsAny(this.#adapter.readFolders(root), this.#context.cacheDir);
   }
 
   /** Finds the installation and takes its cached index, if any. */
   async loadCached(): Promise<void> {
     const { generation } = this;
     if (!(await this.redetect()) || !this.readable() || this.#path === null) return;
-    const { cacheDir } = this.#context;
     // A new setting meanwhile makes the cached index stale. Nothing else
     // scans before the start ends (checks and rescans wait for it).
     const current = (): boolean => this.#generation === generation && !this.#context.closed();
     try {
-      if (this.source === 'stable') {
-        const cached = await cachedStableIndex({
-          root: this.#path,
-          songsPath: this.#context.songsPath(),
-          cacheDir,
-        });
-        if (!current()) return;
-        this.#stable = cached?.index ?? null;
-        this.#scannedAt = cached?.scannedAt ?? null;
-      } else {
-        const cached = await cachedLazerIndex({
-          root: this.#path,
-          cacheDir: lazerCacheDir(cacheDir),
-          warn: this.#context.warn,
-        });
-        if (!current()) return;
-        this.#lazer = cached?.index ?? null;
-        this.#scannedAt = cached?.readAt ?? null;
-      }
+      const cached = await this.#adapter.readCached(this.#path);
+      if (!current()) return;
+      cached.apply();
+      this.#scannedAt = cached.scannedAt;
     } catch (error) {
       this.#context.warn(`The cached index of osu! ${this.source} could not be read.`, error);
     }
@@ -405,7 +337,7 @@ export class SourceEntry {
     if (running !== null && (running.force || !force)) return;
     running?.controller.abort();
     this.#rescanOwed = false;
-    const quiet = !force && this.index !== null;
+    const quiet = !force && this.items !== null;
     const current: Running = { controller: new AbortController(), force, quiet };
     this.#running = current;
     this.#queue = this.#queue
@@ -455,84 +387,31 @@ export class SourceEntry {
     onProgress: (progress: ScanProgress) => void,
   ): Promise<void> {
     const { signal } = running.controller;
-    const { warn } = this.#context;
-    const options = { root, force: running.force, signal, onProgress, warn };
-    let outcome: Outcome;
+    let outcome: ScanOutcome;
     try {
-      if (this.source === 'stable') {
-        const result = await scanStable({
-          ...options,
-          songsPath: this.#context.songsPath(),
-          cacheDir: this.#context.cacheDir,
-        });
-        outcome = {
-          stable: result.index,
-          lazer: null,
-          problem: result.problem,
-          scannedAt: Date.now(),
-          // A locked osu!.db means the sets are the cached ones.
-          state: result.problem === 'busy' ? 'stale' : 'ready',
-        };
-      } else {
-        // A rescan reports every replay that cannot be read again; its list
-        // replaces the old one only when it ends.
-        const reported = running.force ? new Set<string>() : this.#lazerReported;
-        const kept = this.#lazerScanned;
-        const previous = kept !== null && performance.now() < kept.retryAt ? kept : null;
-        const result = await scanLazer({
-          ...options,
-          cacheDir: lazerCacheDir(this.#context.cacheDir),
-          client: this.#context.helper,
-          previous,
-          reported,
-        });
-        if (!signal.aborted) {
-          this.keepLazer(result, previous);
-          this.#lazerReported = reported;
-        }
-        outcome = {
-          stable: null,
-          lazer: result.index,
-          problem: result.problem,
-          scannedAt: result.readAt,
-          state: result.problem === null ? 'ready' : result.index === null ? 'error' : 'stale',
-        };
-      }
+      outcome = await this.#adapter.scan({ root, force: running.force, signal, onProgress });
     } catch (error) {
       if (signal.aborted) return this.finish(running, null);
-      warn(`Reading osu! ${this.source} failed.`, error);
+      this.#context.warn(`Reading osu! ${this.source} failed.`, error);
       outcome = {
-        stable: this.#stable,
-        lazer: this.#lazer,
+        // The index stays as it was.
+        apply: () => {},
         problem: 'unreadable',
         scannedAt: this.#scannedAt,
-        state: this.index !== null ? 'stale' : 'error',
+        state: this.items !== null ? 'stale' : 'error',
       };
     }
     this.finish(running, signal.aborted ? null : outcome);
   }
 
-  /** Keeps lazer's index for the next checks (see `#lazerScanned`). */
-  private keepLazer(result: LazerScanResult, previous: KeptLazerIndex | null): void {
-    if (result.problem !== null || result.index === null || result.readAt === null) {
-      this.#lazerScanned = null;
-    } else if (previous !== null && result.index === previous.index) {
-      // Kept as it was: so is the time its unreadable replays are tried again.
-    } else {
-      const retryAt = result.complete ? Infinity : performance.now() + this.#context.lazerRetryMs;
-      this.#lazerScanned = { index: result.index, readAt: result.readAt, retryAt };
-    }
-  }
-
   /** Takes a scan's outcome (null: it was cancelled) and tells the listeners. */
-  private finish(running: Running, outcome: Outcome | null): void {
+  private finish(running: Running, outcome: ScanOutcome | null): void {
     if (this.#running === running) this.#running = null;
     if (outcome === null) {
       this.#context.emitStatus();
       return;
     }
-    this.#stable = outcome.stable;
-    this.#lazer = outcome.lazer;
+    outcome.apply();
     this.#problem = outcome.problem;
     this.#scannedAt = outcome.scannedAt;
     this.#state = outcome.state;

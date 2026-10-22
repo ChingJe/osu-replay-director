@@ -1,0 +1,181 @@
+/** A local osu!lazer installation as a source of the library (see `SourceAdapter`). */
+
+import { readFile } from 'node:fs/promises';
+import { defaultSkinIni, parseSkinIni } from '@ord/core';
+import type { LocalSourceStatus, SkinManifest } from '@ord/core';
+import type { HelperClient } from '../../helper/client.ts';
+import { detectLazer } from '../detect.ts';
+import type {
+  AdapterContext,
+  IndexRead,
+  ScanOutcome,
+  ScanRequest,
+  SettingChange,
+  SourceAdapter,
+  SourceItems,
+} from '../source-adapter.ts';
+import type { LocalSourceSettings } from '../settings.ts';
+import { resolveLazerFile } from './lazer-files.ts';
+import { lazerFilePath } from './lazer-index.ts';
+import type { LazerIndex } from './lazer-index.ts';
+import { cachedLazerIndex, lazerCacheDir, scanLazer } from './lazer-scan.ts';
+import type { LazerScanResult } from './lazer-scan.ts';
+
+export interface LazerAdapterOptions {
+  /** The helper that reads lazer's database; null when there is none for this platform. */
+  helper: HelperClient | null;
+  /** How long an index with unreadable replays is kept before they are tried again. */
+  retryMs: number;
+}
+
+/** lazer's index as a scan made it, and when its unreadable replays are tried again. */
+interface KeptIndex {
+  index: LazerIndex;
+  readAt: number;
+  retryAt: number;
+}
+
+const SKIN_INI_KEY = 'skin.ini';
+
+async function skinManifest(
+  index: LazerIndex,
+  id: string,
+  warn: AdapterContext['warn'],
+): Promise<SkinManifest | null> {
+  const files = index.skinFiles(id);
+  if (files === null) return null;
+  const iniHash = index.fileHash('skins', id, SKIN_INI_KEY);
+  let ini = defaultSkinIni();
+  if (iniHash !== null) {
+    try {
+      ini = parseSkinIni(await readFile(lazerFilePath(index.root, iniHash), 'utf-8'));
+    } catch (error) {
+      warn(`The skin.ini of the lazer skin "${id}" could not be read.`, error);
+    }
+  }
+  return { id: `lazer:${id.toLowerCase()}`, files, ini };
+}
+
+function lazerItems(index: LazerIndex, warn: AdapterContext['warn']): SourceItems {
+  return {
+    get counts() {
+      return index.counts;
+    },
+    listBeatmapSets: () => index.listBeatmapSets(),
+    listSkins: () => index.listSkins(),
+    listReplays: (beatmapMd5) => index.listReplays(beatmapMd5),
+    beatmapSetManifest: (id) => {
+      const files = index.beatmapSetFiles(id);
+      return Promise.resolve(files && { id: `lazer:${id.toLowerCase()}`, files });
+    },
+    skinManifest: (id) => skinManifest(index, id, warn),
+    resolve: (kind, segments, listings) => resolveLazerFile(index, kind, segments, listings),
+  };
+}
+
+export class LazerAdapter implements SourceAdapter {
+  readonly source = 'lazer';
+  #items: SourceItems | null = null;
+  /**
+   * The index as the last scan without a problem made it; kept while
+   * nothing changes, until `retryAt` when some replay headers could not be
+   * read (they are tried again then, or at any earlier change or rescan).
+   * `retryAt` is on the monotonic clock (`performance.now()`), so a change of
+   * the system time neither delays nor hastens it.
+   */
+  #kept: KeptIndex | null = null;
+  /** The replays already reported as unreadable (see `LazerReplaysOptions.reported`). */
+  #reported = new Set<string>();
+  readonly #context: AdapterContext;
+  readonly #options: LazerAdapterOptions;
+
+  constructor(context: AdapterContext, options: LazerAdapterOptions) {
+    this.#context = context;
+    this.#options = options;
+  }
+
+  get items(): SourceItems | null {
+    return this.#items;
+  }
+
+  configured(settings: LocalSourceSettings, change: SettingChange): LocalSourceSettings {
+    const { mode, path } = change;
+    return { ...settings, lazer: mode === 'manual' ? { mode, path } : { mode } };
+  }
+
+  statusDetails(): Partial<LocalSourceStatus> {
+    return {};
+  }
+
+  detect(): Promise<string | null> {
+    return detectLazer(this.#context.settings().lazer, this.#context.host);
+  }
+
+  readFolders(root: string): string[] {
+    return [root];
+  }
+
+  async readCached(root: string): Promise<IndexRead> {
+    const { warn } = this.#context;
+    const cached = await cachedLazerIndex({ root, cacheDir: this.cacheDir(), warn });
+    return {
+      scannedAt: cached?.readAt ?? null,
+      apply: () => {
+        this.#items = cached ? lazerItems(cached.index, warn) : null;
+      },
+    };
+  }
+
+  async scan(request: ScanRequest): Promise<ScanOutcome> {
+    const { warn } = this.#context;
+    // A rescan reports every replay that cannot be read again; its list
+    // replaces the old one only when it is applied.
+    const reported = request.force ? new Set<string>() : this.#reported;
+    const kept = this.#kept;
+    const previous = kept !== null && performance.now() < kept.retryAt ? kept : null;
+    const result = await scanLazer({
+      ...request,
+      warn,
+      cacheDir: this.cacheDir(),
+      client: this.#options.helper,
+      previous,
+      reported,
+    });
+    return {
+      problem: result.problem,
+      scannedAt: result.readAt,
+      state: result.problem === null ? 'ready' : result.index === null ? 'error' : 'stale',
+      apply: () => {
+        this.keep(result, previous);
+        this.#reported = reported;
+        this.#items = result.index && lazerItems(result.index, warn);
+      },
+    };
+  }
+
+  /** Keeps the index for the next checks (see `#kept`). */
+  private keep(result: LazerScanResult, previous: KeptIndex | null): void {
+    if (result.problem !== null || result.index === null || result.readAt === null) {
+      this.#kept = null;
+    } else if (previous !== null && result.index === previous.index) {
+      // Kept as it was: so is the time its unreadable replays are tried again.
+    } else {
+      const retryAt = result.complete ? Infinity : performance.now() + this.#options.retryMs;
+      this.#kept = { index: result.index, readAt: result.readAt, retryAt };
+    }
+  }
+
+  prepareRescan(): void {
+    this.#options.helper?.resetAvailability();
+  }
+
+  forget(): void {
+    this.#items = null;
+    this.#kept = null;
+    this.#reported = new Set();
+  }
+
+  private cacheDir(): string {
+    return lazerCacheDir(this.#context.cacheDir);
+  }
+}

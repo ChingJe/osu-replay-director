@@ -1,0 +1,113 @@
+/** A local osu! stable installation as a source of the library (see `SourceAdapter`). */
+
+import path from 'node:path';
+import type { LocalSourceStatus } from '@ord/core';
+import { detectStable } from '../detect.ts';
+import type {
+  AdapterContext,
+  IndexRead,
+  ScanOutcome,
+  ScanRequest,
+  SettingChange,
+  SourceAdapter,
+  SourceItems,
+} from '../source-adapter.ts';
+import type { LocalSourceSettings } from '../settings.ts';
+import { resolveStableFile } from './stable-files.ts';
+import { cachedStableIndex, scanStable } from './stable-index.ts';
+import type { StableIndex } from './stable-index.ts';
+
+function stableItems(index: StableIndex): SourceItems {
+  return {
+    get counts() {
+      return index.counts;
+    },
+    listBeatmapSets: () => index.listBeatmapSets(),
+    listSkins: () => index.listSkins(),
+    listReplays: (beatmapMd5) => index.listReplays(beatmapMd5),
+    beatmapSetManifest: (id) => index.beatmapSetManifest(id),
+    skinManifest: (id) => index.skinManifest(id),
+    resolve: (kind, segments, listings) => resolveStableFile(index, kind, segments, listings),
+  };
+}
+
+export class StableAdapter implements SourceAdapter {
+  readonly source = 'stable';
+  #items: SourceItems | null = null;
+  readonly #context: AdapterContext;
+
+  constructor(context: AdapterContext) {
+    this.#context = context;
+  }
+
+  get items(): SourceItems | null {
+    return this.#items;
+  }
+
+  configured(settings: LocalSourceSettings, change: SettingChange): LocalSourceSettings {
+    const { mode, path: folder, songsPath } = change;
+    const stable =
+      mode !== 'manual'
+        ? { mode }
+        : songsPath
+          ? { mode, path: folder, songsPath }
+          : { mode, path: folder };
+    return { ...settings, stable };
+  }
+
+  statusDetails(): Partial<LocalSourceStatus> {
+    return { songsPath: this.songsPath() };
+  }
+
+  /** The Songs folder the user picked; null when it is `Songs` in the stable folder. */
+  private songsPath(): string | null {
+    const { stable } = this.#context.settings();
+    return stable.mode === 'manual' ? (stable.songsPath ?? null) : null;
+  }
+
+  detect(): Promise<string | null> {
+    return detectStable(this.#context.settings().stable, this.#context.host);
+  }
+
+  readFolders(root: string): string[] {
+    return [root, this.songsPath() ?? path.join(root, 'Songs')];
+  }
+
+  async readCached(root: string): Promise<IndexRead> {
+    const cached = await cachedStableIndex({
+      root,
+      songsPath: this.songsPath(),
+      cacheDir: this.#context.cacheDir,
+    });
+    return {
+      scannedAt: cached?.scannedAt ?? null,
+      apply: () => {
+        this.#items = cached ? stableItems(cached.index) : null;
+      },
+    };
+  }
+
+  async scan(request: ScanRequest): Promise<ScanOutcome> {
+    const result = await scanStable({
+      ...request,
+      warn: this.#context.warn,
+      songsPath: this.songsPath(),
+      cacheDir: this.#context.cacheDir,
+    });
+    return {
+      problem: result.problem,
+      scannedAt: Date.now(),
+      // A locked osu!.db means the sets are the cached ones.
+      state: result.problem === 'busy' ? 'stale' : 'ready',
+      apply: () => {
+        this.#items = stableItems(result.index);
+      },
+    };
+  }
+
+  prepareRescan(): void {}
+
+  forget(): void {
+    this.#items = null;
+  }
+}

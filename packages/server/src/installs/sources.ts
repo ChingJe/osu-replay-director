@@ -11,9 +11,9 @@
  * application's cache folder and settings file.
  */
 
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { LOCAL_SOURCES, defaultSkinIni, parseSkinIni } from '@ord/core';
+import { LOCAL_SOURCES } from '@ord/core';
 import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
@@ -33,16 +33,16 @@ import type { HelperClient } from '../helper/client.ts';
 import type { LocalFileResolver } from '../ord-url.ts';
 import { nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
-import { resolveLazerFile } from './lazer/lazer-files.ts';
-import { lazerFilePath } from './lazer/lazer-index.ts';
+import { LazerAdapter } from './lazer/lazer-adapter.ts';
 import type { ScanProgress } from './scan-progress.ts';
 import { readLocalSourceSettings, writeLocalSourceSettings } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
 import { SourceEntry } from './source-entry.ts';
 import type { EntryContext } from './source-entry.ts';
+import type { AdapterContext, SourceItems } from './source-adapter.ts';
 import { EMPTY_LISTS, listsFingerprint } from './source-lists.ts';
 import type { ListsFingerprint } from './source-lists.ts';
-import { resolveStableFile } from './stable/stable-files.ts';
+import { StableAdapter } from './stable/stable-adapter.ts';
 
 export interface LocalSourcesOptions {
   /** `local-sources.json` in the application's settings folder. */
@@ -79,8 +79,6 @@ export interface SourceConfiguration {
   songsPath?: string | null;
 }
 
-const SKIN_INI_KEY = 'skin.ini';
-
 export class LocalSources implements LocalFileResolver {
   private readonly options: LocalSourcesOptions;
   private readonly host: DetectHost;
@@ -113,14 +111,16 @@ export class LocalSources implements LocalFileResolver {
         warn(message, error);
       } catch {}
     };
-    const context: EntryContext = {
+    const adapterContext: AdapterContext = {
       host: this.host,
       cacheDir: options.cacheDir,
-      helper: options.helper,
-      lazerRetryMs: options.lazerRetryMs ?? LAZER_RETRY_MS,
       warn: this.warn,
       settings: () => this.settings,
-      songsPath: () => this.songsPath(),
+    };
+    const context: EntryContext = {
+      cacheDir: options.cacheDir,
+      warn: this.warn,
+      settings: () => this.settings,
       closed: () => this.closed,
       indexChanged: () => {
         this.listings.clear();
@@ -131,8 +131,14 @@ export class LocalSources implements LocalFileResolver {
       emitProgress: (source, progress) => this.emitProgress(source, progress),
     };
     this.entries = {
-      stable: new SourceEntry('stable', context),
-      lazer: new SourceEntry('lazer', context),
+      stable: new SourceEntry(new StableAdapter(adapterContext), context),
+      lazer: new SourceEntry(
+        new LazerAdapter(adapterContext, {
+          helper: options.helper,
+          retryMs: options.lazerRetryMs ?? LAZER_RETRY_MS,
+        }),
+        context,
+      ),
     };
   }
 
@@ -217,21 +223,10 @@ export class LocalSources implements LocalFileResolver {
       throw new OrdError('BAD_REQUEST', 'The folder must be an absolute path.');
     }
     await this.readSettings();
-    await this.saveSettings((settings) => {
-      const next: LocalSourceSettings = { ...settings };
-      if (source === 'stable') {
-        next.stable =
-          mode !== 'manual'
-            ? { mode }
-            : songsPath
-              ? { mode, path: folder, songsPath }
-              : { mode, path: folder };
-      } else {
-        next.lazer = mode === 'manual' ? { mode, path: folder } : { mode };
-      }
-      return next;
-    });
     const entry = this.entries[source];
+    await this.saveSettings((settings) =>
+      entry.adapter.configured(settings, { mode, path: folder, songsPath }),
+    );
     const found = entry.reconfigure();
     // Shown as scanning until the new folder is found, which may take a while.
     this.emitStatus();
@@ -271,7 +266,7 @@ export class LocalSources implements LocalFileResolver {
   rescan(sources: readonly LocalSource[] = LOCAL_SOURCES): Promise<LocalSourceStatus[]> {
     return this.track(async () => {
       await this.start();
-      if (sources.includes('lazer')) this.options.helper?.resetAvailability();
+      for (const source of new Set(sources)) this.entries[source].adapter.prepareRescan();
       await Promise.all(
         sources.map(async (source) => {
           const entry = this.entries[source];
@@ -335,28 +330,21 @@ export class LocalSources implements LocalFileResolver {
   // ---- Items ---------------------------------------------------------------------
 
   listBeatmapSets(source: LocalSource): BeatmapSetInfo[] {
-    return this.entries[source].index?.listBeatmapSets() ?? [];
+    return this.entries[source].items?.listBeatmapSets() ?? [];
   }
 
   listSkins(source: LocalSource): SkinInfo[] {
-    return this.entries[source].index?.listSkins() ?? [];
+    return this.entries[source].items?.listSkins() ?? [];
   }
 
   listReplays(source: LocalSource, beatmapMd5?: string): ReplayInfo[] {
-    return this.entries[source].index?.listReplays(beatmapMd5) ?? [];
+    return this.entries[source].items?.listReplays(beatmapMd5) ?? [];
   }
 
   /** Rejects with `SOURCE_UNAVAILABLE` while the installation has no index, `NOT_FOUND` for an unknown id. */
   async beatmapSetManifest(source: LocalSource, id: string): Promise<BeatmapSetManifest> {
     await this.start();
-    const entry = this.available(source);
-    let manifest: BeatmapSetManifest | null;
-    if (source === 'stable') {
-      manifest = await entry.stable!.beatmapSetManifest(id);
-    } else {
-      const files = entry.lazer!.beatmapSetFiles(id);
-      manifest = files && { id: `lazer:${id.toLowerCase()}`, files };
-    }
+    const manifest = await this.available(source).beatmapSetManifest(id);
     if (manifest === null) throw new OrdError('NOT_FOUND', 'Beatmap set not found.');
     return manifest;
   }
@@ -364,25 +352,9 @@ export class LocalSources implements LocalFileResolver {
   /** Rejects like {@link beatmapSetManifest}. */
   async skinManifest(source: LocalSource, id: string): Promise<SkinManifest> {
     await this.start();
-    const entry = this.available(source);
-    if (source === 'stable') {
-      const manifest = await entry.stable!.skinManifest(id);
-      if (manifest === null) throw new OrdError('NOT_FOUND', 'Skin not found.');
-      return manifest;
-    }
-    const index = entry.lazer!;
-    const files = index.skinFiles(id);
-    if (files === null) throw new OrdError('NOT_FOUND', 'Skin not found.');
-    const iniHash = index.fileHash('skins', id, SKIN_INI_KEY);
-    let ini = defaultSkinIni();
-    if (iniHash !== null) {
-      try {
-        ini = parseSkinIni(await readFile(lazerFilePath(index.root, iniHash), 'utf-8'));
-      } catch (error) {
-        this.warn(`The skin.ini of the lazer skin "${id}" could not be read.`, error);
-      }
-    }
-    return { id: `lazer:${id.toLowerCase()}`, files, ini };
+    const manifest = await this.available(source).skinManifest(id);
+    if (manifest === null) throw new OrdError('NOT_FOUND', 'Skin not found.');
+    return manifest;
   }
 
   /** Serves `ord://stable/...` and `ord://lazer/...` (see `LocalFileResolver`). */
@@ -392,32 +364,23 @@ export class LocalSources implements LocalFileResolver {
     segments: readonly string[],
   ): Promise<OrdResolution> {
     await this.start();
-    const entry = this.entries[source];
-    if (source === 'stable' && entry.stable !== null) {
-      return resolveStableFile(entry.stable, kind, segments, this.listings);
-    }
-    if (source === 'lazer' && entry.lazer !== null) {
-      return resolveLazerFile(entry.lazer, kind, segments, this.listings);
-    }
-    return fail(404, 'installation not available');
+    const items = this.entries[source].items;
+    if (items === null) return fail(404, 'installation not available');
+    return items.resolve(kind, segments, this.listings);
   }
 
   // ---- Scans ---------------------------------------------------------------------
 
-  private available(source: LocalSource): SourceEntry {
-    const entry = this.entries[source];
-    if (entry.index === null) {
+  /** The items of `source`'s index; rejects with `SOURCE_UNAVAILABLE` when it has none. */
+  private available(source: LocalSource): SourceItems {
+    const { items } = this.entries[source];
+    if (items === null) {
       throw new OrdError(
         'SOURCE_UNAVAILABLE',
         `The osu! ${source} folder cannot be read right now.`,
       );
     }
-    return entry;
-  }
-
-  private songsPath(): string | null {
-    const { stable } = this.settings;
-    return stable.mode === 'manual' ? (stable.songsPath ?? null) : null;
+    return items;
   }
 
   /** Recomputes what the lists look like; returns the kinds that changed. */
@@ -439,7 +402,7 @@ export class LocalSources implements LocalFileResolver {
 
   private statusOf(entry: SourceEntry): LocalSourceStatus {
     const setting = this.settings[entry.source];
-    const counts = entry.index?.counts;
+    const counts = entry.items?.counts;
     const status: LocalSourceStatus = {
       source: entry.source,
       mode: setting.mode,
@@ -451,8 +414,8 @@ export class LocalSources implements LocalFileResolver {
         skins: counts?.skins ?? 0,
         replays: counts?.replays ?? 0,
       },
+      ...entry.adapter.statusDetails(),
     };
-    if (entry.source === 'stable') status.songsPath = this.songsPath();
     if (entry.problem !== null) status.problem = entry.problem;
     return status;
   }
