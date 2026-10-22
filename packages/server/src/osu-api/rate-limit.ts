@@ -4,7 +4,8 @@
  * interval since the previous one of their kind (replay downloads). A request over the limit
  * waits for its turn, in the order requests came; one that would wait longer than `maxWaitMs`
  * fails at once with API_RATE_LIMITED instead of waiting. After a 429 answer the caller calls
- * `pauseUntil` with the time the website asked for, and every request waits until then.
+ * `pauseUntil` with the time the website asked for, and every request waits until then; the
+ * requests already waiting that would now wait longer than `maxWaitMs` fail at once too.
  *
  * Time comes from the `now` and `sleep` given, so tests run without real waiting.
  */
@@ -67,15 +68,7 @@ export class RateLimiter {
     if (signal?.aborted) return Promise.reject(signal.reason);
     const now = this.now();
     const wait = this.predictedStart(kind, now) - now;
-    if (wait > this.maxWaitMs) {
-      const seconds = Math.ceil(wait / 1000);
-      return Promise.reject(
-        new OrdError(
-          'API_RATE_LIMITED',
-          `Too many osu! API requests; the next one could be sent in ${seconds} s. Try again later.`,
-        ),
-      );
-    }
+    if (wait > this.maxWaitMs) return Promise.reject(tooLong(wait));
     return new Promise<void>((resolve, reject) => {
       const waiter: Waiter = { kind, resolve, reject };
       const onAbort = (): void => {
@@ -89,6 +82,10 @@ export class RateLimiter {
       waiter.resolve = () => {
         signal?.removeEventListener('abort', onAbort);
         resolve();
+      };
+      waiter.reject = (reason) => {
+        signal?.removeEventListener('abort', onAbort);
+        reject(reason);
       };
       this.queue.push(waiter);
       void this.pump();
@@ -105,7 +102,31 @@ export class RateLimiter {
   pauseUntil(time: number): void {
     if (time <= this.pausedUntil) return;
     this.pausedUntil = time;
+    this.dropOverdueWaiters();
     this.wake?.abort();
+  }
+
+  /**
+   * Fails the waiting requests that would now start later than `maxWaitMs` from now, as
+   * `acquire` fails new ones: a long pause must not keep them waiting past what they were
+   * promised. The others keep their place; each failed one frees its turn for those behind it.
+   */
+  private dropOverdueWaiters(): void {
+    const now = this.now();
+    const sent = this.sent.filter((time) => time > now - WINDOW_MS);
+    const last = new Map(this.lastOfKind);
+    let previous = now;
+    for (const waiter of [...this.queue]) {
+      const start = this.earliest(waiter.kind, previous, sent, last);
+      if (start - now > this.maxWaitMs) {
+        this.queue.splice(this.queue.indexOf(waiter), 1);
+        waiter.reject(tooLong(start - now));
+        continue;
+      }
+      previous = start;
+      sent.push(start);
+      if (waiter.kind) last.set(waiter.kind.name, start);
+    }
   }
 
   /**
@@ -172,6 +193,15 @@ export class RateLimiter {
       this.pumping = false;
     }
   }
+}
+
+/** The error of a request that would wait longer than `maxWaitMs`. */
+function tooLong(waitMs: number): OrdError {
+  const seconds = Math.ceil(waitMs / 1000);
+  return new OrdError(
+    'API_RATE_LIMITED',
+    `Too many osu! API requests; the next one could be sent in ${seconds} s. Try again later.`,
+  );
 }
 
 function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {

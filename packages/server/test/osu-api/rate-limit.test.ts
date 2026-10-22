@@ -136,10 +136,41 @@ describe('RateLimiter', () => {
     await Promise.all(Array.from({ length: 30 }, () => send()));
     const waiting = send();
     await clock.advance(10_000);
+    // Exactly the longest wait from now: the request keeps waiting.
     limiter.pauseUntil(start + 70_000);
     await clock.runAll();
     await waiting;
     expect(sentAt[30]).toBe(70_000);
+  });
+
+  it('fails the requests a pause would keep waiting longer than the longest wait', async () => {
+    const { clock, limiter, send, sentAt, start } = setup();
+    await Promise.all(Array.from({ length: 30 }, () => send()));
+    const waiting = [send(), send()];
+    await clock.advance(10_000);
+    limiter.pauseUntil(start + 70_001);
+    for (const request of waiting) {
+      await expect(request).rejects.toMatchObject({ code: 'API_RATE_LIMITED' });
+    }
+    expect(limiter.sentLastMinute()).toBe(30);
+    // Once the pause is over, requests go out again.
+    await clock.advance(60_001);
+    await send();
+    expect(sentAt).toHaveLength(31);
+    expect(sentAt[30]).toBe(70_001);
+  });
+
+  it('fails only the requests that a pause pushes past the longest wait', async () => {
+    const { clock, limiter, send, sentAt, start } = setup();
+    const downloads = [send(DOWNLOAD), send(DOWNLOAD), send(DOWNLOAD)];
+    await flush();
+    expect(sentAt).toEqual([0]);
+    // The second would go out at 54,000 and the third at 60,500: only the third waits too long.
+    limiter.pauseUntil(start + 54_000);
+    await expect(downloads[2]).rejects.toMatchObject({ code: 'API_RATE_LIMITED' });
+    await clock.runAll();
+    await Promise.all(downloads.slice(0, 2));
+    expect(sentAt).toEqual([0, 54_000]);
   });
 
   it('fails at once during a pause longer than the longest wait', async () => {
