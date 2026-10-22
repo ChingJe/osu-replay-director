@@ -1,7 +1,8 @@
 /**
  * The library screen's top bar: the tabs, the Filters button (with the number of active
  * conditions), the search box (with its syntax "?" and the `/` hint), the import menu, the
- * manual and the settings menu. Rescan sits between them, given by the sources bar.
+ * manual and the settings menu. Rescan (given by the sources bar) and the export queue's button
+ * (given by its panel) sit between them.
  */
 
 import { el } from '../dom.ts';
@@ -14,6 +15,8 @@ import { icon } from '../ui/icons.ts';
 export interface TopBarOptions {
   /** Rescan and its "?". */
   readonly rescan: HTMLElement;
+  /** The export queue's button, which opens its panel. */
+  readonly queue: HTMLElement;
   onTab(tab: LibraryTab): void;
   /** The user typed into the search box. */
   onSearch(text: string): void;
@@ -161,6 +164,7 @@ export class TopBar {
       el('span', { class: 'toolbar__spacer' }),
       importButton,
       options.rescan,
+      options.queue,
       manualButton,
       gearButton,
     ]);

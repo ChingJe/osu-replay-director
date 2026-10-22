@@ -1,0 +1,296 @@
+/* The export dialog and the export queue's button and panel. */
+
+.export-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.export-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 32px;
+}
+
+.export-row[hidden] {
+  display: none;
+}
+
+.export-row__label {
+  font-size: var(--text-md);
+  color: var(--color-text-2);
+}
+
+.export-row__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.export-bitrate {
+  font-size: var(--text-sm);
+}
+
+.export-folder {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.export-name {
+  flex: 1 1 auto;
+}
+
+.export-note,
+.export-preview,
+.export-summary,
+.export-error {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.export-note,
+.export-preview,
+.export-summary {
+  padding-left: calc(112px + var(--space-3));
+}
+
+.export-preview {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.export-preview.is-placeholder {
+  color: var(--color-text-3);
+}
+
+.export-warning {
+  color: var(--color-warning);
+}
+
+.export-summary {
+  color: var(--color-text-2);
+}
+
+.export-error {
+  color: var(--color-danger);
+}
+
+.export-note[hidden],
+.export-error[hidden] {
+  display: none;
+}
+
+/* The toolbar button: a film icon inside the running export's progress ring. */
+.queue-button {
+  position: relative;
+  flex: none;
+}
+
+.queue-button[hidden] {
+  display: none;
+}
+
+.queue-ring {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+  display: none;
+}
+
+.queue-ring circle {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--duration-fast) linear;
+}
+
+.queue-button.is-running .queue-ring {
+  display: block;
+}
+
+.queue-button.is-running > .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.queue-button__count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-fill);
+  color: var(--color-text-on-fill);
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.queue-button__count[hidden] {
+  display: none;
+}
+
+.queue-panel {
+  position: fixed;
+  z-index: var(--z-popover);
+  width: min(420px, calc(100vw - 16px));
+  max-height: min(520px, calc(100vh - 80px));
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  animation: pop-in var(--duration-fast) var(--ease-out);
+}
+
+.queue-panel[hidden] {
+  display: none;
+}
+
+.queue-panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.queue-panel__head h4 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.queue-panel__paused {
+  display: none;
+  font-size: var(--text-xs);
+  color: var(--color-warning);
+}
+
+.queue-panel.is-paused .queue-panel__paused {
+  display: inline;
+}
+
+.queue-panel__list {
+  overflow-y: auto;
+  padding: var(--space-1) 0;
+}
+
+.queue-panel__empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.queue-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'text state'
+    'text actions';
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.queue-item + .queue-item {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.queue-item__text {
+  grid-area: text;
+  min-width: 0;
+}
+
+.queue-item__title,
+.queue-item__file {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-item__title {
+  font-size: var(--text-md);
+  color: var(--color-text);
+}
+
+.queue-item__file,
+.queue-item__detail {
+  font-size: var(--text-sm);
+}
+
+.queue-item__detail {
+  margin-top: var(--space-0-5);
+  color: var(--color-text-2);
+}
+
+.queue-item[data-state='failed'] .queue-item__detail {
+  color: var(--color-danger);
+}
+
+.queue-item__state {
+  grid-area: state;
+  justify-self: end;
+  font-size: var(--text-xs);
+  color: var(--color-text-3);
+}
+
+.queue-item[data-state='running'] .queue-item__state {
+  color: var(--color-accent);
+}
+
+.queue-item[data-state='done'] .queue-item__state {
+  color: var(--color-success);
+}
+
+.queue-item__actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-0-5);
+}
+
+.queue-item__bar {
+  height: 3px;
+  margin-top: var(--space-1-5);
+  border-radius: var(--radius-full);
+  background: var(--color-slider-track);
+  overflow: hidden;
+}
+
+.queue-item__bar[hidden] {
+  display: none;
+}
+
+.queue-item__bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width var(--duration-fast) linear;
+}
+
+/* On a narrow window the player's top bar has no room for the export button; Ctrl+E remains. */
+@media (max-width: 720px) {
+  #export-video-button {
+    display: none;
+  }
+}

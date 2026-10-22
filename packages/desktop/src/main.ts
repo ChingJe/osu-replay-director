@@ -131,7 +131,7 @@ let services: AppServices | null = null;
 /** The command line's run, when started with `--export`. */
 let cliExport: CliExport | null = null;
 
-/** `<Videos>/osu-replay-director`; tests point `ORD_VIDEO_DIR` elsewhere. */
+/** `<Videos>/osu-replay-director`; `ORD_VIDEO_DIR` names another folder (for tests). */
 function defaultVideoFolder(): string {
   if (process.env.ORD_VIDEO_DIR) return path.resolve(process.env.ORD_VIDEO_DIR);
   let videos: string;

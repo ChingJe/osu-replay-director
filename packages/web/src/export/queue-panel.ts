@@ -5,12 +5,291 @@
  * ones. It follows `export.changed` and `export.progress`.
  */
 
+import type { ExportQueueItem, ExportQueueState, IpcChannel, IpcRequest } from '@ord/core';
+import { el } from '../dom.ts';
+import { call, onEvent } from '../library/ipc.ts';
+import { describeError } from '../shell/messages.ts';
+import { icon } from '../ui/icons.ts';
+import type { IconName } from '../ui/icons.ts';
+import { showToast } from '../ui/toast.ts';
+import {
+  STATE_LABELS,
+  isFinished,
+  itemDetail,
+  progressShare,
+  runningItem,
+  withProgress,
+} from './queue-model.ts';
+
 export interface QueuePanel {
   /** The toolbar button (to place in the top bar). */
   readonly button: HTMLElement;
   dispose(): void;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** Radius of the progress ring (on a 24 x 24 grid). */
+const RING_RADIUS = 11;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+function progressRing(): { svg: SVGSVGElement; set(share: number): void } {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'queue-ring');
+  svg.setAttribute('aria-hidden', 'true');
+  const arc = document.createElementNS(SVG_NS, 'circle');
+  for (const [name, value] of Object.entries({ cx: '12', cy: '12', r: String(RING_RADIUS) })) {
+    arc.setAttribute(name, value);
+  }
+  arc.setAttribute('stroke-dasharray', String(RING_LENGTH));
+  svg.append(arc);
+  return {
+    svg,
+    set(share) {
+      arc.setAttribute('stroke-dashoffset', String(RING_LENGTH * (1 - share)));
+    },
+  };
+}
+
+function actionButton(name: string, label: string, iconName: IconName): HTMLButtonElement {
+  const button = el('button', {
+    class: 'icon-btn icon-btn--sm',
+    attrs: { type: 'button', 'aria-label': label, 'data-tip': label, 'data-queue-action': name },
+  });
+  button.append(icon(iconName));
+  return button;
+}
+
 export function createQueuePanel(): QueuePanel {
-  throw new Error('not implemented');
+  const lifetime = new AbortController();
+  const listen = { signal: lifetime.signal };
+  let state: ExportQueueState = { items: [], paused: false };
+  let open = false;
+  /** Whether an event already brought the queue (newer than the first answer may be). */
+  let heard = false;
+
+  const ring = progressRing();
+  const count = el('span', { class: 'queue-button__count' });
+  const button = el('button', {
+    class: 'icon-btn queue-button',
+    attrs: {
+      id: 'export-queue-button',
+      type: 'button',
+      'aria-label': 'Export queue',
+      'aria-haspopup': 'dialog',
+      'aria-expanded': 'false',
+      'data-tip': 'Export queue',
+    },
+  });
+  button.append(ring.svg, icon('film'), count);
+
+  const pauseButton = el('button', {
+    class: 'btn btn--sm',
+    attrs: { type: 'button', 'data-queue-action': 'pause' },
+  });
+  const clearButton = el('button', {
+    class: 'btn btn--ghost btn--sm',
+    text: 'Clear finished',
+    attrs: { type: 'button', 'data-queue-action': 'clear' },
+  });
+  const list = el('div', { class: 'queue-panel__list', attrs: { role: 'list' } });
+  const panel = el(
+    'div',
+    {
+      class: 'queue-panel',
+      attrs: { role: 'dialog', 'aria-label': 'Export queue', id: 'export-queue' },
+    },
+    [
+      el('div', { class: 'queue-panel__head' }, [
+        el('h4', { text: 'Exports' }),
+        el('span', { class: 'queue-panel__paused', text: 'Paused' }),
+        el('span', { class: 'toolbar__spacer' }),
+        clearButton,
+        pauseButton,
+      ]),
+      list,
+    ],
+  );
+  panel.hidden = true;
+  document.body.append(panel);
+
+  function run<C extends IpcChannel>(channel: C, request: IpcRequest<C>): void {
+    call(channel, request).catch((error: unknown) => {
+      console.error(error);
+      showToast(describeError(error), 'error');
+    });
+  }
+
+  function itemRow(item: ExportQueueItem, queuedIndex: number, queuedCount: number): HTMLElement {
+    const actions = el('div', { class: 'queue-item__actions' });
+    const add = (name: string, label: string, iconName: IconName, action: () => void): void => {
+      const control = actionButton(name, label, iconName);
+      control.addEventListener('click', action);
+      actions.append(control);
+    };
+    if (item.state === 'queued') {
+      if (queuedIndex > 0) {
+        add('up', 'Move up', 'arrow-up', () =>
+          run('export.move', { id: item.id, index: queuedIndex - 1 }),
+        );
+      }
+      if (queuedIndex < queuedCount - 1) {
+        add('down', 'Move down', 'arrow-down', () =>
+          run('export.move', { id: item.id, index: queuedIndex + 1 }),
+        );
+      }
+    }
+    if (item.state === 'done') {
+      add('show', 'Show in folder', 'folder', () => run('export.showFile', { id: item.id }));
+    }
+    if (item.state === 'queued' || item.state === 'running') {
+      add('cancel', 'Cancel', 'x', () => run('export.cancel', { id: item.id }));
+    }
+    if (isFinished(item)) {
+      add('remove', 'Remove from the list', 'trash-2', () =>
+        run('export.remove', { ids: [item.id] }),
+      );
+    }
+    const bar = el('div', { class: 'queue-item__bar' }, [el('span')]);
+    (bar.firstElementChild as HTMLElement).style.width = `${progressShare(item.progress) * 100}%`;
+    bar.hidden = item.state !== 'running' && item.state !== 'cancelling';
+    return el(
+      'div',
+      {
+        class: 'queue-item',
+        attrs: { role: 'listitem', 'data-state': item.state, 'data-export-id': item.id },
+      },
+      [
+        el('div', { class: 'queue-item__text' }, [
+          el('div', { class: 'queue-item__title', text: item.title }),
+          el('div', { class: 'queue-item__file faint', text: item.fileName }),
+          el('div', { class: 'queue-item__detail', text: itemDetail(item) }),
+          bar,
+        ]),
+        el('span', { class: 'queue-item__state', text: STATE_LABELS[item.state] }),
+        actions,
+      ],
+    );
+  }
+
+  function renderButton(): void {
+    const running = runningItem(state);
+    const waiting = state.items.filter((item) => !isFinished(item)).length;
+    ring.set(running ? progressShare(running.progress) : 0);
+    button.classList.toggle('is-running', running !== null);
+    count.textContent = waiting > 0 ? String(waiting) : '';
+    count.hidden = waiting === 0;
+    // An empty queue keeps its button out of the crowded top bars.
+    button.hidden = state.items.length === 0 && !open;
+  }
+
+  function renderPanel(): void {
+    if (!open) return;
+    pauseButton.replaceChildren(
+      icon(state.paused ? 'play' : 'pause'),
+      state.paused ? 'Resume' : 'Pause',
+    );
+    panel.classList.toggle('is-paused', state.paused);
+    clearButton.hidden = !state.items.some(isFinished);
+    const queued = state.items.filter((item) => item.state === 'queued');
+    if (state.items.length === 0) {
+      list.replaceChildren(
+        el('p', {
+          class: 'queue-panel__empty faint',
+          text: 'No exports yet. Export a video from the player (Ctrl+E).',
+        }),
+      );
+      return;
+    }
+    list.replaceChildren(
+      ...state.items.map((item) => itemRow(item, queued.indexOf(item), queued.length)),
+    );
+  }
+
+  function render(): void {
+    renderButton();
+    renderPanel();
+  }
+
+  function place(): void {
+    const rect = button.getBoundingClientRect();
+    panel.style.top = `${Math.round(rect.bottom + 6)}px`;
+    panel.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`;
+  }
+
+  function setOpen(next: boolean): void {
+    open = next;
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (open) {
+      place();
+      renderPanel();
+    } else {
+      renderButton();
+    }
+  }
+
+  button.addEventListener('click', () => setOpen(!open), listen);
+  pauseButton.addEventListener(
+    'click',
+    () => run('export.setPaused', { paused: !state.paused }),
+    listen,
+  );
+  clearButton.addEventListener(
+    'click',
+    () => {
+      const ids = state.items.filter(isFinished).map((item) => item.id);
+      if (ids.length > 0) run('export.remove', { ids });
+    },
+    listen,
+  );
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      const target = event.target as Node | null;
+      if (open && target && !panel.contains(target) && !button.contains(target)) setOpen(false);
+    },
+    listen,
+  );
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (open && event.code === 'Escape') {
+        event.stopPropagation();
+        event.preventDefault();
+        setOpen(false);
+      }
+    },
+    { ...listen, capture: true },
+  );
+  window.addEventListener('resize', () => open && place(), listen);
+
+  const stops = [
+    onEvent(window.ord, 'export.changed', (next) => {
+      heard = true;
+      state = next;
+      render();
+    }),
+    onEvent(window.ord, 'export.progress', ({ id, progress }) => {
+      state = withProgress(state, id, progress);
+      render();
+    }),
+  ];
+  call('export.queue', {})
+    .then((initial) => {
+      if (lifetime.signal.aborted || heard) return;
+      state = initial;
+      render();
+    })
+    .catch((error: unknown) => console.warn('The export queue could not be read:', error));
+  render();
+
+  return {
+    button,
+    dispose() {
+      lifetime.abort();
+      for (const stop of stops) stop();
+      panel.remove();
+    },
+  };
 }

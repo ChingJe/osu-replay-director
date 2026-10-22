@@ -15,6 +15,7 @@
 
 import type { ImportResult, LocalSourceStatus } from '@ord/core';
 import { el } from '../dom.ts';
+import { createQueuePanel } from '../export/queue-panel.ts';
 import type { LibraryAction } from '../help/shortcuts.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import { activeConditions } from '../library/filter.ts';
@@ -232,8 +233,10 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     void (async () => importPaths(await call('dialog.openImportFiles', {})))().catch(reportError);
   };
   const showFolders = (): void => openFoldersDialog({ statuses, onError: reportError });
+  const queuePanel = createQueuePanel();
   const topBar = new TopBar({
     rescan: sourcesBar.rescanGroup,
+    queue: queuePanel.button,
     onTab: (tab) => setTab(tab),
     onSearch: (text) => {
       state = withSearch(state, text);
@@ -741,6 +744,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     stopListening();
     stopProgress();
     sourcesBar.dispose();
+    queuePanel.dispose();
     lifetime.abort();
     preview.stop();
     loader.stop();

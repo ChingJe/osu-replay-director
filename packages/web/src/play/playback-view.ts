@@ -7,13 +7,17 @@
  */
 
 import { beatmapEndTime, clockRate } from '@ord/core';
-import type { GameEvent, ProgramSettings, ReplayInfo } from '@ord/core';
+import type { ExportSource, GameEvent, ProgramSettings, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
 import { applyVolume } from '../audio/volume.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
-import { IpcCallError } from '../library/ipc.ts';
+import { buildExportJob } from '../export/build-job.ts';
+import { openExportDialog } from '../export/export-dialog.ts';
+import { createQueuePanel } from '../export/queue-panel.ts';
+import { IpcCallError, call } from '../library/ipc.ts';
+import { loadPrefs } from '../prefs.ts';
 import type { AutoSettings } from '../prefs.ts';
 import { describeError } from '../shell/messages.ts';
 import { playerLabel, shownMods } from '../shell/replay-model.ts';
@@ -209,7 +213,30 @@ function mountOnce(
   const status = el('div', { class: 'playback-status', text: 'Loading…' });
   // Toasts go in the top bar so that they never cover the output frame.
   const toastSlot = el('div', { class: 'toast-slot' });
-  const top = el('div', { class: 'playback-top' }, [back, title, toastSlot, skinMenu.element]);
+  const queuePanel = createQueuePanel();
+  const exportButton = el(
+    'button',
+    {
+      class: 'icon-btn icon-btn--sm',
+      attrs: {
+        id: 'export-video-button',
+        type: 'button',
+        'aria-label': 'Export video',
+        'data-tip': 'Export video…',
+        'data-kbd': 'Ctrl+E',
+      },
+    },
+    [icon('film')],
+  );
+  exportButton.addEventListener('click', () => void exportVideo(), listen);
+  const top = el('div', { class: 'playback-top' }, [
+    back,
+    title,
+    toastSlot,
+    exportButton,
+    queuePanel.button,
+    skinMenu.element,
+  ]);
   const bottom = el('div', { class: 'playback-bottom' });
   const screen = el('div', { class: 'playback', attrs: { 'data-state': 'loading' } }, [
     top,
@@ -238,6 +265,45 @@ function mountOnce(
     });
   }
 
+  /** What the video plays: this replay, or Auto as the user has set it up. */
+  async function exportSource(): Promise<ExportSource> {
+    const { target, replay } = options;
+    let md5 = replay?.beatmapMd5 ?? null;
+    if (md5 === null) {
+      const sets = await call('library.listBeatmapSets', {});
+      const set = sets.find((candidate) => candidate.id === target.setId);
+      md5 = set?.difficulties.find((d) => d.filename === target.filename)?.md5 ?? null;
+    }
+    if (md5 === null) throw new Error('This difficulty is not in the library.');
+    const beatmap = { setId: target.setId, md5 };
+    if (replay) return { kind: 'replay', replayId: replay.id, beatmap };
+    const { auto } = loadPrefs();
+    return { kind: 'auto', beatmap, mods: [...auto.mods], cursor: auto.cursor };
+  }
+
+  let exporting = false;
+  /** Opens the export dialog on what the player shows (the playback pauses meanwhile). */
+  async function exportVideo(): Promise<void> {
+    if (exporting) return;
+    exporting = true;
+    controller.pause();
+    try {
+      const prefs = { ...loadPrefs(), skinId: options.target.skinId, volume };
+      const job = buildExportJob({
+        source: await exportSource(),
+        prefs,
+        segments: [],
+        elements: {},
+      });
+      await openExportDialog(job);
+    } catch (error) {
+      console.error(error);
+      showToast(describeError(error), 'error');
+    } finally {
+      exporting = false;
+    }
+  }
+
   function setState(state: 'loading' | 'ready' | 'error'): void {
     screen.dataset.state = state;
   }
@@ -246,6 +312,14 @@ function mountOnce(
     'keydown',
     (event) => {
       if (event.repeat && event.code === 'Space') return;
+      // Ctrl+E (Cmd+E on macOS) exports what the player shows.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyE') {
+        event.preventDefault();
+        if (!event.repeat && !document.querySelector('dialog[open]')) void exportVideo();
+        return;
+      }
+      // Keys typed into a dialog (the export dialog's file name) are not the player's.
+      if ((event.target as Element | null)?.closest?.('dialog')) return;
       // An open listbox handles its own keys.
       if ((event.target as Element | null)?.closest?.('.menu')) return;
       const action = playerKey(event);
@@ -523,6 +597,7 @@ function mountOnce(
     const live = controller.current;
     controller.dispose();
     lifetime.abort();
+    queuePanel.dispose();
     resizeObserver.disconnect();
     setToastSlot(null);
     skinMenu.dispose();

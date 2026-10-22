@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import type { BeatmapSetInfo, ExportQueueItem, ReplayInfo } from '@ord/core';
+import { fileNameValues } from '../src/export/job-names.ts';
+import {
+  formatBytes,
+  formatDuration,
+  itemDetail,
+  progressShare,
+  progressText,
+  runningItem,
+  withProgress,
+} from '../src/export/queue-model.ts';
+import { estimatedExtent, videoSummary } from '../src/export/video-summary.ts';
+import {
+  SAMPLE_BEATMAP,
+  sampleExportJob,
+  sampleReplayJob,
+} from '../../../test-support/export-job.ts';
+
+const progress = {
+  phase: 'video' as const,
+  frame: 1234,
+  frames: 5678,
+  renderFps: 85.24,
+  etaSeconds: 65,
+};
+
+function item(patch: Partial<ExportQueueItem>): ExportQueueItem {
+  return {
+    id: 'a',
+    job: sampleExportJob(),
+    title: 'Auto – Song [Hard]',
+    state: 'queued',
+    progress: null,
+    fileName: 'x.mp4',
+    error: null,
+    queuedAt: 0,
+    startedAt: null,
+    finishedAt: null,
+    bytes: null,
+    ...patch,
+  };
+}
+
+describe('the queue panel’s words', () => {
+  it('describe progress', () => {
+    expect(progressText(progress)).toBe('Rendering 1,234 / 5,678 frames · 85.2 fps · 1:05 left');
+    expect(progressText({ ...progress, phase: 'audio', renderFps: null, etaSeconds: null })).toBe(
+      'Mixing the audio',
+    );
+    expect(progressShare(progress)).toBeCloseTo(1234 / 5678);
+    expect(progressShare(null)).toBe(0);
+    expect(progressShare({ ...progress, phase: 'finishing' })).toBe(1);
+  });
+
+  it('describe each state', () => {
+    expect(itemDetail(item({ state: 'queued' }))).toBe('Waiting');
+    expect(itemDetail(item({ state: 'running' }))).toBe('Starting…');
+    expect(itemDetail(item({ state: 'running', progress }))).toMatch(/^Rendering/);
+    expect(itemDetail(item({ state: 'failed', error: 'Disk full.' }))).toBe('Disk full.');
+    expect(itemDetail(item({ state: 'done', bytes: 5 * 1024 * 1024 }))).toBe('Done · 5.0 MB');
+    expect(itemDetail(item({ state: 'cancelled' }))).toBe('Cancelled');
+  });
+
+  it('format durations and sizes', () => {
+    expect(formatDuration(65)).toBe('1:05');
+    expect(formatDuration(3723)).toBe('1:02:03');
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(1536)).toBe('1.5 kB');
+    expect(formatBytes(300 * 1024 ** 3)).toBe('300 GB');
+  });
+
+  it('apply progress to the listed item only', () => {
+    const state = {
+      paused: false,
+      items: [item({ id: 'a', state: 'running' }), item({ id: 'b' })],
+    };
+    const next = withProgress(state, 'a', progress);
+    expect(next.items[0]!.progress).toEqual(progress);
+    expect(next.items[1]).toBe(state.items[1]);
+    expect(withProgress(state, 'gone', progress)).toBe(state);
+    expect(runningItem(next)?.id).toBe('a');
+    expect(runningItem({ paused: false, items: [item({})] })).toBeNull();
+  });
+});
+
+describe('fileNameValues', () => {
+  const sets = [
+    {
+      id: SAMPLE_BEATMAP.setId,
+      difficulties: [{ md5: SAMPLE_BEATMAP.md5, artist: 'Artist', title: 'Song', version: 'Hard' }],
+    } as BeatmapSetInfo,
+  ];
+  const replay = {
+    id: 'stable:abc123',
+    playerName: 'somebody',
+    mods: [{ acronym: 'HD' }, { acronym: 'CL' }],
+    counts: { n300: 3, n100: 1, n50: 0, miss: 0, geki: 0, katu: 0 },
+    timestamp: new Date(2026, 0, 2, 12).getTime(),
+    pp: 123.6,
+  } as ReplayInfo;
+
+  it('name a replay from its header and Auto from its mods', () => {
+    expect(fileNameValues(sampleReplayJob(), sets, [replay], 0)).toEqual({
+      player: 'somebody',
+      artist: 'Artist',
+      title: 'Song',
+      diff: 'Hard',
+      mods: 'HD',
+      acc: '83.33',
+      pp: '124',
+      date: '2026-01-02',
+    });
+    expect(
+      fileNameValues(sampleExportJob(), sets, [], new Date(2026, 9, 22, 12).getTime()),
+    ).toEqual({
+      player: 'Auto',
+      artist: 'Artist',
+      title: 'Song',
+      diff: 'Hard',
+      mods: 'DT',
+      acc: '100.00',
+      pp: '',
+      date: '2026-10-22',
+    });
+  });
+
+  it('are unknown when the play is not listed', () => {
+    expect(fileNameValues(sampleReplayJob(), sets, [], 0)).toBeNull();
+    expect(fileNameValues(sampleExportJob(), [], [], 0)).toBeNull();
+  });
+});
+
+describe('videoSummary', () => {
+  it('estimates the play from the difficulty’s length and rate', () => {
+    expect(estimatedExtent({ lengthMs: 60_000, clockRate: 1.5 })).toEqual({
+      start: 0,
+      end: 63_000,
+      failTime: null,
+      clockRate: 1.5,
+    });
+  });
+
+  it('says nothing until the play is known', () => {
+    expect(videoSummary(sampleExportJob(), null)).toBe('');
+  });
+});

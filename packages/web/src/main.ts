@@ -22,6 +22,7 @@ import './play/playback.css';
 import './play/segments.css';
 import './play/segment-preview.css';
 import './play/natural-panel.css';
+import './export/export.css';
 import './help/help.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
 // eval-free ones. It must be imported before anything renders.
