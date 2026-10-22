@@ -1,0 +1,108 @@
+/**
+ * The online part of a play's scene data (`SceneData.online`) from what the website gave: where
+ * the play would place on the beatmap's leaderboard, the player's best scores with the place
+ * this play takes among them, and the player's total pp before and with it.
+ *
+ * The website ranks by pp; it keeps one score per player and beatmap, and weights a player's
+ * best scores by 0.95^n (the best counting fully). A failed play gets no pp and changes nothing.
+ */
+
+import type { OsuScore, OsuUser, SceneData } from '@ord/core';
+
+/** How many of the beatmap's best scores the leaderboard is loaded with. */
+export const LEADERBOARD_SIZE = 50;
+/** How many best scores the website counts for a player's total pp. */
+export const TOP_PLAYS_SIZE = 100;
+/** The weight of each further best score. */
+const WEIGHT = 0.95;
+
+export interface SceneOnlineInput {
+  /** The player's profile; null without the API, for Auto, or when not found. */
+  player: OsuUser | null;
+  /** The beatmap's leaderboard, best first; null without the API or when it has none. */
+  leaderboard: readonly OsuScore[] | null;
+  /** The player's best scores, best first; null when not known. */
+  topPlays: readonly OsuScore[] | null;
+  /** The website's id of the beatmap; null when not known. */
+  beatmapId: number | null;
+  /** The play's pp; null when not known. */
+  pp: number | null;
+  failed: boolean;
+}
+
+/** The weighted sum of best scores, best first, as the website counts them. */
+export function weightedPp(scores: readonly OsuScore[]): number {
+  let total = 0;
+  let weight = 1;
+  for (const score of scores.slice(0, TOP_PLAYS_SIZE)) {
+    total += (score.pp ?? 0) * weight;
+    weight *= WEIGHT;
+  }
+  return total;
+}
+
+function placeOnLeaderboard(input: SceneOnlineInput): {
+  rank: number | null;
+  previousFirst: OsuScore | null;
+} {
+  const none = { rank: null, previousFirst: null };
+  if (input.failed || input.pp === null || !input.leaderboard) return none;
+  const userId = input.player?.userId;
+  const others = input.leaderboard.filter((score) => score.user.userId !== userId);
+  const ranked = others.filter((score) => score.pp !== null);
+  if (others.length > 0 && ranked.length === 0) return none;
+  const pp = input.pp;
+  const rank = 1 + ranked.filter((score) => (score.pp ?? 0) >= pp).length;
+  if (rank > others.length && others.length >= LEADERBOARD_SIZE) return none;
+  const best = [...ranked].sort((a, b) => (b.pp ?? 0) - (a.pp ?? 0))[0] ?? null;
+  return { rank, previousFirst: rank === 1 ? best : null };
+}
+
+/** The online data of a play; null when the website gave nothing (no API). */
+export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
+  if (input.player === null && input.leaderboard === null) return null;
+  const place = placeOnLeaderboard(input);
+  const before = input.topPlays ?? [];
+  const totalPpBefore = input.player?.pp ?? null;
+  // A score of the same beatmap is replaced when this play is better, else this play does not
+  // count.
+  const same =
+    input.beatmapId === null ? -1 : before.findIndex((s) => s.beatmapId === input.beatmapId);
+  const counts =
+    !input.failed &&
+    input.pp !== null &&
+    input.player !== null &&
+    (same < 0 || (before[same]?.pp ?? 0) < input.pp);
+  if (!counts || input.pp === null) {
+    return {
+      leaderboardRank: place.rank,
+      previousFirst: place.previousFirst,
+      topPlays: [...before],
+      topPlayIndex: null,
+      totalPpBefore,
+      totalPpAfter: null,
+    };
+  }
+  const pp = input.pp;
+  const topPlays = before.filter((_, i) => i !== same);
+  const found = topPlays.findIndex((score) => (score.pp ?? 0) < pp);
+  const index = found < 0 ? topPlays.length : found;
+  const fits = index < TOP_PLAYS_SIZE;
+  let totalPpAfter: number | null = null;
+  if (fits && totalPpBefore !== null) {
+    const weightAt = (i: number): number => WEIGHT ** i;
+    const after =
+      weightedPp(topPlays.slice(0, index)) +
+      pp * weightAt(index) +
+      weightedPp(topPlays.slice(index, TOP_PLAYS_SIZE - 1)) * weightAt(index + 1);
+    totalPpAfter = totalPpBefore - weightedPp(before) + after;
+  }
+  return {
+    leaderboardRank: place.rank,
+    previousFirst: place.previousFirst,
+    topPlays,
+    topPlayIndex: fits ? index : null,
+    totalPpBefore,
+    totalPpAfter,
+  };
+}

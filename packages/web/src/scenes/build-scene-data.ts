@@ -5,9 +5,14 @@
  * the fail, the grade by the play's rules), the pp (`pp.difficulty`, `pp.play`) and, with the API,
  * the website (`osuApi.user`, `osuApi.beatmap`, `osuApi.leaderboard`, `osuApi.userBest`).
  * Online parts that cannot be fetched stay null.
+ *
+ * What the widgets' sources do not carry is not fetched here: the website's beatmap
+ * (`beatmap.online`) and the player's best scores (`online.topPlays`) stay empty, so the top plays
+ * and the change of total pp are not shown until they are passed in.
  */
 
 import type { SceneData, WidgetSources } from '@ord/core';
+import { sceneOnline } from './scene-online.ts';
 
 export interface SceneDataInput {
   /** The widgets' sources of the same play (pp, leaderboard, profile are shared). */
@@ -19,6 +24,37 @@ export interface SceneDataInput {
 }
 
 export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
-  void input;
-  return Promise.reject(new Error('not implemented'));
+  const { widgets } = input;
+  const failed = input.play.failed !== null;
+  const difficulty = widgets.difficulty;
+  const performance = widgets.performance;
+  // The website gives a failed play no pp, and no grade but F.
+  const pp = failed ? null : (performance?.finalPp ?? null);
+  const leaderboard = widgets.leaderboard?.scores ?? null;
+  return Promise.resolve({
+    player: { name: widgets.playerName, playedAt: input.playedAt, online: widgets.player },
+    beatmap: {
+      ...input.beatmap,
+      stars: difficulty?.starRating ?? null,
+      maxCombo: difficulty?.maxCombo ?? null,
+      strains: difficulty?.strains ?? null,
+      online: null,
+    },
+    play: {
+      ...input.play,
+      grade: failed ? 'F' : input.play.grade,
+      pp,
+      fcPp: failed ? null : (performance?.fcPp ?? null),
+      ssPp: performance?.ssPp ?? difficulty?.ssPp ?? null,
+      calculator: performance?.calculatorVersion ?? difficulty?.calculatorVersion ?? null,
+    },
+    online: sceneOnline({
+      player: widgets.player,
+      leaderboard,
+      topPlays: null,
+      beatmapId: leaderboard?.[0]?.beatmapId ?? null,
+      pp,
+      failed,
+    }),
+  });
 }
