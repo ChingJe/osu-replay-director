@@ -17,6 +17,12 @@ import { whoosh } from './whoosh.ts';
 
 const MS_PER_FRAME = 1000 / EXPORT_SAMPLE_RATE;
 
+/**
+ * A loop (slider slide, spinner spin) fades out over its last frames wherever it stops, so that
+ * cutting the sample off mid-wave does not click: 8 ms.
+ */
+const LOOP_FADE_FRAMES = Math.round(0.008 * EXPORT_SAMPLE_RATE);
+
 /** Output frame of video time `ms`. */
 function frameAt(ms: number): number {
   return Math.round(ms / MS_PER_FRAME);
@@ -191,7 +197,12 @@ export class MixRenderer {
         const sample = this.sampleOf(cue.sample);
         const first = frameAt(cue.at);
         const length = sample?.[0].length ?? 0;
-        const end = cue.loopUntil === undefined ? first + length : frameAt(cue.loopUntil);
+        let end = cue.loopUntil === undefined ? first + length : frameAt(cue.loopUntil);
+        // An envelope that ends at 0 (the sound is cut off at the end of its clip) ends the cue.
+        const last = cue.envelope?.at(-1);
+        if (last !== undefined && last.gain === 0) {
+          end = Math.min(end, Math.ceil(last.at / MS_PER_FRAME) + 1);
+        }
         return { cue, first, end: length === 0 ? first : end, index };
       })
       .filter((entry) => entry.end > entry.first)
@@ -310,7 +321,10 @@ export class MixRenderer {
     this.soundVoices = this.soundVoices.filter((voice) => voice.end > end);
   }
 
-  /** A looping sample: repeated without gaps, at its rate (linear interpolation of the sample). */
+  /**
+   * A looping sample: repeated without gaps, at its rate (linear interpolation of the sample),
+   * fading out over its last {@link LOOP_FADE_FRAMES} frames.
+   */
   private renderLoop(
     voice: SoundVoice,
     out: Stereo,
@@ -336,7 +350,8 @@ export class MixRenderer {
       const k = Math.floor(x);
       const t = x - k;
       const k1 = k + 1 === length ? 0 : k + 1;
-      const g = gainBuffer[i]! * gain;
+      const fade = Math.min(1, (voice.end - (from + i)) / LOOP_FADE_FRAMES);
+      const g = gainBuffer[i]! * gain * fade;
       out[0][offset + i]! += (left[k]! + (left[k1]! - left[k]!) * t) * g;
       out[1][offset + i]! += (right[k]! + (right[k1]! - right[k]!) * t) * g;
     }

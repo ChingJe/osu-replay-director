@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TRANSITION } from '@ord/core';
 import type { ProgramClip, ProgramTimeline } from '@ord/core';
 import { MixRenderer } from '../src/export/audio/mix-render.ts';
-import { planMix } from '../src/export/audio/mix-plan.ts';
+import type { LoopSpan } from '../src/export/audio/loops.ts';
+import { CUT_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-plan.ts';
 import { mix, whoosh } from '../src/export/audio/mixer.ts';
 import type { MixAssets } from '../src/export/audio/mixer.ts';
@@ -271,15 +272,18 @@ function crossings(channel: Float32Array, from: number, to: number): number {
 }
 
 describe('mix of a cut', () => {
-  /** Two segments of a steady sine joined by a cut; `rate` the clock rate. */
-  function cutPlan(): MixPlan {
+  /**
+   * Two segments of a steady sine joined by a cut (or a fast-forward of `whooshMs`), with
+   * `sounds` (all played by the sample `hit`) and `loops` (by the sample `loop`).
+   */
+  function cutPlan(sounds: TimedSound[] = [], loops: LoopSpan[] = [], whooshMs = 0): MixPlan {
     const timeline = sequence(
       [
         { kind: 'gameplay', duration: 2000, from: 0, to: 2000, segment: 0 },
         {
           kind: 'transition',
-          transition: 'cut',
-          duration: 0,
+          transition: whooshMs > 0 ? 'fastForward' : 'cut',
+          duration: whooshMs,
           from: 2000,
           to: 6000,
           settings: DEFAULT_TRANSITION,
@@ -290,9 +294,18 @@ describe('mix of a cut', () => {
     );
     return planMix({
       timeline,
-      sounds: [],
-      loops: [],
-      samplesOf: () => [],
+      sounds,
+      loops,
+      samplesOf: (action) => {
+        switch (action.type) {
+          case 'hit':
+            return [{ url: 'hit', gain: 1 }];
+          case 'slide':
+            return [{ url: 'loop', gain: 1 }];
+          default:
+            return [];
+        }
+      },
       speed: { rate: 1, pitch: 1 },
       previewTime: -1,
       songLengthMs: 40_000,
@@ -316,6 +329,46 @@ describe('mix of a cut', () => {
     expect(rms(left, 2015, 2025) / full).toBeCloseTo(0.5, 1);
     expect(peak(left, 1999.98, 2000.02)).toBeLessThan(0.01);
     expect(rms(left, 2100, 2500)).toBeCloseTo(full, 2);
+  });
+
+  /** A hit 10 ms before the end of the first segment: its 50 ms sample would ring on past it. */
+  const LATE_HIT: TimedSound[] = [{ time: 1990, action: { type: 'hit', info: INFO } }];
+  const SAMPLES = new Map([['hit', click(OUT)]]);
+
+  it(`ends a hit sound ringing past the cut with the music's ${CUT_FADE_MS} ms fade`, async () => {
+    const left = (await mix(cutPlan(LATE_HIT), { music: null, samples: SAMPLES })).channels[0]!;
+    expect(peak(left, 1990, 2000)).toBeGreaterThan(0);
+    expect(peak(left, 2000, 2100)).toBe(0);
+    // Within the fade: at most what is left of the fade's gain at 1990 (a quarter).
+    expect(peak(left, 1990, 2000)).toBeLessThanOrEqual(0.25 + 1e-6);
+  });
+
+  it('ends a hit sound ringing past the start of a fast-forward', async () => {
+    const plan = cutPlan(LATE_HIT, [], 700);
+    const left = (await mix({ ...plan, whooshes: [] }, { music: null, samples: SAMPLES }))
+      .channels[0]!;
+    expect(peak(left, 1990, 2000)).toBeGreaterThan(0);
+    expect(peak(left, 2000, 2100)).toBe(0);
+  });
+
+  it('fades a slide loop out where it stops, mid-clip and at the cut', async () => {
+    // 455 Hz does not fit the 100 ms sample: the loop is cut off mid-wave.
+    const tone = song(0.1, OUT, 455, 0.4).channels[0]!;
+    const assets: MixAssets = {
+      music: null,
+      samples: new Map([['loop', { sampleRate: OUT, channels: [tone] }]]),
+    };
+    const loops: LoopSpan[] = [
+      { kind: 'slide', start: 500, end: 1033, info: INFO },
+      { kind: 'slide', start: 1500, end: 2500, info: INFO },
+    ];
+    const left = (await mix(cutPlan([], loops), assets)).channels[0]!;
+    for (const end of [1033, 2000]) {
+      expect(rms(left, end - 100, end - 50)).toBeCloseTo(0.4 / Math.SQRT2, 2);
+      // The last half millisecond before the stop is near silence, the frames after it silent.
+      expect(peak(left, end - 0.5, end)).toBeLessThan(0.03);
+      expect(peak(left, end, end + 50)).toBe(0);
+    }
   });
 });
 
@@ -383,8 +436,11 @@ describe('the samples of a mix', () => {
     });
     const left = pcm.channels[0]!;
     // 500 Hz fits the 100 ms sample exactly: the loop is a steady tone.
-    for (let at = 100; at < 900; at += 100)
+    for (let at = 100; at < 800; at += 100)
       expect(rms(left, at, at + 100)).toBeCloseTo(0.4 / Math.SQRT2, 3);
+    expect(rms(left, 800, 890)).toBeCloseTo(0.4 / Math.SQRT2, 3);
+    // It fades out over its last 8 ms.
+    expect(peak(left, 896, 900)).toBeLessThanOrEqual(0.2 + 1e-6);
     expect(peak(left, 900, 1000)).toBe(0);
     expect(peak(left, 0, 100)).toBe(0);
   });

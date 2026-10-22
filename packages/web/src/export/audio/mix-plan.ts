@@ -10,8 +10,10 @@
  * - **gameplay** clips play the song at the play's rate and pitch (DT keeps the pitch, NC raises
  *   it, as `musicPitch`), and every hit sound of the clip's beatmap time (`soundTimeline`, plus
  *   the slider slide and spinner spin loops of `loopSpans`), on the effects bus.
- * - **cut**: the music ends and starts with 40 ms fades ({@link CUT_FADE_MS}); hit sounds are not
- *   cut.
+ * - **cut**: the music ends and starts with 40 ms fades ({@link CUT_FADE_MS}); a hit sound or
+ *   loop still sounding at the end of the clip fades out over the same 40 ms, so that it does not
+ *   ring on into the next clip (the same at a fast-forward, a time skip card and the end of the
+ *   video).
  * - **fade**: the music and sounds fade out over the first half and in over the second.
  * - **crossfade**: both sides play, equal-power crossfaded over the transition.
  * - **fastForward**: the music and hit sounds are silent; a soft whoosh (synthesised filtered
@@ -148,7 +150,8 @@ type GameplayClip = Extract<ProgramClip, { kind: 'gameplay' }>;
 /**
  * How the song joins one side of a gameplay clip: `length` ms of video added beyond the clip
  * (into a transition, a failure effect or the outro), the music's gain curve there, and whether
- * the hit sounds play on through that part (with `curve` as their envelope).
+ * the hit sounds play on through that part (with `curve` as their envelope). A tail of length 0
+ * ends the music with the clip; the sounds then end with it too, under the same `curve`.
  */
 interface Edge {
   readonly length: number;
@@ -225,11 +228,12 @@ function planGameplay(
   // The beatmap time whose hit sounds are heard: the clip, and the edges that keep them.
   const from = clip.from - (lead.sounds ? lead.length : 0) * rate;
   const to = clip.to + (tail.sounds ? tail.length : 0) * rate;
-  const envelope =
-    lead.sounds || tail.sounds
-      ? minCurve(lead.sounds ? lead.curve : [], tail.sounds ? tail.curve : [])
-      : undefined;
-  const withEnvelope = envelope === undefined ? {} : { envelope };
+  // Only sounds that start within the clip are played, but one that starts near its end would
+  // ring on into what follows (a whoosh, the next clip): where the music stops with the clip,
+  // its fade out stops them too. Where the music plays on (a failure effect, the outro), they do.
+  const tailCurve = tail.sounds || tail.length === 0 ? tail.curve : [];
+  const envelope = minCurve(lead.sounds ? lead.curve : [], tailCurve);
+  const withEnvelope = envelope.length === 0 ? {} : { envelope };
 
   for (const sound of sources.sounds) {
     if (sound.time < from || sound.time >= to) continue;

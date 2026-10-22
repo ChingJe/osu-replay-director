@@ -146,9 +146,13 @@ describe('planMix of one gameplay clip', () => {
   it('maps every hit sound of the clip to video time, with its volume', () => {
     const hits = hitsIn(plan, 0, plan.durationMs);
     expect(hits).toHaveLength(100);
-    expect(hits[0]).toEqual({ at: 0, sample: 'hit', gain: 0.5 });
+    expect(hits[0]).toMatchObject({ at: 0, sample: 'hit', gain: 0.5 });
     expect(hits[1]!.at).toBeCloseTo(100 / 1.5, 9);
-    expect(hits.every((hit) => hit.envelope === undefined)).toBe(true);
+    // Full volume until the end of the video, where their tails fade out with the music.
+    for (const hit of hits) {
+      expect(gainAt(hit.envelope!, hit.at)).toBe(1);
+      expect(gainAt(hit.envelope!, plan.durationMs)).toBe(0);
+    }
   });
 
   it('fades the video in and out, and keeps the volumes apart', () => {
@@ -187,10 +191,18 @@ describe('planMix at a cut', () => {
     expect(gainAt(second!.gain, 5000 + CUT_FADE_MS)).toBe(1);
   });
 
-  it('does not fade the hit sounds', () => {
+  it(`ends the hit sounds of the first side at the cut, fading out over ${CUT_FADE_MS} ms`, () => {
     const near = hitsIn(plan, 4900, 5100);
     expect(near.map((hit) => hit.at)).toEqual([4900, 5000]);
-    expect(near.every((hit) => hit.envelope === undefined)).toBe(true);
+    const [before, after] = near;
+    expect(gainAt(before!.envelope!, 4900)).toBe(1);
+    expect(gainAt(before!.envelope!, 5000 - CUT_FADE_MS)).toBe(1);
+    expect(gainAt(before!.envelope!, 5000 - CUT_FADE_MS / 2)).toBeCloseTo(0.5, 9);
+    expect(gainAt(before!.envelope!, 5000)).toBe(0);
+    expect(gainAt(before!.envelope!, 5100)).toBe(0);
+    // The next side starts at full volume (its own tail fades at the end of the video).
+    expect(gainAt(after!.envelope!, 5000)).toBe(1);
+    expect(gainAt(after!.envelope!, 5100)).toBe(1);
   });
 });
 
@@ -283,6 +295,13 @@ describe('planMix through a fast-forward', () => {
     expect(gainAt(plan.music[1]!.gain, 5937.5 + CUT_FADE_MS)).toBe(1);
   });
 
+  it('ends the hit sounds of the first side before the whoosh', () => {
+    const last = hitsIn(plan, 4900, 5000);
+    expect(last).toHaveLength(1);
+    expect(gainAt(last[0]!.envelope!, 5000 - CUT_FADE_MS)).toBe(1);
+    expect(gainAt(last[0]!.envelope!, 5000)).toBe(0);
+  });
+
   it('plays no whoosh for a fast-forward turned into a cut', () => {
     const cut = planMix(
       sources(
@@ -360,8 +379,9 @@ describe('planMix of the intro and the outro', () => {
     expect(musicAt(plan, 20_000)).toEqual([1]);
     expect(songTimeAt(play, 20_000)).toBe(14_000);
     expect(gainAt(plan.master, 20_000)).toBeCloseTo(0.5, 9);
-    // No hit sounds after the play.
+    // No hit sounds after the play; those of its end ring on with the music.
     expect(plan.sounds.every((cue) => cue.at < 16_000)).toBe(true);
+    expect(hitsIn(plan, 15_900, 16_000)[0]!.envelope).toBeUndefined();
   });
 
   it('ends the music with the play when the outro is silent', () => {
@@ -398,6 +418,8 @@ describe('planMix of a failure', () => {
     const fails = plan.sounds.filter((cue) => cue.sample === 'failsound');
     expect(fails).toEqual([{ at: 8000, sample: 'failsound', gain: 1 }]);
     expect(hitsIn(plan, 8000, 20_000)).toEqual([]);
+    // The music plays on into the effect: so do the sounds of the play's end.
+    expect(hitsIn(plan, 7900, 8000)[0]!.envelope).toBeUndefined();
   });
 
   it('fades the music out over 500 ms on a freeze effect', () => {
@@ -431,14 +453,19 @@ describe('planMix of the loops', () => {
   it('loops the slide samples and the spin with its rising rate, in video time', () => {
     const plan = planMix(sources(timeline([{ gameplay: [0, 5000] }], 2), { loops, sounds: [] }));
     const slides = plan.sounds.filter((cue) => cue.sample === 'slide' || cue.sample === 'whistle');
+    const envelope = [
+      { at: 2500 - CUT_FADE_MS, gain: 1 },
+      { at: 2500, gain: 0 },
+    ];
     expect(slides).toEqual([
-      { at: 500, sample: 'slide', gain: 0.5, loopUntil: 1250 },
-      { at: 500, sample: 'whistle', gain: 0.5, loopUntil: 1250 },
+      { at: 500, sample: 'slide', gain: 0.5, loopUntil: 1250, envelope },
+      { at: 500, sample: 'whistle', gain: 0.5, loopUntil: 1250, envelope },
     ]);
     const spin = plan.sounds.find((cue) => cue.sample === 'spinnerspin')!;
     expect(spin.at).toBe(1500);
-    // Cut off where the clip ends.
+    // Cut off where the clip ends, with the music's fade.
     expect(spin.loopUntil).toBe(2500);
+    expect(spin.envelope).toEqual(envelope);
     expect(spin.rate).toEqual([
       { at: 1500, gain: 0.5 },
       { at: 2000, gain: 1 },
