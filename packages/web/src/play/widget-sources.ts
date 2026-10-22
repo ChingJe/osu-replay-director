@@ -90,7 +90,8 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
       ? ask('pp.play', { beatmap: key, mods, snapshots })
       : Promise.resolve(null),
     known && input.online ? loadLeaderboard(ask, key.md5) : Promise.resolve(null),
-    input.online && input.playerName !== AUTO_NAME
+    // Auto has no account, and a replay without a player name names nobody to look up.
+    input.online && input.playerName !== AUTO_NAME && input.playerName.trim() !== ''
       ? ask('osuApi.user', { username: input.playerName })
       : Promise.resolve<OsuUser | null>(null),
   ]);

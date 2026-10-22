@@ -159,13 +159,16 @@ describe('loadWidgetSources', () => {
     expect(sources.bpm).toHaveLength(2);
   });
 
-  it('asks nothing online without the API, nor for Auto', async () => {
+  it('asks nothing online without the API, nor for Auto or a replay without a name', async () => {
     const offline = fakeBridge({});
     await loadWidgetSources(input(offline.bridge, { online: false }));
     expect(offline.channels().sort()).toEqual(['pp.difficulty', 'pp.play']);
     const auto = fakeBridge({ 'osuApi.beatmap': ONLINE_BEATMAP });
     await loadWidgetSources(input(auto.bridge, { playerName: 'Auto' }));
     expect(auto.channels()).not.toContain('osuApi.user');
+    const unnamed = fakeBridge({ 'osuApi.beatmap': ONLINE_BEATMAP });
+    await loadWidgetSources(input(unnamed.bridge, { playerName: '' }));
+    expect(unnamed.channels()).not.toContain('osuApi.user');
   });
 
   it('has no leaderboard for a difficulty the website does not rank', async () => {
