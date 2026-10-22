@@ -1,4 +1,4 @@
-import { chmod, readFile, stat, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { RawFrameFormat } from '@ord/core';
 import { rawFrameBytes } from '@ord/core';
@@ -19,13 +19,12 @@ interface FakeBehaviour {
 }
 
 /**
- * A stand-in for ffmpeg: a Node script that reads the raw frames from standard input as ffmpeg
+ * A stand-in for ffmpeg: a Node script (run by this Node, so that it works on every system) that reads the raw frames from standard input as ffmpeg
  * does, prints `-progress` blocks on standard error, writes the output file and can crash or
  * stall. Its arguments are checked enough to catch a wrong command line.
  */
 function fakeFfmpegScript(behaviour: FakeBehaviour): string {
-  return `#!${process.execPath}
-const fs = require('node:fs');
+  return `const fs = require('node:fs');
 const behaviour = ${JSON.stringify(behaviour)};
 const args = process.argv.slice(2);
 const at = (flag) => args[args.indexOf(flag) + 1];
@@ -66,7 +65,7 @@ if (!behaviour.stall) {
 `;
 }
 
-describe.skipIf(process.platform === 'win32')('FfmpegEncoder', () => {
+describe('FfmpegEncoder', () => {
   let root: string;
   let outputFile: string;
   beforeEach(async () => {
@@ -78,11 +77,11 @@ describe.skipIf(process.platform === 'win32')('FfmpegEncoder', () => {
   });
 
   async function start(behaviour: FakeBehaviour, onProgress?: (frame: number) => void) {
-    const executable = path.join(root, 'ffmpeg');
-    await writeFile(executable, fakeFfmpegScript(behaviour));
-    await chmod(executable, 0o755);
+    const script = path.join(root, 'fake-ffmpeg.cjs');
+    await writeFile(script, fakeFfmpegScript(behaviour));
     return FfmpegEncoder.start({
-      executable,
+      executable: process.execPath,
+      executableArgs: [script],
       encoder: 'libx264',
       quality: 'balanced',
       frame: FRAME,
@@ -199,16 +198,20 @@ describe.skipIf(process.platform === 'win32')('FfmpegEncoder', () => {
   });
 
   it('rejects with ENCODER_UNAVAILABLE when ffmpeg does not start', async () => {
-    await expect(
-      FfmpegEncoder.start({
-        executable: path.join(root, 'no-such-ffmpeg'),
-        encoder: 'libx264',
-        quality: 'draft',
-        frame: FRAME,
-        audioFile: path.join(root, 'audio.f32'),
-        audioBitrate: 192_000,
-        outputFile,
-      }),
-    ).rejects.toMatchObject({ code: 'ENCODER_UNAVAILABLE' });
+    const error = await FfmpegEncoder.start({
+      executable: path.join(root, 'no-such-ffmpeg'),
+      encoder: 'libx264',
+      quality: 'draft',
+      frame: FRAME,
+      audioFile: path.join(root, 'audio.f32'),
+      audioBitrate: 192_000,
+      outputFile,
+    }).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      code: 'ENCODER_UNAVAILABLE',
+      message: 'ffmpeg could not be started (ENOENT).',
+    });
+    // The system's message names the executable; neither it nor that error is passed on.
+    expect((error as Error).cause).toBeUndefined();
   });
 });

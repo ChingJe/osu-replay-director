@@ -24,7 +24,6 @@ import {
   resolveCacheDir,
   resolveDataDir,
   resolveOrdUrl,
-  runProgram,
 } from '@ord/server';
 import type { OrdRoots } from '@ord/server';
 import { resolveAppPaths } from './app-paths.ts';
@@ -123,7 +122,6 @@ const local = new LocalSources({
 // The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
 const ffmpeg = createFfmpegService({
   settingsFile: path.join(app.getPath('userData'), 'ffmpeg.json'),
-  run: runProgram,
 });
 
 const roots: OrdRoots = {

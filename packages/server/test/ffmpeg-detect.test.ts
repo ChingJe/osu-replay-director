@@ -367,6 +367,35 @@ describe('runProgram', () => {
     expect(result.code).toBeNull();
   });
 
+  it('kills a program that ignores SIGTERM when it runs too long', async () => {
+    const root = await makeTempRoot();
+    try {
+      const pidFile = path.join(root, 'pid');
+      const script = [
+        "process.on('SIGTERM', () => {});",
+        `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));`,
+        'setInterval(() => {}, 1000);',
+      ].join('\n');
+      const started = performance.now();
+      const result = await runProgram(process.execPath, ['-e', script], { timeoutMs: 1_000 });
+      expect(result.code).toBeNull();
+      expect(performance.now() - started).toBeLessThan(5_000);
+      const pid = Number(await readFile(pidFile, 'utf8'));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let k = 0; k < 50 && alive(); k++) await new Promise((r) => setTimeout(r, 50));
+      expect(alive()).toBe(false);
+    } finally {
+      await removeTempRoot(root);
+    }
+  });
+
   it('rejects when the program cannot be started', async () => {
     await expect(runProgram('/no/such/program', [], { timeoutMs: 1000 })).rejects.toThrow();
   });

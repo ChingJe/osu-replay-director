@@ -15,10 +15,16 @@ import { rawFrameBytes } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import type { FfmpegExportArguments } from './args.ts';
 import { ffmpegExportArgs, parseFfmpegProgress } from './args.ts';
+import { killProcessTree } from './kill.ts';
 
 export interface FfmpegEncoderOptions extends FfmpegExportArguments {
   /** The ffmpeg executable (absolute). */
   executable: string;
+  /**
+   * Arguments put before ffmpeg's, for an executable that is an interpreter running a script
+   * (the tests' stand-in for ffmpeg, which works on every system); none for ffmpeg itself.
+   */
+  executableArgs?: readonly string[];
   /** Frames ffmpeg has encoded so far (from `-progress`), at most 4 times a second. */
   onProgress?: (frame: number) => void;
 }
@@ -39,19 +45,6 @@ function withoutPaths(line: string, known: readonly string[]): string {
   return text
     .replace(/(^|[\s'"(=,:])(?:[A-Za-z]:)?[\\/][^\s'",)]*[\\/][^\s'",)]*/g, '$1<path>')
     .replace(/\\\\[^\s'",)]+/g, '<path>');
-}
-
-/** Ends the process, with its child processes on Windows. */
-function kill(child: FfmpegProcess): void {
-  if (process.platform === 'win32' && child.pid !== undefined) {
-    const killer = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], {
-      stdio: 'ignore',
-      windowsHide: true,
-    });
-    killer.on('error', () => child.kill());
-  } else {
-    child.kill('SIGKILL');
-  }
 }
 
 export class FfmpegEncoder {
@@ -93,22 +86,30 @@ export class FfmpegEncoder {
     });
   }
 
-  /** Starts ffmpeg. Rejects with ENCODER_UNAVAILABLE when it does not start. */
+  /**
+   * Starts ffmpeg. Rejects with ENCODER_UNAVAILABLE when it does not start; the error names the
+   * reason (`ENOENT`, `EACCES`, …) but not the executable, and carries no cause, since the
+   * system's message holds the path.
+   */
   static start(options: FfmpegEncoderOptions): Promise<FfmpegEncoder> {
     return new Promise((resolve, reject) => {
+      const notStarted = (error: unknown) => {
+        const code = (error as NodeJS.ErrnoException | null)?.code;
+        const reason = typeof code === 'string' && /^[A-Z0-9_]+$/.test(code) ? ` (${code})` : '';
+        reject(new OrdError('ENCODER_UNAVAILABLE', `ffmpeg could not be started${reason}.`));
+      };
       let child: FfmpegProcess;
       try {
-        child = spawn(options.executable, ffmpegExportArgs(options), {
-          stdio: ['pipe', 'ignore', 'pipe'],
-          windowsHide: true,
-        });
+        child = spawn(
+          options.executable,
+          [...(options.executableArgs ?? []), ...ffmpegExportArgs(options)],
+          { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
+        );
       } catch (error) {
-        reject(new OrdError('ENCODER_UNAVAILABLE', 'ffmpeg could not be started.', error));
+        notStarted(error);
         return;
       }
-      child.once('error', (error) => {
-        reject(new OrdError('ENCODER_UNAVAILABLE', 'ffmpeg could not be started.', error));
-      });
+      child.once('error', notStarted);
       child.once('spawn', () => resolve(new FfmpegEncoder(child, options)));
     });
   }
@@ -145,7 +146,7 @@ export class FfmpegEncoder {
   /** Kills ffmpeg and deletes its output; safe to call at any time, more than once. */
   cancel(): Promise<void> {
     this.#cancelled ??= (async () => {
-      if (this.#child.exitCode === null && this.#child.signalCode === null) kill(this.#child);
+      killProcessTree(this.#child);
       await this.#closed;
       await this.#deleteOutput();
     })();

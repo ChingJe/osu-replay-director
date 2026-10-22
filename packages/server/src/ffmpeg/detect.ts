@@ -22,6 +22,7 @@ import { FFMPEG_VIDEO_ENCODERS } from '@ord/core';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { isRecord } from '../json-guards.ts';
+import { killProcessTree } from './kill.ts';
 
 /** Runs a program and collects its output (a fake in tests). */
 export type RunProgram = (
@@ -32,22 +33,35 @@ export type RunProgram = (
 
 /**
  * Runs a program without a shell and collects its output. A non-zero exit code is an answer
- * (`code`); a run past `timeoutMs` is killed and answers `code: null`; a program that cannot be
- * started rejects.
+ * (`code`); a run past `timeoutMs` is killed (with its child processes on Windows, see
+ * `killProcessTree`) and answers `code: null` at once, without its output; a program that cannot
+ * be started rejects.
  */
 export const runProgram: RunProgram = (file, args, { timeoutMs }) =>
   new Promise((resolve, reject) => {
-    execFile(
+    let timedOut = false;
+    const child = execFile(
       file,
       [...args],
-      { timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8' },
+      { windowsHide: true, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8', killSignal: 'SIGKILL' },
       (error, stdout, stderr) => {
+        clearTimeout(timer);
+        if (timedOut) return;
         if (!error) resolve({ code: 0, stdout, stderr });
         else if (typeof error.code === 'number') resolve({ code: error.code, stdout, stderr });
         else if (error.killed) resolve({ code: null, stdout, stderr });
         else reject(error);
       },
     );
+    // Not execFile's own timeout: it kills the process only, and then waits for the output to
+    // close, which a child process left running (a shim's ffmpeg) can hold open.
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killProcessTree(child);
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+      resolve({ code: null, stdout: '', stderr: '' });
+    }, timeoutMs);
   });
 
 export interface FfmpegLocatorOptions {
@@ -271,9 +285,10 @@ async function readChosen(settingsFile: string): Promise<string | null> {
 
 export function createFfmpegService(options: {
   settingsFile: string;
-  run: RunProgram;
+  /** How programs are run (default `runProgram`; a fake in tests). */
+  run?: RunProgram;
 }): FfmpegService {
-  const { settingsFile, run } = options;
+  const { settingsFile, run = runProgram } = options;
   // The latest lookup; replaced by `configure` and `testEncoders`, so that a slow lookup
   // started before them never overwrites their result.
   let current: Promise<FfmpegInfo> | null = null;
