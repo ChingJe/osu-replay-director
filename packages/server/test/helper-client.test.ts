@@ -258,6 +258,16 @@ describe('HelperClient', () => {
       expect(client.unavailableReason).toBeNull();
     });
 
+    it('counts a crash by the request at work, not by those waiting', async () => {
+      const client = fakeClient({ crashOn: 'pp.info' }, { maxRestarts: 0 });
+      await client.start();
+      const first = client.ppInfo();
+      const waiting = client.readLazerIndex(readIndexParams(), { inputMayCrash: true });
+      expect((await errorOf(first)).code).toBe('EXITED');
+      expect(client.unavailableReason).toBe('crashed');
+      await waiting.catch(() => {});
+    });
+
     it('stops a helper that writes something other than messages', async () => {
       const client = fakeClient({ garbageOn: 'lazer.readIndex' });
       expect((await errorOf(client.readLazerIndex(readIndexParams()))).code).toBe('EXITED');

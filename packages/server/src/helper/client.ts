@@ -453,8 +453,10 @@ export class HelperClient {
 
   #onExit(running: Running, description: string): void {
     if (this.#running === running) this.#running = null;
+    // Only the request the helper works on can have crashed it; those waiting never reached it.
+    const active = running.active === null ? undefined : running.pending.get(running.active);
+    const inputMayCrash = active?.inputMayCrash ?? false;
     const pending = [...running.pending.values()];
-    const inputMayCrash = pending.some((request) => request.inputMayCrash);
     for (const request of pending) {
       request.reject(new HelperError('EXITED', `The helper ${description} before answering`));
     }
