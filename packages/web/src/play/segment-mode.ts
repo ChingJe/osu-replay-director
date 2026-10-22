@@ -478,6 +478,13 @@ export class SegmentMode {
     }
     const action = segmentKey(event);
     if (action === null) return;
+    // While an edge or a new segment is dragged, only Esc (above) acts: an edit, an undo or
+    // closing the mode would change the list under the drag, which then commits over it.
+    if (this.timeline.dragging) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (action !== 'toggle' && (!this.on || this.preview.running)) return;
     if (event.repeat && action !== 'undo' && action !== 'redo') return;
     event.preventDefault();

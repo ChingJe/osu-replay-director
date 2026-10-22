@@ -256,6 +256,25 @@ describe('the segments mode', () => {
     expect(await page.locator('.playback[data-segments]').count()).toBe(1);
   });
 
+  it('ignores the editing keys while an edge is dragged', async () => {
+    const length = await total();
+    const edge = await page.locator('.seg-edge[data-segment="2"][data-edge="end"]').boundingBox();
+    const x = edge!.x + edge!.width / 2;
+    const y = edge!.y + edge!.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 40, y);
+    await page.mouse.move(x - 80, y);
+    for (const key of ['Delete', 'Control+KeyZ', 'KeyS', 'KeyT']) await page.keyboard.press(key);
+    expect(await segmentCount()).toBe(3);
+    expect(await page.locator('.playback[data-segments]').count()).toBe(1);
+    // Esc still cancels the drag, putting the edge back.
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect(await segmentCount()).toBe(3);
+    expect(await total()).toBe(length);
+  });
+
   it('closes with T and keeps the segments for when it opens again', async () => {
     await page.locator('.playback-stage').click();
     await page.keyboard.press('KeyT');
