@@ -14,6 +14,18 @@
 export const RELEASE_2024_519 = Date.UTC(2024, 4, 19);
 
 /**
+ * Release 2025.530.0 is the first to record a replay frame at every
+ * judgement (osu!lazer commit 9f91c2e25c, "Emit important replay frames on
+ * every judgement"), at the judgement's time rounded to a whole
+ * millisecond (`LegacyScoreEncoder`). Its replays have a frame wherever
+ * the game judged a slider's point or end or missed a circle, so they are
+ * judged at their recorded frames (see `RecordedFrameJudging`). Earlier
+ * replays hold frames at the recording rate only, and the game judged
+ * between them.
+ */
+export const RELEASE_2025_530 = Date.UTC(2025, 4, 30);
+
+/**
  * Release 2025.710.0 changed two rules: lazer truncates its hit windows to
  * whole milliseconds as stable does (ppy/osu pull request 33882), where
  * earlier releases used the exact windows; and Strict Tracking judges the
@@ -89,10 +101,13 @@ export function lazerRelease(hints: ReleaseHints, scoreVersion?: number): number
  * The latest a release can be that wrote `scoreVersion` into a replay, or
  * null when the version tells nothing the current rules do not assume.
  * Versions before 30000016 were written before mid-2024, long before
- * release 2025.710.0. Version 30000016 was written from mid-2024 until
- * months after release 2026.620.0; such a play is taken as from just
- * before that release, which most of that time was, with the hit windows
- * and Strict Tracking tail of release 2025.710.0 and the first multipliers.
+ * release 2025.530.0; how long before is not known, so such a play is
+ * taken as from just before then, after release 2024.519.0 (whose
+ * rounding differs by a point at most). Version 30000016 was written from
+ * mid-2024 until months after release 2026.620.0; such a play is taken as
+ * from just before that release, which most of that time was, with the
+ * judging at recorded frames of release 2025.530.0, the hit windows and
+ * Strict Tracking tail of release 2025.710.0 and the first multipliers.
  * From 30000017 on, the release is 2026.620.0 or later: the current rules.
  */
 export function releaseOfScoreVersion(scoreVersion: number): number | null {

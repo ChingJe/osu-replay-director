@@ -8,6 +8,7 @@ import { lazerClickResolver } from './clicks.ts';
 import {
   REBALANCED_MULTIPLIERS_VERSION,
   RELEASE_2024_519,
+  RELEASE_2025_530,
   RELEASE_2025_710,
   RELEASE_2026_620,
   lazerRelease,
@@ -100,6 +101,12 @@ function sliderStyle(mods: readonly AppliedMod[], release: number | null): Lazer
  * two milliseconds, better than 240, 144 or 60 updates a second.
  */
 const LAZER_DISPLAY_INTERVAL = 1;
+/**
+ * Lazer writes a replay frame's time rounded to a whole millisecond
+ * (`LegacyScoreEncoder`), so the frame it records at a judgement may say a
+ * time up to half a millisecond before the judgement.
+ */
+const RECORDED_FRAME_TOLERANCE = 0.5;
 /** The shortest display interval accepted (ms): shorter ones only make judging slower. */
 export const MIN_DISPLAY_INTERVAL = 0.1;
 
@@ -110,8 +117,11 @@ export const MIN_DISPLAY_INTERVAL = 0.1;
  *
  * - Every frame: its clicks, then the tracking of sliders and the turning
  *   of spinners, then everything due by the frame, any number of slider
- *   points at once. Hit windows as stable's, compared with `<=` (not
- *   truncated before release 2025.710.0).
+ *   points at once. From release 2025.530.0, which records a frame at
+ *   every judgement, slider points and ends and the deadlines of circles
+ *   and heads are judged at recorded frames only (`RecordedFrameJudging`).
+ *   Hit windows as stable's, compared with `<=` (not truncated before
+ *   release 2025.710.0).
  * - `StartTimeOrderedHitPolicy` (a hit misses every earlier unjudged
  *   object), or the classic note lock with the Classic mod.
  * - Slider heads judged like circles, nothing judged before the head and
@@ -161,6 +171,9 @@ export function createLazerRules(
       scoringPoints: 'atNextFrame',
       deadlines: 'atNextFrame',
       maxPointsPerFrame: Number.POSITIVE_INFINITY,
+      ...(release === null || release >= RELEASE_2025_530
+        ? { recordedFrames: { tolerance: RECORDED_FRAME_TOLERANCE } }
+        : {}),
     },
     hitWindows: (difficulty) => {
       const windows = windowsOf(difficulty.overallDifficulty);

@@ -9,7 +9,13 @@ import { sliderBallPositionAt } from '../objects/slider.ts';
 import type { ProcessedBeatmap, Slider } from '../objects/types.ts';
 import { isHit } from '../rules/results.ts';
 import type { BaseResult, HitResult } from '../rules/results.ts';
-import type { RuleSet, SliderPointTiming, SliderRules, SliderTracker } from '../rules/types.ts';
+import type {
+  RecordedFrameJudging,
+  RuleSet,
+  SliderPointTiming,
+  SliderRules,
+  SliderTracker,
+} from '../rules/types.ts';
 import type { InputSource } from '../types.ts';
 import type { ClickHit, Judge, MutableSliderState } from './judge.ts';
 import type { PlayerInput } from './player.ts';
@@ -102,6 +108,8 @@ export class SliderPlay {
   private readonly gridInterval: number | null;
   /** No frame follows (see `Game.endInput`). */
   private inputEnded = false;
+  /** See `JudgementTiming.recordedFrames`; null when every frame judges. */
+  private readonly recordedFrames: RecordedFrameJudging | null;
 
   constructor(
     beatmap: ProcessedBeatmap,
@@ -115,6 +123,7 @@ export class SliderPlay {
     this.player = player;
     this.radius = beatmap.difficulty.radius;
     this.gridInterval = gridInterval;
+    this.recordedFrames = rules.timing.recordedFrames ?? null;
     this.runtimes = beatmap.hitObjects.map((object) =>
       object.kind === 'slider' ? createRuntime(object, rules.slider) : null,
     );
@@ -184,11 +193,22 @@ export class SliderPlay {
     const wasTracking = slider.state.tracking;
     this.setTracking(slider, tracking, time, events);
     if (wasTracking && !tracking) this.trackingLost(slider, time, events);
-    if (slider.waiting.length > 0 && !this.isHeadPending(slider)) {
-      this.judgeWaiting(slider, time, events);
+    if (this.judgesNow()) {
+      if (slider.waiting.length > 0 && !this.isHeadPending(slider)) {
+        this.judgeWaiting(slider, time, events);
+      }
+      if (tracking) this.judgeEarlyPoints(slider, time, events);
     }
-    if (tracking) this.judgeEarlyPoints(slider, time, events);
     this.finishIfDone(slider, time, events);
+  }
+
+  /**
+   * Whether the current frame judges points (waiting or early ones): not an
+   * update between recorded frames, when only those judge
+   * (`JudgementTiming.recordedFrames`).
+   */
+  private judgesNow(): boolean {
+    return this.recordedFrames === null || !this.player.betweenFrames;
   }
 
   /**
@@ -329,9 +349,14 @@ export class SliderPlay {
     this.judge.judgeSliderPoint(slider.slider, eventIndex, result, time, events, hit);
   }
 
-  /** Points with an early window are hit as soon as a tracked slider reaches them in order. */
+  /**
+   * Points with an early window are hit as soon as a tracked slider reaches
+   * them in order (a recorded frame from `RecordedFrameJudging.tolerance`
+   * before).
+   */
   private judgeEarlyPoints(slider: SliderRuntime, time: number, events: GameEvent[]): void {
     const { order } = slider;
+    const reach = time + (this.recordedFrames?.tolerance ?? 0);
     while (slider.judgedInOrder < order.length && !this.judge.ended) {
       const eventIndex = order[slider.judgedInOrder]!;
       if (slider.results[eventIndex] !== null) {
@@ -339,7 +364,7 @@ export class SliderPlay {
         continue;
       }
       const timing = slider.timings[eventIndex]!;
-      if (timing.earlyFrom === undefined || timing.earlyFrom > time) return;
+      if (timing.earlyFrom === undefined || timing.earlyFrom > reach) return;
       if (timing.afterHead && this.isHeadPending(slider)) return;
       this.judgePoint(slider, eventIndex, this.pointResult(slider, eventIndex, time), time, events);
     }

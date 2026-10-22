@@ -13,7 +13,7 @@ const PRIORITY_POINT = 1;
 const PRIORITY_DEADLINE = 2;
 const PRIORITY_END = 3;
 
-type ScheduledAction =
+export type ScheduledAction =
   | 'circleDeadline'
   | 'headDeadline'
   | 'sliderStart'

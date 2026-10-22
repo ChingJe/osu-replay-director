@@ -37,11 +37,14 @@ describe("lazer's rules", () => {
     });
 
     it('miss a circle at the first frame later than the 50 window', () => {
-      const game = lazerGame(circle);
-      // OD 8.3 (8.3000002 in single precision): the 50 window is 115.5 ms.
-      expect(game.hitWindows.hit50).toBe(115.5);
-      const events = play(game, [frame(1115, 0, 0), frame(1116, 0, 0)]);
-      expect(judgements(events).map((event) => [event.result, event.time])).toEqual([[0, 1116]]);
+      // Before 2025-05-30, when frames still judge from their own time (see
+      // lazer-recorded-frames.test.ts for the later releases).
+      const game = lazerGame(circle, [], { playedAt: Date.UTC(2025, 4, 29) });
+      // OD 8.3 (8.3000002 in single precision): the 50 window is 117 ms, a
+      // little less.
+      expect(game.hitWindows.hit50).toBeCloseTo(117, 4);
+      const events = play(game, [frame(1116, 0, 0), frame(1117, 0, 0)]);
+      expect(judgements(events).map((event) => [event.result, event.time])).toEqual([[0, 1117]]);
     });
   });
 

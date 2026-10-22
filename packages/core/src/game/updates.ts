@@ -70,10 +70,10 @@ export interface FrameSequence extends Iterable<GameFrame> {
  * offered time goes on from there. A time more than 20 ms ahead of the
  * clock (lazer's frame stability) moves it by a sixtieth of a second only,
  * and the rest follows in further updates. Every update strictly between
- * two frames becomes a frame of its own, with the cursor interpolated
- * linearly between the two frames and the keys of the earlier one. There
- * are none before the first frame, after the last, or between frames at
- * the same time.
+ * two frames becomes a frame of its own (`GameFrame.betweenFrames`), with
+ * the cursor interpolated linearly between the two frames and the keys of
+ * the earlier one. There are none before the first frame, after the last,
+ * or between frames at the same time.
  *
  * Lazer can also hold back updates between frames while keys are held
  * (its `FrameAccuratePlayback`), but the game never turns that on, so
@@ -168,6 +168,7 @@ class UpdateIterator implements FrameIterator {
       time,
       position: start && end ? interpolate(time, start, end, before.time, frame.time) : null,
       keys: before.keys,
+      betweenFrames: true,
     };
   }
 }

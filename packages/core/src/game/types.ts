@@ -60,6 +60,13 @@ export interface GameFrame {
   readonly position: Readonly<Vec2> | null;
   /** The click sources held from this frame on. */
   readonly keys: readonly InputSource[];
+  /**
+   * True for one of the game's updates between two recorded frames (see
+   * `framesWithUpdates`) rather than a recorded frame. Some rules judge
+   * some things at recorded frames only (`JudgementTiming.recordedFrames`).
+   * Absent: a recorded frame.
+   */
+  readonly betweenFrames?: boolean;
 }
 
 export interface GameOptions {

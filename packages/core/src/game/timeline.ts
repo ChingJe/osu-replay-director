@@ -9,14 +9,22 @@
  */
 
 import type { ProcessedBeatmap } from '../objects/types.ts';
-import type { RuleSet } from '../rules/types.ts';
+import type { RecordedFrameJudging, RuleSet } from '../rules/types.ts';
 import type { Judge, MutableObjectState } from './judge.ts';
 import type { PlayerInput } from './player.ts';
 import { buildSchedule, compareScheduled } from './schedule.ts';
-import type { Scheduled } from './schedule.ts';
+import type { Scheduled, ScheduledAction } from './schedule.ts';
 import type { SliderPlay, SliderRuntime } from './sliders.ts';
 import type { SpinnerPlay, SpinnerRuntime } from './spinners.ts';
 import type { GameEvent } from './types.ts';
+
+/** What judges something, and so waits for a recorded frame (see `RecordedFrameJudging`). */
+const JUDGED_AT_RECORDED_FRAMES: ReadonlySet<ScheduledAction> = new Set([
+  'circleDeadline',
+  'headDeadline',
+  'sliderPoint',
+  'sliderEnd',
+]);
 
 export class Timeline {
   private readonly beatmap: ProcessedBeatmap;
@@ -26,6 +34,7 @@ export class Timeline {
   private readonly spinners: SpinnerPlay;
   private readonly player: PlayerInput;
   private readonly maxPointsPerFrame: number;
+  private readonly recordedFrames: RecordedFrameJudging | null;
   private clock = Number.NEGATIVE_INFINITY;
   /** Scheduled things that happen at their own time, in order. */
   private timed: Scheduled[];
@@ -33,7 +42,10 @@ export class Timeline {
   /** Scheduled things that wait for a frame, in order. */
   private framed: Scheduled[];
   private framedPointer = 0;
-  /** Things a frame took but left for the next one (`JudgementTiming.maxPointsPerFrame`). */
+  /**
+   * Things a frame took but left for a later one (`JudgementTiming.maxPointsPerFrame`,
+   * or waiting for a recorded frame: `JudgementTiming.recordedFrames`).
+   */
   private deferred: Scheduled[] = [];
 
   constructor(
@@ -53,6 +65,7 @@ export class Timeline {
     this.spinners = spinners;
     this.player = player;
     this.maxPointsPerFrame = rules.timing.maxPointsPerFrame;
+    this.recordedFrames = rules.timing.recordedFrames ?? null;
     const schedule = buildSchedule(
       beatmap,
       missAfter,
@@ -144,15 +157,21 @@ export class Timeline {
   /**
    * A frame at `now` (the clock is there): runs what waits for frames and
    * is due, in order, judging at most `maxPointsPerFrame` scoring points of
-   * a slider; the rest of that slider waits for the next frame.
+   * a slider; the rest of that slider waits for the next frame. With
+   * `JudgementTiming.recordedFrames`, what judges waits for a recorded
+   * frame, which judges it from `tolerance` before it is due; the rest
+   * still runs at any frame once due.
    */
   runFrameDue(now: number, events: GameEvent[]): void {
     if (this.framed.length === 0 && this.deferred.length === 0) return;
+    const recorded = this.recordedFrames;
+    const between = recorded !== null && this.player.betweenFrames;
+    const reach = recorded !== null && !between ? now + recorded.tolerance : now;
     const due = this.deferred;
     this.deferred = [];
     while (
       this.framedPointer < this.framed.length &&
-      this.framed[this.framedPointer]!.time <= now
+      this.framed[this.framedPointer]!.time <= reach
     ) {
       due.push(this.framed[this.framedPointer++]!);
     }
@@ -160,6 +179,11 @@ export class Timeline {
     const postponed = new Set<number>();
     for (const item of due) {
       if (this.judge.ended) return;
+      const waitsForRecorded = recorded !== null && JUDGED_AT_RECORDED_FRAMES.has(item.action);
+      if (waitsForRecorded ? between : item.time > now) {
+        this.deferred.push(item);
+        continue;
+      }
       if (item.action === 'sliderPoint' || item.action === 'sliderEnd') {
         const index = item.objectIndex;
         if (postponed.has(index)) {

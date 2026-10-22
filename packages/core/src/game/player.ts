@@ -44,9 +44,19 @@ export class PlayerInput {
   /** Where the cursor was when the current frame began. */
   readonly previousCursor: Vec2;
 
-  /** A new frame begins at `time`: nothing has gone down at it yet. */
-  beginFrame(time: number): void {
+  /**
+   * The current frame is one of the game's updates between recorded frames
+   * (see `GameFrame.betweenFrames`).
+   */
+  betweenFrames = false;
+
+  /**
+   * A new frame begins at `time` (`betweenFrames`: an update between
+   * recorded frames): nothing has gone down at it yet.
+   */
+  beginFrame(time: number, betweenFrames = false): void {
     this.frame++;
+    this.betweenFrames = betweenFrames;
     this.previousFrameTime = this.frameTime;
     this.frameTime = time;
     this.previousCursor.x = this.cursor.x;

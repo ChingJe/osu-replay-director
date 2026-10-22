@@ -348,22 +348,29 @@ export class Game {
 
   /** What the player does at `frame.time` (see `GameFrame`). */
   applyFrame(frame: GameFrame): GameEvent[] {
+    const between = frame.betweenFrames === true;
     if (this.wholeFrames) {
-      return this.input(frame.time, (now, events) =>
-        this.frameStep(now, frame.position, frame.keys, events),
+      return this.input(
+        frame.time,
+        (now, events) => this.frameStep(now, frame.position, frame.keys, events),
+        between,
       );
     }
-    return this.input(frame.time, (now, events) => {
-      if (frame.position !== null) this.moveStep(now, frame.position.x, frame.position.y, events);
-      for (const source of this.player.keys) {
-        if (this.judge.ended) return;
-        if (!frame.keys.includes(source)) this.releaseStep(now, [source], events);
-      }
-      for (const source of frame.keys) {
-        if (this.judge.ended) return;
-        this.pressStep(now, source, events);
-      }
-    });
+    return this.input(
+      frame.time,
+      (now, events) => {
+        if (frame.position !== null) this.moveStep(now, frame.position.x, frame.position.y, events);
+        for (const source of this.player.keys) {
+          if (this.judge.ended) return;
+          if (!frame.keys.includes(source)) this.releaseStep(now, [source], events);
+        }
+        for (const source of frame.keys) {
+          if (this.judge.ended) return;
+          this.pressStep(now, source, events);
+        }
+      },
+      between,
+    );
   }
 
   /**
@@ -449,15 +456,20 @@ export class Game {
    * `inputsBeforeEvents`, only what comes strictly before), then `apply`,
    * then the rest at the same time, then what waits for frames and is due
    * (only rules with `inputsBeforeEvents` have such things; see
-   * `checkTiming`).
+   * `checkTiming`). `betweenFrames`: the frame is an update between
+   * recorded frames (see `GameFrame.betweenFrames`).
    */
-  private input(time: number, apply: (now: number, events: GameEvent[]) => void): GameEvent[] {
+  private input(
+    time: number,
+    apply: (now: number, events: GameEvent[]) => void,
+    betweenFrames = false,
+  ): GameEvent[] {
     const now = this.inputTime(time);
     const events: GameEvent[] = [];
     if (this.judge.ended) return events;
     this.timeline.processUntil(now, events, !this.inputsBeforeEvents);
     if (this.judge.ended) return events;
-    this.player.beginFrame(now);
+    this.player.beginFrame(now, betweenFrames);
     apply(now, events);
     if (this.inputsBeforeEvents && !this.judge.ended) {
       this.timeline.processUntil(now, events, true);

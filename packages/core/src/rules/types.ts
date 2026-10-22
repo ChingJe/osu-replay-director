@@ -120,6 +120,27 @@ export interface JudgementTiming {
    * for the next frame. `Infinity` for no limit.
    */
   readonly maxPointsPerFrame: number;
+  /**
+   * With `'atNextFrame'`: judging at recorded frames only (see
+   * `RecordedFrameJudging`). Absent: every frame judges what is due by its
+   * time, an update between recorded frames as much as a recorded one.
+   */
+  readonly recordedFrames?: RecordedFrameJudging;
+}
+
+/**
+ * A client that records a frame at every judgement (lazer from release
+ * 2025.530.0) judges its replays where those frames are: the slider
+ * scoring points and ends, the deadlines of circles and slider heads, a
+ * tail hit early (`SliderPointTiming.earlyFrom`) and the points that waited
+ * for the head are judged at recorded frames only, never at the updates
+ * between them (`GameFrame.betweenFrames`), which still track sliders and
+ * turn spinners. A recorded frame at T judges what is due by
+ * `T + tolerance`, as the recorded times are rounded.
+ */
+export interface RecordedFrameJudging {
+  /** How much later than a recorded frame something may be due and still be judged at it (ms). */
+  readonly tolerance: number;
 }
 
 // ------------------------------------------------------------------ clicks

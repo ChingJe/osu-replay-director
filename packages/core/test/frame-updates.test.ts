@@ -160,7 +160,9 @@ describe('the updates of the rules', () => {
     // follows the ball; the one after it is 160 px below it, outside the
     // follow circle (2.4 radii, 87.6 px). At the frames only, the tick is
     // judged at that frame and missed; with the display updates it is
-    // judged at its own time, halfway (80 px from the ball), and hit.
+    // judged at its own time, halfway (80 px from the ball), and hit. As
+    // played before 2025-05-30: later releases judge ticks at the recorded
+    // frames only (see lazer-recorded-frames.test.ts).
     const map = { hitObjects: ['100,100,1000,2,0,L|380:100,1,280'] };
     const frames = [
       frame(1000, 100, 100, ['left']),
@@ -170,7 +172,7 @@ describe('the updates of the rules', () => {
       frame(2010, 380, 100),
     ];
     const ticks = (played: readonly GameFrame[]) =>
-      ofType(play(lazerGame(map), played), 'sliderPoint')
+      ofType(play(lazerGame(map, [], { playedAt: Date.UTC(2025, 4, 29) }), played), 'sliderPoint')
         .filter((point) => point.kind === 'tick')
         .map((point) => [point.time, point.hit]);
     expect(ticks(frames)).toEqual([[1505, false]]);
