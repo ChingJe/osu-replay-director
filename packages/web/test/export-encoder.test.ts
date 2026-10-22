@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { findBox, readBoxes, readMp4Tracks } from '../../../test-support/mp4.ts';
 import type { Pcm } from '../src/export/audio/mix-plan.ts';
+import { IpcCallError } from '../src/library/ipc.ts';
 import { createRawFrameEncoder } from '../src/export/encode/raw-frame-encoder.ts';
 import type { ExportSink } from '../src/export/encode/video-encoder.ts';
 import { createExportEncoder } from '../src/export/encode/video-encoder.ts';
@@ -239,12 +240,14 @@ describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
   it('fails when the main process cannot write the file', async () => {
     const { sink } = memorySink();
     sink.writeFile = async () => {
-      throw new Error('The disk is full.');
+      throw new IpcCallError('INTERNAL', 'The disk is full.');
     };
     const encoder = await createWebCodecsEncoder(job(), sink, fakeWebCodecs());
     await encoder.writeAudio(silence(1));
     for (let k = 0; k < 3; k++) await encoder.addFrame(canvas(), k);
-    await expect(encoder.finish()).rejects.toThrow('The disk is full.');
+    // The main process's error is kept as it is, not made an encoder failure.
+    const failure = encoder.finish();
+    await expect(failure).rejects.toMatchObject({ code: 'INTERNAL', message: 'The disk is full.' });
   });
 
   it('stops at once when cancelled', async () => {
@@ -255,8 +258,8 @@ describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
     encoder.cancel();
     expect(FakeVideoEncoder.instances[0]?.state).toBe('closed');
     expect(FakeAudioEncoder.instances[0]?.state).toBe('closed');
-    await expect(encoder.addFrame(canvas(), 1)).rejects.toThrow('cancelled');
-    await expect(encoder.finish()).rejects.toThrow('cancelled');
+    await expect(encoder.addFrame(canvas(), 1)).rejects.toMatchObject({ code: 'CANCELLED' });
+    await expect(encoder.finish()).rejects.toMatchObject({ code: 'CANCELLED' });
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(calls).toEqual([]);
   });
@@ -349,8 +352,8 @@ describe('the ffmpeg encoder (raw frames)', () => {
     await expect(encoder.addFrame(canvas(), 2)).rejects.toThrow('frame 0 was due');
     await expect(encoder.addFrame(canvas(640, 360), 0)).rejects.toThrow('640×360');
     encoder.cancel();
-    await expect(encoder.addFrame(canvas(), 0)).rejects.toThrow('cancelled');
-    await expect(encoder.finish()).rejects.toThrow('cancelled');
+    await expect(encoder.addFrame(canvas(), 0)).rejects.toMatchObject({ code: 'CANCELLED' });
+    await expect(encoder.finish()).rejects.toMatchObject({ code: 'CANCELLED' });
     expect(calls.filter((call) => call.startsWith('frames'))).toEqual([]);
   });
 });

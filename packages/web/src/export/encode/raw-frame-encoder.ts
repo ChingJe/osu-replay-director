@@ -8,6 +8,7 @@
 
 import type { ExportJob, RawFrameFormat } from '@ord/core';
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import { IpcCallError } from '../../library/ipc.ts';
 import type { Pcm } from '../audio/mix-plan.ts';
 import type { ExportEncoder, ExportSink } from './video-encoder.ts';
 
@@ -68,7 +69,7 @@ export function createRawFrameEncoder(
   let sending: Promise<void> = Promise.resolve();
 
   function check(): void {
-    if (cancelled) throw new Error('The export was cancelled.');
+    if (cancelled) throw new IpcCallError('CANCELLED', 'The export was cancelled.');
   }
 
   return {

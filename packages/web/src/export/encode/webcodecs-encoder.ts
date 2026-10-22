@@ -236,14 +236,22 @@ class WebCodecsEncoder implements ExportEncoder {
   }
 
   #check(): void {
-    if (this.#cancelled) throw new Error('The export was cancelled.');
+    if (this.#cancelled) throw new IpcCallError('CANCELLED', 'The export was cancelled.');
     if (this.#failure) throw this.#failure;
   }
 
   #fail(error: unknown): void {
     if (this.#failure || this.#cancelled) return;
-    const reason = error instanceof Error ? error.message : String(error);
-    this.#failure = new IpcCallError('ENCODER_UNAVAILABLE', `The video encoder failed: ${reason}`);
+    if (error instanceof IpcCallError) {
+      // Already an error for the user (e.g. the main process could not write the file).
+      this.#failure = error;
+    } else {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.#failure = new IpcCallError(
+        'ENCODER_UNAVAILABLE',
+        `The video encoder failed: ${reason}`,
+      );
+    }
     this.#closeEncoders();
     this.#writeDone?.();
   }
