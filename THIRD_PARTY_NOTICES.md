@@ -280,22 +280,96 @@ distributed with the application and are not listed.
 
 ## The .NET helper
 
-The helper (`helpers/ord-helper`), which reads osu!lazer's database, is
-published as a self-contained program: it includes the .NET runtime and the
-packages below. Its test-only packages (xUnit) are not distributed.
+The helper (`helpers/ord-helper`), which reads osu!lazer's database and
+computes star ratings and pp with osu!'s own calculators, is published as a
+self-contained program: it includes the .NET runtime and the packages below,
+grouped by license (the versions are those of the published build). Its
+test-only packages (xUnit) are not distributed.
 
-| Component                                                                                                   | Version | License    | Copyright                                       |
-| ----------------------------------------------------------------------------------------------------------- | ------- | ---------- | ----------------------------------------------- |
-| [Realm .NET](https://github.com/realm/realm-dotnet) (`Realm`, with its native library)                      | 20.1.0  | Apache-2.0 | Copyright Realm Inc.                            |
-| [realm-core](https://github.com/realm/realm-core) (inside Realm's native library)                           | —       | Apache-2.0 | Copyright Realm Inc.; third-party notices below |
-| [S2 Geometry](https://github.com/google/s2geometry) (vendored in realm-core, inside Realm's native library) | —       | Apache-2.0 | Copyright Google Inc.                           |
-| [MongoDB.Bson](https://github.com/mongodb/mongo-csharp-driver)                                              | 2.21.0  | Apache-2.0 | Copyright © 2010-present MongoDB Inc.           |
-| [Remotion.Linq](https://github.com/re-motion/Relinq) (re-linq)                                              | 2.2.0   | Apache-2.0 | Copyright (c) rubicon IT GmbH                   |
-| [OpenSSL](https://www.openssl.org/) (inside Realm's native library for Linux)                               | 3.3.1   | Apache-2.0 | Copyright (c) The OpenSSL Project Authors       |
-| [.NET runtime](https://github.com/dotnet/runtime)                                                           | 10.0    | MIT        | Copyright (c) .NET Foundation and Contributors  |
+The osu! packages bring in more dependencies than the calculators use (for
+osu!'s online features, audio, graphics and input); they are shipped because
+osu!'s assemblies reference them. Some of osu!'s dependencies are left out of
+the build entirely and are **not** shipped: `ppy.osu.Game.Resources` (osu!'s
+official assets), BASS and its add-ons and FFmpeg (the native libraries of
+`ppy.osu.Framework.NativeLibs`; `ppy.ManagedBass` below is only the managed
+wrapper), `FFmpeg.AutoGen`, `SixLabors.ImageSharp`, `TagLibSharp` and
+OpenTabletDriver.
+
+### MIT
+
+| Component                                                                                                                                                                                                                                                                                                     | Version            | Copyright                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------ |
+| [osu!](https://github.com/ppy/osu) (`ppy.osu.Game`, `ppy.osu.Game.Rulesets.Osu`)                                                                                                                                                                                                                              | 2026.916.0         | Copyright (c) 2025 ppy Pty Ltd                                                 |
+| [osu!framework](https://github.com/ppy/osu-framework) (`ppy.osu.Framework`)                                                                                                                                                                                                                                   | 2026.914.0         | Copyright (c) 2024 ppy Pty Ltd                                                 |
+| [osuTK](https://github.com/ppy/osuTK) (`ppy.osuTK.NS20`; the Open Toolkit library license, MIT-style)                                                                                                                                                                                                         | 1.0.211            | Copyright (c) 2006 - 2014 Stefanos Apostolopoulos for the Open Toolkit library |
+| [ManagedBass](https://github.com/ManagedBass/ManagedBass) (`ppy.ManagedBass`, `ppy.ManagedBass.Fx`, `ppy.ManagedBass.Mix`, `ppy.ManagedBass.Wasapi`; managed wrappers only)                                                                                                                                   | 2022.1216.0        | Copyright (c) 2016 Mathew Sachin                                               |
+| [Veldrid](https://github.com/ppy/veldrid) (`ppy.Veldrid`, `ppy.Veldrid.MetalBindings`, `ppy.Veldrid.OpenGLBindings`)                                                                                                                                                                                          | 4.9.69-ga405fe8484 | Copyright (c) 2017 Eric Mellino and Veldrid contributors                       |
+| [Veldrid.SPIRV](https://github.com/mellinoe/veldrid-spirv) (`ppy.Veldrid.SPIRV`, with its native library)                                                                                                                                                                                                     | 1.0.15-g85a0a20a7c | Copyright (c) 2017 Eric Mellino and Veldrid.SPIRV contributors                 |
+| [vk](https://github.com/mellinoe/vk) (`ppy.Vk`)                                                                                                                                                                                                                                                               | 1.0.26             | Copyright 2017 (c) Eric Mellino                                                |
+| [SDL3-CS](https://github.com/ppy/SDL3-CS) (`ppy.SDL3-CS`)                                                                                                                                                                                                                                                     | 2026.722.0         | Copyright (c) 2024 ppy Pty Ltd                                                 |
+| [managed-midi](https://github.com/atsushieno/managed-midi) (`ppy.managed-midi`)                                                                                                                                                                                                                               | 1.10.2             | Copyright (c) 2010 Atsushi Eno                                                 |
+| [AutoMapper](https://github.com/AutoMapper/AutoMapper)                                                                                                                                                                                                                                                        | 13.0.1             | Copyright (c) 2010 Jimmy Bogard                                                |
+| [MessagePack for C#](https://github.com/MessagePack-CSharp/MessagePack-CSharp) (`MessagePack`, `MessagePack.Annotations`)                                                                                                                                                                                     | 3.1.8              | © Yoshifumi Kawai and contributors                                             |
+| [ASP.NET Core](https://github.com/dotnet/aspnetcore) (`Microsoft.AspNetCore.SignalR.Client`, `.Client.Core`, `.Common`, `.Protocols.Json`, `.Protocols.MessagePack`, `.Protocols.NewtonsoftJson`; `Microsoft.AspNetCore.Http.Connections.Client`, `.Common`; `Microsoft.AspNetCore.Connections.Abstractions`) | 10.0.12            | © Microsoft Corporation; Copyright (c) .NET Foundation and Contributors        |
+| [Microsoft.Extensions](https://github.com/dotnet/runtime) (`.Configuration.Abstractions`, `.DependencyInjection`, `.DependencyInjection.Abstractions`, `.Features`, `.Logging`, `.Logging.Abstractions`, `.Options`, `.Primitives`; `.ObjectPool` 10.0.11)                                                    | 10.0.12            | © Microsoft Corporation; Copyright (c) .NET Foundation and Contributors        |
+| [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) (`Microsoft.Data.Sqlite.Core`)                                                                                                                                                                                                                      | 10.0.12            | © Microsoft Corporation                                                        |
+| [Microsoft.Diagnostics.NETCore.Client](https://github.com/dotnet/diagnostics)                                                                                                                                                                                                                                 | 0.2.61701          | © Microsoft Corporation                                                        |
+| [ClrMD](https://github.com/microsoft/clrmd) (`Microsoft.Diagnostics.Runtime`)                                                                                                                                                                                                                                 | 2.0.161401         | © Microsoft Corporation                                                        |
+| [Microsoft.NET.StringTools](https://github.com/dotnet/msbuild)                                                                                                                                                                                                                                                | 17.11.4            | © Microsoft Corporation                                                        |
+| [Windows Community Toolkit](https://github.com/CommunityToolkit/WindowsCommunityToolkit) (`Microsoft.Toolkit.HighPerformance`)                                                                                                                                                                                | 7.1.2              | (c) .NET Foundation and Contributors                                           |
+| [System.Numerics.Tensors](https://github.com/dotnet/runtime)                                                                                                                                                                                                                                                  | 10.0.11            | © Microsoft Corporation                                                        |
+| [Json.NET](https://github.com/JamesNK/Newtonsoft.Json) (`Newtonsoft.Json`)                                                                                                                                                                                                                                    | 13.0.4             | Copyright (c) 2007 James Newton-King                                           |
+| [Humanizer](https://github.com/Humanizr/Humanizer) (`Humanizer.Core`)                                                                                                                                                                                                                                         | 3.0.10             | Copyright (c) .NET Foundation and Contributors                                 |
+| [Html Agility Pack](https://github.com/zzzprojects/html-agility-pack) (`HtmlAgilityPack`)                                                                                                                                                                                                                     | 1.13.0             | Copyright © ZZZ Projects Inc.                                                  |
+| [JetBrains.Annotations](https://github.com/JetBrains/JetBrains.Annotations)                                                                                                                                                                                                                                   | 2026.2.0           | Copyright (c) 2016-2025 JetBrains s.r.o.                                       |
+| [Sentry SDK for .NET](https://github.com/getsentry/sentry-dotnet) (`Sentry`)                                                                                                                                                                                                                                  | 6.11.0             | Copyright (c) 2018 Sentry                                                      |
+| [SharpCompress](https://github.com/adamhathcock/sharpcompress)                                                                                                                                                                                                                                                | 0.50.4             | Copyright (c) 2025 Adam Hathcock                                               |
+| [SharpFNT](https://github.com/AuroraBertaOldham/SharpFNT)                                                                                                                                                                                                                                                     | 2.0.0              | Copyright 2018-2020 Aurora Berta-Oldham                                        |
+| [SharpGen.Runtime](https://github.com/SharpGenTools/SharpGenTools) (`SharpGen.Runtime`, `SharpGen.Runtime.COM`)                                                                                                                                                                                               | 2.0.0-beta.13      | (c) 2010-2017 Alexandre Mutel, 2017-2018 Jeremy Koritzinsky                    |
+| [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) (`Vortice.D3DCompiler`, `Vortice.DXGI`, `Vortice.Direct3D11`, `Vortice.DirectX`)                                                                                                                                                             | 2.4.2              | Copyright © Amer Koleci and Contributors                                       |
+| [Vortice.Mathematics](https://github.com/amerkoleci/Vortice.Mathematics)                                                                                                                                                                                                                                      | 1.4.25             | Copyright © Amer Koleci and Contributors                                       |
+| [NUnit](https://github.com/nunit/nunit)                                                                                                                                                                                                                                                                       | 4.6.1              | Copyright (c) Charlie Poole, Rob Prouse and Contributors                       |
+| [.NET runtime](https://github.com/dotnet/runtime)                                                                                                                                                                                                                                                             | 10.0               | Copyright (c) .NET Foundation and Contributors                                 |
 
 The .NET runtime's own third-party notices (`THIRD-PARTY-NOTICES.TXT` of the
 runtime) will ship with release builds of the helper.
+
+### Apache-2.0
+
+| Component                                                                                                                                                                             | Version | Copyright                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------ |
+| [Realm .NET](https://github.com/realm/realm-dotnet) (`Realm`, with its native library)                                                                                                | 20.1.0  | Copyright Realm Inc.                                         |
+| [realm-core](https://github.com/realm/realm-core) (inside Realm's native library)                                                                                                     | —       | Copyright Realm Inc.; third-party notices below              |
+| [S2 Geometry](https://github.com/google/s2geometry) (vendored in realm-core, inside Realm's native library)                                                                           | —       | Copyright Google Inc.                                        |
+| [OpenSSL](https://www.openssl.org/) (inside Realm's native library for Linux)                                                                                                         | 3.3.1   | Copyright (c) The OpenSSL Project Authors                    |
+| [MongoDB.Bson](https://github.com/mongodb/mongo-csharp-driver)                                                                                                                        | 2.21.0  | Copyright © 2010-present MongoDB Inc.                        |
+| [Remotion.Linq](https://github.com/re-motion/Relinq) (re-linq)                                                                                                                        | 2.2.0   | Copyright (c) rubicon IT GmbH                                |
+| [SQLitePCL.raw](https://github.com/ericsink/SQLitePCL.raw) (`SQLitePCLRaw.core`, `SQLitePCLRaw.provider.e_sqlite3`, `SQLitePCLRaw.config.e_sqlite3`, `SQLitePCLRaw.bundle_e_sqlite3`) | 3.0.5   | Copyright 2014-2026 SourceGear, LLC                          |
+| [DiffPlex](https://github.com/mmanela/diffplex)                                                                                                                                       | 1.9.0   | Matthew Manela (its author; the package states no copyright) |
+| [HidSharpCore](https://github.com/InfinityGhost/HidSharpCore)                                                                                                                         | 1.3.0   | Copyright 2010-2019 James F. Bellinger                       |
+| [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (inside Veldrid.SPIRV's native library `libveldrid-spirv`; Apache-2.0 or MIT)                                              | —       | Copyright 2015-2021 Arm Limited                              |
+
+### BSD
+
+| Component                                                                                              | Version | License      | Copyright                         |
+| ------------------------------------------------------------------------------------------------------ | ------- | ------------ | --------------------------------- |
+| [Markdig](https://github.com/xoofx/markdig)                                                            | 0.23.0  | BSD-2-Clause | Copyright (c) Alexandre Mutel     |
+| [StbiSharp](https://github.com/tom94/stbi-sharp) (with its native library `stbi`)                      | 1.2.2   | BSD-3-Clause | Copyright (c) 2019, Thomas Müller |
+| [stb_image](https://github.com/nothings/stb) (inside StbiSharp's native library; MIT or public domain) | —       | MIT          | Copyright (c) 2017 Sean Barrett   |
+
+### zlib
+
+| Component                                                          | Version       | Copyright                            |
+| ------------------------------------------------------------------ | ------------- | ------------------------------------ |
+| [SDL2-CS](https://github.com/ppy/SDL2-CS) (`ppy.SDL2-CS`)          | 1.0.741-alpha | Copyright (c) 2013-2024 Ethan Lee    |
+| [SDL2](https://www.libsdl.org/) (native library, in `ppy.SDL2-CS`) | —             | Copyright (C) 1997-2026 Sam Lantinga |
+| [SDL3](https://www.libsdl.org/) (native library, in `ppy.SDL3-CS`) | —             | Copyright (C) 1997-2026 Sam Lantinga |
+
+### Public domain
+
+| Component                                                                             | Version | Notes                                              |
+| ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
+| [SQLite](https://sqlite.org/) (native library `e_sqlite3`, from the `SQLite` package) | 3.53.4  | Public domain: <https://sqlite.org/copyright.html> |
 
 ### realm-core third-party notices
 
@@ -445,8 +519,9 @@ DEALINGS IN THE SOFTWARE.
 
 ### Apache License 2.0
 
-Applies to lzma1, Realm .NET, realm-core, S2 Geometry, MongoDB.Bson,
-Remotion.Linq and OpenSSL, as listed above.
+Applies to lzma1 and to the helper's Apache-2.0 components listed above
+(Realm .NET, realm-core, S2 Geometry, OpenSSL, MongoDB.Bson, Remotion.Linq,
+SQLitePCL.raw, DiffPlex, HidSharpCore and SPIRV-Cross).
 
 ```
 
@@ -651,4 +726,119 @@ Remotion.Linq and OpenSSL, as listed above.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+```
+
+### MIT License
+
+Applies to the helper's MIT components listed above, each with its own
+copyright line.
+
+```
+MIT License
+
+Copyright (c) <year> <copyright holders>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### BSD 2-Clause License
+
+Applies to Markdig.
+
+```
+Copyright (c) <year>, <copyright holder>
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### BSD 3-Clause License
+
+Applies to StbiSharp.
+
+```
+Copyright (c) <year>, <copyright holder>
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### zlib License
+
+Applies to SDL2-CS, SDL2 and SDL3.
+
+```
+Copyright (c) <year> <copyright holders>
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
 ```

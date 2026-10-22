@@ -55,8 +55,9 @@ off the main thread, and the settings are remembered.
 ## Development
 
 Requirements: [Node.js](https://nodejs.org/) 24 or later (with npm). Windows,
-macOS and Linux are supported. Reading osu!lazer's database also needs the
-.NET helper (`helpers/ord-helper`), which is built with the
+macOS and Linux are supported. Reading osu!lazer's database and computing
+star ratings and pp also need the .NET helper (`helpers/ord-helper`, which
+runs osu!'s own difficulty and performance calculators), built with the
 [.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The SDK is
 optional: without it the helper's build and tests are skipped with a warning,
 and the rest of the application works as before.
@@ -138,7 +139,7 @@ implemented and used.
 | `packages/desktop`      | Electron main process and preload script                                                                                                   |
 | `packages/web`          | The renderer (Vite, TypeScript, PixiJS)                                                                                                    |
 | `packages/builtin-skin` | The skins that ship with the app                                                                                                           |
-| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database (C#)                                                                                       |
+| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                              |
 | `test-support`          | Helpers shared by the tests                                                                                                                |
 | `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                             |
 | `scripts`               | Development scripts (Node, cross-platform)                                                                                                 |
