@@ -99,7 +99,10 @@ function describeNeedingHelper(name: string, suite: () => void, realData: boolea
       it('has the built helper', () => {
         throw new Error(
           `${list} not found; run npm run test:helper (${flag}` +
-            (realData ? '; ORD_ALLOW_MISSING_HELPER=1 lets this real-data suite skip)' : ')'),
+            // Only without ORD_REQUIRE_HELPER=1 can the allowance make a real-data suite skip.
+            (realData && !REQUIRE_HELPER
+              ? '; ORD_ALLOW_MISSING_HELPER=1 lets this real-data suite skip)'
+              : ')'),
         );
       });
     });
