@@ -155,7 +155,7 @@ describe('tokens', () => {
     expect(request?.url.href).toBe(`https://osu.test/api/v2/beatmaps/lookup?checksum=${MD5}`);
   });
 
-  it('gets a new token after a 401, and gives up after a second one', async () => {
+  it('gets a new token after a 401', async () => {
     const { client, website } = connected();
     await client.beatmap(md5(1));
     let refusals = 1;
@@ -165,13 +165,33 @@ describe('tokens', () => {
     expect(await client.beatmap(md5(2))).not.toBeNull();
     expect(website.tokens).toBe(2);
     expect((await client.status()).state).toBe('connected');
+  });
 
+  it('blames the endpoint, not the credentials, for a 401 with a fresh token', async () => {
+    const { client, website } = connected();
+    await client.beatmap(md5(1));
     website.on('GET /beatmaps/lookup', { status: 401 });
     const events: OsuApiStatus[] = [];
     client.onStatus((status) => events.push(status));
-    await expect(client.beatmap(md5(3))).rejects.toMatchObject({ code: 'API_UNAUTHORIZED' });
+    await expect(client.beatmap(md5(2))).rejects.toMatchObject({
+      code: 'API_ERROR',
+      message: 'The osu! website answered with an error (HTTP 401).',
+    });
+    expect(website.tokens).toBe(2);
+    expect((await client.status()).state).toBe('connected');
+    expect(events.map((event) => event.state)).not.toContain('invalidCredentials');
+    // Other requests still go out.
+    website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
+    expect(await client.beatmap(md5(3))).not.toBeNull();
+  });
+
+  it('marks the credentials refused when the token request after a 401 is refused', async () => {
+    const { client, website } = connected();
+    await client.beatmap(md5(1));
+    website.on('GET /beatmaps/lookup', { status: 401 });
+    website.on('POST /oauth/token', { status: 401, json: { error: 'invalid_client' } });
+    await expect(client.beatmap(md5(2))).rejects.toMatchObject({ code: 'API_UNAUTHORIZED' });
     expect((await client.status()).state).toBe('invalidCredentials');
-    expect(events.at(-1)?.state).toBe('invalidCredentials');
   });
 
   it('stops asking once the credentials are refused, until tested again', async () => {

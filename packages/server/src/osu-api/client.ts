@@ -7,7 +7,7 @@
  * the application's own types (`OsuBeatmap`, `OsuScore`, `OsuUser`, … in `@ord/core`).
  *
  * Errors are `OrdError`s with the codes of the `osuApi.*` channels: API_NOT_CONFIGURED,
- * API_UNAUTHORIZED (a 401 or a refused token: the status becomes `invalidCredentials`),
+ * API_UNAUTHORIZED (a refused token request: the status becomes `invalidCredentials`),
  * API_UNREACHABLE (network errors and timeouts: 20 s per request), API_RATE_LIMITED, API_ERROR
  * (other HTTP errors), NOT_FOUND (404), REPLAY_UNAVAILABLE. Messages never contain the secret,
  * the token or the URL's query.
@@ -516,7 +516,8 @@ export class OsuApiClient implements OsuApiService {
 
   /**
    * A GET of an API path with the token; null for a 404. A 401 drops the token and tries once
-   * more with a new one; a second refusal marks the credentials refused.
+   * more with a new one; a second refusal fails with API_ERROR and leaves the status alone (only
+   * a refused token request marks the credentials refused).
    */
   private async get(
     path: string,
@@ -543,9 +544,10 @@ export class OsuApiClient implements OsuApiService {
       if (response.status === 401) {
         if (this.token?.value === token) this.token = null;
         if (attempt === 0) continue;
+        // The website has just granted a token, so the credentials are good: the refusal is this
+        // endpoint's, and must not lock every other request out as refused credentials would.
         this.log(`osu! API: ${label} was refused (HTTP 401).`);
-        this.setContact('invalidCredentials');
-        throw unauthorized();
+        throw httpError(401);
       }
       if (response.status === 404) return null;
       this.check(response, label);
