@@ -271,6 +271,16 @@ export type ProgramFrame =
   | { kind: 'card'; time: number; skippedFrom: number; skippedTo: number; progress: number }
   /** The failure effect at `progress`, over the play frozen (or slowing) at the fail. */
   | { kind: 'failEffect'; style: FailureStyle; at: number; progress: number };
+/** After a cut, the HUD's numbers run to their new values over this long (video ms). */
+const HUD_CARRY_AFTER_CUT_MS = 450;
+/** A hidden HUD fades back in over this long after a transition, and out over at most this long in one (video ms). */
+const HUD_FADE_MS = 300;
+/**
+ * The ghost frames of a fast-forward are as far apart as the beatmap time this many video ms of
+ * it cover, and at most `MAX_GHOST_STEP_MS` beatmap ms.
+ */
+const GHOST_STEP_VIDEO_MS = 9;
+const MAX_GHOST_STEP_MS = 180;
 
 /**
  * Builds the time line: the enabled intro scenes (player card, then beatmap card), the kept
@@ -283,9 +293,66 @@ export type ProgramFrame =
  * segments, lengths out of range).
  */
 export function buildProgram(settings: ProgramSettings, play: PlayExtent): ProgramTimeline {
-  void settings;
-  void play;
-  throw new Error('not implemented');
+  checkPlay(play);
+  checkSettings(settings);
+  const rate = play.clockRate;
+  const clips: ProgramClip[] = [];
+  let at = 0;
+  const scene = (kind: SceneKind, duration: number): void => {
+    clips.push({ kind: 'scene', scene: kind, start: at, duration });
+    at += duration;
+  };
+  const { intro, outro, failure } = settings;
+  if (intro.playerCard.enabled) scene('playerCard', intro.playerCard.durationMs);
+  if (intro.beatmapCard.enabled) scene('beatmapCard', intro.beatmapCard.durationMs);
+
+  const kept = keptParts(settings.segments, play);
+  kept.forEach((part, i) => {
+    const before = kept[i - 1];
+    if (before) {
+      const transition = settings.segments[before.segment]?.transition ?? DEFAULT_TRANSITION;
+      const { kind, duration } = transitionLength(transition, before, part, rate);
+      clips.push({
+        kind: 'transition',
+        transition: kind,
+        start: at,
+        duration,
+        from: before.end,
+        to: part.start,
+        settings: { ...transition },
+      });
+      at += duration;
+    }
+    const duration = (part.end - part.start) / rate;
+    clips.push({
+      kind: 'gameplay',
+      start: at,
+      duration,
+      from: part.start,
+      to: part.end,
+      segment: part.segment,
+    });
+    at += duration;
+  });
+
+  const last = kept[kept.length - 1];
+  const fail = play.failTime;
+  const failsInLast = last !== undefined && fail !== null && fail > last.start && fail <= last.end;
+  if (failsInLast) {
+    clips.push({
+      kind: 'failEffect',
+      style: failure.style,
+      start: at,
+      duration: failure.effectMs,
+      at: fail,
+    });
+    at += failure.effectMs;
+    if (failure.showCard) scene('failCard', failure.cardMs);
+  }
+  if (outro.results.enabled && (!failsInLast || failure.continueToOutro)) {
+    scene('results', outro.results.durationMs);
+  }
+  return { clips, durationMs: at, play: { ...play }, hudContinuity: settings.hudContinuity };
 }
 
 /**
@@ -299,15 +366,263 @@ export function programFrameAt(
   videoMs: number,
   clip?: number,
 ): ProgramFrame {
-  void timeline;
-  void videoMs;
-  void clip;
-  throw new Error('not implemented');
+  const time = clip === undefined ? clampTo(videoMs, 0, timeline.durationMs) : videoMs;
+  const index = clip ?? clipIndexAt(timeline, time);
+  const current = timeline.clips[index];
+  if (current === undefined) throw new RangeError(`No clip ${index} in the time line`);
+  const x = time - current.start;
+  switch (current.kind) {
+    case 'scene':
+      return {
+        kind: 'scene',
+        scene: current.scene,
+        sceneTime: x,
+        sceneDuration: current.duration,
+      };
+    case 'failEffect':
+      return {
+        kind: 'failEffect',
+        style: current.style,
+        at: current.at,
+        progress: fraction(x, current.duration),
+      };
+    case 'gameplay':
+      return {
+        kind: 'gameplay',
+        time: current.from + x * timeline.play.clockRate,
+        hud: hudAfter(timeline, timeline.clips[index - 1], x),
+      };
+    case 'transition':
+      return transitionFrame(timeline, current, x);
+  }
 }
 
 /** Index of the clip that video time `videoMs` falls in (the last clip at and after the end). */
 export function clipIndexAt(timeline: ProgramTimeline, videoMs: number): number {
-  void timeline;
-  void videoMs;
-  throw new Error('not implemented');
+  const { clips } = timeline;
+  if (clips.length === 0) throw new RangeError('The time line has no clips');
+  if (videoMs >= timeline.durationMs) return clips.length - 1;
+  if (!(videoMs > 0)) return clips.findIndex((clip) => clip.duration > 0);
+  // The last clip starting at or before `videoMs`: of a cut (no length) and the clip after it,
+  // which start together, that is the one after it.
+  let low = 0;
+  let high = clips.length - 1;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (clips[middle]!.start <= videoMs) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+// ---- Building -----------------------------------------------------------------------------
+
+/** A kept part of the play, beatmap ms, and the index of its segment in the settings. */
+interface Part {
+  start: number;
+  end: number;
+  segment: number;
+}
+
+/**
+ * The segments clamped to the play (and to its fail), without those left with nothing; the
+ * whole play when there are none (or none of them reaches into the play).
+ */
+function keptParts(segments: readonly Segment[], play: PlayExtent): Part[] {
+  const end = play.failTime === null ? play.end : Math.min(play.end, play.failTime);
+  const parts: Part[] = [];
+  segments.forEach((segment, index) => {
+    const from = Math.max(play.start, segment.start);
+    const to = Math.min(end, segment.end);
+    if (to > from) parts.push({ start: from, end: to, segment: index });
+  });
+  return parts.length > 0 ? parts : [{ start: play.start, end, segment: 0 }];
+}
+
+/** What a transition between `before` and `after` plays, and for how long (video ms). */
+function transitionLength(
+  transition: Transition,
+  before: Part,
+  after: Part,
+  rate: number,
+): { kind: TransitionKind; duration: number } {
+  switch (transition.kind) {
+    case 'cut':
+      return { kind: 'cut', duration: 0 };
+    case 'fade':
+      return { kind: 'fade', duration: transition.fadeMs };
+    case 'crossfade': {
+      const shorter = Math.min(before.end - before.start, after.end - after.start) / rate;
+      return { kind: 'crossfade', duration: Math.min(transition.crossfadeMs, shorter) };
+    }
+    case 'fastForward': {
+      const gap = (after.start - before.end) / rate;
+      if (gap < MIN_FAST_FORWARD_GAP_MS) return { kind: 'cut', duration: 0 };
+      return {
+        kind: 'fastForward',
+        duration: Math.max(MIN_FAST_FORWARD_MS, gap / transition.speed),
+      };
+    }
+    case 'card':
+      return { kind: 'card', duration: transition.cardMs };
+  }
+}
+
+function checkPlay(play: PlayExtent): void {
+  if (!Number.isFinite(play.start) || !Number.isFinite(play.end) || !(play.end > play.start)) {
+    throw new RangeError('The play must end after it starts');
+  }
+  if (!(play.clockRate > 0) || !Number.isFinite(play.clockRate)) {
+    throw new RangeError('The clock rate must be a positive number');
+  }
+  if (play.failTime !== null && !Number.isFinite(play.failTime)) {
+    throw new RangeError('The fail time must be a number');
+  }
+}
+
+function checkRange(value: number, limits: { min: number; max: number }, name: string): void {
+  if (!(value >= limits.min && value <= limits.max)) {
+    throw new RangeError(`${name} must be ${limits.min}–${limits.max} ms`);
+  }
+}
+
+function checkSettings(settings: ProgramSettings): void {
+  let previousEnd = Number.NEGATIVE_INFINITY;
+  settings.segments.forEach((segment, index) => {
+    const name = `Segment ${index}`;
+    if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end)) {
+      throw new RangeError(`${name} must have a start and an end`);
+    }
+    if (segment.end - segment.start < MIN_SEGMENT_MS) {
+      throw new RangeError(`${name} must be at least ${MIN_SEGMENT_MS} ms long`);
+    }
+    if (segment.start < previousEnd) {
+      throw new RangeError(`${name} must start after the segment before it`);
+    }
+    previousEnd = segment.end;
+    const transition = segment.transition;
+    if (!TRANSITION_KINDS.includes(transition.kind)) {
+      throw new RangeError(`${name} has an unknown transition`);
+    }
+    for (const key of ['fadeMs', 'crossfadeMs', 'cardMs'] as const) {
+      checkRange(transition[key], TRANSITION_LIMITS[key], `${name}'s ${key}`);
+    }
+    if (!FAST_FORWARD_SPEEDS.includes(transition.speed)) {
+      throw new RangeError(`${name}'s fast-forward speed must be one of ${FAST_FORWARD_SPEEDS}`);
+    }
+  });
+  if (!HUD_CONTINUITY.includes(settings.hudContinuity)) {
+    throw new RangeError('Unknown HUD continuity');
+  }
+  const { intro, outro, failure } = settings;
+  checkRange(intro.playerCard.durationMs, SCENE_DURATION_LIMITS, 'The player card');
+  checkRange(intro.beatmapCard.durationMs, SCENE_DURATION_LIMITS, 'The beatmap card');
+  checkRange(outro.results.durationMs, SCENE_DURATION_LIMITS, 'The results');
+  if (!FAILURE_STYLES.includes(failure.style)) throw new RangeError('Unknown failure style');
+  checkRange(failure.effectMs, FAILURE_LIMITS.effectMs, 'The failure effect');
+  checkRange(failure.cardMs, FAILURE_LIMITS.cardMs, 'The failure card');
+}
+
+// ---- Frames -------------------------------------------------------------------------------
+
+type TransitionClip = Extract<ProgramClip, { kind: 'transition' }>;
+
+const FULL_HUD: Readonly<HudBlend> = Object.freeze({ opacity: 1, carry: null });
+
+function clampTo(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** How far `x` is through `duration`, 0–1 (1 for a clip without length). */
+function fraction(x: number, duration: number): number {
+  return duration > 0 ? clampTo(x / duration, 0, 1) : 1;
+}
+
+/** Eases in and out (quadratic), 0–1 to 0–1. */
+function ease(u: number): number {
+  return u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+}
+
+/** The HUD `x` video ms into a gameplay clip, after the clip `before` it. */
+function hudAfter(timeline: ProgramTimeline, before: ProgramClip | undefined, x: number): HudBlend {
+  if (before?.kind !== 'transition') return { ...FULL_HUD };
+  if (timeline.hudContinuity === 'hide') {
+    return { opacity: fraction(x, HUD_FADE_MS), carry: null };
+  }
+  // After a transition with a length, the numbers have already run to their new values.
+  if (before.duration > 0 || x >= HUD_CARRY_AFTER_CUT_MS) return { ...FULL_HUD };
+  return {
+    opacity: 1,
+    carry: { from: before.from, amount: ease(fraction(x, HUD_CARRY_AFTER_CUT_MS)) },
+  };
+}
+
+/** The HUD `x` video ms into a fade or crossfade, whose numbers run from the end of the segment before by `amount`. */
+function hudDuring(
+  timeline: ProgramTimeline,
+  clip: TransitionClip,
+  x: number,
+  amount: number,
+): HudBlend {
+  if (timeline.hudContinuity === 'hide') {
+    return { opacity: 1 - fraction(x, Math.min(HUD_FADE_MS, clip.duration / 2)), carry: null };
+  }
+  return { opacity: 1, carry: { from: clip.from, amount } };
+}
+
+function transitionFrame(timeline: ProgramTimeline, clip: TransitionClip, x: number): ProgramFrame {
+  const { play } = timeline;
+  const rate = play.clockRate;
+  const inPlay = (time: number): number => clampTo(time, play.start, play.end);
+  const d = clip.duration;
+  const u = fraction(x, d);
+  switch (clip.transition) {
+    case 'cut':
+      // No length: only read when asked for by index; it shows the start of the next segment.
+      return { kind: 'gameplay', time: clip.to + x * rate, hud: hudAfter(timeline, clip, x) };
+    case 'fade': {
+      const half = d / 2;
+      if (x < half) {
+        return {
+          kind: 'fade',
+          time: inPlay(clip.from + x * rate),
+          black: fraction(x, half),
+          hud: hudDuring(timeline, clip, x, 0),
+        };
+      }
+      return {
+        kind: 'fade',
+        time: inPlay(clip.to - (d - x) * rate),
+        black: fraction(d - x, half),
+        hud: hudDuring(timeline, clip, x, ease(fraction(x - half, half))),
+      };
+    }
+    case 'crossfade':
+      return {
+        kind: 'crossfade',
+        from: inPlay(clip.from + x * rate),
+        to: inPlay(clip.to - (d - x) * rate),
+        mix: ease(u),
+        hud: hudDuring(timeline, clip, x, ease(u)),
+      };
+    case 'fastForward': {
+      const covered = clip.to - clip.from;
+      const perVideoMs = d > 0 ? covered / d : 0;
+      return {
+        kind: 'fastForward',
+        time: inPlay(clip.from + x * perVideoMs),
+        speed: clip.settings.speed,
+        ghostStep: Math.min(MAX_GHOST_STEP_MS, perVideoMs * GHOST_STEP_VIDEO_MS),
+        progress: u,
+      };
+    }
+    case 'card':
+      return {
+        kind: 'card',
+        time: clip.to,
+        skippedFrom: clip.from,
+        skippedTo: clip.to,
+        progress: u,
+      };
+  }
 }
