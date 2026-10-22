@@ -1,4 +1,7 @@
-/** Type guards for checking JSON read back from files this application wrote (and may find damaged). */
+/**
+ * Type guards for checking JSON this application did not just build: files it wrote earlier (and
+ * may find damaged) and messages from its helper.
+ */
 
 /** A plain object (not null, not an array). */
 export function isRecord(value: unknown): value is Record<string, unknown> {

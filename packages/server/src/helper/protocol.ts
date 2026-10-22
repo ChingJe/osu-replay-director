@@ -8,6 +8,8 @@
  * are handled one at a time in the order they arrive. Standard error carries diagnostics only.
  */
 
+import { isRecord } from '../json-guards.ts';
+
 /** Raised whenever the shape of an existing method changes; new methods may be added freely. */
 export const HELPER_PROTOCOL_VERSION = 1;
 
@@ -124,10 +126,6 @@ export interface HelperNotification {
 
 export type HelperMessage = HelperResponse | HelperNotification;
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isRequestId(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
@@ -143,12 +141,12 @@ export function parseHelperMessage(line: string): HelperMessage | null {
   } catch {
     return null;
   }
-  if (!isObject(value)) return null;
+  if (!isRecord(value)) return null;
   if ('id' in value) {
     if (!isRequestId(value.id)) return null;
     if ('result' in value) return { id: value.id, result: value.result };
     const error = value.error;
-    if (!isObject(error)) return null;
+    if (!isRecord(error)) return null;
     if (typeof error.code !== 'string' || typeof error.message !== 'string') return null;
     // A code this version does not know (a newer helper) is treated as an internal error.
     const code = HELPER_ERROR_CODES.has(error.code) ? (error.code as HelperErrorCode) : 'INTERNAL';
@@ -156,7 +154,7 @@ export function parseHelperMessage(line: string): HelperMessage | null {
     if ('data' in error) body.data = error.data;
     return { id: value.id, error: body };
   }
-  if (value.method !== 'progress' || !isObject(value.params)) return null;
+  if (value.method !== 'progress' || !isRecord(value.params)) return null;
   const { requestId, done, total, phase } = value.params;
   if (!isRequestId(requestId) || typeof phase !== 'string') return null;
   if (typeof done !== 'number' || typeof total !== 'number') return null;
