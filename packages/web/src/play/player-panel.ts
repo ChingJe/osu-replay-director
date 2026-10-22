@@ -1,8 +1,9 @@
 /**
- * The control bar of the player: the timeline's markers (`TimelineMarkersView`),
- * the timeline (object density, breaks, the part played, the playhead) and the transport row (±5 s, play / pause,
- * frame steps, the time, the playback speed, the volume, and the toggle that hides the
- * HUD). The DOM only: what the controls do is the owner's (`PlayerHandlers`).
+ * The control bar of the player: the timeline's markers (`TimelineMarkersView`), the
+ * timeline (object density, breaks, the part played, the playhead) and the transport row
+ * (±5 s, play / pause, frame steps, the time, the playback speed, the volume, the toggle that
+ * hides the HUD, and fullscreen). The DOM only: what the controls do is the owner's
+ * (`PlayerHandlers`).
  */
 
 import { el } from '../dom.ts';
@@ -31,6 +32,7 @@ export interface PlayerHandlers extends ScrubHandlers {
   seekTo(time: number): void;
   /** Jumps to the next (1) or previous (-1) marker (the jump buttons). */
   jumpToMarker(direction: 1 | -1): void;
+  toggleFullscreen(): void;
 }
 
 export interface PlayerPanelConfig {
@@ -59,6 +61,7 @@ export class PlayerPanel {
   private readonly playButton: HTMLButtonElement;
   private readonly frameButtons: HTMLButtonElement[];
   private readonly hideButton: HTMLButtonElement;
+  private readonly fullscreenButton: HTMLButtonElement;
   private readonly speedSelect: Select<string>;
   private readonly volumeControl: VolumeControl;
   private readonly markers: TimelineMarkersView;
@@ -204,6 +207,10 @@ export class PlayerPanel {
       [icon('eye-off'), 'Hide UI'],
     );
     this.hideButton.addEventListener('click', () => handlers.toggleHud());
+    this.fullscreenButton = button('fullscreen', 'Fullscreen', 'F', 'maximize', () =>
+      handlers.toggleFullscreen(),
+    );
+    this.fullscreenButton.setAttribute('aria-pressed', 'false');
 
     this.element = el('div', { class: 'player-ctl', attrs: { 'data-player': 'controls' } }, [
       this.markers.bar,
@@ -224,6 +231,7 @@ export class PlayerPanel {
         this.volumeControl.element,
         el('span', { class: 'toolbar__spacer' }),
         this.hideButton,
+        this.fullscreenButton,
       ]),
     ]);
 
@@ -294,6 +302,15 @@ export class PlayerPanel {
 
   setHudHidden(hidden: boolean): void {
     this.hideButton.setAttribute('aria-pressed', String(hidden));
+  }
+
+  /** Shows whether the window is in fullscreen. */
+  setFullscreen(on: boolean): void {
+    const label = on ? 'Exit fullscreen' : 'Fullscreen';
+    this.fullscreenButton.setAttribute('aria-pressed', String(on));
+    this.fullscreenButton.setAttribute('aria-label', label);
+    this.fullscreenButton.dataset.tip = label;
+    this.fullscreenButton.replaceChildren(icon(on ? 'minimize' : 'maximize'));
   }
 
   private setPlaying(playing: boolean): void {

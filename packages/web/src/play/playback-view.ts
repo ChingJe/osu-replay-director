@@ -104,6 +104,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     output,
     toast: (message, kind) => showToast(message, kind),
     exit: () => exit(),
+    toggleFullscreen: () => toggleFullscreen(),
   });
   const wake = (): void => controller.wake();
 
@@ -136,6 +137,20 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     options.onExit();
   }
 
+  /**
+   * Fullscreen is the whole page (the bars included), so that the tooltips, menus and toasts,
+   * which live at the end of the page, still show.
+   */
+  function toggleFullscreen(): void {
+    const request = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+    request.catch((error: unknown) => {
+      console.warn('Fullscreen could not be changed:', error);
+      showToast('Fullscreen is not available here.', 'warning');
+    });
+  }
+
   function setState(state: 'loading' | 'ready' | 'error'): void {
     screen.dataset.state = state;
   }
@@ -149,6 +164,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       const action = playerKey(event);
       if (action === null) return;
       event.preventDefault();
+      // In fullscreen, Esc only leaves fullscreen (as it does everywhere).
+      if (action.type === 'back' && document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => {});
+        return;
+      }
       controller.run(action);
     },
     listen,
@@ -175,6 +195,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     listen,
   );
   window.addEventListener('focus', () => controller.cameBack(), listen);
+  document.addEventListener(
+    'fullscreenchange',
+    () => loaded?.panel.setFullscreen(document.fullscreenElement !== null),
+    listen,
+  );
   // A file dropped here is not an import; without this the page would open it.
   for (const type of ['dragover', 'drop'] as const) {
     window.addEventListener(type, (event) => event.preventDefault(), listen);
@@ -226,6 +251,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
           options.onVolumeChange(next);
         },
         toggleHud: () => controller.toggleHud(),
+        toggleFullscreen: () => toggleFullscreen(),
         seekTo: (time) => controller.seekTo(time),
         jumpToMarker: (direction) => controller.jumpToMarker(direction),
       },
@@ -339,6 +365,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
         ),
       );
       bottom.replaceChildren(result.panel.element);
+      result.panel.setFullscreen(document.fullscreenElement !== null);
       if (result.auto) {
         top.append(...result.auto.options.controls);
         screen.append(result.auto.options.host);
@@ -372,6 +399,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     lifetime.abort();
     resizeObserver.disconnect();
     setToastSlot(null);
+    // The library is not shown in fullscreen.
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     if (loaded && live) release(loaded, live);
     loaded = null;
     music.dispose();

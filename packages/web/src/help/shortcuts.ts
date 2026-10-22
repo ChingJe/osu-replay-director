@@ -66,6 +66,7 @@ export type PlayerAction =
   | { readonly type: 'speed'; readonly speed: number }
   | { readonly type: 'toggleHud' }
   | { readonly type: 'marker'; readonly direction: 1 | -1 }
+  | { readonly type: 'fullscreen' }
   | { readonly type: 'back' };
 
 const key = (code: string, shift: boolean | null = false): KeyChord => ({ code, shift });
@@ -154,7 +155,11 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
       ],
       text: 'Next / previous timeline marker of the kinds shown',
     },
-    { bindings: [bind(key('Escape', null), { type: 'back' })], text: 'Back to the library' },
+    { bindings: [bind(key('KeyF'), { type: 'fullscreen' })], text: 'Fullscreen on / off' },
+    {
+      bindings: [bind(key('Escape', null), { type: 'back' })],
+      text: 'Back to the library (in fullscreen: leave fullscreen)',
+    },
   ],
 };
 

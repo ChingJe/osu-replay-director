@@ -1,8 +1,8 @@
 /**
  * What the player does, apart from its DOM: the commands of the control bar and the keyboard
- * (play and pause, jumps and frame steps, marker jumps, speed, the HUD), dragging the timeline, swapping in a
- * new session when Auto is generated again, and the frame loop that advances the session and
- * stops drawing once a paused picture has settled. The playback screen (`playback-view.ts`)
+ * (play and pause, jumps and frame steps, marker jumps, speed, the HUD, fullscreen), dragging
+ * the timeline, swapping in a new session when Auto is generated again, and the frame loop
+ * that advances the session and stops drawing once a paused picture has settled. The playback screen (`playback-view.ts`)
  * builds the page, hands the controller the loaded playback and forwards input to it.
  */
 
@@ -100,6 +100,8 @@ export interface PlaybackControllerConfig {
   toast(message: string, kind?: ToastKind): void;
   /** Leaves the playback (Esc). */
   exit(): void;
+  /** Turns fullscreen on or off (F). */
+  toggleFullscreen?(): void;
   readonly scheduler?: FrameScheduler;
 }
 
@@ -206,6 +208,9 @@ export class PlaybackController<
         return;
       case 'marker':
         this.jumpToMarker(action.direction);
+        return;
+      case 'fullscreen':
+        this.config.toggleFullscreen?.();
         return;
       case 'back':
         this.config.exit();

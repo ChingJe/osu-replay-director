@@ -120,6 +120,7 @@ describe('the shortcut tables', () => {
       ['1 – 6'],
       ['H'],
       ['N', 'Shift+N'],
+      ['F'],
       ['Esc'],
     ]);
     expect(labels(LIBRARY_SHORTCUTS)).toEqual([['↑', '↓'], ['Space'], ['Enter']]);
