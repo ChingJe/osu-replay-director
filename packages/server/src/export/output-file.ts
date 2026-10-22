@@ -69,7 +69,11 @@ export class OutputFile {
   private readonly name: string;
   private base: string;
   private attempt: number;
-  private handle: FileHandle | null = null;
+  /**
+   * The open `.part` file, opened on the first write. The promise is kept (not the handle) so
+   * that writes made while it opens, and a close meanwhile, all share the one handle.
+   */
+  private opening: Promise<FileHandle> | null = null;
   /** Set once finished or aborted: no more writes. */
   private ended = false;
 
@@ -109,15 +113,13 @@ export class OutputFile {
   async writeAt(position: number, data: Uint8Array): Promise<void> {
     if (this.ended) throw new Error('The output file is closed.');
     // Opened on the first write only: an ffmpeg export never writes here, ffmpeg does.
-    this.handle ??= await open(this.partPath, 'r+');
+    this.opening ??= open(this.partPath, 'r+');
+    const handle = await this.opening;
+    // Finished or aborted while it opened: the handle is closed by then.
+    if (this.ended) throw new Error('The output file is closed.');
     let written = 0;
     while (written < data.length) {
-      const result = await this.handle.write(
-        data,
-        written,
-        data.length - written,
-        position + written,
-      );
+      const result = await handle.write(data, written, data.length - written, position + written);
       written += result.bytesWritten;
     }
   }
@@ -152,8 +154,11 @@ export class OutputFile {
   }
 
   private async closeHandle(): Promise<void> {
-    const handle = this.handle;
-    this.handle = null;
+    const opening = this.opening;
+    this.opening = null;
+    if (!opening) return;
+    // A file that could not be opened needs no closing; that write already failed.
+    const handle = await opening.catch(() => null);
     await handle?.close();
   }
 }

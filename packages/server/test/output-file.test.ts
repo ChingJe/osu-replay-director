@@ -1,13 +1,39 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OutputFile } from '../src/export/output-file.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+/** The files opened for writing (`r+`), whether each was closed, and a wait before opening. */
+const opened = vi.hoisted(() => ({
+  handles: [] as Array<{ closed: boolean }>,
+  wait: null as Promise<void> | null,
+}));
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  const open: typeof actual.open = async (file, flags, mode) => {
+    if (flags !== 'r+') return actual.open(file, flags, mode);
+    if (opened.wait) await opened.wait;
+    const handle = await actual.open(file, flags, mode);
+    const record = { closed: false };
+    opened.handles.push(record);
+    const close = handle.close.bind(handle);
+    handle.close = async () => {
+      record.closed = true;
+      await close();
+    };
+    return handle;
+  };
+  return { ...actual, open, default: { ...actual, open } };
+});
 
 let root: string;
 
 beforeEach(async () => {
   root = await makeTempRoot();
+  opened.handles = [];
+  opened.wait = null;
 });
 
 afterEach(async () => {
@@ -76,5 +102,36 @@ describe('OutputFile', () => {
     expect(await sorted(root)).toEqual([]);
     await expect(file.writeAt(0, new Uint8Array(1))).rejects.toThrow();
     await expect(file.finish()).rejects.toThrow();
+  });
+
+  it('opens the .part file once for writes made together, and closes it', async () => {
+    const file = await OutputFile.create(root, 'together');
+    await Promise.all([
+      file.writeAt(0, new Uint8Array([1, 2])),
+      file.writeAt(2, new Uint8Array([3])),
+      file.writeAt(3, new Uint8Array([4])),
+    ]);
+    expect(opened.handles).toHaveLength(1);
+    expect(await file.finish()).toBe(4);
+    expect(opened.handles).toEqual([{ closed: true }]);
+    expect([...(await readFile(path.join(root, 'together.mp4')))]).toEqual([1, 2, 3, 4]);
+  });
+
+  it('closes a file still opening when aborted', async () => {
+    let release = () => {};
+    opened.wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const file = await OutputFile.create(root, 'early');
+    const write = file.writeAt(0, new Uint8Array(4)).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    const aborted = file.abort();
+    release();
+    await aborted;
+    expect(await write).toBeInstanceOf(Error);
+    expect(opened.handles).toEqual([{ closed: true }]);
+    expect(await sorted(root)).toEqual([]);
   });
 });
