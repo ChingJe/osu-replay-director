@@ -10,11 +10,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@ord/builtin-skin": "*",
     "@ord/core": "*",
     "@ord/server": "*"
   },
   "devDependencies": {
+    "@ord/builtin-skin": "*",
     "electron": "44.5.1",
     "esbuild": "0.28.2"
   }
