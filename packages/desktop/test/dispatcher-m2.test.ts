@@ -164,7 +164,8 @@ function setup() {
     executable: async () => '/usr/bin/ffmpeg',
   };
   const context = {
-    library: {} as LibraryService,
+    // Empty: a replay download looks for the score in the library before asking the API.
+    library: { listReplays: async () => [] } as unknown as LibraryService,
     performance: {} as PerformanceRequests,
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: async () => [],
