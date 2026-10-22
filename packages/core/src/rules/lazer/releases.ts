@@ -102,8 +102,8 @@ export function lazerRelease(hints: ReleaseHints, scoreVersion?: number): number
  * null when the version tells nothing the current rules do not assume.
  * Versions before 30000016 were written before mid-2024, long before
  * release 2025.530.0; how long before is not known, so such a play is
- * taken as from just before then, after release 2024.519.0 (whose
- * rounding differs by a point at most). Version 30000016 was written from
+ * taken as from 2024-06-27 (`SCORE_VERSION_16_BY`), after release
+ * 2024.519.0 (whose rounding differs by a point at most). Version 30000016 was written from
  * mid-2024 until months after release 2026.620.0; such a play is taken as
  * from just before that release, which most of that time was, with the
  * judging at recorded frames of release 2025.530.0, the hit windows and
