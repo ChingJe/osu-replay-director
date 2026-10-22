@@ -54,7 +54,13 @@ function withLock(update: () => void): void {
       mkdirSync(LOCK_DIR);
       break;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || Date.now() > deadline) throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      if (Date.now() > deadline) {
+        throw new Error(
+          `The digest file is still locked after 60 s: ${LOCK_DIR} exists. If no digest update ` +
+            'is running (an earlier one may have been killed), delete that folder and run again.',
+        );
+      }
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
     }
   }
