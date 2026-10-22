@@ -1,7 +1,7 @@
 // End-to-end checks of the local osu! installations on the library screen,
 // with fake stable and lazer folders (and a fake helper for lazer): both
 // sources listed, the same set merged into one row with a faint second
-// label, the source chips, the scan line during a rescan, the osu! folders
+// label, the sources in the filter panel, the scan line during a rescan, the osu! folders
 // dialog, playing a beatmap with Auto and a replay from each source (to the
 // counts of its header), and the welcome when no osu! is found. The fake
 // folders must be unchanged afterwards.
@@ -61,6 +61,29 @@ async function expectReplayEnd(page: Page): Promise<void> {
   expect(end.maxCombo).toBe(maxCombo);
 }
 
+/** Turns the source `source` on or off in the filter panel (opened and closed around it). */
+async function toggleSource(page: Page, source: string): Promise<void> {
+  await page.click('#filter-button');
+  await page.click(`#filter-panel [data-source-chip="${source}"]`);
+  await page.click('#filter-button');
+  await page.waitForSelector('#filter-panel', { state: 'hidden' });
+}
+
+/** How many replays the replays tab lists, and how many of them have no beatmap. */
+async function replaysTab(page: Page): Promise<{ count: string | null; unknown: number }> {
+  await page.click('[data-tab="replays"]');
+  const count = await page.getAttribute('#replay-table', 'data-count');
+  const unknown = await page.locator('#replay-table [data-unknown]').count();
+  await page.click('[data-tab="beatmaps"]');
+  return { count, unknown };
+}
+
+/** Selects the set `setId` and plays its (only) difficulty with Auto. */
+async function playSet(page: Page, setId: string): Promise<void> {
+  await page.click(`#beatmap-sets [data-set-id="${setId}"]`);
+  await page.dblclick(`#detail [data-set="${setId}"][data-difficulty]`);
+}
+
 async function backToLibrary(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
   await page.waitForSelector('#beatmap-sets[data-state="ready"] [data-set-id]');
@@ -95,30 +118,29 @@ describe('local osu! stable, on every platform', () => {
     await launched?.close();
   });
 
-  it('lists the stable set and the replay without a beatmap, filtered by the chips', async () => {
+  it('lists the stable set and the replay without a beatmap, filtered by source', async () => {
     await page.waitForSelector(`[data-set-id="${STABLE_SET}"]`, { timeout: 60_000 });
     await waitForScans(page);
     const count = () => page.getAttribute('#beatmap-sets', 'data-count');
     expect(await count()).toBe('1');
-    expect(await page.isVisible('#unmatched-replays')).toBe(true);
-    await page.click('[data-source-chip="lazer"]');
+    expect(await replaysTab(page)).toEqual({ count: '2', unknown: 1 });
+    await toggleSource(page, 'lazer');
     expect(await count()).toBe('0');
-    expect(await page.$('#unmatched-replays')).toBeNull();
-    await page.click('[data-source-chip="stable"]');
+    expect(await page.textContent('#filter-chips')).toContain('Source: lazer');
+    expect(await replaysTab(page)).toEqual({ count: '0', unknown: 0 });
+    await toggleSource(page, 'stable');
     expect(await count()).toBe('1');
-    expect(await page.isVisible('#unmatched-replays')).toBe(true);
-    await page.click('[data-source-chip="stable"]');
-    await page.click('[data-source-chip="lazer"]');
+    expect(await replaysTab(page)).toEqual({ count: '2', unknown: 1 });
+    await page.click('#filter-chips [data-chip-remove="sources"]');
+    expect(await page.isHidden('#filter-chips')).toBe(true);
   });
 
   it('plays a stable beatmap with Auto and its replay', async () => {
-    await page.dblclick(`[data-set="${STABLE_SET}"][data-difficulty]`);
+    await playSet(page, STABLE_SET);
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await waitForPlayback(page, (state) => state.playing && state.time > 1200);
     await backToLibrary(page);
-    await page.click(
-      `.library-set[data-set-id="${STABLE_SET}"] [data-replay^="stable:"] [data-action="play-replay"]`,
-    );
+    await page.click(`#detail [data-replay^="stable:"] [data-action="play-replay"]`);
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await expectReplayEnd(page);
     await backToLibrary(page);
@@ -180,7 +202,8 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
       ]),
     );
     expect(rows).toHaveLength(2);
-    const chips = await page.$$eval('[data-source-chip]', (buttons) =>
+    await page.click('#filter-button');
+    const chips = await page.$$eval('#filter-panel [data-source-chip]', (buttons) =>
       buttons.map((button) => [
         button.getAttribute('data-source-chip'),
         button.querySelector('b')?.textContent,
@@ -191,32 +214,39 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
       ['lazer', '2'],
       ['imported', '0'],
     ]);
+    await page.click('#filter-button');
     // stable's replay is lazer's too: listed once, under the stable set.
-    const replays = await page.$$eval('[data-replay]', (items) =>
+    await page.click('[data-tab="replays"]');
+    await page.waitForSelector('#replay-table[data-count="2"]');
+    const replays = await page.$$eval('#replay-table [data-replay]', (items) =>
       items.map((item) => item.getAttribute('data-replay')?.split(':')[0]),
     );
     expect(replays.sort()).toEqual(['lazer', 'stable']);
+    await page.click('[data-tab="beatmaps"]');
     await shot(page, 'sources-library-1440.png');
     await page.setViewportSize({ width: 1280, height: 720 });
     await shot(page, 'sources-library-1280.png');
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  it('filters by the source chips', async () => {
+  it('filters by the sources in the filter panel', async () => {
     const count = () => page.getAttribute('#beatmap-sets', 'data-count');
-    await page.click('[data-source-chip="stable"]');
+    await page.click('#filter-button');
+    const chip = (source: string) => `#filter-panel [data-source-chip="${source}"]`;
+    await page.click(chip('stable'));
     expect(await count()).toBe('1');
-    expect(await page.getAttribute('[data-source-chip="stable"]', 'aria-pressed')).toBe('true');
+    expect(await page.getAttribute(chip('stable'), 'aria-pressed')).toBe('true');
     await shot(page, 'sources-chip-stable.png');
-    await page.click('[data-source-chip="imported"]');
+    await page.click(chip('imported'));
     expect(await count()).toBe('1');
-    await page.click('[data-source-chip="stable"]');
+    await page.click(chip('stable'));
     expect(await count()).toBe('0');
-    await page.click('[data-source-chip="lazer"]');
+    await page.click(chip('lazer'));
     expect(await count()).toBe('2');
-    await page.click('[data-source-chip="lazer"]');
-    await page.click('[data-source-chip="imported"]');
+    await page.click(chip('lazer'));
+    await page.click(chip('imported'));
     expect(await count()).toBe('2');
+    await page.click('#filter-button');
   });
 
   it('shows the scan line while rescanning, then sums it up', async () => {
@@ -280,14 +310,12 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
   });
 
   it('plays a lazer beatmap with Auto and its replay', async () => {
-    await page.dblclick(`[data-set="${LAZER_SET_ID}"][data-difficulty]`);
+    await playSet(page, LAZER_SET_ID);
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await waitForPlayback(page, (state) => state.playing && state.time > 1200);
     await shot(page, 'sources-lazer-playing.png');
     await backToLibrary(page);
-    await page.click(
-      `.library-set[data-set-id="${LAZER_SET_ID}"] [data-replay^="lazer:"] [data-action="play-replay"]`,
-    );
+    await page.click(`#detail [data-replay^="lazer:"] [data-action="play-replay"]`);
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await expectReplayEnd(page);
     await backToLibrary(page);

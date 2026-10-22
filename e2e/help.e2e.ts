@@ -42,12 +42,17 @@ afterAll(async () => {
 
 describe('the help', () => {
   it('opens the manual at the section of every "?"', async () => {
-    const names = await page.$$eval('button[data-help]', (buttons) =>
-      buttons.map((button) => button.getAttribute('data-help')!),
-    );
-    expect(names.length).toBeGreaterThan(0);
+    // Every "?" in view, each once (the replays tab's are the same topics as the beatmaps tab's).
+    const names = await page.$$eval('button[data-help]', (buttons) => [
+      ...new Set(
+        buttons
+          .filter((button) => button.getClientRects().length > 0)
+          .map((button) => button.getAttribute('data-help')!),
+      ),
+    ]);
+    expect(names).toEqual(expect.arrayContaining(['search-syntax', 'rescan', 'lock']));
     for (const name of names) {
-      await page.click(`button[data-help="${name}"]`);
+      await page.locator(`button[data-help="${name}"]`).filter({ visible: true }).first().click();
       const link = page.locator(`[data-help-manual="${name}"]`);
       await link.waitFor();
       if (name === names[0]) await shot('help-popover.png');
@@ -71,8 +76,8 @@ describe('the help', () => {
   });
 
   it('lists every topic and finds sections by their words', async () => {
-    await page.click('button[data-help="sources"]');
-    await page.click('[data-help-manual="sources"]');
+    await page.click('button[data-help="search-syntax"]');
+    await page.click('[data-help-manual="search-syntax"]');
     const sections = await page.$$eval('section[data-topic]', (elements) =>
       elements.map((element) => element.getAttribute('data-topic')),
     );
@@ -141,8 +146,8 @@ describe('the help', () => {
   });
 
   it('keeps Space and Shift+Esc in the drawer beside the player', async () => {
-    await page.click('button[data-help="sources"]');
-    await page.click('[data-help-manual="sources"]');
+    await page.click('button[data-help="search-syntax"]');
+    await page.click('[data-help-manual="search-syntax"]');
     await page.waitForSelector('[data-manual="drawer"]:not([hidden])');
     // Enter plays the selected difficulty from outside the drawer; the drawer stays open.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -155,7 +160,7 @@ describe('the help', () => {
     await waitForPlayback(page, (state) => !state.playing, 5000);
 
     // Space on a link or a section of the drawer does not play.
-    for (const target of ['.manual__toc a', 'section[data-topic="sources"]']) {
+    for (const target of ['.manual__toc a', 'section[data-topic="search-syntax"]']) {
       await page.focus(target);
       await page.keyboard.press('Space');
       await page.waitForTimeout(200);

@@ -25,7 +25,7 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** The list's scroll position, and the selected difficulty with where it shows. */
+/** The list's scroll position, and the selected set with where it shows. */
 function listState(): Promise<{
   scrollTop: number;
   selected: string | null;
@@ -33,12 +33,12 @@ function listState(): Promise<{
 }> {
   return page.evaluate(() => {
     const list = document.querySelector<HTMLElement>('#beatmap-sets')!;
-    const row = list.querySelector<HTMLElement>('[data-difficulty][aria-selected="true"]');
+    const item = list.querySelector<HTMLElement>('[data-set-id][aria-selected="true"]');
     const box = list.getBoundingClientRect();
-    const rect = row?.getBoundingClientRect();
+    const rect = item?.getBoundingClientRect();
     return {
       scrollTop: list.scrollTop,
-      selected: row?.dataset.set ?? null,
+      selected: item?.dataset.setId ?? null,
       visible: rect !== undefined && rect.top >= box.top && rect.bottom <= box.bottom,
     };
   });
@@ -67,24 +67,27 @@ describe('the library after a playback', () => {
     await answerImportDialog(launched.app, archives);
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
     await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT}"]`, { timeout: 60_000 });
   });
 
-  it('keeps the selected difficulty and the scroll position', async () => {
-    // Scrolled about halfway, a difficulty in view selected.
+  it('keeps the selected set and the scroll position', async () => {
+    // Scrolled about halfway, a set in view selected.
     await page.evaluate(() => {
       const list = document.querySelector<HTMLElement>('#beatmap-sets')!;
       list.scrollTop = (list.scrollHeight - list.clientHeight) / 2;
     });
-    const target = await page.evaluate(() => {
+    const target = await page.evaluate(async () => {
+      // The list renders the items in view on the next frame.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const list = document.querySelector<HTMLElement>('#beatmap-sets')!;
       const box = list.getBoundingClientRect();
       const middle = box.top + box.height / 2;
-      const rows = [...list.querySelectorAll<HTMLElement>('[data-difficulty]')];
-      const row = rows.find((candidate) => candidate.getBoundingClientRect().top >= middle)!;
-      return row.dataset.set!;
+      const items = [...list.querySelectorAll<HTMLElement>('[data-set-id]')];
+      const item = items.find((candidate) => candidate.getBoundingClientRect().top >= middle)!;
+      return item.dataset.setId!;
     });
-    await page.click(`[data-difficulty][data-set="${target}"]`);
+    await page.click(`#beatmap-sets [data-set-id="${target}"]`);
     const before = await listState();
     expect(before.selected).toBe(target);
     expect(before.scrollTop).toBeGreaterThan(100);
@@ -94,7 +97,7 @@ describe('the library after a playback', () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT}"]`);
     await page.waitForFunction(
-      () => document.querySelector('[data-difficulty][aria-selected="true"]') !== null,
+      () => document.querySelector('#beatmap-sets [data-set-id][aria-selected="true"]') !== null,
     );
 
     const after = await listState();

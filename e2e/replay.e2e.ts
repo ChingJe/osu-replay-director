@@ -6,7 +6,7 @@
 // Flashlight is paused at a few moments for screenshots of the light, the
 // same play recorded by lazer is judged by lazer's rules with the same
 // counts, and an Autopilot replay is marked as judged approximately. A replay whose
-// beatmap is not in the library is listed with the beatmap's MD5 instead.
+// beatmap is not in the library is listed in the replays tab with the beatmap's MD5 instead.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -36,8 +36,8 @@ const AUTOPILOT = 8192;
 /** Goes back to the library and plays the `index`-th replay listed under the beatmap. */
 async function openReplay(index: number): Promise<void> {
   await page.keyboard.press('Escape');
-  await page.waitForSelector('#beatmap-sets[data-state="ready"] [data-replay]');
-  const rows = page.locator('.library-set:not(.library-unmatched) [data-replay]');
+  await page.waitForSelector('#detail [data-replay]');
+  const rows = page.locator('#detail [data-replay]');
   await rows.nth(index).locator('[data-action="play-replay"]').click();
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
 }
@@ -98,14 +98,15 @@ describe('replays', () => {
     await answerImportDialog(launched.app, Object.values(files));
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click('#import-button');
-    await page.waitForSelector('#beatmap-sets[data-count="1"] [data-replay]');
-    await page.waitForSelector('#unmatched-replays');
+    await page.click('[data-item="import-files"]');
+    await page.waitForSelector('#detail [data-replay]');
 
     const md5 = syntheticBeatmapMd5(OSU_TEXT);
-    const listed = await page.$$eval('.library-set:not(.library-unmatched) [data-replay]', (rows) =>
+    const listed = await page.$$eval('#detail [data-replay]', (rows) =>
       rows.map((row) => ({
         md5: (row as HTMLElement).dataset.beatmapMd5,
         text: row.textContent,
+        counts: (row as HTMLElement).dataset.tip,
       })),
     );
     expect(listed).toHaveLength(4);
@@ -113,28 +114,30 @@ describe('replays', () => {
     // Newest first: the synthetic replay (2026), the lazer one (2025), the FL
     // one (2021), the AP one (2020).
     expect(listed[0]?.text).toContain('Synthetic Player');
-    expect(listed[0]?.text).toContain('3 / 1 / 0 / 1');
+    expect(listed[0]?.counts).toBe('3 / 1 / 0 / 1');
     expect(listed[0]?.text).toContain('5x');
     expect(listed[2]?.text).toContain('FL');
     expect(listed[3]?.text).toContain('AP');
-
-    const unmatched = await page.$$eval('#unmatched-replays [data-replay]', (rows) =>
-      rows.map((row) => ({
-        md5: row.querySelector('[data-field="md5"]')?.textContent,
-        text: row.textContent,
-      })),
-    );
-    expect(unmatched).toHaveLength(1);
-    expect(unmatched[0]?.md5).toBe(MISSING_MD5);
-    expect(unmatched[0]?.text).toContain('Beatmap missing');
-    expect(unmatched[0]?.text).toContain('Someone - Another Song [Insane].osr');
-    expect(await page.$$('#unmatched-replays [data-action="play-replay"]')).toHaveLength(0);
     await mkdir(screenshotDir, { recursive: true });
     await page.screenshot({ path: path.join(screenshotDir, 'library-replays.png') });
+
+    // The replays tab lists all five, the one without a beatmap with its MD5.
+    await page.click('[data-tab="replays"]');
+    await page.waitForSelector('#replay-table[data-count="5"]');
+    await page.click('#replay-table [data-unknown]');
+    const panel = page.locator('#unmatched-replay');
+    expect(await panel.locator('[data-field="md5"]').textContent()).toBe(MISSING_MD5);
+    expect(await panel.textContent()).toContain('Beatmap missing');
+    expect(await panel.locator('[data-field="file"]').textContent()).toBe(
+      'Someone - Another Song [Insane].osr',
+    );
+    expect(await page.$$('#replay-panel [data-action="play-replay"]')).toHaveLength(0);
+    await page.screenshot({ path: path.join(screenshotDir, 'library-replays-tab.png') });
+    await page.click('[data-tab="beatmaps"]');
   });
 
   it('plays the replay to the end with the counts and max combo of its header', async () => {
-    await page.click('[data-replay] [data-action="play-replay"]');
+    await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     expect(await page.textContent('.playback-title')).toContain('Synthetic Player · NM');
     expect(await page.$$('.playback-notice')).toHaveLength(0);

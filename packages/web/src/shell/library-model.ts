@@ -1,43 +1,12 @@
-/** Ordering and labels of the library list, and the choice of skin. Pure. */
+/** Labels of the library screen, and the choice of skin. Pure. */
 
-import type { BeatmapSetInfo, DifficultyInfo, SkinInfo } from '@ord/core';
-
-const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
-
-/** Beatmap sets by artist, then title, then creator. */
-export function sortSets(sets: readonly BeatmapSetInfo[]): BeatmapSetInfo[] {
-  return [...sets].sort(
-    (a, b) =>
-      collator.compare(a.artist, b.artist) ||
-      collator.compare(a.title, b.title) ||
-      collator.compare(a.creator, b.creator),
-  );
-}
-
-/**
- * Difficulties from easy to hard. Star ratings are not known yet, so the
- * order is by approach rate, then overall difficulty, then object count,
- * then name.
- */
-export function sortDifficulties(difficulties: readonly DifficultyInfo[]): DifficultyInfo[] {
-  return [...difficulties].sort(
-    (a, b) =>
-      a.ar - b.ar ||
-      a.od - b.od ||
-      a.objectCount - b.objectCount ||
-      collator.compare(a.version, b.version),
-  );
-}
+import { parseLibraryId } from '@ord/core';
+import type { SkinInfo } from '@ord/core';
 
 /** `m:ss` of a length in ms. */
 export function formatLength(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-/** The secondary text of a difficulty row: length, approach rate, circle size and object count. */
-export function difficultyLabel(difficulty: DifficultyInfo): string {
-  return `${formatLength(difficulty.lengthMs)} · AR ${difficulty.ar} · CS ${difficulty.cs} · ${difficulty.objectCount} objects`;
 }
 
 /**
@@ -54,4 +23,11 @@ export function pickSkin(
     if (id !== null && skins.some((skin) => skin.id === id)) return id;
   }
   return (skins.find((skin) => skin.builtin) ?? skins[0])?.id ?? null;
+}
+
+/** A skin's name in the menu: where it comes from, when not imported. */
+export function skinLabel(skin: SkinInfo): string {
+  if (skin.builtin) return `${skin.name} (built-in)`;
+  const source = parseLibraryId(skin.id)?.source;
+  return skin.readOnly && source !== undefined ? `${skin.name} (osu! ${source})` : skin.name;
 }

@@ -1,7 +1,6 @@
 /**
  * The sources of the library on the library screen: which sources an item is
- * in, filtering by them, their counts, and the texts about reading the
- * local osu! installations. Pure.
+ * in, and the texts about reading the local osu! installations. Pure.
  */
 
 import { parseLibraryId } from '@ord/core';
@@ -38,30 +37,6 @@ export function itemSources(item: Pick<BeatmapSetInfo, 'id' | 'alsoIn'>): Librar
     if (source !== undefined && !sources.includes(source)) sources.push(source);
   }
   return sources;
-}
-
-/** The sets in any of `selected` (all of them when none is selected). */
-export function filterBySource<T extends Pick<BeatmapSetInfo, 'id' | 'alsoIn'>>(
-  items: readonly T[],
-  selected: ReadonlySet<FilterSource>,
-): T[] {
-  if (selected.size === 0) return [...items];
-  return items.filter((item) =>
-    itemSources(item).some((source) => selected.has(source as FilterSource)),
-  );
-}
-
-/** How many of `items` each source has (an item in several sources counts in each). */
-export function sourceCounts(
-  items: readonly Pick<BeatmapSetInfo, 'id' | 'alsoIn'>[],
-): Record<FilterSource, number> {
-  const counts: Record<FilterSource, number> = { stable: 0, lazer: 0, imported: 0 };
-  for (const item of items) {
-    for (const source of itemSources(item)) {
-      if (source in counts) counts[source as FilterSource]++;
-    }
-  }
-  return counts;
 }
 
 /** `1,234`. */

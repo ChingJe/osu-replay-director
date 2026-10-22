@@ -119,11 +119,12 @@ describe('the HUD widgets', () => {
     await answerImportDialog(launched.app, [set, replay]);
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click('#import-button');
-    await page.waitForSelector('#beatmap-sets[data-count="1"] [data-replay]');
+    await page.click('[data-item="import-files"]');
+    await page.waitForSelector('#detail [data-replay]');
   });
 
   it('shows the counts of the engine while the replay plays', async () => {
-    await page.click('[data-replay] [data-action="play-replay"]');
+    await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     for (const time of [1200, 2300, 3200]) {
       const state = await waitForPlayback(page, (snapshot) => snapshot.time >= time);

@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, LocalSourceStatus } from '@ord/core';
 import {
-  filterBySource,
   itemSources,
   newProblemNotices,
   scanFraction,
   scanSummary,
   scanText,
   showsOnboarding,
-  sourceCounts,
   statusText,
 } from '../src/shell/source-model.ts';
 
@@ -50,23 +48,6 @@ describe('sources of items', () => {
       'stable',
       'lazer',
     ]);
-  });
-
-  it('filters by any selected source, all of them when none is selected', () => {
-    expect(filterBySource(sets, new Set())).toEqual(sets);
-    expect(filterBySource(sets, new Set(['lazer'])).map((s) => s.id)).toEqual([
-      'stable:a',
-      'lazer:b',
-    ]);
-    expect(filterBySource(sets, new Set(['imported', 'lazer'])).map((s) => s.id)).toEqual([
-      'stable:a',
-      'lazer:b',
-      'imported:c',
-    ]);
-  });
-
-  it('counts an item in every source that holds it', () => {
-    expect(sourceCounts(sets)).toEqual({ stable: 2, lazer: 2, imported: 1 });
   });
 });
 

@@ -1,102 +1,101 @@
 /**
- * The replay rows of the library screen: the replays listed under their
- * difficulty, each with a play button, and the section of replays whose
- * beatmap is not in the library.
+ * The local replays of the selected difficulty, in the detail panel: best first, each with its
+ * grade, player, mods, accuracy, combo, misses, pp (the column shows once pp values are known),
+ * date and source, a play button and a menu (show in folder, delete).
  */
 
-import type { ReplayInfo } from '@ord/core';
 import { el } from '../dom.ts';
+import type { IndexedReplay } from '../library/library-index.ts';
+import { attachDropdown } from '../ui/dropdown.ts';
+import type { DropdownItem } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
-import { playerLabel, replayLabel, shownMods } from './replay-model.ts';
+import { failedTag, formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
+import { formatReplayDate, playerLabel } from './replay-model.ts';
 import { itemBadges } from './source-badges.ts';
 
-function modBadges(replay: ReplayInfo): HTMLElement {
-  return el(
-    'span',
-    { class: 'mods' },
-    shownMods(replay.mods).map((acronym) =>
-      el('span', { class: `mod mod--${acronym}`, text: acronym }),
-    ),
-  );
+export interface ReplayActions {
+  /** The items of a replay's "…" menu. */
+  replayMenu(replay: IndexedReplay): DropdownItem[];
 }
 
-/** The parts every replay row shows: mods, player, accuracy and counts, client, sources. */
-function replayCells(replay: ReplayInfo): HTMLElement[] {
-  return [
-    modBadges(replay),
-    el('span', { class: 'library-replay__player', text: playerLabel(replay) }),
-    el('span', { class: 'end meta num', text: replayLabel(replay) }),
-    el('span', {
-      class: 'badge',
-      text: replay.client,
-      attrs: { 'data-tip': `Recorded with osu! ${replay.client}` },
-    }),
-    ...itemBadges(replay),
-  ];
+/** A replay's "…" button. */
+export function replayMenuButton(replay: IndexedReplay, actions: ReplayActions): HTMLElement {
+  const button = el('button', {
+    class: 'icon-btn icon-btn--sm',
+    attrs: { type: 'button', 'aria-label': 'Replay actions', 'data-action': 'replay-menu' },
+  });
+  button.append(icon('ellipsis'));
+  attachDropdown(button, actions.replayMenu(replay));
+  return button;
 }
 
-/** A replay of a difficulty in the library, with a button that plays it. */
-export function replayRow(replay: ReplayInfo, onPlay: () => void): HTMLElement {
-  const play = el(
-    'button',
-    {
-      class: 'btn btn--sm',
-      attrs: { type: 'button', 'data-action': 'play-replay', 'data-tip': 'Play this replay' },
-    },
-    [icon('play', 'solid'), 'Play'],
-  );
-  play.addEventListener('click', onPlay);
-  return el(
+export function replayRows(
+  replays: readonly IndexedReplay[],
+  actions: ReplayActions,
+  onPlay: (replay: IndexedReplay) => void,
+): HTMLElement {
+  const withPp = replays.some((replay) => replay.pp !== null);
+  const head = el(
     'div',
-    {
-      class: 'row library-replay',
-      attrs: { 'data-replay': replay.id, 'data-beatmap-md5': replay.beatmapMd5 ?? '' },
-    },
-    [...replayCells(replay), play],
+    { class: 'replay-row replay-row--head', attrs: { 'aria-hidden': 'true' } },
+    [
+      el('span'),
+      el('span', { text: 'Player' }),
+      el('span', { class: 'mods', text: 'Mods' }),
+      el('span', { class: 'r', text: 'Acc' }),
+      el('span', { class: 'r combo', text: 'Combo' }),
+      el('span', { class: 'r', text: 'Miss' }),
+      withPp ? el('span', { class: 'r', text: 'pp' }) : null,
+      el('span', { class: 'date', text: 'Date' }),
+      el('span'),
+    ],
   );
-}
-
-/**
- * The replays whose beatmap is not in the library, each with the beatmap's
- * MD5 (what identifies it) and the file it was imported from, whose name
- * often says which beatmap it is. Nothing when there are none.
- */
-export function unmatchedReplaysSection(replays: readonly ReplayInfo[]): HTMLElement[] {
-  if (replays.length === 0) return [];
-  return [
-    el('div', { class: 'library-set library-unmatched', attrs: { id: 'unmatched-replays' } }, [
-      el('div', { class: 'library-set__head' }, [
-        el('span', { class: 'library-set__title', text: 'Unmatched replays' }),
-        el('span', {
-          class: 'faint',
-          text: 'Their beatmaps are not in the library. Import a beatmap to play its replays.',
-        }),
-      ]),
-      ...replays.map((replay) =>
-        el(
-          'div',
-          {
-            class: 'row library-replay',
-            attrs: { 'data-replay': replay.id, 'data-beatmap-md5': replay.beatmapMd5 ?? '' },
-          },
-          [
-            ...replayCells(replay),
-            el('div', { class: 'library-replay__missing' }, [
-              el('span', { class: 'badge badge--warning' }, [
-                icon('triangle-alert'),
-                'Beatmap missing',
-              ]),
-              el('span', { text: 'MD5' }),
-              el('span', {
-                class: 'mono',
-                text: replay.beatmapMd5 ?? 'unknown',
-                attrs: { 'data-field': 'md5' },
-              }),
-              el('span', { class: 'faint', text: `· ${replay.fileName}` }),
-            ]),
-          ],
-        ),
-      ),
-    ]),
-  ];
+  const rows = replays.map((replay) => {
+    const { info } = replay;
+    const play = el(
+      'button',
+      {
+        class: 'btn btn--sm',
+        attrs: { type: 'button', 'data-action': 'play-replay', 'data-tip': 'Play this replay' },
+      },
+      [icon('play', 'solid'), 'Play'],
+    );
+    play.addEventListener('click', (event) => {
+      event.stopPropagation();
+      onPlay(replay);
+    });
+    const { n300, n100, n50, miss } = info.counts;
+    const row = el(
+      'div',
+      {
+        class: 'replay-row',
+        attrs: {
+          'data-replay': replay.id,
+          'data-beatmap-md5': info.beatmapMd5 ?? '',
+          'data-tip': `${n300} / ${n100} / ${n50} / ${miss}`,
+        },
+      },
+      [
+        el('span', {}, [gradeBadge(replay.grade)]),
+        el('span', { class: 'replay-row__player' }, [
+          el('span', { class: 'pl', text: playerLabel(info) }),
+          failedTag(replay),
+        ]),
+        modBadges(info.mods),
+        el('span', { class: 'r', text: formatAccuracy(replay.accuracy) }),
+        el('span', { class: 'r combo', text: `${info.maxCombo.toLocaleString('en-US')}x` }),
+        el('span', { class: `r miss${miss > 0 ? ' bad' : ''}`, text: String(miss) }),
+        withPp ? el('span', { class: 'r', text: formatPp(replay.pp) }) : null,
+        el('span', { class: 'date', text: formatReplayDate(info.timestamp) }),
+        el('span', { class: 'replay-row__end' }, [
+          ...itemBadges(info),
+          play,
+          replayMenuButton(replay, actions),
+        ]),
+      ],
+    );
+    row.addEventListener('dblclick', () => onPlay(replay));
+    return row;
+  });
+  return el('div', { class: withPp ? 'replay-rows has-pp' : 'replay-rows' }, [head, ...rows]);
 }

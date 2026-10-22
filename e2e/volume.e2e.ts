@@ -47,6 +47,7 @@ describe('the volume popover', () => {
     await answerImportDialog(launched.app, [archive]);
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Enter');

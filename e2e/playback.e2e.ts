@@ -50,6 +50,7 @@ describe('Auto playback', () => {
     await answerImportDialog(launched.app, [archive]);
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
     expect(await page.getAttribute('[data-difficulty]', 'aria-selected')).toBe('true');
   });

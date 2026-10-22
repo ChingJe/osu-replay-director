@@ -33,6 +33,25 @@ function isExpectedFailure(message: ConsoleMessage): boolean {
   );
 }
 
+/** The skins in the playback options' menu, and the selected one. */
+async function skinMenu(): Promise<{ value: string | null; ids: string[]; labels: string[] }> {
+  await page.click('#settings-button');
+  await page.click('[data-item="playback-options"]');
+  await page.waitForSelector('dialog[data-dialog="playback-options"][open]');
+  const menu = await page.evaluate(() => ({
+    value: document.querySelector('[data-select="skin"] .val')?.textContent ?? null,
+    ids: [...document.querySelectorAll('[data-select="skin"] [role="option"]')].map(
+      (item) => item.getAttribute('data-value') ?? '',
+    ),
+    labels: [...document.querySelectorAll('[data-select="skin"] [role="option"]')].map(
+      (item) => item.textContent ?? '',
+    ),
+  }));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('dialog[data-dialog="playback-options"]', { state: 'detached' });
+  return menu;
+}
+
 beforeAll(async () => {
   launched = await launchApp(async (paths) => {
     // A file inside the library and a "secret" next to it that must stay unreachable.
@@ -59,12 +78,14 @@ describe('desktop app', () => {
   it('lists the (empty) library and the built-in skins, Clean selected', async () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     expect(await page.getAttribute('#beatmap-sets', 'data-count')).toBe('0');
-    expect(await page.textContent('[data-select="skin"] .val')).toBe('Clean (built-in)');
-    const skins = await page.$$eval('[data-select="skin"] [role="option"]', (items) =>
-      items.map((item) => item.getAttribute('data-value')),
+    // Nothing to play: no difficulty is shown.
+    expect(await page.$('#play-button')).toBeNull();
+    expect(await skinMenu()).toEqual(
+      expect.objectContaining({
+        value: 'Clean (built-in)',
+        ids: expect.arrayContaining(['builtin:clean']),
+      }),
     );
-    expect(skins).toEqual(expect.arrayContaining(['builtin:clean']));
-    expect(await page.isDisabled('#play-button')).toBe(true);
   });
 
   it('runs the page sandboxed, without Node', async () => {
@@ -195,6 +216,7 @@ describe('desktop app', () => {
       window.ord!.on('library.changed', (payload) => events.push(payload));
     });
     await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
     expect(
       await page.evaluate(() => (window as unknown as { __events: unknown[] }).__events),
@@ -208,11 +230,9 @@ describe('desktop app', () => {
         'broken.osz: The archive is corrupt or cannot be extracted.',
       ]),
     );
-    expect(await page.textContent('#beatmap-sets')).toContain('Test Artist - E2E Song');
-    const skins = await page.$$eval('[data-select="skin"] [role="option"]', (items) =>
-      items.map((item) => item.textContent ?? ''),
-    );
-    expect(skins).toContain('E2E Skin');
+    expect(await page.textContent('#beatmap-sets .library-set__title')).toBe('E2E Song');
+    expect(await page.textContent('#beatmap-sets .library-set__artist')).toBe('Test Artist');
+    expect((await skinMenu()).labels).toContain('E2E Skin');
     // The new set's difficulty is selected and can be played.
     expect(await page.getAttribute('[data-difficulty]', 'aria-selected')).toBe('true');
     expect(await page.isEnabled('#play-button')).toBe(true);
@@ -298,6 +318,8 @@ describe('desktop app', () => {
     expect(result.heard).toEqual({ kept: [{ kinds: ['songs'] }], removed: [] });
     await page.waitForSelector('#beatmap-sets[data-count="2"]');
     expect(await page.textContent('#beatmap-sets')).toContain('Second Song');
+    // The newer set does not take the selection away.
+    expect(await page.textContent('#detail [data-field="title"]')).toBe('E2E Song');
   });
 
   it('rejects subscriptions to unknown events', async () => {

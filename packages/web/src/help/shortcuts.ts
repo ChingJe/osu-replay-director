@@ -56,7 +56,8 @@ export interface KeyPress {
 export type CommonAction = 'shortcuts' | 'close';
 
 /** Shortcuts of the library screen. */
-export type LibraryAction = 'play' | 'select' | 'next' | 'previous';
+export type LibraryAction =
+  'play' | 'next' | 'previous' | 'nextSet' | 'previousSet' | 'search' | 'delete';
 
 /** What a key does in the player. */
 export type PlayerAction =
@@ -88,20 +89,31 @@ export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
   ],
 };
 
-/** The keys of the library's difficulty list. */
+/**
+ * The keys of the library screen. ↑ / ↓ go through the listed difficulties (on into the next
+ * set) and the replays table's rows; ← / → go from set to set.
+ */
 export const LIBRARY_SHORTCUTS: ShortcutTable<LibraryAction> = {
   screen: 'library',
   title: 'Library',
   rows: [
+    { bindings: [bind(key('Slash'), 'search')], text: 'Search (also Ctrl+F)' },
     {
       bindings: [bind(key('ArrowUp'), 'previous'), bind(key('ArrowDown'), 'next')],
-      text: 'Previous / next difficulty',
+      text: 'Previous / next difficulty or replay',
     },
-    { bindings: [bind(key('Space'), 'select')], text: 'Select the focused difficulty' },
+    {
+      bindings: [bind(key('ArrowLeft'), 'previousSet'), bind(key('ArrowRight'), 'nextSet')],
+      text: 'Previous / next beatmap set',
+    },
     {
       bindings: [bind(key('Enter'), 'play'), bind(key('NumpadEnter'), 'play')],
-      text: 'Play the selected difficulty',
+      text: 'Play the selected difficulty with Auto, or the selected replay',
       label: 'Enter',
+    },
+    {
+      bindings: [bind(key('Delete'), 'delete')],
+      text: 'Delete the selected imported replay or set',
     },
   ],
 };

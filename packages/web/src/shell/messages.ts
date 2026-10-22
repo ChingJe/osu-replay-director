@@ -1,6 +1,14 @@
 /** Messages for the user about failed calls and imports. */
 
-import type { ApiErrorCode, ImportChange, ImportKind, ImportResult } from '@ord/core';
+import type {
+  ApiErrorCode,
+  ImportChange,
+  ImportKind,
+  ImportResult,
+  MoveProblem,
+  MoveProgress,
+  PerformanceProgress,
+} from '@ord/core';
 import { IpcCallError } from '../library/ipc.ts';
 import type { ToastKind } from '../ui/toast.ts';
 
@@ -94,4 +102,57 @@ export function importSummary(
     }
   }
   return messages;
+}
+
+/** Why a folder cannot become the library folder, for the move dialog. */
+export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
+  fixed:
+    'The library folder is set by the ORD_DATA_DIR environment variable, so it cannot be moved here.',
+  same: 'This already is the library folder.',
+  insideLibrary: 'The new folder cannot be inside the current library folder.',
+  containsLibrary: 'The new folder cannot contain the current library folder.',
+  overlapsOsu: 'The new folder cannot be inside an osu! folder, or contain one.',
+  overlapsCache: 'The new folder cannot overlap the app’s cache folder.',
+  notFolder: 'This is a file, not a folder.',
+  notEmpty: 'The folder must be empty (or not exist yet).',
+  notWritable: 'The folder cannot be written to.',
+  noSpace: 'There is not enough free space on that drive.',
+};
+
+/** `1.5 GB`, `320 KB`, `12 bytes`: a size for people, in powers of 1,024. */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 1024) {
+    const whole = Math.max(0, Math.round(bytes || 0));
+    return `${whole} byte${whole === 1 ? '' : 's'}`;
+  }
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return `${value >= 10 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+const MOVE_PHASES: Readonly<Record<MoveProgress['phase'], string>> = {
+  copy: 'Copying files',
+  verify: 'Checking the copies',
+  remove: 'Removing the old files',
+};
+
+/** What the move dialog says while the library moves: `Copying files… 12 of 340 (4.1 MB of 96 MB)`. */
+export function moveProgressText(progress: MoveProgress): string {
+  const files = `${progress.done.toLocaleString('en-US')} of ${progress.total.toLocaleString('en-US')}`;
+  const sizes =
+    progress.totalBytes > 0
+      ? ` (${formatBytes(progress.bytes)} of ${formatBytes(progress.totalBytes)})`
+      : '';
+  return `${MOVE_PHASES[progress.phase]}… ${files}${sizes}`;
+}
+
+/** What the list's header says while star ratings or pp are computed: `Computing star ratings… 120/1,600`. */
+export function performanceText(progress: PerformanceProgress): string {
+  const what = progress.phase === 'difficulties' ? 'star ratings' : 'pp of the replays';
+  return `Computing ${what}… ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`;
 }

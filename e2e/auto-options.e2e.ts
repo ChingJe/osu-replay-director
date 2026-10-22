@@ -124,6 +124,7 @@ describe("The natural cursor's options", () => {
     await answerImportDialog(launched.app, [archive]);
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
     // The keys moved into the player's panel.
     expect(await page.$('[data-select="keys"]')).toBeNull();
@@ -443,6 +444,8 @@ describe("The natural cursor's options", () => {
   it('keeps the style chosen in the player when the panel changes an option', async () => {
     // The playback starts with another style, so the panel is made while it is in force.
     await backToLibrary();
+    // The cursor style is chosen in the detail panel's Auto tab.
+    await page.click('[data-subtab="auto"]');
     await page.click('[data-select="cursor"] .select__btn');
     await page.click('[data-select="cursor"] [role="option"][data-value="lazer"]');
     await play(SHORT);

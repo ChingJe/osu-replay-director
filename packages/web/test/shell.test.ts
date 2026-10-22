@@ -7,16 +7,10 @@ import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs, withNaturalPart } from
 import type { Prefs } from '../src/prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_APPEARANCE } from '../src/ui/themes.ts';
-import {
-  difficultyLabel,
-  formatLength,
-  pickSkin,
-  sortDifficulties,
-  sortSets,
-} from '../src/shell/library-model.ts';
+import { formatLength, pickSkin, skinLabel } from '../src/shell/library-model.ts';
 import { baseName, describeError, importSummary } from '../src/shell/messages.ts';
 
-function difficulty(overrides: Partial<DifficultyInfo>): DifficultyInfo {
+function _difficulty(overrides: Partial<DifficultyInfo>): DifficultyInfo {
   return {
     filename: 'a.osu',
     version: 'Normal',
@@ -37,36 +31,25 @@ function difficulty(overrides: Partial<DifficultyInfo>): DifficultyInfo {
   };
 }
 
-function set(id: string, artist: string, title: string): BeatmapSetInfo {
+function _set(id: string, artist: string, title: string): BeatmapSetInfo {
   return { id, artist, title, creator: 'Mapper', difficulties: [] };
 }
 
 describe('the library list', () => {
-  it('sorts sets by artist, then title, ignoring case', () => {
-    const sets = [set('1', 'b', 'x'), set('2', 'A', 'z'), set('3', 'a', 'y')];
-    expect(sortSets(sets).map((entry) => entry.id)).toEqual(['3', '2', '1']);
-  });
-
-  it('sorts difficulties from easy to hard by AR, OD and object count', () => {
-    const list = [
-      difficulty({ version: 'Insane', ar: 9 }),
-      difficulty({ version: 'Hard B', ar: 8, od: 8 }),
-      difficulty({ version: 'Hard A', ar: 8, od: 7, objectCount: 400 }),
-      difficulty({ version: 'Normal', ar: 8, od: 7 }),
-    ];
-    expect(sortDifficulties(list).map((entry) => entry.version)).toEqual([
-      'Normal',
-      'Hard A',
-      'Hard B',
-      'Insane',
-    ]);
-  });
-
-  it('labels a difficulty with its length and settings', () => {
+  it('writes lengths as m:ss', () => {
     expect(formatLength(95_000)).toBe('1:35');
     expect(formatLength(4_400)).toBe('0:04');
-    expect(difficultyLabel(difficulty({ ar: 9.3, cs: 4.2 }))).toBe(
-      '1:35 · AR 9.3 · CS 4.2 · 300 objects',
+  });
+
+  it('names a skin by where it comes from', () => {
+    expect(skinLabel({ id: 'builtin:clean', name: 'Clean', author: '', builtin: true })).toBe(
+      'Clean (built-in)',
+    );
+    expect(
+      skinLabel({ id: 'stable:Mine', name: 'Mine', author: '', builtin: false, readOnly: true }),
+    ).toBe('Mine (osu! stable)');
+    expect(skinLabel({ id: 'imported:Mine', name: 'Mine', author: '', builtin: false })).toBe(
+      'Mine',
     );
   });
 

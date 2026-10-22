@@ -10,10 +10,15 @@ import './ui/appearance.css';
 // The screens' styles, in this order: later rules win over earlier ones of the same weight.
 import './shell/app.css';
 import './shell/library.css';
+import './shell/library-list.css';
+import './shell/library-detail.css';
+import './shell/detail-tabs.css';
+import './shell/library-detail-themes.css';
+import './shell/replays-tab.css';
+import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './shell/folders-dialog.css';
 import './play/playback.css';
-import './shell/replays.css';
 import './play/natural-panel.css';
 import './help/help.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for

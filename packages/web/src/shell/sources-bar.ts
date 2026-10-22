@@ -1,7 +1,7 @@
 /**
- * The local osu! installations on the library screen: the source chips that
- * filter the list, the Rescan button, the scan line (a thin progress line
- * along the bottom of the top bar, with a text next to the chips), and the
+ * The local osu! installations on the library screen: the Rescan button, the
+ * scan line (a thin progress line along the bottom of the top bar, with a
+ * text in the list's header), and the
  * checks for changes (when the window gains focus and every minute while
  * the screen is shown). It follows the main process's `sources.changed` and
  * `library.scanProgress` events.
@@ -13,15 +13,7 @@ import { call, onEvent } from '../library/ipc.ts';
 import { helpButton } from '../ui/help.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import {
-  FILTER_SOURCES,
-  SOURCE_LABELS,
-  newProblemNotices,
-  scanFraction,
-  scanSummary,
-  scanText,
-} from './source-model.ts';
-import type { FilterSource } from './source-model.ts';
+import { newProblemNotices, scanFraction, scanSummary, scanText } from './source-model.ts';
 
 /**
  * The problem last noticed per installation, kept for the whole window rather
@@ -33,8 +25,6 @@ const noticedProblems = new Map<LocalSource, LocalSourceProblem | undefined>();
 const CHECK_INTERVAL_MS = 60_000;
 
 export interface SourcesBarOptions {
-  /** The selected chips changed. */
-  onFilterChange(selected: ReadonlySet<FilterSource>): void;
   /** The states of the installations changed. */
   onStatuses(statuses: readonly LocalSourceStatus[]): void;
   onError(error: unknown): void;
@@ -43,23 +33,13 @@ export interface SourcesBarOptions {
 export class SourcesBar {
   /** Rescan and its "?", for the top bar. */
   readonly rescanGroup: HTMLElement;
-  /** The text of the scan in progress, next to the chips. */
-  private readonly scanLabel: HTMLElement;
+  /** The text of the scan in progress. */
+  readonly scanLabel: HTMLElement;
   /** The progress line, placed along the bottom of the top bar. */
   readonly scanLine: HTMLElement;
-  /** The row of source chips. */
-  readonly chipsRow: HTMLElement;
-  /** The right end of the chips row (counts and the read-only legend). */
-  readonly rowEnd: HTMLElement;
-
   private readonly options: SourcesBarOptions;
   private readonly rescanButton: HTMLButtonElement;
   private readonly scanFill = el('i');
-  private readonly chips = new Map<
-    FilterSource,
-    { button: HTMLButtonElement; count: HTMLElement }
-  >();
-  private readonly selected = new Set<FilterSource>();
   private readonly progress = new Map<LocalSource, IpcEvents['library.scanProgress']>();
   private statuses: LocalSourceStatus[] | null = null;
   /** The states before the Rescan the user asked for, until it ends. */
@@ -95,36 +75,6 @@ export class SourcesBar {
       { class: 'scan-line', attrs: { id: 'scan-line', 'aria-hidden': 'true' } },
       [this.scanFill],
     );
-
-    const chipButtons = FILTER_SOURCES.map((source) => {
-      const count = el('b', { text: '0' });
-      const dot = el('span', { class: 'dot' });
-      dot.style.setProperty('--dc', `var(--color-src-${source})`);
-      const button = el(
-        'button',
-        {
-          class: 'chip',
-          attrs: { type: 'button', 'aria-pressed': 'false', 'data-source-chip': source },
-        },
-        [dot, SOURCE_LABELS[source], count],
-      );
-      button.addEventListener('click', () => this.toggle(source));
-      this.chips.set(source, { button, count });
-      return button;
-    });
-    this.rowEnd = el('span', { class: 'library-sources__end' });
-    this.chipsRow = el('div', { class: 'library-sources', attrs: { id: 'source-chips' } }, [
-      el('span', { class: 'label', text: 'Source' }),
-      ...chipButtons,
-      helpButton(
-        'sources',
-        'Library sources',
-        'Beatmaps and replays come from osu! stable on this computer, osu! lazer, and files you imported. Click the source chips to show only some of them.',
-      ),
-      this.scanLabel,
-      el('span', { class: 'toolbar__spacer' }),
-      this.rowEnd,
-    ]);
   }
 
   /** Starts following the main process: the current states, events and the regular checks. */
@@ -156,19 +106,6 @@ export class SourcesBar {
   dispose(): void {
     this.disposed = true;
     for (const stop of this.stops) stop();
-  }
-
-  /** The counts on the chips. */
-  setCounts(counts: Readonly<Record<FilterSource, number>>): void {
-    for (const [source, chip] of this.chips)
-      chip.count.textContent = counts[source].toLocaleString('en-US');
-  }
-
-  private toggle(source: FilterSource): void {
-    if (this.selected.has(source)) this.selected.delete(source);
-    else this.selected.add(source);
-    this.chips.get(source)!.button.setAttribute('aria-pressed', String(this.selected.has(source)));
-    this.options.onFilterChange(new Set(this.selected));
   }
 
   private rescan(): void {

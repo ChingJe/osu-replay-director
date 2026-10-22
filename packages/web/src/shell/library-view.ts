@@ -1,72 +1,85 @@
 /**
- * The library screen: the beatmap sets of every source (imported, and the
- * local osu! stable and lazer folders) with their difficulties and the
- * replays of each difficulty, the replays whose beatmap is missing, the
- * source chips that filter them, the import button (files can also be
- * dropped anywhere on the window), Rescan, the osu! folder settings and the
- * appearance (theme and layout), the playback options (skin, Auto's cursor,
- * 300 judgements) and the button
- * that plays the selected difficulty with Auto (the natural cursor's keys and
- * other options are set in the player). The lists follow the library: they
- * are reloaded whenever the main process announces
- * `library.changed`. With no osu! found and nothing imported, a welcome with
- * ways to start replaces the list.
+ * The library screen: every beatmap set and replay of every source (imported, and the local
+ * osu! stable and lazer folders), in two tabs. The beatmaps tab lists the sets (as rows,
+ * banners or a grid, the user's list style) beside the selected set's detail panel; the replays
+ * tab is a table of every replay beside the selected one's panel. One filter serves both: the
+ * search box (free text and `key>value` conditions), the floating filter panel and the
+ * condition chips under the search bar edit it.
+ *
+ * The top bar also holds the import menu (files can also be dropped anywhere on the window),
+ * Rescan, the manual and the settings menu (osu! folders, playback options, appearance, the
+ * library's location). The lists follow the library: they are listed again whenever the main
+ * process announces `library.changed`. With no osu! found and nothing imported, a welcome
+ * with ways to start replaces the lists.
  */
 
-import type {
-  AutoCursorStyle,
-  BeatmapSetInfo,
-  DifficultyInfo,
-  ImportResult,
-  LocalSourceStatus,
-  ReplayInfo,
-  SkinInfo,
-} from '@ord/core';
-import { parseLibraryId } from '@ord/core';
+import type { ImportResult, LocalSourceStatus, SkinInfo } from '@ord/core';
 import { el } from '../dom.ts';
-import { bridge, call, onLibraryChanged } from '../library/ipc.ts';
+import type { LibraryAction } from '../help/shortcuts.ts';
+import { beatmapSetFileUrl } from '../library/files.ts';
+import { activeConditions } from '../library/filter.ts';
+import { BEATMAP_SORT_KEYS, queryBeatmaps, queryReplays } from '../library/query.ts';
+import type { BeatmapResults, BeatmapSortKey, ReplayResults } from '../library/query.ts';
+import { call, onEvent, onLibraryChanged } from '../library/ipc.ts';
+import { buildIndex } from '../library/library-index.ts';
+import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
-import type { Prefs } from '../prefs.ts';
+import type { AutoSettings, Prefs } from '../prefs.ts';
 import { openAppearanceDialog } from '../ui/appearance-dialog.ts';
-import { attachDropdown } from '../ui/dropdown.ts';
+import { currentBackdrop } from '../ui/appearance.ts';
+import { createBackdrop } from '../ui/backdrop.ts';
 import { helpButton } from '../ui/help.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
-import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
-import { describeError, importSummary } from './messages.ts';
-import { difficultyLabel, pickSkin, sortDifficulties, sortSets } from './library-model.ts';
+import { DetailPanel } from './detail-panel.ts';
+import { ItemActions } from './item-actions.ts';
+import { TopBar } from './top-bar.ts';
+import { listenFileDrops, listenLibraryKeys } from './library-input.ts';
+import { DifficultyLoader } from './difficulty-loader.ts';
+import { ConditionChips, FilterPanel } from './filter-panel.ts';
 import { openFoldersDialog } from './folders-dialog.ts';
+import { openMoveDialog, openPlaybackOptions } from './library-dialogs.ts';
+import { pickSkin } from './library-model.ts';
+import {
+  beatmapCountText,
+  initialState,
+  libraryPrefsOf,
+  reconcileReplay,
+  reconcileSelection,
+  replayCountText,
+  selectedDifficulty,
+  setIndexOf,
+  stepDifficulty,
+  stepReplay,
+  stepSet,
+  withFilter,
+  withScroll,
+  withSearch,
+  withoutCondition,
+  withoutFilters,
+} from './library-state.ts';
+import type { ScreenState, Selection } from './library-state.ts';
+import { describeError, importSummary, performanceText } from './messages.ts';
 import { onboarding } from './onboarding.ts';
-import { difficultyKey } from '../library/library-index.ts';
-import { groupReplays } from './replay-model.ts';
-import type { ReplayGroups } from './replay-model.ts';
-import { replayRow, unmatchedReplaysSection } from './replay-rows.ts';
-import { itemBadges } from './source-badges.ts';
-import { filterBySource, showsOnboarding, sourceCounts } from './source-model.ts';
-import type { FilterSource } from './source-model.ts';
+import { PreviewPlayer } from './preview-audio.ts';
+import { ReplaysTab } from './replays-tab.ts';
+import { SetList, setBackgroundUrl } from './set-list.ts';
+import { showsOnboarding } from './source-model.ts';
 import { SourcesBar } from './sources-bar.ts';
 
-/** A difficulty chosen in the list. */
-export interface Selection {
+interface PlayRequest {
   readonly setId: string;
+  /** `.osu` file name inside the set folder. */
   readonly filename: string;
-}
-
-interface PlayRequest extends Selection {
   /** "Artist - Title [Version]", for the playback's title while it loads. */
   readonly title: string;
   /** The replay to play; null plays Auto. */
-  readonly replay: ReplayInfo | null;
+  readonly replay: IndexedReplay['info'] | null;
 }
 
-/** Where the user was in the list, to come back to after a playback. */
-export interface LibraryPosition {
-  /** The selected difficulty. */
-  readonly selection: Selection | null;
-  /** How far the list was scrolled, in CSS pixels. */
-  readonly scrollTop: number;
-}
+/** Where the user was on the screen, to come back to after a playback: its whole state. */
+export type LibraryPosition = ScreenState;
 
 export interface LibraryViewOptions {
   readonly prefs: Prefs;
@@ -78,177 +91,52 @@ export interface LibraryViewOptions {
   onPlay(request: PlayRequest): void;
 }
 
-const CURSOR_STYLES: readonly { value: AutoCursorStyle; label: string }[] = [
-  { value: 'natural', label: 'Natural' },
-  { value: 'lazer', label: 'lazer' },
-  { value: 'dancer', label: 'Dancer' },
-];
+const SORT_LABELS: Readonly<Record<BeatmapSortKey, string>> = {
+  title: 'Title',
+  artist: 'Artist',
+  stars: 'Stars',
+  added: 'Date added',
+  played: 'Last played',
+  replays: 'Replays',
+};
 
-/** Elements that handle Enter themselves; elsewhere Enter plays. */
-const ENTER_HANDLED_BY =
-  'button, a, input, textarea, select, [contenteditable], [role="option"], [role="switch"], .menu';
+/** How long the prefs wait for more changes before they are saved, ms. */
+const SAVE_DELAY_MS = 400;
 
 /** Mounts the library screen into `root`; returns the function that takes it down again. */
 export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): () => void {
   const lifetime = new AbortController();
-  const listen = { signal: lifetime.signal };
   let prefs: Prefs = { ...options.prefs };
-  /** Every listed set, sorted; `sets` are those the source chips let through. */
-  let allSets: BeatmapSetInfo[] = [];
-  let sets: BeatmapSetInfo[] = [];
-  let allReplays: ReplayInfo[] = [];
-  let replays: ReplayGroups = { byBeatmap: new Map(), unmatched: [] };
+  let state: ScreenState = options.position ?? initialState(prefs.library);
+  let index: LibraryIndex = buildIndex([], []);
+  let beatmaps: BeatmapResults = queryBeatmaps(index, state.filter, state.beatmapSort, Date.now());
+  let replays: ReplayResults = queryReplays(index, state.filter, state.replaySort, Date.now());
+  let skins: SkinInfo[] = [];
   let statuses: readonly LocalSourceStatus[] | null = null;
-  let filter: ReadonlySet<FilterSource> = new Set();
-  let selection: Selection | null = options.position?.selection ?? null;
-  /** The scroll position to restore once the list is first shown. */
-  let restoreScroll: number | null = options.position?.scrollTop ?? null;
+  let listed = false;
   let disposed = false;
+  let moving = false;
   /** Numbers the refreshes in the order they start; only the latest one is shown. */
   let refreshesStarted = 0;
-  /** The number of the refresh whose lists are shown. */
   let refreshShown = 0;
   /** A beatmap set just imported, to select as soon as a refresh lists it. */
   let pendingSetId: string | null = null;
+  let saveTimer = 0;
 
+  const savePrefs = (): void => {
+    window.clearTimeout(saveTimer);
+    saveTimer = 0;
+    prefs = { ...prefs, library: libraryPrefsOf(state, prefs.library.confirmDelete) };
+    options.onPrefsChange(prefs);
+  };
+  const scheduleSave = (): void => {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(savePrefs, SAVE_DELAY_MS);
+  };
   const update = (patch: Partial<Prefs>): void => {
     prefs = { ...prefs, ...patch };
     options.onPrefsChange(prefs);
   };
-
-  const importButton = el(
-    'button',
-    {
-      class: 'btn',
-      attrs: {
-        id: 'import-button',
-        type: 'button',
-        'data-tip': 'Import .osz, .osk and .osr files',
-      },
-    },
-    [icon('upload'), 'Import…'],
-  );
-  const pickFiles = (): void => {
-    void (async () => importPaths(await call('dialog.openImportFiles', {})))().catch(reportError);
-  };
-  importButton.addEventListener('click', pickFiles, listen);
-  const showFolders = (): void => openFoldersDialog({ statuses, onError: reportError });
-  const gearButton = el('button', {
-    class: 'icon-btn',
-    attrs: {
-      id: 'settings-button',
-      type: 'button',
-      'aria-label': 'Settings',
-      'data-tip': 'Settings',
-    },
-  });
-  gearButton.append(icon('settings'));
-  attachDropdown(gearButton, [
-    { label: 'osu! folder settings…', icon: 'folder', name: 'osu-folders', run: showFolders },
-    {
-      label: 'Appearance…',
-      icon: 'sliders-horizontal',
-      name: 'appearance',
-      run: () =>
-        openAppearanceDialog({
-          appearance: prefs.appearance,
-          onChange: (appearance) => update({ appearance }),
-        }),
-    },
-  ]);
-  const sourcesBar: SourcesBar = new SourcesBar({
-    onFilterChange(selected) {
-      filter = selected;
-      applyFilter();
-      renderList();
-    },
-    onStatuses(next) {
-      const wasOnboarding = showsOnboarding(statuses, allSets, allReplays);
-      statuses = next;
-      if (showsOnboarding(statuses, allSets, allReplays) !== wasOnboarding) renderList();
-    },
-    onError: (error) => reportError(error),
-  });
-  const skinSelect = new Select<string>({
-    label: 'Skin',
-    prefix: 'Skin',
-    name: 'skin',
-    options: [{ value: prefs.skinId, label: '…' }],
-    value: prefs.skinId,
-    onChange: (skinId) => update({ skinId }),
-  });
-  const cursorSelect = new Select<AutoCursorStyle>({
-    label: "Auto's cursor",
-    prefix: 'Cursor',
-    name: 'cursor',
-    options: CURSOR_STYLES,
-    value: prefs.auto.cursor.style,
-    onChange: (style) =>
-      update({ auto: { ...prefs.auto, cursor: { ...prefs.auto.cursor, style } } }),
-  });
-  const show300 = createSwitch({
-    label: 'Show 300s',
-    checked: prefs.showHit300,
-    name: 'showHit300',
-    onChange: (showHit300) => update({ showHit300 }),
-  });
-  const playButton = el(
-    'button',
-    {
-      class: 'btn btn--primary',
-      attrs: { id: 'play-button', type: 'button', 'data-kbd': 'Enter' },
-    },
-    [icon('play', 'solid'), 'Play with Auto'],
-  );
-  playButton.addEventListener('click', () => play(), listen);
-
-  const list = el('div', {
-    class: 'library-list list',
-    attrs: {
-      id: 'beatmap-sets',
-      role: 'listbox',
-      'aria-label': 'Beatmaps',
-      'data-state': 'loading',
-    },
-  });
-  const footer = el('div', { class: 'library-footer faint', attrs: { id: 'app-info' } });
-  const countText = el('span', { attrs: { id: 'set-count' } });
-  sourcesBar.rowEnd.append(
-    countText,
-    el('span', { class: 'lock-legend' }, [
-      icon('lock'),
-      '= from osu! folder, read-only',
-      helpButton(
-        'lock',
-        'Read-only items',
-        "Items with a lock are read directly from the osu! folders. The app never modifies or deletes osu!'s files, so they cannot be deleted here.",
-      ),
-    ]),
-  );
-  const screen = el('div', { class: 'library' }, [
-    el('div', { class: 'library-top' }, [
-      el('div', { class: 'toolbar' }, [
-        el('span', { class: 'brand', text: 'osu-replay-director' }),
-        el('span', { class: 'toolbar__sep' }),
-        importButton,
-        sourcesBar.rescanGroup,
-        gearButton,
-        el('span', { class: 'toolbar__spacer' }),
-        skinSelect.element,
-        cursorSelect.element,
-        show300,
-        el('span', { class: 'toolbar__sep' }),
-        playButton,
-      ]),
-      sourcesBar.chipsRow,
-      sourcesBar.scanLine,
-    ]),
-    list,
-    footer,
-  ]);
-  root.replaceChildren(screen);
-
-  // ---- Data ----------------------------------------------------------------
 
   function reportError(error: unknown): void {
     if (disposed) return;
@@ -256,9 +144,248 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     showToast(describeError(error), 'error');
   }
 
+  // ---- Parts -------------------------------------------------------------------------------
+
+  const preview = new PreviewPlayer({
+    volume: () => prefs.volume,
+    onChange: (playing) => detail.setPreviewPlaying(playing),
+    onError: () => {},
+  });
+  const loader = new DifficultyLoader();
+  const actions = new ItemActions({
+    confirmDelete: () => prefs.library.confirmDelete,
+    stopConfirming: () => {
+      prefs = { ...prefs, library: { ...prefs.library, confirmDelete: false } };
+      savePrefs();
+    },
+    findSet: (id) => index.sets.find((set) => set.id === id),
+    onError: reportError,
+  });
+  const replayActions = { replayMenu: (replay: IndexedReplay) => actions.replayMenu(replay) };
+  const detail = new DetailPanel({
+    preview,
+    loader,
+    ...replayActions,
+    auto: () => prefs.auto,
+    onSelect: (selection) => select(selection, { reveal: true }),
+    onPlay: (difficulty, replay) => play(difficulty, replay),
+    onAutoChange: (auto: AutoSettings) => {
+      update({ auto });
+      detail.refreshAuto();
+    },
+    setMenu: (match) => actions.setMenu(match.set.id),
+  });
+
+  const listElement = el('div', {
+    class: 'library-list',
+    attrs: {
+      id: 'beatmap-sets',
+      role: 'listbox',
+      'aria-label': 'Beatmaps',
+      'data-state': 'loading',
+      tabindex: '0',
+    },
+  });
+  const setList = new SetList({
+    element: listElement,
+    onSelect: (setId) => selectSet(setId),
+    onPlay: (setId) => {
+      selectSet(setId);
+      play();
+    },
+    onScroll: (scrollTop) => {
+      state = withScroll(state, 'beatmaps', scrollTop);
+    },
+  });
+  const replaysTab = new ReplaysTab({
+    ...replayActions,
+    onSelect: (id) => selectReplay(id),
+    onPlay: (replay) => playReplay(replay),
+    onSort: (replaySort) => {
+      state = { ...state, replaySort };
+      recompute(false);
+      scheduleSave();
+    },
+    onScroll: (scrollTop) => {
+      state = withScroll(state, 'replays', scrollTop);
+    },
+  });
+
+  const sourcesBar: SourcesBar = new SourcesBar({
+    onStatuses(next) {
+      const was = showsOnboarding(
+        statuses,
+        index.sets.map((set) => set.info),
+        index.replays.map((r) => r.info),
+      );
+      statuses = next;
+      const now = showsOnboarding(
+        statuses,
+        index.sets.map((set) => set.info),
+        index.replays.map((r) => r.info),
+      );
+      if (now !== was) renderBody();
+    },
+    onError: (error) => reportError(error),
+  });
+
+  const pickFiles = (): void => {
+    void (async () => importPaths(await call('dialog.openImportFiles', {})))().catch(reportError);
+  };
+  const showFolders = (): void => openFoldersDialog({ statuses, onError: reportError });
+  const topBar = new TopBar({
+    rescan: sourcesBar.rescanGroup,
+    onTab: (tab) => setTab(tab),
+    onSearch: (text) => {
+      state = withSearch(state, text);
+      recompute(true);
+      scheduleSave();
+    },
+    onPickFiles: pickFiles,
+    onFolders: showFolders,
+    onPlaybackOptions: () =>
+      openPlaybackOptions({
+        skins,
+        skinId: prefs.skinId,
+        showHit300: prefs.showHit300,
+        onSkin: (skinId) => update({ skinId }),
+        onShowHit300: (showHit300) => update({ showHit300 }),
+      }),
+    onAppearance: () =>
+      openAppearanceDialog({
+        appearance: prefs.appearance,
+        onChange: (appearance) => {
+          update({ appearance });
+          backdrop.setSettings(currentBackdrop(appearance));
+          setList.relayout();
+          replaysTab.relayout();
+          setList.revealSelection();
+        },
+      }),
+    onLocation: () => showMoveDialog(),
+    onOpenFolder: () => void call('shell.openLibraryFolder', {}).catch(reportError),
+  });
+  const { filterButton, searchInput } = topBar;
+
+  const chips = new ConditionChips({
+    onRemove: (id) => {
+      state = withoutCondition(state, id);
+      searchInput.value = state.search;
+      recompute(true);
+      scheduleSave();
+    },
+    onClear: () => clearFilters(),
+    onOpen: () => filterPanel.open(),
+  });
+  const filterPanel = new FilterPanel({
+    button: filterButton,
+    onChange: (filter) => {
+      state = withFilter(state, filter);
+      searchInput.value = state.search;
+      recompute(true);
+      scheduleSave();
+    },
+    onReset: () => clearFilters(),
+    onToggle: (open) => filterButton.setAttribute('aria-expanded', String(open)),
+  });
+  filterButton.addEventListener('click', () => {
+    filterPanel.update(state.filter, state.tab, index);
+    filterPanel.toggle();
+  });
+
+  /** The background computation of star ratings and pp, while it runs. */
+  const ppText = el('span', {
+    class: 'scan-text',
+    attrs: { id: 'pp-progress', 'data-state': 'idle', 'aria-live': 'polite' },
+  });
+  // The list's header: sort, count, scan text and the read-only legend.
+  const sortSelect = new Select<BeatmapSortKey>({
+    label: 'Sort by',
+    prefix: 'Sort',
+    name: 'sort',
+    small: true,
+    options: BEATMAP_SORT_KEYS.map((key) => ({ value: key, label: SORT_LABELS[key] })),
+    value: state.beatmapSort.key,
+    onChange: (key) => {
+      const direction = key === 'title' || key === 'artist' ? 'asc' : 'desc';
+      state = { ...state, beatmapSort: { key, direction } };
+      recompute(false);
+      setList.revealSelection();
+      scheduleSave();
+    },
+  });
+  const directionButton = el('button', {
+    class: 'icon-btn icon-btn--sm',
+    attrs: { type: 'button', 'data-action': 'sort-direction' },
+  });
+  directionButton.append(icon('arrow-up-down'));
+  directionButton.addEventListener('click', () => {
+    const { key, direction } = state.beatmapSort;
+    state = { ...state, beatmapSort: { key, direction: direction === 'asc' ? 'desc' : 'asc' } };
+    recompute(false);
+    setList.revealSelection();
+    scheduleSave();
+  });
+  const countText = el('span', { class: 'list-count', attrs: { id: 'set-count' } });
+  const legend = el('span', { class: 'lock-legend' }, [
+    icon('lock'),
+    '= from osu! folder, read-only',
+    helpButton('lock'),
+  ]);
+  const listHead = el('div', { class: 'list-head' }, [
+    el('span', { class: 'list-head__sort' }, [sortSelect.element, directionButton]),
+    countText,
+    sourcesBar.scanLabel,
+    ppText,
+    el('span', { class: 'toolbar__spacer' }),
+    legend,
+  ]);
+  const emptyNote = el('div', { class: 'list-empty', attrs: { hidden: '' } });
+  const listColumn = el('section', { class: 'list-col', attrs: { 'aria-label': 'Beatmap sets' } }, [
+    listHead,
+    listElement,
+    emptyNote,
+  ]);
+  const beatmapsView = el('div', { class: 'beatmaps-view' }, [listColumn, detail.element]);
+  const replaysCount = el('span', { class: 'list-count', attrs: { id: 'replay-count' } });
+  const replaysHead = el('div', { class: 'list-head' }, [
+    replaysCount,
+    el('span', { class: 'toolbar__spacer' }),
+    legend.cloneNode(true) as HTMLElement,
+  ]);
+  // The cloned legend's "?" is not a working button: give it a fresh one.
+  replaysHead.querySelector('.lock-legend .help')?.replaceWith(helpButton('lock'));
+  const replaysView = el('div', { class: 'replays-col' }, [replaysHead, replaysTab.element]);
+  const body = el('main', { class: 'library-body', attrs: { 'data-tab': state.tab } }, [
+    beatmapsView,
+    replaysView,
+    filterPanel.element,
+  ]);
+  const welcome = el('div', { class: 'library-welcome', attrs: { hidden: '' } });
+  const footer = el('footer', { class: 'library-footer faint', attrs: { id: 'app-info' } });
+  const dropzone = el('div', { class: 'drop-overlay', attrs: { 'aria-hidden': 'true' } }, [
+    el('div', { class: 'drop-overlay__box' }, [
+      icon('download'),
+      el('b', { text: 'Drop to import' }),
+      el('span', { text: '.osz beatmap sets · .osk skins · .osr replays' }),
+    ]),
+  ]);
+  const screen = el('div', { class: 'library has-backdrop' }, [
+    el('header', { class: 'library-top' }, [topBar.element, chips.element, sourcesBar.scanLine]),
+    body,
+    footer,
+    dropzone,
+  ]);
+  root.replaceChildren(screen);
+  const backdrop = createBackdrop(screen, currentBackdrop(prefs.appearance));
+  searchInput.value = state.search;
+
+  // ---- Data ----------------------------------------------------------------------------------
+
   async function refresh(): Promise<void> {
+    if (moving) return;
     const number = ++refreshesStarted;
-    const [nextSets, skins, nextReplays] = await Promise.all([
+    const [nextSets, nextSkins, nextReplays] = await Promise.all([
       call('library.listBeatmapSets', {}),
       call('library.listSkins', {}),
       call('library.listReplays', {}),
@@ -266,237 +393,320 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     // A refresh that started later shows newer lists.
     if (disposed || number !== refreshesStarted) return;
     refreshShown = number;
-    allSets = sortSets(nextSets);
-    allReplays = nextReplays;
-    replays = groupReplays(allSets, nextReplays);
-    applyFilter();
-    skinSelect.setOptions(skins.map((skin) => ({ value: skin.id, label: skinLabel(skin) })));
+    index = buildIndex(nextSets, nextReplays);
+    skins = nextSkins;
     const skinId = pickSkin(skins, prefs.skinId, DEFAULT_PREFS.skinId);
-    if (skinId !== null) {
-      skinSelect.setValue(skinId);
-      if (skinId !== prefs.skinId) update({ skinId });
+    if (skinId !== null && skinId !== prefs.skinId) update({ skinId });
+    const firstShow = !listed;
+    listed = true;
+    recompute(false);
+    if (pendingSetId !== null && setIndexOf(beatmaps, pendingSetId) >= 0) {
+      selectSet(pendingSetId);
+      pendingSetId = null;
     }
-    const imported = pendingSetId === null ? null : firstDifficultyOf(pendingSetId);
-    if (imported) pendingSetId = null;
-    if (selection && !findDifficulty(selection)) selection = null;
-    selection ??= firstSelection();
-    renderList();
-    if (restoreScroll !== null && sets.length > 0) {
-      list.scrollTop = restoreScroll;
-      restoreScroll = null;
+    if (firstShow) {
+      // Measured as laid out now (the window may have changed size meanwhile).
+      setList.list.relayout();
+      replaysTab.relayout();
+      setList.list.scrollTop = state.scroll.beatmaps;
+      replaysTab.scrollTop = state.scroll.replays;
       // Shown, should the list have changed meanwhile.
-      list.querySelector('[data-difficulty][aria-selected="true"]')?.scrollIntoView({
-        block: 'nearest',
-      });
+      if (state.tab === 'beatmaps') setList.revealSelection(true);
+      else replaysTab.revealSelection();
     }
-    if (imported) select(imported);
   }
 
   async function importPaths(paths: string[]): Promise<void> {
-    if (paths.length === 0) return;
+    if (paths.length === 0 || moving) return;
     const refreshesBefore = refreshesStarted;
     const results: ImportResult[] = await call('library.import', { paths });
     if (disposed) return;
     for (const message of importSummary(results)) showToast(message.text, message.kind);
-    // The main process announces the change, and the refresh that follows
-    // selects the new set. When that refresh has already been shown, select it now.
+    // The main process announces the change, and the refresh that follows selects the new
+    // set. When that refresh has already been shown, select it now.
     const firstSet = results.find((result) => result.ok && result.type === 'beatmapset');
     if (!firstSet?.ok) return;
-    const imported = refreshShown > refreshesBefore ? firstDifficultyOf(firstSet.id) : null;
-    if (imported) select(imported);
+    if (refreshShown > refreshesBefore && setIndexOf(beatmaps, firstSet.id) >= 0)
+      selectSet(firstSet.id);
     else pendingSetId = firstSet.id;
   }
 
-  /** Lets through the sets of the selected sources; the selection moves when its set goes. */
-  function applyFilter(): void {
-    sets = filterBySource(allSets, filter);
-    sourcesBar.setCounts(sourceCounts(allSets));
-    const difficulties = sets.reduce((total, set) => total + set.difficulties.length, 0);
-    countText.textContent = `${sets.length.toLocaleString('en-US')} sets · ${difficulties.toLocaleString('en-US')} difficulties`;
-    if (selection && !findDifficulty(selection)) selection = firstSelection();
+  /**
+   * Filters and sorts again and shows the results. `strict` (the filter changed) moves the
+   * selection off a difficulty that no longer matches.
+   */
+  function recompute(strict: boolean): void {
+    const now = Date.now();
+    beatmaps = queryBeatmaps(index, state.filter, state.beatmapSort, now);
+    replays = queryReplays(index, state.filter, state.replaySort, now);
+    state = {
+      ...state,
+      selection: reconcileSelection(beatmaps, state.selection, strict),
+      replayId: reconcileReplay(replays.replays, state.replayId),
+    };
+    render();
   }
 
-  /** The first difficulty of the listed set `setId`; null when it is not listed. */
-  function firstDifficultyOf(setId: string): Selection | null {
-    const set = sets.find((entry) => entry.id === setId);
-    const difficulty = set ? sortDifficulties(set.difficulties)[0] : undefined;
-    return set && difficulty ? { setId: set.id, filename: difficulty.filename } : null;
+  function render(): void {
+    body.dataset.tab = state.tab;
+    topBar.setTab(state.tab);
+    chips.update(state.filter, state.tab);
+    topBar.setFilterCount(activeConditions(state.filter, state.tab).length);
+    filterPanel.update(state.filter, state.tab, index);
+    sortSelect.setValue(state.beatmapSort.key);
+    directionButton.setAttribute(
+      'aria-label',
+      state.beatmapSort.direction === 'asc'
+        ? 'Ascending: click for descending'
+        : 'Descending: click for ascending',
+    );
+    directionButton.dataset.direction = state.beatmapSort.direction;
+
+    const difficultyTotal = index.difficulties.size;
+    countText.textContent = beatmapCountText(beatmaps, {
+      sets: index.sets.length,
+      difficulties: difficultyTotal,
+      replays: index.replays.length,
+    });
+    replaysCount.textContent = replayCountText(
+      replays.replays.length,
+      index.replays.length,
+      replays.filtered,
+    );
+    setList.setSets(beatmaps.sets, beatmaps.filtered);
+    setList.setSelection(state.selection);
+    replaysTab.show(replays, state.replaySort, state.replayId);
+    listElement.dataset.state = listed ? 'ready' : 'loading';
+    renderEmpty();
+    renderDetail();
+    renderBody();
   }
 
-  function findDifficulty(target: Selection): DifficultyInfo | null {
-    const set = sets.find((entry) => entry.id === target.setId);
-    return set?.difficulties.find((entry) => entry.filename === target.filename) ?? null;
-  }
-
-  function firstSelection(): Selection | null {
-    const set = sets[0];
-    return set ? firstDifficultyOf(set.id) : null;
-  }
-
-  // ---- List ----------------------------------------------------------------
-
-  function select(next: Selection): void {
-    selection = next;
-    for (const row of list.querySelectorAll<HTMLElement>('[data-difficulty]')) {
-      const selected = row.dataset.set === next.setId && row.dataset.difficulty === next.filename;
-      row.setAttribute('aria-selected', String(selected));
-      if (selected) row.scrollIntoView({ block: 'nearest' });
+  function renderEmpty(): void {
+    const hasSets = index.sets.length > 0;
+    if (!listed || beatmaps.sets.length > 0) {
+      emptyNote.hidden = true;
+      return;
     }
-    playButton.disabled = false;
+    emptyNote.hidden = false;
+    if (hasSets) {
+      const clear = el('button', {
+        class: 'btn btn--sm',
+        text: 'Clear filters',
+        attrs: { type: 'button', 'data-action': 'clear-filters' },
+      });
+      clear.addEventListener('click', () => clearFilters());
+      emptyNote.replaceChildren(
+        el('b', { text: 'No beatmaps match the filters' }),
+        el('span', { text: 'Remove a condition, or clear them all.' }),
+        clear,
+      );
+    } else {
+      const choose = el('button', { class: 'btn btn--sm', attrs: { type: 'button' } }, [
+        icon('upload'),
+        'Choose files…',
+      ]);
+      choose.addEventListener('click', pickFiles);
+      emptyNote.replaceChildren(
+        el('div', { class: 'empty__icon' }, [icon('music')]),
+        el('b', { text: 'No beatmaps yet' }),
+        el('span', {
+          text: 'Import .osz beatmap sets and .osk skins, or drop them anywhere on this window.',
+        }),
+        choose,
+      );
+    }
   }
 
-  /** Plays the selected difficulty with Auto, or with `replay`. */
-  function play(replay: ReplayInfo | null = null): void {
-    if (selection === null) return;
-    const difficulty = findDifficulty(selection);
-    if (!difficulty) return;
+  function renderDetail(): void {
+    const difficulty = selectedDifficulty(beatmaps, state.selection);
+    const match =
+      difficulty === null ? null : (beatmaps.sets[setIndexOf(beatmaps, difficulty.setId)] ?? null);
+    detail.show(match, difficulty, beatmaps.filtered);
+    const background = difficulty?.info.background ?? null;
+    const url =
+      state.tab === 'replays'
+        ? replayBackground()
+        : difficulty === null
+          ? null
+          : background !== null
+            ? backgroundUrl(difficulty)
+            : match === null
+              ? null
+              : setBackgroundUrl(match.set);
+    backdrop.setImage(url);
+    const audio = difficulty?.info.audio ?? null;
+    preview.follow(
+      difficulty === null || audio === null ? null : beatmapSetFileUrl(difficulty.setId, audio),
+      difficulty?.info.previewTime ?? -1,
+    );
+  }
+
+  function replayBackground(): string | null {
+    const replay = replays.replays.find((entry) => entry.id === state.replayId);
+    const difficulty = replay?.difficulty ?? null;
+    return difficulty === null || difficulty.info.background === null
+      ? null
+      : backgroundUrl(difficulty);
+  }
+
+  function renderBody(): void {
+    const greet = showsOnboarding(
+      statuses,
+      index.sets.map((set) => set.info),
+      index.replays.map((r) => r.info),
+    );
+    // The welcome takes the list's place (and the whole width).
+    welcome.hidden = !greet;
+    beatmapsView.classList.toggle('is-welcome', greet);
+    if (greet && !body.contains(welcome)) listElement.prepend(welcome);
+    if (greet) emptyNote.hidden = true;
+    if (greet && welcome.childElementCount === 0) {
+      welcome.replaceChildren(onboarding({ onPickFiles: pickFiles, onLocateOsu: showFolders }));
+    }
+  }
+
+  // ---- Selection and playing -----------------------------------------------------------------
+
+  function select(selection: Selection | null, { reveal }: { reveal: boolean }): void {
+    state = { ...state, selection };
+    setList.setSelection(selection);
+    renderDetail();
+    if (reveal) setList.revealSelection();
+    scheduleSave();
+  }
+
+  function selectSet(setId: string): void {
+    const match = beatmaps.sets[setIndexOf(beatmaps, setId)];
+    if (match === undefined) return;
+    if (state.selection?.setId === setId) return;
+    select({ setId, md5: match.matches[0]!.info.md5 }, { reveal: true });
+  }
+
+  function selectReplay(id: string | null): void {
+    state = { ...state, replayId: id };
+    replaysTab.setSelection(id);
+    replaysTab.revealSelection();
+    backdrop.setImage(replayBackground());
+  }
+
+  function setTab(tab: ScreenState['tab']): void {
+    if (tab === state.tab) return;
+    state = { ...state, tab };
+    preview.stop();
+    render();
+    if (tab === 'beatmaps') {
+      setList.list.relayout();
+      setList.list.scrollTop = state.scroll.beatmaps;
+    } else {
+      replaysTab.relayout();
+      replaysTab.scrollTop = state.scroll.replays;
+    }
+    scheduleSave();
+  }
+
+  /** Plays the selected difficulty (or `difficulty`) with Auto, or with `replay`. */
+  function play(
+    difficulty: IndexedDifficulty | null = null,
+    replay: IndexedReplay | null = null,
+  ): void {
+    const target = difficulty ?? selectedDifficulty(beatmaps, state.selection);
+    if (target === null || moving) return;
+    const { info } = target;
     options.onPlay({
-      ...selection,
-      title: `${difficulty.artist} - ${difficulty.title} [${difficulty.version}]`,
-      replay,
+      setId: target.setId,
+      filename: info.filename,
+      title: `${info.artist} - ${info.title} [${info.version}]`,
+      replay: replay?.info ?? null,
     });
   }
 
-  function renderList(): void {
-    list.dataset.state = 'ready';
-    list.dataset.count = String(sets.length);
-    playButton.disabled = selection === null;
-    if (showsOnboarding(statuses, allSets, allReplays)) {
-      list.replaceChildren(onboarding({ onPickFiles: pickFiles, onLocateOsu: showFolders }));
-      return;
-    }
-    // The source chips filter the replays without a beatmap too.
-    const unmatched = unmatchedReplaysSection(filterBySource(replays.unmatched, filter));
-    if (sets.length === 0 && allSets.length > 0) {
-      list.replaceChildren(
-        el('div', { class: 'empty' }, [
-          el('div', { class: 'empty__icon' }, [icon('music')]),
-          el('h4', { text: 'No beatmaps from these sources' }),
-          el('p', { text: 'Select other source chips, or none to show every source.' }),
-        ]),
-        ...unmatched,
-      );
-      return;
-    }
-    if (sets.length === 0) {
-      list.replaceChildren(
-        el('div', { class: 'empty dropzone' }, [
-          el('div', { class: 'empty__icon' }, [icon('music')]),
-          el('h4', { text: 'No beatmaps yet' }),
-          el('p', {
-            text: 'Import .osz beatmap sets and .osk skins, or drop them anywhere on this window.',
-          }),
-        ]),
-        ...unmatched,
-      );
-      return;
-    }
-    list.replaceChildren(
-      ...sets.map((set) =>
-        el('div', { class: 'library-set', attrs: { 'data-set-id': set.id } }, [
-          el('div', { class: 'library-set__head' }, [
-            el('span', { class: 'library-set__title', text: `${set.artist} - ${set.title}` }),
-            el('span', { class: 'faint', text: set.creator }),
-            el('span', { class: 'library-set__sources' }, itemBadges(set)),
-          ]),
-          ...sortDifficulties(set.difficulties).flatMap((difficulty) => [
-            difficultyRow(set, difficulty),
-            ...(replays.byBeatmap.get(difficultyKey(set.id, difficulty.md5)) ?? []).map((replay) =>
-              replayRow(replay, () => {
-                select({ setId: set.id, filename: difficulty.filename });
-                play(replay);
-              }),
-            ),
-          ]),
-        ]),
-      ),
-      ...unmatched,
-    );
+  function playReplay(replay: IndexedReplay): void {
+    if (replay.difficulty === null) return;
+    play(replay.difficulty, replay);
   }
 
-  function difficultyRow(set: BeatmapSetInfo, difficulty: DifficultyInfo): HTMLElement {
-    const selected = selection?.setId === set.id && selection.filename === difficulty.filename;
-    const row = el(
-      'div',
-      {
-        class: 'row',
-        attrs: {
-          role: 'option',
-          tabindex: '0',
-          'aria-selected': String(selected),
-          'data-set': set.id,
-          'data-difficulty': difficulty.filename,
-        },
+  function clearFilters(): void {
+    state = withoutFilters(state);
+    searchInput.value = state.search;
+    recompute(true);
+    scheduleSave();
+  }
+
+  function deleteSelected(): void {
+    if (state.tab === 'replays') {
+      const replay = replays.replays.find((entry) => entry.id === state.replayId);
+      if (replay) actions.deleteReplay(replay);
+    } else if (state.selection !== null) {
+      actions.deleteSet(state.selection.setId);
+    }
+  }
+
+  // ---- Moving the library --------------------------------------------------------------------
+
+  function stopFileWork(): void {
+    preview.stop();
+    loader.stop();
+    setList.stopLoading();
+    backdrop.setImage(null);
+  }
+
+  function showMoveDialog(): void {
+    openMoveDialog({
+      prepare: () => {
+        moving = true;
+        stopFileWork();
       },
-      [
-        el('span', { text: difficulty.version }),
-        el('span', { class: 'end meta num', text: difficultyLabel(difficulty) }),
-      ],
-    );
-    const target = { setId: set.id, filename: difficulty.filename };
-    row.addEventListener('click', () => select(target));
-    row.addEventListener('dblclick', () => {
-      select(target);
-      play();
+      onFinished: (location) => {
+        moving = false;
+        if (location !== null) {
+          footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
+        }
+        refresh().catch(reportError);
+      },
     });
-    row.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        select(target);
-        play();
-      } else if (event.key === ' ') {
-        event.preventDefault();
-        select(target);
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        const rows = [...list.querySelectorAll<HTMLElement>('[data-difficulty]')];
-        const next = rows[rows.indexOf(row) + (event.key === 'ArrowDown' ? 1 : -1)];
-        next?.focus();
-      }
-    });
-    return row;
   }
 
-  // Enter plays the selected difficulty from anywhere on the screen, as the
-  // play button's shortcut says, except where Enter already means something:
-  // on a focused control or row (they handle it themselves) and in an open menu.
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key !== 'Enter' || event.repeat || event.defaultPrevented) return;
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(ENTER_HANDLED_BY)) return;
-      event.preventDefault();
-      play();
-    },
-    listen,
-  );
+  // ---- Keyboard ----------------------------------------------------------------------------------
 
-  // ---- Drag and drop ----------------------------------------------------------
+  function runAction(action: LibraryAction): void {
+    const replaysShown = state.tab === 'replays';
+    switch (action) {
+      case 'search':
+        searchInput.focus();
+        searchInput.select();
+        return;
+      case 'next':
+      case 'previous': {
+        const delta = action === 'next' ? 1 : -1;
+        if (replaysShown) selectReplay(stepReplay(replays.replays, state.replayId, delta));
+        else select(stepDifficulty(beatmaps, state.selection, delta), { reveal: true });
+        return;
+      }
+      case 'nextSet':
+      case 'previousSet': {
+        if (replaysShown) return;
+        const delta = action === 'nextSet' ? 1 : -1;
+        select(stepSet(beatmaps, state.selection, delta), { reveal: true });
+        return;
+      }
+      case 'play':
+        if (replaysShown) {
+          const replay = replays.replays.find((entry) => entry.id === state.replayId);
+          if (replay) playReplay(replay);
+        } else {
+          play();
+        }
+        return;
+      case 'delete':
+        deleteSelected();
+    }
+  }
 
-  window.addEventListener(
-    'dragover',
-    (event) => {
-      event.preventDefault();
-      screen.classList.add('is-over');
-    },
-    listen,
-  );
-  window.addEventListener('dragleave', () => screen.classList.remove('is-over'), listen);
-  window.addEventListener(
-    'drop',
-    (event) => {
-      event.preventDefault();
-      screen.classList.remove('is-over');
-      const files = [...(event.dataTransfer?.files ?? [])];
-      const paths = files.map((file) => bridge().pathForFile(file)).filter((path) => path !== '');
-      importPaths(paths).catch(reportError);
-    },
-    listen,
-  );
+  listenLibraryKeys(searchInput, runAction, lifetime.signal);
+  listenFileDrops(screen, (paths) => importPaths(paths).catch(reportError), lifetime.signal);
 
-  // ---- Start ---------------------------------------------------------------------
+  // ---- Start -----------------------------------------------------------------------------------
 
   call('app.info', {}).then((info) => {
     if (disposed) return;
@@ -507,27 +717,48 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     );
     footer.dataset.state = 'ready';
   }, reportError);
+  render();
   refresh().catch(reportError);
   sourcesBar.start();
   // Without the bridge (a plain browser) the calls above already report the problem.
+  const stopProgress = onEvent(window.ord, 'library.ppProgress', (progress) => {
+    const running = progress.done < progress.total;
+    ppText.dataset.state = running ? 'scanning' : 'idle';
+    ppText.replaceChildren(
+      ...(running
+        ? [el('span', { class: 'spinner' }), el('span', { text: performanceText(progress) })]
+        : []),
+    );
+  });
   const stopListening = onLibraryChanged(window.ord, () => {
     refresh().catch(reportError);
   });
 
   return () => {
-    options.onLeave({ selection, scrollTop: list.scrollTop });
+    state = withScroll(
+      withScroll(state, 'beatmaps', setList.list.scrollTop),
+      'replays',
+      replaysTab.scrollTop,
+    );
+    savePrefs();
+    options.onLeave(state);
     disposed = true;
     stopListening();
+    stopProgress();
     sourcesBar.dispose();
     lifetime.abort();
-    skinSelect.destroy();
-    cursorSelect.destroy();
+    preview.stop();
+    loader.stop();
+    setList.dispose();
+    replaysTab.dispose();
+    detail.dispose();
+    filterPanel.dispose();
+    sortSelect.destroy();
+    backdrop.dispose();
   };
 }
 
-/** A skin's name in the menu: where it comes from, when not imported. */
-function skinLabel(skin: SkinInfo): string {
-  if (skin.builtin) return `${skin.name} (built-in)`;
-  const source = parseLibraryId(skin.id)?.source;
-  return skin.readOnly && source !== undefined ? `${skin.name} (osu! ${source})` : skin.name;
+/** The `ord://` URL of a difficulty's background (the protocol matches names case-insensitively). */
+function backgroundUrl(difficulty: IndexedDifficulty): string {
+  return beatmapSetFileUrl(difficulty.setId, difficulty.info.background!);
 }

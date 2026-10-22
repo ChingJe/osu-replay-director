@@ -1,22 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { clockRate } from '@ord/core';
-import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo } from '@ord/core';
+import type { ReplayInfo } from '@ord/core';
 import { replayNotices, replayRules } from '../src/play/replay-source.ts';
 import { importSummary } from '../src/shell/messages.ts';
-import { difficultyKey } from '../src/library/library-index.ts';
-import { filterBySource } from '../src/shell/source-model.ts';
-import {
-  formatAccuracy,
-  formatReplayDate,
-  groupReplays,
-  playerLabel,
-  replayAccuracy,
-  replayLabel,
-  shownMods,
-} from '../src/shell/replay-model.ts';
+import { formatAccuracy } from '../src/shell/library-parts.ts';
+import { formatReplayDate, playerLabel, shownMods } from '../src/shell/replay-model.ts';
 
 const MD5_A = 'a'.repeat(32);
-const MD5_B = 'b'.repeat(32);
+const _MD5_B = 'b'.repeat(32);
 
 function replay(overrides: Partial<ReplayInfo> = {}): ReplayInfo {
   return {
@@ -36,88 +27,13 @@ function replay(overrides: Partial<ReplayInfo> = {}): ReplayInfo {
   };
 }
 
-function setWith(...md5s: string[]): BeatmapSetInfo {
-  return setIn('imported:set', ...md5s);
-}
-
-function setIn(id: string, ...md5s: string[]): BeatmapSetInfo {
-  return {
-    id,
-    title: 'Song',
-    artist: 'Artist',
-    creator: 'Mapper',
-    difficulties: md5s.map((md5) => ({ md5, filename: `${md5}.osu` }) as DifficultyInfo),
-  };
-}
-
-describe('matching replays to difficulties', () => {
-  it('groups replays by the MD5 of a listed difficulty, keeping their order', () => {
-    const first = replay({ id: 'imported:1' });
-    const second = replay({ id: 'imported:2', beatmapMd5: MD5_B });
-    const third = replay({ id: 'imported:3' });
-    const missing = replay({ id: 'imported:4', beatmapMd5: 'c'.repeat(32) });
-    const unknown = replay({ id: 'imported:5', beatmapMd5: null });
-    const groups = groupReplays(
-      [setWith(MD5_A), setWith(MD5_B)],
-      [first, missing, second, third, unknown],
-    );
-    expect(groups.byBeatmap.get(difficultyKey('imported:set', MD5_A))).toEqual([first, third]);
-    expect(groups.byBeatmap.get(difficultyKey('imported:set', MD5_B))).toEqual([second]);
-    expect(groups.unmatched).toEqual([missing, unknown]);
-  });
-
-  it('lists a replay under one set when several have its difficulty: its own source first', () => {
-    const sets = [setIn('lazer:new', MD5_A, MD5_B), setIn('stable:old', MD5_A)];
-    const fromLazer = replay({ id: 'lazer:1' });
-    const fromStable = replay({ id: 'stable:2' });
-    const imported = replay({ id: 'imported:3' });
-    const groups = groupReplays(sets, [fromLazer, fromStable, imported]);
-    expect(groups.byBeatmap.get(difficultyKey('lazer:new', MD5_A))).toEqual([fromLazer]);
-    // Neither set is imported: stable comes before lazer.
-    expect(groups.byBeatmap.get(difficultyKey('stable:old', MD5_A))).toEqual([
-      fromStable,
-      imported,
-    ]);
-  });
-
-  it('puts every replay among the unmatched when there are no beatmaps', () => {
-    const groups = groupReplays([], [replay()]);
-    expect(groups.byBeatmap.size).toBe(0);
-    expect(groups.unmatched).toHaveLength(1);
-  });
-});
-
-describe('the replays without a beatmap and the source chips', () => {
-  it('lets through the unmatched replays of the selected sources only', () => {
-    const { unmatched } = groupReplays(
-      [setWith(MD5_A)],
-      [
-        replay({ id: 'stable:1', beatmapMd5: MD5_B }),
-        replay({ id: 'lazer:2', beatmapMd5: MD5_B }),
-        replay({ id: 'stable:3', beatmapMd5: null, alsoIn: ['lazer:3'] }),
-        replay({ id: 'stable:4' }),
-      ],
-    );
-    expect(unmatched.map((r) => r.id)).toEqual(['stable:1', 'lazer:2', 'stable:3']);
-    expect(filterBySource(unmatched, new Set(['lazer'])).map((r) => r.id)).toEqual([
-      'lazer:2',
-      'stable:3',
-    ]);
-    expect(filterBySource(unmatched, new Set(['imported']))).toEqual([]);
-    expect(filterBySource(unmatched, new Set())).toEqual(unmatched);
-  });
-});
-
 describe('describing a replay', () => {
-  it('computes and formats the accuracy as the game does', () => {
-    const counts = { n300: 90, n100: 6, n50: 2, geki: 0, katu: 0, miss: 2 };
+  it('formats the accuracy as the game does', () => {
     // (300*90 + 100*6 + 50*2) / (300*100) = 27700 / 30000
-    expect(replayAccuracy(counts)).toBeCloseTo(0.923333, 6);
-    expect(formatAccuracy(replayAccuracy(counts))).toBe('92.33%');
+    expect(formatAccuracy(27_700 / 30_000)).toBe('92.33%');
     expect(formatAccuracy(1)).toBe('100.00%');
     // Rounded down, never up to a better accuracy.
     expect(formatAccuracy(0.99999)).toBe('99.99%');
-    expect(replayAccuracy({ n300: 0, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 })).toBe(1);
   });
 
   it('shows the mods without Classic, NM for none', () => {
@@ -129,9 +45,8 @@ describe('describing a replay', () => {
     ]);
   });
 
-  it('labels a row with accuracy, counts, combo and date', () => {
+  it('labels a row with its date and player', () => {
     expect(formatReplayDate(new Date(2024, 0, 9, 23, 59).getTime())).toBe('2024-01-09');
-    expect(replayLabel(replay())).toBe('92.33% · 90 / 6 / 2 / 2 · 321x · 2024-05-06');
     expect(playerLabel(replay())).toBe('Player');
     expect(playerLabel(replay({ playerName: null }))).toBe('Unknown player');
     expect(playerLabel(replay({ playerName: '  ' }))).toBe('Unknown player');

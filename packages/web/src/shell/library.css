@@ -1,6 +1,13 @@
-/* The library screen. */
+/*
+ * The library screen's frame: the top bar (tabs, Filters, search, import, Rescan, manual,
+ * settings), the condition chips, the scan line, the body with its
+ * two tabs, the drop overlay and the footer. The list styles are in library-list.css, the
+ * detail panel in library-detail.css, the replays tab in replays-tab.css, the filter panel
+ * in filter-panel.css.
+ */
 
 .library {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   /* As wide as the window, never as wide as the top bar's contents. */
@@ -8,15 +15,19 @@
   height: 100%;
 }
 
-/* The top bar and the source chips, with the scan line along their bottom edge. */
+/* ---- Top bar ---- */
+
 .library-top {
   position: relative;
-  background: var(--color-surface-1);
+  z-index: var(--z-sticky);
+  background: var(--color-glass);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .library-top .toolbar {
   border-bottom: 0;
+  background: transparent;
+  min-width: 0;
 }
 
 .btn-with-help {
@@ -25,6 +36,232 @@
   gap: var(--space-1-5);
 }
 
+.tabs {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-field);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: calc(var(--radius-control) + 3px);
+}
+
+.tabs button {
+  height: 26px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-2);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--color-text);
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--color-surface-4);
+  color: var(--color-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme='a'] .tabs button {
+  transform: skewX(var(--shear));
+  font-family: var(--font-display);
+}
+
+:root[data-theme='a'] .tabs button[aria-selected='true'] {
+  background: var(--color-accent-fill);
+}
+
+:root[data-theme='c'] .tabs {
+  background: transparent;
+  border: 0;
+}
+
+:root[data-theme='c'] .tabs button {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--text-sm);
+  border-radius: 0;
+}
+
+:root[data-theme='c'] .tabs button[aria-selected='true'] {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+#filter-button {
+  flex: none;
+}
+
+#filter-button.has-filters {
+  color: var(--color-text);
+}
+
+.filter-count:not(:empty) {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-fill);
+  color: var(--color-text-on-fill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  line-height: 18px;
+  text-align: center;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 360px;
+  max-width: 440px;
+  min-width: 160px;
+  display: flex;
+  align-items: center;
+}
+
+.search > .icon {
+  position: absolute;
+  left: 10px;
+  color: var(--color-text-3);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  height: var(--control-md);
+  padding: 0 60px 0 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-field);
+  color: var(--color-text);
+  font-variant-ligatures: none;
+  outline: none;
+}
+
+.search input::placeholder {
+  color: var(--color-text-3);
+}
+
+.search input:focus {
+  border-color: var(--color-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search .help {
+  position: absolute;
+  right: 30px;
+}
+
+.search .kbd {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+
+/* ---- Condition chips ---- */
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0 var(--space-4) var(--space-2);
+}
+
+.filter-chips[hidden] {
+  display: none;
+}
+
+.filter-chips .label {
+  margin-right: 2px;
+  font-size: var(--text-sm);
+  color: var(--color-text-3);
+}
+
+.fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fchip--stars::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: conic-gradient(#4fc0ff, #7cff4f, #f6f05c, #ff8068, #c645b8, #6563de, #4fc0ff);
+}
+
+.fchip button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-2);
+  cursor: pointer;
+}
+
+.fchip button .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.fchip button:hover {
+  background: var(--color-hover-layer);
+  color: var(--color-text);
+}
+
+:root[data-theme='a'] .fchip {
+  border-radius: var(--radius-control);
+  font-family: var(--font-display);
+}
+
+:root[data-theme='c'] .fchip {
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.fclear {
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.fclear:hover {
+  text-decoration: underline;
+}
+
+/* ---- The scan line, along the bottom of the top bar ---- */
+
 /* Shrinks (with an ellipsis) before anything else in its row does. */
 .scan-text {
   display: none;
@@ -32,7 +269,6 @@
   gap: var(--space-1-5);
   flex: 0 1 auto;
   min-width: 0;
-  margin-left: var(--space-1);
   font-size: var(--text-sm);
   color: var(--color-accent);
   white-space: nowrap;
@@ -76,34 +312,160 @@
   transition: width var(--duration-base) var(--ease-standard);
 }
 
-.library-sources {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: 0 var(--space-4) var(--space-2-5, 10px);
+/* ---- Body ---- */
+
+.library-body {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.library-welcome[hidden] {
+  display: none;
+}
+
+/* With no osu! found and nothing imported, the welcome fills the beatmaps tab. */
+.beatmaps-view.is-welcome {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'list';
+}
+
+.beatmaps-view.is-welcome > .detail,
+.beatmaps-view.is-welcome .list-head {
+  display: none;
+}
+
+.library-body[data-tab='beatmaps'] .replays-col,
+.library-body[data-tab='replays'] .beatmaps-view {
+  display: none;
+}
+
+/* The two columns of the beatmaps tab: the list and the detail panel, in either order. */
+.beatmaps-view {
+  --list-width: minmax(360px, 36%);
+  --detail-width: minmax(0, 1fr);
+  display: grid;
+  grid-template-columns: var(--list-width) var(--detail-width);
+  grid-template-areas: 'list detail';
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
   min-width: 0;
 }
 
-.library-sources .label,
-.library-sources__end {
+:root[data-list-style='banners'] .beatmaps-view {
+  --list-width: minmax(440px, 1fr);
+  --detail-width: minmax(0, 1fr);
+}
+
+:root[data-list-style='grid'] .beatmaps-view {
+  --list-width: minmax(0, 1fr);
+  --detail-width: minmax(380px, 32%);
+}
+
+:root[data-detail-side='left'] .beatmaps-view {
+  grid-template-columns: var(--detail-width) var(--list-width);
+  grid-template-areas: 'detail list';
+}
+
+.list-col {
+  grid-area: list;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.beatmaps-view > .detail {
+  grid-area: detail;
+}
+
+:root[data-theme='b'] .beatmaps-view,
+:root[data-theme='b'] .replays-view {
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+:root[data-theme='b'] .list-col,
+:root[data-theme='b'] .detail,
+:root[data-theme='b'] .replay-table,
+:root[data-theme='b'] .replay-panel {
+  background: var(--color-glass);
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+:root[data-theme='c'] .list-col {
+  background: rgba(12, 12, 14, 0.62);
+}
+
+:root[data-theme='c'] .detail,
+:root[data-theme='c'] .replay-panel {
+  background: rgba(20, 20, 22, 0.86);
+  border-left: 1px solid var(--color-border-subtle);
+}
+
+:root[data-theme='c'][data-detail-side='left'] .detail {
+  border-left: 0;
+  border-right: 1px solid var(--color-border-subtle);
+}
+
+/* The list's header: sort, count, the scan's text, the read-only legend. */
+.list-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
   color: var(--color-text-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  white-space: nowrap;
 }
 
-.library-sources .label {
-  margin-right: var(--space-1);
+/* The legend gives way to the count: it goes to its own line before the count is cut short. */
+.list-head .toolbar__spacer {
+  flex: 1 0 0;
 }
 
-.library-sources__end {
+.list-head > .list-count {
+  flex: none;
+}
+
+:root[data-theme='a'] .list-head {
+  border-bottom: 0;
+  color: var(--color-text-2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.list-head__sort {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-4);
-  white-space: nowrap;
+  gap: 2px;
+}
+
+.list-head__sort [data-direction='asc'] .icon {
+  transform: scaleY(-1);
+}
+
+.list-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
 .lock-legend {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-1);
 }
@@ -113,9 +475,165 @@
   height: 13px;
 }
 
-.library-set__sources {
+/* Narrow windows drop the legend before anything else. */
+@media (max-width: 1360px) {
+  .lock-legend {
+    display: none;
+  }
+}
+
+.replays-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+:root[data-theme='b'] .replays-col > .list-head {
+  margin: var(--space-3) var(--space-3) 0;
+  border: 0;
+  padding: 0 var(--space-1);
+}
+
+:root[data-theme='b'] .replays-col .replays-view {
+  padding-top: var(--space-2);
+}
+
+/* Shown over the list when it has nothing to list. */
+.list-empty {
+  position: absolute;
+  inset: 48px 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-5);
+  color: var(--color-text-2);
+  text-align: center;
+}
+
+.list-empty[hidden] {
+  display: none;
+}
+
+.list-empty b,
+.fempty b {
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+
+.fempty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-5);
+  color: var(--color-text-2);
+  text-align: center;
+}
+
+/* ---- Dropping files ---- */
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: none;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.library.is-over .drop-overlay {
+  display: grid;
+}
+
+.drop-overlay__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-12);
+  border: 2px dashed var(--color-accent);
+  border-radius: var(--radius-xl);
+  background: var(--color-accent-soft);
+  color: var(--color-text-2);
+}
+
+.drop-overlay__box .icon {
+  width: 32px;
+  height: 32px;
+  color: var(--color-accent);
+}
+
+.drop-overlay__box b {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+}
+
+/* ---- Footer ---- */
+
+.library-footer {
+  position: relative;
+  z-index: var(--z-sticky);
+  display: flex;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-1-5) var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-glass);
+  font-size: var(--text-sm);
+}
+
+.library-footer .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Dialogs of the screen ---- */
+
+.check-row {
   display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-2);
+  cursor: pointer;
+}
+
+.check-row input {
+  accent-color: var(--color-accent-fill);
+}
+
+.option-rows {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.move-where,
+.move-check {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
-  margin-left: auto;
-  align-self: center;
+}
+
+.move-check__ok {
+  color: var(--color-success);
+}
+
+.move-check__problem {
+  color: var(--color-danger);
+}
+
+.move-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  margin: var(--space-3) 0;
+}
+
+.move-progress[hidden] {
+  display: none;
 }

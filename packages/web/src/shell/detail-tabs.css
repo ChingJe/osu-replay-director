@@ -1,0 +1,196 @@
+/* The detail panel's tabs: the local replays of the difficulty, and Auto's mods and cursor. */
+
+/* ---- Local replays ---- */
+
+.replay-rows {
+  --replay-columns: 34px minmax(90px, 1fr) 84px 62px 70px 34px 78px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) 0;
+}
+
+.replay-rows.has-pp {
+  --replay-columns: 34px minmax(90px, 1fr) 84px 62px 70px 34px 52px 78px auto;
+}
+
+.replay-row {
+  display: grid;
+  grid-template-columns: var(--replay-columns);
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: var(--radius-panel);
+  transition: background var(--duration-hover-out);
+}
+
+.replay-row:hover {
+  background: var(--color-surface-3);
+  transition-duration: var(--duration-hover-in);
+}
+
+.replay-row--head {
+  padding-bottom: 2px;
+  color: var(--color-text-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.replay-row--head:hover {
+  background: none;
+}
+
+.replay-row__player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+
+.replay-row .pl {
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replay-row .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.replay-row .miss {
+  color: var(--color-text-3);
+}
+
+.replay-row .miss.bad,
+.replay-table__row .bad {
+  color: var(--color-danger);
+}
+
+.replay-row .date {
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+}
+
+.replay-row__end {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1-5);
+}
+
+@container (max-width: 600px) {
+  .replay-rows,
+  .replay-rows.has-pp {
+    --replay-columns: 34px minmax(80px, 1fr) 74px 62px 34px auto;
+  }
+
+  .replay-row .combo,
+  .replay-row .date,
+  .replay-row > .r:nth-child(7),
+  .replay-row__end .src {
+    display: none;
+  }
+}
+
+/* The grid style's narrow detail panel leaves out the mods too. */
+@container (max-width: 420px) {
+  .replay-rows,
+  .replay-rows.has-pp {
+    --replay-columns: 30px minmax(60px, 1fr) 58px 28px auto;
+  }
+
+  .replay-row > .mods {
+    display: none;
+  }
+}
+
+/* ---- Auto tab ---- */
+
+.auto-tab {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.auto-tab__mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.auto-mod {
+  min-width: 44px;
+  height: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.auto-mod[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--mc, var(--color-accent-soft));
+  color: var(--mc-text, var(--color-text));
+}
+
+.auto-speed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.auto-speed input {
+  flex: 1;
+  max-width: 260px;
+  accent-color: var(--color-accent-fill);
+}
+
+.auto-speed output {
+  min-width: 48px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.auto-tab__values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.auto-value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  padding: 6px 10px;
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.auto-value__key {
+  color: var(--color-text-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.auto-value[data-change='up'] .auto-value__after {
+  color: var(--color-danger);
+}
+
+.auto-value[data-change='down'] .auto-value__after {
+  color: var(--color-success);
+}
+
+.auto-tab__cursor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

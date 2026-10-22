@@ -16,6 +16,11 @@ export interface DropdownItem {
   /** For tests (`data-item`). */
   name: string;
   run(): void;
+  /** Shown but not usable (a feature that comes later); `note` says why. */
+  disabled?: boolean;
+  note?: string;
+  /** Destroys something (Delete): drawn in the danger colour. */
+  danger?: boolean;
 }
 
 /** Makes `button` open a menu of `items` below it, right-aligned. */
@@ -32,12 +37,18 @@ export function attachDropdown(button: HTMLButtonElement, items: readonly Dropdo
       const entry = el(
         'button',
         {
-          class: 'menu__item',
+          class: item.danger ? 'menu__item menu__item--danger' : 'menu__item',
           attrs: { type: 'button', role: 'menuitem', 'data-item': item.name },
         },
-        [icon(item.icon), item.label],
+        [
+          icon(item.icon),
+          item.label,
+          item.note ? el('span', { class: 'shortcut', text: item.note }) : null,
+        ],
       );
+      if (item.disabled) entry.setAttribute('aria-disabled', 'true');
       entry.addEventListener('click', () => {
+        if (item.disabled) return;
         close?.();
         item.run();
       });

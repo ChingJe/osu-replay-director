@@ -1,0 +1,280 @@
+/*
+ * The filter panel, which floats over the list (it does not push it down): the range sliders
+ * (two thumbs each), the difficulty name, the sources, the date, and per tab the mods, player
+ * or "only beatmaps with replays".
+ */
+
+/* ---- The filter panel, floating over the list ---- */
+
+.filter-panel {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-3);
+  right: var(--space-3);
+  z-index: var(--z-popover);
+  max-height: calc(100% - var(--space-4));
+  overflow: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-2);
+  box-shadow: var(--shadow-3);
+  animation: filter-in var(--duration-emphasis) var(--ease-emphasis);
+}
+
+.filter-panel[hidden] {
+  display: none;
+}
+
+@keyframes filter-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.fgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-3) var(--space-6);
+}
+
+.frow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-4);
+}
+
+.fg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.fh {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.fh span {
+  color: var(--color-text-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.fh small {
+  color: var(--color-text-3);
+  font-size: var(--text-xs);
+}
+
+.fh output {
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.fr.is-active .fh output {
+  color: var(--color-accent);
+}
+
+.dual {
+  position: relative;
+  height: 22px;
+}
+
+.dual__track,
+.dual__fill {
+  position: absolute;
+  top: 9px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.dual__track {
+  left: 7px;
+  right: 7px;
+  background: var(--color-surface-4);
+}
+
+.dual__fill {
+  margin-left: 7px;
+  max-width: calc(100% - 14px);
+  background: var(--color-accent);
+}
+
+.fr--stars .dual__track,
+.fr--stars .dual__fill {
+  background: linear-gradient(
+    90deg,
+    #4290fb,
+    #4fc0ff 12%,
+    #4fffd5 20%,
+    #7cff4f 25%,
+    #f6f05c 33%,
+    #ff8068 42%,
+    #ff4e6f 49%,
+    #c645b8 58%,
+    #6563de 67%,
+    #18158e 77%,
+    #000 90%
+  );
+}
+
+.fr--stars .dual__track {
+  opacity: 0.3;
+}
+
+.dual input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  pointer-events: none;
+}
+
+.dual input::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-accent-fill);
+  border-radius: 50%;
+  background: var(--color-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  appearance: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.dual input:focus-visible {
+  outline: none;
+}
+
+.dual input:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--focus-ring);
+}
+
+:root[data-theme='a'] .dual input::-webkit-slider-thumb {
+  width: 10px;
+  height: 18px;
+  border-radius: 3px;
+  transform: skewX(var(--shear));
+  background: #fff;
+}
+
+:root[data-theme='c'] .dual input::-webkit-slider-thumb {
+  width: 8px;
+  height: 16px;
+  border: 0;
+  border-radius: 2px;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -3px;
+  color: var(--color-text-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ftext {
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-field);
+  color: var(--color-text);
+  outline: none;
+}
+
+.ftext:focus {
+  border-color: var(--color-accent);
+}
+
+.fseg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.fseg button {
+  height: 26px;
+  padding: 0 var(--space-2-5, 10px);
+  border: 0;
+  background: var(--color-surface-1);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fseg button + button {
+  border-left: 1px solid var(--color-border);
+}
+
+.fseg button[aria-checked='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+.fsources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.fmods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fmod {
+  height: 22px;
+  min-width: 30px;
+  border: 0;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+.fmod[aria-pressed='true'] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.fck {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: 4px;
+  color: var(--color-text-2);
+  cursor: pointer;
+}
+
+.fck input {
+  accent-color: var(--color-accent-fill);
+}
+
+.fend {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fhint {
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+}
