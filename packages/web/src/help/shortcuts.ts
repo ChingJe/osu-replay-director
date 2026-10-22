@@ -78,7 +78,9 @@ export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
   rows: [
     { bindings: [bind(key('F1'), 'shortcuts')], text: 'Keyboard shortcuts (this list)' },
     {
-      bindings: [bind(key('Escape'), 'close')],
+      // With or without Shift: Shift+Esc must not fall through to the screen (the player's
+      // Esc, with either, leaves it).
+      bindings: [bind(key('Escape', null), 'close')],
       text: 'Close a popover, the manual or a dialog',
     },
   ],

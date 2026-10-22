@@ -1,6 +1,7 @@
 // End-to-end checks of the help: every "?" on the library screen has a section
 // in the manual and opens it there; the manual's search; Esc; and the shortcut
-// list, which must show exactly the rows of the tables the key handling uses.
+// list, which must show exactly the rows of the tables the key handling uses;
+// and the manual beside the player, whose Space and Esc must stay in the drawer.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -10,6 +11,7 @@ import { HELP_TOPICS } from '../packages/web/src/help/topics.ts';
 import { makePlayableStable } from './fake-osu.ts';
 import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { playbackSnapshot, waitForPlayback } from './player.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -136,5 +138,35 @@ describe('the help', () => {
     expect(await page.isVisible('[data-manual="drawer"]')).toBe(true);
     await page.click('[data-manual="close"]');
     await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
+  });
+
+  it('keeps Space and Shift+Esc in the drawer beside the player', async () => {
+    await page.click('button[data-help="sources"]');
+    await page.click('[data-help-manual="sources"]');
+    await page.waitForSelector('[data-manual="drawer"]:not([hidden])');
+    // Enter plays the selected difficulty from outside the drawer; the drawer stays open.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (state) => state.playing);
+    expect(await page.isVisible('[data-manual="drawer"]')).toBe(true);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (state) => !state.playing, 5000);
+
+    // Space on a link or a section of the drawer does not play.
+    for (const target of ['.manual__toc a', 'section[data-topic="sources"]']) {
+      await page.focus(target);
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(200);
+      expect((await playbackSnapshot(page))?.playing, target).toBe(false);
+    }
+
+    // Shift+Esc closes the drawer and stays in the player.
+    await page.keyboard.press('Shift+Escape');
+    await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
+    expect(await playbackSnapshot(page)).not.toBeNull();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });
 });

@@ -6,9 +6,9 @@
  *
  * The drawer is not modal: the screen stays usable beside it. While it is
  * open, `<body data-manual="open">` lets a screen make room for it (the width
- * is `--manual-width`). Esc closes it (the first Esc only empties a search
- * that has text); keys typed into its controls stay in it, other keys go on
- * to the screen's shortcuts.
+ * is `--manual-width`). Esc or Shift+Esc closes it (the first Esc only
+ * empties a search that has text); keys typed into its controls, and Space and
+ * Enter anywhere in it, stay in it; other keys go on to the screen's shortcuts.
  */
 
 import { el } from '../dom.ts';
@@ -220,7 +220,9 @@ class Manual {
       event.stopPropagation();
       event.preventDefault();
       openShortcuts(null);
-    } else if (controlUsesKey(target, event.key)) {
+    } else if (controlUsesKey(target, event.key) || event.key === ' ' || event.key === 'Enter') {
+      // Space and Enter act on what has the focus in the drawer (a button or a link is
+      // activated, a section scrolls); they must not also play or pause the screen behind.
       event.stopPropagation();
     }
   }

@@ -1,6 +1,6 @@
 /**
- * The help's data: the shortcut tables (and that the player's keys do what its
- * table says), the manual's topics, the "?" popovers' content and the search.
+ * The help's data: the shortcut tables, the manual's topics, the "?" popovers'
+ * content and the search.
  */
 import { describe, expect, it } from 'vitest';
 import { highlightPieces, queryWords, searchTopics } from '../src/help/search.ts';
@@ -45,6 +45,9 @@ describe('matchShortcut', () => {
       type: 'playPause',
     });
     expect(matchShortcut(COMMON_SHORTCUTS, press('F1'))?.action).toBe('shortcuts');
+    expect(matchShortcut(COMMON_SHORTCUTS, press('Escape', { shiftKey: true }))?.action).toBe(
+      'close',
+    );
     expect(matchShortcut(LIBRARY_SHORTCUTS, press('NumpadEnter'))?.action).toBe('play');
   });
 
