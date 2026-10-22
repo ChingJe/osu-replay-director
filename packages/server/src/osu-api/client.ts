@@ -81,6 +81,8 @@ export type FetchLike = (
     method: 'GET' | 'POST';
     headers: Record<string, string>;
     body?: string;
+    /** `manual` for requests with the token: a redirect comes back as the 3xx answer. */
+    redirect?: 'manual';
     signal: AbortSignal;
   },
 ) => Promise<{
@@ -112,6 +114,9 @@ const DOWNLOAD: ThrottledKind = {
   name: 'replayDownload',
   intervalMs: OSU_API_DOWNLOAD_INTERVAL_MS,
 };
+/** Redirects of an API request followed (within the website only) before giving up. */
+const MAX_REDIRECTS = 3;
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 /** As the library's import limit: no real replay comes near it. */
 const MAX_REPLAY_BYTES = 32 * 1024 * 1024;
@@ -161,6 +166,17 @@ function isWebsiteImage(url: string): boolean {
     return protocol === 'https:' && (hostname === 'ppy.sh' || hostname.endsWith('.ppy.sh'));
   } catch {
     return false;
+  }
+}
+
+/** Where a redirect from `from` leads, if that is on the same origin (scheme, host, port). */
+function sameOrigin(location: string | null, from: string): string | null {
+  if (location === null) return null;
+  try {
+    const next = new URL(location, from);
+    return next.origin === new URL(from).origin ? next.href : null;
+  } catch {
+    return null;
   }
 }
 
@@ -555,18 +571,12 @@ export class OsuApiClient implements OsuApiService {
     for (let attempt = 0; ; attempt++) {
       const token = await this.currentToken();
       await this.limiter.acquire(options.kind);
-      const response = await this.send(
-        url,
-        {
-          method: 'GET',
-          headers: {
-            Accept: options.accept ?? 'application/json',
-            Authorization: `Bearer ${token}`,
-            'x-api-version': API_VERSION,
-          },
-        },
-        label,
-      );
+      const headers = {
+        Accept: options.accept ?? 'application/json',
+        Authorization: `Bearer ${token}`,
+        'x-api-version': API_VERSION,
+      };
+      const response = await this.sendWithToken(url, headers, label);
       if (response.status === 401) {
         if (this.token?.value === token) this.token = null;
         if (attempt === 0) continue;
@@ -578,6 +588,35 @@ export class OsuApiClient implements OsuApiService {
       if (response.status === 404) return null;
       this.check(response, label);
       return response;
+    }
+  }
+
+  /**
+   * Sends a request that carries the token, following redirects by hand: only within the
+   * website's own origin, so that the token never goes to another host (`fetch` would send the
+   * header along to wherever the website pointed). A redirect elsewhere fails with API_ERROR.
+   */
+  private async sendWithToken(
+    url: string,
+    headers: Record<string, string>,
+    label: string,
+  ): Promise<FetchResponse> {
+    let target = url;
+    for (let hops = 0; ; hops++) {
+      const response = await this.send(
+        target,
+        { method: 'GET', headers, redirect: 'manual' },
+        label,
+      );
+      if (!REDIRECT_STATUSES.has(response.status)) return response;
+      const next = sameOrigin(response.headers.get('location'), target);
+      if (next === null || hops === MAX_REDIRECTS) {
+        this.log(`osu! API: ${label} was redirected away (HTTP ${response.status}); not followed.`);
+        throw httpError(response.status);
+      }
+      target = next;
+      // Each hop is a request of its own.
+      await this.limiter.acquire();
     }
   }
 

@@ -411,6 +411,45 @@ describe('scores and replays', () => {
     expect(downloads).toEqual(['GET /scores/5000000001/download']);
   });
 
+  it('follows redirects within the website only, so the token stays there', async () => {
+    const { client, website, clock } = setupClient(root);
+    website.on('GET /scores/5000000001', { json: fixture('score-lazer') });
+    website.on('GET /scores/5000000001/download', {
+      status: 302,
+      headers: { Location: '/replays/stored/5000000001.osr' },
+    });
+    website.on('GET https://osu.test/replays/stored/5000000001.osr', {
+      bytes: new Uint8Array([4, 5, 6]),
+    });
+    const { data } = await client.downloadReplay({ kind: 'score', id: 5000000001 });
+    expect([...data]).toEqual([4, 5, 6]);
+    const stored = website.sent.find((sent) => sent.url.pathname.startsWith('/replays/'));
+    expect(stored?.headers.Authorization).toMatch(/^Bearer /);
+
+    // Another host: not followed, and the token is not sent there.
+    website.on('GET /scores/5000000001/download', {
+      status: 307,
+      headers: { Location: 'https://elsewhere.example/5000000001.osr' },
+    });
+    clock.time += 10_000;
+    await expect(client.downloadReplay({ kind: 'score', id: 5000000001 })).rejects.toMatchObject({
+      code: 'API_ERROR',
+    });
+    expect(website.sent.some((sent) => sent.url.hostname === 'elsewhere.example')).toBe(false);
+    expect(website.sent.every((sent) => sent.url.hostname === 'osu.test')).toBe(true);
+  });
+
+  it('asks fetch not to follow redirects of requests with the token', async () => {
+    const { client, website } = setupClient(root);
+    const redirects: (string | undefined)[] = [];
+    website.on('GET /beatmaps/lookup', (_url, init) => {
+      redirects.push(init.redirect);
+      return { json: fixture('beatmap-lookup') };
+    });
+    await client.beatmap(MD5);
+    expect(redirects).toEqual(['manual']);
+  });
+
   it('fails with REPLAY_UNAVAILABLE when the website keeps no replay', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /scores/osu/4000000002', { json: fixture('score-stable') });
