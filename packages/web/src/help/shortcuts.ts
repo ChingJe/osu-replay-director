@@ -170,7 +170,7 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
     { bindings: [bind(key('KeyF'), { type: 'fullscreen' })], text: 'Fullscreen on / off' },
     {
       bindings: [bind(key('Escape', null), { type: 'back' })],
-      text: 'Back to the library (in fullscreen: leave fullscreen)',
+      text: 'Back to the library (in fullscreen: leave fullscreen; not in the segments mode)',
     },
   ],
 };

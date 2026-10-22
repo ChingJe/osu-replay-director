@@ -487,7 +487,10 @@ export class SegmentMode {
 
   /**
    * Esc in the mode: cancels a drag, stops a preview, closes the transition popover, drops a
-   * pending in point or the selection, or else leaves the mode. Returns whether it did.
+   * pending in point or the selection. With nothing to cancel it does nothing: it neither leaves
+   * the mode (T does) nor goes back to the library as the player's Esc does, so that a press
+   * too many loses no work; in fullscreen it still leaves fullscreen. Returns whether the key is
+   * taken from the player.
    */
   private escape(): boolean {
     if (this.timeline.cancelDrag()) return true;
@@ -509,7 +512,6 @@ export class SegmentMode {
       this.changed();
       return true;
     }
-    this.toggle();
-    return true;
+    return document.fullscreenElement === null;
   }
 }

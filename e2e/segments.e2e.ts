@@ -2,7 +2,8 @@
 // T opens the mode and the output panel; a drag on the timeline keeps a part, I / O keep another,
 // S splits and Del deletes, Ctrl+Z / Ctrl+Shift+Z undo and redo; a transition chip opens the
 // popover, whose choice changes the length of the video; the previews of a transition and of
-// the whole video play and stop with Esc, leaving the playback where it was. Screenshots of each
+// the whole video play and stop with Esc, leaving the playback where it was; an Esc with nothing
+// to cancel keeps the mode open, and an open dialog keeps its keys. Screenshots of each
 // state go to test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -235,6 +236,24 @@ describe('the segments mode', () => {
     await page.waitForSelector('[data-segments="preview-tag"]', { state: 'hidden' });
     await waitForPlayback(page, (now) => !now.playing && Math.abs(now.time - 30_000) < 80);
     expect(await page.getAttribute('.playback-stage', 'data-preview')).toBeNull();
+  });
+
+  it('stays open on Esc with nothing to cancel, and leaves the keys to an open dialog', async () => {
+    await page.locator('.playback-stage').click();
+    // The first Esc drops the selection; the next ones have nothing to cancel.
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+    expect(await page.locator('.playback[data-segments]').count()).toBe(1);
+    expect(await page.locator('.playback[data-state="ready"]').isVisible()).toBe(true);
+    // Under the shortcut list, S does not split, and Esc closes the list, not the mode.
+    const count = await segmentCount();
+    await seek(31_000);
+    await page.keyboard.press('F1');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"][open]');
+    await page.keyboard.press('KeyS');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"]', { state: 'detached' });
+    expect(await segmentCount()).toBe(count);
+    expect(await page.locator('.playback[data-segments]').count()).toBe(1);
   });
 
   it('closes with T and keeps the segments for when it opens again', async () => {
