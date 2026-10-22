@@ -1,6 +1,9 @@
 import { ContextClock } from './context-clock.ts';
 import type { ContextClockOptions } from './context-clock.ts';
 import { fetchBytes } from '../fetch.ts';
+import { MusicRenderer, needsStretch } from './music-render.ts';
+import type { MusicSpeed } from './music-render.ts';
+import { StreamedMusic } from './music-stream.ts';
 import type {
   AudioBufferLike,
   AudioBufferSourceLike,
@@ -53,6 +56,10 @@ export async function loadAudioBuffer(
  * and clock stay aligned with each other throughout. Calling
  * {@link currentTime} every frame, also while paused or before the start,
  * avoids it.
+ *
+ * Time-stretched music (a pitch other than the rate, see {@link setRate})
+ * follows the clock as closely on average; within each 20 ms piece it may
+ * be up to 12 ms ahead or behind, where the stretching found the best match.
  */
 export class MusicPlayer {
   private readonly context: AudioContextLike;
@@ -60,8 +67,13 @@ export class MusicPlayer {
   private readonly gain: GainNodeLike;
 
   private buffer: AudioBufferLike | null = null;
-  private source: AudioBufferSourceLike | null = null;
+  /** The audio scheduled for the current anchor: one source, or a stream of rendered pieces. */
+  private source: AudioBufferSourceLike | StreamedMusic | null = null;
   private playbackRate = 1;
+  /** Factor applied to the music's frequencies; see {@link setRate}. */
+  private pitch = 1;
+  /** The renderer of the last time-stretched playback, kept for the next one. */
+  private renderer: { buffer: AudioBufferLike; renderer: MusicRenderer } | null = null;
   private playing = false;
   /** Track time (ms) at the anchor while playing; the held position otherwise. */
   private position = 0;
@@ -79,6 +91,7 @@ export class MusicPlayer {
   setBuffer(buffer: AudioBufferLike | null): void {
     this.rebase(() => {
       this.buffer = buffer;
+      if (this.renderer?.buffer !== buffer) this.renderer = null;
     });
   }
 
@@ -87,13 +100,21 @@ export class MusicPlayer {
   }
 
   /**
-   * Playback rate (1.5 for DoubleTime). Beatmap time advances this many ms per
-   * real ms. The pitch changes with the rate.
+   * Playback rate (1.5 for DoubleTime): beatmap time advances this many ms
+   * per real ms. `pitch` is the factor applied to the music's frequencies:
+   * equal to the rate (the default), the audio is simply played faster or
+   * slower; any other value has the music time-stretched so that its pitch
+   * changes by `pitch` only (1 keeps it). Time-stretched audio is rendered a
+   * little ahead of the clock, which costs a few ms of work whenever playback
+   * (re)starts.
    */
-  setRate(rate: number): void {
-    if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate: ${rate}`);
+  setRate(rate: number, pitch: number = rate): void {
+    for (const value of [rate, pitch]) {
+      if (!(value > 0) || !Number.isFinite(value)) throw new RangeError(`Invalid rate: ${value}`);
+    }
     this.rebase(() => {
       this.playbackRate = rate;
+      this.pitch = pitch;
     });
   }
 
@@ -198,6 +219,20 @@ export class MusicPlayer {
     const bufferOffset = Math.max(0, (when - trackStart) * rate);
     if (bufferOffset >= buffer.duration) return;
 
+    const speed: MusicSpeed = { rate, pitch: this.pitch };
+    if (needsStretch(speed)) {
+      this.source = new StreamedMusic({
+        context: this.context,
+        destination: this.gain,
+        renderer: this.rendererFor(buffer, speed),
+        sampleRate: buffer.sampleRate,
+        when,
+        position: bufferOffset * buffer.sampleRate,
+        sourceLength: buffer.length,
+      });
+      return;
+    }
+
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
@@ -211,10 +246,33 @@ export class MusicPlayer {
     this.source = source;
   }
 
+  /** A renderer of `buffer` at `speed`; the last one is reused (it is seeked by its user). */
+  private rendererFor(buffer: AudioBufferLike, speed: MusicSpeed): MusicRenderer {
+    const cached = this.renderer;
+    if (
+      cached !== null &&
+      cached.buffer === buffer &&
+      cached.renderer.speed.rate === speed.rate &&
+      cached.renderer.speed.pitch === speed.pitch
+    ) {
+      return cached.renderer;
+    }
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) =>
+      buffer.getChannelData(c),
+    );
+    const renderer = new MusicRenderer({ channels, sampleRate: buffer.sampleRate }, speed);
+    this.renderer = { buffer, renderer };
+    return renderer;
+  }
+
   private stopSource(): void {
     const source = this.source;
     if (source === null) return;
     this.source = null;
+    if (source instanceof StreamedMusic) {
+      source.stop();
+      return;
+    }
     source.onended = null;
     try {
       source.stop();

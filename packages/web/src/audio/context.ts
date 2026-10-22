@@ -18,6 +18,12 @@ export interface AudioNodeLike {
 export interface AudioBufferLike {
   /** Length in seconds. */
   readonly duration: number;
+  /** Length in sample frames. */
+  readonly length: number;
+  readonly sampleRate: number;
+  readonly numberOfChannels: number;
+  /** The samples of one channel; writing to the array changes the buffer. */
+  getChannelData(channel: number): Float32Array;
 }
 
 export interface AudioBufferSourceLike extends AudioNodeLike {
@@ -40,6 +46,7 @@ export interface AudioContextLike {
   /** `'running'` when audio is being processed. Treated as running when absent. */
   readonly state?: string;
   readonly destination: AudioNodeLike;
+  createBuffer(numberOfChannels: number, length: number, sampleRate: number): AudioBufferLike;
   createBufferSource(): AudioBufferSourceLike;
   createGain(): GainNodeLike;
   decodeAudioData(data: ArrayBuffer): Promise<AudioBufferLike>;

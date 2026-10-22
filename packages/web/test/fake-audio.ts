@@ -43,9 +43,39 @@ export class FakeSource extends FakeNode implements AudioBufferSourceLike {
   }
 }
 
-export interface FakeBuffer extends AudioBufferLike {
+/**
+ * An audio buffer with real sample arrays, allocated (as silence) when a
+ * channel is first read.
+ */
+export class FakeBuffer implements AudioBufferLike {
+  readonly numberOfChannels: number;
+  readonly length: number;
+  readonly sampleRate: number;
+  /** Size of the file it was decoded from; 0 when it was not decoded. */
   readonly bytes: number;
+  private readonly data: (Float32Array | undefined)[];
+
+  constructor(numberOfChannels: number, length: number, sampleRate: number, bytes = 0) {
+    this.numberOfChannels = numberOfChannels;
+    this.length = Math.round(length);
+    this.sampleRate = sampleRate;
+    this.bytes = bytes;
+    this.data = Array.from({ length: numberOfChannels }, () => undefined);
+  }
+
+  get duration(): number {
+    return this.length / this.sampleRate;
+  }
+
+  getChannelData(channel: number): Float32Array {
+    if (channel < 0 || channel >= this.numberOfChannels) throw new RangeError('channel');
+    this.data[channel] ??= new Float32Array(this.length);
+    return this.data[channel];
+  }
 }
+
+/** Sample rate of the fake buffers made from a duration. */
+export const FAKE_SAMPLE_RATE = 8000;
 
 /**
  * A fake `AudioContext` driven by a manual clock. `perf` is the
@@ -87,6 +117,10 @@ export class FakeContext implements AudioContextLike {
     this.perf += ms;
   }
 
+  createBuffer(numberOfChannels: number, length: number, sampleRate: number): FakeBuffer {
+    return new FakeBuffer(numberOfChannels, length, sampleRate);
+  }
+
   createBufferSource(): FakeSource {
     const source = new FakeSource();
     this.sources.push(source);
@@ -103,7 +137,9 @@ export class FakeContext implements AudioContextLike {
     this.decodeCalls++;
     if (new Uint8Array(data)[0] === 0xff) return Promise.reject(new Error('undecodable'));
     const duration = this.decodedDurationOf?.(data.byteLength) ?? this.decodedDuration;
-    return Promise.resolve({ duration, bytes: data.byteLength });
+    return Promise.resolve(
+      new FakeBuffer(1, duration * FAKE_SAMPLE_RATE, FAKE_SAMPLE_RATE, data.byteLength),
+    );
   }
 
   /** Sources that were started and not stopped. */
@@ -112,6 +148,7 @@ export class FakeContext implements AudioContextLike {
   }
 }
 
-export function buffer(durationSeconds: number): AudioBufferLike {
-  return { duration: durationSeconds };
+/** A silent mono buffer of the given length. */
+export function buffer(durationSeconds: number): FakeBuffer {
+  return new FakeBuffer(1, durationSeconds * FAKE_SAMPLE_RATE, FAKE_SAMPLE_RATE);
 }
