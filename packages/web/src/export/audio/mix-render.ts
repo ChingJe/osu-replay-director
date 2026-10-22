@@ -1,0 +1,366 @@
+/**
+ * The renderer behind `mix`: produces a plan's samples block after block, in blocks of any size.
+ * Every output sample is the sum of the cues over it, added in the same order (music cues, then
+ * sounds, then whooshes, each in plan order) whatever the blocks are, and every gain is a function
+ * of the sample's own time, so rendering in one go or in blocks gives the same bits.
+ */
+
+import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import { MusicRenderer, needsStretch } from '../../audio/music-render.ts';
+import type { MusicSpeed } from '../../audio/music-render.ts';
+import { TempoStretcher } from '../../audio/time-stretch.ts';
+import type { PcmSource } from '../../audio/time-stretch.ts';
+import { fillGains } from './gain-curve.ts';
+import type { GainCurve, MixPlan, MusicCue, Pcm, SoundCue } from './mix-plan.ts';
+import type { MixAssets } from './mixer.ts';
+import { whoosh } from './whoosh.ts';
+
+const MS_PER_FRAME = 1000 / EXPORT_SAMPLE_RATE;
+
+/** Output frame of video time `ms`. */
+function frameAt(ms: number): number {
+  return Math.round(ms / MS_PER_FRAME);
+}
+
+/** A stereo pair of channels (the same array twice for a mono source). */
+type Stereo = readonly [Float32Array, Float32Array];
+
+/** The first two channels of `pcm`; a mono source on both. */
+function stereoOf(pcm: Pcm): Stereo | null {
+  const left = pcm.channels[0];
+  if (left === undefined) return null;
+  return [left, pcm.channels[1] ?? left];
+}
+
+/** Catmull-Rom spline between `p1` (t = 0) and `p2` (t = 1). */
+function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  return (
+    p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)))
+  );
+}
+
+/** `channel` at fractional frame `x` (cubic), silence outside it. */
+function cubicAt(channel: Float32Array, x: number): number {
+  const i = Math.floor(x);
+  const at = (k: number): number => (k >= 0 && k < channel.length ? channel[k]! : 0);
+  return catmullRom(at(i - 1), at(i), at(i + 1), at(i + 2), x - i);
+}
+
+/** `pcm` resampled to the output rate (cubic), as a stereo pair. */
+function resampled(pcm: Pcm): Stereo | null {
+  const stereo = stereoOf(pcm);
+  if (stereo === null) return null;
+  if (pcm.sampleRate === EXPORT_SAMPLE_RATE) return stereo;
+  const step = pcm.sampleRate / EXPORT_SAMPLE_RATE;
+  const length = Math.round(stereo[0].length / step);
+  const convert = (channel: Float32Array): Float32Array => {
+    const out = new Float32Array(length);
+    for (let j = 0; j < length; j++) out[j] = cubicAt(channel, j * step);
+    return out;
+  };
+  const left = convert(stereo[0]);
+  return [left, stereo[1] === stereo[0] ? left : convert(stereo[1])];
+}
+
+/** A cue being rendered: its frames and how to produce the next ones. */
+interface MusicVoice {
+  readonly cue: MusicCue;
+  readonly first: number;
+  readonly end: number;
+  /** Writes frames `from`–`from + count` of the cue (counted from `first`) to `out`. */
+  readonly render: (out: Stereo, count: number) => void;
+}
+
+/** The song as a two-channel source at its own rate. */
+function songSource(music: Pcm): PcmSource | null {
+  const stereo = stereoOf(music);
+  return stereo === null ? null : { channels: stereo, sampleRate: music.sampleRate };
+}
+
+/** The speed of a cue relative to the output's frames, for a song at `sampleRate`. */
+function outputSpeed(speed: MusicSpeed, sampleRate: number): MusicSpeed {
+  const ratio = sampleRate / EXPORT_SAMPLE_RATE;
+  return { rate: speed.rate * ratio, pitch: speed.pitch * ratio };
+}
+
+/** A steady cue: the player's `MusicRenderer`, played on from the cue's start. */
+function steadyVoice(cue: MusicCue, source: PcmSource, first: number, end: number): MusicVoice {
+  const renderer = new MusicRenderer(source, outputSpeed(cue.speed, source.sampleRate));
+  renderer.seek((cue.from * source.sampleRate) / 1000);
+  return {
+    cue,
+    first,
+    end,
+    render: (out, count) => {
+      renderer.render(count, out as unknown as Float32Array[]);
+    },
+  };
+}
+
+/**
+ * A wind-down cue: the rate falls linearly from the cue's rate to 0 over its length and the pitch
+ * falls with it, so the tempo change of the play (DT keeps its pitch) stays the same. The song is
+ * time-stretched to that tempo once, then read at a falling step. Rendered whole at once (a
+ * failure effect is at most a few seconds).
+ */
+function windDownVoice(cue: MusicCue, source: PcmSource, first: number, end: number): MusicVoice {
+  const speed = outputSpeed(cue.speed, source.sampleRate);
+  const length = end - first;
+  const position = (cue.from * source.sampleRate) / 1000;
+  const whole = Math.floor(position);
+  const tempo = speed.rate / speed.pitch;
+  // Stream frame x of the stretched song is source frame `whole + x * tempo`.
+  const origin = (position - whole) / tempo;
+  const streamOf = (j: number): number =>
+    origin + speed.pitch * (j - (j * (j - 1)) / (2 * Math.max(1, length)));
+  const needed = Math.ceil(streamOf(length)) + 3;
+  const stream: Float32Array[] = [new Float32Array(needed), new Float32Array(needed)];
+  if (needsStretch(speed)) {
+    const stretcher = new TempoStretcher(source, tempo);
+    stretcher.seek(whole);
+    stretcher.read(stream, 0, needed);
+  } else {
+    for (let c = 0; c < 2; c++) {
+      const channel = source.channels[c]!;
+      const from = Math.max(0, whole);
+      const to = Math.min(channel.length, whole + needed);
+      if (to > from) stream[c]!.set(channel.subarray(from, to), from - whole);
+    }
+  }
+  const rendered: Stereo = [new Float32Array(length), new Float32Array(length)];
+  for (let j = 0; j < length; j++) {
+    const x = streamOf(j);
+    for (let c = 0; c < 2; c++) rendered[c]![j] = cubicAt(stream[c]!, x);
+  }
+  let next = 0;
+  return {
+    cue,
+    first,
+    end,
+    render: (out, count) => {
+      for (let c = 0; c < 2; c++) out[c]!.set(rendered[c]!.subarray(next, next + count));
+      next += count;
+    },
+  };
+}
+
+/** A sound cue's frames and, for a loop, where in the sample it is. */
+interface SoundVoice {
+  readonly cue: SoundCue;
+  readonly sample: Stereo | null;
+  readonly first: number;
+  readonly end: number;
+  /** For a loop with a rate curve: the sample position of the next frame. */
+  position: number;
+}
+
+/** Renders a mix plan block by block; see the file's comment. */
+export class MixRenderer {
+  readonly length: number;
+  private readonly plan: MixPlan;
+  private readonly source: PcmSource | null;
+  private readonly samples = new Map<string, Stereo | null>();
+  private readonly assets: MixAssets;
+  /** The next frame to render. */
+  private frame = 0;
+  private readonly musicCues: { cue: MusicCue; first: number; end: number }[];
+  private nextMusic = 0;
+  private musicVoices: MusicVoice[] = [];
+  private readonly soundCues: { cue: SoundCue; first: number; end: number; index: number }[];
+  private nextSound = 0;
+  private soundVoices: SoundVoice[] = [];
+  private readonly whooshes: { first: number; end: number; samples: Float32Array | null }[];
+  private gainBuffer = new Float32Array(0);
+  private scratch: Stereo = [new Float32Array(0), new Float32Array(0)];
+
+  constructor(plan: MixPlan, assets: MixAssets) {
+    this.plan = plan;
+    this.assets = assets;
+    this.length = Math.max(0, frameAt(plan.durationMs));
+    this.source = assets.music === null ? null : songSource(assets.music);
+    const span = (at: number, duration: number) => ({
+      first: frameAt(at),
+      end: frameAt(at + duration),
+    });
+    this.musicCues = plan.music
+      .map((cue) => ({ cue, ...span(cue.at, cue.duration) }))
+      .filter((entry) => entry.end > entry.first)
+      .sort((a, b) => a.first - b.first);
+    this.soundCues = plan.sounds
+      .map((cue, index) => {
+        const sample = this.sampleOf(cue.sample);
+        const first = frameAt(cue.at);
+        const length = sample?.[0].length ?? 0;
+        const end = cue.loopUntil === undefined ? first + length : frameAt(cue.loopUntil);
+        return { cue, first, end: length === 0 ? first : end, index };
+      })
+      .filter((entry) => entry.end > entry.first)
+      .sort((a, b) => a.first - b.first || a.index - b.index);
+    this.whooshes = plan.whooshes.map((entry) => ({
+      ...span(entry.at, entry.duration),
+      samples: null,
+    }));
+  }
+
+  /** Frames rendered so far. */
+  get position(): number {
+    return this.frame;
+  }
+
+  /** The next `count` frames (fewer at the end), as a stereo pair. */
+  render(count: number): [Float32Array, Float32Array] {
+    const first = this.frame;
+    const end = Math.min(this.length, first + Math.max(0, Math.floor(count)));
+    const size = end - first;
+    const out: [Float32Array, Float32Array] = [new Float32Array(size), new Float32Array(size)];
+    if (size === 0) return out;
+    this.reserve(size);
+    this.renderMusic(out, first, end);
+    this.renderSounds(out, first, end);
+    this.renderWhooshes(out, first, end);
+    // The master fade, over everything.
+    fillGains(this.plan.master, first, MS_PER_FRAME, this.gainBuffer, size);
+    for (let i = 0; i < size; i++) {
+      const gain = this.gainBuffer[i]!;
+      out[0][i]! *= gain;
+      out[1][i]! *= gain;
+    }
+    this.frame = end;
+    return out;
+  }
+
+  private reserve(size: number): void {
+    if (this.gainBuffer.length >= size) return;
+    this.gainBuffer = new Float32Array(size);
+    this.scratch = [new Float32Array(size), new Float32Array(size)];
+  }
+
+  private sampleOf(key: string): Stereo | null {
+    if (!this.samples.has(key)) {
+      const pcm = this.assets.samples.get(key);
+      this.samples.set(key, pcm === undefined ? null : resampled(pcm));
+    }
+    return this.samples.get(key) ?? null;
+  }
+
+  private renderMusic(out: Stereo, first: number, end: number): void {
+    const source = this.source;
+    while (this.nextMusic < this.musicCues.length && this.musicCues[this.nextMusic]!.first < end) {
+      const entry = this.musicCues[this.nextMusic++]!;
+      if (source === null) continue;
+      const voice = entry.cue.windDown
+        ? windDownVoice(entry.cue, source, entry.first, entry.end)
+        : steadyVoice(entry.cue, source, entry.first, entry.end);
+      this.musicVoices.push(voice);
+    }
+    const { scratch, gainBuffer } = this;
+    const volume = this.plan.musicGain;
+    for (const voice of this.musicVoices) {
+      // Voices start within the block they are added in and are rendered on from there.
+      const from = Math.max(first, voice.first);
+      const to = Math.min(end, voice.end);
+      const count = to - from;
+      if (count <= 0) continue;
+      voice.render(scratch, count);
+      fillGains(voice.cue.gain, from, MS_PER_FRAME, gainBuffer, count);
+      const offset = from - first;
+      for (let i = 0; i < count; i++) {
+        const gain = gainBuffer[i]! * volume;
+        out[0][offset + i]! += scratch[0][i]! * gain;
+        out[1][offset + i]! += scratch[1][i]! * gain;
+      }
+    }
+    this.musicVoices = this.musicVoices.filter((voice) => voice.end > end);
+  }
+
+  private renderSounds(out: Stereo, first: number, end: number): void {
+    while (this.nextSound < this.soundCues.length && this.soundCues[this.nextSound]!.first < end) {
+      const entry = this.soundCues[this.nextSound++]!;
+      this.soundVoices.push({
+        cue: entry.cue,
+        sample: this.sampleOf(entry.cue.sample),
+        first: entry.first,
+        end: entry.end,
+        position: 0,
+      });
+    }
+    const { gainBuffer } = this;
+    for (const voice of this.soundVoices) {
+      const from = Math.max(first, voice.first);
+      const to = Math.min(end, voice.end);
+      const count = to - from;
+      if (count <= 0 || voice.sample === null) continue;
+      const { cue } = voice;
+      if (cue.envelope === undefined) gainBuffer.fill(1, 0, count);
+      else fillGains(cue.envelope, from, MS_PER_FRAME, gainBuffer, count);
+      const gain = cue.gain * this.plan.effectsGain;
+      const offset = from - first;
+      const [left, right] = voice.sample;
+      if (cue.loopUntil === undefined) {
+        const start = from - voice.first;
+        for (let i = 0; i < count; i++) {
+          const g = gainBuffer[i]! * gain;
+          out[0][offset + i]! += left[start + i]! * g;
+          out[1][offset + i]! += right[start + i]! * g;
+        }
+      } else {
+        this.renderLoop(voice, out, offset, from, count, gain);
+      }
+    }
+    this.soundVoices = this.soundVoices.filter((voice) => voice.end > end);
+  }
+
+  /** A looping sample: repeated without gaps, at its rate (linear interpolation of the sample). */
+  private renderLoop(
+    voice: SoundVoice,
+    out: Stereo,
+    offset: number,
+    from: number,
+    count: number,
+    gain: number,
+  ): void {
+    const [left, right] = voice.sample!;
+    const length = left.length;
+    const rate = voice.cue.rate ?? 1;
+    const rates = typeof rate === 'number' ? null : this.ratesFor(rate, from, count);
+    const { gainBuffer } = this;
+    for (let i = 0; i < count; i++) {
+      let x: number;
+      if (rates === null) {
+        // A steady rate: the position follows from the frame alone.
+        x = ((from + i - voice.first) * (rate as number)) % length;
+      } else {
+        x = voice.position;
+        voice.position = (voice.position + rates[i]!) % length;
+      }
+      const k = Math.floor(x);
+      const t = x - k;
+      const k1 = k + 1 === length ? 0 : k + 1;
+      const g = gainBuffer[i]! * gain;
+      out[0][offset + i]! += (left[k]! + (left[k1]! - left[k]!) * t) * g;
+      out[1][offset + i]! += (right[k]! + (right[k1]! - right[k]!) * t) * g;
+    }
+  }
+
+  private ratesFor(curve: GainCurve, from: number, count: number): Float32Array {
+    const rates = new Float32Array(count);
+    fillGains(curve, from, MS_PER_FRAME, rates, count);
+    return rates;
+  }
+
+  private renderWhooshes(out: Stereo, first: number, end: number): void {
+    const gain = this.plan.effectsGain;
+    for (const entry of this.whooshes) {
+      const from = Math.max(first, entry.first);
+      const to = Math.min(end, entry.end);
+      if (to <= from) continue;
+      entry.samples ??= whoosh((entry.end - entry.first) * MS_PER_FRAME);
+      const samples = entry.samples;
+      for (let frame = from; frame < to; frame++) {
+        const value = (samples[frame - entry.first] ?? 0) * gain;
+        out[0][frame - first]! += value;
+        out[1][frame - first]! += value;
+      }
+    }
+  }
+}

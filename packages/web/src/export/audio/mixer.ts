@@ -16,7 +16,14 @@
  * second and reports progress after each.
  */
 
+import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE } from '@ord/core';
+import { MixRenderer } from './mix-render.ts';
 import type { MixPlan, Pcm } from './mix-plan.ts';
+
+export { whoosh } from './whoosh.ts';
+
+/** Frames mixed between progress reports: one second. */
+const BLOCK_FRAMES = EXPORT_SAMPLE_RATE;
 
 /** The decoded audio a plan refers to (decoded at 48 kHz by the page, or at their own rate). */
 export interface MixAssets {
@@ -34,15 +41,28 @@ export interface MixOptions {
 }
 
 /** Mixes `plan` into 48 kHz stereo. */
-export function mix(plan: MixPlan, assets: MixAssets, options?: MixOptions): Promise<Pcm> {
-  void plan;
-  void assets;
-  void options;
-  return Promise.reject(new Error('not implemented'));
-}
-
-/** The fast-forward whoosh: `durationMs` of filtered noise with a soft swell, at -18 dBFS peak, 48 kHz mono. Deterministic (seeded). */
-export function whoosh(durationMs: number): Float32Array {
-  void durationMs;
-  throw new Error('not implemented');
+export async function mix(
+  plan: MixPlan,
+  assets: MixAssets,
+  options: MixOptions = {},
+): Promise<Pcm> {
+  const { onProgress, signal } = options;
+  signal?.throwIfAborted();
+  const renderer = new MixRenderer(plan, assets);
+  const channels = Array.from(
+    { length: EXPORT_AUDIO_CHANNELS },
+    () => new Float32Array(renderer.length),
+  );
+  while (renderer.position < renderer.length) {
+    const at = renderer.position;
+    const block = renderer.render(BLOCK_FRAMES);
+    channels[0]!.set(block[0], at);
+    channels[1]!.set(block[1], at);
+    onProgress?.(renderer.position / renderer.length);
+    // Let the page breathe (and an abort arrive) between blocks.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    signal?.throwIfAborted();
+  }
+  if (renderer.length === 0) onProgress?.(1);
+  return { sampleRate: EXPORT_SAMPLE_RATE, channels };
 }
