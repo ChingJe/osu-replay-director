@@ -52,8 +52,6 @@ export type { FrameIterator, FrameSequence } from './game/updates.ts';
 export { generateAutoInputs } from './auto/auto.ts';
 export { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES, normalizeAutoCursor } from './auto/auto-cursor.ts';
 export type { AutoCursorStyle, AutoKeyStyle, NormalizedAutoCursor } from './auto/auto-cursor.ts';
-export { PRESS_REACH as NATURAL_PRESS_REACH } from './auto/natural/aim.ts';
-export { SLACK_MEAN as NATURAL_SLACK_MEAN } from './auto/natural/style.ts';
 export {
   NATURAL_PRESETS,
   NATURAL_PRESET_IDS,
@@ -63,6 +61,7 @@ export {
 } from './auto/natural/presets.ts';
 export type { NaturalPresetId } from './auto/natural/presets.ts';
 export {
+  NATURAL_LIMITS,
   NATURAL_TUNING_DEFAULTS,
   NATURAL_TUNING_PLAYERS,
   NATURAL_TUNING_RANGES,

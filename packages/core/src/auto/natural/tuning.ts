@@ -17,6 +17,9 @@
  * `nearAway`, `jumpArc` and `leanTime` are values of their own.
  */
 
+import { PRESS_REACH } from './aim.ts';
+import { SLACK_MEAN } from './style.ts';
+
 /** How the natural cursor's trade-offs are set (see the module comment). */
 export interface NaturalTuning {
   /**
@@ -158,6 +161,17 @@ export const NATURAL_TUNING_PLAYERS: Readonly<
 export const NATURAL_WAIT_KINDS_PLAYERS = Object.freeze({
   shares: Object.freeze([0.09, 0.24, 0.37, 0.3]) as readonly [number, number, number, number],
   restlessOfLong: 0.7,
+});
+
+/**
+ * Fixed limits and reference values of the style that an options panel
+ * explains alongside the tuning: no option changes them.
+ */
+export const NATURAL_LIMITS = Object.freeze({
+  /** The furthest (radii) any press is from the centre of its circle or slider head. */
+  pressReach: PRESS_REACH,
+  /** Players' slack behind a slider's ball on average (radii), which `followSlack` scales. */
+  slackMean: SLACK_MEAN,
 });
 
 /** The names of those fields (`NaturalTuningScalar`), in the order of the defaults. */

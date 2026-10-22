@@ -7,9 +7,8 @@
  */
 
 import {
+  NATURAL_LIMITS,
   NATURAL_PRESETS,
-  NATURAL_PRESS_REACH,
-  NATURAL_SLACK_MEAN,
   NATURAL_TUNING_DEFAULTS,
   NATURAL_TUNING_PLAYERS,
   NATURAL_TUNING_RANGES,
@@ -182,7 +181,7 @@ const followSlack: FieldOption = {
   ends: ['Tight', 'Loose'],
   field: 'followSlack',
   // In radii as well, at the average player's slack.
-  format: (value) => `${times(value)} (${(NATURAL_SLACK_MEAN * value).toFixed(2)} R)`,
+  format: (value) => `${times(value)} (${(NATURAL_LIMITS.slackMean * value).toFixed(2)} R)`,
   limit:
     'Any value keeps 300s: where a check of the tracking would fail, the follow tightens itself.',
 };
@@ -282,7 +281,7 @@ export const ADVANCED_GROUPS: readonly NaturalOptionGroup[] = [
         label: 'End-point scatter',
         ends: ['Precise', 'Loose'],
         field: 'scatter',
-        limit: `Presses are always kept within ${NATURAL_PRESS_REACH} of the circle radius from its centre.`,
+        limit: `Presses are always kept within ${NATURAL_LIMITS.pressReach} of the circle radius from its centre.`,
       }),
     ],
   },
