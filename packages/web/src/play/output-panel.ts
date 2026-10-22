@@ -149,7 +149,7 @@ export class OutputPanel {
           ? `Segment ${segmentLetter(clip.segment)}`
           : 'Whole replay';
       case 'transition':
-        return transitionLabel(clip.settings, clip.transition);
+        return transitionLabel(clip.settings, { kind: clip.transition, duration: clip.duration });
       case 'failEffect':
         return 'Failure effect';
     }
@@ -206,7 +206,12 @@ export class OutputPanel {
           [
             el('span', { class: 'seg-row__mark', text: info.mark }),
             el('div', { class: 'seg-row__text' }, [
-              el('b', { text: transitionLabel(clip.settings, clip.transition) }),
+              el('b', {
+                text: transitionLabel(clip.settings, {
+                  kind: clip.transition,
+                  duration: clip.duration,
+                }),
+              }),
               el('small', {
                 text: `${gap > 50 ? `skips ${formatLength(gap)}` : 'split point'} · click to change`,
               }),

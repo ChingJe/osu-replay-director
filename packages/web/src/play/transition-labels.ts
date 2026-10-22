@@ -4,7 +4,7 @@
  * for it plays as a cut, as the program builds it).
  */
 
-import { MIN_FAST_FORWARD_GAP_MS } from '@ord/core';
+import { playedTransition } from '@ord/core';
 import type { Segment, Transition, TransitionKind } from '@ord/core';
 
 export interface TransitionInfo {
@@ -49,30 +49,38 @@ export const TRANSITION_INFO: Readonly<Record<TransitionKind, TransitionInfo>> =
   },
 };
 
-/** Whether the gap between `before` and `after` is long enough to fast-forward through. */
-export function canFastForward(before: Segment, after: Segment, clockRate: number): boolean {
-  return (after.start - before.end) / clockRate >= MIN_FAST_FORWARD_GAP_MS;
+/** What a transition plays and for how long, video ms (see `playedTransition`). */
+export type PlayedTransition = ReturnType<typeof playedTransition>;
+
+/** What the transition after `before` plays, as the program builds it. */
+export function played(before: Segment, after: Segment, clockRate: number): PlayedTransition {
+  return playedTransition(before.transition, before, after, clockRate);
 }
 
-/** What the transition after `before` plays: its kind, or a cut for a fast-forward without room. */
-export function playedKind(before: Segment, after: Segment, clockRate: number): TransitionKind {
-  const { kind } = before.transition;
-  return kind === 'fastForward' && !canFastForward(before, after, clockRate) ? 'cut' : kind;
+/** Whether the gap between `before` and `after` is long enough to fast-forward through. */
+export function canFastForward(before: Segment, after: Segment, clockRate: number): boolean {
+  const fastForward = { ...before.transition, kind: 'fastForward' as const };
+  return playedTransition(fastForward, before, after, clockRate).kind === 'fastForward';
 }
 
 function seconds(ms: number): string {
   return `${(ms / 1000).toFixed(1)} s`;
 }
 
-/** The full label of a transition that plays as `played`: "Fade 0.6 s", "Fast-forward 16×". */
-export function transitionLabel(transition: Transition, played: TransitionKind): string {
-  switch (played) {
+/**
+ * The full label of `transition` as it plays (`played`): "Fade 0.6 s", "Fast-forward 16×"; a
+ * crossfade shortened to fit its segments shows the length it plays for.
+ */
+export function transitionLabel(transition: Transition, played: PlayedTransition): string {
+  switch (played.kind) {
     case 'cut':
       return transition.kind === 'fastForward' ? 'Cut (no gap to fast-forward)' : 'Cut';
     case 'fade':
       return `Fade ${seconds(transition.fadeMs)}`;
     case 'crossfade':
-      return `Crossfade ${seconds(transition.crossfadeMs)}`;
+      return played.duration < transition.crossfadeMs
+        ? `Crossfade ${seconds(played.duration)} (shortened to fit)`
+        : `Crossfade ${seconds(transition.crossfadeMs)}`;
     case 'fastForward':
       return `Fast-forward ${transition.speed}×`;
     case 'card':
@@ -80,15 +88,15 @@ export function transitionLabel(transition: Transition, played: TransitionKind):
   }
 }
 
-/** The short label of a transition chip on the timeline. */
-export function chipLabel(transition: Transition, played: TransitionKind): string {
-  switch (played) {
+/** The short label of a transition chip on the timeline (the length a crossfade plays for). */
+export function chipLabel(transition: Transition, played: PlayedTransition): string {
+  switch (played.kind) {
     case 'cut':
       return 'Cut';
     case 'fade':
       return `Fade ${(transition.fadeMs / 1000).toFixed(1)}s`;
     case 'crossfade':
-      return `Crossfade ${(transition.crossfadeMs / 1000).toFixed(1)}s`;
+      return `Crossfade ${(played.duration / 1000).toFixed(1)}s`;
     case 'fastForward':
       return `${transition.speed}×`;
     case 'card':

@@ -24,7 +24,7 @@ import {
 import type { EditResult, SegmentEditorState } from './segment-edit.ts';
 import { snapTime } from './segment-model.ts';
 import type { ScrubHandlers } from './timeline-drag.ts';
-import { TRANSITION_INFO, chipLabel, playedKind, transitionLabel } from './transition-labels.ts';
+import { TRANSITION_INFO, chipLabel, played, transitionLabel } from './transition-labels.ts';
 
 /** A time segment edges snap to, and what it is. */
 export interface SnapTarget {
@@ -281,8 +281,8 @@ export class SegmentTimeline {
     for (let i = 1; i < segments.length; i++) {
       const before = segments[i - 1]!;
       const after = segments[i]!;
-      const played = playedKind(before, after, this.config.clockRate);
-      const info = TRANSITION_INFO[played];
+      const plays = played(before, after, this.config.clockRate);
+      const info = TRANSITION_INFO[plays.kind];
       const chip = el(
         'button',
         {
@@ -290,11 +290,11 @@ export class SegmentTimeline {
           attrs: {
             type: 'button',
             'data-transition': String(i - 1),
-            'data-kind': played,
-            'data-tip': `${transitionLabel(before.transition, played)} · click to change`,
+            'data-kind': plays.kind,
+            'data-tip': `${transitionLabel(before.transition, plays)} · click to change`,
           },
         },
-        [el('i', { text: info.mark }), chipLabel(before.transition, played)],
+        [el('i', { text: info.mark }), chipLabel(before.transition, plays)],
       );
       chip.style.left = this.x((before.end + after.start) / 2);
       chip.style.setProperty('--tc', info.colour);

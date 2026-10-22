@@ -11,7 +11,7 @@ import { segmentKey } from '../src/play/segment-keys.ts';
 import {
   canFastForward,
   chipLabel,
-  playedKind,
+  played,
   transitionLabel,
 } from '../src/play/transition-labels.ts';
 
@@ -90,16 +90,33 @@ describe('the transition labels', () => {
     expect(canFastForward(before, seg(10_999, 20_000), 1)).toBe(false);
     expect(canFastForward(before, seg(11_000, 20_000), 1)).toBe(true);
     expect(canFastForward(before, seg(11_000, 20_000), 1.5)).toBe(false);
-    expect(playedKind(before, seg(10_500, 20_000), 1)).toBe('cut');
-    expect(playedKind(before, seg(30_000, 40_000), 1)).toBe('fastForward');
-    expect(transitionLabel(before.transition, 'cut')).toBe('Cut (no gap to fast-forward)');
-    expect(transitionLabel(before.transition, 'fastForward')).toBe('Fast-forward 32×');
-    expect(chipLabel(before.transition, 'fastForward')).toBe('32×');
+    const cut = played(before, seg(10_500, 20_000), 1);
+    expect(cut).toEqual({ kind: 'cut', duration: 0 });
+    const fastForward = played(before, seg(30_000, 40_000), 1);
+    expect(fastForward.kind).toBe('fastForward');
+    expect(transitionLabel(before.transition, cut)).toBe('Cut (no gap to fast-forward)');
+    expect(transitionLabel(before.transition, fastForward)).toBe('Fast-forward 32×');
+    expect(chipLabel(before.transition, fastForward)).toBe('32×');
     const fade = { ...DEFAULT_TRANSITION, kind: 'fade' as const, fadeMs: 1200 };
-    expect(transitionLabel(fade, 'fade')).toBe('Fade 1.2 s');
-    expect(chipLabel(fade, 'fade')).toBe('Fade 1.2s');
-    expect(transitionLabel(DEFAULT_TRANSITION, 'card')).toBe('Time skip card 1.5 s');
-    expect(transitionLabel(DEFAULT_TRANSITION, 'crossfade')).toBe('Crossfade 0.8 s');
+    const fading = { kind: 'fade' as const, duration: 1200 };
+    expect(transitionLabel(fade, fading)).toBe('Fade 1.2 s');
+    expect(chipLabel(fade, fading)).toBe('Fade 1.2s');
+    expect(transitionLabel(DEFAULT_TRANSITION, { kind: 'card', duration: 1500 })).toBe(
+      'Time skip card 1.5 s',
+    );
+  });
+
+  it('gives a crossfade the length it plays for when it is shortened to fit', () => {
+    const crossfade = seg(0, 10_000, { kind: 'crossfade', crossfadeMs: 2000 });
+    const whole = played(crossfade, seg(20_000, 30_000), 1);
+    expect(whole).toEqual({ kind: 'crossfade', duration: 2000 });
+    expect(transitionLabel(crossfade.transition, whole)).toBe('Crossfade 2.0 s');
+    expect(chipLabel(crossfade.transition, whole)).toBe('Crossfade 2.0s');
+    // The next segment is 1.2 s long, at 1.5× 0.8 s of video: the crossfade is that long.
+    const short = played(crossfade, seg(20_000, 21_200), 1.5);
+    expect(short.duration).toBeCloseTo(800, 9);
+    expect(transitionLabel(crossfade.transition, short)).toBe('Crossfade 0.8 s (shortened to fit)');
+    expect(chipLabel(crossfade.transition, short)).toBe('Crossfade 0.8s');
   });
 });
 

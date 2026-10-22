@@ -38,7 +38,7 @@ import type { SnapTarget } from './segment-timeline.ts';
 import { MARKER_LABELS } from './timeline-markers.ts';
 import type { MarkersContent } from './timeline-markers-view.ts';
 import { TransitionPopover } from './transition-popover.ts';
-import { playedKind, transitionLabel } from './transition-labels.ts';
+import { played, transitionLabel } from './transition-labels.ts';
 
 /** What the mode uses of the playback controller. */
 export interface SegmentController {
@@ -455,7 +455,7 @@ export class SegmentMode {
       },
       play,
     );
-    const label = transitionLabel(before.transition, playedKind(before, after, play.clockRate));
+    const label = transitionLabel(before.transition, played(before, after, play.clockRate));
     this.startPreview(
       timeline,
       1,

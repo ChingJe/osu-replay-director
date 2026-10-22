@@ -314,7 +314,7 @@ export function buildProgram(settings: ProgramSettings, play: PlayExtent): Progr
     const before = kept[i - 1];
     if (before) {
       const transition = settings.segments[before.segment]?.transition ?? DEFAULT_TRANSITION;
-      const { kind, duration } = transitionLength(transition, before, part, rate);
+      const { kind, duration } = playedTransition(transition, before, part, rate);
       clips.push({
         kind: 'transition',
         transition: kind,
@@ -451,11 +451,16 @@ function keptParts(segments: readonly Segment[], play: PlayExtent): Part[] {
   return parts;
 }
 
-/** What a transition between `before` and `after` plays, and for how long (video ms). */
-function transitionLength(
+/**
+ * What `transition` plays between two kept parts of the play, `before` and `after` (beatmap ms),
+ * and for how long (video ms): a fast-forward over a gap too short for it is a cut, and a
+ * crossfade lasts at most as long as the shorter of the two parts. The editor labels a
+ * transition with it, so that it shows what the video plays.
+ */
+export function playedTransition(
   transition: Transition,
-  before: Part,
-  after: Part,
+  before: { readonly start: number; readonly end: number },
+  after: { readonly start: number; readonly end: number },
   rate: number,
 ): { kind: TransitionKind; duration: number } {
   switch (transition.kind) {
