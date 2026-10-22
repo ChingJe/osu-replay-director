@@ -258,6 +258,25 @@ describe('HelperClient', () => {
       expect(client.unavailableReason).toBeNull();
     });
 
+    it('sends the requests waiting behind the crashed one to the restarted helper', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const answers = { 'pp.info': { calculatorVersion: '1' } };
+      const client = fakeClient({ crashOn: 'lazer.readIndex', answers, record });
+      await client.start();
+      const first = client.readLazerIndex(readIndexParams());
+      const second = client.ppInfo();
+      const third = client.ppInfo();
+      expect((await errorOf(first)).code).toBe('EXITED');
+      await expect(second).resolves.toMatchObject({ calculatorVersion: '1' });
+      await expect(third).resolves.toMatchObject({ calculatorVersion: '1' });
+      const messages = await recorded(record);
+      const crashed = messages.find((m) => m.method === 'lazer.readIndex')!.pid;
+      const infos = messages.filter((m) => m.method === 'pp.info');
+      expect(infos).toHaveLength(2);
+      expect(infos.every((m) => m.pid !== crashed)).toBe(true);
+      expect(messages.filter((m) => m.method === 'helper.hello')).toHaveLength(2);
+    });
+
     it('counts a crash by the request at work, not by those waiting', async () => {
       const client = fakeClient({ crashOn: 'pp.info' }, { maxRestarts: 0 });
       await client.start();
@@ -265,7 +284,8 @@ describe('HelperClient', () => {
       const waiting = client.readLazerIndex(readIndexParams(), { inputMayCrash: true });
       expect((await errorOf(first)).code).toBe('EXITED');
       expect(client.unavailableReason).toBe('crashed');
-      await waiting.catch(() => {});
+      // It never reached the helper, so it does not fail as crashed.
+      expect((await errorOf(waiting)).code).toBe('UNAVAILABLE');
     });
 
     it('stops a helper that writes something other than messages', async () => {
@@ -311,6 +331,25 @@ describe('HelperClient', () => {
       const hellos = (await recorded(record)).filter((m) => m.method === 'helper.hello');
       expect(hellos).toHaveLength(2);
       expect(hellos[1]!.pid).not.toBe(first);
+    });
+
+    it('sends the requests waiting behind a stopped one to the next helper', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const answers = { 'pp.info': { calculatorVersion: '1' } };
+      const client = fakeClient(
+        { delayMs: { 'lazer.readIndex': 5_000 }, answers, record },
+        { cancelGraceMs: 200 },
+      );
+      await client.start();
+      const first = client.readLazerIndex(readIndexParams(), { timeoutMs: 200 });
+      const second = client.ppInfo();
+      expect((await errorOf(first)).code).toBe('TIMEOUT');
+      await expect(second).resolves.toMatchObject({ calculatorVersion: '1' });
+      const messages = await recorded(record);
+      const stopped = messages.find((m) => m.method === 'lazer.readIndex')!.pid;
+      const infos = messages.filter((m) => m.method === 'pp.info');
+      expect(infos).toHaveLength(1);
+      expect(infos[0]!.pid).not.toBe(stopped);
     });
 
     it('sends one request at a time and starts its time when it is sent', async () => {
@@ -487,6 +526,18 @@ describe('HelperClient', () => {
       const request = client.readLazerIndex(readIndexParams());
       await client.close();
       expect((await errorOf(request)).code).toBe('EXITED');
+    });
+
+    it('fails the requests waiting as unavailable', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const client = fakeClient({ hangOn: 'lazer.readIndex', record });
+      await client.start();
+      const first = client.readLazerIndex(readIndexParams());
+      const second = client.ppInfo();
+      await client.close();
+      expect((await errorOf(first)).code).toBe('EXITED');
+      expect((await errorOf(second)).code).toBe('UNAVAILABLE');
+      expect((await recorded(record)).map((m) => m.method)).not.toContain('pp.info');
     });
 
     it('does nothing when the helper never started', async () => {

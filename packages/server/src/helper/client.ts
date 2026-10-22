@@ -36,7 +36,10 @@ export type HelperClientErrorCode =
   | HelperErrorCode
   /** The helper cannot be used (see `HelperClient.unavailableReason`). */
   | 'UNAVAILABLE'
-  /** The process ended (or was ended) before it answered. */
+  /**
+   * The process ended (or was ended) while working on the request. Requests still waiting for
+   * their turn never fail this way: they go to the restarted helper.
+   */
   | 'EXITED'
   /**
    * No answer in time. The helper was told to stop the request, and stopped (killed) when it
@@ -146,11 +149,22 @@ interface Running {
   pending: Map<number, Pending>;
   /** The request sent and not answered yet (null when none); the helper works on it. */
   active: number | null;
-  /** Requests waiting for their turn, in order: their id and what sends them. */
-  waiting: { id: number; send: () => void }[];
+  /** Requests waiting for their turn, in order. */
+  waiting: Waiting[];
   exited: Promise<void>;
+  /** Set once the process ended or was killed: nothing more is sent to it. */
+  dead: boolean;
   /** Set when the client itself ends the process, so the exit is not counted as a crash. */
   stopping: boolean;
+}
+
+/** A request waiting for its turn. */
+interface Waiting {
+  id: number;
+  /** Sends it to the process it waits for. */
+  send: () => void;
+  /** Moves it to the next process, when this one ends before sending it. */
+  redispatch: () => void;
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -336,7 +350,7 @@ export class HelperClient {
     );
     if (!ended) {
       this.#log('The helper did not end after helper.shutdown; killing it');
-      running.child.kill('SIGKILL');
+      this.#kill(running);
       await settled(running.exited, EXIT_WAIT_MS);
     }
   }
@@ -399,7 +413,7 @@ export class HelperClient {
       );
     } catch (error) {
       running.stopping = true;
-      child.kill('SIGKILL');
+      this.#kill(running);
       await settled(running.exited, EXIT_WAIT_MS);
       if (error instanceof HelperError && error.code === 'UNAVAILABLE') throw error;
       const detail = error instanceof Error ? error.message : String(error);
@@ -421,6 +435,7 @@ export class HelperClient {
       waiting: [],
       exited,
       stopping: false,
+      dead: false,
     };
 
     const stdout = createInterface({ input: child.stdout!, crlfDelay: Infinity });
@@ -445,25 +460,45 @@ export class HelperClient {
     });
     // 'close' comes after 'exit', once the output streams are closed too, so every answer the
     // helper wrote has been read before the requests still waiting are failed.
+    // Between 'exit' and 'close' nothing more is sent: what waits goes to the next process.
+    child.on('exit', () => {
+      running.dead = true;
+    });
     child.on('close', (code, signal) =>
       onEnd(signal ? `ended by ${signal}` : `exited with ${code}`),
     );
     return running;
   }
 
+  /**
+   * Fails the requests the process was working on (EXITED) and counts the exit toward the
+   * restart limit, unless the client ended it or the request at work may crash on its input.
+   * Requests still waiting for their turn never reached the process and are not its fault:
+   * they go to the next process, which starts as it would for a new request (or they fail with
+   * UNAVAILABLE when the client was closed or gave the helper up).
+   */
   #onExit(running: Running, description: string): void {
     if (this.#running === running) this.#running = null;
-    // Only the request the helper works on can have crashed it; those waiting never reached it.
+    running.dead = true;
     const active = running.active === null ? undefined : running.pending.get(running.active);
-    const inputMayCrash = active?.inputMayCrash ?? false;
-    const pending = [...running.pending.values()];
-    for (const request of pending) {
+    const waiting = running.waiting;
+    const waitingIds = new Set(waiting.map((entry) => entry.id));
+    // Cleared first, so that failing a request does not hand the turn to the next one.
+    running.active = null;
+    running.waiting = [];
+    const failed = [...running.pending].filter(([id]) => !waitingIds.has(id));
+    for (const [id] of failed) running.pending.delete(id);
+    for (const [, request] of failed) {
       request.reject(new HelperError('EXITED', `The helper ${description} before answering`));
     }
-    running.pending.clear();
-    if (running.stopping) return;
-    this.#log(`The helper ${description}`);
-    if (inputMayCrash) return;
+    if (!running.stopping) {
+      this.#log(`The helper ${description}`);
+      if (!active?.inputMayCrash) this.#countCrash();
+    }
+    for (const entry of waiting) entry.redispatch();
+  }
+
+  #countCrash(): void {
     const now = this.#now();
     const window = this.#options.restartWindowMs ?? DEFAULT_RESTART_WINDOW_MS;
     this.#crashes = [...this.#crashes.filter((time) => now - time < window), now];
@@ -472,13 +507,19 @@ export class HelperClient {
     }
   }
 
+  /** Ends the process; nothing more is sent to it. */
+  #kill(running: Running): void {
+    running.dead = true;
+    running.child.kill('SIGKILL');
+  }
+
   #receive(running: Running, line: string): void {
     if (line.trim() === '') return;
     const message = parseHelperMessage(line);
     if (message === null) {
       // A helper that writes something else is broken: stop it rather than guess.
       this.#log(`The helper wrote an invalid message: ${line.slice(0, 200)}`);
-      running.child.kill('SIGKILL');
+      this.#kill(running);
       return;
     }
     if ('method' in message) {
@@ -506,12 +547,12 @@ export class HelperClient {
   }
 
   /** Sends `send` now when the helper is idle, else once the requests before it are answered. */
-  #enqueue(running: Running, id: number, send: () => void): void {
-    if (running.active === null) {
-      running.active = id;
-      send();
+  #enqueue(running: Running, entry: Waiting): void {
+    if (running.active === null && !running.dead) {
+      running.active = entry.id;
+      entry.send();
     } else {
-      running.waiting.push({ id, send });
+      running.waiting.push(entry);
     }
   }
 
@@ -522,6 +563,8 @@ export class HelperClient {
       return;
     }
     running.active = null;
+    // A process that is ending gets nothing more; its exit moves the rest to the next one.
+    if (running.dead) return;
     const next = running.waiting.shift();
     if (next) {
       running.active = next.id;
@@ -544,17 +587,22 @@ export class HelperClient {
         reject(new HelperError('CANCELLED', `${method}: cancelled`));
         return;
       }
+      // The process the request is for: a request still waiting when its process ends moves
+      // to the next one.
+      let target = running;
       let timer: NodeJS.Timeout | undefined;
       let sent = false;
+      let done = false;
       const settle = (): void => {
+        done = true;
         clearTimeout(timer);
         signal?.removeEventListener('abort', onAbort);
-        running.pending.delete(id);
-        if (inTurn) this.#release(running, id);
+        target.pending.delete(id);
+        if (inTurn) this.#release(target, id);
       };
       const onAbort = (): void => {
         // Told before the next request goes out, which settling sends.
-        if (sent) this.#write(running, { method: '$/cancel', params: { id } });
+        if (sent) this.#write(target, { method: '$/cancel', params: { id } });
         settle();
         reject(new HelperError('CANCELLED', `${method}: cancelled`));
       };
@@ -574,13 +622,16 @@ export class HelperClient {
       const fail = (): void =>
         reject(new HelperError('TIMEOUT', `${method}: no answer within ${timeoutMs} ms`));
       const stop = (): void => {
-        settle();
-        // An unresponsive helper is stopped; the next request starts a new one. The request
-        // fails once the process has ended (or after a bound), so that the caller does not
-        // touch files the helper may still hold open (Windows refuses to remove them).
+        // An unresponsive helper is stopped; the next request starts a new one. It is killed
+        // before the request gives up its turn, so that the requests waiting are not sent to
+        // it but to the next one. The request fails once the process has ended (or after a
+        // bound), so that the caller does not touch files the helper may still hold open
+        // (Windows refuses to remove them).
         this.#log(`${method} got no answer in time; stopping the helper`);
-        running.child.kill('SIGKILL');
-        void settled(running.exited, EXIT_WAIT_MS).then(fail);
+        const stopped = target;
+        this.#kill(stopped);
+        settle();
+        void settled(stopped.exited, EXIT_WAIT_MS).then(fail);
       };
       const onTimeout = (): void => {
         // The handshake and shutdown have nothing to cancel: a helper that does not answer
@@ -593,7 +644,7 @@ export class HelperClient {
         // (CANCELLED, or the result if it was just done) and keeps running for the next one.
         signal?.removeEventListener('abort', onAbort);
         this.#log(`${method} timed out; cancelling it`);
-        this.#write(running, { method: '$/cancel', params: { id } });
+        this.#write(target, { method: '$/cancel', params: { id } });
         pending.resolve = () => {
           settle();
           fail();
@@ -605,11 +656,30 @@ export class HelperClient {
       const send = (): void => {
         sent = true;
         timer = setTimeout(onTimeout, timeoutMs);
-        this.#write(running, { id, method, params } as HelperRequest);
+        this.#write(target, { id, method, params } as HelperRequest);
+      };
+      const redispatch = (): void => {
+        target.pending.delete(id);
+        this.#ensureRunning().then(
+          (next) => {
+            if (done) return; // cancelled meanwhile
+            target = next;
+            next.pending.set(id, pending);
+            this.#enqueue(next, { id, send, redispatch });
+          },
+          (error: unknown) => {
+            if (done) return;
+            pending.reject(
+              error instanceof HelperError
+                ? error
+                : new HelperError('UNAVAILABLE', `${method}: ${String(error)}`),
+            );
+          },
+        );
       };
       running.pending.set(id, pending);
       signal?.addEventListener('abort', onAbort, { once: true });
-      if (inTurn) this.#enqueue(running, id, send);
+      if (inTurn) this.#enqueue(running, { id, send, redispatch });
       else send();
     });
   }
