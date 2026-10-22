@@ -16,6 +16,9 @@
  *   video).
  * - **fade**: the music and sounds fade out over the first half and in over the second.
  * - **crossfade**: both sides play, equal-power crossfaded over the transition.
+ * - Through a fade or a crossfade, a side whose play time would go before the play's start or
+ *   after its end (the fail of a failed play) holds its picture still there; its music and
+ *   sounds stop there, with no fade of their own.
  * - **fastForward**: the music and hit sounds are silent; a soft whoosh (synthesised filtered
  *   noise, no sample file) plays over the transition at -18 dBFS.
  * - **card**: silence, with the music of the next segment fading in over its last 500 ms.
@@ -152,11 +155,14 @@ type GameplayClip = Extract<ProgramClip, { kind: 'gameplay' }>;
  * (into a transition, a failure effect or the outro), the music's gain curve there, and whether
  * the hit sounds play on through that part (with `curve` as their envelope). A tail of length 0
  * ends the music with the clip; the sounds then end with it too, under the same `curve`.
+ * `withPicture`: the picture plays the play on through that part too (a fade or a crossfade), so
+ * the part is limited to the play's extent as the picture is ({@link withinPlay}).
  */
 interface Edge {
   readonly length: number;
   readonly curve: GainCurve;
   readonly sounds: boolean;
+  readonly withPicture: boolean;
 }
 
 /** The music's join at the start of a gameplay clip that follows `previous`. */
@@ -166,12 +172,22 @@ function leadEdge(clip: GameplayClip, previous: ProgramClip | undefined): Edge {
     const duration = previous.duration;
     switch (previous.transition) {
       case 'fade':
-        return { length: duration / 2, curve: rampUp(start - duration / 2, start), sounds: true };
+        return {
+          length: duration / 2,
+          curve: rampUp(start - duration / 2, start),
+          sounds: true,
+          withPicture: true,
+        };
       case 'crossfade':
-        return { length: duration, curve: equalPower(start - duration, start, 'in'), sounds: true };
+        return {
+          length: duration,
+          curve: equalPower(start - duration, start, 'in'),
+          sounds: true,
+          withPicture: true,
+        };
       case 'card': {
         const length = Math.min(CARD_MUSIC_FADE_MS, duration);
-        return { length, curve: rampUp(start - length, start), sounds: false };
+        return { length, curve: rampUp(start - length, start), sounds: false, withPicture: false };
       }
       case 'cut':
       case 'fastForward':
@@ -180,7 +196,7 @@ function leadEdge(clip: GameplayClip, previous: ProgramClip | undefined): Edge {
   }
   // Anything else starts the music afresh: a short fade so that it does not click.
   const fade = Math.min(CUT_FADE_MS, clip.duration / 2);
-  return { length: 0, curve: rampUp(start, start + fade), sounds: false };
+  return { length: 0, curve: rampUp(start, start + fade), sounds: false, withPicture: false };
 }
 
 /** The music's join at the end of a gameplay clip followed by `next`. */
@@ -190,9 +206,19 @@ function tailEdge(clip: GameplayClip, next: ProgramClip | undefined, sources: Mi
     const duration = next.duration;
     switch (next.transition) {
       case 'fade':
-        return { length: duration / 2, curve: rampDown(end, end + duration / 2), sounds: true };
+        return {
+          length: duration / 2,
+          curve: rampDown(end, end + duration / 2),
+          sounds: true,
+          withPicture: true,
+        };
       case 'crossfade':
-        return { length: duration, curve: equalPower(end, end + duration, 'out'), sounds: true };
+        return {
+          length: duration,
+          curve: equalPower(end, end + duration, 'out'),
+          sounds: true,
+          withPicture: true,
+        };
       case 'cut':
       case 'fastForward':
       case 'card':
@@ -202,17 +228,34 @@ function tailEdge(clip: GameplayClip, next: ProgramClip | undefined, sources: Mi
     // `classic`: the wind-down cue takes over, joined by a short crossfade; `freeze`: the music
     // plays on under the frozen frame and fades out.
     const length = Math.min(next.style === 'classic' ? CUT_FADE_MS : FREEZE_FADE_MS, next.duration);
-    return { length, curve: rampDown(end, end + length), sounds: false };
+    return { length, curve: rampDown(end, end + length), sounds: false, withPicture: false };
   } else if (
     next?.kind === 'scene' &&
     next.scene === 'results' &&
     sources.outro.music === 'continue'
   ) {
     // The song plays on through the outro; the video's own fade out ends it.
-    return { length: next.duration, curve: [], sounds: false };
+    return { length: next.duration, curve: [], sounds: false, withPicture: false };
   }
   const fade = Math.min(CUT_FADE_MS, clip.duration / 2);
-  return { length: 0, curve: rampDown(end - fade, end), sounds: false };
+  return { length: 0, curve: rampDown(end - fade, end), sounds: false, withPicture: false };
+}
+
+/**
+ * `edge` limited to the play's extent: the picture of a fade or a crossfade stops at the play's
+ * start and end (beatmap time) and holds still beyond them, so the music stops there too. The
+ * edge is shortened; its curve is left as it is.
+ */
+function withinPlay(
+  edge: Edge,
+  side: 'lead' | 'tail',
+  clip: GameplayClip,
+  play: ProgramTimeline['play'],
+  rate: number,
+): Edge {
+  if (!edge.withPicture) return edge;
+  const room = side === 'lead' ? (clip.from - play.start) / rate : (play.end - clip.to) / rate;
+  return edge.length <= room ? edge : { ...edge, length: Math.max(0, room) };
 }
 
 /** The music cue, the hit sounds and the loops of one gameplay clip. */
@@ -330,8 +373,15 @@ export function planMix(sources: MixSources): MixPlan {
   clips.forEach((clip, index) => {
     switch (clip.kind) {
       case 'gameplay': {
-        const lead = leadEdge(clip, clips[index - 1]);
-        const tail = tailEdge(clip, clips[index + 1], sources);
+        const { play } = timeline;
+        const lead = withinPlay(leadEdge(clip, clips[index - 1]), 'lead', clip, play, rate);
+        const tail = withinPlay(
+          tailEdge(clip, clips[index + 1], sources),
+          'tail',
+          clip,
+          play,
+          rate,
+        );
         music.push(planGameplay(clip, lead, tail, sources, rate, sounds));
         return;
       }

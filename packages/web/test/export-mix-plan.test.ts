@@ -243,6 +243,39 @@ describe('planMix through a fade', () => {
   });
 });
 
+describe('planMix through a fade at the ends of the play', () => {
+  const faded = (play: Partial<ProgramTimeline['play']>) => {
+    const line = timeline([
+      { gameplay: [0, 5000] },
+      { transition: 'fade', duration: 600 },
+      { gameplay: [20_000, 25_000] },
+    ]);
+    return planMix(sources({ ...line, play: { ...line.play, ...play } }));
+  };
+
+  it('stops the music where the picture holds at the end of the play', () => {
+    // The play ends (fails) 100 ms after the first side: its picture holds from video 5100.
+    const plan = faded({ end: 5100 });
+    const first = plan.music[0]!;
+    expect(first.at + first.duration).toBe(5100);
+    // The fade itself is left as it is.
+    expect(gainAt(first.gain, 5100)).toBeCloseTo(2 / 3, 9);
+    expect(musicAt(plan, 5200)).toEqual([]);
+    expect(hitsIn(plan, 5000, 5300).map((hit) => hit.at)).toEqual([5000]);
+  });
+
+  it('starts the music where the picture starts moving after the start of the play', () => {
+    // The play starts 100 ms before the second side: its picture holds until video 5500.
+    const plan = faded({ start: 19_900 });
+    const second = plan.music[1]!;
+    expect(second.at).toBe(5500);
+    expect(second.from).toBe(19_900);
+    expect(second.at + second.duration).toBeCloseTo(5600 + 5000, 9);
+    expect(gainAt(second.gain, 5500)).toBeCloseTo(2 / 3, 9);
+    expect(hitsIn(plan, 5300, 5600).map((hit) => Math.round(hit.at))).toEqual([5500]);
+  });
+});
+
 describe('planMix through a crossfade', () => {
   const plan = planMix(
     sources(
