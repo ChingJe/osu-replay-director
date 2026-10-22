@@ -249,6 +249,21 @@ const loadImageElement: ImageLoader = async (url, signal) => {
   return { source: image, width: image.naturalWidth, height: image.naturalHeight };
 };
 
+/**
+ * Makes `host` a positioned element, so that the backdrop is positioned against it: sets its
+ * inline `position` to `relative` when it computes to `static`. Returns the undo, which puts the
+ * previous inline value back (unless something else has changed it since).
+ */
+export function positionHost(host: HTMLElement): () => void {
+  const view = host.ownerDocument.defaultView;
+  if (view?.getComputedStyle(host).position !== 'static') return () => {};
+  const previous = host.style.position;
+  host.style.position = 'relative';
+  return () => {
+    if (host.style.position === 'relative') host.style.position = previous;
+  };
+}
+
 /** Creates the backdrop as the first child of `host`, which it fills; starts with no image. */
 export function createBackdrop(host: HTMLElement, settings: BackdropSettings): Backdrop {
   const document = host.ownerDocument;
@@ -272,7 +287,7 @@ export function createBackdrop(host: HTMLElement, settings: BackdropSettings): B
   scrim.className = 'backdrop__scrim';
   element.append(...canvases, dim, scrim);
   // The backdrop is positioned against the host and painted under the host's other children.
-  if (view?.getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  const unpositionHost = positionHost(host);
   host.classList.add('has-backdrop');
   host.prepend(element);
 
@@ -297,6 +312,7 @@ export function createBackdrop(host: HTMLElement, settings: BackdropSettings): B
     remove() {
       element.remove();
       host.classList.remove('has-backdrop');
+      unpositionHost();
     },
   };
   return startBackdrop(surface, settings, loadImageElement);

@@ -3,7 +3,13 @@
  * between images, against a stand-in surface and image loader.
  */
 import { describe, expect, it } from 'vitest';
-import { FADE_IN_MS, FADE_OUT_MS, paintPlan, startBackdrop } from '../src/ui/backdrop.ts';
+import {
+  FADE_IN_MS,
+  FADE_OUT_MS,
+  paintPlan,
+  positionHost,
+  startBackdrop,
+} from '../src/ui/backdrop.ts';
 import type {
   BackdropImage,
   BackdropLayer,
@@ -283,5 +289,47 @@ describe('the backdrop', () => {
     expect(t.events).toEqual([]);
     expect(t.pending.has('ord://two')).toBe(false);
     expect(t.dims).toEqual([0.45]);
+  });
+});
+
+describe('positionHost', () => {
+  /** A stand-in host whose computed `position` is `computed` while its inline one is unset. */
+  function fakeHost(inline: string, computed: string): HTMLElement {
+    const style = { position: inline };
+    const view = { getComputedStyle: () => ({ position: style.position || computed }) };
+    return { style, ownerDocument: { defaultView: view } } as unknown as HTMLElement;
+  }
+
+  it('makes a static host relative and puts the previous inline value back', () => {
+    const host = fakeHost('', 'static');
+    const undo = positionHost(host);
+    expect(host.style.position).toBe('relative');
+    undo();
+    expect(host.style.position).toBe('');
+
+    const inlineStatic = fakeHost('static', 'static');
+    const undoStatic = positionHost(inlineStatic);
+    expect(inlineStatic.style.position).toBe('relative');
+    undoStatic();
+    expect(inlineStatic.style.position).toBe('static');
+  });
+
+  it('leaves a positioned host alone', () => {
+    for (const [inline, computed] of [
+      ['', 'absolute'],
+      ['fixed', 'static'],
+    ] as const) {
+      const host = fakeHost(inline, computed);
+      positionHost(host)();
+      expect(host.style.position).toBe(inline);
+    }
+  });
+
+  it('keeps a position set by someone else after it', () => {
+    const host = fakeHost('', 'static');
+    const undo = positionHost(host);
+    host.style.position = 'sticky';
+    undo();
+    expect(host.style.position).toBe('sticky');
   });
 });
