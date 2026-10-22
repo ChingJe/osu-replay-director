@@ -4,8 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isAtomicTemporaryOf, writeFileAtomic } from '../src/atomic-write.ts';
 import { listTree, makeTempRoot, removeTempRoot } from './helpers.ts';
 
-/** Renames fail with `code` this many times before they go through; `lastFrom` is the last source. */
-const blocked = vi.hoisted(() => ({ renames: 0, failures: 0, code: 'EPERM', lastFrom: '' }));
+/**
+ * Renames fail with `code` this many times before they go through; `lastFrom` is the last source.
+ * With `windowsLike`, a rename takes a few milliseconds and is refused with EPERM while another
+ * rename onto the same file (in any case) is under way, as Windows does; `refused` counts those.
+ */
+const blocked = vi.hoisted(() => ({
+  renames: 0,
+  failures: 0,
+  code: 'EPERM',
+  lastFrom: '',
+  windowsLike: false,
+  refused: 0,
+  inFlight: new Set<string>(),
+}));
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:fs/promises')>();
@@ -15,7 +27,19 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     if (blocked.renames <= blocked.failures) {
       throw Object.assign(new Error('operation not permitted'), { code: blocked.code });
     }
-    return original.rename(...args);
+    if (!blocked.windowsLike) return original.rename(...args);
+    const target = String(args[1]).toLowerCase();
+    if (blocked.inFlight.has(target)) {
+      blocked.refused++;
+      throw Object.assign(new Error('operation not permitted'), { code: 'EPERM' });
+    }
+    blocked.inFlight.add(target);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return await original.rename(...args);
+    } finally {
+      blocked.inFlight.delete(target);
+    }
   }) as typeof original.rename;
   return { ...original, default: { ...original, rename }, rename };
 });
@@ -27,6 +51,9 @@ beforeEach(async () => {
   root = await makeTempRoot();
   blocked.renames = 0;
   blocked.failures = 0;
+  blocked.windowsLike = false;
+  blocked.refused = 0;
+  blocked.inFlight.clear();
 });
 
 afterEach(async () => {
@@ -66,6 +93,44 @@ describe('writeFileAtomic', () => {
     expect(await listTree(root)).toEqual(['index.json']);
   });
 
+  it('writes one file one write at a time, the last call winning, where renames collide', async () => {
+    pretendPlatform('win32');
+    blocked.windowsLike = true;
+    const target = path.join(root, 'index.json');
+    const contents = Array.from({ length: 20 }, (_, i) => `write ${i}`);
+    await Promise.all(contents.map((data) => writeFileAtomic(target, data)));
+    expect(blocked.refused).toBe(0);
+    expect(await readFile(target, 'utf-8')).toBe('write 19');
+    expect(await listTree(root)).toEqual(['index.json']);
+  });
+
+  it('takes names that differ only in case for one file on Windows', async () => {
+    pretendPlatform('win32');
+    blocked.windowsLike = true;
+    // The second spelling is in another folder here (the test runs on any file system), so
+    // only the queue, which folds the case, keeps the two renames apart.
+    await mkdir(path.join(root, 'Data'));
+    await mkdir(path.join(root, 'data'), { recursive: true });
+    await Promise.all([
+      writeFileAtomic(path.join(root, 'Data', 'index.json'), 'first'),
+      writeFileAtomic(path.join(root, 'data', 'INDEX.json'), 'second'),
+      writeFileAtomic(path.join(root, 'Data', 'index.json'), 'third'),
+    ]);
+    expect(blocked.refused).toBe(0);
+  });
+
+  it('keeps writing a file after one of its writes fails', async () => {
+    pretendPlatform('linux');
+    blocked.failures = 1;
+    const target = path.join(root, 'index.json');
+    const results = await Promise.allSettled([
+      writeFileAtomic(target, 'lost'),
+      writeFileAtomic(target, 'kept'),
+    ]);
+    expect(results.map((result) => result.status)).toEqual(['rejected', 'fulfilled']);
+    expect(await readFile(target, 'utf-8')).toBe('kept');
+  });
+
   it('removes the temporary file when the rename fails', async () => {
     // A folder that is not empty cannot be replaced by a file.
     const target = path.join(root, 'taken');
@@ -94,7 +159,7 @@ describe('writeFileAtomic', () => {
     await expect(writeFileAtomic(path.join(root, 'index.json'), 'data')).rejects.toThrow(
       'operation not permitted',
     );
-    expect(blocked.renames).toBe(4);
+    expect(blocked.renames).toBe(8);
     expect(await listTree(root)).toEqual([]);
   });
 

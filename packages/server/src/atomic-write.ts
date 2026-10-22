@@ -1,14 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { rename, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 /**
- * Error codes of a rename on Windows that another process (an antivirus or
- * indexer scanning the new file, or a reader of the target) briefly blocks.
+ * Error codes of a rename on Windows that is refused while the target is in
+ * use: another process (an antivirus or indexer scanning the new file, a
+ * reader of the target) has it open, or another rename onto it is under way.
  */
 const WINDOWS_TRANSIENT_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
-const RENAME_ATTEMPTS = 4;
-const RENAME_RETRY_DELAY_MS = 50;
+/** Attempts at a refused rename; with the delays below, about two seconds in all. */
+const RENAME_ATTEMPTS = 8;
+const RENAME_RETRY_FIRST_DELAY_MS = 25;
+const RENAME_RETRY_MAX_DELAY_MS = 500;
 
 async function renameWithRetry(from: string, to: string): Promise<void> {
   for (let attempt = 1; ; attempt++) {
@@ -19,9 +23,26 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
       const code = (error as NodeJS.ErrnoException).code ?? '';
       const transient = process.platform === 'win32' && WINDOWS_TRANSIENT_CODES.has(code);
       if (!transient || attempt >= RENAME_ATTEMPTS) throw error;
-      await sleep(RENAME_RETRY_DELAY_MS * attempt);
+      const delay = RENAME_RETRY_FIRST_DELAY_MS * 2 ** (attempt - 1);
+      await sleep(Math.min(delay, RENAME_RETRY_MAX_DELAY_MS));
     }
   }
+}
+
+/**
+ * The last write queued for each target, by {@link targetKey}. It never
+ * rejects, so the next write only waits for it to end.
+ */
+const queued = new Map<string, Promise<void>>();
+
+/**
+ * The key that one target has under every spelling: its absolute path, and
+ * on Windows, where names that differ only in case are one file, in lower
+ * case.
+ */
+function targetKey(target: string): string {
+  const resolved = path.resolve(target);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
 /** The temporary file `writeFileAtomic` names after its target: `<target>.<uuid>.tmp`. */
@@ -35,15 +56,7 @@ export function isAtomicTemporaryOf(name: string, target: string): boolean {
   return TEMPORARY.exec(name)?.[1] === target;
 }
 
-/**
- * Writes `data` to `target` through a temporary file next to it and a
- * rename, so that a crash never leaves half a file and readers see either
- * the old or the new contents. The temporary name is random, so concurrent
- * writers never share one. On Windows a rename that another process briefly
- * blocks is retried a few times. When writing or renaming fails, the
- * temporary file is removed and the error is thrown.
- */
-export async function writeFileAtomic(target: string, data: string): Promise<void> {
+async function writeNow(target: string, data: string): Promise<void> {
   const temporary = `${target}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, data, 'utf-8');
@@ -52,4 +65,31 @@ export async function writeFileAtomic(target: string, data: string): Promise<voi
     await rm(temporary, { force: true }).catch(() => {});
     throw error;
   }
+}
+
+/**
+ * Writes `data` to `target` through a temporary file next to it and a
+ * rename, so that a crash never leaves half a file and readers see either
+ * the old or the new contents. The temporary name is random, so writers in
+ * other processes never share one. When writing or renaming fails, the
+ * temporary file is removed and the error is thrown.
+ *
+ * Writes to one target from this process run one after another, in the
+ * order they were called, so the last call's contents win: Windows refuses
+ * a rename onto a file that another rename is replacing, so concurrent
+ * renames would fail there. A rename that is refused anyway (another
+ * process has the file open) is retried on Windows with growing delays.
+ */
+export function writeFileAtomic(target: string, data: string): Promise<void> {
+  const key = targetKey(target);
+  const write = (queued.get(key) ?? Promise.resolve()).then(() => writeNow(target, data));
+  const settled = write.then(
+    () => {},
+    () => {},
+  );
+  queued.set(key, settled);
+  void settled.then(() => {
+    if (queued.get(key) === settled) queued.delete(key);
+  });
+  return write;
 }
