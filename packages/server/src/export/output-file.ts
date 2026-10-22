@@ -95,6 +95,11 @@ export class OutputFile {
     return this.base + VIDEO_EXTENSION;
   }
 
+  /** The final file's path (where `finish` puts the video). */
+  get finalPath(): string {
+    return path.join(this.folder, this.fileName);
+  }
+
   /** The `.part` file's path, for ffmpeg to write to. */
   get partPath(): string {
     return path.join(this.folder, this.base + VIDEO_EXTENSION + PART_EXTENSION);
@@ -125,18 +130,18 @@ export class OutputFile {
     const part = this.partPath;
     // A file of the final name may have appeared while the video was written (the user's own,
     // or another program's): never overwrite it, take the next free name instead.
-    while (await exists(path.join(this.folder, this.fileName))) {
+    while (await exists(this.finalPath)) {
       const next = await reserve(this.folder, this.name, this.attempt + 1);
       this.base = next.base;
       this.attempt = next.attempt;
       // Only the name was wanted; the video is the `.part` written so far.
       await rm(this.partPath, { force: true });
     }
-    await retryWhileLocked(() => rename(part, path.join(this.folder, this.fileName)), {
+    await retryWhileLocked(() => rename(part, this.finalPath), {
       delaysMs: RENAME_RETRY_DELAYS_MS,
       isLocked: (error) => isLockError(error),
     });
-    return (await stat(path.join(this.folder, this.fileName))).size;
+    return (await stat(this.finalPath)).size;
   }
 
   /** Closes and deletes the `.part` file; safe to call more than once. */

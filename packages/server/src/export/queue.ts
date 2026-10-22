@@ -311,6 +311,14 @@ export class ExportQueue {
     }
     return this.change(async () => {
       const entry = this.entry(id);
+      if (this.active !== active || !isRunning(entry)) {
+        // Failed, or cancelled by closing the application, while the file was being completed:
+        // the item stays as that left it, and its video goes like any ended job's files.
+        await removeQuietly(active.output.finalPath);
+        throw entry.item.state === 'cancelled'
+          ? new OrdError('CANCELLED', 'The export was cancelled.')
+          : new OrdError('BAD_REQUEST', 'The export is not running.');
+      }
       this.active = null;
       entry.item.state = 'done';
       entry.item.fileName = active.output.fileName;
