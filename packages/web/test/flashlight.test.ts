@@ -108,6 +108,39 @@ describe('the Flashlight mod', () => {
     expect(flashlightAt(timeline, 2000).x).toBeCloseTo(300, 3);
   });
 
+  it('follows a cursor that moves between its frames when the game updates between them', () => {
+    const frames = [frame(0, 100, 100), frame(1000, 300, 100), frame(2000, 300, 100)];
+    const stepped = flashlightTimeline(BEATMAP, frames, []);
+    const moving = flashlightTimeline(BEATMAP, frames, [], { interpolated: true });
+    expect(flashlightAt(stepped, 900).x).toBe(100);
+    // The cursor moves from x 100 at 0 to 300 at 1000; the light follows it
+    // from 600 ms back, every 1/60 s the eased share of the way.
+    const cursorX = (time: number) => 100 + (300 - 100) * (time / 1000);
+    const share = 1000 / 60 / 120;
+    const eased = share * (2 - share);
+    let x = cursorX(300);
+    for (let step = 300 + 1000 / 60; step < 900; step += 1000 / 60)
+      x += (cursorX(step) - x) * eased;
+    x += (cursorX(900) - x) * eased;
+    expect(flashlightAt(moving, 900)).toMatchObject({ x: x, y: 100 });
+    expect(flashlightAt(moving, 3000).x).toBeCloseTo(300, 3);
+  });
+
+  it('keeps an interpolated cursor still until a frame without one, as the engine does', () => {
+    const frames: GameFrame[] = [
+      frame(0, 100, 100),
+      { time: 1000, position: null, keys: [] },
+      frame(2000, 300, 100),
+      frame(4000, 300, 100),
+    ];
+    const moving = flashlightTimeline(BEATMAP, frames, [], { interpolated: true });
+    expect(moving.cursorTimes).toEqual([0, 1000, 2000, 4000]);
+    // Still at x 100 until 1000, then on the way to 300 by 2000.
+    expect(flashlightAt(moving, 1000).x).toBeCloseTo(100, 9);
+    expect(flashlightAt(moving, 1500).x).toBeGreaterThan(100);
+    expect(flashlightAt(moving, 1500).x).toBeLessThan(200);
+  });
+
   it('dims the light while a slider that has started is followed', () => {
     const tracking = (time: number, value: boolean): GameEvent => ({
       type: 'sliderTracking',

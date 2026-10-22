@@ -49,7 +49,7 @@ export function beatmapEndTime(
  */
 export function playFrames(
   game: Game,
-  frames: readonly GameFrame[],
+  frames: Iterable<GameFrame>,
   endTime: number = beatmapEndTime(game.beatmap, game.rules),
 ): GameEvent[] {
   const events: GameEvent[] = [];

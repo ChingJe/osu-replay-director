@@ -63,7 +63,9 @@ function inFollowArea(
  * frame before which no other key was held; from the following frame on,
  * any key does. This keeps a key held from before the slider, with another
  * tapping its head, from tracking it. The slider is evaluated once per
- * frame (lazer updates once per replay frame).
+ * frame the engine plays: a replay frame, or one of lazer's updates
+ * between replay frames (see `framesWithUpdates`), as lazer evaluates it
+ * once per update.
  */
 class LazerSliderTracker implements SliderTracker {
   private readonly slider: Slider;

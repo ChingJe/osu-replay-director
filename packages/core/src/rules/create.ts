@@ -34,6 +34,12 @@ export interface RulesOptions {
    * more surely than `playedAt`.
    */
   readonly clientVersion?: string;
+  /**
+   * For lazer's rules: the real milliseconds between two display updates,
+   * at each of which lazer judges a replay between its frames (see
+   * `FrameUpdates`); at least `MIN_DISPLAY_INTERVAL`. Default: 1 ms.
+   */
+  readonly displayInterval?: number;
 }
 
 /**
@@ -60,10 +66,15 @@ export function createRules(options: RulesOptions): RuleSet {
     case 'stable':
       return createStableRules(mods, options.replayVersion);
     case 'lazer':
-      return createLazerRules(mods, options.replayVersion, {
-        ...(options.playedAt !== undefined ? { playedAt: options.playedAt } : {}),
-        ...(options.clientVersion !== undefined ? { clientVersion: options.clientVersion } : {}),
-      });
+      return createLazerRules(
+        mods,
+        options.replayVersion,
+        {
+          ...(options.playedAt !== undefined ? { playedAt: options.playedAt } : {}),
+          ...(options.clientVersion !== undefined ? { clientVersion: options.clientVersion } : {}),
+        },
+        options.displayInterval,
+      );
   }
 }
 

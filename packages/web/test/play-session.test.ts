@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { autoKeyFrames, createGame, framesFromInputs, generateAutoInputs } from '@ord/core';
-import type { AppliedMod, GameInput, HitSoundInfo, ProcessedBeatmap } from '@ord/core';
+import {
+  autoKeyFrames,
+  createGame,
+  createRules,
+  framesFromInputs,
+  framesWithUpdates,
+  generateAutoInputs,
+  recordPlay,
+} from '@ord/core';
+import type {
+  AppliedMod,
+  GameFrame,
+  GameInput,
+  HitSoundInfo,
+  ProcessedBeatmap,
+  RuleSet,
+} from '@ord/core';
 import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play/session.ts';
 import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
 import { playStartTime } from '../src/play/start-time.ts';
@@ -131,7 +146,11 @@ interface SetupOptions {
   readonly beatmap?: ProcessedBeatmap;
   /** Default: Auto's inputs. */
   readonly inputs?: readonly GameInput[];
+  /** The frames played instead of `inputs`'. */
+  readonly frames?: GameFrame[];
   readonly mods?: readonly AppliedMod[];
+  /** Default: stable's rules for `mods`. */
+  readonly rules?: RuleSet;
   readonly spinnerFrequencyModulate?: boolean;
 }
 
@@ -146,12 +165,13 @@ function setup(options: SetupOptions = {}) {
   const renderer = new FakeRenderer();
   let completed = 0;
   const introStart = playStartTime(beatmap, 0);
-  const frames = framesFromInputs(options.inputs ?? generateAutoInputs(beatmap));
+  const frames = options.frames ?? framesFromInputs(options.inputs ?? generateAutoInputs(beatmap));
+  const { rules } = options;
   const session = new PlaybackSession({
     beatmap,
     frames,
     keyFrames: autoKeyFrames(frames),
-    createGame: () => createGame(beatmap, { mods }),
+    createGame: () => createGame(beatmap, rules ? { rules } : { mods }),
     introStart,
     renderer,
     music,
@@ -168,6 +188,7 @@ function setup(options: SetupOptions = {}) {
   };
   return {
     beatmap,
+    frames,
     music,
     hitSounds,
     renderer,
@@ -619,5 +640,45 @@ describe('the end of an attempt', () => {
     session.prepare(1000);
     session.update();
     expect(renderer.last!.objects[0]!.result).toBe(300);
+  });
+});
+
+describe('a play judged between its frames (lazer)', () => {
+  const rules = createRules({ client: 'lazer' });
+
+  it('feeds the engine the updates between frames up to the clock', () => {
+    const at = (time: number, x: number): GameFrame => ({
+      time,
+      position: { x, y: 100 },
+      keys: [],
+    });
+    const { session, music } = setup({ rules, frames: [at(0, 0), at(1000, 100), at(2000, 100)] });
+    session.start(-1000);
+    music.time = 500.4;
+    session.update();
+    // The last update is at 500 ms (one every millisecond), halfway along.
+    expect(session.game.cursor.x).toBe(50);
+    music.time = 1000;
+    session.update();
+    expect(session.game.cursor.x).toBe(100);
+  });
+
+  it('plays as it was recorded, also after moving back', () => {
+    const beatmap = makeMap([CIRCLE, SLIDER, SPINNER]);
+    // Auto's frames, thinned to every key change and one frame in six.
+    const frames = framesFromInputs(generateAutoInputs(beatmap)).filter(
+      (frame, index, all) => index % 6 === 0 || frame.keys.join() !== all[index - 1]?.keys.join(),
+    );
+    const { session, run } = setup({ beatmap, rules, frames });
+    const recorded = createGame(beatmap, { rules });
+    recordPlay(recorded, framesWithUpdates(frames, rules.updates));
+    session.start(-1000);
+    run(4000);
+    session.moveTo(1500);
+    run(13000, 7);
+    expect(session.status).toBe('completed');
+    expect(session.game.statistics).toEqual(recorded.statistics);
+    expect(session.game.maxCombo).toBe(recorded.maxCombo);
+    expect(session.game.score).toBe(recorded.score);
   });
 });

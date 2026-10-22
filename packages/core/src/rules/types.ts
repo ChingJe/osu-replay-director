@@ -60,6 +60,18 @@ export type EvaluationPoints =
   { readonly kind: 'fixedGrid'; readonly interval: number } | { readonly kind: 'frames' };
 
 /**
+ * When the game updates while it plays recorded frames (a replay's, or
+ * Auto's): what the engine is given to play (see `framesWithUpdates`).
+ *
+ * - `'frames'`: at the frames only (stable judges replays only there).
+ * - `'display'`: also at every display update, `interval` beatmap
+ *   milliseconds apart (a rate mod's clock rate included), with the cursor
+ *   interpolated between frames and the keys of the frame before (lazer).
+ */
+export type FrameUpdates =
+  { readonly kind: 'frames' } | { readonly kind: 'display'; readonly interval: number };
+
+/**
  * When something scheduled for time T happens:
  *
  * - `'atTime'`: at T itself, with the cursor and keys of the last frame
@@ -551,6 +563,8 @@ export interface RuleSet {
   readonly mods: readonly AppliedMod[];
   /** When sliders and spinners are evaluated between scheduled things. */
   readonly evaluation: EvaluationPoints;
+  /** When the game updates between recorded frames. */
+  readonly updates: FrameUpdates;
   /**
    * Order at equal times: true processes a whole frame (cursor and key
    * changes) before the things scheduled for the same millisecond, false

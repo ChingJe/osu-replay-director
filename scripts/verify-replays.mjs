@@ -10,6 +10,7 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { MIN_DISPLAY_INTERVAL } from '../packages/core/src/rules/lazer/rules.ts';
 import { buildBeatmapIndex, defaultCachePath } from '../test-support/beatmap-index.ts';
 import {
   BEATMAP_CHANGING_MODS,
@@ -19,7 +20,7 @@ import {
 
 const USAGE = `Usage: node scripts/verify-replays.mjs <replay folder> --songs <Songs folder>
   [--client stable|lazer|all] [--mods NM,HD,DT,...|all] [--require HR,EZ]
-  [--limit N] [--out mismatches.json] [--cache index.json]
+  [--limit N] [--display-interval MS] [--out mismatches.json] [--cache index.json]
 
 --client  which replays to play, default stable
 --mods    replays whose mods (Classic aside, for stable replays) are all in
@@ -29,6 +30,10 @@ const USAGE = `Usage: node scripts/verify-replays.mjs <replay folder> --songs <S
           lazer, all.
 --require replays with at least one of these mods (NM: no mod). Default: any.
 --limit   play at most this many replays (in sorted file order)
+--display-interval
+          lazer replays: real milliseconds between two of lazer's display
+          updates, at which it judges between frames (default: the rules'
+          default; e.g. 4.1667 for 240 Hz)
 --out     where to write the JSON report
 --cache   where to cache the beatmap index (default: the system's temp folder)`;
 
@@ -44,6 +49,7 @@ function parseCommandLine() {
         mods: { type: 'string' },
         require: { type: 'string' },
         limit: { type: 'string' },
+        'display-interval': { type: 'string' },
         out: { type: 'string' },
         cache: { type: 'string' },
       },
@@ -64,6 +70,17 @@ if (commandLine?.positionals.length !== 1 || !commandLine.values.songs) {
   process.exit(2);
 }
 const { values, positionals } = commandLine;
+const displayInterval =
+  values['display-interval'] === undefined ? undefined : Number(values['display-interval']);
+if (
+  displayInterval !== undefined &&
+  !(displayInterval >= MIN_DISPLAY_INTERVAL && Number.isFinite(displayInterval))
+) {
+  console.error(
+    `--display-interval must be a number of milliseconds, at least ${MIN_DISPLAY_INTERVAL}`,
+  );
+  process.exit(2);
+}
 
 function percent(part, whole) {
   return whole === 0 ? '-' : `${((100 * part) / whole).toFixed(1)}%`;
@@ -98,6 +115,7 @@ const report = verifyReplays({
   mods: modsOption === 'all' ? null : modsOption.split(','),
   ...(values.require ? { requireAny: values.require.split(',') } : {}),
   ...(values.limit ? { limit: Number(values.limit) } : {}),
+  ...(displayInterval !== undefined ? { displayInterval } : {}),
   onProgress: (played) => {
     if (played % 100 === 0) console.log(`  played ${played}`);
   },
@@ -129,6 +147,7 @@ if (values.out) {
       mods: modsOption,
       require: values.require ?? null,
       limit: values.limit ?? null,
+      displayInterval: values['display-interval'] ?? null,
     },
     ...report,
   };

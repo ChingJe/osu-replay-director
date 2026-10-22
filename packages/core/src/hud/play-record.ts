@@ -71,7 +71,7 @@ export interface RecordedPlay {
  * Plays `frames` through the fresh engine `game` to the end (`playFrames`)
  * and records what the HUD shows.
  */
-export function recordPlay(game: Game, frames: readonly GameFrame[]): RecordedPlay {
+export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPlay {
   const events = playFrames(game, frames);
 
   const hits: HitRecord[] = [];

@@ -14,6 +14,7 @@ import {
   assistedFrames,
   createGame,
   createRules,
+  framesWithUpdates,
   parseBeatmap,
   parseOsr,
   processBeatmap,
@@ -172,6 +173,11 @@ export interface VerificationOptions {
   readonly requireAny?: readonly string[];
   /** Play at most this many replays (in sorted file order). */
   readonly limit?: number;
+  /**
+   * For lazer replays: the real milliseconds between two of lazer's display
+   * updates. Default: the rules' default.
+   */
+  readonly displayInterval?: number;
   /** Called after every replay played, with the number so far. */
   readonly onProgress?: (played: number) => void;
 }
@@ -288,10 +294,19 @@ function recordedValues(replay: Replay): ComparedValues {
 
 /**
  * Plays `replay` on the beatmap in `beatmapText` by the rules of the client
- * that recorded it, for its mods and version.
+ * that recorded it, for its mods and version, with the updates those rules
+ * make between frames (lazer's: `displayInterval` real milliseconds apart,
+ * by default the rules' default).
  */
-export function playReplay(replay: Replay, beatmapText: string): PlayedReplay {
-  const rules = createRules(replayRulesOptions(replay));
+export function playReplay(
+  replay: Replay,
+  beatmapText: string,
+  displayInterval?: number,
+): PlayedReplay {
+  const rules = createRules({
+    ...replayRulesOptions(replay),
+    ...(displayInterval !== undefined ? { displayInterval } : {}),
+  });
   const beatmap = processBeatmap(parseBeatmap(beatmapText), { mods: rules.mods });
   const frames = assistedFrames(
     replayFrames(replay, beatmap.timeOffset),
@@ -301,7 +316,7 @@ export function playReplay(replay: Replay, beatmapText: string): PlayedReplay {
   );
   const first = frames[0]?.position;
   const game = createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) });
-  const events = playFrames(game, frames);
+  const events = playFrames(game, framesWithUpdates(frames, rules.updates));
   const counts = game.counts;
   const judged: Record<string, number> =
     replay.client === 'lazer'
@@ -419,7 +434,7 @@ export function verifyReplays(options: VerificationOptions): VerificationReport 
     const expected = recordedValues(replay);
     let outcome: PlayedReplay;
     try {
-      outcome = playReplay(replay, readFileSync(beatmapPath, 'utf8'));
+      outcome = playReplay(replay, readFileSync(beatmapPath, 'utf8'), options.displayInterval);
     } catch (error) {
       report.errors.push({ file: name, error: String((error as Error)?.stack ?? error) });
       continue;

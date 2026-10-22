@@ -46,6 +46,8 @@ export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { framesFromInputs } from './game/frames.ts';
 export { beatmapEndTime } from './game/playback.ts';
+export { framesWithUpdates } from './game/updates.ts';
+export type { FrameIterator, FrameSequence } from './game/updates.ts';
 export { generateAutoInputs } from './auto/auto.ts';
 export { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES, normalizeAutoCursor } from './auto/auto-cursor.ts';
 export type { AutoCursorOptions, AutoCursorStyle, AutoKeyStyle } from './auto/auto-cursor.ts';

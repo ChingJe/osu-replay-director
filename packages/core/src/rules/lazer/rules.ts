@@ -91,9 +91,21 @@ function sliderStyle(mods: readonly AppliedMod[], release: number | null): Lazer
 }
 
 /**
- * Lazer's rules for `mods` (already normalised), judged on the frames of a
- * replay: lazer also judges between frames, at whatever moments its display
- * updated, which a replay does not record.
+ * The real milliseconds between two of lazer's display updates by default.
+ * A replay does not record the rate the game updated at while it was
+ * played, and lazer judges at every update. Updating every millisecond (a
+ * replay's frames are whole milliseconds apart) reproduces the recorded
+ * statistics of real replays best: about as well as every half or every
+ * two milliseconds, better than 240, 144 or 60 updates a second.
+ */
+const LAZER_DISPLAY_INTERVAL = 1;
+/** The shortest display interval accepted (ms): shorter ones only make judging slower. */
+export const MIN_DISPLAY_INTERVAL = 0.1;
+
+/**
+ * Lazer's rules for `mods` (already normalised). Lazer judges a replay at
+ * every display update, `displayInterval` real milliseconds apart, as well
+ * as at its frames (see `FrameUpdates`).
  *
  * - Every frame: its clicks, then the tracking of sliders and the turning
  *   of spinners, then everything due by the frame, any number of slider
@@ -118,7 +130,13 @@ export function createLazerRules(
   mods: readonly AppliedMod[],
   replayVersion?: number,
   hints: ReleaseHints = {},
+  displayInterval: number = LAZER_DISPLAY_INTERVAL,
 ): RuleSet {
+  if (!(displayInterval >= MIN_DISPLAY_INTERVAL) || !Number.isFinite(displayInterval)) {
+    throw new RangeError(
+      `The display interval must be at least ${MIN_DISPLAY_INTERVAL} ms, not ${displayInterval}.`,
+    );
+  }
   const release = lazerRelease(hints, replayVersion);
   const windowsOf =
     release !== null && release < RELEASE_2025_710 ? untruncatedResultWindows : resultWindows;
@@ -133,6 +151,8 @@ export function createLazerRules(
     client: 'lazer',
     mods,
     evaluation: { kind: 'frames' },
+    // The display's interval is real time; the clock runs `rate` times as fast.
+    updates: { kind: 'display', interval: displayInterval * rate },
     failAnimation: 0,
     inputsBeforeEvents: true,
     timing: {

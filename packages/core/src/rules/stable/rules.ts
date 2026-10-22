@@ -94,6 +94,7 @@ export function createStableRules(mods: readonly AppliedMod[], replayVersion?: n
     client: 'stable',
     mods,
     evaluation: { kind: 'frames' },
+    updates: { kind: 'frames' },
     failAnimation: FAIL_ANIMATION,
     inputsBeforeEvents: true,
     timing: { scoringPoints: 'atNextFrame', deadlines: 'atNextFrame', maxPointsPerFrame: 1 },

@@ -65,6 +65,8 @@ export interface FlashlightTimeline {
   /** The cursor's samples: their times, and where it is from each on. */
   readonly cursorTimes: readonly number[];
   readonly cursorPositions: readonly Readonly<Vec2>[];
+  /** Whether the cursor moves linearly between its samples rather than jumping at each. */
+  readonly interpolated: boolean;
   /** From each time on the light aims at its radius; in time order, the first at -Infinity. */
   readonly sizes: readonly SizeTarget[];
   /** Times at which the number of sliders followed changes, and that number from then on. */
@@ -75,22 +77,28 @@ export interface FlashlightTimeline {
 /**
  * The light's timeline of a playback: the cursor from `frames`, the combo,
  * slider tracking and completion from `events` (all the playback's events,
- * in order), and the breaks of `beatmap`.
+ * in order), and the breaks of `beatmap`. With `interpolated`, the cursor
+ * moves linearly between the frames, as it does when the game updates
+ * between them (lazer's replays; see `FrameUpdates`).
  */
 export function flashlightTimeline(
   beatmap: ProcessedBeatmap,
   frames: readonly GameFrame[],
   events: readonly GameEvent[],
+  options: { readonly interpolated?: boolean } = {},
 ): FlashlightTimeline {
   const cursorTimes: number[] = [];
   const cursorPositions: Vec2[] = [];
   for (const frame of frames) {
-    if (frame.position === null) continue;
-    if (cursorTimes.at(-1) === frame.time)
-      cursorPositions[cursorPositions.length - 1] = frame.position;
+    // A frame without a cursor sample leaves the cursor where it was: as a
+    // sample there, it also keeps an interpolated cursor still until the
+    // frame, as the engine does (see `framesWithUpdates`).
+    const position = frame.position ?? cursorPositions.at(-1);
+    if (position === undefined) continue;
+    if (cursorTimes.at(-1) === frame.time) cursorPositions[cursorPositions.length - 1] = position;
     else {
       cursorTimes.push(frame.time);
-      cursorPositions.push(frame.position);
+      cursorPositions.push(position);
     }
   }
 
@@ -133,6 +141,7 @@ export function flashlightTimeline(
   return {
     cursorTimes,
     cursorPositions,
+    interpolated: options.interpolated ?? false,
     sizes: sizeTargets(combos, breakPeriods(beatmap, completed)),
     trackingTimes,
     trackingCounts,
@@ -207,8 +216,13 @@ function lastAtOrBefore(times: readonly number[], time: number): number {
 }
 
 function cursorAt(timeline: FlashlightTimeline, time: number): Readonly<Vec2> {
-  const index = lastAtOrBefore(timeline.cursorTimes, time);
-  return timeline.cursorPositions[Math.max(0, index)] ?? { x: 256, y: 192 };
+  const { cursorTimes, cursorPositions } = timeline;
+  const index = lastAtOrBefore(cursorTimes, time);
+  const at = cursorPositions[Math.max(0, index)] ?? { x: 256, y: 192 };
+  const next = cursorPositions[index + 1];
+  if (!timeline.interpolated || index < 0 || next === undefined) return at;
+  const t = (time - cursorTimes[index]!) / (cursorTimes[index + 1]! - cursorTimes[index]!);
+  return { x: at.x + (next.x - at.x) * t, y: at.y + (next.y - at.y) * t };
 }
 
 /** Where the light is at `time`: following the cursor with its delay. */

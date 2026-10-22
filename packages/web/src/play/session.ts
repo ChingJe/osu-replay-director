@@ -21,8 +21,16 @@
  * everything before it is played exactly as it would have been.
  */
 
-import { hasMod, recordKeys, recordPlay } from '@ord/core';
-import type { Game, GameEvent, GameFrame, KeyFrame, ProcessedBeatmap } from '@ord/core';
+import { framesWithUpdates, hasMod, recordKeys, recordPlay } from '@ord/core';
+import type {
+  FrameIterator,
+  FrameSequence,
+  Game,
+  GameEvent,
+  GameFrame,
+  KeyFrame,
+  ProcessedBeatmap,
+} from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import type { SoundHandle } from '../audio/sample-bank.ts';
@@ -79,7 +87,11 @@ export type SessionHitSounds = Pick<
 
 export interface SessionOptions {
   beatmap: ProcessedBeatmap;
-  /** Every frame of the play, in time order (beatmap time). */
+  /**
+   * Every recorded frame of the play (Auto's, or a replay's), in time order
+   * (beatmap time). The session plays them with the updates the rules make
+   * between them (`framesWithUpdates`).
+   */
   frames: readonly GameFrame[];
   /**
    * The keys the key overlay shows, in time order: a replay's recorded keys,
@@ -110,10 +122,10 @@ export interface SessionOptions {
 export class PlaybackSession {
   private readonly options: SessionOptions;
   private readonly beatmap: ProcessedBeatmap;
-  /** The whole frame sequence in beatmap time. */
-  private readonly frames: readonly GameFrame[];
-  /** The next frame of `frames` to feed the engine. */
-  private frameIndex = 0;
+  /** What the engine plays: the frames and the updates between them, in beatmap time. */
+  private readonly played: FrameSequence;
+  /** The rest of `played` to feed the engine in this attempt. */
+  private upcoming: FrameIterator;
   /** Beatmap ms per real ms at normal playback speed: the mods' clock rate. */
   private readonly modsRate: number;
   private engine: Game;
@@ -148,14 +160,18 @@ export class PlaybackSession {
     this.options = options;
     this.renderer = options.renderer;
     this.beatmap = options.beatmap;
-    this.frames = options.frames;
     // One run of the whole play gives the sounds, the light and the HUD's records.
-    const { events, record } = recordPlay(options.createGame(), this.frames);
+    const recordingGame = options.createGame();
+    this.played = framesWithUpdates(options.frames, recordingGame.rules.updates);
+    this.upcoming = this.played[Symbol.iterator]();
+    const { events, record } = recordPlay(recordingGame, this.played);
     this.sounds = soundTimeline(events, this.beatmap);
     this.records = { play: record, keys: recordKeys(options.keyFrames, this.beatmap, record) };
     this.engine = options.createGame();
     this.flashlight = hasMod(this.engine.mods, 'FL')
-      ? flashlightTimeline(this.beatmap, this.frames, events)
+      ? flashlightTimeline(this.beatmap, options.frames, events, {
+          interpolated: this.engine.rules.updates.kind === 'display',
+        })
       : null;
     this.modsRate = this.engine.clockRate;
     this.states = new PlayStates(this.beatmap);
@@ -245,7 +261,7 @@ export class PlaybackSession {
     // From the start of the playback rather than from `time`: the intro's
     // countdown reads the same wherever the playback is moved to.
     this.countdowns = countdownSections(this.beatmap, this.options.introStart, this.modsRate);
-    this.frameIndex = 0;
+    this.upcoming = this.played[Symbol.iterator]();
     this.completedEarly = false;
     this.notifications.length = 0;
     this.renderer.reset();
@@ -362,11 +378,18 @@ export class PlaybackSession {
 
   /** Feeds the engine the frames up to and with `time`; after the last one, says so. */
   private feedFrames(time: number, events: GameEvent[]): void {
-    const { engine, frames } = this;
-    while (this.frameIndex < frames.length && frames[this.frameIndex]!.time <= time) {
-      for (const event of engine.applyFrame(frames[this.frameIndex++]!)) events.push(event);
+    const { engine, upcoming } = this;
+    for (
+      let next = upcoming.peekTime();
+      next !== null && next <= time;
+      next = upcoming.peekTime()
+    ) {
+      const frame = upcoming.next();
+      // Never done: `peekTime` said a frame follows. The check tells the type so.
+      if (frame.done) break;
+      for (const event of engine.applyFrame(frame.value)) events.push(event);
     }
-    if (this.frameIndex === frames.length) {
+    if (upcoming.peekTime() === null) {
       for (const event of engine.endInput()) events.push(event);
     }
   }
