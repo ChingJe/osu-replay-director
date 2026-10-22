@@ -174,6 +174,8 @@ class PixiSceneView implements SceneView {
 
   destroy(): void {
     this.display.destroy({ children: true });
+    // A filter is not a child: it goes with the view, not with the sprite it was set on.
+    this.blur?.destroy();
     for (const texture of this.textures) texture.destroy(true);
   }
 }
@@ -185,10 +187,20 @@ export async function createSceneView(
   style: SceneStyle,
   images: { background: string | null; avatar: string | null },
 ): Promise<SceneView> {
-  const [background, avatar] = await Promise.all([
+  const [background, avatar, fonts] = await Promise.allSettled([
     template.background.kind === 'beatmap' ? loadTexture(images.background) : null,
     loadTexture(images.avatar),
     loadSceneFonts(),
   ]);
-  return new PixiSceneView(template, data, style, { background, avatar });
+  // The images never fail to load (a missing one is null); the fonts can.
+  const loaded = {
+    background: background.status === 'fulfilled' ? background.value : null,
+    avatar: avatar.status === 'fulfilled' ? avatar.value : null,
+  };
+  if (fonts.status === 'rejected') {
+    loaded.background?.destroy(true);
+    loaded.avatar?.destroy(true);
+    throw fonts.reason;
+  }
+  return new PixiSceneView(template, data, style, loaded);
 }
