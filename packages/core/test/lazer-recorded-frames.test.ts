@@ -59,8 +59,12 @@ describe('judging at recorded frames', () => {
     expect(
       points(playUpdated(slider, frames, { clientVersion: '2025.530.0-lazer' }), 'tick'),
     ).toEqual([[1505, 'largeTickMiss']]);
-    // An unknown release: the current rules.
-    expect(points(playUpdated(slider, frames, {}), 'tick')).toEqual([[1505, 'largeTickMiss']]);
+    // A replay of unknown release (score version 30000017 tells of 2026):
+    // the current rules.
+    const recent = { replayVersion: 30000017, playedAt: 0 };
+    expect(points(playUpdated(slider, frames, recent), 'tick')).toEqual([[1505, 'largeTickMiss']]);
+    // No replay at all (Auto, live input): every update judges.
+    expect(points(playUpdated(slider, frames, {}), 'tick')).toEqual([[1500, 'largeTickHit']]);
   });
 
   it('judges at a recorded frame what is due up to half a millisecond after it', () => {

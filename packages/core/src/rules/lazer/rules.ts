@@ -81,6 +81,27 @@ function rebalancedMultipliers(release: number | null, replayVersion?: number): 
   return release === null || release >= RELEASE_2026_620;
 }
 
+/**
+ * Whether a play is judged at its recorded frames only (see
+ * `RELEASE_2025_530`): a replay recorded by release 2025.530.0 or later.
+ * A replay whose release is unknown is taken as recent, like the other
+ * rules take it: without a plausible date or client version, its score
+ * version tells nothing earlier, and from 30000017 on it is from 2026 at
+ * least. A play that is not a replay at all (nothing tells of a recording:
+ * Auto, live input) has no frames recorded at its judgements, and is
+ * judged at every update, as lazer judges live play.
+ */
+function judgedAtRecordedFrames(
+  release: number | null,
+  replayVersion: number | undefined,
+  hints: ReleaseHints,
+): boolean {
+  if (release !== null) return release >= RELEASE_2025_530;
+  return (
+    replayVersion !== undefined || hints.playedAt !== undefined || hints.clientVersion !== undefined
+  );
+}
+
 /** How sliders are judged under `mods`, in a play of release `release` (null: unknown). */
 function sliderStyle(mods: readonly AppliedMod[], release: number | null): LazerSliderStyle {
   if (hasMod(mods, 'ST')) {
@@ -118,8 +139,9 @@ export const MIN_DISPLAY_INTERVAL = 0.1;
  * - Every frame: its clicks, then the tracking of sliders and the turning
  *   of spinners, then everything due by the frame, any number of slider
  *   points at once. From release 2025.530.0, which records a frame at
- *   every judgement, slider points and ends and the deadlines of circles
- *   and heads are judged at recorded frames only (`RecordedFrameJudging`).
+ *   every judgement, a replay's slider points and ends and the deadlines
+ *   of circles and heads are judged at recorded frames only
+ *   (`RecordedFrameJudging`).
  *   Hit windows as stable's, compared with `<=` (not truncated before
  *   release 2025.710.0).
  * - `StartTimeOrderedHitPolicy` (a hit misses every earlier unjudged
@@ -171,7 +193,7 @@ export function createLazerRules(
       scoringPoints: 'atNextFrame',
       deadlines: 'atNextFrame',
       maxPointsPerFrame: Number.POSITIVE_INFINITY,
-      ...(release === null || release >= RELEASE_2025_530
+      ...(judgedAtRecordedFrames(release, replayVersion, hints)
         ? { recordedFrames: { tolerance: RECORDED_FRAME_TOLERANCE } }
         : {}),
     },
