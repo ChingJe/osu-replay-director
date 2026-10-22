@@ -21,6 +21,9 @@ import type { GameEvent } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { RulesClient } from '../types.ts';
+import { liveLeaderboard } from './leaderboard.ts';
+import { lastAtOrBefore } from './timed.ts';
+import { judgementSnapshots } from './snapshots.ts';
 
 /**
  * The information widgets, by the id the layout and `ExportLook.elements` use (they join the
@@ -163,21 +166,92 @@ export interface WidgetFrame {
 /**
  * Everything the information widgets show at beatmap time `time`. Pure; cheap enough to call
  * every frame (binary searches over the sources).
+ *
+ * The pp and the stars stop where a failed play failed (nothing is judged after it), and
+ * progress runs on with the clock.
  */
 export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: number): WidgetFrame {
-  void sources;
-  void live;
-  void time;
-  throw new Error('not implemented');
+  const failed = sources.failTime !== null && time >= sources.failTime;
+  const judged = failed && sources.failTime !== null ? sources.failTime : time;
+  const { performance, difficulty } = sources;
+  const point = performance === null ? null : lastAtOrBefore(performance.points, judged);
+  const currentPp = performance === null ? null : (point?.pp ?? 0);
+  return {
+    time,
+    progress: progressAt(sources, time),
+    bpm: bpmAt(sources, time),
+    stars: starsAt(sources, judged),
+    pp: {
+      current: currentPp,
+      fc: performance?.fcPp ?? null,
+      ss: performance?.ssPp ?? difficulty?.ssPp ?? null,
+    },
+    health: live.health,
+    strainPosition: difficulty === null ? null : strainPositionAt(difficulty, time),
+    leaderboard:
+      sources.leaderboard === null
+        ? null
+        : liveLeaderboard(sources.leaderboard, sources, live, currentPp),
+    failed,
+  };
+}
+
+function progressAt(sources: WidgetSources, time: number): WidgetFrame['progress'] {
+  const { firstObjectTime: first, lastObjectEnd: last } = sources;
+  const rate = sources.clockRate > 0 ? sources.clockRate : 1;
+  const span = Math.max(0, last - first);
+  const elapsed = Math.min(span, Math.max(0, time - first));
+  return {
+    fraction: time < first ? 0 : span === 0 || time >= last ? 1 : elapsed / span,
+    elapsedMs: elapsed / rate,
+    totalMs: span / rate,
+    intro: time < first,
+  };
+}
+
+/** The tempo at `time` as heard; before the first timing point, the first one's. */
+function bpmAt(sources: WidgetSources, time: number): number | null {
+  const first = sources.bpm[0];
+  if (first === undefined) return null;
+  const entry = lastAtOrBefore(sources.bpm, time) ?? first;
+  return entry.value * sources.clockRate;
+}
+
+/** The star rating of what was played by `time`; 0 before the first object is judged. */
+function starsAt(sources: WidgetSources, time: number): number | null {
+  if (sources.performance !== null) {
+    return lastAtOrBefore(sources.performance.points, time)?.starRating ?? 0;
+  }
+  if (sources.difficulty !== null) {
+    return lastAtOrBefore(sources.difficulty.timedStars, time)?.value ?? 0;
+  }
+  return null;
+}
+
+function strainPositionAt(difficulty: DifficultyPerformance, time: number): number {
+  const { strains } = difficulty;
+  let sections = 0;
+  for (const peaks of Object.values(strains.skills)) sections = Math.max(sections, peaks.length);
+  const width = sections * strains.sectionMs;
+  if (!(width > 0)) return 0;
+  return Math.min(1, Math.max(0, (time - strains.startTime) / width));
 }
 
 /**
  * The tempo of a beatmap as `WidgetSources.bpm` lists it: one value per uninherited timing
- * point (60,000 / beat length), in time order.
+ * point (60,000 / beat length), in time order. Points with a beat length that is not a positive
+ * number are left out (they set no tempo).
  */
 export function beatmapBpm(timingPoints: readonly TimingPoint[]): TimedValue[] {
-  void timingPoints;
-  throw new Error('not implemented');
+  const tempo: TimedValue[] = [];
+  for (const point of timingPoints) {
+    if (!point.uninherited || !(point.beatLength > 0) || !Number.isFinite(point.beatLength)) {
+      continue;
+    }
+    tempo.push({ time: point.time, value: 60_000 / point.beatLength });
+  }
+  // A stable sort: points at the same time keep their file order (the later one wins).
+  return tempo.sort((a, b) => a.time - b.time);
 }
 
 /**
@@ -193,9 +267,5 @@ export function scoreSnapshots(
   client: RulesClient,
   mods: readonly AppliedMod[],
 ): ScoreSnapshot[] {
-  void events;
-  void beatmap;
-  void client;
-  void mods;
-  throw new Error('not implemented');
+  return judgementSnapshots(events, beatmap, client, mods);
 }

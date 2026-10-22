@@ -1,0 +1,488 @@
+/**
+ * What the information widgets show (`widgetFrameAt`) at the edges of every field: before the
+ * first point, after a fail, without the data; the live leaderboard in pp and in score order;
+ * the beatmap's tempo; and the judgement snapshots `pp.play` is given (`scoreSnapshots`),
+ * counted as osu!lazer would for stable and lazer plays.
+ */
+import { describe, expect, it } from 'vitest';
+import type { OsuScore, OsuUser } from '../src/api-osu.ts';
+import type { DifficultyPerformance, PlayPerformance } from '../src/api-performance.ts';
+import type { TimingPoint } from '../src/beatmap/types.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
+import { framesFromInputs } from '../src/game/frames.ts';
+import { createGame } from '../src/game/game.ts';
+import type { GameFrame } from '../src/game/types.ts';
+import { framesWithUpdates } from '../src/game/updates.ts';
+import { recordPlay } from '../src/hud/play-record.ts';
+import type { AppliedMod } from '../src/mods.ts';
+import { createRules } from '../src/rules/create.ts';
+import { SampleSet } from '../src/types.ts';
+import type { InputSource, RulesClient } from '../src/types.ts';
+import { beatmapBpm, scoreSnapshots, widgetFrameAt } from '../src/widgets/widget-data.ts';
+import type { LiveValues, WidgetSources } from '../src/widgets/widget-data.ts';
+import { makeMap } from './game-helpers.ts';
+import type { MapOptions } from './game-helpers.ts';
+import { applied } from './mods.ts';
+
+const LIVE: LiveValues = { score: 500_000, accuracy: 0.97, combo: 12, maxCombo: 40, health: 0.6 };
+
+const DIFFICULTY: DifficultyPerformance = {
+  starRating: 5.5,
+  maxCombo: 300,
+  ssPp: 250,
+  timedStars: [
+    { time: 1000, value: 1.2 },
+    { time: 2000, value: 3.4 },
+    { time: 3000, value: 5.5 },
+  ],
+  strains: { sectionMs: 400, startTime: 1000, skills: { aim: [1, 2, 3, 4, 5], speed: [1, 1, 1] } },
+  calculatorVersion: '2025.1.1',
+};
+
+const PERFORMANCE: PlayPerformance = {
+  points: [
+    { time: 1000, starRating: 1.1, pp: 5 },
+    { time: 2000, starRating: 3.3, pp: 40 },
+    { time: 3000, starRating: 5.4, pp: 120 },
+  ],
+  finalPp: 120,
+  fcPp: 150,
+  ssPp: 240,
+  calculatorVersion: '2025.1.1',
+};
+
+function sources(overrides: Partial<WidgetSources> = {}): WidgetSources {
+  return {
+    client: 'stable',
+    mods: [{ acronym: 'HD' }, { acronym: 'CL' }],
+    clockRate: 1,
+    firstObjectTime: 1000,
+    lastObjectEnd: 3000,
+    introStart: -1000,
+    bpm: [
+      { time: 0, value: 120 },
+      { time: 2000, value: 180 },
+    ],
+    difficulty: DIFFICULTY,
+    performance: PERFORMANCE,
+    leaderboard: null,
+    player: null,
+    playerName: 'Player',
+    failTime: null,
+    ...overrides,
+  };
+}
+
+describe('widgetFrameAt: progress', () => {
+  it('is 0 in the intro, runs between the first object and the end of the last, then stays 1', () => {
+    const at = (time: number) => widgetFrameAt(sources(), LIVE, time).progress;
+    expect(at(0)).toEqual({ fraction: 0, elapsedMs: 0, totalMs: 2000, intro: true });
+    expect(at(1000)).toEqual({ fraction: 0, elapsedMs: 0, totalMs: 2000, intro: false });
+    expect(at(1500)).toEqual({ fraction: 0.25, elapsedMs: 500, totalMs: 2000, intro: false });
+    expect(at(3000)).toEqual({ fraction: 1, elapsedMs: 2000, totalMs: 2000, intro: false });
+    expect(at(9000)).toEqual({ fraction: 1, elapsedMs: 2000, totalMs: 2000, intro: false });
+  });
+
+  it('counts real time: at DT a second of the play is 1.5 seconds of the beatmap', () => {
+    const progress = widgetFrameAt(sources({ clockRate: 1.5 }), LIVE, 2500).progress;
+    expect(progress.elapsedMs).toBeCloseTo(1000, 10);
+    expect(progress.totalMs).toBeCloseTo(2000 / 1.5, 10);
+    expect(progress.fraction).toBe(0.75);
+  });
+
+  it('is full at once for a play whose only object has no length', () => {
+    const one = sources({ firstObjectTime: 1000, lastObjectEnd: 1000 });
+    expect(widgetFrameAt(one, LIVE, 999).progress.fraction).toBe(0);
+    expect(widgetFrameAt(one, LIVE, 1000).progress).toEqual({
+      fraction: 1,
+      elapsedMs: 0,
+      totalMs: 0,
+      intro: false,
+    });
+  });
+});
+
+describe('widgetFrameAt: BPM', () => {
+  it('is the timing point at or before the time as heard; before the first, the first one', () => {
+    const at = (time: number, clockRate = 1) =>
+      widgetFrameAt(sources({ clockRate }), LIVE, time).bpm;
+    expect(at(-500)).toBe(120);
+    expect(at(1999)).toBe(120);
+    expect(at(2000)).toBe(180);
+    expect(at(2000, 1.5)).toBe(270);
+    expect(at(2000, 0.75)).toBe(135);
+  });
+
+  it('is null without timing points', () => {
+    expect(widgetFrameAt(sources({ bpm: [] }), LIVE, 2000).bpm).toBeNull();
+  });
+});
+
+describe('widgetFrameAt: pp and stars', () => {
+  it("takes the play's points: 0 before the first, the last at or before the time after it", () => {
+    const at = (time: number) => widgetFrameAt(sources(), LIVE, time);
+    expect(at(999).pp).toEqual({ current: 0, fc: 150, ss: 240 });
+    expect(at(999).stars).toBe(0);
+    expect(at(1000).pp.current).toBe(5);
+    expect(at(1000).stars).toBe(1.1);
+    expect(at(2999).pp.current).toBe(40);
+    expect(at(2999).stars).toBe(3.3);
+    expect(at(1e9).pp.current).toBe(120);
+  });
+
+  it("falls back to the difficulty's stars and SS pp without the play's", () => {
+    const at = (time: number) => widgetFrameAt(sources({ performance: null }), LIVE, time);
+    expect(at(999).stars).toBe(0);
+    expect(at(2500).stars).toBe(3.4);
+    expect(at(2500).pp).toEqual({ current: null, fc: null, ss: 250 });
+  });
+
+  it('knows nothing without either', () => {
+    const frame = widgetFrameAt(sources({ performance: null, difficulty: null }), LIVE, 2500);
+    expect(frame.stars).toBeNull();
+    expect(frame.pp).toEqual({ current: null, fc: null, ss: null });
+    expect(frame.strainPosition).toBeNull();
+  });
+
+  it('stops where the play failed, while the clock and the progress run on', () => {
+    const failed = sources({ performance: null, failTime: 2500 });
+    expect(widgetFrameAt(failed, LIVE, 2499).failed).toBe(false);
+    const after = widgetFrameAt(failed, LIVE, 2900);
+    expect(after.failed).toBe(true);
+    // The difficulty would say 3.4 → 5.5 at 3000; the stars stay at what was played.
+    expect(widgetFrameAt(failed, LIVE, 3500).stars).toBe(3.4);
+    expect(after.progress.fraction).toBe(0.95);
+    const withPlay = sources({ failTime: 2500 });
+    expect(widgetFrameAt(withPlay, LIVE, 3500).pp.current).toBe(40);
+  });
+});
+
+describe('widgetFrameAt: strain graph, health', () => {
+  it("places the time over the longest skill's sections, clamped to the graph", () => {
+    // Five sections of 400 ms from 1000: the graph covers 1000–3000.
+    const at = (time: number) => widgetFrameAt(sources(), LIVE, time).strainPosition;
+    expect(at(0)).toBe(0);
+    expect(at(1000)).toBe(0);
+    expect(at(2000)).toBe(0.5);
+    expect(at(5000)).toBe(1);
+  });
+
+  it('is 0 for a graph without sections', () => {
+    const empty = { ...DIFFICULTY, strains: { sectionMs: 400, startTime: 0, skills: {} } };
+    expect(widgetFrameAt(sources({ difficulty: empty }), LIVE, 2000).strainPosition).toBe(0);
+  });
+
+  it("shows the engine's health", () => {
+    expect(widgetFrameAt(sources(), LIVE, 2000).health).toBe(0.6);
+  });
+});
+
+function websiteScore(
+  name: string,
+  pp: number | null,
+  totalScore: number,
+  legacyTotalScore: number | null,
+): OsuScore {
+  return {
+    scoreId: totalScore,
+    legacyScoreId: null,
+    user: { userId: totalScore % 1000, username: name, countryCode: 'NZ' },
+    beatmapId: 1,
+    mods: [{ acronym: 'HR' }],
+    statistics: {
+      great: 100,
+      ok: 2,
+      meh: 0,
+      miss: 1,
+      largeTickHit: 0,
+      largeTickMiss: 0,
+      smallTickHit: 0,
+      smallTickMiss: 0,
+      sliderTailHit: 0,
+    },
+    maxCombo: 200,
+    accuracy: 0.99,
+    rank: 'S',
+    pp,
+    totalScore,
+    legacyTotalScore,
+    endedAt: 0,
+    passed: true,
+    hasReplay: true,
+  };
+}
+
+/** The website's scores, best score first (as the website lists them). */
+const SCORES = [
+  websiteScore('Alpha', 100, 900_000, 9_000_000),
+  websiteScore('Bravo', 130, 800_000, null),
+  websiteScore('Charlie', 60, 700_000, 600_000),
+  websiteScore('Delta', null, 600_000, 500_000),
+];
+
+describe('widgetFrameAt: the live leaderboard', () => {
+  const PLAYER = { userId: 77, username: 'Player' } as OsuUser;
+
+  function board(order: 'pp' | 'score', time: number, live = LIVE, client: RulesClient = 'stable') {
+    const frame = widgetFrameAt(
+      sources({ client, leaderboard: { scores: SCORES, order }, player: PLAYER }),
+      live,
+      time,
+    );
+    return frame.leaderboard!;
+  }
+  const names = (rows: { username: string }[]) => rows.map((row) => row.username);
+
+  it('is null without the website', () => {
+    expect(widgetFrameAt(sources(), LIVE, 2000).leaderboard).toBeNull();
+  });
+
+  it('ranks by pp: the website scores in pp order, the live row climbing as its pp grows', () => {
+    // pp 0 before the first point: below every score, also the one without pp (a tie).
+    const start = board('pp', 0);
+    expect(names(start.rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Delta', 'Player']);
+    expect(start.liveRank).toBe(5);
+    expect(start.rows.map((row) => row.rank)).toEqual([1, 2, 3, 4, 5]);
+    expect(board('pp', 1000).liveRank).toBe(4);
+    expect(names(board('pp', 2000).rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Player', 'Delta']);
+    const end = board('pp', 3000);
+    expect(names(end.rows)).toEqual(['Bravo', 'Player', 'Alpha', 'Charlie', 'Delta']);
+    expect(end.liveRank).toBe(2);
+    expect(end.rows[1]).toEqual({
+      rank: 2,
+      username: 'Player',
+      userId: 77,
+      pp: 120,
+      score: 120,
+      accuracy: 0.97,
+      maxCombo: 40,
+      misses: 0,
+      mods: ['HD', 'CL'],
+      live: true,
+    });
+    expect(end.rows[0]).toMatchObject({
+      pp: 130,
+      score: 130,
+      misses: 1,
+      mods: ['HR'],
+      live: false,
+    });
+  });
+
+  it('does not overtake on a tie', () => {
+    const tie = sources({
+      performance: { ...PERFORMANCE, points: [{ time: 0, starRating: 1, pp: 100 }] },
+      leaderboard: { scores: SCORES, order: 'pp' },
+    });
+    expect(widgetFrameAt(tie, LIVE, 10).leaderboard!.liveRank).toBe(3);
+  });
+
+  it("ranks a stable play by stable's scores, a lazer score by its own", () => {
+    const at = (score: number) => board('score', 2000, { ...LIVE, score });
+    // Alpha 9,000,000; Bravo (lazer) 800,000; Charlie 600,000; Delta 500,000.
+    expect(names(at(0).rows)).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Player']);
+    expect(at(650_000).liveRank).toBe(3);
+    expect(at(1_000_000).liveRank).toBe(2);
+    expect(at(10_000_000).liveRank).toBe(1);
+    expect(at(650_000).rows[2]).toMatchObject({ score: 650_000, live: true });
+  });
+
+  it("ranks a lazer play by the website's standardised scores", () => {
+    const rows = board('score', 2000, { ...LIVE, score: 750_000 }, 'lazer').rows;
+    expect(names(rows)).toEqual(['Alpha', 'Bravo', 'Player', 'Charlie', 'Delta']);
+    expect(rows[0]!.score).toBe(900_000);
+  });
+
+  it('names no user for Auto and shows an unknown pp as such', () => {
+    const auto = sources({
+      playerName: 'Auto',
+      performance: null,
+      leaderboard: { scores: SCORES, order: 'pp' },
+    });
+    const live = widgetFrameAt(auto, LIVE, 2000).leaderboard!.rows.find((row) => row.live)!;
+    expect(live).toMatchObject({ username: 'Auto', userId: null, pp: null, score: 0 });
+  });
+
+  it('places the live row alone on an empty leaderboard', () => {
+    const empty = sources({ leaderboard: { scores: [], order: 'score' } });
+    expect(widgetFrameAt(empty, LIVE, 2000).leaderboard).toMatchObject({
+      liveRank: 1,
+      rows: [{ rank: 1, live: true, score: 500_000 }],
+    });
+  });
+});
+
+function timingPoint(time: number, beatLength: number, uninherited: boolean): TimingPoint {
+  return {
+    time,
+    beatLength,
+    meter: 4,
+    sampleSet: SampleSet.Normal,
+    sampleIndex: 0,
+    volume: 100,
+    uninherited,
+    effects: 0,
+  };
+}
+
+describe('beatmapBpm', () => {
+  it('lists the uninherited points in time order, skipping green lines and broken ones', () => {
+    expect(
+      beatmapBpm([
+        timingPoint(2000, 250, true),
+        timingPoint(0, 500, true),
+        timingPoint(500, -100, false),
+        timingPoint(3000, 0, true),
+        timingPoint(4000, Number.NaN, true),
+        timingPoint(2000, 400, true),
+      ]),
+    ).toEqual([
+      { time: 0, value: 120 },
+      { time: 2000, value: 240 },
+      { time: 2000, value: 150 },
+    ]);
+    expect(beatmapBpm([])).toEqual([]);
+  });
+});
+
+// A slider from (100, 100) at 1000 with a tick at 1500 and its end near 1714, then a circle.
+const MAP: MapOptions = {
+  hitObjects: ['100,100,1000,2,0,L|300:100,1,200', '400,300,2500,1,0'],
+};
+
+function frame(time: number, keys: readonly InputSource[] = [], x = 100, y = 100): GameFrame {
+  return { time, position: { x, y }, keys };
+}
+
+/** One run of the whole play, as the player makes it, and its snapshots. */
+function play(client: RulesClient, mods: AppliedMod[], frames?: readonly GameFrame[]) {
+  const rules = createRules({ client, mods });
+  const beatmap = makeMap(MAP, rules.mods);
+  const played = frames ?? framesFromInputs(generateAutoInputs(beatmap));
+  const game = createGame(beatmap, { rules, cursor: played[0]?.position ?? { x: 100, y: 100 } });
+  const { events } = recordPlay(game, framesWithUpdates(played, game.rules.updates));
+  return { game, snapshots: scoreSnapshots(events, beatmap, client, rules.mods) };
+}
+
+const NONE = {
+  great: 0,
+  ok: 0,
+  meh: 0,
+  miss: 0,
+  largeTickHit: 0,
+  largeTickMiss: 0,
+  smallTickHit: 0,
+  smallTickMiss: 0,
+  sliderTailHit: 0,
+};
+
+describe('scoreSnapshots', () => {
+  it("counts a stable replay as lazer's Classic: head and tick large ticks, the tail a small tick", () => {
+    const { game, snapshots } = play('stable', applied('CL'));
+    expect(snapshots).toHaveLength(2);
+    expect(snapshots[0]).toMatchObject({
+      objects: 1,
+      maxCombo: 3,
+      statistics: { ...NONE, great: 1, largeTickHit: 2, smallTickHit: 1 },
+    });
+    expect(snapshots[1]).toMatchObject({
+      objects: 2,
+      maxCombo: 4,
+      statistics: { ...NONE, great: 2, largeTickHit: 2, smallTickHit: 1 },
+    });
+    // The ScoreV1 total so far: at the end, the engine's score.
+    expect(snapshots[0]!.legacyTotalScore).toBeGreaterThan(0);
+    expect(snapshots[1]!.legacyTotalScore).toBe(game.score);
+    expect(snapshots.map((snapshot) => snapshot.time)).toEqual([
+      expect.any(Number),
+      expect.any(Number),
+    ]);
+    expect(snapshots[0]!.time).toBeLessThan(snapshots[1]!.time);
+  });
+
+  it('gives no ScoreV1 total to a stable ScoreV2 play, and keeps the tails as small ticks', () => {
+    const { snapshots } = play('stable', applied('CL', 'SV2'));
+    expect(snapshots[1]).not.toHaveProperty('legacyTotalScore');
+    expect(snapshots[1]!.statistics).toEqual({
+      ...NONE,
+      great: 2,
+      largeTickHit: 2,
+      smallTickHit: 1,
+    });
+  });
+
+  it("keeps stable's tails for a play by stable's rules without Classic (Auto)", () => {
+    const { snapshots } = play('stable', []);
+    expect(snapshots[1]).not.toHaveProperty('legacyTotalScore');
+    expect(snapshots[1]!.statistics).toEqual({
+      ...NONE,
+      great: 2,
+      largeTickHit: 2,
+      sliderTailHit: 1,
+    });
+  });
+
+  it('counts a lazer play as lazer judged it: the head a 300, the tail a tail hit', () => {
+    const { snapshots } = play('lazer', []);
+    expect(snapshots[1]).toEqual({
+      time: snapshots[1]!.time,
+      objects: 2,
+      maxCombo: 4,
+      statistics: { ...NONE, great: 2, largeTickHit: 1, sliderTailHit: 1 },
+    });
+  });
+
+  it("counts lazer's Classic as it judges the slider: the slider a 300, head and tail ticks", () => {
+    const { snapshots } = play('lazer', applied('CL'));
+    expect(snapshots[1]!.statistics).toEqual({
+      ...NONE,
+      great: 2,
+      largeTickHit: 2,
+      smallTickHit: 1,
+    });
+    expect(snapshots[1]).not.toHaveProperty('legacyTotalScore');
+  });
+
+  // The head is clicked and the slider let go at once: the tick and the tail are missed; the
+  // circle is never clicked. Frames every 16 ms, as a replay has them.
+  const BREAK = [
+    frame(1000, ['left']),
+    frame(1050),
+    ...Array.from({ length: 150 }, (_, i) => frame(1100 + i * 16, [], 0, 0)),
+  ];
+
+  it('counts a slider break and a miss (stable)', () => {
+    const { snapshots } = play('stable', applied('CL'), BREAK);
+    expect(snapshots).toHaveLength(2);
+    // One point of three hit: a 50.
+    expect(snapshots[0]).toMatchObject({
+      objects: 1,
+      maxCombo: 1,
+      statistics: { ...NONE, meh: 1, largeTickHit: 1, largeTickMiss: 1, smallTickMiss: 1 },
+    });
+    expect(snapshots[1]!.statistics).toEqual({
+      ...NONE,
+      meh: 1,
+      miss: 1,
+      largeTickHit: 1,
+      largeTickMiss: 1,
+      smallTickMiss: 1,
+    });
+    expect(snapshots[1]!.maxCombo).toBe(1);
+  });
+
+  it('counts a slider break and a miss (lazer): a missed tail is not counted', () => {
+    const { snapshots } = play('lazer', [], BREAK);
+    expect(snapshots[1]!.statistics).toEqual({
+      ...NONE,
+      great: 1,
+      miss: 1,
+      largeTickMiss: 1,
+    });
+  });
+
+  it('has no snapshot before anything is judged', () => {
+    const rules = createRules({ client: 'stable', mods: [] });
+    expect(scoreSnapshots([], makeMap(MAP), 'stable', rules.mods)).toEqual([]);
+  });
+});
