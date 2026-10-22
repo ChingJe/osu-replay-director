@@ -10,7 +10,6 @@
  * test's diff to see what changed):
  *
  *   ORD_UPDATE_NATURAL_GOLDEN=1 npx vitest run packages/core/test/auto-digest.test.ts
- *   npx prettier --write packages/core/test/fixtures/auto-digest.json
  */
 
 import { createHash } from 'node:crypto';
@@ -138,7 +137,8 @@ describe("Auto's inputs: full-precision digests", () => {
       digest(generateAutoInputs(map, options)),
     ]),
   );
-  if (UPDATE) writeFileSync(FIXTURE, `${JSON.stringify(actual)}\n`);
+  // Written as Prettier formats it.
+  if (UPDATE) writeFileSync(FIXTURE, `${JSON.stringify(actual, null, 2)}\n`);
   const stored = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Record<string, Digest>;
 
   it('has a stored digest for every case, and no other', () => {
