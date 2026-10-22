@@ -5,8 +5,8 @@ import type { GameEvent, GameInput, GameOptions, JudgementEvent } from '../src/g
 import type { InputSource } from '../src/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { createRules } from '../src/rules/create.ts';
-import { circleRadius } from '../src/rules/difficulty.ts';
-import type { AppliedMod } from '../src/rules/mods.ts';
+import { circleRadius } from '../src/beatmap/difficulty.ts';
+import type { AppliedMod } from '../src/mods.ts';
 import { StableScoreProcessor } from '../src/rules/stable/score-processor.ts';
 import type { RuleSet } from '../src/rules/types.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';

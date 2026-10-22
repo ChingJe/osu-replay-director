@@ -7,8 +7,8 @@
  * Pty Ltd <contact@ppy.sh>.
  */
 
-import { normalizeMods } from '../rules/mods.ts';
-import type { AppliedMod, ModSettingValue } from '../rules/mods.ts';
+import { normalizeMods } from '../mods.ts';
+import type { AppliedMod, ModSettingValue } from '../mods.ts';
 
 /** Stable's mod bits that osu!standard uses. */
 export const LegacyMod = {

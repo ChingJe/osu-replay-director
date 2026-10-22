@@ -20,7 +20,7 @@
  */
 
 import type { HitObject, ProcessedBeatmap } from '../../objects/types.ts';
-import { difficultyRange } from '../difficulty.ts';
+import { difficultyRange } from '../../beatmap/difficulty.ts';
 import type { BaseResult } from '../results.ts';
 
 /** Full health. */

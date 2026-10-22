@@ -12,7 +12,7 @@
  */
 
 import type { Spinner } from '../../objects/types.ts';
-import { difficultyRange } from '../difficulty.ts';
+import { difficultyRange } from '../../beatmap/difficulty.ts';
 import type { BaseResult } from '../results.ts';
 
 /** Half rotations per second a spinner asks for at OD 0, 5 and 10; linear in between. */

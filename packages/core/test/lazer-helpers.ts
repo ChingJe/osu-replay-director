@@ -5,7 +5,7 @@ import { playFrames } from '../src/game/playback.ts';
 import type { GameEvent, GameFrame } from '../src/game/types.ts';
 import { createRules } from '../src/rules/create.ts';
 import type { RulesOptions } from '../src/rules/create.ts';
-import type { AppliedMod } from '../src/rules/mods.ts';
+import type { AppliedMod } from '../src/mods.ts';
 import type { InputSource } from '../src/types.ts';
 import { judgements, makeMap } from './game-helpers.ts';
 import type { MapOptions } from './game-helpers.ts';

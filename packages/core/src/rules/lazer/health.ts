@@ -10,7 +10,7 @@
  */
 
 import type { HitObject, ProcessedBeatmap, Spinner } from '../../objects/types.ts';
-import { difficultyRange } from '../difficulty.ts';
+import { difficultyRange } from '../../beatmap/difficulty.ts';
 import { affectsCombo, isHit } from '../results.ts';
 import type { HitResult } from '../results.ts';
 import type { HealthProcessor, Judgement } from '../types.ts';

@@ -1,7 +1,7 @@
 /** Making the rule set of a play. */
 
-import { normalizeMods } from './mods.ts';
-import type { AppliedMod } from './mods.ts';
+import { normalizeMods } from '../mods.ts';
+import type { AppliedMod } from '../mods.ts';
 import {
   STABLE_APPROXIMATED_MODS,
   STABLE_SUPPORTED_MODS,

@@ -34,8 +34,8 @@ import type { InputSource, Vec2 } from '../types.ts';
 import { PLAYFIELD_CENTRE } from '../objects/playfield.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import { createRules } from '../rules/create.ts';
-import { clockRate, normalizeMods } from '../rules/mods.ts';
-import type { AppliedMod } from '../rules/mods.ts';
+import { clockRate, normalizeMods } from '../mods.ts';
+import type { AppliedMod } from '../mods.ts';
 import { hitCounts } from '../rules/results.ts';
 import type { HitCounts, HitStatistics } from '../rules/results.ts';
 import type {

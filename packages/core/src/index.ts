@@ -20,7 +20,7 @@ export {
   replayUrl,
 } from './api.ts';
 
-export * from './rules/difficulty.ts';
+export * from './beatmap/difficulty.ts';
 export type * from './objects/types.ts';
 export { PLAYFIELD_CENTRE, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './objects/playfield.ts';
 export { processBeatmap } from './objects/process.ts';
@@ -32,7 +32,7 @@ export {
 } from './objects/slider.ts';
 export { comboColourOf, resolveComboColours } from './objects/combo.ts';
 
-export * from './rules/mods.ts';
+export * from './mods.ts';
 export type * from './rules/types.ts';
 export * from './rules/results.ts';
 export {

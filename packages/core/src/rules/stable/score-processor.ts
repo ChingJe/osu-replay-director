@@ -1,8 +1,8 @@
 /** Stable's ScoreV1 score, combo and hit counts of a play. */
 
 import type { ProcessedBeatmap } from '../../objects/types.ts';
-import { hasMod } from '../mods.ts';
-import type { AppliedMod } from '../mods.ts';
+import { hasMod } from '../../mods.ts';
+import type { AppliedMod } from '../../mods.ts';
 import { affectsCombo, hitCounts, isHit, isIgnored } from '../results.ts';
 import type { HitResult, HitStatistics } from '../results.ts';
 import type { Grade, Judgement, ScoreChange, ScoreProcessor } from '../types.ts';

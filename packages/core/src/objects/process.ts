@@ -14,14 +14,14 @@ import {
   hasMod,
   modSetting,
   normalizeMods,
-} from '../rules/mods.ts';
-import type { AppliedMod } from '../rules/mods.ts';
+} from '../mods.ts';
+import type { AppliedMod } from '../mods.ts';
 import {
   approachFadeIn,
   approachPreempt,
   circleRadius,
   stackOffsetPerLevel,
-} from '../rules/difficulty.ts';
+} from '../beatmap/difficulty.ts';
 import { computeCombos } from './combo.ts';
 import { PLAYFIELD_CENTRE, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './playfield.ts';
 import { resolveHitSound } from './samples.ts';

@@ -7,7 +7,7 @@
  */
 
 import { decompress } from 'lzma1';
-import { normalizeMods } from '../rules/mods.ts';
+import { normalizeMods } from '../mods.ts';
 import { decodeFrames } from './frames.ts';
 import { LegacyMod, modsFromLegacyBits } from './legacy-mods.ts';
 import { parseLazerScoreInfo } from './lazer-info.ts';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { approximateMods, supportedMods, unsupportedMods } from '../src/rules/create.ts';
-import { clockRate, hasMod, normalizeMods } from '../src/rules/mods.ts';
-import type { AppliedMod } from '../src/rules/mods.ts';
+import { clockRate, hasMod, normalizeMods } from '../src/mods.ts';
+import type { AppliedMod } from '../src/mods.ts';
 import type { RuleSet, TrackingSample } from '../src/rules/types.ts';
 import { stableSliderRules } from '../src/rules/stable/slider.ts';
 import type { Slider } from '../src/objects/types.ts';

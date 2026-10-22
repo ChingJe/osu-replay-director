@@ -10,7 +10,7 @@
 
 import type { InputSource, Vec2 } from '../types.ts';
 import type { SliderEventKind } from '../objects/types.ts';
-import type { AppliedMod } from '../rules/mods.ts';
+import type { AppliedMod } from '../mods.ts';
 import type { BaseResult, HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
 import type { Grade, RuleSet, ShakeReason } from '../rules/types.ts';
 

@@ -1,6 +1,6 @@
 /** Lazer's hit policies and Classic's clicks: what a click does to which object. */
 import { describe, expect, it } from 'vitest';
-import type { AppliedMod } from '../src/rules/mods.ts';
+import type { AppliedMod } from '../src/mods.ts';
 import { judgements, ofType } from './game-helpers.ts';
 import { frame, lazerGame, play, results, tap } from './lazer-helpers.ts';
 import { applied } from './mods.ts';

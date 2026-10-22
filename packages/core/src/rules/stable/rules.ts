@@ -1,7 +1,7 @@
 /** The rules of osu! stable, as far as the engine models them. */
 
-import { clockRate, hasMod } from '../mods.ts';
-import type { AppliedMod } from '../mods.ts';
+import { clockRate, hasMod } from '../../mods.ts';
+import type { AppliedMod } from '../../mods.ts';
 import type { RuleSet } from '../types.ts';
 import { StableHealthProcessor } from './health-processor.ts';
 import { hitWindows, resolveClick, scoreV2SliderResult } from './judgement.ts';

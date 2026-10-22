@@ -15,8 +15,8 @@ import {
   clockRate,
   difficultyAdjustValue,
   numberSetting,
-} from '../mods.ts';
-import type { AppliedMod, DifficultySetting } from '../mods.ts';
+} from '../../mods.ts';
+import type { AppliedMod, DifficultySetting } from '../../mods.ts';
 
 /** The settings a multiplier may compare with. */
 type Settings = Pick<BeatmapDifficulty, DifficultySetting>;

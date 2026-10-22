@@ -19,7 +19,7 @@ import type {
   Spinner,
 } from '../objects/types.ts';
 import type { InputSource, Vec2 } from '../types.ts';
-import type { AppliedMod } from './mods.ts';
+import type { AppliedMod } from '../mods.ts';
 import type { BaseResult, HitResult, HitStatistics } from './results.ts';
 
 /** `SSH` and `SH` are the silver SS and S shown when Hidden is on. */

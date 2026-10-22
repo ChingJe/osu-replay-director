@@ -17,7 +17,7 @@ import { AUTO_SOURCES } from '../game/types.ts';
 import type { GameFrame } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import { REPLAY_SOURCES } from '../replay/frames.ts';
-import { hasMod } from '../rules/mods.ts';
+import { hasMod } from '../mods.ts';
 import { ReplayButton } from '../replay/types.ts';
 import type { Replay } from '../replay/types.ts';
 import type { InputSource } from '../types.ts';

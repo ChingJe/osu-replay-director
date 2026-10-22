@@ -49,8 +49,8 @@
 
 import type { GameInput } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
-import { clockRate } from '../rules/mods.ts';
-import type { AppliedMod } from '../rules/mods.ts';
+import { clockRate } from '../mods.ts';
+import type { AppliedMod } from '../mods.ts';
 import { normalizeAutoCursor } from './auto-cursor.ts';
 import type { AutoCursorOptions } from './auto-cursor.ts';
 import { playDirect } from './direct.ts';

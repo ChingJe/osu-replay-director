@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOUBLE_TIME_RATE, clockRate } from '../src/rules/mods.ts';
+import { DOUBLE_TIME_RATE, clockRate } from '../src/mods.ts';
 import { resultForTimingError } from '../src/rules/stable/judgement.ts';
 import { sliderResult } from '../src/rules/slider-result.ts';
 import { roundHalfToEven } from '../src/math.ts';

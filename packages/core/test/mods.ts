@@ -1,4 +1,4 @@
-import type { AppliedMod } from '../src/rules/mods.ts';
+import type { AppliedMod } from '../src/mods.ts';
 
 /** The mods of the given acronyms, without settings. */
 export function applied(...acronyms: string[]): AppliedMod[] {

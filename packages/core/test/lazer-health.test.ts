@@ -1,7 +1,7 @@
 /** Lazer's health and failing: drain, combo ends, the fail conditions of the mods. */
 import { describe, expect, it } from 'vitest';
 import type { GameFrame } from '../src/game/types.ts';
-import type { AppliedMod } from '../src/rules/mods.ts';
+import type { AppliedMod } from '../src/mods.ts';
 import { lazerCombos } from '../src/rules/lazer/health.ts';
 import { makeMap } from './game-helpers.ts';
 import { frame, lazerGame, play, results, tap } from './lazer-helpers.ts';

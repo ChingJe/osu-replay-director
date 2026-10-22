@@ -5,7 +5,7 @@
  * Ltd, MIT Licence).
  */
 
-import { difficultyRange } from './difficulty.ts';
+import { difficultyRange } from '../beatmap/difficulty.ts';
 
 /**
  * A click this far or farther from an object's time is too early to count

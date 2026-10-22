@@ -4,7 +4,7 @@ import {
   approachPreempt,
   circleRadius,
   stackOffsetPerLevel,
-} from '../src/rules/difficulty.ts';
+} from '../src/beatmap/difficulty.ts';
 import { hitWindows } from '../src/rules/stable/judgement.ts';
 
 describe('circleRadius', () => {

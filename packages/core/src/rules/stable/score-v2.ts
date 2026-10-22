@@ -19,7 +19,7 @@
  */
 
 import type { ProcessedBeatmap } from '../../objects/types.ts';
-import type { AppliedMod } from '../mods.ts';
+import type { AppliedMod } from '../../mods.ts';
 import { isHit, isIgnored } from '../results.ts';
 import type { HitStatistics } from '../results.ts';
 import type { Grade, Judgement, ScoreChange, ScoreProcessor } from '../types.ts';

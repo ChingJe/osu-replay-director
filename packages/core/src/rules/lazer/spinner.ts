@@ -9,7 +9,7 @@
 
 import type { Spinner } from '../../objects/types.ts';
 import type { Vec2 } from '../../types.ts';
-import { difficultyRange } from '../difficulty.ts';
+import { difficultyRange } from '../../beatmap/difficulty.ts';
 import type { BaseResult } from '../results.ts';
 import type { SpinnerModel, SpinnerSample, SpinnerSpin } from '../types.ts';
 

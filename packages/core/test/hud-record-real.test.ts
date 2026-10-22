@@ -21,7 +21,7 @@ import { replayFrames } from '../src/replay/frames.ts';
 import { parseOsr } from '../src/replay/osr.ts';
 import type { Replay } from '../src/replay/types.ts';
 import { createRules, replayRulesOptions, unsupportedMods } from '../src/rules/create.ts';
-import { clockRate } from '../src/rules/mods.ts';
+import { clockRate } from '../src/mods.ts';
 import type { HitCounts } from '../src/rules/results.ts';
 
 /** Playing a few dozen replays takes a while. */

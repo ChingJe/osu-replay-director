@@ -7,8 +7,8 @@
  */
 
 import { roundHalfToEven } from '../../math.ts';
-import { hasMod } from '../mods.ts';
-import type { AppliedMod } from '../mods.ts';
+import { hasMod } from '../../mods.ts';
+import type { AppliedMod } from '../../mods.ts';
 import type { BaseResult, HitCounts } from '../results.ts';
 import type { Grade } from '../types.ts';
 

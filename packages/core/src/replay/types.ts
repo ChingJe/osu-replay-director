@@ -6,7 +6,7 @@
  * milliseconds and positions are osu! pixels on the 512x384 playfield.
  */
 
-import type { AppliedMod } from '../rules/mods.ts';
+import type { AppliedMod } from '../mods.ts';
 import type { RulesClient } from '../rules/types.ts';
 
 /** The judgement counts of the header, as stable's score screen shows them. */

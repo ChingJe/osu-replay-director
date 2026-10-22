@@ -7,7 +7,7 @@ import type { Game } from '../src/game/game.ts';
 import type { GameEvent, GameFrame } from '../src/game/types.ts';
 import { createRules } from '../src/rules/create.ts';
 import { lazerScoreMultiplier } from '../src/rules/lazer/multipliers.ts';
-import type { AppliedMod } from '../src/rules/mods.ts';
+import type { AppliedMod } from '../src/mods.ts';
 import type { InputSource } from '../src/types.ts';
 import { judgements, ofType } from './game-helpers.ts';
 import { frame, lazerGame, play, results, tap } from './lazer-helpers.ts';

@@ -8,8 +8,8 @@
  */
 
 import type { HitObject, ProcessedBeatmap } from '../../objects/types.ts';
-import { hasMod } from '../mods.ts';
-import type { AppliedMod } from '../mods.ts';
+import { hasMod } from '../../mods.ts';
+import type { AppliedMod } from '../../mods.ts';
 import { affectsCombo, isHit } from '../results.ts';
 import type { HealthProcessor, Judgement } from '../types.ts';
 import { MAX_HEALTH, computeDrain, drainBetween, drainSegments, healthChange } from './health.ts';

@@ -18,7 +18,7 @@ import type { GameFrame } from '../game/types.ts';
 import { distanceSquared } from '../math.ts';
 import type { ProcessedBeatmap, Slider } from '../objects/types.ts';
 import { sliderBallPositionAt } from '../objects/slider.ts';
-import { hasMod } from '../rules/mods.ts';
+import { hasMod } from '../mods.ts';
 import type { RuleSet, RulesClient } from '../rules/types.ts';
 import { REPLAY_SOURCES } from '../replay/frames.ts';
 import type { InputSource, Vec2 } from '../types.ts';
