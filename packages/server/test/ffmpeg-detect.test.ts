@@ -7,6 +7,7 @@ import {
   createFfmpegService,
   locateFfmpeg,
   parseFfmpegVersion,
+  runProgram,
   testEncoders,
 } from '../src/ffmpeg/detect.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -343,5 +344,30 @@ describe('createFfmpegService', () => {
     await writeFile(settingsFile, '{ not json');
     const info = await createFfmpegService({ settingsFile, run: fakeRun({}).run }).status();
     expect(info).toMatchObject({ found: false, userChosen: false });
+  });
+});
+
+describe('runProgram', () => {
+  it('collects the output and the exit code', async () => {
+    const script = "process.stdout.write('out'); process.stderr.write('err'); process.exit(3)";
+    expect(await runProgram(process.execPath, ['-e', script], { timeoutMs: 10_000 })).toEqual({
+      code: 3,
+      stdout: 'out',
+      stderr: 'err',
+    });
+    expect(
+      await runProgram(process.execPath, ['-e', "console.log('ok')"], { timeoutMs: 10_000 }),
+    ).toEqual({ code: 0, stdout: 'ok\n', stderr: '' });
+  });
+
+  it('answers code null when the program runs too long', async () => {
+    const result = await runProgram(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+      timeoutMs: 300,
+    });
+    expect(result.code).toBeNull();
+  });
+
+  it('rejects when the program cannot be started', async () => {
+    await expect(runProgram('/no/such/program', [], { timeoutMs: 1000 })).rejects.toThrow();
   });
 });

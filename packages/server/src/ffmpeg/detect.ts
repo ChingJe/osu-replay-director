@@ -14,6 +14,7 @@
  * each) to tell `available` from `failed`; libx264 needs no test.
  */
 
+import { execFile } from 'node:child_process';
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { FfmpegEncoderSupport, FfmpegInfo, FfmpegVideoEncoder } from '@ord/core';
@@ -28,6 +29,26 @@ export type RunProgram = (
   args: readonly string[],
   options: { timeoutMs: number },
 ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
+
+/**
+ * Runs a program without a shell and collects its output. A non-zero exit code is an answer
+ * (`code`); a run past `timeoutMs` is killed and answers `code: null`; a program that cannot be
+ * started rejects.
+ */
+export const runProgram: RunProgram = (file, args, { timeoutMs }) =>
+  new Promise((resolve, reject) => {
+    execFile(
+      file,
+      [...args],
+      { timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8' },
+      (error, stdout, stderr) => {
+        if (!error) resolve({ code: 0, stdout, stderr });
+        else if (typeof error.code === 'number') resolve({ code: error.code, stdout, stderr });
+        else if (error.killed) resolve({ code: null, stdout, stderr });
+        else reject(error);
+      },
+    );
+  });
 
 export interface FfmpegLocatorOptions {
   /** The file the user chose (absolute), or null to search. */

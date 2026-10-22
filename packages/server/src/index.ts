@@ -25,6 +25,7 @@ export {
   createFfmpegService,
   locateFfmpeg,
   parseFfmpegVersion,
+  runProgram,
   testEncoders,
 } from './ffmpeg/detect.ts';
 export type { FfmpegService, RunProgram } from './ffmpeg/detect.ts';
