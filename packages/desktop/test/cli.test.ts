@@ -1,0 +1,118 @@
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CLI_USAGE, parseCliArgs } from '../src/cli.ts';
+
+const cwd = path.resolve('/work');
+const parse = (...argv: string[]) => parseCliArgs(argv, cwd);
+const error = (...argv: string[]) => {
+  const command = parse(...argv);
+  if (command.kind !== 'error') throw new Error(`expected an error, got ${command.kind}`);
+  return command.message;
+};
+
+describe('parseCliArgs', () => {
+  it('starts the application without --export or --help', () => {
+    expect(parse()).toEqual({ kind: 'app' });
+    expect(parse('/some/app/folder')).toEqual({ kind: 'app' });
+    expect(parse('--no-sandbox', 'file.osr')).toEqual({ kind: 'app' });
+  });
+
+  it('shows the help', () => {
+    expect(parse('--help')).toEqual({ kind: 'help' });
+    expect(parse('--export', '--help')).toEqual({ kind: 'help' });
+    expect(CLI_USAGE).toContain('--motion-blur <frames|off>');
+    expect(CLI_USAGE).toContain('1920x1080');
+  });
+
+  it('reads the inputs, made absolute, in order', () => {
+    expect(parse('--export', 'a.osr', 'jobs/B.JSON', path.resolve('/abs/c.OSR'))).toEqual({
+      kind: 'export',
+      inputs: [
+        path.join(cwd, 'a.osr'),
+        path.join(cwd, 'jobs', 'B.JSON'),
+        path.resolve('/abs/c.OSR'),
+      ],
+      overrides: {},
+      json: false,
+    });
+    // After `--`, a name that looks like an option is an input.
+    expect(parse('--export', '--', '--odd.osr')).toMatchObject({
+      inputs: [path.join(cwd, '--odd.osr')],
+    });
+  });
+
+  it('reads every option, in both spellings', () => {
+    const command = parse(
+      '--export',
+      '--out',
+      'videos',
+      '--name={player} {title}',
+      '--encoder',
+      'ffmpeg',
+      '--ffmpeg-encoder=h264_nvenc',
+      '--resolution',
+      '2560x1440',
+      '--fps',
+      '120',
+      '--quality=archive',
+      '--motion-blur',
+      '12',
+      '--json',
+      'play.osr',
+    );
+    expect(command).toEqual({
+      kind: 'export',
+      inputs: [path.join(cwd, 'play.osr')],
+      overrides: {
+        out: path.join(cwd, 'videos'),
+        name: '{player} {title}',
+        encoder: 'ffmpeg',
+        ffmpegEncoder: 'h264_nvenc',
+        resolution: { width: 2560, height: 1440 },
+        fps: 120,
+        quality: 'archive',
+        motionBlur: 12,
+      },
+      json: true,
+    });
+    expect(parse('--export', '--codec', 'av1', '--motion-blur=off', 'a.json')).toMatchObject({
+      overrides: { codec: 'av1', motionBlur: 0 },
+    });
+  });
+
+  it('names what is wrong', () => {
+    expect(error('--export')).toMatch(/No input/);
+    expect(error('--export', 'replay.mp4')).toMatch(/"replay.mp4" is not a .osr replay/);
+    expect(error('--export', '--bogus', 'a.osr')).toBe('Unknown option --bogus.');
+    expect(error('--export', 'a.osr', '--out')).toBe('--out needs a value.');
+    expect(error('--export', '--fps', '50', 'a.osr')).toMatch(/--fps must be one of 30, 60/);
+    expect(error('--export', '--fps', '60.0', 'a.osr')).toMatch(/--fps/);
+    expect(error('--export', '--resolution', '1000x1000', 'a.osr')).toMatch(/--resolution/);
+    expect(error('--export', '--codec', 'hevc', 'a.osr')).toMatch(
+      /--codec must be one of h264, av1/,
+    );
+    expect(error('--export', '--encoder', 'x264', 'a.osr')).toMatch(/--encoder/);
+    expect(error('--export', '--ffmpeg-encoder', 'libx265', 'a.osr')).toMatch(/--ffmpeg-encoder/);
+    expect(error('--export', '--quality', 'best', 'a.osr')).toMatch(/--quality/);
+    expect(error('--export', '--motion-blur', '1', 'a.osr')).toMatch(
+      /--motion-blur must be off or 2 to 16/,
+    );
+    expect(error('--export', '--motion-blur', '17', 'a.osr')).toMatch(/--motion-blur/);
+    expect(error('--export', '--name', '   ', 'a.osr')).toMatch(/--name/);
+    expect(error('--export', '--name', 'x'.repeat(201), 'a.osr')).toMatch(/--name/);
+    expect(error('--export', '--out', '', 'a.osr')).toMatch(/--out/);
+    expect(error('--export', '--fps', '30', '--fps', '60', 'a.osr')).toBe('--fps is given twice.');
+    expect(error('--export', '--json=yes', 'a.osr')).toBe('--json takes no value.');
+    expect(error('--export', '--encoder', 'ffmpeg', '--codec', 'h264', 'a.osr')).toMatch(/--codec/);
+    expect(
+      error('--export', '--encoder', 'webcodecs', '--ffmpeg-encoder', 'libx264', 'a.osr'),
+    ).toMatch(/--ffmpeg-encoder/);
+    expect(error('--export', '--codec', 'h264', '--ffmpeg-encoder', 'libx264', 'a.osr')).toMatch(
+      /different encoders/,
+    );
+  });
+
+  it('takes options only with --export', () => {
+    expect(error('--help', '--bogus')).toBe('Unknown option --bogus.');
+  });
+});

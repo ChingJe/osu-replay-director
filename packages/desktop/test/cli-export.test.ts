@@ -1,0 +1,317 @@
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { BeatmapSetInfo, ExportJob, ImportResult, ReplayInfo } from '@ord/core';
+import { ExportQueue, OrdError } from '@ord/server';
+import { CLI_EXIT_CODES } from '../src/cli.ts';
+import type { CliOverrides } from '../src/cli.ts';
+import { CliExport, applyOverrides, defaultReplayJob, progressLine } from '../src/cli-export.ts';
+import { SAMPLE_BEATMAP, sampleExportJob } from '../../../test-support/export-job.ts';
+
+const VALUES = {
+  player: 'somebody',
+  artist: 'A',
+  title: 'T',
+  diff: 'D',
+  mods: 'NM',
+  acc: '99.00',
+  pp: '',
+  date: '2026-10-22',
+};
+
+const REPLAY = {
+  id: 'imported:abc',
+  beatmapMd5: SAMPLE_BEATMAP.md5,
+} as ReplayInfo;
+const SET = {
+  id: SAMPLE_BEATMAP.setId,
+  difficulties: [{ md5: SAMPLE_BEATMAP.md5 }],
+} as BeatmapSetInfo;
+
+let root: string;
+let files: Record<string, string>;
+let out: string[];
+let err: string[];
+/** What the fake render window does with a job: write and finish it, or fail it. */
+let render: 'finish' | 'fail' | 'hang';
+
+interface Harness {
+  run: CliExport;
+  queue: ExportQueue;
+  /** Jobs the fake render window was handed. */
+  rendered: string[];
+}
+
+async function harness(
+  inputs: string[],
+  overrides: CliOverrides = {},
+  json = false,
+  startRenderer?: () => Promise<void>,
+): Promise<Harness> {
+  let run: CliExport | null = null;
+  let rendering = false;
+  const rendered: string[] = [];
+  let worker: (() => Promise<void>) | null = null;
+  const queue: ExportQueue = await ExportQueue.open({
+    file: path.join(root, 'queue.json'),
+    defaultFolder: path.join(root, 'videos'),
+    tempFolder: path.join(root, 'temp'),
+    describe: async (job) => {
+      if (job.source.beatmap.md5 === 'f'.repeat(32)) throw new OrdError('NOT_FOUND', 'Gone.');
+      return { title: 'somebody – T [D]', fileNameValues: VALUES };
+    },
+    ffmpeg: async () => {
+      throw new Error('not used');
+    },
+    onChange: (state) => run?.changed(state),
+    onProgress: (id, progress) => run?.progress(id, progress),
+    wake: () => void worker?.(),
+  });
+  let started = false;
+  const report = (id: string) =>
+    queue.progress(id, { phase: 'video', frame: 5, frames: 10, renderFps: 60, etaSeconds: 65 });
+  // The render window: once started, takes jobs while the command line allows it; it learns of
+  // a cancel from its progress reports.
+  worker = async () => {
+    if (!started || rendering) return;
+    rendering = true;
+    try {
+      while (run?.allowsNext()) {
+        const work = await queue.next();
+        if (!work) break;
+        rendered.push(work.id);
+        try {
+          report(work.id);
+          if (render === 'hang') {
+            while (!report(work.id).cancelled) await new Promise((r) => setTimeout(r, 5));
+            throw new Error('Cancelled.');
+          }
+          if (render === 'fail') throw new Error('The renderer crashed.');
+          await queue.writeFile(work.id, 0, new Uint8Array(3));
+          await queue.finish(work.id);
+        } catch (error) {
+          await queue.fail(work.id, (error as Error).message);
+        }
+      }
+    } finally {
+      rendering = false;
+    }
+  };
+  run = new CliExport(
+    { inputs, overrides, json },
+    {
+      library: {
+        importPaths: async ([input]) => [
+          input!.includes('bad')
+            ? ({
+                path: input!,
+                ok: false,
+                error: { code: 'INVALID_REPLAY', message: 'Not a replay.' },
+              } as ImportResult)
+            : ({
+                path: input!,
+                ok: true,
+                type: 'replay',
+                id: REPLAY.id,
+                change: 'added',
+              } as ImportResult),
+        ],
+        listReplays: async () => [files.noMap ? { ...REPLAY, beatmapMd5: 'e'.repeat(32) } : REPLAY],
+        listBeatmapSets: async () => [SET],
+      },
+      exports: queue,
+      readFile: async (file) => {
+        const text = files[path.basename(file)];
+        if (text === undefined) throw new Error('ENOENT');
+        return text;
+      },
+      replayJob: async (replay, beatmap) => defaultReplayJob(replay, beatmap),
+      startRenderer:
+        startRenderer ??
+        (async () => {
+          started = true;
+          void worker?.();
+        }),
+      stdout: (line) => out.push(line),
+      stderr: (line) => err.push(line),
+      now: (() => {
+        let clock = 0;
+        return () => (clock += 400);
+      })(),
+    },
+  );
+  return { run, queue, rendered };
+}
+
+function jobFile(change: (job: ExportJob) => void = () => {}): string {
+  const job = sampleExportJob();
+  change(job);
+  return JSON.stringify(job);
+}
+
+beforeEach(async () => {
+  root = await mkdtemp(path.join(os.tmpdir(), 'ord-cli-'));
+  files = {};
+  out = [];
+  err = [];
+  render = 'finish';
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe('CliExport', () => {
+  it('exports replays and job files in order and prints the files', async () => {
+    files['job.json'] = jobFile((job) => (job.output.fileNameTemplate = 'from job'));
+    const { run, rendered } = await harness([
+      path.join(root, 'play.osr'),
+      path.join(root, 'job.json'),
+    ]);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(rendered).toHaveLength(2);
+    expect(out).toEqual([
+      path.join(root, 'videos', 'somebody - A - T [D] NM 99.00%.mp4'),
+      path.join(root, 'videos', 'from job.mp4'),
+    ]);
+    expect(err[0]).toBe('[1/2] somebody – T [D] → somebody - A - T [D] NM 99.00%.mp4');
+    expect(err).toContain('[1/2] video, 5/10 frames (50%), 60.0 fps, 1:05 left');
+  });
+
+  it('prints JSON lines with --json', async () => {
+    const { run } = await harness([path.join(root, 'play.osr')], {}, true);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    const lines = out.map((line) => JSON.parse(line));
+    expect(lines.map((line) => line.type)).toEqual(['started', 'progress', 'done']);
+    expect(lines[2]).toMatchObject({ input: path.join(root, 'play.osr'), bytes: 3 });
+    expect(err).toEqual([]);
+  });
+
+  it('exits 1 when an export fails', async () => {
+    render = 'fail';
+    const { run } = await harness([path.join(root, 'play.osr')]);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.failed);
+    expect(err.at(-1)).toBe(`${path.join(root, 'play.osr')}: The renderer crashed.`);
+  });
+
+  it('exits 1 and cancels when rendering cannot start', async () => {
+    const { run, queue } = await harness([path.join(root, 'play.osr')], {}, false, async () => {
+      throw new Error('no render window');
+    });
+    expect(await run.run()).toBe(CLI_EXIT_CODES.failed);
+    expect(err).toContain('Rendering could not be started.');
+    expect(queue.state().items.map((item) => item.state)).toEqual(['cancelled']);
+  });
+
+  it('exits 2 for a bad job file or replay, before exporting anything', async () => {
+    files['broken.json'] = '{';
+    files['invalid.json'] = jobFile((job) => (job.video.fps = 50 as 60));
+    files['relative.json'] = jobFile((job) => (job.output.folder = 'videos'));
+    for (const [input, message] of [
+      ['broken.json', 'not a readable JSON file.'],
+      ['invalid.json', 'video.fps'],
+      ['relative.json', 'output.folder must be absolute.'],
+      ['missing.json', 'not a readable JSON file.'],
+      ['bad.osr', 'Not a replay.'],
+    ] as const) {
+      err = [];
+      const { run, queue } = await harness([path.join(root, input)]);
+      expect(await run.run(), input).toBe(CLI_EXIT_CODES.usage);
+      expect(err.join('\n')).toContain(message);
+      expect(queue.state().items).toEqual([]);
+    }
+  });
+
+  it('exits 4 when a replay’s beatmap is not in the library', async () => {
+    files.noMap = 'yes';
+    const { run } = await harness([path.join(root, 'play.osr')]);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.beatmapMissing);
+    expect(err).toEqual([`${path.join(root, 'play.osr')}: its beatmap is not in the library.`]);
+  });
+
+  it('exits 4 when a job file names a beatmap the library lacks, queueing nothing', async () => {
+    files['ok.json'] = jobFile();
+    files['gone.json'] = jobFile((job) => (job.source.beatmap.md5 = 'f'.repeat(32)));
+    const { run, queue } = await harness([
+      path.join(root, 'ok.json'),
+      path.join(root, 'gone.json'),
+    ]);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.beatmapMissing);
+    expect(queue.state().items.map((item) => item.state)).toEqual(['cancelled']);
+  });
+
+  it('exits 3 when cancelled, deleting the partial video', async () => {
+    render = 'hang';
+    const { run } = await harness([path.join(root, 'play.osr'), path.join(root, 'play.osr')]);
+    const done = run.run();
+    while (!err.some((line) => line.includes('video,'))) await new Promise((r) => setTimeout(r, 5));
+    await run.cancel();
+    expect(await done).toBe(CLI_EXIT_CODES.cancelled);
+    expect(await readdir(path.join(root, 'videos'))).toEqual([]);
+  });
+
+  it('runs before what the user left queued, which waits, and restores the pause', async () => {
+    const { run, queue, rendered } = await harness([path.join(root, 'play.osr')]);
+    const left = await queue.enqueue(sampleExportJob());
+    await queue.setPaused(true);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(rendered).toHaveLength(1);
+    expect(rendered).not.toContain(left.id);
+    const state = queue.state();
+    expect(state.paused).toBe(true);
+    expect(state.items.map((item) => [item.id === left.id, item.state])).toEqual([
+      [false, 'done'],
+      [true, 'queued'],
+    ]);
+  });
+});
+
+describe('applyOverrides', () => {
+  const all: CliOverrides = {
+    out: '/videos',
+    name: '{title}',
+    resolution: { width: 1280, height: 720 },
+    fps: 30,
+    quality: 'draft',
+    motionBlur: 4,
+    ffmpegEncoder: 'hevc_nvenc',
+  };
+
+  it('applies only the folder to a job file', () => {
+    const job = applyOverrides(sampleExportJob(), all, true);
+    expect(job).toEqual({
+      ...sampleExportJob(),
+      output: { ...sampleExportJob().output, folder: '/videos' },
+    });
+  });
+
+  it('applies every option to a replay’s job', () => {
+    const job = applyOverrides(sampleExportJob(), all, false);
+    expect(job.output).toEqual({ folder: '/videos', fileNameTemplate: '{title}' });
+    expect(job.video).toMatchObject({
+      width: 1280,
+      height: 720,
+      fps: 30,
+      quality: 'draft',
+      motionBlur: { enabled: true, frames: 4 },
+      encoder: { kind: 'ffmpeg', encoder: 'hevc_nvenc', audioBitrate: 256_000 },
+    });
+    expect(applyOverrides(job, { codec: 'av1', motionBlur: 0 }, false).video).toMatchObject({
+      motionBlur: { enabled: false },
+      encoder: { kind: 'webcodecs', codec: 'av1' },
+    });
+    expect(applyOverrides(job, { encoder: 'webcodecs' }, false).video.encoder).toEqual({
+      kind: 'webcodecs',
+      codec: 'h264',
+    });
+  });
+});
+
+describe('progressLine', () => {
+  it('leaves out what is not known yet', () => {
+    expect(
+      progressLine({ phase: 'audio', frame: 0, frames: 0, renderFps: null, etaSeconds: null }),
+    ).toBe('audio');
+  });
+});

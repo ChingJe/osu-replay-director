@@ -2,12 +2,14 @@
 // the renderer's IPC calls (handlers.ts) and sends it events. The services
 // themselves (library, local installations, helper, pp, osu! API, ffmpeg,
 // export queue) are built by the server's `createAppServices`; this file keeps
-// what needs Electron.
+// what needs Electron. Started with `--export`, it runs the command line
+// instead (cli.ts) and shows no window.
 //
 // Security model (see https://www.electronjs.org/docs/latest/tutorial/security):
 // the page runs sandboxed with context isolation and no Node integration, may
 // only load the app itself, and talks to this process exclusively through the
 // validated `window.ord.invoke` channel.
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -40,10 +42,13 @@ import {
   isExternalLinkAllowed,
   parseDevServerUrl,
 } from './app-url.ts';
+import { CLI_EXIT_CODES, CLI_USAGE, parseCliArgs } from './cli.ts';
+import { CliExport, defaultReplayJob } from './cli-export.ts';
 import { createDispatcher } from './dispatcher.ts';
 import { createHandlers } from './handlers.ts';
 import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
+import { createRenderWindow } from './render-window.ts';
 import { EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 
 /** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
@@ -57,6 +62,16 @@ const appPaths = resolveAppPaths({
 const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
 const preload = path.join(here, 'preload.cjs');
 
+// The arguments after the executable (and after the app's folder when run from the repository).
+const command = parseCliArgs(process.argv.slice(app.isPackaged ? 1 : 2), process.cwd());
+if (command.kind === 'help') {
+  process.stdout.write(CLI_USAGE);
+  app.exit(CLI_EXIT_CODES.ok);
+} else if (command.kind === 'error') {
+  process.stderr.write(`${command.message}\nSee --help.\n`);
+  app.exit(CLI_EXIT_CODES.usage);
+}
+
 // Lets tests keep Chromium's profile (caches, local storage) out of the user's folders.
 if (process.env.ORD_USER_DATA_DIR)
   app.setPath('userData', path.resolve(process.env.ORD_USER_DATA_DIR));
@@ -64,10 +79,18 @@ if (process.env.ORD_USER_DATA_DIR)
 // One instance per profile (the lock is tied to the userData folder): two
 // instances would share and overwrite each other's library state. A second
 // launch hands over to the running instance, which brings its window forward.
+// The command line needs the library to itself as well.
 const isPrimaryInstance = app.requestSingleInstanceLock();
-if (!isPrimaryInstance) app.quit();
-app.on('second-instance', () => {
-  if (!mainWindow) return;
+if (!isPrimaryInstance) {
+  if (command.kind === 'export') {
+    process.stderr.write('osu-replay-director is running; close it to export from here.\n');
+    app.exit(CLI_EXIT_CODES.failed);
+  } else {
+    app.quit();
+  }
+}
+app.on('second-instance', (_event, argv) => {
+  if (!mainWindow || argv.includes('--export')) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.focus();
 });
@@ -105,6 +128,8 @@ const cacheDir = resolveCacheDir();
 
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
+/** The command line's run, when started with `--export`. */
+let cliExport: CliExport | null = null;
 
 /** `<Videos>/osu-replay-director`; tests point `ORD_VIDEO_DIR` elsewhere. */
 function defaultVideoFolder(): string {
@@ -159,6 +184,13 @@ function isTrustedSender(event: IpcMainInvokeEvent): boolean {
 
 /** Sends an event to the main frame of the app's window, and only while it shows the app's page. */
 function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
+  if (cliExport) {
+    if (event === 'export.changed') cliExport.changed(payload as IpcEvents['export.changed']);
+    if (event === 'export.progress') {
+      const { id, progress } = payload as IpcEvents['export.progress'];
+      cliExport.progress(id, progress);
+    }
+  }
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const frame = mainWindow.webContents.mainFrame;
   if (!isAppUrl(frame.url, devServer)) return;
@@ -215,7 +247,8 @@ app.on('web-contents-created', (_event, contents) => {
 });
 
 app.on('window-all-closed', () => {
-  app.quit();
+  // The command line ends by itself once its exports are done.
+  if (!cliExport) app.quit();
 });
 
 /** How long quitting waits for the export queue, the scans and the helper to end. */
@@ -239,10 +272,36 @@ app.on('before-quit', (event) => {
   });
 });
 
+/** Runs the command line's exports, then exits with their code. */
+async function runCommandLine(
+  started: AppServices,
+  exportCommand: Extract<typeof command, { kind: 'export' }>,
+): Promise<void> {
+  const run = new CliExport(exportCommand, {
+    library: started.library,
+    exports: started.exports,
+    readFile: (file) => readFile(file, 'utf8'),
+    replayJob: async (replay, beatmap) => defaultReplayJob(replay, beatmap),
+    startRenderer: async () => {
+      createRenderWindow({
+        preload,
+        pageUrl: devServer ? devServer.href : PRODUCTION_APP_URL,
+      });
+    },
+    stdout: (line) => process.stdout.write(`${line}\n`),
+    stderr: (line) => process.stderr.write(`${line}\n`),
+  });
+  cliExport = run;
+  process.on('SIGINT', () => void run.cancel());
+  const code = await run.run();
+  await started.close();
+  app.exit(code);
+}
+
 app
   .whenReady()
   .then(async () => {
-    if (!isPrimaryInstance) return;
+    if (!isPrimaryInstance || command.kind === 'help' || command.kind === 'error') return;
     const started = await createAppServices({
       dataDir,
       cacheDir,
@@ -304,6 +363,10 @@ app
       // A changed library also starts computing the new items' pp.
       emit: started.emit,
     });
+    // The command line's render window gets only the command line's jobs.
+    const next = handlers['exportWorker.next'];
+    handlers['exportWorker.next'] = async (request) =>
+      cliExport && !cliExport.allowsNext() ? null : next(request);
     const dispatch = createDispatcher(handlers, (error) =>
       console.error('IPC handler failed:', error),
     );
@@ -339,6 +402,10 @@ app
       return dispatch(channel, request);
     });
 
+    if (command.kind === 'export') {
+      await runCommandLine(started, command);
+      return;
+    }
     mainWindow = createWindow();
   })
   .catch((error: unknown) => {

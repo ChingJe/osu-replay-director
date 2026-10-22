@@ -30,6 +30,17 @@
  * exits.
  */
 
+import path from 'node:path';
+import {
+  FFMPEG_VIDEO_ENCODERS,
+  FRAME_RATES,
+  MAX_TEMPLATE_LENGTH,
+  MOTION_BLUR_LIMITS,
+  OUTPUT_RESOLUTIONS,
+  QUALITY_PRESETS,
+  WEBCODECS_CODECS,
+} from '@ord/core';
+
 /** Exit codes. */
 export const CLI_EXIT_CODES = Object.freeze({
   ok: 0,
@@ -64,6 +75,128 @@ export type CliCommand =
   | { kind: 'export'; inputs: string[]; overrides: CliOverrides; json: boolean }
   | { kind: 'error'; message: string };
 
+/** What `--help` prints. */
+export const CLI_USAGE = `Usage: osu-replay-director --export [options] <input>...
+
+Exports videos without showing a window. Each input is a .osr replay (imported into the
+library first; its beatmap must be in the library) or a .json export job file.
+
+Options (they apply to every input; job files keep their own settings but --out):
+  --out <folder>              output folder
+  --name <template>           file name template, e.g. "{player} - {title} [{diff}]"
+  --encoder <webcodecs|ffmpeg>
+  --codec <${WEBCODECS_CODECS.join('|')}>          built-in encoder's codec
+  --ffmpeg-encoder <name>     ${FFMPEG_VIDEO_ENCODERS.join(', ')}
+  --resolution <W>x<H>        ${OUTPUT_RESOLUTIONS.map(({ width, height }) => `${width}x${height}`).join(', ')}
+  --fps <n>                   ${FRAME_RATES.join(', ')}
+  --quality <preset>          ${QUALITY_PRESETS.join(', ')}
+  --motion-blur <frames|off>  ${MOTION_BLUR_LIMITS.frames.min}-${MOTION_BLUR_LIMITS.frames.max} subframes per frame
+  --json                      progress and results as JSON lines on standard output
+  --help                      this help
+
+Exit codes: 0 done, 1 an export failed, 2 bad arguments or job file, 3 cancelled (Ctrl+C),
+4 a replay's beatmap is not in the library.
+On Linux without a display, run it under xvfb-run.
+`;
+
+/** The options that take a value, by their name on the command line. */
+const VALUE_OPTIONS = [
+  'out',
+  'name',
+  'encoder',
+  'codec',
+  'ffmpeg-encoder',
+  'resolution',
+  'fps',
+  'quality',
+  'motion-blur',
+] as const;
+type ValueOption = (typeof VALUE_OPTIONS)[number];
+
+class UsageError extends Error {}
+
+function oneOf<T extends string | number>(
+  option: ValueOption,
+  value: string,
+  allowed: readonly T[],
+  parse: (text: string) => T = (text) => text as T,
+): T {
+  const parsed = parse(value);
+  if (!allowed.includes(parsed)) {
+    throw new UsageError(`--${option} must be one of ${allowed.join(', ')} (got "${value}").`);
+  }
+  return parsed;
+}
+
+function applyOption(
+  overrides: CliOverrides,
+  option: ValueOption,
+  value: string,
+  cwd: string,
+): void {
+  switch (option) {
+    case 'out':
+      if (value === '') throw new UsageError('--out needs a folder.');
+      overrides.out = path.resolve(cwd, value);
+      return;
+    case 'name':
+      if (value.trim() === '' || value.length > MAX_TEMPLATE_LENGTH) {
+        throw new UsageError(`--name needs a template of 1 to ${MAX_TEMPLATE_LENGTH} characters.`);
+      }
+      overrides.name = value;
+      return;
+    case 'encoder':
+      overrides.encoder = oneOf(option, value, ['webcodecs', 'ffmpeg'] as const);
+      return;
+    case 'codec':
+      overrides.codec = oneOf(option, value, WEBCODECS_CODECS);
+      return;
+    case 'ffmpeg-encoder':
+      overrides.ffmpegEncoder = oneOf(option, value, FFMPEG_VIDEO_ENCODERS);
+      return;
+    case 'resolution': {
+      const sizes = OUTPUT_RESOLUTIONS.map(({ width, height }) => `${width}x${height}`);
+      const [width, height] = oneOf(option, value.toLowerCase(), sizes).split('x').map(Number);
+      overrides.resolution = { width: width as number, height: height as number };
+      return;
+    }
+    case 'fps':
+      overrides.fps = oneOf(option, value, FRAME_RATES, (text) =>
+        /^\d+$/.test(text) ? Number(text) : Number.NaN,
+      );
+      return;
+    case 'quality':
+      overrides.quality = oneOf(option, value, QUALITY_PRESETS);
+      return;
+    case 'motion-blur': {
+      const { min, max } = MOTION_BLUR_LIMITS.frames;
+      if (value === 'off') {
+        overrides.motionBlur = 0;
+        return;
+      }
+      const frames = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+      if (!(frames >= min && frames <= max)) {
+        throw new UsageError(`--motion-blur must be off or ${min} to ${max} (got "${value}").`);
+      }
+      overrides.motionBlur = frames;
+      return;
+    }
+  }
+}
+
+/** Options that contradict each other. */
+function checkCombination(overrides: CliOverrides): void {
+  if (overrides.encoder === 'ffmpeg' && overrides.codec !== undefined) {
+    throw new UsageError('--codec is for the built-in encoder, not with --encoder ffmpeg.');
+  }
+  if (overrides.encoder === 'webcodecs' && overrides.ffmpegEncoder !== undefined) {
+    throw new UsageError('--ffmpeg-encoder needs --encoder ffmpeg.');
+  }
+  if (overrides.codec !== undefined && overrides.ffmpegEncoder !== undefined) {
+    throw new UsageError('--codec and --ffmpeg-encoder are for different encoders.');
+  }
+}
+
 /**
  * Reads the arguments after the executable (and after the app path in development: Electron's
  * `process.argv.slice(app.isPackaged ? 1 : 2)`). Without `--export` (and without `--help`), it
@@ -71,7 +204,60 @@ export type CliCommand =
  * end in `.osr` or `.json` (any case). Paths are made absolute against `cwd`.
  */
 export function parseCliArgs(argv: readonly string[], cwd: string): CliCommand {
-  void argv;
-  void cwd;
-  throw new Error('not implemented');
+  // Anything else on an ordinary start (Chromium's switches, a file the system passed) is left
+  // to the application.
+  if (!argv.includes('--export') && !argv.includes('--help')) return { kind: 'app' };
+  try {
+    const overrides: CliOverrides = {};
+    const inputs: string[] = [];
+    const given = new Set<string>();
+    let json = false;
+    let help = false;
+    let optionsEnded = false;
+    for (let index = 0; index < argv.length; index++) {
+      const argument = argv[index] as string;
+      if (optionsEnded || !argument.startsWith('--')) {
+        if (!/\.(osr|json)$/i.test(argument)) {
+          throw new UsageError(`"${argument}" is not a .osr replay or a .json job file.`);
+        }
+        inputs.push(path.resolve(cwd, argument));
+        continue;
+      }
+      if (argument === '--') {
+        optionsEnded = true;
+        continue;
+      }
+      const equals = argument.indexOf('=');
+      const name = argument.slice(2, equals === -1 ? undefined : equals);
+      if (given.has(name)) throw new UsageError(`--${name} is given twice.`);
+      given.add(name);
+      if (name === 'export' || name === 'json' || name === 'help') {
+        if (equals !== -1) throw new UsageError(`--${name} takes no value.`);
+        if (name === 'json') json = true;
+        if (name === 'help') help = true;
+        continue;
+      }
+      if (!(VALUE_OPTIONS as readonly string[]).includes(name)) {
+        throw new UsageError(`Unknown option --${name}.`);
+      }
+      let value: string | undefined;
+      if (equals !== -1) {
+        value = argument.slice(equals + 1);
+      } else {
+        value = argv[index + 1];
+        index++;
+      }
+      if (value === undefined) throw new UsageError(`--${name} needs a value.`);
+      applyOption(overrides, name as ValueOption, value, cwd);
+    }
+    if (help) return { kind: 'help' };
+    if (!given.has('export')) throw new UsageError('Options are only taken with --export.');
+    if (inputs.length === 0)
+      throw new UsageError('No input: give .osr replays or .json job files.');
+    checkCombination(overrides);
+    return { kind: 'export', inputs, overrides, json };
+  } catch (error) {
+    if (error instanceof UsageError) return { kind: 'error', message: error.message };
+    throw error;
+  }
 }
