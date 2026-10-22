@@ -159,8 +159,8 @@ export class Timeline {
    * is due, in order, judging at most `maxPointsPerFrame` scoring points of
    * a slider; the rest of that slider waits for the next frame. With
    * `JudgementTiming.recordedFrames`, what judges waits for a recorded
-   * frame, which judges it from `tolerance` before it is due; the rest
-   * still runs at any frame once due.
+   * frame; a recorded frame runs everything from `tolerance` before it is
+   * due, and an update between recorded frames runs the rest once due.
    */
   runFrameDue(now: number, events: GameEvent[]): void {
     if (this.framed.length === 0 && this.deferred.length === 0) return;
@@ -179,8 +179,10 @@ export class Timeline {
     const postponed = new Set<number>();
     for (const item of due) {
       if (this.judge.ended) return;
-      const waitsForRecorded = recorded !== null && JUDGED_AT_RECORDED_FRAMES.has(item.action);
-      if (waitsForRecorded ? between : item.time > now) {
+      // Everything taken runs in time order: a recorded frame also runs what
+      // does not judge (a start, a spinner's end) up to `tolerance` early, so
+      // that it does not come after what judges at that frame.
+      if (between && JUDGED_AT_RECORDED_FRAMES.has(item.action)) {
         this.deferred.push(item);
         continue;
       }

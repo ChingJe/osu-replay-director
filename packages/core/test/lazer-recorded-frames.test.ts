@@ -130,6 +130,23 @@ describe('judging at recorded frames', () => {
     expect(head(FROM)).toEqual([1200]);
   });
 
+  it('runs what is due within the tolerance of a recorded frame in time order', () => {
+    // A spinner ends at 1833; at 333.333 ms a beat a slider from 1500 has a
+    // tick at 1833.333. The recorded frame at 1832.9 is within half a
+    // millisecond of both: the spinner ends there, before the tick.
+    const map = {
+      timingPoints: ['0,333.333,4,1,0,100,1,0'],
+      hitObjects: ['256,192,1000,12,0,1833', '100,100,1500,2,0,L|380:100,1,280'],
+    };
+    const frames = [frame(1000, 0, 0), frame(1700, 0, 0), frame(1832.9, 0, 0), frame(2300, 0, 0)];
+    const events = play(lazerGame(map, [], FROM), frames);
+    const spinnerEnd = events.findIndex((e) => e.type === 'judgement' && e.objectIndex === 0);
+    const tick = events.findIndex((e) => e.type === 'sliderPoint' && e.kind === 'tick');
+    expect(events[spinnerEnd]).toMatchObject({ time: 1832.9 });
+    expect(events[tick]).toMatchObject({ time: 1832.9 });
+    expect(spinnerEnd).toBeLessThan(tick);
+  });
+
   it('judges the points that waited for a missed head at the next recorded frame', () => {
     // At 125 ms a beat (1.12 px/ms) a 280 px slider from 1000 to 1250 has a
     // tick at 1125 (x 240), which waits for the head. The head is never
