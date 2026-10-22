@@ -1,17 +1,22 @@
 # osu-replay-director
 
-A replay video studio for osu!standard. Play stable and lazer replays or an Auto run, arrange every on-screen element freely, and render the result to a video.
+A replay video studio for osu!standard. Play stable and lazer replays or an
+Auto run, arrange every on-screen element freely, and render the result to a
+video.
 
-> **Status:** early development. The current version can import beatmap sets
-> (`.osz`), skins (`.osk`) and replays (`.osr`), play any osu!standard
-> difficulty with Auto in one of three cursor styles (the natural one with
-> adjustable options, below) or play an imported replay on its difficulty,
-> with any imported or built-in skin, and control the playback (pause, seek
-> on the timeline, step frames, change the speed, hide the HUD) in a 16:9
-> preview of the output frame. Replays are judged by the rules of the client
-> that recorded them, osu! stable's or osu!lazer's, with their mods (a few
-> lazer fun mods aside). The layout editor and video export are not there
-> yet.
+> **Status:** early development. The current version lists the beatmaps,
+> skins and replays of the osu! stable and osu!lazer installations on the
+> same computer (only reading them), and can also import beatmap sets
+> (`.osz`), skins (`.osk`) and replays (`.osr`), so it works without osu!
+> installed. It plays any osu!standard difficulty with Auto in one of three
+> cursor styles (the natural one with adjustable options, below) or plays a
+> replay on its difficulty, with any skin, and controls the playback (pause,
+> seek on the timeline, step frames, change the speed, hide the HUD) in a
+> 16:9 preview of the output frame. Replays are judged by the rules of the
+> client that recorded them, osu! stable's or osu!lazer's, with their mods (a
+> few lazer fun mods aside); the tests compare the results with the
+> judgement counts recorded in real replay files. The layout editor and
+> video export are not there yet.
 
 ## Auto's natural cursor
 
@@ -35,36 +40,50 @@ median) and the default. The options change how the cursor travels between
 presses; the scatter options also move where it presses, always within
 0.85 of the circle's radius from its centre. No option changes when it
 presses, and every object stays a 300 with full combo; the same seed and
-options always give the same play. A change
-regenerates the play at once, off the main thread, and the settings are
-remembered.
+options always give the same play. A change regenerates the play at once,
+off the main thread, and the settings are remembered.
 
 ## Planned features
 
-- Accurate playback of stable and lazer replays, with judgements checked against the replay file.
-- Reads your local osu! stable or lazer installation directly; also works without osu! installed.
-- Live pp and star rating using the official osu! difficulty and performance calculators.
-- A layout editor for every element, including intro, outro, and skin HUD elements.
+- Live pp and star rating using the official osu! difficulty and performance
+  calculators.
+- A layout editor for every element, including intro, outro, and skin HUD
+  elements.
 - Exportable style profiles, so a channel can keep a consistent look.
 - Video export with WebCodecs or FFmpeg, with optional motion blur.
 
 ## Development
 
 Requirements: [Node.js](https://nodejs.org/) 24 or later (with npm). Windows,
-macOS and Linux are supported.
+macOS and Linux are supported. Reading osu!lazer's database also needs the
+.NET helper (`helpers/ord-helper`), which is built with the
+[.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The SDK is
+optional: without it the helper's build and tests are skipped with a warning,
+and the rest of the application works as before.
 
 ```sh
 npm ci              # install dependencies (Electron is downloaded on first launch)
 npm run dev         # run the app with hot reload (Vite dev server + Electron)
 npm start           # build and run the production version
 npm test            # unit tests (Vitest)
+npm run test:helper # build the .NET helper and run its tests (needs the .NET SDK)
 npm run test:e2e    # build, then drive the app with Playwright
 npm run typecheck   # type-check every package
-npm run build       # build the renderer and the main process
+npm run build       # build the renderer, the main process and the helper
 npm run lint        # formatting, lint rules, package boundaries, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
-npm run check       # typecheck + lint + unit tests (run before committing)
+npm run check       # typecheck + lint + helper tests + unit tests (run before committing)
 ```
+
+`npm run test:helper` also saves the small synthetic lazer databases that
+the application's helper tests read, so run it (or `npm run check`) before
+`npm test` on a fresh checkout.
+
+`node scripts/verify-replays.mjs <replay folder> --songs <Songs folder>`
+measures how well the engine reproduces real replays: it plays every `.osr`
+of the folder on its beatmap (found by MD5 in an osu! stable `Songs` folder)
+and compares the judgement counts, max combo and score with each replay's
+header. Run it with `--help` for the options.
 
 ### Code checks
 
@@ -77,26 +96,27 @@ npm run check       # typecheck + lint + unit tests (run before committing)
 | `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                        |
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in `packages/*/src` or 1,500 in tests (`file-size.config.json`) |
 
-Packages may depend on each other only in this direction: `server` uses
-`core`; `desktop` uses `core` and `server` (and `builtin-skin` in a test
-that checks it serves the generated skins); `web` uses `core` only and reaches the main process
-through `window.ord`; `builtin-skin` imports no other package. `core` and
-the renderer code in `packages/web/src` do not import Node.js modules. A file
-that has to stay over the size limit for now is listed in
-`file-size.config.json` with the reason.
+Packages may depend on each other only in this direction: `server` uses `core`;
+`desktop` uses `core` and `server` (and `builtin-skin` in a test that checks it
+serves the generated skins); `web` uses `core` only and reaches the main process
+through `window.ord`; `builtin-skin` imports no other package. `core` and the
+renderer code in `packages/web/src` do not import Node.js modules. A file that
+has to stay over the size limit for now is listed in `file-size.config.json`
+with the reason.
 
 ### Project layout
 
-| Folder                  | Contents                                                                                                    |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `packages/core`         | Platform-independent logic and the types shared by every process, including the IPC contract (`src/api.ts`) |
-| `packages/server`       | Node-only logic: the library folder, file access and `ord://` URL resolution                                |
-| `packages/desktop`      | Electron main process and preload script                                                                    |
-| `packages/web`          | The renderer (Vite, TypeScript, PixiJS)                                                                     |
-| `packages/builtin-skin` | The skins that ship with the app                                                                            |
-| `test-support`          | Helpers shared by the tests                                                                                 |
-| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                              |
-| `scripts`               | Development scripts (Node, cross-platform)                                                                  |
+| Folder                  | Contents                                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/core`         | Platform-independent logic and the types shared by every process, including the IPC contract (`src/api.ts`)                                |
+| `packages/server`       | Node-only logic: the library and imports, the local osu! installations (`src/installs`), the helper's client (`src/helper`), `ord://` URLs |
+| `packages/desktop`      | Electron main process and preload script                                                                                                   |
+| `packages/web`          | The renderer (Vite, TypeScript, PixiJS)                                                                                                    |
+| `packages/builtin-skin` | The skins that ship with the app                                                                                                           |
+| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database (C#)                                                                                       |
+| `test-support`          | Helpers shared by the tests                                                                                                                |
+| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                             |
+| `scripts`               | Development scripts (Node, cross-platform)                                                                                                 |
 
 The renderer runs sandboxed and talks to the main process only through
 `window.ord` (see `OrdBridge` in `packages/core/src/api.ts`). Library and skin
@@ -104,7 +124,7 @@ files are read with `fetch()` from `ord://` URLs, served by the main process.
 
 ### Data folder
 
-Imported beatmaps and skins are stored in:
+Imported beatmaps, skins and replays are stored in:
 
 | Platform | Folder                                                                      |
 | -------- | --------------------------------------------------------------------------- |
@@ -119,8 +139,9 @@ temporary one.
 Inside it, `songs/<id>/` holds each extracted beatmap set (plus a `meta.json`
 cache of its difficulties), `skins/<id>/` each extracted skin, and
 `.ord-import-tmp/` the imports in progress (left-overs of an import that was
-interrupted are removed on the next start). The id is the imported file's name without its extension;
-importing a file with the same name again replaces the earlier import.
+interrupted are removed on the next start). The id is the imported file's
+name without its extension; importing a file with the same name again
+replaces the earlier import.
 `replays/` holds each imported replay as `<id>.osr`, where the id comes from
 the file's contents (importing the same replay twice keeps one copy), and an
 `index.json` of their headers, which is rebuilt from the files when it is
@@ -183,12 +204,12 @@ that also need the helper then fail without its build as well, unless
 
 ### Machines without a usable GPU
 
-Chromium no longer falls back to software WebGL by itself, so the app
-enables SwiftShader (software WebGL) as a fallback: a working GPU is still
-used, and on machines without one (virtual machines, WSL, CI) rendering
-falls back to the CPU, which is much slower. On Linux without a display, `npm run
-test:e2e` runs the app inside `xvfb-run` (install the `xvfb` package); set
-`ORD_E2E_XVFB=1` to use it even when a display is available.
+Chromium no longer falls back to software WebGL by itself, so the app enables
+SwiftShader (software WebGL) as a fallback: a working GPU is still used, and on
+machines without one (virtual machines, WSL, CI) rendering falls back to the
+CPU, which is much slower. On Linux without a display, `npm run test:e2e` runs
+the app inside `xvfb-run` (install the `xvfb` package); set `ORD_E2E_XVFB=1` to
+use it even when a display is available.
 
 ### Environment variables
 
@@ -211,14 +232,18 @@ None of these are needed for normal use.
 | `ORD_REQUIRE_LOCAL_DATA`    | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                 |
 | `ORD_REQUIRE_HELPER`        | `npm test`         | `1` makes a missing helper build a failure instead of a skip                                                   |
 | `ORD_ALLOW_MISSING_HELPER`  | `npm test`         | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`            |
+| `ORD_MODEL_SCHEDULES`       | `npm test`         | How many random schedules the model test of the local sources runs (default 300)                               |
+| `ORD_MODEL_FIRST_SEED`      | `npm test`         | The seed of that test's first schedule (default 1), to rerun a failing one                                     |
 | `ORD_UPDATE_NATURAL_GOLDEN` | `npm test`         | `1` rewrites the stored output of the natural cursor style's golden test instead of comparing with it          |
 | `ORD_AUTO_REAL_STRIDE`      | `npm test`         | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)       |
 | `VITEST_MAX_WORKERS`        | `npm test`         | Most test files run at once (default 4; the suites are CPU-heavy)                                              |
 
 ## Disclaimer
 
-This is an unofficial fan project. It is not affiliated with or endorsed by osu! or ppy Pty Ltd.
+This is an unofficial fan project. It is not affiliated with or endorsed by osu!
+or ppy Pty Ltd.
 
 ## License
 
-[MIT](LICENSE). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). Third-party components are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
