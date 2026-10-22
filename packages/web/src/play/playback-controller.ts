@@ -23,6 +23,19 @@ import type { AutoGenerations } from './test-hook.ts';
  */
 export const IDLE_AFTER_MS = 1000;
 
+/**
+ * While playing, the audio clock standing still this long (real ms) although the context reads
+ * as running means the device stopped answering: the playback pauses and says so. Audio
+ * callbacks come every few ms, at most a few hundred on any device.
+ */
+export const STALL_AFTER_MS = 500;
+
+/**
+ * Frames further apart than this (real ms; the window was hidden, or the page busy) restart the
+ * watch for a stalled clock: the time between them says nothing about the audio device.
+ */
+const STALL_WATCH_GAP_MS = 250;
+
 /** What the controller uses of a session. */
 export type ControlledSession = Pick<
   PlaybackSession,
@@ -78,7 +91,7 @@ export interface PlaybackControllerConfig {
    * The audio output the clock runs on: asked to run on every play command, and watched for
    * stopping by itself.
    */
-  readonly output?: Pick<AudioOutput, 'ensureRunning' | 'onStopped'>;
+  readonly output?: Pick<AudioOutput, 'context' | 'running' | 'ensureRunning' | 'onStopped'>;
   /** Tells the user something (a toast). */
   toast(message: string, kind?: ToastKind): void;
   /** Leaves the playback (Esc). */
@@ -112,6 +125,11 @@ export class PlaybackController<
   private running = false;
   /** Paused while the user was away (the window hidden) or the audio output stopped. */
   private pausedAway = false;
+  /**
+   * The watch for an audio clock that stands still while playing: its last reading, the real
+   * time it was first read, and the real time of the last frame. Null when not playing.
+   */
+  private stallWatch: { contextTime: number; since: number; lastFrame: number } | null = null;
   /** Ends the watch on the audio output. */
   private readonly lifetime = new AbortController();
 
@@ -241,6 +259,42 @@ export class PlaybackController<
     this.config.toast('The audio output stopped. Press play to try again.', 'warning');
   }
 
+  /**
+   * The audio clock stands still although the output reads as running: the device stopped
+   * answering. A playing playback pauses rather than seeming to play frozen.
+   */
+  private audioStalled(): void {
+    if (!this.playing) return;
+    this.pause();
+    this.pausedAway = true;
+    this.config.toast('The audio device is not responding. Press play to try again.', 'warning');
+  }
+
+  /** Whether the audio clock has stood still for `STALL_AFTER_MS` of frames while playing. */
+  private clockStalled(playing: boolean): boolean {
+    const output = this.config.output;
+    if (!output || !playing) {
+      this.stallWatch = null;
+      return false;
+    }
+    const contextTime = output.context.currentTime;
+    const now = this.scheduler.now();
+    const watch = this.stallWatch;
+    if (
+      watch === null ||
+      !output.running ||
+      contextTime !== watch.contextTime ||
+      now - watch.lastFrame > STALL_WATCH_GAP_MS
+    ) {
+      this.stallWatch = { contextTime, since: now, lastFrame: now };
+      return false;
+    }
+    watch.lastFrame = now;
+    if (now - watch.since < STALL_AFTER_MS) return false;
+    this.stallWatch = null;
+    return true;
+  }
+
   /** The clock runs on the audio output: it must run whenever the playback is to play. */
   private runAudio(): void {
     this.config.output?.ensureRunning();
@@ -343,6 +397,7 @@ export class PlaybackController<
       return;
     }
     const { session, range, panel } = playback;
+    if (this.clockStalled(session.playing)) this.audioStalled();
     const nowPlaying = session.playing;
     if (this.wasPlaying && !nowPlaying) this.wake();
     this.wasPlaying = nowPlaying;

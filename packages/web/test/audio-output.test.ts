@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MusicPlayer } from '../src/audio/music-player.ts';
 import { AudioOutput, REQUEST_TIMEOUT_MS } from '../src/audio/output.ts';
 import type { ControllableContextLike } from '../src/audio/output.ts';
-import { PlaybackController } from '../src/play/playback-controller.ts';
+import { PlaybackController, STALL_AFTER_MS } from '../src/play/playback-controller.ts';
 import type { ControlledRenderer, ControlledSession } from '../src/play/playback-controller.ts';
 import type { SessionStatus } from '../src/play/session.ts';
 import { FakeContext, buffer } from './fake-audio.ts';
@@ -173,12 +173,20 @@ function setUp() {
   music.setBuffer(buffer(60));
   const session = new MusicSession(music);
   const toasts: string[] = [];
+  let nextFrame: (() => void) | null = null;
   const controller = new PlaybackController({
     music,
     output,
     toast: (message) => void toasts.push(message),
     exit() {},
-    scheduler: { request: () => 0, cancel() {}, now: () => 0 },
+    scheduler: {
+      request: (callback) => {
+        nextFrame = callback;
+        return 0;
+      },
+      cancel() {},
+      now: () => context.perf,
+    },
   });
   const renderer = { render() {}, reset() {}, setHudShown() {} } as unknown as ControlledRenderer;
   controller.attach({
@@ -189,7 +197,15 @@ function setUp() {
     autoSession: () => session,
   });
   session.start(1000);
-  return { context, controller, session, toasts };
+  /** Runs the frame loop for `ms` of frames 16 ms apart. */
+  const frames = (ms: number): void => {
+    controller.start();
+    for (let elapsed = 0; elapsed < ms; elapsed += 16) {
+      context.advance(16);
+      nextFrame?.();
+    }
+  };
+  return { context, controller, session, toasts, frames };
 }
 
 describe('the player and the audio output', () => {
@@ -233,6 +249,35 @@ describe('the player and the audio output', () => {
     expect(session.playing).toBe(false);
     expect(controller.playing).toBe(false);
     expect(toasts).toEqual(['The audio output stopped. Press play to try again.']);
+  });
+
+  it('pauses, and says so, when the audio clock stands still while the output reads running', () => {
+    const { context, controller, session, toasts, frames } = setUp();
+    frames(STALL_AFTER_MS * 2);
+    expect(session.playing).toBe(true);
+    expect(toasts).toEqual([]);
+    // The device stops answering: the context time stands still, its state does not change.
+    context.frozenAt = context.currentTime;
+    frames(STALL_AFTER_MS - 50);
+    expect(session.playing).toBe(true);
+    frames(100);
+    expect(controller.playing).toBe(false);
+    expect(toasts).toEqual(['The audio device is not responding. Press play to try again.']);
+  });
+
+  it('does not take a gap between frames (a hidden window) for a stalled audio clock', () => {
+    const { context, session, toasts, frames } = setUp();
+    frames(100);
+    // No frames for 5 s, and the context time has not moved yet on the first frame after them.
+    const frozenAt = context.currentTime;
+    context.frozenAt = frozenAt;
+    context.advance(5000);
+    frames(16);
+    context.frozenAt = null;
+    context.origin = context.perf - frozenAt * 1000;
+    frames(STALL_AFTER_MS * 2);
+    expect(session.playing).toBe(true);
+    expect(toasts).toEqual([]);
   });
 
   it('starts the output once when the user comes back to a playback paused while away', async () => {
