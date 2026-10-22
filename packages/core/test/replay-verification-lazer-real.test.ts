@@ -20,19 +20,19 @@ describeWithLocalData(
     const beatmaps = () => stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
 
     // Judged at the recorded frames and at lazer's display updates between
-    // them, one every millisecond. Most mismatches left are hits at the edge
+    // them, one every millisecond; from release 2025.530.0, which records a
+    // frame at every judgement, slider points and deadlines are judged at
+    // the recorded frames only. Most mismatches left are hits at the edge
     // of the exact hit windows (before 2025-07-10), spinner bonuses, and
-    // slider tails decided by when exactly the game updated. Four replays
-    // that matched when judged at the frames only no longer do: the engine
-    // hits one or two slider tails more (the cursor's straight path between
-    // frames passes through the follow circle), or one spinner bonus less.
+    // slider tails decided by when exactly the game updated (the cursor's
+    // straight path between frames is not the one the game saw).
     it.each([
-      // Every supported mod: 88.1 % (398 of 452) match, and the score of
-      // 87.6 % (396) does; the thresholds allow no fewer.
-      ['r1', LOCAL_FILES.replaySetR1, 0.88, 0.876],
-      // 52.8 % (130 of 246) match, 52.4 % (129) with the score; the
-      // thresholds leave room for one more mismatch.
-      ['validation', LOCAL_FILES.replaySetValidation, 0.524, 0.52],
+      // Every supported mod: 88.5 % (400 of 452) match, with the score
+      // too; the thresholds allow no fewer.
+      ['r1', LOCAL_FILES.replaySetR1, 0.884, 0.884],
+      // 57.7 % (142 of 246) match, with the score too; the thresholds
+      // leave room for one more mismatch.
+      ['validation', LOCAL_FILES.replaySetValidation, 0.573, 0.573],
     ])(
       'matches the statistics, combo and score of the %s set at least as often as before',
       (_name, folder, rate, scoreRate) => {
