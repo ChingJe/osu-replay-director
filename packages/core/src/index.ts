@@ -60,15 +60,15 @@ export {
   naturalAnticipation,
   sameNaturalTuning,
   withNaturalAnticipation,
-} from './auto/natural-presets.ts';
-export type { NaturalPresetId } from './auto/natural-presets.ts';
+} from './auto/natural/presets.ts';
+export type { NaturalPresetId } from './auto/natural/presets.ts';
 export {
   NATURAL_TUNING_DEFAULTS,
   NATURAL_TUNING_PLAYERS,
   NATURAL_TUNING_RANGES,
   NATURAL_WAIT_KINDS_PLAYERS,
-} from './auto/natural-tuning.ts';
-export type { NaturalTuning, NaturalTuningScalar } from './auto/natural-tuning.ts';
+} from './auto/natural/tuning.ts';
+export type { NaturalTuning, NaturalTuningScalar } from './auto/natural/tuning.ts';
 export type * from './replay/types.ts';
 export { parseOsr } from './replay/osr.ts';
 export { ReplayParseError } from './replay/reader.ts';

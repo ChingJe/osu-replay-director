@@ -27,7 +27,7 @@
  * 133 to 1000 times a second (see `sample`).
  */
 
-import type { NaturalTuning } from '../natural-tuning.ts';
+import type { NaturalTuning } from './tuning.ts';
 import { P_STYLE, gauss, naturalRandom } from './random.ts';
 
 export interface NaturalStyle {

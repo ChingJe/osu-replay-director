@@ -13,7 +13,7 @@ import { createRules } from '../src/rules/create.ts';
 import { expectPerfect, moves } from './auto-cursor-checks.ts';
 import { makeMap } from './game-helpers.ts';
 import { applied } from './mods.ts';
-import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural-tuning.ts';
+import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural/tuning.ts';
 
 // The natural cursor's frames: like a replay's between objects, exact on objects.
 

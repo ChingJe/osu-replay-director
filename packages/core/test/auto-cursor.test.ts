@@ -15,7 +15,7 @@ import {
   STYLES,
   TUNED_STYLES,
 } from './auto-cursor-checks.ts';
-import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural-tuning.ts';
+import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural/tuning.ts';
 import { applied } from './mods.ts';
 
 // How Auto's cursor moves: the options and what every style must do.

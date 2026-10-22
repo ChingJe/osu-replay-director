@@ -17,13 +17,13 @@ import { spinnerDuration, spinnerHalfSpins } from '../rules/stable/spinner.ts';
 import type { NormalizedAutoCursor } from './auto-cursor.ts';
 import { playObject, straightTravel } from './direct.ts';
 import { AUTO_SPINNER_FRAME_INTERVAL } from './frame-fixups.ts';
-import { naturalPath } from './natural-cursor.ts';
-import type { NaturalObject, NaturalRun } from './natural-cursor.ts';
+import { naturalPath } from './natural/cursor.ts';
+import type { NaturalObject, NaturalRun } from './natural/cursor.ts';
 import type { StyleContext } from './output.ts';
 
 /**
  * Style `'natural'`; the path and presses come from `naturalPath`
- * (`natural-cursor.ts`).
+ * (`natural/cursor.ts`).
  *
  * The style plays runs of consecutive objects: the circles, sliders and
  * spinners (with its own spinning). Objects that overlap in time (one that

@@ -5,8 +5,8 @@ import {
   NATURAL_TUNING_DEFAULTS,
   NATURAL_TUNING_RANGES,
   normalizeNaturalTuning,
-} from '../src/auto/natural-tuning.ts';
-import type { NaturalTuning } from '../src/auto/natural-tuning.ts';
+} from '../src/auto/natural/tuning.ts';
+import type { NaturalTuning } from '../src/auto/natural/tuning.ts';
 import { LONGEST_REPORT_PERIOD } from '../src/auto/natural/style.ts';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
 import { playInputs } from '../src/game/playback.ts';

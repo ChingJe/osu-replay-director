@@ -3,8 +3,8 @@
  * normalisation. The styles themselves are played in `auto.ts`.
  */
 
-import { NATURAL_TUNING_DEFAULTS, normalizeNaturalTuning } from './natural-tuning.ts';
-import type { NaturalTuning } from './natural-tuning.ts';
+import { NATURAL_TUNING_DEFAULTS, normalizeNaturalTuning } from './natural/tuning.ts';
+import type { NaturalTuning } from './natural/tuning.ts';
 
 /**
  * - `'lazer'`: a straight line between objects that starts fast and slows
@@ -13,7 +13,7 @@ import type { NaturalTuning } from './natural-tuning.ts';
  *   (a slider's direction at its end) and arrives heading for the object
  *   after.
  * - `'natural'`: modelled on measurements of top players' replays; see
- *   `natural-cursor.ts`.
+ *   `natural/cursor.ts`.
  */
 export type AutoCursorStyle = 'lazer' | 'dancer' | 'natural';
 

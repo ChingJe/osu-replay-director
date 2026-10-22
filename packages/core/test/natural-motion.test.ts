@@ -5,7 +5,7 @@ import { followSlider } from '../src/auto/natural/follow.ts';
 import { angleBetween } from '../src/auto/natural/geometry.ts';
 import { gapSpans, motionJitter } from '../src/auto/natural/jitter.ts';
 import { naturalStyle } from '../src/auto/natural/style.ts';
-import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural-tuning.ts';
+import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural/tuning.ts';
 import type { Context, NaturalObject, NaturalRun, Vec } from '../src/auto/natural/types.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { PLAYFIELD_MARGIN, cursorAt, expectPerfect, moves } from './auto-cursor-checks.ts';

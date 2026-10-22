@@ -9,17 +9,17 @@
  *
  * Outline:
  *
- * 1. Press times (`natural/timing.ts`): on time plus a correlated human
+ * 1. Press times (`timing.ts`): on time plus a correlated human
  *    timing error, within three quarters of the 300 window.
- * 2. Keys (`natural/keys.ts`): which key presses each object and when it
+ * 2. Keys (`keys.ts`): which key presses each object and when it
  *    goes up, by the key style.
- * 3. Landing spots (`natural/aim.ts`) and the velocity there
- *    (`natural/flow.ts`).
+ * 3. Landing spots (`aim.ts`) and the velocity there
+ *    (`flow.ts`).
  * 4. Pieces of path, each local to an object and its neighbours: the
- *    follow of a slider (`natural/follow.ts`), the spinning
- *    (`natural/spinner.ts`) and the way between objects (`natural/gaps.ts`):
+ *    follow of a slider (`follow.ts`), the spinning
+ *    (`spinner.ts`) and the way between objects (`gaps.ts`):
  *    one flowing move between close hits (in streams one curve through
- *    the notes); otherwise a wait of one kind (`natural/waits/`), often
+ *    the notes); otherwise a wait of one kind (`waits/`), often
  *    getting part of the way towards the next object (towards a guess of
  *    it before it appears), then the last move and settling.
  * 5. Samples like a replay's frames, exact at every press and while an
@@ -31,23 +31,23 @@
  * that a part of a map computed alone matches the whole map.
  */
 
-import { add, angleBetween, len, sub } from './natural/geometry.ts';
-import { FRAME } from './natural/frame.ts';
-import { PLAYFIELD_CENTRE } from '../objects/playfield.ts';
-import { STILL_BLEND } from './natural/waits/lift.ts';
-import { aimSpots, pressSpot } from './natural/aim.ts';
-import { hitVelocity, turningBack } from './natural/flow.ts';
-import type { Leg } from './natural/flow.ts';
-import { followSlider, leaveTime } from './natural/follow.ts';
-import { planGap, planRest } from './natural/gaps.ts';
-import { naturalStyle, tunedStyle } from './natural/style.ts';
-import { planKeys } from './natural/keys.ts';
-import { stateOf, stillWhenStopped, tremor } from './natural/pieces.ts';
-import { shownAfter, spinPiece } from './natural/spinner.ts';
-import { gapSpans, motionJitter } from './natural/jitter.ts';
-import type { MovingSpan } from './natural/jitter.ts';
-import { pressTimes } from './natural/timing.ts';
-import { P_FRAME, naturalRandom } from './natural/random.ts';
+import { add, angleBetween, len, sub } from './geometry.ts';
+import { FRAME } from './frame.ts';
+import { PLAYFIELD_CENTRE } from '../../objects/playfield.ts';
+import { STILL_BLEND } from './waits/lift.ts';
+import { aimSpots, pressSpot } from './aim.ts';
+import { hitVelocity, turningBack } from './flow.ts';
+import type { Leg } from './flow.ts';
+import { followSlider, leaveTime } from './follow.ts';
+import { planGap, planRest } from './gaps.ts';
+import { naturalStyle, tunedStyle } from './style.ts';
+import { planKeys } from './keys.ts';
+import { stateOf, stillWhenStopped, tremor } from './pieces.ts';
+import { shownAfter, spinPiece } from './spinner.ts';
+import { gapSpans, motionJitter } from './jitter.ts';
+import type { MovingSpan } from './jitter.ts';
+import { pressTimes } from './timing.ts';
+import { P_FRAME, naturalRandom } from './random.ts';
 import type {
   Context,
   NaturalOptions,
@@ -57,10 +57,10 @@ import type {
   Piece,
   State,
   Vec,
-} from './natural/types.ts';
+} from './types.ts';
 
-export type { NaturalObject, NaturalRun } from './natural/types.ts';
-export { FRAME as NATURAL_FRAME } from './natural/frame.ts';
+export type { NaturalObject, NaturalRun } from './types.ts';
+export { FRAME as NATURAL_FRAME } from './frame.ts';
 
 /** Share of the frames with another frame before the next. */
 const EXTRA_FRAMES = 0.35;

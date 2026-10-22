@@ -5,8 +5,8 @@ import {
   NATURAL_TUNING_DEFAULTS,
   NATURAL_TUNING_RANGES,
   normalizeNaturalTuning,
-} from '../src/auto/natural-tuning.ts';
-import type { NaturalTuning, NaturalTuningScalar } from '../src/auto/natural-tuning.ts';
+} from '../src/auto/natural/tuning.ts';
+import type { NaturalTuning, NaturalTuningScalar } from '../src/auto/natural/tuning.ts';
 import { hitVelocity } from '../src/auto/natural/flow.ts';
 import { len } from '../src/auto/natural/geometry.ts';
 import { naturalStyle, tunedStyle } from '../src/auto/natural/style.ts';

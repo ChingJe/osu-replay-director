@@ -8,8 +8,8 @@ import {
   NATURAL_TUNING_DEFAULTS,
   NATURAL_TUNING_RANGES,
   NATURAL_TUNING_SCALARS,
-} from './natural-tuning.ts';
-import type { NaturalTuning, NaturalTuningScalar } from './natural-tuning.ts';
+} from './tuning.ts';
+import type { NaturalTuning, NaturalTuningScalar } from './tuning.ts';
 
 /**
  * The presets, named by how they move:

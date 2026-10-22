@@ -9,7 +9,7 @@ import type { HitObject, ProcessedBeatmap } from '../objects/types.ts';
 import { stableSliderTime } from '../rules/stable/times.ts';
 import type { InputSource } from '../types.ts';
 import type { AutoCursorStyle } from './auto-cursor.ts';
-import { NATURAL_FRAME } from './natural-cursor.ts';
+import { NATURAL_FRAME } from './natural/cursor.ts';
 import { byTime } from './output.ts';
 import type { Keyed, StyleContext } from './output.ts';
 

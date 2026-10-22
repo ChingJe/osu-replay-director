@@ -19,7 +19,7 @@
  *   leaves along the direction the cursor came from (at the end of a slider,
  *   the ball's direction) and arrives heading for the object after.
  * - `'natural'`: a path, key presses and timing modelled on top players;
- *   see `playNatural` and `natural-cursor.ts`. Its presses are off time by a
+ *   see `playNatural` and `natural/cursor.ts`. Its presses are off time by a
  *   human error (always within three quarters of the 300 window), it uses
  *   its keys as `AutoCursorOptions.keys` says, plays spinners its own way
  *   (about 380 rpm, faster when a spinner needs it) and leaves a slider

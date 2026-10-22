@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateAutoInputs } from '../src/auto/auto.ts';
 import { EDGE_MARGIN, farArea, inArea, nearArea, openArea } from '../src/auto/natural/area.ts';
 import type { Area } from '../src/auto/natural/area.ts';
-import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural-tuning.ts';
+import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural/tuning.ts';
 import { stillWhenStopped, tremor } from '../src/auto/natural/pieces.ts';
 import { table } from '../src/auto/natural/interpolate.ts';
 import { naturalStyle } from '../src/auto/natural/style.ts';

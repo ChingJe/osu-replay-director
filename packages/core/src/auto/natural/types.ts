@@ -2,7 +2,7 @@
 
 import type { NaturalStyle } from './style.ts';
 import type { AutoKeyStyle } from '../auto-cursor.ts';
-import type { NaturalTuning } from '../natural-tuning.ts';
+import type { NaturalTuning } from './tuning.ts';
 
 export type Vec = [number, number];
 

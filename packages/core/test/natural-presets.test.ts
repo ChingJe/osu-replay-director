@@ -5,13 +5,13 @@ import {
   naturalAnticipation,
   sameNaturalTuning,
   withNaturalAnticipation,
-} from '../src/auto/natural-presets.ts';
+} from '../src/auto/natural/presets.ts';
 import {
   NATURAL_TUNING_DEFAULTS,
   NATURAL_TUNING_RANGES,
   normalizeNaturalTuning,
-} from '../src/auto/natural-tuning.ts';
-import type { NaturalTuning } from '../src/auto/natural-tuning.ts';
+} from '../src/auto/natural/tuning.ts';
+import type { NaturalTuning } from '../src/auto/natural/tuning.ts';
 
 // The natural cursor's presets, and the helpers around them.
 

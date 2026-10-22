@@ -20,7 +20,7 @@ import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
 import { AUTO_KEY_STYLES } from '../src/auto/auto-cursor.ts';
 import { generateAutoInputs } from '../src/auto/auto.ts';
 import type { AutoOptions } from '../src/auto/auto.ts';
-import { NATURAL_PRESETS, NATURAL_PRESET_IDS } from '../src/auto/natural-presets.ts';
+import { NATURAL_PRESETS, NATURAL_PRESET_IDS } from '../src/auto/natural/presets.ts';
 import type { GameInput } from '../src/game/types.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { makeMap } from './game-helpers.ts';
