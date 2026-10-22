@@ -44,6 +44,11 @@ export interface LibraryPrefs {
    * ignored on restore when it is no longer listed.
    */
   readonly selection: { readonly setId: string; readonly md5: string } | null;
+  /**
+   * Ask before deleting imported items; false once the user ticks "Don't ask again" in the
+   * confirmation. True by default.
+   */
+  readonly confirmDelete: boolean;
 }
 
 export const DEFAULT_LIBRARY_PREFS: LibraryPrefs = Object.freeze({
@@ -52,6 +57,7 @@ export const DEFAULT_LIBRARY_PREFS: LibraryPrefs = Object.freeze({
   beatmapSort: DEFAULT_BEATMAP_SORT,
   replaySort: DEFAULT_REPLAY_SORT,
   selection: null,
+  confirmDelete: true,
 });
 
 /** Longest stored difficulty name or player name kept; longer ones are dropped. */
@@ -142,5 +148,9 @@ export function parseLibraryPrefs(value: unknown): LibraryPrefs {
     beatmapSort: parseSort(BEATMAP_SORT_KEYS, source.beatmapSort, DEFAULT_BEATMAP_SORT),
     replaySort: parseSort(REPLAY_SORT_KEYS, source.replaySort, DEFAULT_REPLAY_SORT),
     selection: parseSelection(source.selection),
+    confirmDelete:
+      typeof source.confirmDelete === 'boolean'
+        ? source.confirmDelete
+        : DEFAULT_LIBRARY_PREFS.confirmDelete,
   };
 }

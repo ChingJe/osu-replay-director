@@ -31,6 +31,7 @@ describe('prefs saved before the library, appearance and Auto mods existed', () 
       beatmapSort: { key: 'title', direction: 'asc' },
       replaySort: { key: 'date', direction: 'desc' },
       selection: null,
+      confirmDelete: true,
     });
     expect(DEFAULT_PREFS.appearance).toMatchObject({
       theme: 'b',
@@ -63,6 +64,7 @@ describe('library prefs', () => {
       beatmapSort: { key: 'stars', direction: 'desc' },
       replaySort: { key: 'pp', direction: 'sideways' },
       selection: { setId: 'stable:12', md5: MD5 },
+      confirmDelete: false,
     });
     expect(parsed).toEqual({
       tab: 'replays',
@@ -83,7 +85,9 @@ describe('library prefs', () => {
       beatmapSort: { key: 'stars', direction: 'desc' },
       replaySort: { key: 'date', direction: 'desc' },
       selection: { setId: 'stable:12', md5: MD5 },
+      confirmDelete: false,
     });
+    expect(parseLibraryPrefs({ confirmDelete: 'no' }).confirmDelete).toBe(true);
   });
 
   it('fall back entirely for anything that is not an object', () => {

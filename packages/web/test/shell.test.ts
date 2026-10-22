@@ -150,6 +150,7 @@ describe('remembered choices', () => {
         beatmapSort: { key: 'title', direction: 'asc' },
         replaySort: { key: 'date', direction: 'desc' },
         selection: null,
+        confirmDelete: true,
       },
       appearance: {
         theme: 'b',
@@ -359,6 +360,7 @@ describe('remembered choices', () => {
         beatmapSort: { key: 'stars', direction: 'desc' },
         replaySort: { key: 'pp', direction: 'asc' },
         selection: { setId: 'stable:1', md5: 'a'.repeat(32) },
+        confirmDelete: false,
       },
       appearance: {
         ...DEFAULT_APPEARANCE,
