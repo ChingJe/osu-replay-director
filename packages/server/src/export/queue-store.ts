@@ -3,10 +3,12 @@
  * folder the video went to, the `.part` and audio files a job may have left), and whether it is
  * paused. Written atomically after every change; read back leniently: a missing or damaged file
  * is an empty queue, and an entry that is not a valid item (a job `checkExportJob` rejects, an
- * unknown state) is dropped.
+ * unknown state) is dropped. The files an entry names are deleted later, so a `.part` file that
+ * is not one is read as none; the audio file is checked by the queue, which knows its folder.
  */
 
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { checkExportJob } from '@ord/core';
 import type { ExportJob, ExportProgress, ExportQueueItem, ExportState } from '@ord/core';
 import { writeFileAtomic } from '../atomic-write.ts';
@@ -23,6 +25,8 @@ const STATES: readonly ExportState[] = [
   'cancelled',
 ];
 const PHASES: readonly string[] = ['preparing', 'audio', 'video', 'finishing'];
+/** The end of every `.part` file the queue writes (see `OutputFile`). */
+const PART_FILE_SUFFIX = '.mp4.part';
 
 /** One item of the queue with its files. */
 export interface QueueEntry {
@@ -85,13 +89,24 @@ function readItem(value: unknown): ExportQueueItem | null {
   };
 }
 
+/**
+ * A `.part` file as the queue records one: absolute and ending in `.mp4.part`. Anything else is
+ * not one of the queue's files (an edited or damaged queue file) and is forgotten, so that the
+ * clean-ups never delete it.
+ */
+function readPartFile(value: string | null): string | null {
+  return value !== null && path.isAbsolute(value) && value.endsWith(PART_FILE_SUFFIX)
+    ? value
+    : null;
+}
+
 function readEntry(value: unknown): QueueEntry | null {
   if (!isRecord(value)) return null;
   const item = readItem(value.item);
   const { folder, partFile, audioFile } = value;
   if (!item || !nullableString(folder) || !nullableString(partFile)) return null;
   if (!nullableString(audioFile)) return null;
-  return { item, folder, partFile, audioFile };
+  return { item, folder, partFile: readPartFile(partFile), audioFile };
 }
 
 /** The saved queue; empty when the file is missing or unreadable. */

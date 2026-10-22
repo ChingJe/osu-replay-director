@@ -34,7 +34,7 @@ import type {
   RawFrameFormat,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
-import { ActiveJob, writeFailure } from './active-job.ts';
+import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { OutputFile } from './output-file.ts';
 import { readQueue, writeQueue } from './queue-store.ts';
 import type { QueueEntry } from './queue-store.ts';
@@ -130,6 +130,10 @@ export class ExportQueue {
     const now = (options.now ?? Date.now)();
     let interrupted = false;
     for (const entry of stored.entries) {
+      // The only audio file a job writes; any other path (an edited queue file) is not deleted.
+      if (entry.audioFile !== audioFileOf(options.tempFolder, entry.item.id)) {
+        entry.audioFile = null;
+      }
       if (!isRunning(entry)) continue;
       interrupted = true;
       entry.item.state = 'failed';

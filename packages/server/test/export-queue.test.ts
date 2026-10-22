@@ -467,6 +467,55 @@ describe('ExportQueue: ffmpeg', () => {
     await queue.fail(item.id, 'Cancelled.');
     expect(queue.state().items[0]!.state).toBe('cancelled');
   });
+
+  it('deletes no file a crafted queue file names but the queue’s own', async () => {
+    const queue = await openQueue();
+    await queue.enqueue(jobNamed('template'));
+    const file = options().file;
+    const saved = JSON.parse(await readFile(file, 'utf8'));
+    const template = saved.entries[0];
+    const temp = options().tempFolder;
+    await mkdir(temp, { recursive: true });
+    await mkdir(videos(), { recursive: true });
+    const victims = [
+      path.join(root, 'notes.txt'),
+      path.join(root, 'secret.f32'),
+      path.join(videos(), 'kept.mp4'),
+    ] as const;
+    for (const victim of victims) await writeFile(victim, 'keep me');
+    // The queue's own leftovers of the `running` entry, which are deleted.
+    const ownPart = path.join(videos(), 'own.mp4.part');
+    const ownAudio = path.join(temp, 'running.f32');
+    await writeFile(ownPart, 'partial');
+    await writeFile(ownAudio, 'audio');
+    const entry = (id: string, state: string, partFile: string | null, audioFile: string) => ({
+      ...structuredClone(template),
+      item: { ...structuredClone(template.item), id, state, finishedAt: 1 },
+      partFile,
+      audioFile,
+    });
+    saved.entries = [
+      entry('running', 'running', ownPart, ownAudio),
+      entry('failed', 'failed', victims[0], victims[1]),
+      entry('relative', 'failed', 'kept.mp4.part', path.join(temp, '..', '..', 'secret.f32')),
+      entry('cancelled', 'cancelled', victims[2], path.join(temp, 'cancelled.f32.txt')),
+    ];
+    await writeFile(file, JSON.stringify(saved));
+
+    const reopened = await openQueue();
+    const states = Object.fromEntries(reopened.state().items.map((item) => [item.id, item.state]));
+    expect(states).toEqual({
+      running: 'failed',
+      failed: 'failed',
+      relative: 'failed',
+      cancelled: 'cancelled',
+    });
+    expect(await reopened.tempUsage()).toBe(0);
+    await reopened.clearTemp();
+    await reopened.remove(['running', 'failed', 'relative', 'cancelled']);
+    for (const victim of victims) expect(await readFile(victim, 'utf8')).toBe('keep me');
+    expect(await readdir(videos())).toEqual(['kept.mp4']);
+  });
 });
 
 describe('ExportQueue: temporary files', () => {
