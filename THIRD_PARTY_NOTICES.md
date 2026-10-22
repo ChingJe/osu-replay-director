@@ -319,7 +319,7 @@ OpenTabletDriver.
 | [Windows Community Toolkit](https://github.com/CommunityToolkit/WindowsCommunityToolkit) (`Microsoft.Toolkit.HighPerformance`)                                                                                                                                                                                | 7.1.2              | (c) .NET Foundation and Contributors                                           |
 | [System.Numerics.Tensors](https://github.com/dotnet/runtime)                                                                                                                                                                                                                                                  | 10.0.11            | © Microsoft Corporation                                                        |
 | [Json.NET](https://github.com/JamesNK/Newtonsoft.Json) (`Newtonsoft.Json`)                                                                                                                                                                                                                                    | 13.0.4             | Copyright (c) 2007 James Newton-King                                           |
-| [Humanizer](https://github.com/Humanizr/Humanizer) (`Humanizer.Core`)                                                                                                                                                                                                                                         | 3.0.10             | Copyright (c) .NET Foundation and Contributors                                 |
+| [Humanizer](https://github.com/Humanizr/Humanizer) (`Humanizer.Core`; the `Humanizer` package also brings in `Humanizer.Core.zh-Hant`, whose resources the build leaves out, as it keeps English resources only)                                                                                              | 3.0.10             | Copyright (c) .NET Foundation and Contributors                                 |
 | [Html Agility Pack](https://github.com/zzzprojects/html-agility-pack) (`HtmlAgilityPack`)                                                                                                                                                                                                                     | 1.13.0             | Copyright © ZZZ Projects Inc.                                                  |
 | [JetBrains.Annotations](https://github.com/JetBrains/JetBrains.Annotations)                                                                                                                                                                                                                                   | 2026.2.0           | Copyright (c) 2016-2025 JetBrains s.r.o.                                       |
 | [Sentry SDK for .NET](https://github.com/getsentry/sentry-dotnet) (`Sentry`)                                                                                                                                                                                                                                  | 6.11.0             | Copyright (c) 2018 Sentry                                                      |
@@ -336,26 +336,29 @@ runtime) will ship with release builds of the helper.
 
 ### Apache-2.0
 
-| Component                                                                                                                                                                             | Version | Copyright                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------ |
-| [Realm .NET](https://github.com/realm/realm-dotnet) (`Realm`, with its native library)                                                                                                | 20.1.0  | Copyright Realm Inc.                                         |
-| [realm-core](https://github.com/realm/realm-core) (inside Realm's native library)                                                                                                     | —       | Copyright Realm Inc.; third-party notices below              |
-| [S2 Geometry](https://github.com/google/s2geometry) (vendored in realm-core, inside Realm's native library)                                                                           | —       | Copyright Google Inc.                                        |
-| [OpenSSL](https://www.openssl.org/) (inside Realm's native library for Linux)                                                                                                         | 3.3.1   | Copyright (c) The OpenSSL Project Authors                    |
-| [MongoDB.Bson](https://github.com/mongodb/mongo-csharp-driver)                                                                                                                        | 2.21.0  | Copyright © 2010-present MongoDB Inc.                        |
-| [Remotion.Linq](https://github.com/re-motion/Relinq) (re-linq)                                                                                                                        | 2.2.0   | Copyright (c) rubicon IT GmbH                                |
-| [SQLitePCL.raw](https://github.com/ericsink/SQLitePCL.raw) (`SQLitePCLRaw.core`, `SQLitePCLRaw.provider.e_sqlite3`, `SQLitePCLRaw.config.e_sqlite3`, `SQLitePCLRaw.bundle_e_sqlite3`) | 3.0.5   | Copyright 2014-2026 SourceGear, LLC                          |
-| [DiffPlex](https://github.com/mmanela/diffplex)                                                                                                                                       | 1.9.0   | Matthew Manela (its author; the package states no copyright) |
-| [HidSharpCore](https://github.com/InfinityGhost/HidSharpCore)                                                                                                                         | 1.3.0   | Copyright 2010-2019 James F. Bellinger                       |
-| [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (inside Veldrid.SPIRV's native library `libveldrid-spirv`; Apache-2.0 or MIT)                                              | —       | Copyright 2015-2021 Arm Limited                              |
+| Component                                                                                                                                                                             | Version | Copyright                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| [Realm .NET](https://github.com/realm/realm-dotnet) (`Realm`, with its native library)                                                                                                | 20.1.0  | Copyright Realm Inc.                                                              |
+| [realm-core](https://github.com/realm/realm-core) (inside Realm's native library)                                                                                                     | —       | Copyright Realm Inc.; third-party notices below                                   |
+| [S2 Geometry](https://github.com/google/s2geometry) (vendored in realm-core, inside Realm's native library)                                                                           | —       | Copyright Google Inc.                                                             |
+| [OpenSSL](https://www.openssl.org/) (inside Realm's native library for Linux)                                                                                                         | 3.3.1   | Copyright (c) The OpenSSL Project Authors                                         |
+| [MongoDB.Bson](https://github.com/mongodb/mongo-csharp-driver)                                                                                                                        | 2.21.0  | Copyright © 2010-present MongoDB Inc.                                             |
+| [Remotion.Linq](https://github.com/re-motion/Relinq) (re-linq)                                                                                                                        | 2.2.0   | Copyright (c) rubicon IT GmbH                                                     |
+| [SQLitePCL.raw](https://github.com/ericsink/SQLitePCL.raw) (`SQLitePCLRaw.core`, `SQLitePCLRaw.provider.e_sqlite3`, `SQLitePCLRaw.config.e_sqlite3`, `SQLitePCLRaw.bundle_e_sqlite3`) | 3.0.5   | Copyright 2014-2026 SourceGear, LLC                                               |
+| [DiffPlex](https://github.com/mmanela/diffplex)                                                                                                                                       | 1.9.0   | Matthew Manela (its author; the package states no copyright)                      |
+| [HidSharpCore](https://github.com/InfinityGhost/HidSharpCore)                                                                                                                         | 1.3.0   | Copyright 2010-2019 James F. Bellinger                                            |
+| [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (inside Veldrid.SPIRV's native library `libveldrid-spirv`; Apache-2.0 or MIT)                                              | —       | Copyright 2015-2021 Arm Limited                                                   |
+| [shaderc](https://github.com/google/shaderc) (inside `libveldrid-spirv`)                                                                                                              | —       | Copyright 2015 The Shaderc Authors                                                |
+| [SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) (inside `libveldrid-spirv`)                                                                                                | —       | Copyright (c) 2015-2016 The Khronos Group Inc.; Google LLC and other contributors |
 
 ### BSD
 
-| Component                                                                                              | Version | License      | Copyright                         |
-| ------------------------------------------------------------------------------------------------------ | ------- | ------------ | --------------------------------- |
-| [Markdig](https://github.com/xoofx/markdig)                                                            | 0.23.0  | BSD-2-Clause | Copyright (c) Alexandre Mutel     |
-| [StbiSharp](https://github.com/tom94/stbi-sharp) (with its native library `stbi`)                      | 1.2.2   | BSD-3-Clause | Copyright (c) 2019, Thomas Müller |
-| [stb_image](https://github.com/nothings/stb) (inside StbiSharp's native library; MIT or public domain) | —       | MIT          | Copyright (c) 2017 Sean Barrett   |
+| Component                                                                                              | Version | License                                                                | Copyright                                                                                            |
+| ------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [Markdig](https://github.com/xoofx/markdig)                                                            | 0.23.0  | BSD-2-Clause                                                           | Copyright (c) Alexandre Mutel                                                                        |
+| [StbiSharp](https://github.com/tom94/stbi-sharp) (with its native library `stbi`)                      | 1.2.2   | BSD-3-Clause                                                           | Copyright (c) 2019, Thomas Müller                                                                    |
+| [stb_image](https://github.com/nothings/stb) (inside StbiSharp's native library; MIT or public domain) | —       | MIT                                                                    | Copyright (c) 2017 Sean Barrett                                                                      |
+| [glslang](https://github.com/KhronosGroup/glslang) (inside `libveldrid-spirv`)                         | —       | BSD-3-Clause and others (see [glslang's licenses](#glslangs-licenses)) | Copyright (C) 2002-2005 3Dlabs Inc. Ltd.; 2012-2016 LunarG, Inc.; 2015-2018 Google, Inc.; and others |
 
 ### zlib
 
@@ -521,7 +524,8 @@ DEALINGS IN THE SOFTWARE.
 
 Applies to lzma1 and to the helper's Apache-2.0 components listed above
 (Realm .NET, realm-core, S2 Geometry, OpenSSL, MongoDB.Bson, Remotion.Linq,
-SQLitePCL.raw, DiffPlex, HidSharpCore and SPIRV-Cross).
+SQLitePCL.raw, DiffPlex, HidSharpCore, SPIRV-Cross, shaderc, SPIRV-Tools, and the
+parts of glslang under Apache-2.0).
 
 ```
 
@@ -817,6 +821,161 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### glslang's licenses
+
+glslang, compiled into `libveldrid-spirv`, is under several licenses, as its
+[LICENSE.txt](https://github.com/KhronosGroup/glslang/blob/main/LICENSE.txt)
+states: its core is under the 3-Clause BSD License; some files are under the
+2-Clause BSD License, the MIT License or the Apache License 2.0 (whose text is
+above); its preprocessor is also under NVIDIA's license; and some headers are
+under the Khronos license below. Its former Bison-generated parser was under
+the GNU GPL 3 with the Bison exception, which allows distributing it under any
+terms as part of a larger work. The texts follow as glslang gives them.
+
+3-Clause BSD License:
+
+```
+//
+// Copyright (C) 2015-2018 Google, Inc.
+// Copyright (C) <various other dates and companies>
+//
+// All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions
+// are met:
+//
+//    Redistributions of source code must retain the above copyright
+//    notice, this list of conditions and the following disclaimer.
+//
+//    Redistributions in binary form must reproduce the above
+//    copyright notice, this list of conditions and the following
+//    disclaimer in the documentation and/or other materials provided
+//    with the distribution.
+//
+//    Neither the name of 3Dlabs Inc. Ltd. nor the names of its
+//    contributors may be used to endorse or promote products derived
+//    from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+// FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+// COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+// INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+// BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+// LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+// CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+// LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+// ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+// POSSIBILITY OF SUCH DAMAGE.
+//
+```
+
+2-Clause BSD License:
+
+```
+Copyright 2020 The Khronos Group Inc
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+MIT License:
+
+```
+Copyright 2020 The Khronos Group Inc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+NVIDIA's license (the preprocessor):
+
+```
+/****************************************************************************\
+Copyright (c) 2002, NVIDIA Corporation.
+
+NVIDIA Corporation("NVIDIA") supplies this software to you in
+consideration of your agreement to the following terms, and your use,
+installation, modification or redistribution of this NVIDIA software
+constitutes acceptance of these terms.  If you do not agree with these
+terms, please do not use, install, modify or redistribute this NVIDIA
+software.
+
+In consideration of your agreement to abide by the following terms, and
+subject to these terms, NVIDIA grants you a personal, non-exclusive
+license, under NVIDIA's copyrights in this original NVIDIA software (the
+"NVIDIA Software"), to use, reproduce, modify and redistribute the
+NVIDIA Software, with or without modifications, in source and/or binary
+forms; provided that if you redistribute the NVIDIA Software, you must
+retain the copyright notice of NVIDIA, this notice and the following
+text and disclaimers in all such redistributions of the NVIDIA Software.
+Neither the name, trademarks, service marks nor logos of NVIDIA
+Corporation may be used to endorse or promote products derived from the
+NVIDIA Software without specific prior written permission from NVIDIA.
+Except as expressly stated in this notice, no other rights or licenses
+express or implied, are granted by NVIDIA herein, including but not
+limited to any patent rights that may be infringed by your derivative
+works or by other works in which the NVIDIA Software may be
+incorporated. No hardware is licensed hereunder.
+
+THE NVIDIA SOFTWARE IS BEING PROVIDED ON AN "AS IS" BASIS, WITHOUT
+WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+INCLUDING WITHOUT LIMITATION, WARRANTIES OR CONDITIONS OF TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR
+ITS USE AND OPERATION EITHER ALONE OR IN COMBINATION WITH OTHER
+PRODUCTS.
+
+IN NO EVENT SHALL NVIDIA BE LIABLE FOR ANY SPECIAL, INDIRECT,
+INCIDENTAL, EXEMPLARY, CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+TO, LOST PROFITS; PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) OR ARISING IN ANY WAY
+OUT OF THE USE, REPRODUCTION, MODIFICATION AND/OR DISTRIBUTION OF THE
+NVIDIA SOFTWARE, HOWEVER CAUSED AND WHETHER UNDER THEORY OF CONTRACT,
+TORT (INCLUDING NEGLIGENCE), STRICT LIABILITY OR OTHERWISE, EVEN IF
+NVIDIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+\****************************************************************************/
+```
+
+Khronos license:
+
+```
+/*
+** Copyright (c) 2014-2016 The Khronos Group Inc.
+**
+** Permission is hereby granted, free of charge, to any person obtaining a copy
+** of this software and/or associated documentation files (the "Materials"),
+** to deal in the Materials without restriction, including without limitation
+** the rights to use, copy, modify, merge, publish, distribute, sublicense,
+** and/or sell copies of the Materials, and to permit persons to whom the
+** Materials are furnished to do so, subject to the following conditions:
+**
+** The above copyright notice and this permission notice shall be included in
+** all copies or substantial portions of the Materials.
+**
+** MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS KHRONOS
+** STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS SPECIFICATIONS AND
+** HEADER INFORMATION ARE LOCATED AT https://www.khronos.org/registry/
+**
+** THE MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+** OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+** FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+** THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+** LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+** FROM,OUT OF OR IN CONNECTION WITH THE MATERIALS OR THE USE OR OTHER DEALINGS
+** IN THE MATERIALS.
+*/
 ```
 
 ### zlib License
