@@ -1,10 +1,12 @@
 /**
  * The select component: a button that opens a listbox of options (instead of
  * the native `<select>`, whose popup takes the system's look). ↑ / ↓ move,
- * Enter or Space picks, Esc closes and returns focus to the button.
+ * Enter or Space picks, Esc closes and returns focus to the button. A click
+ * elsewhere or leaving the window closes it too.
  */
 
 import { el } from '../dom.ts';
+import { closeWhenLeft } from './dismiss.ts';
 import { icon } from './icons.ts';
 
 export interface SelectOption<T extends string> {
@@ -34,9 +36,8 @@ export class Select<T extends string> {
   private options: readonly SelectOption<T>[] = [];
   private current: T;
   private readonly onChange: (value: T) => void;
-  private readonly onOutside = (event: PointerEvent): void => {
-    if (!this.element.contains(event.target as Node)) this.close(false);
-  };
+  /** Ends the listeners that close the open list; null while closed. */
+  private dismiss: AbortController | null = null;
 
   constructor(config: SelectConfig<T>) {
     this.current = config.value;
@@ -144,14 +145,22 @@ export class Select<T extends string> {
       this.options.findIndex((option) => option.value === this.current),
     );
     this.items[index]?.focus();
-    document.addEventListener('pointerdown', this.onOutside, true);
+    this.dismiss = new AbortController();
+    closeWhenLeft(
+      (target) => this.element.contains(target),
+      // Leaving the window gives the keyboard back to the button, so that the keys reach the
+      // page again on the way back; a press elsewhere moves the focus by itself.
+      (cause) => this.close(cause === 'blur' && this.list.contains(document.activeElement)),
+      this.dismiss.signal,
+    );
   }
 
   private close(focusButton: boolean): void {
     if (!this.isOpen) return;
     this.list.classList.remove('is-open');
     this.button.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('pointerdown', this.onOutside, true);
+    this.dismiss?.abort();
+    this.dismiss = null;
     if (focusButton) this.button.focus();
   }
 
@@ -182,6 +191,7 @@ export class Select<T extends string> {
   }
 
   destroy(): void {
-    document.removeEventListener('pointerdown', this.onOutside, true);
+    this.dismiss?.abort();
+    this.dismiss = null;
   }
 }

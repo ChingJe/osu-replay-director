@@ -1,10 +1,12 @@
 /**
  * A menu that drops down from a button (for example a settings menu): the
- * items are buttons; ↑ / ↓ move between them, Enter runs one, and Esc or a
- * click elsewhere closes the menu and returns the focus to the button.
+ * items are buttons; ↑ / ↓ move between them, Enter runs one. Esc, a click
+ * elsewhere or leaving the window closes the menu; Esc and leaving the window
+ * return the focus to the button.
  */
 
 import { el } from '../dom.ts';
+import { closeWhenLeft } from './dismiss.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
 
@@ -54,13 +56,16 @@ export function attachDropdown(button: HTMLButtonElement, items: readonly Dropdo
       button.setAttribute('aria-expanded', 'false');
       close = null;
     };
-    document.addEventListener(
-      'pointerdown',
-      (event) => {
-        const target = event.target as Node;
-        if (!menu.contains(target) && !button.contains(target)) close?.();
+    closeWhenLeft(
+      (target) => menu.contains(target) || button.contains(target),
+      (cause) => {
+        // Leaving the window gives the keyboard back to the button; a press elsewhere moves
+        // the focus by itself.
+        const returnFocus = cause === 'blur' && menu.contains(document.activeElement);
+        close?.();
+        if (returnFocus) button.focus();
       },
-      { ...listen, capture: true },
+      lifetime.signal,
     );
     menu.addEventListener(
       'keydown',
