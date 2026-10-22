@@ -26,8 +26,9 @@
  * | `--help` | the usage, then exit 0 |
  *
  * Without `--json`, progress is one line per second on standard error and the written files on
- * standard output. The inputs are exported in order; Ctrl+C cancels the running export and
- * exits.
+ * standard output. The inputs are exported in order. Ctrl+C cancels this run's exports and exits
+ * with `cancelled` once the running one stopped; a second Ctrl+C, or 10 seconds without it
+ * stopping, exits at once.
  */
 
 import path from 'node:path';

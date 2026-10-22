@@ -6,7 +6,14 @@ import type { BeatmapSetInfo, ExportJob, ImportResult, ReplayInfo } from '@ord/c
 import { ExportQueue, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from '../src/cli.ts';
 import type { CliOverrides } from '../src/cli.ts';
-import { CliExport, applyOverrides, defaultReplayJob, progressLine } from '../src/cli-export.ts';
+import {
+  CANCEL_GRACE_MS,
+  CliExport,
+  applyOverrides,
+  defaultReplayJob,
+  interruptListener,
+  progressLine,
+} from '../src/cli-export.ts';
 import { SAMPLE_BEATMAP, sampleExportJob } from '../../../test-support/export-job.ts';
 
 const VALUES = {
@@ -35,6 +42,8 @@ let out: string[];
 let err: string[];
 /** What the fake render window does with a job: write and finish it, or fail it. */
 let render: 'finish' | 'fail' | 'hang';
+/** Called as the queue describes a job (while the job is being queued). */
+let onDescribe: (() => void) | null;
 
 interface Harness {
   run: CliExport;
@@ -58,6 +67,7 @@ async function harness(
     defaultFolder: path.join(root, 'videos'),
     tempFolder: path.join(root, 'temp'),
     describe: async (job) => {
+      onDescribe?.();
       if (job.source.beatmap.md5 === 'f'.repeat(32)) throw new OrdError('NOT_FOUND', 'Gone.');
       return { title: 'somebody – T [D]', fileNameValues: VALUES };
     },
@@ -156,6 +166,7 @@ beforeEach(async () => {
   out = [];
   err = [];
   render = 'finish';
+  onDescribe = null;
 });
 
 afterEach(async () => {
@@ -251,6 +262,36 @@ describe('CliExport', () => {
     expect(await readdir(path.join(root, 'videos'))).toEqual([]);
   });
 
+  it('exits 3 when cancelled while reading the inputs, queueing nothing', async () => {
+    files['a.json'] = jobFile();
+    files['b.json'] = jobFile();
+    const { run, queue, rendered } = await harness([
+      path.join(root, 'a.json'),
+      path.join(root, 'b.json'),
+    ]);
+    const done = run.run();
+    await run.cancel();
+    expect(await done).toBe(CLI_EXIT_CODES.cancelled);
+    expect(queue.state().items).toEqual([]);
+    expect(rendered).toEqual([]);
+  });
+
+  it('exits 3 when cancelled while queueing, cancelling what was queued', async () => {
+    files['a.json'] = jobFile();
+    files['b.json'] = jobFile();
+    const { run, queue, rendered } = await harness([
+      path.join(root, 'a.json'),
+      path.join(root, 'b.json'),
+    ]);
+    onDescribe = () => {
+      onDescribe = null;
+      void run.cancel();
+    };
+    expect(await run.run()).toBe(CLI_EXIT_CODES.cancelled);
+    expect(queue.state().items.map((item) => item.state)).toEqual(['cancelled']);
+    expect(rendered).toEqual([]);
+  });
+
   it('runs before what the user left queued, which waits, and restores the pause', async () => {
     const { run, queue, rendered } = await harness([path.join(root, 'play.osr')]);
     const left = await queue.enqueue(sampleExportJob());
@@ -264,6 +305,46 @@ describe('CliExport', () => {
       [false, 'done'],
       [true, 'queued'],
     ]);
+  });
+});
+
+describe('interruptListener', () => {
+  it('cancels on the first Ctrl+C and ends at once on the second', () => {
+    let cancels = 0;
+    let exits = 0;
+    const timers: Array<[() => void, number]> = [];
+    const listener = interruptListener(
+      {
+        cancel: async () => {
+          cancels++;
+        },
+      },
+      () => exits++,
+      (callback, ms) => timers.push([callback, ms]),
+    );
+    listener();
+    expect([cancels, exits]).toEqual([1, 0]);
+    expect(timers.map(([, ms]) => ms)).toEqual([CANCEL_GRACE_MS]);
+    listener();
+    expect([cancels, exits]).toEqual([1, 1]);
+    // The grace period's end after that, or a third Ctrl+C, changes nothing.
+    timers[0]![0]();
+    listener();
+    expect(exits).toBe(1);
+  });
+
+  it('ends the run when the first Ctrl+C is not answered in time', () => {
+    let exits = 0;
+    const timers: Array<() => void> = [];
+    const listener = interruptListener(
+      { cancel: () => new Promise<void>(() => {}) },
+      () => exits++,
+      (callback) => timers.push(callback),
+    );
+    listener();
+    expect(exits).toBe(0);
+    timers[0]!();
+    expect(exits).toBe(1);
   });
 });
 

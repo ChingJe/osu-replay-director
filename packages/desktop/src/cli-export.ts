@@ -47,6 +47,8 @@ export interface CliExportContext {
 
 /** Longest gap between progress lines without `--json`, ms. */
 const PROGRESS_INTERVAL_MS = 1000;
+/** How long the first Ctrl+C waits for the run to end before it is ended anyway, ms. */
+export const CANCEL_GRACE_MS = 10_000;
 
 /** A failure that ends the run before anything is exported. */
 class InputError extends Error {
@@ -123,6 +125,37 @@ export function defaultReplayJob(replay: ReplayInfo, beatmap: ExportBeatmap): Ex
   });
 }
 
+/**
+ * The Ctrl+C (SIGINT) listener of `run`: the first cancels it, and `run.run()` then resolves to
+ * `cancelled` once the running export stopped. A second Ctrl+C, or the first's run not ending
+ * within {@link CANCEL_GRACE_MS} (a render window that stopped answering), calls `forceExit`
+ * (once), which ends the process without waiting for the run.
+ */
+export function interruptListener(
+  run: Pick<CliExport, 'cancel'>,
+  forceExit: () => void,
+  setTimer: (callback: () => void, ms: number) => void = (callback, ms) => {
+    setTimeout(callback, ms);
+  },
+): () => void {
+  let interrupted = false;
+  let forced = false;
+  const force = () => {
+    if (forced) return;
+    forced = true;
+    forceExit();
+  };
+  return () => {
+    if (interrupted) {
+      force();
+      return;
+    }
+    interrupted = true;
+    run.cancel().catch(() => {});
+    setTimer(force, CANCEL_GRACE_MS);
+  };
+}
+
 function isFinished(item: ExportQueueItem): boolean {
   return item.state === 'done' || item.state === 'failed' || item.state === 'cancelled';
 }
@@ -177,6 +210,8 @@ export class CliExport {
       this.fail(error.message);
       return error.code;
     }
+    // Ctrl+C while the inputs were read (an import can take a while): nothing was queued.
+    if (this.cancelled) return CLI_EXIT_CODES.cancelled;
     const { exports } = this.context;
     const wasPaused = exports.state().paused;
     const settled = new Promise<void>((resolve) => {
@@ -187,6 +222,11 @@ export class CliExport {
         const item = await exports.enqueue(job);
         this.jobs.set(item.id, { input: this.inputs[index] as string, index, state: item.state });
         await exports.move(item.id, index);
+        // Ctrl+C meanwhile cancelled the jobs queued by then; this one and those before go too.
+        if (this.cancelled) {
+          await this.cancelAll();
+          return CLI_EXIT_CODES.cancelled;
+        }
       }
     } catch (error) {
       await this.cancelAll();
@@ -247,6 +287,7 @@ export class CliExport {
   private async readInputs(): Promise<ExportJob[]> {
     const jobs: ExportJob[] = [];
     for (const input of this.inputs) {
+      if (this.cancelled) break;
       const job = input.toLowerCase().endsWith('.json')
         ? applyOverrides(await this.readJobFile(input), this.overrides, true)
         : applyOverrides(await this.replayJob(input), this.overrides, false);

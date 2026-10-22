@@ -43,7 +43,7 @@ import {
   parseDevServerUrl,
 } from './app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, parseCliArgs } from './cli.ts';
-import { CliExport, defaultReplayJob } from './cli-export.ts';
+import { CliExport, defaultReplayJob, interruptListener } from './cli-export.ts';
 import { createDispatcher } from './dispatcher.ts';
 import { createHandlers } from './handlers.ts';
 import { keychainEncryption } from './keychain.ts';
@@ -262,15 +262,18 @@ app.on('before-quit', (event) => {
   if (shuttingDown || !services) return;
   shuttingDown = true;
   event.preventDefault();
+  void closeServices(services).finally(() => app.quit());
+});
+
+/** Ends the services, waiting at most {@link SHUTDOWN_TIMEOUT_MS}; never rejects. */
+async function closeServices(started: AppServices): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, SHUTDOWN_TIMEOUT_MS);
   });
-  void Promise.race([services.close(), timeout]).finally(() => {
-    clearTimeout(timer);
-    app.quit();
-  });
-});
+  await Promise.race([started.close().catch(() => {}), timeout]);
+  clearTimeout(timer);
+}
 
 /** Runs the command line's exports, then exits with their code. */
 async function runCommandLine(
@@ -292,9 +295,14 @@ async function runCommandLine(
     stderr: (line) => process.stderr.write(`${line}\n`),
   });
   cliExport = run;
-  process.on('SIGINT', () => void run.cancel());
+  process.on(
+    'SIGINT',
+    interruptListener(run, () => {
+      void closeServices(started).finally(() => app.exit(CLI_EXIT_CODES.cancelled));
+    }),
+  );
   const code = await run.run();
-  await started.close();
+  await closeServices(started);
   app.exit(code);
 }
 
