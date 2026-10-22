@@ -467,6 +467,9 @@ export class SegmentMode {
 
   private key(event: KeyboardEvent): void {
     const target = event.target as Element | null;
+    // An open modal dialog (the shortcut list, say) has the keys, Esc included: this listens in
+    // the capture phase, before the dialog could keep them from the screen behind it.
+    if (target?.closest?.('dialog') || document.querySelector('dialog[open]')) return;
     if (target?.closest?.('input, textarea, select, .menu')) return;
     if (event.code === 'Escape' && this.escape()) {
       event.preventDefault();
