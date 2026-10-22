@@ -1,6 +1,6 @@
 /**
  * What the player does, apart from its DOM: the commands of the control bar and the keyboard
- * (play and pause, jumps and frame steps, speed, the HUD), dragging the timeline, swapping in a
+ * (play and pause, jumps and frame steps, marker jumps, speed, the HUD), dragging the timeline, swapping in a
  * new session when Auto is generated again, and the frame loop that advances the session and
  * stops drawing once a paused picture has settled. The playback screen (`playback-view.ts`)
  * builds the page, hands the controller the loaded playback and forwards input to it.
@@ -66,7 +66,7 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   readonly session: S;
   readonly renderer: R;
   readonly range: TimelineRange;
-  readonly panel: Pick<PlayerPanel, 'setSpeed' | 'setHudHidden' | 'update'>;
+  readonly panel: Pick<PlayerPanel, 'setSpeed' | 'setHudHidden' | 'update' | 'markerJump'>;
   /** A new session of the same playback that plays Auto's `frames`. */
   autoSession(frames: GameFrame[]): S;
 }
@@ -204,6 +204,9 @@ export class PlaybackController<
       case 'toggleHud':
         this.toggleHud();
         return;
+      case 'marker':
+        this.jumpToMarker(action.direction);
+        return;
       case 'back':
         this.config.exit();
         return;
@@ -325,6 +328,30 @@ export class PlaybackController<
     const { session, range } = playback;
     if (session.playing) this.runAudio();
     session.moveTo(stepTarget(session.time, action, range));
+  }
+
+  /** Pauses and moves to `time` (a click on a marker of the timeline). */
+  seekTo(time: number): void {
+    const playback = this.playback;
+    if (!playback) return;
+    this.pausedAway = false;
+    playback.session.pause();
+    playback.session.moveTo(clampToTimeline(time, playback.range));
+    this.wake();
+  }
+
+  /** Jumps to the next (1) or previous (-1) marker of the kinds the timeline shows, paused. */
+  jumpToMarker(direction: 1 | -1): void {
+    const playback = this.playback;
+    if (!playback) return;
+    const target = playback.panel.markerJump(playback.session.time, direction);
+    if (target === null) {
+      this.config.toast(
+        direction > 0 ? 'No marker after this point.' : 'No marker before this point.',
+      );
+      return;
+    }
+    this.seekTo(target);
   }
 
   setSpeed(speed: number): void {

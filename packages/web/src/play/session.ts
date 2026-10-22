@@ -157,6 +157,8 @@ export class PlaybackSession {
   private readonly flashlight: FlashlightTimeline | null;
   /** What the HUD widgets show over the playback. */
   private readonly records: HudRecords;
+  /** Every event of the whole play, in the order the engine reported them. */
+  private readonly playEvents: readonly GameEvent[];
 
   constructor(options: SessionOptions) {
     this.options = options;
@@ -167,6 +169,7 @@ export class PlaybackSession {
     this.played = framesWithUpdates(options.frames, recordingGame.rules.updates);
     this.upcoming = this.played[Symbol.iterator]();
     const { events, record } = recordPlay(recordingGame, this.played);
+    this.playEvents = events;
     this.sounds = soundTimeline(events, this.beatmap);
     this.records = { play: record, keys: recordKeys(options.keyFrames, this.beatmap, record) };
     this.engine = options.createGame();
@@ -207,6 +210,11 @@ export class PlaybackSession {
   /** The engine of the current attempt. A new one is created by every `prepare`. */
   get game(): Game {
     return this.engine;
+  }
+
+  /** Every event of the whole play (worked out once, when the session was made), in order. */
+  get events(): readonly GameEvent[] {
+    return this.playEvents;
   }
 
   /** What the HUD shows, as of the last drawn frame. */

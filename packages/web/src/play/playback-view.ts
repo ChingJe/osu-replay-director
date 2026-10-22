@@ -5,7 +5,7 @@
  * below it. The natural cursor's options open in a panel beside them.
  */
 
-import type { ReplayInfo } from '@ord/core';
+import type { GameEvent, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
 import { applyVolume } from '../audio/volume.ts';
@@ -30,6 +30,8 @@ import { createPlaybackRenderer, setUpPlayback } from './playback-setup.ts';
 import type { PlaybackSetup, RendererSettings } from './playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
+import { failTime, markersBeforeFail, timelineMarkers } from './timeline-markers.ts';
+import type { MarkersContent } from './timeline-markers-view.ts';
 
 /** Bins of the timeline's density graph. */
 const DENSITY_BINS = 160;
@@ -63,6 +65,12 @@ interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session' | 'autoSessi
   readonly panel: PlayerPanel;
   /** Auto's cursor and options; null for a replay. */
   readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
+}
+
+/** The markers of a replay's timeline: those up to the fail, if it fails. */
+function markersOf(events: readonly GameEvent[]): MarkersContent {
+  const fail = failTime(events);
+  return { markers: markersBeforeFail(timelineMarkers(events), fail), failTime: fail, auto: false };
 }
 
 /**
@@ -194,10 +202,14 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
 
   function createPanel(setup: PlaybackSetup): PlayerPanel {
     const { data, range } = setup;
+    const { events } = setup.session;
     return new PlayerPanel({
       range,
       density: objectDensity(data.beatmap, range, DENSITY_BINS),
       breaks: breakSpans(data.beatmap, range),
+      // Auto plays every object a 300: it has no markers (and never fails).
+      markers:
+        options.replay === null ? { markers: [], failTime: null, auto: true } : markersOf(events),
       speed: controller.speed,
       volume,
       hudHidden: controller.hudHidden,
@@ -214,6 +226,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
           options.onVolumeChange(next);
         },
         toggleHud: () => controller.toggleHud(),
+        seekTo: (time) => controller.seekTo(time),
+        jumpToMarker: (direction) => controller.jumpToMarker(direction),
       },
     });
   }

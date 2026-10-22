@@ -65,6 +65,7 @@ export type PlayerAction =
   | { readonly type: 'frame'; readonly frames: 1 | -1 }
   | { readonly type: 'speed'; readonly speed: number }
   | { readonly type: 'toggleHud' }
+  | { readonly type: 'marker'; readonly direction: 1 | -1 }
   | { readonly type: 'back' };
 
 const key = (code: string, shift: boolean | null = false): KeyChord => ({ code, shift });
@@ -146,6 +147,13 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
       label: `1 – ${PLAYBACK_SPEEDS.length}`,
     },
     { bindings: [bind(key('KeyH'), { type: 'toggleHud' })], text: 'Hide or show the HUD' },
+    {
+      bindings: [
+        bind(key('KeyN'), { type: 'marker', direction: 1 }),
+        bind(key('KeyN', true), { type: 'marker', direction: -1 }),
+      ],
+      text: 'Next / previous timeline marker of the kinds shown',
+    },
     { bindings: [bind(key('Escape', null), { type: 'back' })], text: 'Back to the library' },
   ],
 };

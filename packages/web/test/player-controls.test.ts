@@ -28,6 +28,8 @@ describe('player keys', () => {
     expect(playerKey(key('Comma'))).toEqual({ type: 'frame', frames: -1 });
     expect(playerKey(key('Period'))).toEqual({ type: 'frame', frames: 1 });
     expect(playerKey(key('KeyH'))).toEqual({ type: 'toggleHud' });
+    expect(playerKey(key('KeyN'))).toEqual({ type: 'marker', direction: 1 });
+    expect(playerKey(key('KeyN', { shiftKey: true }))).toEqual({ type: 'marker', direction: -1 });
     expect(playerKey(key('Escape'))).toEqual({ type: 'back' });
     expect(playerKey(key('Escape', { shiftKey: true }))).toEqual({ type: 'back' });
   });

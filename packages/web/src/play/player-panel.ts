@@ -1,6 +1,6 @@
 /**
- * The control bar of the player: the timeline (object density, breaks, the
- * part played, the playhead) and the transport row (±5 s, play / pause,
+ * The control bar of the player: the timeline's markers (`TimelineMarkersView`),
+ * the timeline (object density, breaks, the part played, the playhead) and the transport row (±5 s, play / pause,
  * frame steps, the time, the playback speed, the volume, and the toggle that hides the
  * HUD). The DOM only: what the controls do is the owner's (`PlayerHandlers`).
  */
@@ -16,6 +16,8 @@ import { formatPlayerTime, formatSpeed, timeAtFraction, timelineFraction } from 
 import type { TimelineRange } from './controls.ts';
 import type { TimelineSpan } from './timeline-data.ts';
 import { TimelineDrag } from './timeline-drag.ts';
+import { TimelineMarkersView } from './timeline-markers-view.ts';
+import type { MarkersContent } from './timeline-markers-view.ts';
 import type { ScrubHandlers } from './timeline-drag.ts';
 import { VolumeControl } from './volume-control.ts';
 
@@ -25,6 +27,10 @@ export interface PlayerHandlers extends ScrubHandlers {
   setSpeed(speed: number): void;
   setVolume(volume: VolumeSettings): void;
   toggleHud(): void;
+  /** Pauses and moves to `time` (a click on a marker of the timeline). */
+  seekTo(time: number): void;
+  /** Jumps to the next (1) or previous (-1) marker (the jump buttons). */
+  jumpToMarker(direction: 1 | -1): void;
 }
 
 export interface PlayerPanelConfig {
@@ -32,6 +38,8 @@ export interface PlayerPanelConfig {
   /** Object density along the timeline, 0–1 per equal part (see `objectDensity`). */
   readonly density: readonly number[];
   readonly breaks: readonly TimelineSpan[];
+  /** The misses, slider breaks, 100s and 50s of the play, and where it failed. */
+  readonly markers: MarkersContent;
   readonly speed: number;
   readonly volume: VolumeSettings;
   readonly hudHidden: boolean;
@@ -53,6 +61,7 @@ export class PlayerPanel {
   private readonly hideButton: HTMLButtonElement;
   private readonly speedSelect: Select<string>;
   private readonly volumeControl: VolumeControl;
+  private readonly markers: TimelineMarkersView;
   private playing: boolean | null = null;
   private readonly drag: TimelineDrag;
   /** Ends the listeners on the window. */
@@ -65,6 +74,12 @@ export class PlayerPanel {
     this.range = config.range;
     this.density = config.density;
     this.drag = new TimelineDrag(handlers);
+    this.markers = new TimelineMarkersView({
+      ...config.markers,
+      range: this.range,
+      seekTo: (time) => handlers.seekTo(time),
+      jump: (direction) => handlers.jumpToMarker(direction),
+    });
 
     this.canvas = el('canvas', { class: 'timeline__density' });
     this.played = el('div', { class: 'timeline__played' });
@@ -93,6 +108,7 @@ export class PlayerPanel {
           marker.style.width = `${span.width * 100}%`;
           return marker;
         }),
+        ...(this.markers.failedSpan ? [this.markers.failedSpan] : []),
         this.played,
         this.hover,
         this.playhead,
@@ -190,7 +206,12 @@ export class PlayerPanel {
     this.hideButton.addEventListener('click', () => handlers.toggleHud());
 
     this.element = el('div', { class: 'player-ctl', attrs: { 'data-player': 'controls' } }, [
-      el('div', { class: 'timeline' }, [el('div', { class: 'timeline__markers' }), this.track]),
+      this.markers.bar,
+      el('div', { class: 'timeline' }, [
+        el('div', { class: 'timeline__markers' }, [this.markers.layer]),
+        this.track,
+        this.markers.tip,
+      ]),
       el('div', { class: 'controls' }, [
         back,
         this.playButton,
@@ -206,7 +227,10 @@ export class PlayerPanel {
       ]),
     ]);
 
-    this.resizeObserver = new ResizeObserver(() => this.drawDensity());
+    this.resizeObserver = new ResizeObserver(() => {
+      this.drawDensity();
+      this.markers.layout(this.track.clientWidth);
+    });
     this.resizeObserver.observe(this.track);
     this.setPlaying(false);
   }
@@ -254,6 +278,14 @@ export class PlayerPanel {
       this.track.setAttribute('aria-valuetext', formatPlayerTime(time));
     }
     this.setPlaying(playing);
+  }
+
+  /**
+   * Where a jump to the next (1) or previous (-1) marker of the kinds shown goes from `time`;
+   * null when there is none that way.
+   */
+  markerJump(time: number, direction: 1 | -1): number | null {
+    return this.markers.jumpTarget(time, direction);
   }
 
   setSpeed(speed: number): void {
@@ -306,6 +338,7 @@ export class PlayerPanel {
   destroy(): void {
     this.lifetime.abort();
     this.resizeObserver.disconnect();
+    this.markers.destroy();
     this.speedSelect.destroy();
     this.volumeControl.destroy();
   }

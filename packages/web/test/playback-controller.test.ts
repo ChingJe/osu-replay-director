@@ -120,6 +120,13 @@ function setUp() {
     update(time: number, playing: boolean) {
       this.updates.push([time, playing]);
     },
+    /** Markers at 2000 and 5000 jump a second before them. */
+    markerJump(time: number, direction: 1 | -1): number | null {
+      const targets = [1000, 4000];
+      return direction > 0
+        ? (targets.find((target) => target > time) ?? null)
+        : (targets.findLast((target) => target < time) ?? null);
+    },
   };
   const renderer = {
     name: 'first',
@@ -220,6 +227,27 @@ describe('the playback controller', () => {
     expect([controller.hudHidden, renderer.hudShown, panel.hudHidden]).toEqual([true, false, true]);
     controller.run({ type: 'back' });
     expect(exits()).toBe(1);
+  });
+
+  it('jumps to markers paused, and says when there is none that way', () => {
+    const { controller, playback, toasts } = setUp();
+    controller.attach(playback);
+    const session = playback.session;
+    session.status = 'running';
+    controller.run({ type: 'marker', direction: 1 });
+    expect(session.calls).toEqual(['pause', 'moveTo 1000']);
+    expect(session.playing).toBe(false);
+    controller.run({ type: 'marker', direction: 1 });
+    controller.run({ type: 'marker', direction: 1 });
+    expect(session.time).toBe(4000);
+    expect(toasts).toEqual(['No marker after this point.']);
+    controller.jumpToMarker(-1);
+    expect(session.time).toBe(1000);
+    controller.jumpToMarker(-1);
+    expect(toasts.at(-1)).toBe('No marker before this point.');
+    // A click on a marker: paused there, within the timeline.
+    controller.seekTo(-5000);
+    expect(session.time).toBe(-1000);
   });
 
   it('moves to the latest time of a drag once per frame, and resumes after it', () => {

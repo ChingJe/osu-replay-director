@@ -193,7 +193,7 @@ function setUp() {
     session,
     renderer,
     range: { start: 0, end: 60_000 },
-    panel: { setSpeed() {}, setHudHidden() {}, update() {} },
+    panel: { setSpeed() {}, setHudHidden() {}, update() {}, markerJump: () => null },
     autoSession: () => session,
   });
   session.start(1000);

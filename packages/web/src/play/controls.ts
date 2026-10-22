@@ -22,6 +22,7 @@ export const FRAME_STEP_MS = 1000 / 60;
  * | `,` / `.` | one frame back / on (while paused) |
  * | 1 – 6 | playback speed |
  * | H | hide or show the HUD |
+ * | N / Shift + N | next / previous timeline marker of the kinds shown |
  * | Esc | back to the library |
  *
  * Nothing with Ctrl, Alt or Meta, which stay the system's.
