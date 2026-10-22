@@ -261,6 +261,17 @@ export const LOCAL_FILES = {
     'validation/replays',
     'The validation replay set (validation/replays)',
   ),
+  /**
+   * The stored digests of the engine's events on the replay sets
+   * (`digests/judgement-events.json`; see `test-support/judgement-digest.ts`).
+   */
+  judgementDigests: localFile(
+    '.json',
+    'judgement-events',
+    'The judgement digests of the replay sets (digests/judgement-events.json)',
+    false,
+    'digests',
+  ),
   /** The osu! API's records of r1's beatmaps, with their max combo (`r1/api/beatmap`). */
   beatmapRecordsR1: localFolder(
     'r1/api/beatmap',
