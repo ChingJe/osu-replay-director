@@ -55,9 +55,178 @@
   --banner-gap: 4px;
 }
 
+/*
+ * Theme A: close to osu!lazer. One hue (230) gives every surface, border and text colour
+ * (hsl(230 S% L%), written out as hex); surfaces are lighter and translucent over the page
+ * background, buttons and rows are sheared, and the selection glows.
+ */
+:root[data-theme='a'] {
+  --color-bg: #17181c; /* hsl(230 10% 10%) */
+  --color-field: #1c1d22; /* 12% */
+  --color-surface-1: #22242a; /* 15% */
+  --color-surface-2: #2e3038; /* 20% */
+  --color-surface-3: #393b46; /* 25% */
+  --color-surface-4: #454754; /* 30% */
+  --color-border-subtle: #292c3d; /* hsl(230 20% 20%) */
+  --color-border: #3d425c; /* 30% */
+  --color-border-strong: #4e5474; /* 38% */
+  --color-text: #ffffff;
+  --color-text-2: #dbdff0; /* hsl(230 40% 90%) */
+  --color-text-3: #b0b8dd; /* hsl(230 40% 78%) */
+  --color-accent: #a8b7ff; /* hsl(230 100% 83%) */
+  --color-accent-hover: #c2ccff; /* 88% */
+  --color-accent-fill: #334dcc; /* hsl(230 60% 50%) */
+  --color-accent-fill-hover: #3c57dd; /* hsl(230 70% 55%) */
+  --color-accent-fill-active: #2d43b4; /* hsl(230 60% 44%) */
+  --color-accent-soft: rgba(102, 128, 255, 0.14); /* hsl(230 100% 70%) */
+  --color-accent-soft-hover: rgba(102, 128, 255, 0.22);
+  --color-accent-border: rgba(102, 128, 255, 0.6);
+  --color-focus: #a8b7ff;
+  --focus-ring: 0 0 0 3px rgba(102, 128, 255, 0.35);
+  --color-timeline-track: rgba(28, 29, 34, 0.9);
+  --color-timeline-played: rgba(102, 128, 255, 0.1);
+  --radius-control: 7px;
+  --radius-panel: 10px;
+  /* atan(0.2), leaning right like italics */
+  --shear: -11.31deg;
+  --font-display: 'Outfit', var(--font-ui);
+  --color-glass: rgba(34, 36, 42, 0.9);
+  --shadow-panel: 0 12px 32px -16px rgba(0, 0, 0, 0.75);
+  --color-row: rgba(39, 40, 48, 0.84); /* hsl(230 10% 17% / 0.84) */
+  --color-selection: rgba(102, 128, 255, 0.08);
+  --selection-ring: 0 0 0 2px rgba(102, 128, 255, 0.8), 0 0 14px rgba(102, 128, 255, 0.35);
+  --color-hover-layer: rgba(102, 128, 255, 0.1);
+  --hover-blend: plus-lighter;
+  --duration-hover-in: 100ms;
+  --duration-hover-out: 800ms;
+  --duration-emphasis: 400ms;
+  --ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+  --banner-bleed: 40px;
+  --banner-offset: 48px;
+  --banner-gap: -3px;
+}
+
+/*
+ * Theme C: a director's monitor. Neutral graphite without a hue, so that colour comes only from
+ * the images and the meaning colours (stars, judgements, mods); small radii, a condensed title
+ * face, and frame corners mark the selection.
+ */
+:root[data-theme='c'] {
+  --color-bg: #0c0c0e;
+  --color-field: #101012;
+  --color-surface-1: #141416;
+  --color-surface-2: #1b1b1f;
+  --color-surface-3: #232328;
+  --color-surface-4: #2b2b31;
+  --color-border-subtle: #232327;
+  --color-border: #2f2f35;
+  --color-border-strong: #404048;
+  --color-text: #ededf0;
+  --color-text-2: #b4b4bc;
+  --color-text-3: #93939d;
+  --color-accent: #8e9aff;
+  --color-accent-hover: #a9b2ff;
+  --color-accent-fill: #4e5ce0;
+  --color-accent-fill-hover: #5b69ea;
+  --color-accent-fill-active: #4451c9;
+  --color-accent-soft: rgba(142, 154, 255, 0.12);
+  --color-accent-soft-hover: rgba(142, 154, 255, 0.2);
+  --color-accent-border: rgba(142, 154, 255, 0.55);
+  --color-focus: #a9b2ff;
+  --focus-ring: 0 0 0 3px rgba(142, 154, 255, 0.28);
+  --color-timeline-track: #121214;
+  --color-timeline-played: rgba(255, 255, 255, 0.05);
+  --radius-control: 4px;
+  --radius-panel: 4px;
+  --shear: 0deg;
+  --font-display: 'Saira Semi Condensed', var(--font-ui);
+  --color-glass: rgba(20, 20, 22, 0.9);
+  --shadow-panel: none;
+  --color-row: transparent;
+  --color-selection: rgba(255, 255, 255, 0.05);
+  --selection-ring: 0 0 0 1px var(--color-accent);
+  --color-hover-layer: rgba(255, 255, 255, 0.05);
+  --hover-blend: normal;
+  --duration-hover-in: 120ms;
+  --duration-hover-out: 300ms;
+  --duration-emphasis: 360ms;
+  --ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+  --banner-bleed: 0px;
+  --banner-offset: 10px;
+  --banner-gap: 6px;
+}
+
 /* ---- Decorations: the page background's scrim, over the image and its dim ---- */
 
 /* B: darker towards the bottom, where the lists end. */
 :root[data-theme='b'] .backdrop__scrim {
   background: linear-gradient(180deg, rgba(13, 16, 22, 0.35), rgba(13, 16, 22, 0.8) 70%);
+}
+
+/* A: darker behind the list, lighter in the middle where the image shows (as in lazer). */
+:root[data-theme='a'][data-detail-side='left'] .backdrop__scrim {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 60%),
+    linear-gradient(90deg, transparent 45%, rgba(0, 0, 0, 0.5));
+}
+:root[data-theme='a'][data-detail-side='right'] .backdrop__scrim {
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, 0.3), transparent 60%),
+    linear-gradient(270deg, transparent 45%, rgba(0, 0, 0, 0.5));
+}
+
+/* C: a vignette, like a monitor's edge. */
+:root[data-theme='c'] .backdrop__scrim {
+  background: radial-gradient(ellipse 90% 90% at 50% 40%, transparent 30%, rgba(0, 0, 0, 0.55));
+}
+
+/* ---- Decorations: controls ---- */
+
+/* A: raised buttons (plain ones, not pressed), and a glowing primary action. */
+:root[data-theme='a']
+  .btn:not(.btn--primary, .btn--ghost, .btn--danger, .is-selected, [aria-pressed='true']) {
+  background: linear-gradient(180deg, var(--color-surface-3), var(--color-surface-2));
+}
+:root[data-theme='a']
+  .btn:not(.btn--primary, .btn--ghost, .btn--danger, .is-selected, [aria-pressed='true']):hover {
+  background: linear-gradient(180deg, var(--color-surface-4), var(--color-surface-3));
+}
+:root[data-theme='a'] .btn--primary {
+  box-shadow: 0 0 14px -2px rgba(102, 128, 255, 0.45);
+}
+:root[data-theme='a'] .row[aria-selected='true'] {
+  box-shadow: var(--selection-ring);
+}
+
+/* C: the title in capitals, and frame corners around the selected row. */
+:root[data-theme='c'] .brand {
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+:root[data-theme='c'] .row[aria-selected='true'] {
+  box-shadow: none;
+}
+:root[data-theme='c'] .row[aria-selected='true']::before {
+  --corner: 10px;
+  --stroke: 2px;
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) left top / var(--corner) var(--stroke),
+    linear-gradient(var(--color-accent), var(--color-accent)) left top / var(--stroke) var(--corner),
+    linear-gradient(var(--color-accent), var(--color-accent)) right top / var(--corner)
+      var(--stroke),
+    linear-gradient(var(--color-accent), var(--color-accent)) right top / var(--stroke)
+      var(--corner),
+    linear-gradient(var(--color-accent), var(--color-accent)) left bottom / var(--corner)
+      var(--stroke),
+    linear-gradient(var(--color-accent), var(--color-accent)) left bottom / var(--stroke)
+      var(--corner),
+    linear-gradient(var(--color-accent), var(--color-accent)) right bottom / var(--corner)
+      var(--stroke),
+    linear-gradient(var(--color-accent), var(--color-accent)) right bottom / var(--stroke)
+      var(--corner);
+  background-repeat: no-repeat;
 }
