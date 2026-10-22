@@ -15,10 +15,12 @@ import type {
   HitSoundInfo,
   ProcessedBeatmap,
   RuleSet,
+  WidgetSources,
 } from '@ord/core';
 import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play/session.ts';
 import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
 import { playStartTime } from '../src/play/start-time.ts';
+import type { WidgetFeed } from '../src/play/widget-sources.ts';
 import type { RenderFrame } from '../src/render/types.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 
@@ -155,6 +157,7 @@ interface SetupOptions {
   /** Default: stable's rules for `mods`. */
   readonly rules?: RuleSet;
   readonly spinnerFrequencyModulate?: boolean;
+  readonly widgets?: WidgetFeed;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -180,6 +183,7 @@ function setup(options: SetupOptions = {}) {
     music,
     hitSounds,
     ...(spinnerFrequencyModulate === undefined ? {} : { spinnerFrequencyModulate }),
+    ...(options.widgets ? { widgets: options.widgets } : {}),
     onComplete: () => void completed++,
   });
   /** Runs frames every `step` ms of beatmap time up to `until`. */
@@ -722,5 +726,75 @@ describe('a play judged between its frames (lazer)', () => {
     expect(session.game.statistics).toEqual(recorded.statistics);
     expect(session.game.maxCombo).toBe(recorded.maxCombo);
     expect(session.game.score).toBe(recorded.score);
+  });
+});
+
+describe('the information widgets of a session', () => {
+  const sources = (introStart: number): WidgetSources => ({
+    client: 'stable',
+    mods: [],
+    clockRate: 1,
+    firstObjectTime: 1000,
+    lastObjectEnd: 12000,
+    introStart,
+    bpm: [{ time: 0, value: 120 }],
+    difficulty: null,
+    performance: {
+      points: [
+        { time: 1000, starRating: 1, pp: 2 },
+        { time: 3000, starRating: 2, pp: 5 },
+      ],
+      finalPp: 5,
+      fcPp: 5,
+      ssPp: 5,
+      calculatorVersion: '1',
+    },
+    leaderboard: null,
+    player: null,
+    playerName: 'Auto',
+    failTime: null,
+  });
+
+  it('show nothing until the sources are loaded, then the values at the frame’s time', () => {
+    const feed: WidgetFeed = { sources: null };
+    const { session, run, renderer, introStart } = setup({ widgets: feed });
+    session.start(-1000);
+    run(500);
+    expect(renderer.last!.hud.widgets).toBeNull();
+    expect(renderer.last!.hud.widgetSources).toBeNull();
+    feed.sources = sources(introStart);
+    run(4000);
+    const hud = renderer.last!.hud;
+    expect(hud.widgetSources).toBe(feed.sources);
+    expect(hud.widgets).toMatchObject({
+      time: 4000,
+      bpm: 120,
+      stars: 2,
+      pp: { current: 5, fc: 5, ss: 5 },
+      health: session.game.health,
+      failed: false,
+    });
+    expect(hud.widgets!.progress.fraction).toBeCloseTo(3000 / 11000, 10);
+  });
+
+  it('show the same at a time whether played or moved there', () => {
+    const feed = sources(playStartTime(makeMap([CIRCLE, SLIDER, SPINNER]), 0));
+    const played = setup({ widgets: { sources: feed } });
+    played.session.start(-1000);
+    played.run(2500);
+    const moved = setup({ widgets: { sources: feed } });
+    moved.session.start(9000);
+    moved.run(9100);
+    moved.session.moveTo(2500);
+    moved.session.update();
+    expect(moved.renderer.last!.hud.widgets).toEqual(played.renderer.last!.hud.widgets);
+    expect(played.renderer.last!.hud.widgets!.pp.current).toBe(2);
+  });
+
+  it('leave the widgets out without a feed', () => {
+    const { session, run, renderer } = setup();
+    session.start(-1000);
+    run(100);
+    expect(renderer.last!.hud.widgets).toBeNull();
   });
 });

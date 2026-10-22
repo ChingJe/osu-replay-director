@@ -47,6 +47,8 @@ import { songProgressAt, songProgressBounds } from './song-progress.ts';
 import type { SongProgressBounds } from './song-progress.ts';
 import { playSoundAction, soundTimeline, spinnerSpinRate } from './sounds.ts';
 import type { TimedSound } from './sounds.ts';
+import { applyWidgetFrame } from './widget-sources.ts';
+import type { WidgetFeed } from './widget-sources.ts';
 
 /**
  * A sound this much older than the clock (in beatmap ms) when its turn comes
@@ -115,6 +117,11 @@ export interface SessionOptions {
    * pitch as the spinner fills up. True when absent, as in stable.
    */
   spinnerFrequencyModulate?: boolean;
+  /**
+   * What the information widgets are drawn from, once it is loaded (see `loadWidgetSources`,
+   * which needs this session's `events`); without it they show nothing.
+   */
+  widgets?: Readonly<WidgetFeed>;
   /** Called once per attempt when every object has been judged or the player failed. */
   onComplete?(): void;
 }
@@ -531,6 +538,18 @@ export class PlaybackSession {
       this.current === 'completed' ? null : countdownAt(this.countdowns, now, this.modsRate);
     hud.songProgress = songProgressAt(this.progressBounds, now);
     applyHudRecords(this.records, now, hud);
+    applyWidgetFrame(
+      this.options.widgets,
+      {
+        score: hud.score,
+        accuracy: hud.accuracy,
+        combo: hud.combo,
+        maxCombo: engine.maxCombo,
+        health: hud.health,
+      },
+      now,
+      hud,
+    );
     // The cursor shows whatever the clock does: paused, it stands where it is.
     frame.cursor = {
       x: engine.cursor.x,

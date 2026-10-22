@@ -8,15 +8,47 @@
  * job, so both show the same.
  */
 
+import { beatmapBpm, clockRate, isMd5Hex, scoreSnapshots, widgetFrameAt } from '@ord/core';
 import type {
   AppliedMod,
   Beatmap,
   GameEvent,
+  IpcChannel,
+  IpcRequest,
+  IpcResponse,
+  LeaderboardSource,
+  LiveValues,
   OrdBridge,
+  OsuRankStatus,
+  OsuUser,
   ProcessedBeatmap,
+  Replay,
+  RuleSet,
   RulesClient,
   WidgetSources,
 } from '@ord/core';
+import { call } from '../library/ipc.ts';
+import type { HudState } from '../render/types.ts';
+import type { PlayData, PlayTarget } from './load.ts';
+import { failTime } from './timeline-markers.ts';
+
+/** Most snapshots `pp.play` takes in one request. */
+const MAX_SNAPSHOTS = 100_000;
+
+/** Scores asked of the website's leaderboard. */
+const LEADERBOARD_LIMIT = 50;
+
+/** The website's states whose difficulties have a leaderboard. */
+const LISTED: ReadonlySet<OsuRankStatus> = new Set(['ranked', 'approved', 'qualified', 'loved']);
+
+/** A channel's answer; null when the call fails, whatever the reason. */
+type Ask = <C extends IpcChannel>(
+  channel: C,
+  request: IpcRequest<C>,
+) => Promise<IpcResponse<C> | null>;
+
+/** The name `WidgetSourceInput.playerName` gives Auto. */
+const AUTO_NAME = 'Auto';
 
 export interface WidgetSourceInput {
   bridge: Pick<OrdBridge, 'invoke'>;
@@ -37,7 +69,146 @@ export interface WidgetSourceInput {
   online: boolean;
 }
 
-export function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
-  void input;
-  return Promise.reject(new Error('not implemented'));
+export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
+  const { beatmap, bridge } = input;
+  const ask: Ask = async (channel, request) => {
+    try {
+      const result = await bridge.invoke(channel, request);
+      return result.ok ? result.value : null;
+    } catch {
+      return null;
+    }
+  };
+  const mods = [...input.mods];
+  const key = { setId: input.beatmapKey.setId, md5: input.beatmapKey.md5 };
+  // Without the difficulty's MD5 nothing can be asked about it.
+  const known = isMd5Hex(key.md5);
+  const snapshots = scoreSnapshots(input.events, beatmap, input.client, mods);
+  const [difficulty, performance, leaderboard, player] = await Promise.all([
+    known ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
+    known && snapshots.length <= MAX_SNAPSHOTS
+      ? ask('pp.play', { beatmap: key, mods, snapshots })
+      : Promise.resolve(null),
+    known && input.online ? loadLeaderboard(ask, key.md5) : Promise.resolve(null),
+    input.online && input.playerName !== AUTO_NAME
+      ? ask('osuApi.user', { username: input.playerName })
+      : Promise.resolve<OsuUser | null>(null),
+  ]);
+  const objects = beatmap.hitObjects;
+  return {
+    client: input.client,
+    mods,
+    clockRate: input.clockRate,
+    firstObjectTime: objects[0]?.time ?? 0,
+    lastObjectEnd: objects.reduce((end, object) => Math.max(end, object.endTime), 0),
+    introStart: input.introStart,
+    // The file's times, moved as the beatmap's objects are (old formats are 24 ms late).
+    bpm: beatmapBpm(input.parsed.timingPoints).map(({ time, value }) => ({
+      time: time + beatmap.timeOffset,
+      value,
+    })),
+    difficulty,
+    performance,
+    leaderboard,
+    player,
+    playerName: input.playerName,
+    failTime: input.failTime,
+  };
+}
+
+/** The difficulty's leaderboard on the website, in pp order; null when it has none. */
+async function loadLeaderboard(ask: Ask, md5: string): Promise<LeaderboardSource | null> {
+  const online = await ask('osuApi.beatmap', { md5 });
+  if (online === null || !LISTED.has(online.status)) return null;
+  const board = await ask('osuApi.leaderboard', {
+    beatmapId: online.beatmapId,
+    mods: [],
+    limit: LEADERBOARD_LIMIT,
+  });
+  return board === null ? null : { scores: board.scores, order: 'pp' };
+}
+
+/**
+ * Where a playback's session finds the widget sources: null until `loadWidgetSources` has
+ * answered (the widgets show nothing until then).
+ */
+export interface WidgetFeed {
+  sources: WidgetSources | null;
+}
+
+/**
+ * Sets the information widgets' part of `hud` to the values at beatmap time `time` (`live` is
+ * the engine's), or to null while the sources are not loaded.
+ */
+export function applyWidgetFrame(
+  feed: Readonly<WidgetFeed> | undefined,
+  live: LiveValues,
+  time: number,
+  hud: Pick<HudState, 'widgets' | 'widgetSources'>,
+): void {
+  const sources = feed?.sources ?? null;
+  hud.widgetSources = sources;
+  hud.widgets = sources === null ? null : widgetFrameAt(sources, live, time);
+}
+
+/** What `feedWidgets` needs to know about the playback. */
+export interface WidgetPlay {
+  readonly data: PlayData;
+  readonly rules: RuleSet;
+  readonly target: PlayTarget;
+  readonly replay: Replay | null;
+  readonly startTime: number;
+}
+
+/**
+ * Loads the information widgets' sources of the player's play (`events`: one run of the whole
+ * play) into `feed`, in the background: the widgets show nothing until they are there, and then
+ * what could be loaded. A difficulty the library does not list (no MD5) gets no pp and no
+ * online data.
+ */
+export function feedWidgets(
+  feed: WidgetFeed,
+  events: readonly GameEvent[],
+  play: WidgetPlay,
+): void {
+  if (!window.ord) return;
+  const bridge = window.ord;
+  const { data, rules, replay } = play;
+  void (async () => {
+    const [md5, online] = await Promise.all([
+      replay?.beatmapMd5 ?? difficultyMd5(play.target),
+      call('osuApi.status', {}).then(
+        (status) => status.state === 'connected',
+        () => false,
+      ),
+    ]);
+    feed.sources = await loadWidgetSources({
+      bridge,
+      beatmapKey: { setId: play.target.setId, md5: md5 ?? '' },
+      parsed: data.parsed,
+      beatmap: data.beatmap,
+      client: rules.client,
+      mods: rules.mods,
+      clockRate: clockRate(rules.mods),
+      introStart: play.startTime,
+      events,
+      playerName: replay === null ? 'Auto' : (replay.playerName ?? ''),
+      failTime: failTime(events),
+      online,
+    });
+  })().catch((error: unknown) => {
+    console.error('The widgets cannot be loaded:', error);
+  });
+}
+
+/** The MD5 of the difficulty `target` plays, from the library; null when it is not listed. */
+async function difficultyMd5(target: PlayTarget): Promise<string | null> {
+  try {
+    const sets = await call('library.listBeatmapSets', {});
+    const set = sets.find((candidate) => candidate.id === target.setId);
+    const name = target.filename.toLowerCase();
+    return set?.difficulties.find((d) => d.filename.toLowerCase() === name)?.md5 ?? null;
+  } catch {
+    return null;
+  }
 }

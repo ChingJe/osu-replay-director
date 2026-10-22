@@ -29,6 +29,7 @@ import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
+import { starColor } from '../ui/star-colors.ts';
 import type { TimelineRange } from './controls.ts';
 import { autoFrames } from './auto-frames.ts';
 import { autoRules } from './auto-play.ts';
@@ -38,6 +39,8 @@ import { loadReplay, replayNotices, replayRules } from './replay-source.ts';
 import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import { playStartTime } from './start-time.ts';
+import { feedWidgets } from './widget-sources.ts';
+import type { WidgetFeed } from './widget-sources.ts';
 
 /** Background dim of the playback, 0–1. */
 const BACKGROUND_DIM = 0.7;
@@ -71,6 +74,7 @@ export async function createPlaybackRenderer(
       backgroundDim: BACKGROUND_DIM,
       hideHit300: !settings.showHit300,
     },
+    hud: { infoWidgets: { starColour: starColor } },
   });
   // The "hide UI" toggle hides the whole HUD; the judgements and the cursor stay.
   renderer.setHudShown(!settings.hudHidden());
@@ -176,8 +180,9 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     }
     // A replay's cursor starts where its first frame is; Auto's at the centre.
     const first = replay === null ? undefined : frames[0]?.position;
-    const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession =>
-      new PlaybackSession({
+    const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession => {
+      const widgets: WidgetFeed = { sources: null };
+      const session = new PlaybackSession({
         beatmap,
         frames: played,
         keyFrames: keys,
@@ -188,7 +193,17 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         music,
         hitSounds,
         spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
+        widgets,
       });
+      feedWidgets(widgets, session.events, {
+        data,
+        rules,
+        target: options.target,
+        replay,
+        startTime,
+      });
+      return session;
+    };
     const session = sessionOf(frames, keyFrames);
     session.setPlaybackSpeed(options.speed);
     return {
