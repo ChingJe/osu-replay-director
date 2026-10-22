@@ -165,6 +165,8 @@ const DEFAULT_MAX_RESTARTS = 3;
 const DEFAULT_RESTART_WINDOW_MS = 5 * 60_000;
 /** How long to wait for a killed process to end. */
 const EXIT_WAIT_MS = 5_000;
+/** `setTimeout` takes at most 2^31 - 1 ms (about 24.8 days); pp requests wait 24 h at most. */
+const MAX_PP_TIMEOUT_MS = 24 * 60 * 60_000;
 
 /**
  * The handshake and shutdown are sent at once, past the requests waiting: they come before
@@ -296,7 +298,7 @@ export class HelperClient {
     }
     const perSquare =
       this.#options.ppObjectSquaredTimeoutMs ?? DEFAULT_PP_OBJECT_SQUARED_TIMEOUT_MS;
-    return base + objectCount * objectCount * perSquare;
+    return Math.min(base + objectCount * objectCount * perSquare, MAX_PP_TIMEOUT_MS);
   }
 
   #batchTimeout(items: number): number {

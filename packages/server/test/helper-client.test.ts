@@ -555,6 +555,13 @@ describe('pp methods', () => {
     await expect(client.ppDifficulty(beatmap)).resolves.toBeDefined();
   });
 
+  it('keep the time limit of a huge beatmap within what timers can wait', async () => {
+    const answers = { 'pp.difficulty': {} };
+    const client = fakeClient({ answers, delayMs: { 'pp.difficulty': 300 } });
+    // 0.0015 ms × 10^14 is far beyond 2^31 - 1 ms, which a timer would fire at once.
+    await expect(client.ppDifficulty(beatmap, { objectCount: 1e7 })).resolves.toBeDefined();
+  });
+
   it('fail as unavailable without a helper', async () => {
     const client = new HelperClient({ executable: null, cacheDir: '/cache' });
     for (const call of [
