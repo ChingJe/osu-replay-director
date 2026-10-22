@@ -406,7 +406,9 @@ app
     }
     mainWindow = createWindow();
   })
-  .catch((error: unknown) => {
+  .catch(async (error: unknown) => {
     console.error('Failed to start:', error);
+    // The command line may have failed with a job running: cancel it and save the queue.
+    if (services) await closeServices(services);
     app.exit(1);
   });
