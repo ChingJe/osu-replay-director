@@ -188,13 +188,30 @@ export type FilterConditionId =
  * `onlyWithReplays`. Its length is the number shown on the Filters button.
  */
 export function activeConditions(
-  _filter: LibraryFilter,
-  _tab: LibraryTab,
+  filter: LibraryFilter,
+  tab: LibraryTab,
 ): readonly FilterConditionId[] {
-  throw new Error('not implemented');
+  const ids: FilterConditionId[] = [];
+  for (const key of RANGE_KEYS) {
+    const range = filter.ranges[key];
+    if (range.min !== null || range.max !== null) ids.push(`range:${key}`);
+  }
+  if (filter.difficultyName !== '') ids.push('difficultyName');
+  if (filter.sources.length > 0) ids.push('sources');
+  if (tab === 'replays' && filter.client !== 'all') ids.push('client');
+  if (filter.date !== 'all') ids.push('date');
+  if (tab === 'beatmaps' && filter.onlyWithReplays) ids.push('onlyWithReplays');
+  if (tab === 'replays' && filter.mods.length > 0) ids.push('mods');
+  if (tab === 'replays' && filter.player !== null) ids.push('player');
+  return ids;
 }
 
 /** `filter` with one condition reset to its value in {@link EMPTY_FILTER}. */
-export function clearCondition(_filter: LibraryFilter, _id: FilterConditionId): LibraryFilter {
-  throw new Error('not implemented');
+export function clearCondition(filter: LibraryFilter, id: FilterConditionId): LibraryFilter {
+  if (id.startsWith('range:')) {
+    const key = id.slice('range:'.length) as RangeKey;
+    return { ...filter, ranges: { ...filter.ranges, [key]: OPEN_RANGE } };
+  }
+  const field = id as Exclude<FilterConditionId, `range:${RangeKey}`>;
+  return { ...filter, [field]: EMPTY_FILTER[field] };
 }

@@ -26,7 +26,8 @@
  *   `zenith"`, matched literally (there are no phrase searches).
  */
 
-import type { LibraryFilter, RangeKey } from './filter.ts';
+import { OPEN_RANGE, RANGE_KEYS, RANGE_SPECS } from './filter.ts';
+import type { LibraryFilter, RangeFilter, RangeKey } from './filter.ts';
 
 export type ComparisonOperator = '<' | '<=' | '>' | '>=' | '=';
 
@@ -76,9 +77,103 @@ export interface ParsedSearch {
   readonly text: string;
 }
 
+/** The keys of the syntax, lower-cased, and what they set. */
+const KEYS: ReadonlyMap<string, RangeKey | 'name'> = new Map([
+  ['stars', 'stars'],
+  ['star', 'stars'],
+  ['sr', 'stars'],
+  ['ar', 'ar'],
+  ['cs', 'cs'],
+  ['od', 'od'],
+  ['hp', 'hp'],
+  ['length', 'length'],
+  ['len', 'length'],
+  ['bpm', 'bpm'],
+  ['diff', 'name'],
+  ['d', 'name'],
+]);
+
+/** A key followed by an operator, at the start of a token (longer operators first). */
+const CONDITION_START = /^([A-Za-z]+)(>=|<=|>|<|=|:)/;
+const NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+const MINUTES_SECONDS = /^(\d+):(\d{1,2})$/;
+const WHITESPACE = /\s/;
+
+/** The value of a range condition in the range's unit, or null when it is empty or invalid. */
+function parseRangeValue(key: RangeKey, text: string): number | null {
+  if (NUMBER.test(text)) return Number(text);
+  if (key !== 'length') return null;
+  const match = MINUTES_SECONDS.exec(text);
+  if (!match) return null;
+  const seconds = Number(match[2]);
+  return seconds < 60 ? Number(match[1]) * 60 + seconds : null;
+}
+
+/** Index of the first whitespace character at or after `from`, or the input's length. */
+function wordEnd(input: string, from: number): number {
+  let end = from;
+  while (end < input.length && !WHITESPACE.test(input[end]!)) end++;
+  return end;
+}
+
+/** Reads the token that starts at `start` (not whitespace); returns it and where it ends. */
+function readToken(input: string, start: number): { token: SearchToken; end: number } {
+  const end = wordEnd(input, start);
+  const word = input.slice(start, end);
+  const text = (): { token: SearchToken; end: number } => ({
+    token: { kind: 'text', value: word, span: { start, end } },
+    end,
+  });
+  const match = CONDITION_START.exec(word);
+  const target = match ? KEYS.get(match[1]!.toLowerCase()) : undefined;
+  if (!match || target === undefined) return text();
+  const operatorText = match[2]!;
+  const valueStart = start + match[0].length;
+
+  if (target === 'name') {
+    if (operatorText !== '=' && operatorText !== ':') return text();
+    if (input[valueStart] === '"') {
+      const close = input.indexOf('"', valueStart + 1);
+      const valueEnd = close < 0 ? input.length : close;
+      const tokenEnd = close < 0 ? input.length : close + 1;
+      const value = input.slice(valueStart + 1, valueEnd);
+      const span = { start, end: tokenEnd };
+      return {
+        token: value === '' ? { kind: 'incomplete', span } : { kind: 'name', value, span },
+        end: tokenEnd,
+      };
+    }
+    const value = input.slice(valueStart, end);
+    const span = { start, end };
+    return {
+      token: value === '' ? { kind: 'incomplete', span } : { kind: 'name', value, span },
+      end,
+    };
+  }
+
+  const value = parseRangeValue(target, input.slice(valueStart, end));
+  const span = { start, end };
+  if (value === null) return { token: { kind: 'incomplete', span }, end };
+  const operator: ComparisonOperator =
+    operatorText === ':' ? '=' : (operatorText as ComparisonOperator);
+  return { token: { kind: 'range', key: target, operator, value, span }, end };
+}
+
 /** Parses the search box's content. Never throws; any input parses. */
-export function parseSearch(_input: string): ParsedSearch {
-  throw new Error('not implemented');
+export function parseSearch(input: string): ParsedSearch {
+  const tokens: SearchToken[] = [];
+  let position = 0;
+  while (position < input.length) {
+    if (WHITESPACE.test(input[position]!)) {
+      position++;
+      continue;
+    }
+    const { token, end } = readToken(input, position);
+    tokens.push(token);
+    position = end;
+  }
+  const text = tokens.flatMap((token) => (token.kind === 'text' ? [token.value] : [])).join(' ');
+  return { tokens, text };
 }
 
 /**
@@ -88,8 +183,36 @@ export function parseSearch(_input: string): ParsedSearch {
  * lower bound and `<`/`<=` the upper bound (a later one on the same side replaces an earlier
  * one), `=` sets both bounds, inclusive. The last name condition wins.
  */
-export function filterFromSearch(_filter: LibraryFilter, _parsed: ParsedSearch): LibraryFilter {
-  throw new Error('not implemented');
+export function filterFromSearch(filter: LibraryFilter, parsed: ParsedSearch): LibraryFilter {
+  const ranges: Record<RangeKey, RangeFilter> = {
+    stars: OPEN_RANGE,
+    ar: OPEN_RANGE,
+    cs: OPEN_RANGE,
+    od: OPEN_RANGE,
+    hp: OPEN_RANGE,
+    length: OPEN_RANGE,
+    bpm: OPEN_RANGE,
+  };
+  let difficultyName = '';
+  for (const token of parsed.tokens) {
+    if (token.kind === 'name') difficultyName = token.value;
+    if (token.kind !== 'range') continue;
+    const { key, operator, value } = token;
+    const range = ranges[key];
+    if (operator === '=') {
+      ranges[key] = { min: { value, inclusive: true }, max: { value, inclusive: true } };
+    } else if (operator === '>' || operator === '>=') {
+      ranges[key] = { ...range, min: { value, inclusive: operator === '>=' } };
+    } else {
+      ranges[key] = { ...range, max: { value, inclusive: operator === '<=' } };
+    }
+  }
+  return { ...filter, text: parsed.text, ranges, difficultyName };
+}
+
+/** `value` with at most `decimals` decimals and no trailing zeros. */
+function formatNumber(value: number, decimals: number): string {
+  return String(Number(value.toFixed(decimals)));
 }
 
 /**
@@ -102,6 +225,22 @@ export function filterFromSearch(_filter: LibraryFilter, _parsed: ParsedSearch):
  * Round trip: `filterFromSearch(filter, parseSearch(formatSearch(filter)))` gives back the same
  * text, ranges and name for any filter whose bounds are written exactly at those decimals.
  */
-export function formatSearch(_filter: LibraryFilter): string {
-  throw new Error('not implemented');
+export function formatSearch(filter: LibraryFilter): string {
+  const parts = filter.text.split(/\s+/).filter((word) => word !== '');
+  for (const key of RANGE_KEYS) {
+    const { min, max } = filter.ranges[key];
+    const { decimals } = RANGE_SPECS[key];
+    const low = min === null ? null : formatNumber(min.value, decimals);
+    const high = max === null ? null : formatNumber(max.value, decimals);
+    // Bounds that are written the same are equal for the search box.
+    if (min?.inclusive && max?.inclusive && low === high) {
+      parts.push(`${key}=${low}`);
+      continue;
+    }
+    if (min !== null) parts.push(`${key}${min.inclusive ? '>=' : '>'}${low}`);
+    if (max !== null) parts.push(`${key}${max.inclusive ? '<=' : '<'}${high}`);
+  }
+  const name = filter.difficultyName.replaceAll('"', '');
+  if (name !== '') parts.push(WHITESPACE.test(name) ? `diff="${name}"` : `diff=${name}`);
+  return parts.join(' ');
 }
