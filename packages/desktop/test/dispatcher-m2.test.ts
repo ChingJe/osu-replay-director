@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { FfmpegInfo, IpcChannel, IpcEventName, IpcEvents } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { FfmpegService, LibraryService, OsuApiService } from '@ord/server';
+import type {
+  ExportQueue,
+  FfmpegService,
+  LibraryService,
+  OsuApiService,
+  StorageService,
+} from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
 import type { PerformanceRequests } from '../src/handlers.ts';
@@ -156,6 +162,18 @@ const ANSWERS: Record<string, unknown> = {
   'dialog.pickExecutable': null,
 };
 
+/**
+ * A service whose every method fails with its own name (`exports.enqueue`), so that each valid
+ * request is seen to reach the service behind its handler.
+ */
+function reaching<T>(service: string): T {
+  return new Proxy({} as Record<string, unknown>, {
+    get: (_target, method) => () => {
+      throw new OrdError('INTERNAL', `${service}.${String(method)}`);
+    },
+  }) as T;
+}
+
 function setup() {
   const ffmpeg: FfmpegService = {
     status: async () => NO_FFMPEG,
@@ -167,6 +185,9 @@ function setup() {
     // Empty: a replay download looks for the score in the library before asking the API.
     library: { listReplays: async () => [] } as unknown as LibraryService,
     performance: {} as PerformanceRequests,
+    exports: reaching<ExportQueue>('exports'),
+    storage: reaching<StorageService>('storage'),
+    showInFolder: () => {},
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: async () => [],
     pickFolder: async () => null,
@@ -187,13 +208,18 @@ const notConfiguredApi = new Proxy({} as OsuApiService, {
 /** What a valid request of `channel` answers with the services above. */
 function expectedAnswer(channel: string) {
   if (channel in ANSWERS) return { ok: true, value: ANSWERS[channel] };
-  return channel.startsWith('osuApi.')
-    ? { ok: false, error: { code: 'API_NOT_CONFIGURED', message: 'Not set up.' } }
-    : { ok: false, error: { code: 'INTERNAL', message: 'Not implemented yet.' } };
+  if (channel.startsWith('osuApi.'))
+    return { ok: false, error: { code: 'API_NOT_CONFIGURED', message: 'Not set up.' } };
+  // The export, render window and storage channels.
+  const service = channel.startsWith('storage.') ? 'storage' : 'exports';
+  return {
+    ok: false,
+    error: { code: 'INTERNAL', message: expect.stringMatching(new RegExp(`^${service}\\.`)) },
+  };
 }
 
 describe('milestone 2 channels', () => {
-  it('accept their requests and answer them, or "not implemented" for now', async () => {
+  it('accept their requests and pass them to their services', async () => {
     const dispatch = setup();
     for (const [channel, requests] of Object.entries(VALID)) {
       for (const request of requests) {

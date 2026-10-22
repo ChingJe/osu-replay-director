@@ -1,32 +1,35 @@
 /**
  * Everything the main process runs, built in one place (the desktop shell and the command line
- * use the same): the library and the local osu! installations, the .NET helper, the osu! API,
- * ffmpeg and the export queue, wired to each other and to the events the shell sends. The shell
- * keeps only what needs Electron (windows, dialogs, the keychain, the `ord://` protocol).
+ * use the same): the library and the local osu! installations, the .NET helper and the star
+ * ratings and pp it computes, the osu! API, ffmpeg and the export queue, wired to each other and
+ * to the events the shell sends. The shell keeps only what needs Electron (windows, dialogs, the
+ * keychain, the `ord://` protocol).
  */
 
-import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
-import type { IpcEventName, IpcEvents } from '@ord/core';
+import type { IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { describeExportJob } from './export/describe-job.ts';
 import { ExportQueue } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
-import type { FfmpegService, RunProgram } from './ffmpeg/detect.ts';
+import type { FfmpegService } from './ffmpeg/detect.ts';
 import { HelperClient } from './helper/client.ts';
 import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library.ts';
 import type { LibraryService } from './library.ts';
+import { resolveOrdUrl } from './ord-url.ts';
+import type { OrdRoots } from './ord-url.ts';
 import { ApiCache } from './osu-api/cache.ts';
 import { OsuApiClient } from './osu-api/client.ts';
 import type { FetchLike, OsuApiService } from './osu-api/client.ts';
 import { EncryptedFileCredentialStore } from './osu-api/credentials.ts';
 import type { Encryption } from './osu-api/credentials.ts';
 import { RateLimiter } from './osu-api/rate-limit.ts';
+import { PerformanceService, performanceCacheFile } from './performance/service.ts';
 import { apiCacheDir } from './storage-usage.ts';
 
 export interface AppServicesOptions {
@@ -40,6 +43,8 @@ export interface AppServicesOptions {
   helperExecutable: string | null;
   /** The built-in skins' folder. */
   builtinSkins: string;
+  /** The built page served under `ord://app/`; null when a development server serves it. */
+  webDist?: string | null;
   /** Whether the test overrides of the osu! folders apply (development builds only). */
   pathOverrides: boolean;
   /** The keychain (Electron's `safeStorage`). */
@@ -62,12 +67,21 @@ export interface AppServices {
   helper: HelperClient;
   /** Directory listings of `ord://` lookups; cleared whenever the library changes. */
   listings: DirectoryListings;
+  /** The folders `ord://` URLs are served from. */
+  roots: OrdRoots;
+  /** Star ratings and pp, computed by the helper in the background and kept in the cache folder. */
+  performance: PerformanceService;
   osuApi: OsuApiService;
   ffmpeg: FfmpegService;
   exports: ExportQueue;
-  /** Starts the background work (reading the local installations). */
+  /**
+   * Sends an event to the page, as `options.emit`; a changed library also starts computing what
+   * its new items need (the handlers send their events through it).
+   */
+  emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
+  /** Starts the background work (reading the local installations, computing pp). */
   start(): void;
-  /** Ends everything for quitting: cancels the running export, scans and the helper. */
+  /** Ends everything for quitting: cancels the running export, scans, pp and the helper. */
   close(): Promise<void>;
 }
 
@@ -81,44 +95,23 @@ const SETTINGS_FILES = Object.freeze({
 
 /** The osu! API's longest wait for its rate limit before failing, ms. */
 const API_MAX_WAIT_MS = 60_000;
-/** The largest output read from a program run to inspect it (`ffmpeg -encoders` is ~10 kB). */
-const RUN_MAX_BUFFER = 4 * 1024 * 1024;
-
-/** Runs a program without a shell and collects its output; never rejects for a failed run. */
-const runProgram: RunProgram = (file, args, { timeoutMs }) =>
-  new Promise((resolve) => {
-    execFile(
-      file,
-      [...args],
-      { timeout: timeoutMs, windowsHide: true, maxBuffer: RUN_MAX_BUFFER, encoding: 'utf8' },
-      (error, stdout, stderr) => {
-        const code = error === null ? 0 : typeof error.code === 'number' ? error.code : null;
-        resolve({ code, stdout, stderr });
-      },
-    );
-  });
-
-/**
- * `create()`'s object, made on first use: each property is read from it then. A service that
- * cannot be made fails the calls that need it instead of the application's start.
- */
-function onFirstUse<T extends object>(create: () => T): T {
-  let target: T | null = null;
-  return new Proxy({} as T, {
-    get(_object, property) {
-      target ??= create();
-      const value = Reflect.get(target, property) as unknown;
-      return typeof value === 'function' ? value.bind(target) : value;
-    },
-  });
-}
-
 /** Builds and wires the services; nothing starts until `start`. */
 export async function createAppServices(options: AppServicesOptions): Promise<AppServices> {
-  const { cacheDir, settingsDir, emit, log } = options;
+  const { cacheDir, settingsDir, log } = options;
   const settingsFile = (name: keyof typeof SETTINGS_FILES) =>
     path.join(settingsDir, SETTINGS_FILES[name]);
   const listings = new DirectoryListings();
+
+  /** Tells the page that lists changed, and computes what the new items need. */
+  const libraryChanged = (kinds: LibraryKind[]) => {
+    options.emit('library.changed', { kinds });
+    if (kinds.includes('songs') || kinds.includes('replays')) performance.update();
+  };
+  const emit = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => {
+    if (event === 'library.changed')
+      libraryChanged((payload as IpcEvents['library.changed']).kinds);
+    else options.emit(event, payload);
+  };
 
   // The local osu! installations, read (never written) in the background. The helper reads
   // osu!lazer's database; it starts at its first use.
@@ -135,35 +128,54 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     warn: (message, error) => log.warn(message, error),
     onStatus: (statuses) => emit('sources.changed', { statuses }),
     onProgress: (source, progress) => emit('library.scanProgress', { source, ...progress }),
-    onChange: (kinds) => emit('library.changed', { kinds }),
+    onChange: (kinds) => libraryChanged(kinds),
+  });
+  const paths = dataPaths(options.dataDir);
+  const roots: OrdRoots = {
+    songs: paths.songs,
+    skins: paths.skins,
+    replays: paths.replays,
+    builtinSkins: options.builtinSkins,
+    app: options.webDist ?? null,
+    local,
+  };
+  const performance = new PerformanceService({
+    helper,
+    cacheFile: performanceCacheFile(cacheDir),
+    resolveFile: async (url) => {
+      const resolution = await resolveOrdUrl(url, roots, listings);
+      return resolution.ok ? resolution.filePath : null;
+    },
+    onProgress: (progress) => options.emit('library.ppProgress', progress),
+    onChange: (kinds) => options.emit('library.changed', { kinds }),
+    log: (message, error) => log.warn(message, error),
   });
   const library = await openLibrary({
-    paths: dataPaths(options.dataDir),
+    paths,
     builtinSkins: options.builtinSkins,
     onChange: () => listings.clear(),
     local,
+    performance,
     logger: log,
   });
 
-  const osuApi = onFirstUse<OsuApiService>(
-    () =>
-      new OsuApiClient({
-        credentials: new EncryptedFileCredentialStore({
-          file: settingsFile('credentials'),
-          encryption: options.encryption,
-        }),
-        cache: new ApiCache({ folder: apiCacheDir(cacheDir) }),
-        limiter: new RateLimiter({
-          perMinute: OSU_API_REQUESTS_PER_MINUTE,
-          maxWaitMs: API_MAX_WAIT_MS,
-        }),
-        fetch: options.fetch,
-        log: (message) => log.warn(`[osu! API] ${message}`),
-      }),
-  );
-  const ffmpeg = onFirstUse<FfmpegService>(() =>
-    createFfmpegService({ settingsFile: settingsFile('ffmpeg'), run: runProgram }),
-  );
+  // The osu! API, when the user has set it up; the keychain is asked only when it is needed.
+  const osuApi = new OsuApiClient({
+    credentials: new EncryptedFileCredentialStore({
+      file: settingsFile('credentials'),
+      encryption: options.encryption,
+    }),
+    cache: new ApiCache({ folder: apiCacheDir(cacheDir) }),
+    limiter: new RateLimiter({
+      perMinute: OSU_API_REQUESTS_PER_MINUTE,
+      maxWaitMs: API_MAX_WAIT_MS,
+    }),
+    fetch: options.fetch,
+    log: (message) => log.warn(`[osu! API] ${message}`),
+  });
+  osuApi.onStatus((status) => emit('osuApi.changed', status));
+  // The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
+  const ffmpeg = createFfmpegService({ settingsFile: settingsFile('ffmpeg') });
   const exports = await ExportQueue.open({
     file: settingsFile('exportQueue'),
     defaultFolder: options.defaultVideoFolder,
@@ -180,15 +192,25 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     local,
     helper,
     listings,
+    roots,
+    performance,
     osuApi,
     ffmpeg,
     exports,
+    emit,
     start() {
+      // Computes what the cache lacks; scans and imports start it again (libraryChanged).
+      performance.update();
       // Lists the cached indexes at once; the scans that update them go on in the background.
       local.start().catch((error: unknown) => log.error('Reading osu! failed:', error));
     },
     async close() {
-      await Promise.allSettled([exports.close(), local.close(), helper.close()]);
+      // The background computation stops (and saves what it computed) before the helper ends.
+      const helperDone = performance.close().then(
+        () => helper.close(),
+        () => helper.close(),
+      );
+      await Promise.allSettled([exports.close(), local.close(), helperDone]);
     },
   };
 }

@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
+import { dataPaths } from '../src/data-dir.ts';
 import { describeExportJob } from '../src/export/describe-job.ts';
+import { createStorageService } from '../src/storage-usage.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import { importBytes, makeTempRoot, makeZip, removeTempRoot, sampleOsuFile } from './helpers.ts';
@@ -158,5 +160,23 @@ describe('createAppServices', () => {
     await services.close();
     services = await start();
     expect(services.exports.state()).toMatchObject({ paused: true, items: [{ state: 'queued' }] });
+  });
+
+  it('measures what the library stores', async () => {
+    await importPlay();
+    const storage = createStorageService({
+      paths: dataPaths(path.join(root, 'library')),
+      apiCache: { size: async () => 7, clear: async () => {} },
+      exports: services.exports,
+    });
+    const usage = await storage.usage();
+    expect(usage.songs).toBeGreaterThan(0);
+    expect(usage.replays).toBeGreaterThan(0);
+    expect(usage).toMatchObject({ skins: 0, apiCache: 7, exportTemp: 0 });
+    const temp = path.join(root, 'cache', 'export-temp');
+    await mkdir(temp, { recursive: true });
+    await writeFile(path.join(temp, 'left.f32'), new Uint8Array(5));
+    expect((await storage.usage()).exportTemp).toBe(5);
+    expect((await storage.clear('exportTemp')).exportTemp).toBe(0);
   });
 });

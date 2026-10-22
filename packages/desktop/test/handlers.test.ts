@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FfmpegInfo, ImportResult, IpcEventName, IpcEvents } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { FfmpegService, LibraryService, OsuApiService } from '@ord/server';
+import type {
+  ExportQueue,
+  FfmpegService,
+  LibraryService,
+  OsuApiService,
+  StorageService,
+} from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
 import {
   IMPORT_DIALOG_OPTIONS,
@@ -61,6 +67,9 @@ function setup(results: ImportResult[] = []) {
   const context: HandlerContext = {
     library,
     performance,
+    exports: {} as ExportQueue,
+    storage: {} as StorageService,
+    showInFolder: vi.fn(),
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
     pickFolder: vi.fn(async () => '/picked'),

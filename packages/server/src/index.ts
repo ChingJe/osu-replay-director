@@ -34,3 +34,5 @@ export { ExportQueue } from './export/queue.ts';
 export type { ExportQueueOptions } from './export/queue.ts';
 export { OutputFile } from './export/output-file.ts';
 export { PerformanceService, performanceCacheFile } from './performance/service.ts';
+export { apiCacheDir, createStorageService } from './storage-usage.ts';
+export type { StorageService } from './storage-usage.ts';

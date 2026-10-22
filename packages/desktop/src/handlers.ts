@@ -18,6 +18,8 @@ import type {
 import { OrdError } from '@ord/server';
 import type { FfmpegService, LibraryService, OsuApiService } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
+import { createExportHandlers } from './export-handlers.ts';
+import type { ExportHandlerContext } from './export-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
 
 /** Sends an event to the app's page (if it is open); never throws. */
@@ -39,7 +41,7 @@ export interface PerformanceRequests {
   play(request: PlayPerformanceRequest): Promise<PlayPerformance>;
 }
 
-export interface HandlerContext {
+export interface HandlerContext extends ExportHandlerContext {
   library: LibraryService;
   performance: PerformanceRequests;
   /** Answered by `app.info`. */
@@ -126,14 +128,9 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'library.resetLocation': notImplemented,
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
-    // Video export, ffmpeg, storage and the render window (ExportChannels).
-    'export.enqueue': notImplemented,
-    'export.queue': notImplemented,
-    'export.cancel': notImplemented,
-    'export.remove': notImplemented,
-    'export.move': notImplemented,
-    'export.setPaused': notImplemented,
-    'export.showFile': notImplemented,
+    // Video export, storage and the render window (ExportChannels).
+    ...createExportHandlers(context),
+    // ffmpeg.
     'ffmpeg.status': () => context.ffmpeg.status(),
     'ffmpeg.configure': ({ path }) => context.ffmpeg.configure(path),
     'ffmpeg.testEncoders': () => context.ffmpeg.testEncoders(),
@@ -141,16 +138,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       const [file] = await context.showOpenDialog(executableDialogOptions(title));
       return file ?? null;
     },
-    'storage.usage': notImplemented,
-    'storage.clear': notImplemented,
-    'exportWorker.next': notImplemented,
-    'exportWorker.progress': notImplemented,
-    'exportWorker.writeFile': notImplemented,
-    'exportWorker.writeAudio': notImplemented,
-    'exportWorker.startFfmpeg': notImplemented,
-    'exportWorker.writeFrames': notImplemented,
-    'exportWorker.finish': notImplemented,
-    'exportWorker.fail': notImplemented,
+    // The osu! API (OsuApiChannels).
     ...createOsuApiHandlers(context),
   };
 }

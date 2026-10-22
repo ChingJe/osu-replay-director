@@ -1,0 +1,153 @@
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ExportQueueState, IpcEventName, IpcEvents } from '@ord/core';
+import { ExportQueue } from '@ord/server';
+import type { FfmpegService, LibraryService, OsuApiService, StorageService } from '@ord/server';
+import { createDispatcher } from '../src/dispatcher.ts';
+import { createHandlers } from '../src/handlers.ts';
+import type { PerformanceRequests } from '../src/handlers.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
+
+const VALUES = {
+  player: 'Auto',
+  artist: 'A',
+  title: 'T',
+  diff: 'D',
+  mods: 'NM',
+  acc: '100.00',
+  pp: '',
+  date: '2026-10-22',
+};
+
+let root: string;
+let changes: ExportQueueState[];
+let shown: string[];
+
+async function setup() {
+  const exports = await ExportQueue.open({
+    file: path.join(root, 'queue.json'),
+    defaultFolder: path.join(root, 'videos'),
+    tempFolder: path.join(root, 'temp'),
+    describe: async () => ({ title: 'A – T [D]', fileNameValues: VALUES }),
+    ffmpeg: async () => {
+      throw new Error('not used');
+    },
+    onChange: (state) => changes.push(state),
+    onProgress: () => {},
+    wake: () => {},
+  });
+  const storage: StorageService = {
+    usage: vi.fn(async () => ({ songs: 1, skins: 2, replays: 3, apiCache: 4, exportTemp: 5 })),
+    clear: vi.fn(async () => ({ songs: 1, skins: 2, replays: 3, apiCache: 0, exportTemp: 5 })),
+  };
+  const handlers = createHandlers({
+    library: {} as LibraryService,
+    performance: {} as PerformanceRequests,
+    ffmpeg: {} as FfmpegService,
+    osuApi: {} as OsuApiService,
+    exports,
+    storage,
+    showInFolder: (file) => shown.push(file),
+    appInfo: { version: '1', platform: 'linux', dataDir: root },
+    showOpenDialog: async () => [],
+    pickFolder: async () => null,
+    emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
+  });
+  return { dispatch: createDispatcher(handlers), storage };
+}
+
+beforeEach(async () => {
+  root = await mkdtemp(path.join(os.tmpdir(), 'ord-export-handlers-'));
+  changes = [];
+  shown = [];
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe('export handlers', () => {
+  it('queue a job and let the worker write it, from either form of bytes', async () => {
+    const { dispatch } = await setup();
+    const queued = await dispatch('export.enqueue', { job: sampleExportJob() });
+    expect(queued).toMatchObject({ ok: true, value: { state: 'queued', title: 'A – T [D]' } });
+    const id = (queued as { value: { id: string } }).value.id;
+
+    const work = await dispatch('exportWorker.next', {});
+    expect(work).toMatchObject({ ok: true, value: { id, fileName: expect.any(String) } });
+    const progress = { phase: 'video', frame: 1, frames: 2, renderFps: 30, etaSeconds: 1 };
+    expect(await dispatch('exportWorker.progress', { id, progress })).toEqual({
+      ok: true,
+      value: { cancelled: false },
+    });
+    const head = new Uint8Array([1, 2, 3]).buffer;
+    expect(await dispatch('exportWorker.writeFile', { id, position: 0, data: head })).toEqual({
+      ok: true,
+      value: null,
+    });
+    await dispatch('exportWorker.writeFile', { id, position: 3, data: new Uint8Array([4]) });
+    const finished = await dispatch('exportWorker.finish', { id });
+    expect(finished).toMatchObject({ ok: true, value: { state: 'done', bytes: 4 } });
+
+    expect(await dispatch('export.showFile', { id })).toEqual({ ok: true, value: null });
+    expect(shown).toEqual([
+      path.join(root, 'videos', (await readdir(path.join(root, 'videos')))[0]!),
+    ]);
+    expect(await dispatch('export.remove', { ids: [id] })).toEqual({
+      ok: true,
+      value: { items: [], paused: false },
+    });
+    expect(changes.length).toBeGreaterThan(3);
+  });
+
+  it('answer NOT_FOUND for an unknown job and a video that is gone', async () => {
+    const { dispatch } = await setup();
+    expect(await dispatch('export.cancel', { id: 'nope' })).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND' },
+    });
+    const queued = await dispatch('export.enqueue', { job: sampleExportJob() });
+    const id = (queued as { value: { id: string } }).value.id;
+    expect(await dispatch('export.showFile', { id })).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND', message: 'The video is no longer there.' },
+    });
+    expect(shown).toEqual([]);
+  });
+
+  it('pause, move, cancel and fail through the queue', async () => {
+    const { dispatch } = await setup();
+    await dispatch('export.setPaused', { paused: true });
+    const a = await dispatch('export.enqueue', { job: sampleExportJob() });
+    const b = await dispatch('export.enqueue', { job: sampleExportJob() });
+    const idA = (a as { value: { id: string } }).value.id;
+    const idB = (b as { value: { id: string } }).value.id;
+    expect(await dispatch('exportWorker.next', {})).toEqual({ ok: true, value: null });
+    const moved = await dispatch('export.move', { id: idB, index: 0 });
+    expect((moved as { value: ExportQueueState }).value.items.map((item) => item.id)).toEqual([
+      idB,
+      idA,
+    ]);
+    await dispatch('export.setPaused', { paused: false });
+    expect(await dispatch('exportWorker.next', {})).toMatchObject({ value: { id: idB } });
+    await dispatch('export.cancel', { id: idB });
+    await dispatch('exportWorker.fail', { id: idB, message: 'Cancelled.' });
+    const state = await dispatch('export.queue', {});
+    expect((state as { value: ExportQueueState }).value.items.map((item) => item.state)).toEqual([
+      'cancelled',
+      'queued',
+    ]);
+  });
+
+  it('measure and clear storage', async () => {
+    const { dispatch, storage } = await setup();
+    expect(await dispatch('storage.usage', {})).toMatchObject({ ok: true, value: { songs: 1 } });
+    expect(await dispatch('storage.clear', { kind: 'apiCache' })).toMatchObject({
+      ok: true,
+      value: { apiCache: 0 },
+    });
+    expect(storage.clear).toHaveBeenCalledWith('apiCache');
+  });
+});
