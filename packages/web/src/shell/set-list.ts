@@ -141,7 +141,6 @@ export class SetList {
         ]),
       ],
     );
-    element.title = `${set.info.artist} - ${set.info.title} (${set.info.creator})`;
     element.addEventListener('click', () => options.onSelect(set.id));
     element.addEventListener('dblclick', () => options.onPlay(set.id));
     return element;
@@ -149,6 +148,15 @@ export class SetList {
 
   private update(element: HTMLElement, match: SetMatch): void {
     const { set, matches } = match;
+    // A relist may bring new details for a set that stays in view (its key is its id).
+    element.querySelector('.library-set__title')!.textContent = set.info.title;
+    element.querySelector('.library-set__artist')!.textContent = set.info.artist;
+    element.title = `${set.info.artist} - ${set.info.title} (${set.info.creator})`;
+    const url = setBackgroundUrl(set) ?? '';
+    if (element.dataset.thumbUrl !== url) {
+      if (element.dataset.thumbUrl !== undefined) this.forgetThumbnail(element);
+      element.dataset.thumbUrl = url;
+    }
     element.setAttribute('aria-selected', String(this.selection?.setId === set.id));
     const meta = element.querySelector<HTMLElement>('.library-set__meta')!;
     const shown = this.filtered ? matches : set.difficulties;
@@ -165,6 +173,17 @@ export class SetList {
       el('span', { class: 'library-set__sources' }, itemBadges(set.info)),
     ];
     meta.replaceChildren(...parts.filter((part) => part !== null));
+  }
+
+  /** Drops an item's thumbnail (its set's background changed), so that it loads again. */
+  private forgetThumbnail(element: HTMLElement): void {
+    this.loads.get(element)?.abort();
+    this.loads.delete(element);
+    delete element.dataset.thumb;
+    delete element.dataset.thumbLoading;
+    const canvas = element.querySelector('canvas');
+    canvas?.classList.remove('is-in', 'is-fading');
+    if (canvas !== null) canvas.width = 0;
   }
 
   private afterRender(): void {

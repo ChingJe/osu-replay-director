@@ -209,6 +209,46 @@ describe('replays', () => {
     ).toEqual(['AP: approximate']);
   });
 
+  it('fills in a listed replay once its beatmap is imported', async () => {
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    const laterText = OSU_TEXT.replace(/^Title:.*$/m, 'Title:Later Song');
+    const picked = path.join(launched.tempDir, 'picked-later');
+    await mkdir(picked, { recursive: true });
+    const replay = path.join(picked, 'Later Player - Later Song.osr');
+    const set = path.join(picked, 'Synthetic Artist - Later Song.osz');
+    await writeFile(replay, syntheticReplayFile(laterText));
+    await writeFile(
+      set,
+      makeZip([
+        { name: 'Synthetic Artist - Later Song (Test Mapper) [Auto Test].osu', data: laterText },
+        { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+      ]),
+    );
+    const importFiles = (paths: string[]) =>
+      page.evaluate((list) => window.ord!.invoke('library.import', { paths: list }), paths);
+    expect((await importFiles([replay])).ok).toBe(true);
+    await page.click('[data-tab="replays"]');
+    await page.waitForSelector('#replay-table[data-count="6"]');
+    // The replay's row, marked to tell whether the same element is filled in again.
+    const row = `#replay-table [data-beatmap-md5="${syntheticBeatmapMd5(laterText)}"]`;
+    await page.$eval(row, (item) => {
+      (item as HTMLElement).dataset.marked = '';
+    });
+    expect(await page.textContent(row)).toContain('(Unknown beatmap)');
+    expect((await importFiles([set])).ok).toBe(true);
+    await page.waitForFunction(
+      (selector) => document.querySelector(selector)?.textContent?.includes('Later Song'),
+      row,
+    );
+    expect(await page.$(`${row}[data-marked]`)).not.toBeNull();
+    expect(await page.$(`${row}[data-unknown]`)).toBeNull();
+    // Played as it is listed now.
+    await page.dblclick(row);
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    expect(await page.textContent('.playback-title')).toContain('Later Song');
+  });
+
   it('goes back to the library and logged no console errors', async () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');

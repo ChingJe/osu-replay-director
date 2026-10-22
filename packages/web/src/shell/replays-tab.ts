@@ -67,6 +67,8 @@ export class ReplaysTab {
   private sort: ReplaySort | null = null;
   private results: ReplayResults | null = null;
   private withPp = false;
+  /** The replay each rendered row shows; a relist brings new ones to fill the rows with. */
+  private readonly shown = new WeakMap<HTMLElement, IndexedReplay>();
 
   constructor(options: ReplaysTabOptions) {
     this.options = options;
@@ -83,9 +85,11 @@ export class ReplaysTab {
     this.list = new VirtualList<IndexedReplay>({
       element: this.body,
       key: (replay) => replay.id,
-      create: (replay) => this.row(replay),
-      update: (row, replay) =>
-        row.setAttribute('aria-selected', String(replay.id === this.selected)),
+      create: () => this.row(),
+      update: (row, replay) => {
+        if (this.shown.get(row) !== replay) this.fill(row, replay);
+        row.setAttribute('aria-selected', String(replay.id === this.selected));
+      },
       onScroll: (scrollTop) => options.onScroll(scrollTop),
     });
   }
@@ -169,7 +173,22 @@ export class ReplaysTab {
     );
   }
 
-  private row(replay: IndexedReplay): HTMLElement {
+  /** An empty row; `fill` gives it its replay, again whenever the library is listed anew. */
+  private row(): HTMLElement {
+    const row = el('div', { class: 'replay-table__row', attrs: { role: 'row' } });
+    row.addEventListener('click', () => {
+      const replay = this.shown.get(row);
+      if (replay !== undefined) this.options.onSelect(replay.id);
+    });
+    row.addEventListener('dblclick', () => {
+      const replay = this.shown.get(row);
+      if (replay !== undefined && replay.difficulty !== null) this.options.onPlay(replay);
+    });
+    return row;
+  }
+
+  private fill(row: HTMLElement, replay: IndexedReplay): void {
+    this.shown.set(row, replay);
     const { info } = replay;
     const difficulty = replay.difficulty;
     const set = difficulty?.setId;
@@ -183,48 +202,34 @@ export class ReplaysTab {
             el('span', { class: 'replay-table__title', text: difficulty.info.title }),
             el('i', { text: ` [${difficulty.info.version}]` }),
           ]);
-    const row = el(
-      'div',
-      {
-        class: 'replay-table__row',
-        attrs: {
-          role: 'row',
-          'data-replay': replay.id,
-          'data-beatmap-md5': info.beatmapMd5 ?? '',
-          'aria-selected': 'false',
-          ...(set === undefined ? { 'data-unknown': '' } : {}),
-        },
-      },
-      [
-        el('span', { class: 'c-grade' }, [gradeBadge(replay.grade)]),
-        el('span', { class: 'c-player', text: playerLabel(info) }),
-        beatmap,
-        el('span', { class: 'c-stars' }, [
-          difficulty === null ? UNKNOWN : starBadge(replay.starRating),
-        ]),
-        el('span', { class: 'c-mods' }, [modBadges(info.mods)]),
-        el('span', { class: 'c-acc r', text: formatAccuracy(replay.accuracy) }),
-        el('span', { class: 'c-combo r', text: `${info.maxCombo.toLocaleString('en-US')}x` }),
-        el('span', {
-          class: `c-miss r${info.counts.miss > 0 ? ' bad' : ''}`,
-          text: String(info.counts.miss),
-        }),
-        this.withPp ? el('span', { class: 'c-pp r', text: formatPp(replay.pp) }) : null,
-        el('span', { class: 'c-date', text: formatReplayDate(info.timestamp) }),
-        el('span', { class: 'c-source' }, itemBadges(info)),
-        el('span', { class: 'corners', attrs: { 'aria-hidden': 'true' } }, [
-          el('i'),
-          el('i'),
-          el('i'),
-          el('i'),
-        ]),
-      ],
+    row.dataset.replay = replay.id;
+    row.dataset.beatmapMd5 = info.beatmapMd5 ?? '';
+    if (set === undefined) row.dataset.unknown = '';
+    else delete row.dataset.unknown;
+    row.replaceChildren(
+      el('span', { class: 'c-grade' }, [gradeBadge(replay.grade)]),
+      el('span', { class: 'c-player', text: playerLabel(info) }),
+      beatmap,
+      el('span', { class: 'c-stars' }, [
+        difficulty === null ? UNKNOWN : starBadge(replay.starRating),
+      ]),
+      el('span', { class: 'c-mods' }, [modBadges(info.mods)]),
+      el('span', { class: 'c-acc r', text: formatAccuracy(replay.accuracy) }),
+      el('span', { class: 'c-combo r', text: `${info.maxCombo.toLocaleString('en-US')}x` }),
+      el('span', {
+        class: `c-miss r${info.counts.miss > 0 ? ' bad' : ''}`,
+        text: String(info.counts.miss),
+      }),
+      ...(this.withPp ? [el('span', { class: 'c-pp r', text: formatPp(replay.pp) })] : []),
+      el('span', { class: 'c-date', text: formatReplayDate(info.timestamp) }),
+      el('span', { class: 'c-source' }, itemBadges(info)),
+      el('span', { class: 'corners', attrs: { 'aria-hidden': 'true' } }, [
+        el('i'),
+        el('i'),
+        el('i'),
+        el('i'),
+      ]),
     );
-    row.addEventListener('click', () => this.options.onSelect(replay.id));
-    row.addEventListener('dblclick', () => {
-      if (replay.difficulty !== null) this.options.onPlay(replay);
-    });
-    return row;
   }
 
   private renderPanel(): void {
