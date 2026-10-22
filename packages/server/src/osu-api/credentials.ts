@@ -6,7 +6,12 @@
  * `basic_text` fallback on Linux), nothing is stored and the API cannot be set up.
  */
 
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
 import type { OsuApiCredentials } from '@ord/core';
+import { writeFileAtomic } from '../atomic-write.ts';
+import { OrdError } from '../errors.ts';
+import { isRecord } from '../json-guards.ts';
 
 /** Stored credentials; `load` resolves null when there are none (or they cannot be decrypted). */
 export interface CredentialStore {
@@ -49,18 +54,42 @@ export class EncryptedFileCredentialStore implements CredentialStore {
     this.keychainName = options.encryption.keychainName;
   }
 
-  load(): Promise<OsuApiCredentials | null> {
-    void this.file;
-    void this.encryption;
-    return Promise.reject(new Error('not implemented'));
+  async load(): Promise<OsuApiCredentials | null> {
+    if (!this.available) return null;
+    try {
+      const parsed: unknown = JSON.parse(await readFile(this.file, 'utf-8'));
+      if (!isRecord(parsed) || parsed.version !== FILE_VERSION) return null;
+      const { clientId, secret } = parsed;
+      if (!Number.isSafeInteger(clientId) || (clientId as number) < 1) return null;
+      if (typeof secret !== 'string' || secret.length === 0) return null;
+      const clientSecret = this.encryption.decrypt(Buffer.from(secret, 'base64'));
+      if (clientSecret.length === 0) return null;
+      return { clientId: clientId as number, clientSecret };
+    } catch {
+      // Missing, damaged, or encrypted by another user, machine or keychain.
+      return null;
+    }
   }
 
-  save(credentials: OsuApiCredentials): Promise<void> {
-    void credentials;
-    return Promise.reject(new Error('not implemented'));
+  async save(credentials: OsuApiCredentials): Promise<void> {
+    if (!this.available) {
+      throw new OrdError(
+        'KEYCHAIN_UNAVAILABLE',
+        'This system offers no keychain to keep the osu! API secret in.',
+      );
+    }
+    const secret = this.encryption.encrypt(credentials.clientSecret).toString('base64');
+    await mkdir(path.dirname(this.file), { recursive: true });
+    await writeFileAtomic(
+      this.file,
+      JSON.stringify({ version: FILE_VERSION, clientId: credentials.clientId, secret }),
+    );
   }
 
-  clear(): Promise<void> {
-    return Promise.reject(new Error('not implemented'));
+  async clear(): Promise<void> {
+    await rm(this.file, { force: true });
   }
 }
+
+/** The version of the credentials file. */
+const FILE_VERSION = 1;
