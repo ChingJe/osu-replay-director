@@ -1,8 +1,9 @@
 /**
  * The playback screen: a difficulty played by Auto or by a replay, with a
  * top bar (back to the library, the title, notes on the judgement; for Auto,
- * its cursor and options) above the picture and the player's control bar
- * below it. The natural cursor's options open in a panel beside them.
+ * its mods, cursor and options; the skin) above the picture and the player's
+ * control bar below it. The natural cursor's options open in a panel beside
+ * them.
  */
 
 import type { GameEvent, ReplayInfo } from '@ord/core';
@@ -20,11 +21,12 @@ import { setToastSlot, showToast } from '../ui/toast.ts';
 import { AutoGenerator } from './auto-generator.ts';
 import { AutoOptions } from './auto-options.ts';
 import { contextRecovery } from './context-recovery.ts';
-import { playerKey } from './controls.ts';
+import { clampToTimeline, playerKey } from './controls.ts';
 import { PlayLoadError } from './load.ts';
 import type { PlayTarget } from './load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
+import { SkinMenu } from './skin-menu.ts';
 import { createPlaybackRenderer, setUpPlayback } from './playback-setup.ts';
 import type { PlaybackSetup, RendererSettings } from './playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
@@ -53,8 +55,22 @@ export interface PlaybackOptions {
   onVolumeChange(volume: VolumeSettings): void;
   /** Auto's settings were changed in the player (to remember them). */
   onAutoChange(settings: AutoSettings): void;
+  /** Another skin was chosen in the player (to remember it); the playback reloads with it. */
+  onSkinChange(skinId: string): void;
   onExit(): void;
 }
+
+/** Where a playback reloaded with another skin goes on from: as the one before was. */
+interface Resume {
+  /** The time it was at; null when it had not loaded yet. */
+  readonly time: number | null;
+  readonly playing: boolean;
+  readonly speed: number;
+  readonly hudHidden: boolean;
+}
+
+/** Takes a mounted playback down; `keepFullscreen` when another one takes its place. */
+type Unmount = (keepFullscreen?: boolean) => void;
 
 /**
  * A loaded playback, without its session and renderer: the controller owns those (it replaces
@@ -82,8 +98,40 @@ function loadErrorMessage(error: unknown): string {
   return 'The playback could not be started.';
 }
 
-/** Mounts the playback screen into `root`; returns the function that takes it down again. */
+/**
+ * Mounts the playback screen into `root`; returns the function that takes it down again. A
+ * change of skin in the player mounts it again with the new skin, where it was.
+ */
 export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () => void {
+  /** The options with the changes made in the player so far, for the next mount. */
+  let latest = options;
+  const tracked = (): PlaybackOptions => ({
+    ...latest,
+    onVolumeChange(volume) {
+      latest = { ...latest, volume };
+      options.onVolumeChange(volume);
+    },
+    onAutoChange(auto) {
+      latest = { ...latest, auto };
+      options.onAutoChange(auto);
+    },
+  });
+  const reload = (skinId: string, resume: Resume): void => {
+    options.onSkinChange(skinId);
+    unmount(true);
+    latest = { ...latest, target: { ...latest.target, skinId } };
+    unmount = mountOnce(root, tracked(), resume, reload);
+  };
+  let unmount = mountOnce(root, tracked(), null, reload);
+  return () => unmount();
+}
+
+function mountOnce(
+  root: HTMLElement,
+  options: PlaybackOptions,
+  resume: Resume | null,
+  reload: (skinId: string, resume: Resume) => void,
+): Unmount {
   const { output, master } = options;
   const audio = output.context;
   const lifetime = new AbortController();
@@ -106,6 +154,26 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     toggleFullscreen: () => toggleFullscreen(),
   });
   const wake = (): void => controller.wake();
+  if (resume) {
+    controller.setSpeed(resume.speed);
+    if (resume.hudHidden) controller.toggleHud();
+  }
+  const skinMenu = new SkinMenu({
+    skinId: options.target.skinId,
+    onChange(skinId) {
+      const session = controller.current?.session;
+      reload(skinId, {
+        time: session?.time ?? null,
+        playing: session?.playing ?? false,
+        speed: controller.speed,
+        hudHidden: controller.hudHidden,
+      });
+    },
+    onError(error) {
+      console.error(error);
+      showToast(describeError(error), 'error');
+    },
+  });
 
   const stage = el('div', { class: 'playback-stage' });
   const back = el(
@@ -121,7 +189,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   const status = el('div', { class: 'playback-status', text: 'Loading…' });
   // Toasts go in the top bar so that they never cover the output frame.
   const toastSlot = el('div', { class: 'toast-slot' });
-  const top = el('div', { class: 'playback-top' }, [back, title, toastSlot]);
+  const top = el('div', { class: 'playback-top' }, [back, title, toastSlot, skinMenu.element]);
   const bottom = el('div', { class: 'playback-bottom' });
   const screen = el('div', { class: 'playback', attrs: { 'data-state': 'loading' } }, [
     top,
@@ -364,7 +432,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       bottom.replaceChildren(result.panel.element);
       result.panel.setFullscreen(document.fullscreenElement !== null);
       if (result.auto) {
-        top.append(...result.auto.options.controls);
+        skinMenu.element.before(...result.auto.options.controls);
         screen.append(result.auto.options.host);
       }
       status.hidden = true;
@@ -380,7 +448,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
         () => ({ master: master.gain.value, music: music.volume, effects: result.bank.volume }),
         lifetime.signal,
       );
-      setup.session.start(result.range.start);
+      const from = resume?.time ?? null;
+      if (from === null) setup.session.start(result.range.start);
+      else if (resume?.playing) setup.session.start(clampToTimeline(from, result.range));
+      else setup.session.prepare(clampToTimeline(from, result.range));
     },
     (error: unknown) => {
       if (!disposed) fail(error);
@@ -388,7 +459,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   );
   controller.start();
 
-  function dispose(): void {
+  function dispose(keepFullscreen = false): void {
     if (disposed) return;
     disposed = true;
     const live = controller.current;
@@ -396,8 +467,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     lifetime.abort();
     resizeObserver.disconnect();
     setToastSlot(null);
+    skinMenu.dispose();
     // The library is not shown in fullscreen.
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    if (!keepFullscreen && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
     if (loaded && live) release(loaded, live);
     loaded = null;
     music.dispose();

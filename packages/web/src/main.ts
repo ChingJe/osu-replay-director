@@ -102,6 +102,10 @@ function showPlayback(
       prefs = { ...prefs, volume };
       savePrefs(prefs);
     },
+    onSkinChange(skinId) {
+      prefs = { ...prefs, skinId };
+      savePrefs(prefs);
+    },
     onExit: showLibrary,
   });
 }
