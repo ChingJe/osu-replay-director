@@ -458,7 +458,10 @@ export class DetailPanel {
         this.fillStats(difficulty, this.loaded.stats);
         if (this.tab === 'auto') this.render(false);
       },
-      () => {},
+      () => {
+        // Stopped (the library is moving): the next render loads it again.
+        if (this.loaded?.key === key) this.loaded = null;
+      },
     );
   }
 

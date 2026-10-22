@@ -25,7 +25,7 @@ export class DifficultyLoader {
     if (known !== undefined) return known;
     const signal = this.controller.signal;
     const loading = this.read(setId, filename, signal).catch((error: unknown) => {
-      this.parsed.set(key, Promise.resolve(null));
+      // Stopped: the cache was cleared meanwhile, and the next load reads the file again.
       if (signal.aborted) throw error;
       console.error(error);
       return null;
