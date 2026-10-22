@@ -64,7 +64,7 @@ import { describeError, importSummary, performanceText } from './messages.ts';
 import { onboarding } from './onboarding.ts';
 import { PreviewPlayer } from './preview-audio.ts';
 import { ReplaysTab } from './replays-tab.ts';
-import { SetList, setBackgroundUrl } from './set-list.ts';
+import { SetList, difficultyBackgroundUrl } from './set-list.ts';
 import { showsOnboarding } from './source-model.ts';
 import { SourcesBar } from './sources-bar.ts';
 
@@ -518,17 +518,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     const match =
       difficulty === null ? null : (beatmaps.sets[setIndexOf(beatmaps, difficulty.setId)] ?? null);
     detail.show(match, difficulty, beatmaps.filtered);
-    const background = difficulty?.info.background ?? null;
     const url =
       state.tab === 'replays'
         ? replayBackground()
-        : difficulty === null
+        : difficulty === null || match === null
           ? null
-          : background !== null
-            ? backgroundUrl(difficulty)
-            : match === null
-              ? null
-              : setBackgroundUrl(match.set);
+          : difficultyBackgroundUrl(match.set, difficulty);
     backdrop.setImage(url);
     const audio = difficulty?.info.audio ?? null;
     preview.follow(

@@ -33,6 +33,7 @@ import { formatLength } from './library-model.ts';
 import type { Selection } from './library-state.ts';
 import { replayRows } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
+import { difficultyBackgroundUrl } from './set-list.ts';
 import type { PreviewPlayer } from './preview-audio.ts';
 import { itemBadges } from './source-badges.ts';
 
@@ -133,9 +134,9 @@ export class DetailPanel {
 
   private top(match: SetMatch, difficulty: IndexedDifficulty, fresh: boolean): HTMLElement {
     const { set } = match;
-    const background = difficulty.info.background;
+    const background = difficultyBackgroundUrl(set, difficulty);
     const art = el('div', { class: 'detail__art' });
-    if (background !== null) art.append(this.headerImage(beatmapSetFileUrl(set.id, background)));
+    if (background !== null) art.append(this.headerImage(background));
     const count = this.filtered
       ? `${match.matches.length} of ${set.difficulties.length} difficulties`
       : `${set.difficulties.length} ${set.difficulties.length === 1 ? 'difficulty' : 'difficulties'}`;

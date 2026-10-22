@@ -11,7 +11,7 @@
 
 import { el } from '../dom.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
-import type { IndexedSet } from '../library/library-index.ts';
+import type { IndexedDifficulty, IndexedSet } from '../library/library-index.ts';
 import type { SetMatch } from '../library/query.ts';
 import { arcOffset } from './list-layout.ts';
 import { difficultyDots, replayCount } from './library-parts.ts';
@@ -24,6 +24,15 @@ import { VirtualList } from './virtual-list-view.ts';
 export function setBackgroundUrl(set: IndexedSet): string | null {
   const background = set.difficulties.find((difficulty) => difficulty.info.background !== null);
   return background ? beatmapSetFileUrl(set.id, background.info.background!) : null;
+}
+
+/** The background shown for a difficulty: its own, else its set's (see `setBackgroundUrl`). */
+export function difficultyBackgroundUrl(
+  set: IndexedSet,
+  difficulty: IndexedDifficulty,
+): string | null {
+  const own = difficulty.info.background;
+  return own === null ? setBackgroundUrl(set) : beatmapSetFileUrl(set.id, own);
 }
 
 export interface SetListOptions {
