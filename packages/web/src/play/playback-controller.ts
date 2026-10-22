@@ -1,0 +1,311 @@
+/**
+ * What the player does, apart from its DOM: the commands of the control bar and the keyboard
+ * (play and pause, jumps and frame steps, speed, the HUD), dragging the timeline, swapping in a
+ * new session when Auto is generated again, and the frame loop that advances the session and
+ * stops drawing once a paused picture has settled. The playback screen (`playback-view.ts`)
+ * builds the page, hands the controller the loaded playback and forwards input to it.
+ */
+
+import type { GameFrame } from '@ord/core';
+import { clampToTimeline, stepTarget } from './controls.ts';
+import type { PlayerAction, TimelineRange } from './controls.ts';
+import type { PlayerPanel } from './player-panel.ts';
+import type { PlaybackSession, SessionRenderer } from './session.ts';
+import type { AutoGenerations } from './test-hook.ts';
+
+/**
+ * While paused, drawing stops this long (real ms) after the last thing that
+ * could change the picture: by then the only animations that run in real
+ * time while paused, the cursor's trail fading (at most 500 ms) and its
+ * press animation, have settled.
+ */
+export const IDLE_AFTER_MS = 1000;
+
+/** What the controller uses of a session. */
+export type ControlledSession = Pick<
+  PlaybackSession,
+  | 'playing'
+  | 'status'
+  | 'time'
+  | 'pause'
+  | 'start'
+  | 'begin'
+  | 'resume'
+  | 'moveTo'
+  | 'prepare'
+  | 'update'
+  | 'stop'
+  | 'setPlaybackSpeed'
+  | 'setRenderer'
+>;
+
+/** What the controller uses of a renderer. */
+export type ControlledRenderer = SessionRenderer & { setHudShown(shown: boolean): void };
+
+/**
+ * A loaded playback, as the controller drives it. The controller owns it: its session is
+ * replaced when Auto is generated again, its renderer when the WebGL context is restored.
+ */
+export interface ControlledPlayback<S extends ControlledSession, R extends ControlledRenderer> {
+  readonly session: S;
+  readonly renderer: R;
+  readonly range: TimelineRange;
+  readonly panel: Pick<PlayerPanel, 'setSpeed' | 'setHudHidden' | 'update'>;
+  /** A new session of the same playback that plays Auto's `frames`. */
+  autoSession(frames: GameFrame[]): S;
+}
+
+/** Schedules the frame loop; the browser's animation frames by default. */
+export interface FrameScheduler {
+  request(callback: () => void): number;
+  cancel(handle: number): void;
+  /** Real time in ms. */
+  now(): number;
+}
+
+const ANIMATION_FRAMES: FrameScheduler = {
+  request: (callback) => requestAnimationFrame(callback),
+  cancel: (handle) => cancelAnimationFrame(handle),
+  now: () => performance.now(),
+};
+
+export interface PlaybackControllerConfig {
+  /** Read on frames that draw nothing, so that the clock's estimate keeps improving. */
+  readonly music: { currentTime(): unknown };
+  /** Tells the user something (a toast). */
+  toast(message: string): void;
+  /** Leaves the playback (Esc). */
+  exit(): void;
+  readonly scheduler?: FrameScheduler;
+}
+
+/** The playback the controller drives, which only it changes. */
+type OwnedPlayback<S extends ControlledSession, R extends ControlledRenderer> = {
+  -readonly [K in keyof ControlledPlayback<S, R>]: ControlledPlayback<S, R>[K];
+};
+
+export class PlaybackController<
+  S extends ControlledSession = ControlledSession,
+  R extends ControlledRenderer = ControlledRenderer,
+> {
+  /** How often Auto was generated again, and its latest frames (for the tests). */
+  readonly autoGenerations: AutoGenerations = { count: 0, frames: [] };
+  private readonly config: PlaybackControllerConfig;
+  private readonly scheduler: FrameScheduler;
+  private playback: OwnedPlayback<S, R> | null = null;
+  private speedValue = 1;
+  private hudHiddenValue = false;
+  /** A drag of the timeline: the time to move to on the next frame, and whether it was playing. */
+  private pendingScrub: number | null = null;
+  private resumeAfterScrub = false;
+  /** Real time of the last input, resize, new renderer or stop of the clock: see `IDLE_AFTER_MS`. */
+  private lastActivity: number;
+  private wasPlaying = false;
+  private animationFrame = 0;
+  private running = false;
+
+  constructor(config: PlaybackControllerConfig) {
+    this.config = config;
+    this.scheduler = config.scheduler ?? ANIMATION_FRAMES;
+    this.lastActivity = this.scheduler.now();
+  }
+
+  get speed(): number {
+    return this.speedValue;
+  }
+
+  get hudHidden(): boolean {
+    return this.hudHiddenValue;
+  }
+
+  /** The playback being driven, once loaded: its current session and renderer. */
+  get current(): ControlledPlayback<S, R> | null {
+    return this.playback;
+  }
+
+  get playing(): boolean {
+    return this.playback?.session.playing ?? false;
+  }
+
+  /** Starts driving `playback` (loaded); from now on `current` is the one to read. */
+  attach(playback: ControlledPlayback<S, R>): void {
+    this.playback = { ...playback };
+  }
+
+  /** Starts the frame loop. */
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.animationFrame = this.scheduler.request(() => this.frame());
+  }
+
+  /** Stops the frame loop and lets the playback go (the owner releases it). */
+  dispose(): void {
+    this.running = false;
+    this.scheduler.cancel(this.animationFrame);
+    this.playback = null;
+  }
+
+  /** Something may have changed the picture: draw again for a while, even when paused. */
+  wake(): void {
+    this.lastActivity = this.scheduler.now();
+  }
+
+  // ---- Commands ------------------------------------------------------------
+
+  run(action: PlayerAction): void {
+    switch (action.type) {
+      case 'playPause':
+        this.playPause();
+        return;
+      case 'jump':
+      case 'frame':
+        this.step(action);
+        return;
+      case 'speed':
+        this.setSpeed(action.speed);
+        this.config.toast(`Speed ${action.speed}×`);
+        return;
+      case 'toggleHud':
+        this.toggleHud();
+        return;
+      case 'back':
+        this.config.exit();
+        return;
+    }
+  }
+
+  playPause(): void {
+    const playback = this.playback;
+    if (!playback) return;
+    const { session, range } = playback;
+    if (session.playing) {
+      session.pause();
+      return;
+    }
+    // At the end, play starts over.
+    if (session.time >= range.end - 1) {
+      session.start(range.start);
+      return;
+    }
+    if (session.status === 'idle') session.begin();
+    else session.resume();
+  }
+
+  /** Pauses the clock (a completed playback's music too). */
+  pause(): void {
+    this.playback?.session.pause();
+  }
+
+  /** Draws with `renderer` from now on (the WebGL context was restored). */
+  replaceRenderer(renderer: R): void {
+    const playback = this.playback;
+    if (!playback) return;
+    this.wake();
+    playback.renderer = renderer;
+    playback.session.setRenderer(renderer);
+  }
+
+  step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void {
+    const playback = this.playback;
+    if (!playback) return;
+    if (action.type === 'frame' && this.playing) {
+      this.config.toast('Pause first to step frames.');
+      return;
+    }
+    const { session, range } = playback;
+    session.moveTo(stepTarget(session.time, action, range));
+  }
+
+  setSpeed(speed: number): void {
+    this.speedValue = speed;
+    this.playback?.session.setPlaybackSpeed(speed);
+    this.playback?.panel.setSpeed(speed);
+  }
+
+  toggleHud(): void {
+    this.hudHiddenValue = !this.hudHiddenValue;
+    this.playback?.renderer.setHudShown(!this.hudHiddenValue);
+    this.playback?.panel.setHudHidden(this.hudHiddenValue);
+  }
+
+  // ---- Dragging the timeline -------------------------------------------------
+
+  scrubStart(): void {
+    this.resumeAfterScrub = this.playing;
+    if (this.resumeAfterScrub) this.playback?.session.pause();
+  }
+
+  /** Moves to `time` on the next frame (a drag moves faster than frames are drawn). */
+  scrub(time: number): void {
+    this.pendingScrub = time;
+  }
+
+  scrubEnd(): void {
+    const playback = this.playback;
+    if (!playback) return;
+    if (this.pendingScrub !== null) {
+      playback.session.prepare(this.pendingScrub);
+      this.pendingScrub = null;
+    }
+    if (this.resumeAfterScrub) playback.session.begin();
+    this.resumeAfterScrub = false;
+  }
+
+  // ---- Auto ------------------------------------------------------------------
+
+  /**
+   * Plays Auto's new `frames` from where the playback is, as it was (running
+   * or not): a fresh session of the same playback.
+   */
+  playAutoFrames(frames: GameFrame[]): void {
+    const playback = this.playback;
+    if (!playback) return;
+    const old = playback.session;
+    const time = old.time;
+    const wasPlaying = old.playing;
+    old.stop();
+    const session = playback.autoSession(frames);
+    session.setRenderer(playback.renderer);
+    session.setPlaybackSpeed(this.speedValue);
+    playback.session = session;
+    session.prepare(clampToTimeline(time, playback.range));
+    if (wasPlaying) session.begin();
+    this.autoGenerations.count++;
+    this.autoGenerations.frames = frames;
+    this.wake();
+  }
+
+  // ---- Frames ----------------------------------------------------------------
+
+  private frame(): void {
+    if (!this.running) return;
+    this.animationFrame = this.scheduler.request(() => this.frame());
+    const playback = this.playback;
+    if (!playback) {
+      this.config.music.currentTime();
+      return;
+    }
+    const { session, range, panel } = playback;
+    const nowPlaying = session.playing;
+    if (this.wasPlaying && !nowPlaying) this.wake();
+    this.wasPlaying = nowPlaying;
+    // Paused and settled: the picture would be the same, so nothing is drawn.
+    if (
+      !nowPlaying &&
+      this.pendingScrub === null &&
+      this.scheduler.now() - this.lastActivity > IDLE_AFTER_MS
+    ) {
+      this.config.music.currentTime();
+      return;
+    }
+    if (this.pendingScrub !== null) {
+      session.prepare(this.pendingScrub);
+      this.pendingScrub = null;
+    }
+    session.update();
+    // The end of the timeline: everything is judged and has faded out.
+    if (session.playing && session.time >= range.end) session.pause();
+    panel.update(clampToTimeline(session.time, range), session.playing);
+  }
+}

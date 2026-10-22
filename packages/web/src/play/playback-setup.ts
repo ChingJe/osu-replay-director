@@ -38,14 +38,6 @@ const AUTO_RULES: RuleSet = createRules({ client: 'stable' });
 /** Background dim of the playback, 0–1. */
 const BACKGROUND_DIM = 0.7;
 
-/**
- * Applies the "hide UI" toggle: it hides the whole HUD; the judgements and
- * the cursor stay.
- */
-export function showHud(renderer: GameRenderer, shown: boolean): void {
-  renderer.setHudShown(shown);
-}
-
 /** How a playback's renderer is made. */
 export interface RendererSettings {
   /** The element the renderer's canvas goes into. */
@@ -76,7 +68,8 @@ export async function createPlaybackRenderer(
       hideHit300: !settings.showHit300,
     },
   });
-  showHud(renderer, !settings.hudHidden());
+  // The "hide UI" toggle hides the whole HUD; the judgements and the cursor stay.
+  renderer.setHudShown(!settings.hudHidden());
   return renderer;
 }
 

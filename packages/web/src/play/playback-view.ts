@@ -5,39 +5,30 @@
  * below it. The natural cursor's options open in a panel beside them.
  */
 
-import type { GameFrame, ReplayInfo } from '@ord/core';
+import type { ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import { el } from '../dom.ts';
 import { IpcCallError } from '../library/ipc.ts';
+import type { AutoSettings } from '../prefs.ts';
 import { describeError } from '../shell/messages.ts';
 import { playerLabel, shownMods } from '../shell/replay-model.ts';
 import { icon } from '../ui/icons.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
 import { AutoGenerator } from './auto-generator.ts';
-import type { AutoSettings } from '../prefs.ts';
 import { AutoOptions } from './auto-options.ts';
 import { contextRecovery } from './context-recovery.ts';
-import { clampToTimeline, playerKey, stepTarget } from './controls.ts';
-import type { PlayerAction } from './controls.ts';
+import { playerKey } from './controls.ts';
 import { PlayLoadError } from './load.ts';
 import type { PlayTarget } from './load.ts';
 import { PlayerPanel } from './player-panel.ts';
-import { createPlaybackRenderer, setUpPlayback, showHud } from './playback-setup.ts';
+import { PlaybackController } from './playback-controller.ts';
+import { createPlaybackRenderer, setUpPlayback } from './playback-setup.ts';
 import type { PlaybackSetup, RendererSettings } from './playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
-import type { AutoGenerations } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
 
 /** Bins of the timeline's density graph. */
 const DENSITY_BINS = 160;
-
-/**
- * While paused, drawing stops this long (real ms) after the last thing that
- * could change the picture: by then the only animations that run in real
- * time while paused, the cursor's trail fading (at most 500 ms) and its
- * press animation, have settled.
- */
-const IDLE_AFTER_MS = 1000;
 
 export interface PlaybackOptions {
   readonly target: PlayTarget;
@@ -57,12 +48,10 @@ export interface PlaybackOptions {
 }
 
 /**
- * A loaded playback; its renderer is replaced when the WebGL context is
- * restored, its session when Auto is generated again.
+ * A loaded playback, without its session and renderer: the controller owns those (it replaces
+ * them), and they are read from its `current`.
  */
-interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session'> {
-  renderer: PlaybackSetup['renderer'];
-  session: PlaybackSetup['session'];
+interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session' | 'autoSession'> {
   readonly panel: PlayerPanel;
   /** Auto's cursor and options; null for a replay. */
   readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
@@ -85,26 +74,15 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   const listen = { signal: lifetime.signal };
   let disposed = false;
   let loaded: Loaded | null = null;
-  let animationFrame = 0;
-  let hudHidden = false;
-  let speed = 1;
-  /** How often Auto was generated again, and its latest frames (for the tests). */
-  const autoGenerations: AutoGenerations = { count: 0, frames: [] };
-  /** A drag of the timeline: the time to move to on the next frame, and whether it was playing. */
-  let pendingScrub: number | null = null;
-  let resumeAfterScrub = false;
-  /**
-   * Real time of the last input, resize, new renderer or stop of the clock:
-   * see `IDLE_AFTER_MS`.
-   */
-  let lastActivity = performance.now();
-  let wasPlaying = false;
-  const wake = (): void => {
-    lastActivity = performance.now();
-  };
   // Created at once: its clock estimate improves with every read, so it has
   // settled by the time the playback starts.
   const music = new MusicPlayer(audio, { destination: master });
+  const controller = new PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>({
+    music,
+    toast: (message) => showToast(message),
+    exit: () => exit(),
+  });
+  const wake = (): void => controller.wake();
 
   const stage = el('div', { class: 'playback-stage' });
   const back = el(
@@ -139,72 +117,6 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     screen.dataset.state = state;
   }
 
-  // ---- Commands ------------------------------------------------------------
-
-  function playing(): boolean {
-    return loaded?.session.playing ?? false;
-  }
-
-  function playPause(): void {
-    if (!loaded) return;
-    const { session, range } = loaded;
-    if (playing()) {
-      session.pause();
-      return;
-    }
-    // At the end, play starts over.
-    if (session.time >= range.end - 1) {
-      session.start(range.start);
-      return;
-    }
-    if (session.status === 'idle') session.begin();
-    else session.resume();
-  }
-
-  function step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void {
-    if (!loaded) return;
-    if (action.type === 'frame' && playing()) {
-      showToast('Pause first to step frames.');
-      return;
-    }
-    const { session, range } = loaded;
-    session.moveTo(stepTarget(session.time, action, range));
-  }
-
-  function setSpeed(next: number): void {
-    speed = next;
-    loaded?.session.setPlaybackSpeed(next);
-    loaded?.panel.setSpeed(next);
-  }
-
-  function toggleHud(): void {
-    hudHidden = !hudHidden;
-    if (loaded) showHud(loaded.renderer, !hudHidden);
-    loaded?.panel.setHudHidden(hudHidden);
-  }
-
-  function run(action: PlayerAction): void {
-    switch (action.type) {
-      case 'playPause':
-        playPause();
-        return;
-      case 'jump':
-      case 'frame':
-        step(action);
-        return;
-      case 'speed':
-        setSpeed(action.speed);
-        showToast(`Speed ${action.speed}×`);
-        return;
-      case 'toggleHud':
-        toggleHud();
-        return;
-      case 'back':
-        exit();
-        return;
-    }
-  }
-
   window.addEventListener(
     'keydown',
     (event) => {
@@ -214,7 +126,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       const action = playerKey(event);
       if (action === null) return;
       event.preventDefault();
-      run(action);
+      controller.run(action);
     },
     listen,
   );
@@ -225,7 +137,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   // The output frame is refitted whenever its area (the window minus the bars) changes size.
   const resizeObserver = new ResizeObserver(() => {
     wake();
-    loaded?.renderer.resize();
+    controller.current?.renderer.resize();
   });
   resizeObserver.observe(stage);
   // A hidden window gets no animation frames, which would leave the loops
@@ -234,7 +146,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     'visibilitychange',
     () => {
       wake();
-      if (document.visibilityState === 'hidden' && playing()) loaded?.session.pause();
+      if (document.visibilityState === 'hidden' && controller.playing) controller.pause();
     },
     listen,
   );
@@ -243,55 +155,23 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     window.addEventListener(type, (event) => event.preventDefault(), listen);
   }
 
-  // ---- Frames ----------------------------------------------------------------
-
-  function frame(): void {
-    animationFrame = requestAnimationFrame(frame);
-    if (!loaded) {
-      music.currentTime();
-      return;
-    }
-    const { session, range, panel } = loaded;
-    const nowPlaying = playing();
-    if (wasPlaying && !nowPlaying) wake();
-    wasPlaying = nowPlaying;
-    // Paused and settled: the picture would be the same, so nothing is drawn.
-    if (!nowPlaying && pendingScrub === null && performance.now() - lastActivity > IDLE_AFTER_MS) {
-      music.currentTime();
-      return;
-    }
-    if (pendingScrub !== null) {
-      session.prepare(pendingScrub);
-      pendingScrub = null;
-    }
-    session.update();
-    // The end of the timeline: everything is judged and has faded out.
-    if (playing() && session.time >= range.end) session.pause();
-    panel.update(clampToTimeline(session.time, range), playing());
-  }
-
   // ---- Loading -----------------------------------------------------------------
 
   const rendererSettings: RendererSettings = {
     stage,
     showHit300: options.showHit300,
-    hudHidden: () => hudHidden,
+    hudHidden: () => controller.hudHidden,
   };
 
   const watchContext = contextRecovery({
     signal: lifetime.signal,
-    current: () => loaded?.renderer ?? null,
-    onLost: () => loaded?.session.pause(),
+    current: () => controller.current?.renderer ?? null,
+    onLost: () => controller.pause(),
     create: () =>
       loaded
         ? createPlaybackRenderer(loaded.data, loaded.rules, rendererSettings)
         : Promise.reject(new Error('No playback is loaded.')),
-    install(renderer) {
-      if (!loaded) return;
-      wake();
-      loaded.renderer = renderer;
-      loaded.session.setRenderer(renderer);
-    },
+    install: (renderer) => controller.replaceRenderer(renderer),
     onError: fail,
   });
 
@@ -301,49 +181,43 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       range,
       density: objectDensity(data.beatmap, range, DENSITY_BINS),
       breaks: breakSpans(data.beatmap, range),
-      speed,
-      hudHidden,
+      speed: controller.speed,
+      hudHidden: controller.hudHidden,
       handlers: {
-        playPause,
-        step,
-        scrubStart() {
-          resumeAfterScrub = playing();
-          if (resumeAfterScrub) loaded?.session.pause();
-        },
-        scrub(time) {
-          pendingScrub = time;
-        },
-        scrubEnd() {
-          if (!loaded) return;
-          if (pendingScrub !== null) {
-            loaded.session.prepare(pendingScrub);
-            pendingScrub = null;
-          }
-          if (resumeAfterScrub) loaded.session.begin();
-          resumeAfterScrub = false;
-        },
-        setSpeed,
-        toggleHud,
+        playPause: () => controller.playPause(),
+        step: (action) => controller.step(action),
+        scrubStart: () => controller.scrubStart(),
+        scrub: (time) => controller.scrub(time),
+        scrubEnd: () => controller.scrubEnd(),
+        setSpeed: (speed) => controller.setSpeed(speed),
+        toggleHud: () => controller.toggleHud(),
       },
     });
   }
 
-  async function load(): Promise<Loaded> {
+  async function load(): Promise<{ loaded: Loaded; setup: PlaybackSetup }> {
     const setup = await setUpPlayback({
       target: options.target,
       replay: options.replay,
       auto: options.auto.cursor,
-      speed,
+      speed: controller.speed,
       renderer: rendererSettings,
       audio,
       master,
       music,
     });
-    return {
-      ...setup,
+    const { data, rules, notices, bank, range, audioMissing } = setup;
+    const loaded: Loaded = {
+      data,
+      rules,
+      notices,
+      bank,
+      range,
+      audioMissing,
       panel: createPanel(setup),
       auto: options.replay ? null : autoOptions(setup),
     };
+    return { loaded, setup };
   }
 
   /** Auto's cursor menu and options, regenerating the play on every change. */
@@ -353,34 +227,13 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
       settings: options.auto,
       generator,
       onChange: options.onAutoChange,
-      onFrames: playAutoFrames,
+      onFrames: (frames) => controller.playAutoFrames(frames),
       onPanel() {
         // The picture's area changes; the resize observer refits it.
         wake();
       },
     });
     return { options: auto, generator };
-  }
-
-  /**
-   * Plays Auto's new `frames` from where the playback is, as it was (running
-   * or not): a fresh session of the same playback.
-   */
-  function playAutoFrames(frames: GameFrame[]): void {
-    if (!loaded) return;
-    const old = loaded.session;
-    const time = old.time;
-    const wasPlaying = old.playing;
-    old.stop();
-    const session = loaded.autoSession(frames);
-    session.setRenderer(loaded.renderer);
-    session.setPlaybackSpeed(speed);
-    loaded.session = session;
-    session.prepare(clampToTimeline(time, loaded.range));
-    if (wasPlaying) session.begin();
-    autoGenerations.count++;
-    autoGenerations.frames = frames;
-    wake();
   }
 
   function fail(error: unknown): void {
@@ -399,23 +252,30 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     status.hidden = false;
   }
 
-  function release(target: Loaded): void {
-    target.session.stop();
+  function release(target: Loaded, live: Pick<PlaybackSetup, 'session' | 'renderer'>): void {
+    live.session.stop();
     target.auto?.options.dispose();
     target.auto?.generator.dispose();
     target.panel.destroy();
     target.bank.dispose();
-    target.renderer.destroy();
+    live.renderer.destroy();
   }
 
   load().then(
-    (result) => {
+    ({ loaded: result, setup }) => {
       if (disposed) {
-        release(result);
+        release(result, setup);
         return;
       }
       loaded = result;
-      watchContext(result.renderer);
+      controller.attach({
+        session: setup.session,
+        renderer: setup.renderer,
+        range: result.range,
+        panel: result.panel,
+        autoSession: setup.autoSession,
+      });
+      watchContext(setup.renderer);
       const { data } = result;
       const general = data.parsed.metadata;
       const player = options.replay
@@ -448,28 +308,29 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
         showToast('The audio file of this beatmap is missing; it plays without music.', 'warning');
       }
       exposePlaybackHook(
-        () => loaded?.session ?? result.session,
-        result.auto ? autoGenerations : null,
+        () => controller.current?.session ?? setup.session,
+        result.auto ? controller.autoGenerations : null,
         result.range,
         data.beatmap,
         lifetime.signal,
       );
-      result.session.start(result.range.start);
+      setup.session.start(result.range.start);
     },
     (error: unknown) => {
       if (!disposed) fail(error);
     },
   );
-  animationFrame = requestAnimationFrame(frame);
+  controller.start();
 
   function dispose(): void {
     if (disposed) return;
     disposed = true;
-    cancelAnimationFrame(animationFrame);
+    const live = controller.current;
+    controller.dispose();
     lifetime.abort();
     resizeObserver.disconnect();
     setToastSlot(null);
-    if (loaded) release(loaded);
+    if (loaded && live) release(loaded, live);
     loaded = null;
     music.dispose();
   }

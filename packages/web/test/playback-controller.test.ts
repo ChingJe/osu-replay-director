@@ -1,0 +1,371 @@
+/**
+ * The player's controller without its DOM: the commands, dragging the timeline, swapping in
+ * Auto's new session and the frame loop, against a fake session and a fake clock.
+ */
+import { describe, expect, it } from 'vitest';
+import type { GameFrame } from '@ord/core';
+import { IDLE_AFTER_MS, PlaybackController } from '../src/play/playback-controller.ts';
+import type {
+  ControlledPlayback,
+  ControlledRenderer,
+  ControlledSession,
+  FrameScheduler,
+} from '../src/play/playback-controller.ts';
+import type { SessionStatus } from '../src/play/session.ts';
+
+/** A session that notes what it is asked to do; its time only moves when told to. */
+class FakeSession implements ControlledSession {
+  status: SessionStatus = 'idle';
+  time = 0;
+  readonly calls: string[] = [];
+  renderer: unknown = null;
+  speed = 1;
+
+  get playing(): boolean {
+    return this.status === 'running';
+  }
+
+  pause(): boolean {
+    this.calls.push('pause');
+    const was = this.playing;
+    if (was) this.status = 'paused';
+    return was;
+  }
+  start(time: number): void {
+    this.calls.push(`start ${time}`);
+    this.time = time;
+    this.status = 'running';
+  }
+  begin(): void {
+    this.calls.push('begin');
+    this.status = 'running';
+  }
+  resume(): void {
+    this.calls.push('resume');
+    this.status = 'running';
+  }
+  moveTo(time: number): void {
+    this.calls.push(`moveTo ${time}`);
+    this.time = time;
+  }
+  prepare(time: number): void {
+    this.calls.push(`prepare ${time}`);
+    this.time = time;
+    if (this.status === 'running') this.status = 'paused';
+  }
+  update(): void {
+    this.calls.push('update');
+  }
+  stop(): void {
+    this.calls.push('stop');
+    this.status = 'paused';
+  }
+  setPlaybackSpeed(speed: number): void {
+    this.speed = speed;
+  }
+  setRenderer(renderer: never): void {
+    this.renderer = renderer;
+  }
+}
+
+/** A clock and frame queue the test advances by hand. */
+class FakeScheduler implements FrameScheduler {
+  time = 0;
+  private callback: (() => void) | null = null;
+  request(callback: () => void): number {
+    this.callback = callback;
+    return 1;
+  }
+  cancel(): void {
+    this.callback = null;
+  }
+  now(): number {
+    return this.time;
+  }
+  /** Runs the next frame, `ms` later. */
+  tick(ms = 16): void {
+    this.time += ms;
+    const callback = this.callback;
+    this.callback = null;
+    callback?.();
+  }
+  /** Takes the queued frame without running it (as a browser may still deliver it). */
+  take(): (() => void) | null {
+    const callback = this.callback;
+    this.callback = null;
+    return callback;
+  }
+  get pending(): boolean {
+    return this.callback !== null;
+  }
+}
+
+type FakeRenderer = ControlledRenderer & { name: string; hudShown: boolean };
+
+function setUp() {
+  const scheduler = new FakeScheduler();
+  const toasts: string[] = [];
+  let exits = 0;
+  let musicReads = 0;
+  const panel = {
+    speed: 1,
+    hudHidden: false,
+    updates: [] as [number, boolean][],
+    setSpeed(speed: number) {
+      this.speed = speed;
+    },
+    setHudHidden(hidden: boolean) {
+      this.hudHidden = hidden;
+    },
+    update(time: number, playing: boolean) {
+      this.updates.push([time, playing]);
+    },
+  };
+  const renderer = {
+    name: 'first',
+    hudShown: true,
+    render() {},
+    reset() {},
+    setHudShown(shown: boolean) {
+      this.hudShown = shown;
+    },
+  };
+  const autoSessions: FakeSession[] = [];
+  const playback: ControlledPlayback<FakeSession, FakeRenderer> = {
+    session: new FakeSession(),
+    range: { start: -1000, end: 9000 },
+    renderer,
+    panel,
+    autoSession: () => {
+      const session = new FakeSession();
+      autoSessions.push(session);
+      return session;
+    },
+  };
+  const controller = new PlaybackController<FakeSession, FakeRenderer>({
+    music: {
+      currentTime: () => {
+        musicReads++;
+        return 0;
+      },
+    },
+    toast: (message) => toasts.push(message),
+    exit: () => {
+      exits++;
+    },
+    scheduler,
+  });
+  return {
+    controller,
+    playback,
+    panel,
+    renderer,
+    scheduler,
+    toasts,
+    autoSessions,
+    exits: () => exits,
+    musicReads: () => musicReads,
+  };
+}
+
+describe('the playback controller', () => {
+  it('does nothing before a playback is loaded', () => {
+    const { controller, scheduler, musicReads } = setUp();
+    controller.start();
+    controller.playPause();
+    controller.step({ type: 'jump', ms: 1000 });
+    controller.scrubEnd();
+    controller.playAutoFrames([]);
+    scheduler.tick();
+    // Frames without a playback only keep the clock's estimate going.
+    expect(musicReads()).toBe(1);
+    expect(controller.autoGenerations.count).toBe(0);
+  });
+
+  it('plays, pauses, resumes, and starts over at the end', () => {
+    const { controller, playback } = setUp();
+    controller.attach(playback);
+    const session = playback.session;
+    controller.playPause();
+    expect(session.calls).toEqual(['begin']);
+    controller.playPause();
+    controller.playPause();
+    expect(session.calls).toEqual(['begin', 'pause', 'resume']);
+    controller.pause();
+    session.time = 8999.5;
+    controller.playPause();
+    expect(session.calls.slice(-2)).toEqual(['pause', 'start -1000']);
+  });
+
+  it('jumps within the timeline, and steps frames only while paused', () => {
+    const { controller, playback, toasts } = setUp();
+    controller.attach(playback);
+    const session = playback.session;
+    controller.step({ type: 'jump', ms: -5000 });
+    expect(session.time).toBe(-1000);
+    session.status = 'running';
+    controller.step({ type: 'frame', frames: 1 });
+    expect(toasts).toEqual(['Pause first to step frames.']);
+    expect(session.time).toBe(-1000);
+  });
+
+  it('keeps the speed and the hidden HUD, and applies them to the playback', () => {
+    const { controller, playback, panel, renderer, toasts, exits } = setUp();
+    controller.setSpeed(1.5);
+    expect(controller.speed).toBe(1.5);
+    controller.attach(playback);
+    controller.run({ type: 'speed', speed: 0.5 });
+    expect([playback.session.speed, panel.speed, toasts]).toEqual([0.5, 0.5, ['Speed 0.5×']]);
+    controller.run({ type: 'toggleHud' });
+    expect([controller.hudHidden, renderer.hudShown, panel.hudHidden]).toEqual([true, false, true]);
+    controller.run({ type: 'back' });
+    expect(exits()).toBe(1);
+  });
+
+  it('moves to the latest time of a drag once per frame, and resumes after it', () => {
+    const { controller, playback, scheduler } = setUp();
+    controller.attach(playback);
+    controller.start();
+    const session = playback.session;
+    session.status = 'running';
+    controller.scrubStart();
+    controller.scrub(1000);
+    controller.scrub(2000);
+    scheduler.tick();
+    expect(session.calls).toEqual(['pause', 'prepare 2000', 'update']);
+    controller.scrub(3000);
+    controller.scrubEnd();
+    expect(session.calls.slice(-2)).toEqual(['prepare 3000', 'begin']);
+    expect(session.playing).toBe(true);
+  });
+
+  it('stops drawing once a paused picture has settled, until something wakes it', () => {
+    const { controller, playback, scheduler, musicReads } = setUp();
+    controller.attach(playback);
+    controller.start();
+    const session = playback.session;
+    scheduler.tick(16);
+    expect(session.calls).toEqual(['update']);
+    scheduler.tick(IDLE_AFTER_MS);
+    expect(session.calls).toEqual(['update']);
+    expect(musicReads()).toBe(1);
+    controller.wake();
+    scheduler.tick(16);
+    expect(session.calls).toEqual(['update', 'update']);
+    // Playing draws every frame, and the end of the timeline pauses.
+    session.status = 'running';
+    session.time = 9000;
+    scheduler.tick(IDLE_AFTER_MS * 2);
+    expect(session.calls.slice(-2)).toEqual(['update', 'pause']);
+    expect(playback.panel).toMatchObject({ updates: expect.arrayContaining([[9000, false]]) });
+  });
+
+  it("swaps in a session of Auto's new frames where the playback was", () => {
+    const { controller, playback, autoSessions, renderer } = setUp();
+    controller.attach(playback);
+    controller.setSpeed(2);
+    const old = playback.session;
+    old.status = 'running';
+    old.time = 12_000;
+    const frames: GameFrame[] = [];
+    controller.playAutoFrames(frames);
+    const session = autoSessions[0]!;
+    expect(old.calls).toEqual(['stop']);
+    expect(controller.current?.session).toBe(session);
+    // The playback handed over is the controller's own: the caller's object is left alone.
+    expect(playback.session).toBe(old);
+    expect([session.renderer, session.speed]).toEqual([renderer, 2]);
+    expect(session.calls).toEqual(['prepare 9000', 'begin']);
+    expect(controller.autoGenerations).toEqual({ count: 1, frames });
+  });
+
+  it('draws on the next frame when a drag starts while paused and settled', () => {
+    const { controller, playback, scheduler } = setUp();
+    controller.attach(playback);
+    controller.start();
+    const session = playback.session;
+    scheduler.tick(IDLE_AFTER_MS + 16);
+    expect(session.calls).toEqual([]);
+    // Nothing else wakes it: the move to the dragged time is drawn by itself.
+    controller.scrubStart();
+    controller.scrub(2500);
+    scheduler.tick();
+    expect(session.calls).toEqual(['prepare 2500', 'update']);
+    // A paused drag after a playing one does not resume.
+    session.status = 'running';
+    controller.scrubStart();
+    controller.scrubEnd();
+    expect(session.calls.slice(-2)).toEqual(['pause', 'begin']);
+    // An end without a new start (the same drag ending twice) does not resume again.
+    session.status = 'paused';
+    controller.scrubEnd();
+    expect(session.status).toBe('paused');
+    controller.scrubStart();
+    controller.scrub(3000);
+    controller.scrubEnd();
+    expect(session.calls.at(-1)).toBe('prepare 3000');
+    expect(session.status).toBe('paused');
+  });
+
+  it('keeps drawing for a while after the clock stops, then stops', () => {
+    const { controller, playback, scheduler } = setUp();
+    controller.attach(playback);
+    controller.start();
+    const session = playback.session;
+    session.status = 'running';
+    // Long after the last input, but playing.
+    scheduler.tick(IDLE_AFTER_MS * 3);
+    expect(session.calls).toEqual(['update']);
+    session.status = 'paused';
+    scheduler.tick(IDLE_AFTER_MS - 100);
+    scheduler.tick(50);
+    expect(session.calls).toEqual(['update', 'update', 'update']);
+    scheduler.tick(IDLE_AFTER_MS);
+    expect(session.calls).toHaveLength(3);
+  });
+
+  it("redraws Auto's new session while paused and settled", () => {
+    const { controller, playback, scheduler, autoSessions } = setUp();
+    controller.attach(playback);
+    controller.start();
+    scheduler.tick(IDLE_AFTER_MS + 16);
+    controller.playAutoFrames([]);
+    scheduler.tick();
+    expect(autoSessions[0]!.calls).toEqual(['prepare 0', 'update']);
+  });
+
+  it('draws with a restored renderer, and wakes for it', () => {
+    const { controller, playback, scheduler } = setUp();
+    controller.attach(playback);
+    controller.start();
+    const session = playback.session;
+    scheduler.tick(IDLE_AFTER_MS + 16);
+    const restored = { ...playback.renderer, name: 'restored' };
+    controller.replaceRenderer(restored);
+    expect([controller.current?.renderer, session.renderer]).toEqual([restored, restored]);
+    scheduler.tick();
+    expect(session.calls).toEqual(['update']);
+    // Auto's next session draws with it too.
+    controller.playAutoFrames([]);
+    expect(controller.current?.session.renderer).toBe(restored);
+  });
+
+  it('runs no frame after it is disposed', () => {
+    const { controller, playback, scheduler } = setUp();
+    controller.attach(playback);
+    controller.start();
+    const pending = scheduler.take();
+    controller.dispose();
+    pending?.();
+    expect(playback.session.calls).toEqual([]);
+    expect(scheduler.pending).toBe(false);
+  });
+
+  it('stops its loop when disposed', () => {
+    const { controller, scheduler } = setUp();
+    controller.start();
+    expect(scheduler.pending).toBe(true);
+    controller.dispose();
+    expect(scheduler.pending).toBe(false);
+  });
+});
