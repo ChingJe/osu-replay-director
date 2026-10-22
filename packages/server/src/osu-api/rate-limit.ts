@@ -9,6 +9,8 @@
  * Time comes from the `now` and `sleep` given, so tests run without real waiting.
  */
 
+import { OrdError } from '../errors.ts';
+
 export interface RateLimiterOptions {
   /** `OSU_API_REQUESTS_PER_MINUTE`. */
   perMinute: number;
@@ -24,9 +26,36 @@ export interface ThrottledKind {
   intervalMs: number;
 }
 
+/** The window the limit counts over, ms. */
+const WINDOW_MS = 60_000;
+
+interface Waiter {
+  kind: ThrottledKind | undefined;
+  resolve(): void;
+  reject(reason: unknown): void;
+}
+
 export class RateLimiter {
+  private readonly perMinute: number;
+  private readonly maxWaitMs: number;
+  private readonly now: () => number;
+  private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
+  /** When the counted requests were sent, oldest first (only the last minute is kept). */
+  private sent: number[] = [];
+  /** When a request of each throttled kind was last sent. */
+  private readonly lastOfKind = new Map<string, number>();
+  private pausedUntil = 0;
+  /** Requests waiting for their turn, first come first. */
+  private readonly queue: Waiter[] = [];
+  /** Wakes the pump early (a waiter left, a pause changed); null while it is not sleeping. */
+  private wake: AbortController | null = null;
+  private pumping = false;
+
   constructor(options: RateLimiterOptions) {
-    void options;
+    this.perMinute = options.perMinute;
+    this.maxWaitMs = options.maxWaitMs;
+    this.now = options.now ?? Date.now;
+    this.sleep = options.sleep ?? defaultSleep;
   }
 
   /**
@@ -35,19 +64,130 @@ export class RateLimiter {
    * reason when aborted (the request is then not counted).
    */
   acquire(kind?: ThrottledKind, signal?: AbortSignal): Promise<void> {
-    void kind;
-    void signal;
-    return Promise.reject(new Error('not implemented'));
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    const now = this.now();
+    const wait = this.predictedStart(kind, now) - now;
+    if (wait > this.maxWaitMs) {
+      const seconds = Math.ceil(wait / 1000);
+      return Promise.reject(
+        new OrdError(
+          'API_RATE_LIMITED',
+          `Too many osu! API requests; the next one could be sent in ${seconds} s. Try again later.`,
+        ),
+      );
+    }
+    return new Promise<void>((resolve, reject) => {
+      const waiter: Waiter = { kind, resolve, reject };
+      const onAbort = (): void => {
+        const index = this.queue.indexOf(waiter);
+        if (index < 0) return;
+        this.queue.splice(index, 1);
+        reject(signal?.reason);
+        this.wake?.abort();
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      waiter.resolve = () => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      };
+      this.queue.push(waiter);
+      void this.pump();
+    });
   }
 
   /** Requests sent in the last 60 seconds. */
   sentLastMinute(): number {
-    throw new Error('not implemented');
+    const now = this.now();
+    return this.sent.filter((time) => time > now - WINDOW_MS && time <= now).length;
   }
 
   /** Holds every request until `time` (ms since 1970-01-01 UTC), after a 429. */
   pauseUntil(time: number): void {
-    void time;
-    throw new Error('not implemented');
+    if (time <= this.pausedUntil) return;
+    this.pausedUntil = time;
+    this.wake?.abort();
   }
+
+  /**
+   * The earliest time a request of `kind` may be sent, given what was sent, the pause, and the
+   * requests already waiting ahead of it (each takes its turn first).
+   */
+  private predictedStart(kind: ThrottledKind | undefined, now: number): number {
+    const sent = [...this.sent];
+    const last = new Map(this.lastOfKind);
+    let previous = now;
+    for (const waiter of this.queue) {
+      previous = this.earliest(waiter.kind, previous, sent, last);
+      sent.push(previous);
+      if (waiter.kind) last.set(waiter.kind.name, previous);
+    }
+    return this.earliest(kind, previous, sent, last);
+  }
+
+  /** The earliest time not before `from` that keeps every limit, for these send times. */
+  private earliest(
+    kind: ThrottledKind | undefined,
+    from: number,
+    sent: readonly number[],
+    last: ReadonlyMap<string, number>,
+  ): number {
+    let time = Math.max(from, this.pausedUntil);
+    if (sent.length >= this.perMinute) {
+      time = Math.max(time, (sent[sent.length - this.perMinute] as number) + WINDOW_MS);
+    }
+    const previous = kind ? last.get(kind.name) : undefined;
+    if (kind && previous !== undefined) time = Math.max(time, previous + kind.intervalMs);
+    return time;
+  }
+
+  /** Lets the waiters go one at a time, each as soon as the limits allow. */
+  private async pump(): Promise<void> {
+    if (this.pumping) return;
+    this.pumping = true;
+    try {
+      for (;;) {
+        const head = this.queue[0];
+        if (head === undefined) return;
+        const now = this.now();
+        this.sent = this.sent.filter((time) => time > now - WINDOW_MS);
+        const start = this.earliest(head.kind, now, this.sent, this.lastOfKind);
+        if (start <= now) {
+          this.queue.shift();
+          this.sent.push(now);
+          if (head.kind) this.lastOfKind.set(head.kind.name, now);
+          head.resolve();
+          continue;
+        }
+        const wake = new AbortController();
+        this.wake = wake;
+        try {
+          await this.sleep(start - now, wake.signal);
+        } catch {
+          // Woken early: look again.
+        } finally {
+          this.wake = null;
+        }
+      }
+    } finally {
+      this.pumping = false;
+    }
+  }
+}
+
+function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }
