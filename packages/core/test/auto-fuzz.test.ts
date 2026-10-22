@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
-import {
-  clearBeforeLateHeads,
-  generateAutoInputs,
-  generateAutoInputsFrom,
-} from '../src/auto/auto.ts';
+import { generateAutoInputs, generateAutoInputsFrom } from '../src/auto/auto.ts';
+import { clearBeforeLateHeads } from '../src/auto/frame-fixups.ts';
 import { NATURAL_TUNING_RANGES } from '../src/auto/natural-tuning.ts';
 import type { NaturalTuning } from '../src/auto/natural-tuning.ts';
 import { parseBeatmap } from '../src/beatmap/parser.ts';

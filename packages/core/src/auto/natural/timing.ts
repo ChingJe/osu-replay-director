@@ -91,7 +91,7 @@ export function pressTimes(context: Context): number[] {
     // slider (one ms before its end rounded up). A slider too short for a
     // press before that is pressed right on time, as the game's own Auto
     // does: its points are due then, and Auto leaves no frame between that
-    // end and the press (see `clearBeforeLateHeads` in auto.ts).
+    // end and the press (see `clearBeforeLateHeads` in frame-fixups.ts).
     let onTime = false;
     if (ob.kind === 'slider') {
       const endLimit = Math.ceil(ob.end) - 2;
