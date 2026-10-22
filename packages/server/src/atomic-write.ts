@@ -24,6 +24,17 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
   }
 }
 
+/** The temporary file `writeFileAtomic` names after its target: `<target>.<uuid>.tmp`. */
+const TEMPORARY = /^(.*)\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/i;
+
+/**
+ * Whether the file named `name` is a temporary file `writeFileAtomic` makes for a target named
+ * `target` in the same folder (one a crash can leave behind, or one being written right now).
+ */
+export function isAtomicTemporaryOf(name: string, target: string): boolean {
+  return TEMPORARY.exec(name)?.[1] === target;
+}
+
 /**
  * Writes `data` to `target` through a temporary file next to it and a
  * rename, so that a crash never leaves half a file and readers see either

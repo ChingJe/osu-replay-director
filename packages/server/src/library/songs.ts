@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { BeatmapParseError, isMd5Hex, parseBeatmap } from '@ord/core';
+import { BeatmapParseError, fileIndexKey, isMd5Hex, parseBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { isAtomicTemporaryOf, writeFileAtomic } from '../atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../json-guards.ts';
 import { compareCodeUnits } from '../ordering.ts';
 import { buildFileIndex, resolveInIndex } from './file-index.ts';
@@ -11,6 +11,17 @@ import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 
 /** File in each set folder that caches the scan result. */
 const META_FILENAME = 'meta.json';
+
+/**
+ * The library's own files in a set's folder, which are not the set's: `meta.json` and the
+ * temporary files it is written through.
+ */
+function isOwnFile(relativePath: string): boolean {
+  return (
+    fileIndexKey(relativePath) === fileIndexKey(META_FILENAME) ||
+    isAtomicTemporaryOf(relativePath, META_FILENAME)
+  );
+}
 
 /** Bump whenever the shape or the meaning of `meta.json` changes, to force a rescan. */
 export const META_VERSION = 2;
@@ -84,7 +95,7 @@ export async function scanBeatmapSet(
   dir: string,
   files?: FileIndex,
 ): Promise<StoredBeatmapSet | null> {
-  files ??= await buildFileIndex(dir, [META_FILENAME]);
+  files ??= await buildFileIndex(dir, isOwnFile);
   const osuFiles = Object.values(files)
     .filter((name) => !name.includes('/') && name.toLowerCase().endsWith('.osu'))
     .sort();
@@ -255,7 +266,13 @@ export class SongLibrary {
       let stored: StoredBeatmapSet | null;
       let rescanned = false;
       try {
-        const files = await buildFileIndex(dir, [META_FILENAME]);
+        // Left by a crash while meta.json was saved. Loading comes before any save, so none of
+        // these is being written now.
+        for (const name of await readdir(dir)) {
+          if (isAtomicTemporaryOf(name, META_FILENAME))
+            await rm(path.join(dir, name), { force: true });
+        }
+        const files = await buildFileIndex(dir, isOwnFile);
         const meta = await readMeta(dir, files);
         if (meta) {
           stored = { meta, files };

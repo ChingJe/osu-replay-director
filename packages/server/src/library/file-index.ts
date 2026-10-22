@@ -14,11 +14,11 @@ export function resolveInIndex(files: FileIndex, name: string): string | null {
 /**
  * Indexes every regular file below `dir` (symbolic links are left out):
  * {@link fileIndexKey} of the relative path -> actual relative path.
- * `excludeKeys` are index keys to leave out.
+ * Files whose relative path (with `/`) `exclude` accepts are left out.
  */
 export async function buildFileIndex(
   dir: string,
-  excludeKeys: readonly string[] = [],
+  exclude: (relativePath: string) => boolean = () => false,
 ): Promise<FileIndex> {
   const entries = await readdir(dir, { withFileTypes: true, recursive: true });
   const relativePaths = entries
@@ -31,8 +31,8 @@ export async function buildFileIndex(
   // No prototype: file names such as "__proto__" or "constructor" are ordinary keys.
   const files: FileIndex = Object.create(null) as FileIndex;
   for (const relativePath of relativePaths) {
+    if (exclude(relativePath)) continue;
     const key = fileIndexKey(relativePath);
-    if (excludeKeys.includes(key)) continue;
     // When names fold to the same key, the first one in sort order wins.
     if (files[key] === undefined) files[key] = relativePath;
   }

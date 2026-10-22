@@ -1,16 +1,17 @@
 import { link, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { writeFileAtomic } from '../src/atomic-write.ts';
+import { isAtomicTemporaryOf, writeFileAtomic } from '../src/atomic-write.ts';
 import { listTree, makeTempRoot, removeTempRoot } from './helpers.ts';
 
-/** Renames fail with `code` this many times before they go through. */
-const blocked = vi.hoisted(() => ({ renames: 0, failures: 0, code: 'EPERM' }));
+/** Renames fail with `code` this many times before they go through; `lastFrom` is the last source. */
+const blocked = vi.hoisted(() => ({ renames: 0, failures: 0, code: 'EPERM', lastFrom: '' }));
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:fs/promises')>();
   const rename = (async (...args: Parameters<typeof original.rename>) => {
     blocked.renames++;
+    blocked.lastFrom = String(args[0]);
     if (blocked.renames <= blocked.failures) {
       throw Object.assign(new Error('operation not permitted'), { code: blocked.code });
     }
@@ -103,5 +104,21 @@ describe('writeFileAtomic', () => {
     await expect(writeFileAtomic(path.join(root, 'index.json'), 'data')).rejects.toThrow();
     expect(blocked.renames).toBe(1);
     expect(await listTree(root)).toEqual([]);
+  });
+});
+
+describe('isAtomicTemporaryOf', () => {
+  it('recognises the temporary files of one target only', () => {
+    const id = '0f8b4c1e-5a2d-4e3b-9c7a-1d2e3f4a5b6c';
+    expect(isAtomicTemporaryOf(`meta.json.${id}.tmp`, 'meta.json')).toBe(true);
+    expect(isAtomicTemporaryOf(`index.json.${id}.tmp`, 'meta.json')).toBe(false);
+    expect(isAtomicTemporaryOf(`sub/meta.json.${id}.tmp`, 'meta.json')).toBe(false);
+    expect(isAtomicTemporaryOf('meta.json.tmp', 'meta.json')).toBe(false);
+    expect(isAtomicTemporaryOf('meta.json', 'meta.json')).toBe(false);
+  });
+
+  it('matches the names writeFileAtomic uses', async () => {
+    await writeFileAtomic(path.join(root, 'meta.json'), 'x');
+    expect(isAtomicTemporaryOf(path.basename(blocked.lastFrom), 'meta.json')).toBe(true);
   });
 });

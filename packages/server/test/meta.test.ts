@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { chmod, link, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -202,6 +203,24 @@ describe('meta.json', () => {
     await (await open()).listBeatmapSets();
     expect(JSON.parse(await readFile(metaPathOf('set'), 'utf-8'))).toEqual(meta);
     expect(await readFile(oldLink, 'utf-8')).toBe('{broken');
+  });
+
+  it('leaves the temporary files it is saved through out of the set, and removes them', async () => {
+    // What a crash while meta.json is saved leaves behind (see writeFileAtomic).
+    await importAndReadMeta();
+    const leftOver = path.join(
+      dataDir,
+      'songs',
+      'set',
+      'meta.json.0f8b4c1e-5a2d-4e3b-9c7a-1d2e3f4a5b6c.tmp',
+    );
+    await writeFile(leftOver, '{"half":');
+    const library = await open();
+    expect(Object.keys((await library.beatmapSetManifest('imported:set')).files).sort()).toEqual([
+      'a.osu',
+      'audio.mp3',
+    ]);
+    expect(existsSync(leftOver)).toBe(false);
   });
 
   it('is rebuilt when missing', async () => {
