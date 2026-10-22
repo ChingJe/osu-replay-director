@@ -431,7 +431,14 @@ export class SegmentMode {
     const after = this.state.segments[index + 1];
     if (!before || !after) return;
     const { play } = this.config;
-    const around = TRANSITION_PREVIEW_MS * play.clockRate;
+    const plays = played(before, after, play.clockRate);
+    // A crossfade lasts at most as long as the shorter segment: enough of each is kept that the
+    // preview's is as long as the video's.
+    const shown =
+      plays.kind === 'crossfade'
+        ? Math.max(TRANSITION_PREVIEW_MS, plays.duration)
+        : TRANSITION_PREVIEW_MS;
+    const around = shown * play.clockRate;
     const parts: Segment[] = [
       { ...before, start: Math.max(before.start, before.end - around) },
       {
@@ -455,7 +462,7 @@ export class SegmentMode {
       },
       play,
     );
-    const label = transitionLabel(before.transition, played(before, after, play.clockRate));
+    const label = transitionLabel(before.transition, plays);
     this.startPreview(
       timeline,
       1,
