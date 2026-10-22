@@ -1,0 +1,129 @@
+// End-to-end check of the player's top bar and window: Auto's mods and speed
+// (set in the stored prefs, as the library's Auto tab will) play every object
+// a 300 and show in the top bar; the skin menu reloads the playback with
+// another skin where it was, and the library remembers the choice; F turns
+// fullscreen on and Esc leaves it without leaving the player.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { clickTimeline, waitForPlayback } from './player.ts';
+import {
+  SYNTHETIC_MAX_COMBO,
+  SYNTHETIC_OBJECT_COUNT,
+  clickTrackWav,
+  syntheticOsuFile,
+} from './synthetic-map.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+/** Plays the selected difficulty with Auto from the library. */
+async function playAuto(): Promise<void> {
+  await page.waitForSelector('#play-button');
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
+  await mkdir(path.dirname(archive), { recursive: true });
+  await writeFile(
+    archive,
+    makeZip([
+      {
+        name: 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu',
+        data: syntheticOsuFile('click.wav'),
+      },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  await answerImportDialog(launched.app, [archive]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe("the player's top bar and window", () => {
+  it('plays Auto with its mods and speed, every object a 300, and shows them', async () => {
+    await page.evaluate(() => {
+      const prefs = JSON.parse(localStorage.getItem('ord.prefs') ?? '{}');
+      prefs.auto = {
+        ...prefs.auto,
+        mods: [{ acronym: 'HR' }, { acronym: 'DT', settings: { speed_change: 1.25 } }],
+      };
+      localStorage.setItem('ord.prefs', JSON.stringify(prefs));
+    });
+    await page.reload();
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await playAuto();
+    expect(await page.textContent('[data-player="auto-mods"]')).toBe('+HRDT 1.25×');
+    await waitForPlayback(page, (state) => state.playing);
+    await page.keyboard.press('Digit6');
+    const end = await waitForPlayback(
+      page,
+      (state) => !state.playing && state.time >= state.range.end,
+    );
+    expect(end.counts).toEqual({
+      count300: SYNTHETIC_OBJECT_COUNT,
+      count100: 0,
+      count50: 0,
+      countMiss: 0,
+    });
+    expect(end.maxCombo).toBe(SYNTHETIC_MAX_COMBO);
+  });
+
+  it('reloads the playback with the skin chosen, where it was, and remembers it', async () => {
+    const before = await waitForPlayback(page, () => true);
+    await clickTimeline(page, 2000, before.range);
+    expect(await page.textContent('[data-select="player-skin"] .val')).toBe('Clean (built-in)');
+    await page.click('[data-select="player-skin"] .select__btn');
+    await page.click('[data-select="player-skin"] [role="option"][data-value="builtin:flat"]');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-select="player-skin"] .val')?.textContent !==
+        'Clean (built-in)',
+    );
+    const after = await waitForPlayback(page, (state) => Math.abs(state.time - 2000) < 60);
+    expect(after.playing).toBe(false);
+    expect(after.speed).toBe(2);
+    await mkdir(screenshotDir, { recursive: true });
+    await page.screenshot({ path: path.join(screenshotDir, 'player-skin-menu.png') });
+    const chosen = await page.textContent('[data-select="player-skin"] .val');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.waitForFunction(
+      (name) => document.querySelector('[data-select="skin"] .val')?.textContent === name,
+      chosen,
+    );
+  });
+
+  it('turns fullscreen on with F, and Esc leaves it before the player', async () => {
+    await playAuto();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('KeyF');
+    await page.waitForFunction(() => document.fullscreenElement !== null);
+    expect(await page.getAttribute('[data-player="fullscreen"]', 'aria-pressed')).toBe('true');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.fullscreenElement === null);
+    expect(await page.getAttribute('[data-player="fullscreen"]', 'aria-pressed')).toBe('false');
+    expect(await page.$('.playback')).not.toBeNull();
+    // The button does the same; leaving the player leaves fullscreen.
+    await page.click('[data-player="fullscreen"]');
+    await page.waitForFunction(() => document.fullscreenElement !== null);
+    await page.click('.playback-top .btn--ghost');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.waitForFunction(() => document.fullscreenElement === null);
+  });
+});
