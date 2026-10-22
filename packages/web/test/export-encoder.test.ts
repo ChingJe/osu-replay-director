@@ -1,0 +1,370 @@
+import type { ExportJob, RawFrameFormat, VideoSettings } from '@ord/core';
+import { frameTimestampUs } from '@ord/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { findBox, readBoxes, readMp4Tracks } from '../../../test-support/mp4.ts';
+import type { Pcm } from '../src/export/audio/mix-plan.ts';
+import { createRawFrameEncoder } from '../src/export/encode/raw-frame-encoder.ts';
+import type { ExportSink } from '../src/export/encode/video-encoder.ts';
+import { createExportEncoder } from '../src/export/encode/video-encoder.ts';
+import { createWebCodecsEncoder } from '../src/export/encode/webcodecs-encoder.ts';
+import type { FakeAudioData } from './fake-webcodecs.ts';
+import {
+  FakeAudioEncoder,
+  FakeEncodedAudioChunk,
+  FakeEncodedVideoChunk,
+  FakeVideoEncoder,
+  fakeWebCodecs,
+} from './fake-webcodecs.ts';
+
+const WIDTH = 1280;
+const HEIGHT = 720;
+
+function job(video: Partial<VideoSettings> = {}): ExportJob {
+  const sample = sampleExportJob();
+  return { ...sample, video: { ...sample.video, width: WIDTH, height: HEIGHT, fps: 30, ...video } };
+}
+
+/** A sink that keeps everything it is sent; `file` is the output file put together. */
+function memorySink() {
+  const calls: string[] = [];
+  let file = new Uint8Array(0);
+  const audio: ArrayBuffer[] = [];
+  const frames: ArrayBuffer[] = [];
+  const sink: ExportSink = {
+    async writeFile(position, data) {
+      calls.push(`file ${position} ${data.byteLength}`);
+      if (position + data.byteLength > file.byteLength) {
+        const grown = new Uint8Array(position + data.byteLength);
+        grown.set(file);
+        file = grown;
+      }
+      file.set(new Uint8Array(data), position);
+    },
+    async writeAudio(position, data) {
+      calls.push(`audio ${position} ${data.byteLength}`);
+      audio.push(data);
+    },
+    async startFfmpeg(format) {
+      calls.push(`start ${JSON.stringify(format)}`);
+    },
+    async writeFrames(data) {
+      calls.push(`frames ${data.byteLength}`);
+      frames.push(data);
+    },
+  };
+  return { sink, calls, audio, frames, file: () => file };
+}
+
+function silence(seconds: number): Pcm {
+  const length = Math.round(seconds * 48_000);
+  return { sampleRate: 48_000, channels: [new Float32Array(length), new Float32Array(length)] };
+}
+
+const canvas = (width = WIDTH, height = HEIGHT) => ({ width, height }) as HTMLCanvasElement;
+
+describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
+  beforeEach(() => {
+    // The muxer checks its chunks against the browser's classes.
+    vi.stubGlobal('EncodedVideoChunk', FakeEncodedVideoChunk);
+    vi.stubGlobal('EncodedAudioChunk', FakeEncodedAudioChunk);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function encode(frames: number, video: Partial<VideoSettings> = {}, seconds = frames / 30) {
+    const { sink, file } = memorySink();
+    const encoder = await createWebCodecsEncoder(job(video), sink, fakeWebCodecs());
+    await encoder.writeAudio(silence(seconds));
+    for (let k = 0; k < frames; k++) await encoder.addFrame(canvas(), k);
+    await encoder.finish();
+    return file();
+  }
+
+  it('writes an MP4 with H.264 video and Opus audio, the index at the end', async () => {
+    const file = await encode(90);
+    expect(readBoxes(file).map((box) => box.type)).toEqual(['ftyp', 'mdat', 'moov']);
+    const [video, audio] = readMp4Tracks(file);
+    expect(video).toMatchObject({
+      handler: 'vide',
+      codec: 'avc1',
+      codecBoxes: ['avcC'],
+      width: WIDTH,
+      height: HEIGHT,
+      keyframes: [0, 60],
+    });
+    expect(video?.sampleTimes.length).toBe(90);
+    video?.sampleTimes.forEach((time, k) => {
+      expect(Math.abs(time / video.timescale - frameTimestampUs(k, 30) / 1e6)).toBeLessThan(
+        1 / video.timescale,
+      );
+    });
+    expect(audio).toMatchObject({ handler: 'soun', codec: 'Opus', codecBoxes: ['dOps'] });
+    expect(audio?.channels).toBe(2);
+    expect(audio?.sampleRate).toBe(48_000);
+    expect(audio?.sampleTimes.length).toBe(3);
+  });
+
+  it('writes AV1 video', async () => {
+    const [video] = readMp4Tracks(
+      await encode(3, { encoder: { kind: 'webcodecs', codec: 'av1' } }),
+    );
+    expect(video?.codec).toBe('av01');
+  });
+
+  it('hands every frame to the encoder at its exact time, with a keyframe every 2 seconds', async () => {
+    await encode(150);
+    const [videoEncoder] = FakeVideoEncoder.instances;
+    expect(videoEncoder?.config).toMatchObject({
+      codec: 'avc1.64001f',
+      width: WIDTH,
+      height: HEIGHT,
+    });
+    const inputs = videoEncoder?.inputs ?? [];
+    expect(inputs.length).toBe(150);
+    inputs.forEach((input, k) => {
+      expect(input.timestamp).toBe(frameTimestampUs(k, 30));
+      expect(input.duration).toBe(frameTimestampUs(k + 1, 30) - frameTimestampUs(k, 30));
+      expect(input.options).toEqual({ keyFrame: k % 60 === 0 });
+    });
+  });
+
+  it('encodes the mix a second at a time, before the frames', async () => {
+    const { sink } = memorySink();
+    const encoder = await createWebCodecsEncoder(job(), sink, fakeWebCodecs());
+    const pcm = silence(2.5);
+    pcm.channels[0]?.fill(0.25);
+    pcm.channels[1]?.fill(-0.5);
+    const created: FakeAudioData[] = [];
+    const original = FakeAudioEncoder.prototype.encode;
+    vi.spyOn(FakeAudioEncoder.prototype, 'encode').mockImplementation(function (
+      this: FakeAudioEncoder,
+      data,
+      options,
+    ) {
+      created.push(data);
+      original.call(this, data, options);
+    });
+    await encoder.writeAudio(pcm);
+    expect(created.map((data) => [data.timestamp, data.numberOfFrames])).toEqual([
+      [0, 48_000],
+      [1_000_000, 48_000],
+      [2_000_000, 24_000],
+    ]);
+    const first = created[0]?.init;
+    expect(first).toMatchObject({ format: 'f32-planar', sampleRate: 48_000, numberOfChannels: 2 });
+    const planar = first?.data as Float32Array;
+    expect(planar[0]).toBe(0.25);
+    expect(planar[48_000]).toBe(-0.5);
+    expect(created.every((data) => data.closed)).toBe(true);
+    await expect(encoder.writeAudio(pcm)).rejects.toThrow('already');
+    encoder.cancel();
+  });
+
+  it('waits while the encoder holds 4 frames', async () => {
+    const { sink } = memorySink();
+    const encoder = await createWebCodecsEncoder(job(), sink, fakeWebCodecs());
+    await encoder.writeAudio(silence(1));
+    const [videoEncoder] = FakeVideoEncoder.instances;
+    if (!videoEncoder) throw new Error('no encoder');
+    videoEncoder.hold = true;
+    for (let k = 0; k < 3; k++) await encoder.addFrame(canvas(), k);
+    let done = false;
+    const fourth = encoder.addFrame(canvas(), 3).then(() => {
+      done = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(done).toBe(false);
+    expect(videoEncoder.encodeQueueSize).toBe(4);
+    videoEncoder.hold = false;
+    videoEncoder.release();
+    await fourth;
+    await encoder.finish();
+  });
+
+  it('writes the whole mix first, then the frames', async () => {
+    const { sink, file } = memorySink();
+    const encoder = await createWebCodecsEncoder(job(), sink, fakeWebCodecs());
+    await encoder.writeAudio(silence(2));
+    for (let k = 0; k < 30; k++) await encoder.addFrame(canvas(), k);
+    await encoder.finish();
+    const mdat = findBox(file(), ['mdat']);
+    const text = new TextDecoder().decode(file().subarray(mdat.body, mdat.end));
+    expect(text.indexOf('audio@0')).toBeLessThan(text.indexOf('frame@0'));
+    expect(text).toContain('frame@0frame@33333frame@66667');
+  });
+
+  it('refuses a configuration the computer cannot encode, before encoding anything', async () => {
+    const api = fakeWebCodecs();
+    FakeVideoEncoder.supported = false;
+    const refusal = createWebCodecsEncoder(
+      job({ width: 3840, height: 2160, fps: 240 }),
+      memorySink().sink,
+      api,
+    );
+    await expect(refusal).rejects.toMatchObject({ code: 'ENCODER_UNAVAILABLE' });
+    await expect(refusal).rejects.toThrow('H.264 video at 3840×2160, 240 fps');
+    expect(FakeVideoEncoder.instances).toEqual([]);
+
+    FakeVideoEncoder.supported = true;
+    FakeAudioEncoder.supported = false;
+    await expect(createWebCodecsEncoder(job(), memorySink().sink, api)).rejects.toThrow('Opus');
+  });
+
+  it('checks the order of the calls and the frames', async () => {
+    const encoder = await createWebCodecsEncoder(job(), memorySink().sink, fakeWebCodecs());
+    await expect(encoder.addFrame(canvas(), 0)).rejects.toThrow('audio');
+    await expect(encoder.writeAudio({ sampleRate: 44_100, channels: [] })).rejects.toThrow(
+      '48 kHz',
+    );
+    await encoder.writeAudio(silence(1));
+    await expect(encoder.addFrame(canvas(), 1)).rejects.toThrow('frame 0 was due');
+    await expect(encoder.addFrame(canvas(1920, 1080), 0)).rejects.toThrow('1920×1080');
+    await encoder.addFrame(canvas(), 0);
+    encoder.cancel();
+  });
+
+  it('fails the next call when the encoder breaks', async () => {
+    const encoder = await createWebCodecsEncoder(job(), memorySink().sink, fakeWebCodecs());
+    await encoder.writeAudio(silence(1));
+    await encoder.addFrame(canvas(), 0);
+    FakeVideoEncoder.instances[0]?.break('out of memory');
+    const failure = encoder.addFrame(canvas(), 1);
+    await expect(failure).rejects.toMatchObject({ code: 'ENCODER_UNAVAILABLE' });
+    await expect(failure).rejects.toThrow('The video encoder failed: out of memory');
+    await expect(encoder.finish()).rejects.toThrow('out of memory');
+  });
+
+  it('fails when the main process cannot write the file', async () => {
+    const { sink } = memorySink();
+    sink.writeFile = async () => {
+      throw new Error('The disk is full.');
+    };
+    const encoder = await createWebCodecsEncoder(job(), sink, fakeWebCodecs());
+    await encoder.writeAudio(silence(1));
+    for (let k = 0; k < 3; k++) await encoder.addFrame(canvas(), k);
+    await expect(encoder.finish()).rejects.toThrow('The disk is full.');
+  });
+
+  it('stops at once when cancelled', async () => {
+    const { sink, calls } = memorySink();
+    const encoder = await createWebCodecsEncoder(job(), sink, fakeWebCodecs());
+    await encoder.writeAudio(silence(1));
+    await encoder.addFrame(canvas(), 0);
+    encoder.cancel();
+    expect(FakeVideoEncoder.instances[0]?.state).toBe('closed');
+    expect(FakeAudioEncoder.instances[0]?.state).toBe('closed');
+    await expect(encoder.addFrame(canvas(), 1)).rejects.toThrow('cancelled');
+    await expect(encoder.finish()).rejects.toThrow('cancelled');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('the ffmpeg encoder (raw frames)', () => {
+  const format: RawFrameFormat = { width: WIDTH, height: HEIGHT, fps: 30, pixelFormat: 'rgba' };
+  const ffmpegJob = () =>
+    job({ encoder: { kind: 'ffmpeg', encoder: 'h264_nvenc', audioBitrate: 256_000 } });
+
+  it('sends the mix as interleaved little-endian floats, then starts ffmpeg', async () => {
+    const { sink, calls, audio } = memorySink();
+    const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => new ArrayBuffer(0));
+    const pcm = silence(25);
+    pcm.channels[0]?.fill(0.5);
+    pcm.channels[1]?.fill(-1);
+    await encoder.writeAudio(pcm);
+    const bytes = 25 * 48_000 * 8;
+    const piece = 4 * 1024 * 1024;
+    expect(calls).toEqual([
+      `audio 0 ${piece}`,
+      `audio ${piece} ${piece}`,
+      `audio ${2 * piece} ${bytes - 2 * piece}`,
+      `start ${JSON.stringify(format)}`,
+    ]);
+    const first = new DataView(audio[0] as ArrayBuffer);
+    expect([
+      first.getFloat32(0, true),
+      first.getFloat32(4, true),
+      first.getFloat32(8, true),
+    ]).toEqual([0.5, -1, 0.5]);
+    await expect(encoder.writeAudio(pcm)).rejects.toThrow('already');
+  });
+
+  it('reads each frame back and sends it, one frame on its way at a time', async () => {
+    const { sink, calls, frames } = memorySink();
+    let release: () => void = () => {};
+    const writes: string[] = [];
+    sink.writeFrames = (data) => {
+      writes.push(`frame ${new Uint8Array(data)[0]}`);
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    };
+    let read = 0;
+    const encoder = createRawFrameEncoder(ffmpegJob(), sink, (source, width, height) => {
+      expect([source.width, width, height]).toEqual([WIDTH, WIDTH, HEIGHT]);
+      return new Uint8Array(width * height * 4).fill(read++).buffer;
+    });
+    await encoder.writeAudio(silence(0.1));
+    await encoder.addFrame(canvas(), 0);
+    let second = false;
+    const next = encoder.addFrame(canvas(), 1).then(() => {
+      second = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    // Frame 1 is read at once but waits for frame 0 to be taken.
+    expect([read, second, writes]).toEqual([2, false, ['frame 0']]);
+    release();
+    await next;
+    expect(writes).toEqual(['frame 0', 'frame 1']);
+    let finished = false;
+    const finish = encoder.finish().then(() => {
+      finished = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(finished).toBe(false);
+    release();
+    await finish;
+    expect(calls.filter((call) => call.startsWith('frames'))).toEqual([]);
+    expect(frames).toEqual([]);
+  });
+
+  it('reports a failed send on the next call', async () => {
+    const { sink } = memorySink();
+    sink.writeFrames = async () => {
+      throw new Error('ffmpeg stopped unexpectedly.');
+    };
+    const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => new ArrayBuffer(4));
+    await encoder.writeAudio(silence(0.1));
+    await encoder.addFrame(canvas(), 0);
+    await expect(encoder.addFrame(canvas(), 1)).rejects.toThrow('ffmpeg stopped unexpectedly.');
+  });
+
+  it('checks the order of the calls and stops when cancelled', async () => {
+    const { sink, calls } = memorySink();
+    const encoder = createRawFrameEncoder(ffmpegJob(), sink, () => new ArrayBuffer(4));
+    await expect(encoder.addFrame(canvas(), 0)).rejects.toThrow('audio');
+    await encoder.writeAudio(silence(0.01));
+    await expect(encoder.addFrame(canvas(), 2)).rejects.toThrow('frame 0 was due');
+    await expect(encoder.addFrame(canvas(640, 360), 0)).rejects.toThrow('640×360');
+    encoder.cancel();
+    await expect(encoder.addFrame(canvas(), 0)).rejects.toThrow('cancelled');
+    await expect(encoder.finish()).rejects.toThrow('cancelled');
+    expect(calls.filter((call) => call.startsWith('frames'))).toEqual([]);
+  });
+});
+
+describe('createExportEncoder', () => {
+  it('chooses the encoder of the job', async () => {
+    const { sink, calls } = memorySink();
+    const encoder = await createExportEncoder(
+      job({ encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 } }),
+      sink,
+    );
+    await encoder.writeAudio(silence(0));
+    expect(calls).toEqual([
+      `start ${JSON.stringify({ width: WIDTH, height: HEIGHT, fps: 30, pixelFormat: 'rgba' })}`,
+    ]);
+  });
+});

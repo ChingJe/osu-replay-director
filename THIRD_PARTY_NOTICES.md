@@ -274,9 +274,13 @@ THIS SOFTWARE.
 | [pend](https://github.com/andrewrk/node-pend)                               | 1.2.0   | MIT                     | Copyright (c) 2014 Andrew Kelley                                                                                          |
 | [tiny-lru](https://github.com/avoidwork/tiny-lru)                           | 11.4.7  | BSD-3-Clause            | Copyright (c) 2026, Jason Mulligan                                                                                        |
 | [lzma1](https://github.com/xseman/lzma1)                                    | 0.4.0   | Apache-2.0              | Copyright Filip Seman (the package ships no NOTICE file)                                                                  |
+| [mp4-muxer](https://github.com/Vanilagy/mp4-muxer)                          | 5.2.2   | MIT                     | Copyright (c) 2023 Vanilagy                                                                                               |
 
 Development-only tools (TypeScript, Vite, Vitest, esbuild, Playwright) are not
-distributed with the application and are not listed.
+distributed with the application and are not listed. Neither are type
+declaration packages that a dependency lists (`@types/dom-webcodecs` and
+`@types/wicg-file-system-access`, both MIT, for mp4-muxer): they hold no code
+that runs.
 
 ## The .NET helper
 

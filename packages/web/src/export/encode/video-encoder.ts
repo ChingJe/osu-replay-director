@@ -15,6 +15,8 @@
 
 import type { ExportJob, RawFrameFormat } from '@ord/core';
 import type { Pcm } from '../audio/mix-plan.ts';
+import { createRawFrameEncoder } from './raw-frame-encoder.ts';
+import { createWebCodecsEncoder } from './webcodecs-encoder.ts';
 
 /** The calls of the `exportWorker.*` channels an encoder uses (the bridge, or a fake in tests). */
 export interface ExportSink {
@@ -43,8 +45,11 @@ export interface ExportEncoder {
  * frames read back from the canvas). Rejects with an error whose message is for the user when
  * the configuration is not supported.
  */
-export function createExportEncoder(job: ExportJob, sink: ExportSink): Promise<ExportEncoder> {
-  void job;
-  void sink;
-  return Promise.reject(new Error('not implemented'));
+export async function createExportEncoder(
+  job: ExportJob,
+  sink: ExportSink,
+): Promise<ExportEncoder> {
+  return job.video.encoder.kind === 'webcodecs'
+    ? createWebCodecsEncoder(job, sink)
+    : createRawFrameEncoder(job, sink);
 }
