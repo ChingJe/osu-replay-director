@@ -5,6 +5,15 @@
  */
 
 /**
+ * Release 2024.519.0 is the first to round the total score twice: it works
+ * out the score without mods, rounded, then multiplies that by the mod
+ * multiplier and rounds again (osu!lazer commit e0178802b8, "Populate
+ * TotalScoreWithoutMods on scores set locally"). Earlier releases rounded
+ * the score once, after the multiplier, which can differ by a point.
+ */
+export const RELEASE_2024_519 = Date.UTC(2024, 4, 19);
+
+/**
  * Release 2025.710.0 changed two rules: lazer truncates its hit windows to
  * whole milliseconds as stable does (ppy/osu pull request 33882), where
  * earlier releases used the exact windows; and Strict Tracking judges the

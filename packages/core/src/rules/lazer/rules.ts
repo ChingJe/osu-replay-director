@@ -7,6 +7,7 @@ import type { RuleSet } from '../types.ts';
 import { lazerClickResolver } from './clicks.ts';
 import {
   REBALANCED_MULTIPLIERS_VERSION,
+  RELEASE_2024_519,
   RELEASE_2025_710,
   RELEASE_2026_620,
   lazerRelease,
@@ -123,8 +124,9 @@ export const MIN_DISPLAY_INTERVAL = 0.1;
  * - Spinners turned by the cursor without a speed limit, standardised
  *   scoring with the mod multipliers of the play (the rebalanced ones
  *   for score version 30000017 on, from release 2026.620.0 on, and when
- *   the release is not known), and lazer's health (the classic one with the
- *   Classic mod's `classic_health`).
+ *   the release is not known; rounded once before release 2024.519.0), and
+ *   lazer's health (the classic one with the Classic mod's
+ *   `classic_health`).
  */
 export function createLazerRules(
   mods: readonly AppliedMod[],
@@ -193,6 +195,7 @@ export function createLazerRules(
         sliders,
         silver: hasMod(mods, 'HD') || hasMod(mods, 'FL'),
         multiplier: lazerScoreMultiplier(mods, rebalanced, beatmap.baseDifficulty),
+        roundOnce: release !== null && release < RELEASE_2024_519,
         spinnerRequirement: (spinner) =>
           lazerSpinnerRequirement(spinner, beatmap.difficulty.overallDifficulty),
       }),

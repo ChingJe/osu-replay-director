@@ -149,4 +149,26 @@ describe('rules that changed with a release', () => {
     expect(score({ replayVersion: 30000017 })).toBe(1_040_000);
     expect(score({})).toBe(1_040_000);
   });
+
+  it('round the score once before release 2024.519.0, and before and after the multiplier since', () => {
+    // NF halves the score (the first multipliers). The second circle is hit
+    // 70 ms late, a 100 at OD 5: the score without mods is from 531,202.5 up
+    // to 531,203. Rounded first, 531,203 halves to 265,601.5, which rounds
+    // to the even 265,602; halved first, it rounds to 265,601.
+    const circles = {
+      od: 5,
+      hitObjects: ['100,100,1000,1,0', '200,100,1500,1,0', '300,100,2000,1,0'],
+    };
+    const score = (options: Omit<RulesOptions, 'client' | 'mods'>) => {
+      const game = lazerGame(circles, applied('NF'), options);
+      play(game, [...tap(1000, 100, 100), ...tap(1570, 200, 100), ...tap(2000, 300, 100)]);
+      return game.score;
+    };
+    expect(score({ playedAt: Date.UTC(2024, 4, 18) })).toBe(265_601);
+    expect(score({ playedAt: Date.UTC(2024, 4, 19) })).toBe(265_602);
+    expect(score({ clientVersion: '2024.412.1-lazer' })).toBe(265_601);
+    expect(score({ clientVersion: '2024.519.0-lazer' })).toBe(265_602);
+    // Unknown: the current rules.
+    expect(score({})).toBe(265_602);
+  });
 });

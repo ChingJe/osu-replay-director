@@ -23,12 +23,18 @@ export interface LazerScoreOptions extends PerfectPlayOptions {
   readonly silver: boolean;
   /** The product of the mods' score multipliers. */
   readonly multiplier: number;
+  /**
+   * Round the score once, after the multiplier, instead of also before it
+   * (releases before 2024.519.0; see `RELEASE_2024_519`).
+   */
+  readonly roundOnce: boolean;
 }
 
 /**
  * Lazer's standardised score:
  * `500,000 × accuracy × comboProgress + 500,000 × accuracy^5 ×
- * accuracyProgress + bonus`, rounded, times the mod multiplier, rounded.
+ * accuracyProgress + bonus`, rounded, times the mod multiplier, rounded
+ * (with `roundOnce`, rounded only after the multiplier).
  *
  * - Accuracy is the base score of the results so far over the best they
  *   could have been (300 for a circle, 30 for a tick, 150 for a tail...).
@@ -123,11 +129,12 @@ export class LazerScoreProcessor implements ScoreProcessor {
       maximum.comboPortion > 0 ? current.comboPortion / maximum.comboPortion : 1;
     const accuracyProgress =
       maximum.accuracyJudgements > 0 ? current.accuracyJudgements / maximum.accuracyJudgements : 1;
-    const withoutMods = roundHalfToEven(
+    const raw =
       (MAX_SCORE / 2) * accuracy * comboProgress +
-        (MAX_SCORE / 2) * accuracy ** 5 * accuracyProgress +
-        current.bonusPortion,
-    );
-    return roundHalfToEven(withoutMods * this.options.multiplier);
+      (MAX_SCORE / 2) * accuracy ** 5 * accuracyProgress +
+      current.bonusPortion;
+    const { multiplier, roundOnce } = this.options;
+    if (roundOnce) return roundHalfToEven(raw * multiplier);
+    return roundHalfToEven(roundHalfToEven(raw) * multiplier);
   }
 }
