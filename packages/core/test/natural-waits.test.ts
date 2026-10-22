@@ -10,6 +10,7 @@ import { waitDraws } from '../src/auto/natural/waits/draws.ts';
 import { WAIT_KINDS } from '../src/auto/natural/waits/kinds.ts';
 import type { WaitKind } from '../src/auto/natural/waits/kinds.ts';
 import { STILL_BLEND } from '../src/auto/natural/waits/lift.ts';
+import { STEP } from '../src/auto/natural/waits/settle.ts';
 import { planWait } from '../src/auto/natural/waits/plan.ts';
 import type { WaitSpec } from '../src/auto/natural/waits/plan.ts';
 import type { Context, NaturalRun, Piece, Vec } from '../src/auto/natural/types.ts';
@@ -213,12 +214,16 @@ describe("the natural cursor's waits", () => {
             { activity: 3, restSize: 3 },
           );
           const start = Math.min(p[0], 512 - p[0], p[1], 384 - p[1]);
-          for (const q of track(piece, 0.5)) {
-            const edge = Math.min(q[0], 512 - q[0], q[1], 384 - q[1]);
-            expect(edge, `${p} ${seed} ${length}`).toBeGreaterThanOrEqual(
-              Math.min(start, EDGE_MARGIN) - 1e-6,
-            );
+          // The path is straight between its samples (every STEP ms from the start, at rate 1)
+          // and the distance to the nearest edge is concave along a straight line, so the
+          // closest the path comes to an edge is at a sample: checking those checks it all.
+          let closest = Number.POSITIVE_INFINITY;
+          for (const q of track(piece, STEP)) {
+            closest = Math.min(closest, q[0], 512 - q[0], q[1], 384 - q[1]);
           }
+          expect(closest, `${p} ${seed} ${length}`).toBeGreaterThanOrEqual(
+            Math.min(start, EDGE_MARGIN) - 1e-6,
+          );
         }
       }
     }
@@ -235,11 +240,12 @@ describe("the natural cursor's waits", () => {
         { area: far, length: 3000, p: origin, v: [1.5, 0.3], home: [380, 192] },
         { activity: 3, restSize: 3 },
       );
-      for (const q of track(piece, 0.5)) {
-        expect((q[0] - origin[0]) / (centre[0] - origin[0])).toBeLessThanOrEqual(
-          PROGRESS_CAP + 1e-9,
-        );
+      // Checked at the samples, where the path's extremes are (it is straight between them).
+      let furthest = Number.NEGATIVE_INFINITY;
+      for (const q of track(piece, STEP)) {
+        furthest = Math.max(furthest, (q[0] - origin[0]) / (centre[0] - origin[0]));
       }
+      expect(furthest, `${seed}`).toBeLessThanOrEqual(PROGRESS_CAP + 1e-9);
       const objectAt: Vec = [300, 200];
       const near = nearArea(objectAt, 1.5 * R);
       const start: Vec = [300 - 1.5 * R, 200];
@@ -248,11 +254,11 @@ describe("the natural cursor's waits", () => {
         { area: near, length: 2000, p: start, v: [-1, 0], distanceR: 1.5 },
         { activity: 3 },
       );
-      for (const q of track(n.piece, 0.5)) {
-        expect(Math.hypot(q[0] - objectAt[0], q[1] - objectAt[1])).toBeLessThanOrEqual(
-          1.5 * R + 1e-6,
-        );
+      let away = 0;
+      for (const q of track(n.piece, STEP)) {
+        away = Math.max(away, Math.hypot(q[0] - objectAt[0], q[1] - objectAt[1]));
       }
+      expect(away, `${seed}`).toBeLessThanOrEqual(1.5 * R + 1e-6);
     }
   });
 
