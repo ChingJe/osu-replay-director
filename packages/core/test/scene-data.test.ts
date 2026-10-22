@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { SCENE_FIELDS, sceneText } from '../src/index.ts';
-import type { SceneData, SceneField } from '../src/index.ts';
+import {
+  FAILURE_STYLES,
+  SCENE_ELEMENT_TYPES,
+  SCENE_FIELDS,
+  SCENE_KINDS,
+  builtinSceneTemplate,
+  sceneText,
+} from '../src/index.ts';
+import type { SceneData, SceneField, SceneTemplate } from '../src/index.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const ONLINE = sampleSceneData({ online: true, failed: false });
@@ -204,5 +211,138 @@ describe('sceneText', () => {
       'online.totalPp',
     ] as const)
       expect([field, sceneText(data, field)]).toEqual([field, null]);
+  });
+});
+
+/** Every template the built-in set has. */
+function allTemplates(): SceneTemplate[] {
+  const templates: SceneTemplate[] = [];
+  for (const align of ['center', 'left'] as const) {
+    for (const kind of SCENE_KINDS) {
+      if (kind === 'failCard')
+        for (const failureStyle of FAILURE_STYLES)
+          templates.push(builtinSceneTemplate(kind, { failureStyle, align }));
+      else templates.push(builtinSceneTemplate(kind, { align }));
+    }
+  }
+  return templates;
+}
+
+describe('builtinSceneTemplate', () => {
+  it('has a template of the asked kind and failure style', () => {
+    for (const kind of SCENE_KINDS)
+      expect(builtinSceneTemplate(kind, { align: 'center' }).kind).toBe(kind);
+    expect(
+      builtinSceneTemplate('failCard', { failureStyle: 'classic', align: 'center' }).failureStyle,
+    ).toBe('classic');
+    expect(
+      builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' }).failureStyle,
+    ).toBe('freeze');
+    // The default failure style.
+    expect(builtinSceneTemplate('failCard', { align: 'center' }).failureStyle).toBe('freeze');
+    const ids = new Set(allTemplates().map((template) => template.id));
+    expect([...ids].sort()).toEqual([
+      'beatmap-card',
+      'beatmap-card-left',
+      'fail-card-classic',
+      'fail-card-freeze',
+      'player-card',
+      'player-card-left',
+      'results',
+    ]);
+  });
+
+  it('builds a new template each time, so that callers can change it', () => {
+    const first = builtinSceneTemplate('results', { align: 'center' });
+    first.elements.length = 0;
+    expect(builtinSceneTemplate('results', { align: 'center' }).elements.length).toBeGreaterThan(0);
+  });
+
+  it('has valid elements in the frame, in time', () => {
+    for (const template of allTemplates()) {
+      const ids = new Set<string>();
+      expect(template.inMs + template.outMs).toBeLessThan(template.idealMs);
+      for (const element of template.elements) {
+        const where = `${template.id}/${element.id}`;
+        expect(ids.has(element.id), where).toBe(false);
+        ids.add(element.id);
+        expect(SCENE_ELEMENT_TYPES, where).toContain(element.type);
+        const { x, y, width, height } = element.rect;
+        expect(width > 0 && height > 0, where).toBe(true);
+        expect(x >= 0 && y >= 0 && x + width <= 1920 && y + height <= 1080, where).toBe(true);
+        // Everything has appeared by the ideal length, before the card fades out.
+        expect(element.enter.delayMs + element.enter.durationMs, where).toBeLessThanOrEqual(
+          template.idealMs - template.outMs,
+        );
+        for (const match of (element.text ?? '').matchAll(/\{([^}]*)\}/g))
+          expect(SCENE_FIELDS, where).toContain(match[1]);
+        if (element.type === 'text') expect(element.text, where).toBeTruthy();
+        if (element.type === 'statGrid') {
+          expect(element.fields?.length, where).toBeGreaterThan(0);
+          for (const { field } of element.fields ?? [])
+            expect(SCENE_FIELDS, where).toContain(field);
+        }
+      }
+    }
+  });
+
+  it('marks what needs the API, and shows it only with the API', () => {
+    const onlineFields = new Set<SceneField>(
+      SCENE_FIELDS.filter(
+        (field) => sceneText(ONLINE, field) !== null && sceneText(OFFLINE, field) === null,
+      ),
+    );
+    const onlineTypes = new Set(['country', 'playCountGraph', 'topPlays', 'leaderboardPlace']);
+    for (const template of allTemplates()) {
+      for (const element of template.elements) {
+        const fields = [
+          ...[...(element.text ?? '').matchAll(/\{([^}]*)\}/g)].map((match) => match[1]),
+          ...(element.type === 'statGrid' && element.fields?.every((f) => onlineFields.has(f.field))
+            ? element.fields.map((f) => f.field)
+            : []),
+        ];
+        const needsOnline =
+          onlineTypes.has(element.type) ||
+          fields.some((field) => onlineFields.has(field as SceneField));
+        if (needsOnline)
+          expect(element.requires, `${template.id}/${element.id}`).toContain('online');
+      }
+    }
+  });
+
+  it('moves the intro cards to the left with the left layout', () => {
+    for (const kind of ['playerCard', 'beatmapCard'] as const) {
+      const centred = builtinSceneTemplate(kind, { align: 'center' });
+      const left = builtinSceneTemplate(kind, { align: 'left' });
+      const card = (template: SceneTemplate) =>
+        template.elements.find((e) => e.id === 'card')!.rect;
+      expect(card(centred).x + card(centred).width / 2).toBe(960);
+      expect(card(left).x).toBeLessThan(1920 / 3 - card(left).x);
+      expect(card(left).x + card(left).width).toBeLessThan(1920);
+      // The same elements, only placed differently.
+      expect(left.elements.map((e) => e.id)).toEqual(centred.elements.map((e) => e.id));
+    }
+    // The other scenes do not change.
+    expect(builtinSceneTemplate('results', { align: 'left' })).toEqual(
+      builtinSceneTemplate('results', { align: 'center' }),
+    );
+  });
+
+  it('shows a failed play on the results with how far it got instead of pp', () => {
+    const results = builtinSceneTemplate('results', { align: 'center' });
+    const ids = (requirement: 'failed' | 'passed') =>
+      results.elements.filter((e) => e.requires.includes(requirement)).map((e) => e.id);
+    expect(ids('failed')).toEqual(['failed', 'failed-progress']);
+    expect(ids('passed')).toEqual(['pp-box', 'pp', 'fc-pp']);
+    expect(results.elements.some((e) => e.type === 'grade')).toBe(true);
+  });
+
+  it('puts the freeze card stamp beside the partial result', () => {
+    const freeze = builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' });
+    const stamp = freeze.elements.find((e) => e.type === 'stamp')!.rect;
+    const panel = freeze.elements.find((e) => e.type === 'panel')!.rect;
+    expect(stamp.x + stamp.width).toBeLessThan(panel.x);
+    expect(stamp.x + stamp.width / 2).toBe(580);
+    expect(stamp.y + stamp.height / 2).toBe(440);
   });
 });

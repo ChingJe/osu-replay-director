@@ -13,10 +13,15 @@
 import type { ReplayRank } from '../api.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
+import { DEFAULT_PROGRAM_SETTINGS } from '../export/program.ts';
 import type { FailureStyle, SceneKind } from '../export/program.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { HitCounts } from '../rules/results.ts';
 import type { RulesClient } from '../types.ts';
+import { builtinTemplate } from './builtin-templates.ts';
+
+/** The failure card of a template asked for without a failure style: the default style's. */
+const DEFAULT_FAILURE_STYLE: FailureStyle = DEFAULT_PROGRAM_SETTINGS.failure.style;
 
 // ---------------------------------------------------------------------------
 // Data
@@ -473,7 +478,5 @@ export function builtinSceneTemplate(
   kind: SceneKind,
   options: { failureStyle?: FailureStyle; align: 'center' | 'left' },
 ): SceneTemplate {
-  void kind;
-  void options;
-  throw new Error('not implemented');
+  return builtinTemplate(kind, options.failureStyle ?? DEFAULT_FAILURE_STYLE, options.align);
 }
