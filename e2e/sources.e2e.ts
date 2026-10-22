@@ -14,6 +14,7 @@ import { snapshotTree } from '../test-support/stable-install.ts';
 import { LAZER_SET, STABLE_FOLDER, makePlayableLazer, makePlayableStable } from './fake-osu.ts';
 import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { SYNTHETIC_REPLAY_RESULT } from './synthetic-replay.ts';
 
@@ -272,7 +273,7 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
       'The app only reads these folders and never modifies their files.',
     );
     // Past the dialog's opening animation.
-    await page.waitForTimeout(400);
+    await waitForStableLayout(page, ['dialog[data-dialog="osu-folders"]']);
     await shot(page, 'sources-folders-dialog.png');
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="osu-folders"]', { state: 'detached' });
@@ -336,7 +337,7 @@ describe('without osu!', () => {
       items.map((item) => item.textContent),
     );
     expect(states).toEqual(['Not found', 'Not found']);
-    await page.waitForTimeout(400);
+    await waitForStableLayout(page, ['dialog[data-dialog="osu-folders"]']);
     await shot(page, 'sources-folders-not-found.png');
     await page.keyboard.press('Escape');
     expect(launched.consoleErrors).toEqual([]);

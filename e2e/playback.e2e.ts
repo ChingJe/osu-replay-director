@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
 import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
 import {
   SYNTHETIC_MAX_COMBO,
@@ -118,7 +119,12 @@ describe('Auto playback', () => {
         { width, height },
       );
       // Let the resize observer refit the frame and a frame draw.
-      await page.waitForTimeout(300);
+      await waitForStableLayout(page, [
+        '.playback-stage canvas',
+        '.playback-view',
+        '.playback-top',
+        '.playback-bottom',
+      ]);
       const boxes = await page.evaluate(() => {
         const box = (selector: string) => {
           const rect = document.querySelector(selector)!.getBoundingClientRect();

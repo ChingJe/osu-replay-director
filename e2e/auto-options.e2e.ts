@@ -12,6 +12,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import {
@@ -134,6 +135,7 @@ describe("The natural cursor's options", () => {
     expect(await host.getAttribute('data-open')).toBeNull();
     await page.click('[data-player="auto-options"]');
     await page.waitForSelector('.natural-panel-host[data-open]');
+    await waitForStableLayout(page, ['.natural-panel-host', '.playback-view']);
     expect(await page.getAttribute('[data-player="auto-options"]', 'aria-expanded')).toBe('true');
     // At the right, below the top bar; the picture keeps its own area.
     const boxes = await page.evaluate(() => {
@@ -149,7 +151,6 @@ describe("The natural cursor's options", () => {
       'Conservative (default)',
     );
     await mkdir(screenshotDir, { recursive: true });
-    await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(screenshotDir, 'auto-options-panel.png') });
     // The advanced options, folded away at first.
     expect(await page.isVisible('[data-option="leanTime"]')).toBe(false);
@@ -371,7 +372,7 @@ describe("The natural cursor's options", () => {
     await page.click('[data-player="auto-options"]');
     await page.waitForSelector('.natural-panel-host[data-open]');
     // Let it slide in.
-    await page.waitForTimeout(500);
+    await waitForStableLayout(page, ['.natural-panel-host']);
     const panel = await page.evaluate(() =>
       document.querySelector('.natural-panel-host')!.getBoundingClientRect().toJSON(),
     );
