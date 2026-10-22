@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { TestProject } from 'vitest/node';
+import { REQUIRE_HELPER } from './helper.ts';
 import { LOCAL_DIR, REQUIRE_LOCAL_DATA, readSkippedSuites } from './local-data.ts';
 
 /**
@@ -23,9 +24,16 @@ export default function setup(project: TestProject): () => void {
           'set ORD_REQUIRE_LOCAL_DATA=1 to make missing data a failure.',
       );
     }
+    if (!REQUIRE_HELPER) {
+      console.info(
+        'Suites that need the .NET helper skip when it is not built (real-data ones fail with ' +
+          'ORD_REQUIRE_LOCAL_DATA=1); set ORD_REQUIRE_HELPER=1 to make a missing helper a failure.',
+      );
+    }
     if (skipped.length === 0) return;
     // With ORD_REQUIRE_LOCAL_DATA=1 only optional real-data suites can be here, besides the
-    // suites that need the built helper (unless ORD_REQUIRE_HELPER=1).
+    // suites that need the built helper: those that read no real data (unless
+    // ORD_REQUIRE_HELPER=1), and real-data ones only with ORD_ALLOW_MISSING_HELPER=1.
     console.info(
       `Suites skipped (local data in ${LOCAL_DIR}, or the helper build, missing):\n` +
         skipped.map((suite) => `  - ${suite.name}: ${suite.missing}`).join('\n'),

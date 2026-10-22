@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parseOsr } from '@ord/core';
 import type { LocalSourceStatus } from '@ord/core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { describeWithHelper, helperExecutable } from '../../../test-support/helper.ts';
+import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { HelperClient } from '../src/helper/client.ts';
 import { dataPaths, openLibrary } from '../src/index.ts';
@@ -53,7 +53,7 @@ describeWithLocalData(
   "the user's osu! installations as library sources",
   [LOCAL_FILES.stableInstall, LOCAL_FILES.lazerInstall, LOCAL_FILES.osuInstallManifest],
   () => {
-    describeWithHelper('read by LocalSources with the real helper', () => {
+    describeRealDataWithHelper('read by LocalSources with the real helper', () => {
       let stable: string;
       let lazer: string;
       let manifest: InstallManifest;

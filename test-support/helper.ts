@@ -5,19 +5,36 @@
  * executable.
  *
  * Suites that need the helper are skipped when it has not been built, unless
- * `ORD_REQUIRE_HELPER=1` is set, in which case they fail instead.
+ * `ORD_REQUIRE_HELPER=1` is set, in which case they fail instead. Suites that also read real
+ * data (`describeRealDataWithHelper`) fail as well under `ORD_REQUIRE_LOCAL_DATA=1`, since a run that
+ * demands real data must not let them pass by skipping; `ORD_ALLOW_MISSING_HELPER=1` lets them
+ * skip anyway (for a machine without the .NET SDK).
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
 import { helperExecutableName, helperRid } from '../packages/server/src/helper/location.ts';
-import { noteSkipped } from './local-data.ts';
+import { REQUIRE_LOCAL_DATA, noteSkipped } from './local-data.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(REPO_ROOT, 'helpers', 'ord-helper', 'dist');
 
 export const REQUIRE_HELPER = process.env.ORD_REQUIRE_HELPER === '1';
+const ALLOW_MISSING_HELPER = process.env.ORD_ALLOW_MISSING_HELPER === '1';
+
+/**
+ * Whether a missing helper fails a suite rather than skipping it: always with
+ * `ORD_REQUIRE_HELPER=1`, and for real-data suites with `ORD_REQUIRE_LOCAL_DATA=1` unless
+ * `ORD_ALLOW_MISSING_HELPER=1`.
+ */
+function helperRequired(
+  realData: boolean,
+  env: { requireHelper: boolean; requireLocalData: boolean; allowMissingHelper: boolean },
+): boolean {
+  if (env.requireHelper) return true;
+  return realData && env.requireLocalData && !env.allowMissingHelper;
+}
 
 function builtExecutable(): string | null {
   const rid = helperRid(process.platform, process.arch);
@@ -45,6 +62,19 @@ export function helperExecutable(): string {
  * either is missing, or failing with `ORD_REQUIRE_HELPER=1`.
  */
 export function describeWithHelper(name: string, suite: () => void): void {
+  describeNeedingHelper(name, suite, false);
+}
+
+/**
+ * `describeWithHelper` for a suite that also reads real data (nested in `describeWithLocalData`):
+ * with `ORD_REQUIRE_LOCAL_DATA=1` a missing helper fails it too, unless
+ * `ORD_ALLOW_MISSING_HELPER=1`.
+ */
+export function describeRealDataWithHelper(name: string, suite: () => void): void {
+  describeNeedingHelper(name, suite, true);
+}
+
+function describeNeedingHelper(name: string, suite: () => void, realData: boolean): void {
   const missing = [
     HELPER_EXECUTABLE !== null && existsSync(HELPER_EXECUTABLE)
       ? null
@@ -58,18 +88,31 @@ export function describeWithHelper(name: string, suite: () => void): void {
     return;
   }
   const list = missing.join(' and ');
-  if (REQUIRE_HELPER) {
+  const env = {
+    requireHelper: REQUIRE_HELPER,
+    requireLocalData: REQUIRE_LOCAL_DATA,
+    allowMissingHelper: ALLOW_MISSING_HELPER,
+  };
+  if (helperRequired(realData, env)) {
+    const flag = REQUIRE_HELPER ? 'ORD_REQUIRE_HELPER=1' : 'ORD_REQUIRE_LOCAL_DATA=1';
     describe(name, () => {
       it('has the built helper', () => {
-        throw new Error(`${list} not found; run npm run test:helper (ORD_REQUIRE_HELPER=1)`);
+        throw new Error(
+          `${list} not found; run npm run test:helper (${flag}` +
+            (realData ? '; ORD_ALLOW_MISSING_HELPER=1 lets this real-data suite skip)' : ')'),
+        );
       });
     });
     return;
   }
+  const allowed = realData && REQUIRE_LOCAL_DATA ? ' (allowed by ORD_ALLOW_MISSING_HELPER=1)' : '';
   console.warn(
-    `Skipping "${name}": ${list} not found. Run npm run test:helper (needs the .NET SDK) ` +
-      'to build it; set ORD_REQUIRE_HELPER=1 to make this a failure.',
+    `Skipping "${name}": ${list} not found${allowed}. Run npm run test:helper (needs the .NET ` +
+      'SDK) to build it; set ORD_REQUIRE_HELPER=1 to make this a failure.',
   );
-  noteSkipped({ name, missing: `${list} (no helper build; ORD_REQUIRE_HELPER=1 makes this fail)` });
+  noteSkipped({
+    name,
+    missing: `${list} (no helper build${allowed}; ORD_REQUIRE_HELPER=1 makes this fail)`,
+  });
   describe.skip(name, suite);
 }

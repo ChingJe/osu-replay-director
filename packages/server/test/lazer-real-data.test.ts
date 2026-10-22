@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { describeWithHelper, helperExecutable } from '../../../test-support/helper.ts';
+import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { HelperClient } from '../src/helper/client.ts';
 import type { LazerBeatmap, LazerIndexLine } from '../src/helper/protocol.ts';
@@ -33,7 +33,7 @@ describeWithLocalData(
   "the user's osu!lazer database",
   [LOCAL_FILES.lazerInstall, LOCAL_FILES.osuInstallManifest],
   () => {
-    describeWithHelper('read by the helper', () => {
+    describeRealDataWithHelper('read by the helper', () => {
       let root: string;
       let client: HelperClient;
 

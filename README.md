@@ -177,7 +177,9 @@ this repository for copyright reasons. They read them from the folder named by
 `ORD_LOCAL_DATA` (default: a folder named `local` next to the repository
 folder) and are skipped when the files are missing. Set
 `ORD_REQUIRE_LOCAL_DATA=1` to turn those skips into failures (files marked
-optional in `test-support/local-data.ts` are still skipped).
+optional in `test-support/local-data.ts` are still skipped). Real-data tests
+that also need the helper then fail without its build as well, unless
+`ORD_ALLOW_MISSING_HELPER=1` is set.
 
 ### Machines without a usable GPU
 
@@ -208,6 +210,7 @@ None of these are needed for normal use.
 | `ORD_LOCAL_DATA`            | `npm test`         | Folder with the real-world test data (default: `local` next to the repository folder)                          |
 | `ORD_REQUIRE_LOCAL_DATA`    | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                 |
 | `ORD_REQUIRE_HELPER`        | `npm test`         | `1` makes a missing helper build a failure instead of a skip                                                   |
+| `ORD_ALLOW_MISSING_HELPER`  | `npm test`         | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`            |
 | `ORD_UPDATE_NATURAL_GOLDEN` | `npm test`         | `1` rewrites the stored output of the natural cursor style's golden test instead of comparing with it          |
 | `ORD_AUTO_REAL_STRIDE`      | `npm test`         | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)       |
 | `VITEST_MAX_WORKERS`        | `npm test`         | Most test files run at once (default 4; the suites are CPU-heavy)                                              |
