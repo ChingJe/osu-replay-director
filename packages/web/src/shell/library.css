@@ -475,13 +475,6 @@
   height: 13px;
 }
 
-/* Narrow windows drop the legend before anything else. */
-@media (max-width: 1360px) {
-  .lock-legend {
-    display: none;
-  }
-}
-
 .replays-col {
   display: flex;
   flex-direction: column;
