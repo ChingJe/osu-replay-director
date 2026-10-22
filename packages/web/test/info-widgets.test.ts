@@ -366,13 +366,13 @@ describe('the leaderboard', () => {
 describe('the player info', () => {
   const PLAYER = {
     userId: 2,
-    username: 'Kiseki',
+    username: 'Example Name',
     countryCode: 'TW',
     globalRank: 1284,
   } as OsuUser;
 
   it('takes the initial and leaves Classic out of a stable play’s mods', () => {
-    expect(initialOf(' kiseki')).toBe('K');
+    expect(initialOf(' example name')).toBe('E');
     expect(initialOf('')).toBe('?');
     expect(shownMods(['HD', 'CL'], true)).toEqual(['HD']);
     expect(shownMods(['HD', 'CL'], false)).toEqual(['HD', 'CL']);
@@ -384,7 +384,7 @@ describe('the player info', () => {
     expect(texts(info.display)).toEqual(['P', 'Player', 'HD', 'DT']);
     info.update(state(FRAME, { ...SOURCES, player: PLAYER }), 0);
     // In the tree, the rank comes before the mods; it is drawn after them.
-    expect(texts(info.display)).toEqual(['K', 'Kiseki', 'TW', '#1,284', 'HD', 'DT']);
+    expect(texts(info.display)).toEqual(['E', 'Example Name', 'TW', '#1,284', 'HD', 'DT']);
     info.update(state(FRAME, null), 0);
     expect(info.display.children[0]!.visible).toBe(false);
   });

@@ -22,12 +22,12 @@ const OSU_TEXT = syntheticOsuFile('click.wav');
 
 /** The made-up leaderboard: fictional players and their pp, best first. */
 const LEADERBOARD = [
-  ['Aster', 420],
-  ['Birchwood', 310],
-  ['Cobalt', 95],
-  ['Driftwood', 60],
-  ['Ember', 41],
-  ['Fennel', 12],
+  ['Fake Rival A', 420],
+  ['Fake Rival B', 310],
+  ['Fake Rival C', 95],
+  ['Fake Rival D', 60],
+  ['Fake Rival E', 41],
+  ['Fake Rival F', 12],
 ] as const;
 
 /** The made-up pp of the play after `objects` judged objects (and the star rating). */
