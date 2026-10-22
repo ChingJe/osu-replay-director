@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { createBackdrop } from '../src/ui/backdrop.ts';
+import type { Backdrop } from '../src/ui/backdrop.ts';
+import { starColor, starTextColor } from '../src/ui/star-colors.ts';
 import {
   APPEARANCE_ATTRIBUTES,
   BACKDROP_LIMITS,
@@ -6,6 +9,7 @@ import {
   THEME_IDS,
   THEME_TOKENS,
 } from '../src/ui/themes.ts';
+import type { BackdropSettings } from '../src/ui/themes.ts';
 import tokensCss from '../src/ui/tokens.css?raw';
 
 describe('theme contract', () => {
@@ -36,5 +40,15 @@ describe('theme contract', () => {
     for (const attribute of Object.values(APPEARANCE_ATTRIBUTES)) {
       expect(attribute).toMatch(/^data-[a-z-]+$/);
     }
+  });
+});
+
+describe('theme helpers for the screens', () => {
+  it('have fixed signatures', () => {
+    expectTypeOf(starColor).toEqualTypeOf<(stars: number) => string>();
+    expectTypeOf(starTextColor).toEqualTypeOf<(stars: number) => string>();
+    expectTypeOf(createBackdrop).toEqualTypeOf<
+      (host: HTMLElement, settings: BackdropSettings) => Backdrop
+    >();
   });
 });

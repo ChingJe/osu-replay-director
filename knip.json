@@ -6,7 +6,9 @@
     "packages/web/src/library/filter.ts": ["exports"],
     "packages/web/src/library/library-index.ts": ["exports"],
     "packages/web/src/library/query.ts": ["exports"],
-    "packages/web/src/ui/themes.ts": ["exports"]
+    "packages/web/src/ui/themes.ts": ["exports"],
+    "packages/web/src/ui/star-colors.ts": ["exports"],
+    "packages/web/src/ui/backdrop.ts": ["exports"]
   },
   "workspaces": {
     ".": {
