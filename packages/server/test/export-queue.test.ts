@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
@@ -482,5 +482,28 @@ describe('ExportQueue: temporary files', () => {
     await queue.clearTemp();
     expect(await queue.tempUsage()).toBe(0);
     expect(await readdir(temp)).toEqual([`${item.id}.f32`]);
+  });
+
+  it('never takes the running job’s .part file for an old job’s leftover', async () => {
+    // An old failed job recorded `a.mp4.part`; the file went away, so the name was free again
+    // when the next job named `a` started.
+    const first = await openQueue();
+    const old = await first.enqueue(jobNamed('a'));
+    await first.next();
+    const file = options().file;
+    const saved = JSON.parse(await readFile(file, 'utf8'));
+    Object.assign(saved.entries[0].item, { state: 'failed', error: 'Old.', finishedAt: 1 });
+    await writeFile(file, JSON.stringify(saved));
+    await rm(path.join(videos(), 'a.mp4.part'));
+
+    const queue = await openQueue();
+    const item = await queue.enqueue(jobNamed('a'));
+    expect((await queue.next())!.fileName).toBe('a.mp4');
+    await queue.writeFile(item.id, 0, new Uint8Array(30));
+    expect(await queue.tempUsage()).toBe(0);
+    await queue.clearTemp();
+    await queue.remove([old.id]);
+    expect(await readdir(videos())).toEqual(['a.mp4.part']);
+    expect((await queue.finish(item.id)).bytes).toBe(30);
   });
 });

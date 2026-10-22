@@ -206,10 +206,13 @@ export class ExportQueue {
       }
       if (removed.length === 0) return this.state();
       this.entries = this.entries.filter((entry) => !removed.includes(entry));
-      // Leftovers of failed jobs are of no use once the job is gone from the list.
+      // Leftovers of failed jobs are of no use once the job is gone from the list; a path the
+      // running job uses again (its name was free once the leftover was gone) is never one.
+      const inUse = this.activeFiles();
       for (const entry of removed) {
-        await removeQuietly(entry.partFile);
-        await removeQuietly(entry.audioFile);
+        for (const file of [entry.partFile, entry.audioFile]) {
+          if (file !== null && !inUse.has(file)) await removeQuietly(file);
+        }
       }
       await this.changed();
       return this.state();
@@ -493,8 +496,14 @@ export class ExportQueue {
       if (entry.partFile !== null) files.add(entry.partFile);
       if (entry.audioFile !== null) files.add(entry.audioFile);
     }
-    if (this.active) files.delete(this.active.audioFile);
+    for (const file of this.activeFiles()) files.delete(file);
     return [...files];
+  }
+
+  /** The files the running job writes: never leftovers, whatever an older entry recorded. */
+  private activeFiles(): Set<string> {
+    if (!this.active) return new Set();
+    return new Set([this.active.output.partPath, this.active.audioFile]);
   }
 
   private wakeIfDue(): void {
