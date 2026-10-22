@@ -3,11 +3,14 @@
  * the play would place on the beatmap's leaderboard, the player's best scores with the place
  * this play takes among them, and the player's total pp before and with it.
  *
- * The website ranks by pp; it keeps one score per player and beatmap, and weights a player's
- * best scores by 0.95^n (the best counting fully). A failed play gets no pp and changes nothing.
+ * The place on the leaderboard is by pp, as the leaderboard widget ranks by default. The website
+ * keeps one score per player and beatmap, gives pp only on ranked and approved beatmaps, and
+ * weights a player's best scores by 0.95^n (the best counting fully). A failed play gets no pp
+ * and changes nothing. What is not known (the best scores, the website's beatmap) is never taken
+ * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
 
-import type { OsuScore, OsuUser, SceneData } from '@ord/core';
+import type { OsuBeatmap, OsuScore, OsuUser, SceneData } from '@ord/core';
 
 /** How many of the beatmap's best scores the leaderboard is loaded with. */
 export const LEADERBOARD_SIZE = 50;
@@ -21,10 +24,10 @@ export interface SceneOnlineInput {
   player: OsuUser | null;
   /** The beatmap's leaderboard, best first; null without the API or when it has none. */
   leaderboard: readonly OsuScore[] | null;
-  /** The player's best scores, best first; null when not known. */
+  /** The player's best scores, best first; null when not known (an empty list: none). */
   topPlays: readonly OsuScore[] | null;
-  /** The website's id of the beatmap; null when not known. */
-  beatmapId: number | null;
+  /** The website's beatmap (its id and rank status); null when not known. */
+  beatmap: OsuBeatmap | null;
   /** The play's pp; null when not known. */
   pp: number | null;
   failed: boolean;
@@ -58,20 +61,32 @@ function placeOnLeaderboard(input: SceneOnlineInput): {
   return { rank, previousFirst: rank === 1 ? best : null };
 }
 
-/** The online data of a play; null when the website gave nothing (no API). */
+/** Whether the website gives pp for plays of `beatmap`. */
+function givesPp(beatmap: OsuBeatmap): boolean {
+  return beatmap.status === 'ranked' || beatmap.status === 'approved';
+}
+
+/**
+ * The online data of a play; null when the website gave nothing (no API). `topPlays` is empty
+ * when the best scores are not known; `topPlayIndex` and `totalPpAfter` are null when the play
+ * does not count among them or that cannot be told.
+ */
 export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   if (input.player === null && input.leaderboard === null) return null;
   const place = placeOnLeaderboard(input);
   const before = input.topPlays ?? [];
   const totalPpBefore = input.player?.pp ?? null;
+  const { beatmap } = input;
   // A score of the same beatmap is replaced when this play is better, else this play does not
   // count.
-  const same =
-    input.beatmapId === null ? -1 : before.findIndex((s) => s.beatmapId === input.beatmapId);
+  const same = beatmap === null ? -1 : before.findIndex((s) => s.beatmapId === beatmap.beatmapId);
   const counts =
     !input.failed &&
     input.pp !== null &&
     input.player !== null &&
+    input.topPlays !== null &&
+    beatmap !== null &&
+    givesPp(beatmap) &&
     (same < 0 || (before[same]?.pp ?? 0) < input.pp);
   if (!counts || input.pp === null) {
     return {

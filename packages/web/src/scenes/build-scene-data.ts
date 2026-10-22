@@ -62,7 +62,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       player: widgets.player,
       leaderboard,
       topPlays: input.topPlays,
-      beatmapId: input.onlineBeatmap?.beatmapId ?? null,
+      beatmap: input.onlineBeatmap,
       pp,
       failed,
     }),

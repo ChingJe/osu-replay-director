@@ -15,6 +15,9 @@ import {
   sampleSceneData,
 } from '../../../test-support/scene-data.ts';
 
+/** The website's beatmap of the sample play. */
+const ONLINE_BEATMAP = sampleSceneData({ online: true, failed: false }).beatmap.online!;
+
 /** The online input of the sample play, changed by `overrides`. */
 function onlineInput(overrides: Partial<SceneOnlineInput> = {}): SceneOnlineInput {
   return {
@@ -24,7 +27,7 @@ function onlineInput(overrides: Partial<SceneOnlineInput> = {}): SceneOnlineInpu
       sampleScore(560, { userId: 78, username: 'harbour', beatmapId: 9001 }),
     ],
     topPlays: [642, 611, 598, 571].map((pp, i) => sampleScore(pp, { beatmapId: 8000 + i })),
-    beatmapId: 9001,
+    beatmap: ONLINE_BEATMAP,
     pp: 584.3,
     failed: false,
     ...overrides,
@@ -93,6 +96,34 @@ describe('sceneOnline', () => {
     );
   });
 
+  it('leaves the total pp unknown when the best scores or the beatmap are not known', () => {
+    for (const unknown of [{ topPlays: null }, { beatmap: null }]) {
+      const online = sceneOnline(onlineInput(unknown))!;
+      expect(online.topPlayIndex).toBeNull();
+      expect(online.totalPpAfter).toBeNull();
+      expect(online.totalPpBefore).toBe(SAMPLE_USER.pp);
+      // The place on the leaderboard does not depend on them.
+      expect(online.leaderboardRank).toBe(1);
+    }
+    expect(sceneOnline(onlineInput({ topPlays: null }))!.topPlays).toEqual([]);
+    // A player without best scores: the play is the first, worth its pp in full.
+    const first = sceneOnline(onlineInput({ topPlays: [] }))!;
+    expect(first.topPlayIndex).toBe(0);
+    expect(first.totalPpAfter).toBeCloseTo(SAMPLE_USER.pp + 584.3, 6);
+  });
+
+  it('does not count a play on a beatmap that gives no pp', () => {
+    for (const status of ['loved', 'qualified', 'graveyard'] as const) {
+      const online = sceneOnline(onlineInput({ beatmap: { ...ONLINE_BEATMAP, status } }))!;
+      expect(online.topPlayIndex, status).toBeNull();
+      expect(online.totalPpAfter, status).toBeNull();
+    }
+    const approved = sceneOnline(
+      onlineInput({ beatmap: { ...ONLINE_BEATMAP, status: 'approved' } }),
+    );
+    expect(approved!.topPlayIndex).toBe(3);
+  });
+
   it('does not count a failed play', () => {
     const online = sceneOnline(onlineInput({ failed: true }))!;
     expect(online.topPlayIndex).toBeNull();
@@ -136,9 +167,6 @@ function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
     ...overrides,
   };
 }
-
-/** The website's beatmap of the sample play. */
-const ONLINE_BEATMAP = sampleSceneData({ online: true, failed: false }).beatmap.online!;
 
 /** The sample play's best scores on other beatmaps. */
 const TOP_PLAYS = [642, 611, 598, 571].map((pp, i) => sampleScore(pp, { beatmapId: 8000 + i }));
@@ -227,6 +255,16 @@ describe('buildSceneData', () => {
     expect(data.play.ssPp).toBe(702.9);
     expect(data.online?.leaderboardRank).toBeNull();
     expect(data.play.failed).toEqual({ atMs: 89_880, fraction: 0.7 });
+  });
+
+  it('leaves the total pp unknown without the best scores', async () => {
+    const data = await buildSceneData(
+      dataInput(widgetSources(), false, { onlineBeatmap: ONLINE_BEATMAP, topPlays: null }),
+    );
+    expect(data.online?.leaderboardRank).toBe(1);
+    expect(data.online?.topPlays).toEqual([]);
+    expect(data.online?.topPlayIndex).toBeNull();
+    expect(data.online?.totalPpAfter).toBeNull();
   });
 
   it('works without the helper or the API', async () => {
