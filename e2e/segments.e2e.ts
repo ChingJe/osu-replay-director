@@ -3,8 +3,8 @@
 // S splits and Del deletes, Ctrl+Z / Ctrl+Shift+Z undo and redo; a transition chip opens the
 // popover, whose choice changes the length of the video; the previews of a transition and of
 // the whole video play and stop with Esc, leaving the playback where it was; an Esc with nothing
-// to cancel keeps the mode open, and an open dialog keeps its keys. Screenshots of each
-// state go to test-results/e2e.
+// to cancel keeps the mode open, an open dialog keeps its keys and a popover its Esc, and the
+// mode's keys work with the focus on a slider. Screenshots of each state go to test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -262,6 +262,29 @@ describe('the segments mode', () => {
     await page.waitForSelector('dialog[data-dialog="test"]', { state: 'detached' });
     expect(await segmentCount()).toBe(count);
     expect(await page.locator('.playback[data-segments]').count()).toBe(1);
+  });
+
+  it('lets the keys of the mode through a slider, and a popover take its Esc', async () => {
+    const before = await page.textContent('[data-segments="list"]');
+    await page.click('[data-player="volume"]');
+    await page.waitForSelector('[data-volume="popover"]', { state: 'visible' });
+    expect(await page.evaluate(() => document.activeElement?.matches('input[type="range"]'))).toBe(
+      true,
+    );
+    // I at 31 s, inside the third segment, moves its start there.
+    await page.keyboard.press('KeyI');
+    await page.waitForFunction(
+      (text) => document.querySelector('[data-segments="list"]')?.textContent !== text,
+      before,
+    );
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-volume="popover"]', { state: 'hidden' });
+    expect(await page.locator('.playback[data-segments]').count()).toBe(1);
+    await page.keyboard.press('Control+KeyZ');
+    await page.waitForFunction(
+      (text) => document.querySelector('[data-segments="list"]')?.textContent === text,
+      before,
+    );
   });
 
   it('ignores the editing keys while an edge is dragged', async () => {

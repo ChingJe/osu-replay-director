@@ -236,8 +236,10 @@ export class SegmentMode {
       button: this.button,
     });
     config.panel.onTime((time) => this.showSkipped(time));
-    window.addEventListener('keydown', (event) => this.key(event), {
-      capture: true,
+    // On the document as the key bubbles up: after a popover or panel of the player has taken
+    // the keys it handles (Esc closing it, say), and before the player's own shortcuts on the
+    // window, which the mode's keys are kept from.
+    document.addEventListener('keydown', (event) => this.key(event), {
       signal: this.lifetime.signal,
     });
     this.changed();
@@ -475,8 +477,8 @@ export class SegmentMode {
 
   private key(event: KeyboardEvent): void {
     const target = event.target as Element | null;
-    // An open modal dialog (the shortcut list, say) has the keys, Esc included: this listens in
-    // the capture phase, before the dialog could keep them from the screen behind it.
+    // An open modal dialog (the shortcut list, say) has the keys, Esc included, whether or not
+    // it keeps them from the screen behind it.
     if (target?.closest?.('dialog') || document.querySelector('dialog[open]')) return;
     // A focused control keeps the keys it uses (a slider its arrows, a field what is typed);
     // the others still work, so that T, I and O act with the focus on a slider.
