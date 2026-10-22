@@ -3,6 +3,7 @@ import type { IpcChannel, IpcEventName, IpcEvents } from '@ord/core';
 import type { LibraryService } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
+import type { PerformanceRequests } from '../src/handlers.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 
 const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/someone/Videos';
@@ -140,6 +141,7 @@ const INVALID: Record<string, unknown[]> = {
 function setup() {
   const context = {
     library: {} as LibraryService,
+    performance: {} as PerformanceRequests,
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: async () => [],
     pickFolder: async () => null,
