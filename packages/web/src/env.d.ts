@@ -1,4 +1,4 @@
-import type { OrdBridge } from '@ord/core';
+import type { OrdBridge, WidgetFrame } from '@ord/core';
 
 /** State of the playback on screen, as the test build's hook reports it (see `play/test-hook.ts`). */
 interface OrdPlaybackSnapshot {
@@ -43,6 +43,8 @@ interface OrdPlaybackSnapshot {
       readonly counts: number[];
     };
   };
+  /** What the information widgets show (`HudState.widgets`); null until their sources load. */
+  readonly widgets: WidgetFrame | null;
 }
 
 declare global {

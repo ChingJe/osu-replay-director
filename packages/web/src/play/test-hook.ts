@@ -68,6 +68,7 @@ export function exposePlaybackHook(
             counts: [...current.hud.keys.counts],
           },
         },
+        widgets: current.hud.widgets ? structuredClone(current.hud.widgets) : null,
       };
     },
   };
