@@ -56,7 +56,7 @@ export interface ScoreStatistics {
  * The state of a play right after a hit object was judged: one point of the "time → pp" graph.
  */
 export interface ScoreSnapshot {
-  /** When the judgement happened (ms of beatmap time). Snapshots are in increasing time order. */
+  /** When the judgement happened (ms of beatmap time). Snapshots are in time order (equal times allowed). */
   time: number;
   /**
    * How many hit objects have been fully judged (1 after the first): the difficulty of the
@@ -145,7 +145,7 @@ export interface DifficultyPerformanceRequest {
 
 /** The request of `pp.play`. */
 export interface PlayPerformanceRequest extends DifficultyPerformanceRequest {
-  /** At most 100,000, in increasing time order (else BAD_REQUEST). */
+  /** At most 100,000, in time order: no snapshot earlier than the one before (else BAD_REQUEST). */
   snapshots: ScoreSnapshot[];
 }
 

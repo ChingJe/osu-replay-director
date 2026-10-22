@@ -121,7 +121,7 @@ export interface HelperMethods {
   /** The star rating, SS pp, strain graph and build-up of one difficulty under some mods. */
   'pp.difficulty': { params: PpBeatmap; result: DifficultyPerformance };
   /**
-   * pp over time of one play given as snapshots (in increasing time order), against the
+   * pp over time of one play given as snapshots (in time order, equal times allowed), against the
    * beatmap cut after each snapshot's `objects`; final, FC and SS pp as in `PlayPerformance`.
    */
   'pp.play': { params: PpBeatmap & { snapshots: ScoreSnapshot[] }; result: PlayPerformance };
