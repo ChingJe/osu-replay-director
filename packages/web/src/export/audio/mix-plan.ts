@@ -32,10 +32,13 @@
  * sound volume (as the `HitSoundPlayer` plays it); the master volume is not applied.
  */
 
-import type { ProgramTimeline } from '@ord/core';
+import type { ProgramClip, ProgramTimeline } from '@ord/core';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import type { TimedSound } from '../../play/sounds.ts';
+import { volumeGain } from '../../audio/volume.ts';
+import { equalPower, gainAt, minCurve, rampDown, rampUp } from './gain-curve.ts';
 import type { LoopSpan } from './loops.ts';
+import type { MixSoundAction } from './samples.ts';
 
 /** Fade in and out at a cut, ms. */
 export const CUT_FADE_MS = 40;
@@ -126,8 +129,258 @@ export interface MixSources {
   fadeOutMs: number;
 }
 
+/** The music of the next segment fades in over the end of a time skip card, ms. */
+const CARD_MUSIC_FADE_MS = 500;
+/** The music fades out after a `freeze` failure, ms. */
+const FREEZE_FADE_MS = 500;
+/** The intro's music fades out over its last second, ms. */
+const INTRO_FADE_OUT_MS = 1000;
+/** Where the intro plays the song when the beatmap has no preview point, as a part of its length. */
+const PREVIEW_FALLBACK = 0.4;
+
+type GameplayClip = Extract<ProgramClip, { kind: 'gameplay' }>;
+
+/**
+ * How the song joins one side of a gameplay clip: `length` ms of video added beyond the clip
+ * (into a transition, a failure effect or the outro), the music's gain curve there, and whether
+ * the hit sounds play on through that part (with `curve` as their envelope).
+ */
+interface Edge {
+  readonly length: number;
+  readonly curve: GainCurve;
+  readonly sounds: boolean;
+}
+
+/** The music's join at the start of a gameplay clip that follows `previous`. */
+function leadEdge(clip: GameplayClip, previous: ProgramClip | undefined): Edge {
+  const start = clip.start;
+  if (previous?.kind === 'transition') {
+    const duration = previous.duration;
+    switch (previous.transition) {
+      case 'fade':
+        return { length: duration / 2, curve: rampUp(start - duration / 2, start), sounds: true };
+      case 'crossfade':
+        return { length: duration, curve: equalPower(start - duration, start, 'in'), sounds: true };
+      case 'card': {
+        const length = Math.min(CARD_MUSIC_FADE_MS, duration);
+        return { length, curve: rampUp(start - length, start), sounds: false };
+      }
+      case 'cut':
+      case 'fastForward':
+        break;
+    }
+  }
+  // Anything else starts the music afresh: a short fade so that it does not click.
+  const fade = Math.min(CUT_FADE_MS, clip.duration / 2);
+  return { length: 0, curve: rampUp(start, start + fade), sounds: false };
+}
+
+/** The music's join at the end of a gameplay clip followed by `next`. */
+function tailEdge(clip: GameplayClip, next: ProgramClip | undefined, sources: MixSources): Edge {
+  const end = clip.start + clip.duration;
+  if (next?.kind === 'transition') {
+    const duration = next.duration;
+    switch (next.transition) {
+      case 'fade':
+        return { length: duration / 2, curve: rampDown(end, end + duration / 2), sounds: true };
+      case 'crossfade':
+        return { length: duration, curve: equalPower(end, end + duration, 'out'), sounds: true };
+      case 'cut':
+      case 'fastForward':
+      case 'card':
+        break;
+    }
+  } else if (next?.kind === 'failEffect') {
+    // `classic`: the wind-down cue takes over, joined by a short crossfade; `freeze`: the music
+    // plays on under the frozen frame and fades out.
+    const length = Math.min(next.style === 'classic' ? CUT_FADE_MS : FREEZE_FADE_MS, next.duration);
+    return { length, curve: rampDown(end, end + length), sounds: false };
+  } else if (
+    next?.kind === 'scene' &&
+    next.scene === 'results' &&
+    sources.outro.music === 'continue'
+  ) {
+    // The song plays on through the outro; the video's own fade out ends it.
+    return { length: next.duration, curve: [], sounds: false };
+  }
+  const fade = Math.min(CUT_FADE_MS, clip.duration / 2);
+  return { length: 0, curve: rampDown(end - fade, end), sounds: false };
+}
+
+/** The music cue, the hit sounds and the loops of one gameplay clip. */
+function planGameplay(
+  clip: GameplayClip,
+  lead: Edge,
+  tail: Edge,
+  sources: MixSources,
+  rate: number,
+  sounds: SoundCue[],
+): MusicCue {
+  const toVideo = (time: number): number => clip.start + (time - clip.from) / rate;
+  // The beatmap time whose hit sounds are heard: the clip, and the edges that keep them.
+  const from = clip.from - (lead.sounds ? lead.length : 0) * rate;
+  const to = clip.to + (tail.sounds ? tail.length : 0) * rate;
+  const envelope =
+    lead.sounds || tail.sounds
+      ? minCurve(lead.sounds ? lead.curve : [], tail.sounds ? tail.curve : [])
+      : undefined;
+  const withEnvelope = envelope === undefined ? {} : { envelope };
+
+  for (const sound of sources.sounds) {
+    if (sound.time < from || sound.time >= to) continue;
+    // The failure's sound belongs to the failure effect, which plays it at the fail.
+    if (sound.action.type === 'skin' && sound.action.name === 'failsound') continue;
+    const at = toVideo(sound.time);
+    for (const sample of sources.samplesOf(sound.action)) {
+      sounds.push({ at, sample: sample.url, gain: sample.gain, ...withEnvelope });
+    }
+  }
+
+  for (const span of sources.loops) {
+    const start = Math.max(span.start, from);
+    const end = Math.min(span.end, to);
+    if (!(end > start)) continue;
+    const at = toVideo(start);
+    const loopUntil = toVideo(end);
+    if (span.kind === 'slide') {
+      // A slide loop is looked up as such; see `MixSoundAction`.
+      const action: MixSoundAction = { type: 'slide', info: span.info };
+      for (const sample of samplesOfLoop(sources, action)) {
+        sounds.push({ at, sample: sample.url, gain: sample.gain, loopUntil, ...withEnvelope });
+      }
+    } else {
+      const rateCurve = spinRateCurve(span, start, end, toVideo);
+      for (const sample of sources.samplesOf({ type: 'skin', name: 'spinnerspin' })) {
+        sounds.push({
+          at,
+          sample: sample.url,
+          gain: sample.gain,
+          loopUntil,
+          rate: rateCurve,
+          ...withEnvelope,
+        });
+      }
+    }
+  }
+
+  return {
+    at: clip.start - lead.length,
+    duration: lead.length + clip.duration + tail.length,
+    from: clip.from - lead.length * rate,
+    speed: sources.speed,
+    gain: minCurve(lead.curve, tail.curve),
+  };
+}
+
+/**
+ * The samples of a slide loop. `samplesOf` is typed for the sounds of `soundTimeline`; the
+ * export's lookup (`mixSampleLookup`) also answers the slide loop. A lookup that does not know
+ * it gives nothing.
+ */
+function samplesOfLoop(
+  sources: MixSources,
+  action: MixSoundAction,
+): readonly { url: string; gain: number }[] {
+  const lookup = sources.samplesOf as (action: MixSoundAction) => unknown;
+  const samples = lookup(action);
+  return Array.isArray(samples) ? (samples as { url: string; gain: number }[]) : [];
+}
+
+/** The spin loop's rate over the part `start`–`end` (beatmap ms) of `span`, in video time. */
+function spinRateCurve(
+  span: Extract<LoopSpan, { kind: 'spin' }>,
+  start: number,
+  end: number,
+  toVideo: (time: number) => number,
+): number | GainCurve {
+  const steps: GainCurve = span.rates.map((step) => ({ at: step.time, gain: step.rate }));
+  const points = [
+    { at: toVideo(start), gain: gainAt(steps, start) },
+    ...steps
+      .filter((step) => step.at > start && step.at < end)
+      .map((step) => ({ at: toVideo(step.at), gain: step.gain })),
+  ];
+  return points.every((point) => point.gain === points[0]!.gain) ? points[0]!.gain : points;
+}
+
 /** The mix plan of a program, by the rules above. Pure. */
 export function planMix(sources: MixSources): MixPlan {
-  void sources;
-  throw new Error('not implemented');
+  const { timeline } = sources;
+  const { clips } = timeline;
+  const rate = timeline.play.clockRate;
+  const music: MusicCue[] = [];
+  const sounds: SoundCue[] = [];
+  const whooshes: { at: number; duration: number }[] = [];
+
+  // The intro: the scenes before anything else.
+  let introEnd = 0;
+  for (const clip of clips) {
+    if (clip.kind !== 'scene' || (clip.scene !== 'playerCard' && clip.scene !== 'beatmapCard')) {
+      break;
+    }
+    introEnd = clip.start + clip.duration;
+  }
+  if (introEnd > 0 && sources.intro.music === 'preview') {
+    music.push({
+      at: 0,
+      duration: introEnd,
+      from:
+        sources.previewTime >= 0 ? sources.previewTime : sources.songLengthMs * PREVIEW_FALLBACK,
+      speed: { rate: 1, pitch: 1 },
+      gain: minCurve(
+        rampUp(0, Math.min(sources.fadeInMs, introEnd)),
+        rampDown(Math.max(0, introEnd - INTRO_FADE_OUT_MS), introEnd),
+      ),
+    });
+  }
+
+  clips.forEach((clip, index) => {
+    switch (clip.kind) {
+      case 'gameplay': {
+        const lead = leadEdge(clip, clips[index - 1]);
+        const tail = tailEdge(clip, clips[index + 1], sources);
+        music.push(planGameplay(clip, lead, tail, sources, rate, sounds));
+        return;
+      }
+      case 'transition':
+        if (clip.transition === 'fastForward' && clip.duration > 0) {
+          whooshes.push({ at: clip.start, duration: clip.duration });
+        }
+        return;
+      case 'failEffect': {
+        const end = clip.start + clip.duration;
+        if (clip.style === 'classic') {
+          const fade = Math.min(CUT_FADE_MS, clip.duration / 2);
+          music.push({
+            at: clip.start,
+            duration: clip.duration,
+            from: clip.at,
+            speed: sources.speed,
+            windDown: true,
+            gain: minCurve(rampUp(clip.start, clip.start + fade), rampDown(end - fade, end)),
+          });
+        }
+        if (sources.failSound !== null)
+          sounds.push({ at: clip.start, sample: sources.failSound, gain: 1 });
+        return;
+      }
+      case 'scene':
+        return;
+    }
+  });
+
+  const durationMs = timeline.durationMs;
+  const fadeIn =
+    clips[0]?.kind === 'gameplay' ? rampUp(0, Math.min(sources.fadeInMs, durationMs)) : [];
+  const fadeOut = rampDown(Math.max(0, durationMs - sources.fadeOutMs), durationMs);
+  return {
+    durationMs,
+    music,
+    // `Array.prototype.sort` is stable: sounds of the same instant keep their order.
+    sounds: sounds.sort((a, b) => a.at - b.at),
+    musicGain: volumeGain(sources.musicVolume),
+    effectsGain: volumeGain(sources.effectsVolume),
+    master: minCurve(fadeIn, fadeOut),
+    whooshes,
+  };
 }
