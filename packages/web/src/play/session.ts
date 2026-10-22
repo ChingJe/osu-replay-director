@@ -21,7 +21,7 @@
  * everything before it is played exactly as it would have been.
  */
 
-import { framesWithUpdates, hasMod, recordKeys, recordPlay } from '@ord/core';
+import { framesWithUpdates, hasMod, musicPitch, recordKeys, recordPlay } from '@ord/core';
 import type {
   FrameIterator,
   FrameSequence,
@@ -33,7 +33,6 @@ import type {
 } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
-import { musicPitch } from '../audio/music-rate.ts';
 import type { SoundHandle } from '../audio/sample-bank.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { HudState, RenderFrame, RenderNotification } from '../render/types.ts';

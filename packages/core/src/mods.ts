@@ -3,10 +3,10 @@
  * acronym with optional settings. Mods from stable replays (bit flags) and
  * from lazer (`APIMod`) both convert to this form.
  *
- * This module only knows what is common to every rule set: identity, order
- * and the clock rate. What a mod does to the beatmap is applied by
- * `processBeatmap`; what it does to judging, scoring and failing belongs to
- * the rule set.
+ * This module only knows what is common to every rule set: identity, order,
+ * the clock rate and the music's pitch. What a mod does to the beatmap is
+ * applied by `processBeatmap`; what it does to judging, scoring and failing
+ * belongs to the rule set.
  */
 
 /** Value of one mod setting, as lazer stores it. */
@@ -139,6 +139,39 @@ export function clockRate(mods: Iterable<AppliedMod>): number {
   for (const mod of mods) {
     const range = SPEED_MODS.get(canonicalAcronym(mod.acronym));
     if (range) return normalizeSpeedChange(mod.settings?.speed_change, range);
+  }
+  return 1;
+}
+
+/**
+ * The factor the speed mods among `mods` apply to the music's frequencies
+ * (1 = pitch kept). The music's rate is their clock rate (`clockRate`); a
+ * viewer's own playback speed changes the tempo only, so watching slowed
+ * down or sped up keeps this pitch.
+ *
+ * As in osu!lazer (MIT, https://github.com/ppy/osu, `osu.Game/Rulesets/Mods`),
+ * which matches stable for the mods stable has:
+ *
+ * - Double Time and Half Time change the tempo and keep the pitch, unless
+ *   lazer's "Adjust pitch" setting (`adjust_pitch`) is on; then the pitch
+ *   follows the speed (`ModDoubleTime`, `ModHalfTime`, `RateAdjustModHelper`).
+ * - Nightcore and Daycore raise or lower the pitch by their default speed,
+ *   1.5 and 0.75, whatever speed they are set to; a speed other than the
+ *   default changes the tempo on top (`ModNightcore`, `ModDaycore`).
+ *
+ * Hit sounds are not affected by any of them: lazer applies the speed mods
+ * to the track only (its sample adjustments reach storyboard samples alone).
+ */
+export function musicPitch(mods: Iterable<AppliedMod>): number {
+  // The first speed mod decides, as it decides the clock rate.
+  for (const mod of mods) {
+    const acronym = canonicalAcronym(mod.acronym);
+    const range = SPEED_MODS.get(acronym);
+    if (!range) continue;
+    if (acronym === 'NC' || acronym === 'DC') return range.fallback;
+    return booleanSetting(mod, 'adjust_pitch', false)
+      ? normalizeSpeedChange(mod.settings?.speed_change, range)
+      : 1;
   }
   return 1;
 }

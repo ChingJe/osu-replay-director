@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clockRate } from '@ord/core';
-import type { AppliedMod } from '@ord/core';
-import { musicPitch } from '../src/audio/music-rate.ts';
+import { clockRate, musicPitch } from '../src/mods.ts';
+import type { AppliedMod } from '../src/mods.ts';
 
 /** The music's rate and pitch for `mods`. */
 function speedOf(mods: AppliedMod[]): [rate: number, pitch: number] {
