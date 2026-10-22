@@ -31,6 +31,7 @@
  */
 
 import type { InputSource, Vec2 } from '../types.ts';
+import { PLAYFIELD_CENTRE } from '../objects/playfield.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import { createRules } from '../rules/create.ts';
 import { clockRate, normalizeMods } from '../rules/mods.ts';
@@ -153,7 +154,7 @@ export class Game {
     checkTiming(this.rules);
     this.hitWindows = this.rules.hitWindows(beatmap.difficulty);
     this.skipTime = skipTargetTime(beatmap);
-    this.player = new PlayerInput(options.cursor ?? { x: 256, y: 192 });
+    this.player = new PlayerInput(options.cursor ?? PLAYFIELD_CENTRE);
 
     this.states = [];
     this.judge = new Judge(

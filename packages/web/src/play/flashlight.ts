@@ -21,6 +21,7 @@
  *   by 80 %.
  */
 
+import { PLAYFIELD_CENTRE } from '@ord/core';
 import type { GameEvent, GameFrame, ProcessedBeatmap, Vec2 } from '@ord/core';
 import type { FlashlightState } from '../render/types.ts';
 
@@ -218,7 +219,7 @@ function lastAtOrBefore(times: readonly number[], time: number): number {
 function cursorAt(timeline: FlashlightTimeline, time: number): Readonly<Vec2> {
   const { cursorTimes, cursorPositions } = timeline;
   const index = lastAtOrBefore(cursorTimes, time);
-  const at = cursorPositions[Math.max(0, index)] ?? { x: 256, y: 192 };
+  const at = cursorPositions[Math.max(0, index)] ?? PLAYFIELD_CENTRE;
   const next = cursorPositions[index + 1];
   if (!timeline.interpolated || index < 0 || next === undefined) return at;
   const t = (time - cursorTimes[index]!) / (cursorTimes[index + 1]! - cursorTimes[index]!);

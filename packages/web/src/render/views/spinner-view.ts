@@ -4,16 +4,11 @@
  */
 
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { PLAYFIELD_HEIGHT } from '@ord/core';
 import type { Spinner } from '@ord/core';
 import type { RenderContext } from '../context.ts';
 import { rgbToTint } from '../context.ts';
-import {
-  PLAYFIELD_HEIGHT,
-  PLAYFIELD_Y_SHIFT,
-  SKIN_TO_VIRTUAL,
-  VIRTUAL_HEIGHT,
-  VIRTUAL_WIDTH,
-} from '../layout.ts';
+import { PLAYFIELD_Y_SHIFT, SKIN_TO_VIRTUAL, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../layout.ts';
 import { SpriteText } from '../sprite-text.ts';
 import { clamp01, easeOutQuad } from '../anim/easing.ts';
 import {

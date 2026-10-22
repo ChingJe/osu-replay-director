@@ -22,6 +22,8 @@
  * output frame, not of the virtual screen.
  */
 
+import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from '@ord/core';
+
 /** Size of the output frame in its own pixels. */
 export interface FrameSize {
   readonly width: number;
@@ -72,8 +74,6 @@ export function fitFrame(width: number, height: number, frame: FrameSize = OUTPU
 
 export const VIRTUAL_WIDTH = 640;
 export const VIRTUAL_HEIGHT = 480;
-const PLAYFIELD_WIDTH = 512;
-export const PLAYFIELD_HEIGHT = 384;
 /** How far below the centre of the virtual screen the playfield is centred. */
 export const PLAYFIELD_Y_SHIFT = 8;
 /** Frame height at which one skin pixel is one frame pixel. */

@@ -127,11 +127,19 @@ interface Context {
   mirroredY: boolean;
 }
 
+/**
+ * The range an object's position in the file is clamped to, on both axes. The y limit is 512 too,
+ * not the playfield's height of 384: osu!lazer's legacy hit object parser
+ * (`ConvertHitObjectParser`) clamps both coordinates to 0..512, so an object placed below the
+ * playfield stays where the file puts it, up to 512.
+ */
+const FILE_COORDINATE_LIMIT = 512;
+
 /** The playfield position of an object placed at (`x`, `y`) in the file. */
 function placedPosition(x: number, y: number, context: Context): Vec2 {
   const { coordinate } = context;
-  const placedX = coordinate(clamp(x, 0, 512));
-  const placedY = coordinate(clamp(y, 0, 512));
+  const placedX = coordinate(clamp(x, 0, FILE_COORDINATE_LIMIT));
+  const placedY = coordinate(clamp(y, 0, FILE_COORDINATE_LIMIT));
   return {
     x: context.mirroredX ? PLAYFIELD_WIDTH - placedX : placedX,
     y: context.mirroredY ? PLAYFIELD_HEIGHT - placedY : placedY,
@@ -142,8 +150,8 @@ function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
   const { beatmap, difficulty, timing, coordinate } = context;
   const time = data.time + context.timeOffset;
   const position = placedPosition(data.x, data.y, context);
-  const headX = coordinate(clamp(data.x, 0, 512));
-  const headY = coordinate(clamp(data.y, 0, 512));
+  const headX = coordinate(clamp(data.x, 0, FILE_COORDINATE_LIMIT));
+  const headY = coordinate(clamp(data.y, 0, FILE_COORDINATE_LIMIT));
 
   // Control points are relative to the head; mirroring reflects them about it.
   const controlPoints: Vec2[] = [{ x: 0, y: 0 }];

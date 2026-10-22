@@ -22,6 +22,7 @@ export {
 
 export * from './rules/difficulty.ts';
 export type * from './objects/types.ts';
+export { PLAYFIELD_CENTRE, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './objects/playfield.ts';
 export { processBeatmap } from './objects/process.ts';
 export { pathAngleAt } from './objects/slider-path.ts';
 export {
