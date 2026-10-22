@@ -121,6 +121,23 @@ describe('SegmentEditorState', () => {
     );
   });
 
+  it('keeps no more segments than an export takes', () => {
+    const state = new SegmentEditorState(PLAY);
+    for (let i = 0; i < 98; i++) state.add(i * 1000, i * 1000 + 600);
+    state.add(98_000, 99_900);
+    expect(state.split(99_000).changed).toBe(true);
+    expect(state.segments).toHaveLength(100);
+    const refused = 'At most 100 segments · delete one to add another';
+    expect(state.add(-2000, -1000)).toEqual({ changed: false, message: refused });
+    expect(state.setIn(-1500).changed).toBe(false);
+    expect(state.setOut(-900).message).toBe(refused);
+    expect(state.split(98_500).message).toBe(refused);
+    expect(state.segments).toHaveLength(100);
+    // One that merges into a segment there adds none, so it is fine.
+    expect(state.add(700, 1500).changed).toBe(true);
+    expect(state.segments).toHaveLength(100);
+  });
+
   it('sets in and out points', () => {
     const state = new SegmentEditorState(PLAY);
     expect(state.setOut(5000).message).toBe('Press I first to set an in point');

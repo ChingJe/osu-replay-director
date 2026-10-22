@@ -6,7 +6,7 @@
  * `segment-model.ts`; this keeps one state per action so that each can be undone.
  */
 
-import { DEFAULT_PROGRAM_SETTINGS, MIN_SEGMENT_MS, PLAY_TAIL_MS } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, MAX_SEGMENTS, MIN_SEGMENT_MS, PLAY_TAIL_MS } from '@ord/core';
 import type { HudContinuity, PlayExtent, Segment, Transition } from '@ord/core';
 import {
   addSegment,
@@ -180,6 +180,9 @@ function sameSegments(a: readonly Segment[], b: readonly Segment[]): boolean {
 
 const UNCHANGED = (message: string): EditResult => ({ changed: false, message });
 
+/** Why an action that would keep more than `MAX_SEGMENTS` segments (more than an export takes) is refused. */
+const TOO_MANY = UNCHANGED(`At most ${MAX_SEGMENTS} segments · delete one to add another`);
+
 export class SegmentEditorState {
   readonly span: EditSpan;
   private readonly history: EditHistory<SegmentState>;
@@ -241,6 +244,7 @@ export class SegmentEditorState {
       return UNCHANGED(`Too short: segments are at least ${MIN_SEGMENT_MS / 1000} s`);
     }
     const segments = addSegment(this.segments, start, end, this.span);
+    if (segments.length > MAX_SEGMENTS) return TOO_MANY;
     this.pending = null;
     this.commit({ ...this.history.current, segments }, label);
     const index = segmentIndexAt(segments, (start + end) / 2);
@@ -307,6 +311,7 @@ export class SegmentEditorState {
         ? this.segments
         : addSegment([], this.span.start, this.span.end, this.span);
     const segments = splitSegment(base, t);
+    if (segments.length > MAX_SEGMENTS) return TOO_MANY;
     if (sameSegments(segments, base)) {
       return UNCHANGED(
         `Move the playhead inside a segment (at least ${MIN_SEGMENT_MS / 1000} s from its ends) to split`,
