@@ -101,6 +101,8 @@ export interface ExportQueueOptions {
   onProgress(id: string, progress: ExportProgress): void;
   /** Tells the render window a job may be due (`exportWorker.wake`). */
   wake(): void;
+  /** Logs a problem that does not fail the job. */
+  warn?(message: string, error: unknown): void;
   now?: () => number;
 }
 
@@ -442,7 +444,9 @@ export class ExportQueue {
       const name = formatFileName(job.output.fileNameTemplate, fileNameValues).name;
       const folder = job.output.folder ?? this.options.defaultFolder;
       const output = await OutputFile.create(folder, name);
-      const active = new ActiveJob(entry.item.id, job, output, this.options.tempFolder);
+      const active = new ActiveJob(entry.item.id, job, output, this.options.tempFolder, (...args) =>
+        this.options.warn?.(...args),
+      );
       this.active = active;
       entry.folder = folder;
       entry.partFile = output.partPath;

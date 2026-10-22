@@ -47,12 +47,20 @@ export class ActiveJob {
   private audio: FileHandle | null = null;
   private encoder: FfmpegEncoder | null = null;
   private format: RawFrameFormat | null = null;
+  private readonly warn: (message: string, error: unknown) => void;
 
-  constructor(id: string, job: ExportJob, output: OutputFile, tempFolder: string) {
+  constructor(
+    id: string,
+    job: ExportJob,
+    output: OutputFile,
+    tempFolder: string,
+    warn: (message: string, error: unknown) => void,
+  ) {
     this.id = id;
     this.job = job;
     this.output = output;
     this.audioFile = audioFileOf(tempFolder, id);
+    this.warn = warn;
   }
 
   private get usesFfmpeg(): boolean {
@@ -126,7 +134,11 @@ export class ActiveJob {
       await this.encoder.finish();
     }
     const bytes = await this.output.finish();
-    await this.removeAudio();
+    // The video is complete: audio that cannot be deleted (a scanner holding it) is only a
+    // leftover in the temporary folder, which "Clear temporary files" deletes later.
+    await this.removeAudio().catch((error: unknown) =>
+      this.warn('The temporary audio of an export could not be deleted.', error),
+    );
     return bytes;
   }
 

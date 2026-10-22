@@ -192,6 +192,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onChange: (state) => emit('export.changed', state),
     onProgress: (id, progress) => emit('export.progress', { id, progress }),
     wake: () => emit('exportWorker.wake', {}),
+    warn: (message, error) => log.warn(message, error),
   });
   const storage = createStorageService({ paths, apiCache, exports });
 

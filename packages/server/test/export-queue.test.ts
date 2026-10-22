@@ -21,6 +21,8 @@ const ffmpeg = vi.hoisted(() => ({
   frames: [] as number[],
   cancelled: 0,
   failWrite: null as Error | null,
+  /** Run as ffmpeg finishes, given its options. */
+  onFinish: null as ((options: Record<string, unknown>) => Promise<void>) | null,
 }));
 
 vi.mock('../src/ffmpeg/encoder.ts', async () => {
@@ -39,6 +41,7 @@ vi.mock('../src/ffmpeg/encoder.ts', async () => {
       ffmpeg.frames.push(frames.length);
     }
     async finish() {
+      await ffmpeg.onFinish?.(this.options);
       await write(this.options.outputFile as string, 'mp4 by ffmpeg');
     }
     async cancel() {
@@ -86,6 +89,7 @@ let progress: Array<[string, ExportProgress]>;
 let wakes: number;
 let ffmpegInfo: FfmpegInfo;
 let describeJob: ExportQueueOptions['describe'];
+let warnings: string[];
 
 function options(): ExportQueueOptions {
   return {
@@ -100,6 +104,7 @@ function options(): ExportQueueOptions {
       wakes++;
     },
     now: () => ++clock,
+    warn: (message) => warnings.push(message),
   };
 }
 
@@ -136,6 +141,8 @@ beforeEach(async () => {
   ffmpeg.frames = [];
   ffmpeg.cancelled = 0;
   ffmpeg.failWrite = null;
+  ffmpeg.onFinish = null;
+  warnings = [];
 });
 
 afterEach(async () => {
@@ -553,6 +560,23 @@ describe('ExportQueue: ffmpeg', () => {
     // The worker's own fail afterwards changes nothing.
     await queue.fail(item.id, 'Rendering stopped.');
     expect(queue.state().items[0]!.error).toBe('ffmpeg stopped: out of memory');
+  });
+
+  it('finishes the job when its audio cannot be deleted, and logs that', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    await queue.writeAudio(item.id, 0, new Uint8Array(4));
+    await queue.startFfmpeg(item.id, format);
+    // The audio's path turns into a folder that is not empty: deleting it fails.
+    ffmpeg.onFinish = async (started) => {
+      const audio = started.audioFile as string;
+      await rm(audio);
+      await mkdir(audio);
+      await writeFile(path.join(audio, 'held'), '');
+    };
+    expect(await queue.finish(item.id)).toMatchObject({ state: 'done' });
+    expect(warnings).toEqual(['The temporary audio of an export could not be deleted.']);
   });
 
   it('kills ffmpeg at once when cancelled', async () => {
