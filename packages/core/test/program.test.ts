@@ -9,6 +9,7 @@ import {
 import type {
   PlayExtent,
   ProgramClip,
+  ProgramFrame,
   ProgramSettings,
   ProgramTimeline,
   Segment,
@@ -55,6 +56,54 @@ function expectContiguous(timeline: ProgramTimeline): void {
     at = clip.start + clip.duration;
   }
   expect(timeline.durationMs).toBeCloseTo(at, 9);
+}
+
+/** The beatmap time a frame shows (of a crossfade, the side that shows most); null off the play. */
+function shownTime(frame: ProgramFrame): number | null {
+  switch (frame.kind) {
+    case 'gameplay':
+    case 'fade':
+    case 'fastForward':
+    case 'card':
+      return frame.time;
+    case 'crossfade':
+      return frame.mix < 0.5 ? frame.from : frame.to;
+    default:
+      return null;
+  }
+}
+
+/**
+ * At every boundary between clips that show the play, the frame just before it shows the beatmap
+ * time the frame at it does, except across a cut and into a time skip card, which jump from the
+ * end of one segment (`from`) to the start of the next (`to`); the failure effect starts where
+ * the play stopped.
+ */
+function expectSeamless(timeline: ProgramTimeline): void {
+  const epsilon = 1e-4;
+  timeline.clips.forEach((clip, i) => {
+    const previous = timeline.clips[i - 1];
+    if (previous === undefined || clip.duration === 0) return;
+    const before = shownTime(programFrameAt(timeline, clip.start - epsilon));
+    const at = shownTime(programFrameAt(timeline, clip.start));
+    if (clip.kind === 'failEffect') {
+      expect(before).toBeCloseTo(clip.at, 2);
+      return;
+    }
+    if (before === null || at === null) return;
+    const jump =
+      previous.kind === 'transition' && previous.duration === 0
+        ? previous
+        : clip.kind === 'transition' && clip.transition === 'card'
+          ? clip
+          : null;
+    if (jump) {
+      expect(before).toBeCloseTo(jump.from, 2);
+      expect(at).toBeCloseTo(jump.to, 2);
+    } else {
+      expect(Math.abs(before - at)).toBeLessThan(0.01);
+    }
+  });
 }
 
 function gameplay(clip: ProgramClip | undefined): Extract<ProgramClip, { kind: 'gameplay' }> {
@@ -305,40 +354,118 @@ describe('buildProgram', () => {
     ).not.toThrow();
   });
 
-  it('lays out the clips without gaps for many combinations', () => {
+  it('lays out many random combinations as the formulas say, joining the clips seamlessly', () => {
     const kinds = ['cut', 'fade', 'crossfade', 'fastForward', 'card'] as const;
     let seed = 7;
     const random = (): number => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
       return seed / 2_147_483_648;
     };
-    for (let run = 0; run < 200; run++) {
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
+    const between = (min: number, max: number): number => min + random() * (max - min);
+    const seen = { failEffect: 0, failElsewhere: 0, allAfterFail: 0, cutFastForward: 0 };
+    for (let run = 0; run < 400; run++) {
       const segments: Segment[] = [];
-      let at = -3000 + random() * 2000;
+      let at = between(-3000, -1000);
       const count = Math.floor(random() * 6);
       for (let i = 0; i < count; i++) {
-        const start = at + (random() < 0.3 ? 0 : random() * 20_000);
+        // Touching, a short gap (around the shortest to fast-forward through) or a long one.
+        const gap = random() < 0.25 ? 0 : random() < 0.4 ? random() * 3000 : random() * 20_000;
+        const start = at + gap;
         const end = start + 500 + random() * 20_000;
-        segments.push(segment(start, end, { kind: kinds[Math.floor(random() * kinds.length)]! }));
+        segments.push(
+          segment(start, end, {
+            kind: pick(kinds),
+            fadeMs: between(200, 3000),
+            crossfadeMs: between(200, 3000),
+            cardMs: between(500, 5000),
+            speed: pick([8, 16, 32] as const),
+          }),
+        );
         at = end;
       }
-      const fails = random() < 0.4;
+      const rate = pick([0.75, 1, 1.5]);
       const play: PlayExtent = {
         start: -1000,
-        end: fails ? 30_000 + random() * 40_000 : 100_000,
+        end: between(40_000, 100_000),
         failTime: null,
-        clockRate: [0.75, 1, 1.5][Math.floor(random() * 3)]!,
+        clockRate: rate,
       };
-      if (fails) play.failTime = play.end;
-      const timeline = buildProgram(settings({ segments }, random() < 0.5), play);
-      expectContiguous(timeline);
-      for (const clip of timeline.clips) {
-        if (clip.kind !== 'gameplay') continue;
-        expect(clip.from).toBeGreaterThanOrEqual(play.start);
-        expect(clip.to).toBeLessThanOrEqual(play.end);
-        expect(clip.duration).toBeCloseTo((clip.to - clip.from) / play.clockRate, 9);
+      // A fail anywhere in the play (inside a segment, in a skipped part, before them all), or at
+      // its end as the player gives it.
+      const failRoll = random();
+      if (failRoll < 0.15) play.failTime = play.end;
+      else if (failRoll < 0.6) play.failTime = between(play.start, play.end);
+      const own = settings({ segments }, random() < 0.5);
+      own.failure = {
+        ...own.failure,
+        effectMs: between(500, 3000),
+        showCard: random() < 0.5,
+        cardMs: between(2000, 10_000),
+        continueToOutro: random() < 0.5,
+      };
+
+      // The kept parts: the segments clamped to the play up to the fail, those left with nothing
+      // dropped; the whole play when there are no segments.
+      const stop = play.failTime === null ? play.end : Math.min(play.end, play.failTime);
+      const parts =
+        segments.length === 0
+          ? [{ start: play.start, end: stop }]
+          : segments
+              .map((s) => ({ start: Math.max(play.start, s.start), end: Math.min(stop, s.end) }))
+              .filter((part) => part.end > part.start);
+      if (parts.length === 0) {
+        seen.allAfterFail++;
+        expect(() => buildProgram(own, play)).toThrow(RangeError);
+        continue;
       }
+      const kept = segments.filter((s) => Math.min(stop, s.end) > Math.max(play.start, s.start));
+
+      // The length of the video, from the formulas of each piece.
+      let expected = 0;
+      if (own.intro.playerCard.enabled) expected += own.intro.playerCard.durationMs;
+      if (own.intro.beatmapCard.enabled) expected += own.intro.beatmapCard.durationMs;
+      parts.forEach((part, i) => {
+        expected += (part.end - part.start) / rate;
+        const before = parts[i - 1];
+        if (!before) return;
+        const t = kept[i - 1]!.transition;
+        const gap = (part.start - before.end) / rate;
+        const shorter = Math.min(before.end - before.start, part.end - part.start) / rate;
+        if (t.kind === 'fade') expected += t.fadeMs;
+        else if (t.kind === 'crossfade') expected += Math.min(t.crossfadeMs, shorter);
+        else if (t.kind === 'card') expected += t.cardMs;
+        else if (t.kind === 'fastForward' && gap >= 1000) expected += Math.max(400, gap / t.speed);
+        else if (t.kind === 'fastForward') seen.cutFastForward++;
+      });
+      const last = parts[parts.length - 1]!;
+      const fail = play.failTime;
+      const failsInLast = fail !== null && fail > last.start && fail <= last.end;
+      if (failsInLast) {
+        seen.failEffect++;
+        expected += own.failure.effectMs;
+        if (own.failure.showCard) expected += own.failure.cardMs;
+      } else if (fail !== null && fail < play.end) {
+        seen.failElsewhere++;
+      }
+      if (own.outro.results.enabled && (!failsInLast || own.failure.continueToOutro)) {
+        expected += own.outro.results.durationMs;
+      }
+
+      const timeline = buildProgram(own, play);
+      expectContiguous(timeline);
+      expect(timeline.durationMs).toBeCloseTo(expected, 6);
+      const played = timeline.clips.filter((clip) => clip.kind === 'gameplay');
+      expect(played.map((clip) => [clip.from, clip.to])).toEqual(
+        parts.map((part) => [part.start, part.end]),
+      );
+      const effects = timeline.clips.filter((clip) => clip.kind === 'failEffect');
+      expect(effects.length).toBe(failsInLast ? 1 : 0);
+      if (failsInLast) expect(effects[0]).toMatchObject({ at: fail });
+      expectSeamless(timeline);
     }
+    // Every case came up.
+    for (const count of Object.values(seen)) expect(count).toBeGreaterThan(5);
   });
 });
 
