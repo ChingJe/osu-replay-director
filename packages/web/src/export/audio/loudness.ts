@@ -16,9 +16,136 @@ export interface LoudnessMeasurement {
   samplePeak: number;
 }
 
+/** Loudness of one 400 ms block before the gates, LUFS: the standard's -0.691 offset. */
+const LOUDNESS_OFFSET = -0.691;
+const ABSOLUTE_GATE_LUFS = -70;
+const RELATIVE_GATE_LU = -10;
+const BLOCK_SECONDS = 0.4;
+/** Blocks start every quarter block (75 % overlap). */
+const HOPS_PER_BLOCK = 4;
+const DEFAULT_CEILING_DBFS = -1;
+
+interface Biquad {
+  readonly b0: number;
+  readonly b1: number;
+  readonly b2: number;
+  readonly a1: number;
+  readonly a2: number;
+}
+
+/**
+ * The two stages of the K-weighting filter at `sampleRate`: a high shelf (+4 dB above about
+ * 1.7 kHz, modelling the head) and a high pass (about 38 Hz, the revised low-frequency
+ * B-curve). The analogue prototypes are those the standard's 48 kHz coefficients were made
+ * from, mapped by the bilinear transform, so at 48 kHz they give the standard's table.
+ */
+export function kWeightingFilters(sampleRate: number): readonly [Biquad, Biquad] {
+  const shelfK = Math.tan((Math.PI * 1681.974450955533) / sampleRate);
+  const shelfQ = 0.7071752369554196;
+  const vh = 10 ** (3.999843853973347 / 20);
+  const vb = vh ** 0.4996667741545416;
+  const shelfA0 = 1 + shelfK / shelfQ + shelfK * shelfK;
+  const shelf: Biquad = {
+    b0: (vh + (vb * shelfK) / shelfQ + shelfK * shelfK) / shelfA0,
+    b1: (2 * (shelfK * shelfK - vh)) / shelfA0,
+    b2: (vh - (vb * shelfK) / shelfQ + shelfK * shelfK) / shelfA0,
+    a1: (2 * (shelfK * shelfK - 1)) / shelfA0,
+    a2: (1 - shelfK / shelfQ + shelfK * shelfK) / shelfA0,
+  };
+  const passK = Math.tan((Math.PI * 38.13547087602444) / sampleRate);
+  const passQ = 0.5003270373238773;
+  const passA0 = 1 + passK / passQ + passK * passK;
+  const highPass: Biquad = {
+    b0: 1,
+    b1: -2,
+    b2: 1,
+    a1: (2 * (passK * passK - 1)) / passA0,
+    a2: (1 - passK / passQ + passK * passK) / passA0,
+  };
+  return [shelf, highPass];
+}
+
+/**
+ * Sum of the squared K-weighted samples of `channel` per hop of `hop` samples (the last, partial
+ * hop is left out: no block can include it).
+ */
+function weightedHopEnergy(
+  channel: Float32Array,
+  filters: readonly [Biquad, Biquad],
+  hop: number,
+): Float64Array {
+  const [f, g] = filters;
+  const hops = Math.floor(channel.length / hop);
+  const energy = new Float64Array(hops);
+  // Direct form I, in double precision.
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  let z1 = 0;
+  let z2 = 0;
+  for (let h = 0; h < hops; h++) {
+    let sum = 0;
+    const end = (h + 1) * hop;
+    for (let i = h * hop; i < end; i++) {
+      const x = channel[i]!;
+      const y = f.b0 * x + f.b1 * x1 + f.b2 * x2 - f.a1 * y1 - f.a2 * y2;
+      x2 = x1;
+      x1 = x;
+      const z = g.b0 * y + g.b1 * y1 + g.b2 * y2 - g.a1 * z1 - g.a2 * z2;
+      y2 = y1;
+      y1 = y;
+      z2 = z1;
+      z1 = z;
+      sum += z * z;
+    }
+    energy[h] = sum;
+  }
+  return energy;
+}
+
+function loudnessOf(meanSquare: number): number {
+  return LOUDNESS_OFFSET + 10 * Math.log10(meanSquare);
+}
+
 export function measureLoudness(pcm: Pcm): LoudnessMeasurement {
-  void pcm;
-  throw new Error('not implemented');
+  let samplePeak = 0;
+  for (const channel of pcm.channels) {
+    for (let i = 0; i < channel.length; i++) {
+      const value = Math.abs(channel[i]!);
+      if (value > samplePeak) samplePeak = value;
+    }
+  }
+
+  const hop = Math.round((pcm.sampleRate * BLOCK_SECONDS) / HOPS_PER_BLOCK);
+  const blockLength = hop * HOPS_PER_BLOCK;
+  const filters = kWeightingFilters(pcm.sampleRate);
+  // Channel weights are 1 for left and right (and for a mono mix).
+  let hopEnergy: Float64Array | null = null;
+  for (const channel of pcm.channels) {
+    const energy = weightedHopEnergy(channel, filters, hop);
+    if (hopEnergy === null) hopEnergy = energy;
+    else for (let h = 0; h < energy.length; h++) hopEnergy[h]! += energy[h]!;
+  }
+  const hops = hopEnergy?.length ?? 0;
+  const blocks: number[] = [];
+  for (let start = 0; start + HOPS_PER_BLOCK <= hops; start++) {
+    let sum = 0;
+    for (let h = start; h < start + HOPS_PER_BLOCK; h++) sum += hopEnergy![h]!;
+    blocks.push(sum / blockLength);
+  }
+
+  const absolute = blocks.filter((power) => loudnessOf(power) > ABSOLUTE_GATE_LUFS);
+  if (absolute.length === 0) return { integratedLufs: Number.NEGATIVE_INFINITY, samplePeak };
+  const relativeGate = loudnessOf(mean(absolute)) + RELATIVE_GATE_LU;
+  const gated = absolute.filter((power) => loudnessOf(power) > relativeGate);
+  return { integratedLufs: loudnessOf(mean(gated)), samplePeak };
+}
+
+function mean(values: readonly number[]): number {
+  let sum = 0;
+  for (const value of values) sum += value;
+  return sum / values.length;
 }
 
 /**
@@ -29,10 +156,10 @@ export function measureLoudness(pcm: Pcm): LoudnessMeasurement {
 export function normalizationGain(
   measure: LoudnessMeasurement,
   targetLufs: number,
-  ceilingDbfs?: number,
+  ceilingDbfs: number = DEFAULT_CEILING_DBFS,
 ): number {
-  void measure;
-  void targetLufs;
-  void ceilingDbfs;
-  throw new Error('not implemented');
+  if (!Number.isFinite(measure.integratedLufs)) return 1;
+  const gain = 10 ** ((targetLufs - measure.integratedLufs) / 20);
+  const ceiling = 10 ** (ceilingDbfs / 20);
+  return measure.samplePeak > 0 ? Math.min(gain, ceiling / measure.samplePeak) : gain;
 }
