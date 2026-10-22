@@ -87,6 +87,148 @@
       }
     },
     {
+      "includes": ["packages/core/src/objects/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "core is pure logic and imports no other workspace package."
+                  },
+                  {
+                    "group": [
+                      "**/rules/**",
+                      "**/game/**",
+                      "**/auto/**",
+                      "**/hud/**",
+                      "**/assist/**",
+                      "**/replay/**"
+                    ],
+                    "message": "core is layered beatmap/mods <- objects <- rules <- game <- replay <- hud/assist: objects must not import rules, game, auto, hud, assist or replay."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/rules/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "core is pure logic and imports no other workspace package."
+                  },
+                  {
+                    "group": [
+                      "**/game/**",
+                      "**/replay/**",
+                      "**/auto/**",
+                      "**/hud/**",
+                      "**/assist/**"
+                    ],
+                    "message": "core is layered beatmap/mods <- objects <- rules <- game <- replay <- hud/assist: rules must not import game, replay, auto, hud or assist."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/core/src/game/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js"
+                    ],
+                    "message": "core is pure logic and imports no other workspace package."
+                  },
+                  {
+                    "group": ["**/auto/**", "**/hud/**", "**/assist/**", "**/replay/**"],
+                    "message": "core is layered beatmap/mods <- objects <- rules <- game <- replay <- hud/assist: game must not import auto, hud, assist or replay."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/core/src/**"],
       "linter": {
         "rules": {
