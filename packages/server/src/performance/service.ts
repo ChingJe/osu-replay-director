@@ -10,6 +10,7 @@
  * Without the helper nothing is computed and the values stay null; the next `update` tries
  * again.
  */
+import path from 'node:path';
 import { ordUrl, parseLibraryId, parseOsr, replayUrl } from '@ord/core';
 import type {
   BeatmapKey,
@@ -69,6 +70,11 @@ interface DifficultyEntry {
   setIds: string[];
   filename: string;
   objectCount: number;
+}
+
+/** Where the application keeps the computed values: a file in its cache folder (see `resolveCacheDir`). */
+export function performanceCacheFile(cacheDir: string): string {
+  return path.join(cacheDir, 'performance', 'values.json');
 }
 
 const DEFAULT_BATCH_SIZE = 32;

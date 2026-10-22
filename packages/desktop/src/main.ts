@@ -9,17 +9,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BrowserWindow, app, dialog, ipcMain, protocol, session, shell } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
-import type { IpcEventName, IpcEvents } from '@ord/core';
+import type { IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import {
   DirectoryListings,
   HelperClient,
   LocalSources,
+  PerformanceService,
   dataPaths,
   lazerCacheDir,
   nodeDetectHost,
   openLibrary,
+  performanceCacheFile,
   resolveCacheDir,
   resolveDataDir,
+  resolveOrdUrl,
 } from '@ord/server';
 import type { OrdRoots } from '@ord/server';
 import { resolveAppPaths } from './app-paths.ts';
@@ -31,6 +34,7 @@ import {
 } from './app-url.ts';
 import { createDispatcher } from './dispatcher.ts';
 import { createHandlers } from './handlers.ts';
+import type { EmitEvent } from './handlers.ts';
 import { handleOrdRequest } from './protocol.ts';
 import { EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 
@@ -111,7 +115,7 @@ const local = new LocalSources({
   warn: (message, error) => console.warn(message, ...(error === undefined ? [] : [error])),
   onStatus: (statuses) => sendEvent('sources.changed', { statuses }),
   onProgress: (source, progress) => sendEvent('library.scanProgress', { source, ...progress }),
-  onChange: (kinds) => sendEvent('library.changed', { kinds }),
+  onChange: (kinds) => libraryChanged(kinds),
 });
 
 const roots: OrdRoots = {
@@ -121,6 +125,31 @@ const roots: OrdRoots = {
   builtinSkins: appPaths.builtinSkins,
   app: devServer ? null : appPaths.webDist,
   local,
+};
+
+// Star ratings and pp, computed by the helper in the background and kept in the cache folder.
+const performance = new PerformanceService({
+  helper,
+  cacheFile: performanceCacheFile(cacheDir),
+  resolveFile: async (url) => {
+    const resolution = await resolveOrdUrl(url, roots, listings);
+    return resolution.ok ? resolution.filePath : null;
+  },
+  onProgress: (progress) => sendEvent('library.ppProgress', progress),
+  onChange: (kinds) => sendEvent('library.changed', { kinds }),
+  log: (message, error) => console.warn(message, ...(error === undefined ? [] : [error])),
+});
+
+/** Tells the page that lists changed, and computes what the new items need. */
+function libraryChanged(kinds: LibraryKind[]): void {
+  sendEvent('library.changed', { kinds });
+  if (kinds.includes('songs') || kinds.includes('replays')) performance.update();
+}
+
+/** The handlers' events; a changed library also goes through {@link libraryChanged}. */
+const emitEvent: EmitEvent = (event, payload) => {
+  if (event === 'library.changed') libraryChanged((payload as IpcEvents['library.changed']).kinds);
+  else sendEvent(event, payload);
 };
 
 /** Only the app's own top-level page may call IPC; never subframes or other pages. */
@@ -210,7 +239,12 @@ app.on('before-quit', (event) => {
   const timeout = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, SHUTDOWN_TIMEOUT_MS);
   });
-  void Promise.race([Promise.allSettled([local.close(), helper.close()]), timeout]).finally(() => {
+  // The background computation stops (and saves what it computed) before the helper ends.
+  const helperDone = performance.close().then(
+    () => helper.close(),
+    () => helper.close(),
+  );
+  void Promise.race([Promise.allSettled([local.close(), helperDone]), timeout]).finally(() => {
     clearTimeout(timer);
     app.quit();
   });
@@ -225,7 +259,10 @@ app
       builtinSkins: roots.builtinSkins,
       onChange: () => listings.clear(),
       local,
+      performance,
     });
+    // Computes what the cache lacks; scans and imports start it again (libraryChanged).
+    performance.update();
     // Lists the cached indexes at once; the scans that update them go on in the background.
     void local.start().catch((error: unknown) => console.error('Reading osu! failed:', error));
     const dispatch = createDispatcher(
@@ -245,7 +282,8 @@ app
             : await dialog.showOpenDialog(options);
           return result.canceled ? null : (result.filePaths[0] ?? null);
         },
-        emit: sendEvent,
+        performance,
+        emit: emitEvent,
       }),
       (error) => console.error('IPC handler failed:', error),
     );

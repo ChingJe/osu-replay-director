@@ -4,7 +4,17 @@
  * library comes in through {@link HandlerContext}, so they can be tested
  * without either.
  */
-import type { AppInfo, ImportResult, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
+import type {
+  AppInfo,
+  DifficultyPerformance,
+  DifficultyPerformanceRequest,
+  ImportResult,
+  IpcEventName,
+  IpcEvents,
+  LibraryKind,
+  PlayPerformance,
+  PlayPerformanceRequest,
+} from '@ord/core';
 import { OrdError } from '@ord/server';
 import type { LibraryService } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
@@ -19,8 +29,18 @@ export interface OpenDialogOptions {
   filters: Array<{ name: string; extensions: string[] }>;
 }
 
+/**
+ * Star ratings and pp computed on request (the server's `PerformanceService`): the main process
+ * finds the difficulty's file from its set id and MD5, so the page never names a path.
+ */
+export interface PerformanceRequests {
+  difficulty(request: DifficultyPerformanceRequest): Promise<DifficultyPerformance>;
+  play(request: PlayPerformanceRequest): Promise<PlayPerformance>;
+}
+
 export interface HandlerContext {
   library: LibraryService;
+  performance: PerformanceRequests;
   /** Answered by `app.info`. */
   appInfo: AppInfo;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
@@ -86,8 +106,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'library.checkMove': notImplemented,
     'library.move': notImplemented,
     'library.resetLocation': notImplemented,
-    'pp.difficulty': notImplemented,
-    'pp.play': notImplemented,
+    'pp.difficulty': (request) => context.performance.difficulty(request),
+    'pp.play': (request) => context.performance.play(request),
     // Video export, ffmpeg, storage and the render window (ExportChannels).
     'export.enqueue': notImplemented,
     'export.queue': notImplemented,

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ImportResult, IpcEventName, IpcEvents } from '@ord/core';
+import { OrdError } from '@ord/server';
 import type { LibraryService } from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
 import { IMPORT_DIALOG_OPTIONS, changedKinds, createHandlers } from '../src/handlers.ts';
@@ -30,8 +31,22 @@ function setup(results: ImportResult[] = []) {
     rescan: vi.fn(async () => []),
     checkSources: vi.fn(async () => []),
   } as unknown as LibraryService;
+  const performance = {
+    difficulty: vi.fn(async () => ({
+      starRating: 5,
+      maxCombo: 100,
+      ssPp: 200,
+      timedStars: [],
+      strains: { sectionMs: 400, startTime: 0, skills: {} },
+      calculatorVersion: '1',
+    })),
+    play: vi.fn(async (): Promise<never> => {
+      throw new OrdError('HELPER_UNAVAILABLE', 'No helper.');
+    }),
+  };
   const context: HandlerContext = {
     library,
+    performance,
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
     pickFolder: vi.fn(async () => '/picked'),
@@ -39,7 +54,7 @@ function setup(results: ImportResult[] = []) {
       events.push([event, payload]);
     },
   };
-  return { handlers: createHandlers(context), context, library, events };
+  return { handlers: createHandlers(context), context, library, performance, events };
 }
 
 describe('library.import', () => {
@@ -126,7 +141,6 @@ describe('channels not implemented yet', () => {
     const { handlers, events } = setup();
     const unexpected = vi.fn();
     const dispatch = createDispatcher(handlers, unexpected);
-    const beatmap = { setId: 'imported:a', md5: 'a'.repeat(32) };
     const requests: Array<[string, unknown]> = [
       ['library.delete', { items: [{ kind: 'songs', id: 'imported:a' }] }],
       ['shell.showItem', { kind: 'songs', id: 'imported:a' }],
@@ -135,8 +149,6 @@ describe('channels not implemented yet', () => {
       ['library.checkMove', { target: '/new' }],
       ['library.move', { target: '/new' }],
       ['library.resetLocation', {}],
-      ['pp.difficulty', { beatmap, mods: [] }],
-      ['pp.play', { beatmap, mods: [], snapshots: [] }],
     ];
     for (const [channel, request] of requests) {
       expect(await dispatch(channel, request), channel).toEqual({
@@ -146,5 +158,33 @@ describe('channels not implemented yet', () => {
     }
     expect(unexpected).toHaveBeenCalledTimes(requests.length);
     expect(events).toEqual([]);
+  });
+});
+
+describe('pp channels', () => {
+  const beatmap = { setId: 'imported:a', md5: 'a'.repeat(32) };
+
+  it('ask the performance service with the set id and MD5, never a path', async () => {
+    const { handlers, performance } = setup();
+    const dispatch = createDispatcher(handlers, vi.fn());
+    const request = { beatmap, mods: [{ acronym: 'DT' }] };
+    expect(await dispatch('pp.difficulty', request)).toMatchObject({
+      ok: true,
+      value: { starRating: 5, ssPp: 200 },
+    });
+    expect(performance.difficulty).toHaveBeenCalledWith(request);
+  });
+
+  it("pass the service's errors on", async () => {
+    const { handlers, performance } = setup();
+    const unexpected = vi.fn();
+    const dispatch = createDispatcher(handlers, unexpected);
+    const request = { beatmap, mods: [], snapshots: [] };
+    expect(await dispatch('pp.play', request)).toEqual({
+      ok: false,
+      error: { code: 'HELPER_UNAVAILABLE', message: 'No helper.' },
+    });
+    expect(performance.play).toHaveBeenCalledWith(request);
+    expect(unexpected).not.toHaveBeenCalled();
   });
 });

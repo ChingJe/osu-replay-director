@@ -33,3 +33,4 @@ export { FfmpegEncoder } from './ffmpeg/encoder.ts';
 export { ExportQueue } from './export/queue.ts';
 export type { ExportQueueOptions } from './export/queue.ts';
 export { OutputFile } from './export/output-file.ts';
+export { PerformanceService, performanceCacheFile } from './performance/service.ts';
