@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EncryptedFileCredentialStore } from '../../src/osu-api/credentials.ts';
@@ -53,6 +53,15 @@ describe('EncryptedFileCredentialStore', () => {
     await store.clear();
     expect(await store.load()).toBeNull();
     await store.clear();
+  });
+
+  it.skipIf(process.platform === 'win32')('keeps the file readable by its owner only', async () => {
+    const store = new EncryptedFileCredentialStore({ file, encryption: fakeEncryption() });
+    await store.save({ clientId: 1234, clientSecret: SECRET });
+    expect((await stat(file)).mode & 0o777).toBe(0o600);
+    // Replacing it keeps it so.
+    await store.save({ clientId: 99, clientSecret: 'other' });
+    expect((await stat(file)).mode & 0o777).toBe(0o600);
   });
 
   it('refuses to save without a keychain, and stores nothing', async () => {

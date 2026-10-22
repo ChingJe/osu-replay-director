@@ -80,9 +80,12 @@ export class EncryptedFileCredentialStore implements CredentialStore {
     }
     const secret = this.encryption.encrypt(credentials.clientSecret).toString('base64');
     await mkdir(path.dirname(this.file), { recursive: true });
+    // Readable by the user only (on POSIX systems): the secret is encrypted, but it is still
+    // nothing for other accounts on the machine to copy.
     await writeFileAtomic(
       this.file,
       JSON.stringify({ version: FILE_VERSION, clientId: credentials.clientId, secret }),
+      { mode: 0o600 },
     );
   }
 

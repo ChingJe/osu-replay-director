@@ -59,10 +59,27 @@ export function isAtomicTemporaryOf(name: string, target: string): boolean {
   return TEMPORARY.exec(name)?.[1] === target;
 }
 
-async function writeNow(target: string, data: string | Uint8Array): Promise<void> {
+/** Options of {@link writeFileAtomic}. */
+interface AtomicWriteOptions {
+  /**
+   * Permissions of the new file (for example `0o600`, readable by its owner only), reduced by
+   * the process's umask; Windows keeps only the read-only bit. The default is `0o666`.
+   */
+  mode?: number;
+}
+
+async function writeNow(
+  target: string,
+  data: string | Uint8Array,
+  options: AtomicWriteOptions,
+): Promise<void> {
   const temporary = `${target}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, data, typeof data === 'string' ? 'utf-8' : undefined);
+    // The temporary file is always new, so `mode` applies to it, and the rename keeps it.
+    await writeFile(temporary, data, {
+      encoding: typeof data === 'string' ? 'utf-8' : null,
+      ...(options.mode === undefined ? {} : { mode: options.mode }),
+    });
     await renameWithRetry(temporary, target);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
@@ -83,9 +100,15 @@ async function writeNow(target: string, data: string | Uint8Array): Promise<void
  * renames would fail there. A rename that is refused anyway (another
  * process has the file open) is retried on Windows with growing delays.
  */
-export function writeFileAtomic(target: string, data: string | Uint8Array): Promise<void> {
+export function writeFileAtomic(
+  target: string,
+  data: string | Uint8Array,
+  options: AtomicWriteOptions = {},
+): Promise<void> {
   const key = targetKey(target);
-  const write = (queued.get(key) ?? Promise.resolve()).then(() => writeNow(target, data));
+  const write = (queued.get(key) ?? Promise.resolve()).then(() =>
+    writeNow(target, data, options),
+  );
   const settled = write.then(
     () => {},
     () => {},
