@@ -76,8 +76,10 @@ export class FfmpegEncoder {
     this.#frameBytes = rawFrameBytes(options.frame);
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', (text: string) => this.#readStderr(text));
-    // Writes after ffmpeg has gone fail with EPIPE; the exit tells why.
+    // Writes after ffmpeg has gone fail with EPIPE, and a failed kill is an `error` event; the
+    // exit tells what happened, and an unhandled `error` event would throw.
     child.stdin.on('error', () => {});
+    child.on('error', () => {});
     this.#closed = new Promise((resolve) => {
       child.on('close', (code) => {
         this.#readStderr('\n');
