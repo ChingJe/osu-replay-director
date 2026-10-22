@@ -43,8 +43,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     title: 'Library sources',
     body: [
       'Beatmaps and replays come from osu! stable on this computer, osu! lazer, and files you imported. Each item is tagged with where it comes from.',
-      'Click the source chips to show only some of the sources; with none selected, every source is shown.',
-      'A beatmap set found in more than one place is listed once.',
+      'To show only some sources, open Filters and choose them under Source; with none chosen, every source is shown. The numbers say how many beatmap sets (or replays) each source has.',
+      'A beatmap set found in more than one place is listed once, with the other sources as fainter labels.',
     ],
     keywords: ['stable', 'lazer', 'imported', 'source', 'chips', 'filter'],
     screen: 'library',
@@ -93,20 +93,90 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'unmatched-replays',
     title: 'Replays without a beatmap',
     body: [
-      'A replay names its beatmap by the beatmap file’s MD5 hash. When no beatmap in the library has that hash, the replay is listed under “Unmatched replays” with the hash.',
+      'A replay names its beatmap by the beatmap file’s MD5 hash. When no beatmap in the library has that hash, the Replays tab lists it as “(Unknown beatmap)”; its panel shows the hash, with a button to copy it.',
       'Import the beatmap (the exact version the replay was played on) to play the replay.',
     ],
     keywords: ['unmatched', 'missing beatmap', 'md5', 'hash'],
     screen: 'library',
   },
-  // Library screen topics still to come with it: search and filters, the
-  // search syntax, sorting, list styles and themes, deleting, moving the
-  // library folder.
+  {
+    id: 'search',
+    title: 'Search and filters',
+    body: [
+      'The search box finds beatmaps by title, artist, difficulty name, mapper and the players of their replays; every word typed must be found. Press / or Ctrl+F to jump to it.',
+      'Filters (left of the search box) opens a panel over the list: ranges of star rating, AR, CS, OD, HP, length and BPM, the difficulty name, the sources, the date, and only beatmaps with replays; in the Replays tab also the game, the mods and the player. Every active condition shows as a chip under the search box; its × removes it, “Clear all” removes them all.',
+      'A beatmap set is listed when any of its difficulties matches. Its dots then show only the matching difficulties, with “n of m”; in the detail panel the others are faded but can still be selected.',
+    ],
+    keywords: ['find', 'filter', 'chips', 'range', 'stars', 'player', 'mods', 'date', 'clear'],
+    screen: 'library',
+  },
+  {
+    id: 'search-syntax',
+    title: 'Search syntax',
+    body: [
+      'Conditions mix with the words in the search box: a key, an operator (>, >=, <, <=, = or :) and a value, with no spaces, for example ar>9 stars>=6.5 length<2:30. Keys: stars (or sr), ar, cs, od, hp, length (seconds or m:ss), bpm, and diff for the difficulty name (diff=insane, or diff="hard rock" with spaces).',
+      'The search box and the filter panel are the same filter: a condition typed here moves the panel’s slider and shows as a chip, and a change in the panel is written back into the box.',
+      'A star rating or BPM that is not known yet matches no range. A condition still being typed (ar>) is left out until it is complete.',
+    ],
+    keywords: ['syntax', 'condition', 'operator', 'ar>', 'stars', 'length', 'bpm', 'diff', 'query'],
+    screen: 'library',
+  },
+  {
+    id: 'sorting',
+    title: 'Sorting',
+    body: [
+      'The Sort menu above the list orders the beatmap sets by title, artist, star rating (the highest of the matching difficulties), date added, when they were last played, or how many replays they have; the arrow button next to it reverses the order.',
+      'In the Replays tab, click a column’s heading to sort by it, and again for the other direction. Values that are not known yet always come last. The sorts, the tab and the filter’s conditions are remembered for the next start.',
+    ],
+    keywords: ['sort', 'order', 'title', 'artist', 'date', 'column', 'ascending', 'descending'],
+    screen: 'library',
+  },
+  {
+    id: 'list-styles',
+    title: 'List styles and themes',
+    body: [
+      'Appearance… in the settings menu (the gear) chooses the theme (A close to osu!lazer, B the default, C a director’s monitor) and, separately, how the list is drawn: compact rows with a thumbnail, wide background banners (which can curve like a carousel), or a grid of cards. The detail panel can go on the left or the right.',
+      'The page background is the selected beatmap’s image, blurred and dimmed; each theme keeps its own blur and dim.',
+      'Whatever the style, the list shows one item per beatmap set; the selected set’s difficulties are listed in the detail panel.',
+    ],
+    keywords: [
+      'appearance',
+      'theme',
+      'rows',
+      'banners',
+      'grid',
+      'arc',
+      'background',
+      'blur',
+      'dim',
+    ],
+    screen: 'library',
+  },
+  {
+    id: 'delete',
+    title: 'Deleting',
+    body: [
+      'Imported beatmap sets and replays can be deleted from their “…” menu (or with Del when selected). They go to the system’s trash, where they can be restored. A confirmation asks first; tick “Don’t ask again” to skip it from then on.',
+      'Deleting a beatmap set keeps its replays: they are listed as replays without a beatmap until the set is imported again. Items from the osu! folders are read-only and cannot be deleted here.',
+    ],
+    keywords: ['delete', 'remove', 'trash', 'recycle bin', 'confirm'],
+    screen: 'library',
+  },
+  {
+    id: 'library-location',
+    title: 'Moving the library folder',
+    body: [
+      'Library location… in the settings menu shows where the app keeps its imported files and moves them to another folder, which must be empty or not exist yet. Open library folder shows the folder in the file manager.',
+      'Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder. Playback and importing stop while the library moves. The osu! folders are not affected.',
+    ],
+    keywords: ['library folder', 'move', 'location', 'data folder', 'disk', 'reset'],
+    screen: 'library',
+  },
   {
     id: 'playback-options',
     title: 'Playback options',
     body: [
-      'The skin menu chooses the skin playbacks are drawn with. “Show 300s” draws the 300 judgements too, which osu! normally hides.',
+      'Playback options… in the settings menu chooses the skin playbacks are drawn with. “Show 300s” draws the 300 judgements too, which osu! normally hides.',
       'These choices are remembered and apply to replays and Auto alike.',
     ],
     keywords: ['skin', '300', 'hit300', 'judgement', 'options'],
@@ -116,13 +186,23 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'auto',
     title: 'Auto',
     body: [
-      '“Play with Auto” plays the selected difficulty perfectly, with the cursor style chosen in “Auto’s cursor”: Natural moves like a human player, lazer moves like osu! lazer’s Auto, and Dancer moves in curves between the objects.',
+      '“Play with Auto” (or Enter) plays the selected difficulty perfectly, with the cursor style chosen in the detail panel’s Auto tab: Natural moves like a human player, lazer moves like osu! lazer’s Auto, and Dancer moves in curves between the objects.',
       'The cursor style can also be changed in the player’s top bar; the play is worked out again at once.',
     ],
     keywords: ['autoplay', 'cursor', 'natural', 'lazer', 'dancer', 'showcase'],
     screen: 'library',
   },
-  // Still to come: Auto's mods and speed.
+  {
+    id: 'auto-mods',
+    title: 'Auto’s mods and speed',
+    body: [
+      'The Auto tab of the detail panel chooses the mods Auto plays with: EZ, HT, NF, HR, HD, DT, NC and FL. Mods that cannot go together replace each other (EZ or HR; one of DT, NC and HT).',
+      'With DT or NC the speed can be set from 1.01× to 2.00×, with HT from 0.50× to 0.99×. The tab shows what the settings become (CS, AR, OD, HP, BPM, length): higher in red, lower in green.',
+      'The mods are remembered and show on the play button; the player shows them too but they are changed here.',
+    ],
+    keywords: ['mods', 'auto', 'speed', 'rate', 'DT', 'NC', 'HT', 'HR', 'EZ', 'HD', 'FL', 'NF'],
+    screen: 'library',
+  },
 
   // ---- Player -----------------------------------------------------------------
   {
