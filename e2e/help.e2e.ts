@@ -1,0 +1,140 @@
+// End-to-end checks of the help: every "?" on the library screen has a section
+// in the manual and opens it there; the manual's search; Esc; and the shortcut
+// list, which must show exactly the rows of the tables the key handling uses.
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { rowLabels, shortcutGroups } from '../packages/web/src/help/shortcuts.ts';
+import { HELP_TOPICS } from '../packages/web/src/help/topics.ts';
+import { makePlayableStable } from './fake-osu.ts';
+import { launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+async function shot(name: string): Promise<void> {
+  await mkdir(screenshotDir, { recursive: true });
+  await page.screenshot({ path: path.join(screenshotDir, name) });
+}
+
+beforeAll(async () => {
+  let stableRoot = '';
+  launched = await launchApp(
+    async ({ tempDir }) => {
+      stableRoot = path.join(tempDir, 'osu!');
+      await makePlayableStable(stableRoot);
+    },
+    () => ({ ORD_STABLE_PATH: stableRoot }),
+  );
+  page = launched.page;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+});
+
+afterAll(async () => {
+  expect(launched?.consoleErrors ?? []).toEqual([]);
+  await launched?.close();
+});
+
+describe('the help', () => {
+  it('opens the manual at the section of every "?"', async () => {
+    const names = await page.$$eval('button[data-help]', (buttons) =>
+      buttons.map((button) => button.getAttribute('data-help')!),
+    );
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      await page.click(`button[data-help="${name}"]`);
+      const link = page.locator(`[data-help-manual="${name}"]`);
+      await link.waitFor();
+      if (name === names[0]) await shot('help-popover.png');
+      await link.click();
+      await page.waitForSelector('[data-manual="drawer"]:not([hidden])');
+      // The popover closed, and the section has the focus and the highlight.
+      expect(await page.locator('.popover').count()).toBe(0);
+      const section = page.locator(`section[data-topic="${name}"]`);
+      expect(await section.evaluate((element) => element === document.activeElement)).toBe(true);
+      expect(await section.getAttribute('class')).toContain('is-flash');
+      expect(await page.getAttribute('body', 'data-manual')).toBe('open');
+      if (name === names[0]) await shot('help-manual-section.png');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
+      expect(await page.getAttribute('body', 'data-manual')).toBeNull();
+      // The focus is back on the "?".
+      expect(
+        await page.evaluate(() => document.activeElement?.getAttribute('data-help') ?? null),
+      ).toBe(name);
+    }
+  });
+
+  it('lists every topic and finds sections by their words', async () => {
+    await page.click('button[data-help="sources"]');
+    await page.click('[data-help-manual="sources"]');
+    const sections = await page.$$eval('section[data-topic]', (elements) =>
+      elements.map((element) => element.getAttribute('data-topic')),
+    );
+    expect(new Set(sections)).toEqual(new Set(HELP_TOPICS.map((topic) => topic.id)));
+
+    await page.fill('[data-manual="search"]', 'effects music');
+    const visible = () =>
+      page.$$eval('section[data-topic]:not([hidden])', (elements) =>
+        elements.map((element) => element.getAttribute('data-topic')),
+      );
+    expect(await visible()).toEqual(['volume']);
+    expect(await page.textContent('[data-manual="count"]')).toBe('1 matching section');
+    expect(await page.locator('section[data-topic="volume"] mark').allTextContents()).toEqual(
+      expect.arrayContaining(['Music', 'Effects']),
+    );
+    await shot('help-manual-search.png');
+
+    await page.fill('[data-manual="search"]', 'zzzz');
+    expect(await visible()).toEqual([]);
+    expect(await page.isVisible('.manual__empty')).toBe(true);
+
+    // The first Esc empties the search, the second closes the manual.
+    await page.focus('[data-manual="search"]');
+    await page.keyboard.press('Escape');
+    expect(await page.inputValue('[data-manual="search"]')).toBe('');
+    expect((await visible()).length).toBe(HELP_TOPICS.length);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
+  });
+
+  it('shows the shortcut list from the same tables as the key handling', async () => {
+    await page.click('button[data-help="lock"]');
+    await page.click('[data-help-manual="lock"]');
+    await page.click('[data-manual="shortcuts"]');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"][open]');
+    await shot('help-shortcuts.png');
+    const shown = await page.$$eval('dialog[data-dialog="shortcuts"] .shortcut-group', (groups) =>
+      groups.map((group) => ({
+        screen: group.getAttribute('data-shortcuts'),
+        rows: [...group.querySelectorAll('dt')].map((dt) => ({
+          keys: [...dt.querySelectorAll('kbd')].map((kbd) => kbd.textContent),
+          text: dt.nextElementSibling?.textContent,
+        })),
+      })),
+    );
+    expect(shown).toEqual(
+      shortcutGroups(null).map((table) => ({
+        screen: table.screen,
+        rows: table.rows.map((row) => ({ keys: rowLabels(row), text: row.text })),
+      })),
+    );
+    // F1 closes the list again, back to the manual.
+    await page.keyboard.press('F1');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"]', { state: 'detached' });
+    expect(await page.isVisible('[data-manual="drawer"]')).toBe(true);
+
+    // F1 in the manual opens it; its link goes back to the manual.
+    await page.focus('[data-manual="search"]');
+    await page.keyboard.press('F1');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"][open]');
+    await page.click('[data-shortcuts="manual"]');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"]', { state: 'detached' });
+    expect(await page.isVisible('[data-manual="drawer"]')).toBe(true);
+    await page.click('[data-manual="close"]');
+    await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
+  });
+});

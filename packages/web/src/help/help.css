@@ -1,0 +1,176 @@
+/* Help: the "?" popover's link, the manual drawer and the shortcut list. */
+
+:root {
+  --manual-width: min(420px, 92vw);
+}
+
+/* The "?" popover's link to the manual, under a divider */
+.popover__more {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+.popover p + p {
+  margin-top: var(--space-2);
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+.link-btn:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
+
+/* The manual drawer */
+.manual {
+  position: fixed;
+  z-index: calc(var(--z-popover) - 10);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--manual-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-1);
+  border-left: 1px solid var(--color-border);
+  box-shadow: var(--shadow-3);
+  animation: manual-in var(--duration-base) var(--ease-out);
+}
+.manual[hidden] {
+  display: none;
+}
+@keyframes manual-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+.manual__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  color: var(--color-text-2);
+}
+.manual__head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  color: var(--color-text);
+}
+.manual__find {
+  padding: 0 var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.manual__count {
+  min-height: var(--leading-sm);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+.manual__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) var(--space-8);
+}
+.manual__toc {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.manual__toc ul {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.manual__toc a {
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.manual__toc a:hover {
+  text-decoration: underline;
+}
+.manual__chapter > h2 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-md);
+  color: var(--color-text-3);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+.manual__section {
+  margin: 0 calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  outline: none;
+  scroll-margin-top: var(--space-2);
+  transition: background-color var(--duration-slow);
+}
+.manual__section.is-flash {
+  background: var(--color-accent-soft);
+}
+.manual__section h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--color-text);
+}
+.manual__section p {
+  margin: 0 0 var(--space-1-5);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--color-text-2);
+}
+.manual__section .section-label {
+  margin-top: var(--space-3);
+}
+.manual mark {
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+  border-radius: var(--radius-xs);
+}
+.manual__empty {
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+
+/* While the manual is open, the player makes room for it. */
+body[data-manual='open'] .playback {
+  padding-right: var(--manual-width);
+}
+
+/* The shortcut list, in the dialog and in the manual */
+.shortcut-group + .shortcut-group {
+  margin-top: var(--space-4);
+}
+.shortcut-list {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) 1fr;
+  gap: var(--space-1-5) var(--space-4);
+  align-items: center;
+  margin: var(--space-2) 0 0;
+}
+.shortcut-list dt {
+  white-space: nowrap;
+  color: var(--color-text-3);
+}
+.shortcut-list dd {
+  margin: 0;
+  color: var(--color-text-2);
+}
+.shortcut-sheet .dialog__foot {
+  justify-content: space-between;
+  align-items: center;
+}

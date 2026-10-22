@@ -3,21 +3,32 @@
  * popover with two or three sentences on what it is and what it affects.
  * Clicking the button again, Esc or a click elsewhere closes it (Esc returns
  * the focus to the button); only one is open at a time.
+ *
+ * A button named after a help topic shows that topic's title and first
+ * paragraphs, and "View in the manual →" opens the manual at it.
  */
 
 import { el } from '../dom.ts';
+import { openManual } from '../help/manual.ts';
+import { popoverContent } from '../help/topics.ts';
+import type { PopoverContent } from '../help/topics.ts';
 import { icon } from './icons.ts';
 
 let openPopover: { popover: HTMLElement; button: HTMLButtonElement; close: () => void } | null =
   null;
 
-/** A "?" button that opens a popover with `title` and `text`; `name` is for tests (`data-help`). */
-export function helpButton(name: string, title: string, text: string): HTMLButtonElement {
+/**
+ * A "?" button for the help topic `name` (also `data-help`, for tests). When
+ * there is no topic of that name, the popover shows `title` and `text` and
+ * has no link to the manual.
+ */
+export function helpButton(name: string, title?: string, text?: string): HTMLButtonElement {
+  const content = popoverContent(name, title, text);
   const button = el('button', {
     class: 'help',
     attrs: {
       type: 'button',
-      'aria-label': `About: ${title}`,
+      'aria-label': `About: ${content.title}`,
       'aria-expanded': 'false',
       'data-help': name,
     },
@@ -27,17 +38,32 @@ export function helpButton(name: string, title: string, text: string): HTMLButto
     event.stopPropagation();
     const wasOpen = openPopover?.button === button;
     openPopover?.close();
-    if (!wasOpen) open(button, title, text);
+    if (!wasOpen) open(button, content);
   });
   return button;
 }
 
-function open(button: HTMLButtonElement, title: string, text: string): void {
+function open(button: HTMLButtonElement, content: PopoverContent): void {
+  const { title, paragraphs, topicId } = content;
   const popover = el('div', { class: 'popover is-open', attrs: { role: 'dialog' } }, [
     el('h4', { text: title }),
-    el('p', { text }),
+    ...paragraphs.map((text) => el('p', { text })),
   ]);
   popover.setAttribute('aria-label', title);
+  if (topicId !== null) {
+    const more = el('button', {
+      class: 'link-btn',
+      text: 'View in the manual →',
+      attrs: { type: 'button', 'data-help-manual': topicId },
+    });
+    more.addEventListener('click', () => {
+      close();
+      // The manual gives the focus back to the "?" when it closes.
+      button.focus();
+      openManual(topicId);
+    });
+    popover.append(el('div', { class: 'popover__more' }, [more]));
+  }
   document.body.append(popover);
   const place = (): void => {
     const rect = button.getBoundingClientRect();

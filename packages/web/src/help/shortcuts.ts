@@ -1,0 +1,202 @@
+/**
+ * The keyboard shortcuts of each screen, as tables. One table serves both the
+ * key handling (`matchShortcut` gives the action of a key press) and the
+ * shortcut list shown with F1, so that the list cannot drift from what the
+ * keys actually do.
+ *
+ * Keys are matched by `KeyboardEvent.code`, the physical key, so that they
+ * stay where they are on any keyboard layout. Nothing with Ctrl, Alt or Meta
+ * is a shortcut here: those combinations stay the system's.
+ */
+
+import type { PlayerAction } from '../play/controls.ts';
+
+/** Which screen a shortcut or a help topic belongs to; `common` is everywhere. */
+export type HelpScreen = 'library' | 'player' | 'common';
+
+/** One key, with or without Shift. */
+export interface KeyChord {
+  /** `KeyboardEvent.code` of the key. */
+  readonly code: string;
+  /** Whether Shift must be held (true) or must not be (false); null for either. */
+  readonly shift: boolean | null;
+}
+
+/** A key bound to an action. */
+export interface ShortcutBinding<A> {
+  readonly chord: KeyChord;
+  readonly action: A;
+}
+
+/** One line of the shortcut list: one or more related keys and what they do. */
+export interface ShortcutRow<A> {
+  readonly bindings: readonly ShortcutBinding<A>[];
+  /** What the keys do, e.g. "1 s back / on". */
+  readonly text: string;
+  /** How the keys are written when listing each one would be too long (e.g. "1 – 6"). */
+  readonly label?: string;
+}
+
+/** The shortcuts of one screen. */
+export interface ShortcutTable<A> {
+  readonly screen: HelpScreen;
+  /** The heading of the group in the shortcut list. */
+  readonly title: string;
+  readonly rows: readonly ShortcutRow<A>[];
+}
+
+/** What `matchShortcut` needs of a `KeyboardEvent`. */
+export interface KeyPress {
+  readonly code: string;
+  readonly shiftKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly altKey: boolean;
+  readonly metaKey: boolean;
+}
+
+/** Shortcuts that work on every screen. */
+export type CommonAction = 'shortcuts' | 'close';
+
+/** Shortcuts of the library screen. */
+export type LibraryAction = 'play' | 'select' | 'next' | 'previous';
+
+const key = (code: string, shift: boolean | null = false): KeyChord => ({ code, shift });
+
+const bind = <A>(chord: KeyChord, action: A): ShortcutBinding<A> => ({ chord, action });
+
+/** F1 opens the shortcut list; Esc closes whatever is open on top (a popover, the manual, a dialog). */
+export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
+  screen: 'common',
+  title: 'Everywhere',
+  rows: [
+    { bindings: [bind(key('F1'), 'shortcuts')], text: 'Keyboard shortcuts (this list)' },
+    {
+      bindings: [bind(key('Escape'), 'close')],
+      text: 'Close a popover, the manual or a dialog',
+    },
+  ],
+};
+
+/** The keys of the library's difficulty list. */
+export const LIBRARY_SHORTCUTS: ShortcutTable<LibraryAction> = {
+  screen: 'library',
+  title: 'Library',
+  rows: [
+    {
+      bindings: [bind(key('ArrowUp'), 'previous'), bind(key('ArrowDown'), 'next')],
+      text: 'Previous / next difficulty',
+    },
+    { bindings: [bind(key('Space'), 'select')], text: 'Select the focused difficulty' },
+    {
+      bindings: [bind(key('Enter'), 'play'), bind(key('NumpadEnter'), 'play')],
+      text: 'Play the selected difficulty',
+      label: 'Enter',
+    },
+  ],
+};
+
+/** The jump of the arrow keys alone, in ms. */
+const SHORT_JUMP_MS = 1000;
+/** The jump of Shift + arrow keys, in ms. */
+const LONG_JUMP_MS = 5000;
+/** The playback speeds chosen with the keys 1 to 6. */
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2] as const;
+
+/** The player's keys. */
+export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
+  screen: 'player',
+  title: 'Player',
+  rows: [
+    { bindings: [bind(key('Space'), { type: 'playPause' })], text: 'Play / pause' },
+    {
+      bindings: [
+        bind(key('ArrowLeft'), { type: 'jump', ms: -SHORT_JUMP_MS }),
+        bind(key('ArrowRight'), { type: 'jump', ms: SHORT_JUMP_MS }),
+      ],
+      text: '1 s back / on',
+    },
+    {
+      bindings: [
+        bind(key('ArrowLeft', true), { type: 'jump', ms: -LONG_JUMP_MS }),
+        bind(key('ArrowRight', true), { type: 'jump', ms: LONG_JUMP_MS }),
+      ],
+      text: '5 s back / on',
+    },
+    {
+      bindings: [
+        bind(key('Comma'), { type: 'frame', frames: -1 }),
+        bind(key('Period'), { type: 'frame', frames: 1 }),
+      ],
+      text: 'One frame back / on (while paused)',
+    },
+    {
+      bindings: SPEEDS.map((speed, i) => bind(key(`Digit${i + 1}`), { type: 'speed', speed })),
+      text: `Preview speed: ${SPEEDS.map((speed) => `${speed}×`).join(', ')}`,
+      label: `1 – ${SPEEDS.length}`,
+    },
+    { bindings: [bind(key('KeyH'), { type: 'toggleHud' })], text: 'Hide or show the HUD' },
+    { bindings: [bind(key('Escape', null), { type: 'back' })], text: 'Back to the library' },
+  ],
+};
+
+/**
+ * The binding of `press` in `table`, null when the key is none of the table's.
+ * A press with Ctrl, Alt or Meta never matches.
+ */
+export function matchShortcut<A>(
+  table: ShortcutTable<A>,
+  press: KeyPress,
+): ShortcutBinding<A> | null {
+  if (press.ctrlKey || press.altKey || press.metaKey) return null;
+  for (const row of table.rows) {
+    for (const binding of row.bindings) {
+      const { code, shift } = binding.chord;
+      if (code === press.code && (shift === null || shift === press.shiftKey)) return binding;
+    }
+  }
+  return null;
+}
+
+/** How each key code is written; letters and digits are written as themselves. */
+const KEY_NAMES: Readonly<Record<string, string>> = {
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  Escape: 'Esc',
+  NumpadEnter: 'Enter',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Delete: 'Del',
+};
+
+/** A key as written in the interface: "Shift+←", "Space", "H", "F1". */
+export function chordLabel(chord: KeyChord): string {
+  const name =
+    KEY_NAMES[chord.code] ?? chord.code.replace(/^Key(?=[A-Z]$)/, '').replace(/^Digit/, '');
+  return chord.shift === true ? `Shift+${name}` : name;
+}
+
+/** The keys of a row as written in the list, one entry per key cap: ["←", "→"]. */
+export function rowLabels(row: ShortcutRow<unknown>): string[] {
+  if (row.label !== undefined) return [row.label];
+  return [...new Set(row.bindings.map((binding) => chordLabel(binding.chord)))];
+}
+
+/** Every screen's table, in the order of the full list. */
+const ALL_TABLES: readonly ShortcutTable<unknown>[] = [
+  PLAYER_SHORTCUTS,
+  LIBRARY_SHORTCUTS,
+  COMMON_SHORTCUTS,
+];
+
+/**
+ * The groups of the shortcut list. Opened from a screen (`screen` given):
+ * that screen's keys, then the ones that work everywhere. Opened from the
+ * manual (`screen` null): every screen's.
+ */
+export function shortcutGroups(screen: HelpScreen | null): readonly ShortcutTable<unknown>[] {
+  if (screen === null || screen === 'common') return ALL_TABLES;
+  return ALL_TABLES.filter((table) => table.screen === screen || table.screen === 'common');
+}
