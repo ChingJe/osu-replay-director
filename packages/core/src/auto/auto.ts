@@ -41,6 +41,11 @@
  * are clicked on time, but the slider or spinner loses the cursor meanwhile
  * (such objects are played without the style); and a slider of zero duration
  * cannot have its tail hit by a click made exactly at its start time.
+ *
+ * The `'lazer'` style's travel (the `Easing.Out` curve), the spin radius and the 50 ms a key
+ * stays down on a circle follow osu!lazer's `OsuAutoGenerator`, `OsuAutoGeneratorBase` and
+ * `AutoGenerator` (Copyright (c) ppy Pty Ltd <contact@ppy.sh>, MIT Licence); the rest (key
+ * use, spinning speed and start, sampling) is this project's own.
  */
 
 import type { InputSource, Vec2 } from '../types.ts';
