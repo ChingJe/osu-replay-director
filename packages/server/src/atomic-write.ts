@@ -59,10 +59,10 @@ export function isAtomicTemporaryOf(name: string, target: string): boolean {
   return TEMPORARY.exec(name)?.[1] === target;
 }
 
-async function writeNow(target: string, data: string): Promise<void> {
+async function writeNow(target: string, data: string | Uint8Array): Promise<void> {
   const temporary = `${target}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, data, 'utf-8');
+    await writeFile(temporary, data, typeof data === 'string' ? 'utf-8' : undefined);
     await renameWithRetry(temporary, target);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
@@ -83,7 +83,7 @@ async function writeNow(target: string, data: string): Promise<void> {
  * renames would fail there. A rename that is refused anyway (another
  * process has the file open) is retried on Windows with growing delays.
  */
-export function writeFileAtomic(target: string, data: string): Promise<void> {
+export function writeFileAtomic(target: string, data: string | Uint8Array): Promise<void> {
   const key = targetKey(target);
   const write = (queued.get(key) ?? Promise.resolve()).then(() => writeNow(target, data));
   const settled = write.then(
