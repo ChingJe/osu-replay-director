@@ -73,9 +73,11 @@ describe('scanStable while stable holds osu!.db', () => {
   });
 
   describe.each([
-    { platform: 'win32', busyOnEperm: true },
-    { platform: 'linux', busyOnEperm: false },
-  ] as const)('EPERM on $platform', ({ platform, busyOnEperm }) => {
+    { code: 'EPERM', platform: 'win32', busyOnLock: true },
+    { code: 'EPERM', platform: 'linux', busyOnLock: false },
+    { code: 'EACCES', platform: 'win32', busyOnLock: true },
+    { code: 'EACCES', platform: 'linux', busyOnLock: false },
+  ] as const)('$code on $platform', ({ code, platform, busyOnLock }) => {
     const realPlatform = process.platform;
     beforeEach(() => {
       Object.defineProperty(process, 'platform', { value: platform, configurable: true });
@@ -84,13 +86,13 @@ describe('scanStable while stable holds osu!.db', () => {
       Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true });
     });
 
-    it(busyOnEperm ? 'is a locked file, retried' : 'is a real error, not retried', async () => {
-      busy.code = 'EPERM';
+    it(busyOnLock ? 'is a locked file, retried' : 'is a real error, not retried', async () => {
+      busy.code = code;
       busy.busyReads = 100;
       const { problem, report } = await scan(false);
-      expect(busy.reads).toBe(busyOnEperm ? 4 : 1);
-      expect(problem).toBe(busyOnEperm ? 'busy' : null);
-      expect(report.osuDb.status).toBe(busyOnEperm ? 'busy' : 'unreadable');
+      expect(busy.reads).toBe(busyOnLock ? 4 : 1);
+      expect(problem).toBe(busyOnLock ? 'busy' : null);
+      expect(report.osuDb.status).toBe(busyOnLock ? 'busy' : 'unreadable');
     });
   });
 });

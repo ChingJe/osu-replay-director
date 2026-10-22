@@ -411,6 +411,43 @@ describe('snapshotLazerRealm', () => {
     expect(copies).toBe(2);
   });
 
+  describe.each([
+    { code: 'EPERM', platform: 'win32', lock: true },
+    { code: 'EACCES', platform: 'win32', lock: true },
+    { code: 'EPERM', platform: 'linux', lock: false },
+    { code: 'EACCES', platform: 'darwin', lock: false },
+  ] as const)('a copy refused with $code on $platform', ({ code, platform, lock }) => {
+    const realPlatform = process.platform;
+    beforeEach(() => {
+      Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+    });
+    afterEach(() => {
+      Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true });
+    });
+
+    it(lock ? 'is a lock: retried, then busy' : 'is a real error: thrown at once', async () => {
+      await writeFile(path.join(lazerDir, 'client.realm'), realmBytes());
+      let copies = 0;
+      const snapshot = snapshotLazerRealm({
+        lazerDir,
+        cacheDir,
+        retryDelayMs: 1,
+        copy: async () => {
+          copies++;
+          throw Object.assign(new Error('refused'), { code });
+        },
+      });
+      if (lock) {
+        expect(await snapshot).toEqual({ status: 'busy' });
+        expect(copies).toBe(3);
+      } else {
+        await expect(snapshot).rejects.toThrow('refused');
+        expect(copies).toBe(1);
+      }
+      expect(await readdir(cacheDir)).toEqual([]);
+    });
+  });
+
   it('stops when cancelled', async () => {
     await writeFile(path.join(lazerDir, 'client.realm'), realmBytes());
     const controller = new AbortController();
