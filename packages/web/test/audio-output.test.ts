@@ -265,6 +265,28 @@ describe('the player and the audio output', () => {
     expect(toasts).toEqual(['The audio device is not responding. Press play to try again.']);
   });
 
+  it('restarts the stalled output on the next play, and the time runs again', async () => {
+    const { context, controller, session, frames } = setUp();
+    frames(100);
+    context.frozenAt = context.currentTime;
+    frames(STALL_AFTER_MS + 100);
+    expect(session.playing).toBe(false);
+    const { resumeCalls, suspendCalls } = context;
+    controller.playPause();
+    expect(context.suspendCalls).toBe(suspendCalls + 1);
+    expect(context.resumeCalls).toBe(resumeCalls + 1);
+    await settle();
+    expect(context.state).toBe('running');
+    const held = session.time;
+    frames(STALL_AFTER_MS * 2);
+    expect(session.playing).toBe(true);
+    expect(session.time).toBeGreaterThan(held + STALL_AFTER_MS);
+    // Once running again, play trusts the state as before.
+    controller.playPause();
+    controller.playPause();
+    expect(context.resumeCalls).toBe(resumeCalls + 1);
+  });
+
   it('does not take a gap between frames (a hidden window) for a stalled audio clock', () => {
     const { context, session, toasts, frames } = setUp();
     frames(100);

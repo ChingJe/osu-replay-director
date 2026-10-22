@@ -37,6 +37,8 @@ export class AudioOutput<C extends ControllableContextLike = ControllableContext
   private wanted: 'running' | 'suspended' = 'running';
   /** Requests sent to the context and not yet carried out. */
   private pending = 0;
+  /** The clock was seen standing still while the context read as running: see `markStalled`. */
+  private stalled = false;
   private readonly stopListeners = new Set<() => void>();
 
   constructor(context: C) {
@@ -59,7 +61,23 @@ export class AudioOutput<C extends ControllableContextLike = ControllableContext
   ensureRunning(): void {
     const suspending = this.wanted === 'suspended';
     this.wanted = 'running';
+    if (this.stalled) {
+      // It reads as running, so only stopping it first makes the device start again.
+      this.stalled = false;
+      this.send(this.context.suspend());
+      this.send(this.context.resume());
+      return;
+    }
     if (suspending || this.pending > 0 || !this.running) this.send(this.context.resume());
+  }
+
+  /**
+   * The context's clock stands still although it reads as running (the device stopped
+   * answering): the next `ensureRunning` stops and starts it again instead of trusting its
+   * state.
+   */
+  markStalled(): void {
+    this.stalled = true;
   }
 
   /** Stops the context (nothing plays): its thread stops running for nothing. */

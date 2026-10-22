@@ -91,7 +91,10 @@ export interface PlaybackControllerConfig {
    * The audio output the clock runs on: asked to run on every play command, and watched for
    * stopping by itself.
    */
-  readonly output?: Pick<AudioOutput, 'context' | 'running' | 'ensureRunning' | 'onStopped'>;
+  readonly output?: Pick<
+    AudioOutput,
+    'context' | 'running' | 'ensureRunning' | 'markStalled' | 'onStopped'
+  >;
   /** Tells the user something (a toast). */
   toast(message: string, kind?: ToastKind): void;
   /** Leaves the playback (Esc). */
@@ -265,6 +268,8 @@ export class PlaybackController<
    */
   private audioStalled(): void {
     if (!this.playing) return;
+    // Play starts the output again for real, although it reads as running.
+    this.config.output?.markStalled();
     this.pause();
     this.pausedAway = true;
     this.config.toast('The audio device is not responding. Press play to try again.', 'warning');
