@@ -29,6 +29,7 @@ export const SCENE_COLOURS = {
 /** The display font for titles (falls back to Inter where it is not loaded). */
 export const SCENE_DISPLAY_FONT = 'Outfit';
 
+/** The font families of each text font; `mono` is the system's (none is shipped). */
 const FAMILIES: Readonly<Record<SceneTextStyle['font'], string[]>> = {
   display: [SCENE_DISPLAY_FONT, HUD_FONT_FAMILY, 'sans-serif'],
   body: [HUD_FONT_FAMILY, 'sans-serif'],

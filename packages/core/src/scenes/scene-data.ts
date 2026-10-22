@@ -431,6 +431,11 @@ export interface SceneTextStyle {
    */
   colour: 'text' | 'muted' | 'accent' | 'judgement' | 'stars';
   align: 'left' | 'center' | 'right';
+  /**
+   * `display` (Outfit) for titles and `body` (Inter) are shipped with the program. `mono` is the
+   * system's monospace font, as none is shipped, so it can look different from one machine to
+   * another; no built-in template uses it.
+   */
   font: 'display' | 'body' | 'mono';
 }
 

@@ -258,6 +258,12 @@ describe('builtinSceneTemplate', () => {
     expect(builtinSceneTemplate('results', { align: 'center' }).elements.length).toBeGreaterThan(0);
   });
 
+  it('uses only the fonts the program ships', () => {
+    for (const template of allTemplates())
+      for (const element of template.elements)
+        expect(element.style.font, `${template.id}/${element.id}`).not.toBe('mono');
+  });
+
   it('has valid elements in the frame, in time', () => {
     for (const template of allTemplates()) {
       const ids = new Set<string>();
