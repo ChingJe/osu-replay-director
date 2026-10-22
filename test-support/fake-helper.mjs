@@ -45,10 +45,13 @@ function answer(request) {
   }
   if (behaviour.answerAfterExit === method) {
     const line = JSON.stringify({ id, result: { late: true } });
+    // Detached: on Windows, Node puts the processes it starts in a job object that ends them
+    // when the starting process exits, so an attached child would die with this one and
+    // never write the answer.
     spawn(
       process.execPath,
       ['-e', `setTimeout(() => process.stdout.write(${JSON.stringify(`${line}\n`)}), 300)`],
-      { stdio: ['ignore', 'inherit', 'inherit'] },
+      { stdio: ['ignore', 'inherit', 'inherit'], detached: true, windowsHide: true },
     );
     process.exit(0);
   }
