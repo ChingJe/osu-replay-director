@@ -65,8 +65,11 @@ export interface OsuApiService {
   avatar(userId: number): Promise<FetchedImage | null>;
   /** The score a link names, with its beatmap. */
   score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }>;
-  /** The replay file of a score (`.osr` bytes); REPLAY_UNAVAILABLE when the website has none. */
-  downloadReplay(link: ScoreLink): Promise<Uint8Array>;
+  /**
+   * The replay file of a score (`.osr` bytes), with the score it was downloaded for;
+   * REPLAY_UNAVAILABLE when the website has none.
+   */
+  downloadReplay(link: ScoreLink): Promise<{ score: OsuScore; data: Uint8Array }>;
   /** Called with the new status whenever it changes (`osuApi.changed`). */
   onStatus(listener: (status: OsuApiStatus) => void): () => void;
 }
@@ -352,7 +355,7 @@ export class OsuApiClient implements OsuApiService {
     });
   }
 
-  async downloadReplay(link: ScoreLink): Promise<Uint8Array> {
+  async downloadReplay(link: ScoreLink): Promise<{ score: OsuScore; data: Uint8Array }> {
     const { score } = await this.score(link);
     if (!score.hasReplay) throw replayUnavailable();
     const response = await this.get(
@@ -362,7 +365,7 @@ export class OsuApiClient implements OsuApiService {
     );
     if (response === null) throw replayUnavailable();
     const data = await readBytes(response, MAX_REPLAY_BYTES, 'The replay is larger than 32 MB.');
-    return new Uint8Array(data);
+    return { score, data: new Uint8Array(data) };
   }
 
   onStatus(listener: (status: OsuApiStatus) => void): () => void {

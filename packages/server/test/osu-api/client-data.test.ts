@@ -341,10 +341,13 @@ describe('scores and replays', () => {
       });
     }
     const first = await client.downloadReplay({ kind: 'score', id: 5000000001 });
-    expect([...first]).toEqual([5000000001 % 256, 1, 2]);
+    expect([...first.data]).toEqual([5000000001 % 256, 1, 2]);
+    expect(first.score).toEqual(LAZER_SCORE);
     const next = client.downloadReplay({ kind: 'score', id: 5000000009 });
     await clock.advance(6500);
-    expect([...(await next)]).toEqual([5000000009 % 256, 1, 2]);
+    const later = await next;
+    expect([...later.data]).toEqual([5000000009 % 256, 1, 2]);
+    expect(later.score.scoreId).toBe(5000000009);
     expect(times).toEqual([times[0], (times[0] ?? 0) + 6500]);
     const download = website.sent.find((sent) => sent.url.pathname.endsWith('/download'));
     expect(download?.headers.Authorization).toMatch(/^Bearer /);

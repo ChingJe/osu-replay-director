@@ -76,7 +76,10 @@ afterEach(() => rm(root, { recursive: true, force: true }));
 function setup(overrides: Partial<OsuApiService> = {}) {
   const osuApi = {
     score: vi.fn(async () => ({ score: SCORE, beatmap: BEATMAP })),
-    downloadReplay: vi.fn(async () => osrFile({ beatmapMd5: MD5, playerName: 'Fixture Player' })),
+    downloadReplay: vi.fn(async () => ({
+      score: SCORE,
+      data: osrFile({ beatmapMd5: MD5, playerName: 'Fixture Player' }),
+    })),
     ...overrides,
   } as unknown as OsuApiService;
   const events: Array<[IpcEventName, unknown]> = [];
@@ -144,7 +147,7 @@ describe('osuApi.scoreLink', () => {
 
 describe('osuApi.downloadReplay', () => {
   it('imports the replay into the library as a download, and announces it', async () => {
-    const { handlers, events } = setup();
+    const { handlers, events, osuApi } = setup();
     const result = await handlers['osuApi.downloadReplay']({
       score: { kind: 'legacy', id: 4000000001 },
     });
@@ -156,6 +159,8 @@ describe('osuApi.downloadReplay', () => {
       apiScoreId: 5000000001,
     });
     expect(events).toEqual([['library.changed', { kinds: ['replays'] }]]);
+    // The download carries its score: the score is not asked for separately.
+    expect(osuApi.score).not.toHaveBeenCalled();
   });
 
   it('passes the website errors on and imports nothing', async () => {
@@ -172,7 +177,9 @@ describe('osuApi.downloadReplay', () => {
   });
 
   it('answers a failed import without announcing anything', async () => {
-    const { handlers, events } = setup({ downloadReplay: vi.fn(async () => new Uint8Array(3)) });
+    const { handlers, events } = setup({
+      downloadReplay: vi.fn(async () => ({ score: SCORE, data: new Uint8Array(3) })),
+    });
     const result = await handlers['osuApi.downloadReplay']({ score: { kind: 'score', id: 1 } });
     expect(result).toMatchObject({ ok: false, error: { code: 'INVALID_REPLAY' } });
     expect(events).toEqual([]);

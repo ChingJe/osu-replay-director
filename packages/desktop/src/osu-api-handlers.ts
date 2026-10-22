@@ -43,10 +43,8 @@ export function createOsuApiHandlers(
       return { link, score, beatmap, libraryBeatmap };
     },
     'osuApi.downloadReplay': async ({ score: link }) => {
-      const bytes = await osuApi.downloadReplay(link);
-      // Already asked for by the download (and cached): no further request.
-      const { score } = await osuApi.score(link);
-      const result = await library.importDownloadedReplay(bytes, {
+      const { score, data } = await osuApi.downloadReplay(link);
+      const result = await library.importDownloadedReplay(data, {
         fileName: downloadedReplayName(score),
         apiScoreId: score.scoreId,
       });
