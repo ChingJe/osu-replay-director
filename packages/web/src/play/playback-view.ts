@@ -6,7 +6,8 @@
  * them.
  */
 
-import type { GameEvent, ReplayInfo } from '@ord/core';
+import { beatmapEndTime, clockRate } from '@ord/core';
+import type { GameEvent, ProgramSettings, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
 import { applyVolume } from '../audio/volume.ts';
@@ -26,6 +27,9 @@ import { PlayLoadError } from './load.ts';
 import type { PlayTarget } from './load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
+import { playExtent } from './segment-edit.ts';
+import type { SegmentState } from './segment-edit.ts';
+import { SegmentMode } from './segment-mode.ts';
 import { SkinMenu } from './skin-menu.ts';
 import { createPlaybackRenderer, setUpPlayback } from './playback-setup.ts';
 import type { PlaybackSetup, RendererSettings } from './playback-setup.ts';
@@ -46,6 +50,8 @@ export interface PlaybackOptions {
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
   readonly showHit300: boolean;
+  /** The program's choices besides the segments (the intro, outro, failure screen, HUD). */
+  readonly program: Omit<ProgramSettings, 'segments'>;
   /** The audio graph of the page: the context's output and the node everything plays through. */
   readonly output: AudioOutput<AudioContext>;
   readonly master: GainNode;
@@ -67,6 +73,8 @@ interface Resume {
   readonly playing: boolean;
   readonly speed: number;
   readonly hudHidden: boolean;
+  /** The segments kept so far, and whether their mode was on; null when it had not loaded. */
+  readonly segments: { readonly state: SegmentState; readonly on: boolean } | null;
 }
 
 /** Takes a mounted playback down; `keepFullscreen` when another one takes its place. */
@@ -78,6 +86,8 @@ type Unmount = (keepFullscreen?: boolean) => void;
  */
 interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session' | 'autoSession'> {
   readonly panel: PlayerPanel;
+  /** The segments mode, on the panel. */
+  readonly segments: SegmentMode;
   /** Auto's cursor and options; null for a replay. */
   readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
 }
@@ -142,9 +152,15 @@ function mountOnce(
   // settled by the time the playback starts.
   const music = new MusicPlayer(audio, { destination: master });
   let volume = options.volume;
+  /** A preview of the video sounds only in places: the music and the effects are muted meanwhile. */
+  let muted = false;
   /** Sets the volumes on the output, the music and (once loaded) the effects. */
   const applyVolumes = (): void =>
-    applyVolume(volume, { master, music, effects: loaded?.bank ?? null });
+    applyVolume(muted ? { ...volume, music: 0, effects: 0 } : volume, {
+      master,
+      music,
+      effects: loaded?.bank ?? null,
+    });
   applyVolumes();
   const controller = new PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>({
     music,
@@ -161,12 +177,16 @@ function mountOnce(
   const skinMenu = new SkinMenu({
     skinId: options.target.skinId,
     onChange(skinId) {
+      // A preview puts the playback back where it was.
+      controller.endOverride();
       const session = controller.current?.session;
+      const segments = loaded?.segments;
       reload(skinId, {
         time: session?.time ?? null,
         playing: session?.playing ?? false,
         speed: controller.speed,
         hudHidden: controller.hudHidden,
+        segments: segments ? { state: segments.saved(), on: segments.active } : null,
       });
     },
     onError(error) {
@@ -292,16 +312,20 @@ function mountOnce(
     onError: fail,
   });
 
+  /** The markers of the play. Auto plays every object a 300: it has none (and never fails). */
+  function playMarkers(setup: PlaybackSetup): MarkersContent {
+    return options.replay === null
+      ? { markers: [], failTime: null, auto: true }
+      : markersOf(setup.session.events);
+  }
+
   function createPanel(setup: PlaybackSetup): PlayerPanel {
     const { data, range } = setup;
-    const { events } = setup.session;
     return new PlayerPanel({
       range,
       density: objectDensity(data.beatmap, range, DENSITY_BINS),
       breaks: breakSpans(data.beatmap, range),
-      // Auto plays every object a 300: it has no markers (and never fails).
-      markers:
-        options.replay === null ? { markers: [], failTime: null, auto: true } : markersOf(events),
+      markers: playMarkers(setup),
       speed: controller.speed,
       volume,
       hudHidden: controller.hudHidden,
@@ -338,6 +362,7 @@ function mountOnce(
       music,
     });
     const { data, rules, notices, bank, range, audioMissing } = setup;
+    const panel = createPanel(setup);
     const loaded: Loaded = {
       data,
       rules,
@@ -345,10 +370,41 @@ function mountOnce(
       bank,
       range,
       audioMissing,
-      panel: createPanel(setup),
+      panel,
+      segments: segmentMode(setup, panel),
       auto: options.replay ? null : autoOptions(setup),
     };
     return { loaded, setup };
+  }
+
+  /** The segments mode of the playback's panel. */
+  function segmentMode(setup: PlaybackSetup, panel: PlayerPanel): SegmentMode {
+    const { data, rules, range } = setup;
+    const markers = playMarkers(setup);
+    return new SegmentMode({
+      screen,
+      stage,
+      panel,
+      controller,
+      range,
+      play: playExtent(
+        range.start,
+        beatmapEndTime(data.beatmap, rules),
+        markers.failTime,
+        clockRate(rules.mods),
+      ),
+      beatmap: data.beatmap,
+      markers,
+      program: options.program,
+      initial: resume?.segments?.state ?? null,
+      setMuted(next) {
+        if (next === muted) return;
+        muted = next;
+        applyVolumes();
+      },
+      ensureAudio: () => output.ensureRunning(),
+      toast: (message, kind) => showToast(message, kind),
+    });
   }
 
   /** Auto's cursor menu and options, regenerating the play on every change. */
@@ -387,6 +443,7 @@ function mountOnce(
     live.session.stop();
     target.auto?.options.dispose();
     target.auto?.generator.dispose();
+    target.segments.destroy();
     target.panel.destroy();
     target.bank.dispose();
     live.renderer.destroy();
@@ -448,6 +505,7 @@ function mountOnce(
         () => ({ master: master.gain.value, music: music.volume, effects: result.bank.volume }),
         lifetime.signal,
       );
+      if (resume?.segments?.on) result.segments.toggle();
       const from = resume?.time ?? null;
       if (from === null) setup.session.start(result.range.start);
       else if (resume?.playing) setup.session.start(clampToTimeline(from, result.range));

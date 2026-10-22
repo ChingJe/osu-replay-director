@@ -1,0 +1,172 @@
+/* The picture in the segments mode: a skipped part greyed out, and the previews of the video. */
+
+.seg-skipped-tag {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  display: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-text-3);
+  background: rgba(10, 12, 16, 0.85);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.playback-stage[data-skipped] .seg-skipped-tag {
+  display: block;
+}
+
+.playback-stage[data-skipped] canvas {
+  filter: grayscale(0.75) brightness(0.8);
+}
+
+.playback-stage[data-preview='fastForward'] canvas {
+  filter: blur(1.1px) saturate(1.25);
+}
+
+.playback-stage[data-preview='fail-freeze'] canvas {
+  filter: grayscale(1) brightness(0.85);
+}
+
+.playback-stage[data-preview='fail-classic'] canvas {
+  filter: sepia(1) hue-rotate(-40deg) saturate(3) brightness(0.6);
+}
+
+.seg-preview {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.seg-preview[hidden] {
+  display: none;
+}
+
+.seg-preview > * {
+  position: absolute;
+}
+
+.seg-preview [hidden] {
+  display: none;
+}
+
+.seg-preview__black,
+.seg-preview__still {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.seg-preview__black {
+  background: #000;
+}
+
+.seg-preview__ff {
+  inset: 0;
+}
+
+.seg-preview__badge {
+  position: absolute;
+  left: 50%;
+  top: 9%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 1.1em;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-transition-ff);
+  background: rgba(20, 14, 36, 0.82);
+  color: #fff;
+  font-size: 1.6em;
+  font-weight: var(--weight-bold);
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-preview__badge i {
+  font-style: normal;
+  color: var(--color-transition-ff);
+}
+
+.seg-preview__ff-bar {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 19%;
+  height: 0.4em;
+  border-radius: 1em;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.seg-preview__ff-bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-transition-ff);
+}
+
+.seg-preview__card,
+.seg-preview__scene {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+  padding: 1em 2.2em;
+  border-radius: 1em;
+  text-align: center;
+  color: #fff;
+}
+
+.seg-preview__card {
+  border: 2px solid var(--color-transition-card);
+  background: rgba(14, 16, 22, 0.9);
+}
+
+.seg-preview__card b {
+  font-size: 3em;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-preview__scene b {
+  font-size: 2.4em;
+}
+
+.seg-preview__card span,
+.seg-preview__scene span {
+  font-size: 1.1em;
+  color: var(--color-text-2);
+}
+
+.seg-preview__stamp {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 0.1em 0.6em;
+  border: 0.12em solid var(--color-danger);
+  border-radius: 0.2em;
+  color: var(--color-danger);
+  font-size: 5em;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.1em;
+}
+
+.seg-preview__tag {
+  left: var(--space-3);
+  top: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-accent-border);
+  background: rgba(15, 17, 21, 0.92);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  pointer-events: auto;
+  font-variant-numeric: tabular-nums;
+}

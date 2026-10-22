@@ -48,11 +48,27 @@ export interface PlayerPanelConfig {
   readonly handlers: PlayerHandlers;
 }
 
+/** The segment editor's parts, which the panel puts in their places (see `attachSegments`). */
+export interface SegmentParts {
+  /** Its tools, at the end of the markers' row. */
+  readonly tools: HTMLElement;
+  /** The transition chips, between the markers and the track. */
+  readonly chipLane: HTMLElement;
+  /** The boxes of the segments, on the track under the playhead. */
+  readonly layer: HTMLElement;
+  /** Below the track. */
+  readonly ruler: HTMLElement;
+  /** The mode's button, in the transport row before "Hide UI". */
+  readonly button: HTMLElement;
+}
+
 export class PlayerPanel {
   readonly element: HTMLElement;
+  /** The timeline: the markers above, the track, the tooltip. */
+  readonly timeline: HTMLElement;
   private readonly range: TimelineRange;
   private readonly density: readonly number[];
-  private readonly track: HTMLElement;
+  readonly track: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly played: HTMLElement;
   private readonly playhead: HTMLElement;
@@ -70,6 +86,7 @@ export class PlayerPanel {
   /** Ends the listeners on the window. */
   private readonly lifetime = new AbortController();
   private shownTime = '';
+  private timeListener: ((time: number) => void) | null = null;
   private readonly resizeObserver: ResizeObserver;
 
   constructor(config: PlayerPanelConfig) {
@@ -212,13 +229,14 @@ export class PlayerPanel {
     );
     this.fullscreenButton.setAttribute('aria-pressed', 'false');
 
+    this.timeline = el('div', { class: 'timeline' }, [
+      el('div', { class: 'timeline__markers' }, [this.markers.layer]),
+      this.track,
+      this.markers.tip,
+    ]);
     this.element = el('div', { class: 'player-ctl', attrs: { 'data-player': 'controls' } }, [
       this.markers.bar,
-      el('div', { class: 'timeline' }, [
-        el('div', { class: 'timeline__markers' }, [this.markers.layer]),
-        this.track,
-        this.markers.tip,
-      ]),
+      this.timeline,
       el('div', { class: 'controls' }, [
         back,
         this.playButton,
@@ -270,8 +288,23 @@ export class PlayerPanel {
     window.addEventListener('blur', end, { signal: this.lifetime.signal });
   }
 
+  /** Puts the segment editor's parts in place. */
+  attachSegments(parts: SegmentParts): void {
+    this.markers.bar.append(parts.tools);
+    this.track.before(parts.chipLane);
+    this.playhead.before(parts.layer);
+    this.track.after(parts.ruler);
+    this.hideButton.before(parts.button);
+  }
+
+  /** Calls `listener` with the time on every update (one listener). */
+  onTime(listener: ((time: number) => void) | null): void {
+    this.timeListener = listener;
+  }
+
   /** Shows the time of the playback and whether it runs. Cheap when nothing changed. */
   update(time: number, playing: boolean): void {
+    this.timeListener?.(time);
     const percent = `${timelineFraction(time, this.range) * 100}%`;
     this.playhead.style.left = percent;
     this.played.style.width = percent;

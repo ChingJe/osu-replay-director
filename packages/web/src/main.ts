@@ -19,6 +19,8 @@ import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './shell/folders-dialog.css';
 import './play/playback.css';
+import './play/segments.css';
+import './play/segment-preview.css';
 import './play/natural-panel.css';
 import './help/help.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
@@ -100,6 +102,7 @@ function showPlayback(
       savePrefs(prefs);
     },
     showHit300: prefs.showHit300,
+    program: prefs.export.program,
     output,
     master,
     volume: prefs.volume,

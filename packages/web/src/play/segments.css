@@ -1,0 +1,647 @@
+/* The player's segments mode: the editor on the timeline, the output panel and the previews. */
+
+/* The output panel takes a column at the right, beside the picture and the control bar. */
+.playback[data-segments] {
+  grid-template-columns: minmax(0, 1fr) auto 360px;
+}
+
+.seg-panel {
+  grid-column: 3;
+  grid-row: 2 / 4;
+  display: none;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-1);
+}
+
+.playback[data-segments] .seg-panel {
+  display: flex;
+}
+
+.seg-panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.seg-panel__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.seg-total {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.seg-total b {
+  font-size: 28px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.seg-total span,
+.seg-equation,
+.seg-note,
+.seg-empty {
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+}
+
+.seg-equation {
+  margin-top: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-note {
+  margin: var(--space-2) 0 0;
+  line-height: 1.45;
+}
+
+.seg-empty {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  line-height: 1.5;
+}
+
+/* The bar of the video's clips. */
+.seg-bar {
+  position: relative;
+  display: flex;
+  height: 22px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-field);
+  border: 1px solid var(--color-border);
+}
+
+.seg-bar__clip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-on-light);
+  border-right: 1px solid var(--color-bg);
+}
+
+.seg-bar__clip[data-clip='gameplay'] {
+  background: var(--color-info);
+}
+
+.seg-bar__clip[data-clip='scene'] {
+  background: var(--color-timeline-scene);
+  color: var(--color-text-2);
+}
+
+.seg-bar__clip[data-clip='transition'] {
+  background: var(--tc);
+}
+
+.seg-bar__clip[data-clip='failEffect'] {
+  background: var(--color-danger);
+}
+
+.seg-bar__head {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-playhead);
+}
+
+.seg-bar__head[hidden] {
+  display: none;
+}
+
+/* The list of the video's clips. */
+.seg-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.seg-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.seg-row--segment {
+  cursor: pointer;
+}
+
+.seg-row--segment.is-selected {
+  border-color: var(--color-info);
+}
+
+.seg-row--transition {
+  background: transparent;
+  border: 1px dashed var(--color-border-strong);
+  cursor: pointer;
+}
+
+.seg-row--transition:hover {
+  border-color: var(--tc);
+}
+
+.seg-row__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-4);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+}
+
+.seg-row--segment .seg-row__mark,
+.seg-music .seg-row__mark {
+  background: var(--color-info);
+  color: var(--color-text-on-light);
+}
+
+.seg-row--transition .seg-row__mark {
+  background: none;
+  color: var(--tc);
+}
+
+.seg-row__text {
+  min-width: 0;
+}
+
+.seg-row__text b {
+  font-weight: var(--weight-semibold);
+}
+
+.seg-row__text small {
+  display: block;
+  color: var(--color-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-row__length {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-preview-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.seg-section {
+  margin: var(--space-4) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-3) var(--space-4) 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.seg-choice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  width: 100%;
+  margin-top: var(--space-1-5);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.seg-choice[aria-checked='true'] {
+  border-color: var(--color-accent-border);
+  box-shadow: 0 0 0 1px var(--color-accent-border) inset;
+}
+
+.seg-choice i,
+.seg-option__radio {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-text-3);
+}
+
+.seg-choice[aria-checked='true'] i {
+  border-color: var(--color-accent);
+  background: radial-gradient(circle, var(--color-accent) 45%, transparent 50%);
+}
+
+.seg-choice small {
+  display: block;
+  color: var(--color-text-3);
+}
+
+.seg-music {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1-5);
+}
+
+/* A part of the song, with the short fades at its ends. */
+.seg-music__bar {
+  height: 14px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(
+    90deg,
+    var(--color-warning) 0 6px,
+    var(--color-info-soft) 6px calc(100% - 6px),
+    var(--color-warning) calc(100% - 6px)
+  );
+}
+
+/* On a narrow window the mode's button is its icon only, so that the transport row fits. */
+@media (max-width: 900px) {
+  .seg-button__label {
+    display: none;
+  }
+}
+
+/* ---- On the timeline ---------------------------------------------------------------------- */
+
+.seg-tools {
+  display: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.playback[data-segments] .seg-tools {
+  display: flex;
+}
+
+/* In the mode, the row above the timeline holds its tools instead of the marker filters. */
+.playback[data-segments] .timeline-markers > :not(.seg-tools) {
+  display: none;
+}
+
+.seg-chips {
+  position: relative;
+  height: 0;
+}
+
+.playback[data-segments] .seg-chips {
+  height: 30px;
+}
+
+.playback[data-segments] .timeline__track {
+  height: 42px;
+  cursor: crosshair;
+}
+
+.playback[data-segments] .timeline__played {
+  display: none;
+}
+
+.seg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.seg-skip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--color-text-2);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(10, 11, 14, 0.86) 0 6px,
+    rgba(26, 28, 34, 0.86) 6px 12px
+  );
+}
+
+.seg-skip span {
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-xs);
+  background: rgba(10, 11, 14, 0.85);
+}
+
+.seg-box {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 2px solid var(--color-info);
+  border-radius: var(--radius-sm);
+  background: var(--color-info-soft);
+}
+
+.seg-box.is-selected {
+  background: rgba(98, 184, 255, 0.26);
+  box-shadow: 0 0 0 2px rgba(98, 184, 255, 0.35);
+}
+
+.seg-box.is-ghost {
+  border-style: dashed;
+}
+
+.seg-tab {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-xs) 0 var(--radius-xs) 0;
+  background: var(--color-info);
+  color: var(--color-text-on-light);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  line-height: 15px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-delete {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: rgba(10, 12, 16, 0.75);
+  color: var(--color-text);
+  font-size: 10px;
+  line-height: 16px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.seg-edge {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 12px;
+  margin-left: -6px;
+  display: flex;
+  justify-content: center;
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+.seg-edge::before {
+  content: '';
+  width: 4px;
+  border-radius: 2px;
+  background: var(--color-info);
+  box-shadow: 0 0 0 1px var(--color-bg);
+}
+
+.seg-edge:hover::before {
+  background: var(--color-text);
+}
+
+.seg-in,
+.seg-snap {
+  position: absolute;
+  top: -18px;
+  bottom: -4px;
+  width: 0;
+  pointer-events: none;
+}
+
+.seg-in {
+  border-left: 2px solid var(--color-success);
+}
+
+.seg-in span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 var(--space-1);
+  background: var(--color-success);
+  color: var(--color-text-on-light);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+}
+
+.seg-snap {
+  top: -34px;
+  border-left: 1.5px dashed var(--color-src-stable);
+  z-index: 4;
+}
+
+.seg-snap span {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg);
+  color: var(--color-src-stable);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.seg-chip {
+  position: absolute;
+  bottom: 3px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--tc);
+  background: var(--color-surface-1);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.seg-chip:hover,
+.seg-chip.is-open {
+  background: color-mix(in srgb, var(--tc) 22%, var(--color-surface-1));
+}
+
+.seg-chip i {
+  font-style: normal;
+  color: var(--tc);
+}
+
+.seg-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.seg-hint b {
+  color: var(--color-text);
+}
+
+.seg-ruler {
+  position: relative;
+  height: 0;
+}
+
+.playback[data-segments] .seg-ruler {
+  height: 14px;
+}
+
+.seg-ruler span {
+  position: absolute;
+  top: 1px;
+  transform: translateX(-50%);
+  color: var(--color-text-3);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-tip {
+  position: absolute;
+  bottom: calc(100% + var(--space-1-5));
+  z-index: var(--z-tooltip);
+  transform: translateX(-50%);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-tip[hidden] {
+  display: none;
+}
+
+/* ---- The transition popover --------------------------------------------------------------- */
+
+.seg-popover {
+  width: 420px;
+  padding: var(--space-3);
+}
+
+.seg-popover__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.seg-popover__head b {
+  flex: 1;
+}
+
+.seg-popover__gap {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-option {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1-5);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  cursor: pointer;
+}
+
+.seg-option[aria-checked='true'] {
+  border-color: var(--tc);
+  box-shadow: 0 0 0 1px var(--tc) inset;
+}
+
+.seg-option[aria-checked='true'] .seg-option__radio {
+  border-color: var(--tc);
+  background: radial-gradient(circle, var(--tc) 45%, transparent 50%);
+}
+
+.seg-option[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.seg-option__name small {
+  display: block;
+  color: var(--color-text-3);
+  font-size: var(--text-xs);
+}
+
+.seg-option__params {
+  grid-column: 2 / 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-2);
+}
+
+.seg-option__params .slider {
+  flex: 1;
+}
+
+.seg-option__value {
+  width: 44px;
+  text-align: right;
+}
+
+.seg-popover__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--space-2);
+  color: var(--color-text-3);
+  font-size: var(--text-xs);
+}
