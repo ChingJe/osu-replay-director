@@ -480,7 +480,10 @@ function topPlaysView(
     return { view, rank };
   };
 
-  const rows = scores.map((score, i) => ({ ...rowView(scoreRow(data, score), false), at: i }));
+  // Only the rows that can show: those in the list, and the one this play may push out of it.
+  const rows = scores
+    .slice(0, slots + 1)
+    .map((score, i) => ({ ...rowView(scoreRow(data, score), false), at: i }));
   for (const row of rows) list.addChild(row.view);
   const inserted = index === null ? null : rowView(thisPlay, true);
   if (inserted) list.addChild(inserted.view);
@@ -495,7 +498,6 @@ function topPlaysView(
         const below = slot !== null && row.at >= slot;
         const position = row.at + (below ? q : 0);
         row.view.y = position * ROW_STEP;
-        row.view.visible = row.at < slots + 1;
         // The row pushed out of the list fades as it goes.
         row.view.alpha = below && row.at === slots - 1 ? 1 - q : 1;
         const shown = row.at + 1 + (index !== null && row.at >= index && q > 0.5 ? 1 : 0);
