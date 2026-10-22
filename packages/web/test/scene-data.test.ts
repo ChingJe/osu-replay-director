@@ -58,6 +58,8 @@ describe('sceneOnline', () => {
       sampleScore(900 - i, { userId: 100 + i, beatmapId: 9001 }),
     );
     expect(sceneOnline(onlineInput({ leaderboard: full, pp: 100 }))!.leaderboardRank).toBeNull();
+    // Nor does a play without a player (Auto, or no profile).
+    expect(sceneOnline(onlineInput({ player: null }))!.leaderboardRank).toBeNull();
     // A failed play, or one without pp, does not place.
     expect(sceneOnline(onlineInput({ failed: true }))!.leaderboardRank).toBeNull();
     expect(sceneOnline(onlineInput({ pp: null }))!.leaderboardRank).toBeNull();
