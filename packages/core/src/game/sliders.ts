@@ -59,6 +59,15 @@ export interface SliderRuntime {
   finished: boolean;
   /** Next time on the tracking grid, `Infinity` when there is none. */
   nextCheck: number;
+  /**
+   * The time of the slider's last update (its evaluations at one time are
+   * one update), NaN before the first; whether it was tracked then, and at
+   * the update before. Strict Tracking sees the tracking one update late
+   * (see `SliderRules.missTailWhenTrackingLost`).
+   */
+  lastUpdate: number;
+  trackedAtLastUpdate: boolean;
+  trackedAtUpdateBefore: boolean;
 }
 
 function createRuntime(slider: Slider, rules: SliderRules): SliderRuntime {
@@ -97,6 +106,9 @@ function createRuntime(slider: Slider, rules: SliderRules): SliderRuntime {
     ended: false,
     finished: false,
     nextCheck: Number.POSITIVE_INFINITY,
+    lastUpdate: Number.NaN,
+    trackedAtLastUpdate: false,
+    trackedAtUpdateBefore: false,
   };
 }
 
@@ -205,10 +217,18 @@ export class SliderPlay {
    * that, and the points a tracked slider may hit early.
    */
   evaluate(slider: SliderRuntime, time: number, events: GameEvent[]): void {
+    if (
+      this.rules.missTailWhenTrackingLost &&
+      time !== slider.lastUpdate &&
+      slider.trackedAtUpdateBefore &&
+      !slider.trackedAtLastUpdate
+    ) {
+      // A new update: the tracking lost at the last one is seen now.
+      this.trackingLost(slider, time, events);
+    }
     const tracking = this.isTracking(slider, time);
-    const wasTracking = slider.tracked;
+    this.noteUpdate(slider, time, tracking);
     this.setTracking(slider, tracking, time, events);
-    if (wasTracking && !tracking) this.trackingLost(slider, time, events);
     if (this.judgesNow()) {
       if (slider.waiting.length > 0 && !this.isHeadPending(slider)) {
         this.judgeWaiting(slider, time, events);
@@ -235,6 +255,15 @@ export class SliderPlay {
     });
   }
 
+  /** Keeps the tracking of the slider's last two updates (see `SliderRuntime.lastUpdate`). */
+  private noteUpdate(slider: SliderRuntime, time: number, tracking: boolean): void {
+    if (time !== slider.lastUpdate) {
+      slider.trackedAtUpdateBefore = slider.trackedAtLastUpdate;
+      slider.lastUpdate = time;
+    }
+    slider.trackedAtLastUpdate = tracking;
+  }
+
   /**
    * The tracking of the sliders that have appeared by `time` and start
    * later: only whether they are tracked (the ball is at the head), as
@@ -251,7 +280,9 @@ export class SliderPlay {
     }
     for (const slider of this.appeared) {
       if (slider.slider.time <= time || slider.finished) continue;
-      this.setTracking(slider, this.isTracking(slider, time), time, events);
+      const tracking = this.isTracking(slider, time);
+      this.noteUpdate(slider, time, tracking);
+      this.setTracking(slider, tracking, time, events);
     }
   }
 
@@ -394,13 +425,19 @@ export class SliderPlay {
     });
   }
 
-  private pointResult(slider: SliderRuntime, eventIndex: number, time: number): HitResult {
+  /** The point's result from the slider's tracking now, or as untracked (`tracked` false). */
+  private pointResult(
+    slider: SliderRuntime,
+    eventIndex: number,
+    time: number,
+    tracked = slider.tracked,
+  ): HitResult {
     return this.rules.pointResult({
       slider: slider.slider,
       point: slider.slider.events[eventIndex]!,
       time,
-      tracking: slider.tracked,
-      trackingSince: slider.trackingSince,
+      tracking: tracked,
+      trackingSince: tracked ? slider.trackingSince : null,
       headResult: slider.results[slider.headIndex] ?? null,
     });
   }
@@ -477,7 +514,10 @@ export class SliderPlay {
     }
   }
 
-  /** With `SliderRules.missTailWhenTrackingLost`, losing the slider after its start misses its tail. */
+  /**
+   * With `SliderRules.missTailWhenTrackingLost`, losing the slider (seen at
+   * `time`, from its start on) misses its tail.
+   */
   private trackingLost(slider: SliderRuntime, time: number, events: GameEvent[]): void {
     const { tailIndex } = slider;
     if (!this.rules.missTailWhenTrackingLost || time < slider.slider.time || slider.finished)
@@ -485,7 +525,10 @@ export class SliderPlay {
     if (tailIndex < 0 || slider.results[tailIndex] !== null || this.judge.ended) return;
     const waiting = slider.waiting.indexOf(tailIndex);
     if (waiting >= 0) slider.waiting.splice(waiting, 1);
-    this.judgePoint(slider, tailIndex, this.pointResult(slider, tailIndex, time), time, events);
+    // Missed, also when the slider is tracked again by the time the loss is
+    // seen (a late head may decide that in between).
+    const missed = this.pointResult(slider, tailIndex, time, false);
+    this.judgePoint(slider, tailIndex, missed, time, events);
   }
 
   /** Judges the points that waited for the head from the tracking evaluated now. */

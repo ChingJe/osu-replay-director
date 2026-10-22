@@ -3,8 +3,10 @@
  * repeats and tail, and the late head's judgement of the points it passed.
  *
  * Ported from osu!lazer's `SliderInputManager`, `DrawableSlider`,
- * `DrawableSliderHead`, `SliderTailCircle` and `SliderEventGenerator`
- * (Copyright (c) ppy Pty Ltd <contact@ppy.sh>, MIT Licence).
+ * `DrawableSliderHead`, `SliderTailCircle`, `SliderEventGenerator` and
+ * `OsuModStrictTracking`, with the update order of osu!framework's
+ * `CompositeDrawable` (Copyright (c) ppy Pty Ltd <contact@ppy.sh>, MIT
+ * Licence).
  */
 
 import { sliderBallPositionAt } from '../../objects/slider.ts';
@@ -161,8 +163,9 @@ function anyPointHit(state: SliderJudgementState): HitResult {
  * leaves the combo alone and the slider is judged by the share of its
  * points hit, as in stable. Otherwise the head is judged like a circle,
  * the tail adds to the combo and the slider itself is ignored. With Strict
- * Tracking, losing the slider misses the tail at once, and a missed tail
- * breaks the combo. Sliders are tracked from when they appear.
+ * Tracking, losing the slider misses the tail (seen one update late), and
+ * a missed tail breaks the combo. Sliders are tracked from when they
+ * appear.
  */
 export function lazerSliderRules(style: LazerSliderStyle): SliderRules {
   const classic = style === 'classic';
@@ -196,6 +199,11 @@ export function lazerSliderRules(style: LazerSliderStyle): SliderRules {
     // `SliderInputManager` updates the tracking from when the slider is
     // alive, before its start too.
     trackBeforeStart: true,
+    // Strict Tracking (`OsuModStrictTracking`) watches
+    // `DrawableSlider.Tracking`, which the slider copies from its
+    // `SliderInputManager` in its own update; osu!framework updates a
+    // drawable before its children (`CompositeDrawable.UpdateSubTree`), so
+    // the copy is of the input manager's previous update: one update late.
     missTailWhenTrackingLost: style === 'strict' || style === 'strictCircleTail',
     result: classic ? sliderPointsResult : anyPointHit,
   };

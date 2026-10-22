@@ -283,15 +283,20 @@ describe("lazer's rules", () => {
         kind: 'tail',
         result: 'sliderTailHit',
       });
-      // Losing the slider misses the tail at once: a miss, or a large tick miss.
-      const lost = [...follow(1000, 1600, ['left']), frame(1616, 0, 0, ['left'])];
+      // Losing the slider misses the tail, seen at the next update: a miss,
+      // or a large tick miss.
+      const lost = [
+        ...follow(1000, 1600, ['left']),
+        frame(1616, 0, 0, ['left']),
+        frame(1632, 0, 0, ['left']),
+      ];
       const lostBefore = play(lazerGame(slider, strict, { playedAt: Date.UTC(2025, 6, 9) }), lost);
       expect(ofType(lostBefore, 'sliderPoint').at(-1)).toMatchObject({ kind: 'tail', result: 0 });
       const lostAfter = play(lazerGame(slider, strict, { playedAt: Date.UTC(2025, 6, 10) }), lost);
       expect(ofType(lostAfter, 'sliderPoint').at(-1)).toMatchObject({
         kind: 'tail',
         result: 'largeTickMiss',
-        time: 1616,
+        time: 1632,
       });
     });
 
@@ -325,6 +330,32 @@ describe("lazer's rules", () => {
       // The tracking shows (follow circle, slide sound) from the start only.
       const shown = ofType(play(lazerGame(slider), early(950)), 'sliderTracking');
       expect(shown[0]).toMatchObject({ time: 1000, tracking: true });
+    });
+
+    it('see the tracking one update late with Strict Tracking, also when lost before the start', () => {
+      // Tracked at 950, lost at 990, before the start; at 1010 the right
+      // key hits the head on the ball. Strict Tracking sees the loss at the
+      // first update from the start on, and misses the tail, although the
+      // slider is tracked again by then.
+      const frames = [
+        keyDown,
+        frame(950, 100, 100, ['left']),
+        frame(990, 100, 300, ['left']),
+        frame(1010, ballX(1010), 100, ['left', 'right']),
+        ...follow(1026, 2000, ['left', 'right']),
+        frame(2010, 0, 0),
+      ];
+      const tail = (mods: readonly AppliedMod[]) =>
+        ofType(play(lazerGame(slider, mods), frames), 'sliderPoint').find(
+          (event) => event.kind === 'tail',
+        );
+      expect(tail(applied('ST'))).toMatchObject({ result: 'largeTickMiss', time: 1010 });
+      expect(tail([])).toMatchObject({ result: 'sliderTailHit' });
+      // Tracked again before the start: nothing is lost.
+      const back = [...frames.slice(0, 3), frame(995, 100, 100, ['left']), ...frames.slice(3)];
+      expect(
+        ofType(play(lazerGame(slider, applied('ST')), back), 'sliderPoint').at(-1),
+      ).toMatchObject({ kind: 'tail', result: 'sliderTailHit' });
     });
   });
 
