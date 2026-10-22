@@ -34,7 +34,7 @@ import {
   isExternalLinkAllowed,
   parseDevServerUrl,
 } from './app-url.ts';
-import { CLI_EXIT_CODES, CLI_USAGE, parseCliArgs } from './cli.ts';
+import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
 import { CliExport, defaultReplayJob, interruptListener } from './cli-export.ts';
 import { createDispatcher } from './dispatcher.ts';
 import { createHandlers } from './handlers.ts';
@@ -54,8 +54,10 @@ const appPaths = resolveAppPaths({
 const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
 const preload = path.join(here, 'preload.cjs');
 
-// The arguments after the executable (and after the app's folder when run from the repository).
-const command = parseCliArgs(process.argv.slice(app.isPackaged ? 1 : 2), process.cwd());
+const command = parseCliArgs(
+  applicationArguments(process.argv, process.defaultApp === true),
+  process.cwd(),
+);
 if (command.kind === 'help') {
   process.stdout.write(CLI_USAGE);
   app.exit(CLI_EXIT_CODES.ok);

@@ -121,6 +121,33 @@ const VALUE_OPTIONS = [
 ] as const;
 type ValueOption = (typeof VALUE_OPTIONS)[number];
 
+/**
+ * Switches of Electron, Chromium and Node.js that a launcher or a debugger may add; they are
+ * the runtime's, so the command line passes over them. Their values are always given with `=`.
+ */
+const RUNTIME_SWITCHES: readonly string[] = ['--no-sandbox', '--disable-gpu', '--enable-logging'];
+/** Families of runtime switches: `--inspect`, `--inspect-brk=…`, `--remote-debugging-port=…`, … */
+const RUNTIME_SWITCH_PREFIXES: readonly string[] = ['--inspect', '--remote-debugging-'];
+
+function isRuntimeSwitch(argument: string): boolean {
+  const name = argument.split('=', 1)[0] as string;
+  return (
+    RUNTIME_SWITCHES.includes(name) ||
+    RUNTIME_SWITCH_PREFIXES.some((prefix) => name.startsWith(prefix))
+  );
+}
+
+/**
+ * The application's own arguments in `argv` (`process.argv`): those after the executable, or,
+ * when Electron runs the application from its folder (`process.defaultApp`), those after the
+ * application's path, which runtime switches may precede (`electron --inspect=0 . --export …`).
+ */
+export function applicationArguments(argv: readonly string[], defaultApp: boolean): string[] {
+  if (!defaultApp) return argv.slice(1);
+  const appPath = argv.findIndex((argument, index) => index > 0 && !argument.startsWith('-'));
+  return appPath === -1 ? [] : argv.slice(appPath + 1);
+}
+
 class UsageError extends Error {}
 
 function oneOf<T extends string | number>(
@@ -206,10 +233,11 @@ function checkCombination(overrides: CliOverrides): void {
 }
 
 /**
- * Reads the arguments after the executable (and after the app path in development: Electron's
- * `process.argv.slice(app.isPackaged ? 1 : 2)`). Without `--export` (and without `--help`), it
- * is `app`; unknown options and bad values are an `error` whose message names them. Inputs must
- * end in `.osr` or `.json` (any case). Paths are made absolute against `cwd`.
+ * Reads the application's arguments ({@link applicationArguments}). Without `--export` (and
+ * without `--help`), it is `app`; unknown options and bad values are an `error` whose message
+ * names them, but the runtime's switches ({@link isRuntimeSwitch}) are passed over. A value
+ * that starts with `--` must be given as `--option=value`. Inputs must end in `.osr` or `.json`
+ * (any case). Paths are made absolute against `cwd`.
  */
 export function parseCliArgs(argv: readonly string[], cwd: string): CliCommand {
   // Anything else on an ordinary start (Chromium's switches, a file the system passed) is left
@@ -235,6 +263,7 @@ export function parseCliArgs(argv: readonly string[], cwd: string): CliCommand {
         optionsEnded = true;
         continue;
       }
+      if (isRuntimeSwitch(argument)) continue;
       const equals = argument.indexOf('=');
       const name = argument.slice(2, equals === -1 ? undefined : equals);
       if (given.has(name)) throw new UsageError(`--${name} is given twice.`);
@@ -254,6 +283,12 @@ export function parseCliArgs(argv: readonly string[], cwd: string): CliCommand {
       } else {
         value = argv[index + 1];
         index++;
+        // Most likely the value was left out and this is the next option.
+        if (value?.startsWith('--')) {
+          throw new UsageError(
+            `--${name} needs a value (write --${name}=${value} for one starting with --).`,
+          );
+        }
       }
       if (value === undefined) throw new UsageError(`--${name} needs a value.`);
       applyOption(overrides, name as ValueOption, value, cwd);

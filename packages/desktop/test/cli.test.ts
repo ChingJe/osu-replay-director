@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CLI_USAGE, parseCliArgs } from '../src/cli.ts';
+import { CLI_USAGE, applicationArguments, parseCliArgs } from '../src/cli.ts';
 
 const cwd = path.resolve('/work');
 const parse = (...argv: string[]) => parseCliArgs(argv, cwd);
@@ -112,7 +112,60 @@ describe('parseCliArgs', () => {
     );
   });
 
+  it('passes over the runtime’s switches', () => {
+    expect(
+      parse(
+        '--no-sandbox',
+        '--export',
+        '--disable-gpu',
+        '--enable-logging=stderr',
+        '--inspect=0',
+        '--inspect-brk',
+        '--remote-debugging-port=0',
+        '--remote-debugging-pipe',
+        'a.osr',
+      ),
+    ).toEqual({ kind: 'export', inputs: [path.join(cwd, 'a.osr')], overrides: {}, json: false });
+    // After `--` nothing is a switch.
+    expect(error('--export', '--', '--no-sandbox')).toMatch(/not a .osr replay/);
+  });
+
+  it('takes a value starting with -- only after =', () => {
+    expect(error('--export', '--out', '--json', 'a.osr')).toMatch(
+      /--out needs a value \(write --out=--json/,
+    );
+    expect(parse('--export', '--out=--odd', 'a.osr')).toMatchObject({
+      overrides: { out: path.join(cwd, '--odd') },
+    });
+    expect(parse('--export', '--name', '-x-', 'a.osr')).toMatchObject({
+      overrides: { name: '-x-' },
+    });
+  });
+
   it('takes options only with --export', () => {
     expect(error('--help', '--bogus')).toBe('Unknown option --bogus.');
+  });
+});
+
+describe('applicationArguments', () => {
+  it('takes what follows the executable of a packaged application', () => {
+    expect(applicationArguments(['/opt/app', '--export', 'a.osr'], false)).toEqual([
+      '--export',
+      'a.osr',
+    ]);
+  });
+
+  it('takes what follows the application’s path, after any runtime switches', () => {
+    expect(applicationArguments(['electron', '.', '--export', 'a.osr'], true)).toEqual([
+      '--export',
+      'a.osr',
+    ]);
+    expect(
+      applicationArguments(
+        ['electron', '--inspect=0', '--remote-debugging-port=0', 'dist/main.js', '--export'],
+        true,
+      ),
+    ).toEqual(['--export']);
+    expect(applicationArguments(['electron', '--no-sandbox'], true)).toEqual([]);
   });
 });
