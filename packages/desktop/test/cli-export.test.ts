@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, ExportJob, ImportResult, ReplayInfo } from '@ord/core';
-import { ExportQueue, OrdError } from '@ord/server';
+import { ExportQueue, NotInLibraryError } from '@ord/server';
 import { CLI_EXIT_CODES } from '../src/cli.ts';
 import type { CliOverrides } from '../src/cli.ts';
 import {
@@ -68,7 +68,8 @@ async function harness(
     tempFolder: path.join(root, 'temp'),
     describe: async (job) => {
       onDescribe?.();
-      if (job.source.beatmap.md5 === 'f'.repeat(32)) throw new OrdError('NOT_FOUND', 'Gone.');
+      if (job.source.beatmap.md5 === 'f'.repeat(32)) throw new NotInLibraryError('beatmap');
+      if (job.look.skinId === 'imported:gone') throw new NotInLibraryError('skin');
       return { title: 'somebody – T [D]', fileNameValues: VALUES };
     },
     ffmpeg: async () => {
@@ -250,6 +251,15 @@ describe('CliExport', () => {
     ]);
     expect(await run.run()).toBe(CLI_EXIT_CODES.beatmapMissing);
     expect(queue.state().items.map((item) => item.state)).toEqual(['cancelled']);
+    expect(err).toEqual([`${path.join(root, 'gone.json')}: The beatmap is not in the library.`]);
+  });
+
+  it('exits 2 when a job file names a skin the library lacks', async () => {
+    files['skin.json'] = jobFile((job) => (job.look.skinId = 'imported:gone'));
+    const { run, queue } = await harness([path.join(root, 'skin.json')]);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.usage);
+    expect(queue.state().items).toEqual([]);
+    expect(err).toEqual([`${path.join(root, 'skin.json')}: The skin is not in the library.`]);
   });
 
   it('exits 3 when cancelled, deleting the partial video', async () => {

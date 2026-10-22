@@ -114,17 +114,21 @@ describe('describeExportJob', () => {
       change(copy);
       return describeExportJob(services.library, copy, 0);
     };
-    const notFound = { code: 'NOT_FOUND' };
+    const notFound = (what: string) => ({
+      code: 'NOT_FOUND',
+      missing: what,
+      message: `The ${what} is not in the library.`,
+    });
     await expect(
       missing((copy) => (copy.source.beatmap.md5 = 'f'.repeat(32))),
-    ).rejects.toMatchObject(notFound);
+    ).rejects.toMatchObject(notFound('beatmap'));
     await expect(
       missing((copy) => {
         if (copy.source.kind === 'replay') copy.source.replayId = 'imported:nothing';
       }),
-    ).rejects.toMatchObject(notFound);
+    ).rejects.toMatchObject(notFound('replay'));
     await expect(missing((copy) => (copy.look.skinId = 'imported:none'))).rejects.toMatchObject(
-      notFound,
+      notFound('skin'),
     );
   });
 });

@@ -27,6 +27,16 @@ function dateToken(timestamp: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** NOT_FOUND for a job whose beatmap, replay or skin is not in the library, naming which. */
+export class NotInLibraryError extends OrdError {
+  readonly missing: 'beatmap' | 'replay' | 'skin';
+
+  constructor(missing: 'beatmap' | 'replay' | 'skin') {
+    super('NOT_FOUND', `The ${missing} is not in the library.`);
+    this.missing = missing;
+  }
+}
+
 function replayAccuracy(replay: ReplayInfo): number {
   if (replay.accuracy !== undefined) return replay.accuracy;
   const { n300, n100, n50, miss } = replay.counts;
@@ -34,8 +44,8 @@ function replayAccuracy(replay: ReplayInfo): number {
 }
 
 /**
- * The title and file name values of `job`. Rejects with NOT_FOUND when its beatmap, replay or
- * skin is not in the library. `now` dates Auto's videos.
+ * The title and file name values of `job`. Rejects with a {@link NotInLibraryError} when its
+ * beatmap, replay or skin is not in the library. `now` dates Auto's videos.
  */
 export async function describeExportJob(
   library: LibraryService,
@@ -49,10 +59,10 @@ export async function describeExportJob(
       candidate.id === source.beatmap.setId || candidate.alsoIn?.includes(source.beatmap.setId),
   );
   const difficulty = set?.difficulties.find((candidate) => candidate.md5 === source.beatmap.md5);
-  if (!difficulty) throw new OrdError('NOT_FOUND', 'The beatmap is not in the library.');
+  if (!difficulty) throw new NotInLibraryError('beatmap');
   const skins = await library.listSkins();
   if (!skins.some((skin) => skin.id === job.look.skinId)) {
-    throw new OrdError('NOT_FOUND', 'The skin is not in the library.');
+    throw new NotInLibraryError('skin');
   }
 
   let player = 'Auto';
@@ -63,7 +73,7 @@ export async function describeExportJob(
       (candidate) =>
         candidate.id === source.replayId || candidate.alsoIn?.includes(source.replayId),
     );
-    if (!replay) throw new OrdError('NOT_FOUND', 'The replay is not in the library.');
+    if (!replay) throw new NotInLibraryError('replay');
     player = replay.playerName ?? 'Unknown player';
     values = {
       mods: modsToken(replay.mods),

@@ -49,7 +49,10 @@ export const CLI_EXIT_CODES = Object.freeze({
   ok: 0,
   /** An export failed (the others still ran). */
   failed: 1,
-  /** Bad arguments or an invalid job file (nothing was exported). */
+  /**
+   * Bad arguments or an invalid job file, or one naming a replay or skin that is not in the
+   * library (nothing was exported).
+   */
   usage: 2,
   /** Cancelled with Ctrl+C. */
   cancelled: 3,
@@ -99,8 +102,8 @@ Options (they apply to every input; job files keep their own settings but --out)
   --json                      progress and results as JSON lines on standard output
   --help                      this help
 
-Exit codes: 0 done, 1 an export failed, 2 bad arguments or job file, 3 cancelled (Ctrl+C),
-4 a replay's beatmap is not in the library.
+Exit codes: 0 done, 1 an export failed, 2 bad arguments or job file (or its replay or skin
+is not in the library), 3 cancelled (Ctrl+C), 4 the beatmap is not in the library.
 On Linux without a display, run it under xvfb-run.
 `;
 

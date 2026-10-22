@@ -2,6 +2,7 @@ export { dataPaths, resolveCacheDir, resolveDataDir } from './data-dir.ts';
 /** The error type with an API error code, for the desktop handlers that raise one. */
 export { OrdError } from './errors.ts';
 export { toIpcError } from './errors.ts';
+export { NotInLibraryError } from './export/describe-job.ts';
 export { openLibrary } from './library.ts';
 export type { LibraryService } from './library.ts';
 export { DirectoryListings } from './directory-listings.ts';

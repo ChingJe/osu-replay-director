@@ -28,7 +28,7 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import type { ExportQueue, LibraryService } from '@ord/server';
-import { OrdError } from '@ord/server';
+import { NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import type { CliOverrides } from './cli.ts';
 
@@ -157,6 +157,17 @@ export function interruptListener(
   };
 }
 
+/**
+ * The exit code when queueing a job failed: `beatmapMissing` for its beatmap, `usage` for a
+ * replay or skin it names that is not in the library (a job file's mistake), else `failed`.
+ */
+function queueFailureCode(error: unknown): number {
+  if (error instanceof NotInLibraryError) {
+    return error.missing === 'beatmap' ? CLI_EXIT_CODES.beatmapMissing : CLI_EXIT_CODES.usage;
+  }
+  return CLI_EXIT_CODES.failed;
+}
+
 function isFinished(item: ExportQueueItem): boolean {
   return item.state === 'done' || item.state === 'failed' || item.state === 'cancelled';
 }
@@ -218,8 +229,10 @@ export class CliExport {
     const settled = new Promise<void>((resolve) => {
       this.settle = resolve;
     });
+    let queueing = 0;
     try {
       for (const [index, job] of jobs.entries()) {
+        queueing = index;
         const item = await exports.enqueue(job);
         this.jobs.set(item.id, { input: this.inputs[index] as string, index, state: item.state });
         await exports.move(item.id, index);
@@ -231,10 +244,9 @@ export class CliExport {
       }
     } catch (error) {
       await this.cancelAll();
-      this.fail(error instanceof OrdError ? error.message : 'The export could not be queued.');
-      return error instanceof OrdError && error.code === 'NOT_FOUND'
-        ? CLI_EXIT_CODES.beatmapMissing
-        : CLI_EXIT_CODES.failed;
+      const message = error instanceof OrdError ? error.message : 'The export could not be queued.';
+      this.fail(`${this.inputs[queueing]}: ${message}`);
+      return queueFailureCode(error);
     }
     await exports.setPaused(false);
     try {
