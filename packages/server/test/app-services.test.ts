@@ -1,0 +1,162 @@
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ExportJob, IpcEventName } from '@ord/core';
+import { createAppServices } from '../src/app-services.ts';
+import type { AppServices } from '../src/app-services.ts';
+import { describeExportJob } from '../src/export/describe-job.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { osrFile } from '../../../test-support/osr.ts';
+import { importBytes, makeTempRoot, makeZip, removeTempRoot, sampleOsuFile } from './helpers.ts';
+
+let root: string;
+let services: AppServices;
+let events: Array<[IpcEventName, unknown]>;
+
+/** Starts the services on fresh folders, with a built-in skin `builtin:clean`. */
+async function start(): Promise<AppServices> {
+  const builtinSkins = path.join(root, 'builtin');
+  await mkdir(path.join(builtinSkins, 'clean'), { recursive: true });
+  await writeFile(path.join(builtinSkins, 'clean', 'skin.ini'), '[General]\nName: Clean\n');
+  return createAppServices({
+    dataDir: path.join(root, 'library'),
+    cacheDir: path.join(root, 'cache'),
+    settingsDir: path.join(root, 'settings'),
+    helperExecutable: null,
+    builtinSkins,
+    pathOverrides: false,
+    encryption: {
+      available: false,
+      keychainName: 'none',
+      encrypt: () => Buffer.alloc(0),
+      decrypt: () => '',
+    },
+    defaultVideoFolder: path.join(root, 'Videos', 'osu-replay-director'),
+    fetch: async () => {
+      throw new Error('No network in tests.');
+    },
+    emit: (event, payload) => events.push([event, payload]),
+    log: { info: () => {}, warn: () => {}, error: () => {} },
+  });
+}
+
+/** Imports a beatmap set and a replay on it; resolves to a replay job of them. */
+async function importPlay(): Promise<ExportJob> {
+  const set = await importBytes(
+    services.library,
+    root,
+    'set.osz',
+    makeZip([{ name: 'Easy.osu', data: sampleOsuFile() }]),
+  );
+  const [info] = await services.library.listBeatmapSets();
+  const md5 = info!.difficulties[0]!.md5;
+  const replay = await importBytes(
+    services.library,
+    root,
+    'play.osr',
+    osrFile({
+      beatmapMd5: md5,
+      playerName: 'somebody',
+      modsBits: 8 + 64,
+      counts: { n300: 3, n100: 1, n50: 0, miss: 0 },
+    }),
+  );
+  if (!set.ok || !replay.ok) throw new Error('import failed');
+  const job = sampleExportJob();
+  job.source = { kind: 'replay', replayId: replay.id, beatmap: { setId: set.id, md5 } };
+  job.output.fileNameTemplate = '{player} {artist} {title} [{diff}] {mods} {acc}';
+  return job;
+}
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  events = [];
+  services = await start();
+});
+
+afterEach(async () => {
+  await services.close();
+  await removeTempRoot(root);
+});
+
+describe('describeExportJob', () => {
+  it('names a replay job from its header and the beatmap', async () => {
+    const job = await importPlay();
+    const { title, fileNameValues } = await describeExportJob(services.library, job, 0);
+    expect(title).toBe('somebody – Test Song [Easy]');
+    expect(fileNameValues).toMatchObject({
+      player: 'somebody',
+      artist: 'Test Artist',
+      title: 'Test Song',
+      diff: 'Easy',
+      mods: 'HDDT',
+      acc: '83.33',
+    });
+    expect(fileNameValues.date).toMatch(/^\d{4}-\d\d-\d\d$/);
+  });
+
+  it('names Auto with its mods and the export’s date', async () => {
+    const job = await importPlay();
+    const auto = sampleExportJob();
+    auto.source = { ...auto.source, beatmap: job.source.beatmap } as ExportJob['source'];
+    const now = new Date(2026, 9, 22, 12).getTime();
+    const { title, fileNameValues } = await describeExportJob(services.library, auto, now);
+    expect(title).toBe('Auto – Test Song [Easy]');
+    expect(fileNameValues).toMatchObject({ mods: 'DT', acc: '100.00', pp: '', date: '2026-10-22' });
+  });
+
+  it('rejects a job whose beatmap, replay or skin is missing', async () => {
+    const job = await importPlay();
+    const missing = (change: (copy: ExportJob) => void) => {
+      const copy = structuredClone(job);
+      change(copy);
+      return describeExportJob(services.library, copy, 0);
+    };
+    const notFound = { code: 'NOT_FOUND' };
+    await expect(
+      missing((copy) => (copy.source.beatmap.md5 = 'f'.repeat(32))),
+    ).rejects.toMatchObject(notFound);
+    await expect(
+      missing((copy) => {
+        if (copy.source.kind === 'replay') copy.source.replayId = 'imported:nothing';
+      }),
+    ).rejects.toMatchObject(notFound);
+    await expect(missing((copy) => (copy.look.skinId = 'imported:none'))).rejects.toMatchObject(
+      notFound,
+    );
+  });
+});
+
+describe('createAppServices', () => {
+  it('runs a queued export to its file and tells the page and the render window', async () => {
+    const job = await importPlay();
+    const item = await services.exports.enqueue(job);
+    expect(item.title).toBe('somebody – Test Song [Easy]');
+    const exportEvents = events.filter(([event]) => event.startsWith('export'));
+    expect(exportEvents.map(([event]) => event)).toEqual(['export.changed', 'exportWorker.wake']);
+
+    const work = await services.exports.next();
+    expect(work?.fileName).toBe('somebody Test Artist Test Song [Easy] HDDT 83.33.mp4');
+    services.exports.progress(item.id, {
+      phase: 'video',
+      frame: 1,
+      frames: 2,
+      renderFps: null,
+      etaSeconds: null,
+    });
+    expect(events.at(-1)![0]).toBe('export.progress');
+    await services.exports.writeFile(item.id, 0, new Uint8Array(16));
+    await services.exports.finish(item.id);
+    expect(await readdir(path.join(root, 'Videos', 'osu-replay-director'))).toEqual([
+      work!.fileName,
+    ]);
+  });
+
+  it('keeps the queue in the settings folder across starts', async () => {
+    const job = await importPlay();
+    await services.exports.enqueue(job);
+    await services.close();
+    services = await start();
+    expect(services.exports.state()).toMatchObject({ paused: true, items: [{ state: 'queued' }] });
+  });
+});
