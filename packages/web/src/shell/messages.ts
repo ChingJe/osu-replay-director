@@ -23,7 +23,8 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   TARGET_NOT_EMPTY: 'The destination folder must be empty.',
   NO_SPACE: 'There is not enough free space at the destination.',
   LIBRARY_MOVING: 'The library is being moved. Try again when the move has finished.',
-  HELPER_UNAVAILABLE: 'Star ratings and pp cannot be computed: the helper program is missing.',
+  HELPER_UNAVAILABLE:
+    'Star ratings and pp cannot be computed: the helper program is missing or not working.',
 };
 
 /** Turns any failure into a message for the user. */

@@ -126,8 +126,9 @@ export interface BeatmapSetInfo {
    * When the set was added, in milliseconds since 1970-01-01 UTC: osu!lazer's `DateAdded`; for
    * stable, the modification time of the set's folder in Songs (stable records no date added,
    * and the folder's time also changes when the set is edited); for an imported set, when it
-   * was imported (the folder's modification time for sets imported by older versions). Null
-   * when unknown; absent like null.
+   * was imported (the folder's modification time for sets imported by older versions). For a
+   * set listed in several sources (`alsoIn`), the earliest of their dates. Null when unknown;
+   * absent like null.
    */
   dateAdded?: number | null;
 }
@@ -227,9 +228,12 @@ export interface ReplayInfo {
    */
   starRating?: number | null;
   /**
-   * pp of the play by osu!'s current formula, from the header's judgement counts (and the lazer
-   * statistics when present); null like `starRating`. Not what the play was given when it was
-   * set: the formula changes over time.
+   * pp of the play by osu!'s current formula, from what the file says: for a stable replay the
+   * header's counts and total score (mapped as `ScoreStatistics` describes), for a lazer replay
+   * the statistics in its file. Null like `starRating`, and for a play that ended early (`rank`
+   * is `F`, or the header judges fewer objects than the beatmap has): osu! gives failed plays no
+   * pp. Not what the play was given when it was set (the formula changes over time), and it can
+   * differ from the player's `pp.play`, which counts with our judging engine.
    */
   pp?: number | null;
 }
@@ -563,14 +567,16 @@ export interface IpcContract {
   /**
    * Deletes imported items (at most 1,000): beatmap sets and skins with their folders, replays
    * with their files, moved to the system's trash. One result per item, in the same order; the
-   * others are deleted even when one fails. Replays of a deleted beatmap set are kept (they are
-   * then listed without a beatmap). Sends `library.changed` for the kinds that changed.
+   * others are deleted even when one fails. An item whose `kind` does not match it (or that does
+   * not exist) fails with NOT_FOUND. Replays of a deleted beatmap set are kept (they are then
+   * listed without a beatmap). Sends `library.changed` for the kinds that changed.
    */
   'library.delete': { request: { items: LibraryItemKey[] }; response: DeleteResult[] };
   /**
    * Shows an item in the system's file manager: a set's or skin's folder, a replay's file.
    * Only for imported and stable items; a lazer item (its files have hashed names) or a
-   * built-in skin fails with BAD_REQUEST. The path is never sent to the renderer.
+   * built-in skin fails with BAD_REQUEST, and a `kind` that does not match the item (or an item
+   * that does not exist) with NOT_FOUND. The path is never sent to the renderer.
    */
   'shell.showItem': { request: LibraryItemKey; response: null };
   /** Opens the library folder in the system's file manager. */
@@ -580,13 +586,24 @@ export interface IpcContract {
   /** Checks whether the library can move to `target` (an absolute path); changes nothing. */
   'library.checkMove': { request: { target: string }; response: MoveCheck };
   /**
-   * Moves the library to `target` (an absolute path to an empty or new folder): stops playback
-   * and imports, copies and verifies every file, switches to the new folder, then removes the
-   * old files. On any failure the copy is removed and the library stays where it was. Answers
-   * when done; progress comes as `library.moveProgress` events. Fails with the code of the
-   * first problem `library.checkMove` would report (`TARGET_NOT_EMPTY`, `NO_SPACE`, otherwise
-   * BAD_REQUEST), `LIBRARY_MOVING`, or `IN_USE`. Other channels that change or list the library
-   * fail with `LIBRARY_MOVING` while it runs.
+   * Moves the library to `target` (an absolute path to an empty or new folder): copies and
+   * verifies every file, switches to the new folder, then removes the old files. On any failure
+   * the copy is removed and the library stays where it was. Answers when done; progress comes as
+   * `library.moveProgress` events. The cache folder is separate and does not move.
+   *
+   * Before calling, the renderer leaves the player and stops its own work on library files
+   * (song previews, thumbnail decoding, `ord://` loads); the main process does not stop them.
+   *
+   * Fails with the code of the first problem `library.checkMove` would report
+   * (`TARGET_NOT_EMPTY`, `NO_SPACE`, otherwise BAD_REQUEST), with `IN_USE` when a file is locked
+   * (by another program, or a page still reading it; nothing has moved then), and with
+   * `LIBRARY_MOVING` when a move is already running. While it runs, these channels fail with
+   * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
+   * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
+   * `library.import`, `library.delete`, `shell.showItem`, `shell.openLibraryFolder`,
+   * `library.move`, `library.resetLocation`, `pp.difficulty` and `pp.play`; `ord://` requests
+   * for imported files fail. The others (`app.info`, `dialog.*`, `sources.*`,
+   * `library.location`, `library.checkMove`) answer as usual.
    */
   'library.move': { request: { target: string }; response: LibraryLocation };
   /** Moves the library back to the default folder, like `library.move`; nothing when it is there. */

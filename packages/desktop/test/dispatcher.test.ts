@@ -302,6 +302,14 @@ describe('library operation and pp channels', () => {
       { beatmap, mods: [{ acronym: 'DT', settings: { speed_change: 1.3 } }, { acronym: 'HD' }] },
     ],
     ['pp.play', { beatmap, mods: [{ acronym: 'CL' }], snapshots: [snapshot(0), snapshot(0)] }],
+    [
+      'pp.play',
+      {
+        beatmap,
+        mods: [{ acronym: 'CL' }],
+        snapshots: [{ ...snapshot(0), legacyTotalScore: 300 }],
+      },
+    ],
   ];
 
   it('route every new channel to its handler', async () => {
@@ -341,6 +349,8 @@ describe('library operation and pp channels', () => {
         { beatmap, mods: [], snapshots: [{ ...snapshot(0), statistics: { ...statistics, x: 1 } }] },
       ],
       ['pp.play', { beatmap, mods: [] }],
+      ['pp.play', { beatmap, mods: [], snapshots: [{ ...snapshot(0), legacyTotalScore: -1 }] }],
+      ['pp.play', { beatmap, mods: [], snapshots: [{ ...snapshot(0), legacyTotalScore: '1' }] }],
     ] as const) {
       expect(await dispatch(channel, request), JSON.stringify(request)).toMatchObject({
         ok: false,

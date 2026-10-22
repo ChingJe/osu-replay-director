@@ -74,7 +74,10 @@ export interface HelperMethods {
       methods: string[];
     };
   };
-  /** Sets the only folder the helper may write in; every later path must lie inside it. */
+  /**
+   * Sets the only folder the helper may write in: every path it writes must lie inside it.
+   * Paths it only reads (the `.osu` files of `pp.*`) may be anywhere.
+   */
   'helper.configure': { params: { cacheDir: string }; result: Record<string, never> };
   /**
    * Reads a copy of lazer's database and writes its index (`LazerIndexLine`s) to `outPath`.
@@ -138,10 +141,20 @@ export interface PpBeatmap {
   mods: AppliedMod[];
 }
 
-/** A finished play for `pp.scores`. */
+/**
+ * A finished play for `pp.scores`, as its replay file gives it: for a stable replay the header's
+ * counts mapped as `ScoreStatistics` describes (tick and tail fields 0) and its total score as
+ * `legacyTotalScore`; for a lazer replay the statistics stored in the file. The helper builds
+ * osu!lazer's `ScoreInfo` from these (accuracy computed from the statistics, as lazer does).
+ */
 export interface PpScore extends PpBeatmap {
   statistics: ScoreStatistics;
   maxCombo: number;
+  /**
+   * Stable's total score (ScoreV1) of a stable replay (mods with `CL`, without `SV2`): osu!lazer's
+   * calculator estimates a legacy score's slider breaks from it. Absent otherwise.
+   */
+  legacyTotalScore?: number;
 }
 
 /** One item's outcome in a batch: its values, or why it failed (`NOT_FOUND`, `INVALID_BEATMAP`, `INTERNAL`). */

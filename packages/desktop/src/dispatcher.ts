@@ -170,10 +170,17 @@ function isCount(value: unknown): boolean {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-/** A `ScoreSnapshot` with non-negative integer counts and a finite time. */
+const SNAPSHOT_KEYS = ['time', 'objects', 'maxCombo', 'statistics'];
+
+/**
+ * A `ScoreSnapshot` with non-negative integer counts and a finite time, and optionally a
+ * non-negative integer `legacyTotalScore`.
+ */
 function isSnapshot(value: unknown): boolean {
+  const withScore = isPlainObject(value) && Object.hasOwn(value, 'legacyTotalScore');
+  if (withScore && !isCount(value.legacyTotalScore)) return false;
   return (
-    hasExactKeys(value, ['time', 'objects', 'maxCombo', 'statistics']) &&
+    hasExactKeys(value, withScore ? [...SNAPSHOT_KEYS, 'legacyTotalScore'] : SNAPSHOT_KEYS) &&
     typeof value.time === 'number' &&
     Number.isFinite(value.time) &&
     isCount(value.objects) &&

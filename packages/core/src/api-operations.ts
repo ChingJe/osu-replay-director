@@ -23,7 +23,11 @@ export type DeleteResult =
   | { kind: LibraryKind; id: string; ok: true }
   | { kind: LibraryKind; id: string; ok: false; error: IpcError };
 
-/** Where the library (the imported items and the application's caches) is stored. */
+/**
+ * Where the library (the imported beatmap sets, skins and replays, and their index) is stored.
+ * The application's cache folder (copies and indexes of the local osu! installations, computed
+ * star ratings) is a separate folder and is not part of it.
+ */
 export interface LibraryLocation {
   /** The library folder, absolute; the same as `AppInfo.dataDir`. */
   path: string;
@@ -36,7 +40,7 @@ export interface LibraryLocation {
    * it cannot be moved, and `library.move` and `library.resetLocation` fail with BAD_REQUEST.
    */
   fixed: boolean;
-  /** Files in the library folder now (every file, caches included). */
+  /** Files in the library folder now (every file in it). */
   files: number;
   /** Their total size, bytes. */
   bytes: number;

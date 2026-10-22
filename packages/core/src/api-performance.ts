@@ -28,8 +28,17 @@ export interface BeatmapKey {
  * helper hands these counts to the calculator unchanged. Every count is a non-negative integer;
  * a result that cannot occur in the play is 0.
  *
- * For a stable replay the counts come from our judging engine playing it, including the actual
- * result of every slider tick and tail (not estimated from the replay header).
+ * Where the counts come from:
+ * - `pp.play` (the player): our judging engine playing the replay, including the actual result
+ *   of every slider tick and tail, for stable replays too.
+ * - The library's lists (`ReplayInfo.pp`, the helper's `pp.scores`), which only read the replay
+ *   file. A stable replay's header gives `great` = n300, `ok` = n100, `meh` = n50, `miss` =
+ *   miss, and every tick and tail field 0: the same as osu!lazer's own import of a stable
+ *   score, whose Classic mod makes the calculator ignore those fields and estimate slider breaks
+ *   from the total score instead (see `ScoreSnapshot.legacyTotalScore`). A lazer replay gives
+ *   the full statistics stored in its file.
+ * So a stable replay's pp in the list can differ from `PlayPerformance.finalPp` of the same
+ * replay: the list estimates what the engine counts.
  */
 export interface ScoreStatistics {
   /** `Great` (300). */
@@ -66,6 +75,13 @@ export interface ScoreSnapshot {
   /** The highest combo reached so far (not the current combo). */
   maxCombo: number;
   statistics: ScoreStatistics;
+  /**
+   * For a stable replay (its mods include `CL` and not `SV2`): stable's total score (ScoreV1) so
+   * far, as the header gives it for the whole play. osu!lazer's calculator uses it to estimate
+   * the slider breaks of a legacy score; without it the estimate is based on combo only. Absent
+   * for lazer plays and Auto.
+   */
+  legacyTotalScore?: number;
 }
 
 /** A value at a point in time (ms of beatmap time). */
@@ -124,11 +140,17 @@ export interface PlayPerformancePoint {
 export interface PlayPerformance {
   /** One point per snapshot of the request, in the same order. */
   points: PlayPerformancePoint[];
-  /** pp of the last snapshot against the whole beatmap (the play's final pp); 0 for none. */
+  /**
+   * The last point's `pp` (0 when there are no snapshots). For a play that judged every object
+   * this is the play's pp. For a failed or unfinished play it is the pp of the part played,
+   * against the beatmap cut there; osu! itself gives failed plays no pp, so screens label it.
+   * It can differ from the list's `ReplayInfo.pp` (see `ScoreStatistics`).
+   */
   finalPp: number;
   /**
    * pp the play would get with full combo: its misses (and slider breaks) turned into 300s, the
-   * 100s and 50s kept, over the whole beatmap (osu!'s usual "if FC" figure).
+   * 100s and 50s kept (osu!'s usual "if FC" figure), against the same beatmap as `finalPp` (cut
+   * where a failed play ended).
    */
   fcPp: number;
   /** pp of an SS under the same mods. */
@@ -153,6 +175,11 @@ export interface PlayPerformanceRequest extends DifficultyPerformanceRequest {
  * Progress of the background computation that fills in `DifficultyInfo.starRating`,
  * `ReplayInfo.starRating` and `ReplayInfo.pp`: first every difficulty's star rating, then every
  * replay's. Sent at most every 250 ms, and once more when a phase ends (`done === total`).
+ *
+ * The values reach the lists through `library.changed` (`songs` while difficulties are
+ * computed, `replays` while replays are): sent at most every 5 seconds while values were added
+ * since the last one, and once at the end of each phase, so the renderer rebuilds its index a
+ * bounded number of times.
  */
 export interface PerformanceProgress {
   phase: 'difficulties' | 'replays';
