@@ -5,6 +5,7 @@ import './ui/themes.css';
 import './ui/base.css';
 import './ui/controls.css';
 import './ui/containers.css';
+import './ui/backdrop.css';
 // The screens' styles, in this order: later rules win over earlier ones of the same weight.
 import './shell/app.css';
 import './shell/library.css';
