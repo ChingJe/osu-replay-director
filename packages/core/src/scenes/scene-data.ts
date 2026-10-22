@@ -430,8 +430,11 @@ export interface SceneTextStyle {
   font: 'display' | 'body' | 'mono';
 }
 
-/** The data an element needs to be drawn: `online` (the API), `pp`, a `failed` or `passed` play. */
-export type SceneRequirement = 'online' | 'pp' | 'failed' | 'passed';
+/**
+ * The data an element needs to be drawn: `online` (the API's data), `offline` (no API data: what
+ * stands in for it, such as when the replay was recorded), `pp`, a `failed` or `passed` play.
+ */
+export type SceneRequirement = 'online' | 'offline' | 'pp' | 'failed' | 'passed';
 
 export interface SceneElement {
   /** Unique within the template (the layout editor names elements by it). */

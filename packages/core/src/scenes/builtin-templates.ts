@@ -96,9 +96,9 @@ function rect(x: number, y: number, width: number, height: number): SceneRect {
 // ---------------------------------------------------------------------------
 
 /**
- * The player card: avatar, name and when the play was set on the left; with the API also the
- * country, level and badges, and on the right the global rank, total pp, four statistics and the
- * plays per month.
+ * The player card: avatar and name on the left; with the API also the country, level and badges,
+ * and on the right the global rank, total pp, four statistics and the plays per month; without
+ * it, when the replay was recorded instead.
  */
 function playerCard(align: Align): SceneTemplate {
   const left = align === 'left';
@@ -127,9 +127,10 @@ function playerCard(align: Align): SceneTemplate {
         enter: motion('rise', 250),
       }),
       element('played', 'text', rect(column.x, 574, column.width, 32), {
-        text: 'Played {player.playedAt}',
+        text: 'Replay recorded {player.playedAt}',
         style: { size: 24, align: textAlign },
         enter: motion('rise', 330),
+        requires: ['offline'],
       }),
       element('country', 'country', rect(column.x, 620, column.width, 40), {
         style: { size: 18, weight: 800, colour: 'text', align: textAlign },

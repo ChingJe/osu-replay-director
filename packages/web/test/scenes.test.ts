@@ -72,6 +72,8 @@ describe('scene text and data', () => {
     const requires = (r: SceneElement['requires']) => element({ id: 'e', requires: r });
     expect(elementShown(requires(['online']), ONLINE)).toBe(true);
     expect(elementShown(requires(['online']), OFFLINE)).toBe(false);
+    expect(elementShown(requires(['offline']), OFFLINE)).toBe(true);
+    expect(elementShown(requires(['offline']), ONLINE)).toBe(false);
     expect(elementShown(requires(['pp']), FAILED)).toBe(false);
     expect(elementShown(requires(['failed']), FAILED)).toBe(true);
     expect(elementShown(requires(['failed']), ONLINE)).toBe(false);
@@ -95,9 +97,11 @@ describe('scene text and data', () => {
     for (const kind of ['playerCard', 'beatmapCard'] as const) {
       const template = builtinSceneTemplate(kind, { align: 'center' });
       const rects = drawn(template, ONLINE);
-      expect([...rects.keys()].sort()).toEqual(template.elements.map((e) => e.id).sort());
+      // All but what stands in for the API's data.
+      const withApi = template.elements.filter((e) => !e.requires.includes('offline'));
+      expect([...rects.keys()].sort()).toEqual(withApi.map((e) => e.id).sort());
       // Exactly where the template says.
-      for (const e of template.elements) expect(rects.get(e.id)).toEqual(e.rect);
+      for (const e of withApi) expect(rects.get(e.id)).toEqual(e.rect);
     }
     const results = builtinSceneTemplate('results', { align: 'center' });
     const passed = drawn(results, ONLINE);

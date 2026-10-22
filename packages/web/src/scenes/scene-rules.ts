@@ -18,6 +18,8 @@ function meets(requirement: SceneRequirement, data: SceneData): boolean {
   switch (requirement) {
     case 'online':
       return data.online !== null;
+    case 'offline':
+      return data.online === null;
     case 'pp':
       return data.play.pp !== null;
     case 'failed':
