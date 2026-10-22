@@ -26,6 +26,7 @@
  * the area's root folder.
  */
 
+import { isLocalSource } from '@ord/core';
 import type { LibraryKind } from '@ord/core';
 import { DirectoryListings } from './directory-listings.ts';
 import { fail, resolveBelow } from './file-resolution.ts';
@@ -136,7 +137,7 @@ export async function resolveOrdUrl(
     }
     return resolveBelow(roots.replays, [name], listings);
   }
-  if (host === 'stable' || host === 'lazer') {
+  if (isLocalSource(host)) {
     const kind = segments[0];
     if (roots.local === null) return fail(404, 'local installations are not served');
     if (kind !== 'songs' && kind !== 'skins' && kind !== 'replays') {

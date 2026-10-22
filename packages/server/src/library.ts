@@ -1,5 +1,5 @@
 import { mkdir } from 'node:fs/promises';
-import { LOCAL_SOURCES, formatLibraryId, parseLibraryId } from '@ord/core';
+import { LOCAL_SOURCES, formatLibraryId, isLocalSource, parseLibraryId } from '@ord/core';
 import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
@@ -197,7 +197,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     ],
     beatmapSetManifest: async (id) => {
       const ref = parseLibraryId(id);
-      if (ref?.source === 'stable' || ref?.source === 'lazer') {
+      if (ref && isLocalSource(ref.source)) {
         return withLocal('Beatmap set not found.').beatmapSetManifest(ref.source, ref.id);
       }
       const stored = ref?.source === 'imported' ? songs.get(ref.id) : undefined;
@@ -206,7 +206,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     },
     skinManifest: async (id) => {
       const ref = parseLibraryId(id);
-      if (ref?.source === 'stable' || ref?.source === 'lazer') {
+      if (ref && isLocalSource(ref.source)) {
         return withLocal('Skin not found.').skinManifest(ref.source, ref.id);
       }
       let manifest: SkinManifest | undefined;

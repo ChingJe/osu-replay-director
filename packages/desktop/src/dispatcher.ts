@@ -5,7 +5,7 @@
  * `BAD_REQUEST` without reaching any handler.
  */
 import path from 'node:path';
-import { LOCAL_SOURCES, isIpcChannel, isMd5Hex, parseLibraryId } from '@ord/core';
+import { isIpcChannel, isLocalSource, isMd5Hex, parseLibraryId } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 
@@ -62,10 +62,6 @@ function isPath(value: unknown): value is string {
     value.length <= MAX_PATH_LENGTH &&
     !value.includes('\0')
   );
-}
-
-function isLocalSource(value: unknown): boolean {
-  return (LOCAL_SOURCES as readonly unknown[]).includes(value);
 }
 
 /**

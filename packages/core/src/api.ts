@@ -310,6 +310,11 @@ export interface AppInfo {
 export const LOCAL_SOURCES = ['stable', 'lazer'] as const;
 export type LocalSource = (typeof LOCAL_SOURCES)[number];
 
+/** Whether `value` names one of the local installations (`LOCAL_SOURCES`). */
+export function isLocalSource(value: unknown): value is LocalSource {
+  return (LOCAL_SOURCES as readonly unknown[]).includes(value);
+}
+
 /** How an installation is found: detected, a folder the user picked, or not read at all. */
 export type LocalSourceMode = 'auto' | 'manual' | 'off';
 

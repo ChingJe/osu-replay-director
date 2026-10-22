@@ -14,6 +14,7 @@ export {
   formatLibraryId,
   isIpcChannel,
   isIpcEventName,
+  isLocalSource,
   isMd5Hex,
   ordUrl,
   parseLibraryId,

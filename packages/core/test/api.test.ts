@@ -9,6 +9,7 @@ import {
   formatLibraryId,
   isIpcChannel,
   isIpcEventName,
+  isLocalSource,
   ordUrl,
   parseLibraryId,
 } from '../src/api.ts';
@@ -87,6 +88,16 @@ describe('library ids', () => {
   it('name built-in skins builtin:<folder>, Clean being the default', () => {
     expect(builtinSkinId('neon')).toBe('builtin:neon');
     expect(DEFAULT_SKIN_ID).toBe('builtin:clean');
+  });
+});
+
+describe('isLocalSource', () => {
+  it('accepts the local installations only', () => {
+    expect(isLocalSource('stable')).toBe(true);
+    expect(isLocalSource('lazer')).toBe(true);
+    expect(isLocalSource('imported')).toBe(false);
+    expect(isLocalSource('Stable')).toBe(false);
+    expect(isLocalSource(undefined)).toBe(false);
   });
 });
 
