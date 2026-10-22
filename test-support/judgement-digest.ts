@@ -18,7 +18,7 @@ import type { GameEvent, RulesClient } from '../packages/core/src/index.ts';
 import { playReplay } from './replay-verification.ts';
 
 /** Raised when the way digests are computed changes, which makes stored ones useless. */
-export const JUDGEMENT_DIGEST_FORMAT = 1;
+export const JUDGEMENT_DIGEST_FORMAT = 2;
 
 /** The events that judge: results, slider points and ends, combo breaks, failing, the end. */
 const JUDGING_EVENTS: ReadonlySet<GameEvent['type']> = new Set([
@@ -49,8 +49,13 @@ export interface JudgementDigestFile {
   readonly sets: Record<string, Partial<Record<RulesClient, SetDigests>>>;
 }
 
-/** JSON with the keys of every object sorted; numbers as JavaScript writes them (exactly). */
+/**
+ * JSON with the keys of every object sorted, and every number written so that it reads back as
+ * the same number: as JavaScript writes it, which round-trips, with -0, NaN and the infinities
+ * (which JSON cannot hold) written as such.
+ */
 function canonical(value: unknown): string {
+  if (typeof value === 'number') return Object.is(value, -0) ? '-0' : String(value);
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (typeof value === 'object' && value !== null) {
     const entries = Object.entries(value as Record<string, unknown>)
@@ -74,7 +79,10 @@ function replayFiles(dir: string): string[] {
       (entry) =>
         (entry.isFile() || entry.isSymbolicLink()) && entry.name.toLowerCase().endsWith('.osr'),
     )
-    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
+    .map((entry) =>
+      // With `/` on every system, so the stored keys are the same on Windows.
+      path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'),
+    )
     .sort();
 }
 
@@ -89,7 +97,7 @@ export function digestReplaySet(
 ): SetDigests {
   const digests: SetDigests = {};
   for (const file of replayFiles(replayDir)) {
-    const replay = parseOsr(readFileSync(path.join(replayDir, file)));
+    const replay = parseOsr(readFileSync(path.join(replayDir, ...file.split('/'))));
     if (replay.client !== client || unsupportedMods(replay.mods, client).length > 0) continue;
     const beatmapPath = replay.beatmapMd5 ? beatmaps.get(replay.beatmapMd5) : undefined;
     if (!beatmapPath) continue;
