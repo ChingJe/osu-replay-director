@@ -106,9 +106,7 @@ export function writeFileAtomic(
   options: AtomicWriteOptions = {},
 ): Promise<void> {
   const key = targetKey(target);
-  const write = (queued.get(key) ?? Promise.resolve()).then(() =>
-    writeNow(target, data, options),
-  );
+  const write = (queued.get(key) ?? Promise.resolve()).then(() => writeNow(target, data, options));
   const settled = write.then(
     () => {},
     () => {},
