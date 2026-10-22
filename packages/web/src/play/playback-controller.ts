@@ -2,7 +2,8 @@
  * What the player does, apart from its DOM: the commands of the control bar and the keyboard
  * (play and pause, jumps and frame steps, marker jumps, speed, the HUD, fullscreen), dragging
  * the timeline, swapping in a new session when Auto is generated again, and the frame loop
- * that advances the session and stops drawing once a paused picture has settled. The playback screen (`playback-view.ts`)
+ * that advances the session and stops drawing once a paused picture has settled (or hands the
+ * session to a preview of the video meanwhile). The playback screen (`playback-view.ts`)
  * builds the page, hands the controller the loaded playback and forwards input to it.
  */
 
@@ -69,6 +70,16 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   readonly panel: Pick<PlayerPanel, 'setSpeed' | 'setHudHidden' | 'update' | 'markerJump'>;
   /** A new session of the same playback that plays Auto's `frames`. */
   autoSession(frames: GameFrame[]): S;
+}
+
+/**
+ * Something that drives the session in place of the controller for a while (a preview of the
+ * video): called on every animation frame until it returns false or a command ends it.
+ */
+export interface FrameOverride<S extends ControlledSession> {
+  frame(session: S): boolean;
+  /** It is over: it puts the session back as it found it. */
+  end(): void;
 }
 
 /** Schedules the frame loop; the browser's animation frames by default. */
@@ -138,6 +149,7 @@ export class PlaybackController<
   private stallWatch: { contextTime: number; since: number; lastFrame: number } | null = null;
   /** Ends the watch on the audio output. */
   private readonly lifetime = new AbortController();
+  private override: FrameOverride<S> | null = null;
 
   constructor(config: PlaybackControllerConfig) {
     this.config = config;
@@ -177,10 +189,27 @@ export class PlaybackController<
 
   /** Stops the frame loop and lets the playback go (the owner releases it). */
   dispose(): void {
+    this.override = null;
     this.lifetime.abort();
     this.running = false;
     this.scheduler.cancel(this.animationFrame);
     this.playback = null;
+  }
+
+  /** Hands the frame loop to `override` until it is done or a command (play, a move) ends it. */
+  setOverride(override: FrameOverride<S> | null): void {
+    this.endOverride();
+    this.override = override;
+    this.wake();
+  }
+
+  /** Ends the override, if any. */
+  endOverride(): void {
+    const override = this.override;
+    if (override === null) return;
+    this.override = null;
+    override.end();
+    this.wake();
   }
 
   /** Something may have changed the picture: draw again for a while, even when paused. */
@@ -219,6 +248,7 @@ export class PlaybackController<
   }
 
   playPause(): void {
+    this.endOverride();
     const playback = this.playback;
     if (!playback) return;
     const { session, range } = playback;
@@ -244,6 +274,7 @@ export class PlaybackController<
 
   /** The window was hidden: a playing playback pauses until the user plays it again. */
   pauseWhileAway(): void {
+    this.endOverride();
     if (!this.playing) return;
     this.pause();
     this.pausedAway = true;
@@ -324,6 +355,7 @@ export class PlaybackController<
   }
 
   step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void {
+    this.endOverride();
     const playback = this.playback;
     if (!playback) return;
     if (action.type === 'frame' && this.playing) {
@@ -337,6 +369,7 @@ export class PlaybackController<
 
   /** Pauses and moves to `time` (a click on a marker of the timeline). */
   seekTo(time: number): void {
+    this.endOverride();
     const playback = this.playback;
     if (!playback) return;
     this.pausedAway = false;
@@ -347,6 +380,7 @@ export class PlaybackController<
 
   /** Jumps to the next (1) or previous (-1) marker of the kinds the timeline shows, paused. */
   jumpToMarker(direction: 1 | -1): void {
+    this.endOverride();
     const playback = this.playback;
     if (!playback) return;
     const target = playback.panel.markerJump(playback.session.time, direction);
@@ -374,6 +408,7 @@ export class PlaybackController<
   // ---- Dragging the timeline -------------------------------------------------
 
   scrubStart(): void {
+    this.endOverride();
     this.resumeAfterScrub = this.playing;
     if (this.resumeAfterScrub) this.playback?.session.pause();
   }
@@ -435,6 +470,12 @@ export class PlaybackController<
       return;
     }
     const { session, range, panel } = playback;
+    if (this.override) {
+      this.wake();
+      if (!this.override.frame(session)) this.endOverride();
+      panel.update(clampToTimeline(session.time, range), false);
+      return;
+    }
     if (this.clockStalled(session.playing)) this.audioStalled();
     const nowPlaying = session.playing;
     if (this.wasPlaying && !nowPlaying) this.wake();

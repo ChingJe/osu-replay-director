@@ -403,4 +403,41 @@ describe('the playback controller', () => {
     controller.dispose();
     expect(scheduler.pending).toBe(false);
   });
+  it('hands the frame loop to an override until it is done or a command ends it', () => {
+    const { controller, playback, panel, scheduler } = setUp();
+    controller.attach(playback);
+    controller.start();
+    const session = playback.session;
+    const calls: string[] = [];
+    let frames = 2;
+    controller.setOverride({
+      frame(driven) {
+        calls.push(`frame ${driven === session}`);
+        driven.time += 100;
+        return --frames > 0;
+      },
+      end: () => void calls.push('end'),
+    });
+    scheduler.tick();
+    scheduler.tick();
+    expect(calls).toEqual(['frame true', 'frame true', 'end']);
+    // The controller did not update the session itself; the panel follows the override's time.
+    expect(session.calls).toEqual([]);
+    expect(panel.updates).toEqual([
+      [100, false],
+      [200, false],
+    ]);
+    scheduler.tick();
+    expect(session.calls).toEqual(['update']);
+
+    calls.length = 0;
+    controller.setOverride({ frame: () => true, end: () => void calls.push('end') });
+    scheduler.tick();
+    controller.playPause();
+    expect(calls).toEqual(['end']);
+    expect(session.status).toBe('running');
+    // Ended once only.
+    controller.endOverride();
+    expect(calls).toEqual(['end']);
+  });
 });
