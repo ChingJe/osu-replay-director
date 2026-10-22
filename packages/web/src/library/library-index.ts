@@ -75,10 +75,18 @@ export interface IndexedSet {
   readonly lastPlayed: number | null;
   /**
    * The set's own searchable text, folded and `\n`-joined like
-   * {@link IndexedDifficulty.searchText}: title, artist, the names of its sources (`stable`,
-   * `lazer`, `imported`) and the player names of its replays.
+   * {@link IndexedDifficulty.searchText}: {@link searchTextWithoutPlayers}, then the player
+   * names of its replays. The beatmaps tab searches this, so a player's name finds the sets
+   * they played.
    */
   readonly searchText: string;
+  /**
+   * The set's own fields without its players: title, artist and the names of its sources
+   * (`stable`, `lazer`, `imported`), folded and `\n`-joined. The replays tab searches this, so
+   * a player's name matches only that player's replays (through
+   * {@link IndexedReplay.searchText}), not every replay of the sets they played.
+   */
+  readonly searchTextWithoutPlayers: string;
 }
 
 /** A replay, matched to its difficulty, with its grade and accuracy worked out. */
@@ -394,6 +402,7 @@ export function buildIndex(
       replayCount,
       lastPlayed,
       searchText: searchText([info.title, info.artist, ...sources, ...players]),
+      searchTextWithoutPlayers: searchText([info.title, info.artist, ...sources]),
     };
   });
 

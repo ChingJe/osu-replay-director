@@ -206,6 +206,7 @@ describe('matching replays', () => {
       ],
     );
     expect(index.sets[0]!.searchText).toBe('song\nartist\nimported\nann\nbob');
+    expect(index.sets[0]!.searchTextWithoutPlayers).toBe('song\nartist\nimported');
   });
 
   it('counts replays in every source they are in', () => {

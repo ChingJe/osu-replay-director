@@ -376,7 +376,9 @@ export function queryReplays(
       }
     }
     if (conditions.words.length === 0) return true;
-    const setText = difficulty === null ? '' : (setOf(index, difficulty)?.searchText ?? '');
+    // Not the set's players: a word naming another player must not list this replay.
+    const setText =
+      difficulty === null ? '' : (setOf(index, difficulty)?.searchTextWithoutPlayers ?? '');
     return conditions.words.every(
       (word) =>
         replay.searchText.includes(word) ||

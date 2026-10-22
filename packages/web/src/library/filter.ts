@@ -106,7 +106,9 @@ export type ClientFilter = 'all' | 'stable' | 'lazer';
  * Replays tab: a replay is listed when it passes `sources`, `client`, `date`, `mods`, `player`,
  * and the difficulty-level conditions applied to its difficulty, with two differences: the
  * `stars` range uses the replay's own star rating (under its mods, as the table shows it), and
- * `text` also searches the replay's player name, beatmap MD5 and file name. A replay whose
+ * `text` searches the set's fields without the players of its replays (title, artist, source
+ * names), the difficulty's fields, and the replay's own player name, beatmap MD5 and file
+ * name; so a player's name lists only that player's replays. A replay whose
  * beatmap is not in the library matches no range or `difficultyName` condition, but can match
  * `text` through its own fields.
  */

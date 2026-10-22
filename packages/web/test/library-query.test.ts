@@ -151,6 +151,7 @@ describe('the beatmaps tab', () => {
   it('finds sets by source name, replay player and difficulty MD5', () => {
     expect(setIds(search('lazer'))).toEqual(['stable:b', 'lazer:c']);
     expect(listed(search('ann'))).toEqual([['lazer:c', ['Insane C']]]);
+    expect(setIds(search('bob'))).toEqual(['imported:a']);
     expect(listed(search(md5('Hard').slice(4, 20)))).toEqual([['imported:a', ['Hard']]]);
   });
 
@@ -382,7 +383,9 @@ describe('the replays tab', () => {
     expect(replayIds(search(md5('missing')))).toEqual(['imported:r3']);
     expect(replayIds(search('zenith'))).toEqual(['stable:r2', 'stable:r4']);
     expect(replayIds(search('zenith quillon'))).toEqual(['stable:r4']);
-    expect(replayIds(search('zenith bob'))).toEqual(['stable:r2', 'stable:r4']);
+    // Only the replay's own player: not those of other replays of the same set.
+    expect(replayIds(search('zenith bob'))).toEqual(['stable:r2']);
+    expect(replayIds(search('bob'))).toEqual(['stable:r2']);
     expect(replayIds(search('lost zenith'))).toEqual([]);
   });
 
