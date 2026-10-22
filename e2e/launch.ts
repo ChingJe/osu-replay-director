@@ -51,6 +51,8 @@ export async function launchApp(
   appEnv.ORD_CACHE_DIR = path.join(tempDir, 'cache');
   appEnv.ORD_STABLE_PATH = path.join(tempDir, 'no-osu');
   appEnv.ORD_LAZER_PATH = path.join(tempDir, 'no-osu');
+  // Exported videos go to the temporary folder, never the user's Videos folder.
+  appEnv.ORD_VIDEO_DIR = path.join(tempDir, 'videos');
   Object.assign(appEnv, env({ tempDir, dataDir }));
   // Tests must stay silent; the audio still runs, only its output is muted.
   appEnv.ORD_MUTE_AUDIO = '1';
