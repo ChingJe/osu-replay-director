@@ -36,9 +36,15 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
 const queued = new Map<string, Promise<void>>();
 
 /**
- * The key that one target has under every spelling: its absolute path, and
- * on Windows, where names that differ only in case are one file, in lower
- * case.
+ * The key of a target in the queue: its absolute path, and on Windows,
+ * where names that differ only in case are one file, in lower case.
+ *
+ * Limits: `toLowerCase` only approximates the case folding of NTFS, and
+ * other spellings of one file (through symbolic links or 8.3 short names)
+ * get other keys, so their writes are not queued together; every caller
+ * builds its paths one way, so this is enough. While another process holds
+ * the target open, each queued write to it can wait up to about 1.8 seconds
+ * for its rename.
  */
 function targetKey(target: string): string {
   const resolved = path.resolve(target);
