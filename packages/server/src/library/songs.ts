@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BeatmapParseError, isMd5Hex, parseBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
+import { writeFileAtomic } from '../atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../json-guards.ts';
 import { compareCodeUnits } from '../ordering.ts';
 import { buildFileIndex, resolveInIndex } from './file-index.ts';
@@ -103,9 +104,13 @@ export async function scanBeatmapSet(
   };
 }
 
+/**
+ * Saves the set's `meta.json`. It is replaced in one step, so a crash while it is rewritten
+ * (after an update of the stored format) never leaves a damaged file.
+ */
 export async function writeMeta(dir: string, meta: BeatmapSetMeta): Promise<void> {
   const file: MetaFile = { metaVersion: META_VERSION, ...meta };
-  await writeFile(path.join(dir, META_FILENAME), JSON.stringify(file), 'utf-8');
+  await writeFileAtomic(path.join(dir, META_FILENAME), JSON.stringify(file));
 }
 
 /**

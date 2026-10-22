@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { chmod, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, link, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DifficultyInfo } from '@ord/core';
@@ -193,6 +193,17 @@ describe('meta.json', () => {
     });
   });
 
+  it('is replaced in one step when rebuilt, never rewritten in place', async () => {
+    // A hard link keeps the old file: an in-place write would change it too.
+    const { meta } = await importAndReadMeta();
+    await writeFile(metaPathOf('set'), '{broken');
+    const oldLink = path.join(tempRoot, 'old-meta.json');
+    await link(metaPathOf('set'), oldLink);
+    await (await open()).listBeatmapSets();
+    expect(JSON.parse(await readFile(metaPathOf('set'), 'utf-8'))).toEqual(meta);
+    expect(await readFile(oldLink, 'utf-8')).toBe('{broken');
+  });
+
   it('is rebuilt when missing', async () => {
     const { before, meta } = await importAndReadMeta();
     await rm(metaPathOf('set'));
@@ -320,7 +331,9 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
 
   it('serves a rescanned set from memory when its meta.json cannot be written', async () => {
     await importTwoAndBreakOne();
-    await chmod(metaPathOf('bad'), 0o444);
+    // meta.json is replaced through a new file next to it, which a read-only folder refuses.
+    const setDir = path.dirname(metaPathOf('bad'));
+    await chmod(setDir, 0o555);
 
     const library = await open();
     expect(await listPreviewTimes(library)).toEqual({ good: 1111, bad: 2222 });
@@ -336,8 +349,8 @@ describeWithFileModes('loading a library with a set that cannot be rescanned or 
     expect(problems).toMatchObject([{ setId: 'bad', kind: 'not-saved' }]);
     expect((problems[0]!.error as NodeJS.ErrnoException).code).toBe('EACCES');
 
-    // Once the file is writable again the rescan is saved.
-    await chmod(metaPathOf('bad'), 0o644);
+    // Once the folder is writable again the rescan is saved.
+    await chmod(setDir, 0o755);
     expect(await new SongLibrary(path.join(dataDir, 'songs')).load()).toEqual([]);
     expect(JSON.parse(await readFile(metaPathOf('bad'), 'utf-8')).metaVersion).toBe(META_VERSION);
   });
