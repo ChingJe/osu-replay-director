@@ -16,6 +16,8 @@ internal static class HelperErrorCode
     public const string RealmSchemaUnsupported = "REALM_SCHEMA_UNSUPPORTED";
     /// <summary>Any other failure to open or read the database (for example an inconsistent copy).</summary>
     public const string RealmOpenFailed = "REALM_OPEN_FAILED";
+    /// <summary>A <c>.osu</c> file cannot be parsed, or has no osu!standard hit objects.</summary>
+    public const string InvalidBeatmap = "INVALID_BEATMAP";
     public const string Internal = "INTERNAL";
 }
 

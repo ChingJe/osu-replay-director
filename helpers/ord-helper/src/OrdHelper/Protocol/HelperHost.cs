@@ -41,6 +41,11 @@ internal sealed class HelperHost
             new HelloMethod(() => MethodNames),
             new ConfigureMethod(),
             new ReadLazerIndexMethod(),
+            new PpInfoMethod(),
+            new PpStarsMethod(),
+            new PpScoresMethod(),
+            new PpDifficultyMethod(),
+            new PpPlayMethod(),
         ];
         methods = all.Concat(extraMethods ?? []).ToDictionary(method => method.Name, StringComparer.Ordinal);
     }

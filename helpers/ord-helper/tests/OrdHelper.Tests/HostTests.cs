@@ -25,7 +25,8 @@ public sealed class HostTests : IDisposable
         Assert.StartsWith("20.1.0", result.GetProperty("realmVersion").GetString(), StringComparison.Ordinal);
         Assert.Contains(".NET", result.GetProperty("runtime").GetString(), StringComparison.Ordinal);
         Assert.Equal(
-            ["$/cancel", "helper.configure", "helper.hello", "helper.shutdown", "lazer.readIndex"],
+            ["$/cancel", "helper.configure", "helper.hello", "helper.shutdown", "lazer.readIndex",
+             "pp.difficulty", "pp.info", "pp.play", "pp.scores", "pp.stars"],
             result.GetProperty("methods").EnumerateArray().Select(e => e.GetString()));
     }
 
