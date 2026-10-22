@@ -43,6 +43,21 @@ export function createOsuApiHandlers(
       return { link, score, beatmap, libraryBeatmap };
     },
     'osuApi.downloadReplay': async ({ score: link }) => {
+      // A score already downloaded is answered from the library, without asking the website
+      // (an old score id needs its score looked up first; that answer is cached for the download).
+      const scoreId = link.kind === 'score' ? link.id : (await osuApi.score(link)).score.scoreId;
+      const downloaded = (await library.listReplays()).find(
+        (replay) => replay.apiScoreId === scoreId,
+      );
+      if (downloaded !== undefined) {
+        return {
+          path: downloaded.fileName,
+          ok: true,
+          type: 'replay',
+          id: downloaded.id,
+          change: 'unchanged',
+        };
+      }
       const { score, data } = await osuApi.downloadReplay(link);
       const result = await library.importDownloadedReplay(data, {
         fileName: downloadedReplayName(score),

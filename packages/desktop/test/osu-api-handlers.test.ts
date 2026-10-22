@@ -159,8 +159,36 @@ describe('osuApi.downloadReplay', () => {
       apiScoreId: 5000000001,
     });
     expect(events).toEqual([['library.changed', { kinds: ['replays'] }]]);
+    expect(osuApi.score).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers a score already downloaded from the library', async () => {
+    const { handlers, osuApi, events } = setup();
+    const first = await handlers['osuApi.downloadReplay']({
+      score: { kind: 'score', id: 5000000001 },
+    });
     // The download carries its score: the score is not asked for separately.
     expect(osuApi.score).not.toHaveBeenCalled();
+    expect(first).toMatchObject({ ok: true, change: 'added' });
+    const again = await handlers['osuApi.downloadReplay']({
+      score: { kind: 'score', id: 5000000001 },
+    });
+    expect(again).toEqual({
+      path: downloadedReplayName(SCORE),
+      ok: true,
+      type: 'replay',
+      id: first.ok ? first.id : '',
+      change: 'unchanged',
+    });
+    // By its old id too, once the score says which it is.
+    const legacy = await handlers['osuApi.downloadReplay']({
+      score: { kind: 'legacy', id: 4000000001 },
+    });
+    expect(legacy).toEqual(again);
+    expect(osuApi.downloadReplay).toHaveBeenCalledTimes(1);
+    expect(osuApi.score).toHaveBeenCalledTimes(1);
+    expect(events).toHaveLength(1);
+    expect(await library.listReplays()).toHaveLength(1);
   });
 
   it('passes the website errors on and imports nothing', async () => {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { OsuBeatmap, OsuScore } from '@ord/core';
 import { CACHE_LIFETIMES } from '../../src/osu-api/cache.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
+import { flush } from './fake-clock.ts';
 import { fixture, setupClient } from './fake-website.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
@@ -351,6 +352,40 @@ describe('scores and replays', () => {
     expect(times).toEqual([times[0], (times[0] ?? 0) + 6500]);
     const download = website.sent.find((sent) => sent.url.pathname.endsWith('/download'));
     expect(download?.headers.Authorization).toMatch(/^Bearer /);
+  });
+
+  it('downloads a replay asked for again while it downloads only once', async () => {
+    const { client, website, cache } = setupClient(root);
+    // Both scores read and cached: every call is past the score and at the download.
+    let scoresCached = 0;
+    const set = cache.set.bind(cache);
+    cache.set = async (...args) => {
+      await set(...args);
+      if (args[0] === 'score') scoresCached++;
+    };
+    website.on('GET /scores/5000000001', { json: fixture('score-lazer') });
+    website.on('GET /scores/osu/4000000001', {
+      json: { ...fixture('score-lazer'), legacy_score_id: 4000000001 },
+    });
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    website.on('GET /scores/5000000001/download', async () => {
+      await held;
+      return { bytes: new Uint8Array([7, 8, 9]) };
+    });
+    const asked = [
+      client.downloadReplay({ kind: 'score', id: 5000000001 }),
+      client.downloadReplay({ kind: 'score', id: 5000000001 }),
+      client.downloadReplay({ kind: 'legacy', id: 4000000001 }),
+    ];
+    while (scoresCached < 2) await new Promise((resolve) => setImmediate(resolve));
+    await flush();
+    release();
+    for (const result of await Promise.all(asked)) expect([...result.data]).toEqual([7, 8, 9]);
+    const downloads = website.apiRequests().filter((request) => request.endsWith('/download'));
+    expect(downloads).toEqual(['GET /scores/5000000001/download']);
   });
 
   it('fails with REPLAY_UNAVAILABLE when the website keeps no replay', async () => {

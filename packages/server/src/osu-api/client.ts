@@ -186,6 +186,8 @@ export class OsuApiClient implements OsuApiService {
   private tokenRequest: Promise<string> | null = null;
   /** Answers being fetched, by cache key: the same question asked twice is sent once. */
   private readonly pending = new Map<string, Promise<unknown>>();
+  /** Replay downloads under way, by score id. */
+  private readonly downloads = new Map<number, Promise<{ score: OsuScore; data: Uint8Array }>>();
   private readonly listeners = new Set<(status: OsuApiStatus) => void>();
   /** What the listeners were last told (state, client id, check time). */
   private announced = '';
@@ -358,6 +360,18 @@ export class OsuApiClient implements OsuApiService {
   async downloadReplay(link: ScoreLink): Promise<{ score: OsuScore; data: Uint8Array }> {
     const { score } = await this.score(link);
     if (!score.hasReplay) throw replayUnavailable();
+    // Downloads are the most limited requests: asking twice (a double click, the same score by
+    // both its ids) waits for the one under way.
+    const running = this.downloads.get(score.scoreId);
+    if (running !== undefined) return running;
+    const download = this.fetchReplay(score).finally(() => {
+      this.downloads.delete(score.scoreId);
+    });
+    this.downloads.set(score.scoreId, download);
+    return download;
+  }
+
+  private async fetchReplay(score: OsuScore): Promise<{ score: OsuScore; data: Uint8Array }> {
     const response = await this.get(
       `/scores/${score.scoreId}/download`,
       {},
