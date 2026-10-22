@@ -57,6 +57,31 @@ const STEPS = 1000;
 /** Largest seed a new one is drawn up to (any positive integer works). */
 const NEW_SEED_MOST = 99_999;
 
+/** Keys a range slider moves itself with. */
+const SLIDER_KEYS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+
+/**
+ * Whether the focused control `target` acts on `key` itself, so that the player must not act
+ * on it as well: a slider on its arrows and paging keys, a field on everything typed into it,
+ * a button on Space and Enter.
+ */
+function controlUsesKey(target: Element | null, key: string): boolean {
+  if (!target?.matches) return false;
+  if (target.matches('input[type="range"]')) return SLIDER_KEYS.has(key);
+  if (target.matches('input, textarea')) return true;
+  if (target.matches('button, summary')) return key === ' ' || key === 'Enter';
+  return false;
+}
+
 interface SliderControl {
   readonly option: NaturalOption;
   readonly input: HTMLInputElement;
@@ -212,14 +237,17 @@ export class NaturalPanel {
         ]),
       ],
     );
-    // Keys typed here are the panel's: arrows move a slider, Space presses a
-    // button; none of them reach the player's shortcuts. Esc closes the panel.
+    // Esc closes the panel. A key the focused control uses itself stays in the
+    // panel; any other (Space on a slider, say) goes on to the player's shortcuts.
     this.element.addEventListener('keydown', (event) => {
-      if ((event.target as Element | null)?.closest?.('.menu')) return;
-      event.stopPropagation();
+      const target = event.target as Element | null;
+      if (target?.closest?.('.menu')) return;
       if (event.key === 'Escape') {
+        event.stopPropagation();
         event.preventDefault();
         config.onClose();
+      } else if (controlUsesKey(target, event.key)) {
+        event.stopPropagation();
       }
     });
     this.render();

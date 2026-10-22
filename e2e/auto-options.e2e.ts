@@ -274,7 +274,7 @@ describe("The natural cursor's options", () => {
     expect(after.time).toBeLessThan(running.time + 5000);
   });
 
-  it("keeps the panel's keys from the player, and closes on Esc", async () => {
+  it("keeps the panel's keys from the player, passes on the others, and closes on Esc", async () => {
     // Paused, so that the time only moves if a key reaches the player.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Space');
@@ -284,12 +284,20 @@ describe("The natural cursor's options", () => {
     await slider.focus();
     const value = Number(await slider.inputValue());
     await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Space');
-    // The slider moved; the player neither sought nor started playing.
+    // The slider moved; the player did not seek.
     expect(Number(await slider.inputValue())).toBe(value + 1);
     const after = await generated(count + 1);
     expect(after.playing).toBe(false);
     expect(after.time).toBeCloseTo(paused.time, 3);
+    // A slider has no use for Space: it plays and pauses, the focus staying on the slider.
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (state) => state.playing, 5000);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (state) => !state.playing, 5000);
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-option'))).toBe(
+      'waitActivity',
+    );
+    expect(Number(await slider.inputValue())).toBe(value + 1);
     // Esc in the preset menu closes the menu alone.
     await page.click('[data-select="natural-preset"] .select__btn');
     await page.waitForSelector('[data-select="natural-preset"] [role="option"]', {
