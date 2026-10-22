@@ -17,7 +17,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { isMd5Hex, parseOsr } from '@ord/core';
+import { isMd5Hex, isSettingValue, parseOsr } from '@ord/core';
 import type { AppliedMod, ModSettingValue, Replay, ReplayCounts, ReplayInfo } from '@ord/core';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { readReplayFile } from '../import/replay-file.ts';
@@ -83,14 +83,6 @@ export function describeReplay(replay: Replay, fileName: string): StoredReplay {
 
 function isStringOrNull(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
-}
-
-function isSettingValue(value: unknown): value is ModSettingValue {
-  return (
-    typeof value === 'string' ||
-    typeof value === 'boolean' ||
-    (typeof value === 'number' && Number.isFinite(value))
-  );
 }
 
 function modFromJson(value: unknown): AppliedMod | null {

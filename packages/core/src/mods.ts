@@ -12,6 +12,15 @@
 /** Value of one mod setting, as lazer stores it. */
 export type ModSettingValue = number | boolean | string;
 
+/** Whether `value` is a setting value lazer may store: a finite number, a boolean or a string. */
+export function isSettingValue(value: unknown): value is ModSettingValue {
+  return (
+    (typeof value === 'number' && Number.isFinite(value)) ||
+    typeof value === 'boolean' ||
+    typeof value === 'string'
+  );
+}
+
 /** An active mod. */
 export interface AppliedMod {
   /**

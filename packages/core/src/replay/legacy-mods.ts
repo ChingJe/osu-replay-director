@@ -7,7 +7,7 @@
  * Pty Ltd <contact@ppy.sh>.
  */
 
-import { normalizeMods } from '../mods.ts';
+import { isSettingValue, normalizeMods } from '../mods.ts';
 import type { AppliedMod, ModSettingValue } from '../mods.ts';
 
 /** Stable's mod bits that osu!standard uses. */
@@ -102,15 +102,6 @@ export function legacyBitsFromMods(mods: Iterable<AppliedMod>): number {
   let bits = 0;
   for (const mod of mods) bits |= legacyBitsOf(mod.acronym.toUpperCase());
   return bits;
-}
-
-/** A setting value lazer may store; anything else is dropped. */
-function isSettingValue(value: unknown): value is ModSettingValue {
-  return (
-    (typeof value === 'number' && Number.isFinite(value)) ||
-    typeof value === 'boolean' ||
-    typeof value === 'string'
-  );
 }
 
 /**
