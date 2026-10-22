@@ -89,12 +89,12 @@ header. Run it with `--help` for the options.
 
 `npm run lint` runs these checks; each also has its own script:
 
-| Script                | Tool                                   | Checks                                                                                      |
-| --------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                      |
-| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages (`biome.json`)                    |
-| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                        |
-| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in `packages/*/src` or 1,500 in tests (`file-size.config.json`) |
+| Script                | Tool                                   | Checks                                                                                                                                                                                       |
+| --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                       |
+| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages (`biome.json`)                                                                                                                     |
+| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
+| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in source (`packages/*/src`, `helpers/*/src` and `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests` and `e2e`) (`file-size.config.json`) |
 
 Packages may depend on each other only in this direction: `server` uses `core`;
 `desktop` uses `core` and `server` (and `builtin-skin` in a test that checks it
