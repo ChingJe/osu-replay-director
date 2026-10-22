@@ -283,6 +283,29 @@ describe('profile pictures', () => {
     await expect(client.avatar(6000001)).rejects.toMatchObject({ code: 'API_ERROR' });
   });
 
+  it('leaves the status and the limit alone when the picture host fails', async () => {
+    const { client, website, limiter } = setupClient(root);
+    website.on('GET /users/6000001/osu', { json: fixture('user') });
+    website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
+    const route = 'GET https://a.ppy.sh/6000001?1700000000.png';
+    const states: string[] = [];
+    client.onStatus((status) => states.push(status.state));
+    website.on(route, () => {
+      throw new TypeError('fetch failed');
+    });
+    await expect(client.avatar(6000001)).rejects.toMatchObject({ code: 'API_UNREACHABLE' });
+    expect((await client.status()).state).toBe('connected');
+    website.on(route, { status: 429, headers: { 'Retry-After': '3600' } });
+    await expect(client.avatar(6000001)).rejects.toMatchObject({ code: 'API_RATE_LIMITED' });
+    // No pause: an API request goes out at once.
+    const before = limiter.sentLastMinute();
+    expect(await client.beatmap(MD5)).not.toBeNull();
+    expect(limiter.sentLastMinute()).toBe(before + 1);
+    expect(states).not.toContain('unreachable');
+    // Picture requests count towards the limit: token, profile, two pictures, beatmap.
+    expect(limiter.sentLastMinute()).toBe(5);
+  });
+
   it('does not fetch pictures from other hosts', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /users/6000001/osu', {

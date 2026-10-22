@@ -311,15 +311,24 @@ export class OsuApiClient implements OsuApiService {
         this.log('osu! API: a profile picture outside the osu! website was not fetched.');
         return null;
       }
+      // Counted in the limit like any request, but the pictures come from another host: what it
+      // answers says nothing of the API, so neither the status nor the limiter's pause changes.
       const label = 'GET profile picture';
       await this.limiter.acquire();
-      const response = await this.send(
+      const response = await sendRequest(
+        this.fetch,
         avatarUrl,
         { method: 'GET', headers: { Accept: 'image/*' } },
         label,
+        this.log,
       );
       if (response.status === 404) return null;
-      this.check(response, label);
+      if (response.status < 200 || response.status >= 300) {
+        this.log(`osu! API: ${label} failed (HTTP ${response.status}).`);
+        throw response.status === 429
+          ? rateLimitedError(retryAfter(response, this.now()) - this.now())
+          : httpError(response.status);
+      }
       const mime = (response.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? '';
       if (!AVATAR_TYPES.has(mime.toLowerCase())) throw unexpectedAnswer(`picture of type ${mime}`);
       const data = await readBytes(
