@@ -1,5 +1,6 @@
 // The renderer's entry point: the library screen and the Auto playback.
 import './ui/tokens.css';
+import './ui/fonts.css';
 import './ui/base.css';
 import './ui/controls.css';
 import './ui/containers.css';

@@ -199,6 +199,32 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
+### Outfit
+
+- Source: <https://github.com/Outfitio/Outfit-Fonts>, as subset by Fontsource
+  (`@fontsource-variable/outfit` 5.3.0, Latin and Latin Extended, variable weight)
+- License: SIL Open Font License 1.1 (the same text as Inter's above)
+- Used in: `packages/web/src/assets/fonts/Outfit-latin.woff2`, `Outfit-latin-ext.woff2`
+  (titles in themes A and B); the license text is also next to the font, in
+  `Outfit-LICENSE.txt`
+
+```
+Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+```
+
+### Saira Semi Condensed
+
+- Source: <https://github.com/Omnibus-Type/Saira>, as subset by Fontsource
+  (`@fontsource/saira-semi-condensed` 5.3.0, Latin and Latin Extended, weights 600 and 700)
+- License: SIL Open Font License 1.1 (the same text as Inter's above), with the Reserved Font
+  Name "Saira"
+- Used in: `packages/web/src/assets/fonts/SairaSemiCondensed-*.woff2` (titles in theme C); the
+  license text is also next to the font, in `SairaSemiCondensed-LICENSE.txt`
+
+```
+Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
+```
+
 ## Icons
 
 ### Lucide
