@@ -14,6 +14,21 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Realm" />
+    <PackageReference Include="ppy.osu.Game.Rulesets.Osu" />
+  </ItemGroup>
+  <!-- Excluded dependencies of ppy.osu.Game (see Directory.Packages.props). The calculators run
+       without them; WorkingBeatmap does need ppy.ManagedBass, which is only a managed wrapper
+       (MIT) and does not include BASS itself, so it stays. -->
+  <ItemGroup>
+    <PackageReference Include="ppy.osu.Game.Resources" ExcludeAssets="all" />
+    <PackageReference Include="ppy.osu.Framework.NativeLibs" ExcludeAssets="all" />
+    <PackageReference Include="SixLabors.ImageSharp" ExcludeAssets="all" />
+    <PackageReference Include="TagLibSharp" ExcludeAssets="all" />
+    <PackageReference Include="OpenTabletDriver" ExcludeAssets="all" />
+    <PackageReference Include="OpenTabletDriver.Configurations" ExcludeAssets="all" />
+    <PackageReference Include="OpenTabletDriver.Native" ExcludeAssets="all" />
+    <PackageReference Include="OpenTabletDriver.Plugin" ExcludeAssets="all" />
+    <PackageReference Include="FFmpeg.AutoGen" ExcludeAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OrdHelper.Tests" />
