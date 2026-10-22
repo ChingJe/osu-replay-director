@@ -27,6 +27,7 @@ import { JUDGEMENT_COLOURS, widgetX } from '../src/render/hud/widget.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+import tokensCss from '../src/ui/tokens.css?raw';
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
@@ -274,5 +275,22 @@ describe('the values handed to the widgets', () => {
     // At 1.5 times the speed, 12 seconds of beatmap time.
     applyHudRecords({ play: play(1.5), keys }, 10_000, hud);
     expect(hud.hitError.marks.map((mark) => mark.fade)).toEqual([8000 / 12_000, 9000 / 12_000]);
+  });
+});
+
+describe('the judgement colours', () => {
+  it("are the design system's --color-judge-* tokens", () => {
+    // The HUD draws with Pixi, which cannot read CSS variables, so the values live twice.
+    const token = (name: string): number => {
+      const match = new RegExp(`--color-judge-${name}:\\s*#([0-9a-f]{6});`, 'i').exec(tokensCss);
+      if (!match) throw new Error(`--color-judge-${name} not found in tokens.css`);
+      return Number.parseInt(match[1]!, 16);
+    };
+    expect(JUDGEMENT_COLOURS).toEqual({
+      300: token('300'),
+      100: token('100'),
+      50: token('50'),
+      miss: token('miss'),
+    });
   });
 });

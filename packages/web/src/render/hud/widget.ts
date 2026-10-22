@@ -31,7 +31,10 @@ export interface WidgetRect {
 /** The theme colour (Sky; themes come later). */
 export const THEME_COLOUR = 0x7cc4ff;
 
-/** The colours of the judgements (the design system's `--color-judge-*`). */
+/**
+ * The colours of the judgements: the design system's `--color-judge-*` in `ui/tokens.css`, which
+ * Pixi cannot read (a test keeps the two equal).
+ */
 export const JUDGEMENT_COLOURS = {
   300: 0x62b8ff,
   100: 0x7fdc8a,
