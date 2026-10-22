@@ -10,7 +10,7 @@ import {
   fullPathFromStorageIni,
   nodeDetectHost,
 } from '../src/installs/detect.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { autoLazerFolder, autoStableFolder, makeTempRoot, removeTempRoot } from './helpers.ts';
 
 interface FakeMachine {
   platform: NodeJS.Platform;
@@ -329,5 +329,27 @@ describe('nodeDetectHost', () => {
   it.runIf(process.platform === 'win32')('queries the registry without failing', async () => {
     const output = await nodeDetectHost().queryRegistry('HKEY_CLASSES_ROOT\\ord-test-missing-key');
     expect(output).toBeNull();
+  });
+});
+
+describe('the automatic folders tests place installations in', () => {
+  // Tests of the sources put fake installations where detection looks on the platform they
+  // run on; these helpers must agree with detection on every platform, not just this one.
+  it.each([
+    ['win32', 'C:\\Users\\me'],
+    ['darwin', '/Users/me'],
+    ['linux', '/home/me'],
+  ] as const)('are the ones detection finds on %s', async (platform, homedir) => {
+    const stable = autoStableFolder(homedir, platform);
+    const lazer = autoLazerFolder(homedir, platform);
+    const p = platform === 'win32' ? path.win32 : path.posix;
+    const host = fakeHost({
+      platform,
+      homedir,
+      files: [p.join(stable, 'osu!.db'), p.join(lazer, 'client.realm')],
+      directories: [p.join(lazer, 'files')],
+    });
+    expect(await detectStable({ mode: 'auto' }, host)).toBe(stable);
+    expect(await detectLazer({ mode: 'auto' }, host)).toBe(lazer);
   });
 });

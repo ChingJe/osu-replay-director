@@ -5,7 +5,7 @@ import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import type { DetectHost } from '../src/installs/detect.ts';
 import { LocalSources } from '../src/installs/sources.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { autoStableFolder, makeTempRoot, removeTempRoot } from './helpers.ts';
 
 // Reading an installation (or saving the settings) while something else
 // happens: the cached index read at the start while a new setting comes, a
@@ -123,7 +123,7 @@ function makeSources(host: Partial<DetectHost> = {}): LocalSources {
 
 it('drops the cached index of the old folder when a new one is chosen while it is read', async () => {
   // The automatic folder, found and cached by the first start.
-  await makeFakeStableInstall(path.join(home, '.local', 'share', 'osu!'));
+  await makeFakeStableInstall(autoStableFolder(home));
   const chosen = await makeFakeStableInstall(path.join(root, 'chosen'));
   const first = makeSources();
   await first.start();

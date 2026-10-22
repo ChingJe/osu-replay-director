@@ -19,7 +19,13 @@ import type { DetectHost } from '../src/installs/detect.ts';
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import type { LocalSourcesOptions } from '../src/installs/sources.ts';
-import { isCaseSensitiveDir, makeTempRoot, removeTempRoot } from './helpers.ts';
+import {
+  autoLazerFolder,
+  autoStableFolder,
+  isCaseSensitiveDir,
+  makeTempRoot,
+  removeTempRoot,
+} from './helpers.ts';
 
 // The order of the control operations (start, configure, rescan, check)
 // when they overlap. Only stable is used; lazer has no helper here.
@@ -41,9 +47,9 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
-/** stable where auto detection looks for it on Linux and macOS (`~/.local/share/osu!`). */
+/** stable where automatic detection looks for it first on this platform. */
 function autoStable(): Promise<FakeStableInstall> {
-  return makeFakeStableInstall(path.join(home, '.local', 'share', 'osu!'));
+  return makeFakeStableInstall(autoStableFolder(home));
 }
 
 function makeSources(
@@ -187,9 +193,9 @@ describe('LocalSources before and during the start', () => {
         if (target.startsWith(chosen.root)) await chosenFound.wait;
         return base.kind(target);
       },
-      // lazer is looked for in ~/.local/share/osu: its detection holds up the start.
+      // lazer is looked for in its default folder: its detection holds up the start.
       async readText(target) {
-        if (target.startsWith(path.join(home, '.local', 'share', 'osu') + path.sep)) {
+        if (target.startsWith(autoLazerFolder(home) + path.sep)) {
           await lazerFound.wait;
         }
         return base.readText(target);
