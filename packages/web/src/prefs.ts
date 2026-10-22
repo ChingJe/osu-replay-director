@@ -1,8 +1,9 @@
 /**
  * The choices that are remembered between sessions: the skin, how Auto plays
- * (its cursor's style, and the natural cursor's keys, seed and options),
- * whether 300 judgements show, and the volume. Stored in `localStorage`; anything missing or
- * malformed falls back to the default.
+ * (its cursor's style, the natural cursor's keys, seed and options, and its mods),
+ * whether 300 judgements show, the volume, the library screen's tab, filter, sorts and
+ * selection, and the interface's theme and layout. Stored in `localStorage`; anything missing
+ * or malformed falls back to the default, so prefs saved by older versions still load.
  */
 
 import {
@@ -14,19 +15,27 @@ import {
   normalizeAutoCursor,
   parseLibraryId,
 } from '@ord/core';
-import type { AutoCursorStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
+import type { AppliedMod, AutoCursorStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
 import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from './audio/volume.ts';
 import type { VolumeSettings } from './audio/volume.ts';
+import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from './library-prefs.ts';
+import type { LibraryPrefs } from './library-prefs.ts';
+import { normalizeAutoMods } from './play/auto-mods.ts';
+import { DEFAULT_APPEARANCE, parseAppearance } from './ui/themes.ts';
+import type { AppearanceSettings } from './ui/themes.ts';
 
-/**
- * How Auto plays, as the user set it up. One value, so that what Auto will gain (its mods and
- * speed) joins it here rather than as more separate fields.
- */
+/** How Auto plays, as the user set it up: its cursor and its mods (with their speed). */
 export interface AutoSettings {
   /** Auto's cursor: the style, and the natural cursor's keys, seed and options. */
   readonly cursor: NormalizedAutoCursor;
   /** The preset the natural cursor's options started from (shown as changed when they differ). */
   readonly naturalPreset: NaturalPresetId;
+  /**
+   * The mods Auto plays with, chosen in the library's Auto tab: only those of
+   * `AUTO_MOD_ACRONYMS`, without conflicts, in core's canonical order, a speed mod's custom
+   * speed as its `speed_change` (see `normalizeAutoMods`). None by default.
+   */
+  readonly mods: readonly AppliedMod[];
 }
 
 export interface Prefs {
@@ -37,6 +46,9 @@ export interface Prefs {
   showHit300: boolean;
   /** The master, music and effects volumes, in percent. */
   volume: VolumeSettings;
+  library: LibraryPrefs;
+  /** The interface's theme and layout options. */
+  appearance: AppearanceSettings;
 }
 
 /**
@@ -61,6 +73,7 @@ export const DEFAULT_AUTO_SETTINGS: AutoSettings = Object.freeze({
     tuning: NATURAL_TUNING_DEFAULTS,
   }),
   naturalPreset: 'conservative',
+  mods: Object.freeze([]),
 });
 
 export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
@@ -68,6 +81,8 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   auto: DEFAULT_AUTO_SETTINGS,
   showHit300: false,
   volume: DEFAULT_VOLUME,
+  library: DEFAULT_LIBRARY_PREFS,
+  appearance: DEFAULT_APPEARANCE,
 });
 
 const STORAGE_KEY = 'ord.prefs';
@@ -130,6 +145,7 @@ function parseAutoSettings(source: Record<string, unknown>): AutoSettings {
     naturalPreset: NATURAL_PRESET_IDS.includes(preset as NaturalPresetId)
       ? (preset as NaturalPresetId)
       : DEFAULT_AUTO_SETTINGS.naturalPreset,
+    mods: normalizeAutoMods(stored.mods),
   };
 }
 
@@ -158,6 +174,8 @@ export function parsePrefs(text: string | null): Prefs {
     showHit300:
       typeof source.showHit300 === 'boolean' ? source.showHit300 : DEFAULT_PREFS.showHit300,
     volume: parseVolume(source.volume),
+    library: parseLibraryPrefs(source.library),
+    appearance: parseAppearance(source.appearance),
   };
 }
 

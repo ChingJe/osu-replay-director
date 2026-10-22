@@ -4,6 +4,8 @@ import { IpcCallError, onLibraryChanged } from '../src/library/ipc.ts';
 import { NATURAL_PRESETS, NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs, withNaturalPart } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
+import { EMPTY_FILTER } from '../src/library/filter.ts';
+import { DEFAULT_APPEARANCE } from '../src/ui/themes.ts';
 import {
   difficultyLabel,
   formatLength,
@@ -138,9 +140,24 @@ describe('remembered choices', () => {
       auto: {
         cursor: { style: 'natural', keys: 'hybrid', seed: 1, tuning: NATURAL_TUNING_DEFAULTS },
         naturalPreset: 'conservative',
+        mods: [],
       },
       showHit300: false,
       volume: { master: 50, music: 80, effects: 80 },
+      library: {
+        tab: 'beatmaps',
+        filter: EMPTY_FILTER,
+        beatmapSort: { key: 'title', direction: 'asc' },
+        replaySort: { key: 'date', direction: 'desc' },
+        selection: null,
+      },
+      appearance: {
+        theme: 'b',
+        listStyle: 'rows',
+        detailSide: 'right',
+        arc: true,
+        backdrop: { a: { blur: 20, dim: 25 }, b: { blur: 36, dim: 45 }, c: { blur: 28, dim: 62 } },
+      },
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -238,13 +255,18 @@ describe('remembered choices', () => {
           tuning: { ...NATURAL_PRESETS.loose, jumpArc: 0.5 },
         },
         naturalPreset: 'loose',
+        mods: [],
       },
       showHit300: true,
       volume: DEFAULT_PREFS.volume,
+      library: DEFAULT_PREFS.library,
+      appearance: DEFAULT_PREFS.appearance,
     });
     savePrefs(migrated, storage);
     expect(Object.keys(JSON.parse(store.get('ord.prefs')!)).sort()).toEqual([
+      'appearance',
       'auto',
+      'library',
       'showHit300',
       'skinId',
       'volume',
@@ -297,6 +319,7 @@ describe('remembered choices', () => {
     expect(withNaturalPart(current, part)).toEqual({
       cursor: { style: 'dancer', keys: 'alternate', seed: 7, tuning: NATURAL_PRESETS.loose },
       naturalPreset: 'loose',
+      mods: [],
     });
   });
 
@@ -316,9 +339,33 @@ describe('remembered choices', () => {
           tuning: { ...NATURAL_PRESETS.loose, jumpArc: 0.5 },
         },
         naturalPreset: 'loose',
+        mods: [{ acronym: 'HD' }, { acronym: 'DT', settings: { speed_change: 1.3 } }],
       },
       showHit300: true,
       volume: { master: 30, music: 100, effects: 0 },
+      library: {
+        tab: 'replays',
+        filter: {
+          ...EMPTY_FILTER,
+          ranges: {
+            ...EMPTY_FILTER.ranges,
+            ar: { min: { value: 9, inclusive: false }, max: null },
+          },
+          difficultyName: 'insane',
+          sources: ['lazer'],
+          mods: ['HD'],
+          player: 'someone',
+        },
+        beatmapSort: { key: 'stars', direction: 'desc' },
+        replaySort: { key: 'pp', direction: 'asc' },
+        selection: { setId: 'stable:1', md5: 'a'.repeat(32) },
+      },
+      appearance: {
+        ...DEFAULT_APPEARANCE,
+        theme: 'c',
+        listStyle: 'grid',
+        backdrop: { ...DEFAULT_APPEARANCE.backdrop, c: { blur: 10, dim: 80 } },
+      },
     };
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);
