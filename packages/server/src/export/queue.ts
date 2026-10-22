@@ -19,6 +19,10 @@
  *   for the user (no paths) and reject the worker's call with that error.
  */
 
+import { randomUUID } from 'node:crypto';
+import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { formatFileName } from '@ord/core';
 import type {
   ExportJob,
   ExportProgress,
@@ -29,6 +33,52 @@ import type {
   FileNameValues,
   RawFrameFormat,
 } from '@ord/core';
+import { OrdError } from '../errors.ts';
+import { ActiveJob, writeFailure } from './active-job.ts';
+import { OutputFile } from './output-file.ts';
+import { readQueue, writeQueue } from './queue-store.ts';
+import type { QueueEntry } from './queue-store.ts';
+
+/** Why a job that was rendering when the application closed failed. */
+export const INTERRUPTED_MESSAGE = 'Interrupted when the application closed.';
+
+const FINISHED: ReadonlySet<string> = new Set(['done', 'failed', 'cancelled']);
+
+function isFinished(entry: QueueEntry): boolean {
+  return FINISHED.has(entry.item.state);
+}
+
+function isRunning(entry: QueueEntry): boolean {
+  return entry.item.state === 'running' || entry.item.state === 'cancelling';
+}
+
+function copyItem(item: ExportQueueItem): ExportQueueItem {
+  return { ...item, progress: item.progress && { ...item.progress } };
+}
+
+/** The message of a failure for the user: an `OrdError`'s own, else a general one. */
+function userMessage(error: unknown, fallback: string): string {
+  return error instanceof OrdError ? error.message : fallback;
+}
+
+async function removeQuietly(file: string | null): Promise<boolean> {
+  if (file === null) return true;
+  try {
+    await rm(file, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function sizeOf(file: string): Promise<number> {
+  try {
+    const info = await stat(file);
+    return info.isFile() ? info.size : 0;
+  } catch {
+    return 0;
+  }
+}
 
 export interface ExportQueueOptions {
   /** Where the queue is kept (absolute; JSON). */
@@ -55,108 +105,410 @@ export interface ExportQueueOptions {
 }
 
 export class ExportQueue {
+  private readonly options: ExportQueueOptions;
+  private readonly now: () => number;
+  /** Every item; the queued ones in the user's order. */
+  private entries: QueueEntry[];
+  private paused: boolean;
+  /** The job being rendered, with its files. */
+  private active: ActiveJob | null = null;
+  /** Changes run one after another (each may wait for the disk). */
+  private lock: Promise<unknown> = Promise.resolve();
+  private closed = false;
+
+  private constructor(options: ExportQueueOptions, entries: QueueEntry[], paused: boolean) {
+    this.options = options;
+    this.now = options.now ?? Date.now;
+    this.entries = entries;
+    this.paused = paused;
+  }
+
   /** Reads the saved queue (a missing or damaged file is an empty queue) and applies the rules above. */
-  static open(options: ExportQueueOptions): Promise<ExportQueue> {
-    void options;
-    return Promise.reject(new Error('not implemented'));
+  static async open(options: ExportQueueOptions): Promise<ExportQueue> {
+    await mkdir(path.dirname(options.file), { recursive: true });
+    const stored = await readQueue(options.file);
+    const now = (options.now ?? Date.now)();
+    let interrupted = false;
+    for (const entry of stored.entries) {
+      if (!isRunning(entry)) continue;
+      interrupted = true;
+      entry.item.state = 'failed';
+      entry.item.error = INTERRUPTED_MESSAGE;
+      entry.item.finishedAt = now;
+      if (await removeQuietly(entry.partFile)) entry.partFile = null;
+      if (await removeQuietly(entry.audioFile)) entry.audioFile = null;
+    }
+    const queued = stored.entries.some((entry) => entry.item.state === 'queued');
+    const queue = new ExportQueue(options, stored.entries, stored.paused || queued);
+    if (interrupted || queue.paused !== stored.paused) await queue.save();
+    return queue;
   }
 
   state(): ExportQueueState {
-    throw new Error('not implemented');
+    const finished = this.entries
+      .filter(isFinished)
+      .sort((a, b) => (a.item.finishedAt ?? 0) - (b.item.finishedAt ?? 0));
+    const running = this.entries.filter(isRunning);
+    const queued = this.entries.filter((entry) => entry.item.state === 'queued');
+    return {
+      items: [...finished, ...running, ...queued].map((entry) => copyItem(entry.item)),
+      paused: this.paused,
+    };
   }
 
   enqueue(job: ExportJob): Promise<ExportQueueItem> {
-    void job;
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      this.checkOpen();
+      const { title, fileNameValues } = await this.options.describe(job);
+      if (job.video.encoder.kind === 'ffmpeg') await this.ffmpegExecutable(job);
+      const item: ExportQueueItem = {
+        id: randomUUID(),
+        job,
+        title,
+        state: 'queued',
+        progress: null,
+        fileName: `${formatFileName(job.output.fileNameTemplate, fileNameValues).name}.mp4`,
+        error: null,
+        queuedAt: this.now(),
+        startedAt: null,
+        finishedAt: null,
+        bytes: null,
+      };
+      this.entries.push({ item, folder: null, partFile: null, audioFile: null });
+      await this.changed();
+      if (!this.paused) this.options.wake();
+      return copyItem(item);
+    });
   }
 
   cancel(id: string): Promise<ExportQueueState> {
-    void id;
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      const entry = this.entry(id);
+      if (entry.item.state === 'queued') {
+        entry.item.state = 'cancelled';
+        entry.item.finishedAt = this.now();
+        await this.changed();
+      } else if (entry.item.state === 'running') {
+        entry.item.state = 'cancelling';
+        // ffmpeg stops at once; the render window stops at its next progress report.
+        await this.active?.stopEncoder().catch(() => {});
+        await this.changed();
+      }
+      return this.state();
+    });
   }
 
   remove(ids: readonly string[]): Promise<ExportQueueState> {
-    void ids;
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      const removed = this.entries.filter((entry) => ids.includes(entry.item.id));
+      if (removed.some((entry) => !isFinished(entry))) {
+        throw new OrdError('BAD_REQUEST', 'Only finished exports can be removed.');
+      }
+      if (removed.length === 0) return this.state();
+      this.entries = this.entries.filter((entry) => !removed.includes(entry));
+      // Leftovers of failed jobs are of no use once the job is gone from the list.
+      for (const entry of removed) {
+        await removeQuietly(entry.partFile);
+        await removeQuietly(entry.audioFile);
+      }
+      await this.changed();
+      return this.state();
+    });
   }
 
   move(id: string, index: number): Promise<ExportQueueState> {
-    void id;
-    void index;
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      const entry = this.entry(id);
+      if (entry.item.state !== 'queued') {
+        throw new OrdError('BAD_REQUEST', 'Only waiting exports can be moved.');
+      }
+      const queued = this.entries.filter((other) => other.item.state === 'queued');
+      const others = queued.filter((other) => other !== entry);
+      const target = Math.max(0, Math.min(index, others.length));
+      others.splice(target, 0, entry);
+      this.entries = [...this.entries.filter((other) => other.item.state !== 'queued'), ...others];
+      await this.changed();
+      return this.state();
+    });
   }
 
   setPaused(paused: boolean): Promise<ExportQueueState> {
-    void paused;
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      if (this.paused !== paused) {
+        this.paused = paused;
+        await this.changed();
+      }
+      if (!paused) this.wakeIfDue();
+      return this.state();
+    });
   }
 
   /** The finished video of a `done` item (absolute), or null when it is not done or the file is gone. */
-  outputPath(id: string): Promise<string | null> {
-    void id;
-    return Promise.reject(new Error('not implemented'));
+  async outputPath(id: string): Promise<string | null> {
+    const entry = this.entries.find((candidate) => candidate.item.id === id);
+    if (entry?.item.state !== 'done' || entry.folder === null) return null;
+    const file = path.join(entry.folder, entry.item.fileName);
+    try {
+      return (await stat(file)).isFile() ? file : null;
+    } catch {
+      return null;
+    }
   }
 
   next(): Promise<ExportWork | null> {
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      while (!this.closed && !this.paused && !this.entries.some(isRunning)) {
+        const entry = this.entries.find((candidate) => candidate.item.state === 'queued');
+        if (!entry) return null;
+        const work = await this.start(entry);
+        if (work) return work;
+      }
+      return null;
+    });
   }
 
   progress(id: string, progress: ExportProgress): { cancelled: boolean } {
-    void id;
-    void progress;
-    throw new Error('not implemented');
+    const entry = this.entry(id);
+    if (entry.item.state !== 'running') return { cancelled: true };
+    entry.item.progress = { ...progress };
+    this.options.onProgress(id, { ...progress });
+    return { cancelled: false };
   }
 
   writeFile(id: string, position: number, data: Uint8Array): Promise<void> {
-    void id;
-    void position;
-    void data;
-    return Promise.reject(new Error('not implemented'));
+    return this.write(id, (active) => active.writeFile(position, data));
   }
 
   writeAudio(id: string, position: number, data: Uint8Array): Promise<void> {
-    void id;
-    void position;
-    void data;
-    return Promise.reject(new Error('not implemented'));
+    return this.write(id, (active) => active.writeAudio(position, data));
   }
 
   startFfmpeg(id: string, format: RawFrameFormat): Promise<void> {
-    void id;
-    void format;
-    return Promise.reject(new Error('not implemented'));
+    return this.write(id, async (active) =>
+      active.startFfmpeg(await this.ffmpegExecutable(active.job), format),
+    );
   }
 
   /** BAD_REQUEST when `data` is not a whole number of frames of the started format. */
   writeFrames(id: string, data: Uint8Array): Promise<void> {
-    void id;
-    void data;
-    return Promise.reject(new Error('not implemented'));
+    return this.write(id, (active) => active.writeFrames(data));
   }
 
-  finish(id: string): Promise<ExportQueueItem> {
-    void id;
-    return Promise.reject(new Error('not implemented'));
+  async finish(id: string): Promise<ExportQueueItem> {
+    const active = this.activeFor(id);
+    let bytes: number;
+    try {
+      bytes = await active.finish();
+    } catch (error) {
+      throw await this.writeFailed(id, error);
+    }
+    return this.change(async () => {
+      const entry = this.entry(id);
+      this.active = null;
+      entry.item.state = 'done';
+      entry.item.fileName = active.output.fileName;
+      entry.item.bytes = bytes;
+      entry.item.finishedAt = this.now();
+      entry.partFile = null;
+      entry.audioFile = null;
+      await this.changed();
+      this.wakeIfDue();
+      return copyItem(entry.item);
+    });
   }
 
   fail(id: string, message: string): Promise<void> {
-    void id;
-    void message;
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      const entry = this.entry(id);
+      if (!isRunning(entry)) return;
+      await this.end(entry, message);
+    });
   }
 
   /** Bytes of leftover temporary files (not those of the running job). */
-  tempUsage(): Promise<number> {
-    return Promise.reject(new Error('not implemented'));
+  async tempUsage(): Promise<number> {
+    let total = 0;
+    for (const file of await this.leftovers()) total += await sizeOf(file);
+    return total;
   }
 
   /** Deletes the leftover temporary files and `.part` files of jobs no longer running. */
   clearTemp(): Promise<void> {
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      for (const file of await this.leftovers()) await removeQuietly(file);
+      let changed = false;
+      for (const entry of this.entries) {
+        if (isRunning(entry) || (entry.partFile === null && entry.audioFile === null)) continue;
+        entry.partFile = null;
+        entry.audioFile = null;
+        changed = true;
+      }
+      if (changed) await this.save();
+    });
   }
 
   /** Cancels the running job and saves; for quitting the application. */
   close(): Promise<void> {
-    return Promise.reject(new Error('not implemented'));
+    return this.change(async () => {
+      this.closed = true;
+      const running = this.entries.find(isRunning);
+      if (running) {
+        running.item.state = 'cancelling';
+        await this.end(running, null);
+      } else {
+        await this.save();
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+
+  /** Runs `work` after the changes before it; the queue's state is changed only inside. */
+  private change<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.lock.then(work);
+    this.lock = result.catch(() => {});
+    return result;
+  }
+
+  private checkOpen(): void {
+    if (this.closed) throw new OrdError('BAD_REQUEST', 'The application is closing.');
+  }
+
+  private entry(id: string): QueueEntry {
+    const entry = this.entries.find((candidate) => candidate.item.id === id);
+    if (!entry) throw new OrdError('NOT_FOUND', 'The export is not in the queue.');
+    return entry;
+  }
+
+  /** The files of running job `id`; CANCELLED once it is being cancelled. */
+  private activeFor(id: string): ActiveJob {
+    const entry = this.entry(id);
+    if (entry.item.state === 'cancelling')
+      throw new OrdError('CANCELLED', 'The export was cancelled.');
+    if (entry.item.state !== 'running' || this.active?.id !== id) {
+      throw new OrdError('BAD_REQUEST', 'The export is not running.');
+    }
+    return this.active;
+  }
+
+  /** A write of the worker: a failure fails the job (unless it is being cancelled). */
+  private async write(id: string, work: (active: ActiveJob) => Promise<void>): Promise<void> {
+    const active = this.activeFor(id);
+    try {
+      await work(active);
+    } catch (error) {
+      if (error instanceof OrdError && error.code === 'BAD_REQUEST') throw error;
+      throw await this.writeFailed(id, error);
+    }
+  }
+
+  /** Fails running job `id` after a failed write; resolves to the error for the worker. */
+  private writeFailed(id: string, error: unknown): Promise<OrdError> {
+    return this.change(async () => {
+      const entry = this.entries.find((candidate) => candidate.item.id === id);
+      if (!entry || !isRunning(entry)) return writeFailure(error);
+      if (entry.item.state === 'cancelling') {
+        return new OrdError('CANCELLED', 'The export was cancelled.', error);
+      }
+      const failure = writeFailure(error);
+      await this.end(entry, failure.message);
+      return failure;
+    });
+  }
+
+  /** Starts `entry`: settles its file name and creates its file; null when that failed. */
+  private async start(entry: QueueEntry): Promise<ExportWork | null> {
+    const { job } = entry.item;
+    entry.item.state = 'running';
+    entry.item.startedAt = this.now();
+    entry.item.progress = null;
+    try {
+      const { fileNameValues } = await this.options.describe(job);
+      const name = formatFileName(job.output.fileNameTemplate, fileNameValues).name;
+      const folder = job.output.folder ?? this.options.defaultFolder;
+      const output = await OutputFile.create(folder, name);
+      const active = new ActiveJob(entry.item.id, job, output, this.options.tempFolder);
+      this.active = active;
+      entry.folder = folder;
+      entry.partFile = output.partPath;
+      entry.audioFile = job.video.encoder.kind === 'ffmpeg' ? active.audioFile : null;
+      entry.item.fileName = output.fileName;
+    } catch (error) {
+      entry.item.state = 'failed';
+      entry.item.error = userMessage(error, 'The video file could not be created.');
+      entry.item.finishedAt = this.now();
+      await this.changed();
+      return null;
+    }
+    await this.changed();
+    return { id: entry.item.id, job, fileName: entry.item.fileName };
+  }
+
+  /**
+   * Ends running `entry`: deletes its partial files; `cancelled` when it was being cancelled,
+   * else `failed` with `message`.
+   */
+  private async end(entry: QueueEntry, message: string | null): Promise<void> {
+    const active = this.active?.id === entry.item.id ? this.active : null;
+    this.active = null;
+    const left = active ? await active.abort() : { partLeft: false, audioLeft: false };
+    if (!left.partLeft) entry.partFile = null;
+    if (!left.audioLeft) entry.audioFile = null;
+    const cancelled = entry.item.state === 'cancelling';
+    entry.item.state = cancelled ? 'cancelled' : 'failed';
+    entry.item.error = cancelled ? null : (message ?? 'The export failed.');
+    entry.item.finishedAt = this.now();
+    await this.changed();
+    this.wakeIfDue();
+  }
+
+  /** The ffmpeg executable for `job`; FFMPEG_UNAVAILABLE when none works or lacks the encoder. */
+  private async ffmpegExecutable(job: ExportJob): Promise<string> {
+    const info = await this.options.ffmpeg();
+    if (!info.found || info.path === null) {
+      throw new OrdError('FFMPEG_UNAVAILABLE', 'No working ffmpeg was found.');
+    }
+    const { encoder } = job.video;
+    const support = info.encoders.find(
+      (candidate) => encoder.kind === 'ffmpeg' && candidate.encoder === encoder.encoder,
+    );
+    if (support?.state === 'missing' || (encoder.kind === 'ffmpeg' && !info.aac)) {
+      throw new OrdError('FFMPEG_UNAVAILABLE', 'This ffmpeg cannot encode with these settings.');
+    }
+    return info.path;
+  }
+
+  /** Leftover files: the temporary folder's and the `.part` files of jobs no longer running. */
+  private async leftovers(): Promise<string[]> {
+    const files = new Set<string>();
+    let names: string[] = [];
+    try {
+      names = await readdir(this.options.tempFolder);
+    } catch {
+      // No temporary folder: nothing was left.
+    }
+    for (const name of names) files.add(path.join(this.options.tempFolder, name));
+    for (const entry of this.entries) {
+      if (isRunning(entry)) continue;
+      if (entry.partFile !== null) files.add(entry.partFile);
+      if (entry.audioFile !== null) files.add(entry.audioFile);
+    }
+    if (this.active) files.delete(this.active.audioFile);
+    return [...files];
+  }
+
+  private wakeIfDue(): void {
+    if (this.closed || this.paused || this.entries.some(isRunning)) return;
+    if (this.entries.some((entry) => entry.item.state === 'queued')) this.options.wake();
+  }
+
+  private save(): Promise<void> {
+    return writeQueue(this.options.file, { entries: this.entries, paused: this.paused });
+  }
+
+  /** Saves and tells the page. */
+  private async changed(): Promise<void> {
+    await this.save();
+    this.options.onChange(this.state());
   }
 }

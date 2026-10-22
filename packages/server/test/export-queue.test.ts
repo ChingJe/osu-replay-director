@@ -1,0 +1,486 @@
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type {
+  ExportJob,
+  ExportProgress,
+  ExportQueueState,
+  FfmpegInfo,
+  FileNameValues,
+} from '@ord/core';
+import { FFMPEG_VIDEO_ENCODERS } from '@ord/core';
+import { OrdError } from '../src/errors.ts';
+import { INTERRUPTED_MESSAGE, ExportQueue } from '../src/export/queue.ts';
+import type { ExportQueueOptions } from '../src/export/queue.ts';
+import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+/** The fake ffmpeg: records what it was given, writes the output when finished. */
+const ffmpeg = vi.hoisted(() => ({
+  started: [] as Array<Record<string, unknown>>,
+  frames: [] as number[],
+  cancelled: 0,
+  failWrite: null as Error | null,
+}));
+
+vi.mock('../src/ffmpeg/encoder.ts', async () => {
+  const { writeFile: write } = await import('node:fs/promises');
+  class FakeEncoder {
+    private readonly options: Record<string, unknown>;
+    private constructor(options: Record<string, unknown>) {
+      this.options = options;
+    }
+    static async start(options: Record<string, unknown>) {
+      ffmpeg.started.push(options);
+      return new FakeEncoder(options);
+    }
+    async write(frames: Uint8Array) {
+      if (ffmpeg.failWrite) throw ffmpeg.failWrite;
+      ffmpeg.frames.push(frames.length);
+    }
+    async finish() {
+      await write(this.options.outputFile as string, 'mp4 by ffmpeg');
+    }
+    async cancel() {
+      ffmpeg.cancelled++;
+    }
+  }
+  return { FfmpegEncoder: FakeEncoder };
+});
+
+const VALUES: FileNameValues = {
+  player: 'Auto',
+  artist: 'Artist',
+  title: 'Song',
+  diff: 'Hard',
+  mods: 'DT',
+  acc: '100.00',
+  pp: '',
+  date: '2026-10-22',
+};
+
+const PROGRESS: ExportProgress = {
+  phase: 'video',
+  frame: 10,
+  frames: 100,
+  renderFps: 50,
+  etaSeconds: 2,
+};
+
+const FOUND_FFMPEG: FfmpegInfo = {
+  found: true,
+  path: '/usr/bin/ffmpeg',
+  userChosen: false,
+  version: '7.1',
+  encoders: FFMPEG_VIDEO_ENCODERS.map((encoder) => ({
+    encoder,
+    state: encoder === 'libx264' ? 'available' : encoder === 'h264_nvenc' ? 'untested' : 'missing',
+  })),
+  aac: true,
+};
+
+let root: string;
+let clock: number;
+let changes: ExportQueueState[];
+let progress: Array<[string, ExportProgress]>;
+let wakes: number;
+let ffmpegInfo: FfmpegInfo;
+let describeJob: ExportQueueOptions['describe'];
+
+function options(): ExportQueueOptions {
+  return {
+    file: path.join(root, 'settings', 'export-queue.json'),
+    defaultFolder: path.join(root, 'Videos', 'osu-replay-director'),
+    tempFolder: path.join(root, 'cache', 'export-temp'),
+    describe: (job) => describeJob(job),
+    ffmpeg: async () => ffmpegInfo,
+    onChange: (state) => changes.push(state),
+    onProgress: (id, value) => progress.push([id, value]),
+    wake: () => {
+      wakes++;
+    },
+    now: () => ++clock,
+  };
+}
+
+const openQueue = () => ExportQueue.open(options());
+const videos = () => path.join(root, 'Videos', 'osu-replay-director');
+
+function jobNamed(template: string, folder: string | null = null): ExportJob {
+  const job = sampleExportJob();
+  job.output = { folder, fileNameTemplate: template };
+  return job;
+}
+
+function ffmpegJob(): ExportJob {
+  const job = sampleReplayJob();
+  job.video = {
+    ...job.video,
+    encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
+  };
+  return job;
+}
+
+/** The states of the items, in the order listed. */
+const states = (state: ExportQueueState) => state.items.map((item) => item.state);
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  clock = 1000;
+  changes = [];
+  progress = [];
+  wakes = 0;
+  ffmpegInfo = FOUND_FFMPEG;
+  describeJob = async () => ({ title: 'Artist - Song [Hard]', fileNameValues: VALUES });
+  ffmpeg.started = [];
+  ffmpeg.frames = [];
+  ffmpeg.cancelled = 0;
+  ffmpeg.failWrite = null;
+});
+
+afterEach(async () => {
+  await removeTempRoot(root);
+});
+
+describe('ExportQueue: queueing and rendering', () => {
+  it('queues a job, hands it to the worker and finishes its file', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(jobNamed('{player} {title}'));
+    expect(item).toMatchObject({
+      state: 'queued',
+      title: 'Artist - Song [Hard]',
+      fileName: 'Auto Song.mp4',
+      progress: null,
+      error: null,
+      queuedAt: 1002,
+      startedAt: null,
+      bytes: null,
+    });
+    expect(wakes).toBe(1);
+    expect(states(changes.at(-1)!)).toEqual(['queued']);
+
+    const work = await queue.next();
+    expect(work).toEqual({ id: item.id, job: item.job, fileName: 'Auto Song.mp4' });
+    expect(await readdir(videos())).toEqual(['Auto Song.mp4.part']);
+    expect(await queue.next()).toBeNull();
+
+    expect(queue.progress(item.id, PROGRESS)).toEqual({ cancelled: false });
+    expect(progress).toEqual([[item.id, PROGRESS]]);
+    await queue.writeFile(item.id, 0, new Uint8Array([1, 2, 3]));
+    await queue.writeFile(item.id, 3, new Uint8Array([4]));
+    const done = await queue.finish(item.id);
+    expect(done).toMatchObject({ state: 'done', bytes: 4, progress: PROGRESS, error: null });
+    expect(done.finishedAt).toBeGreaterThan(done.startedAt!);
+    expect(await readdir(videos())).toEqual(['Auto Song.mp4']);
+    expect(await queue.outputPath(item.id)).toBe(path.join(videos(), 'Auto Song.mp4'));
+    expect(queue.progress(item.id, PROGRESS)).toEqual({ cancelled: true });
+  });
+
+  it('settles the name when the job starts and never overwrites a file', async () => {
+    const folder = path.join(root, 'out');
+    await mkdir(folder);
+    await writeFile(path.join(folder, 'Song.mp4'), 'older video');
+    const queue = await openQueue();
+    const first = await queue.enqueue(jobNamed('{title}', folder));
+    const second = await queue.enqueue(jobNamed('{title}', folder));
+    expect(first.fileName).toBe('Song.mp4');
+
+    expect((await queue.next())!.fileName).toBe('Song (2).mp4');
+    await queue.writeFile(first.id, 0, new Uint8Array(1));
+    await queue.finish(first.id);
+    expect((await queue.next())!.fileName).toBe('Song (3).mp4');
+    await queue.writeFile(second.id, 0, new Uint8Array(1));
+    await queue.finish(second.id);
+    expect((await readdir(folder)).sort()).toEqual(['Song (2).mp4', 'Song (3).mp4', 'Song.mp4']);
+    expect(await readFile(path.join(folder, 'Song.mp4'), 'utf8')).toBe('older video');
+  });
+
+  it('lists finished items first, then the running one, then the queued in order', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    const b = await queue.enqueue(jobNamed('b'));
+    const c = await queue.enqueue(jobNamed('c'));
+    const d = await queue.enqueue(jobNamed('d'));
+    await queue.cancel(c.id);
+    await queue.next();
+    const state = await queue.move(d.id, 0);
+    expect(state.items.map((item) => [item.id, item.state])).toEqual([
+      [c.id, 'cancelled'],
+      [a.id, 'running'],
+      [d.id, 'queued'],
+      [b.id, 'queued'],
+    ]);
+    // An index past the end moves to the end.
+    expect((await queue.move(d.id, 99)).items.at(-1)!.id).toBe(d.id);
+    await expect(queue.move(a.id, 0)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(queue.move('nope', 0)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('gives nothing while paused and wakes the worker when resumed', async () => {
+    const queue = await openQueue();
+    await queue.setPaused(true);
+    await queue.enqueue(jobNamed('a'));
+    expect(wakes).toBe(0);
+    expect(await queue.next()).toBeNull();
+    expect((await queue.setPaused(false)).paused).toBe(false);
+    expect(wakes).toBe(1);
+    expect(await queue.next()).not.toBeNull();
+  });
+
+  it('removes finished items only, keeping their videos', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    const b = await queue.enqueue(jobNamed('b'));
+    await queue.next();
+    await queue.writeFile(a.id, 0, new Uint8Array(2));
+    await queue.finish(a.id);
+    await expect(queue.remove([a.id, b.id])).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    const state = await queue.remove([a.id, 'unknown']);
+    expect(state.items.map((item) => item.id)).toEqual([b.id]);
+    expect(await readdir(videos())).toEqual(['a.mp4']);
+  });
+
+  it('rejects a job whose beatmap is not in the library, and fails one gone by its start', async () => {
+    const queue = await openQueue();
+    describeJob = async () => {
+      throw new OrdError('NOT_FOUND', 'The beatmap is not in the library.');
+    };
+    await expect(queue.enqueue(jobNamed('a'))).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(queue.state().items).toEqual([]);
+
+    describeJob = async (job) => ({ title: job.output.fileNameTemplate, fileNameValues: VALUES });
+    const gone = await queue.enqueue(jobNamed('gone'));
+    const kept = await queue.enqueue(jobNamed('kept'));
+    describeJob = async (job) => {
+      if (job.output.fileNameTemplate === 'gone') throw new OrdError('NOT_FOUND', 'Deleted.');
+      return { title: 'kept', fileNameValues: VALUES };
+    };
+    expect((await queue.next())!.id).toBe(kept.id);
+    expect(queue.state().items[0]).toMatchObject({
+      id: gone.id,
+      state: 'failed',
+      error: 'Deleted.',
+    });
+  });
+});
+
+describe('ExportQueue: cancelling and failing', () => {
+  it('cancels a queued job at once', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    const state = await queue.cancel(a.id);
+    expect(state.items[0]).toMatchObject({ state: 'cancelled', finishedAt: 1003 });
+    expect(await queue.next()).toBeNull();
+    await expect(queue.cancel('missing')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('cancels a running job through the worker and deletes its file', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    const b = await queue.enqueue(jobNamed('b'));
+    await queue.next();
+    await queue.writeFile(a.id, 0, new Uint8Array(8));
+    expect(states(await queue.cancel(a.id))).toEqual(['cancelling', 'queued']);
+    expect(queue.progress(a.id, PROGRESS)).toEqual({ cancelled: true });
+    await expect(queue.writeFile(a.id, 8, new Uint8Array(1))).rejects.toMatchObject({
+      code: 'CANCELLED',
+    });
+    const before = wakes;
+    await queue.fail(a.id, 'Cancelled.');
+    expect(queue.state().items[0]).toMatchObject({ id: a.id, state: 'cancelled', error: null });
+    expect(await readdir(videos())).toEqual([]);
+    expect(wakes).toBe(before + 1);
+    expect((await queue.next())!.id).toBe(b.id);
+  });
+
+  it('keeps the worker’s message when a job fails, and deletes its files', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    await queue.next();
+    await queue.writeFile(a.id, 0, new Uint8Array(8));
+    await queue.fail(a.id, 'The GPU stopped answering.');
+    expect(queue.state().items[0]).toMatchObject({
+      state: 'failed',
+      error: 'The GPU stopped answering.',
+    });
+    expect(await readdir(videos())).toEqual([]);
+    // A finished job is left as it is.
+    await queue.fail(a.id, 'again');
+    expect((await queue.cancel(a.id)).items[0]!.state).toBe('failed');
+  });
+
+  it('rejects a write once the job is not running', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    await expect(queue.writeFile(a.id, 0, new Uint8Array(1))).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+  });
+
+  it('cancels the running job when the application closes', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    await queue.next();
+    await queue.close();
+    expect(queue.state().items[0]).toMatchObject({ id: a.id, state: 'cancelled' });
+    expect(await readdir(videos())).toEqual([]);
+    await expect(queue.enqueue(jobNamed('b'))).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+});
+
+describe('ExportQueue: across restarts', () => {
+  it('keeps the items, fails the interrupted one and opens paused', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    const b = await queue.enqueue(jobNamed('b'));
+    await queue.next();
+    await queue.writeFile(a.id, 0, new Uint8Array(8));
+    // The application ends without closing the queue (a crash).
+
+    const reopened = await openQueue();
+    const state = reopened.state();
+    expect(state.paused).toBe(true);
+    expect(state.items).toMatchObject([
+      { id: a.id, state: 'failed', error: INTERRUPTED_MESSAGE },
+      { id: b.id, state: 'queued' },
+    ]);
+    expect(await readdir(videos())).toEqual([]);
+    expect(await reopened.next()).toBeNull();
+    await reopened.setPaused(false);
+    expect((await reopened.next())!.id).toBe(b.id);
+  });
+
+  it('opens unpaused when nothing waits', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    await queue.next();
+    await queue.writeFile(a.id, 0, new Uint8Array(1));
+    await queue.finish(a.id);
+    const reopened = await openQueue();
+    expect(reopened.state()).toEqual({ paused: false, items: queue.state().items });
+    expect(await reopened.outputPath(a.id)).toBe(path.join(videos(), 'a.mp4'));
+  });
+
+  it('starts empty from a missing or damaged file, and drops invalid items', async () => {
+    expect((await openQueue()).state()).toEqual({ items: [], paused: false });
+    const file = options().file;
+    await writeFile(file, '{ not json');
+    expect((await openQueue()).state()).toEqual({ items: [], paused: false });
+
+    const queue = await openQueue();
+    await queue.enqueue(jobNamed('kept'));
+    const saved = JSON.parse(await readFile(file, 'utf8'));
+    const broken = structuredClone(saved.entries[0]);
+    broken.item.id = 'other';
+    broken.item.job.version = 99;
+    saved.entries.push(broken, { item: { id: 'x' } }, 'nonsense');
+    await writeFile(file, JSON.stringify(saved));
+    expect((await openQueue()).state().items.map((item) => item.fileName)).toEqual(['kept.mp4']);
+  });
+});
+
+describe('ExportQueue: ffmpeg', () => {
+  const format = { width: 1920, height: 1080, fps: 60, pixelFormat: 'rgba' } as const;
+  const frameBytes = 1920 * 1080 * 4;
+
+  it('refuses a job when no ffmpeg works or it lacks the encoder', async () => {
+    const queue = await openQueue();
+    ffmpegInfo = { ...FOUND_FFMPEG, found: false, path: null };
+    await expect(queue.enqueue(ffmpegJob())).rejects.toMatchObject({ code: 'FFMPEG_UNAVAILABLE' });
+    ffmpegInfo = FOUND_FFMPEG;
+    const job = ffmpegJob();
+    job.video.encoder = { kind: 'ffmpeg', encoder: 'av1_amf', audioBitrate: 192_000 };
+    await expect(queue.enqueue(job)).rejects.toMatchObject({ code: 'FFMPEG_UNAVAILABLE' });
+    // Built-in encoder jobs never ask for ffmpeg.
+    ffmpegInfo = { ...FOUND_FFMPEG, found: false, path: null };
+    await expect(queue.enqueue(jobNamed('a'))).resolves.toMatchObject({ state: 'queued' });
+  });
+
+  it('writes the audio, feeds ffmpeg whole frames and names its file', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    await expect(queue.writeFile(item.id, 0, new Uint8Array(1))).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    await queue.writeAudio(item.id, 0, new Uint8Array([1, 2, 3, 4]));
+    await queue.writeAudio(item.id, 4, new Uint8Array([5, 6, 7, 8]));
+    expect(await queue.tempUsage()).toBe(0);
+    await expect(
+      queue.startFfmpeg(item.id, { ...format, width: 1280, height: 720 }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await queue.startFfmpeg(item.id, format);
+
+    const started = ffmpeg.started[0]!;
+    expect(started).toMatchObject({
+      executable: '/usr/bin/ffmpeg',
+      encoder: 'libx264',
+      quality: 'high',
+      frame: format,
+      audioBitrate: 192_000,
+    });
+    expect([...(await readFile(started.audioFile as string))]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    await expect(queue.writeAudio(item.id, 8, new Uint8Array(4))).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    await expect(queue.writeFrames(item.id, new Uint8Array(frameBytes + 1))).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    await queue.writeFrames(item.id, new Uint8Array(frameBytes * 2));
+    expect(ffmpeg.frames).toEqual([frameBytes * 2]);
+
+    const done = await queue.finish(item.id);
+    expect(done).toMatchObject({ state: 'done', bytes: 'mp4 by ffmpeg'.length });
+    expect(started.outputFile).toBe(path.join(videos(), `${done.fileName}.part`));
+    expect(await readdir(options().tempFolder)).toEqual([]);
+  });
+
+  it('fails the job with ffmpeg’s error and rejects the write with it', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    await queue.writeAudio(item.id, 0, new Uint8Array(4));
+    await queue.startFfmpeg(item.id, format);
+    ffmpeg.failWrite = new OrdError('ENCODER_UNAVAILABLE', 'ffmpeg stopped: out of memory');
+    await expect(queue.writeFrames(item.id, new Uint8Array(frameBytes))).rejects.toMatchObject({
+      code: 'ENCODER_UNAVAILABLE',
+    });
+    expect(queue.state().items[0]).toMatchObject({
+      state: 'failed',
+      error: 'ffmpeg stopped: out of memory',
+    });
+    expect(ffmpeg.cancelled).toBe(1);
+    expect(await readdir(videos())).toEqual([]);
+    expect(await readdir(options().tempFolder)).toEqual([]);
+    // The worker's own fail afterwards changes nothing.
+    await queue.fail(item.id, 'Rendering stopped.');
+    expect(queue.state().items[0]!.error).toBe('ffmpeg stopped: out of memory');
+  });
+
+  it('kills ffmpeg at once when cancelled', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    await queue.startFfmpeg(item.id, format);
+    await queue.cancel(item.id);
+    expect(ffmpeg.cancelled).toBe(1);
+    await queue.fail(item.id, 'Cancelled.');
+    expect(queue.state().items[0]!.state).toBe('cancelled');
+  });
+});
+
+describe('ExportQueue: temporary files', () => {
+  it('counts and clears leftovers, never the running job’s', async () => {
+    const queue = await openQueue();
+    const temp = options().tempFolder;
+    await mkdir(temp, { recursive: true });
+    await writeFile(path.join(temp, 'old.f32'), new Uint8Array(100));
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    await queue.writeAudio(item.id, 0, new Uint8Array(40));
+    expect(await queue.tempUsage()).toBe(100);
+    await queue.clearTemp();
+    expect(await queue.tempUsage()).toBe(0);
+    expect(await readdir(temp)).toEqual([`${item.id}.f32`]);
+  });
+});
