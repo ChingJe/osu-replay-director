@@ -225,6 +225,17 @@ describe('the library screen', () => {
     expect(await page.inputValue('#filter-panel [data-field="difficulty-name"]')).toBe('extra');
     await page.click('#filter-button');
     await shot('library-search-syntax.png');
+    // A focused chip opens the panel with Enter, and does not play or delete.
+    await page.focus('#filter-chips [data-chip="range:ar"]');
+    await page.keyboard.press('Enter');
+    expect(await page.isVisible('#filter-panel')).toBe(true);
+    expect(await page.$('.playback')).toBeNull();
+    await page.click('#filter-button');
+    await page.focus('#filter-chips [data-chip="range:ar"]');
+    await page.keyboard.press('Delete');
+    expect(await page.$('dialog[open]')).toBeNull();
+    expect(await page.inputValue('#library-search')).toBe('diff=extra');
+    await page.fill('#library-search', 'diff=extra ar>9');
     // Removing a chip rewrites the box.
     await page.click('#filter-chips [data-chip-remove="range:ar"]');
     expect(await page.inputValue('#library-search')).toBe('diff=extra');

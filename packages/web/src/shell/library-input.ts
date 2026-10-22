@@ -46,7 +46,8 @@ export function listenLibraryKeys(
       } else {
         if (controlUsesKey(target, event.key)) return;
         if (action === 'play' && target?.closest(ENTER_HANDLED_BY)) return;
-        if (target?.closest('#filter-panel')) return;
+        // The filter panel and the condition chips keep their keys.
+        if (target?.closest('#filter-panel, [data-chip]')) return;
       }
       if (action === 'play' && event.repeat) return;
       event.preventDefault();

@@ -479,6 +479,17 @@ export class ConditionChips {
           [el('span', { text: chip.label }), remove],
         );
         element.addEventListener('click', () => this.options.onOpen());
+        // The chip acts as a button: Enter or Space opens the panel, Delete removes the chip.
+        element.addEventListener('keydown', (event) => {
+          if (event.target !== element) return;
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            this.options.onOpen();
+          } else if (event.key === 'Delete' || event.key === 'Backspace') {
+            event.preventDefault();
+            this.options.onRemove(chip.id);
+          }
+        });
         return element;
       }),
       clear,
