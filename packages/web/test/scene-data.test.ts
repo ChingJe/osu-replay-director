@@ -137,7 +137,20 @@ function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
   };
 }
 
-function dataInput(widgets: WidgetSources, failed = false): SceneDataInput {
+/** The website's beatmap of the sample play. */
+const ONLINE_BEATMAP = sampleSceneData({ online: true, failed: false }).beatmap.online!;
+
+/** The sample play's best scores on other beatmaps. */
+const TOP_PLAYS = [642, 611, 598, 571].map((pp, i) => sampleScore(pp, { beatmapId: 8000 + i }));
+
+function dataInput(
+  widgets: WidgetSources,
+  failed = false,
+  website: Pick<SceneDataInput, 'onlineBeatmap' | 'topPlays'> = {
+    onlineBeatmap: ONLINE_BEATMAP,
+    topPlays: TOP_PLAYS,
+  },
+): SceneDataInput {
   const data = sampleSceneData({ online: false, failed });
   const { pp, fcPp, ssPp, calculator, ...play } = data.play;
   void [pp, fcPp, ssPp, calculator];
@@ -148,6 +161,7 @@ function dataInput(widgets: WidgetSources, failed = false): SceneDataInput {
     play: { ...play, grade: failed ? 'B' : play.grade },
     beatmap,
     playedAt: SAMPLE_PLAYED_AT,
+    ...website,
   };
 }
 
@@ -174,6 +188,37 @@ describe('buildSceneData', () => {
     expect(data.online?.totalPpBefore).toBe(SAMPLE_USER.pp);
   });
 
+  it('takes the website’s beatmap and the best scores from the caller', async () => {
+    const data = await buildSceneData(dataInput(widgetSources()));
+    expect(data.beatmap.online).toEqual(ONLINE_BEATMAP);
+    expect(data.online?.topPlays).toEqual(TOP_PLAYS);
+    expect(data.online?.topPlayIndex).toBe(3);
+    expect(data.online?.totalPpAfter).not.toBeNull();
+    // A best score on this beatmap is matched by the website beatmap's id, not the leaderboard's.
+    const same = sampleScore(600, { beatmapId: ONLINE_BEATMAP.beatmapId });
+    const elsewhere = widgetSources({
+      leaderboard: { scores: [sampleScore(571.2, { userId: 77, beatmapId: 1 })], order: 'pp' },
+    });
+    const replaced = await buildSceneData(
+      dataInput(elsewhere, false, { onlineBeatmap: ONLINE_BEATMAP, topPlays: [same] }),
+    );
+    expect(replaced.online?.topPlayIndex).toBeNull();
+    expect(replaced.online?.totalPpAfter).toBeNull();
+  });
+
+  it('places the play with an empty or missing leaderboard', async () => {
+    const empty = await buildSceneData(
+      dataInput(widgetSources({ leaderboard: { scores: [], order: 'pp' } })),
+    );
+    expect(empty.online?.leaderboardRank).toBe(1);
+    expect(empty.online?.previousFirst).toBeNull();
+    expect(empty.online?.totalPpAfter).not.toBeNull();
+    const missing = await buildSceneData(dataInput(widgetSources({ leaderboard: null })));
+    expect(missing.online?.leaderboardRank).toBeNull();
+    expect(missing.online?.topPlayIndex).toBe(3);
+    expect(missing.online?.totalPpAfter).not.toBeNull();
+  });
+
   it('has no pp, F and no place for a failed play', async () => {
     const data = await buildSceneData(dataInput(widgetSources(), true));
     expect(data.play.grade).toBe('F');
@@ -188,10 +233,13 @@ describe('buildSceneData', () => {
     const data = await buildSceneData(
       dataInput(
         widgetSources({ difficulty: null, performance: null, leaderboard: null, player: null }),
+        false,
+        { onlineBeatmap: null, topPlays: null },
       ),
     );
     expect(data.online).toBeNull();
     expect(data.player.online).toBeNull();
+    expect(data.beatmap.online).toBeNull();
     expect(data.beatmap.stars).toBeNull();
     expect(data.play.pp).toBeNull();
     expect(data.play.calculator).toBeNull();

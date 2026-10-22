@@ -2,16 +2,14 @@
  * Builds a play's `SceneData` (see `@ord/core`): from the replay header (player, date, mods,
  * counts, score, combo), the beatmap (metadata, difficulty under the mods and what it means at
  * the play's rate, BPM range, length, background), the engine's run (the counts at the end or
- * the fail, the grade by the play's rules), the pp (`pp.difficulty`, `pp.play`) and, with the API,
- * the website (`osuApi.user`, `osuApi.beatmap`, `osuApi.leaderboard`, `osuApi.userBest`).
- * Online parts that cannot be fetched stay null.
+ * the fail, the grade by the play's rules), the pp and, with the API, what the website gave.
  *
- * What the widgets' sources do not carry is not fetched here: the website's beatmap
- * (`beatmap.online`) and the player's best scores (`online.topPlays`) stay empty, so the top plays
- * and the change of total pp are not shown until they are passed in.
+ * Nothing is fetched here: the widgets' sources carry the pp, the player's profile and the
+ * beatmap's leaderboard, and the caller passes the website's beatmap and the player's best
+ * scores. Online parts the caller does not have stay null, and what depends on them is not shown.
  */
 
-import type { SceneData, WidgetSources } from '@ord/core';
+import type { OsuBeatmap, OsuScore, SceneData, WidgetSources } from '@ord/core';
 import { sceneOnline } from './scene-online.ts';
 
 export interface SceneDataInput {
@@ -21,6 +19,18 @@ export interface SceneDataInput {
   play: Omit<SceneData['play'], 'pp' | 'fcPp' | 'ssPp' | 'calculator'>;
   beatmap: Omit<SceneData['beatmap'], 'stars' | 'maxCombo' | 'strains' | 'online'>;
   playedAt: number | null;
+  /**
+   * The website's beatmap (`osuApi.beatmap`): its favourites, plays and ranked date, and the id
+   * the player's best scores are matched by. Null without the API or when the website does not
+   * know the beatmap.
+   */
+  onlineBeatmap: OsuBeatmap | null;
+  /**
+   * The player's best scores, best first (`osuApi.userBest`). Null when not known (no API, Auto,
+   * or not fetched): the top plays and the change of total pp are then not shown. An empty list
+   * means the player has no best scores.
+   */
+  topPlays: readonly OsuScore[] | null;
 }
 
 export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
@@ -38,7 +48,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       stars: difficulty?.starRating ?? null,
       maxCombo: difficulty?.maxCombo ?? null,
       strains: difficulty?.strains ?? null,
-      online: null,
+      online: input.onlineBeatmap,
     },
     play: {
       ...input.play,
@@ -51,8 +61,8 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
     online: sceneOnline({
       player: widgets.player,
       leaderboard,
-      topPlays: null,
-      beatmapId: leaderboard?.[0]?.beatmapId ?? null,
+      topPlays: input.topPlays,
+      beatmapId: input.onlineBeatmap?.beatmapId ?? null,
       pp,
       failed,
     }),
