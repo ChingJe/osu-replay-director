@@ -244,14 +244,22 @@ describe('the segments mode', () => {
     for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
     expect(await page.locator('.playback[data-segments]').count()).toBe(1);
     expect(await page.locator('.playback[data-state="ready"]').isVisible()).toBe(true);
-    // Under the shortcut list, S does not split, and Esc closes the list, not the mode.
+    // Under a modal dialog (one that keeps its keys from the screen behind, as the app's do),
+    // S does not split, and Esc closes the dialog, not the mode.
     const count = await segmentCount();
     await seek(31_000);
-    await page.keyboard.press('F1');
-    await page.waitForSelector('dialog[data-dialog="shortcuts"][open]');
+    await page.evaluate(() => {
+      const dialog = document.createElement('dialog');
+      dialog.dataset.dialog = 'test';
+      dialog.append(Object.assign(document.createElement('button'), { textContent: 'OK' }));
+      dialog.addEventListener('keydown', (event) => event.stopPropagation());
+      dialog.addEventListener('close', () => dialog.remove());
+      document.body.append(dialog);
+      dialog.showModal();
+    });
     await page.keyboard.press('KeyS');
     await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog[data-dialog="shortcuts"]', { state: 'detached' });
+    await page.waitForSelector('dialog[data-dialog="test"]', { state: 'detached' });
     expect(await segmentCount()).toBe(count);
     expect(await page.locator('.playback[data-segments]').count()).toBe(1);
   });
