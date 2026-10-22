@@ -1,0 +1,86 @@
+{
+  "compact/lazer": {
+    "inputs": 873,
+    "sha256": "82068d3bf9cebad82e499c7057c9bfab0859566da4eacdadbf88e3e9ab6c30fb"
+  },
+  "compact/dancer": {
+    "inputs": 873,
+    "sha256": "0f858b5b1fac47760a7e044a88d533610cd3cc42f182077eea81ea91726394f3"
+  },
+  "compact/natural-conservative": {
+    "inputs": 1098,
+    "sha256": "a8a788732a6d50571c64bec3504f1fc5fd81226e48bf960740d3eeb60ebf359b"
+  },
+  "compact/natural-players": {
+    "inputs": 1098,
+    "sha256": "b4343e8d7f1d901702636c6ee8866e64bad38a77be624345df555f6d917028f7"
+  },
+  "compact/natural-smooth": {
+    "inputs": 1098,
+    "sha256": "175a3ea50e926ce3667bf987131deed91487dbc95213c146277f639c7de7db5d"
+  },
+  "compact/natural-snappy": {
+    "inputs": 1098,
+    "sha256": "db6a1023efea6c6dc6c8e58ec16c507f2caad2b5b3e81a874552bb9ec22ddc38"
+  },
+  "compact/natural-loose": {
+    "inputs": 1098,
+    "sha256": "707eefe884f84fa2ea9ef80908c2d6deeea0edb65d612968ea62d801e7669f53"
+  },
+  "compact/natural-keys-hybrid": {
+    "inputs": 1110,
+    "sha256": "d8d2fd4a97e1862bcce5b3a975f6ac502c40701f1e43972c1fce453bb71e4754"
+  },
+  "compact/natural-keys-single": {
+    "inputs": 1102,
+    "sha256": "067ab91900c0da852ae5c2fc0c64b2d327df8e23533474f2f9481861905d090c"
+  },
+  "compact/natural-keys-alternate": {
+    "inputs": 1100,
+    "sha256": "2c9bc93380b15b85a8f12bbba7078015e395fb05f47f871f1e263854f22a8e38"
+  },
+  "varied/lazer": {
+    "inputs": 1994,
+    "sha256": "60ebd45eaee600744b8061e1c09ef7fa9d200c61e22c55698460446a7a755536"
+  },
+  "varied/dancer": {
+    "inputs": 1994,
+    "sha256": "06e6eb167fed0bbf492f94fa0fc2c839527c5250fcaf38086ecfc34a339c769a"
+  },
+  "varied/natural-conservative": {
+    "inputs": 1788,
+    "sha256": "a1f89c183368cf2bd7ee0a98a385b5c54a794955e9aa605237ed55bd8c51666f"
+  },
+  "varied/natural-players": {
+    "inputs": 1788,
+    "sha256": "b554ef1001fa5853072cba2aad8c78070ee01b06a77d7a71f8fe94573c6e4cca"
+  },
+  "varied/natural-smooth": {
+    "inputs": 1788,
+    "sha256": "758a628de0acc0930247a5db1256457a0d6b1c92fc10bea48195a06c12dd6a00"
+  },
+  "varied/natural-snappy": {
+    "inputs": 1788,
+    "sha256": "8a8b0d0b3a7cfd8c69b5177b7011253f5aa3bbbee7f90b2b6c7897fad185754a"
+  },
+  "varied/natural-loose": {
+    "inputs": 1788,
+    "sha256": "a83ab495cfc240796e707f92c134f7e72368ba3fd847b2202f409bcfb2be82f0"
+  },
+  "varied/natural-keys-hybrid": {
+    "inputs": 1786,
+    "sha256": "905bdc0394ccca005ccda9047b76e7e28dc2726353702cab261468946d84d22e"
+  },
+  "varied/natural-keys-single": {
+    "inputs": 1753,
+    "sha256": "cbd33e098635b6483813192a48e6f5ce6fc26b9c0562eefb8b378c7f1f600cc7"
+  },
+  "varied/natural-keys-alternate": {
+    "inputs": 1766,
+    "sha256": "712ac23b4f9052ca1827cf39086d18ec8c83631cf037b602200909094726d55c"
+  },
+  "varied/natural-dt": {
+    "inputs": 1483,
+    "sha256": "41bf564a62cebd55231a4ed80f7f7159ca30c6a22158edd2db6633273b6ec04d"
+  }
+}
