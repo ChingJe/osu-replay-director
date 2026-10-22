@@ -38,7 +38,10 @@ export type HelperClientErrorCode =
   | 'UNAVAILABLE'
   /** The process ended (or was ended) before it answered. */
   | 'EXITED'
-  /** No answer in time; the process was stopped. */
+  /**
+   * No answer in time. The helper was told to stop the request, and stopped (killed) when it
+   * did not answer that promptly either.
+   */
   | 'TIMEOUT';
 
 export class HelperError extends Error {
@@ -63,18 +66,36 @@ export interface HelperClientOptions {
   cacheDir: string;
   /** Receives the helper's diagnostics (its standard error) and the client's own notes. */
   log?: (message: string) => void;
-  /** Default time a request may take, in milliseconds (30 s). */
+  /**
+   * Default time a request may take, in milliseconds (30 s). The helper handles one request at
+   * a time, so the client sends the next one only once the previous one is answered, and a
+   * request's time starts when it is sent: waiting behind others does not count.
+   */
   timeoutMs?: number;
   /** Time `lazer.readIndex` may take (180 s). */
   readIndexTimeoutMs?: number;
-  /** Time `pp.difficulty` and `pp.play` may take (120 s): long beatmaps, many snapshots. */
+  /**
+   * Time `pp.difficulty` and `pp.play` may take before the work they do (300 s). The difficulty
+   * of every cut of a beatmap grows with the square of its objects (about 30 s for 10,000), so
+   * a request whose object count is known gets `ppObjectSquaredTimeoutMs` per object squared
+   * on top of it; one whose count is unknown gets `ppUnknownSizeTimeoutMs` instead.
+   */
   ppTimeoutMs?: number;
+  /** See `ppTimeoutMs` (0.0015 ms: about five times the measured time; 20,000 objects add 600 s). */
+  ppObjectSquaredTimeoutMs?: number;
+  /** See `ppTimeoutMs` (30 min). */
+  ppUnknownSizeTimeoutMs?: number;
   /**
    * Time each item of `pp.stars` and `pp.scores` adds to `timeoutMs` (2 s), so a batch may take
    * longer the more items it has. Typical items take tens of milliseconds; the helper fails a
    * single item that takes over a minute on its own.
    */
   ppItemTimeoutMs?: number;
+  /**
+   * How long a request that timed out may take to answer `$/cancel` before the helper is
+   * stopped (5 s). The helper's long work checks for cancellation often.
+   */
+  cancelGraceMs?: number;
   /** How long `close` waits for the process to end after `helper.shutdown` (2 s). */
   shutdownGraceMs?: number;
   /** Restarts allowed within `restartWindowMs` before the helper is given up (3). */
@@ -100,6 +121,12 @@ export interface HelperRequestOptions {
   inputMayCrash?: boolean;
 }
 
+/** `pp.difficulty` and `pp.play`: their time limit follows the size of the beatmap. */
+export interface PpRequestOptions extends HelperRequestOptions {
+  /** The beatmap's number of hit objects, when the caller knows it (see `ppTimeoutMs`). */
+  objectCount?: number;
+}
+
 /** The methods callers may send; the handshake and shutdown are the client's own. */
 type CallableMethod = Exclude<
   HelperMethod,
@@ -117,6 +144,10 @@ interface Pending {
 interface Running {
   child: ChildProcess;
   pending: Map<number, Pending>;
+  /** The request sent and not answered yet (null when none); the helper works on it. */
+  active: number | null;
+  /** Requests waiting for their turn, in order: their id and what sends them. */
+  waiting: { id: number; send: () => void }[];
   exited: Promise<void>;
   /** Set when the client itself ends the process, so the exit is not counted as a crash. */
   stopping: boolean;
@@ -124,13 +155,26 @@ interface Running {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_READ_INDEX_TIMEOUT_MS = 180_000;
-const DEFAULT_PP_TIMEOUT_MS = 120_000;
+const DEFAULT_PP_TIMEOUT_MS = 300_000;
+const DEFAULT_PP_OBJECT_SQUARED_TIMEOUT_MS = 0.0015;
+const DEFAULT_PP_UNKNOWN_SIZE_TIMEOUT_MS = 30 * 60_000;
+const DEFAULT_CANCEL_GRACE_MS = 5_000;
 const DEFAULT_PP_ITEM_TIMEOUT_MS = 2_000;
 const DEFAULT_SHUTDOWN_GRACE_MS = 2_000;
 const DEFAULT_MAX_RESTARTS = 3;
 const DEFAULT_RESTART_WINDOW_MS = 5 * 60_000;
 /** How long to wait for a killed process to end. */
 const EXIT_WAIT_MS = 5_000;
+
+/**
+ * The handshake and shutdown are sent at once, past the requests waiting: they come before
+ * any other request, or must reach a helper that is still busy.
+ */
+const UNQUEUED_METHODS: ReadonlySet<HelperMethod> = new Set([
+  'helper.hello',
+  'helper.configure',
+  'helper.shutdown',
+]);
 
 /** Waits for `promise`, but no longer than `ms`. */
 async function settled(promise: Promise<void>, ms: number): Promise<void> {
@@ -220,23 +264,39 @@ export class HelperClient {
   /** One difficulty under some mods (see `pp.difficulty`). */
   ppDifficulty(
     params: HelperMethods['pp.difficulty']['params'],
-    options: HelperRequestOptions = {},
+    options: PpRequestOptions = {},
   ): Promise<HelperMethods['pp.difficulty']['result']> {
+    const { objectCount, ...rest } = options;
     return this.request('pp.difficulty', params, {
-      ...options,
-      timeoutMs: options.timeoutMs ?? this.#options.ppTimeoutMs ?? DEFAULT_PP_TIMEOUT_MS,
+      ...rest,
+      timeoutMs: rest.timeoutMs ?? this.#ppTimeout(objectCount),
     });
   }
 
   /** pp over time of one play (see `pp.play`). */
   ppPlay(
     params: HelperMethods['pp.play']['params'],
-    options: HelperRequestOptions = {},
+    options: PpRequestOptions = {},
   ): Promise<HelperMethods['pp.play']['result']> {
+    const { objectCount, ...rest } = options;
     return this.request('pp.play', params, {
-      ...options,
-      timeoutMs: options.timeoutMs ?? this.#options.ppTimeoutMs ?? DEFAULT_PP_TIMEOUT_MS,
+      ...rest,
+      timeoutMs: rest.timeoutMs ?? this.#ppTimeout(objectCount),
     });
+  }
+
+  #ppTimeout(objectCount: number | undefined): number {
+    const base = this.#options.ppTimeoutMs ?? DEFAULT_PP_TIMEOUT_MS;
+    // A count of 0 is a library that does not know it (such entries still have objects).
+    if (objectCount === undefined || !Number.isFinite(objectCount) || objectCount <= 0) {
+      return Math.max(
+        base,
+        this.#options.ppUnknownSizeTimeoutMs ?? DEFAULT_PP_UNKNOWN_SIZE_TIMEOUT_MS,
+      );
+    }
+    const perSquare =
+      this.#options.ppObjectSquaredTimeoutMs ?? DEFAULT_PP_OBJECT_SQUARED_TIMEOUT_MS;
+    return base + objectCount * objectCount * perSquare;
   }
 
   #batchTimeout(items: number): number {
@@ -352,7 +412,14 @@ export class HelperClient {
     const exited = new Promise<void>((resolve) => {
       markExited = resolve;
     });
-    const running: Running = { child, pending: new Map(), exited, stopping: false };
+    const running: Running = {
+      child,
+      pending: new Map(),
+      active: null,
+      waiting: [],
+      exited,
+      stopping: false,
+    };
 
     const stdout = createInterface({ input: child.stdout!, crlfDelay: Infinity });
     stdout.on('line', (line) => this.#receive(running, line));
@@ -434,6 +501,30 @@ export class HelperClient {
     running.child.stdin!.write(`${JSON.stringify(message)}\n`);
   }
 
+  /** Sends `send` now when the helper is idle, else once the requests before it are answered. */
+  #enqueue(running: Running, id: number, send: () => void): void {
+    if (running.active === null) {
+      running.active = id;
+      send();
+    } else {
+      running.waiting.push({ id, send });
+    }
+  }
+
+  /** Takes a request out of turn (answered, failed or cancelled) and sends the next one. */
+  #release(running: Running, id: number): void {
+    if (running.active !== id) {
+      running.waiting = running.waiting.filter((entry) => entry.id !== id);
+      return;
+    }
+    running.active = null;
+    const next = running.waiting.shift();
+    if (next) {
+      running.active = next.id;
+      next.send();
+    }
+  }
+
   #send(
     running: Running,
     method: HelperMethod,
@@ -442,6 +533,7 @@ export class HelperClient {
   ): Promise<unknown> {
     const id = this.#nextId++;
     const timeoutMs = options.timeoutMs ?? this.#options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const inTurn = !UNQUEUED_METHODS.has(method);
     const { signal } = options;
     return new Promise<unknown>((resolve, reject) => {
       if (signal?.aborted) {
@@ -449,17 +541,20 @@ export class HelperClient {
         return;
       }
       let timer: NodeJS.Timeout | undefined;
+      let sent = false;
       const settle = (): void => {
         clearTimeout(timer);
         signal?.removeEventListener('abort', onAbort);
         running.pending.delete(id);
+        if (inTurn) this.#release(running, id);
       };
       const onAbort = (): void => {
+        // Told before the next request goes out, which settling sends.
+        if (sent) this.#write(running, { method: '$/cancel', params: { id } });
         settle();
-        this.#write(running, { method: '$/cancel', params: { id } });
         reject(new HelperError('CANCELLED', `${method}: cancelled`));
       };
-      running.pending.set(id, {
+      const pending: Pending = {
         method,
         resolve: (result) => {
           settle();
@@ -471,20 +566,47 @@ export class HelperClient {
         },
         onProgress: options.onProgress,
         inputMayCrash: options.inputMayCrash ?? false,
-      });
-      timer = setTimeout(() => {
+      };
+      const fail = (): void =>
+        reject(new HelperError('TIMEOUT', `${method}: no answer within ${timeoutMs} ms`));
+      const stop = (): void => {
         settle();
         // An unresponsive helper is stopped; the next request starts a new one. The request
         // fails once the process has ended (or after a bound), so that the caller does not
         // touch files the helper may still hold open (Windows refuses to remove them).
-        this.#log(`${method} timed out; stopping the helper`);
+        this.#log(`${method} got no answer in time; stopping the helper`);
         running.child.kill('SIGKILL');
-        void settled(running.exited, EXIT_WAIT_MS).then(() =>
-          reject(new HelperError('TIMEOUT', `${method}: no answer within ${timeoutMs} ms`)),
-        );
-      }, timeoutMs);
+        void settled(running.exited, EXIT_WAIT_MS).then(fail);
+      };
+      const onTimeout = (): void => {
+        // The handshake and shutdown have nothing to cancel: a helper that does not answer
+        // them is stopped at once.
+        if (!inTurn) {
+          stop();
+          return;
+        }
+        // Otherwise the helper is asked to stop the request first: it answers promptly
+        // (CANCELLED, or the result if it was just done) and keeps running for the next one.
+        signal?.removeEventListener('abort', onAbort);
+        this.#log(`${method} timed out; cancelling it`);
+        this.#write(running, { method: '$/cancel', params: { id } });
+        pending.resolve = () => {
+          settle();
+          fail();
+        };
+        pending.reject = pending.resolve;
+        pending.onProgress = undefined;
+        timer = setTimeout(stop, this.#options.cancelGraceMs ?? DEFAULT_CANCEL_GRACE_MS);
+      };
+      const send = (): void => {
+        sent = true;
+        timer = setTimeout(onTimeout, timeoutMs);
+        this.#write(running, { id, method, params } as HelperRequest);
+      };
+      running.pending.set(id, pending);
       signal?.addEventListener('abort', onAbort, { once: true });
-      this.#write(running, { id, method, params } as HelperRequest);
+      if (inTurn) this.#enqueue(running, id, send);
+      else send();
     });
   }
 }

@@ -87,7 +87,7 @@ function replay(
 /** A helper that computes made-up values: the star rating is the beatmap's number. */
 class FakeHelper implements PerformanceHelper {
   version = '2026.1.0';
-  calls: { method: string; params: unknown }[] = [];
+  calls: { method: string; params: unknown; objectCount?: number | undefined }[] = [];
   failWith: HelperError | null = null;
   /** Files (by name) answered with this error code. */
   errors = new Map<string, string>();
@@ -142,8 +142,8 @@ class FakeHelper implements PerformanceHelper {
     };
   };
 
-  ppDifficulty: PerformanceHelper['ppDifficulty'] = async (params) => {
-    this.calls.push({ method: 'pp.difficulty', params });
+  ppDifficulty: PerformanceHelper['ppDifficulty'] = async (params, options) => {
+    this.calls.push({ method: 'pp.difficulty', params, objectCount: options?.objectCount });
     if (this.failWith) throw this.failWith;
     return {
       starRating: 1,
@@ -155,8 +155,8 @@ class FakeHelper implements PerformanceHelper {
     };
   };
 
-  ppPlay: PerformanceHelper['ppPlay'] = async (params) => {
-    this.calls.push({ method: 'pp.play', params });
+  ppPlay: PerformanceHelper['ppPlay'] = async (params, options) => {
+    this.calls.push({ method: 'pp.play', params, objectCount: options?.objectCount });
     if (this.failWith) throw this.failWith;
     return { points: [], finalPp: 0, fcPp: 0, ssPp: 1, calculatorVersion: this.version };
   };
@@ -565,7 +565,10 @@ describe('PerformanceService', () => {
 
   describe('pp.difficulty and pp.play', () => {
     const request = { beatmap: { setId: 'stable:a', md5: md5(4) }, mods: [{ acronym: 'DT' }] };
-    const lists = () => ({ sets: [set('imported:x', [difficulty(4)], ['stable:a'])], replays: [] });
+    const lists = () => ({
+      sets: [set('imported:x', [difficulty(4, 1234)], ['stable:a'])],
+      replays: [],
+    });
 
     it('find the file of a difficulty by its set and MD5', async () => {
       const h = harness(lists());
@@ -575,6 +578,8 @@ describe('PerformanceService', () => {
         { path: path.join(root, '4.osu'), mods: [{ acronym: 'DT' }] },
         { path: path.join(root, '4.osu'), mods: [{ acronym: 'DT' }], snapshots: [] },
       ]);
+      // The helper's time limit follows the size of the beatmap.
+      expect(h.helper.calls.map((call) => call.objectCount)).toEqual([1234, 1234]);
     });
 
     it('fail with NOT_FOUND for a difficulty not in the library', async () => {

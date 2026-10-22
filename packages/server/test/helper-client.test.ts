@@ -266,15 +266,33 @@ describe('HelperClient', () => {
   });
 
   describe('when a request takes long', () => {
-    it('times out, stops the helper and starts a new one for the next request', async () => {
+    it('times out and cancels the request, keeping the helper for the next one', async () => {
       const record = path.join(root, 'record.ndjson');
-      const client = fakeClient({ delayMs: { 'lazer.readIndex': 5_000 }, record });
+      const client = fakeClient({ hangOn: 'lazer.readIndex', record });
+      await client.start();
+      const error = await errorOf(client.readLazerIndex(readIndexParams(), { timeoutMs: 200 }));
+      expect(error.code).toBe('TIMEOUT');
+      await client.request('pp.info', {}).catch(() => {});
+      const messages = await recorded(record);
+      expect(messages.filter((m) => m.method === '$/cancel')).toHaveLength(1);
+      expect(new Set(messages.map((m) => m.pid)).size).toBe(1);
+      expect(alive(messages[0]!.pid)).toBe(true);
+      expect(logs.some((line) => line.includes('stopping the helper'))).toBe(false);
+    });
+
+    it('stops a helper that does not answer the cancel, and starts a new one', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const client = fakeClient(
+        { delayMs: { 'lazer.readIndex': 5_000 }, record },
+        { cancelGraceMs: 200 },
+      );
       await client.start();
       const started = Date.now();
       const error = await errorOf(client.readLazerIndex(readIndexParams(), { timeoutMs: 200 }));
       expect(error.code).toBe('TIMEOUT');
       expect(Date.now() - started).toBeLessThan(3_000);
       expect(client.unavailableReason).toBeNull();
+      expect((await recorded(record)).some((m) => m.method === '$/cancel')).toBe(true);
       // The request failed only once the process had ended.
       const first = (await recorded(record))[0]!.pid;
       expect(alive(first)).toBe(false);
@@ -283,6 +301,40 @@ describe('HelperClient', () => {
       const hellos = (await recorded(record)).filter((m) => m.method === 'helper.hello');
       expect(hellos).toHaveLength(2);
       expect(hellos[1]!.pid).not.toBe(first);
+    });
+
+    it('sends one request at a time and starts its time when it is sent', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const answers = { 'pp.info': { calculatorVersion: '1' } };
+      const client = fakeClient({ hangOn: 'lazer.readIndex', answers, record });
+      await client.start();
+      const controller = new AbortController();
+      const first = client.readLazerIndex(readIndexParams(), { signal: controller.signal });
+      // Waits behind the first request for longer than its own time limit.
+      const second = client.ppInfo({ timeoutMs: 300 });
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const methods = async () => (await recorded(record)).map((m) => m.method);
+      expect(await methods()).not.toContain('pp.info');
+      controller.abort();
+      expect((await errorOf(first)).code).toBe('CANCELLED');
+      await expect(second).resolves.toMatchObject({ calculatorVersion: '1' });
+      expect((await methods()).slice(2)).toEqual(['lazer.readIndex', '$/cancel', 'pp.info']);
+    });
+
+    it('drops a waiting request that is cancelled without telling the helper', async () => {
+      const record = path.join(root, 'record.ndjson');
+      const client = fakeClient({ hangOn: 'lazer.readIndex', record });
+      await client.start();
+      const first = client.readLazerIndex(readIndexParams());
+      const controller = new AbortController();
+      const second = client.request('pp.info', {}, { signal: controller.signal });
+      controller.abort();
+      expect((await errorOf(second)).code).toBe('CANCELLED');
+      await client.close();
+      expect((await errorOf(first)).code).toBe('EXITED');
+      const methods = (await recorded(record)).map((m) => m.method);
+      expect(methods).not.toContain('pp.info');
+      expect(methods).not.toContain('$/cancel');
     });
 
     it('cancels a request: it fails at once and the helper is told', async () => {
@@ -295,9 +347,7 @@ describe('HelperClient', () => {
       controller.abort();
       expect((await errorOf(request)).code).toBe('CANCELLED');
       // The helper keeps working for the next request.
-      await expect(
-        client.request('lazer.readIndex', readIndexParams(), { timeoutMs: 200 }),
-      ).rejects.toThrow(HelperError);
+      await expect(client.request('pp.info', {})).rejects.toMatchObject({ code: 'BAD_REQUEST' });
       const cancels = (await recorded(record)).filter((m) => m.method === '$/cancel');
       expect(cancels).toHaveLength(1);
     });
@@ -467,7 +517,7 @@ describe('pp methods', () => {
 
   it('give batches more time the more items they have', async () => {
     const answers = { 'pp.stars': { calculatorVersion: '1', results: [] } };
-    const options = { timeoutMs: 1_000, ppItemTimeoutMs: 600 };
+    const options = { timeoutMs: 1_000, ppItemTimeoutMs: 600, cancelGraceMs: 100 };
     // 1,000 ms plus 600 ms for each of the three items: enough for an answer after 2 s.
     const slow = fakeClient({ answers, delayMs: { 'pp.stars': 2_000 } }, options);
     await expect(slow.ppStars({ beatmaps: [beatmap, beatmap, beatmap] })).resolves.toBeDefined();
@@ -479,10 +529,30 @@ describe('pp methods', () => {
     const answers = { 'pp.difficulty': {}, 'pp.play': {} };
     const behaviour = { answers, delayMs: { 'pp.difficulty': 600, 'pp.play': 600 } };
     const client = fakeClient(behaviour, { timeoutMs: 200, ppTimeoutMs: 2_000 });
-    await expect(client.ppDifficulty(beatmap)).resolves.toBeDefined();
+    await expect(client.ppDifficulty(beatmap, { objectCount: 10 })).resolves.toBeDefined();
     await expect(client.ppPlay({ ...beatmap, snapshots: [] })).resolves.toBeDefined();
-    const strict = fakeClient(behaviour, { ppTimeoutMs: 200 });
+    const strict = fakeClient(behaviour, {
+      ppTimeoutMs: 200,
+      ppUnknownSizeTimeoutMs: 200,
+      cancelGraceMs: 100,
+    });
     expect((await errorOf(strict.ppDifficulty(beatmap))).code).toBe('TIMEOUT');
+  });
+
+  it('give a difficulty or play more time the more objects its beatmap has', async () => {
+    const answers = { 'pp.difficulty': {}, 'pp.play': {} };
+    const behaviour = { answers, delayMs: { 'pp.difficulty': 600, 'pp.play': 600 } };
+    const options = { ppTimeoutMs: 200, ppObjectSquaredTimeoutMs: 0.01, cancelGraceMs: 100 };
+    // 200 ms plus 0.01 ms for each of 300 × 300: 1,100 ms.
+    const client = fakeClient(behaviour, options);
+    await expect(client.ppDifficulty(beatmap, { objectCount: 300 })).resolves.toBeDefined();
+    await expect(
+      client.ppPlay({ ...beatmap, snapshots: [] }, { objectCount: 300 }),
+    ).resolves.toBeDefined();
+    // 10 objects: 201 ms.
+    expect((await errorOf(client.ppDifficulty(beatmap, { objectCount: 10 }))).code).toBe('TIMEOUT');
+    // An unknown count gets the large fixed limit (30 min by default).
+    await expect(client.ppDifficulty(beatmap)).resolves.toBeDefined();
   });
 
   it('fail as unavailable without a helper', async () => {

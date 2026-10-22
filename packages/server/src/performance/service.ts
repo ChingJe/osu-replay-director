@@ -178,9 +178,12 @@ export class PerformanceService {
 
   /** `pp.difficulty`: NOT_FOUND for a difficulty not in the library, HELPER_UNAVAILABLE. */
   async difficulty(request: DifficultyPerformanceRequest): Promise<DifficultyPerformance> {
-    const file = await this.#beatmapFileOf(request.beatmap);
+    const { file, objectCount } = await this.#beatmapFileOf(request.beatmap);
     try {
-      return await this.#options.helper.ppDifficulty({ path: file, mods: request.mods });
+      return await this.#options.helper.ppDifficulty(
+        { path: file, mods: request.mods },
+        { objectCount },
+      );
     } catch (error) {
       throw toOrdError(error);
     }
@@ -188,13 +191,12 @@ export class PerformanceService {
 
   /** `pp.play`: errors as {@link difficulty}; BAD_REQUEST for snapshots beyond the beatmap. */
   async play(request: PlayPerformanceRequest): Promise<PlayPerformance> {
-    const file = await this.#beatmapFileOf(request.beatmap);
+    const { file, objectCount } = await this.#beatmapFileOf(request.beatmap);
     try {
-      return await this.#options.helper.ppPlay({
-        path: file,
-        mods: request.mods,
-        snapshots: request.snapshots,
-      });
+      return await this.#options.helper.ppPlay(
+        { path: file, mods: request.mods, snapshots: request.snapshots },
+        { objectCount },
+      );
     } catch (error) {
       throw toOrdError(error);
     }
@@ -421,8 +423,11 @@ export class PerformanceService {
 
   // ---- Files ------------------------------------------------------------------------
 
-  /** The `.osu` file of a difficulty of the library; NOT_FOUND when there is none. */
-  async #beatmapFileOf(key: BeatmapKey): Promise<string> {
+  /**
+   * The `.osu` file of a difficulty of the library and its number of hit objects (which sets
+   * the helper's time limit); NOT_FOUND when there is none.
+   */
+  async #beatmapFileOf(key: BeatmapKey): Promise<{ file: string; objectCount: number }> {
     const lists = this.#lists;
     if (lists !== null) {
       const sets = await lists.listBeatmapSets();
@@ -435,7 +440,7 @@ export class PerformanceService {
           filename: difficulty.filename,
           objectCount: difficulty.objectCount,
         });
-        if (file !== null) return file;
+        if (file !== null) return { file, objectCount: difficulty.objectCount };
       }
     }
     throw new OrdError('NOT_FOUND', 'The beatmap was not found.');
