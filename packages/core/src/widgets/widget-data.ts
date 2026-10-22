@@ -228,11 +228,24 @@ function starsAt(sources: WidgetSources, time: number): number | null {
   return null;
 }
 
+/** The width of each strain graph (ms), worked out once rather than every frame. */
+const strainWidths = new WeakMap<DifficultyPerformance['strains'], number>();
+
+/** How much time the strain graph covers: the longest skill's sections. */
+function strainWidth(strains: DifficultyPerformance['strains']): number {
+  let width = strainWidths.get(strains);
+  if (width === undefined) {
+    let sections = 0;
+    for (const peaks of Object.values(strains.skills)) sections = Math.max(sections, peaks.length);
+    width = sections * strains.sectionMs;
+    strainWidths.set(strains, width);
+  }
+  return width;
+}
+
 function strainPositionAt(difficulty: DifficultyPerformance, time: number): number {
   const { strains } = difficulty;
-  let sections = 0;
-  for (const peaks of Object.values(strains.skills)) sections = Math.max(sections, peaks.length);
-  const width = sections * strains.sectionMs;
+  const width = strainWidth(strains);
   if (!(width > 0)) return 0;
   return Math.min(1, Math.max(0, (time - strains.startTime) / width));
 }
