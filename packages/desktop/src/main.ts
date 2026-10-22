@@ -7,11 +7,24 @@
 // validated `window.ord.invoke` channel.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BrowserWindow, app, dialog, ipcMain, protocol, session, shell } from 'electron';
+import {
+  BrowserWindow,
+  app,
+  dialog,
+  ipcMain,
+  net,
+  protocol,
+  safeStorage,
+  session,
+  shell,
+} from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
+import { OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
 import type { IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import {
+  ApiCache,
   DirectoryListings,
+  EncryptedFileCredentialStore,
   HelperClient,
   LocalSources,
   PerformanceService,
@@ -19,6 +32,8 @@ import {
   dataPaths,
   lazerCacheDir,
   nodeDetectHost,
+  OsuApiClient,
+  RateLimiter,
   openLibrary,
   performanceCacheFile,
   resolveCacheDir,
@@ -36,6 +51,7 @@ import {
 import { createDispatcher } from './dispatcher.ts';
 import { createHandlers } from './handlers.ts';
 import type { EmitEvent } from './handlers.ts';
+import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
 import { EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 
@@ -271,6 +287,19 @@ app
     performance.update();
     // Lists the cached indexes at once; the scans that update them go on in the background.
     void local.start().catch((error: unknown) => console.error('Reading osu! failed:', error));
+    // The osu! API, when the user has set it up. The keychain is ready only now.
+    const osuApi = new OsuApiClient({
+      credentials: new EncryptedFileCredentialStore({
+        file: path.join(app.getPath('userData'), 'osu-api-credentials.json'),
+        encryption: keychainEncryption(safeStorage, process.platform),
+      }),
+      cache: new ApiCache({ folder: path.join(cacheDir, 'osu-api') }),
+      limiter: new RateLimiter({ perMinute: OSU_API_REQUESTS_PER_MINUTE, maxWaitMs: 60_000 }),
+      // Chromium's network stack, so that the system's proxy settings apply.
+      fetch: (url, init) => net.fetch(url, init),
+      log: (message) => console.warn(message),
+    });
+    osuApi.onStatus((status) => sendEvent('osuApi.changed', status));
     const dispatch = createDispatcher(
       createHandlers({
         library,
@@ -291,6 +320,7 @@ app
         performance,
         ffmpeg,
         emit: emitEvent,
+        osuApi,
       }),
       (error) => console.error('IPC handler failed:', error),
     );

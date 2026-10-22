@@ -16,8 +16,9 @@ import type {
   PlayPerformanceRequest,
 } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { FfmpegService, LibraryService } from '@ord/server';
+import type { FfmpegService, LibraryService, OsuApiService } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
+import { createOsuApiHandlers } from './osu-api-handlers.ts';
 
 /** Sends an event to the app's page (if it is open); never throws. */
 export type EmitEvent = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => void;
@@ -50,6 +51,8 @@ export interface HandlerContext {
   /** The user's ffmpeg: where it is and which of its encoders work. */
   ffmpeg: FfmpegService;
   emit: EmitEvent;
+  /** The osu! API (`osuApi.*`). */
+  osuApi: OsuApiService;
 }
 
 export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
@@ -148,17 +151,6 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'exportWorker.writeFrames': notImplemented,
     'exportWorker.finish': notImplemented,
     'exportWorker.fail': notImplemented,
-    // The osu! API (OsuApiChannels).
-    'osuApi.status': notImplemented,
-    'osuApi.connect': notImplemented,
-    'osuApi.test': notImplemented,
-    'osuApi.disconnect': notImplemented,
-    'osuApi.beatmap': notImplemented,
-    'osuApi.leaderboard': notImplemented,
-    'osuApi.user': notImplemented,
-    'osuApi.userBest': notImplemented,
-    'osuApi.avatar': notImplemented,
-    'osuApi.scoreLink': notImplemented,
-    'osuApi.downloadReplay': notImplemented,
+    ...createOsuApiHandlers(context),
   };
 }

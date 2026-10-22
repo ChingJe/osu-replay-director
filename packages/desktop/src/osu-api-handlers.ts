@@ -1,0 +1,57 @@
+/**
+ * The `osuApi.*` channels: the API service answers most of them as they are; a pasted link is
+ * parsed and checked against the library, and a downloaded replay is imported into it.
+ */
+import { parseScoreLink } from '@ord/core';
+import type { OsuApiChannels, OsuScore } from '@ord/core';
+import { OrdError } from '@ord/server';
+import type { IpcHandlers } from './dispatcher.ts';
+import type { HandlerContext } from './handlers.ts';
+
+/** The name a downloaded replay is listed under, as if it had been a file. */
+export function downloadedReplayName(score: OsuScore): string {
+  return `score-${score.scoreId}.osr`;
+}
+
+export function createOsuApiHandlers(
+  context: Pick<HandlerContext, 'osuApi' | 'library' | 'emit'>,
+): Pick<IpcHandlers, keyof OsuApiChannels> {
+  const { osuApi, library } = context;
+  return {
+    'osuApi.status': () => osuApi.status(),
+    'osuApi.connect': (credentials) => osuApi.connect(credentials),
+    'osuApi.test': () => osuApi.test(),
+    'osuApi.disconnect': () => osuApi.disconnect(),
+    'osuApi.beatmap': ({ md5 }) => osuApi.beatmap(md5),
+    'osuApi.leaderboard': ({ beatmapId, mods, limit }) =>
+      osuApi.leaderboard(beatmapId, mods, limit),
+    'osuApi.user': (who) => osuApi.user(who),
+    'osuApi.userBest': ({ userId, limit }) => osuApi.userBest(userId, limit),
+    'osuApi.avatar': ({ userId }) => osuApi.avatar(userId),
+    'osuApi.scoreLink': async ({ link: text }) => {
+      const link = parseScoreLink(text);
+      if (link === null) throw new OrdError('BAD_REQUEST', 'This is not a link to an osu! score.');
+      const { score, beatmap } = await osuApi.score(link);
+      let libraryBeatmap: { setId: string; md5: string } | null = null;
+      if (beatmap.md5 !== null) {
+        const md5 = beatmap.md5;
+        const set = (await library.listBeatmapSets()).find((candidate) =>
+          candidate.difficulties.some((difficulty) => difficulty.md5 === md5),
+        );
+        if (set) libraryBeatmap = { setId: set.id, md5 };
+      }
+      return { link, score, beatmap, libraryBeatmap };
+    },
+    'osuApi.downloadReplay': async ({ score: link }) => {
+      const bytes = await osuApi.downloadReplay(link);
+      // Already asked for by the download (and cached): no further request.
+      const { score } = await osuApi.score(link);
+      const result = await library.importDownloadedReplay(bytes, {
+        fileName: downloadedReplayName(score),
+        apiScoreId: score.scoreId,
+      });
+      if (result.ok) context.emit('library.changed', { kinds: ['replays'] });
+      return result;
+    },
+  };
+}

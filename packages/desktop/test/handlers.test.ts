@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FfmpegInfo, ImportResult, IpcEventName, IpcEvents } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { FfmpegService, LibraryService } from '@ord/server';
+import type { FfmpegService, LibraryService, OsuApiService } from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
 import {
   IMPORT_DIALOG_OPTIONS,
@@ -73,6 +73,7 @@ function setup(results: ImportResult[] = []) {
     emit: <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => {
       events.push([event, payload]);
     },
+    osuApi: {} as OsuApiService,
   };
   return { handlers: createHandlers(context), context, library, performance, events };
 }

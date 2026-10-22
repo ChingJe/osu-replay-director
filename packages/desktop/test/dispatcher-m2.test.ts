@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FfmpegInfo, IpcChannel, IpcEventName, IpcEvents } from '@ord/core';
-import type { FfmpegService, LibraryService } from '@ord/server';
+import { OrdError } from '@ord/server';
+import type { FfmpegService, LibraryService, OsuApiService } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
 import type { PerformanceRequests } from '../src/handlers.ts';
@@ -170,8 +171,24 @@ function setup() {
     pickFolder: async () => null,
     ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
+    osuApi: notConfiguredApi,
   };
   return createDispatcher(createHandlers(context));
+}
+
+/** An osu! API that is not set up: every call reaches it and fails as it would. */
+const notConfiguredApi = new Proxy({} as OsuApiService, {
+  get: () => async () => {
+    throw new OrdError('API_NOT_CONFIGURED', 'Not set up.');
+  },
+});
+
+/** What a valid request of `channel` answers with the services above. */
+function expectedAnswer(channel: string) {
+  if (channel in ANSWERS) return { ok: true, value: ANSWERS[channel] };
+  return channel.startsWith('osuApi.')
+    ? { ok: false, error: { code: 'API_NOT_CONFIGURED', message: 'Not set up.' } }
+    : { ok: false, error: { code: 'INTERNAL', message: 'Not implemented yet.' } };
 }
 
 describe('milestone 2 channels', () => {
@@ -180,11 +197,7 @@ describe('milestone 2 channels', () => {
     for (const [channel, requests] of Object.entries(VALID)) {
       for (const request of requests) {
         expect(isValidRequest(channel as IpcChannel, request), channel).toBe(true);
-        expect(await dispatch(channel, request), channel).toEqual(
-          channel in ANSWERS
-            ? { ok: true, value: ANSWERS[channel] }
-            : { ok: false, error: { code: 'INTERNAL', message: 'Not implemented yet.' } },
-        );
+        expect(await dispatch(channel, request), channel).toEqual(expectedAnswer(channel));
       }
     }
   });
