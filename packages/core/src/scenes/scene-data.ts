@@ -11,7 +11,7 @@
  */
 
 import type { ReplayRank } from '../api.ts';
-import type { OsuBeatmap, OsuScore, OsuUser } from '../api-osu.ts';
+import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
 import type { FailureStyle, SceneKind } from '../export/program.ts';
 import type { AppliedMod } from '../mods.ts';
@@ -161,9 +161,199 @@ export type SceneField = (typeof SCENE_FIELDS)[number];
  * field's data is missing.
  */
 export function sceneText(data: SceneData, field: SceneField): string | null {
-  void data;
-  void field;
-  throw new Error('not implemented');
+  const { player, beatmap, play, online } = data;
+  const user = player.online;
+  const website = beatmap.online;
+  switch (field) {
+    case 'player.name':
+      return player.name;
+    case 'player.playedAt':
+      return player.playedAt === null ? null : formatDate(player.playedAt);
+    case 'player.country':
+      return user?.countryCode ?? null;
+    case 'player.globalRank':
+      return formatRank(user?.globalRank ?? null);
+    case 'player.countryRank':
+      return formatRank(user?.countryRank ?? null);
+    case 'player.pp':
+      return user ? formatPp(user.pp) : null;
+    case 'player.accuracy':
+      return user ? formatAccuracy(user.accuracy) : null;
+    case 'player.playCount':
+      return user ? formatCount(user.playCount) : null;
+    case 'player.playTime':
+      return user ? `${formatCount(Math.floor(user.playTimeSeconds / 3600))} h` : null;
+    case 'player.level':
+      return user ? formatCount(Math.floor(user.level)) : null;
+    case 'player.badges':
+      return user ? formatCount(user.badges) : null;
+    case 'beatmap.title':
+      return beatmap.title;
+    case 'beatmap.artist':
+      return beatmap.artist;
+    case 'beatmap.version':
+      return beatmap.version;
+    case 'beatmap.creator':
+      return beatmap.creator;
+    case 'beatmap.stars':
+      return beatmap.stars === null ? null : beatmap.stars.toFixed(2);
+    case 'beatmap.bpm':
+      return formatBpm(beatmap.bpm);
+    case 'beatmap.length':
+      return formatDuration(beatmap.lengthMs);
+    case 'beatmap.maxCombo':
+      return beatmap.maxCombo === null ? null : formatCombo(beatmap.maxCombo);
+    case 'beatmap.cs':
+      return formatDifficulty(beatmap.cs);
+    case 'beatmap.ar':
+      return formatDifficulty(beatmap.ar);
+    case 'beatmap.od':
+      return formatDifficulty(beatmap.od);
+    case 'beatmap.hp':
+      return formatDifficulty(beatmap.hp);
+    case 'beatmap.arMs':
+      return `${formatCount(beatmap.arMs)} ms`;
+    case 'beatmap.odMs':
+      return `±${formatCount(beatmap.odMs)} ms`;
+    case 'beatmap.csPx':
+      return `${formatCount(beatmap.csPx)} px`;
+    case 'beatmap.favourites':
+      return website ? formatCount(website.favouriteCount) : null;
+    case 'beatmap.playCount':
+      return website ? formatCount(website.playCount) : null;
+    case 'beatmap.passRate':
+      return website && website.playCount > 0
+        ? formatPercent(website.passCount / website.playCount)
+        : null;
+    case 'beatmap.rankedDate':
+      return website?.rankedDate == null ? null : formatDate(website.rankedDate);
+    case 'beatmap.status':
+      return website ? RANK_STATUS_NAMES[website.status] : null;
+    case 'play.score':
+      return formatCount(play.score);
+    case 'play.accuracy':
+      return formatAccuracy(play.accuracy);
+    case 'play.maxCombo':
+      return formatCombo(play.maxCombo);
+    case 'play.grade':
+      return gradeLetter(play.grade);
+    case 'play.mods':
+      return modAcronyms(play.mods).join(' ');
+    case 'play.pp':
+      return play.pp === null ? null : formatPp(play.pp);
+    case 'play.fcPp':
+      return play.fcPp === null ? null : formatPp(play.fcPp);
+    case 'play.ssPp':
+      return play.ssPp === null ? null : formatPp(play.ssPp);
+    case 'play.count300':
+      return formatCount(play.counts.count300);
+    case 'play.count100':
+      return formatCount(play.counts.count100);
+    case 'play.count50':
+      return formatCount(play.counts.count50);
+    case 'play.countMiss':
+      return formatCount(play.counts.countMiss);
+    case 'play.failedAt':
+      return play.failed ? formatDuration(play.failed.atMs) : null;
+    case 'play.failedFraction':
+      return play.failed ? `${Math.floor(clampUnit(play.failed.fraction) * 100)}%` : null;
+    case 'play.calculator':
+      return play.calculator;
+    case 'online.leaderboardRank':
+      return formatRank(online?.leaderboardRank ?? null);
+    case 'online.totalPp':
+      return online?.totalPpBefore == null || online.totalPpAfter == null
+        ? null
+        : `${formatCount(online.totalPpBefore)} → ${formatPp(online.totalPpAfter)}`;
+  }
+}
+
+const RANK_STATUS_NAMES: Readonly<Record<OsuRankStatus, string>> = {
+  graveyard: 'Graveyard',
+  wip: 'WIP',
+  pending: 'Pending',
+  ranked: 'Ranked',
+  approved: 'Approved',
+  qualified: 'Qualified',
+  loved: 'Loved',
+};
+
+function clampUnit(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+/** A whole number with thousands separators: `1,284` (rounded; `-0` is `0`). */
+function formatCount(value: number): string {
+  const rounded = Math.round(value);
+  const digits = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return rounded < 0 ? `-${digits}` : digits;
+}
+
+function formatPp(pp: number): string {
+  return `${formatCount(pp)}pp`;
+}
+
+function formatCombo(combo: number): string {
+  return `${formatCount(combo)}x`;
+}
+
+function formatRank(rank: number | null): string | null {
+  return rank === null ? null : `#${formatCount(rank)}`;
+}
+
+/**
+ * A 0–1 accuracy as a percentage with two decimals, rounded down as osu! shows it (99.999 % is
+ * not 100.00 %); the small allowance keeps values like 0.29 (28.999... after scaling) at 29.00.
+ */
+function formatAccuracy(accuracy: number): string {
+  const hundredths = Math.floor(clampUnit(accuracy) * 10_000 + 1e-7);
+  return `${(hundredths / 100).toFixed(2)}%`;
+}
+
+/** A 0–1 ratio as a percentage with two decimals, rounded. */
+function formatPercent(ratio: number): string {
+  return `${(clampUnit(ratio) * 100).toFixed(2)}%`;
+}
+
+/** `m:ss` of a duration in ms (whole seconds, rounded down). */
+function formatDuration(ms: number): string {
+  const seconds = Math.floor(Math.max(0, ms) / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** `YYYY-MM-DD` of a timestamp, in local time (as the library lists plays). */
+function formatDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** A difficulty value with up to two decimals and at least one: `4.0`, `9.5`, `10.33`. */
+function formatDifficulty(value: number): string {
+  const text = (Math.round(value * 100) / 100).toFixed(2);
+  return text.endsWith('0') ? text.slice(0, -1) : text;
+}
+
+function formatBpm(bpm: SceneData['beatmap']['bpm']): string {
+  const min = Math.round(bpm.min);
+  const max = Math.round(bpm.max);
+  return min === max ? String(Math.round(bpm.main)) : `${min}–${max}`;
+}
+
+/** The letter shown for a grade: SS for X and XH, S for SH (the silver ones keep their letter). */
+function gradeLetter(grade: ReplayRank): string {
+  if (grade === 'X' || grade === 'XH') return 'SS';
+  if (grade === 'SH') return 'S';
+  return grade;
+}
+
+/**
+ * The acronyms shown for a play's mods: Classic (`CL`), which only marks a stable replay, left
+ * out; `NM` when nothing else is left.
+ */
+function modAcronyms(mods: readonly AppliedMod[]): string[] {
+  const acronyms = mods.map((mod) => mod.acronym.toUpperCase()).filter((a) => a !== 'CL');
+  return acronyms.length > 0 ? acronyms : ['NM'];
 }
 
 // ---------------------------------------------------------------------------
