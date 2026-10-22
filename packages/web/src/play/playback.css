@@ -1,0 +1,107 @@
+/* The playback screen. */
+
+/* Top bar, the picture, and the control bar below it: the bars never cover
+   the HUD, which is drawn at the edges of the picture. The natural cursor's
+   options panel, when open, takes a column at the right beside them. */
+.playback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  background: var(--color-bg);
+}
+
+.playback-top {
+  grid-column: 1 / -1;
+}
+
+.playback-view,
+.playback-bottom {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.playback-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface-1);
+  border-bottom: 1px solid var(--color-border-subtle);
+  min-width: 0;
+}
+
+.playback-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playback-title span {
+  color: var(--color-text-2);
+}
+
+/* The output frame is shown as large as fits, centred; the bars around it
+   (letterbox or pillarbox) are the page background, not part of the picture. */
+.playback-view {
+  position: relative;
+  min-height: 0;
+  background: var(--color-bg);
+}
+
+.playback-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.playback-stage canvas {
+  display: block;
+}
+
+.playback-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-2);
+}
+
+.playback-status[hidden] {
+  display: none;
+}
+
+.player-ctl {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.player-ctl .controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  min-width: 0;
+}
+
+.player-ctl .time {
+  margin: 0 var(--space-2);
+}
+
+.timeline__track:focus-visible {
+  outline-offset: 2px;
+}
+
+.playback-notice {
+  flex: none;
+}
+
+.playback-top .select,
+.playback-top [data-player='auto-options'] {
+  flex: none;
+}

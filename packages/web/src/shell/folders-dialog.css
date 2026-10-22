@@ -1,0 +1,118 @@
+/* The osu! folders dialog. */
+
+.folder-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+  color: var(--color-text);
+}
+
+.folder-row b {
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.folder-row__path {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-row__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: 24px;
+  margin: var(--space-1) 0 var(--space-2) 100px;
+  font-size: var(--text-sm);
+  color: var(--color-text-3);
+}
+
+.folder-row__status.is-ok {
+  color: var(--color-success);
+}
+
+.folder-row__status .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.folder-row__status .btn {
+  margin-left: var(--space-1);
+}
+
+.folder-note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-2);
+}
+
+.library.is-over .library-list {
+  outline: 1px dashed var(--color-accent);
+  outline-offset: -8px;
+  background: var(--color-accent-soft);
+}
+
+.library-list {
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
+}
+
+.library-list .empty {
+  margin: var(--space-8) auto;
+  max-width: 560px;
+}
+
+.library-set {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.library-set__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1-5);
+}
+
+.library-set__title {
+  font-weight: var(--weight-semibold);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-set .row {
+  padding-left: var(--space-6);
+  cursor: pointer;
+}
+
+.library-footer {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-1-5) var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--text-sm);
+  background: var(--color-surface-1);
+  min-width: 0;
+}
+
+.library-footer .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
