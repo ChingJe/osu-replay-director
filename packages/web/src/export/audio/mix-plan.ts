@@ -18,7 +18,7 @@
  * - **crossfade**: both sides play, equal-power crossfaded over the transition.
  * - Through a fade or a crossfade, a side whose play time would go before the play's start or
  *   after its end (the fail of a failed play) holds its picture still there; its music and
- *   sounds stop there, with no fade of their own.
+ *   sounds stop there, with a 10 ms fade.
  * - **fastForward**: the music and hit sounds are silent; a soft whoosh (synthesised filtered
  *   noise, no sample file) plays over the transition at -18 dBFS.
  * - **card**: silence, with the music of the next segment fading in over its last 500 ms.
@@ -241,10 +241,14 @@ function tailEdge(clip: GameplayClip, next: ProgramClip | undefined, sources: Mi
   return { length: 0, curve: rampDown(end - fade, end), sounds: false, withPicture: false };
 }
 
+/** Where an edge is cut short at the play's extent, the music fades over this much, ms. */
+const PLAY_EDGE_FADE_MS = 10;
+
 /**
  * `edge` limited to the play's extent: the picture of a fade or a crossfade stops at the play's
  * start and end (beatmap time) and holds still beyond them, so the music stops there too. The
- * edge is shortened; its curve is left as it is.
+ * edge is shortened, and its curve gets a short fade ({@link PLAY_EDGE_FADE_MS}) at the new end
+ * so that the music, caught at part of its gain, does not click.
  */
 function withinPlay(
   edge: Edge,
@@ -255,7 +259,19 @@ function withinPlay(
 ): Edge {
   if (!edge.withPicture) return edge;
   const room = side === 'lead' ? (clip.from - play.start) / rate : (play.end - clip.to) / rate;
-  return edge.length <= room ? edge : { ...edge, length: Math.max(0, room) };
+  if (edge.length <= room) return edge;
+  const length = Math.max(0, room);
+  const curve =
+    side === 'lead'
+      ? minCurve(edge.curve, rampUp(clip.start - length, clip.start - length + PLAY_EDGE_FADE_MS))
+      : minCurve(
+          edge.curve,
+          rampDown(
+            clip.start + clip.duration + length - PLAY_EDGE_FADE_MS,
+            clip.start + clip.duration + length,
+          ),
+        );
+  return { ...edge, length, curve };
 }
 
 /** The music cue, the hit sounds and the loops of one gameplay clip. */

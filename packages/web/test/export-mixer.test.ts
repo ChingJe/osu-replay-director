@@ -390,6 +390,60 @@ describe('mix of a cut', () => {
   });
 });
 
+describe('mix of a fade at the end of the play', () => {
+  /** A fade after a side that ends 100 ms before the play does (its fail). */
+  function clampedPlan(): MixPlan {
+    const line = sequence(
+      [
+        { kind: 'gameplay', duration: 2000, from: 0, to: 2000, segment: 0 },
+        {
+          kind: 'transition',
+          transition: 'fade',
+          duration: 600,
+          from: 2000,
+          to: 6000,
+          settings: { ...DEFAULT_TRANSITION, kind: 'fade' },
+        },
+        { kind: 'gameplay', duration: 2000, from: 6000, to: 8000, segment: 1 },
+      ],
+      1,
+    );
+    return planMix({
+      timeline: { ...line, play: { ...line.play, end: 2100 } },
+      sounds: [],
+      loops: [],
+      samplesOf: () => [],
+      speed: { rate: 1, pitch: 1 },
+      previewTime: -1,
+      songLengthMs: 40_000,
+      intro: { music: 'none' },
+      outro: { music: 'none' },
+      failSound: null,
+      musicVolume: 100,
+      effectsVolume: 100,
+      fadeInMs: 0,
+      fadeOutMs: 0,
+    });
+  }
+
+  it('fades the music out to silence where the picture holds, without a click', async () => {
+    const plan = clampedPlan();
+    const pcm = await mix(plan, { music: song(40, OUT, 1000), samples: new Map() });
+    const left = pcm.channels[0]!;
+    // Two thirds of the way down the fade, the music still sounds.
+    expect(peak(left, 2070, 2085)).toBeGreaterThan(0.3);
+    // Then it falls to about 0 at the stop and is silent until the next side starts.
+    expect(peak(left, 2099.95, 2100)).toBeLessThan(0.003);
+    expect(peak(left, 2100, 2300)).toBe(0);
+
+    const whole = new MixRenderer(plan, { music: song(40, OUT, 1000), samples: new Map() });
+    const renderer = new MixRenderer(plan, { music: song(40, OUT, 1000), samples: new Map() });
+    const parts: Float32Array[] = [];
+    while (renderer.position < renderer.length) parts.push(renderer.render(997)[0]);
+    expect(sameBits(concat(parts), whole.render(Number.MAX_SAFE_INTEGER)[0])).toBe(true);
+  });
+});
+
 describe('the music of a mix', () => {
   const cases = [
     { name: 'at rate 1', speed: { rate: 1, pitch: 1 }, hz: 440 },

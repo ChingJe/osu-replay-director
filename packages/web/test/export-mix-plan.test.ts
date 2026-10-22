@@ -258,8 +258,11 @@ describe('planMix through a fade at the ends of the play', () => {
     const plan = faded({ end: 5100 });
     const first = plan.music[0]!;
     expect(first.at + first.duration).toBe(5100);
-    // The fade itself is left as it is.
-    expect(gainAt(first.gain, 5100)).toBeCloseTo(2 / 3, 9);
+    // The fade is left as it is up to a 10 ms fade out at the stop.
+    expect(gainAt(first.gain, 5050)).toBeCloseTo(5 / 6, 9);
+    expect(gainAt(first.gain, 5090)).toBeCloseTo(0.7, 9);
+    expect(gainAt(first.gain, 5095)).toBeCloseTo(0.5, 9);
+    expect(gainAt(first.gain, 5100)).toBe(0);
     expect(musicAt(plan, 5200)).toEqual([]);
     expect(hitsIn(plan, 5000, 5300).map((hit) => hit.at)).toEqual([5000]);
   });
@@ -271,7 +274,10 @@ describe('planMix through a fade at the ends of the play', () => {
     expect(second.at).toBe(5500);
     expect(second.from).toBe(19_900);
     expect(second.at + second.duration).toBeCloseTo(5600 + 5000, 9);
-    expect(gainAt(second.gain, 5500)).toBeCloseTo(2 / 3, 9);
+    // A 10 ms fade in from the start, then the fade as it is.
+    expect(gainAt(second.gain, 5500)).toBe(0);
+    expect(gainAt(second.gain, 5510)).toBeCloseTo(210 / 300, 9);
+    expect(gainAt(second.gain, 5550)).toBeCloseTo(250 / 300, 9);
     expect(hitsIn(plan, 5300, 5600).map((hit) => Math.round(hit.at))).toEqual([5500]);
   });
 });
