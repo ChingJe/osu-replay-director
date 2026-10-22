@@ -1,7 +1,7 @@
 // End-to-end check of the player's top bar and window: Auto's mods and speed
-// (set in the stored prefs, as the library's Auto tab will) play every object
-// a 300 and show in the top bar; the skin menu reloads the playback with
-// another skin where it was, and the library remembers the choice; F turns
+// (chosen in the library's Auto tab) play every object a 300 and show in the
+// top bar; the skin menu reloads the playback with another skin where it was,
+// and the next playback starts with it; F turns
 // fullscreen on and Esc leaves it without leaving the player.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -47,6 +47,7 @@ beforeAll(async () => {
   await answerImportDialog(launched.app, [archive]);
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
 });
 
@@ -56,16 +57,16 @@ afterAll(async () => {
 
 describe("the player's top bar and window", () => {
   it('plays Auto with its mods and speed, every object a 300, and shows them', async () => {
-    await page.evaluate(() => {
-      const prefs = JSON.parse(localStorage.getItem('ord.prefs') ?? '{}');
-      prefs.auto = {
-        ...prefs.auto,
-        mods: [{ acronym: 'HR' }, { acronym: 'DT', settings: { speed_change: 1.25 } }],
-      };
-      localStorage.setItem('ord.prefs', JSON.stringify(prefs));
+    await page.click('[data-subtab="auto"]');
+    await page.click('[data-auto-mod="HR"]');
+    await page.click('[data-auto-mod="DT"]');
+    // Dragging the slider: input while it moves, change when it is let go.
+    await page.$eval('[data-field="auto-speed"]', (input) => {
+      (input as HTMLInputElement).value = '1.25';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await page.reload();
-    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    expect(await page.inputValue('[data-field="auto-speed"]')).toBe('1.25');
     await playAuto();
     expect(await page.textContent('[data-player="auto-mods"]')).toBe('+HRDT 1.25×');
     await waitForPlayback(page, (state) => state.playing);

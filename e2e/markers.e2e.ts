@@ -44,12 +44,14 @@ const FAIL_TEXT = osuFile({
 async function playReplayOf(title: string): Promise<void> {
   if (await page.$('.playback')) {
     await page.keyboard.press('Escape');
-    await page.waitForSelector('#beatmap-sets[data-state="ready"] [data-replay]');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   }
-  await page
-    .locator('.library-set', { hasText: title })
-    .locator('[data-action="play-replay"]')
-    .click();
+  await page.locator('.library-set', { hasText: title }).click();
+  await page.waitForFunction(
+    (text) => document.querySelector('#detail')?.textContent?.includes(text),
+    title,
+  );
+  await page.click('#detail [data-replay] [data-action="play-replay"]');
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
 }
 
@@ -97,7 +99,8 @@ beforeAll(async () => {
   await answerImportDialog(launched.app, [set, replay, failSet, failReplay]);
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await page.click('#import-button');
-  await page.waitForSelector('#beatmap-sets[data-count="2"] [data-replay]');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="2"]');
 });
 
 afterAll(async () => {
