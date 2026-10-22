@@ -1,11 +1,10 @@
 /**
  * What every Auto style writes into: the inputs it generates, each with the
- * keys that order inputs at equal times, and the settings the styles share.
+ * keys that order inputs at equal times.
  */
 
 import type { GameInput } from '../game/types.ts';
 import type { Point } from '../math.ts';
-import type { ProcessedBeatmap } from '../objects/types.ts';
 
 /** An input with its sort keys. */
 export interface Keyed {
@@ -36,14 +35,4 @@ export class Output {
   sorted(): GameInput[] {
     return this.entries.sort(byTime).map((entry) => entry.input);
   }
-}
-
-/** What a style plays with. */
-export interface StyleContext {
-  readonly beatmap: ProcessedBeatmap;
-  readonly interval: number;
-  readonly travel: boolean;
-  readonly output: Output;
-  /** Beatmap milliseconds per real millisecond (DT). */
-  readonly clockRate: number;
 }

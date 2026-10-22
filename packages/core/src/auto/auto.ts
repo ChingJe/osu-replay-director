@@ -57,7 +57,7 @@ import { playDirect } from './direct.ts';
 import { clearBeforeLateHeads, spinnerFrameInterval, thinSpinnerMoves } from './frame-fixups.ts';
 import { playNatural } from './natural-run.ts';
 import { Output } from './output.ts';
-import type { StyleContext } from './output.ts';
+import type { StyleContext } from './style-context.ts';
 
 export interface AutoOptions {
   /**

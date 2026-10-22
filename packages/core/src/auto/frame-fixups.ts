@@ -11,7 +11,8 @@ import type { InputSource } from '../types.ts';
 import type { AutoCursorStyle } from './auto-cursor.ts';
 import { NATURAL_FRAME } from './natural/cursor.ts';
 import { byTime } from './output.ts';
-import type { Keyed, StyleContext } from './output.ts';
+import type { Keyed } from './output.ts';
+import type { StyleContext } from './style-context.ts';
 
 /**
  * Least time (ms) between Auto's cursor samples during a spinner. Stable

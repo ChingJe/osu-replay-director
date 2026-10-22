@@ -1,6 +1,7 @@
 /**
  * How Auto's cursor moves and presses its keys: the options and their
- * normalisation. The styles themselves are played in `auto.ts`.
+ * normalisation. The styles themselves are played in `direct.ts` (`'lazer'`,
+ * `'dancer'`) and `natural-run.ts` (`'natural'`), from `auto.ts`.
  */
 
 import { NATURAL_TUNING_DEFAULTS, normalizeNaturalTuning } from './natural/tuning.ts';

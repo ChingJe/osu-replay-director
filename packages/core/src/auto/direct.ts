@@ -19,7 +19,7 @@ import type { HitObject, Slider } from '../objects/types.ts';
 import { SPINNER_MAX_SPEED } from '../rules/stable/spinner-model.ts';
 import type { Vec2 } from '../types.ts';
 import { spinnerFrameInterval } from './frame-fixups.ts';
-import type { StyleContext } from './output.ts';
+import type { StyleContext } from './style-context.ts';
 
 /** How long Auto keeps a key down on a circle. */
 export const AUTO_CIRCLE_HOLD = 50;

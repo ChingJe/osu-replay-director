@@ -19,7 +19,7 @@ import { playObject, straightTravel } from './direct.ts';
 import { AUTO_SPINNER_FRAME_INTERVAL } from './frame-fixups.ts';
 import { naturalPath } from './natural/cursor.ts';
 import type { NaturalObject, NaturalRun } from './natural/cursor.ts';
-import type { StyleContext } from './output.ts';
+import type { StyleContext } from './style-context.ts';
 
 /**
  * Style `'natural'`; the path and presses come from `naturalPath`
