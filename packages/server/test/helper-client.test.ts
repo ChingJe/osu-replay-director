@@ -435,3 +435,19 @@ describe('HelperClient', () => {
     });
   });
 });
+
+describe('pp methods', () => {
+  it('have their shapes fixed but fail as not implemented yet', async () => {
+    const client = new HelperClient({ executable: null, cacheDir: '/cache' });
+    const beatmap = { path: '/songs/a.osu', mods: [] };
+    for (const call of [
+      () => client.ppInfo(),
+      () => client.ppStars({ beatmaps: [beatmap] }),
+      () => client.ppScores({ scores: [] }),
+      () => client.ppDifficulty(beatmap),
+      () => client.ppPlay({ ...beatmap, snapshots: [] }),
+    ]) {
+      await expect(call()).rejects.toMatchObject({ name: 'HelperError', code: 'UNAVAILABLE' });
+    }
+  });
+});

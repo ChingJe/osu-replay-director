@@ -129,6 +129,11 @@ async function settled(promise: Promise<void>, ms: number): Promise<void> {
   clearTimeout(timer);
 }
 
+/** The answer of a method whose shape is fixed but which the helper does not implement yet. */
+async function notImplemented(method: string): Promise<never> {
+  throw new HelperError('UNAVAILABLE', `${method} is not implemented yet.`);
+}
+
 export class HelperClient {
   readonly #options: HelperClientOptions;
   readonly #log: (message: string) => void;
@@ -178,6 +183,43 @@ export class HelperClient {
       timeoutMs:
         options.timeoutMs ?? this.#options.readIndexTimeoutMs ?? DEFAULT_READ_INDEX_TIMEOUT_MS,
     });
+  }
+
+  /** The calculator's version (see `pp.info`). Not implemented yet: always fails with UNAVAILABLE. */
+  ppInfo(_options: HelperRequestOptions = {}): Promise<HelperMethods['pp.info']['result']> {
+    return notImplemented('pp.info');
+  }
+
+  /** Star ratings of many difficulties (see `pp.stars`). Not implemented yet: always fails with UNAVAILABLE. */
+  ppStars(
+    _params: HelperMethods['pp.stars']['params'],
+    _options: HelperRequestOptions = {},
+  ): Promise<HelperMethods['pp.stars']['result']> {
+    return notImplemented('pp.stars');
+  }
+
+  /** pp of many finished plays (see `pp.scores`). Not implemented yet: always fails with UNAVAILABLE. */
+  ppScores(
+    _params: HelperMethods['pp.scores']['params'],
+    _options: HelperRequestOptions = {},
+  ): Promise<HelperMethods['pp.scores']['result']> {
+    return notImplemented('pp.scores');
+  }
+
+  /** One difficulty under some mods (see `pp.difficulty`). Not implemented yet: always fails with UNAVAILABLE. */
+  ppDifficulty(
+    _params: HelperMethods['pp.difficulty']['params'],
+    _options: HelperRequestOptions = {},
+  ): Promise<HelperMethods['pp.difficulty']['result']> {
+    return notImplemented('pp.difficulty');
+  }
+
+  /** pp over time of one play (see `pp.play`). Not implemented yet: always fails with UNAVAILABLE. */
+  ppPlay(
+    _params: HelperMethods['pp.play']['params'],
+    _options: HelperRequestOptions = {},
+  ): Promise<HelperMethods['pp.play']['result']> {
+    return notImplemented('pp.play');
   }
 
   /** Sends a request, starting the helper first when needed. */

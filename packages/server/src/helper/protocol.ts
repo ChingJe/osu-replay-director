@@ -8,6 +8,13 @@
  * are handled one at a time in the order they arrive. Standard error carries diagnostics only.
  */
 
+import type {
+  AppliedMod,
+  DifficultyPerformance,
+  PlayPerformance,
+  ScoreSnapshot,
+  ScoreStatistics,
+} from '@ord/core';
 import { isRecord } from '../json-guards.ts';
 
 /** Raised whenever the shape of an existing method changes; new methods may be added freely. */
@@ -25,6 +32,8 @@ export type HelperErrorCode =
   | 'REALM_SCHEMA_UNSUPPORTED'
   /** Any other failure to open or read the database (for example an inconsistent copy). */
   | 'REALM_OPEN_FAILED'
+  /** A `.osu` file the request names cannot be parsed, or has no osu!standard hit objects. */
+  | 'INVALID_BEATMAP'
   | 'INTERNAL';
 
 const HELPER_ERROR_CODES: ReadonlySet<string> = new Set<HelperErrorCode>([
@@ -34,6 +43,7 @@ const HELPER_ERROR_CODES: ReadonlySet<string> = new Set<HelperErrorCode>([
   'REALM_FORMAT_NEWER',
   'REALM_SCHEMA_UNSUPPORTED',
   'REALM_OPEN_FAILED',
+  'INVALID_BEATMAP',
   'INTERNAL',
 ]);
 
@@ -81,7 +91,61 @@ export interface HelperMethods {
     };
   };
   'helper.shutdown': { params: Record<string, never>; result: Record<string, never> };
+  /**
+   * The versions of osu!'s packages the helper computes with. Star ratings and pp are cached
+   * under `calculatorVersion`; a different one makes every cached value stale.
+   */
+  'pp.info': { params: Record<string, never>; result: { calculatorVersion: string } };
+  /**
+   * Star ratings of many difficulties, in one request: one result per item, in the same order.
+   * A failing item does not fail the others. Reports progress (`phase: 'stars'`, units: items).
+   */
+  'pp.stars': {
+    params: { beatmaps: PpBeatmap[] };
+    result: {
+      calculatorVersion: string;
+      results: PpItemResult<{ starRating: number; maxCombo: number }>[];
+    };
+  };
+  /**
+   * pp of many finished plays, from their final judgement counts: one result per item, in the
+   * same order. Reports progress (`phase: 'scores'`, units: items).
+   */
+  'pp.scores': {
+    params: { scores: PpScore[] };
+    result: {
+      calculatorVersion: string;
+      results: PpItemResult<{ starRating: number; pp: number }>[];
+    };
+  };
+  /** The star rating, SS pp, strain graph and build-up of one difficulty under some mods. */
+  'pp.difficulty': { params: PpBeatmap; result: DifficultyPerformance };
+  /**
+   * pp over time of one play given as snapshots (in increasing time order), against the
+   * beatmap cut after each snapshot's `objects`; final, FC and SS pp as in `PlayPerformance`.
+   */
+  'pp.play': { params: PpBeatmap & { snapshots: ScoreSnapshot[] }; result: PlayPerformance };
 }
+
+/**
+ * A `.osu` file and the mods to compute it under. `path` is absolute; the helper only reads it
+ * (it may lie in an osu! folder, outside the cache folder). `mods` are lazer's `APIMod`s as JSON
+ * (`{ acronym, settings? }`, settings under lazer's names such as `speed_change`); a stable
+ * replay's include `CL` (Classic).
+ */
+export interface PpBeatmap {
+  path: string;
+  mods: AppliedMod[];
+}
+
+/** A finished play for `pp.scores`. */
+export interface PpScore extends PpBeatmap {
+  statistics: ScoreStatistics;
+  maxCombo: number;
+}
+
+/** One item's outcome in a batch: its values, or why it failed (`NOT_FOUND`, `INVALID_BEATMAP`, `INTERNAL`). */
+export type PpItemResult<T> = ({ ok: true } & T) | { ok: false; error: HelperErrorBody };
 
 export type HelperMethod = keyof HelperMethods;
 
