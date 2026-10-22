@@ -273,6 +273,15 @@ export function beatmapBpm(timingPoints: readonly TimingPoint[]): TimedValue[] {
  * tails counted as the rules and mods judge them, a stable replay's `CL` included) and, for a
  * stable replay, the ScoreV1 total so far. `events` are every event of one run of the whole play
  * (`recordPlay(...).events`), in order.
+ *
+ * On a failed stable play the snapshots go on through the fail animation: the objects that
+ * come due during it are judged as misses by the engine and counted, as the `.osr` header of
+ * such a play counts them.
+ *
+ * `objects` counts judgement events, not positions in the beatmap: it is how many objects have
+ * been judged so far. On a map whose objects overlap in time (a "2B" map) a later object can be
+ * judged before an earlier one, so the objects judged need not be the first `objects` of the
+ * beatmap's order.
  */
 export function scoreSnapshots(
   events: readonly GameEvent[],

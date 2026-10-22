@@ -355,13 +355,18 @@ function frame(time: number, keys: readonly InputSource[] = [], x = 100, y = 100
 }
 
 /** One run of the whole play, as the player makes it, and its snapshots. */
-function play(client: RulesClient, mods: AppliedMod[], frames?: readonly GameFrame[]) {
+function play(
+  client: RulesClient,
+  mods: AppliedMod[],
+  frames?: readonly GameFrame[],
+  map: MapOptions = MAP,
+) {
   const rules = createRules({ client, mods });
-  const beatmap = makeMap(MAP, rules.mods);
+  const beatmap = makeMap(map, rules.mods);
   const played = frames ?? framesFromInputs(generateAutoInputs(beatmap));
   const game = createGame(beatmap, { rules, cursor: played[0]?.position ?? { x: 100, y: 100 } });
   const { events } = recordPlay(game, framesWithUpdates(played, game.rules.updates));
-  return { game, snapshots: scoreSnapshots(events, beatmap, client, rules.mods) };
+  return { game, events, snapshots: scoreSnapshots(events, beatmap, client, rules.mods) };
 }
 
 const NONE = {
@@ -479,6 +484,84 @@ describe('scoreSnapshots', () => {
       miss: 1,
       largeTickMiss: 1,
     });
+  });
+
+  // A slider that goes back once: a tick on each way (at 500 ms from each end) and a repeat.
+  const REPEAT: MapOptions = { hitObjects: ['100,100,1000,2,0,L|300:100,2,200'] };
+
+  it('counts a repeat as a large tick, as both clients do', () => {
+    const stable = play('stable', applied('CL'), undefined, REPEAT).snapshots;
+    expect(stable).toHaveLength(1);
+    expect(stable[0]).toMatchObject({
+      objects: 1,
+      maxCombo: 5,
+      statistics: { ...NONE, great: 1, largeTickHit: 4, smallTickHit: 1 },
+    });
+    const lazer = play('lazer', [], undefined, REPEAT).snapshots;
+    expect(lazer[0]!.statistics).toEqual({
+      ...NONE,
+      great: 1,
+      largeTickHit: 3,
+      sliderTailHit: 1,
+    });
+  });
+
+  it("adds a spinner's spins to the ScoreV1 total", () => {
+    const { game, snapshots } = play('stable', applied('CL'), undefined, {
+      hitObjects: ['256,192,1000,12,0,4000'],
+    });
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0]!.statistics).toEqual({ ...NONE, great: 1 });
+    // A 300 alone is worth 300; the rotations bring the rest.
+    expect(game.score).toBeGreaterThan(300);
+    expect(snapshots[0]!.legacyTotalScore).toBe(game.score);
+  });
+
+  // Three sliders like the first of MAP, one after the other.
+  const SLIDERS: MapOptions = {
+    hitObjects: [
+      '100,100,1000,2,0,L|300:100,1,200',
+      '100,300,2500,2,0,L|300:300,1,200',
+      '100,100,4000,2,0,L|300:100,1,200',
+    ],
+  };
+
+  it('carries the combo from slider to slider', () => {
+    const stable = play('stable', applied('CL'), undefined, SLIDERS).snapshots;
+    expect(stable.map((snapshot) => snapshot.maxCombo)).toEqual([3, 6, 9]);
+    expect(stable.map((snapshot) => snapshot.objects)).toEqual([1, 2, 3]);
+    const lazer = play('lazer', [], undefined, SLIDERS).snapshots;
+    expect(lazer.map((snapshot) => snapshot.maxCombo)).toEqual([3, 6, 9]);
+  });
+
+  it('keeps the highest combo after a break, not the current one', () => {
+    // The first slider is held to its end, then nothing more is touched.
+    const held = [
+      ...Array.from({ length: 50 }, (_, i) => {
+        const time = 1000 + i * 16;
+        return frame(time, ['left'], 100 + Math.min(200, (time - 1000) * 0.28), 100);
+      }),
+      ...Array.from({ length: 250 }, (_, i) => frame(1800 + i * 16, [], 0, 0)),
+    ];
+    const snapshots = play('stable', applied('CL'), held, SLIDERS).snapshots;
+    expect(snapshots.map((snapshot) => snapshot.maxCombo)).toEqual([3, 3, 3]);
+    expect(snapshots[2]!.statistics.miss).toBe(2);
+  });
+
+  it("goes on through stable's fail animation: the misses of a failed play's header", () => {
+    // Ten circles 10 ms apart, never clicked: the play fails partway, and the circles that
+    // come due during the fail animation are missed too.
+    const TEN: MapOptions = {
+      hitObjects: Array.from({ length: 10 }, (_, i) => `100,100,${1000 + i * 10},1,0`),
+    };
+    const idle = Array.from({ length: 200 }, (_, i) => frame(i * 16, [], 0, 0));
+    const { game, events, snapshots } = play('stable', applied('CL'), idle, TEN);
+    expect(game.failed).toBe(true);
+    const failed = events.find((event) => event.type === 'failed')!;
+    expect(snapshots).toHaveLength(10);
+    expect(snapshots.some((snapshot) => snapshot.time > failed.time)).toBe(true);
+    expect(snapshots[9]!.statistics).toEqual({ ...NONE, miss: game.counts.countMiss });
+    expect(game.counts.countMiss).toBe(10);
   });
 
   it('has no snapshot before anything is judged', () => {
