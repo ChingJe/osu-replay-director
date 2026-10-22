@@ -6,7 +6,8 @@ import type { Page } from 'playwright';
  * Waits until every finite animation of the page (CSS animations and transitions, Web
  * Animations) has finished and the boxes of `selectors` are the same over two frames, and
  * then a frame has drawn. Infinite animations (such as a loading indicator) are not waited
- * for. Fails after `timeout` milliseconds, or when an element is missing.
+ * for. Fails at once when an element is missing, and after `timeout` milliseconds when the
+ * page does not settle (or stops drawing frames).
  */
 export async function waitForStableLayout(
   page: Page,
@@ -14,57 +15,55 @@ export async function waitForStableLayout(
   timeout = 10_000,
 ): Promise<void> {
   const deadline = Date.now() + timeout;
-  let last = '';
+  const fail = (why: string): never => {
+    throw new Error(`Timed out waiting for a stable layout of ${selectors.join(', ')}: ${why}`);
+  };
   for (;;) {
     const remaining = deadline - Date.now();
+    if (remaining <= 0) fail('no time left');
     const result = await page.evaluate(
       async ({ list, budget }) => {
         const timeLeft = new Promise<'timeout'>((resolve) =>
           setTimeout(() => resolve('timeout'), budget),
         );
-        const finite = document
-          .getAnimations()
-          .filter(
-            (animation) =>
-              animation.playState === 'running' &&
-              Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
-          );
+        const missing = list.filter((selector) => !document.querySelector(selector));
+        if (missing.length > 0) return { kind: 'missing' as const, detail: missing.join(', ') };
+        const isFiniteRunning = (animation: Animation): boolean =>
+          animation.playState === 'running' &&
+          Number.isFinite(Number(animation.effect?.getComputedTiming().endTime));
+        const finite = document.getAnimations().filter(isFiniteRunning);
         const finished = Promise.all(finite.map((animation) => animation.finished.catch(() => {})));
         if ((await Promise.race([finished, timeLeft])) === 'timeout') {
-          return { stable: false, boxes: `${finite.length} animations still running` };
+          return { kind: 'timeout' as const, detail: `${finite.length} animations still running` };
         }
-        const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const frame = () =>
+          Promise.race([
+            new Promise<'frame'>((resolve) => requestAnimationFrame(() => resolve('frame'))),
+            timeLeft,
+          ]);
         const boxes = () =>
           JSON.stringify(
-            list.map((selector) => {
-              const element = document.querySelector(selector);
-              return element ? element.getBoundingClientRect().toJSON() : `missing ${selector}`;
-            }),
+            list.map((selector) => document.querySelector(selector)?.getBoundingClientRect()),
           );
-        await frame();
-        const first = boxes();
-        await frame();
-        const second = boxes();
-        await frame();
-        const third = boxes();
-        const running = document
-          .getAnimations()
-          .some(
-            (animation) =>
-              animation.playState === 'running' &&
-              Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
-          );
-        return {
-          stable: first === second && second === third && !running && !first.includes('missing'),
-          boxes: third,
-        };
+        const samples: string[] = [];
+        for (let i = 0; i < 3; i++) {
+          if ((await frame()) === 'timeout') {
+            return { kind: 'timeout' as const, detail: 'no frame was drawn' };
+          }
+          samples.push(boxes());
+        }
+        const stable =
+          samples[0] === samples[1] &&
+          samples[1] === samples[2] &&
+          !document.getAnimations().some(isFiniteRunning);
+        return { kind: stable ? ('stable' as const) : ('moving' as const), detail: samples[2]! };
       },
       { list: selectors, budget: Math.max(0, remaining) },
     );
-    if (result.stable) return;
-    last = result.boxes;
-    if (Date.now() > deadline) {
-      throw new Error(`Timed out waiting for a stable layout of ${selectors.join(', ')}: ${last}`);
+    if (result.kind === 'stable') return;
+    if (result.kind === 'missing') {
+      throw new Error(`No element for ${result.detail} while waiting for a stable layout`);
     }
+    if (result.kind === 'timeout' || Date.now() > deadline) fail(result.detail);
   }
 }
