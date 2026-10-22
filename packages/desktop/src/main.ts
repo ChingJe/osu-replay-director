@@ -250,11 +250,14 @@ app
       (error) => console.error('IPC handler failed:', error),
     );
 
-    // The app needs no browser permissions (camera, notifications, ...).
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
-      callback(false),
+    // The app needs no browser permissions (camera, notifications, ...) but fullscreen, which
+    // the player asks for (its F key and button).
+    session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) =>
+      callback(permission === 'fullscreen'),
     );
-    session.defaultSession.setPermissionCheckHandler(() => false);
+    session.defaultSession.setPermissionCheckHandler(
+      (_contents, permission) => permission === 'fullscreen',
+    );
 
     protocol.handle('ord', (request) =>
       handleOrdRequest(request, {
