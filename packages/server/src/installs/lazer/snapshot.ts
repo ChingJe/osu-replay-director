@@ -15,6 +15,7 @@ import { mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { isLockError } from '../../file-locks.ts';
 import { caseInsensitiveAt, foldersOverlap, realPathOf } from '../folder-overlap.ts';
 
 /** The Realm file format of the helper's Realm (Realm .NET 20.1.0, the one lazer uses). */
@@ -129,9 +130,6 @@ export interface SnapshotOptions {
  */
 export const SNAPSHOT_PREFIX = 'snapshot-';
 
-/** Errors that mean the file is held by another program for the moment. */
-const BUSY_CODES = new Set(['EBUSY', 'EPERM', 'EACCES']);
-
 function errorCode(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException).code;
 }
@@ -196,7 +194,7 @@ export async function snapshotLazerRealm(options: SnapshotOptions): Promise<Real
     } catch (error) {
       const code = errorCode(error);
       if (code === 'ENOENT' || code === 'ENOTDIR') return { status: 'notFound' };
-      if (code !== undefined && BUSY_CODES.has(code)) continue;
+      if (isLockError(error)) continue;
       throw error;
     }
     // Shorter than a header (an empty file lazer is creating, for example): not yet readable.
@@ -216,8 +214,7 @@ export async function snapshotLazerRealm(options: SnapshotOptions): Promise<Real
         return { status: 'ok', path: target, fileFormat: header.fileFormat, fingerprint };
       }
     } catch (error) {
-      const code = errorCode(error);
-      if (options.signal?.aborted || code === undefined || !BUSY_CODES.has(code)) {
+      if (options.signal?.aborted || !isLockError(error)) {
         await removeSnapshots(options.cacheDir, options.log);
         throw error;
       }

@@ -1,6 +1,6 @@
 import { rename } from 'node:fs/promises';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { OrdError } from '../errors.ts';
+import { isLockError, retryWhileLocked } from '../file-locks.ts';
 
 /**
  * Pauses between attempts to move a folder that is locked. On Windows a
@@ -11,37 +11,19 @@ import { OrdError } from '../errors.ts';
 const RETRY_DELAYS_MS = [50, 100, 200, 400];
 
 /**
- * True for the errors a locked file or folder causes: `EBUSY` everywhere, and
- * on Windows also `EPERM` and `EACCES` (which elsewhere mean a real lack of
- * permission that waiting does not fix).
- */
-export function isLockError(error: unknown, platform: NodeJS.Platform = process.platform): boolean {
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  if (code === 'EBUSY') return true;
-  return platform === 'win32' && (code === 'EPERM' || code === 'EACCES');
-}
-
-/**
  * Renames `from` to `to`, retrying for about a second while the source is
  * locked. A lock that outlasts the retries becomes an `IN_USE` error whose
  * message is safe to show; any other error is passed on unchanged.
  */
 export async function moveWithRetry(from: string, to: string): Promise<void> {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      await rename(from, to);
-      return;
-    } catch (error) {
-      if (!isLockError(error)) throw error;
-      const delay = RETRY_DELAYS_MS[attempt];
-      if (delay === undefined) {
-        throw new OrdError(
-          'IN_USE',
-          'The files are in use by another program. Close it and try again.',
-          error,
-        );
-      }
-      await sleep(delay);
-    }
+  try {
+    await retryWhileLocked(() => rename(from, to), { delaysMs: RETRY_DELAYS_MS });
+  } catch (error) {
+    if (!isLockError(error)) throw error;
+    throw new OrdError(
+      'IN_USE',
+      'The files are in use by another program. Close it and try again.',
+      error,
+    );
   }
 }

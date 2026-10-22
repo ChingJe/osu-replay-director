@@ -1,32 +1,29 @@
 import { randomUUID } from 'node:crypto';
 import { rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { isLockError, retryWhileLocked } from './file-locks.ts';
 
 /**
- * Error codes of a rename on Windows that is refused while the target is in
- * use: another process (an antivirus or indexer scanning the new file, a
- * reader of the target) has it open, or another rename onto it is under way.
+ * Waits before retrying a rename that is refused because the target is in
+ * use (see `isLockError`): another process (an antivirus or indexer scanning
+ * the new file, a reader of the target) has it open, or another rename onto
+ * it is under way. Eight attempts in all, about two seconds.
  */
-const WINDOWS_TRANSIENT_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
-/** Attempts at a refused rename; with the delays below, about two seconds in all. */
-const RENAME_ATTEMPTS = 8;
-const RENAME_RETRY_FIRST_DELAY_MS = 25;
-const RENAME_RETRY_MAX_DELAY_MS = 500;
+const RENAME_RETRY_DELAYS_MS = [25, 50, 100, 200, 400, 500, 500];
 
-async function renameWithRetry(from: string, to: string): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await rename(from, to);
-      return;
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code ?? '';
-      const transient = process.platform === 'win32' && WINDOWS_TRANSIENT_CODES.has(code);
-      if (!transient || attempt >= RENAME_ATTEMPTS) throw error;
-      const delay = RENAME_RETRY_FIRST_DELAY_MS * 2 ** (attempt - 1);
-      await sleep(Math.min(delay, RENAME_RETRY_MAX_DELAY_MS));
-    }
-  }
+/**
+ * Only Windows refuses a rename onto a file that is open; elsewhere a
+ * refused rename, `EBUSY` included, does not get better by waiting.
+ */
+function isRenameLock(error: unknown): boolean {
+  return process.platform === 'win32' && isLockError(error);
+}
+
+function renameWithRetry(from: string, to: string): Promise<void> {
+  return retryWhileLocked(() => rename(from, to), {
+    delaysMs: RENAME_RETRY_DELAYS_MS,
+    isLocked: isRenameLock,
+  });
 }
 
 /**

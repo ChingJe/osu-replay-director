@@ -9,7 +9,6 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { foldName, formatLibraryId } from '@ord/core';
 import type {
   BeatmapSetInfo,
@@ -18,6 +17,7 @@ import type {
   SkinInfo,
   SkinManifest,
 } from '@ord/core';
+import { isLockError, retryWhileLocked } from '../../file-locks.ts';
 import { DEFAULT_IMPORT_LIMITS } from '../../import/limits.ts';
 import { buildFileIndex } from '../../library/file-index.ts';
 import { IdMap } from '../../library/id-map.ts';
@@ -38,16 +38,6 @@ import type { FoundSet, SongsResult } from './stable-songs.ts';
 /** How often reading `osu!.db` is retried while stable holds it (it writes it when it exits). */
 const BUSY_RETRIES = 3;
 const BUSY_RETRY_DELAY_MS = 500;
-
-/**
- * Whether reading failed because another process holds the file open. On
- * Windows a sharing violation shows up as `EBUSY` or `EPERM`; elsewhere
- * `EPERM` is a real permission problem, not worth retrying.
- */
-function isBusy(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException | undefined)?.code;
-  return code === 'EBUSY' || (code === 'EPERM' && process.platform === 'win32');
-}
 
 /** A reason the index is incomplete, for the user. */
 export type StableProblem =
@@ -142,15 +132,11 @@ async function listEntries(dir: string): Promise<Dirent[]> {
 }
 
 /** Reads a file, retrying while another process holds it. */
-async function readWithRetry(file: string, delayMs: number, signal?: AbortSignal): Promise<Buffer> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await readFile(file, signal ? { signal } : {});
-    } catch (error) {
-      if (!isBusy(error) || attempt >= BUSY_RETRIES) throw error;
-      await sleep(delayMs, undefined, signal ? { signal } : {});
-    }
-  }
+function readWithRetry(file: string, delayMs: number, signal?: AbortSignal): Promise<Buffer> {
+  return retryWhileLocked(() => readFile(file, signal ? { signal } : {}), {
+    delaysMs: Array<number>(BUSY_RETRIES).fill(delayMs),
+    signal,
+  });
 }
 
 interface OsuDbOutcome {
@@ -189,7 +175,7 @@ async function readOsuDb(
     bytes = await readWithRetry(file, delay, options.signal);
   } catch (error) {
     options.signal?.throwIfAborted();
-    if (isBusy(error)) {
+    if (isLockError(error)) {
       warn('osu!.db stayed locked; the previous index is used.', error);
       return cachedOutcome('busy');
     }

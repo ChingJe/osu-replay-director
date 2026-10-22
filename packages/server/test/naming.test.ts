@@ -5,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DirectoryListings } from '../src/directory-listings.ts';
 import { sanitizeId } from '../src/ids.ts';
 import { isImportablePath } from '../src/import/importer.ts';
-import { isLockError } from '../src/import/move.ts';
 import { buildFileIndex } from '../src/library/file-index.ts';
 import { IdMap } from '../src/library/id-map.ts';
 import { fileIndexKey, foldName } from '@ord/core';
@@ -138,20 +137,6 @@ describe('isImportablePath', () => {
     expect(isImportablePath('/Users/me/song.osz', 'darwin')).toBe(true);
     expect(isImportablePath('song.osz', 'linux')).toBe(false);
     expect(isImportablePath('C:\\song.osz', 'linux')).toBe(false);
-  });
-});
-
-describe('isLockError', () => {
-  const error = (code: string) => Object.assign(new Error(code), { code });
-
-  it('treats EBUSY as a lock everywhere and EPERM/EACCES only on Windows', () => {
-    expect(isLockError(error('EBUSY'), 'linux')).toBe(true);
-    expect(isLockError(error('EPERM'), 'win32')).toBe(true);
-    expect(isLockError(error('EACCES'), 'win32')).toBe(true);
-    expect(isLockError(error('EPERM'), 'linux')).toBe(false);
-    expect(isLockError(error('EACCES'), 'darwin')).toBe(false);
-    expect(isLockError(error('ENOENT'), 'win32')).toBe(false);
-    expect(isLockError(null, 'win32')).toBe(false);
   });
 });
 
