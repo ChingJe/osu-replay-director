@@ -6,6 +6,7 @@
  * name (`formatFileName`) and length (`buildProgram`) before it is queued.
  */
 
+import { EXPORT_JOB_VERSION } from '@ord/core';
 import type { ExportJob, ExportSource, Segment } from '@ord/core';
 import type { Prefs } from '../prefs.ts';
 
@@ -19,6 +20,23 @@ export interface ExportJobInput {
 
 /** The job; it always passes `checkExportJob`. */
 export function buildExportJob(input: ExportJobInput): ExportJob {
-  void input;
-  throw new Error('not implemented');
+  const { prefs } = input;
+  const defaults = prefs.export;
+  // A copy: the job travels and is kept, and must not share objects with the prefs.
+  return structuredClone({
+    version: EXPORT_JOB_VERSION,
+    source: input.source,
+    look: {
+      skinId: prefs.skinId,
+      backgroundDim: prefs.playback.backgroundDim / 100,
+      cursorSize: prefs.playback.cursorSize,
+      hideHit300: !prefs.showHit300,
+      elements: input.elements,
+      scenes: defaults.scenes,
+    },
+    program: { ...defaults.program, segments: [...input.segments] },
+    video: defaults.video,
+    audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...defaults.audio },
+    output: defaults.output,
+  });
 }

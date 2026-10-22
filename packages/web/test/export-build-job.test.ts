@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_TRANSITION, checkExportJob } from '@ord/core';
+import type { ExportSource } from '@ord/core';
+import { buildExportJob } from '../src/export/build-job.ts';
+import { DEFAULT_PREFS } from '../src/prefs.ts';
+import type { Prefs } from '../src/prefs.ts';
+
+const beatmap = { setId: 'imported:Some Set', md5: 'ab'.repeat(16) };
+const replay: ExportSource = { kind: 'replay', replayId: 'stable:0123abcd', beatmap };
+const auto: ExportSource = {
+  kind: 'auto',
+  beatmap,
+  mods: [{ acronym: 'HD' }],
+  cursor: DEFAULT_PREFS.auto.cursor,
+};
+
+describe('buildExportJob', () => {
+  it('makes a valid job of the default settings', () => {
+    for (const source of [replay, auto]) {
+      const job = buildExportJob({ source, prefs: DEFAULT_PREFS, segments: [], elements: {} });
+      expect(checkExportJob(job)).toBeNull();
+      expect(job.source).toEqual(source);
+    }
+  });
+
+  it('takes the look and volumes from the player and the rest from the export defaults', () => {
+    const prefs: Prefs = {
+      ...DEFAULT_PREFS,
+      skinId: 'imported:mine',
+      showHit300: true,
+      volume: { master: 10, music: 35, effects: 90 },
+      playback: { backgroundDim: 40, cursorSize: 1.25, audioOffsetMs: 30 },
+      export: {
+        ...DEFAULT_PREFS.export,
+        video: { ...DEFAULT_PREFS.export.video, fps: 120, quality: 'draft' },
+        output: { folder: '/videos', fileNameTemplate: '{title}' },
+        scenes: { accent: '#ff0000', align: 'left' },
+      },
+    };
+    const segments = [
+      { start: 1000, end: 5000, transition: { ...DEFAULT_TRANSITION, kind: 'fade' as const } },
+      { start: 9000, end: 12_000, transition: { ...DEFAULT_TRANSITION } },
+    ];
+    const elements = {
+      pp: { visible: false },
+      keys: { visible: true, rect: { x: 1, y: 2, width: 3, height: 4 } },
+    };
+    const job = buildExportJob({ source: auto, prefs, segments, elements });
+    expect(checkExportJob(job)).toBeNull();
+    expect(job.look).toEqual({
+      skinId: 'imported:mine',
+      backgroundDim: 0.4,
+      cursorSize: 1.25,
+      hideHit300: false,
+      elements,
+      scenes: { accent: '#ff0000', align: 'left' },
+    });
+    expect(job.audio).toMatchObject({ music: 35, effects: 90, normalize: true, targetLufs: -14 });
+    expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
+    expect(job.output).toEqual({ folder: '/videos', fileNameTemplate: '{title}' });
+    expect(job.program.segments).toEqual(segments);
+    expect(job.program.failure).toEqual(DEFAULT_PREFS.export.program.failure);
+  });
+
+  it('shares nothing with its input', () => {
+    const segments = [{ start: 0, end: 1000, transition: { ...DEFAULT_TRANSITION } }];
+    const elements = { pp: { visible: true } };
+    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, segments, elements });
+    job.program.segments[0]!.end = 2;
+    job.look.elements.pp!.visible = false;
+    job.video.motionBlur.frames = 3;
+    expect(segments[0]!.end).toBe(1000);
+    expect(elements.pp.visible).toBe(true);
+    expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
+  });
+});
