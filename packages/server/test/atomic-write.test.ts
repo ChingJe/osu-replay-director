@@ -119,7 +119,7 @@ describe('writeFileAtomic', () => {
     expect(blocked.refused).toBe(0);
   });
 
-  it('keeps writing a file after one of its writes fails', async () => {
+  it('does not let a failed write block the later writes to its file', async () => {
     pretendPlatform('linux');
     blocked.failures = 1;
     const target = path.join(root, 'index.json');
