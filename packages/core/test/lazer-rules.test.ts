@@ -357,6 +357,28 @@ describe("lazer's rules", () => {
         ofType(play(lazerGame(slider, applied('ST')), back), 'sliderPoint').at(-1),
       ).toMatchObject({ kind: 'tail', result: 'sliderTailHit' });
     });
+
+    it('see a loss at a scoring point one update late with Strict Tracking', () => {
+      // Followed with the key held to 1488; the frame at 1500, the tick's
+      // time, is far from the ball, so the slider is evaluated twice there
+      // (the frame, then the tick). Strict Tracking sees the loss at the
+      // next update, 1516, not at the second evaluation of 1500.
+      const frames = [
+        ...follow(1000, 1490, ['left']),
+        frame(1500, 240, 300, ['left']),
+        frame(1516, 244, 300, ['left']),
+        frame(2010, 0, 0),
+      ];
+      const judged = ofType(play(lazerGame(slider, applied('ST')), frames), 'sliderPoint');
+      expect(judged.find((event) => event.kind === 'tick')).toMatchObject({
+        result: 'largeTickMiss',
+        time: 1500,
+      });
+      expect(judged.find((event) => event.kind === 'tail')).toMatchObject({
+        result: 'largeTickMiss',
+        time: 1516,
+      });
+    });
   });
 
   describe('spinners', () => {

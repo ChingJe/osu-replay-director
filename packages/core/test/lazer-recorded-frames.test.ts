@@ -120,6 +120,16 @@ describe('judging at recorded frames', () => {
     expect(misses(FROM)).toEqual([[0, 1200]]);
   });
 
+  it('misses a slider head at the first recorded frame after the 50 window', () => {
+    // The same for the head of a slider from 1000 to 2000, never clicked.
+    const late = { od: 8.3, hitObjects: ['100,100,1000,2,0,L|380:100,1,280'] };
+    const frames = [frame(1100, 0, 0), frame(1200, 0, 0), frame(2100, 0, 0)];
+    const head = (options: ReleaseOptions) =>
+      points(playUpdated(late, frames, options), 'head').map(([time]) => time);
+    expect(head(BEFORE)).toEqual([1117]);
+    expect(head(FROM)).toEqual([1200]);
+  });
+
   it('judges the points that waited for a missed head at the next recorded frame', () => {
     // At 125 ms a beat (1.12 px/ms) a 280 px slider from 1000 to 1250 has a
     // tick at 1125 (x 240), which waits for the head. The head is never
