@@ -202,6 +202,24 @@ describe('mix', () => {
     expect(sameBits(concat(right), whole[1])).toBe(true);
   });
 
+  it('gives the same bits in blocks as in one go for a 48 kHz song under DT', () => {
+    // A song at the output rate is stretched but not resampled.
+    const plan = busyPlan();
+    const assets: MixAssets = { ...ASSETS, music: song(40, OUT) };
+    const whole = new MixRenderer(plan, assets).render(Number.MAX_SAFE_INTEGER);
+    const renderer = new MixRenderer(plan, assets);
+    const left: Float32Array[] = [];
+    const right: Float32Array[] = [];
+    const sizes = [4801, 1, 48_000, 999];
+    for (let k = 0; renderer.position < renderer.length; k++) {
+      const [l, r] = renderer.render(sizes[k % sizes.length]!);
+      left.push(l);
+      right.push(r);
+    }
+    expect(sameBits(concat(left), whole[0])).toBe(true);
+    expect(sameBits(concat(right), whole[1])).toBe(true);
+  });
+
   it('gives the same bits when the same plan is mixed again', async () => {
     const plan = busyPlan();
     const [a, b] = await Promise.all([mix(plan, ASSETS), mix(busyPlan(), ASSETS)]);

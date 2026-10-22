@@ -1,8 +1,9 @@
 /**
  * The renderer behind `mix`: produces a plan's samples block after block, in blocks of any size.
- * Every output sample is the sum of the cues over it, added in the same order (music cues, then
- * sounds, then whooshes, each in plan order) whatever the blocks are, and every gain is a function
- * of the sample's own time, so rendering in one go or in blocks gives the same bits.
+ * Every output sample is the sum of the cues over it, added in the same order whatever the blocks
+ * are (music cues, then sounds, each in the order they start and in plan order among those that
+ * start together, then whooshes in plan order), and every gain is a function of the sample's own
+ * time, so rendering in one go or in blocks gives the same bits.
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
@@ -89,7 +90,11 @@ function outputSpeed(speed: MusicSpeed, sampleRate: number): MusicSpeed {
   return { rate: speed.rate * ratio, pitch: speed.pitch * ratio };
 }
 
-/** A steady cue: the player's `MusicRenderer`, played on from the cue's start. */
+/**
+ * A steady cue: the player's `MusicRenderer`, played on from the cue's start. Its stretcher's
+ * analysis of the song is cached by the song's arrays, so cues of the same song (one `source`)
+ * share it.
+ */
 function steadyVoice(cue: MusicCue, source: PcmSource, first: number, end: number): MusicVoice {
   const renderer = new MusicRenderer(source, outputSpeed(cue.speed, source.sampleRate));
   renderer.seek((cue.from * source.sampleRate) / 1000);
