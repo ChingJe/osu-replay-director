@@ -315,6 +315,32 @@ describe('the library screen', () => {
     await page.click('[data-tab="beatmaps"]');
   });
 
+  it('keeps each tab’s scroll position across the tabs and the player', async () => {
+    await appearance('b', 'rows');
+    await page.$eval('#beatmap-sets', (list) => {
+      list.scrollTop = list.scrollHeight / 2;
+    });
+    await frames();
+    const middle = await listState();
+    await page.click(`#beatmap-sets [data-set-id="${middle.rendered[2]}"]`);
+    const scrolled = (await listState()).scrollTop;
+    expect(scrolled).toBeGreaterThan(0);
+    // To the other tab and back.
+    await page.click('[data-tab="replays"]');
+    await page.click('[data-tab="beatmaps"]');
+    await frames();
+    expect(Math.abs((await listState()).scrollTop - scrolled)).toBeLessThanOrEqual(1);
+    // Into the player from the replays tab, and back.
+    await page.click('[data-tab="replays"]');
+    await page.dblclick('#replay-table [data-replay]:not([data-unknown])');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#replay-table[data-count]');
+    await page.click('[data-tab="beatmaps"]');
+    await frames();
+    expect(Math.abs((await listState()).scrollTop - scrolled)).toBeLessThanOrEqual(1);
+  });
+
   it('lists the library’s keys with F1, from the same table the keys use', async () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('F1');

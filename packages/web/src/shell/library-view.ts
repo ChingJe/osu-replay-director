@@ -590,12 +590,15 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     state = { ...state, tab };
     preview.stop();
     render();
+    // Back where the tab was left, then the selection shown should the list have changed.
     if (tab === 'beatmaps') {
       setList.list.relayout();
       setList.list.scrollTop = state.scroll.beatmaps;
+      setList.revealSelection(true);
     } else {
       replaysTab.relayout();
       replaysTab.scrollTop = state.scroll.replays;
+      replaysTab.revealSelection();
     }
     scheduleSave();
   }
@@ -730,10 +733,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   });
 
   return () => {
+    // Only the tab shown has a scroll position to read: the hidden one is not laid out (its
+    // scrollTop reads 0), and its position was kept when it was left.
     state = withScroll(
-      withScroll(state, 'beatmaps', setList.list.scrollTop),
-      'replays',
-      replaysTab.scrollTop,
+      state,
+      state.tab,
+      state.tab === 'beatmaps' ? setList.list.scrollTop : replaysTab.scrollTop,
     );
     savePrefs();
     options.onLeave(state);
