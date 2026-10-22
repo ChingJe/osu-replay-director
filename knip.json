@@ -6,7 +6,17 @@
     "packages/web/src/library/filter.ts": ["exports"],
     "packages/web/src/library/library-index.ts": ["exports"],
     "packages/web/src/library/query.ts": ["exports"],
-    "packages/web/src/ui/themes.ts": ["exports"]
+    "packages/web/src/ui/themes.ts": ["exports"],
+    "packages/core/src/index.ts": ["exports", "types"],
+    "packages/core/src/api-export.ts": ["exports", "types"],
+    "packages/core/src/api-osu.ts": ["exports", "types"],
+    "packages/core/src/export/job.ts": ["exports"],
+    "packages/core/src/export/program.ts": ["exports"],
+    "packages/core/src/scenes/scene-data.ts": ["exports"],
+    "packages/core/src/widgets/widget-data.ts": ["exports", "types"],
+    "packages/core/src/export/frame-clock.ts": ["exports"],
+    "packages/core/src/export/file-name.ts": ["exports"],
+    "packages/core/src/export/validate.ts": ["exports"]
   },
   "workspaces": {
     ".": {

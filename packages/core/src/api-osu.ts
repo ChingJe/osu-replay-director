@@ -1,0 +1,261 @@
+/**
+ * The osu! API over IPC: the payloads of the `osuApi.*` channels of `IpcContract` (see
+ * `api.ts`). The API is optional. Each user registers their own OAuth application on the osu!
+ * website and gives the application its client id and secret; the main process keeps the
+ * secret in the system's keychain, asks for tokens with the client-credentials grant (no osu!
+ * login), limits itself to {@link OSU_API_REQUESTS_PER_MINUTE} requests a minute and caches
+ * the answers. Without it, everything but online data (player cards, leaderboards, score links)
+ * works.
+ *
+ * The types here are the application's own, mapped from the API's JSON (osu! API v2,
+ * `x-api-version: 20240529`), so that the renderer never depends on the website's field names.
+ * Times are milliseconds since 1970-01-01 UTC.
+ */
+
+import type { EmptyRequest, ImportResult, ReplayRank } from './api.ts';
+import type { ScoreStatistics } from './api-performance.ts';
+import type { AppliedMod } from './mods.ts';
+
+/**
+ * Most requests the application sends in any 60 seconds, all kinds together: half of the 60 the
+ * API's terms ask for, so that the user's other tools keep room. Requests over the limit wait
+ * their turn (up to 60 seconds, else `API_RATE_LIMITED`).
+ */
+export const OSU_API_REQUESTS_PER_MINUTE = 30;
+
+/**
+ * Shortest time between two replay downloads, ms: the website allows about ten a minute and
+ * answers 429 beyond that. Downloads also count towards the overall limit.
+ */
+export const OSU_API_DOWNLOAD_INTERVAL_MS = 6500;
+
+/**
+ * - `notConfigured`: no client id and secret stored.
+ * - `connected`: the stored credentials gave a token the last time one was asked for.
+ * - `invalidCredentials`: the website refused them (wrong, or the application was deleted).
+ * - `unreachable`: the website could not be reached the last time (offline, blocked).
+ * - `keychainUnavailable`: the system offers no keychain to keep the secret in (some Linux
+ *   desktops); the API cannot be set up.
+ */
+export type OsuApiState =
+  'notConfigured' | 'connected' | 'invalidCredentials' | 'unreachable' | 'keychainUnavailable';
+
+/** The answer of `osuApi.status`, and the payload of the `osuApi.changed` event. */
+export interface OsuApiStatus {
+  state: OsuApiState;
+  /** The stored client id; null when none is stored. */
+  clientId: number | null;
+  /** Requests sent in the last 60 seconds (the settings show "4 / 30"). */
+  requestsLastMinute: number;
+  /** {@link OSU_API_REQUESTS_PER_MINUTE}. */
+  requestsPerMinute: number;
+  /**
+   * Where the secret is kept, for the settings' note: "Windows Credential Manager", "macOS
+   * Keychain", or the Linux secret store Electron found ("GNOME Keyring", "KWallet").
+   */
+  keychain: string;
+  /** When a token was last asked for, successfully or not; null if never. */
+  checkedAt: number | null;
+}
+
+/** What the setup wizard sends: the OAuth application's id and secret, as the website shows them. */
+export interface OsuApiCredentials {
+  clientId: number;
+  /** 1–200 characters. Never sent back to the renderer, never logged. */
+  clientSecret: string;
+}
+
+/** The website's beatmap states. */
+export type OsuRankStatus =
+  'graveyard' | 'wip' | 'pending' | 'ranked' | 'approved' | 'qualified' | 'loved';
+
+/** A difficulty on the website (`GET /beatmaps/lookup`, `GET /beatmaps/{id}`). */
+export interface OsuBeatmap {
+  beatmapId: number;
+  beatmapsetId: number;
+  /** MD5 of the website's `.osu`, lower-case hex; null when the website gives none. */
+  md5: string | null;
+  /** Difficulty name. */
+  version: string;
+  title: string;
+  artist: string;
+  /** The set's mapper. */
+  creator: string;
+  status: OsuRankStatus;
+  maxCombo: number | null;
+  /** Plays and passes of this difficulty (the beatmap card shows the pass rate). */
+  playCount: number;
+  passCount: number;
+  /** The set's favourites. */
+  favouriteCount: number;
+  /** When the set was ranked (or loved, qualified); null for the others. */
+  rankedDate: number | null;
+}
+
+/** A player as a score or leaderboard names them. */
+export interface OsuUserSummary {
+  userId: number;
+  username: string;
+  /** ISO 3166-1 alpha-2, upper case; null when unknown. */
+  countryCode: string | null;
+}
+
+/** A score on the website (osu!standard only). */
+export interface OsuScore {
+  /** The website's score id (`/scores/{id}`). */
+  scoreId: number;
+  /** stable's score id for a score set on stable (`/scores/osu/{id}`); null for lazer scores. */
+  legacyScoreId: number | null;
+  user: OsuUserSummary;
+  beatmapId: number;
+  /** As a replay of the score would carry them (a stable score's include `CL`). */
+  mods: AppliedMod[];
+  statistics: ScoreStatistics;
+  maxCombo: number;
+  /** 0–1. */
+  accuracy: number;
+  rank: ReplayRank;
+  /** null for a score the website gives no pp (unranked beatmap, failed). */
+  pp: number | null;
+  /** The website's total score (standardised). */
+  totalScore: number;
+  /** stable's score (ScoreV1) for a stable score; null for lazer scores. */
+  legacyTotalScore: number | null;
+  /** When the play ended. */
+  endedAt: number;
+  passed: boolean;
+  /** Whether the website keeps its replay (`osuApi.downloadReplay` works). */
+  hasReplay: boolean;
+}
+
+/** A difficulty's global leaderboard (`GET /beatmaps/{id}/scores`), best first. */
+export interface OsuLeaderboard {
+  beatmapId: number;
+  /** The mods filtered on (acronyms; empty for all), as asked. */
+  mods: string[];
+  scores: OsuScore[];
+  /** When the website gave it (it may come from the cache). */
+  fetchedAt: number;
+}
+
+/** A player's profile in osu!standard (`GET /users/{id}/osu`). */
+export interface OsuUser extends OsuUserSummary {
+  /** Global and country rank; null for inactive players. */
+  globalRank: number | null;
+  countryRank: number | null;
+  pp: number;
+  /** 0–1. */
+  accuracy: number;
+  playCount: number;
+  playTimeSeconds: number;
+  /** Level with its progress, e.g. 102.64. */
+  level: number;
+  badges: number;
+  /** Plays per month, oldest first; `month` is `YYYY-MM`. */
+  monthlyPlayCounts: { month: string; count: number }[];
+  /** Whether a profile picture can be fetched (`osuApi.avatar`). */
+  hasAvatar: boolean;
+  fetchedAt: number;
+}
+
+/** An image fetched for the renderer (it cannot load web addresses itself). */
+export interface FetchedImage {
+  /** `image/png`, `image/jpeg`, `image/gif` or `image/webp`. */
+  mime: string;
+  /** At most 2 MB. */
+  data: ArrayBuffer;
+}
+
+/**
+ * A score link as the user pastes it: `https://osu.ppy.sh/scores/{id}` (any score), or
+ * `https://osu.ppy.sh/scores/osu/{id}` (a stable score by its old id).
+ */
+export type ScoreLink = { kind: 'score'; id: number } | { kind: 'legacy'; id: number };
+
+/**
+ * The score a link names, before its replay is downloaded: enough for the paste dialog to show
+ * what it is and whether its beatmap is in the library.
+ */
+export interface ScoreLinkPreview {
+  link: ScoreLink;
+  score: OsuScore;
+  beatmap: OsuBeatmap;
+  /** The difficulty of the library with the score's MD5, if any (the replay plays only then). */
+  libraryBeatmap: { setId: string; md5: string } | null;
+}
+
+/**
+ * The score link in `text` (white space around it ignored; `http`, a missing scheme, `www.` and
+ * a trailing `/` or query are accepted), or null when it is none. Pure: nothing is fetched.
+ */
+export function parseScoreLink(text: string): ScoreLink | null {
+  void text;
+  throw new Error('not implemented');
+}
+
+/** The `osuApi.*` channels; part of `IpcContract`. */
+export interface OsuApiChannels {
+  'osuApi.status': { request: EmptyRequest; response: OsuApiStatus };
+  /**
+   * Tests `credentials` by asking for a token; only when that works, stores them (the secret in
+   * the keychain) in place of any stored before. Fails with API_UNAUTHORIZED (the website
+   * refused them), API_UNREACHABLE, or KEYCHAIN_UNAVAILABLE.
+   */
+  'osuApi.connect': { request: OsuApiCredentials; response: OsuApiStatus };
+  /** Asks for a fresh token with the stored credentials (the "Test again" button). */
+  'osuApi.test': { request: EmptyRequest; response: OsuApiStatus };
+  /** Forgets the credentials and the token. Cached answers and downloaded replays stay. */
+  'osuApi.disconnect': { request: EmptyRequest; response: OsuApiStatus };
+  /** The difficulty with this `.osu` MD5 on the website; null when the website has none. */
+  'osuApi.beatmap': { request: { md5: string }; response: OsuBeatmap | null };
+  /**
+   * The global leaderboard of a difficulty, best first, at most `limit` (1–100) scores; only
+   * scores with exactly these mods when `mods` (acronyms) is not empty. NOT_FOUND for an unknown
+   * beatmap.
+   */
+  'osuApi.leaderboard': {
+    request: { beatmapId: number; mods: string[]; limit: number };
+    response: OsuLeaderboard;
+  };
+  /**
+   * A player's profile, by id, or by name (a replay only names its player; 1–32 characters,
+   * matched as the website does, ignoring case). NOT_FOUND for an unknown or restricted player.
+   */
+  'osuApi.user': { request: { userId: number } | { username: string }; response: OsuUser };
+  /** A player's best scores (pp order), at most `limit` (1–100). */
+  'osuApi.userBest': { request: { userId: number; limit: number }; response: OsuScore[] };
+  /** A player's profile picture; null when they have none. */
+  'osuApi.avatar': { request: { userId: number }; response: FetchedImage | null };
+  /**
+   * What a pasted link names. BAD_REQUEST when `link` is not a score link (`parseScoreLink`),
+   * NOT_FOUND for a score the website does not have (or not an osu!standard one).
+   */
+  'osuApi.scoreLink': { request: { link: string }; response: ScoreLinkPreview };
+  /**
+   * Downloads the replay of a score and imports it into the library (as dropping the `.osr`
+   * would; the replay is listed with `ReplayInfo.apiScoreId`). REPLAY_UNAVAILABLE when the
+   * website keeps no replay for it. Sends `library.changed` for replays.
+   */
+  'osuApi.downloadReplay': { request: { score: ScoreLink }; response: ImportResult };
+}
+
+/** The names of {@link OsuApiChannels}; `IPC_CHANNELS` includes them. */
+export const OSU_API_IPC_CHANNELS = [
+  'osuApi.status',
+  'osuApi.connect',
+  'osuApi.test',
+  'osuApi.disconnect',
+  'osuApi.beatmap',
+  'osuApi.leaderboard',
+  'osuApi.user',
+  'osuApi.userBest',
+  'osuApi.avatar',
+  'osuApi.scoreLink',
+  'osuApi.downloadReplay',
+] as const satisfies readonly (keyof OsuApiChannels)[];
+
+/** The `osuApi.*` events; part of `IpcEvents`. */
+export interface OsuApiEvents {
+  /** The API's state or credentials changed (connected, refused, disconnected, unreachable). */
+  'osuApi.changed': OsuApiStatus;
+}

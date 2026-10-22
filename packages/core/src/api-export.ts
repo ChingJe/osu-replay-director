@@ -1,0 +1,274 @@
+/**
+ * Video export over IPC: the payloads of the `export.*`, `ffmpeg.*`, `exportWorker.*` and
+ * `storage.*` channels of `IpcContract` (see `api.ts`).
+ *
+ * The main process keeps the export queue (one job renders at a time; the queue survives a
+ * restart). Rendering happens in a hidden window of the application (the render window), which
+ * loads the same page as the main window in its export mode: it takes the next job
+ * (`exportWorker.next`), renders and mixes it, and hands the encoded bytes (built-in encoder) or
+ * the raw frames and audio (ffmpeg) back to the main process, which writes the file. The main
+ * window only queues jobs and watches their progress (`export.changed`, `export.progress`), so
+ * the user can keep browsing while a video is made, and the command line can export without
+ * showing any window.
+ *
+ * The `exportWorker.*` channels are answered only for the render window, the others only for the
+ * main window (BAD_REQUEST otherwise).
+ */
+
+import type { EmptyRequest } from './api.ts';
+import type { ExportJob, FfmpegVideoEncoder } from './export/job.ts';
+
+// ---------------------------------------------------------------------------
+// The queue
+// ---------------------------------------------------------------------------
+
+/**
+ * - `queued`: waiting its turn (it starts when the jobs before it are done and the queue is not
+ *   paused).
+ * - `running`: being rendered; `cancelling` once cancelled until the render window stops.
+ * - `done`, `failed`, `cancelled`: finished; listed until removed.
+ */
+export type ExportState = 'queued' | 'running' | 'cancelling' | 'done' | 'failed' | 'cancelled';
+
+/**
+ * Where a running export is. `frame`/`frames` count video frames (every phase reports them;
+ * `frame` is 0 before the video phase). `renderFps` is the speed of rendering over the last few
+ * seconds (frames per second of wall time), `etaSeconds` the estimate of what is left (null
+ * until it can be told).
+ */
+export interface ExportProgress {
+  phase: 'preparing' | 'audio' | 'video' | 'finishing';
+  frame: number;
+  frames: number;
+  renderFps: number | null;
+  etaSeconds: number | null;
+}
+
+export interface ExportQueueItem {
+  /** Assigned by the queue; unique while the item is listed. */
+  id: string;
+  job: ExportJob;
+  /** What the video is, for the queue's list: "nightwhisk – Velvet Horizon [Crimson Insane]". */
+  title: string;
+  state: ExportState;
+  /** Present while running (and kept as it was when the job ended). */
+  progress: ExportProgress | null;
+  /**
+   * The file's name (no folder) as it will be or was written, after the template is filled in
+   * and a ` (2)`, ` (3)`… added when the name was taken; settled when the job starts.
+   */
+  fileName: string;
+  /** Why it failed, for the user (never a path); null unless `failed`. */
+  error: string | null;
+  /** When it was queued, started and finished (ms since 1970-01-01 UTC); null before. */
+  queuedAt: number;
+  startedAt: number | null;
+  finishedAt: number | null;
+  /** Size of the finished file, bytes; null unless `done`. */
+  bytes: number | null;
+}
+
+/** The queue as a whole: its items in order (finished ones first, then running, then queued). */
+export interface ExportQueueState {
+  items: ExportQueueItem[];
+  /** Paused: queued jobs wait; a running job runs on. After a restart the queue starts paused. */
+  paused: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// ffmpeg
+// ---------------------------------------------------------------------------
+
+/** One video encoder of ffmpeg and whether it works on this computer. */
+export interface FfmpegEncoderSupport {
+  encoder: FfmpegVideoEncoder;
+  /**
+   * `available`: a test encode worked. `missing`: this ffmpeg was built without it.
+   * `failed`: it is built in but the test failed (no such GPU, an old driver). `untested`:
+   * listed by ffmpeg, not tried yet (`ffmpeg.testEncoders` tries them).
+   */
+  state: 'available' | 'missing' | 'failed' | 'untested';
+}
+
+export interface FfmpegInfo {
+  /** Whether a working ffmpeg was found. */
+  found: boolean;
+  /** Where it is (the user's own computer, shown in the settings); null when not found. */
+  path: string | null;
+  /** Whether `path` was picked by the user (else found on PATH or in a usual place). */
+  userChosen: boolean;
+  /** The version ffmpeg reports, e.g. `7.1`; null when not found. */
+  version: string | null;
+  /** Every encoder of `FFMPEG_VIDEO_ENCODERS`, in that order. */
+  encoders: FfmpegEncoderSupport[];
+  /** Whether ffmpeg has its native AAC encoder (all usual builds do). */
+  aac: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// The render window
+// ---------------------------------------------------------------------------
+
+/** A job handed to the render window. */
+export interface ExportWork {
+  id: string;
+  job: ExportJob;
+  fileName: string;
+}
+
+/**
+ * The raw frames the render window sends ffmpeg: `rgba` (4 bytes a pixel, top row first) or
+ * `yuv420p` (BT.709, limited range, planar: Y, then U and V at half size). Each
+ * `exportWorker.writeFrames` call carries whole frames only.
+ */
+export interface RawFrameFormat {
+  width: number;
+  height: number;
+  fps: number;
+  pixelFormat: 'rgba' | 'yuv420p';
+}
+
+/** Bytes a raw frame takes in `format`. */
+export function rawFrameBytes(
+  format: Pick<RawFrameFormat, 'width' | 'height' | 'pixelFormat'>,
+): number {
+  const pixels = format.width * format.height;
+  return format.pixelFormat === 'rgba'
+    ? pixels * 4
+    : pixels + 2 * ((format.width / 2) * (format.height / 2));
+}
+
+// ---------------------------------------------------------------------------
+// Storage
+// ---------------------------------------------------------------------------
+
+/** What the application stores, for the settings' disk usage bar (bytes). */
+export interface StorageUsage {
+  /** The library folder's imported beatmap sets, skins and replays. */
+  songs: number;
+  skins: number;
+  replays: number;
+  /** Cached osu! API answers and pictures. */
+  apiCache: number;
+  /** Unfinished exports' temporary files (audio and `.part` files of jobs no longer running). */
+  exportTemp: number;
+}
+
+// ---------------------------------------------------------------------------
+// Channels and events
+// ---------------------------------------------------------------------------
+
+/** The export channels; part of `IpcContract`. */
+export interface ExportChannels {
+  /**
+   * Adds a job at the end of the queue. BAD_REQUEST when `checkExportJob` rejects it or its
+   * folder is not absolute; NOT_FOUND when its replay, beatmap or skin is not in the library;
+   * FFMPEG_UNAVAILABLE when it asks for ffmpeg and none works. Sends `export.changed`.
+   */
+  'export.enqueue': { request: { job: ExportJob }; response: ExportQueueItem };
+  'export.queue': { request: EmptyRequest; response: ExportQueueState };
+  /**
+   * Cancels a queued job (it becomes `cancelled`) or a running one (`cancelling`, then
+   * `cancelled` once the render window stops; its partial files are deleted). NOT_FOUND for an
+   * unknown id; a finished job is left as it is.
+   */
+  'export.cancel': { request: { id: string }; response: ExportQueueState };
+  /** Removes finished jobs from the list (the files stay); BAD_REQUEST for one not finished. */
+  'export.remove': { request: { ids: string[] }; response: ExportQueueState };
+  /** Moves a queued job to `index` among the queued jobs. */
+  'export.move': { request: { id: string; index: number }; response: ExportQueueState };
+  'export.setPaused': { request: { paused: boolean }; response: ExportQueueState };
+  /** Shows a finished video in the system's file manager. NOT_FOUND when the file is gone. */
+  'export.showFile': { request: { id: string }; response: null };
+  /**
+   * Finds ffmpeg (the chosen file, else PATH and the usual places) and reads its version and
+   * encoders; the result is kept until `ffmpeg.configure`. Does not test the encoders.
+   */
+  'ffmpeg.status': { request: EmptyRequest; response: FfmpegInfo };
+  /** Uses the ffmpeg at `path` (absolute), or finds one again when null; then as `ffmpeg.status`. */
+  'ffmpeg.configure': { request: { path: string | null }; response: FfmpegInfo };
+  /** Tries every listed encoder with a one-frame encode (a few seconds each at most). */
+  'ffmpeg.testEncoders': { request: EmptyRequest; response: FfmpegInfo };
+  /** Shows a file picker for an executable; the chosen path, or null when cancelled. */
+  'dialog.pickExecutable': { request: { title: string }; response: string | null };
+  'storage.usage': { request: EmptyRequest; response: StorageUsage };
+  /** Deletes the API cache or the leftover export files (not those of a running job). */
+  'storage.clear': { request: { kind: 'apiCache' | 'exportTemp' }; response: StorageUsage };
+
+  /** Render window: the next job to render (it becomes `running`), or null when none is due. */
+  'exportWorker.next': { request: EmptyRequest; response: ExportWork | null };
+  /**
+   * Render window: reports progress (at most 4 times a second). The answer tells whether the
+   * job was cancelled; the render window then stops and calls `exportWorker.fail`.
+   */
+  'exportWorker.progress': {
+    request: { id: string; progress: ExportProgress };
+    response: { cancelled: boolean };
+  };
+  /**
+   * Render window, built-in encoder: writes `data` at byte `position` of the output file (the
+   * muxer may go back to patch sizes). Positions and lengths are checked against 64 GB.
+   */
+  'exportWorker.writeFile': {
+    request: { id: string; position: number; data: ArrayBuffer };
+    response: null;
+  };
+  /**
+   * Render window, ffmpeg: writes the mixed audio, 32-bit float little-endian, interleaved
+   * stereo at 48 kHz, at byte `position` of a temporary file. All of it is written before
+   * `exportWorker.startFfmpeg`.
+   */
+  'exportWorker.writeAudio': {
+    request: { id: string; position: number; data: ArrayBuffer };
+    response: null;
+  };
+  /** Render window, ffmpeg: starts ffmpeg on the audio written and frames to come in `format`. */
+  'exportWorker.startFfmpeg': { request: { id: string; format: RawFrameFormat }; response: null };
+  /**
+   * Render window, ffmpeg: one or more whole frames (at most 256 MB), in order. Answers once
+   * ffmpeg has taken them (this is the back-pressure: send the next call after the answer).
+   */
+  'exportWorker.writeFrames': { request: { id: string; data: ArrayBuffer }; response: null };
+  /** Render window: everything is written; closes the file (or waits for ffmpeg) and names it. */
+  'exportWorker.finish': { request: { id: string }; response: ExportQueueItem };
+  /**
+   * Render window: the job failed or was cancelled; `message` is for the user (no paths). The
+   * partial files are deleted.
+   */
+  'exportWorker.fail': { request: { id: string; message: string }; response: null };
+}
+
+/** The names of {@link ExportChannels}; `IPC_CHANNELS` includes them. */
+export const EXPORT_IPC_CHANNELS = [
+  'export.enqueue',
+  'export.queue',
+  'export.cancel',
+  'export.remove',
+  'export.move',
+  'export.setPaused',
+  'export.showFile',
+  'ffmpeg.status',
+  'ffmpeg.configure',
+  'ffmpeg.testEncoders',
+  'dialog.pickExecutable',
+  'storage.usage',
+  'storage.clear',
+  'exportWorker.next',
+  'exportWorker.progress',
+  'exportWorker.writeFile',
+  'exportWorker.writeAudio',
+  'exportWorker.startFfmpeg',
+  'exportWorker.writeFrames',
+  'exportWorker.finish',
+  'exportWorker.fail',
+] as const satisfies readonly (keyof ExportChannels)[];
+
+/** The export events; part of `IpcEvents`. */
+export interface ExportEvents {
+  /** The queue changed (a job added, started, finished, removed, moved; paused or resumed). */
+  'export.changed': ExportQueueState;
+  /** Progress of the running job; at most 4 times a second. */
+  'export.progress': { id: string; progress: ExportProgress };
+  /** To the render window: a job may be due (queued, or the queue resumed); call `exportWorker.next`. */
+  'exportWorker.wake': Record<string, never>;
+}

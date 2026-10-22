@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest';
+import {
+  checkExportJob,
+  formatFileName,
+  frameCount,
+  frameTime,
+  frameTimestampUs,
+  gameplayTime,
+  subframeTimes,
+  videoBitrate,
+} from '../src/index.ts';
+import type { ExportJob, FileNameValues } from '../src/index.ts';
+import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+
+/** `sampleExportJob()` changed by `edit`. */
+function edited(edit: (job: ExportJob & Record<string, unknown>) => void): unknown {
+  const job = sampleExportJob() as ExportJob & Record<string, unknown>;
+  edit(job);
+  return job;
+}
+
+describe('checkExportJob', () => {
+  it('accepts complete jobs', () => {
+    expect(checkExportJob(sampleExportJob())).toBeNull();
+    expect(checkExportJob(sampleReplayJob())).toBeNull();
+    expect(
+      checkExportJob(
+        edited((job) => {
+          job.output.folder = '/home/someone/Videos';
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it('names the first field that is wrong', () => {
+    const cases: [string, unknown][] = [
+      ['job must be an object', null],
+      ['job.version must be 1', edited((job) => Object.assign(job, { version: 2 }))],
+      ['job must be an object with the fields', edited((job) => Object.assign(job, { extra: 1 }))],
+      ['job.output must be present', edited((job) => Reflect.deleteProperty(job, 'output'))],
+      [
+        'source.kind must be replay or auto',
+        edited((job) => Object.assign(job.source, { kind: 'file' })),
+      ],
+      [
+        'source.beatmap.md5 must be an MD5',
+        edited((job) => Object.assign(job.source.beatmap, { md5: 'ABC' })),
+      ],
+      [
+        'source.beatmap.setId must be a library id',
+        edited((job) => Object.assign(job.source.beatmap, { setId: 'nowhere:x' })),
+      ],
+      [
+        'source.cursor.seed must be a whole number',
+        edited((job) => Object.assign((job.source as { cursor: object }).cursor, { seed: 1.5 })),
+      ],
+      [
+        'look.cursorSize must be a number from 0.5 to 2',
+        edited((job) => (job.look.cursorSize = 3)),
+      ],
+      [
+        'look.scenes.accent must be a colour',
+        edited((job) => (job.look.scenes.accent = '#ABCDEF')),
+      ],
+      [
+        'look.elements must be keyed by element ids',
+        edited((job) => (job.look.elements = { 'a b': { visible: true } })),
+      ],
+      [
+        'program.segments[1] must be after the segment before it',
+        edited((job) => {
+          job.program.segments = [
+            { ...sampleReplayJob().program.segments[0]!, start: 0, end: 5000 },
+            { ...sampleReplayJob().program.segments[0]!, start: 4000, end: 9000 },
+          ];
+        }),
+      ],
+      [
+        'program.segments[0] must be at least 500 ms long',
+        edited((job) => {
+          job.program.segments = [
+            { ...sampleReplayJob().program.segments[0]!, start: 0, end: 400 },
+          ];
+        }),
+      ],
+      [
+        'program.intro.playerCard.durationMs must be a number from 2000 to 10000',
+        edited((job) => (job.program.intro.playerCard.durationMs = 1000)),
+      ],
+      [
+        'video.fps must be one of 30, 60, 120, 240',
+        edited((job) => Object.assign(job.video, { fps: 50 })),
+      ],
+      ['video.width must be with height one of', edited((job) => (job.video.height = 1000))],
+      [
+        'video.motionBlur.frames must be a whole number',
+        edited((job) => (job.video.motionBlur.frames = 2.5)),
+      ],
+      [
+        'video.encoder.encoder must be one of',
+        edited(
+          (job) =>
+            (job.video.encoder = {
+              kind: 'ffmpeg',
+              encoder: 'libx265',
+              audioBitrate: 256_000,
+            } as never),
+        ),
+      ],
+      [
+        'audio.targetLufs must be a number from -24 to -9',
+        edited((job) => (job.audio.targetLufs = -30)),
+      ],
+      [
+        'output.fileNameTemplate must be a text of 1 to 200 characters',
+        edited((job) => (job.output.fileNameTemplate = '')),
+      ],
+    ];
+    for (const [message, job] of cases) {
+      expect(checkExportJob(job), message).toContain(message);
+    }
+  });
+});
+
+describe('frame clock', () => {
+  it('puts frame n at n / fps exactly, with integer microsecond timestamps', () => {
+    expect(frameTime(0, 60)).toBe(0);
+    expect(frameTime(3, 60)).toBe(50);
+    expect(frameTime(120, 60)).toBe(2000);
+    expect(frameTimestampUs(1, 60)).toBe(16_667);
+    expect(frameTimestampUs(60_000, 60)).toBe(1_000_000_000);
+  });
+
+  it('counts the frames that start before the end', () => {
+    expect(frameCount(0, 60)).toBe(0);
+    expect(frameCount(1000, 60)).toBe(60);
+    expect(frameCount(1001, 60)).toBe(61);
+    expect(frameCount(50, 60)).toBe(3);
+  });
+
+  it('spreads motion blur subframes over the shutter, centred on the frame', () => {
+    const off = { enabled: false, frames: 8, shutter: 1 };
+    expect(subframeTimes(6, 60, off)).toEqual([100]);
+    const times = subframeTimes(6, 60, { enabled: true, frames: 4, shutter: 1 });
+    expect(times).toHaveLength(4);
+    const step = 1000 / 60 / 4;
+    times.forEach((time, k) => {
+      expect(time).toBeCloseTo(100 + (k - 1.5) * step, 9);
+    });
+    const half = subframeTimes(6, 60, { enabled: true, frames: 2, shutter: 0.5 });
+    expect(half[1]! - half[0]!).toBeCloseTo(1000 / 60 / 4, 9);
+    expect((half[0]! + half[1]!) / 2).toBeCloseTo(100, 9);
+  });
+
+  it('maps video time to beatmap time at the clock rate', () => {
+    expect(gameplayTime(30_000, 5000, 5000, 1.5)).toBe(30_000);
+    expect(gameplayTime(30_000, 5000, 7000, 1.5)).toBe(33_000);
+    expect(gameplayTime(30_000, 5000, 7000, 0.75)).toBe(31_500);
+  });
+});
+
+describe('videoBitrate', () => {
+  it('gives the preset at 1080p60 and scales with pixels and the frame rate', () => {
+    expect(videoBitrate('high', 1920, 1080, 60)).toBe(28_000_000);
+    expect(videoBitrate('draft', 1920, 1080, 60)).toBe(8_000_000);
+    expect(videoBitrate('high', 3840, 2160, 60)).toBe(112_000_000);
+    expect(videoBitrate('high', 1920, 1080, 240)).toBe(56_000_000);
+    expect(videoBitrate('balanced', 1280, 720, 30)).toBe(5_000_000);
+  });
+});
+
+describe('formatFileName', () => {
+  const values: FileNameValues = {
+    player: 'nightwhisk',
+    artist: 'Lumen Drift',
+    title: 'Velvet Horizon',
+    diff: 'Crimson Insane',
+    mods: 'HDDT',
+    acc: '98.71',
+    pp: '584',
+    date: '2026-10-12',
+  };
+
+  it('fills in the tokens', () => {
+    expect(formatFileName('{player} - {artist} - {title} [{diff}] {mods} {acc}%', values)).toEqual({
+      name: 'nightwhisk - Lumen Drift - Velvet Horizon [Crimson Insane] HDDT 98.71%',
+      unknownTokens: [],
+      removedCharacters: false,
+    });
+  });
+
+  it('reports unknown tokens and keeps them', () => {
+    expect(formatFileName('{title} {Player} {}', values)).toEqual({
+      name: 'Velvet Horizon {Player} {}',
+      unknownTokens: ['{Player}', '{}'],
+      removedCharacters: false,
+    });
+  });
+
+  it('makes a valid file name on every system', () => {
+    const result = formatFileName('  {title}: a/b\\c?*<>|"\u0001  x. ', values);
+    expect(result).toEqual({
+      name: 'Velvet Horizon abc x',
+      unknownTokens: [],
+      removedCharacters: true,
+    });
+    expect(formatFileName('nul', values).name).toBe('_nul');
+    expect(formatFileName('COM1.txt', values).name).toBe('_COM1.txt');
+    expect(formatFileName('...', values).name).toBe('video');
+    expect(formatFileName('{pp}', { ...values, pp: '' }).name).toBe('video');
+  });
+
+  it('cuts long names without splitting a character', () => {
+    const long = formatFileName('😀'.repeat(300), values).name;
+    expect(Array.from(long)).toHaveLength(180);
+    expect(long.endsWith('😀')).toBe(true);
+  });
+});

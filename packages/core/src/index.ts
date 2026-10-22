@@ -9,6 +9,19 @@ export { fileIndexKey, foldName } from './file-names.ts';
 export type * from './api.ts';
 export type * from './api-operations.ts';
 export type * from './api-performance.ts';
+export type * from './api-export.ts';
+export type * from './api-osu.ts';
+export { rawFrameBytes } from './api-export.ts';
+export {
+  OSU_API_DOWNLOAD_INTERVAL_MS,
+  OSU_API_REQUESTS_PER_MINUTE,
+  parseScoreLink,
+} from './api-osu.ts';
+export * from './export/job.ts';
+export * from './export/program.ts';
+export * from './export/frame-clock.ts';
+export * from './export/file-name.ts';
+export { MAX_TEMPLATE_LENGTH, checkExportJob } from './export/validate.ts';
 export {
   DEFAULT_SKIN_ID,
   LOCAL_SOURCES,
@@ -76,3 +89,5 @@ export { recordPlay } from './hud/play-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
 export { countsAt, keyStateAt, recentHits, unstableRate } from './hud/hud-values.ts';
+export * from './widgets/widget-data.ts';
+export * from './scenes/scene-data.ts';

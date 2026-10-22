@@ -1,0 +1,312 @@
+/**
+ * A video export job: what is played (a replay or Auto), how it looks, which parts of the play
+ * make the video (see `program.ts`), and how the video and its audio are encoded and named.
+ *
+ * A job is plain data. The page builds it from what the player shows (the skin, the volumes,
+ * the segments the user kept), so the video is what the preview showed; it travels over IPC
+ * (`export.enqueue`), is kept in the export queue across restarts, and is the format of the job
+ * files the command line accepts. `checkExportJob` (see `validate.ts`) is the one check every
+ * entry point applies.
+ *
+ * Units: times in milliseconds, sizes in pixels of the output frame, volumes in percent (0–100,
+ * as the player's sliders), bitrates in bits per second.
+ */
+
+import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
+import type { AppliedMod } from '../mods.ts';
+import type { ProgramSettings } from './program.ts';
+
+/** The version of the job format; a job of another version is rejected, not migrated. */
+export const EXPORT_JOB_VERSION = 1;
+
+// ---------------------------------------------------------------------------
+// What is played
+// ---------------------------------------------------------------------------
+
+/**
+ * A difficulty of the library: a listed beatmap set's library id and the MD5 of one of its
+ * `.osu` files (as `BeatmapKey` of the pp channels).
+ */
+export interface ExportBeatmap {
+  setId: string;
+  md5: string;
+}
+
+/**
+ * What the video plays.
+ *
+ * - `replay`: a replay of the library (`ReplayInfo.id`), played on `beatmap`, which must be the
+ *   difficulty whose MD5 the replay names (the job names the set, since one MD5 can be listed
+ *   in several sets).
+ * - `auto`: Auto on `beatmap` with `mods` (as `AutoSettings.mods`: normalised by the page) and
+ *   `cursor` (every field filled in, as `normalizeAutoCursor` returns it).
+ */
+export type ExportSource =
+  | { kind: 'replay'; replayId: string; beatmap: ExportBeatmap }
+  | { kind: 'auto'; beatmap: ExportBeatmap; mods: AppliedMod[]; cursor: NormalizedAutoCursor };
+
+// ---------------------------------------------------------------------------
+// How it looks
+// ---------------------------------------------------------------------------
+
+/**
+ * Where one HUD element or widget is and whether it shows, in the pixels of a 1920x1080 frame
+ * (the frame the layout editor shows; other sizes scale with the frame's height, see the
+ * renderer's `widgetX`). The rectangle is optional: absent, the element keeps its default place.
+ */
+export interface ElementPlacement {
+  visible: boolean;
+  rect?: { x: number; y: number; width: number; height: number };
+}
+
+/** The scenes' shared style (the scenes demo's "Style" panel). */
+export interface SceneStyle {
+  /** Accent colour of the cards, `#rrggbb` (lower case). */
+  accent: string;
+  /** How the intro cards are laid out. */
+  align: 'center' | 'left';
+}
+
+export const DEFAULT_SCENE_STYLE: Readonly<SceneStyle> = Object.freeze({
+  accent: '#7cc4ff',
+  align: 'center',
+});
+
+/** How the gameplay looks: the player's settings when the job was made. */
+export interface ExportLook {
+  /** Library id of the skin. */
+  skinId: string;
+  /** Background dim, 0 (none) to 1 (black). */
+  backgroundDim: number;
+  /** Cursor size, 1 being the skin's; 0.5–2. */
+  cursorSize: number;
+  /** Whether 300 judgements are left out. */
+  hideHit300: boolean;
+  /**
+   * Placement of HUD elements and widgets by their id (the renderer's `HudElementId`s and the
+   * widget ids of `INFO_WIDGET_IDS`); an element not listed keeps its default. Ids the renderer
+   * does not know are ignored, so a job stays valid when elements are renamed or removed.
+   */
+  elements: Record<string, ElementPlacement>;
+  scenes: SceneStyle;
+}
+
+// ---------------------------------------------------------------------------
+// Video
+// ---------------------------------------------------------------------------
+
+/** The output sizes offered (16:9; vertical video is for later). */
+export const OUTPUT_RESOLUTIONS = [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 },
+  { width: 3840, height: 2160 },
+] as const;
+
+export const FRAME_RATES = [30, 60, 120, 240] as const;
+export type FrameRate = (typeof FRAME_RATES)[number];
+
+/**
+ * Quality presets: the target video bitrate, see {@link videoBitrate}. Draft is quick to
+ * encode and large for its quality; archive is near-lossless and very large.
+ */
+export const QUALITY_PRESETS = ['draft', 'balanced', 'high', 'archive'] as const;
+export type QualityPreset = (typeof QUALITY_PRESETS)[number];
+
+/** Target bitrate of each preset at 1920x1080 and 60 fps (the settings show these). */
+export const QUALITY_BITRATES_1080P60: Readonly<Record<QualityPreset, number>> = Object.freeze({
+  draft: 8_000_000,
+  balanced: 16_000_000,
+  high: 28_000_000,
+  archive: 80_000_000,
+});
+
+/**
+ * Target video bitrate (bits per second) of a preset at a size and frame rate: the 1080p60
+ * figure scaled by the pixel count, and by the square root of the frame rate's ratio to 60
+ * (consecutive frames at a high frame rate differ less, so each needs fewer bits). Rounded to
+ * 100 kbit/s.
+ */
+export function videoBitrate(
+  quality: QualityPreset,
+  width: number,
+  height: number,
+  fps: number,
+): number {
+  const pixels = (width * height) / (1920 * 1080);
+  const bits = QUALITY_BITRATES_1080P60[quality] * pixels * Math.sqrt(fps / 60);
+  return Math.max(100_000, Math.round(bits / 100_000) * 100_000);
+}
+
+/**
+ * Motion blur: every video frame is the average of `frames` subframes spread over `shutter` of
+ * the frame's interval, centred on the frame's time (see `subframeTimes`). Rendering takes about
+ * `frames` times as long.
+ */
+export interface MotionBlurSettings {
+  enabled: boolean;
+  /** Subframes per frame, 2–16 (used only when enabled). */
+  frames: number;
+  /**
+   * Fraction of the frame interval the subframes cover, 0.1–1 (1: the whole interval, the
+   * smoothest trails). Not offered in the settings yet; jobs carry the default.
+   */
+  shutter: number;
+}
+
+export const MOTION_BLUR_LIMITS = Object.freeze({
+  frames: { min: 2, max: 16 },
+  shutter: { min: 0.1, max: 1 },
+});
+
+/** The video codecs of the built-in encoder (WebCodecs): H.264 plays everywhere, AV1 is smaller. */
+export const WEBCODECS_CODECS = ['h264', 'av1'] as const;
+export type WebCodecsCodec = (typeof WEBCODECS_CODECS)[number];
+
+/**
+ * The video encoders the application can drive in a user-installed ffmpeg, by ffmpeg's own
+ * names: software H.264 (libx264), and the hardware encoders of NVIDIA (NVENC), Intel (Quick
+ * Sync) and AMD (AMF). Which ones work on a computer is found by trying them (`ffmpeg.status`).
+ */
+export const FFMPEG_VIDEO_ENCODERS = [
+  'libx264',
+  'h264_nvenc',
+  'hevc_nvenc',
+  'av1_nvenc',
+  'h264_qsv',
+  'hevc_qsv',
+  'av1_qsv',
+  'h264_amf',
+  'hevc_amf',
+  'av1_amf',
+] as const;
+export type FfmpegVideoEncoder = (typeof FFMPEG_VIDEO_ENCODERS)[number];
+
+/** AAC bitrates offered with ffmpeg. */
+export const AAC_BITRATES = [192_000, 256_000, 320_000] as const;
+export type AacBitrate = (typeof AAC_BITRATES)[number];
+
+/**
+ * Bitrate of the built-in encoder's audio: Opus (WebCodecs cannot encode AAC in Electron), in
+ * an MP4 file, which YouTube accepts.
+ */
+export const OPUS_BITRATE = 192_000;
+
+/**
+ * Which encoder makes the file. Both write MP4 (H.264, HEVC or AV1 video), 48 kHz stereo.
+ * - `webcodecs`: built in, nothing to install; Opus audio at {@link OPUS_BITRATE}.
+ * - `ffmpeg`: the user's own ffmpeg (hardware encoders); AAC audio at `audioBitrate`.
+ */
+export type EncoderSettings =
+  | { kind: 'webcodecs'; codec: WebCodecsCodec }
+  | { kind: 'ffmpeg'; encoder: FfmpegVideoEncoder; audioBitrate: AacBitrate };
+
+export interface VideoSettings {
+  /** One of {@link OUTPUT_RESOLUTIONS}. */
+  width: number;
+  height: number;
+  fps: FrameRate;
+  quality: QualityPreset;
+  motionBlur: MotionBlurSettings;
+  encoder: EncoderSettings;
+}
+
+export const DEFAULT_VIDEO_SETTINGS: Readonly<VideoSettings> = Object.freeze({
+  width: 1920,
+  height: 1080,
+  fps: 60,
+  quality: 'high',
+  motionBlur: Object.freeze({ enabled: false, frames: 8, shutter: 1 }),
+  encoder: Object.freeze({ kind: 'webcodecs', codec: 'h264' }),
+});
+
+// ---------------------------------------------------------------------------
+// Audio
+// ---------------------------------------------------------------------------
+
+/** Sample rate and channels of every exported video's audio. */
+export const EXPORT_SAMPLE_RATE = 48_000;
+export const EXPORT_AUDIO_CHANNELS = 2;
+
+/** The integrated loudness YouTube plays at, LUFS. */
+export const DEFAULT_TARGET_LUFS = -14;
+/** The loudness targets accepted, LUFS. */
+export const TARGET_LUFS_LIMITS = Object.freeze({ min: -24, max: -9 });
+
+/**
+ * How the audio is mixed. The volumes are the player's music and effect sliders when the job was
+ * made (what the preview played); the master slider is the listener's own and is not applied.
+ */
+export interface AudioSettings {
+  /** Music volume, percent (0–100), on the player's curve (`volumeGain`). */
+  music: number;
+  /** Hit sound (effects) volume, percent. */
+  effects: number;
+  /**
+   * Scale the finished mix to `targetLufs` integrated loudness (ITU-R BS.1770-4, gated), but
+   * never so far that a sample peak goes above -1 dBFS (no limiter: the gain is lowered
+   * instead). Off: the mix is written at the volumes as they are.
+   */
+  normalize: boolean;
+  targetLufs: number;
+  /** The music fades in over this at the start of the video, 0–5,000 ms. */
+  fadeInMs: number;
+  /** The video's sound fades out over this at its end, 0–10,000 ms. */
+  fadeOutMs: number;
+}
+
+/** Default fades and loudness; the volumes come from the player. */
+export const DEFAULT_AUDIO_MIX = Object.freeze({
+  normalize: true,
+  targetLufs: DEFAULT_TARGET_LUFS,
+  fadeInMs: 1000,
+  fadeOutMs: 2000,
+});
+
+// ---------------------------------------------------------------------------
+// Output
+// ---------------------------------------------------------------------------
+
+/**
+ * The tokens of a file name template, written `{name}` (see `formatFileName`):
+ * player name ("Auto" for Auto), the song's artist and title, the difficulty name, the mods
+ * (acronyms, `NM` without any), the accuracy (two decimals, no `%`), the pp (rounded; empty
+ * when unknown) and the date of the play (`YYYY-MM-DD`; the export's date for Auto).
+ */
+export const FILE_NAME_TOKENS = [
+  'player',
+  'artist',
+  'title',
+  'diff',
+  'mods',
+  'acc',
+  'pp',
+  'date',
+] as const;
+export type FileNameToken = (typeof FILE_NAME_TOKENS)[number];
+
+export const DEFAULT_FILE_NAME_TEMPLATE = '{player} - {artist} - {title} [{diff}] {mods} {acc}%';
+
+export interface OutputSettings {
+  /**
+   * The folder the video is written to, absolute; null for the default, a folder
+   * `osu-replay-director` in the system's Videos folder (created when missing).
+   */
+  folder: string | null;
+  /** File name without the extension (always `.mp4`), with tokens; at most 200 characters. */
+  fileNameTemplate: string;
+}
+
+// ---------------------------------------------------------------------------
+// The job
+// ---------------------------------------------------------------------------
+
+export interface ExportJob {
+  version: typeof EXPORT_JOB_VERSION;
+  source: ExportSource;
+  look: ExportLook;
+  program: ProgramSettings;
+  video: VideoSettings;
+  audio: AudioSettings;
+  output: OutputSettings;
+}
