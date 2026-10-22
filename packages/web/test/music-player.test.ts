@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContextClock } from '../src/audio/context-clock.ts';
 import type { AudioContextLike } from '../src/audio/context.ts';
 import { MusicPlayer, loadAudioBuffer } from '../src/audio/music-player.ts';
@@ -508,6 +508,50 @@ describe('MusicPlayer', () => {
     expect(player.currentTime()).toBeCloseTo(-1000, 6);
     const { when } = context.sources[0]!.started!;
     expect(when).toBeCloseTo(context.frozenAt + 1, 9);
+  });
+
+  it('stays paused, with nothing sounding, when the audio cannot be scheduled', () => {
+    player.start(1000);
+    context.advance(500);
+    player.pause();
+    const createSource = vi.spyOn(context, 'createBufferSource').mockImplementationOnce(() => {
+      throw new Error('no source');
+    });
+    expect(() => player.resume()).toThrow('no source');
+    expect(player.isPlaying).toBe(false);
+    expect(player.contextTimeAt(0)).toBeNull();
+    expect(context.activeSources).toHaveLength(0);
+    context.advance(500);
+    expect(player.currentTime()).toBeCloseTo(1500, 6);
+    // The next resume plays on from where it was held.
+    createSource.mockRestore();
+    player.resume();
+    expect(player.isPlaying).toBe(true);
+    context.advance(100);
+    expect(player.currentTime()).toBeCloseTo(1600, 6);
+    expect(context.activeSources).toHaveLength(1);
+  });
+
+  it('is paused when a seek or a rate change cannot schedule the audio', () => {
+    player.start(1000);
+    const createSource = vi.spyOn(context, 'createBufferSource').mockImplementation(() => {
+      throw new Error('no source');
+    });
+    expect(() => player.seek(2000)).toThrow('no source');
+    expect(player.isPlaying).toBe(false);
+    expect(player.currentTime()).toBe(2000);
+    expect(() => player.start(3000)).toThrow('no source');
+    expect(player.isPlaying).toBe(false);
+    createSource.mockRestore();
+    player.start(3000);
+    vi.spyOn(context, 'createBufferSource').mockImplementationOnce(() => {
+      throw new Error('no source');
+    });
+    context.advance(100);
+    expect(() => player.setRate(1.5)).toThrow('no source');
+    expect(player.isPlaying).toBe(false);
+    expect(player.currentTime()).toBeCloseTo(3100, 6);
+    expect(context.activeSources).toHaveLength(0);
   });
 
   it('forgets a source that ended by itself', () => {

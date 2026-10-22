@@ -132,30 +132,28 @@ export class MusicPlayer {
   start(beatmapTimeMs: number): void {
     this.stopSource();
     this.position = beatmapTimeMs;
-    this.playing = true;
-    this.schedule();
+    this.play();
   }
 
   /** Stops the audio and holds the clock at the current time. */
   pause(): void {
-    if (!this.playing) return;
-    this.position = this.trackTime();
+    if (this.playing) this.position = this.trackTime();
     this.playing = false;
+    // Also when not playing: nothing may sound while the clock stands still.
     this.stopSource();
   }
 
   /** Continues from the held time. No effect while playing. */
   resume(): void {
     if (this.playing) return;
-    this.playing = true;
-    this.schedule();
+    this.play();
   }
 
   /** Jumps to a beatmap time, keeping the playing/paused state. */
   seek(beatmapTimeMs: number): void {
     this.stopSource();
     this.position = beatmapTimeMs;
-    if (this.playing) this.schedule();
+    if (this.playing) this.play();
   }
 
   /**
@@ -206,7 +204,23 @@ export class MusicPlayer {
     this.position = this.trackTimeAt(now);
     this.stopSource();
     change();
-    this.schedule(now);
+    this.play(now);
+  }
+
+  /**
+   * Plays from `position`, anchored at context time `anchor`. When the audio
+   * cannot be scheduled the player is left paused at `position` (and the
+   * error rethrown), so that it never claims to play while nothing runs.
+   */
+  private play(anchor?: number): void {
+    try {
+      this.schedule(anchor);
+    } catch (error) {
+      this.playing = false;
+      this.stopSource();
+      throw error;
+    }
+    this.playing = true;
   }
 
   /**

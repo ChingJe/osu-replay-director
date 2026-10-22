@@ -444,6 +444,29 @@ describe('pausing and the playback speed', () => {
     expect(music.isPlaying).toBe(true);
   });
 
+  it('stops music that runs while the session is paused (a resume that failed halfway)', () => {
+    const { session, run, music } = setup();
+    session.start(-1000);
+    run(500);
+    session.pause();
+    // The music started, then failed: the session stays paused.
+    const resume = music.resume;
+    music.resume = () => {
+      resume.call(music);
+      throw new Error('cannot schedule');
+    };
+    expect(() => session.resume()).toThrow('cannot schedule');
+    expect(session.status).toBe('paused');
+    // Play / pause shows it playing; pausing stops it, and play works again.
+    expect(session.playing).toBe(true);
+    expect(session.pause()).toBe(true);
+    expect(music.isPlaying).toBe(false);
+    music.resume = resume;
+    session.resume();
+    expect(session.status).toBe('running');
+    expect(music.isPlaying).toBe(true);
+  });
+
   it('loops the spinner sound while Auto spins', () => {
     const { session, run, hitSounds } = setup();
     session.start(-1000);

@@ -304,13 +304,14 @@ export class PlaybackSession {
   /** Pauses the clock. Returns false when it was not running. */
   pause(): boolean {
     const { music } = this.options;
-    if (this.current === 'completed') {
-      // Everything is judged; only the music and the last animations run on.
+    if (this.current !== 'running') {
+      // Completed, only the music and the last animations run on. Music that
+      // runs while the session is idle or paused (a start that failed
+      // halfway) is stopped all the same.
       if (!music.isPlaying) return false;
       this.holdMusic();
       return true;
     }
-    if (this.current !== 'running') return false;
     // Everything up to the pause still happens, with its sounds.
     const now = music.currentTime();
     this.process(now);
