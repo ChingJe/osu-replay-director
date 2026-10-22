@@ -15,7 +15,7 @@ import {
   replayFrames,
   resolveComboColours,
 } from '@ord/core';
-import type { GameFrame, KeyFrame, ReplayInfo, RuleSet } from '@ord/core';
+import type { GameFrame, KeyFrame, NormalizedAutoCursor, ReplayInfo, RuleSet } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
@@ -25,7 +25,6 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { TimelineRange } from './controls.ts';
 import { autoFrames } from './auto-frames.ts';
-import type { AutoChoice } from './auto-frames.ts';
 import { PlayLoadError, loadPlayData } from './load.ts';
 import type { PlayData, PlayTarget } from './load.ts';
 import { loadReplay, replayNotices, replayRules } from './replay-source.ts';
@@ -86,7 +85,7 @@ export interface PlaybackSetupOptions {
   /** The replay to play; null plays Auto. */
   readonly replay: ReplayInfo | null;
   /** Auto's cursor (when Auto plays). */
-  readonly auto: AutoChoice;
+  readonly auto: NormalizedAutoCursor;
   /** Playback speed to start with. */
   readonly speed: number;
   /**

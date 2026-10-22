@@ -14,8 +14,8 @@ import { playerLabel, shownMods } from '../shell/replay-model.ts';
 import { icon } from '../ui/icons.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
 import { AutoGenerator } from './auto-generator.ts';
-import { AutoOptions, autoChoiceOf } from './auto-options.ts';
-import type { AutoCursorChoice } from './auto-options.ts';
+import type { AutoSettings } from '../prefs.ts';
+import { AutoOptions } from './auto-options.ts';
 import { contextRecovery } from './context-recovery.ts';
 import { clampToTimeline, playerKey, stepTarget } from './controls.ts';
 import type { PlayerAction } from './controls.ts';
@@ -45,14 +45,14 @@ export interface PlaybackOptions {
   readonly replay: ReplayInfo | null;
   /** Shown in the top bar while loading. */
   readonly title: string;
-  /** Auto's cursor, when Auto plays. */
-  readonly auto: AutoCursorChoice;
+  /** How Auto plays, when it does. */
+  readonly auto: AutoSettings;
   readonly showHit300: boolean;
   /** The audio graph of the page: the context and the node everything plays through. */
   readonly audio: AudioContext;
   readonly master: AudioNode;
-  /** Auto's cursor was changed in the player (to remember it). */
-  onAutoChoice(choice: AutoCursorChoice): void;
+  /** Auto's settings were changed in the player (to remember them). */
+  onAutoChange(settings: AutoSettings): void;
   onExit(): void;
 }
 
@@ -332,7 +332,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
     const setup = await setUpPlayback({
       target: options.target,
       replay: options.replay,
-      auto: autoChoiceOf(options.auto),
+      auto: options.auto.cursor,
       speed,
       renderer: rendererSettings,
       audio,
@@ -350,9 +350,9 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   function autoOptions(setup: PlaybackSetup): NonNullable<Loaded['auto']> {
     const generator = new AutoGenerator(setup.data.beatmap, setup.data.parsed, setup.rules.mods);
     const auto = new AutoOptions({
-      choice: options.auto,
+      settings: options.auto,
       generator,
-      onChoice: options.onAutoChoice,
+      onChange: options.onAutoChange,
       onFrames: playAutoFrames,
       onPanel() {
         // The picture's area changes; the resize observer refits it.

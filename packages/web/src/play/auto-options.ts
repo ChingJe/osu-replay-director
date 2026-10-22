@@ -10,13 +10,13 @@
 import { AUTO_CURSOR_STYLES } from '@ord/core';
 import type { AutoCursorStyle, GameFrame } from '@ord/core';
 import { el } from '../dom.ts';
+import { withNaturalPart } from '../prefs.ts';
+import type { AutoSettings } from '../prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
-import type { AutoChoice } from './auto-frames.ts';
 import type { AutoGenerator } from './auto-generator.ts';
 import { LatestRun } from './latest-run.ts';
 import { NATURAL_PANEL_ID, NaturalPanel } from './natural-panel.ts';
-import type { NaturalSettings } from './natural-panel.ts';
 
 /** Real ms without a change before the play is regenerated. */
 const SETTLE_MS = 150;
@@ -27,26 +27,15 @@ const STYLE_LABELS: Record<AutoCursorStyle, string> = {
   dancer: 'Dancer',
 };
 
-/** Auto's cursor as remembered: the style and the natural cursor's settings. */
-export interface AutoCursorChoice {
-  readonly style: AutoCursorStyle;
-  readonly natural: NaturalSettings;
-}
-
 export interface AutoOptionsConfig {
-  readonly choice: AutoCursorChoice;
+  readonly settings: AutoSettings;
   readonly generator: AutoGenerator;
-  /** The choice changed (to remember it). */
-  onChoice(choice: AutoCursorChoice): void;
+  /** The settings changed (to remember them). */
+  onChange(settings: AutoSettings): void;
   /** Frames for the latest choice are ready to play. */
   onFrames(frames: GameFrame[]): void;
   /** The panel opened or closed (the picture's area changes). */
   onPanel(open: boolean): void;
-}
-
-export function autoChoiceOf(choice: AutoCursorChoice): AutoChoice {
-  const { keys, seed, tuning } = choice.natural;
-  return { style: choice.style, keys, seed, tuning };
 }
 
 export class AutoOptions {
@@ -58,22 +47,23 @@ export class AutoOptions {
   private readonly cursorSelect: Select<AutoCursorStyle>;
   private readonly button: HTMLButtonElement;
   private readonly panel: NaturalPanel;
-  private choice: AutoCursorChoice;
+  private settings: AutoSettings;
   private readonly regeneration: LatestRun<{ frames: GameFrame[]; ms: number }>;
   private open = false;
   private timer = 0;
 
   constructor(config: AutoOptionsConfig) {
     this.config = config;
-    this.choice = config.choice;
+    this.settings = config.settings;
     this.cursorSelect = new Select<AutoCursorStyle>({
       label: "Auto's cursor",
       prefix: 'Cursor',
       small: true,
       name: 'player-cursor',
       options: AUTO_CURSOR_STYLES.map((value) => ({ value, label: STYLE_LABELS[value] })),
-      value: this.choice.style,
-      onChange: (style) => this.change({ ...this.choice, style }),
+      value: this.settings.cursor.style,
+      onChange: (style) =>
+        this.change({ ...this.settings, cursor: { ...this.settings.cursor, style } }),
     });
     this.button = el(
       'button',
@@ -95,8 +85,8 @@ export class AutoOptions {
       if (this.open) this.panel.focus();
     });
     this.panel = new NaturalPanel({
-      settings: this.choice.natural,
-      onChange: (natural) => this.change({ ...this.choice, natural }),
+      settings: this.settings,
+      onChange: (part) => this.change(withNaturalPart(this.settings, part)),
       onClose: () => {
         this.setOpen(false);
         this.button.focus();
@@ -107,7 +97,7 @@ export class AutoOptions {
     this.regeneration = new LatestRun(
       async () => {
         const started = performance.now();
-        const frames = await config.generator.generate(autoChoiceOf(this.choice));
+        const frames = await config.generator.generate(this.settings.cursor);
         return { frames, ms: Math.round(performance.now() - started) };
       },
       ({ frames, ms }) => {
@@ -127,7 +117,7 @@ export class AutoOptions {
   }
 
   setOpen(open: boolean): void {
-    const shown = open && this.choice.style === 'natural';
+    const shown = open && this.settings.cursor.style === 'natural';
     if (shown === this.open) return;
     this.open = shown;
     this.button.setAttribute('aria-expanded', String(shown));
@@ -142,12 +132,12 @@ export class AutoOptions {
     this.panel.destroy();
   }
 
-  private change(choice: AutoCursorChoice): void {
-    this.choice = choice;
-    this.config.onChoice(choice);
+  private change(settings: AutoSettings): void {
+    this.settings = settings;
+    this.config.onChange(settings);
     this.syncButton();
     clearTimeout(this.timer);
-    // Frames still being worked out are for an older choice: never play them.
+    // Frames still being worked out are for older settings: never play them.
     this.regeneration.invalidate();
     this.panel.setStatus('Updating…');
     this.timer = window.setTimeout(() => this.regeneration.request(), SETTLE_MS);
@@ -155,7 +145,7 @@ export class AutoOptions {
 
   /** The options only belong to the natural cursor: the button shows with it alone. */
   private syncButton(): void {
-    const natural = this.choice.style === 'natural';
+    const natural = this.settings.cursor.style === 'natural';
     this.button.hidden = !natural;
     if (!natural) this.setOpen(false);
   }

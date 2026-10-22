@@ -1,45 +1,67 @@
 /**
- * The choices that are remembered between sessions: the skin, Auto's cursor
- * (its style, and the natural cursor's keys, seed and options) and whether
- * 300 judgements show. Stored in `localStorage`; anything missing or
+ * The choices that are remembered between sessions: the skin, how Auto plays
+ * (its cursor's style, and the natural cursor's keys, seed and options) and
+ * whether 300 judgements show. Stored in `localStorage`; anything missing or
  * malformed falls back to the default.
  */
 
 import {
   AUTO_CURSOR_STYLES,
-  AUTO_KEY_STYLES,
   DEFAULT_SKIN_ID,
   NATURAL_PRESET_IDS,
   NATURAL_TUNING_DEFAULTS,
   formatLibraryId,
   normalizeAutoCursor,
-  normalizeNaturalTuning,
   parseLibraryId,
 } from '@ord/core';
-import type { AutoCursorStyle, AutoKeyStyle, NaturalPresetId, NaturalTuning } from '@ord/core';
+import type { AutoCursorStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
+
+/**
+ * How Auto plays, as the user set it up. One value, so that what Auto will gain (its mods and
+ * speed) joins it here rather than as more separate fields.
+ */
+export interface AutoSettings {
+  /** Auto's cursor: the style, and the natural cursor's keys, seed and options. */
+  readonly cursor: NormalizedAutoCursor;
+  /** The preset the natural cursor's options started from (shown as changed when they differ). */
+  readonly naturalPreset: NaturalPresetId;
+}
 
 export interface Prefs {
   /** Library id of the selected skin; the built-in Clean skin by default. */
   skinId: string;
-  autoCursorStyle: AutoCursorStyle;
-  /** How the natural cursor uses its keys. */
-  autoKeys: AutoKeyStyle;
-  /** The natural cursor's seed (one virtual player per seed). */
-  autoSeed: number;
-  /** The preset the natural cursor's options started from (shown as changed when they differ). */
-  naturalPreset: NaturalPresetId;
-  naturalTuning: NaturalTuning;
+  auto: AutoSettings;
   /** Whether 300 judgements are drawn; off by default. */
   showHit300: boolean;
 }
 
+/**
+ * The part of Auto's settings the natural cursor's panel sets: its keys, seed and options, and
+ * the preset. Not the cursor's style, which the cursor menus set.
+ */
+export type NaturalPart = Pick<NormalizedAutoCursor, 'keys' | 'seed' | 'tuning'> &
+  Pick<AutoSettings, 'naturalPreset'>;
+
+/** `settings` with the natural cursor's part replaced; everything else (the style) is kept. */
+export function withNaturalPart(settings: AutoSettings, part: NaturalPart): AutoSettings {
+  const { keys, seed, tuning, naturalPreset } = part;
+  return { ...settings, cursor: { ...settings.cursor, keys, seed, tuning }, naturalPreset };
+}
+
+export const DEFAULT_AUTO_SETTINGS: AutoSettings = Object.freeze({
+  // The application plays the natural cursor by default (core's own default is lazer's).
+  cursor: Object.freeze({
+    style: 'natural',
+    keys: 'hybrid',
+    seed: 1,
+    tuning: NATURAL_TUNING_DEFAULTS,
+  }),
+  naturalPreset: 'conservative',
+});
+
 export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   skinId: DEFAULT_SKIN_ID,
-  autoCursorStyle: 'natural',
-  autoKeys: 'hybrid',
-  autoSeed: 1,
-  naturalPreset: 'conservative',
-  naturalTuning: NATURAL_TUNING_DEFAULTS,
+  auto: DEFAULT_AUTO_SETTINGS,
   showHit300: false,
 });
 
@@ -69,6 +91,43 @@ function migrateSkinId(value: unknown): string {
   return DEFAULT_PREFS.skinId;
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+/**
+ * Auto's settings from stored prefs: `auto`, or in prefs saved before it existed the flat
+ * fields `autoCursorStyle`, `autoKeys`, `autoSeed`, `naturalPreset` and `naturalTuning`
+ * (also when `auto` is there but not an object). Each part that is missing or not valid falls
+ * back to the default.
+ */
+function parseAutoSettings(source: Record<string, unknown>): AutoSettings {
+  const nested = source.auto;
+  const stored =
+    typeof nested !== 'object' || nested === null || Array.isArray(nested)
+      ? {
+          cursor: {
+            style: source.autoCursorStyle,
+            keys: source.autoKeys,
+            seed: source.autoSeed,
+            tuning: source.naturalTuning,
+          },
+          naturalPreset: source.naturalPreset,
+        }
+      : (nested as Record<string, unknown>);
+  const rawCursor = asRecord(stored.cursor);
+  const cursor = normalizeAutoCursor(rawCursor);
+  const preset = stored.naturalPreset;
+  return {
+    cursor: AUTO_CURSOR_STYLES.includes(rawCursor.style as AutoCursorStyle)
+      ? cursor
+      : { ...cursor, style: DEFAULT_AUTO_SETTINGS.cursor.style },
+    naturalPreset: NATURAL_PRESET_IDS.includes(preset as NaturalPresetId)
+      ? (preset as NaturalPresetId)
+      : DEFAULT_AUTO_SETTINGS.naturalPreset,
+  };
+}
+
 /** Reads stored prefs, keeping each valid field (migrated to its current form) and defaulting the rest. */
 export function parsePrefs(text: string | null): Prefs {
   let raw: unknown = null;
@@ -77,23 +136,10 @@ export function parsePrefs(text: string | null): Prefs {
   } catch {
     raw = null;
   }
-  const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const style = source.autoCursorStyle;
-  const keys = source.autoKeys;
-  const preset = source.naturalPreset;
+  const source = asRecord(raw);
   return {
     skinId: migrateSkinId(source.skinId),
-    autoCursorStyle: AUTO_CURSOR_STYLES.includes(style as AutoCursorStyle)
-      ? (style as AutoCursorStyle)
-      : DEFAULT_PREFS.autoCursorStyle,
-    autoKeys: AUTO_KEY_STYLES.includes(keys as AutoKeyStyle)
-      ? (keys as AutoKeyStyle)
-      : DEFAULT_PREFS.autoKeys,
-    autoSeed: normalizeAutoCursor({ seed: source.autoSeed }).seed,
-    naturalPreset: NATURAL_PRESET_IDS.includes(preset as NaturalPresetId)
-      ? (preset as NaturalPresetId)
-      : DEFAULT_PREFS.naturalPreset,
-    naturalTuning: normalizeNaturalTuning(source.naturalTuning),
+    auto: parseAutoSettings(source),
     showHit300:
       typeof source.showHit300 === 'boolean' ? source.showHit300 : DEFAULT_PREFS.showHit300,
   };

@@ -5,14 +5,19 @@
  * are generated on this thread instead.
  */
 
-import type { AppliedMod, Beatmap, GameFrame, ProcessedBeatmap } from '@ord/core';
+import type {
+  AppliedMod,
+  Beatmap,
+  GameFrame,
+  NormalizedAutoCursor,
+  ProcessedBeatmap,
+} from '@ord/core';
 import { autoFrames } from './auto-frames.ts';
-import type { AutoChoice } from './auto-frames.ts';
 import type { AutoWorkerRequest, AutoWorkerResponse } from './auto-worker.ts';
 import { unpackFrames } from './frame-pack.ts';
 
 interface Pending {
-  readonly choice: AutoChoice;
+  readonly cursor: NormalizedAutoCursor;
   resolve(frames: GameFrame[]): void;
 }
 
@@ -45,13 +50,13 @@ export class AutoGenerator {
     this.worker.postMessage(load);
   }
 
-  /** Auto's frames for `choice`. */
-  generate(choice: AutoChoice): Promise<GameFrame[]> {
-    if (this.worker === null) return Promise.resolve(autoFrames(this.beatmap, choice));
+  /** Auto's frames for `cursor`. */
+  generate(cursor: NormalizedAutoCursor): Promise<GameFrame[]> {
+    if (this.worker === null) return Promise.resolve(autoFrames(this.beatmap, cursor));
     const id = this.nextId++;
     return new Promise((resolve) => {
-      this.pending.set(id, { choice, resolve });
-      const request: AutoWorkerRequest = { type: 'generate', id, choice };
+      this.pending.set(id, { cursor, resolve });
+      const request: AutoWorkerRequest = { type: 'generate', id, cursor };
       this.worker?.postMessage(request);
     });
   }
@@ -71,7 +76,7 @@ export class AutoGenerator {
       return;
     }
     console.warn('Auto could not be generated in the worker:', response.error);
-    request.resolve(autoFrames(this.beatmap, request.choice));
+    request.resolve(autoFrames(this.beatmap, request.cursor));
   }
 
   /** The worker is gone: what it had not answered is generated here. */
@@ -79,7 +84,7 @@ export class AutoGenerator {
     this.worker?.terminate();
     this.worker = null;
     for (const request of this.pending.values()) {
-      request.resolve(autoFrames(this.beatmap, request.choice));
+      request.resolve(autoFrames(this.beatmap, request.cursor));
     }
     this.pending.clear();
   }

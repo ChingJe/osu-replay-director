@@ -432,6 +432,34 @@ describe("The natural cursor's options", () => {
     expect((await playbackSnapshot(page))?.playing).toBe(true);
   });
 
+  it('keeps the style chosen in the player when the panel changes an option', async () => {
+    // The playback starts with another style, so the panel is made while it is in force.
+    await backToLibrary();
+    await page.click('[data-select="cursor"] .select__btn');
+    await page.click('[data-select="cursor"] [role="option"][data-value="lazer"]');
+    await play(SHORT);
+    const count = (await playbackSnapshot(page))?.autoGenerations?.count ?? 0;
+    await page.click('[data-select="player-cursor"] .select__btn');
+    await page.click('[data-select="player-cursor"] [role="option"][data-value="natural"]');
+    await generated(count + 1);
+    await page.click('[data-player="auto-options"]');
+    await page.waitForSelector('.natural-panel-host[data-open]');
+    await page.click('[data-segmented="natural-keys"] [data-value="single"]');
+    await generated(count + 2);
+    const state = await page.evaluate(() => ({
+      menu: document.querySelector('[data-select="player-cursor"] .val')?.textContent,
+      buttonHidden: document.querySelector<HTMLElement>('[data-player="auto-options"]')?.hidden,
+      panelOpen: document.querySelector('.natural-panel-host')?.hasAttribute('data-open'),
+      stored: JSON.parse(localStorage.getItem('ord.prefs') ?? '{}').auto?.cursor,
+    }));
+    expect(state).toMatchObject({
+      menu: 'Natural',
+      buttonHidden: false,
+      panelOpen: true,
+      stored: { style: 'natural', keys: 'single' },
+    });
+  });
+
   it('logged no console errors', async () => {
     await backToLibrary();
     expect(launched.consoleErrors).toEqual([]);

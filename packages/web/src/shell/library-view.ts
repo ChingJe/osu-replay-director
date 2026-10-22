@@ -157,8 +157,9 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     prefix: 'Cursor',
     name: 'cursor',
     options: CURSOR_STYLES,
-    value: prefs.autoCursorStyle,
-    onChange: (autoCursorStyle) => update({ autoCursorStyle }),
+    value: prefs.auto.cursor.style,
+    onChange: (style) =>
+      update({ auto: { ...prefs.auto, cursor: { ...prefs.auto.cursor, style } } }),
   });
   const show300 = createSwitch({
     label: 'Show 300s',

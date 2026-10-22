@@ -7,7 +7,7 @@ import {
   NATURAL_TUNING_RANGES,
   framesFromInputs,
   generateAutoInputs,
-  normalizeNaturalTuning,
+  normalizeAutoCursor,
   parseBeatmap,
   processBeatmap,
 } from '@ord/core';
@@ -51,7 +51,7 @@ describe("the natural cursor's options", () => {
     for (const option of ALL) {
       for (const position of [0, 1]) {
         const tuning = option.withPosition(NATURAL_TUNING_DEFAULTS, position);
-        expect(normalizeNaturalTuning(tuning), option.id).toEqual(tuning);
+        expect(normalizeAutoCursor({ tuning }).tuning, option.id).toEqual(tuning);
         expect(option.position(tuning), option.id).toBeCloseTo(position, 2);
       }
       // Past the ends: clamped.

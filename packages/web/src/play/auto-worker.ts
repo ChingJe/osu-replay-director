@@ -7,15 +7,14 @@
  */
 
 import { processBeatmap } from '@ord/core';
-import type { AppliedMod, Beatmap, ProcessedBeatmap } from '@ord/core';
+import type { AppliedMod, Beatmap, NormalizedAutoCursor, ProcessedBeatmap } from '@ord/core';
 import { autoFrames } from './auto-frames.ts';
-import type { AutoChoice } from './auto-frames.ts';
 import { packFrames } from './frame-pack.ts';
 import type { PackedFrames } from './frame-pack.ts';
 
 export type AutoWorkerRequest =
   | { readonly type: 'load'; readonly parsed: Beatmap; readonly mods: readonly AppliedMod[] }
-  | { readonly type: 'generate'; readonly id: number; readonly choice: AutoChoice };
+  | { readonly type: 'generate'; readonly id: number; readonly cursor: NormalizedAutoCursor };
 
 export type AutoWorkerResponse =
   | { readonly id: number; readonly frames: PackedFrames }
@@ -32,7 +31,7 @@ self.addEventListener('message', (event: MessageEvent<AutoWorkerRequest>) => {
   let response: AutoWorkerResponse;
   try {
     if (beatmap === null) throw new Error('No beatmap is loaded.');
-    response = { id: request.id, frames: packFrames(autoFrames(beatmap, request.choice)) };
+    response = { id: request.id, frames: packFrames(autoFrames(beatmap, request.cursor)) };
   } catch (error) {
     response = { id: request.id, error: String(error) };
   }

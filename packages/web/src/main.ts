@@ -69,24 +69,9 @@ function showPlayback(
     target: { setId, filename, skinId: prefs.skinId },
     replay,
     title,
-    auto: {
-      style: prefs.autoCursorStyle,
-      natural: {
-        keys: prefs.autoKeys,
-        seed: prefs.autoSeed,
-        preset: prefs.naturalPreset,
-        tuning: prefs.naturalTuning,
-      },
-    },
-    onAutoChoice({ style, natural }) {
-      prefs = {
-        ...prefs,
-        autoCursorStyle: style,
-        autoKeys: natural.keys,
-        autoSeed: natural.seed,
-        naturalPreset: natural.preset,
-        naturalTuning: natural.tuning,
-      };
+    auto: prefs.auto,
+    onAutoChange(auto) {
+      prefs = { ...prefs, auto };
       savePrefs(prefs);
     },
     showHit300: prefs.showHit300,

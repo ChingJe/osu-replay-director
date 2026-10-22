@@ -13,9 +13,10 @@ import {
   normalizeAutoCursor,
   sameNaturalTuning,
 } from '@ord/core';
-import type { AutoKeyStyle, NaturalPresetId, NaturalTuning } from '@ord/core';
+import type { AutoKeyStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
 import { el } from '../dom.ts';
-import { DEFAULT_PREFS } from '../prefs.ts';
+import { DEFAULT_AUTO_SETTINGS } from '../prefs.ts';
+import type { AutoSettings, NaturalPart } from '../prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
@@ -28,26 +29,16 @@ import {
 } from './natural-options.ts';
 import type { NaturalOption } from './natural-options.ts';
 
-/** What the panel sets. */
-export interface NaturalSettings {
-  readonly keys: AutoKeyStyle;
-  readonly seed: number;
-  /** The preset the tuning started from. */
-  readonly preset: NaturalPresetId;
-  readonly tuning: NaturalTuning;
-}
-
-/** What "Reset all" goes back to: the remembered choices' defaults. */
-const DEFAULT_SETTINGS: NaturalSettings = {
-  keys: DEFAULT_PREFS.autoKeys,
-  seed: DEFAULT_PREFS.autoSeed,
-  preset: DEFAULT_PREFS.naturalPreset,
-  tuning: DEFAULT_PREFS.naturalTuning,
-};
+/** What the panel changes of Auto's cursor (not its style, which the cursor menu sets). */
+type NaturalCursorPatch = Partial<Pick<NormalizedAutoCursor, 'keys' | 'seed' | 'tuning'>>;
 
 export interface NaturalPanelConfig {
-  readonly settings: NaturalSettings;
-  onChange(settings: NaturalSettings): void;
+  readonly settings: AutoSettings;
+  /**
+   * The panel's part changed. Only that part is handed back: the style may have changed
+   * elsewhere since the panel was made, and the panel must not bring an old one back.
+   */
+  onChange(part: NaturalPart): void;
   onClose(): void;
 }
 
@@ -74,7 +65,7 @@ interface SliderControl {
 
 export class NaturalPanel {
   readonly element: HTMLElement;
-  private settings: NaturalSettings;
+  private settings: AutoSettings;
   private readonly config: NaturalPanelConfig;
   private readonly presetSelect: Select<NaturalPresetId>;
   private readonly presetReset: HTMLButtonElement;
@@ -95,15 +86,15 @@ export class NaturalPanel {
         value: info.id,
         label: presetListName(info.id),
       })),
-      value: this.settings.preset,
-      onChange: (preset) => this.change({ preset, tuning: NATURAL_PRESETS[preset] }),
+      value: this.settings.naturalPreset,
+      onChange: (preset) => this.change({ tuning: NATURAL_PRESETS[preset] }, preset),
     });
     this.presetReset = el('button', {
       class: 'btn btn--sm',
       attrs: { type: 'button', 'data-natural': 'preset-reset' },
     });
     this.presetReset.addEventListener('click', () =>
-      this.change({ tuning: NATURAL_PRESETS[this.settings.preset] }),
+      this.change({ tuning: NATURAL_PRESETS[this.settings.naturalPreset] }),
     );
     this.presetState = el('p', { class: 'natural-panel__state' });
 
@@ -111,7 +102,7 @@ export class NaturalPanel {
       label: 'Key style',
       name: 'natural-keys',
       options: AUTO_KEY_STYLES.map((value) => ({ value, label: KEY_LABELS[value] })),
-      value: this.settings.keys,
+      value: this.settings.cursor.keys,
       onChange: (keys) => this.change({ keys }),
     });
     this.seedInput = el('input', {
@@ -145,7 +136,10 @@ export class NaturalPanel {
       text: 'Reset all',
       attrs: { type: 'button', 'data-natural': 'reset-all' },
     });
-    resetAll.addEventListener('click', () => this.change(DEFAULT_SETTINGS));
+    resetAll.addEventListener('click', () => {
+      const { keys, seed, tuning } = DEFAULT_AUTO_SETTINGS.cursor;
+      this.change({ keys, seed, tuning }, DEFAULT_AUTO_SETTINGS.naturalPreset);
+    });
     const close = el(
       'button',
       {
@@ -245,10 +239,18 @@ export class NaturalPanel {
     this.presetSelect.destroy();
   }
 
-  private change(patch: Partial<NaturalSettings>): void {
-    this.settings = { ...this.settings, ...patch };
+  private change(
+    cursor: NaturalCursorPatch,
+    naturalPreset: NaturalPresetId = this.settings.naturalPreset,
+  ): void {
+    this.settings = {
+      ...this.settings,
+      cursor: { ...this.settings.cursor, ...cursor },
+      naturalPreset,
+    };
     this.render();
-    this.config.onChange(this.settings);
+    const { keys, seed, tuning } = this.settings.cursor;
+    this.config.onChange({ keys, seed, tuning, naturalPreset });
   }
 
   private slider(option: NaturalOption): HTMLElement {
@@ -259,7 +261,7 @@ export class NaturalPanel {
     });
     input.addEventListener('input', () =>
       this.change({
-        tuning: option.withPosition(this.settings.tuning, Number(input.value) / STEPS),
+        tuning: option.withPosition(this.settings.cursor.tuning, Number(input.value) / STEPS),
       }),
     );
     const value = el('span', { class: 'natural-option__value num' });
@@ -296,7 +298,8 @@ export class NaturalPanel {
   }
 
   private render(): void {
-    const { preset, tuning, keys, seed } = this.settings;
+    const { naturalPreset: preset, cursor } = this.settings;
+    const { tuning, keys, seed } = cursor;
     const custom = !sameNaturalTuning(tuning, NATURAL_PRESETS[preset]);
     const name = presetName(preset);
     // The preset's own entry reads "Custom" while its options are changed.
