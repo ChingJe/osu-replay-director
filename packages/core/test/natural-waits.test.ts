@@ -181,6 +181,45 @@ describe("the natural cursor's waits", () => {
     expect(median(active.restless)).toBeGreaterThan(0.3);
   });
 
+  it('are straight between their samples, so the bounds below need checking only there', () => {
+    // The bound checks sample every STEP ms; they hold for the whole path only while it is a
+    // straight line between those samples.
+    const starts: [Vec, Vec][] = [
+      [
+        [15, 192],
+        [-1.5, 0],
+      ],
+      [
+        [256, 192],
+        [3, 0],
+      ],
+    ];
+    for (const [p, v] of starts) {
+      for (let seed = 1; seed <= 3; seed++) {
+        for (const length of [300, 1200, 5000]) {
+          const { piece } = wait(
+            seed,
+            { area: openArea(), length, p, v, lengthReal: length },
+            { activity: 3, restSize: 3 },
+          );
+          let worst = 0;
+          for (let t = piece.t0; t + STEP <= piece.t1; t += STEP) {
+            const a = piece.at(t);
+            const b = piece.at(t + STEP);
+            for (const u of [0.25, 0.5, 0.75]) {
+              const q = piece.at(t + u * STEP);
+              worst = Math.max(
+                worst,
+                Math.hypot(q[0] - (a[0] + (b[0] - a[0]) * u), q[1] - (a[1] + (b[1] - a[1]) * u)),
+              );
+            }
+          }
+          expect(worst, `${p} ${seed} ${length}`).toBeLessThan(1e-9);
+        }
+      }
+    }
+  });
+
   it('never come near the playfield edge, wherever they start and however fast towards it', () => {
     const starts: [Vec, Vec][] = [
       [
