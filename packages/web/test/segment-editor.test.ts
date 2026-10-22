@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TRANSITION } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, buildProgram } from '@ord/core';
 import type { Segment, Transition } from '@ord/core';
 import {
   EditHistory,
@@ -104,6 +104,21 @@ describe('SegmentEditorState', () => {
     expect(state.add(50_000, 60_000).changed).toBe(true);
     expect(spans(state.segments)).toEqual(['10000-30000', '50000-60000']);
     expect(state.selected).toBe(1);
+  });
+
+  it('keeps every segment before the fail, so that the program always keeps one', () => {
+    // A play failing at 40 s: the editor's span ends there, as the player gives it.
+    const play = playExtent(-2000, 90_000, 40_000, 1);
+    const state = new SegmentEditorState({ start: play.start, end: play.end });
+    expect(state.add(45_000, 60_000).changed).toBe(false);
+    expect(state.setIn(50_000).changed).toBe(false);
+    expect(state.setOut(60_000).changed).toBe(false);
+    expect(state.add(39_000, 60_000).changed).toBe(true);
+    expect(spans(state.segments)).toEqual(['39000-40000']);
+    const settings = { ...DEFAULT_PROGRAM_SETTINGS, segments: [...state.segments] };
+    expect(buildProgram(settings, play).clips.some((clip) => clip.kind === 'failEffect')).toBe(
+      true,
+    );
   });
 
   it('sets in and out points', () => {

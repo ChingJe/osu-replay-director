@@ -188,9 +188,10 @@ describe('buildProgram', () => {
     expect(gameplay(timeline.clips[2])).toMatchObject({ from: 45_000, to: 50_000, segment: 1 });
   });
 
-  it('keeps the whole play when no segment reaches into it', () => {
-    const timeline = buildProgram(settings({ segments: [segment(200_000, 210_000)] }), PLAY);
-    expect(shape(timeline)).toEqual(['gameplay:100000']);
+  it('refuses segments of which none reaches into the play', () => {
+    expect(() => buildProgram(settings({ segments: [segment(200_000, 210_000)] }), PLAY)).toThrow(
+      /No segment is inside the play/,
+    );
   });
 
   describe('a failed play', () => {
@@ -244,6 +245,17 @@ describe('buildProgram', () => {
         { ...failed, end: 100_000 },
       );
       expect(shape(timeline)).toEqual(['gameplay:10000']);
+    });
+
+    it('refuses segments that are all after the fail', () => {
+      const segments = [segment(50_000, 60_000), segment(70_000, 80_000)];
+      expect(() => buildProgram(settings({ segments }), { ...failed, end: 100_000 })).toThrow(
+        /Every segment is after the fail/,
+      );
+      // Touching the fail is after it too: nothing of the play is kept.
+      expect(() =>
+        buildProgram(settings({ segments }), { ...failed, end: 100_000, failTime: 50_000 }),
+      ).toThrow(/Every segment is after the fail/);
     });
 
     it('goes to the outro when the fail is in a skipped part', () => {

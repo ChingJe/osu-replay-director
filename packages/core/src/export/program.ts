@@ -290,7 +290,10 @@ const MAX_GHOST_STEP_MS = 180;
  * after the fail is dropped, one across it ends there.
  *
  * Throws a `RangeError` for settings `checkExportJob` would reject (unsorted or overlapping
- * segments, lengths out of range).
+ * segments, lengths out of range), and when there are segments but none of them keeps anything
+ * of the play (all of them after the fail, or outside the play): such a video would show none of
+ * what the user chose. The segment editor never makes such a list, since it only lets segments
+ * be kept up to the end of the play (the fail, for a failed play).
  */
 export function buildProgram(settings: ProgramSettings, play: PlayExtent): ProgramTimeline {
   checkPlay(play);
@@ -426,7 +429,8 @@ interface Part {
 
 /**
  * The segments clamped to the play (and to its fail), without those left with nothing; the
- * whole play when there are none (or none of them reaches into the play).
+ * whole play when there are none. Throws a `RangeError` when there are segments but none of
+ * them reaches into the play.
  */
 function keptParts(segments: readonly Segment[], play: PlayExtent): Part[] {
   const end = play.failTime === null ? play.end : Math.min(play.end, play.failTime);
@@ -436,7 +440,15 @@ function keptParts(segments: readonly Segment[], play: PlayExtent): Part[] {
     const to = Math.min(end, segment.end);
     if (to > from) parts.push({ start: from, end: to, segment: index });
   });
-  return parts.length > 0 ? parts : [{ start: play.start, end, segment: 0 }];
+  if (segments.length === 0) return [{ start: play.start, end, segment: 0 }];
+  if (parts.length === 0) {
+    throw new RangeError(
+      play.failTime !== null && play.failTime < play.end
+        ? 'Every segment is after the fail: none of them is in the video'
+        : 'No segment is inside the play: none of them is in the video',
+    );
+  }
+  return parts;
 }
 
 /** What a transition between `before` and `after` plays, and for how long (video ms). */
