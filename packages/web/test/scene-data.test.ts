@@ -168,7 +168,7 @@ function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
       order: 'pp',
     },
     player: SAMPLE_USER,
-    playerName: 'nightwhisk',
+    playerName: 'Sample Player',
     failTime: null,
     ...overrides,
   };
@@ -203,7 +203,7 @@ describe('buildSceneData', () => {
   it('takes the pp, stars and online parts from the widgets’ sources', async () => {
     const data = await buildSceneData(dataInput(widgetSources()));
     expect(data.player).toEqual({
-      name: 'nightwhisk',
+      name: 'Sample Player',
       playedAt: SAMPLE_PLAYED_AT,
       online: SAMPLE_USER,
     });

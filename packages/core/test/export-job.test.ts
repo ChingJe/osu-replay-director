@@ -171,7 +171,7 @@ describe('videoBitrate', () => {
 
 describe('formatFileName', () => {
   const values: FileNameValues = {
-    player: 'nightwhisk',
+    player: 'Sample Player',
     artist: 'Lumen Drift',
     title: 'Velvet Horizon',
     diff: 'Crimson Insane',
@@ -183,7 +183,7 @@ describe('formatFileName', () => {
 
   it('fills in the tokens', () => {
     expect(formatFileName('{player} - {artist} - {title} [{diff}] {mods} {acc}%', values)).toEqual({
-      name: 'nightwhisk - Lumen Drift - Velvet Horizon [Crimson Insane] HDDT 98.71%',
+      name: 'Sample Player - Lumen Drift - Velvet Horizon [Crimson Insane] HDDT 98.71%',
       unknownTokens: [],
       removedCharacters: false,
     });

@@ -48,7 +48,7 @@ export interface ExportQueueItem {
   /** Assigned by the queue; unique while the item is listed. */
   id: string;
   job: ExportJob;
-  /** What the video is, for the queue's list: "nightwhisk – Velvet Horizon [Crimson Insane]". */
+  /** What the video is, for the queue's list: "Sample Player – Velvet Horizon [Crimson Insane]". */
   title: string;
   state: ExportState;
   /** Present while running (and kept as it was when the job ended). */

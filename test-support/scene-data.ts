@@ -34,7 +34,7 @@ export function sampleScore(
     legacyScoreId: null,
     user: {
       userId: options.userId ?? 4242,
-      username: options.username ?? 'nightwhisk',
+      username: options.username ?? 'Sample Player',
       countryCode: 'FI',
     },
     beatmapId: options.beatmapId ?? 7000 + Math.round(pp),
@@ -54,7 +54,7 @@ export function sampleScore(
 
 export const SAMPLE_USER: OsuUser = {
   userId: 4242,
-  username: 'nightwhisk',
+  username: 'Sample Player',
   countryCode: 'FI',
   globalRank: 1284,
   countryRank: 42,
@@ -77,7 +77,7 @@ const TOP_PLAYS = [642, 611, 598, 571, 566, 559, 552, 548].map((pp, i) =>
 );
 
 const OFFLINE: SceneData = {
-  player: { name: 'nightwhisk', playedAt: SAMPLE_PLAYED_AT, online: null },
+  player: { name: 'Sample Player', playedAt: SAMPLE_PLAYED_AT, online: null },
   beatmap: {
     title: 'Velvet Horizon',
     artist: 'Lumen Drift',

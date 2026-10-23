@@ -16,7 +16,7 @@ const FAILED = sampleSceneData({ online: true, failed: true });
 
 /** The text of every field for the sample online play (the date in local time). */
 const EXPECTED: Record<SceneField, string | null> = {
-  'player.name': 'nightwhisk',
+  'player.name': 'Sample Player',
   'player.playedAt': '2026-10-12',
   'player.country': 'FI',
   'player.globalRank': '#1,284',
