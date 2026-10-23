@@ -15,8 +15,16 @@ video.
 > 16:9 preview of the output frame. Replays are judged by the rules of the
 > client that recorded them, osu! stable's or osu!lazer's, with their mods (a
 > few lazer fun mods aside); the tests compare the results with the
-> judgement counts recorded in real replay files. The layout editor and
-> video export are not there yet.
+> judgement counts recorded in real replay files. Star ratings and pp come
+> from osu!'s own calculators and show in the library and, live, in the
+> player's information widgets (pp, stars, BPM, strain graph, leaderboard,
+> player). With an osu! API client of your own, the library shows a
+> beatmap's online leaderboard and downloads the replay of a pasted score
+> link. For a video, the player picks the segments to keep and the
+> transitions between them and previews the intro, outro and failure
+> scenes, and the export dialog queues the job; drawing the video's frames
+> is not there yet, so no video file is written. The layout editor is not
+> there yet either.
 
 ## Auto's natural cursor
 
@@ -45,8 +53,6 @@ off the main thread, and the settings are remembered.
 
 ## Planned features
 
-- Live pp and star rating using the official osu! difficulty and performance
-  calculators.
 - A layout editor for every element, including intro, outro, and skin HUD
   elements.
 - Exportable style profiles, so a channel can keep a consistent look.
@@ -74,7 +80,7 @@ npm run typecheck   # type-check every package
 npm run build       # build the renderer, the main process and the helper
 npm run lint        # formatting, lint rules, package boundaries, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
-npm run check       # typecheck + lint + helper tests + unit tests (run before committing)
+npm run check       # typecheck + lint + helper tests + every Vitest test (run before committing)
 ```
 
 `npm run test:helper` also saves the small synthetic lazer databases that
@@ -94,7 +100,7 @@ header. Run it with `--help` for the options.
 | Script                | Tool                                   | Checks                                                                                                                                                                                       |
 | --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                       |
-| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages (`biome.json`)                                                                                                                     |
+| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.json`)                                                                                                 |
 | `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in source (`packages/*/src`, `helpers/*/src` and `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests` and `e2e`) (`file-size.config.json`) |
 
@@ -105,10 +111,12 @@ through `window.ord`; `builtin-skin` imports no other package. `core` and the
 renderer code in `packages/web/src` do not import Node.js modules.
 
 Inside `core` the folders are layered the same way: the leaf modules
-(`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`), `beatmap/` and
-`skin/` come first, then `objects/`, `rules/`, `game/` and `replay/`, and
-`auto/`, `hud/` and `assist/` on top; the lint keeps each lower layer from
-importing the ones above it.
+(`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`,
+`safe-names.ts`), `beatmap/` and `skin/` come first, then `objects/`, `rules/`,
+`game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
+each lower layer from importing the ones above it. The rest of `core` (the IPC
+contract in `api*.ts`, `grades.ts`, `export/`, `scenes/` and `widgets/`) builds
+on any of these layers.
 Inside `web`, `render/`, `audio/`, `skin/` and `library/` are building blocks
 that must not import the screens (`play/`, `shell/`) or the interface
 components (`ui/`). The playback engine (`playback/`), the video export
@@ -124,18 +132,20 @@ A file that has to stay over the size limit for now is listed in
 `file-size.config.json` with the reason.
 
 A module whose interface is fixed before the code that uses it is written (the
-library model in `packages/web/src/library/`, and the theme contract in
-`packages/web/src/ui/themes.ts`, whose token list only the tests read) is listed
-under `ignoreIssues` in `knip.json`, so that its exports are not reported as
-unused; the entry is removed once the screens use them.
-The interfaces of video export, the information widgets, the scenes, the osu!
-API and the settings are fixed the same way before their code exists: their
-modules are stubs whose functions throw "not implemented" and whose IPC
-channels answer `INTERNAL` "Not implemented yet.". These modules, the
-`@ord/core` and `@ord/server` entry points that re-export them, and the desktop
-modules nothing loads yet (`cli.ts`, `keychain.ts`, `render-window.ts`) are
-listed under `ignoreIssues` too; each entry is removed when its module is
-implemented and used.
+theme contract in `packages/web/src/ui/themes.ts`, whose token list only the
+tests read) is listed under `ignoreIssues` in `knip.json`, so that its exports
+are not reported as unused; the entry is removed once the screens use them.
+The parts of video export that draw the frames are fixed the same way before
+their code exists: their modules are stubs whose functions throw "not
+implemented" (`packages/web/src/export/frame-renderer.ts` and `export-mode.ts`,
+`packages/desktop/src/render-window.ts`), and the core modules they will use
+(`packages/core/src/export/frame-clock.ts`, and the scene text and template
+functions of `packages/core/src/scenes/scene-data.ts`) export functions nothing
+calls yet.
+They are listed under `ignoreIssues` too; each entry is removed when its
+module is implemented and used. An export of a package's entry point that only
+other packages' tests use is tagged `@internal`, which knip's production check
+accepts.
 
 ### Project layout
 
@@ -256,6 +266,9 @@ None of these are needed for normal use.
 | `ORD_STABLE_PATH`              | the app            | osu! stable folder to read, instead of the settings and detection (for tests)                                   |
 | `ORD_LAZER_PATH`               | the app            | osu!lazer data folder to read, instead of the settings and detection (for tests)                                |
 | `ORD_HELPER_PATH`              | the app            | Another helper executable (only when run from the repository, never in a packaged app)                          |
+| `ORD_VIDEO_DIR`                | the app            | Default folder of exported videos instead of `<Videos>/osu-replay-director` (for tests)                         |
+| `ORD_TEST_TRASH_DIR`           | the app            | Deleted items move to this folder instead of the system's trash (never in a packaged app; for tests)            |
+| `ORD_TEST_EXPORT_WORKER`       | the app            | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                          |
 | `ORD_MUTE_AUDIO`               | the app            | `1` mutes all sound (the end-to-end tests set it)                                                               |
 | `ORD_DEV_SERVER_URL`           | the app            | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine)  |
 | `ORD_WEB_PORT`                 | `npm run dev`      | Port of the Vite dev server (default 5173)                                                                      |
@@ -265,6 +278,9 @@ None of these are needed for normal use.
 | `ORD_REQUIRE_LOCAL_DATA`       | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                  |
 | `ORD_REQUIRE_HELPER`           | `npm test`         | `1` makes a missing helper build a failure instead of a skip                                                    |
 | `ORD_ALLOW_MISSING_HELPER`     | `npm test`         | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`             |
+| `ORD_FFMPEG_PATH`              | `npm test`         | The `ffmpeg` the tests that encode or check videos run (default: the one on `PATH`)                             |
+| `ORD_FFPROBE_PATH`             | `npm test`         | The `ffprobe` those tests run (default: the one on `PATH`)                                                      |
+| `ORD_REQUIRE_FFMPEG`           | `npm test`         | `1` makes a missing ffmpeg or ffprobe a failure instead of a skip                                               |
 | `ORD_MODEL_SCHEDULES`          | `npm test`         | How many random schedules the model test of the local sources runs (default 300)                                |
 | `ORD_MODEL_FIRST_SEED`         | `npm test`         | The seed of that test's first schedule (default 1), to rerun a failing one                                      |
 | `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`         | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it              |
