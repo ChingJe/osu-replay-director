@@ -171,11 +171,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   },
   {
     id: 'list-styles',
-    title: 'List styles and themes',
+    title: 'List styles and layout',
     body: [
-      'The Appearance category of the settings (the gear) chooses the theme (A close to osu!lazer, B a richer tool look, C a director’s monitor, the default) and, separately, how the list is drawn: compact rows with a thumbnail, wide background banners (which can curve like a carousel), or a grid of cards. The detail panel can go on the left or the right.',
-      'The page background is the selected beatmap’s image, blurred and dimmed; each theme keeps its own blur and dim.',
+      'Settings → Appearance (the gear) chooses how the library draws its list: compact rows with a thumbnail, wide background banners (the default; they can curve like a carousel), or a grid of cards. The detail panel goes on the left (the default) or the right.',
       'Whatever the style, the list shows one item per beatmap set; the selected set’s difficulties are listed in the detail panel.',
+      'The page background is the selected beatmap’s image, blurred and dimmed; each theme keeps its own blur and dim.',
     ],
     keywords: [
       'appearance',

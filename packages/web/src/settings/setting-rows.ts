@@ -164,7 +164,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'theme',
     category: 'appearance',
     label: 'Theme',
-    description: 'A is close to osu!lazer, B is the default, C looks like a director’s monitor.',
+    description:
+      'A is close to osu!lazer, B is a calm tool, C (the default) looks like a director’s monitor.',
     keywords: 'look colours lazer tool monitor',
     help: 'settings-theme',
   },
