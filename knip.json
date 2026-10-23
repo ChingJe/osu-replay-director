@@ -5,7 +5,6 @@
   "ignoreIssues": {
     "packages/web/src/ui/themes.ts": ["exports"],
     "packages/core/src/scenes/scene-data.ts": ["exports"],
-    "packages/server/src/index.ts": ["exports", "types"],
     "packages/desktop/src/render-window.ts": ["exports"],
     "packages/web/src/export/frame-renderer.ts": ["exports"],
     "packages/web/src/export/export-mode.ts": ["exports"],
