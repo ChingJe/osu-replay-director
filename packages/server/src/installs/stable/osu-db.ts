@@ -14,6 +14,9 @@
  * folder instead.
  */
 
+import { mainBpm } from '@ord/core';
+import type { BeatLengthPoint } from '@ord/core';
+
 /** The newest database version this parser was checked against. */
 export const LATEST_KNOWN_OSU_DB_VERSION = 20_260_924;
 
@@ -82,6 +85,8 @@ export interface OsuDbBeatmap {
   objectCount: number;
   /** The online beatmap set id; 0 or negative when the set is not submitted. */
   beatmapSetId: number;
+  /** The main BPM from the timing points (see `mainBpm` in `@ord/core`); null without a red line. */
+  bpm: number | null;
 }
 
 export interface OsuDb {
@@ -154,6 +159,10 @@ class Reader {
 
   float32(what: string): number {
     return this.view.getFloat32(this.take(4, what), true);
+  }
+
+  float64(what: string): number {
+    return this.view.getFloat64(this.take(8, what), true);
   }
 
   private uleb128(what: string): number {
@@ -255,8 +264,13 @@ function readEntry(reader: Reader, version: number): OsuDbBeatmap | 'other' | 'i
   reader.skip(4, 'the drain time');
   const totalTimeMs = reader.int32('the total time');
   const previewTime = reader.int32('the preview time');
-  const timingPoints = reader.count('the timing point count', TIMING_POINT_BYTES);
-  reader.skip(timingPoints * TIMING_POINT_BYTES, 'the timing points');
+  const timingPointCount = reader.count('the timing point count', TIMING_POINT_BYTES);
+  const redLines: BeatLengthPoint[] = [];
+  for (let i = 0; i < timingPointCount; i++) {
+    const beatLength = reader.float64('a timing point');
+    const time = reader.float64('a timing point');
+    if (reader.byte('a timing point') !== 0) redLines.push({ time, beatLength });
+  }
   reader.skip(4, 'the difficulty id');
   const beatmapSetId = reader.int32('the beatmap set id');
   // Thread id, four grades, local offset, stack leniency.
@@ -299,6 +313,8 @@ function readEntry(reader: Reader, version: number): OsuDbBeatmap | 'other' | 'i
     totalTimeMs,
     objectCount: circles + sliders + spinners,
     beatmapSetId,
+    // The total time is where stable ends the last object.
+    bpm: mainBpm(redLines, totalTimeMs),
   };
 }
 

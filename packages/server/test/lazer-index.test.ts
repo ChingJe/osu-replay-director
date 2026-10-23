@@ -97,6 +97,31 @@ describe('readLazerIndexFile', () => {
     expect(index.fileHash('skins', SET, 'b.osu')).toBeNull();
   });
 
+  it('takes the BPM and the date added from lazer', async () => {
+    const text = fakeLazerIndex({
+      sets: [
+        {
+          id: SET,
+          files: { 'a.osu': 'first', 'b.osu': 'second', 'c.osu': 'third' },
+          beatmaps: [{ osuFile: 'a.osu' }, { osuFile: 'b.osu' }, { osuFile: 'c.osu' }],
+        },
+      ],
+    })
+      .replace('"bpm":120', '"bpm":174.99999')
+      // lazer stores 0 (or infinity, which the helper writes as 0) without a usable red line.
+      .replace('"bpm":120', '"bpm":0');
+    const index = new LazerIndex(root, await read(text), new Map());
+    const [set] = index.listBeatmapSets();
+    expect(set!.difficulties.map((d) => d.bpm)).toEqual([175, null, 120]);
+    expect(set!.dateAdded).toBe(Date.UTC(2026, 0, 1));
+    const undated = new LazerIndex(
+      root,
+      await read(text.replace(`"dateAdded":${Date.UTC(2026, 0, 1)}`, '"dateAdded":0')),
+      new Map(),
+    );
+    expect(undated.listBeatmapSets()[0]!.dateAdded).toBeNull();
+  });
+
   it('refuses an index without a header of the known format', async () => {
     await expect(read('')).rejects.toBeInstanceOf(LazerIndexFormatError);
     await expect(read('{"type":"set","id":"x"}\n')).rejects.toBeInstanceOf(LazerIndexFormatError);

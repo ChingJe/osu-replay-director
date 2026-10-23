@@ -90,8 +90,11 @@ describe('import with synthetic archives', () => {
         // The .osu names bg.jpg, but the archive has no such file.
         background: null,
         md5: expect.stringMatching(/^[0-9a-f]{32}$/),
+        bpm: 120,
       },
     ]);
+    // When it was imported.
+    expect(Math.abs(sets[0]!.dateAdded! - Date.now())).toBeLessThan(60_000);
 
     const skin = await importFile(
       library,

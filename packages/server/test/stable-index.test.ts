@@ -77,6 +77,7 @@ describe('scanStable', () => {
         previewTime: 1500,
         background: null,
         md5: install.md5.alpha,
+        bpm: 120,
       },
     ]);
     expect(beta!.difficulties.map((d) => d.md5)).toEqual([install.md5.betaEasy]);
@@ -619,5 +620,27 @@ describe('scanStable', () => {
     expect(problem).toBeNull();
     expect(report.osuDb.status).toBe('missing');
     expect(index.counts).toEqual({ beatmapSets: 0, beatmaps: 0, skins: 0, replays: 0 });
+  });
+});
+
+describe('stable dates added', () => {
+  it('are the times of the sets’ folders', async () => {
+    const songs = path.join(install.root, 'Songs');
+    const alphaTime = new Date(Date.UTC(2024, 4, 5));
+    const gammaTime = new Date(Date.UTC(2025, 6, 7));
+    await utimes(path.join(songs, install.folders.alpha), alphaTime, alphaTime);
+    await utimes(path.join(songs, install.folders.gamma), gammaTime, gammaTime);
+    const dates = async () =>
+      Object.fromEntries(
+        (await scanStable({ root: install.root, cacheDir })).index
+          .listBeatmapSets()
+          .map((set) => [set.title, set.dateAdded]),
+      );
+    // Alpha from osu!.db, Gamma scanned.
+    const first = await dates();
+    expect(first.Alpha).toBe(alphaTime.getTime());
+    expect(first.Gamma).toBe(gammaTime.getTime());
+    // Kept in the cache while osu!.db does not change.
+    expect(await dates()).toEqual(first);
   });
 });

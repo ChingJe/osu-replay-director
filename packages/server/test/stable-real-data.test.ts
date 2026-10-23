@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { mainBpm, parseBeatmap, processBeatmap } from '@ord/core';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { parseOsuDb } from '../src/installs/stable/osu-db.ts';
 import { scanStable } from '../src/installs/stable/stable-index.ts';
@@ -124,6 +125,38 @@ describeWithLocalData(
       expect(counts.replays + report.replays.duplicates + report.replays.otherModes).toBe(
         replayFiles,
       );
+    }, 600_000);
+
+    it('takes the BPM from osu!.db as core finds it in the .osu files', async () => {
+      const db = parseOsuDb(await readFile(path.join(stable, 'osu!.db')));
+      const sample = Array.from(
+        { length: 300 },
+        (_, i) => db.beatmaps[Math.floor((i * db.beatmaps.length) / 300)]!,
+      );
+      const differences: string[] = [];
+      let same = 0;
+      for (const beatmap of sample) {
+        const text = await readFile(
+          path.join(stable, 'Songs', beatmap.folder, beatmap.osuFile),
+          'utf8',
+        );
+        const parsed = parseBeatmap(text);
+        const end = processBeatmap(parsed, { mods: [] }).hitObjects.reduce(
+          (time, object) => Math.max(time, object.endTime),
+          0,
+        );
+        const expected = mainBpm(
+          parsed.timingPoints.filter((point) => point.uninherited),
+          end,
+        );
+        if (expected === beatmap.bpm) same++;
+        else differences.push(`${beatmap.bpm} instead of ${expected}`);
+      }
+      console.info(
+        `stable BPM: ${same} of ${sample.length} sampled difficulties as core finds it in the ` +
+          `.osu file${differences.length > 0 ? ` (others: ${differences.join(', ')})` : ''}`,
+      );
+      expect(same / sample.length).toBeGreaterThanOrEqual(0.98);
     }, 600_000);
 
     it('leaves the stable folder as it was', async () => {

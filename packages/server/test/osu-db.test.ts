@@ -76,6 +76,7 @@ describe('parseOsuDb', () => {
         totalTimeMs: 120_500,
         objectCount: 152,
         beatmapSetId: 100,
+        bpm: 120,
       },
       {
         folder: '200 アーティスト - 曲',
@@ -94,6 +95,8 @@ describe('parseOsuDb', () => {
         totalTimeMs: 90_000,
         objectCount: 16,
         beatmapSetId: -1,
+        // No timing point.
+        bpm: null,
       },
     ]);
   });
@@ -105,6 +108,30 @@ describe('parseOsuDb', () => {
       expect(db.beatmaps.map((b) => b.md5)).toEqual([MD5_A, MD5_B]);
     },
   );
+
+  it('finds the main BPM from the red lines, up to the total time', () => {
+    const db = parseOsuDb(
+      osuDbFile({
+        entries: [
+          {
+            md5: MD5_A,
+            totalTimeMs: 10_000,
+            timingPoints: [
+              // From time 0 (not 1,000) to 4,000: 4 s of 180 BPM.
+              { beatLength: 333.333, time: 1_000, uninherited: true },
+              // A green line is not a tempo.
+              { beatLength: -50, time: 2_000, uninherited: false },
+              // 150 BPM from 4,000 on: 8 s, as lazer counts it up to the next red line.
+              { beatLength: 400, time: 4_000, uninherited: true },
+              // After the end: no time.
+              { beatLength: 250, time: 12_000, uninherited: true },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(db.beatmaps[0]!.bpm).toBe(150);
+  });
 
   it('keeps fractional difficulty settings of the float layout', () => {
     const db = parseOsuDb(

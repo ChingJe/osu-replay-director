@@ -55,8 +55,12 @@ export interface OsuDbEntry {
   readonly starRatings?: number;
   /** The star rating count written before them, when it should lie. Default: `starRatings`. */
   readonly starRatingCount?: number;
-  /** Default: 3. */
-  readonly timingPoints?: number;
+  /**
+   * The timing points, or how many: that many red lines of 500 ms (120 BPM) a second apart.
+   * Default: 3.
+   */
+  readonly timingPoints?:
+    number | readonly { beatLength: number; time: number; uninherited: boolean }[];
   /** Default: `'tag1 tag2'`. */
   readonly tags?: string | null;
 }
@@ -196,12 +200,20 @@ function writeEntry(
   writer.int32(80); // drain time
   writer.int32(entry.totalTimeMs ?? 90_000);
   writer.int32(entry.previewTime ?? 30_000);
-  const timingPoints = entry.timingPoints ?? 3;
-  writer.int32(timingPoints);
-  for (let i = 0; i < timingPoints; i++) {
-    writer.float64(500);
-    writer.float64(i * 1000);
-    writer.byte(1);
+  const given = entry.timingPoints ?? 3;
+  const timingPoints =
+    typeof given === 'number'
+      ? Array.from({ length: given }, (_, i) => ({
+          beatLength: 500,
+          time: i * 1000,
+          uninherited: true,
+        }))
+      : given;
+  writer.int32(timingPoints.length);
+  for (const point of timingPoints) {
+    writer.float64(point.beatLength);
+    writer.float64(point.time);
+    writer.byte(point.uninherited ? 1 : 0);
   }
   writer.int32(1000); // difficulty id
   writer.int32(entry.beatmapSetId ?? 1);

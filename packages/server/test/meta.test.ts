@@ -51,6 +51,33 @@ function osuFileWithGeneralLine(version: string, line: string | null): string {
 
 const metaPathOf = (id: string): string => path.join(dataDir, 'songs', id, 'meta.json');
 
+/**
+ * A meta.json (or a list of sets) with its import dates left out. A meta.json rebuilt without
+ * an older one to take the date from takes the folder's time instead, which is moments later
+ * than the import's; {@link expectCloseDates} checks those.
+ */
+function withoutDates(value: unknown): unknown {
+  const strip = (item: unknown): unknown => {
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) return item;
+    const { dateAdded: _date, ...rest } = item as Record<string, unknown>;
+    return rest;
+  };
+  return Array.isArray(value) ? value.map(strip) : strip(value);
+}
+
+/** The import dates of `actual` (a meta.json or a list of sets) are within moments of `expected`'s. */
+function expectCloseDates(actual: unknown, expected: unknown): void {
+  const dates = (value: unknown): number[] =>
+    (Array.isArray(value) ? value : [value]).map(
+      (item) => (item as { dateAdded: number }).dateAdded,
+    );
+  const want = dates(expected);
+  dates(actual).forEach((date, i) => {
+    expect(typeof date).toBe('number');
+    expect(Math.abs(date - want[i]!)).toBeLessThan(10_000);
+  });
+}
+
 describe('previewTime in the beatmap set list', () => {
   const ARCHIVE = makeZip([
     { name: 'a.osu', data: osuFileWithGeneralLine('With', 'PreviewTime: 4321') },
@@ -172,13 +199,14 @@ describe('meta.json', () => {
       set: Object.keys(meta).sort(),
       difficulty: Object.keys(meta.difficulties[0]!).sort(),
     }).toEqual({
-      version: 2,
-      set: ['artist', 'creator', 'difficulties', 'metaVersion', 'title'],
+      version: 3,
+      set: ['artist', 'creator', 'dateAdded', 'difficulties', 'metaVersion', 'title'],
       difficulty: [
         'ar',
         'artist',
         'audio',
         'background',
+        'bpm',
         'creator',
         'cs',
         'filename',
@@ -201,7 +229,9 @@ describe('meta.json', () => {
     const oldLink = path.join(tempRoot, 'old-meta.json');
     await link(metaPathOf('set'), oldLink);
     await (await open()).listBeatmapSets();
-    expect(JSON.parse(await readFile(metaPathOf('set'), 'utf-8'))).toEqual(meta);
+    expect(withoutDates(JSON.parse(await readFile(metaPathOf('set'), 'utf-8')))).toEqual(
+      withoutDates(meta),
+    );
     expect(await readFile(oldLink, 'utf-8')).toBe('{broken');
   });
 
@@ -226,8 +256,12 @@ describe('meta.json', () => {
   it('is rebuilt when missing', async () => {
     const { before, meta } = await importAndReadMeta();
     await rm(metaPathOf('set'));
-    expect(await (await open()).listBeatmapSets()).toEqual(before);
-    expect(JSON.parse(await readFile(metaPathOf('set'), 'utf-8'))).toEqual(meta);
+    const after = await (await open()).listBeatmapSets();
+    expect(withoutDates(after)).toEqual(withoutDates(before));
+    expectCloseDates(after, before);
+    const rebuilt: unknown = JSON.parse(await readFile(metaPathOf('set'), 'utf-8'));
+    expect(withoutDates(rebuilt)).toEqual(withoutDates(meta));
+    expectCloseDates(rebuilt, meta);
   });
 
   const corruptions: [string, (meta: RawMeta) => unknown][] = [
@@ -279,6 +313,11 @@ describe('meta.json', () => {
       }),
     ],
     [
+      'with a BPM stored as a string',
+      (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], bpm: '120' }] }),
+    ],
+    ['with a date added that is not a number', (meta) => ({ ...meta, dateAdded: 'today' })],
+    [
       'naming an audio file that does not exist',
       (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], audio: '../../secret' }] }),
     ],
@@ -299,8 +338,12 @@ describe('meta.json', () => {
       );
 
       const restarted = await open();
-      expect(await restarted.listBeatmapSets()).toEqual(before);
-      expect(JSON.parse(await readFile(metaPathOf('set'), 'utf-8'))).toEqual(meta);
+      const after = await restarted.listBeatmapSets();
+      expect(withoutDates(after)).toEqual(withoutDates(before));
+      expectCloseDates(after, before);
+      const rebuilt: unknown = JSON.parse(await readFile(metaPathOf('set'), 'utf-8'));
+      expect(withoutDates(rebuilt)).toEqual(withoutDates(meta));
+      expectCloseDates(rebuilt, meta);
       expect(logs).toEqual([]);
     },
   );

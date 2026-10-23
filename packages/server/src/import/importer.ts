@@ -238,6 +238,7 @@ export class Importer {
         );
       }
       const change = await this.changeOf(rootDir, 'songs', target.id, isOwnFile);
+      scanned.meta.dateAdded = Date.now();
       await writeMeta(rootDir, scanned.meta);
       await this.swapIn(rootDir, 'songs', target.id, workDir);
       songs.set(target.id, scanned);

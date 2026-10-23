@@ -18,7 +18,7 @@ import { difficultyFromJson } from '../../library/songs.ts';
 import { isReplayRelPath } from './replay-paths.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */
-const CACHE_FORMAT = 2;
+const CACHE_FORMAT = 3;
 
 /** A beatmap set as `osu!.db` describes it. */
 export interface StableSet {
@@ -77,10 +77,11 @@ export function stableCachePath(cacheDir: string): string {
 
 function metaFromJson(value: unknown): BeatmapSetMeta | null {
   if (!isRecord(value)) return null;
-  const { title, artist, creator, difficulties } = value;
+  const { title, artist, creator, difficulties, dateAdded } = value;
   if (typeof title !== 'string' || typeof artist !== 'string' || typeof creator !== 'string') {
     return null;
   }
+  if (dateAdded !== undefined && dateAdded !== null && !isFiniteNumber(dateAdded)) return null;
   if (!Array.isArray(difficulties) || difficulties.length === 0) return null;
   const checked: DifficultyInfo[] = [];
   for (const entry of difficulties) {
@@ -88,7 +89,9 @@ function metaFromJson(value: unknown): BeatmapSetMeta | null {
     if (difficulty === null) return null;
     checked.push(difficulty);
   }
-  return { title, artist, creator, difficulties: checked };
+  const meta: BeatmapSetMeta = { title, artist, creator, difficulties: checked };
+  if (dateAdded !== undefined) meta.dateAdded = dateAdded as number | null;
+  return meta;
 }
 
 function setFromJson(value: unknown): StableSet | null {

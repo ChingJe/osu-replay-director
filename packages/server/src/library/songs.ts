@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, rm } from 'node:fs/promises';
+import { readdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { BeatmapParseError, fileIndexKey, isMd5Hex, parseBeatmap } from '@ord/core';
+import {
+  BeatmapParseError,
+  fileIndexKey,
+  isMd5Hex,
+  mainBpm,
+  parseBeatmap,
+  processBeatmap,
+} from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
 import { isAtomicTemporaryOf, writeFileAtomic } from '../atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../json-guards.ts';
@@ -24,7 +31,7 @@ export function isOwnFile(relativePath: string): boolean {
 }
 
 /** Bump whenever the shape or the meaning of `meta.json` changes, to force a rescan. */
-export const META_VERSION = 2;
+export const META_VERSION = 3;
 
 /** Scan result of one beatmap set folder; the set id is the folder name and is not stored. */
 export type BeatmapSetMeta = Omit<BeatmapSetInfo, 'id'>;
@@ -47,6 +54,27 @@ function lastObjectTime(beatmap: Beatmap): number {
     last = Math.max(last, object.kind === 'spinner' ? object.endTime : object.time);
   }
   return last;
+}
+
+/**
+ * The main BPM (`DifficultyInfo.bpm`): the red lines up to the end of the last object, sliders'
+ * ends included (lazer's `GetLastObjectTime`), which takes processing the beatmap.
+ */
+function beatmapBpm(beatmap: Beatmap): number | null {
+  let end: number;
+  try {
+    end = processBeatmap(beatmap, { mods: [] }).hitObjects.reduce(
+      (time, object) => Math.max(time, object.endTime),
+      0,
+    );
+  } catch {
+    // A beatmap the player cannot process either; its objects' start times are close enough.
+    end = lastObjectTime(beatmap);
+  }
+  return mainBpm(
+    beatmap.timingPoints.filter((point) => point.uninherited),
+    end,
+  );
 }
 
 /** Describes one `.osu` file; null when it cannot be parsed or is not an osu!standard beatmap. */
@@ -83,6 +111,7 @@ function describeDifficulty(
       ? resolveInIndex(files, beatmap.events.background.filename)
       : null,
     md5: createHash('md5').update(content).digest('hex'),
+    bpm: beatmapBpm(beatmap),
   };
 }
 
@@ -161,6 +190,7 @@ export function difficultyFromJson(
     previewTime,
     background,
     md5,
+    bpm,
   } = value;
   if (!isString(filename) || !isIndexedPathOrNull(filename, actualPaths)) return null;
   if (![version, title, artist, creator].every(isString)) return null;
@@ -168,7 +198,8 @@ export function difficultyFromJson(
   if (!isIndexedPathOrNull(audio, actualPaths) || !isIndexedPathOrNull(background, actualPaths))
     return null;
   if (!isMd5Hex(md5)) return null;
-  return {
+  if (bpm !== undefined && bpm !== null && !isFiniteNumber(bpm)) return null;
+  const difficulty: DifficultyInfo = {
     filename,
     version: version as string,
     title: title as string,
@@ -185,6 +216,8 @@ export function difficultyFromJson(
     background,
     md5,
   };
+  if (bpm !== undefined) difficulty.bpm = bpm as number | null;
+  return difficulty;
 }
 
 /**
@@ -201,8 +234,9 @@ async function readMeta(dir: string, files: FileIndex): Promise<BeatmapSetMeta |
     return null;
   }
   if (!isRecord(parsed) || parsed.metaVersion !== META_VERSION) return null;
-  const { title, artist, creator, difficulties } = parsed;
+  const { title, artist, creator, difficulties, dateAdded } = parsed;
   if (!isString(title) || !isString(artist) || !isString(creator)) return null;
+  if (dateAdded !== null && !isFiniteNumber(dateAdded)) return null;
   if (!Array.isArray(difficulties) || difficulties.length === 0) return null;
 
   const actualPaths = new Set(Object.values(files));
@@ -212,7 +246,24 @@ async function readMeta(dir: string, files: FileIndex): Promise<BeatmapSetMeta |
     if (!difficulty) return null;
     checked.push(difficulty);
   }
-  return { title, artist, creator, difficulties: checked };
+  return { title, artist, creator, difficulties: checked, dateAdded: dateAdded as number | null };
+}
+
+/**
+ * When the set in `dir` was imported, for a set whose `meta.json` is rescanned: the date an
+ * older `meta.json` of any version recorded, else the folder's modification time (the import
+ * moved the folder into place just after writing it). Read before anything is written there.
+ */
+async function importDate(dir: string): Promise<number | null> {
+  try {
+    const parsed: unknown = JSON.parse(await readFile(path.join(dir, META_FILENAME), 'utf-8'));
+    if (isRecord(parsed) && isFiniteNumber(parsed.dateAdded)) return parsed.dateAdded;
+  } catch {}
+  try {
+    return (await stat(dir)).mtimeMs;
+  } catch {
+    return null;
+  }
 }
 
 /** Something that went wrong with one set folder while loading the library. */
@@ -277,7 +328,9 @@ export class SongLibrary {
         if (meta) {
           stored = { meta, files };
         } else {
+          const dateAdded = await importDate(dir);
           stored = await scanBeatmapSet(dir);
+          if (stored) stored.meta.dateAdded = dateAdded;
           rescanned = true;
         }
       } catch (error) {

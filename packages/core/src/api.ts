@@ -103,8 +103,9 @@ export interface DifficultyInfo {
    */
   starRating?: number | null;
   /**
-   * The main BPM with no mods: the tempo whose beat length lasts longest between the first and
-   * the last hit object (osu!lazer's `GetMostCommonBeatLength`), rounded to 2 decimals. For
+   * The main BPM with no mods: the tempo whose beat length lasts longest up to the end of the
+   * last hit object (osu!lazer's `GetMostCommonBeatLength`, which counts the first red line from
+   * time 0), rounded to 2 decimals. For
    * filtering and sorting; the detail panel shows the range from the parsed `.osu`. Null when
    * unknown (no uninherited timing point); absent like null.
    */

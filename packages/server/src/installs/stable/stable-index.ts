@@ -32,7 +32,13 @@ import { readStableCache, stableCachePath, writeStableCache } from './stable-cac
 import type { FoundReplay } from './stable-replays.ts';
 import { indexReplays } from './stable-replays.ts';
 import { indexSkins } from './stable-skins.ts';
-import { indexSongs, listSongs, setsFromOsuDb, songsFolderLooksWrong } from './stable-songs.ts';
+import {
+  addFolderDates,
+  indexSongs,
+  listSongs,
+  setsFromOsuDb,
+  songsFolderLooksWrong,
+} from './stable-songs.ts';
 import type { FoundSet, SongsResult } from './stable-songs.ts';
 
 /** How often reading `osu!.db` is retried while stable holds it (it writes it when it exits). */
@@ -263,6 +269,9 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
 
   let problem: StableProblem | null = osuDb.report.status === 'busy' ? 'busy' : null;
   const listing = await listSongs(songsPath);
+  if (osuDb.report.status === 'read' && osuDb.sets) {
+    await addFolderDates(osuDb.sets, songsPath, listing, signal);
+  }
   let songs: SongsResult = {
     sets: [],
     scanned: new Map(),

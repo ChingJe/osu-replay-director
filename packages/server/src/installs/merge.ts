@@ -13,6 +13,8 @@
  *   installation are two rows, as that installation itself lists them (a
  *   set copied to another folder by hand, say), and each keeps its own files.
  *
+ * A set's `dateAdded` is the earliest of its copies' dates.
+ *
  * The item listed is the one of the first source in the order given
  * (imported, stable, lazer: the app's own copy first, then plain files
  * before lazer's hashed store); the library ids of the others go into its
@@ -30,6 +32,7 @@ import { compareCodeUnits } from '../ordering.ts';
 function mergeBy<T extends { id: string; alsoIn?: string[] }>(
   sources: readonly (readonly T[])[],
   keyOf: (item: T) => string,
+  combine: (listed: T, other: T) => void = () => {},
 ): T[] {
   const merged: T[] = [];
   /** Per key, the items listed and the sources each one already holds. */
@@ -49,6 +52,7 @@ function mergeBy<T extends { id: string; alsoIn?: string[] }>(
       } else {
         entry.item.alsoIn = [...(entry.item.alsoIn ?? []), item.id];
         entry.sources.add(source);
+        combine(entry.item, item);
       }
     }
   });
@@ -71,7 +75,11 @@ function replayKey(replay: ReplayInfo): string {
 export function mergeBeatmapSets(
   sources: readonly (readonly BeatmapSetInfo[])[],
 ): BeatmapSetInfo[] {
-  return mergeBy(sources, setKey);
+  return mergeBy(sources, setKey, (listed, other) => {
+    // Added when the first of its copies was.
+    const dates = [listed.dateAdded, other.dateAdded].filter((date) => typeof date === 'number');
+    if (dates.length > 0) listed.dateAdded = Math.min(...dates);
+  });
 }
 
 /** Each replay once, `sources` in priority order, newest first (see the module comment). */

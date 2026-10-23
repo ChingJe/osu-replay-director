@@ -130,7 +130,18 @@ function difficultyOf(value: unknown, files: NamedFiles): DifficultyInfo | null 
     previewTime: number('previewTime'),
     background: actualName(files, value.backgroundFile),
     md5,
+    bpm: bpmOf(value.bpm),
   };
+}
+
+/**
+ * lazer's `BPM` (60000 over the most common beat length, as `DifficultyInfo.bpm` is defined),
+ * rounded to 2 decimals; null when it is not a positive number (lazer stores 0 or infinity
+ * for beatmaps without a usable timing point).
+ */
+function bpmOf(value: unknown): number | null {
+  if (!isFiniteNumber(value) || value <= 0) return null;
+  return Math.round(value * 100) / 100;
 }
 
 /** A set that is not being deleted and has an osu!standard difficulty; null otherwise. */
@@ -146,7 +157,14 @@ function setOf(value: Record<string, unknown>): LazerSet | null {
   if (first === undefined) return null;
   // Like every other set: named after its first difficulty in file name order.
   return {
-    meta: { title: first.title, artist: first.artist, creator: first.creator, difficulties },
+    meta: {
+      title: first.title,
+      artist: first.artist,
+      creator: first.creator,
+      difficulties,
+      // A date of 0 or less is a set without one (lazer's default value).
+      dateAdded: isFiniteNumber(value.dateAdded) && value.dateAdded > 0 ? value.dateAdded : null,
+    },
     files,
   };
 }

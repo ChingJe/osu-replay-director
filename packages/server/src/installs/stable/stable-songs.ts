@@ -54,6 +54,7 @@ export function setsFromOsuDb(beatmaps: readonly OsuDbBeatmap[]): StableSet[] {
       // osu!.db does not know the background; players read it from the .osu.
       background: null,
       md5: beatmap.md5,
+      bpm: beatmap.bpm,
     });
   }
   return [...byFolder]
@@ -73,6 +74,38 @@ export function setsFromOsuDb(beatmaps: readonly OsuDbBeatmap[]): StableSet[] {
         },
       };
     });
+}
+
+/** How many folders are looked at at once for their times (the disk may be a slow network one). */
+const STAT_CONCURRENCY = 8;
+
+/**
+ * Sets each set's `dateAdded` to the modification time of its folder in the Songs folder
+ * (stable records no date added); null for a folder that is missing or cannot be read. For
+ * the sets of an `osu!.db` read now: the cached ones keep the dates found then.
+ */
+export async function addFolderDates(
+  sets: readonly StableSet[],
+  songsPath: string,
+  listing: SongsListing | null,
+  signal?: AbortSignal,
+): Promise<void> {
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < sets.length) {
+      signal?.throwIfAborted();
+      const set = sets[next++]!;
+      const folder = listing?.find(set.folder) ?? null;
+      let dateAdded: number | null = null;
+      if (folder !== null) {
+        try {
+          dateAdded = (await stat(path.join(songsPath, folder))).mtimeMs;
+        } catch {}
+      }
+      set.meta.dateAdded = dateAdded;
+    }
+  };
+  await Promise.all(Array.from({ length: STAT_CONCURRENCY }, worker));
 }
 
 /** The folders of the Songs folder, found by exact or case-insensitive name. */
@@ -131,7 +164,16 @@ function mergeSets(first: BeatmapSetMeta, second: BeatmapSetMeta): BeatmapSetMet
     compareCodeUnits(a.filename, b.filename),
   );
   const head = difficulties[0]!;
-  return { title: head.title, artist: head.artist, creator: head.creator, difficulties };
+  const merged: BeatmapSetMeta = {
+    title: head.title,
+    artist: head.artist,
+    creator: head.creator,
+    difficulties,
+  };
+  // One folder on disk, so one date (from the first, the one found first).
+  const dateAdded = first.dateAdded ?? second.dateAdded;
+  if (dateAdded !== undefined) merged.dateAdded = dateAdded;
+  return merged;
 }
 
 /** Reads the Songs folder's listing; null when it cannot be read. */
@@ -205,7 +247,9 @@ async function scanFolder(dir: string, mtimeMs: number): Promise<ScannedFolder> 
   const stored = await scanBeatmapSet(dir, files);
   const paths = Object.values(files).filter((file) => file.toLowerCase().endsWith('.osu'));
   const nested = paths.length > 0 && paths.every((file) => file.includes('/'));
-  return { mtimeMs, set: stored?.meta ?? null, nested };
+  // stable records no date added: the folder's time stands in for it.
+  const set = stored === null ? null : { ...stored.meta, dateAdded: mtimeMs };
+  return { mtimeMs, set, nested };
 }
 
 /**
