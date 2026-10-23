@@ -191,6 +191,7 @@ describe('the library’s files', () => {
     expect(await lists()).toEqual(before);
     expect(existsSync(target)).toBe(false);
     await page.click(`${LOCATION_DIALOG} [data-action="close"]`);
+    await page.waitForSelector(LOCATION_DIALOG, { state: 'detached' });
     // The settings' row follows the moves.
     await page.waitForFunction(
       ({ selector, folder }) =>

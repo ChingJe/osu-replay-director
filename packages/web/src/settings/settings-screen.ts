@@ -534,8 +534,9 @@ function mountSettings(
       if (event.defaultPrevented || event.isComposing) return;
       const target = event.target instanceof Element ? event.target : null;
       // A dialog over the settings (the move, a confirmation), a menu or a popover keeps its keys.
+      // A dialog just closed may keep the focus until it is removed: its keys are the settings'.
       if (
-        target?.closest('dialog, .menu') ||
+        target?.closest('dialog[open], .menu') ||
         document.querySelector('dialog[open], .popover.is-open')
       )
         return;
