@@ -7,6 +7,8 @@ export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
 export * from './skin/skin-ini.ts';
 export { fileIndexKey, foldName } from './file-names.ts';
 export type * from './api.ts';
+export type * from './api-library.ts';
+export type * from './api-installs.ts';
 export type * from './api-bridge.ts';
 export type * from './api-operations.ts';
 export type * from './api-performance.ts';
@@ -25,20 +27,17 @@ export * from './export/frame-clock.ts';
 export * from './export/file-name.ts';
 export { playFileNameValues } from './export/play-file-name.ts';
 export { MAX_SEGMENTS, MAX_TEMPLATE_LENGTH, checkExportJob } from './export/validate.ts';
+export { isIpcChannel, isIpcEventName } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
-  LOCAL_SOURCES,
-  OPENABLE_FOLDERS,
   builtinSkinId,
   formatLibraryId,
-  isIpcChannel,
-  isIpcEventName,
-  isLocalSource,
   isMd5Hex,
   ordUrl,
   parseLibraryId,
   replayUrl,
-} from './api.ts';
+} from './api-library.ts';
+export { LOCAL_SOURCES, OPENABLE_FOLDERS, isLocalSource } from './api-installs.ts';
 
 export * from './beatmap/difficulty.ts';
 export { bpmOfBeatLength, mainBpm } from './beatmap/bpm.ts';

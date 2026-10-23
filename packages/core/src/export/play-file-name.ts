@@ -4,7 +4,7 @@
  * the preview shows the name the queue writes.
  */
 
-import type { DifficultyInfo, ReplayInfo } from '../api.ts';
+import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import type { AppliedMod } from '../mods.ts';
 import { accuracy } from '../rules/stable/scoring.ts';
 import type { FileNameValues } from './file-name.ts';

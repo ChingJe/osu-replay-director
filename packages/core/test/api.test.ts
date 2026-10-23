@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
   API_ERROR_CODES,
-  DEFAULT_SKIN_ID,
   IPC_CHANNELS,
   IPC_EVENTS,
+  isIpcChannel,
+  isIpcEventName,
+} from '../src/api.ts';
+import {
+  DEFAULT_SKIN_ID,
   LIBRARY_SOURCES,
   builtinSkinId,
   formatLibraryId,
-  isIpcChannel,
-  isIpcEventName,
-  isLocalSource,
   ordUrl,
   parseLibraryId,
-} from '../src/api.ts';
+} from '../src/api-library.ts';
+import { isLocalSource } from '../src/api-installs.ts';
 
 describe('IPC channel list', () => {
   it('accepts every listed channel', () => {

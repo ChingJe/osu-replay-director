@@ -6,7 +6,8 @@
  * Items of a local osu! installation are never changed: the application only reads them.
  */
 
-import type { IpcError, LibraryKind } from './api.ts';
+import type { IpcError } from './api.ts';
+import type { LibraryKind } from './api-library.ts';
 
 /** One library item: its kind and its library id (`<source>:<id>`, see `LibraryRef`). */
 export interface LibraryItemKey {

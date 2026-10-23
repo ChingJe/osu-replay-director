@@ -12,7 +12,8 @@
  * Times are milliseconds since 1970-01-01 UTC.
  */
 
-import type { EmptyRequest, ImportResult, ReplayRank } from './api.ts';
+import type { EmptyRequest } from './api.ts';
+import type { ImportResult, ReplayRank } from './api-library.ts';
 import type { ScoreStatistics } from './api-performance.ts';
 import type { AppliedMod } from './mods.ts';
 

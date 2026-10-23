@@ -10,7 +10,7 @@
  * never in the video.
  */
 
-import type { ReplayRank } from '../api.ts';
+import type { ReplayRank } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
 import { DEFAULT_PROGRAM_SETTINGS } from '../export/program.ts';

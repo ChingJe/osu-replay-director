@@ -5,7 +5,7 @@
  * clamped, so a job that is accepted renders exactly as written.
  */
 
-import { parseLibraryId } from '../api.ts';
+import { parseLibraryId } from '../api-library.ts';
 import { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES } from '../auto/auto-cursor.ts';
 import { isSettingValue } from '../mods.ts';
 import {
