@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BrowserWindow,
+  Menu,
   app,
   dialog,
   ipcMain,
@@ -27,6 +28,7 @@ import type { IpcMainInvokeEvent } from 'electron';
 import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
 import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
+import { APP_USER_MODEL_ID, applicationMenuTemplate, windowKeyAction } from './app-menu.ts';
 import { resolveAppPaths } from './app-paths.ts';
 import {
   PRODUCTION_APP_URL,
@@ -52,6 +54,9 @@ const appPaths = resolveAppPaths({
 });
 
 const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
+
+// Windows groups the taskbar button and names notifications by this id.
+if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
 const preload = path.join(here, 'preload.cjs');
 
 const command = parseCliArgs(
@@ -236,6 +241,16 @@ function createWindow(): BrowserWindow {
   });
   window.once('ready-to-show', () => window.show());
 
+  // The keys the default menu gave (see app-menu.ts).
+  window.webContents.on('before-input-event', (event, input) => {
+    const action = windowKeyAction(input, process.platform, !app.isPackaged);
+    if (!action) return;
+    event.preventDefault();
+    if (action === 'toggleFullScreen') window.setFullScreen(!window.isFullScreen());
+    else if (action === 'toggleDevTools') window.webContents.toggleDevTools();
+    else window.webContents.reload();
+  });
+
   // Navigation away from the app is never allowed; https links open in the browser.
   window.webContents.on('will-navigate', (event, url) => {
     if (isAppUrl(url, devServer)) return;
@@ -322,6 +337,9 @@ app
   .whenReady()
   .then(async () => {
     if (!isPrimaryInstance || command.kind === 'help' || command.kind === 'error') return;
+    // Before any window: no menu bar on Windows and Linux, a minimal menu on macOS.
+    const menu = applicationMenuTemplate(process.platform);
+    Menu.setApplicationMenu(menu ? Menu.buildFromTemplate(menu) : null);
     const started = await createAppServices({
       dataDir,
       dataDirFixed: isDataDirFixed(),

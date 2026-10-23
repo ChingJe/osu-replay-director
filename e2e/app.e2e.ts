@@ -84,6 +84,11 @@ describe('desktop app', () => {
     await page.waitForSelector('.settings', { state: 'detached' });
   });
 
+  it('has no application menu off macOS', async () => {
+    const menu = await launched.app.evaluate(({ Menu }) => Menu.getApplicationMenu() !== null);
+    expect(menu).toBe(process.platform === 'darwin');
+  });
+
   it('runs the page sandboxed, without Node', async () => {
     const globals = await page.evaluate(() => ({
       require: typeof (window as unknown as { require?: unknown }).require,
