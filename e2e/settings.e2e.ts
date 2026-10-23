@@ -283,12 +283,12 @@ describe('the settings screen', () => {
 
   it('changes and saves the appearance', async () => {
     await openSettings('appearance');
-    await page.click('[data-segmented="theme"] [data-value="c"]');
-    expect(await page.getAttribute('html', 'data-theme')).toBe('c');
+    await page.click('[data-segmented="theme"] [data-value="b"]');
+    expect(await page.getAttribute('html', 'data-theme')).toBe('b');
     await page.click('[data-segmented="list-style"] [data-value="grid"]');
     expect(await page.getAttribute('html', 'data-list-style')).toBe('grid');
     await slide('backdrop-dim', 50);
-    expect(((await stored()).appearance as { theme: string }).theme).toBe('c');
+    expect(((await stored()).appearance as { theme: string }).theme).toBe('b');
     await shot('settings-appearance.png');
   });
 
@@ -633,7 +633,7 @@ describe('the settings screen', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await fakeAnswers(launched.app);
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    expect(await page.getAttribute('html', 'data-theme')).toBe('c');
+    expect(await page.getAttribute('html', 'data-theme')).toBe('b');
     await openSettings('video');
     expect(
       await page.getAttribute('[data-segmented="fps"] [data-value="120"]', 'aria-checked'),

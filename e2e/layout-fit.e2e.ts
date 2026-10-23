@@ -124,8 +124,13 @@ describe('text fits its box', () => {
       await page.click('#replay-table .replay-table__row');
       await waitForStableLayout(page, ['#replay-table', '#replay-panel']);
       await shot(`fit-replays-${size.width}.png`);
+      // Theme C's frame corners reach past the row on purpose; they hold no text.
       expect(
-        await overflowing('#replay-table .replay-table__row > span', '.replay-table__row', true),
+        await overflowing(
+          '#replay-table .replay-table__row > span:not(.corners)',
+          '.replay-table__row',
+          true,
+        ),
       ).toEqual([]);
       expect(
         await overflowing('#replay-table .c-source, #replay-table .c-source > *', '.c-source'),

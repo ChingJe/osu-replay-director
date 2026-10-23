@@ -26,29 +26,29 @@ describe('applyAppearance', () => {
     const root = fakeRoot();
     applyAppearance(root, DEFAULT_APPEARANCE);
     expect(Object.fromEntries(root.attributes)).toEqual({
-      'data-theme': 'b',
-      'data-list-style': 'rows',
-      'data-detail-side': 'right',
+      'data-theme': 'c',
+      'data-list-style': 'banners',
+      'data-detail-side': 'left',
       'data-arc': 'on',
     });
-    expect(root.properties.get('--backdrop-dim')).toBe('0.45');
+    expect(root.properties.get('--backdrop-dim')).toBe('0.62');
   });
 
   it('follows every choice, and the dim of the theme in use', () => {
     const root = fakeRoot();
     const appearance: AppearanceSettings = {
       ...DEFAULT_APPEARANCE,
-      theme: 'c',
+      theme: 'b',
       listStyle: 'grid',
-      detailSide: 'left',
+      detailSide: 'right',
       arc: false,
-      backdrop: { ...DEFAULT_BACKDROP, c: { blur: 10, dim: 0 } },
+      backdrop: { ...DEFAULT_BACKDROP, b: { blur: 10, dim: 0 } },
     };
     applyAppearance(root, appearance);
     expect(Object.fromEntries(root.attributes)).toEqual({
-      'data-theme': 'c',
+      'data-theme': 'b',
       'data-list-style': 'grid',
-      'data-detail-side': 'left',
+      'data-detail-side': 'right',
       'data-arc': 'off',
     });
     expect(root.properties.get('--backdrop-dim')).toBe('0');
@@ -78,7 +78,7 @@ describe('the backdrop settings', () => {
       dim: 90,
     });
     expect(currentBackdrop(withBackdrop(appearance, { blur: Number.NaN }))).toEqual(
-      DEFAULT_BACKDROP.b,
+      DEFAULT_BACKDROP[appearance.theme],
     );
   });
 

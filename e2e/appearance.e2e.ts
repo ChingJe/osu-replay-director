@@ -65,14 +65,14 @@ describe('the appearance', () => {
   it('starts with the default theme and layout on the root', async () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     expect(await rootState()).toEqual({
-      theme: 'b',
-      listStyle: 'rows',
-      detailSide: 'right',
+      theme: 'c',
+      listStyle: 'banners',
+      detailSide: 'left',
       arc: 'on',
-      dim: '0.45',
+      dim: '0.62',
     });
-    expect(await token('--color-bg')).toBe('#0d1016');
-    expect(await token('--font-display')).toMatch(/^["']Outfit["']/);
+    expect(await token('--color-bg')).toBe('#0c0c0e');
+    expect(await token('--font-display')).toMatch(/^["']Saira Semi Condensed["']/);
   });
 
   it('changes the theme, the layout and the backdrop at once from the settings', async () => {
@@ -138,14 +138,17 @@ describe('the appearance', () => {
   });
 
   it('remembers the choice after a reload', async () => {
+    // A layout other than the defaults, so that only a saved choice gives it back.
+    await page.click('[data-segmented="list-style"] [data-value="grid"]');
+    await page.click('[data-segmented="detail-side"] [data-value="right"]');
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
     await page.reload();
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     expect(await rootState()).toEqual({
       theme: 'c',
-      listStyle: 'banners',
-      detailSide: 'left',
+      listStyle: 'grid',
+      detailSide: 'right',
       arc: 'on',
       dim: '0.62',
     });

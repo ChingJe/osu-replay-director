@@ -3,7 +3,7 @@
  *
  * Two independent layers, freely combined:
  * - a **theme** changes only the look (colours, fonts, radii, shadows, shear, selection and
- *   hover effects, motion): A (close to osu!lazer), B (a richer tool look; the default) and C
+ *   hover effects, motion): A (close to osu!lazer), B (a richer tool look) and C
  *   (a director's monitor). All are dark.
  * - **layout options** change the arrangement: the list style (compact rows with a thumbnail,
  *   background banners, or a thumbnail grid), the side of the detail panel, and the arc of the
@@ -32,15 +32,15 @@
 
 export const THEME_IDS = ['a', 'b', 'c'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
-export const DEFAULT_THEME: ThemeId = 'b';
+export const DEFAULT_THEME: ThemeId = 'c';
 
 export const LIST_STYLES = ['rows', 'banners', 'grid'] as const;
 export type ListStyle = (typeof LIST_STYLES)[number];
-export const DEFAULT_LIST_STYLE: ListStyle = 'rows';
+export const DEFAULT_LIST_STYLE: ListStyle = 'banners';
 
 export const DETAIL_SIDES = ['left', 'right'] as const;
 export type DetailSide = (typeof DETAIL_SIDES)[number];
-export const DEFAULT_DETAIL_SIDE: DetailSide = 'right';
+export const DEFAULT_DETAIL_SIDE: DetailSide = 'left';
 
 /** The root attributes that carry the choices (see the contract above). */
 export const APPEARANCE_ATTRIBUTES = Object.freeze({

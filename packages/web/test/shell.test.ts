@@ -125,9 +125,9 @@ describe('remembered choices', () => {
         confirmDelete: true,
       },
       appearance: {
-        theme: 'b',
-        listStyle: 'rows',
-        detailSide: 'right',
+        theme: 'c',
+        listStyle: 'banners',
+        detailSide: 'left',
         arc: true,
         backdrop: { a: { blur: 20, dim: 25 }, b: { blur: 36, dim: 45 }, c: { blur: 28, dim: 62 } },
       },
@@ -345,9 +345,10 @@ describe('remembered choices', () => {
       },
       appearance: {
         ...DEFAULT_APPEARANCE,
-        theme: 'c',
+        theme: 'b',
         listStyle: 'grid',
-        backdrop: { ...DEFAULT_APPEARANCE.backdrop, c: { blur: 10, dim: 80 } },
+        detailSide: 'right',
+        backdrop: { ...DEFAULT_APPEARANCE.backdrop, b: { blur: 10, dim: 80 } },
       },
       playback: {
         backgroundDim: 55,

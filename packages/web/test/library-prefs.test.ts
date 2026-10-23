@@ -24,7 +24,7 @@ describe('prefs saved before the library, appearance and Auto mods existed', () 
     expect(prefs.appearance).toEqual(DEFAULT_APPEARANCE);
   });
 
-  it('start on the beatmaps tab, by title and newest replays first, theme B in rows', () => {
+  it('start on the beatmaps tab, by title and newest replays first, theme C in banners', () => {
     expect(DEFAULT_PREFS.library).toEqual({
       tab: 'beatmaps',
       filter: EMPTY_FILTER,
@@ -34,9 +34,9 @@ describe('prefs saved before the library, appearance and Auto mods existed', () 
       confirmDelete: true,
     });
     expect(DEFAULT_PREFS.appearance).toMatchObject({
-      theme: 'b',
-      listStyle: 'rows',
-      detailSide: 'right',
+      theme: 'c',
+      listStyle: 'banners',
+      detailSide: 'left',
       arc: true,
     });
   });
@@ -133,6 +133,12 @@ describe('appearance prefs', () => {
         c: { blur: 28, dim: 62 },
       },
     });
+  });
+
+  it('keep a saved choice that differs from the defaults', () => {
+    expect(
+      parseAppearance({ theme: 'b', listStyle: 'rows', detailSide: 'right', arc: true }),
+    ).toEqual({ ...DEFAULT_APPEARANCE, theme: 'b', listStyle: 'rows', detailSide: 'right' });
   });
 
   it('default unknown or malformed values', () => {
