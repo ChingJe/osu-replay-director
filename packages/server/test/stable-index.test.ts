@@ -313,6 +313,23 @@ describe('scanStable', () => {
     expect(alpha?.title).toBe('Head');
   });
 
+  it('reads backgrounds only from plain file names inside the set folder', async () => {
+    const folder = install.folders.alpha;
+    const names = ['..', 'CON', 'con.osu', '../alpha.osu', 'a\\..\\b.osu', 'alpha.osu'];
+    await writeFile(
+      path.join(install.root, 'osu!.db'),
+      osuDbFile({
+        entries: names.map((osuFile, i) => ({
+          folder,
+          osuFile,
+          md5: i.toString(16).padStart(32, '0'),
+        })),
+      }),
+    );
+    const { index } = await scan();
+    expect(index.backgroundTasks(new Map()).map((task) => task.osuFile)).toEqual(['alpha.osu']);
+  });
+
   it('rebuilds a damaged cache and ignores the cache of another installation', async () => {
     await scan();
     await writeFile(stableCachePath(cacheDir), '{"format":2,"root":');

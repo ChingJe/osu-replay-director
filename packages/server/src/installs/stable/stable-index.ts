@@ -23,6 +23,7 @@ import { buildFileIndex } from '../../library/file-index.ts';
 import { IdMap } from '../../library/id-map.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
+import { isSafeSegment } from '../../path-safety.ts';
 import { scanSkin } from '../../library/skins.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import { readBackgroundCache } from './stable-backgrounds.ts';
@@ -511,6 +512,8 @@ export class StableIndex {
       for (const difficulty of meta.difficulties) {
         const { md5 } = difficulty;
         if (known.has(md5) || tasks.has(md5)) continue;
+        // osu!.db is not trusted to name a file inside the set's folder (`..`, `CON`).
+        if (!difficulty.filename.split(/[\\/]/).every(isSafeSegment)) continue;
         tasks.set(md5, {
           md5,
           folder: path.join(this.songsPath, folder),
