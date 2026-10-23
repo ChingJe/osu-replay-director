@@ -194,6 +194,7 @@ function setup() {
     showInFolder: () => {},
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: async () => [],
+    warn: () => {},
     pickFolder: async () => null,
     ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},

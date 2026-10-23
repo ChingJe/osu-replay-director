@@ -56,6 +56,7 @@ async function setup() {
     showInFolder: (file) => shown.push(file),
     appInfo: { version: '1', platform: 'linux', dataDir: root },
     showOpenDialog: async () => [],
+    warn: () => {},
     pickFolder: async () => null,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
   });

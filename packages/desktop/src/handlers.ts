@@ -65,6 +65,8 @@ export interface HandlerContext extends ExportHandlerContext {
   performance: PerformanceRequests;
   /** Answered by `app.info`. */
   appInfo: AppInfo;
+  /** Logs a problem that fails no request (on this machine only). */
+  warn(message: string, error: unknown): void;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
   /** Shows a folder picker; resolves to the chosen folder, null when cancelled. */
@@ -180,11 +182,16 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'dialog.openImportFiles': () => context.showOpenDialog(IMPORT_DIALOG_OPTIONS),
     'sources.status': () => library.sources(),
     'sources.configure': (request) => library.configureSource(request),
-    'sources.rescan': async ({ sources }) => {
-      // Rescanning everything reads the library's own folder again too.
+    'sources.rescan': ({ sources }) => {
+      // Rescanning everything reads the library's own folder again too, on its own: the
+      // channel answers at once, and a failure there never stops the installations' rescan.
       if (sources === undefined) {
-        const kinds = await library.rereadImported();
-        if (kinds.length > 0) context.emit('library.changed', { kinds });
+        library.rereadImported().then(
+          (kinds) => {
+            if (kinds.length > 0) context.emit('library.changed', { kinds });
+          },
+          (error: unknown) => context.warn('The library folder could not be read again.', error),
+        );
       }
       return library.rescan(sources);
     },

@@ -602,8 +602,8 @@ export interface IpcContract extends ExportChannels, OsuApiChannels {
     response: LocalSourceStatus;
   };
   /**
-   * Reads the given installations again (both when `sources` is absent, after the library's
-   * own folder, with `library.changed` for what changed), ignoring what the cache says is
+   * Reads the given installations again (both when `sources` is absent, and then also the
+   * library's own folder, with `library.changed` if it changed), ignoring what the cache says is
    * unchanged. An installation already being read this way is not started again; a lighter
    * check in progress is cancelled and replaced. Answers at once with the states; progress
    * and the end come as events.

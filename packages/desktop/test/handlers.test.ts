@@ -9,6 +9,7 @@ import type {
   IpcEventName,
   IpcEvents,
   LibraryItemKey,
+  LibraryKind,
   LibraryLocation,
   LocalSourceStatus,
 } from '@ord/core';
@@ -108,7 +109,9 @@ function setup(results: ImportResult[] = []) {
       throw new OrdError('HELPER_UNAVAILABLE', 'No helper.');
     }),
   };
+  const warnings: Array<[string, unknown]> = [];
   const context: HandlerContext = {
+    warn: (message, error) => warnings.push([message, error]),
     library,
     performance,
     exports: {} as ExportQueue,
@@ -134,6 +137,7 @@ function setup(results: ImportResult[] = []) {
   };
   return {
     handlers: createHandlers(context),
+    warnings,
     context,
     library,
     libraryLocation,
@@ -219,7 +223,30 @@ describe('local source channels', () => {
     expect(library.rereadImported).toHaveBeenCalledTimes(1);
     expect(library.checkSources).toHaveBeenCalledTimes(1);
     expect(context.pickFolder).toHaveBeenCalledWith('Pick');
-    expect(events).toEqual([['library.changed', { kinds: ['songs'] }]]);
+    // The reread is not waited for; it tells what changed when it is done.
+    await vi.waitFor(() => expect(events).toEqual([['library.changed', { kinds: ['songs'] }]]));
+  });
+
+  it('answer a rescan at once, whether reading the library folder again is slow or fails', async () => {
+    const { handlers, library, events, warnings } = setup();
+    let finish: (kinds: LibraryKind[]) => void = () => {};
+    vi.mocked(library.rereadImported).mockImplementationOnce(
+      () => new Promise<LibraryKind[]>((resolve) => (finish = resolve)),
+    );
+    // Answers although the reread has not finished.
+    expect(await handlers['sources.rescan']({})).toEqual([]);
+    expect(events).toEqual([]);
+    finish(['skins']);
+    await vi.waitFor(() => expect(events).toEqual([['library.changed', { kinds: ['skins'] }]]));
+
+    const failure = new Error('gone');
+    vi.mocked(library.rereadImported).mockRejectedValueOnce(failure);
+    expect(await handlers['sources.rescan']({})).toEqual([]);
+    expect(library.rescan).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() =>
+      expect(warnings).toEqual([['The library folder could not be read again.', failure]]),
+    );
+    expect(events).toHaveLength(1);
   });
 });
 

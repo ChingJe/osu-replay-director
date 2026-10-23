@@ -355,6 +355,7 @@ app
     );
 
     const handlers = createHandlers({
+      warn: (message, error) => console.warn(message, error),
       library: started.library,
       libraryLocation: started.libraryLocation,
       trashItem,
