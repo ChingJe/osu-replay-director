@@ -52,7 +52,12 @@ export function layoutGlyphs(
 
 const SCORE_DIGITS = 8;
 
-/** Formats the accuracy as stable does: two decimals and a percent sign. */
+/**
+ * Formats the accuracy as stable's HUD does: two decimals and a percent sign, rounded to the
+ * nearest hundredth (stable formats the value as `0.00`, so 99.996% shows as 100.00%). This is
+ * the skin's counter, so it follows stable on purpose; the app's own text rounds down as
+ * osu!lazer does (`formatAccuracyFloor` in core).
+ */
 export function formatAccuracy(accuracy: number): string {
   return `${(Math.min(1, Math.max(0, accuracy)) * 100).toFixed(2)}%`;
 }
