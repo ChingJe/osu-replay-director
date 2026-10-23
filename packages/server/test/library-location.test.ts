@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { MoveProgress } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,11 +8,12 @@ import { osrFile } from '../../../test-support/osr.ts';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
+import { LibraryLocationService } from '../src/library-location.ts';
 import {
-  LibraryLocationService,
   readLibrarySetting,
+  readLibrarySettings,
   resolveLibraryDir,
-} from '../src/library-location.ts';
+} from '../src/library-setting.ts';
 import type { LibraryLocationOptions, MoveStep } from '../src/library-location.ts';
 import type { LibraryService } from '../src/library.ts';
 import {
@@ -343,6 +344,7 @@ describe('library.move', () => {
     });
     expect(await errorCode(locked.move(path.join(root, 'target')))).toBe('IN_USE');
     expect(await snapshotTree(defaultDir)).toEqual(before);
+    expect(await readLibrarySetting(settingsFile)).toBeNull();
     expect(existsSync(path.join(root, 'target'))).toBe(false);
   });
 
@@ -433,6 +435,55 @@ describe('library.move', () => {
     expect(location.path).toBe(target);
     expect(warnings).toEqual(['Some files of the old library folder could not be removed.']);
     expect(library.dataDir()).toBe(target);
+    // The setting still names what is left, which the next start removes.
+    const [aside] = await asideOf(defaultDir);
+    const leftover = path.join(path.dirname(defaultDir), aside!);
+    expect((await readLibrarySettings(settingsFile)).movedFrom).toBe(leftover);
+    await service().removeLeftover();
+    expect(existsSync(leftover)).toBe(false);
+    expect(await readLibrarySettings(settingsFile)).toEqual({ dir: target, movedFrom: null });
+    expect(warnings.at(-1)).toMatch(
+      /^Removing .*, the old folder of an unfinished library move\.$/,
+    );
+  });
+
+  it('names the verified copy in the setting before the old folder goes', async () => {
+    const before = await contents(defaultDir);
+    const target = path.join(root, 'target');
+    const seen: { step: MoveStep; setting: string | null }[] = [];
+    await service({
+      beforeStep: async (step) => {
+        if (step !== 'switch' && step !== 'reopen') return;
+        const setting = await readLibrarySetting(settingsFile);
+        seen.push({ step, setting });
+        // Were the application to end here, it would open a complete library.
+        expect(await contents(setting ?? defaultDir)).toEqual(before);
+      },
+    }).move(target);
+    expect(seen).toEqual([
+      { step: 'switch', setting: target },
+      { step: 'reopen', setting: target },
+    ]);
+  });
+
+  it('removes a leftover only while the library is open where the setting points', async () => {
+    const leftover = path.join(root, 'old.ord-moved-0123abcd');
+    await mkdir(leftover);
+    await writeFile(path.join(leftover, 'keep'), 'x');
+    const elsewhere = path.join(root, 'elsewhere');
+    await mkdir(path.dirname(settingsFile), { recursive: true });
+    await writeFile(
+      settingsFile,
+      JSON.stringify({ version: 1, libraryDir: elsewhere, movedFrom: leftover }),
+    );
+    await service().removeLeftover();
+    expect(existsSync(path.join(leftover, 'keep'))).toBe(true);
+    // A name a move does not give is never removed.
+    const named = path.join(root, 'other');
+    await mkdir(named);
+    await writeFile(settingsFile, JSON.stringify({ version: 1, movedFrom: named }));
+    await service().removeLeftover();
+    expect(existsSync(named)).toBe(true);
   });
 });
 
@@ -460,6 +511,33 @@ describe('resolveLibraryDir', () => {
     expect(await resolve()).toBe(defaultDir);
     expect(await readLibrarySetting(settingsFile)).toBe(target);
     expect(warnings).toHaveLength(1);
+  });
+
+  it('renames back a library folder that a move left aside', async () => {
+    const chosen = path.join(root, 'chosen');
+    await service().move(chosen);
+    const before = await contents(chosen);
+    const aside = `${chosen}.ord-moved-89abcdef`;
+    await rename(chosen, aside);
+    expect(await resolve()).toBe(chosen);
+    expect(await contents(chosen)).toEqual(before);
+    expect(existsSync(aside)).toBe(false);
+    expect(warnings.at(-1)).toMatch(/^The library folder was restored from /);
+    // The default folder too, when the setting names none.
+    await service().resetLocation();
+    await rename(defaultDir, `${defaultDir}.ord-moved-01234567`);
+    expect(await resolve()).toBe(defaultDir);
+    expect(await contents(defaultDir)).toEqual(before);
+  });
+
+  it('restores nothing when more than one folder could be the library', async () => {
+    const chosen = path.join(root, 'chosen');
+    await service().move(chosen);
+    await rename(chosen, `${chosen}.ord-moved-00000001`);
+    await mkdir(`${chosen}.ord-moved-00000002`);
+    expect(await resolve()).toBe(defaultDir);
+    expect(existsSync(chosen)).toBe(false);
+    expect(existsSync(`${chosen}.ord-moved-00000001`)).toBe(true);
   });
 
   it('ignores a settings file it cannot use', async () => {

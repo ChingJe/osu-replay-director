@@ -1,0 +1,154 @@
+/**
+ * The library folder the user chose, kept in `app-settings.json` in the application's settings
+ * folder, and the folder opened at start.
+ *
+ * The file is `{ "version": 1, "libraryDir": "...", "movedFrom": "..." }`. No `libraryDir` means
+ * the default folder. `movedFrom` names the old folder of a move, renamed aside, that is still to
+ * be removed (see `library-location.ts`).
+ */
+
+import { mkdir, readdir, readFile, rename, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { writeFileAtomic } from './atomic-write.ts';
+import { retryWhileLocked } from './file-locks.ts';
+import { isRecord } from './json-guards.ts';
+
+/** The application settings file in the settings folder. */
+export const APP_SETTINGS_FILE = 'app-settings.json';
+
+/** The settings file's format; a file of another version is ignored. */
+const SETTINGS_VERSION = 1;
+
+/** What a move appends to the name of the old folder it renames aside. */
+const ASIDE_MARKER = '.ord-moved-';
+
+/**
+ * The waits before retrying a rename of the library folder that a briefly open file refuses (a
+ * virus scanner or an indexer looking at a file it holds); about four seconds in all.
+ */
+export const RENAME_RETRY_DELAYS_MS = [100, 200, 400, 800, 1200, 1200];
+
+/** What the settings file says about the library folder. */
+export interface LibrarySetting {
+  /** The folder chosen; null for the default one. */
+  dir: string | null;
+  /** The old folder of a move, renamed aside and not removed yet. */
+  movedFrom: string | null;
+}
+
+/** The name a move gives the old folder `from` while it switches (`<from>.ord-moved-<tag>`). */
+export function asideName(from: string, tag: string): string {
+  return `${from}${ASIDE_MARKER}${tag}`;
+}
+
+/** Whether `folder` is a name {@link asideName} gives (only such folders are ever removed). */
+export function isAsideName(folder: string): boolean {
+  return /\.ord-moved-[0-9a-f]{8}$/.test(path.basename(folder));
+}
+
+function absoluteOrNull(value: unknown): string | null {
+  return typeof value === 'string' && path.isAbsolute(value) ? value : null;
+}
+
+/** The settings file `file`; nothing chosen when it is missing or unusable. */
+export async function readLibrarySettings(file: string): Promise<LibrarySetting> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    return { dir: null, movedFrom: null };
+  }
+  if (!isRecord(parsed) || parsed.version !== SETTINGS_VERSION) {
+    return { dir: null, movedFrom: null };
+  }
+  const movedFrom = absoluteOrNull(parsed.movedFrom);
+  return {
+    dir: absoluteOrNull(parsed.libraryDir),
+    movedFrom: movedFrom !== null && isAsideName(movedFrom) ? movedFrom : null,
+  };
+}
+
+/** The folder named in the settings file `file`; null when none is (or the file is unusable). */
+export async function readLibrarySetting(file: string): Promise<string | null> {
+  return (await readLibrarySettings(file)).dir;
+}
+
+/** Saves `setting` in the settings file `file`. */
+export async function writeLibrarySetting(file: string, setting: LibrarySetting): Promise<void> {
+  const json: Record<string, unknown> = { version: SETTINGS_VERSION };
+  if (setting.dir !== null) json.libraryDir = setting.dir;
+  if (setting.movedFrom !== null) json.movedFrom = setting.movedFrom;
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFileAtomic(file, JSON.stringify(json, null, 2));
+}
+
+export async function isFolder(dir: string): Promise<boolean> {
+  try {
+    return (await stat(dir)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+export interface LibraryDirOptions {
+  /** `app-settings.json` (see {@link APP_SETTINGS_FILE}). */
+  settingsFile: string;
+  /** `resolveDataDir`: the default folder, or the fixed one. */
+  defaultDir: string;
+  /** The folder is fixed by `ORD_DATA_DIR` (see `isDataDirFixed`). */
+  fixed: boolean;
+  warn: (message: string, error?: unknown) => void;
+}
+
+/**
+ * The library folder to open: the fixed one, the one the settings name, or the default.
+ *
+ * A folder the settings name (or the default one) that is missing while a move's renamed-aside
+ * copy of it is beside it (the application ended while a failed move was being undone) is
+ * renamed back first. A folder the settings name that is not there otherwise (a drive that is
+ * not connected, say) is not created: the default folder is used for this run and the setting
+ * is kept for the next.
+ */
+export async function resolveLibraryDir(options: LibraryDirOptions): Promise<string> {
+  if (options.fixed) return options.defaultDir;
+  const chosen = (await readLibrarySetting(options.settingsFile)) ?? options.defaultDir;
+  if (await isFolder(chosen)) return chosen;
+  if (await restoreAside(chosen, options.warn)) return chosen;
+  if (chosen === options.defaultDir) return chosen;
+  options.warn('The library folder chosen in the settings is missing; the default one is used.');
+  return options.defaultDir;
+}
+
+/** Renames the one folder a move set aside from the missing `folder` back; false when none. */
+async function restoreAside(folder: string, warn: LibraryDirOptions['warn']): Promise<boolean> {
+  let names: string[];
+  try {
+    names = await readdir(path.dirname(folder));
+  } catch {
+    return false;
+  }
+  const prefix = path.basename(folder) + ASIDE_MARKER;
+  const candidates: string[] = [];
+  for (const name of names) {
+    const candidate = path.join(path.dirname(folder), name);
+    if (name.startsWith(prefix) && isAsideName(candidate) && (await isFolder(candidate))) {
+      candidates.push(candidate);
+    }
+  }
+  if (candidates.length !== 1) {
+    if (candidates.length > 1) {
+      warn(`The library folder ${folder} is missing, and more than one folder could be it.`);
+    }
+    return false;
+  }
+  try {
+    await retryWhileLocked(() => rename(candidates[0]!, folder), {
+      delaysMs: RENAME_RETRY_DELAYS_MS,
+    });
+  } catch (error) {
+    warn(`The library folder could not be restored from ${candidates[0]}.`, error);
+    return false;
+  }
+  warn(`The library folder was restored from ${candidates[0]}, left by an unfinished move.`);
+  return true;
+}

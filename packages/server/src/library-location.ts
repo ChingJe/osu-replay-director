@@ -1,17 +1,26 @@
 /**
  * Where the library folder is (the imported beatmap sets, skins and replays), and moving it.
  *
- * The folder the user chose is kept in `app-settings.json` in the application's settings folder
- * (`{ "version": 1, "libraryDir": "..." }`; no `libraryDir` means the default folder).
- * `ORD_DATA_DIR` fixes the folder instead (tests, portable setups): it cannot be moved then.
+ * The folder the user chose is kept in the settings (see `library-setting.ts`). `ORD_DATA_DIR`
+ * fixes the folder instead (tests, portable setups): it cannot be moved then.
  *
- * A move copies every file to the new folder and checks each copy (size and SHA-256), then
- * switches: the old folder is first renamed aside, which on Windows fails while any file in it
- * is open (nothing has moved then), the setting is written and the library opens the new
- * folder. Only then are the old files removed. Whatever fails before the switch is complete
- * removes the copy and leaves the setting, the old folder and the library as they were; if the
- * application ends during a move, the setting still names the old folder and the new one holds
- * an incomplete copy, which the user can delete.
+ * A move copies every file to the new folder and checks each copy (size and SHA-256). Until
+ * then, nothing else has changed: a failure removes the copy. Then it switches: the setting is
+ * written to name the copy (and the name the old folder is about to get), the old folder is
+ * renamed aside (which on Windows fails while a file in it stays open) and the library opens the
+ * copy. Only then are the old files removed.
+ *
+ * What is guaranteed:
+ * - The folder the setting names always holds a complete library, so if the application ends
+ *   at any point it opens a complete one. The next start renames an old folder that is still
+ *   aside back when the setting names it (a failure was being undone), or removes it when the
+ *   setting names the copy.
+ * - A failed switch is undone (the old folder renamed back, the setting restored) and only then
+ *   is the copy removed. When it cannot be undone, the move is completed on the copy instead
+ *   and a warning is logged; when even that fails, nothing is removed.
+ * - An incomplete copy left when the application ends while copying is not removed: the setting
+ *   still names the old folder, and the user can delete the copy. When it ends just after the
+ *   setting was written, the old folder stays as a second complete copy.
  */
 
 import { createHash, randomUUID } from 'node:crypto';
@@ -22,7 +31,6 @@ import {
   copyFile,
   mkdir,
   readdir,
-  readFile,
   rename,
   rm,
   rmdir,
@@ -33,7 +41,6 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress } from '@ord/core';
-import { writeFileAtomic } from './atomic-write.ts';
 import type { DataPaths } from './data-dir.ts';
 import { OrdError } from './errors.ts';
 import { isLockError, retryWhileLocked } from './file-locks.ts';
@@ -43,76 +50,19 @@ import {
   overlapsAny,
   realPathOf,
 } from './installs/folder-overlap.ts';
-import { isRecord } from './json-guards.ts';
 import type { LibraryService } from './library.ts';
-
-/** The application settings file in the settings folder. */
-export const APP_SETTINGS_FILE = 'app-settings.json';
-
-/** The settings file's format; a file of another version is ignored. */
-const SETTINGS_VERSION = 1;
-
-/**
- * The waits before retrying a rename of the library folder that a briefly open file refuses (a
- * virus scanner or an indexer looking at a file it holds); about four seconds in all.
- */
-const RENAME_RETRY_DELAYS_MS = [100, 200, 400, 800, 1200, 1200];
+import {
+  asideName,
+  isFolder,
+  RENAME_RETRY_DELAYS_MS,
+  readLibrarySetting,
+  readLibrarySettings,
+  writeLibrarySetting,
+} from './library-setting.ts';
+import type { LibrarySetting } from './library-setting.ts';
 
 /** At most one progress report per this many milliseconds (and one at the end of each phase). */
 const PROGRESS_INTERVAL_MS = 100;
-
-/** The folder named in the settings file `file`; null when none is (or the file is unusable). */
-export async function readLibrarySetting(file: string): Promise<string | null> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readFile(file, 'utf8'));
-  } catch {
-    return null;
-  }
-  if (!isRecord(parsed) || parsed.version !== SETTINGS_VERSION) return null;
-  const { libraryDir } = parsed;
-  return typeof libraryDir === 'string' && path.isAbsolute(libraryDir) ? libraryDir : null;
-}
-
-/** Saves the library folder `dir` (null: the default one) in the settings file `file`. */
-async function writeLibrarySetting(file: string, dir: string | null): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
-  const json =
-    dir === null ? { version: SETTINGS_VERSION } : { version: SETTINGS_VERSION, libraryDir: dir };
-  await writeFileAtomic(file, JSON.stringify(json, null, 2));
-}
-
-async function isFolder(dir: string): Promise<boolean> {
-  try {
-    return (await stat(dir)).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-export interface LibraryDirOptions {
-  /** `app-settings.json` (see {@link APP_SETTINGS_FILE}). */
-  settingsFile: string;
-  /** `resolveDataDir`: the default folder, or the fixed one. */
-  defaultDir: string;
-  /** The folder is fixed by `ORD_DATA_DIR` (see `isDataDirFixed`). */
-  fixed: boolean;
-  warn: (message: string, error?: unknown) => void;
-}
-
-/**
- * The library folder to open: the fixed one, the one the settings name, or the default. A
- * folder the settings name that is not there (a drive that is not connected, say) is not
- * created: the default folder is used for this run and the setting is kept for the next.
- */
-export async function resolveLibraryDir(options: LibraryDirOptions): Promise<string> {
-  if (options.fixed) return options.defaultDir;
-  const chosen = await readLibrarySetting(options.settingsFile);
-  if (chosen === null) return options.defaultDir;
-  if (await isFolder(chosen)) return chosen;
-  options.warn('The library folder chosen in the settings is missing; the default one is used.');
-  return options.defaultDir;
-}
 
 /** The files of a folder, relative to it, and their sizes. */
 interface Tree {
@@ -318,6 +268,8 @@ export interface LibraryLocationOptions {
 export class LibraryLocationService {
   readonly #options: LibraryLocationOptions;
   #moving = false;
+  /** {@link removeLeftover} at work (a move waits for it). */
+  #cleaning: Promise<void> = Promise.resolve();
 
   constructor(options: LibraryLocationOptions) {
     this.#options = options;
@@ -424,6 +376,7 @@ export class LibraryLocationService {
     this.#moving = true;
     try {
       return await this.#options.library.exclusively(async () => {
+        await this.#cleaning;
         const check = await this.checkMove(target);
         if (check.problem !== null) throw problemError(check.problem);
         await this.#transfer(this.path, check.target);
@@ -439,7 +392,7 @@ export class LibraryLocationService {
     const { beforeStep, onProgress, settingsFile } = this.#options;
     const tree = await readTree(from);
     const total = tree.files.length;
-    const previousSetting = await readLibrarySetting(settingsFile);
+    const previousSetting = await readLibrarySettings(settingsFile);
     /** The first folder the move created (the target or one of its parents), to remove on failure. */
     let created: string | undefined;
     try {
@@ -475,29 +428,31 @@ export class LibraryLocationService {
     }
 
     const isDefault = await this.#same(to, this.#options.defaultDir);
-    const nextSetting = isDefault ? null : to;
-    /** The old folder's name aside; null while (or when) it is still at `from`. */
-    let aside: string | null = null;
+    const aside = asideName(from, randomUUID().slice(0, 8));
+    const next: LibrarySetting = { dir: isDefault ? null : to, movedFrom: aside };
+    /** Whether the old folder was renamed to `aside`. */
+    let renamed = false;
     try {
-      await beforeStep?.('switch');
-      aside = await this.#setAside(from);
+      // The setting names the verified copy before the old folder goes away: if the application
+      // ends from here on, it opens a complete library (and removes the old folder at start).
       await beforeStep?.('settings');
-      await writeLibrarySetting(settingsFile, nextSetting);
+      await writeLibrarySetting(settingsFile, next);
+      await beforeStep?.('switch');
+      renamed = await this.#setAside(from, aside);
       await beforeStep?.('reopen');
       this.#options.onSwitch(await this.#options.library.relocate(to));
     } catch (error) {
-      if (await this.#rollBack(from, aside, previousSetting)) {
+      if (await this.#rollBack(from, renamed ? aside : null, previousSetting)) {
         await this.#removeCopy(to, created);
         throw moveError(error);
       }
       // The old folder is not back in place, or the setting does not name it: the verified copy
       // is the one complete library, so the move is completed instead.
-      await this.#finishForward(to, nextSetting, error);
-      const old = aside !== null && (await isFolder(aside)) ? aside : from;
-      await this.#removeOld(old, tree);
+      await this.#finishForward(to, next, error);
+      await this.#removeOld(renamed && (await isFolder(aside)) ? aside : from, tree, next);
       return;
     }
-    await this.#removeOld(aside ?? from, tree);
+    await this.#removeOld(renamed ? aside : from, tree, next);
   }
 
   /**
@@ -508,7 +463,7 @@ export class LibraryLocationService {
   async #rollBack(
     from: string,
     aside: string | null,
-    previousSetting: string | null,
+    previousSetting: LibrarySetting,
   ): Promise<boolean> {
     const { beforeStep, settingsFile, warn } = this.#options;
     if (aside !== null) {
@@ -530,7 +485,9 @@ export class LibraryLocationService {
     } catch (error) {
       warn('The library setting could not be restored.', error);
     }
-    return (await isFolder(from)) && (await readLibrarySetting(settingsFile)) === previousSetting;
+    return (
+      (await isFolder(from)) && (await readLibrarySetting(settingsFile)) === previousSetting.dir
+    );
   }
 
   /**
@@ -538,10 +495,10 @@ export class LibraryLocationService {
    * and the library opens it. When even that fails, nothing is removed and the move's own
    * error is reported.
    */
-  async #finishForward(to: string, nextSetting: string | null, cause: unknown): Promise<void> {
+  async #finishForward(to: string, next: LibrarySetting, cause: unknown): Promise<void> {
     const { library, onSwitch, settingsFile, warn } = this.#options;
     try {
-      await writeLibrarySetting(settingsFile, nextSetting);
+      await writeLibrarySetting(settingsFile, next);
       onSwitch(await library.relocate(to));
     } catch (error) {
       warn(`The library move could not be completed either; its copy stays in ${to}.`, error);
@@ -554,23 +511,22 @@ export class LibraryLocationService {
   }
 
   /**
-   * Renames the old folder aside, so that nothing uses it any more: on Windows this fails while
-   * any file in it is open, which ends the move before anything changed (IN_USE). Null when the
-   * folder cannot be renamed for another reason (its parent is read-only, say): its files are
-   * then removed where they are.
+   * Renames the old folder to `aside`, so that nothing uses it any more: on Windows this fails
+   * while any file in it stays open, which ends the move before anything changed (IN_USE). False
+   * when the folder cannot be renamed for another reason (its parent is read-only, say): its
+   * files are then removed where they are.
    */
-  async #setAside(from: string): Promise<string | null> {
-    const aside = `${from}.ord-moved-${randomUUID().slice(0, 8)}`;
+  async #setAside(from: string, aside: string): Promise<boolean> {
     try {
       await retryWhileLocked(() => rename(from, aside), { delaysMs: RENAME_RETRY_DELAYS_MS });
-      return aside;
+      return true;
     } catch (error) {
       if (isLockError(error)) throw error;
       this.#options.warn(
         'The old library folder could not be renamed; it is emptied instead.',
         error,
       );
-      return null;
+      return false;
     }
   }
 
@@ -593,7 +549,7 @@ export class LibraryLocationService {
    * Removes the old library's files (the folder renamed aside, or the old folder itself), then
    * its folders. A file that cannot be removed is left there and logged: the library has moved.
    */
-  async #removeOld(folder: string, tree: Tree): Promise<void> {
+  async #removeOld(folder: string, tree: Tree, next: LibrarySetting): Promise<void> {
     const { beforeStep, onProgress, warn } = this.#options;
     const removing = new PhaseReporter('remove', tree.files.length, tree.bytes, onProgress);
     let left = 0;
@@ -612,6 +568,39 @@ export class LibraryLocationService {
       await rmdir(path.join(folder, dir)).catch(() => {});
     }
     await rmdir(folder).catch(() => {});
+    // The setting stops naming the old folder once it is gone (otherwise the next start retries).
+    if (next.movedFrom !== null && !(await isFolder(next.movedFrom))) {
+      await writeLibrarySetting(this.#options.settingsFile, {
+        dir: next.dir,
+        movedFrom: null,
+      }).catch((error: unknown) => warn('The library setting could not be saved.', error));
+    }
+  }
+
+  /**
+   * Removes the old folder a move renamed aside and could not remove before the application
+   * ended. Only while the library is open in the folder the setting names (whose copy was
+   * verified before the setting named it); never fails, problems are logged.
+   */
+  removeLeftover(): Promise<void> {
+    this.#cleaning = this.#removeLeftover();
+    return this.#cleaning;
+  }
+
+  async #removeLeftover(): Promise<void> {
+    const { defaultDir, settingsFile, warn } = this.#options;
+    try {
+      const setting = await readLibrarySettings(settingsFile);
+      if (setting.movedFrom === null || this.#moving) return;
+      if (!(await this.#same(this.path, setting.dir ?? defaultDir))) return;
+      if (await isFolder(setting.movedFrom)) {
+        warn(`Removing ${setting.movedFrom}, the old folder of an unfinished library move.`);
+        await rm(setting.movedFrom, { recursive: true, force: true });
+      }
+      await writeLibrarySetting(settingsFile, { dir: setting.dir, movedFrom: null });
+    } catch (error) {
+      warn('The old folder of an unfinished library move could not be removed.', error);
+    }
   }
 }
 

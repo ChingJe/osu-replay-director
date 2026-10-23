@@ -20,11 +20,8 @@ import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library.ts';
-import {
-  APP_SETTINGS_FILE,
-  LibraryLocationService,
-  resolveLibraryDir,
-} from './library-location.ts';
+import { LibraryLocationService } from './library-location.ts';
+import { APP_SETTINGS_FILE, resolveLibraryDir } from './library-setting.ts';
 import type { LibraryService } from './library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
 import type { OrdRoots } from './ord-url.ts';
@@ -250,6 +247,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     start() {
       // Computes what the cache lacks; scans and imports start it again (libraryChanged).
       performance.update();
+      // The old folder of a library move the application ended in is removed in the background.
+      void libraryLocation.removeLeftover();
       // Lists the cached indexes at once; the scans that update them go on in the background.
       local.start().catch((error: unknown) => log.error('Reading osu! failed:', error));
     },
