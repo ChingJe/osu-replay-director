@@ -6,5 +6,7 @@
     "moduleResolution": "Bundler",
     "types": ["vite/client"]
   },
-  "include": ["src", "test"]
+  "include": ["src", "test"],
+  // Tests of real local data read files with Node: tsconfig.real.json checks them.
+  "exclude": ["test/**/*-real.test.ts"]
 }
