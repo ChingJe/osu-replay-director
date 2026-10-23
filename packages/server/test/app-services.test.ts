@@ -192,4 +192,21 @@ describe('createAppServices', () => {
     expect(clear).toHaveBeenCalledOnce();
     expect(size).toHaveBeenCalledTimes(2);
   });
+
+  it("computes the library's pp in the background unless the start leaves them out", async () => {
+    const update = vi.spyOn(services.performance, 'update').mockImplementation(() => {});
+    // The rest of the background work is not this test's.
+    vi.spyOn(services.local, 'start').mockResolvedValue();
+    vi.spyOn(services.libraryLocation, 'removeLeftover').mockResolvedValue();
+    services.start({ libraryPerformance: false });
+    services.emit('library.changed', { kinds: ['songs', 'replays'] });
+    expect(update).not.toHaveBeenCalled();
+    // The page still hears of the change.
+    expect(events.at(-1)).toEqual(['library.changed', { kinds: ['songs', 'replays'] }]);
+
+    services.start();
+    expect(update).toHaveBeenCalledOnce();
+    services.emit('library.changed', { kinds: ['replays'] });
+    expect(update).toHaveBeenCalledTimes(2);
+  });
 });

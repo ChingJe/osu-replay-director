@@ -4,7 +4,7 @@
 // file name template, its program), with the command line's options over them, and the video
 // must be a real MP4.
 import { spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -87,6 +87,11 @@ function runCli(args: string[]): Promise<{ code: number | null; stdout: string; 
 
 describeWithFfmpeg('Exporting from the command line', () => {
   it('exports a replay with the user’s settings and the options over them', async () => {
+    // The pp of the whole library are the app's background work; the command line computes
+    // only what its video shows, so the cache of the library's pp stays as it was (the
+    // replay it imports is not added).
+    const ppCache = path.join(launched.tempDir, 'cache', 'performance', 'values.json');
+    const cachedBefore = await readFile(ppCache, 'utf8').catch(() => null);
     const out = path.join(launched.tempDir, 'cli-out');
     const result = await runCli([
       '--export',
@@ -109,5 +114,7 @@ describeWithFfmpeg('Exporting from the command line', () => {
     // No intro cards and no results: about the play's length (under 10 s), not 20 s more.
     expect(probed.durationSeconds).toBeGreaterThan(3);
     expect(probed.durationSeconds).toBeLessThan(12);
+    expect(cachedBefore).not.toBeNull();
+    expect(await readFile(ppCache, 'utf8').catch(() => null)).toBe(cachedBefore);
   }, 320_000);
 });

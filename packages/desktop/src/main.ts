@@ -394,7 +394,9 @@ app
       },
     });
     services = started;
-    started.start();
+    // A command line export computes the pp of its own play only (when its video shows them),
+    // not of the whole library.
+    started.start({ libraryPerformance: command.kind !== 'export' });
 
     protocol.handle('ord', (request) =>
       handleOrdRequest(request, {

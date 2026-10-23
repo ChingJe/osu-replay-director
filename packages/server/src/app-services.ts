@@ -93,8 +93,12 @@ export interface AppServices {
    * its new items need (the handlers send their events through it).
    */
   emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
-  /** Starts the background work (reading the local installations, computing pp). */
-  start(): void;
+  /**
+   * Starts the background work: reading the local installations and, unless `libraryPerformance`
+   * is false, computing the pp of the whole library (now and whenever it changes). A command
+   * line export passes false: it asks for the pp of its own play only, when its video shows them.
+   */
+  start(options?: { readonly libraryPerformance?: boolean }): void;
   /** Ends everything for quitting: cancels the running export, scans, pp and the helper. */
   close(): Promise<void>;
 }
@@ -116,10 +120,14 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     path.join(settingsDir, SETTINGS_FILES[name]);
   const listings = new DirectoryListings();
 
+  /** Whether the library's pp are computed in the background (`start`'s choice). */
+  let libraryPerformance = true;
   /** Tells the page that lists changed, and computes what the new items need. */
   const libraryChanged = (kinds: LibraryKind[]) => {
     options.emit('library.changed', { kinds });
-    if (kinds.includes('songs') || kinds.includes('replays')) performance.update();
+    if (libraryPerformance && (kinds.includes('songs') || kinds.includes('replays'))) {
+      performance.update();
+    }
   };
   const emit = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => {
     if (event === 'library.changed')
@@ -245,9 +253,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     apiCache,
     storage,
     emit,
-    start() {
+    start(startOptions) {
+      libraryPerformance = startOptions?.libraryPerformance ?? true;
       // Computes what the cache lacks; scans and imports start it again (libraryChanged).
-      performance.update();
+      if (libraryPerformance) performance.update();
       // The old folder of a library move the application ended in is removed in the background.
       void libraryLocation.removeLeftover();
       // Lists the cached indexes at once; the scans that update them go on in the background.
