@@ -8,7 +8,8 @@
  *
  * The top bar also holds the import menu (files can also be dropped anywhere on the window),
  * Rescan, the manual and the settings (the gear; they open over the screen, which gets the
- * changes at once through `MountedLibrary.setPrefs`). The lists follow the library: they are listed again whenever the main
+ * changes at once through `MountedLibrary.setPrefs`); with the osu! API, a pasted score link
+ * downloads its replay. The lists follow the library: they are listed again whenever the main
  * process announces `library.changed`. With no osu! found and nothing imported, a welcome
  * with ways to start replaces the lists.
  */
@@ -175,8 +176,16 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   const replayActions = { replayMenu: (replay: IndexedReplay) => actions.replayMenu(replay) };
   const online = new LibraryOnline({
     replays: () => index.replays,
+    showReplay: (replay) => {
+      setTab('replays');
+      selectReplay(replay.id);
+    },
     play: (difficulty, replay) => play(difficulty, replay),
-    onApiChange: () => detail.refreshOnline(),
+    onApiChange: () => {
+      detail.refreshOnline();
+      welcome.replaceChildren();
+      renderBody();
+    },
   });
   const detail = new DetailPanel({
     preview,
@@ -261,6 +270,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     },
     onPickFiles: pickFiles,
     onSettings: () => openSettings(),
+    onScoreLink: () => online.openScoreLink(),
+    apiUsable: () => online.api.usable,
   });
   const { filterButton, searchInput } = topBar;
 
@@ -400,6 +411,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       selectSet(pendingSetId);
       pendingSetId = null;
     }
+    online.listed();
     if (firstShow) {
       // Measured as laid out now (the window may have changed size meanwhile).
       setList.list.relayout();
@@ -554,7 +566,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     if (greet) emptyNote.hidden = true;
     if (greet && welcome.childElementCount === 0) {
       welcome.replaceChildren(
-        onboarding({ onPickFiles: pickFiles, onLocateOsu: () => openSettings('folders') }),
+        onboarding({
+          onPickFiles: pickFiles,
+          onScoreLink: () => online.openScoreLink(),
+          apiUsable: online.api.usable,
+          onLocateOsu: () => openSettings('folders'),
+        }),
       );
     }
   }

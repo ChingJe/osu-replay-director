@@ -24,6 +24,10 @@ export interface TopBarOptions {
   onPickFiles(): void;
   /** The gear: opens the settings. */
   onSettings(): void;
+  /** "Paste score link…". */
+  onScoreLink(): void;
+  /** Whether the osu! API is set up (the score link item notes when it is not). */
+  apiUsable(): boolean;
 }
 
 export class TopBar {
@@ -96,9 +100,11 @@ export class TopBar {
         label: 'Paste score link…',
         icon: 'link',
         name: 'score-link',
-        run: () => {},
-        disabled: true,
-        note: 'Coming later',
+        run: options.onScoreLink,
+        // Read each time the menu opens; an empty note shows nothing.
+        get note() {
+          return options.apiUsable() ? '' : 'Needs osu! API';
+        },
       },
     ]);
     const manualButton = el('button', {

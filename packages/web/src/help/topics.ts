@@ -67,6 +67,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       'Import .osz beatmap sets, .osk skins and .osr replays with the Import button, or drop them anywhere on the window.',
       'Imported files are copied into the app’s library folder; the original files are left where they were. A replay plays as soon as the library has its beatmap.',
+      'With the osu! API set up, “Paste score link…” in the same menu downloads a replay from the osu! website.',
     ],
     keywords: ['osz', 'osk', 'osr', 'drag', 'drop', 'add', 'skin', 'replay', 'beatmap'],
     screen: 'library',
@@ -105,11 +106,22 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'osu-api',
     title: 'The osu! API',
     body: [
-      'The online leaderboard of a beatmap comes from the osu! website. It needs the osu! API, which you connect once with your own OAuth application.',
+      'Two parts of the app use the osu! website: the online leaderboard of a beatmap, and downloading a replay from a score link. They need the osu! API, which you connect once with your own OAuth application.',
       'On the osu! website, open your account settings, and under OAuth create a new application (any name; the Application Callback URL can stay empty). Then, in the app’s settings under osu! API, paste the application’s client id and client secret, and test the connection.',
       'The secret is kept in the system’s keychain, never in a plain file. The app sends at most 30 requests a minute and keeps the answers for a while, so that the website is not asked twice. Without the API, everything else works as before.',
     ],
     keywords: ['api', 'oauth', 'client id', 'client secret', 'key', 'website', 'online', 'connect'],
+    screen: 'library',
+  },
+  {
+    id: 'score-link',
+    title: 'Downloading a replay from a score link',
+    body: [
+      'Import → “Paste score link…” takes the link of a score on the osu! website, such as https://osu.ppy.sh/scores/1234567890 (old stable links, /scores/osu/…, work too). The dialog shows the player, grade, mods, accuracy and beatmap, and whether the library has the beatmap.',
+      '“Download replay” downloads the replay and imports it into the library, labelled API; a replay already downloaded is not downloaded again. When the library has its beatmap, Play plays it at once; otherwise download the beatmap from its page and drop the .osz on the window.',
+      'Some scores have no replay on the website; the dialog says so. This needs the osu! API.',
+    ],
+    keywords: ['score link', 'paste', 'url', 'download', 'replay', 'website', 'api'],
     screen: 'library',
   },
   {

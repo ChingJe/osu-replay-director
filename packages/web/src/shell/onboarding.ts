@@ -1,7 +1,8 @@
 /**
  * The welcome shown instead of the empty list when no osu! installation was
  * found and nothing was imported: three ways to start. Pasting a score link
- * needs the osu! API, which comes later; its card is shown, turned off.
+ * needs the osu! API; until it is set up, its card says so (and the dialog it
+ * opens shows how to set it up).
  */
 
 import { el } from '../dom.ts';
@@ -10,6 +11,9 @@ import type { IconName } from '../ui/icons.ts';
 
 export interface OnboardingOptions {
   onPickFiles(): void;
+  onScoreLink(): void;
+  /** Whether the osu! API is set up. */
+  apiUsable: boolean;
   onLocateOsu(): void;
 }
 
@@ -18,7 +22,7 @@ function card(options: {
   iconName: IconName;
   title: string;
   text: string;
-  onClick: (() => void) | null;
+  onClick: () => void;
   note?: string;
 }): HTMLElement {
   const button = el(
@@ -34,8 +38,7 @@ function card(options: {
       options.note ? el('span', { class: 'badge', text: options.note }) : null,
     ],
   );
-  if (options.onClick === null) button.disabled = true;
-  else button.addEventListener('click', options.onClick);
+  button.addEventListener('click', options.onClick);
   return button;
 }
 
@@ -56,9 +59,9 @@ export function onboarding(options: OnboardingOptions): HTMLElement {
         name: 'score-link',
         iconName: 'link',
         title: 'Paste a score link',
-        text: 'Download a replay from the osu! website (needs osu! API)',
-        onClick: null,
-        note: 'Coming later',
+        text: 'Download a replay from the osu! website and play it',
+        onClick: options.onScoreLink,
+        ...(options.apiUsable ? {} : { note: 'Needs osu! API' }),
       }),
       card({
         name: 'locate',

@@ -1,6 +1,7 @@
 /*
  * The detail panel's tabs: the local replays of the difficulty, its online leaderboard, and
- * Auto's mods and cursor.
+ * Auto's mods and cursor. Also the score link dialog, which shows a score as the leaderboard
+ * does.
  */
 
 /* ---- Local replays ---- */
@@ -141,6 +142,76 @@
 
 .leaderboard__foot > span {
   margin-right: auto;
+}
+
+/* ---- Score link dialog ---- */
+
+.score-link__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.score-link__field .input {
+  flex: 1;
+}
+
+.score-link__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.score-link__result:empty {
+  display: none;
+}
+
+.score-link__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-2);
+}
+
+.score-link__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.score-link__who > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.score-link__beatmap {
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail__stats.score-link__stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: var(--space-2) 0 0;
+}
+
+.score-link__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0;
+  color: var(--color-text-2);
+}
+
+.online-error {
+  margin: 0;
+  color: var(--color-danger);
 }
 
 /* ---- Auto tab ---- */

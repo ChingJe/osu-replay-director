@@ -344,17 +344,17 @@ describe('without osu!', () => {
     await launched?.close();
   });
 
-  it('greets with three ways to start, the score link coming later', async () => {
+  it('greets with three ways to start, the score link needing the osu! API', async () => {
     await page.waitForSelector('#onboarding');
     const cards = await page.$$eval('[data-card]', (items) =>
       items.map((item) => [item.getAttribute('data-card'), (item as HTMLButtonElement).disabled]),
     );
     expect(cards).toEqual([
       ['files', false],
-      ['score-link', true],
+      ['score-link', false],
       ['locate', false],
     ]);
-    expect(await page.textContent('[data-card="score-link"]')).toContain('Coming later');
+    expect(await page.textContent('[data-card="score-link"]')).toContain('Needs osu! API');
     await shot(page, 'sources-onboarding-1440.png');
     await page.setViewportSize({ width: 1280, height: 720 });
     await shot(page, 'sources-onboarding-1280.png');

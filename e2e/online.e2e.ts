@@ -1,5 +1,5 @@
-// End-to-end check of the library's osu! API parts: the detail panel's online leaderboard, and
-// the API label of a downloaded replay. The `osuApi.*` channels are answered in the main process by made-up data
+// End-to-end check of the library's osu! API parts: the "Paste score link…" dialog, the detail
+// panel's online leaderboard, and the API label of a downloaded replay. The `osuApi.*` channels are answered in the main process by made-up data
 // (the real ones need the user's API key); a download imports a synthetic replay through the
 // library as the real one does, and the replays it imported are listed with their score id.
 // Without the API, each part says it needs it and links to how to set it up. Every player
@@ -311,6 +311,12 @@ async function leavePlayback(): Promise<void> {
   await page.waitForSelector('#beatmap-sets[data-state="ready"]', { state: 'attached' });
 }
 
+async function openScoreLinkDialog(): Promise<void> {
+  await page.click('#import-button');
+  await page.click('[data-item="score-link"]');
+  await page.waitForSelector('dialog[data-dialog="score-link"]');
+}
+
 /** A synthetic replay of the ranked difficulty by `playerName`. */
 function scoreReplay(playerName: string, timestamp: number): Uint8Array {
   return osrFile({
@@ -356,6 +362,43 @@ afterAll(async () => {
 });
 
 describe('the osu! API in the library', () => {
+  it('offers the score link on the welcome, and says until then that it needs the API', async () => {
+    await page.waitForSelector('#onboarding');
+    const card = page.locator('[data-card="score-link"]');
+    expect(await card.isDisabled()).toBe(false);
+    expect(await card.textContent()).toContain('Needs osu! API');
+    await card.click();
+    const dialog = page.locator('dialog[data-dialog="score-link"]');
+    await dialog.waitFor();
+    expect(await dialog.locator('#score-link-input').isDisabled()).toBe(true);
+    expect(await dialog.locator('[data-state="api-missing"]').textContent()).toContain(
+      'osu! API required',
+    );
+    await shot('online-score-link-no-api.png');
+    // "Set up osu! API…" closes the dialog and shows how to connect the API.
+    await dialog.locator('[data-action="api-setup"]').click();
+    await page.waitForSelector('[data-manual="drawer"]:not([hidden])');
+    expect(await page.locator('dialog[data-dialog="score-link"]').count()).toBe(0);
+    expect(
+      await page
+        .locator('section[data-topic="osu-api"]')
+        .evaluate((section) => section === document.activeElement),
+    ).toBe(true);
+    await page.keyboard.press('Escape');
+
+    await setFake({ state: 'connected' });
+    await page.waitForFunction(
+      () => !document.querySelector('[data-card="score-link"]')?.textContent?.includes('Needs'),
+    );
+    await card.click();
+    expect(await page.locator('#score-link-input').isDisabled()).toBe(false);
+    await page.keyboard.press('Escape');
+    await setFake({ state: 'notConfigured' });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-card="score-link"]')?.textContent?.includes('Needs'),
+    );
+  });
+
   it('turns the online parts into notes about the API until it is set up', async () => {
     const picked = path.join(launched.tempDir, 'picked');
     await mkdir(picked, { recursive: true });
@@ -379,6 +422,10 @@ describe('the osu! API in the library', () => {
     await page.click('[data-card="files"]');
     await page.waitForSelector('#detail[data-state="ready"]');
     await selectDifficulty(MD5.ranked);
+
+    await page.click('#import-button');
+    expect(await page.textContent('[data-item="score-link"]')).toContain('Needs osu! API');
+    await page.keyboard.press('Escape');
 
     await openOnlineTab();
     expect(await page.getAttribute('#online-leaderboard', 'data-state')).toBe('api-missing');
@@ -461,6 +508,79 @@ describe('the osu! API in the library', () => {
     await page.waitForSelector('#online-leaderboard[data-state="ready"]');
     // The replay downloaded before plays at once.
     expect(await page.locator('[data-score="5003"] [data-action="play-score"]').count()).toBe(1);
+  });
+
+  it('downloads the replay of a pasted score link, selects it and plays it', async () => {
+    await openScoreLinkDialog();
+    const dialog = page.locator('dialog[data-dialog="score-link"]');
+    await page.fill('#score-link-input', 'https://osu.ppy.sh/beatmapsets/1');
+    await page.press('#score-link-input', 'Enter');
+    await page.waitForSelector('#score-link-result[data-state="invalid"]');
+    expect(await dialog.locator('[data-action="score-download"]').isDisabled()).toBe(true);
+
+    await page.fill('#score-link-input', 'https://osu.ppy.sh/scores/404');
+    await page.press('#score-link-input', 'Enter');
+    await page.waitForSelector('#score-link-result[data-state="failed"]');
+    expect(await page.textContent('#score-link-result')).toContain('no osu!standard score');
+
+    await page.fill('#score-link-input', 'https://osu.ppy.sh/scores/5001');
+    await page.press('#score-link-input', 'Enter');
+    await page.waitForSelector('#score-link-result[data-state="preview"]');
+    expect(await dialog.locator('[data-field="player"]').textContent()).toBe('Fake Player One');
+    expect(await dialog.locator('[data-field="beatmap"]').textContent()).toBe(
+      'Synthetic Artist - Synthetic Song [Auto Test]',
+    );
+    expect(await dialog.locator('[data-field="in-library"]').count()).toBe(1);
+    await shot('online-score-link-preview.png');
+
+    await dialog.locator('[data-action="score-download"]').click();
+    await page.waitForSelector('#score-link-result[data-state="done"]');
+    expect(await dialog.locator('[data-action="score-download"]').textContent()).toBe('Play');
+    expect((await readFake()).imports).toBe(2);
+    // Behind the dialog, the replay is selected in the replays tab.
+    expect(await page.getAttribute('[data-tab="replays"]', 'aria-selected')).toBe('true');
+    const selected = await page.textContent('#replay-table [aria-selected="true"]');
+    expect(selected).toContain('Fake Player One');
+    expect(selected).toContain('API');
+    await shot('online-score-link-done.png');
+
+    await dialog.locator('[data-action="score-download"]').click();
+    await leavePlayback();
+    expect(await page.textContent('#replay-table [aria-selected="true"]')).toContain(
+      'Fake Player One',
+    );
+  });
+
+  it('does not download a replay the library already has', async () => {
+    await openScoreLinkDialog();
+    await page.fill('#score-link-input', 'osu.ppy.sh/scores/5001');
+    await page.press('#score-link-input', 'Enter');
+    await page.waitForSelector('#score-link-result[data-state="preview"]');
+    await page.click('dialog [data-action="score-download"]');
+    await page.waitForSelector('#score-link-result[data-state="done"]');
+    expect(await page.textContent('#score-link-result')).toContain('already in the library');
+    expect((await readFake()).imports).toBe(2);
+    await page.keyboard.press('Escape');
+  });
+
+  it('downloads the replay of a score whose beatmap the library lacks', async () => {
+    await openScoreLinkDialog();
+    await page.fill('#score-link-input', 'https://osu.ppy.sh/scores/5009');
+    await page.press('#score-link-input', 'Enter');
+    await page.waitForSelector('#score-link-result[data-state="preview"]');
+    const note = page.locator('dialog [data-field="not-in-library"]');
+    expect(await note.locator('[data-action="open-website"]').getAttribute('href')).toBe(
+      'https://osu.ppy.sh/beatmapsets/9103#osu/103',
+    );
+    await shot('online-score-link-missing-beatmap.png');
+    await page.click('dialog [data-action="score-download"]');
+    await page.waitForSelector('#score-link-result[data-state="done"]');
+    expect(await page.textContent('#score-link-result')).toContain('import its beatmap');
+    expect(await page.locator('dialog [data-action="score-download"]').isDisabled()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.textContent('#replay-table [aria-selected="true"]')).toContain(
+      'Fake Player Nine',
+    );
     expect(launched.consoleErrors).toEqual([]);
   });
 });
