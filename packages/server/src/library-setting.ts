@@ -11,6 +11,7 @@ import { mkdir, readdir, readFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { writeFileAtomic } from './atomic-write.ts';
 import { retryWhileLocked } from './file-locks.ts';
+import { caseInsensitiveAt } from './installs/folder-overlap.ts';
 import { isRecord } from './json-guards.ts';
 
 /** The application settings file in the settings folder. */
@@ -43,7 +44,7 @@ export function asideName(from: string, tag: string): string {
 
 /** Whether `folder` is a name {@link asideName} gives (only such folders are ever removed). */
 export function isAsideName(folder: string): boolean {
-  return /\.ord-moved-[0-9a-f]{8}$/.test(path.basename(folder));
+  return /\.ord-moved-[0-9a-f]{8}$/i.test(path.basename(folder));
 }
 
 function absoluteOrNull(value: unknown): string | null {
@@ -119,6 +120,17 @@ export async function resolveLibraryDir(options: LibraryDirOptions): Promise<str
   return options.defaultDir;
 }
 
+/**
+ * Whether `name` is one {@link asideName} gives the folder `folder`, with or without regard to
+ * case (as the file system holding them compares names).
+ */
+export function isAsideOf(name: string, folder: string, caseInsensitive: boolean): boolean {
+  const prefix = path.basename(folder) + ASIDE_MARKER;
+  const head = name.slice(0, prefix.length);
+  const same = caseInsensitive ? head.toLowerCase() === prefix.toLowerCase() : head === prefix;
+  return same && isAsideName(name);
+}
+
 /** Renames the one folder a move set aside from the missing `folder` back; false when none. */
 async function restoreAside(folder: string, warn: LibraryDirOptions['warn']): Promise<boolean> {
   let names: string[];
@@ -127,11 +139,11 @@ async function restoreAside(folder: string, warn: LibraryDirOptions['warn']): Pr
   } catch {
     return false;
   }
-  const prefix = path.basename(folder) + ASIDE_MARKER;
+  const caseInsensitive = await caseInsensitiveAt(path.dirname(folder));
   const candidates: string[] = [];
   for (const name of names) {
     const candidate = path.join(path.dirname(folder), name);
-    if (name.startsWith(prefix) && isAsideName(candidate) && (await isFolder(candidate))) {
+    if (isAsideOf(name, folder, caseInsensitive) && (await isFolder(candidate))) {
       candidates.push(candidate);
     }
   }

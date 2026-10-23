@@ -1,6 +1,15 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import type { MoveProgress } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -10,6 +19,7 @@ import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
 import { LibraryLocationService, spaceMargin } from '../src/library-location.ts';
 import {
+  isAsideOf,
   readLibrarySetting,
   readLibrarySettings,
   resolveLibraryDir,
@@ -259,6 +269,21 @@ describe('library.move', () => {
     await openTestLibrary(full);
     expect(await errorCode(service().move(full))).toBe('TARGET_NOT_EMPTY');
   });
+
+  it.skipIf(process.platform === 'win32')(
+    'moves back to the default folder under its own spelling when named through a link',
+    async () => {
+      const listed = await lists();
+      await service().move(path.join(root, 'elsewhere'));
+      const link = path.join(root, 'link');
+      await symlink(path.dirname(defaultDir), link);
+      const location = await service().move(path.join(link, path.basename(defaultDir)));
+      expect(location).toMatchObject({ path: defaultDir, isDefault: true });
+      expect(library.dataDir()).toBe(defaultDir);
+      expect(await readLibrarySetting(settingsFile)).toBeNull();
+      expect(await lists()).toEqual(listed);
+    },
+  );
 
   it('fails with the code of the problem, and while a move runs', async () => {
     const full = path.join(root, 'full');
@@ -620,6 +645,15 @@ describe('resolveLibraryDir', () => {
     expect(await resolve()).toBe(defaultDir);
     expect(existsSync(chosen)).toBe(false);
     expect(existsSync(`${chosen}.ord-moved-00000001`)).toBe(true);
+  });
+
+  it('matches the folders set aside as the file system compares names', () => {
+    const folder = path.join(root, 'Library');
+    expect(isAsideOf('Library.ord-moved-0123abcd', folder, false)).toBe(true);
+    expect(isAsideOf('library.ORD-MOVED-0123abcd', folder, false)).toBe(false);
+    expect(isAsideOf('library.ORD-MOVED-0123abcd', folder, true)).toBe(true);
+    expect(isAsideOf('Library.ord-moved-0123abcd.bak', folder, true)).toBe(false);
+    expect(isAsideOf('Other.ord-moved-0123abcd', folder, true)).toBe(false);
   });
 
   it('ignores a settings file it cannot use', async () => {

@@ -427,7 +427,10 @@ export class LibraryLocationService {
         try {
           const check = await this.checkMove(target);
           if (check.problem !== null) throw problemError(check.problem);
-          await this.#transfer(this.path, check.target);
+          // The default folder under another spelling (case, a link) is used under its own, which
+          // the next start looks for (and finds a renamed-aside copy of) by name.
+          const isDefault = await this.#same(check.target, this.#options.defaultDir);
+          await this.#transfer(this.path, isDefault ? this.#options.defaultDir : check.target);
           return await this.location();
         } finally {
           resume?.();
