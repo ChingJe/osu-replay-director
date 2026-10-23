@@ -126,6 +126,22 @@ async function existingAncestor(target: string): Promise<string | null> {
   }
 }
 
+/**
+ * Whether a file stands where one of the folders above `target` should be. POSIX systems
+ * report such a path as ENOTDIR; Windows reports it as missing (ENOENT), as if the folders
+ * could still be created.
+ */
+async function underFile(target: string): Promise<boolean> {
+  let current = path.resolve(target);
+  for (;;) {
+    const parent = path.dirname(current);
+    if (parent === current) return false;
+    current = parent;
+    const info = await stat(current).catch(() => null);
+    if (info !== null) return !info.isDirectory();
+  }
+}
+
 /** Free space on the drive of `target` (or of the folder that would hold it), bytes. */
 async function freeSpace(target: string): Promise<number | null> {
   const dir = await existingAncestor(target);
@@ -365,6 +381,7 @@ export class LibraryLocationService {
       if (code === 'EACCES' || code === 'EPERM') return 'notWritable';
       throw error;
     }
+    if (await underFile(target)) return 'notFolder';
     const realLibrary = await realPathOf(this.path);
     const caseInsensitive =
       (await caseInsensitiveAt(realLibrary)) || (await caseInsensitiveAt(realTarget));
