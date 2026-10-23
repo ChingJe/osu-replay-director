@@ -19,7 +19,7 @@ import {
   shortcutEntries,
 } from '../help/shortcut-overrides.ts';
 import type { ShortcutEntry } from '../help/shortcut-overrides.ts';
-import { chordLabel } from '../help/shortcuts.ts';
+import { chordLabel, shortcutKeyRefusal } from '../help/shortcuts.ts';
 import type { KeyChord } from '../help/shortcuts.ts';
 import { foldName } from '@ord/core';
 import { icon } from '../ui/icons.ts';
@@ -88,6 +88,12 @@ function record(ctx: SettingsContext, id: string): void {
       }
       const chord: KeyChord = { code: event.code, shift: event.shiftKey };
       if (!isBindableChord(chord) || !/^[A-Za-z0-9]{1,32}$/.test(chord.code)) return;
+      const refusal = shortcutKeyRefusal(id, chord);
+      if (refusal !== null) {
+        edit.refused = refusal;
+        ctx.refreshRow('shortcuts');
+        return;
+      }
       const overrides = ctx.prefs().shortcuts;
       if (chordConflicts(id, chord, overrides).length === 0) {
         setOverrides(ctx, rebindShortcut(overrides, id, chord, 'keep'));

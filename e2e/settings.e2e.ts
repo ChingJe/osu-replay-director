@@ -414,6 +414,14 @@ describe('the settings screen', () => {
       '.settings [data-shortcut-key="player.fullscreen"]:not(.is-recording)',
     );
     expect(await keyOf('player.fullscreen')).toBe('F');
+    // The shortcut list works while typing, so it takes no letter; no row takes Tab.
+    await page.click('[data-shortcut-key="common.shortcuts"]');
+    await page.keyboard.press('KeyK');
+    expect(await page.textContent('.setting-keys__refused')).toContain('function key');
+    await page.keyboard.press('Tab');
+    expect(await page.textContent('.setting-keys__refused')).toContain('Tab moves the focus');
+    await page.keyboard.press('Escape');
+    expect(await keyOf('common.shortcuts')).toBe('F1');
     expect(await page.$('.settings')).not.toBeNull();
   });
 

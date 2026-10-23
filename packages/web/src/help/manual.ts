@@ -17,9 +17,8 @@ import { icon } from '../ui/icons.ts';
 import { highlightPieces, queryWords, searchTopics } from './search.ts';
 import { joinKeys, toggleShortcutSheet } from './shortcut-sheet.ts';
 import {
-  COMMON_SHORTCUTS,
   currentShortcutOverrides,
-  matchShortcut,
+  matchCommonShortcut,
   rowLabels,
   shortcutGroups,
   shortcutLabel,
@@ -213,7 +212,7 @@ class Manual {
   private onKey(event: KeyboardEvent): void {
     const target = event.target as Element | null;
     if (target?.closest?.('.menu')) return;
-    const action = event.repeat ? null : matchShortcut(COMMON_SHORTCUTS, event)?.action;
+    const action = event.repeat ? null : matchCommonShortcut(event, target);
     if (action === 'close') {
       event.stopPropagation();
       event.preventDefault();
@@ -330,7 +329,7 @@ export function openManual(topicId: string | null = null): void {
  * Shows the shortcut list (or closes it when open): for `screen`, its keys and
  * the ones that work everywhere; for null, every screen's. A screen opens it
  * on the key `COMMON_SHORTCUTS` binds to `'shortcuts'` (F1):
- * `matchShortcut(COMMON_SHORTCUTS, event)?.action === 'shortcuts'`.
+ * `matchCommonShortcut(event, target) === 'shortcuts'`.
  */
 export function openShortcuts(screen: HelpScreen | null): void {
   toggleShortcutSheet(screen, () => openManual());

@@ -11,7 +11,15 @@ import {
   rebindShortcut,
   resetShortcut,
 } from '../src/help/shortcut-overrides.ts';
-import { PLAYER_SHORTCUTS, matchShortcut, setShortcutOverrides } from '../src/help/shortcuts.ts';
+import {
+  COMMON_SHORTCUTS,
+  PLAYER_SHORTCUTS,
+  applyShortcutOverrides,
+  matchCommonShortcut,
+  matchShortcut,
+  setShortcutOverrides,
+  shortcutKeyRefusal,
+} from '../src/help/shortcuts.ts';
 import type { KeyChord, KeyPress } from '../src/help/shortcuts.ts';
 
 const press = (code: string, shiftKey = false): KeyPress => ({
@@ -102,5 +110,45 @@ describe('rebinding', () => {
     expect(isBindableChord(chord('MetaRight'))).toBe(false);
     expect(isBindableChord(chord('KeyJ', true))).toBe(true);
     expect(isBindableChord(chord('F5'))).toBe(true);
+  });
+});
+
+describe('keys a row may not have', () => {
+  it('refuse Tab for every row', () => {
+    expect(shortcutKeyRefusal('player.toggleHud', chord('Tab'))).toContain('Tab');
+    expect(shortcutKeyRefusal('common.shortcuts', chord('Tab', true))).toContain('Tab');
+    expect(shortcutKeyRefusal('player.toggleHud', chord('KeyJ'))).toBeNull();
+  });
+
+  it('give the shortcut list only a function key, which types nothing', () => {
+    for (const code of ['KeyK', 'Space', 'Enter', 'Digit1', 'Slash', 'Backspace']) {
+      expect(shortcutKeyRefusal('common.shortcuts', chord(code)), code).not.toBeNull();
+    }
+    expect(shortcutKeyRefusal('common.shortcuts', chord('F2'))).toBeNull();
+    expect(shortcutKeyRefusal('common.shortcuts', chord('F12', true))).toBeNull();
+  });
+
+  it('are ignored when saved anyway', () => {
+    const table = applyShortcutOverrides(COMMON_SHORTCUTS, { 'common.shortcuts': chord('KeyK') });
+    expect(table.rows[0]!.bindings[0]!.chord).toEqual(chord('F1'));
+  });
+});
+
+describe('the shortcut list key in a field', () => {
+  /** A stand-in for a focused element that matches `selector` only. */
+  const focused = (selector: string) =>
+    ({ matches: (query: string) => query === selector }) as unknown as Element;
+  const event = (code: string, key: string) => ({ ...press(code), key });
+
+  it('opens the list from a field with a function key, and Esc still closes', () => {
+    const field = focused('input, textarea');
+    expect(matchCommonShortcut(event('F1', 'F1'), field)).toBe('shortcuts');
+    expect(matchCommonShortcut(event('Escape', 'Escape'), field)).toBe('close');
+  });
+
+  it('follows a rebound function key in a field', () => {
+    setShortcutOverrides({ 'common.shortcuts': chord('F2') });
+    expect(matchCommonShortcut(event('F2', 'F2'), focused('input, textarea'))).toBe('shortcuts');
+    expect(matchCommonShortcut(event('F1', 'F1'), focused('input, textarea'))).toBeUndefined();
   });
 });

@@ -14,6 +14,8 @@
  * so the key handling and the list both follow the user's keys.
  */
 
+import { controlUsesKey } from '../ui/control-keys.ts';
+
 /**
  * Which screen a shortcut or a help topic belongs to; `common` is everywhere. The settings
  * screen has help topics but no shortcuts of its own.
@@ -223,6 +225,40 @@ export function setShortcutOverrides(next: ShortcutOverrides): void {
   applied = new WeakMap();
 }
 
+/** The function keys F1–F24, which type nothing and no control acts on. */
+function isFunctionKey(code: string): boolean {
+  return /^F([1-9]|1[0-9]|2[0-4])$/.test(code);
+}
+
+/**
+ * Why row `id` cannot have `chord`, or null when it can. Tab moves the focus, so no row takes it.
+ * The shortcut list (`common.shortcuts`) works everywhere, even while typing in a field, so it
+ * takes only a function key, which types nothing.
+ */
+export function shortcutKeyRefusal(id: string, chord: KeyChord): string | null {
+  if (chord.code === 'Tab') return 'Tab moves the focus; choose another key.';
+  if (id === 'common.shortcuts' && !isFunctionKey(chord.code)) {
+    return 'The shortcut list works everywhere, even while typing; choose a function key (F1–F12).';
+  }
+  return null;
+}
+
+/**
+ * The common action of `event` on `target`: the shortcut list's key is left to a field, slider or
+ * button that acts on it itself (only a function key is never theirs), so that it cannot
+ * swallow a typed character. Esc ('close') always matches.
+ */
+export function matchCommonShortcut(
+  event: KeyPress & { readonly key: string },
+  target: Element | null,
+): CommonAction | undefined {
+  const action = matchShortcut(COMMON_SHORTCUTS, event)?.action;
+  if (action === 'shortcuts' && !isFunctionKey(event.code) && controlUsesKey(target, event.key)) {
+    return undefined;
+  }
+  return action;
+}
+
 /**
  * `table` with the rebound keys of `keys` in place of the defaults: a row with an `id` that
  * `keys` lists gets that key (with the row's action); every other row is kept as it is.
@@ -237,7 +273,10 @@ export function applyShortcutOverrides<A>(
     rows: table.rows.map((row) => {
       const chord = row.id === undefined ? undefined : keys[row.id];
       const binding = row.bindings[0];
-      if (chord === undefined || binding === undefined) return row;
+      // A key the row may not have (saved before the rule, or edited by hand) is ignored.
+      if (chord === undefined || binding === undefined || shortcutKeyRefusal(row.id!, chord)) {
+        return row;
+      }
       return { ...row, bindings: [{ chord, action: binding.action }] };
     }),
   };

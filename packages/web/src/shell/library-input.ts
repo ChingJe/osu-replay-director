@@ -5,7 +5,7 @@
  */
 
 import { openShortcuts } from '../help/manual.ts';
-import { COMMON_SHORTCUTS, LIBRARY_SHORTCUTS, matchShortcut } from '../help/shortcuts.ts';
+import { LIBRARY_SHORTCUTS, matchCommonShortcut, matchShortcut } from '../help/shortcuts.ts';
 import type { LibraryAction } from '../help/shortcuts.ts';
 import { bridge } from '../library/ipc.ts';
 import { controlUsesKey } from '../ui/control-keys.ts';
@@ -33,7 +33,7 @@ export function listenLibraryKeys(
         run('search');
         return;
       }
-      if (!event.repeat && matchShortcut(COMMON_SHORTCUTS, event)?.action === 'shortcuts') {
+      if (!event.repeat && matchCommonShortcut(event, target) === 'shortcuts') {
         event.preventDefault();
         openShortcuts('library');
         return;

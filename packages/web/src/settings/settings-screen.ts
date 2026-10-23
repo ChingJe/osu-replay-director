@@ -15,7 +15,7 @@ import type { IpcEventName, IpcEvents } from '@ord/core';
 import { el } from '../dom.ts';
 import { openShortcuts } from '../help/manual.ts';
 import { highlightPieces, queryWords } from '../help/search.ts';
-import { COMMON_SHORTCUTS, matchShortcut } from '../help/shortcuts.ts';
+import { matchCommonShortcut } from '../help/shortcuts.ts';
 import { call, onEvent } from '../library/ipc.ts';
 import type { Prefs } from '../prefs.ts';
 import { describeError } from '../shell/messages.ts';
@@ -541,7 +541,7 @@ function mountSettings(
       )
         return;
       if (target?.closest('[data-manual="drawer"]')) return;
-      if (!event.repeat && matchShortcut(COMMON_SHORTCUTS, event)?.action === 'shortcuts') {
+      if (!event.repeat && matchCommonShortcut(event, target) === 'shortcuts') {
         event.preventDefault();
         openShortcuts(null);
         return;
