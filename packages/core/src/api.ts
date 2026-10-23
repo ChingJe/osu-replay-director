@@ -506,6 +506,8 @@ export const API_ERROR_CODES = [
   'NO_SPACE',
   /** The library is being moved; try again when the move has ended. */
   'LIBRARY_MOVING',
+  /** A library move failed in a way that leaves the library unusable until the app restarts. */
+  'RESTART_REQUIRED',
   /** The helper program that computes star ratings and pp is missing or does not work. */
   'HELPER_UNAVAILABLE',
   /** The osu! API is not set up (no client id and secret stored). */

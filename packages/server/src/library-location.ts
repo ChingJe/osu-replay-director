@@ -41,7 +41,6 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress } from '@ord/core';
-import { dataPaths } from './data-dir.ts';
 import type { DataPaths } from './data-dir.ts';
 import { OrdError } from './errors.ts';
 import { isLockError, retryWhileLocked } from './file-locks.ts';
@@ -54,6 +53,7 @@ import {
 import type { LibraryService } from './library.ts';
 import {
   asideName,
+  isEmptySkeleton,
   isFolder,
   RENAME_RETRY_DELAYS_MS,
   readLibrarySetting,
@@ -150,23 +150,6 @@ async function isWritable(target: string): Promise<boolean> {
   }
   await unlink(probe).catch(() => {});
   return true;
-}
-
-/** Whether `dir` holds only the empty folders a library makes when it opens (see `dataPaths`). */
-async function isEmptySkeleton(dir: string): Promise<boolean> {
-  const paths = dataPaths(dir);
-  const names = new Set(
-    [paths.songs, paths.skins, paths.replays, paths.scratch].map((folder) => path.basename(folder)),
-  );
-  try {
-    for (const entry of await readdir(dir, { withFileTypes: true })) {
-      if (!entry.isDirectory() || !names.has(entry.name)) return false;
-      if ((await readdir(path.join(dir, entry.name))).length > 0) return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function sha256Of(file: string): Promise<string> {
@@ -560,6 +543,9 @@ export class LibraryLocationService {
       onSwitch(await library.relocate(to));
     } catch (error) {
       warn(`The library move could not be completed either; its copy stays in ${to}.`, error);
+      // The library's folder is gone (set aside): nothing may change it, or create it anew,
+      // until the next start opens the folder the setting names.
+      library.halt();
       throw moveError(cause);
     }
     warn(

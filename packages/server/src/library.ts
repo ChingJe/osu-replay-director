@@ -101,6 +101,11 @@ export interface LibraryService {
    * was and the error is thrown.
    */
   relocate(dataDir: string): Promise<DataPaths>;
+  /**
+   * Refuses every change of the library (imports, deletes, moves) with RESTART_REQUIRED from
+   * now on: a move left the library's folder unusable for this run.
+   */
+  halt(): void;
 }
 
 /**
@@ -168,7 +173,15 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   let imported = opened;
   /** A task has the library to itself (see `exclusively`). */
   let exclusive = false;
+  /** A move left the folder unusable: nothing changes the library until the next start. */
+  let halted = false;
+  const restartRequired = () =>
+    new OrdError(
+      'RESTART_REQUIRED',
+      'The library folder could not be switched; restart the application to use the library.',
+    );
   const refuseWhileExclusive = (): void => {
+    if (halted) throw restartRequired();
     if (exclusive) {
       throw new OrdError('LIBRARY_MOVING', 'The library is being moved; try again afterwards.');
     }
@@ -293,8 +306,12 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       }
     },
     deleteItems: async (items, trash) => {
-      if (exclusive) {
-        const error = toIpcError(new OrdError('LIBRARY_MOVING', 'The library is being moved.'));
+      if (halted || exclusive) {
+        const error = toIpcError(
+          halted
+            ? restartRequired()
+            : new OrdError('LIBRARY_MOVING', 'The library is being moved.'),
+        );
         return items.map((item) => ({ kind: item.kind, id: item.id, ok: false, error }));
       }
       const results = await change(() => deleteImportedItems(imported, items, trash, warn));
@@ -323,6 +340,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       } finally {
         exclusive = false;
       }
+    },
+    halt: () => {
+      halted = true;
     },
     relocate: async (dataDir) => {
       if (!exclusive) throw new Error('The library can only be relocated while it is exclusive.');

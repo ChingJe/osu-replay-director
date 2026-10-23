@@ -500,6 +500,16 @@ describe('library.move', () => {
     expect(aside).toBeDefined();
     expect(await contents(path.join(root, 'app', aside!))).toEqual(before);
     expect(failing.moving).toBe(false);
+    // Nothing changes the library (or makes its folder anew) until the next start.
+    const refused = await importBytes(library, root, 'late.osr', osrFile({ score: 9 }));
+    expect(outcome(refused)).toEqual({ ok: false, code: 'RESTART_REQUIRED' });
+    const deleted = await library.deleteItems(
+      [{ kind: 'replays', id: 'imported:x' }],
+      async () => {},
+    );
+    expect(deleted[0]).toMatchObject({ ok: false, error: { code: 'RESTART_REQUIRED' } });
+    expect(await errorCode(service().move(path.join(root, 'again')))).toBe('RESTART_REQUIRED');
+    expect(existsSync(defaultDir)).toBe(false);
   });
 
   it('leaves the setting on the copy when the old folder cannot be renamed back', async () => {
@@ -635,6 +645,28 @@ describe('resolveLibraryDir', () => {
     await rename(defaultDir, `${defaultDir}.ord-moved-01234567`);
     expect(await resolve()).toBe(defaultDir);
     expect(await contents(defaultDir)).toEqual(before);
+  });
+
+  it('renames the library back in place of the empty folders a run made', async () => {
+    const before = await contents(defaultDir);
+    const aside = `${defaultDir}.ord-moved-0a1b2c3d`;
+    await rename(defaultDir, aside);
+    // A run opened the default folder meanwhile, which made its empty folders.
+    await openTestLibrary(defaultDir);
+    expect(await readdir(defaultDir)).not.toEqual([]);
+    expect(await resolve()).toBe(defaultDir);
+    expect(await contents(defaultDir)).toEqual(before);
+    expect(existsSync(aside)).toBe(false);
+  });
+
+  it('keeps a library folder that holds anything, beside the folder set aside', async () => {
+    const aside = `${defaultDir}.ord-moved-0a1b2c3d`;
+    await rename(defaultDir, aside);
+    await openTestLibrary(defaultDir);
+    await writeFile(path.join(defaultDir, 'songs', 'new'), 'x');
+    expect(await resolve()).toBe(defaultDir);
+    expect(existsSync(path.join(defaultDir, 'songs', 'new'))).toBe(true);
+    expect(existsSync(aside)).toBe(true);
   });
 
   it('restores nothing when more than one folder could be the library', async () => {
