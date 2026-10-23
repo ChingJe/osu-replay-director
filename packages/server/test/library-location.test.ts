@@ -485,6 +485,7 @@ describe('library.move', () => {
 
   it('removes nothing and reports the first error when the move can go neither way', async () => {
     const before = await contents(defaultDir);
+    const listed = await lists();
     const target = path.join(root, 'target');
     const broken: LibraryService = {
       ...library,
@@ -510,6 +511,29 @@ describe('library.move', () => {
     expect(deleted[0]).toMatchObject({ ok: false, error: { code: 'RESTART_REQUIRED' } });
     expect(await errorCode(service().move(path.join(root, 'again')))).toBe('RESTART_REQUIRED');
     expect(existsSync(defaultDir)).toBe(false);
+    // This run's library still names the old folder; the setting names the copy.
+    expect(library.dataDir()).toBe(defaultDir);
+    expect(await readLibrarySettings(settingsFile)).toEqual({
+      dir: target,
+      movedFrom: path.join(root, 'app', aside!),
+    });
+
+    // The next start opens the copy with every item and removes the old folder.
+    const opened = await resolveLibraryDir({
+      settingsFile,
+      defaultDir,
+      fixed: false,
+      warn: (message) => warnings.push(message),
+    });
+    expect(opened).toBe(target);
+    library = (await openTestLibrary(opened)).library;
+    expect(await lists()).toEqual(listed);
+    await service().removeLeftover();
+    expect(await asideOf(defaultDir)).toEqual([]);
+    expect(await readLibrarySettings(settingsFile)).toEqual({ dir: target, movedFrom: null });
+    expect(
+      outcome(await importBytes(library, root, 'after.osr', osrFile({ score: 10 }))),
+    ).toMatchObject({ ok: true });
   });
 
   it('leaves the setting on the copy when the old folder cannot be renamed back', async () => {
