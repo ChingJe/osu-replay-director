@@ -70,6 +70,8 @@ function lazerItems(index: LazerIndex, warn: AdapterContext['warn']): SourceItem
       return Promise.resolve(files && { id: `lazer:${id.toLowerCase()}`, files });
     },
     skinManifest: (id) => skinManifest(index, id, warn),
+    // lazer keeps every file under its hash: there is no folder of an item to show.
+    itemPath: () => null,
     resolve: (kind, segments, listings) => resolveLazerFile(index, kind, segments, listings),
   };
 }

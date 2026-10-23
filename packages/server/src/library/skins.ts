@@ -98,6 +98,17 @@ export class SkinLibrary {
   set(skinId: string, manifest: SkinManifest): void {
     this.skins.set(skinId, manifest);
   }
+
+  /** The folder of the skin `skinId` (in any case); null when there is none. */
+  folder(skinId: string): string | null {
+    const entry = this.skins.entry(skinId);
+    return entry ? path.join(this.skinsDir, entry.id) : null;
+  }
+
+  /** Forgets the skin `skinId` (its folder is gone). */
+  remove(skinId: string): void {
+    this.skins.delete(skinId);
+  }
 }
 
 /**

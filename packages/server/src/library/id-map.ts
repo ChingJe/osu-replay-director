@@ -30,6 +30,11 @@ export class IdMap<V> {
     this.entries.set(foldName(id), { id, value });
   }
 
+  /** Removes the entry for `id` (in any case); false when there was none. */
+  delete(id: string): boolean {
+    return this.entries.delete(foldName(id));
+  }
+
   clear(): void {
     this.entries.clear();
   }

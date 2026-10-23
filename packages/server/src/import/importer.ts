@@ -211,6 +211,14 @@ export class Importer {
     });
   }
 
+  /**
+   * Runs `task` after the imports queued so far, and before any queued later: for other changes
+   * of the library (deleting items) that must not run while an import does.
+   */
+  exclusive<T>(task: () => Promise<T>): Promise<T> {
+    return this.enqueue(task);
+  }
+
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
     const result = this.queue.then(task, task);
     this.queue = result.catch(() => undefined);

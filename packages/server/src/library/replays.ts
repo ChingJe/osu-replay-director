@@ -330,6 +330,20 @@ export class ReplayLibrary {
     await this.saveIndex();
   }
 
+  /** The stored file of the replay `id`; null when it is not listed. */
+  file(id: string): string | null {
+    return this.replays.has(id) ? path.join(this.dir, replayFileName(id)) : null;
+  }
+
+  /**
+   * Forgets the replay `id` (its file is gone) and saves the index. When saving fails the
+   * error is thrown; the next start rebuilds the index from the files.
+   */
+  async remove(id: string): Promise<void> {
+    if (!this.replays.delete(id)) return;
+    await this.saveIndex();
+  }
+
   /** Writes the index to a temporary file first, so a crash never leaves half of one. */
   private async saveIndex(): Promise<void> {
     const file: IndexFile = {

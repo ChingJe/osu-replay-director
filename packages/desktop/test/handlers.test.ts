@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { FfmpegInfo, ImportResult, IpcEventName, IpcEvents } from '@ord/core';
+import type {
+  DeleteResult,
+  FfmpegInfo,
+  ImportResult,
+  IpcEventName,
+  IpcEvents,
+  LibraryItemKey,
+} from '@ord/core';
 import { OrdError } from '@ord/server';
 import type {
   ExportQueue,
@@ -50,6 +57,15 @@ function setup(results: ImportResult[] = []) {
     configureSource: vi.fn(async () => ({ source: 'lazer' })),
     rescan: vi.fn(async () => []),
     checkSources: vi.fn(async () => []),
+    deleteItems: vi.fn(async (items: LibraryItemKey[]): Promise<DeleteResult[]> =>
+      items.map(({ kind, id }) =>
+        id.endsWith('locked')
+          ? { kind, id, ok: false, error: { code: 'IN_USE', message: 'In use.' } }
+          : { kind, id, ok: true },
+      ),
+    ),
+    itemPath: vi.fn(async ({ id }: LibraryItemKey) => `/folder/${id}`),
+    dataDir: vi.fn(() => '/data'),
   } as unknown as LibraryService;
   const performance = {
     difficulty: vi.fn(async () => ({
@@ -69,6 +85,8 @@ function setup(results: ImportResult[] = []) {
     performance,
     exports: {} as ExportQueue,
     storage: {} as StorageService,
+    trashItem: vi.fn(async () => {}),
+    openFolder: vi.fn(async () => {}),
     showInFolder: vi.fn(),
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
@@ -84,7 +102,13 @@ function setup(results: ImportResult[] = []) {
     },
     osuApi: {} as OsuApiService,
   };
-  return { handlers: createHandlers(context), context, library, performance, events };
+  return {
+    handlers: createHandlers(context),
+    context,
+    library,
+    performance,
+    events,
+  };
 }
 
 describe('library.import', () => {
@@ -201,28 +225,28 @@ describe('ffmpeg channels', () => {
   });
 });
 
-describe('channels not implemented yet', () => {
-  it('answer an INTERNAL "not implemented" error through the dispatcher', async () => {
-    const { handlers, events } = setup();
-    const unexpected = vi.fn();
-    const dispatch = createDispatcher(handlers, unexpected);
-    const requests: Array<[string, unknown]> = [
-      ['library.delete', { items: [{ kind: 'songs', id: 'imported:a' }] }],
-      ['shell.showItem', { kind: 'songs', id: 'imported:a' }],
-      ['shell.openLibraryFolder', {}],
-      ['library.location', {}],
-      ['library.checkMove', { target: '/new' }],
-      ['library.move', { target: '/new' }],
-      ['library.resetLocation', {}],
+describe('library files', () => {
+  it('deletes through the trash and announces the kinds that changed', async () => {
+    const { handlers, library, context, events } = setup();
+    const items = [
+      { kind: 'replays' as const, id: 'imported:a' },
+      { kind: 'songs' as const, id: 'imported:locked' },
+      { kind: 'skins' as const, id: 'imported:b' },
     ];
-    for (const [channel, request] of requests) {
-      expect(await dispatch(channel, request), channel).toEqual({
-        ok: false,
-        error: { code: 'INTERNAL', message: 'Not implemented yet.' },
-      });
-    }
-    expect(unexpected).toHaveBeenCalledTimes(requests.length);
-    expect(events).toEqual([]);
+    const results = await handlers['library.delete']({ items });
+    expect(results.map((result) => result.ok)).toEqual([true, false, true]);
+    expect(library.deleteItems).toHaveBeenCalledWith(items, context.trashItem);
+    expect(events).toEqual([['library.changed', { kinds: ['skins', 'replays'] }]]);
+    await handlers['library.delete']({ items: [items[1]!] });
+    expect(events).toHaveLength(1);
+  });
+
+  it('shows items and the library folder in the file manager', async () => {
+    const { handlers, context } = setup();
+    expect(await handlers['shell.showItem']({ kind: 'songs', id: 'stable:x' })).toBeNull();
+    expect(context.showInFolder).toHaveBeenCalledWith('/folder/stable:x');
+    expect(await handlers['shell.openLibraryFolder']({})).toBeNull();
+    expect(context.openFolder).toHaveBeenCalledWith('/data');
   });
 });
 

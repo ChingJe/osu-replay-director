@@ -16,7 +16,7 @@ import type {
   PlayPerformanceRequest,
 } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { FfmpegService, LibraryService, OsuApiService } from '@ord/server';
+import type { FfmpegService, LibraryService, OsuApiService, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
@@ -43,6 +43,10 @@ export interface PerformanceRequests {
 
 export interface HandlerContext extends ExportHandlerContext {
   library: LibraryService;
+  /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
+  trashItem: TrashItem;
+  /** Opens a folder in the system's file manager; rejects when it cannot. */
+  openFolder(folder: string): Promise<void>;
   performance: PerformanceRequests;
   /** Answered by `app.info`. */
   appInfo: AppInfo;
@@ -119,9 +123,21 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'sources.rescan': ({ sources }) => library.rescan(sources),
     'sources.check': () => library.checkSources(),
     'dialog.pickFolder': ({ title }) => context.pickFolder(title),
-    'library.delete': notImplemented,
-    'shell.showItem': notImplemented,
-    'shell.openLibraryFolder': notImplemented,
+    'library.delete': async ({ items }) => {
+      const results = await library.deleteItems(items, context.trashItem);
+      const deleted = new Set(results.filter((result) => result.ok).map((result) => result.kind));
+      const kinds = (['songs', 'skins', 'replays'] as const).filter((kind) => deleted.has(kind));
+      if (kinds.length > 0) context.emit('library.changed', { kinds });
+      return results;
+    },
+    'shell.showItem': async (item) => {
+      context.showInFolder(await library.itemPath(item));
+      return null;
+    },
+    'shell.openLibraryFolder': async () => {
+      await context.openFolder(library.dataDir());
+      return null;
+    },
     'library.location': notImplemented,
     'library.checkMove': notImplemented,
     'library.move': notImplemented,

@@ -355,6 +355,17 @@ export class LocalSources implements LocalFileResolver {
     return manifest;
   }
 
+  /**
+   * The file or folder of an item of `source` (see `SourceItems.itemPath`). Rejects with
+   * `SOURCE_UNAVAILABLE` while the installation has no index, `NOT_FOUND` for an unknown item.
+   */
+  async itemPath(source: LocalSource, kind: LibraryKind, id: string): Promise<string> {
+    await this.start();
+    const found = this.available(source).itemPath(kind, id);
+    if (found === null) throw new OrdError('NOT_FOUND', 'Not found.');
+    return found;
+  }
+
   /** Serves `ord://stable/...` and `ord://lazer/...` (see `LocalFileResolver`). */
   async resolve(
     source: LocalSource,

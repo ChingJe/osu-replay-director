@@ -363,4 +363,15 @@ export class SongLibrary {
   set(setId: string, stored: StoredBeatmapSet): void {
     this.sets.set(setId, stored);
   }
+
+  /** The folder of the set stored under `setId` (in any case); null when there is none. */
+  folder(setId: string): string | null {
+    const entry = this.sets.entry(setId);
+    return entry ? path.join(this.songsDir, entry.id) : null;
+  }
+
+  /** Forgets the set `setId` (its folder is gone). */
+  remove(setId: string): void {
+    this.sets.delete(setId);
+  }
 }

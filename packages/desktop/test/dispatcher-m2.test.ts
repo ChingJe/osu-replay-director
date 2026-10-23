@@ -187,6 +187,8 @@ function setup() {
     performance: {} as PerformanceRequests,
     exports: reaching<ExportQueue>('exports'),
     storage: reaching<StorageService>('storage'),
+    trashItem: async () => {},
+    openFolder: async () => {},
     showInFolder: () => {},
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: async () => [],

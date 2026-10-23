@@ -1,9 +1,10 @@
-import { mkdir } from 'node:fs/promises';
 import { LOCAL_SOURCES, formatLibraryId, isLocalSource, parseLibraryId } from '@ord/core';
 import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
+  DeleteResult,
   ImportResult,
+  LibraryItemKey,
   LocalSource,
   LocalSourceStatus,
   ReplayInfo,
@@ -12,15 +13,14 @@ import type {
 } from '@ord/core';
 import type { DataPaths } from './data-dir.ts';
 import { OrdError, toIpcError } from './errors.ts';
-import { Importer } from './import/importer.ts';
 import { DEFAULT_IMPORT_LIMITS } from './import/limits.ts';
 import type { ImportLimits } from './import/limits.ts';
-import { recoverScratch } from './import/scratch.ts';
 import { mergeBeatmapSets, mergeReplays } from './installs/merge.ts';
 import type { LocalSources, SourceConfiguration } from './installs/sources.ts';
-import { ReplayLibrary } from './library/replays.ts';
-import { BuiltinSkinLibrary, SkinLibrary } from './library/skins.ts';
-import { SongLibrary } from './library/songs.ts';
+import { deleteImportedItems } from './library/delete-items.ts';
+import type { TrashItem } from './library/delete-items.ts';
+import { importedItemPath, openImportedItems } from './library/imported.ts';
+import { BuiltinSkinLibrary } from './library/skins.ts';
 import { withPerformance } from './performance/library-hook.ts';
 import type { PerformanceService } from './performance/service.ts';
 
@@ -75,6 +75,19 @@ export interface LibraryService {
     bytes: Uint8Array,
     options: { fileName: string; apiScoreId: number },
   ): Promise<ImportResult>;
+  /**
+   * Deletes imported items (see `library.delete`): `trash` moves each one's folder or file to
+   * the system's trash, then the library forgets it. One result per item, in order.
+   */
+  deleteItems(items: readonly LibraryItemKey[], trash: TrashItem): Promise<DeleteResult[]>;
+  /**
+   * The folder or file of an item, to show in the system's file manager (see
+   * `shell.showItem`): BAD_REQUEST for lazer items and built-in skins, NOT_FOUND for an item
+   * that does not exist (or is not of `kind`), SOURCE_UNAVAILABLE as for manifests.
+   */
+  itemPath(item: LibraryItemKey): Promise<string>;
+  /** The library folder in use. */
+  dataDir(): string;
 }
 
 /**
@@ -126,57 +139,19 @@ const consoleLogger: LibraryLogger = {
  * changes.
  */
 export async function openLibrary(options: LibraryOptions): Promise<LibraryService> {
-  const { paths } = options;
   const logger = options.logger ?? consoleLogger;
   const limits: ImportLimits = { ...DEFAULT_IMPORT_LIMITS, ...options.limits };
+  const warn = (message: string, error?: unknown) => logger.warn(message, error);
 
-  await Promise.all([
-    mkdir(paths.songs, { recursive: true }),
-    mkdir(paths.skins, { recursive: true }),
-    mkdir(paths.replays, { recursive: true }),
-    mkdir(paths.scratch, { recursive: true }),
-  ]);
-  await recoverScratch(paths);
-
-  const songs = new SongLibrary(paths.songs);
-  const skins = new SkinLibrary(paths.skins);
   const builtinSkins = new BuiltinSkinLibrary(options.builtinSkins);
-  const replays = new ReplayLibrary(paths.replays, limits.maxReplayBytes);
-  const [songProblems, skinProblems, builtinProblems, replayProblems] = await Promise.all([
-    songs.load(),
-    skins.load(),
+  const [opened, builtinProblems] = await Promise.all([
+    openImportedItems(options.paths, limits, warn),
     builtinSkins.load(),
-    replays.load(),
   ]);
-  for (const problem of songProblems) {
-    logger.warn(
-      problem.kind === 'skipped'
-        ? `Beatmap set "${problem.setId}" could not be read and was left out.`
-        : `Beatmap set "${problem.setId}" was rescanned but its meta.json could not be saved.`,
-      problem.error,
-    );
-  }
-  for (const problem of [...skinProblems, ...builtinProblems]) {
+  for (const problem of builtinProblems) {
     logger.warn(`Skin "${problem.skinId}" could not be read and was left out.`, problem.error);
   }
-
-  for (const problem of replayProblems) {
-    logger.warn(
-      problem.kind === 'skipped'
-        ? `Replay "${problem.fileName}" could not be read and was left out.`
-        : 'The replay index was rebuilt but could not be saved.',
-      problem.error,
-    );
-  }
-
-  const importer = new Importer({
-    paths,
-    limits,
-    songs,
-    skins,
-    replays,
-    warn: (message, error) => logger.warn(message, error),
-  });
+  const imported = opened;
 
   const local = options.local ?? null;
   /** One list per local installation, stable first (none without them). */
@@ -200,12 +175,12 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   const library: LibraryService = {
     listBeatmapSets: async () =>
       mergeBeatmapSets([
-        songs.list().map((set) => ({ ...set, id: importedId(set.id) })),
+        imported.songs.list().map((set) => ({ ...set, id: importedId(set.id) })),
         ...(await localList((sources, source) => sources.listBeatmapSets(source))),
       ]),
     listSkins: async () => [
       ...builtinSkins.list(),
-      ...skins.list().map((skin) => ({ ...skin, id: importedId(skin.id) })),
+      ...imported.skins.list().map((skin) => ({ ...skin, id: importedId(skin.id) })),
       ...(await localList((sources, source) => sources.listSkins(source))).flat(),
     ],
     beatmapSetManifest: async (id) => {
@@ -213,7 +188,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       if (ref && isLocalSource(ref.source)) {
         return withLocal('Beatmap set not found.').beatmapSetManifest(ref.source, ref.id);
       }
-      const stored = ref?.source === 'imported' ? songs.get(ref.id) : undefined;
+      const stored = ref?.source === 'imported' ? imported.songs.get(ref.id) : undefined;
       if (!stored) throw new OrdError('NOT_FOUND', 'Beatmap set not found.');
       return { id: importedId(stored.id), files: stored.value.files };
     },
@@ -226,7 +201,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       if (ref?.source === 'builtin') {
         manifest = builtinSkins.manifest(id);
       } else if (ref?.source === 'imported') {
-        const stored = skins.manifest(ref.id);
+        const stored = imported.skins.manifest(ref.id);
         manifest = stored && { ...stored, id: importedId(stored.id) };
       }
       if (!manifest) throw new OrdError('NOT_FOUND', 'Skin not found.');
@@ -234,7 +209,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     },
     listReplays: async (beatmapMd5) =>
       mergeReplays([
-        replays.list(beatmapMd5).map(({ id, stored }) => ({ id: importedId(id), ...stored })),
+        imported.replays
+          .list(beatmapMd5)
+          .map(({ id, stored }) => ({ id: importedId(id), ...stored })),
         ...(await localList((sources, source) => sources.listReplays(source, beatmapMd5))),
       ]),
     sources: async () => (local === null ? [] : local.currentStatuses()),
@@ -250,9 +227,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       const results: ImportResult[] = [];
       for (const filePath of filePaths) {
         try {
-          const { type, id, change } = await importer.importFile(filePath);
+          const { type, id, change: result } = await imported.importer.importFile(filePath);
           options.onChange?.();
-          results.push({ path: filePath, ok: true, type, id: importedId(id), change });
+          results.push({ path: filePath, ok: true, type, id: importedId(id), change: result });
         } catch (error) {
           const ipcError = toIpcError(error);
           if (ipcError.code === 'INTERNAL') logger.error(`Importing "${filePath}" failed.`, error);
@@ -263,15 +240,36 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     },
     importDownloadedReplay: async (bytes, { fileName, apiScoreId }) => {
       try {
-        const { type, id, change } = await importer.importReplayBytes(bytes, fileName, apiScoreId);
+        const {
+          type,
+          id,
+          change: result,
+        } = await imported.importer.importReplayBytes(bytes, fileName, apiScoreId);
         options.onChange?.();
-        return { path: fileName, ok: true, type, id: importedId(id), change };
+        return { path: fileName, ok: true, type, id: importedId(id), change: result };
       } catch (error) {
         const ipcError = toIpcError(error);
         if (ipcError.code === 'INTERNAL') logger.error(`Importing "${fileName}" failed.`, error);
         return { path: fileName, ok: false, error: ipcError };
       }
     },
+    deleteItems: async (items, trash) => {
+      const results = await deleteImportedItems(imported, items, trash, warn);
+      if (results.some((result) => result.ok)) options.onChange?.();
+      return results;
+    },
+    itemPath: async (item) => {
+      const ref = parseLibraryId(item.id);
+      if (ref?.source === 'lazer' || ref?.source === 'builtin') {
+        throw new OrdError('BAD_REQUEST', 'This item has no folder to show.');
+      }
+      if (ref?.source === 'stable') return withLocal().itemPath('stable', item.kind, ref.id);
+      const found =
+        ref?.source === 'imported' ? importedItemPath(imported, item.kind, ref.id) : null;
+      if (found === null) throw new OrdError('NOT_FOUND', 'Not found.');
+      return found;
+    },
+    dataDir: () => imported.paths.root,
   };
   return withPerformance(library, options.performance ?? null);
 }

@@ -49,6 +49,8 @@ async function setup() {
     osuApi: {} as OsuApiService,
     exports,
     storage,
+    trashItem: async () => {},
+    openFolder: async () => {},
     showInFolder: (file) => shown.push(file),
     appInfo: { version: '1', platform: 'linux', dataDir: root },
     showOpenDialog: async () => [],

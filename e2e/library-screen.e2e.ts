@@ -3,7 +3,7 @@
 // plays; the filter panel, the condition chips and the search syntax edit the same filter;
 // deleting asks first (and can be told not to); no window from 1280×720 up scrolls sideways.
 // One screenshot per theme and list style.
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -251,12 +251,15 @@ describe('the library screen', () => {
   });
 
   it('asks before deleting an imported set, and not once told not to', async () => {
-    // Calls that are not available yet fail with a message; the screen reports them.
-    launched.ignoreConsole = (message) => /Not implemented|IpcCallError/.test(message.text());
-    // The last set's number is in no other title.
-    const target = library.sets.at(-1)!.title;
-    await page.fill('#library-search', target);
-    await page.waitForSelector('#beatmap-sets[data-count="1"]');
+    // Two sets of the fake library without replays: the replays tab below keeps its count.
+    const [first, second] = library.sets.filter((_, i) => i % 3 !== 0).slice(-2);
+    const select = async (title: string): Promise<void> => {
+      await page.fill('#library-search', title);
+      await page.waitForSelector('#beatmap-sets[data-count="1"]');
+      await page.click('#beatmap-sets [data-set-id]');
+      await page.waitForSelector('#detail [data-action="set-menu"]');
+    };
+    await select(first!.title);
     await page.click('#detail [data-action="set-menu"]');
     await page.click('.menu [data-item="delete"]');
     await page.waitForSelector('dialog[data-dialog="confirm-delete"][open]');
@@ -269,22 +272,27 @@ describe('the library screen', () => {
     // Cancel deletes nothing.
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="cancel"]');
     await page.waitForSelector('dialog[data-dialog="confirm-delete"]', { state: 'detached' });
-    // Confirmed with "Don't ask again", the request goes to the main process.
+    expect(await count()).toBe('1');
+    // Confirmed with "Don't ask again", the set goes to the trash.
     await page.click('#detail [data-action="set-menu"]');
     await page.click('.menu [data-item="delete"]');
     await page.check('dialog[data-dialog="confirm-delete"] [data-field="dont-ask"]');
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
-    await page.waitForSelector('.toast');
+    await page.waitForSelector('#beatmap-sets[data-count="0"]');
+    expect(await page.textContent('.toast')).toContain('Deleted the beatmap set.');
     // The next delete does not ask.
+    await select(second!.title);
     await page.click('#detail [data-action="set-menu"]');
     await page.click('.menu [data-item="delete"]');
-    await page.waitForTimeout(300);
+    await page.waitForSelector('#beatmap-sets[data-count="0"]');
     expect(await page.$('dialog[data-dialog="confirm-delete"]')).toBeNull();
     const stored = await page.evaluate(
       () => JSON.parse(localStorage.getItem('ord.prefs') ?? '{}').library?.confirmDelete,
     );
     expect(stored).toBe(false);
+    expect(await readdir(path.join(launched.tempDir, 'trash'))).toHaveLength(2);
     await page.fill('#library-search', '');
+    await page.waitForSelector(`#beatmap-sets[data-count="${ALL_SETS - 2}"]`);
   });
 
   it('keeps the osu! folder’s items read-only, and lazer-free of “Show in folder”', async () => {

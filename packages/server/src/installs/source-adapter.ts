@@ -63,6 +63,12 @@ export interface SourceItems {
   beatmapSetManifest(id: string): Promise<BeatmapSetManifest | null>;
   /** Like {@link beatmapSetManifest}, for a skin. */
   skinManifest(id: string): Promise<SkinManifest | null>;
+  /**
+   * The file or folder of an item, to show in the system's file manager: a set's or skin's
+   * folder, a replay's file. Null when there is no such item, and for every item of an
+   * installation whose files cannot be shown (lazer keeps them under hashed names).
+   */
+  itemPath(kind: LibraryKind, id: string): string | null;
   /** Serves `ord://<source>/<kind>/<segments>` (see `LocalFileResolver`). */
   resolve(
     kind: LibraryKind,

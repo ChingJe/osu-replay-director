@@ -53,6 +53,8 @@ export async function launchApp(
   appEnv.ORD_LAZER_PATH = path.join(tempDir, 'no-osu');
   // Exported videos go to the temporary folder, never the user's Videos folder.
   appEnv.ORD_VIDEO_DIR = path.join(tempDir, 'videos');
+  // Deleted items go to a folder of the test, never the machine's trash.
+  appEnv.ORD_TEST_TRASH_DIR = path.join(tempDir, 'trash');
   Object.assign(appEnv, env({ tempDir, dataDir }));
   // Tests must stay silent; the audio still runs, only its output is muted.
   appEnv.ORD_MUTE_AUDIO = '1';

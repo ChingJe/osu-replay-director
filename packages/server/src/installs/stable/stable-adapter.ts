@@ -29,6 +29,12 @@ function stableItems(index: StableIndex): SourceItems {
     listReplays: (beatmapMd5) => index.listReplays(beatmapMd5),
     beatmapSetManifest: (id) => index.beatmapSetManifest(id),
     skinManifest: (id) => index.skinManifest(id),
+    itemPath: (kind, id) =>
+      kind === 'songs'
+        ? index.beatmapSetFolder(id)
+        : kind === 'skins'
+          ? index.skinFolder(id)
+          : index.replayFile(id),
     resolve: (kind, segments, listings) => resolveStableFile(index, kind, segments, listings),
   };
 }

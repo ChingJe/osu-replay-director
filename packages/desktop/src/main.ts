@@ -9,7 +9,7 @@
 // the page runs sandboxed with context isolation and no Node integration, may
 // only load the app itself, and talks to this process exclusively through the
 // validated `window.ord.invoke` channel.
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -136,6 +136,24 @@ function defaultVideoFolder(): string {
     videos = path.join(app.getPath('home'), 'Videos');
   }
   return path.join(videos, 'osu-replay-director');
+}
+
+/**
+ * Moves a deleted item to the system's trash. End-to-end tests name a folder to move it to
+ * instead (`ORD_TEST_TRASH_DIR`, never in a packaged build), so that they leave nothing in the
+ * trash of the machine they run on.
+ */
+async function trashItem(item: string): Promise<void> {
+  const testTrash = app.isPackaged ? undefined : process.env.ORD_TEST_TRASH_DIR;
+  if (!testTrash) return shell.trashItem(item);
+  await mkdir(testTrash, { recursive: true });
+  await rename(item, path.join(testTrash, `${Date.now()}-${path.basename(item)}`));
+}
+
+/** Opens a folder in the file manager; rejects with what went wrong (`shell.openPath` resolves to it). */
+async function openFolder(folder: string): Promise<void> {
+  const problem = await shell.openPath(folder);
+  if (problem !== '') throw new Error(`The folder could not be opened: ${problem}`);
 }
 
 let keychain: Encryption | null = null;
@@ -337,6 +355,8 @@ app
 
     const handlers = createHandlers({
       library: started.library,
+      trashItem,
+      openFolder,
       performance: started.performance,
       ffmpeg: started.ffmpeg,
       osuApi: started.osuApi,
