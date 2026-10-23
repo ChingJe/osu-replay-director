@@ -9,10 +9,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isApiUsable } from '../src/shell/api-access.ts';
 import {
   LEADERBOARD_SIZE,
+  LeaderboardLoads,
+  RATE_LIMITED_KEEP_MS,
+  SETTLE_MS,
   fetchLeaderboard,
   statusText,
   websiteUrl,
 } from '../src/shell/leaderboard-tab.ts';
+import type { LeaderboardState } from '../src/shell/leaderboard-tab.ts';
 import { IpcCallError } from '../src/library/ipc.ts';
 import { PendingReveal, REVEAL_WAIT_MS } from '../src/shell/library-online.ts';
 
@@ -186,5 +190,64 @@ describe('waiting for a downloaded replay to be listed', () => {
     listed.push('imported:b');
     reveal.listed();
     expect(await second).toBe('imported:b');
+  });
+});
+
+describe('asking for leaderboards as the selection moves', () => {
+  function setup(answer: (md5: string) => Promise<LeaderboardState>) {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', { setTimeout, clearTimeout });
+    const asked: string[] = [];
+    const settled: string[] = [];
+    const loads = new LeaderboardLoads(
+      (md5) => {
+        asked.push(md5);
+        return answer(md5);
+      },
+      (md5) => settled.push(md5),
+    );
+    return { loads, asked, settled };
+  }
+  const NOT_ON_WEBSITE: LeaderboardState = { kind: 'notOnWebsite' };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('asks only for the difficulty the selection rests on', async () => {
+    const { loads, asked } = setup(async () => NOT_ON_WEBSITE);
+    // Holding the arrow key: a new difficulty every 50 ms.
+    for (const md5 of ['a', 'b', 'c', 'd']) {
+      loads.want(md5);
+      vi.advanceTimersByTime(50);
+    }
+    expect(asked).toEqual([]);
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(asked).toEqual(['d']);
+    await vi.runAllTimersAsync();
+    expect(loads.state('d')).toEqual(NOT_ON_WEBSITE);
+    // Back on it later: the answer is kept, nothing is asked again.
+    loads.want('d');
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(asked).toEqual(['d']);
+  });
+
+  it('keeps a refusal for too many requests only briefly', async () => {
+    const limited = new IpcCallError('API_RATE_LIMITED', 'Too many.');
+    const other = new IpcCallError('API_UNREACHABLE', 'Offline.');
+    const { loads, asked } = setup(async (md5) => {
+      throw md5 === 'a' ? limited : other;
+    });
+    loads.reload('a');
+    loads.reload('b');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(loads.state('a')?.kind).toBe('failed');
+    vi.advanceTimersByTime(RATE_LIMITED_KEEP_MS);
+    expect(loads.state('a')).toBeUndefined();
+    // Another failure is kept until Retry.
+    expect(loads.state('b')?.kind).toBe('failed');
+    loads.want('a');
+    vi.advanceTimersByTime(SETTLE_MS);
+    expect(asked).toEqual(['a', 'b', 'a']);
   });
 });

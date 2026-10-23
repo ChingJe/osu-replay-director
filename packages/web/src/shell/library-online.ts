@@ -112,6 +112,7 @@ export class LibraryOnline {
 
   dispose(): void {
     this.api.dispose();
+    this.leaderboard.dispose();
     this.pending.settle(null);
   }
 

@@ -441,6 +441,14 @@ describe('the osu! API in the library', () => {
     await setFake({ state: 'connected', leaderboard: 'held' });
     await page.waitForSelector('#online-leaderboard[data-state="loading"]');
     await shot('online-leaderboard-loading.png');
+    // The request goes out once the selection has rested on the difficulty.
+    await expect
+      .poll(() =>
+        launched.app.evaluate(
+          () => (globalThis as unknown as { ordFakeOsuApi: Fake }).ordFakeOsuApi.release !== null,
+        ),
+      )
+      .toBe(true);
     await launched.app.evaluate(() =>
       (globalThis as unknown as { ordFakeOsuApi: Fake }).ordFakeOsuApi.release?.(),
     );

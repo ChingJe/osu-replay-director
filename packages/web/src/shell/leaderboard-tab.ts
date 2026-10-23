@@ -7,7 +7,9 @@
  * has no leaderboard (not ranked) or the request failed, the tab says so instead.
  *
  * What was fetched is kept for as long as the library screen stays, so that going back to a
- * difficulty shows its leaderboard at once; Retry asks again.
+ * difficulty shows its leaderboard at once; Retry asks again. A difficulty is asked for only once
+ * the selection has rested on it (`SETTLE_MS`), so that going through the list with the arrow
+ * keys does not spend the API's requests; a refusal for too many requests is kept only briefly.
  */
 
 import type { ImportResult, OsuBeatmap, OsuLeaderboard, OsuRankStatus, OsuScore } from '@ord/core';
@@ -50,6 +52,76 @@ export async function fetchLeaderboard(md5: string): Promise<LeaderboardState> {
   return { kind: 'ready', beatmap, board };
 }
 
+/** How long the selection must rest on a difficulty before its leaderboard is asked for. */
+export const SETTLE_MS = 400;
+/** How long a refusal for too many requests is shown before the difficulty is asked for again. */
+export const RATE_LIMITED_KEEP_MS = 15_000;
+
+/**
+ * The leaderboards asked for and their answers, by MD5. `want` asks for a difficulty once the
+ * selection has rested on it; `reload` asks at once (Retry). `onSettled` runs when an answer
+ * (or the start of a load) changes a difficulty's state.
+ */
+export class LeaderboardLoads {
+  private readonly states = new Map<string, LeaderboardState>();
+  /** When each rate-limited refusal stops being kept (ms since 1970). */
+  private readonly expires = new Map<string, number>();
+  private timer = 0;
+  private wanted: string | null = null;
+  private readonly fetch: (md5: string) => Promise<LeaderboardState>;
+  private readonly onSettled: (md5: string) => void;
+
+  constructor(fetch: (md5: string) => Promise<LeaderboardState>, onSettled: (md5: string) => void) {
+    this.fetch = fetch;
+    this.onSettled = onSettled;
+  }
+
+  /** What is known of `md5`'s leaderboard; undefined before it is asked for. */
+  state(md5: string): LeaderboardState | undefined {
+    const expires = this.expires.get(md5);
+    if (expires !== undefined && Date.now() >= expires) {
+      this.expires.delete(md5);
+      this.states.delete(md5);
+    }
+    return this.states.get(md5);
+  }
+
+  /** The selection is on `md5`: it is asked for once the selection stays there. */
+  want(md5: string): void {
+    this.wanted = md5;
+    window.clearTimeout(this.timer);
+    if (this.state(md5) !== undefined) return;
+    this.timer = window.setTimeout(() => {
+      if (this.wanted === md5 && this.state(md5) === undefined) this.reload(md5);
+    }, SETTLE_MS);
+  }
+
+  /** Asks for `md5` now. */
+  reload(md5: string): void {
+    this.expires.delete(md5);
+    this.set(md5, { kind: 'loading' });
+    this.fetch(md5).then(
+      (state) => this.set(md5, state),
+      (error: unknown) => {
+        if (error instanceof IpcCallError && error.code === 'API_RATE_LIMITED') {
+          this.expires.set(md5, Date.now() + RATE_LIMITED_KEEP_MS);
+        }
+        this.set(md5, { kind: 'failed', error });
+      },
+    );
+  }
+
+  dispose(): void {
+    window.clearTimeout(this.timer);
+    this.wanted = null;
+  }
+
+  private set(md5: string, state: LeaderboardState): void {
+    this.states.set(md5, state);
+    this.onSettled(md5);
+  }
+}
+
 export interface LeaderboardTabOptions {
   readonly api: ApiAccess;
   /** The library's replay downloaded for the website's score `scoreId`, if it has one. */
@@ -63,7 +135,7 @@ export class LeaderboardTab {
   readonly element: HTMLElement;
   private readonly options: LeaderboardTabOptions;
   /** Each difficulty's leaderboard, by MD5. */
-  private readonly states = new Map<string, LeaderboardState>();
+  private readonly loads: LeaderboardLoads;
   /** The scores whose replay is being downloaded. */
   private readonly downloading = new Set<number>();
   /** The replay each downloaded score was imported as (also when it was already there). */
@@ -73,35 +145,30 @@ export class LeaderboardTab {
   constructor(options: LeaderboardTabOptions) {
     this.options = options;
     this.element = el('div', { class: 'leaderboard', attrs: { id: 'online-leaderboard' } });
+    this.loads = new LeaderboardLoads(fetchLeaderboard, (md5) => {
+      if (this.difficulty?.info.md5 === md5) this.render();
+    });
   }
 
-  /** Shows the leaderboard of `difficulty`, asking the website for it the first time. */
+  /**
+   * Shows the leaderboard of `difficulty`, asking the website for it the first time once the
+   * selection has rested on it (it shows as loading meanwhile).
+   */
   show(difficulty: IndexedDifficulty): void {
     this.difficulty = difficulty;
-    const md5 = difficulty.info.md5;
-    if (this.options.api.usable && !this.states.has(md5)) this.load(md5);
-    else this.render();
-  }
-
-  private load(md5: string): void {
-    this.states.set(md5, { kind: 'loading' });
+    if (this.options.api.usable) this.loads.want(difficulty.info.md5);
     this.render();
-    fetchLeaderboard(md5).then(
-      (state) => this.settle(md5, state),
-      (error: unknown) => this.settle(md5, { kind: 'failed', error }),
-    );
   }
 
-  private settle(md5: string, state: LeaderboardState): void {
-    this.states.set(md5, state);
-    if (this.difficulty?.info.md5 === md5) this.render();
+  dispose(): void {
+    this.loads.dispose();
   }
 
   private render(): void {
     const difficulty = this.difficulty;
     if (difficulty === null) return;
     const { api } = this.options;
-    const state = this.states.get(difficulty.info.md5);
+    const state = this.loads.state(difficulty.info.md5);
     if (!api.usable) {
       this.element.dataset.state = 'api-missing';
       this.element.replaceChildren(
@@ -151,7 +218,7 @@ export class LeaderboardTab {
       { class: 'btn btn--sm', attrs: { type: 'button', 'data-action': 'leaderboard-retry' } },
       [icon('refresh-cw'), 'Retry'],
     );
-    retry.addEventListener('click', () => this.load(difficulty.info.md5));
+    retry.addEventListener('click', () => this.loads.reload(difficulty.info.md5));
     const failed = note(
       limited ? 'Too many requests' : 'The leaderboard could not be loaded',
       limited
