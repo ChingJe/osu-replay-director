@@ -164,6 +164,69 @@ describe('importing replays', () => {
     expect((await (await open()).listReplays())[0]).toEqual(replay);
   });
 
+  it('keeps the grade lazer gave and computes lazer’s accuracy from the statistics', async () => {
+    const library = await open();
+    const lazerReplay = (
+      fileName: string,
+      score: number,
+      rank: string | null,
+      maximumStatistics: Record<string, number>,
+    ) =>
+      importBytes(
+        library,
+        tempRoot,
+        fileName,
+        osrFile({
+          version: LAZER_VERSION,
+          beatmapMd5: MD5_B,
+          score,
+          lazer: {
+            onlineId: null,
+            mods: [],
+            statistics: {
+              great: 3,
+              ok: 1,
+              miss: 1,
+              large_tick_hit: 4,
+              large_tick_miss: 1,
+              slider_tail_hit: 2,
+              small_bonus: 5,
+            },
+            maximumStatistics,
+            clientVersion: '',
+            rank,
+            userId: null,
+            totalScoreWithoutMods: null,
+            pauses: [],
+          },
+        }),
+      );
+    const maximum = { great: 5, large_tick_hit: 5, slider_tail_hit: 2, small_bonus: 10 };
+    await lazerReplay('graded.osr', 1, 'SH', maximum);
+    // Older lazer versions store no maximum statistics: no accuracy.
+    await lazerReplay('old.osr', 2, 'B', {});
+    await lazerReplay('odd.osr', 3, 'Q', maximum);
+    await importBytes(library, tempRoot, 'stable.osr', stableReplay({ beatmapMd5: MD5_B }));
+    const byName = async (target: LibraryService) =>
+      Object.fromEntries(
+        (await target.listReplays()).map((replay) => [
+          replay.fileName,
+          { rank: replay.rank, accuracy: replay.accuracy },
+        ]),
+      );
+    // Bonuses do not count; misses count for nothing (lazer's ComputeAccuracy).
+    const accuracy = (3 * 300 + 100 + 4 * 30 + 2 * 150) / (5 * 300 + 5 * 30 + 2 * 150);
+    const expected = {
+      'graded.osr': { rank: 'SH', accuracy },
+      'old.osr': { rank: 'B', accuracy: undefined },
+      'odd.osr': { rank: undefined, accuracy },
+      'stable.osr': { rank: undefined, accuracy: undefined },
+    };
+    expect(await byName(library)).toEqual(expected);
+    // Kept in the index.
+    expect(await byName(await open())).toEqual(expected);
+  });
+
   it('keeps a beatmap MD5 that cannot match any difficulty as null', async () => {
     const library = await open();
     await importBytes(library, tempRoot, 'x.osr', stableReplay({ beatmapMd5: 'not an md5' }));

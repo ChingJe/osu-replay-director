@@ -17,7 +17,7 @@ import { isSha256Hex, lazerFilePath, lazerReplayId } from './lazer-index.ts';
 import type { LazerScore } from './lazer-index.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */
-const CACHE_FORMAT = 1;
+const CACHE_FORMAT = 2;
 
 /** The cache of replay headers inside lazer's cache folder. */
 export const LAZER_REPLAYS_FILE = 'replays.json';

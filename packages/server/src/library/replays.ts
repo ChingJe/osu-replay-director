@@ -22,13 +22,14 @@ import type { AppliedMod, ModSettingValue, Replay, ReplayCounts, ReplayInfo } fr
 import { writeFileAtomic } from '../atomic-write.ts';
 import { readReplayFile } from '../import/replay-file.ts';
 import { isFiniteNumber, isRecord } from '../json-guards.ts';
+import { isReplayRank, lazerAccuracy, lazerRank } from './lazer-score.ts';
 import { compareCodeUnits } from '../ordering.ts';
 
 /** The index file inside the replays folder. */
 const INDEX_FILENAME = 'index.json';
 
 /** Bump whenever the shape or the meaning of the index changes, to force a rebuild. */
-export const REPLAY_INDEX_VERSION = 1;
+export const REPLAY_INDEX_VERSION = 2;
 
 /** Length of a replay id in hexadecimal digits (128 bits of a SHA-256). */
 const ID_LENGTH = 32;
@@ -64,7 +65,7 @@ export function replayFileName(id: string): string {
  */
 export function describeReplay(replay: Replay, fileName: string): StoredReplay {
   const md5 = replay.beatmapMd5?.toLowerCase() ?? null;
-  return {
+  const stored: StoredReplay = {
     fileName,
     beatmapMd5: isMd5Hex(md5) ? md5 : null,
     playerName: replay.playerName,
@@ -79,6 +80,13 @@ export function describeReplay(replay: Replay, fileName: string): StoredReplay {
     maxCombo: replay.maxCombo,
     perfect: replay.perfect,
   };
+  if (replay.lazer !== null) {
+    const rank = lazerRank(replay.lazer);
+    const accuracy = lazerAccuracy(replay.lazer);
+    if (rank !== undefined) stored.rank = rank;
+    if (accuracy !== undefined) stored.accuracy = accuracy;
+  }
+  return stored;
 }
 
 function isStringOrNull(value: unknown): value is string | null {
@@ -127,6 +135,11 @@ export function storedReplayFromJson(value: unknown): StoredReplay | null {
   if (counts === null) return null;
   const apiScoreId = apiScoreIdFromJson(value.apiScoreId);
   if (apiScoreId === null) return null;
+  const { rank, accuracy } = value;
+  if (rank !== undefined && !isReplayRank(rank)) return null;
+  if (accuracy !== undefined && !(isFiniteNumber(accuracy) && accuracy >= 0 && accuracy <= 1)) {
+    return null;
+  }
   const stored: StoredReplay = {
     fileName,
     beatmapMd5: md5,
@@ -140,6 +153,8 @@ export function storedReplayFromJson(value: unknown): StoredReplay | null {
     maxCombo: maxCombo as number,
     perfect,
   };
+  if (rank !== undefined) stored.rank = rank;
+  if (accuracy !== undefined) stored.accuracy = accuracy as number;
   if (apiScoreId !== undefined) stored.apiScoreId = apiScoreId;
   return stored;
 }
