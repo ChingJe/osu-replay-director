@@ -26,6 +26,7 @@ export { MAX_SEGMENTS, MAX_TEMPLATE_LENGTH, checkExportJob } from './export/vali
 export {
   DEFAULT_SKIN_ID,
   LOCAL_SOURCES,
+  OPENABLE_FOLDERS,
   builtinSkinId,
   formatLibraryId,
   isIpcChannel,

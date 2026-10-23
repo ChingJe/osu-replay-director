@@ -4,6 +4,7 @@
  * library comes in through {@link HandlerContext}, so they can be tested
  * without either.
  */
+import { stat } from 'node:fs/promises';
 import type {
   AppInfo,
   DifficultyPerformance,
@@ -12,6 +13,7 @@ import type {
   IpcEventName,
   IpcEvents,
   LibraryKind,
+  OpenableFolder,
   PlayPerformance,
   PlayPerformanceRequest,
 } from '@ord/core';
@@ -58,6 +60,8 @@ export interface HandlerContext extends ExportHandlerContext {
   trashItem: TrashItem;
   /** Opens a folder in the system's file manager; rejects when it cannot. */
   openFolder(folder: string): Promise<void>;
+  /** The app's cache folder (`shell.openFolder`'s `cache`). */
+  cacheDir: string;
   performance: PerformanceRequests;
   /** Answered by `app.info`. */
   appInfo: AppInfo;
@@ -140,6 +144,22 @@ function refuseWhileMoving(handlers: IpcHandlers, moving: () => boolean): IpcHan
   return guarded;
 }
 
+/** Whether `folder` is an existing folder. */
+async function isFolder(folder: string): Promise<boolean> {
+  try {
+    return (await stat(folder)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** The path of the folder `name` (`shell.openFolder`); null when there is none. */
+async function knownFolder(context: HandlerContext, name: OpenableFolder): Promise<string | null> {
+  if (name === 'cache') return context.cacheDir;
+  const status = (await context.library.sources()).find((entry) => entry.source === name);
+  return status?.path ?? null;
+}
+
 export function createHandlers(context: HandlerContext): IpcHandlers {
   const { library, libraryLocation } = context;
   const handlers: IpcHandlers = {
@@ -176,6 +196,14 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     },
     'shell.openLibraryFolder': async () => {
       await context.openFolder(libraryLocation.path);
+      return null;
+    },
+    'shell.openFolder': async ({ folder }) => {
+      const known = await knownFolder(context, folder);
+      if (known === null || !(await isFolder(known))) {
+        throw new OrdError('NOT_FOUND', `There is no ${folder} folder to open.`);
+      }
+      await context.openFolder(known);
       return null;
     },
     'library.location': () => libraryLocation.location(),

@@ -5,7 +5,7 @@
  * `BAD_REQUEST` without reaching any handler.
  */
 import path from 'node:path';
-import { isIpcChannel, isLocalSource, isMd5Hex, parseLibraryId } from '@ord/core';
+import { OPENABLE_FOLDERS, isIpcChannel, isLocalSource, isMd5Hex, parseLibraryId } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 import { EXPORT_VALIDATORS } from './validate-export.ts';
@@ -92,6 +92,14 @@ function isRescanRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['sources']) || !Array.isArray(value.sources)) return false;
   const { sources } = value;
   return sources.every(isLocalSource) && new Set(sources).size === sources.length;
+}
+
+/** `{ folder }`: one of the folders the main process opens by name. */
+function isOpenFolderRequest(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['folder']) &&
+    (OPENABLE_FOLDERS as readonly unknown[]).includes(value.folder)
+  );
 }
 
 function isTitleRequest(value: unknown): boolean {
@@ -198,6 +206,7 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'library.delete': isDeleteRequest,
   'shell.showItem': isItemKey,
   'shell.openLibraryFolder': isEmptyRequest,
+  'shell.openFolder': isOpenFolderRequest,
   'library.location': isEmptyRequest,
   'library.checkMove': isTargetRequest,
   'library.move': isTargetRequest,

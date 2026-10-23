@@ -54,6 +54,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.delete': async ({ items }) => items.map(({ kind, id }) => ({ kind, id, ok: true })),
     'shell.showItem': async () => null,
     'shell.openLibraryFolder': async () => null,
+    'shell.openFolder': async () => null,
     'library.location': async () => location,
     'library.checkMove': async ({ target }) => ({
       target,
@@ -334,6 +335,9 @@ describe('library operation and pp channels', () => {
     ['library.delete', { items: [{ kind: 'replays', id: 'imported:abc' }] }],
     ['shell.showItem', { kind: 'songs', id: 'stable:12 Artist - Title' }],
     ['shell.openLibraryFolder', {}],
+    ['shell.openFolder', { folder: 'cache' }],
+    ['shell.openFolder', { folder: 'stable' }],
+    ['shell.openFolder', { folder: 'lazer' }],
     ['library.location', {}],
     ['library.checkMove', { target }],
     ['library.move', { target }],
@@ -430,5 +434,16 @@ describe('library operation and pp channels', () => {
     expect(isValidRequest('library.location', { now: 1 })).toBe(false);
     expect(isValidRequest('library.resetLocation', { target })).toBe(false);
     expect(isValidRequest('shell.openLibraryFolder', { id: 'x' })).toBe(false);
+    // Only a folder's name; never a path.
+    for (const request of [
+      {},
+      { folder: 'library' },
+      { folder: '/home/someone' },
+      { folder: 'cache', path: '/tmp' },
+      { folder: ['cache'] },
+      null,
+    ]) {
+      expect(isValidRequest('shell.openFolder', request), JSON.stringify(request)).toBe(false);
+    }
   });
 });

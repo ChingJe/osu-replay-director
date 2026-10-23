@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type {
   DeleteResult,
@@ -7,6 +10,7 @@ import type {
   IpcEvents,
   LibraryItemKey,
   LibraryLocation,
+  LocalSourceStatus,
 } from '@ord/core';
 import { OrdError } from '@ord/server';
 import type {
@@ -111,6 +115,7 @@ function setup(results: ImportResult[] = []) {
     libraryLocation,
     trashItem: vi.fn(async () => {}),
     openFolder: vi.fn(async () => {}),
+    cacheDir: '/cache',
     showInFolder: vi.fn(),
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
@@ -272,6 +277,43 @@ describe('library files', () => {
     expect(context.showInFolder).toHaveBeenCalledWith('/folder/stable:x');
     expect(await handlers['shell.openLibraryFolder']({})).toBeNull();
     expect(context.openFolder).toHaveBeenCalledWith('/data');
+  });
+
+  it('opens the cache and osu! folders by name, never a path from the page', async () => {
+    const { handlers, context, library } = setup();
+    const root = await mkdtemp(path.join(tmpdir(), 'ord-open-folder-'));
+    try {
+      const status = (source: 'stable' | 'lazer', folder: string | null): LocalSourceStatus => ({
+        source,
+        mode: 'auto',
+        path: folder,
+        state: folder === null ? 'notFound' : 'ready',
+        scannedAt: null,
+        counts: { beatmapSets: 0, skins: 0, replays: 0 },
+      });
+      vi.mocked(library.sources).mockResolvedValue([
+        status('stable', path.join(root, 'stable')),
+        status('lazer', null),
+      ]);
+      context.cacheDir = root;
+      expect(await handlers['shell.openFolder']({ folder: 'cache' })).toBeNull();
+      expect(context.openFolder).toHaveBeenLastCalledWith(root);
+      // A folder that is not there, or an installation without one, is NOT_FOUND.
+      const dispatch = createDispatcher(handlers, () => {});
+      for (const folder of ['stable', 'lazer'] as const) {
+        const result = await dispatch('shell.openFolder', { folder });
+        expect(result.ok ? 'ok' : result.error.code, folder).toBe('NOT_FOUND');
+      }
+      await mkdir(path.join(root, 'stable'));
+      expect(await handlers['shell.openFolder']({ folder: 'stable' })).toBeNull();
+      expect(context.openFolder).toHaveBeenLastCalledWith(path.join(root, 'stable'));
+      context.cacheDir = path.join(root, 'missing');
+      const missing = await dispatch('shell.openFolder', { folder: 'cache' });
+      expect(missing.ok ? 'ok' : missing.error.code).toBe('NOT_FOUND');
+      expect(context.openFolder).toHaveBeenCalledTimes(2);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   it('answers the location channels from the library location, and app.info follows it', async () => {

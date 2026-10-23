@@ -396,6 +396,13 @@ export interface AppInfo {
 export const LOCAL_SOURCES = ['stable', 'lazer'] as const;
 export type LocalSource = (typeof LOCAL_SOURCES)[number];
 
+/**
+ * The folders `shell.openFolder` opens by name: the app's cache folder, or the folder of a
+ * local osu! installation. The main process knows each path; the page never sends one.
+ */
+export const OPENABLE_FOLDERS = ['cache', ...LOCAL_SOURCES] as const;
+export type OpenableFolder = (typeof OPENABLE_FOLDERS)[number];
+
 /** Whether `value` names one of the local installations (`LOCAL_SOURCES`). */
 export function isLocalSource(value: unknown): value is LocalSource {
   return (LOCAL_SOURCES as readonly unknown[]).includes(value);
@@ -628,6 +635,12 @@ export interface IpcContract extends ExportChannels, OsuApiChannels {
   'shell.showItem': { request: LibraryItemKey; response: null };
   /** Opens the library folder in the system's file manager. */
   'shell.openLibraryFolder': { request: EmptyRequest; response: null };
+  /**
+   * Opens a folder the main process knows by name in the system's file manager: the app's cache
+   * folder, or the folder of the stable or lazer installation read. NOT_FOUND when that
+   * installation has no folder, or the folder does not exist.
+   */
+  'shell.openFolder': { request: { folder: OpenableFolder }; response: null };
   /** Where the library is stored, and how much it holds. */
   'library.location': { request: EmptyRequest; response: LibraryLocation };
   /** Checks whether the library can move to `target` (an absolute path); changes nothing. */
@@ -686,6 +699,7 @@ export const IPC_CHANNELS = [
   'library.delete',
   'shell.showItem',
   'shell.openLibraryFolder',
+  'shell.openFolder',
   'library.location',
   'library.checkMove',
   'library.move',

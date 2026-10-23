@@ -52,6 +52,7 @@ async function setup() {
     libraryLocation: { path: root, moving: false } as HandlerContext['libraryLocation'],
     trashItem: async () => {},
     openFolder: async () => {},
+    cacheDir: '/cache',
     showInFolder: (file) => shown.push(file),
     appInfo: { version: '1', platform: 'linux', dataDir: root },
     showOpenDialog: async () => [],
