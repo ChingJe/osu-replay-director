@@ -36,7 +36,7 @@ import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress } from '@ord
 import { writeFileAtomic } from './atomic-write.ts';
 import type { DataPaths } from './data-dir.ts';
 import { OrdError } from './errors.ts';
-import { isLockError } from './file-locks.ts';
+import { isLockError, retryWhileLocked } from './file-locks.ts';
 import {
   caseInsensitiveAt,
   folderContains,
@@ -51,6 +51,12 @@ export const APP_SETTINGS_FILE = 'app-settings.json';
 
 /** The settings file's format; a file of another version is ignored. */
 const SETTINGS_VERSION = 1;
+
+/**
+ * The waits before retrying a rename of the library folder that a briefly open file refuses (a
+ * virus scanner or an indexer looking at a file it holds); about four seconds in all.
+ */
+const RENAME_RETRY_DELAYS_MS = [100, 200, 400, 800, 1200, 1200];
 
 /** At most one progress report per this many milliseconds (and one at the end of each phase). */
 const PROGRESS_INTERVAL_MS = 100;
@@ -272,7 +278,16 @@ class PhaseReporter {
 }
 
 /** The steps of a move, for {@link LibraryLocationOptions.beforeStep}. */
-export type MoveStep = 'copy' | 'verify' | 'switch' | 'settings' | 'reopen' | 'remove';
+export type MoveStep =
+  | 'copy'
+  | 'verify'
+  | 'switch'
+  | 'settings'
+  | 'reopen'
+  | 'remove'
+  /** Undoing a failed switch: renaming the old folder back (each attempt), restoring the setting. */
+  | 'restore'
+  | 'revert';
 
 export interface LibraryLocationOptions {
   /** The library, whose folder this moves. */
@@ -427,7 +442,6 @@ export class LibraryLocationService {
     const previousSetting = await readLibrarySetting(settingsFile);
     /** The first folder the move created (the target or one of its parents), to remove on failure. */
     let created: string | undefined;
-    let aside: string | null = null;
     try {
       created = await mkdir(to, { recursive: true });
       for (const dir of tree.dirs) await mkdir(path.join(to, dir), { recursive: true });
@@ -455,30 +469,88 @@ export class LibraryLocationService {
         verifying.step(file.size);
       }
       verifying.end();
-
-      await beforeStep?.('switch');
-      aside = await this.#setAside(from);
-      try {
-        await beforeStep?.('settings');
-        const isDefault = await this.#same(to, this.#options.defaultDir);
-        await writeLibrarySetting(settingsFile, isDefault ? null : to);
-        try {
-          await beforeStep?.('reopen');
-          const paths = await this.#options.library.relocate(to);
-          this.#options.onSwitch(paths);
-        } catch (error) {
-          await writeLibrarySetting(settingsFile, previousSetting);
-          throw error;
-        }
-      } catch (error) {
-        if (aside !== null) await rename(aside, from);
-        throw error;
-      }
     } catch (error) {
       await this.#removeCopy(to, created);
       throw moveError(error);
     }
+
+    const isDefault = await this.#same(to, this.#options.defaultDir);
+    const nextSetting = isDefault ? null : to;
+    /** The old folder's name aside; null while (or when) it is still at `from`. */
+    let aside: string | null = null;
+    try {
+      await beforeStep?.('switch');
+      aside = await this.#setAside(from);
+      await beforeStep?.('settings');
+      await writeLibrarySetting(settingsFile, nextSetting);
+      await beforeStep?.('reopen');
+      this.#options.onSwitch(await this.#options.library.relocate(to));
+    } catch (error) {
+      if (await this.#rollBack(from, aside, previousSetting)) {
+        await this.#removeCopy(to, created);
+        throw moveError(error);
+      }
+      // The old folder is not back in place, or the setting does not name it: the verified copy
+      // is the one complete library, so the move is completed instead.
+      await this.#finishForward(to, nextSetting, error);
+      const old = aside !== null && (await isFolder(aside)) ? aside : from;
+      await this.#removeOld(old, tree);
+      return;
+    }
     await this.#removeOld(aside ?? from, tree);
+  }
+
+  /**
+   * Undoes a switch that failed: renames the old folder back and restores the setting. True only
+   * when the old folder is confirmed at `from` and the setting is as it was; a step that fails
+   * is logged (the move's own error is the one reported).
+   */
+  async #rollBack(
+    from: string,
+    aside: string | null,
+    previousSetting: string | null,
+  ): Promise<boolean> {
+    const { beforeStep, settingsFile, warn } = this.#options;
+    if (aside !== null) {
+      try {
+        await retryWhileLocked(
+          async () => {
+            await beforeStep?.('restore');
+            await rename(aside, from);
+          },
+          { delaysMs: RENAME_RETRY_DELAYS_MS },
+        );
+      } catch (error) {
+        warn('The old library folder could not be renamed back.', error);
+      }
+    }
+    try {
+      await beforeStep?.('revert');
+      await writeLibrarySetting(settingsFile, previousSetting);
+    } catch (error) {
+      warn('The library setting could not be restored.', error);
+    }
+    return (await isFolder(from)) && (await readLibrarySetting(settingsFile)) === previousSetting;
+  }
+
+  /**
+   * Completes a move whose switch failed and could not be undone: the setting names the copy
+   * and the library opens it. When even that fails, nothing is removed and the move's own
+   * error is reported.
+   */
+  async #finishForward(to: string, nextSetting: string | null, cause: unknown): Promise<void> {
+    const { library, onSwitch, settingsFile, warn } = this.#options;
+    try {
+      await writeLibrarySetting(settingsFile, nextSetting);
+      onSwitch(await library.relocate(to));
+    } catch (error) {
+      warn(`The library move could not be completed either; its copy stays in ${to}.`, error);
+      throw moveError(cause);
+    }
+    warn(
+      'A step of the library move failed and could not be undone; the move was completed.',
+      cause,
+    );
   }
 
   /**
@@ -490,7 +562,7 @@ export class LibraryLocationService {
   async #setAside(from: string): Promise<string | null> {
     const aside = `${from}.ord-moved-${randomUUID().slice(0, 8)}`;
     try {
-      await rename(from, aside);
+      await retryWhileLocked(() => rename(from, aside), { delaysMs: RENAME_RETRY_DELAYS_MS });
       return aside;
     } catch (error) {
       if (isLockError(error)) throw error;

@@ -346,6 +346,83 @@ describe('library.move', () => {
     expect(existsSync(path.join(root, 'target'))).toBe(false);
   });
 
+  /** Fails `step`, always or `times` times, with `error` (a plain one by default). */
+  const failAt =
+    (failing: MoveStep[], options: { times?: number; code?: string } = {}) =>
+    (step: MoveStep) => {
+      if (!failing.includes(step)) return;
+      if (options.times !== undefined && options.times-- <= 0) return;
+      throw Object.assign(new Error(`${step} failed`), options.code ? { code: options.code } : {});
+    };
+
+  /** The folders beside `folder` that a move renamed aside. */
+  const asideOf = async (folder: string) =>
+    (await readdir(path.dirname(folder))).filter((name) =>
+      name.startsWith(`${path.basename(folder)}.ord-moved-`),
+    );
+
+  it('retries renaming the old folder back while it is locked', async () => {
+    const before = await snapshotTree(defaultDir);
+    const fail = failAt(['restore'], { times: 1, code: 'EBUSY' });
+    const failing = service({
+      beforeStep: (step) => {
+        if (step === 'reopen') throw new Error('reopen failed');
+        fail(step);
+      },
+    });
+    await expect(failing.move(path.join(root, 'target'))).rejects.toThrow('reopen failed');
+    expect(await snapshotTree(defaultDir)).toEqual(before);
+    expect(await asideOf(defaultDir)).toEqual([]);
+    expect(existsSync(path.join(root, 'target'))).toBe(false);
+  });
+
+  it.each([
+    ['the old folder cannot be renamed back', ['restore'] as MoveStep[]],
+    ['the setting cannot be restored', ['revert'] as MoveStep[]],
+    ['neither can be undone', ['restore', 'revert'] as MoveStep[]],
+  ])('completes the move when %s', async (_, undoing) => {
+    const before = await contents(defaultDir);
+    const listed = await lists();
+    const target = path.join(root, 'target');
+    const fail = failAt(undoing);
+    const failing = service({
+      beforeStep: (step) => {
+        if (step === 'reopen') throw new Error('reopen failed');
+        fail(step);
+      },
+    });
+    expect((await failing.move(target)).path).toBe(target);
+    expect(await contents(target)).toEqual(before);
+    expect(await readLibrarySetting(settingsFile)).toBe(target);
+    expect(library.dataDir()).toBe(target);
+    expect(await lists()).toEqual(listed);
+    // The old folder, wherever it was left, is removed as after any move.
+    expect(existsSync(defaultDir)).toBe(false);
+    expect(await asideOf(defaultDir)).toEqual([]);
+    expect(warnings).toContain(
+      'A step of the library move failed and could not be undone; the move was completed.',
+    );
+  });
+
+  it('removes nothing and reports the first error when the move can go neither way', async () => {
+    const before = await contents(defaultDir);
+    const target = path.join(root, 'target');
+    const broken: LibraryService = {
+      ...library,
+      relocate: async () => {
+        throw new Error('relocate failed');
+      },
+    };
+    const failing = service({ library: broken, beforeStep: failAt(['restore']) });
+    await expect(failing.move(target)).rejects.toThrow('relocate failed');
+    // Both the copy and the old folder (still aside) are complete.
+    expect(await contents(target)).toEqual(before);
+    const [aside] = await asideOf(defaultDir);
+    expect(aside).toBeDefined();
+    expect(await contents(path.join(root, 'app', aside!))).toEqual(before);
+    expect(failing.moving).toBe(false);
+  });
+
   it('keeps the move when old files cannot be removed, and says so in the log', async () => {
     const target = path.join(root, 'target');
     const location = await service({
