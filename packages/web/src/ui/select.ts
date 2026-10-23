@@ -1,13 +1,15 @@
 /**
  * The select component: a button that opens a listbox of options (instead of
  * the native `<select>`, whose popup takes the system's look). ↑ / ↓ move,
- * Enter or Space picks, Esc closes and returns focus to the button. A click
- * elsewhere or leaving the window closes it too.
+ * Home / End go to the first or last option, Enter or Space picks, Esc closes
+ * and returns focus to the button. A click elsewhere or leaving the window
+ * closes it too. A list taller than the room in the window scrolls.
  */
 
 import { el } from '../dom.ts';
 import { closeWhenLeft } from './dismiss.ts';
 import { icon } from './icons.ts';
+import { focusItem, placeVertically } from './popup-place.ts';
 
 export interface SelectOption<T extends string> {
   readonly value: T;
@@ -141,17 +143,15 @@ export class Select<T extends string> {
     // narrow button near the right edge has a list wider than itself.
     const width = this.list.offsetWidth;
     this.list.style.left = `${Math.max(4, Math.min(rect.left, window.innerWidth - width - 4))}px`;
-    // Below the button, or above it when there is no room below.
-    const below = window.innerHeight - rect.bottom;
-    const height = this.list.offsetHeight;
-    const top = below >= height + 8 ? rect.bottom + 4 : Math.max(4, rect.top - height - 4);
-    this.list.style.top = `${top}px`;
+    // Below the button, or above it when there is more room there; a long list scrolls.
+    placeVertically(this.list, rect);
     this.button.setAttribute('aria-expanded', 'true');
     const index = Math.max(
       0,
       this.options.findIndex((option) => option.value === this.current),
     );
-    this.items[index]?.focus();
+    this.list.scrollTop = 0;
+    focusItem(this.list, this.items[index]);
     this.dismiss = new AbortController();
     closeWhenLeft(
       (target) => this.element.contains(target),
@@ -189,7 +189,10 @@ export class Select<T extends string> {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       const next = Math.min(this.items.length - 1, Math.max(0, focused + step));
-      this.items[next]?.focus();
+      focusItem(this.list, this.items[next]);
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      focusItem(this.list, this.items[event.key === 'Home' ? 0 : this.items.length - 1]);
     } else if (event.key === 'Tab') {
       this.close(false);
     }

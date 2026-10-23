@@ -1,14 +1,15 @@
 /**
  * A menu that drops down from a button (for example a settings menu): the
- * items are buttons; ↑ / ↓ move between them, Enter runs one. Esc, a click
- * elsewhere or leaving the window closes the menu; Esc and leaving the window
- * return the focus to the button.
+ * items are buttons; ↑ / ↓ move between them, Home / End go to the first or
+ * last, Enter runs one. Esc, a click elsewhere or leaving the window closes
+ * the menu; Esc and leaving the window return the focus to the button.
  */
 
 import { el } from '../dom.ts';
 import { closeWhenLeft } from './dismiss.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
+import { focusItem, placeVertically } from './popup-place.ts';
 
 export interface DropdownItem {
   label: string;
@@ -24,7 +25,8 @@ export interface DropdownItem {
 }
 
 /**
- * Makes `button` open a menu of `items` below it, right-aligned. `key` names what the menu is
+ * Makes `button` open a menu of `items` below it (above when there is more room there),
+ * right-aligned. `key` names what the menu is
  * for (an item's id), so that {@link keepingOpenMenu} can keep it open across a redraw.
  */
 export function attachDropdown(
@@ -65,7 +67,7 @@ export function attachDropdown(
     const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, entries);
     document.body.append(menu);
     const rect = button.getBoundingClientRect();
-    menu.style.top = `${rect.bottom + 4}px`;
+    placeVertically(menu, rect);
     menu.style.left = `${Math.max(8, rect.right - menu.offsetWidth)}px`;
     const lifetime = new AbortController();
     const listen = { signal: lifetime.signal };
@@ -104,13 +106,16 @@ export function attachDropdown(
         } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
           const step = event.key === 'ArrowDown' ? 1 : -1;
-          entries[(index + step + entries.length) % entries.length]?.focus();
+          focusItem(menu, entries[(index + step + entries.length) % entries.length]);
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          focusItem(menu, entries[event.key === 'Home' ? 0 : entries.length - 1]);
         }
       },
       listen,
     );
     button.setAttribute('aria-expanded', 'true');
-    entries[0]?.focus();
+    focusItem(menu, entries[0]);
   });
 }
 

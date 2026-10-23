@@ -107,7 +107,22 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
           return undefined;
       }
     };
+    // Many more skins than the skin list has room for, to show that it scrolls.
+    const extraSkins = Array.from({ length: 45 }, (_, index) => ({
+      id: `library:many-skins-${index}`,
+      name: `Extra skin ${index + 1}`,
+      author: 'Test',
+      builtin: false,
+    }));
     handlers.set('ord:invoke', (event, channel, request) => {
+      if (channel === 'library.listSkins') {
+        return Promise.resolve(original(event, channel, request)).then((result) => {
+          const listed = result as { ok: boolean; value?: unknown[] };
+          return listed.ok
+            ? { ...listed, value: [...(listed.value ?? []), ...extraSkins] }
+            : listed;
+        });
+      }
       const value = answer(String(channel), (request ?? {}) as Record<string, unknown>);
       return value === undefined ? original(event, channel, request) : value;
     });
@@ -320,6 +335,78 @@ describe('the settings screen', () => {
     expect((prefs.volume as { master: number }).master).toBe(70);
     expect((prefs.auto as { cursor: { style: string } }).cursor.style).toBe('dancer');
     await shot('settings-playback.png');
+  });
+
+  it('scrolls a select list longer than the window', async () => {
+    await openSettings('playback');
+    const select = '[data-setting="skin"] [data-select="skin"]';
+    const list = `${select} [role="listbox"]`;
+    await page.click(`${select} .select__btn`);
+    await page.waitForSelector(`${list}.is-open`);
+    const options = await page.$$(`${list} [role="option"]`);
+    expect(options.length).toBeGreaterThanOrEqual(45);
+    const box = () =>
+      page.$eval(list, (element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const borders = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+        return {
+          top: rect.top,
+          bottom: rect.bottom,
+          scrollTop: element.scrollTop,
+          scrollHeight: element.scrollHeight,
+          clientHeight: element.clientHeight,
+          scrollbarWidth: (element as HTMLElement).offsetWidth - element.clientWidth - borders,
+          windowHeight: window.innerHeight,
+        };
+      });
+    const opened = await box();
+    expect(opened.top).toBeGreaterThanOrEqual(0);
+    expect(opened.bottom).toBeLessThanOrEqual(opened.windowHeight);
+    expect(opened.scrollHeight).toBeGreaterThan(opened.clientHeight);
+    expect(opened.scrollbarWidth).toBeGreaterThan(0);
+
+    /** Whether the focused option lies wholly inside the list's visible part. */
+    const focusedInView = () =>
+      page.$eval(list, (element) => {
+        const item = document.activeElement as HTMLElement;
+        if (!element.contains(item)) return null;
+        const outer = element.getBoundingClientRect();
+        const inner = item.getBoundingClientRect();
+        return {
+          label: item.textContent,
+          visible: inner.top >= outer.top && inner.bottom <= outer.bottom,
+        };
+      });
+    expect(await focusedInView()).toMatchObject({ visible: true });
+    const start = await page.$$eval(`${list} [role="option"]`, (items) =>
+      items.findIndex((item) => item === document.activeElement),
+    );
+    expect(start).toBeGreaterThanOrEqual(0);
+    for (let index = start; index < options.length - 1; index++) {
+      await page.keyboard.press('ArrowDown');
+    }
+    expect(await focusedInView()).toEqual({ label: 'Extra skin 45', visible: true });
+    expect((await box()).scrollTop).toBeGreaterThan(0);
+    await page.keyboard.press('Home');
+    expect(await focusedInView()).toMatchObject({ visible: true });
+    expect((await box()).scrollTop).toBe(0);
+    await page.keyboard.press('End');
+    expect(await focusedInView()).toEqual({ label: 'Extra skin 45', visible: true });
+    await shot('settings-skin-list.png');
+
+    // Opened again, the list shows the selected skin, not where it was scrolled to.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(`${list}.is-open`, { state: 'detached' });
+    await page.click(`${select} .select__btn`);
+    await page.waitForSelector(`${list}.is-open`);
+    const reopened = await focusedInView();
+    expect(reopened?.visible).toBe(true);
+    expect(
+      await page.$eval(`${list} [aria-selected="true"]`, (item) => item === document.activeElement),
+    ).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.$(`${list}.is-open`)).toBeNull();
   });
 
   it('shows ffmpeg not found, then found with its encoders', async () => {

@@ -1,0 +1,46 @@
+/**
+ * Placing a popup list (a select's listbox or a dropdown menu) by its button, and keeping its
+ * active item in view. A list longer than the window scrolls inside itself instead of running
+ * off the screen.
+ */
+
+/** Space between the button and the list, and between the list and the window's edge. */
+const GAP = 4;
+
+/**
+ * Sets the vertical place and the height limit of the fixed-position `popup`, which must be
+ * shown already: below `anchor`, or above it when the list does not fit below and there is more
+ * room above. Its height is at most the room on that side, so that a long list scrolls.
+ */
+export function placeVertically(popup: HTMLElement, anchor: DOMRect): void {
+  popup.style.maxHeight = '';
+  const natural = popup.offsetHeight;
+  const below = Math.max(0, window.innerHeight - anchor.bottom - 2 * GAP);
+  const above = Math.max(0, anchor.top - 2 * GAP);
+  const upward = natural > below && above > below;
+  const room = upward ? above : below;
+  popup.style.maxHeight = `${room}px`;
+  const height = Math.min(natural, room);
+  popup.style.top = `${upward ? anchor.top - GAP - height : anchor.bottom + GAP}px`;
+}
+
+/**
+ * Scrolls `list` as little as it takes to show the whole of `item`, one of its children. Only
+ * the list scrolls: `scrollIntoView` would scroll the page behind it as well.
+ */
+function revealItem(list: HTMLElement, item: HTMLElement): void {
+  const style = getComputedStyle(list);
+  const padTop = parseFloat(style.paddingTop) || 0;
+  const padBottom = parseFloat(style.paddingBottom) || 0;
+  const top = item.offsetTop - padTop;
+  const bottom = item.offsetTop + item.offsetHeight + padBottom;
+  if (top < list.scrollTop) list.scrollTop = top;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+}
+
+/** Focuses `item` of `list` and scrolls it into view within the list only. */
+export function focusItem(list: HTMLElement, item: HTMLElement | undefined): void {
+  if (item === undefined) return;
+  item.focus({ preventScroll: true });
+  revealItem(list, item);
+}
