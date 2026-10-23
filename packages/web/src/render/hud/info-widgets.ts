@@ -51,11 +51,6 @@ export interface InfoWidgetOptions {
   leaderboardRows?: number;
   /** Show the FC pp under the pp. */
   ppShowFc?: boolean;
-  /**
-   * The colour of a star rating (`#rrggbb`) for the stars widget: the interface's `starColor`,
-   * which the renderer cannot import. White when absent.
-   */
-  starColour?: (stars: number) => string;
 }
 
 /** Creates one information widget at `rect`. */
@@ -68,7 +63,7 @@ export function createInfoWidget(
     case 'pp':
       return new PpWidget(rect, options.ppShowFc ?? true);
     case 'stars':
-      return new StarsWidget(rect, options.starColour);
+      return new StarsWidget(rect);
     case 'bpm':
       return new BpmWidget(rect);
     case 'strainGraph':

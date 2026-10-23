@@ -8,6 +8,7 @@ import type { Text } from 'pixi.js';
 import type { WidgetFrame } from '@ord/core';
 import type { HudState } from '../types.ts';
 import type { HudElementId } from './element.ts';
+import { starColor } from '../star-colors.ts';
 import { HUD_FONT_METRICS } from './font.ts';
 import { colourNumber, formatClock, formatPp, formatStars } from './info-format.ts';
 import { MUTED_TEXT_COLOUR, THEME_COLOUR, Widget, setText, widgetText } from './widget.ts';
@@ -100,11 +101,9 @@ function starPoints(radius: number): number[] {
 export class StarsWidget extends InfoWidget {
   private readonly star = new Graphics();
   private readonly value: Text;
-  private readonly colourOf: (stars: number) => string;
 
-  constructor(rect: WidgetRect, colourOf: ((stars: number) => string) | undefined) {
+  constructor(rect: WidgetRect) {
     super('stars', rect);
-    this.colourOf = colourOf ?? (() => '#ffffff');
     // The star is white; a tint gives it the rating's colour.
     this.star.poly(starPoints(11)).fill(0xffffff);
     this.star.position.set(12, rect.height / 2);
@@ -117,7 +116,7 @@ export class StarsWidget extends InfoWidget {
     if (stars === null) return false;
     const text = formatStars(stars);
     setText(this.value, text);
-    const colour = colourNumber(this.colourOf(Number(text)));
+    const colour = colourNumber(starColor(Number(text)));
     this.value.tint = colour;
     this.star.tint = colour;
     return true;

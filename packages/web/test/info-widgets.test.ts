@@ -25,6 +25,7 @@ import { ROW_SLIDE_MS, shortName, visibleRows } from '../src/render/hud/widget-l
 import { initialOf, shownMods } from '../src/render/hud/widget-player.ts';
 import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
 import { computeLayout } from '../src/render/layout.ts';
+import { starColor } from '../src/render/star-colors.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 
@@ -164,23 +165,15 @@ describe('the information widgets', () => {
   });
 
   it('stars: the rating so far in its colour, nothing when unknown', () => {
-    const asked: number[] = [];
-    const stars = widget('stars', {
-      starColour: (value: number) => {
-        asked.push(value);
-        return '#ff8068';
-      },
-    });
+    const stars = widget('stars');
     stars.update(state(FRAME), 0);
     expect(texts(stars.display)).toEqual(['5.43']);
     // The colour of the rating as shown.
-    expect(asked).toEqual([5.43]);
-    expect(textNodes(stars.display)[0]!.tint).toBe(0xff8068);
+    const colour = Number.parseInt(starColor(5.43).slice(1), 16);
+    expect(colour).not.toBe(0xffffff);
+    expect(textNodes(stars.display)[0]!.tint).toBe(colour);
     stars.update(state({ ...FRAME, stars: null }), 0);
     expect(stars.display.children[0]!.visible).toBe(false);
-    const white = widget('stars');
-    white.update(state(FRAME), 0);
-    expect(textNodes(white.display)[0]!.tint).toBe(0xffffff);
   });
 
   it('BPM: the tempo as heard, rounded, the unit after its digits', () => {
