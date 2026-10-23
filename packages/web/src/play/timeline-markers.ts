@@ -46,8 +46,11 @@ type Draft = { -readonly [K in keyof TimelineMarker]: TimelineMarker[K] };
 /**
  * The markers of a play, in time order (events of the same time keep the engine's order):
  *
- * - a miss, 100 or 50 for every judgement of an object (a circle, a whole slider, a spinner)
- *   with that result; a 100 or 50 has the click's `hitOffset` when the event has one;
+ * - a miss, 100 or 50 for every judgement with that result: of an object (a circle, a whole
+ *   slider, a spinner), and of a slider's part when the rules judge it like an object (lazer's
+ *   slider head, and its tail under Strict Tracking), so that the markers add up to the play's
+ *   counts (`recordPlay`) and to the replay's header; a 100 or 50 has the click's `hitOffset`
+ *   when the event has one;
  * - a slider break for every combo break with no missed object at the same time: the combo
  *   broke on a slider's head, tick, repeat or tail. It belongs to the object of the judgement
  *   that broke it (the event just before the combo break). A combo break at the time of a
@@ -61,7 +64,7 @@ export function timelineMarkers(events: readonly GameEvent[]): TimelineMarker[] 
   /** The misses at each time, waiting for the combo they lost. */
   const missesAt = new Map<number, Draft[]>();
   events.forEach((event, order) => {
-    if (event.type !== 'judgement') return;
+    if (event.type !== 'judgement' && event.type !== 'sliderPoint') return;
     if (event.result === 0) {
       const miss: Draft = { time: event.time, kind: 'miss', objectIndex: event.objectIndex };
       const list = missesAt.get(event.time) ?? [];

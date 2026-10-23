@@ -35,7 +35,12 @@ function judgement(
   };
 }
 
-function sliderPoint(time: number, objectIndex: number, hit: boolean): GameEvent {
+function sliderPoint(
+  time: number,
+  objectIndex: number,
+  hit: boolean,
+  result: HitResult = hit ? 'largeTickHit' : 'largeTickMiss',
+): GameEvent {
   return {
     type: 'sliderPoint',
     time,
@@ -43,7 +48,7 @@ function sliderPoint(time: number, objectIndex: number, hit: boolean): GameEvent
     eventIndex: 1,
     kind: 'tick',
     hit,
-    result: hit ? 'largeTickHit' : 'largeTickMiss',
+    result,
     position: AT,
     scoreGained: 0,
     combo: 0,
@@ -87,6 +92,21 @@ describe('timelineMarkers', () => {
     expect(markers).toEqual([
       { time: 2100, kind: 'sliderBreak', objectIndex: 1, comboBefore: 25 },
       { time: 2400, kind: 'hit100', objectIndex: 1 },
+    ]);
+  });
+
+  it("marks a slider's part judged like an object (lazer's head) as a miss, 100 or 50", () => {
+    const markers = timelineMarkers([
+      sliderPoint(1000, 0, true, 100),
+      sliderPoint(2000, 1, false, 0),
+      comboBreak(2000, 12),
+      sliderPoint(2300, 1, true),
+      judgement(2600, 1, 'ignoreHit'),
+    ]);
+    expect(markers).toEqual([
+      { time: 1000, kind: 'hit100', objectIndex: 0 },
+      // The combo break is the miss's, not a slider break.
+      { time: 2000, kind: 'miss', objectIndex: 1, comboBefore: 12 },
     ]);
   });
 
