@@ -1,7 +1,8 @@
 /**
  * The library screen's online parts, which need the osu! API: whether it is set up, the detail
  * panel's leaderboard tab, the look-up of a missing beatmap, and the score link dialog with the
- * selection of the replay it downloaded once the library lists it.
+ * selection of the replay it downloaded once the library lists it (waiting a few seconds at
+ * most, so the dialog never hangs on a list that does not come).
  */
 
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
@@ -9,6 +10,55 @@ import { ApiAccess } from './api-access.ts';
 import { BeatmapLookup } from './beatmap-lookup.ts';
 import { LeaderboardTab } from './leaderboard-tab.ts';
 import { openScoreLinkDialog } from './score-link-dialog.ts';
+
+/** How long a downloaded replay is waited for in the library's list before giving up. */
+export const REVEAL_WAIT_MS = 5000;
+
+/**
+ * The replay just downloaded, selected as soon as the library lists it: `wait` resolves to it,
+ * or to null when it is not listed within `REVEAL_WAIT_MS` (or another replay is waited for).
+ */
+export class PendingReveal<T> {
+  private pending: { id: string; resolve(item: T | null): void; timer: number } | null = null;
+
+  private readonly find: (id: string) => T | null;
+  private readonly show: (item: T) => void;
+
+  constructor(find: (id: string) => T | null, show: (item: T) => void) {
+    this.find = find;
+    this.show = show;
+  }
+
+  /** Waits for `id` (resolved at once when it is already listed). */
+  wait(id: string): Promise<T | null> {
+    this.settle(null);
+    return new Promise((resolve) => {
+      const timer = window.setTimeout(() => {
+        if (this.pending?.timer === timer) this.settle(null);
+      }, REVEAL_WAIT_MS);
+      this.pending = { id, resolve, timer };
+      this.listed();
+    });
+  }
+
+  /** The library was listed again: the replay waited for is selected if it is there. */
+  listed(): void {
+    if (this.pending === null) return;
+    const item = this.find(this.pending.id);
+    if (item === null) return;
+    this.show(item);
+    this.settle(item);
+  }
+
+  /** Stops waiting, resolving the wait to `item`. */
+  settle(item: T | null): void {
+    const pending = this.pending;
+    if (pending === null) return;
+    this.pending = null;
+    window.clearTimeout(pending.timer);
+    pending.resolve(item);
+  }
+}
 
 export interface LibraryOnlineOptions {
   /** Every replay of the library, as last listed. */
@@ -26,7 +76,7 @@ export class LibraryOnline {
   readonly lookup: BeatmapLookup;
   private readonly options: LibraryOnlineOptions;
   /** A replay just downloaded, to select as soon as the library lists it. */
-  private pending: { id: string; resolve(replay: IndexedReplay | null): void } | null = null;
+  private readonly pending: PendingReveal<IndexedReplay>;
 
   constructor(options: LibraryOnlineOptions) {
     this.options = options;
@@ -39,12 +89,16 @@ export class LibraryOnline {
       onPlay: (difficulty, replay) => options.play(difficulty, replay),
     });
     this.lookup = new BeatmapLookup(this.api);
+    this.pending = new PendingReveal(
+      (id) => this.find(id),
+      (replay) => options.showReplay(replay),
+    );
   }
 
   openScoreLink(): void {
     openScoreLinkDialog({
       api: this.api,
-      reveal: (id) => this.reveal(id),
+      reveal: (id) => this.pending.wait(id),
       play: (replay) => {
         if (replay.difficulty !== null) this.options.play(replay.difficulty, replay);
       },
@@ -53,27 +107,12 @@ export class LibraryOnline {
 
   /** The library was listed again. */
   listed(): void {
-    const pending = this.pending;
-    const replay = pending === null ? null : this.find(pending.id);
-    if (pending === null || replay === null) return;
-    this.pending = null;
-    this.options.showReplay(replay);
-    pending.resolve(replay);
+    this.pending.listed();
   }
 
   dispose(): void {
     this.api.dispose();
-    this.pending?.resolve(null);
-    this.pending = null;
-  }
-
-  /** Selects the replay `id` once listed (at once when it already is). */
-  private reveal(id: string): Promise<IndexedReplay | null> {
-    this.pending?.resolve(null);
-    return new Promise((resolve) => {
-      this.pending = { id, resolve };
-      this.listed();
-    });
+    this.pending.settle(null);
   }
 
   private find(id: string): IndexedReplay | null {

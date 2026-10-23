@@ -27,7 +27,7 @@ export interface ScoreLinkDialogOptions {
   readonly api: ApiAccess;
   /**
    * The replay `id` was imported: selects it in the library once listed, and resolves to it
-   * (null when it is not listed in time).
+   * (null when it is not listed within a few seconds; the result is shown anyway).
    */
   reveal(id: string): Promise<IndexedReplay | null>;
   /** Plays a replay whose beatmap the library has. */
@@ -264,9 +264,11 @@ function doneNote(stage: Extract<Stage, { kind: 'done' }>): HTMLElement {
       ? 'The replay was already in the library.'
       : 'The replay is downloaded and in the library.';
   const rest =
-    stage.replay?.difficulty == null
-      ? ' It is listed in the Replays tab; import its beatmap to play it.'
-      : ' Play it now, or find it selected in the Replays tab.';
+    stage.replay === null
+      ? ' It shows in the Replays tab once the library has listed it.'
+      : stage.replay.difficulty === null
+        ? ' It is listed in the Replays tab; import its beatmap to play it.'
+        : ' Play it now, or find it selected in the Replays tab.';
   return el('p', { class: 'score-link__line', attrs: { 'data-field': 'done' } }, [
     icon('circle-check'),
     lead + rest,

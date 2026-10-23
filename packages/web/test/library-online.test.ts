@@ -2,7 +2,7 @@
  * The library screen's online parts that are pure or only call the bridge: which API states
  * allow requests, how a difficulty's leaderboard is asked for (by MD5, then by beatmap id) and
  * what a beatmap the website does not rank gives, and the website's links. Beatmaps are
- * made up.
+ * made up. Also the bounded wait for a downloaded replay to be listed.
  */
 import type { OsuBeatmap, OsuLeaderboard } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +14,7 @@ import {
   websiteUrl,
 } from '../src/shell/leaderboard-tab.ts';
 import { IpcCallError } from '../src/library/ipc.ts';
+import { PendingReveal, REVEAL_WAIT_MS } from '../src/shell/library-online.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 
@@ -129,5 +130,61 @@ describe('the website’s beatmaps', () => {
     expect(statusText('wip')).toBe('a work in progress');
     expect(statusText('pending')).toBe('pending');
     expect(statusText('loved')).toBe('loved');
+  });
+});
+
+describe('waiting for a downloaded replay to be listed', () => {
+  function setup(listed: string[]) {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', { setTimeout, clearTimeout });
+    const shown: string[] = [];
+    const reveal = new PendingReveal<string>(
+      (id) => (listed.includes(id) ? id : null),
+      (id) => shown.push(id),
+    );
+    return { reveal, shown };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('selects a replay that is already listed at once', async () => {
+    const { reveal, shown } = setup(['imported:a']);
+    expect(await reveal.wait('imported:a')).toBe('imported:a');
+    expect(shown).toEqual(['imported:a']);
+  });
+
+  it('selects the replay when the library lists it', async () => {
+    const listed: string[] = [];
+    const { reveal, shown } = setup(listed);
+    const waiting = reveal.wait('imported:a');
+    vi.advanceTimersByTime(REVEAL_WAIT_MS - 1);
+    listed.push('imported:a');
+    reveal.listed();
+    expect(await waiting).toBe('imported:a');
+    expect(shown).toEqual(['imported:a']);
+  });
+
+  it('gives up after a few seconds, and selects nothing afterwards', async () => {
+    const listed: string[] = [];
+    const { reveal, shown } = setup(listed);
+    const waiting = reveal.wait('imported:a');
+    vi.advanceTimersByTime(REVEAL_WAIT_MS);
+    expect(await waiting).toBeNull();
+    listed.push('imported:a');
+    reveal.listed();
+    expect(shown).toEqual([]);
+  });
+
+  it('stops waiting for one replay when another is waited for', async () => {
+    const listed: string[] = [];
+    const { reveal } = setup(listed);
+    const first = reveal.wait('imported:a');
+    const second = reveal.wait('imported:b');
+    expect(await first).toBeNull();
+    listed.push('imported:b');
+    reveal.listed();
+    expect(await second).toBe('imported:b');
   });
 });
