@@ -53,12 +53,32 @@ describe('ProgressMeter', () => {
   });
 });
 
-function hud(score: number, combo: number, accuracy: number, misses: number): HudState {
+function hud(
+  score: number,
+  combo: number,
+  accuracy: number,
+  misses: number,
+  pp: number | null = null,
+): HudState {
   return {
     score,
     combo,
     accuracy,
-    health: 1,
+    health: misses > 2 ? 0.5 : 1,
+    widgets:
+      pp === null
+        ? null
+        : {
+            time: 0,
+            progress: { fraction: 0.5, elapsedMs: 1000, totalMs: 2000, intro: false },
+            bpm: 180,
+            stars: pp / 100,
+            pp: { current: pp, fc: 500, ss: 600 },
+            health: misses > 2 ? 0.5 : 1,
+            strainPosition: 0.5,
+            leaderboard: null,
+            failed: false,
+          },
     showSkip: false,
     countdown: null,
     songProgress: null,
@@ -75,6 +95,25 @@ describe('carryHud', () => {
     carryHud(at, from, 0.5);
     expect(at).toMatchObject({ score: 2001, combo: 20, accuracy: 0.925 });
     expect(at.judgements).toEqual({ count300: 10, count100: 2, count50: 0, countMiss: 2 });
+    expect(at.health).toBe(0.75);
+  });
+
+  it('runs the widgets’ numbers too, but not where the play is', () => {
+    const from = hudNumbers(hud(1000, 10, 0.9, 1, 100));
+    const at = hud(3000, 30, 0.95, 3, 300);
+    carryHud(at, from, 0.25);
+    expect(at.widgets).toMatchObject({
+      stars: 1.5,
+      pp: { current: 150, fc: 500, ss: 600 },
+      health: 0.875,
+      progress: { fraction: 0.5 },
+      bpm: 180,
+      strainPosition: 0.5,
+    });
+    // Unknown before the cut: the value as it is.
+    const unknown = hud(3000, 30, 0.95, 3, 300);
+    carryHud(unknown, { ...from, widgets: { stars: null, pp: null, health: 1 } }, 0.25);
+    expect(unknown.widgets).toMatchObject({ stars: 3, pp: { current: 300 } });
   });
 
   it('leaves them at 0 of the way at the cut and alone once caught up', () => {
