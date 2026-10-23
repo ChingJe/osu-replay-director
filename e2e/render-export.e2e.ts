@@ -139,7 +139,8 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(frames).toBeGreaterThan(0);
     expect(probed.video).toMatchObject({ codec: 'h264', width: 1280, height: 720, frames });
     expect(probed.audio).toMatchObject({ codec: 'opus', sampleRate: 48_000, channels: 2 });
-    expect(probed.durationSeconds).toBeCloseTo(frames / 30, 0);
+    // The sound lasts as long as the pictures, to within a frame.
+    expect(Math.abs(probed.audio!.durationSeconds - frames / 30)).toBeLessThanOrEqual(1 / 30);
     expect(render.errors).toEqual([]);
   });
 
@@ -156,7 +157,8 @@ describeWithFfmpeg('Exporting real videos', () => {
     const frames = item.progress?.frames ?? 0;
     expect(probed.video).toMatchObject({ codec: 'h264', width: 1280, height: 720, frames });
     expect(probed.audio).toMatchObject({ codec: 'aac', sampleRate: 48_000, channels: 2 });
-    expect(probed.durationSeconds).toBeCloseTo(frames / 30, 0);
+    // The sound lasts as long as the pictures, to within a frame.
+    expect(Math.abs(probed.audio!.durationSeconds - frames / 30)).toBeLessThanOrEqual(1 / 30);
     expect(render.errors).toEqual([]);
   });
 

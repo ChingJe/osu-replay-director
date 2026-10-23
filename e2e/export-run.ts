@@ -80,7 +80,8 @@ export async function runExport(
 export interface ProbedVideo {
   durationSeconds: number;
   video: { codec: string; width: number; height: number; frames: number; fps: string } | null;
-  audio: { codec: string; sampleRate: number; channels: number } | null;
+  /** The audio stream; its duration is the stream's own, apart from the file's. */
+  audio: { codec: string; sampleRate: number; channels: number; durationSeconds: number } | null;
 }
 
 /** What ffprobe says of the file (counting the decoded video frames). */
@@ -102,6 +103,7 @@ export function probe(file: string): ProbedVideo {
       avg_frame_rate?: string;
       sample_rate?: string;
       channels?: number;
+      duration?: string;
     }[];
   };
   const video = parsed.streams.find((stream) => stream.codec_type === 'video');
@@ -122,6 +124,7 @@ export function probe(file: string): ProbedVideo {
           codec: audio.codec_name,
           sampleRate: Number(audio.sample_rate),
           channels: audio.channels ?? 0,
+          durationSeconds: Number(audio.duration),
         }
       : null,
   };
