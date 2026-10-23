@@ -4,9 +4,8 @@
  * for the Auto tab, the mods Auto plays with and the settings they give. Pure.
  */
 
-import { approachPreempt, clockRate, processBeatmap } from '@ord/core';
+import { approachPreempt, beatmapTempo, clockRate, processBeatmap } from '@ord/core';
 import type { AppliedMod, Beatmap } from '@ord/core';
-import { beatmapTempo } from '../playback/beatmap-tempo.ts';
 import { AUTO_MOD_CONFLICTS, AUTO_SPEED_RANGES, normalizeAutoMods } from '../playback/auto-mods.ts';
 import type { AutoModAcronym } from '../playback/auto-mods.ts';
 
@@ -33,7 +32,8 @@ export function difficultyStats(beatmap: Beatmap): DifficultyStats {
     else spinners++;
   }
   const processed = processBeatmap(beatmap, { mods: [] });
-  const tempo = beatmapTempo(beatmap);
+  const last = processed.hitObjects.reduce((time, object) => Math.max(time, object.endTime), 0);
+  const tempo = beatmapTempo(beatmap.timingPoints, last);
   return {
     circles,
     sliders,

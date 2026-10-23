@@ -2,8 +2,11 @@
  * The main tempo of a beatmap: the beat length that lasts longest up to the last hit object, as
  * osu!lazer's `Beatmap.GetMostCommonBeatLength` finds it (ppy/osu, MIT licence, Copyright (c)
  * ppy Pty Ltd <contact@ppy.sh>). lazer stores `60000 / GetMostCommonBeatLength()` as a
- * beatmap's BPM, so the value here is the one osu!lazer shows and filters by.
+ * beatmap's BPM, so the value here is the one osu!lazer shows and filters by. Also the range of
+ * a difficulty's tempos as osu! shows it beside that.
  */
+
+import type { TimingPoint } from './types.ts';
 
 /** An uninherited timing point (a red line): where a beat length starts. */
 export interface BeatLengthPoint {
@@ -69,4 +72,31 @@ export function bpmOfBeatLength(beatLength: number): number {
 export function mainBpm(points: readonly BeatLengthPoint[], lastTime: number): number | null {
   const beatLength = mostCommonBeatLength(points, lastTime);
   return beatLength === null ? null : bpmOfBeatLength(beatLength);
+}
+
+/** A difficulty's tempos, BPM; null without a red line. */
+export interface BeatmapTempo {
+  /** The slowest and fastest red line up to the end of the last object (the first counts). */
+  readonly min: number | null;
+  readonly max: number | null;
+  /** The tempo that lasts longest there ({@link mainBpm}). */
+  readonly main: number | null;
+}
+
+/**
+ * The tempos of a difficulty with timing points `timingPoints` whose last object ends at
+ * `lastTime` (ms; with no mods, which do not move objects in time).
+ */
+export function beatmapTempo(timingPoints: readonly TimingPoint[], lastTime: number): BeatmapTempo {
+  const red = timingPoints.filter((point) => point.uninherited && point.beatLength > 0);
+  let min: number | null = null;
+  let max: number | null = null;
+  const first = Math.min(...red.map((point) => point.time));
+  for (const point of red) {
+    if (point.time > lastTime && point.time !== first) continue;
+    const bpm = bpmOfBeatLength(point.beatLength);
+    min = min === null ? bpm : Math.min(min, bpm);
+    max = max === null ? bpm : Math.max(max, bpm);
+  }
+  return { min, max, main: mainBpm(red, lastTime) };
 }
