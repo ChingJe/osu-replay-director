@@ -67,6 +67,11 @@ export interface WidgetSourceInput {
   failTime: number | null;
   /** Whether the osu! API is connected (`osuApi.status`); without it no online request is made. */
   online: boolean;
+  /**
+   * Whether to ask the pp calculator (`pp.difficulty`, `pp.play`); when false the pp, stars and
+   * strains stay null. True when absent.
+   */
+  performance?: boolean;
 }
 
 export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
@@ -83,10 +88,11 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
   const key = { setId: input.beatmapKey.setId, md5: input.beatmapKey.md5 };
   // Without the difficulty's MD5 nothing can be asked about it.
   const known = isMd5Hex(key.md5);
-  const snapshots = scoreSnapshots(input.events, beatmap, input.client, mods);
+  const calculate = known && input.performance !== false;
+  const snapshots = calculate ? scoreSnapshots(input.events, beatmap, input.client, mods) : [];
   const [difficulty, performance, leaderboard, player] = await Promise.all([
-    known ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
-    known && snapshots.length <= MAX_SNAPSHOTS
+    calculate ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
+    calculate && snapshots.length <= MAX_SNAPSHOTS
       ? ask('pp.play', { beatmap: key, mods, snapshots })
       : Promise.resolve(null),
     known && input.online ? loadLeaderboard(ask, key.md5) : Promise.resolve(null),

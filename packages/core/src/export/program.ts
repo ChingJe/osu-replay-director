@@ -11,6 +11,8 @@
  * (1.5 with DT): the play's real speed, never the player's preview speed.
  */
 
+import { gameplayTime } from './frame-clock.ts';
+
 /** The transitions between two kept segments (the segments demo). */
 export const TRANSITION_KINDS = ['cut', 'fade', 'crossfade', 'fastForward', 'card'] as const;
 /**
@@ -392,7 +394,7 @@ export function programFrameAt(
     case 'gameplay':
       return {
         kind: 'gameplay',
-        time: current.from + x * timeline.play.clockRate,
+        time: gameplayTime(current.from, current.start, time, timeline.play.clockRate),
         hud: hudAfter(timeline, timeline.clips[index - 1], x),
       };
     case 'transition':

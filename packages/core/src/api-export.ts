@@ -109,6 +109,12 @@ export interface FfmpegInfo {
 // The render window
 // ---------------------------------------------------------------------------
 
+/**
+ * The URL fragment of the application's page that starts its export mode (the render window
+ * loads the page with it).
+ */
+export const EXPORT_MODE_HASH = '#export';
+
 /** A job handed to the render window. */
 export interface ExportWork {
   id: string;

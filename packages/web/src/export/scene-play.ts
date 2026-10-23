@@ -1,0 +1,74 @@
+/**
+ * What the scenes show of an export's play (`SceneDataInput` without the online parts): the
+ * replay's header (player, date), the beatmap's metadata and its settings under the play's mods
+ * and rate, and the result of one run of the whole play (at its end, or at the fail).
+ */
+
+import { circleRadius, clockRate, rankOfGrade } from '@ord/core';
+import type { Game, SceneData } from '@ord/core';
+import type { SceneDataInput } from '../scenes/build-scene-data.ts';
+import { beatmapTempo } from '../playback/beatmap-tempo.ts';
+import type { ExportPlay } from './export-play.ts';
+
+/** The play and beatmap parts of a play's scene data, and when it was set. */
+export function playSceneInput(
+  loaded: Pick<ExportPlay, 'play' | 'result' | 'extent'>,
+): Pick<SceneDataInput, 'play' | 'beatmap' | 'playedAt'> {
+  const { play, result, extent } = loaded;
+  const { data, rules, replay } = play;
+  const { beatmap, parsed } = data;
+  const rate = clockRate(rules.mods);
+  const difficulty = beatmap.difficulty;
+  const objects = beatmap.hitObjects;
+  const first = objects[0]?.time ?? 0;
+  const last = objects.reduce((end, object) => Math.max(end, object.endTime), first);
+  const tempo = beatmapTempo(parsed);
+  const heard = (bpm: number | null): number => (bpm ?? 0) * rate;
+  const fail = extent.failTime;
+  return {
+    playedAt: replay?.timestamp ?? null,
+    beatmap: {
+      title: parsed.metadata.title,
+      artist: parsed.metadata.artist,
+      version: parsed.metadata.version,
+      creator: parsed.metadata.creator,
+      cs: difficulty.circleSize,
+      ar: difficulty.approachRate,
+      od: difficulty.overallDifficulty,
+      hp: difficulty.hpDrainRate,
+      arMs: difficulty.preempt / rate,
+      odMs: rules.hitWindows(difficulty).hit300 / rate,
+      csPx: circleRadius(difficulty.circleSize),
+      bpm: { main: heard(tempo.main), min: heard(tempo.min), max: heard(tempo.max) },
+      lengthMs: (last - first) / rate,
+      backgroundUrl: data.backgroundUrl,
+    },
+    play: playResult(result, {
+      client: rules.client,
+      mods: [...rules.mods],
+      failed:
+        fail === null
+          ? null
+          : {
+              atMs: Math.max(0, fail - first) / rate,
+              fraction:
+                last > first ? Math.min(1, Math.max(0, (fail - first) / (last - first))) : 0,
+            },
+    }),
+  };
+}
+
+/** The result of the run (`game` at its end). */
+function playResult(
+  game: Game,
+  rest: Pick<SceneData['play'], 'client' | 'mods' | 'failed'>,
+): SceneDataInput['play'] {
+  return {
+    ...rest,
+    score: game.score,
+    accuracy: game.accuracy,
+    maxCombo: game.maxCombo,
+    counts: game.counts,
+    grade: rankOfGrade(game.grade),
+  };
+}

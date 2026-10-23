@@ -1,0 +1,118 @@
+/**
+ * The pure parts of drawing an export: the progress it reports, the HUD's numbers running on
+ * across a cut, and whether an export asks for pp at all.
+ */
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_PROGRAM_SETTINGS, buildProgram } from '@ord/core';
+import type { ProgramTimeline } from '@ord/core';
+import { exportNeedsPerformance } from '../src/export/frame-renderer.ts';
+import { carryHud, hudNumbers } from '../src/export/hud-carry.ts';
+import { ProgressMeter } from '../src/export/progress-meter.ts';
+import type { HudState } from '../src/render/types.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
+
+describe('ProgressMeter', () => {
+  it('reports at most 4 times a second, and at once on a new phase', () => {
+    const meter = new ProgressMeter(100);
+    expect(meter.due(1000)).toBe(true);
+    expect(meter.due(1100)).toBe(false);
+    expect(meter.due(1249)).toBe(false);
+    expect(meter.due(1250)).toBe(true);
+    meter.enter('video');
+    expect(meter.due(1260)).toBe(true);
+  });
+
+  it('measures the speed over the last 3 seconds and the time left at it', () => {
+    const meter = new ProgressMeter(1000);
+    meter.enter('video');
+    expect(meter.progress()).toEqual({
+      phase: 'video',
+      frame: 0,
+      frames: 1000,
+      renderFps: null,
+      etaSeconds: null,
+    });
+    // 10 fps for 5 s, then 50 fps for 3 s: the speed is the last 3 seconds'.
+    let time = 0;
+    let frame = 0;
+    meter.drawn(frame, time);
+    for (const [count, step] of [
+      [50, 100],
+      [150, 20],
+    ] as const) {
+      for (let i = 0; i < count; i++) {
+        frame++;
+        time += step;
+        meter.drawn(frame, time);
+      }
+    }
+    const progress = meter.progress();
+    expect(progress.frame).toBe(200);
+    expect(progress.renderFps).toBeCloseTo(50, 0);
+    expect(progress.etaSeconds).toBeCloseTo(800 / 50, 0);
+  });
+});
+
+function hud(score: number, combo: number, accuracy: number, misses: number): HudState {
+  return {
+    score,
+    combo,
+    accuracy,
+    health: 1,
+    showSkip: false,
+    countdown: null,
+    songProgress: null,
+    keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+    hitError: { unstableRate: null, marks: [] },
+    judgements: { count300: 10, count100: 2, count50: 0, countMiss: misses },
+  };
+}
+
+describe('carryHud', () => {
+  it('runs the numbers from where the cut was to their values', () => {
+    const from = hudNumbers(hud(1000, 10, 0.9, 1));
+    const at = hud(3001, 30, 0.95, 3);
+    carryHud(at, from, 0.5);
+    expect(at).toMatchObject({ score: 2001, combo: 20, accuracy: 0.925 });
+    expect(at.judgements).toEqual({ count300: 10, count100: 2, count50: 0, countMiss: 2 });
+  });
+
+  it('leaves them at 0 of the way at the cut and alone once caught up', () => {
+    const from = hudNumbers(hud(1000, 10, 0.9, 1));
+    const start = hud(3000, 30, 0.95, 3);
+    carryHud(start, from, 0);
+    expect(start).toMatchObject({ score: 1000, combo: 10, accuracy: 0.9 });
+    const end = hud(3000, 30, 0.95, 3);
+    carryHud(end, from, 1);
+    expect(end).toEqual(hud(3000, 30, 0.95, 3));
+  });
+});
+
+describe('exportNeedsPerformance', () => {
+  const play = { start: 0, end: 60_000, failTime: null, clockRate: 1 };
+  const timeline = (scenes: boolean): ProgramTimeline =>
+    buildProgram(
+      {
+        ...DEFAULT_PROGRAM_SETTINGS,
+        intro: {
+          ...DEFAULT_PROGRAM_SETTINGS.intro,
+          playerCard: { enabled: scenes, durationMs: 2000 },
+          beatmapCard: { enabled: false, durationMs: 2000 },
+        },
+        outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: false, durationMs: 2000 } },
+      },
+      play,
+    );
+
+  it('asks for pp while a pp widget shows or a scene does', () => {
+    const job = sampleExportJob();
+    // The pp widget shows by default.
+    job.look.elements = {};
+    expect(exportNeedsPerformance(job, timeline(false))).toBe(true);
+    job.look.elements = { pp: { visible: false }, leaderboard: { visible: false } };
+    expect(exportNeedsPerformance(job, timeline(false))).toBe(false);
+    expect(exportNeedsPerformance(job, timeline(true))).toBe(true);
+    job.look.elements.stars = { visible: true };
+    expect(exportNeedsPerformance(job, timeline(false))).toBe(true);
+  });
+});
