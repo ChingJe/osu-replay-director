@@ -12,7 +12,7 @@ import { beatmapSetFileUrl } from '../library/files.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import type { SetMatch } from '../library/query.ts';
 import type { AutoSettings } from '../prefs.ts';
-import { attachDropdown } from '../ui/dropdown.ts';
+import { attachDropdown, keepingOpenMenu } from '../ui/dropdown.ts';
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { helpButton } from '../ui/help.ts';
 import { icon } from '../ui/icons.ts';
@@ -127,7 +127,12 @@ export class DetailPanel {
     this.element.dataset.state = 'ready';
     this.element.dataset.setId = match.set.id;
     const keep = fresh ? 0 : this.scroller.scrollTop;
-    this.scroller.replaceChildren(this.top(match, difficulty, fresh), this.body(match, difficulty));
+    keepingOpenMenu(this.scroller, () =>
+      this.scroller.replaceChildren(
+        this.top(match, difficulty, fresh),
+        this.body(match, difficulty),
+      ),
+    );
     this.scroller.scrollTop = keep;
     this.loadStats(match, difficulty);
   }
@@ -147,7 +152,7 @@ export class DetailPanel {
       attrs: { type: 'button', 'aria-label': 'Beatmap set actions', 'data-action': 'set-menu' },
     });
     menuButton.append(icon('ellipsis'));
-    attachDropdown(menuButton, this.options.setMenu(match));
+    attachDropdown(menuButton, this.options.setMenu(match), `set:${set.id}`);
     const head = el('div', { class: 'detail__head' }, [
       art,
       el('div', { class: 'detail__shade' }),

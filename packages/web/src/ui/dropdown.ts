@@ -23,8 +23,16 @@ export interface DropdownItem {
   danger?: boolean;
 }
 
-/** Makes `button` open a menu of `items` below it, right-aligned. */
-export function attachDropdown(button: HTMLButtonElement, items: readonly DropdownItem[]): void {
+/**
+ * Makes `button` open a menu of `items` below it, right-aligned. `key` names what the menu is
+ * for (an item's id), so that {@link keepingOpenMenu} can keep it open across a redraw.
+ */
+export function attachDropdown(
+  button: HTMLButtonElement,
+  items: readonly DropdownItem[],
+  key?: string,
+): void {
+  if (key !== undefined) button.dataset.menuKey = key;
   button.setAttribute('aria-haspopup', 'menu');
   button.setAttribute('aria-expanded', 'false');
   let close: (() => void) | null = null;
@@ -104,4 +112,22 @@ export function attachDropdown(button: HTMLButtonElement, items: readonly Dropdo
     button.setAttribute('aria-expanded', 'true');
     entries[0]?.focus();
   });
+}
+
+/**
+ * Runs `redraw`, which rebuilds what `container` holds, keeping a menu that is open from a
+ * button in it: the redrawn button with the same key is replaced by the open one, before the
+ * menu could notice its button leaving the page. Lists are redrawn whenever values computed in
+ * the background arrive, which would otherwise close a menu the user just opened. A menu whose
+ * item is gone after the redraw closes.
+ */
+export function keepingOpenMenu(container: Element, redraw: () => void): void {
+  const open = container.querySelector<HTMLElement>('[data-menu-key][aria-expanded="true"]');
+  redraw();
+  if (open === null || open.isConnected) return;
+  const key = open.dataset.menuKey;
+  const successor = [...container.querySelectorAll<HTMLElement>('[data-menu-key]')].find(
+    (button) => button.dataset.menuKey === key,
+  );
+  successor?.replaceWith(open);
 }

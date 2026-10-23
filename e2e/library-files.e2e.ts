@@ -47,20 +47,29 @@ function lists(): Promise<{ sets: unknown[]; skins: unknown[]; replays: unknown[
 }
 
 /**
- * Chooses `item` of the menu `button` opens. The menu closes when its button is drawn anew
- * (the lists change while the background work of a fresh library goes on), so it is opened
- * again until the choice lands.
+ * Chooses `item` of the menu `button` opens. The lists are drawn anew whenever values computed
+ * in the background arrive; the menu must stay open through that, so `container`, which holds
+ * the button, is redrawn (the library announced as changed) while the menu is open.
  */
-async function chooseFromMenu(button: string, item: string): Promise<void> {
-  for (let attempt = 0; ; attempt++) {
-    await page.click(button);
-    try {
-      await page.click(`.menu [data-item="${item}"]`, { timeout: 2_000 });
-      return;
-    } catch (error) {
-      if (attempt >= 10) throw error;
-    }
-  }
+async function chooseFromMenu(container: string, button: string, item: string): Promise<void> {
+  await page.click(`${container} ${button}`);
+  await page.$eval(container, (node) => {
+    for (const child of node.children) child.setAttribute('data-stale', '');
+  });
+  await launched.app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]!.webContents.mainFrame.send('ord:event', 'library.changed', {
+      kinds: ['songs', 'replays'],
+    });
+  });
+  await page.waitForFunction(
+    (selector) =>
+      [...(document.querySelector(selector)?.children ?? [])].some(
+        (child) => !child.hasAttribute('data-stale'),
+      ),
+    container,
+  );
+  expect(await page.isVisible(`.menu [data-item="${item}"]`)).toBe(true);
+  await page.click(`.menu [data-item="${item}"]`);
 }
 
 async function openLocationDialog(): Promise<void> {
@@ -108,7 +117,7 @@ describe('the library’s files', () => {
     await page.fill('#library-search', target);
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
     await page.click('#beatmap-sets [data-set-id]');
-    await chooseFromMenu('#detail [data-action="set-menu"]', 'delete');
+    await chooseFromMenu('#detail .detail__scroll', '[data-action="set-menu"]', 'delete');
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
     await page.waitForSelector('#beatmap-sets[data-count="0"]');
     await page.fill('#library-search', '');
@@ -126,7 +135,7 @@ describe('the library’s files', () => {
     await page.click('[data-tab="replays"]');
     await page.waitForSelector(`#replay-table[data-count="${before.length}"]`);
     await page.click(`#replay-table [data-replay="${before[0]!.id}"]`);
-    await chooseFromMenu('#replay-panel [data-action="replay-menu"]', 'delete');
+    await chooseFromMenu('#replay-panel', '[data-action="replay-menu"]', 'delete');
     await page.waitForSelector('dialog[data-dialog="confirm-delete"][open]');
     expect(await page.textContent('dialog[data-dialog="confirm-delete"]')).toContain(
       'Delete this replay?',

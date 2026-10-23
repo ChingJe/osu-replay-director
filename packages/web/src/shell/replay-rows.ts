@@ -25,7 +25,7 @@ export function replayMenuButton(replay: IndexedReplay, actions: ReplayActions):
     attrs: { type: 'button', 'aria-label': 'Replay actions', 'data-action': 'replay-menu' },
   });
   button.append(icon('ellipsis'));
-  attachDropdown(button, actions.replayMenu(replay));
+  attachDropdown(button, actions.replayMenu(replay), `replay:${replay.id}`);
   return button;
 }
 

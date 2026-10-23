@@ -10,6 +10,7 @@ import { el } from '../dom.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import type { IndexedReplay } from '../library/library-index.ts';
 import type { ReplayResults, ReplaySort, ReplaySortKey } from '../library/query.ts';
+import { keepingOpenMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import {
@@ -250,8 +251,10 @@ export class ReplaysTab {
     }
     this.panel.dataset.state = 'ready';
     this.panel.dataset.replay = replay.id;
-    this.panel.replaceChildren(
-      ...(replay.difficulty === null ? this.unknownPanel(replay) : this.replayPanel(replay)),
+    keepingOpenMenu(this.panel, () =>
+      this.panel.replaceChildren(
+        ...(replay.difficulty === null ? this.unknownPanel(replay) : this.replayPanel(replay)),
+      ),
     );
   }
 
