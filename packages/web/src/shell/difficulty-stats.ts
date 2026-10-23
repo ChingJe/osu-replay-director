@@ -4,8 +4,9 @@
  * for the Auto tab, the mods Auto plays with and the settings they give. Pure.
  */
 
-import { approachPreempt, bpmOfBeatLength, clockRate, mainBpm, processBeatmap } from '@ord/core';
+import { approachPreempt, clockRate, processBeatmap } from '@ord/core';
 import type { AppliedMod, Beatmap } from '@ord/core';
+import { beatmapTempo } from '../playback/beatmap-tempo.ts';
 import { AUTO_MOD_CONFLICTS, AUTO_SPEED_RANGES, normalizeAutoMods } from '../playback/auto-mods.ts';
 import type { AutoModAcronym } from '../playback/auto-mods.ts';
 
@@ -32,25 +33,14 @@ export function difficultyStats(beatmap: Beatmap): DifficultyStats {
     else spinners++;
   }
   const processed = processBeatmap(beatmap, { mods: [] });
-  const last = processed.hitObjects.reduce((time, object) => Math.max(time, object.endTime), 0);
-  const red = beatmap.timingPoints.filter((point) => point.uninherited && point.beatLength > 0);
-  // The range covers the red lines up to the end of the last object (the first always counts).
-  let bpmMin: number | null = null;
-  let bpmMax: number | null = null;
-  const first = Math.min(...red.map((point) => point.time));
-  for (const point of red) {
-    if (point.time > last && point.time !== first) continue;
-    const bpm = bpmOfBeatLength(point.beatLength);
-    bpmMin = bpmMin === null ? bpm : Math.min(bpmMin, bpm);
-    bpmMax = bpmMax === null ? bpm : Math.max(bpmMax, bpm);
-  }
+  const tempo = beatmapTempo(beatmap);
   return {
     circles,
     sliders,
     spinners,
-    bpmMin,
-    bpmMax,
-    bpmMain: mainBpm(red, last),
+    bpmMin: tempo.min,
+    bpmMax: tempo.max,
+    bpmMain: tempo.main,
     maxCombo: processed.maxCombo,
   };
 }

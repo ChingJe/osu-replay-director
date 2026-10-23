@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAY_TAIL_MS, buildProgram, DEFAULT_PROGRAM_SETTINGS, skipTargetTime } from '@ord/core';
-import { playExtent } from '../src/play/segment-edit.ts';
-import { playStartTime, playbackStart } from '../src/playback/start-time.ts';
+import { playExtent, playStartTime, playbackStart } from '../src/playback/start-time.ts';
 import { makeMap } from './play-helpers.ts';
 
 // AR 9 in the helper map: a preempt of 600 ms, so the skip target is two

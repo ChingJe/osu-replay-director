@@ -1,5 +1,5 @@
-import { skipTargetTime } from '@ord/core';
-import type { ProcessedBeatmap } from '@ord/core';
+import { PLAY_TAIL_MS, skipTargetTime } from '@ord/core';
+import type { PlayExtent, ProcessedBeatmap } from '@ord/core';
 
 /**
  * Beatmap time at which a play starts. It is never after 0, and earlier than
@@ -32,4 +32,18 @@ export function playbackStart(
   skipIntro: boolean,
 ): number {
   return skipIntro && skipTarget !== null && skipTarget > introStart ? skipTarget : introStart;
+}
+
+/**
+ * The play's extent for the program, from what the player knows: where the playback starts
+ * (`playbackStart`), the end of the last object, the fail and the mods' clock rate.
+ */
+export function playExtent(
+  start: number,
+  lastObjectEnd: number,
+  failTime: number | null,
+  clockRate: number,
+): PlayExtent {
+  const end = failTime ?? lastObjectEnd + PLAY_TAIL_MS * clockRate;
+  return { start, end: Math.max(start + 1, end), failTime, clockRate };
 }

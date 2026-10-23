@@ -9,11 +9,11 @@ import {
   formatTenths,
   freeSpanAt,
   moveEdge,
-  playExtent,
   segmentIndexAt,
   segmentLetter,
   skippedSpans,
 } from '../src/play/segment-edit.ts';
+import { playExtent } from '../src/playback/start-time.ts';
 
 const PLAY = { start: -2000, end: 100_000 };
 

@@ -19,6 +19,8 @@ import type {
   GameFrame,
   KeyFrame,
   NormalizedAutoCursor,
+  ProcessedBeatmap,
+  Replay,
   ReplayInfo,
   RuleSet,
 } from '@ord/core';
@@ -39,6 +41,7 @@ import type { PlayData, PlayTarget } from './load.ts';
 import { loadReplay, replayNotices, replayRules } from './replay-source.ts';
 import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
+import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
 import { feedWidgets } from './widget-sources.ts';
 import type { WidgetFeed } from './widget-sources.ts';
@@ -85,6 +88,81 @@ export async function createPlaybackRenderer(
   // The "hide UI" toggle hides the whole HUD; the judgements and the cursor stay.
   renderer.setHudShown(!settings.hudHidden());
   return renderer;
+}
+
+/** Where a play starts (`playStartTime`) and the span of its timeline. */
+export function playRange(
+  data: PlayData,
+  rules: RuleSet,
+): { readonly startTime: number; readonly range: TimelineRange } {
+  const startTime = playStartTime(data.beatmap, data.parsed.general.audioLeadIn);
+  const range: TimelineRange = {
+    start: startTime,
+    end: Math.max(startTime + 1, beatmapEndTime(data.beatmap, rules) + 1000),
+  };
+  return { startTime, range };
+}
+
+/**
+ * The frames a play feeds the engine and the keys its key overlay shows: the replay's with its
+ * assist mods' inputs, or Auto's with its cursor `played.auto`.
+ */
+export function playFrames(
+  beatmap: ProcessedBeatmap,
+  played: { readonly replay: Replay } | { readonly auto: NormalizedAutoCursor },
+  rules: RuleSet,
+  showAssistClicks: boolean,
+): { readonly frames: GameFrame[]; readonly keyFrames: KeyFrame[] } {
+  if (!('replay' in played)) {
+    const frames = autoFrames(beatmap, played.auto, rules.mods);
+    return { frames, keyFrames: autoKeyFrames(frames) };
+  }
+  const { replay } = played;
+  const frames = assistedFrames(
+    replayFrames(replay, beatmap.timeOffset),
+    beatmap,
+    rules,
+    replay.client,
+  );
+  const keyFrames = keyOverlayFrames(replay, frames, {
+    timeOffset: beatmap.timeOffset,
+    showAssistClicks,
+  });
+  return { frames, keyFrames };
+}
+
+/** A loaded play, as `createPlaySession` takes it. */
+export interface PlayParts {
+  readonly data: PlayData;
+  readonly rules: RuleSet;
+  readonly replay: Replay | null;
+  readonly frames: readonly GameFrame[];
+  readonly keyFrames: readonly KeyFrame[];
+  /** The play's `introStart` (`playStartTime`). */
+  readonly startTime: number;
+}
+
+/** A session of `play` drawn by `parts.renderer`, on `parts.music`'s clock. */
+export function createPlaySession(
+  play: PlayParts,
+  parts: Pick<
+    SessionOptions,
+    'renderer' | 'music' | 'hitSounds' | 'widgets' | 'audioOffsetMs' | 'onComplete'
+  >,
+): PlaybackSession {
+  const { data, rules, replay, frames } = play;
+  const beatmap = data.beatmap;
+  // A replay's cursor starts where its first frame is; Auto's at the centre.
+  const first = replay === null ? undefined : frames[0]?.position;
+  return new PlaybackSession({
+    ...parts,
+    beatmap,
+    frames,
+    keyFrames: play.keyFrames,
+    createGame: () => createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) }),
+    introStart: play.startTime,
+    spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
+  });
 }
 
 export interface PlaybackSetupOptions {
@@ -162,47 +240,27 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       console.warn('Samples that could not be loaded:', missingSamples);
     }
     music.setBuffer(buffer);
-    const startTime = playStartTime(data.beatmap, data.parsed.general.audioLeadIn);
-    const range: TimelineRange = {
-      start: startTime,
-      end: Math.max(startTime + 1, beatmapEndTime(data.beatmap, rules) + 1000),
-    };
+    const { startTime, range } = playRange(data, rules);
     const beatmap = data.beatmap;
-    let frames: GameFrame[];
-    let keyFrames: KeyFrame[];
-    if (replay === null) {
-      frames = autoFrames(beatmap, options.auto, rules.mods);
-      keyFrames = autoKeyFrames(frames);
-    } else {
-      frames = assistedFrames(
-        replayFrames(replay, beatmap.timeOffset),
-        beatmap,
-        rules,
-        replay.client,
-      );
-      keyFrames = keyOverlayFrames(replay, frames, {
-        timeOffset: beatmap.timeOffset,
-        showAssistClicks: options.showAssistClicks ?? false,
-      });
-    }
-    // A replay's cursor starts where its first frame is; Auto's at the centre.
-    const first = replay === null ? undefined : frames[0]?.position;
+    const { frames, keyFrames } = playFrames(
+      beatmap,
+      replay === null ? { auto: options.auto } : { replay },
+      rules,
+      options.showAssistClicks ?? false,
+    );
     const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession => {
       const widgets: WidgetFeed = { sources: null };
-      const session = new PlaybackSession({
-        beatmap,
-        frames: played,
-        keyFrames: keys,
-        createGame: () => createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) }),
-        introStart: startTime,
-        // The renderer of a session made later is set by its owner (it may have been replaced).
-        renderer,
-        music,
-        hitSounds,
-        spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
-        widgets,
-        audioOffsetMs: () => options.renderer.look().audioOffsetMs,
-      });
+      const session = createPlaySession(
+        { data, rules, replay, frames: played, keyFrames: keys, startTime },
+        {
+          // The renderer of a session made later is set by its owner (it may have been replaced).
+          renderer,
+          music,
+          hitSounds,
+          widgets,
+          audioOffsetMs: () => options.renderer.look().audioOffsetMs,
+        },
+      );
       feedWidgets(widgets, session.events, {
         data,
         rules,

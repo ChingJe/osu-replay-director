@@ -6,8 +6,8 @@
  * `segment-model.ts`; this keeps one state per action so that each can be undone.
  */
 
-import { DEFAULT_PROGRAM_SETTINGS, MAX_SEGMENTS, MIN_SEGMENT_MS, PLAY_TAIL_MS } from '@ord/core';
-import type { HudContinuity, PlayExtent, Segment, Transition } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, MAX_SEGMENTS, MIN_SEGMENT_MS } from '@ord/core';
+import type { HudContinuity, Segment, Transition } from '@ord/core';
 import {
   addSegment,
   normalizeSegments,
@@ -59,20 +59,6 @@ export function formatSeconds(ms: number): string {
 /** A length: `12.5 s` under a minute, `1:05` from one. */
 export function formatLength(ms: number): string {
   return Math.abs(ms) < 60_000 ? `${(ms / 1000).toFixed(1)} s` : formatSeconds(ms);
-}
-
-/**
- * The play's extent for the program, from what the player knows: the timeline's start, the end
- * of the last object, the fail and the mods' clock rate.
- */
-export function playExtent(
-  start: number,
-  lastObjectEnd: number,
-  failTime: number | null,
-  clockRate: number,
-): PlayExtent {
-  const end = failTime ?? lastObjectEnd + PLAY_TAIL_MS * clockRate;
-  return { start, end: Math.max(start + 1, end), failTime, clockRate };
 }
 
 /** Index of the segment `time` is in (its ends included), -1 when it is in none. */
