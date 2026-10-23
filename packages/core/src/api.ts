@@ -564,9 +564,9 @@ export type IpcResult<T> = { ok: true; value: T } | { ok: false; error: IpcError
 export type EmptyRequest = Record<string, never>;
 
 /**
- * Every channel. The channels of milestone 2 are declared next to their payloads:
- * `ExportChannels` (`api-export.ts`), `OsuApiChannels` (`api-osu.ts`) and `WindowChannels`
- * (`api-window.ts`).
+ * Every channel. The export, osu! API and window channels are declared next to their
+ * payloads: `ExportChannels` (`api-export.ts`), `OsuApiChannels` (`api-osu.ts`) and
+ * `WindowChannels` (`api-window.ts`).
  */
 export interface IpcContract extends ExportChannels, OsuApiChannels, WindowChannels {
   'app.info': { request: EmptyRequest; response: AppInfo };

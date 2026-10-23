@@ -18,7 +18,7 @@ const bytes = new ArrayBuffer(16);
 const progress = { phase: 'video', frame: 10, frames: 100, renderFps: 42.5, etaSeconds: 3 };
 const format = { width: 1920, height: 1080, fps: 60, pixelFormat: 'rgba' };
 
-/** A valid request of every channel of milestone 2. */
+/** A valid request of every export, FFmpeg, storage, render-window and osu! API channel. */
 const VALID: Record<string, unknown[]> = {
   'export.enqueue': [
     { job: sampleExportJob() },
@@ -225,7 +225,7 @@ function expectedAnswer(channel: string) {
   };
 }
 
-describe('milestone 2 channels', () => {
+describe('export, storage and osu! API channels', () => {
   it('accept their requests and pass them to their services', async () => {
     const dispatch = setup();
     for (const [channel, requests] of Object.entries(VALID)) {

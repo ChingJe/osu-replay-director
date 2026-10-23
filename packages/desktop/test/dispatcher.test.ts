@@ -75,15 +75,18 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     }),
     'window.isFullScreen': async () => false,
     'window.setFullScreen': async () => null,
-    ...unimplemented(),
+    ...rejectingServiceHandlers(),
     ...overrides,
   };
 }
 
-/** The channels of milestone 2, whose handlers are not written yet: each rejects. */
-function unimplemented() {
+/**
+ * The export, storage and osu! API channels, which these routing tests never call: each
+ * rejects. `dispatcher-export-api.test.ts` covers them against their real handlers.
+ */
+function rejectingServiceHandlers() {
   const reject = async () => {
-    throw new OrdError('INTERNAL', 'Not implemented yet.');
+    throw new OrdError('INTERNAL', 'Not used by these tests.');
   };
   return {
     'export.enqueue': reject,
