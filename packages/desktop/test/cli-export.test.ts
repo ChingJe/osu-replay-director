@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { BeatmapSetInfo, ExportJob, ImportResult, ReplayInfo } from '@ord/core';
+import type { BeatmapSetInfo, ExportBeatmap, ExportJob, ImportResult, ReplayInfo } from '@ord/core';
 import { ExportQueue, NotInLibraryError } from '@ord/server';
 import { CLI_EXIT_CODES } from '../src/cli.ts';
 import type { CliOverrides } from '../src/cli.ts';
@@ -10,7 +10,6 @@ import {
   CANCEL_GRACE_MS,
   CliExport,
   applyOverrides,
-  defaultReplayJob,
   interruptListener,
   progressLine,
 } from '../src/cli-export.ts';
@@ -137,7 +136,7 @@ async function harness(
         if (text === undefined) throw new Error('ENOENT');
         return text;
       },
-      replayJob: async (replay, beatmap) => defaultReplayJob(replay, beatmap),
+      replayJob: async (replay, beatmap) => replayJob(replay.id, beatmap),
       startRenderer:
         startRenderer ??
         (async () => {
@@ -153,6 +152,13 @@ async function harness(
     },
   );
   return { run, queue, rendered };
+}
+
+/** The job the render window's page would make of a replay. */
+function replayJob(replayId: string, beatmap: ExportBeatmap): ExportJob {
+  const job = sampleExportJob();
+  job.source = { kind: 'replay', replayId, beatmap };
+  return job;
 }
 
 function jobFile(change: (job: ExportJob) => void = () => {}): string {

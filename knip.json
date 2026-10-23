@@ -2,9 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["reg.exe"],
-  "ignoreIssues": {
-    "packages/desktop/src/render-window.ts": ["exports"]
-  },
+  "ignoreIssues": {},
   "workspaces": {
     ".": {
       "entry": ["scripts/*.mjs", "test-support/fake-helper.mjs"],

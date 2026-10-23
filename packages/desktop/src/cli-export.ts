@@ -9,16 +9,7 @@
  * {@link CliExport.allowsNext}), and the queue's pause is restored at the end.
  */
 import path from 'node:path';
-import {
-  DEFAULT_AUDIO_MIX,
-  DEFAULT_FILE_NAME_TEMPLATE,
-  DEFAULT_PROGRAM_SETTINGS,
-  DEFAULT_SCENE_STYLE,
-  DEFAULT_SKIN_ID,
-  DEFAULT_VIDEO_SETTINGS,
-  EXPORT_JOB_VERSION,
-  checkExportJob,
-} from '@ord/core';
+import { checkExportJob } from '@ord/core';
 import type {
   ExportBeatmap,
   ExportJob,
@@ -36,8 +27,12 @@ export interface CliExportContext {
   library: Pick<LibraryService, 'importPaths' | 'listReplays' | 'listBeatmapSets'>;
   exports: Pick<ExportQueue, 'enqueue' | 'state' | 'cancel' | 'move' | 'setPaused' | 'outputPath'>;
   readFile(file: string): Promise<string>;
-  /** The job of a replay of the library (for now always {@link defaultReplayJob}'s). */
-  replayJob(replay: ReplayInfo, beatmap: ExportBeatmap): Promise<ExportJob>;
+  /**
+   * The job of a replay of the library with the user's settings, as the export dialog would make
+   * it (the render window's page makes it: the settings are the page's). Unchecked: the run
+   * checks it.
+   */
+  replayJob(replay: ReplayInfo, beatmap: ExportBeatmap): Promise<unknown>;
   /** Starts rendering (the render window); rejects when it cannot. */
   startRenderer(): Promise<void>;
   stdout(line: string): void;
@@ -100,32 +95,6 @@ export function applyOverrides(
     video.encoder = { kind, encoder: encoder as 'libx264', audioBitrate };
   }
   return result;
-}
-
-/**
- * The job of a replay with the application's default settings (the built-in skin, the default
- * look, volumes and export settings). The command line uses it for every replay: the settings
- * the user saved are kept by the page, which the command line cannot read yet.
- */
-export function defaultReplayJob(replay: ReplayInfo, beatmap: ExportBeatmap): ExportJob {
-  return structuredClone({
-    version: EXPORT_JOB_VERSION,
-    source: { kind: 'replay', replayId: replay.id, beatmap },
-    look: {
-      skinId: DEFAULT_SKIN_ID,
-      backgroundDim: 0.7,
-      cursorSize: 1,
-      automaticCursorSize: false,
-      hideHit300: true,
-      skipIntro: true,
-      elements: {},
-      scenes: { ...DEFAULT_SCENE_STYLE },
-    },
-    program: { ...DEFAULT_PROGRAM_SETTINGS, segments: [] },
-    video: DEFAULT_VIDEO_SETTINGS,
-    audio: { music: 80, effects: 80, ...DEFAULT_AUDIO_MIX },
-    output: { folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE },
-  });
 }
 
 /**
@@ -351,7 +320,16 @@ export class CliExport {
         `${input}: its beatmap is not in the library.`,
       );
     }
-    return this.context.replayJob(replay, { setId: set.id, md5 });
+    let job: unknown;
+    try {
+      job = await this.context.replayJob(replay, { setId: set.id, md5 });
+    } catch (error) {
+      console.error('The replay job could not be made:', error);
+      throw new InputError(CLI_EXIT_CODES.failed, `${input}: the settings could not be read.`);
+    }
+    const problem = checkExportJob(job);
+    if (problem !== null) throw new InputError(CLI_EXIT_CODES.failed, `${input}: ${problem}`);
+    return job as ExportJob;
   }
 
   private async cancelAll(): Promise<void> {

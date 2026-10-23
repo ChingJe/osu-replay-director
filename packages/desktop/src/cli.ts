@@ -6,12 +6,11 @@
  * ```
  *
  * Each input is a `.osr` replay (imported into the library first, as dropping it would) or a
- * `.json` job file (an `ExportJob`, see `checkExportJob`). A replay's job has the application's
- * default settings (`defaultReplayJob`: the built-in skin, the default look, volumes and export
- * settings); its beatmap must be in the library. The settings the user saved in the
- * application are not used yet: the page keeps them, and the command line cannot read them
- * until the render window does. Options override the job's settings for every input (job
- * files keep their own settings except `--out`):
+ * `.json` job file (an `ExportJob`, see `checkExportJob`). A replay's job has the settings the
+ * user saved in the application (the skin, the look, the volumes and the export settings, as
+ * the export dialog would start from; the render window's page reads them); its beatmap must be
+ * in the library. Options override the job's settings for every input (job files keep their own
+ * settings except `--out`):
  *
  * | option | value |
  * | --- | --- |

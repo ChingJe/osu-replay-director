@@ -2,8 +2,10 @@
 // the renderer's IPC calls (handlers.ts) and sends it events. The services
 // themselves (library, local installations, helper, pp, osu! API, ffmpeg,
 // export queue) are built by the server's `createAppServices`; this file keeps
-// what needs Electron. Started with `--export`, it runs the command line
-// instead (cli.ts) and shows no window.
+// what needs Electron. Exports render in a hidden window of their own (the
+// render window, render-window.ts), made while the export queue has work.
+// Started with `--export`, it runs the command line instead (cli.ts) and shows
+// no window.
 //
 // Security model (see https://www.electronjs.org/docs/latest/tutorial/security):
 // the page runs sandboxed with context isolation and no Node integration, may
@@ -37,12 +39,17 @@ import {
   parseDevServerUrl,
 } from './app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
-import { CliExport, defaultReplayJob, interruptListener } from './cli-export.ts';
+import { CliExport, interruptListener } from './cli-export.ts';
 import { createDispatcher } from './dispatcher.ts';
 import { createHandlers } from './handlers.ts';
 import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
-import { createRenderWindow } from './render-window.ts';
+import { createRenderWindow, pageReplayJob } from './render-window.ts';
+import {
+  RenderWindowKeeper,
+  isRenderWindowChannel,
+  isWorkerChannel,
+} from './render-window-keeper.ts';
 import { EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 
 /** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
@@ -131,6 +138,10 @@ let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
 /** The command line's run, when started with `--export`. */
 let cliExport: CliExport | null = null;
+/** The render window while the export queue has work; null when tests stand in for it. */
+let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
+/** The page the windows load. */
+const pageUrl = devServer ? devServer.href : PRODUCTION_APP_URL;
 
 /** `<Videos>/osu-replay-director`; `ORD_VIDEO_DIR` names another folder (for tests). */
 function defaultVideoFolder(): string {
@@ -184,24 +195,25 @@ const encryption: Encryption = {
   },
 };
 
-/** The channels only the render window may call. */
-function isWorkerChannel(channel: unknown): boolean {
-  return typeof channel === 'string' && channel.startsWith('exportWorker.');
-}
-
-/** Only the app's own top-level page may call IPC; never subframes or other pages. */
-function isTrustedSender(event: IpcMainInvokeEvent): boolean {
+/**
+ * Which of the app's windows sent a call: only the app's own top-level page may call IPC, never
+ * subframes or other pages.
+ */
+function senderWindow(event: IpcMainInvokeEvent): 'main' | 'render' | null {
   const frame = event.senderFrame;
-  return (
-    frame !== null &&
-    frame === event.sender.mainFrame &&
-    mainWindow !== null &&
-    event.sender === mainWindow.webContents &&
-    isAppUrl(frame.url, devServer)
-  );
+  if (frame === null || frame !== event.sender.mainFrame || !isAppUrl(frame.url, devServer)) {
+    return null;
+  }
+  if (mainWindow !== null && event.sender === mainWindow.webContents) return 'main';
+  const render = renderWindows?.current;
+  if (render && event.sender === render.webContents) return 'render';
+  return null;
 }
 
-/** Sends an event to the main frame of the app's window, and only while it shows the app's page. */
+/**
+ * Sends an event to the main frame of the app's windows (the main window and the render
+ * window), and only while they show the app's page.
+ */
 function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
   if (cliExport) {
     if (event === 'export.changed') cliExport.changed(payload as IpcEvents['export.changed']);
@@ -210,14 +222,19 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
       cliExport.progress(id, progress);
     }
   }
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  const frame = mainWindow.webContents.mainFrame;
-  if (!isAppUrl(frame.url, devServer)) return;
-  try {
-    frame.send(EVENT_CHANNEL, event, payload);
-  } catch (error) {
-    // The frame can go away between the check and the send (a reload, for example).
-    console.warn(`Could not send ${event}:`, error);
+  if (event === 'export.changed') {
+    renderWindows?.queueChanged(payload as IpcEvents['export.changed']);
+  }
+  for (const window of [mainWindow, renderWindows?.current ?? null]) {
+    if (!window || window.isDestroyed()) continue;
+    const frame = window.webContents.mainFrame;
+    if (!isAppUrl(frame.url, devServer)) continue;
+    try {
+      frame.send(EVENT_CHANNEL, event, payload);
+    } catch (error) {
+      // The frame can go away between the check and the send (a reload, for example).
+      console.warn(`Could not send ${event}:`, error);
+    }
   }
 }
 
@@ -270,9 +287,11 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' };
   });
 
-  void window.loadURL(devServer ? devServer.href : PRODUCTION_APP_URL);
+  void window.loadURL(pageUrl);
   window.on('closed', () => {
     mainWindow = null;
+    // The hidden render window must not keep the application running.
+    if (!cliExport) app.quit();
   });
   return window;
 }
@@ -310,6 +329,12 @@ async function closeServices(started: AppServices): Promise<void> {
   clearTimeout(timer);
 }
 
+/** The render window's keeper; there is always one on the command line. */
+function renderer(): RenderWindowKeeper<BrowserWindow> {
+  if (!renderWindows) throw new Error('No render window on this run.');
+  return renderWindows;
+}
+
 /** Runs the command line's exports, then exits with their code. */
 async function runCommandLine(
   started: AppServices,
@@ -319,12 +344,11 @@ async function runCommandLine(
     library: started.library,
     exports: started.exports,
     readFile: (file) => readFile(file, 'utf8'),
-    replayJob: async (replay, beatmap) => defaultReplayJob(replay, beatmap),
+    // The user's settings are the page's: the render window's page makes the job.
+    replayJob: (replay, beatmap) =>
+      pageReplayJob(renderer().ensure(), { replayId: replay.id, beatmap }),
     startRenderer: async () => {
-      createRenderWindow({
-        preload,
-        pageUrl: devServer ? devServer.href : PRODUCTION_APP_URL,
-      });
+      renderer().ensure();
     },
     stdout: (line) => process.stdout.write(`${line}\n`),
     stderr: (line) => process.stderr.write(`${line}\n`),
@@ -422,7 +446,22 @@ app
 
     // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts);
     // never in a packaged build, whatever its environment.
-    if (!packaged && process.env.ORD_TEST_EXPORT_WORKER === '1') {
+    const testWorker = !packaged && process.env.ORD_TEST_EXPORT_WORKER === '1';
+    if (!testWorker) {
+      renderWindows = new RenderWindowKeeper({
+        create: () => createRenderWindow({ preload, pageUrl }),
+        lost: () => {
+          for (const item of started.exports.state().items) {
+            if (item.state !== 'running' && item.state !== 'cancelling') continue;
+            void started.exports
+              .fail(item.id, 'The renderer stopped unexpectedly.')
+              .catch((error: unknown) => console.error('Could not fail the export:', error));
+          }
+        },
+      });
+      renderWindows.queueChanged(started.exports.state());
+    }
+    if (testWorker) {
       (globalThis as { ordTestExportWorker?: unknown }).ordTestExportWorker = (
         channel: IpcChannel,
         request: unknown,
@@ -443,8 +482,14 @@ app
     session.defaultSession.setPermissionCheckHandler(() => false);
 
     ipcMain.handle(INVOKE_CHANNEL, (event, channel: unknown, request: unknown) => {
-      // The render window's channels are not the main window's to call.
-      if (!isTrustedSender(event) || isWorkerChannel(channel)) {
+      // The render window's channels are not the main window's to call, and the render window
+      // may only read what an export needs.
+      const from = senderWindow(event);
+      const allowed =
+        from === 'main'
+          ? !isWorkerChannel(channel)
+          : from === 'render' && isRenderWindowChannel(channel);
+      if (!allowed) {
         return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
       }
       return dispatch(channel, request);
