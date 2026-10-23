@@ -6,11 +6,19 @@
  * Optional elements whose mere presence changes how the game draws something
  * else are deliberately left out, because a fallback copy would wrongly
  * switch that behaviour on for user skins that do not have them:
- * `sliderstartcircle`, `sliderendcircle` (and their overlays) replace the hit
- * circle on sliders, `spinner-background` / `spinner-circle` select the old
+ * `sliderstartcircle` (and its overlay) replaces the hit circle on slider
+ * heads, `spinner-background` / `spinner-circle` select the old
  * spinner layout, `cursormiddle` adds a second cursor layer, and
  * `scorebar-ki*` / `scorebar-marker` change the health bar layout.
+ *
+ * `sliderendcircle` and its overlay are the exception: they are blank, so
+ * that slider tails and repeats show no circle. The player only takes them
+ * from the skin `hitcircle` comes from, so a user skin with its own hit
+ * circle is not affected by the fallback copies.
  */
+
+/** Images that are fully transparent on purpose. */
+export const BLANK_IMAGES: readonly string[] = ['sliderendcircle', 'sliderendcircleoverlay'];
 
 /** Images, by element name (the files are `<name>@2x.png` or `<name>.png`). */
 export const SKIN_IMAGES: readonly string[] = [
@@ -24,6 +32,8 @@ export const SKIN_IMAGES: readonly string[] = [
   'sliderb0',
   'sliderfollowcircle',
   'reversearrow',
+  'sliderendcircle',
+  'sliderendcircleoverlay',
   'sliderscorepoint',
   'followpoint',
   // Spinner (the newer layout)
@@ -115,8 +125,6 @@ export const SILENT_SOUNDS: readonly string[] = [
 export const EXCLUDED_ELEMENTS: readonly string[] = [
   'sliderstartcircle',
   'sliderstartcircleoverlay',
-  'sliderendcircle',
-  'sliderendcircleoverlay',
   'spinner-background',
   'spinner-circle',
   'spinner-metre',

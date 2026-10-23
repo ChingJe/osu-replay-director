@@ -26,10 +26,15 @@ player setting.
 The skins contain every osu!standard element the player uses (see
 `test/elements.ts`, which the tests check every folder against), because the built-in skin is the fallback for anything a
 user's skin lacks. Optional elements whose presence changes how other
-elements are drawn (`sliderstartcircle`, `sliderendcircle`,
-`spinner-background`, `cursormiddle`, `scorebar-ki`, `scorebar-marker`, ...)
-are left out on purpose, so that a fallback copy never switches that
-behaviour on for a user's skin.
+elements are drawn (`sliderstartcircle`, `spinner-background`, `cursormiddle`,
+`scorebar-ki`, `scorebar-marker`, ...) are left out on purpose, so that a
+fallback copy never switches that behaviour on for a user's skin.
+
+`sliderendcircle` and `sliderendcircleoverlay` are included as fully
+transparent images, which hides the circle on slider tails and repeats (a
+repeat shows only its reverse arrow). The player takes them only from the skin
+that `hitcircle` comes from, so a user's skin with its own hit circle keeps
+drawing its tails as before.
 
 ## Regenerating
 

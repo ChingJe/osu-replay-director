@@ -77,6 +77,12 @@ export function drawHitObjects(look: Look, style: StyleName, add: AddImage): num
       s.fill(arrow, look.ink, decoGlow ? { glow: decoGlow } : {});
     }),
   );
+  // Fully transparent slider end circles: without them the game falls back to
+  // drawing `hitcircle` on slider tails and repeats (osu! wiki,
+  // "Skinning/osu!"). Blank images are the usual skinning way to hide them,
+  // which leaves only the reverse arrow on repeats.
+  add('sliderendcircle@2x.png', new Surface(8, 8));
+  add('sliderendcircleoverlay@2x.png', new Surface(8, 8));
   add(
     'sliderscorepoint@2x.png',
     square(R * 0.12 + decoReach, (s) => {

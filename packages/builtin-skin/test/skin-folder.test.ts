@@ -1,7 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { EXCLUDED_ELEMENTS, SILENT_SOUNDS, SKIN_IMAGES, SKIN_SOUNDS } from './elements.ts';
+import {
+  BLANK_IMAGES,
+  EXCLUDED_ELEMENTS,
+  SILENT_SOUNDS,
+  SKIN_IMAGES,
+  SKIN_SOUNDS,
+} from './elements.ts';
 import { SKINS_DIR } from '../src/location.ts';
 import { decodePng } from '../src/png.ts';
 import { PALETTES, STYLE_NAMES, STYLES } from '../src/styles.ts';
@@ -77,8 +83,9 @@ describe.each(STYLE_NAMES)('the %s skin folder', (style) => {
       expect(png.height, name).toBeLessThanOrEqual(2048);
       let opaque = 0;
       for (let i = 3; i < png.rgba.length; i += 4) if (png.rgba[i]! > 0) opaque++;
+      if (BLANK_IMAGES.includes(name)) expect(opaque, `${name} is blank`).toBe(0);
       // hitcircleoverlay of the neon style is intentionally empty.
-      if (!(style === 'neon' && name === 'hitcircleoverlay'))
+      else if (!(style === 'neon' && name === 'hitcircleoverlay'))
         expect(opaque, `${name} has visible pixels`).toBeGreaterThan(0);
     }
   });
