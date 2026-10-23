@@ -18,7 +18,7 @@ import { createGame } from '../src/game/game.ts';
 import { playFrames } from '../src/game/playback.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { createRules } from '../src/rules/create.ts';
-import { applied } from './mods.ts';
+import { applied, dt } from './mods.ts';
 
 /**
  * Every this many beatmaps of the records one is played (all of them take
@@ -47,7 +47,7 @@ describeWithLocalData(
   [LOCAL_FILES.osuPaths, LOCAL_FILES.beatmapRecordsR1],
   () => {
     it(
-      'gets every object a 300 and the max combo by both rules, in every cursor and key style, with DT, HT, HR, EZ or none',
+      'gets every object a 300 and the max combo by both rules, in every cursor and key style, with DT (1.5 and 2.0), HT, HR, EZ, EZDT or none',
       () => {
         const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
         const dir = localPath(LOCAL_FILES.beatmapRecordsR1);
@@ -63,8 +63,10 @@ describeWithLocalData(
           for (const mods of [
             [],
             applied('DT'),
+            [dt(2)],
             applied('HT'),
             applied('HR'),
+            applied('EZ'),
             applied('EZ', 'DT'),
           ]) {
             for (const client of ['stable', 'lazer'] as const) {
@@ -75,7 +77,7 @@ describeWithLocalData(
                 const game = createGame(beatmap, { rules });
                 const inputs = generateAutoInputs(beatmap, { mods, cursor });
                 playFrames(game, framesFromInputs(inputs));
-                const label = `${record.id} ${client} ${JSON.stringify(cursor)} ${mods.map((mod) => mod.acronym).join('')}`;
+                const label = `${record.id} ${client} ${JSON.stringify(cursor)} ${JSON.stringify(mods)}`;
                 expect(game.counts.count300, label).toBe(beatmap.hitObjects.length);
                 expect(game.maxCombo, label).toBe(record.max_combo);
               }
