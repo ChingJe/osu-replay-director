@@ -12,6 +12,7 @@ import { describeReplay, replayFileName, replayIdOf } from '../library/replays.t
 import type { ReplayLibrary } from '../library/replays.ts';
 import { isOwnFile, scanBeatmapSet, writeMeta } from '../library/songs.ts';
 import type { SongLibrary } from '../library/songs.ts';
+import { archiveMatchesFolder } from './archive-match.ts';
 import { extractArchive } from './extract.ts';
 import type { ImportLimits } from './limits.ts';
 import { moveWithRetry } from './move.ts';
@@ -231,6 +232,9 @@ export class Importer {
     workDir: string,
   ): Promise<ImportOutcome> {
     const { limits, songs, skins } = this.options;
+    if (await this.isStored(target, archivePath)) {
+      return { type: target.kind, id: target.id, change: 'unchanged' };
+    }
     const contentDir = path.join(workDir, 'content');
     await mkdir(contentDir);
     await extractArchive(archivePath, contentDir, limits);
@@ -257,6 +261,30 @@ export class Importer {
     await this.swapIn(rootDir, 'skins', target.id, workDir);
     skins.set(target.id, manifest);
     return { type: target.kind, id: target.id, change };
+  }
+
+  /**
+   * Whether the library already holds exactly what `archivePath` contains under the id of
+   * `target`, spelt the same: importing it again would change nothing, so it is left as it is
+   * instead of being extracted and swapped in (slow for a large skin). The stored set keeps
+   * the date it was added.
+   */
+  private async isStored(target: ImportTarget, archivePath: string): Promise<boolean> {
+    const { limits, paths, songs, skins } = this.options;
+    const library: LibraryDirName = target.kind === 'beatmapset' ? 'songs' : 'skins';
+    const listed =
+      target.kind === 'beatmapset'
+        ? songs.get(target.id)?.id === target.id
+        : skins.manifest(target.id) !== undefined;
+    if (!listed) return false;
+    const variants = await nameVariants(paths[library], target.id);
+    if (variants.length !== 1 || variants[0] !== target.id) return false;
+    return archiveMatchesFolder(
+      archivePath,
+      path.join(paths[library], target.id),
+      limits,
+      target.kind === 'beatmapset' ? isOwnFile : undefined,
+    );
   }
 
   /**

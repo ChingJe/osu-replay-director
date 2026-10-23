@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { LibraryService } from '../src/index.ts';
@@ -293,6 +293,38 @@ describe('import with synthetic archives', () => {
     expect(await change('Skin.osk', makeZip([{ name: 'cursor.png', data: 'PNG' }]))).toBe(
       'updated',
     );
+  });
+
+  it('recognises an archive imported again without extracting it or touching the stored item', async () => {
+    const library = await open();
+    const change = async (fileName: string, content: Uint8Array): Promise<unknown> => {
+      const result = await importBytes(library, tempRoot, fileName, content);
+      return result.ok ? result.change : result.error.code;
+    };
+    const skin = makeZip([
+      { name: 'Wrapped/cursor.png', data: 'png' },
+      { name: 'Wrapped/sub/hitcircle.png', data: 'circle' },
+      { name: 'Wrapped/notes.psd', data: 'skipped junk' },
+    ]);
+    expect(await change('Skin.osk', skin)).toBe('added');
+    const folder = path.join(dataDir, 'skins', 'Skin');
+    const before = (await stat(folder)).ino;
+    expect(await change('Skin.osk', skin)).toBe('unchanged');
+    // The same folder, not a fresh copy swapped in.
+    expect((await stat(folder)).ino).toBe(before);
+    // A file missing from the stored copy, or one extra, makes the import run in full.
+    await rm(path.join(folder, 'sub', 'hitcircle.png'));
+    expect(await change('Skin.osk', skin)).toBe('updated');
+    expect(await readFile(path.join(folder, 'sub', 'hitcircle.png'), 'utf8')).toBe('circle');
+    await writeFile(path.join(folder, 'extra.png'), 'x');
+    expect(await change('Skin.osk', skin)).toBe('updated');
+    expect(existsSync(path.join(folder, 'extra.png'))).toBe(false);
+
+    // A set keeps its meta.json, and the date it was added, when imported again unchanged.
+    expect(await change('My Set.osz', simpleSet())).toBe('added');
+    const [added] = await library.listBeatmapSets();
+    expect(await change('My Set.osz', simpleSet())).toBe('unchanged');
+    expect(await library.listBeatmapSets()).toEqual([added]);
   });
 
   it('rejects an archive over the extracted size limit', async () => {

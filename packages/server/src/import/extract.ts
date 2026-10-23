@@ -156,6 +156,36 @@ function openEntryStream(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<NodeJS
 }
 
 /**
+ * The path segments an entry is extracted to, or null for an entry that is not
+ * written (a directory entry, or a file with a skipped extension). Throws like
+ * {@link safeEntrySegments} for an unsafe name.
+ */
+export function extractedSegments(entry: yauzl.Entry): string[] | null {
+  // With decodeStrings off, yauzl hands out the name as a Buffer.
+  const entryName = decodeEntryName(entry.fileName as unknown as Buffer);
+  const segments = safeEntrySegments(entryName);
+  // Directory entries carry no data; directories are created on demand.
+  if (/[/\\]$/.test(entryName) || segments.length === 0) return null;
+  const fileName = segments[segments.length - 1]!;
+  return SKIPPED_EXTENSIONS.has(path.extname(fileName).toLowerCase()) ? null : segments;
+}
+
+/** Calls `visit` for every entry of `zip` in turn, waiting for each before reading the next. */
+export function readEntries(
+  zip: yauzl.ZipFile,
+  visit: (entry: yauzl.Entry) => Promise<void>,
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    zip.on('error', reject);
+    zip.on('end', resolve);
+    zip.on('entry', (entry: yauzl.Entry) => {
+      visit(entry).then(() => zip.readEntry(), reject);
+    });
+    zip.readEntry();
+  });
+}
+
+/**
  * Extracts a zip archive into `destDir` (which must already exist). The
  * archive itself is only read.
  *
@@ -184,14 +214,8 @@ export async function extractArchive(
   let totalBytes = 0;
 
   const writeEntry = async (entry: yauzl.Entry): Promise<void> => {
-    // With decodeStrings off, yauzl hands out the name as a Buffer.
-    const entryName = decodeEntryName(entry.fileName as unknown as Buffer);
-    const segments = safeEntrySegments(entryName);
-    // Directory entries carry no data; directories are created on demand.
-    if (/[/\\]$/.test(entryName) || segments.length === 0) return;
-
-    const fileName = segments[segments.length - 1]!;
-    if (SKIPPED_EXTENSIONS.has(path.extname(fileName).toLowerCase())) return;
+    const segments = extractedSegments(entry);
+    if (segments === null) return;
 
     const target = path.join(root, ...segments);
     if (!target.startsWith(root + path.sep)) {
@@ -221,14 +245,7 @@ export async function extractArchive(
   };
 
   try {
-    await new Promise<void>((resolve, reject) => {
-      zip.on('error', reject);
-      zip.on('end', resolve);
-      zip.on('entry', (entry: yauzl.Entry) => {
-        writeEntry(entry).then(() => zip.readEntry(), reject);
-      });
-      zip.readEntry();
-    });
+    await readEntries(zip, writeEntry);
   } catch (err) {
     throw toExtractError(err);
   } finally {
