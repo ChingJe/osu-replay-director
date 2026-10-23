@@ -11,6 +11,7 @@ import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { MOVE_PROBLEM_TEXTS, describeError, formatBytes, moveProgressText } from './messages.ts';
+import { goesInside } from './move-target.ts';
 
 function button(
   label: (Node | string)[],
@@ -117,7 +118,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
     }),
   );
   let target: MoveCheck | null = null;
-  /** The folder the user picked; `target.target` is a new folder inside it when it holds things. */
+  /** The folder the user picked; `target.target` may be a new folder inside it (`goesInside`). */
   let picked: string | null = options.target ?? null;
   let location: LibraryLocation | null = null;
 
@@ -213,7 +214,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
     } else {
       const ok = target.problem === null;
       const free = target.freeBytes === null ? '' : `, ${formatBytes(target.freeBytes)} free there`;
-      const inside = picked !== null && target.target !== picked;
+      const inside = picked !== null && goesInside(picked, target.target);
       check.replaceChildren(
         el('div', { class: 'folder-row' }, [
           el('b', { text: 'Move to' }),
