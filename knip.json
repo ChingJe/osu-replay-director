@@ -4,25 +4,14 @@
   "ignoreBinaries": ["reg.exe"],
   "ignoreIssues": {
     "packages/web/src/ui/themes.ts": ["exports"],
-    "packages/web/src/ui/star-colors.ts": ["exports"],
-    "packages/core/src/index.ts": ["exports", "types"],
-    "packages/core/src/api-export.ts": ["exports", "types"],
     "packages/core/src/export/job.ts": ["exports"],
     "packages/core/src/scenes/scene-data.ts": ["exports"],
     "packages/server/src/index.ts": ["exports", "types"],
-    "packages/server/src/app-services.ts": ["exports"],
-    "packages/server/src/osu-api/*.ts": ["exports"],
-    "packages/server/src/ffmpeg/*.ts": ["exports"],
-    "packages/server/src/export/*.ts": ["exports"],
     "packages/desktop/src/render-window.ts": ["exports"],
-    "packages/web/src/export/audio/*.ts": ["exports"],
-    "packages/web/src/export/encode/*.ts": ["exports"],
     "packages/web/src/export/frame-renderer.ts": ["exports"],
     "packages/web/src/export/export-mode.ts": ["exports"],
-    "packages/web/src/scenes/*.ts": ["exports"],
     "packages/web/src/settings/*.ts": ["exports"],
-    "packages/core/src/export/frame-clock.ts": ["exports"],
-    "packages/core/src/export/file-name.ts": ["exports"]
+    "packages/core/src/export/frame-clock.ts": ["exports"]
   },
   "workspaces": {
     ".": {
