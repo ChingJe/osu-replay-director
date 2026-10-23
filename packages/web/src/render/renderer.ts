@@ -359,6 +359,14 @@ export class GameRenderer {
     container.alpha = 1;
   }
 
+  /**
+   * Whether the WebGL context was lost: the renderer draws nothing any more (the player makes a
+   * new one; an export fails).
+   */
+  get contextLost(): boolean {
+    return this.lost;
+  }
+
   /** Draws the HUD as the last `drawTo` left it (`apart`) over `target`, at `opacity`. */
   drawHud(target: RenderTexture | null, opacity: number): void {
     if (this.destroyed || this.lost || opacity <= 0 || !this.hud.container.visible) return;

@@ -45,6 +45,7 @@ import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { loadWidgetSources } from '../playback/widget-sources.ts';
+import { PlayLoadError } from '../playback/load.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { DEFAULT_INFO_WIDGETS } from '../render/hud/info-widgets.ts';
 import { GameRenderer } from '../render/renderer.ts';
@@ -425,6 +426,11 @@ class ExportFrameRenderer implements FrameRenderer {
       hudOpacity: hud?.opacity ?? 0,
       shot: draw.slot,
     });
+    if (this.game.contextLost) {
+      throw new PlayLoadError(
+        'The graphics driver stopped drawing (its WebGL context was lost); the video was not finished.',
+      );
+    }
     return shot;
   }
 
