@@ -14,6 +14,7 @@
 
 import { BlurFilter, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { SceneData, SceneRect, SceneStyle, SceneTemplate } from '@ord/core';
+import { fetchOk } from '../fetch.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
 import { arrangeScene } from './scene-layout.ts';
@@ -34,14 +35,16 @@ export interface SceneView {
 
 const FRAME = { width: 1920, height: 1080 } as const;
 
-/** Loads an image into a texture; null when there is none or it cannot be read. */
+/**
+ * Loads an image into a texture; null when there is none or it cannot be read. Fetched rather
+ * than given to an `<img>`: an image of another origin (the library's `ord://` files) would
+ * taint the canvas, and WebGL refuses to upload it.
+ */
 async function loadTexture(url: string | null): Promise<Texture | null> {
   if (url === null) return null;
   try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return Texture.from(image);
+    const response = await fetchOk(url);
+    return Texture.from(await createImageBitmap(await response.blob()));
   } catch {
     return null;
   }
