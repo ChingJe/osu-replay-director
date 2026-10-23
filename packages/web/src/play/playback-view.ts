@@ -13,6 +13,7 @@ import type { AudioOutput } from '../audio/output.ts';
 import { applyVolume } from '../audio/volume.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
+import { isRepeatedPlayPause } from '../help/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
 import { buildExportJob } from '../export/build-job.ts';
 import { openExportDialog } from '../export/export-dialog.ts';
@@ -353,7 +354,7 @@ function mountOnce(
   window.addEventListener(
     'keydown',
     (event) => {
-      if (event.repeat && event.code === 'Space') return;
+      if (isRepeatedPlayPause(event)) return;
       // Ctrl+E (Cmd+E on macOS) exports what the player shows.
       if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyE') {
         event.preventDefault();

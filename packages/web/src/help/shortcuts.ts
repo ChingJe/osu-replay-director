@@ -211,6 +211,14 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
   ],
 };
 
+/**
+ * Whether `event` is the auto-repeat of the play/pause key (whichever key it has now): held
+ * down, it must not toggle the playback over and over.
+ */
+export function isRepeatedPlayPause(event: KeyPress & { readonly repeat: boolean }): boolean {
+  return event.repeat && matchShortcut(PLAYER_SHORTCUTS, event)?.action.type === 'playPause';
+}
+
 /** Rebound keys by row id (the prefs' `ShortcutPrefs`). */
 export type ShortcutOverrides = Readonly<Record<string, KeyChord>>;
 

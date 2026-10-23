@@ -15,6 +15,7 @@ import {
   COMMON_SHORTCUTS,
   PLAYER_SHORTCUTS,
   applyShortcutOverrides,
+  isRepeatedPlayPause,
   matchCommonShortcut,
   matchShortcut,
   setShortcutOverrides,
@@ -150,5 +151,19 @@ describe('the shortcut list key in a field', () => {
     setShortcutOverrides({ 'common.shortcuts': chord('F2') });
     expect(matchCommonShortcut(event('F2', 'F2'), focused('input, textarea'))).toBe('shortcuts');
     expect(matchCommonShortcut(event('F1', 'F1'), focused('input, textarea'))).toBeUndefined();
+  });
+});
+
+describe('holding the play/pause key', () => {
+  const held = (code: string) => ({ ...press(code), repeat: true });
+
+  it('ignores the auto-repeat of whichever key plays and pauses', () => {
+    expect(isRepeatedPlayPause(held('Space'))).toBe(true);
+    expect(isRepeatedPlayPause({ ...press('Space'), repeat: false })).toBe(false);
+    setShortcutOverrides({ 'player.playPause': chord('KeyK') });
+    expect(isRepeatedPlayPause(held('KeyK'))).toBe(true);
+    expect(isRepeatedPlayPause(held('Space'))).toBe(false);
+    // Other held keys repeat (jumping back and on).
+    expect(isRepeatedPlayPause(held('ArrowLeft'))).toBe(false);
   });
 });
