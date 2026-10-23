@@ -24,8 +24,11 @@ type LookupState =
 export class BeatmapLookup {
   private readonly api: ApiAccess;
   private readonly states = new Map<string, LookupState>();
-  /** The element showing each MD5's lookup, while on the page. */
-  private readonly shown = new Map<string, HTMLElement>();
+  /**
+   * The element showing a lookup, and its MD5: only the last one made (the replay panel shows
+   * one at a time), so that nothing is kept for every replay the panel has shown.
+   */
+  private shown: { readonly md5: string; readonly element: HTMLElement } | null = null;
 
   constructor(api: ApiAccess) {
     this.api = api;
@@ -35,7 +38,7 @@ export class BeatmapLookup {
   element(md5: string): HTMLElement | null {
     if (!this.api.usable) return null;
     const element = el('div', { class: 'beatmap-lookup', attrs: { id: 'beatmap-lookup' } });
-    this.shown.set(md5, element);
+    this.shown = { md5, element };
     this.render(md5, element);
     return element;
   }
@@ -51,8 +54,8 @@ export class BeatmapLookup {
 
   private update(md5: string, state: LookupState): void {
     this.states.set(md5, state);
-    const element = this.shown.get(md5);
-    if (element?.isConnected) this.render(md5, element);
+    const { shown } = this;
+    if (shown?.md5 === md5 && shown.element.isConnected) this.render(md5, shown.element);
   }
 
   private render(md5: string, element: HTMLElement): void {
