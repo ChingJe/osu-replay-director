@@ -242,6 +242,24 @@ describe('library.move', () => {
     expect(progress).toEqual([]);
   });
 
+  it('moves back to a default folder that holds only the empty folders of a library', async () => {
+    const listed = await lists();
+    const target = path.join(root, 'elsewhere');
+    await service().move(target);
+    // A run opened the default folder while the chosen one was missing.
+    await openTestLibrary(defaultDir);
+    expect((await readdir(defaultDir)).length).toBeGreaterThan(0);
+    expect((await service().resetLocation()).path).toBe(defaultDir);
+    expect(await lists()).toEqual(listed);
+    // Anything more is not empty, and only the default folder is taken as it is.
+    const full = path.join(root, 'full');
+    await service().move(path.join(root, 'third'));
+    await mkdir(path.join(defaultDir, 'songs', 'x'), { recursive: true });
+    expect(await errorCode(service().resetLocation())).toBe('TARGET_NOT_EMPTY');
+    await openTestLibrary(full);
+    expect(await errorCode(service().move(full))).toBe('TARGET_NOT_EMPTY');
+  });
+
   it('fails with the code of the problem, and while a move runs', async () => {
     const full = path.join(root, 'full');
     await mkdir(full);

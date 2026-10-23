@@ -41,6 +41,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress } from '@ord/core';
+import { dataPaths } from './data-dir.ts';
 import type { DataPaths } from './data-dir.ts';
 import { OrdError } from './errors.ts';
 import { isLockError, retryWhileLocked } from './file-locks.ts';
@@ -149,6 +150,23 @@ async function isWritable(target: string): Promise<boolean> {
   }
   await unlink(probe).catch(() => {});
   return true;
+}
+
+/** Whether `dir` holds only the empty folders a library makes when it opens (see `dataPaths`). */
+async function isEmptySkeleton(dir: string): Promise<boolean> {
+  const paths = dataPaths(dir);
+  const names = new Set(
+    [paths.songs, paths.skins, paths.replays, paths.scratch].map((folder) => path.basename(folder)),
+  );
+  try {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !names.has(entry.name)) return false;
+      if ((await readdir(path.join(dir, entry.name))).length > 0) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function sha256Of(file: string): Promise<string> {
@@ -380,7 +398,13 @@ export class LibraryLocationService {
     } catch {
       // Not there yet: it is created.
     }
-    if (entries !== null && entries.length > 0) return 'notEmpty';
+    if (entries !== null && entries.length > 0) {
+      // The default folder may hold the empty folders a library makes when it opens (it was
+      // opened there for a run while the chosen folder was missing): that is as good as empty.
+      const skeleton =
+        (await this.#same(target, this.#options.defaultDir)) && (await isEmptySkeleton(target));
+      if (!skeleton) return 'notEmpty';
+    }
     if (!(await isWritable(target))) return 'notWritable';
     if (freeBytes !== null && freeBytes < bytes + spaceMargin(bytes)) return 'noSpace';
     return null;
