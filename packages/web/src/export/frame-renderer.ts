@@ -75,7 +75,10 @@ export interface LoadedExport {
   readonly widgets: WidgetSources;
   /** What the scenes and the failure effect show; null when the program has neither. */
   readonly scenes: SceneData | null;
-  /** The player's avatar (a blob URL), for the scenes; null without one. */
+  /**
+   * The player's avatar (a blob URL), for the scenes; null without one. Whoever loaded the
+   * export revokes it when the export ends, however it ends.
+   */
   readonly avatarUrl: string | null;
 }
 
@@ -159,7 +162,12 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
       loadAvatar(widgets),
     ]);
     avatarUrl = avatar;
-    scenes = await buildSceneData({ widgets, ...playSceneInput(play), onlineBeatmap, topPlays });
+    try {
+      scenes = await buildSceneData({ widgets, ...playSceneInput(play), onlineBeatmap, topPlays });
+    } catch (error) {
+      if (avatarUrl !== null) URL.revokeObjectURL(avatarUrl);
+      throw error;
+    }
   }
   return {
     job,
@@ -612,7 +620,6 @@ class ExportFrameRenderer implements FrameRenderer {
     this.textures.clear();
     this.game.destroy();
     this.host.remove();
-    if (this.loaded.avatarUrl !== null) URL.revokeObjectURL(this.loaded.avatarUrl);
   }
 }
 

@@ -29,7 +29,7 @@ import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
 import { createFrameRenderer, loadExport } from './frame-renderer.ts';
-import type { FrameRenderer } from './frame-renderer.ts';
+import type { FrameRenderer, LoadedExport } from './frame-renderer.ts';
 import { ProgressMeter } from './progress-meter.ts';
 
 /** What the main process may call on the export page. */
@@ -91,9 +91,10 @@ async function runJob(invoke: Invoke, work: ExportWork): Promise<void> {
   };
   let encoder: ExportEncoder | null = null;
   let renderer: FrameRenderer | null = null;
+  let loaded: LoadedExport | null = null;
   try {
     await report(true);
-    const loaded = await loadExport(job);
+    loaded = await loadExport(job);
     meter = new ProgressMeter(loaded.frameCount);
     // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
     encoder = await createExportEncoder(job, workerSink(invoke, id), () => {
@@ -142,6 +143,7 @@ async function runJob(invoke: Invoke, work: ExportWork): Promise<void> {
     );
   } finally {
     renderer?.dispose();
+    if (loaded?.avatarUrl) URL.revokeObjectURL(loaded.avatarUrl);
   }
 }
 
