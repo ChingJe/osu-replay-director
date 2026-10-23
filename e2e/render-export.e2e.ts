@@ -5,11 +5,17 @@
 // decoded frame of the two files must be the same (`framemd5`). Last, the other transitions
 // (fade, fast-forward, time skip card) and a replay that fails (its failure effect and card)
 // are exported; frames of them are written as PNGs to `test-results/e2e/render-export`
-// (`ORD_EXPORT_FRAMES_DIR` names another folder).
-import { mkdir, writeFile } from 'node:fs/promises';
+// (`ORD_EXPORT_FRAMES_DIR` names another folder). A running export is cancelled, too.
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_TRANSITION } from '@ord/core';
-import type { ExportJob, ProgramSettings, ReplayInfo } from '@ord/core';
+import type {
+  ExportJob,
+  ExportQueueItem,
+  ExportQueueState,
+  ProgramSettings,
+  ReplayInfo,
+} from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -245,6 +251,42 @@ describeWithFfmpeg('Exporting real videos', () => {
         );
       }
     }
+    expect(render.errors).toEqual([]);
+  });
+
+  it('stops a running export when it is cancelled and leaves no file', async () => {
+    const queued = await invoke<ExportQueueItem>(page, 'export.enqueue', {
+      job: variant((copy) => {
+        copy.output.fileNameTemplate = 'cancelled';
+        copy.video.motionBlur = { enabled: true, frames: 16, shutter: 1 };
+      }),
+    });
+    const stateOf = async () =>
+      (await invoke<ExportQueueState>(page, 'export.queue', {})).items.find(
+        (item) => item.id === queued.id,
+      );
+    // Cancelled while it draws its frames.
+    for (let i = 0; i < 600; i++) {
+      const item = await stateOf();
+      if (item?.state === 'running' && item.progress?.phase === 'video') break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect((await stateOf())?.progress?.phase).toBe('video');
+    await invoke(page, 'export.cancel', { id: queued.id });
+    for (let i = 0; i < 300 && (await stateOf())?.state !== 'cancelled'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect((await stateOf())?.state).toBe('cancelled');
+    expect((await readdir(videos)).filter((name) => name.startsWith('cancelled'))).toEqual([]);
+    // The render window takes the next job as before.
+    const after = await runExport(
+      page,
+      variant((copy) => {
+        copy.output.fileNameTemplate = 'after-cancel';
+        copy.program = { ...copy.program, segments: [copy.program.segments[1]!] };
+      }),
+    );
+    expect(after.error).toBeNull();
     expect(render.errors).toEqual([]);
   });
 });
