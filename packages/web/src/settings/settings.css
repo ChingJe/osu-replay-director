@@ -636,7 +636,10 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface-2);
   color: var(--color-text);
+  font-family: var(--font-keys);
+  font-variant-ligatures: none;
   font-size: var(--text-sm);
+  white-space: nowrap;
   cursor: pointer;
 }
 

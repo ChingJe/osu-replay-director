@@ -109,6 +109,8 @@
     'Noto Sans TC', 'Microsoft JhengHei', 'Hiragino Sans';
   --font-mono:
     'JetBrains Mono', 'Cascadia Mono', ui-monospace, Consolas, 'Liberation Mono', monospace;
+  /* Key names: monospace, with legible arrows (see fonts.css). */
+  --font-keys: 'Key Arrows', var(--font-mono);
   --text-xs: 11px;
   --leading-xs: 16px;
   --text-sm: 12px;

@@ -159,7 +159,7 @@ function keyCell(ctx: SettingsContext, entry: ShortcutEntry, conflicting: boolea
   const id = entry.id;
   const recording = edit.recording === id;
   const button = el('button', {
-    class: `setting-key mono${recording ? ' is-recording' : ''}${conflicting ? ' is-conflict' : ''}`,
+    class: `setting-key${recording ? ' is-recording' : ''}${conflicting ? ' is-conflict' : ''}`,
     text: recording ? 'Press a key…' : entry.labels.join(' / '),
     attrs: {
       type: 'button',
