@@ -25,7 +25,7 @@ import {
 import { formatReplayDate, playerLabel } from './replay-model.ts';
 import { replayMenuButton } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
-import { itemBadges } from './source-badges.ts';
+import { replayBadges } from './source-badges.ts';
 import { VirtualList } from './virtual-list-view.ts';
 
 export interface ReplaysTabOptions extends ReplayActions {
@@ -223,7 +223,7 @@ export class ReplaysTab {
       }),
       ...(this.withPp ? [el('span', { class: 'c-pp r', text: formatPp(replay.pp) })] : []),
       el('span', { class: 'c-date', text: formatReplayDate(info.timestamp) }),
-      el('span', { class: 'c-source' }, itemBadges(info)),
+      el('span', { class: 'c-source' }, replayBadges(info)),
       el('span', { class: 'corners', attrs: { 'aria-hidden': 'true' } }, [
         el('i'),
         el('i'),
@@ -321,7 +321,7 @@ export class ReplaysTab {
           el('div', {}, [
             el('b', { text: playerLabel(info) }),
             el('span', { class: 'faint', text: `${formatReplayDate(info.timestamp)} · ` }),
-            ...itemBadges(info),
+            ...replayBadges(info),
             failedTag(replay),
           ]),
           el('span', { class: 'toolbar__spacer' }),
@@ -389,7 +389,7 @@ export class ReplaysTab {
           gradeBadge(replay.grade, true),
           el('div', {}, [
             el('b', { text: playerLabel(info) }),
-            ...itemBadges(info),
+            ...replayBadges(info),
             failedTag(replay),
           ]),
         ]),

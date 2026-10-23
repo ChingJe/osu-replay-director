@@ -11,7 +11,7 @@ import type { DropdownItem } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { failedTag, formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
 import { formatReplayDate, playerLabel } from './replay-model.ts';
-import { itemBadges } from './source-badges.ts';
+import { replayBadges } from './source-badges.ts';
 
 export interface ReplayActions {
   /** The items of a replay's "…" menu. */
@@ -88,7 +88,7 @@ export function replayRows(
         withPp ? el('span', { class: 'r', text: formatPp(replay.pp) }) : null,
         el('span', { class: 'date', text: formatReplayDate(info.timestamp) }),
         el('span', { class: 'replay-row__end' }, [
-          ...itemBadges(info),
+          ...replayBadges(info),
           play,
           replayMenuButton(replay, actions),
         ]),

@@ -102,6 +102,28 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     screen: 'library',
   },
   {
+    id: 'osu-api',
+    title: 'The osu! API',
+    body: [
+      'The online leaderboard of a beatmap comes from the osu! website. It needs the osu! API, which you connect once with your own OAuth application.',
+      'On the osu! website, open your account settings, and under OAuth create a new application (any name; the Application Callback URL can stay empty). Then, in the app’s settings under osu! API, paste the application’s client id and client secret, and test the connection.',
+      'The secret is kept in the system’s keychain, never in a plain file. The app sends at most 30 requests a minute and keeps the answers for a while, so that the website is not asked twice. Without the API, everything else works as before.',
+    ],
+    keywords: ['api', 'oauth', 'client id', 'client secret', 'key', 'website', 'online', 'connect'],
+    screen: 'library',
+  },
+  {
+    id: 'online-leaderboard',
+    title: 'Online leaderboard',
+    body: [
+      'The detail panel’s “Online leaderboard” tab shows the top 50 scores of the selected difficulty on the osu! website. Only ranked, approved, qualified and loved beatmaps have one.',
+      'The button on each row downloads that score’s replay into the library, where it is labelled API; once it is there, the button plays it. Scores whose replay the website does not keep have the button turned off.',
+      'A leaderboard is asked for once while the library is open; Retry asks again after a failure. This needs the osu! API.',
+    ],
+    keywords: ['leaderboard', 'top scores', 'ranking', 'online', 'download', 'api'],
+    screen: 'library',
+  },
+  {
     id: 'search',
     title: 'Search and filters',
     body: [

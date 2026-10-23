@@ -35,6 +35,7 @@ import { Select } from '../ui/select.ts';
 import { showToast } from '../ui/toast.ts';
 import { DetailPanel } from './detail-panel.ts';
 import { ItemActions } from './item-actions.ts';
+import { LibraryOnline } from './library-online.ts';
 import { TopBar } from './top-bar.ts';
 import { listenFileDrops, listenLibraryKeys } from './library-input.ts';
 import { DifficultyLoader } from './difficulty-loader.ts';
@@ -172,9 +173,15 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     onError: reportError,
   });
   const replayActions = { replayMenu: (replay: IndexedReplay) => actions.replayMenu(replay) };
+  const online = new LibraryOnline({
+    replays: () => index.replays,
+    play: (difficulty, replay) => play(difficulty, replay),
+    onApiChange: () => detail.refreshOnline(),
+  });
   const detail = new DetailPanel({
     preview,
     loader,
+    leaderboard: online.leaderboard,
     ...replayActions,
     auto: () => prefs.auto,
     onSelect: (selection) => select(selection, { reveal: true }),
@@ -755,6 +762,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     setList.dispose();
     replaysTab.dispose();
     detail.dispose();
+    online.dispose();
     filterPanel.dispose();
     sortSelect.destroy();
     backdrop.dispose();

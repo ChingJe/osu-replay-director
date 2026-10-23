@@ -1,4 +1,7 @@
-/* The detail panel's tabs: the local replays of the difficulty, and Auto's mods and cursor. */
+/*
+ * The detail panel's tabs: the local replays of the difficulty, its online leaderboard, and
+ * Auto's mods and cursor.
+ */
 
 /* ---- Local replays ---- */
 
@@ -106,6 +109,38 @@
   .replay-row > .mods {
     display: none;
   }
+}
+
+/* ---- Online leaderboard (its rows are local replay rows) ---- */
+
+.leaderboard .api-note .spinner {
+  margin-bottom: var(--space-1);
+}
+
+.leaderboard__place {
+  flex: none;
+  min-width: 26px;
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard__country {
+  flex: none;
+  font-size: var(--text-sm);
+}
+
+.leaderboard__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.leaderboard__foot > span {
+  margin-right: auto;
 }
 
 /* ---- Auto tab ---- */

@@ -1,0 +1,466 @@
+// End-to-end check of the library's osu! API parts: the detail panel's online leaderboard, and
+// the API label of a downloaded replay. The `osuApi.*` channels are answered in the main process by made-up data
+// (the real ones need the user's API key); a download imports a synthetic replay through the
+// library as the real one does, and the replays it imported are listed with their score id.
+// Without the API, each part says it needs it and links to how to set it up. Every player
+// name, score id and beatmap here is fictional.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { osrFile } from '../test-support/osr.ts';
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import {
+  SYNTHETIC_REPLAY_RESULT,
+  syntheticBeatmapMd5,
+  syntheticReplayFrames,
+} from './synthetic-replay.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+/** Three difficulties: ranked on the made-up website, graveyarded there, and not there. */
+const DIFFICULTIES = {
+  ranked: syntheticOsuFile('click.wav', 'Auto Test'),
+  graveyard: syntheticOsuFile('click.wav', 'Graveyard Test'),
+  local: syntheticOsuFile('click.wav', 'Local Only'),
+};
+const MD5 = {
+  ranked: syntheticBeatmapMd5(DIFFICULTIES.ranked),
+  graveyard: syntheticBeatmapMd5(DIFFICULTIES.graveyard),
+  local: syntheticBeatmapMd5(DIFFICULTIES.local),
+  /** The beatmap of a replay the library does not have; the website has it. */
+  missing: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+};
+
+/** The made-up scores: id, player, whether the website keeps the replay. */
+const SCORES = [
+  { scoreId: 5001, username: 'Fake Player One', hasReplay: true, pp: 151.2 },
+  { scoreId: 5002, username: 'Fake Player Two', hasReplay: false, pp: 140.5 },
+  { scoreId: 5003, username: 'Fake Player Three', hasReplay: true, pp: 98.7 },
+] as const;
+/** A score on the missing beatmap. */
+const MISSING_SCORE = { scoreId: 5009, username: 'Fake Player Nine', hasReplay: true, pp: 75 };
+
+const STATUS = (state: string) => ({
+  state,
+  clientId: state === 'notConfigured' ? null : 12345,
+  requestsLastMinute: 0,
+  requestsPerMinute: 30,
+  keychain: 'Test keychain',
+  checkedAt: null,
+});
+
+function websiteBeatmap(md5: string, version: string, status: string, beatmapId: number) {
+  return {
+    beatmapId,
+    beatmapsetId: 9000 + beatmapId,
+    md5,
+    version,
+    title: 'Synthetic Song',
+    artist: 'Synthetic Artist',
+    creator: 'Test Mapper',
+    status,
+    maxCombo: 7,
+    playCount: 100,
+    passCount: 40,
+    favouriteCount: 3,
+    rankedDate: null,
+  };
+}
+
+const BEATMAPS = {
+  [MD5.ranked]: websiteBeatmap(MD5.ranked, 'Auto Test', 'ranked', 101),
+  [MD5.graveyard]: websiteBeatmap(MD5.graveyard, 'Graveyard Test', 'graveyard', 102),
+  [MD5.missing]: {
+    ...websiteBeatmap(MD5.missing, 'Fake Insane', 'loved', 103),
+    title: 'Another Made-up Song',
+    artist: 'Made-up Band',
+    creator: 'Made-up Mapper',
+  },
+};
+
+function websiteScore(
+  score: { scoreId: number; username: string; hasReplay: boolean; pp: number },
+  index: number,
+  beatmapId: number,
+) {
+  return {
+    scoreId: score.scoreId,
+    legacyScoreId: null,
+    user: { userId: 700 + index, username: score.username, countryCode: 'NZ' },
+    beatmapId,
+    mods: index === 1 ? [{ acronym: 'HD' }] : [],
+    statistics: {
+      great: 4,
+      ok: 1,
+      meh: 0,
+      miss: index,
+      largeTickHit: 0,
+      largeTickMiss: 0,
+      smallTickHit: 0,
+      smallTickMiss: 0,
+      sliderTailHit: 1,
+    },
+    maxCombo: 7 - index,
+    accuracy: 0.9333 - index * 0.05,
+    rank: index === 0 ? 'A' : 'B',
+    pp: score.pp,
+    totalScore: 900_000 - index * 10_000,
+    legacyTotalScore: null,
+    endedAt: Date.UTC(2026, 3, 10 + index),
+    passed: true,
+    hasReplay: score.hasReplay,
+  };
+}
+
+/** What the fake answers with, and what it saw; kept in the main process. */
+interface Fake {
+  state: string;
+  /** How `osuApi.leaderboard` answers: at once, after `release()`, or with an error. */
+  leaderboard: 'ok' | 'held' | 'rateLimited' | 'failed';
+  release: (() => void) | null;
+  /** Replays the fake imported (not those answered as already in the library). */
+  imports: number;
+  /** URLs given to the system's browser. */
+  opened: string[];
+}
+
+/**
+ * Answers the `osuApi.*` channels in the main process with made-up data. A download imports the
+ * score's synthetic replay file through `library.import`, and `library.listReplays` marks the
+ * replays imported so with their score id, as the real download does.
+ */
+async function fakeOsuApi(files: Record<number, string>): Promise<void> {
+  const board = SCORES.map((score, index) => websiteScore(score, index, 101));
+  const previews: Record<string, { score: ReturnType<typeof websiteScore>; md5: string }> = {
+    ...Object.fromEntries(board.map((score) => [score.scoreId, { score, md5: MD5.ranked }])),
+    [MISSING_SCORE.scoreId]: { score: websiteScore(MISSING_SCORE, 0, 103), md5: MD5.missing },
+  };
+  await launched.app.evaluate(
+    ({ ipcMain, shell }, data) => {
+      type Handler = (event: unknown, ...args: unknown[]) => Promise<unknown> | unknown;
+      type Result = { ok: true; value: unknown } | { ok: false; error: unknown };
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
+        ._invokeHandlers;
+      const original = handlers.get('ord:invoke')!;
+      const fake = {
+        state: 'notConfigured',
+        leaderboard: 'ok',
+        release: null as (() => void) | null,
+        imports: 0,
+        opened: [] as string[],
+      };
+      (globalThis as unknown as { ordFakeOsuApi: typeof fake }).ordFakeOsuApi = fake;
+      shell.openExternal = async (url: string) => {
+        fake.opened.push(url);
+      };
+      /** Score id of each replay file name the fake imported. */
+      const imported = new Map<string, number>();
+      /** Replay id of each score downloaded. */
+      const byScore = new Map<number, string>();
+      const failure = (code: string, message: string): Result => ({
+        ok: false,
+        error: { code, message },
+      });
+      const ask = (event: unknown, channel: string, request: unknown) =>
+        original(event, channel, request) as Promise<Result>;
+      const answer = async (
+        event: unknown,
+        channel: string,
+        request: Record<string, unknown>,
+      ): Promise<Result | undefined> => {
+        switch (channel) {
+          case 'osuApi.status':
+            return {
+              ok: true,
+              value: { ...data.status, state: fake.state, clientId: data.status.clientId },
+            };
+          case 'osuApi.beatmap':
+            return { ok: true, value: data.beatmaps[request.md5 as string] ?? null };
+          case 'osuApi.leaderboard':
+            if (fake.leaderboard === 'rateLimited')
+              return failure('API_RATE_LIMITED', 'Too many requests.');
+            if (fake.leaderboard === 'failed')
+              return failure('API_UNREACHABLE', 'The website cannot be reached.');
+            if (fake.leaderboard === 'held')
+              await new Promise<void>((resolve) => {
+                fake.release = resolve;
+              });
+            return {
+              ok: true,
+              value: { beatmapId: request.beatmapId, mods: [], scores: data.board, fetchedAt: 0 },
+            };
+          case 'osuApi.scoreLink': {
+            const id = /([0-9]+)\/?$/.exec(String(request.link))?.[1] ?? '';
+            const preview = data.previews[id];
+            if (preview === undefined) return failure('NOT_FOUND', 'No such score.');
+            const sets = await ask(event, 'library.listBeatmapSets', {});
+            const set =
+              sets.ok &&
+              (sets.value as { id: string; difficulties: { md5: string }[] }[]).find((entry) =>
+                entry.difficulties.some((difficulty) => difficulty.md5 === preview.md5),
+              );
+            return {
+              ok: true,
+              value: {
+                link: { kind: 'score', id: Number(id) },
+                score: preview.score,
+                beatmap: data.beatmaps[preview.md5],
+                libraryBeatmap: set ? { setId: set.id, md5: preview.md5 } : null,
+              },
+            };
+          }
+          case 'osuApi.downloadReplay': {
+            const scoreId = (request.score as { id: number }).id;
+            const known = byScore.get(scoreId);
+            if (known !== undefined) {
+              return {
+                ok: true,
+                value: { path: '', ok: true, type: 'replay', id: known, change: 'unchanged' },
+              };
+            }
+            const file = data.files[scoreId];
+            if (file === undefined) return failure('REPLAY_UNAVAILABLE', 'No replay.');
+            imported.set(file.split(/[\\/]/).pop()!, scoreId);
+            const result = await ask(event, 'library.import', { paths: [file] });
+            if (!result.ok) return result;
+            const first = (result.value as { ok: boolean; id: string }[])[0]!;
+            if (first.ok) {
+              byScore.set(scoreId, first.id);
+              fake.imports += 1;
+            }
+            return { ok: true, value: first };
+          }
+          case 'library.listReplays': {
+            const listed = await ask(event, channel, request);
+            if (!listed.ok) return listed;
+            return {
+              ok: true,
+              value: (listed.value as { fileName: string }[]).map((replay) => {
+                const scoreId = imported.get(replay.fileName);
+                return scoreId === undefined ? replay : { ...replay, apiScoreId: scoreId };
+              }),
+            };
+          }
+          default:
+            return undefined;
+        }
+      };
+      handlers.set('ord:invoke', async (event, channel, request) => {
+        const value = await answer(
+          event,
+          String(channel),
+          (request ?? {}) as Record<string, unknown>,
+        );
+        return value ?? original(event, channel, request);
+      });
+    },
+    { status: STATUS('notConfigured'), beatmaps: BEATMAPS, board, previews, files },
+  );
+}
+
+/** Changes the fake, then announces the API's state as the main process does. */
+async function setFake(patch: Partial<Omit<Fake, 'release' | 'imports' | 'opened'>>) {
+  await launched.app.evaluate(
+    ({ BrowserWindow }, { patch, status }) => {
+      const fake = (globalThis as unknown as { ordFakeOsuApi: Fake }).ordFakeOsuApi;
+      Object.assign(fake, patch);
+      if (patch.state !== undefined) {
+        BrowserWindow.getAllWindows()[0]!.webContents.mainFrame.send(
+          'ord:event',
+          'osuApi.changed',
+          { ...status, state: patch.state },
+        );
+      }
+    },
+    { patch, status: STATUS(patch.state ?? 'notConfigured') },
+  );
+}
+
+async function readFake(): Promise<Pick<Fake, 'imports' | 'opened'>> {
+  return launched.app.evaluate(() => {
+    const { imports, opened } = (globalThis as unknown as { ordFakeOsuApi: Fake }).ordFakeOsuApi;
+    return { imports, opened };
+  });
+}
+
+async function shot(name: string): Promise<void> {
+  await mkdir(screenshotDir, { recursive: true });
+  await page.screenshot({ path: path.join(screenshotDir, name) });
+}
+
+async function selectDifficulty(md5: string): Promise<void> {
+  await page.click(`#detail .difficulty-row[data-md5="${md5}"]`);
+  await page.waitForSelector(`#detail .difficulty-row[data-md5="${md5}"][aria-selected="true"]`);
+}
+
+async function openOnlineTab(): Promise<void> {
+  await page.click('[data-subtab="online"]');
+  await page.waitForSelector('#online-leaderboard');
+}
+
+/** Goes back from a playback to the library. */
+async function leavePlayback(): Promise<void> {
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await page.keyboard.press('Escape');
+  // The list is there also when the replays tab hides it.
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]', { state: 'attached' });
+}
+
+/** A synthetic replay of the ranked difficulty by `playerName`. */
+function scoreReplay(playerName: string, timestamp: number): Uint8Array {
+  return osrFile({
+    beatmapMd5: MD5.ranked,
+    playerName,
+    counts: SYNTHETIC_REPLAY_RESULT.counts,
+    maxCombo: SYNTHETIC_REPLAY_RESULT.maxCombo,
+    score: 0,
+    timestamp,
+    frames: syntheticReplayFrames(DIFFICULTIES.ranked),
+    stableStartFrames: true,
+  });
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const downloads = path.join(launched.tempDir, 'downloads');
+  await mkdir(downloads, { recursive: true });
+  const files: Record<number, string> = {};
+  for (const [scoreId, playerName, timestamp] of [
+    [5001, 'Fake Player One', Date.UTC(2026, 3, 10)],
+    [5003, 'Fake Player Three', Date.UTC(2026, 3, 12)],
+    [5009, 'Fake Player Nine', Date.UTC(2026, 3, 13)],
+  ] as const) {
+    const file = path.join(downloads, `score-${scoreId}.osr`);
+    await writeFile(
+      file,
+      scoreId === 5009
+        ? osrFile({ beatmapMd5: MD5.missing, playerName, timestamp, counts: { n300: 1 } })
+        : scoreReplay(playerName, timestamp),
+    );
+    files[scoreId] = file;
+  }
+  await fakeOsuApi(files);
+  // Asked for the API's state again, now that the fake answers.
+  await page.reload();
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the osu! API in the library', () => {
+  it('turns the online parts into notes about the API until it is set up', async () => {
+    const picked = path.join(launched.tempDir, 'picked');
+    await mkdir(picked, { recursive: true });
+    const set = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
+    await writeFile(
+      set,
+      makeZip([
+        ...Object.values(DIFFICULTIES).map((text, index) => ({
+          name: `Synthetic Artist - Synthetic Song (Test Mapper) [${['Auto Test', 'Graveyard Test', 'Local Only'][index]}].osu`,
+          data: text,
+        })),
+        { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+      ]),
+    );
+    const missing = path.join(picked, 'Someone - Another Song [Insane].osr');
+    await writeFile(
+      missing,
+      osrFile({ beatmapMd5: MD5.missing, playerName: 'Someone', counts: { n300: 1 } }),
+    );
+    await answerImportDialog(launched.app, [set, missing]);
+    await page.click('[data-card="files"]');
+    await page.waitForSelector('#detail[data-state="ready"]');
+    await selectDifficulty(MD5.ranked);
+
+    await openOnlineTab();
+    expect(await page.getAttribute('#online-leaderboard', 'data-state')).toBe('api-missing');
+    expect(await page.textContent('#online-leaderboard')).toContain('Set up osu! API');
+    await shot('online-leaderboard-no-api.png');
+  });
+
+  it('shows the leaderboard once the API is set up, loading first', async () => {
+    await setFake({ state: 'connected', leaderboard: 'held' });
+    await page.waitForSelector('#online-leaderboard[data-state="loading"]');
+    await shot('online-leaderboard-loading.png');
+    await launched.app.evaluate(() =>
+      (globalThis as unknown as { ordFakeOsuApi: Fake }).ordFakeOsuApi.release?.(),
+    );
+    await page.waitForSelector('#online-leaderboard[data-state="ready"]');
+    const rows = await page.$$eval('#online-leaderboard [data-score]', (items) =>
+      items.map((item) => ({
+        score: item.getAttribute('data-score'),
+        text: item.textContent,
+        download: (item.querySelector('[data-action="download-score"]') as HTMLButtonElement)
+          .disabled,
+      })),
+    );
+    expect(rows.map((row) => row.score)).toEqual(['5001', '5002', '5003']);
+    expect(rows[0]?.text).toContain('#1');
+    expect(rows[0]?.text).toContain('Fake Player One');
+    expect(rows[0]?.text).toContain('151.2');
+    expect(rows[1]?.text).toContain('HD');
+    // The website keeps no replay of the second score.
+    expect(rows.map((row) => row.download)).toEqual([false, true, false]);
+    await shot('online-leaderboard.png');
+  });
+
+  it('says why a difficulty has no leaderboard', async () => {
+    await setFake({ leaderboard: 'ok' });
+    await selectDifficulty(MD5.graveyard);
+    await page.waitForSelector('#online-leaderboard[data-state="unranked"]');
+    expect(await page.textContent('#online-leaderboard')).toContain('graveyarded');
+    expect(
+      await page.getAttribute('#online-leaderboard [data-action="open-website"]', 'href'),
+    ).toBe('https://osu.ppy.sh/beatmapsets/9102#osu/102');
+    await selectDifficulty(MD5.local);
+    await page.waitForSelector('#online-leaderboard[data-state="notOnWebsite"]');
+    expect(await page.textContent('#online-leaderboard')).toContain('Not on the osu! website');
+    await shot('online-leaderboard-not-on-website.png');
+    await selectDifficulty(MD5.ranked);
+    await page.waitForSelector('#online-leaderboard[data-state="ready"]');
+  });
+
+  it('downloads a score’s replay from the leaderboard and plays it', async () => {
+    const row = page.locator('#online-leaderboard [data-score="5003"]');
+    await row.locator('[data-action="download-score"]').click();
+    await row.locator('[data-action="play-score"]').waitFor();
+    await page.waitForSelector('.toast:has-text("Downloaded the replay of Fake Player Three")');
+    expect((await readFake()).imports).toBe(1);
+    await row.locator('[data-action="play-score"]').click();
+    await leavePlayback();
+
+    // The replay is listed under the difficulty with the API label.
+    await page.waitForSelector('#detail [data-replay]');
+    const local = page.locator('#detail [data-replay]').first();
+    expect(await local.textContent()).toContain('Fake Player Three');
+    expect(await local.locator('.src--api').textContent()).toBe('API');
+    expect(await local.locator('.src--imported').count()).toBe(0);
+  });
+
+  it('tells a rate limit and a failure apart, and retries', async () => {
+    // The screen was set up again after the playback: the leaderboard is asked for again.
+    await setFake({ leaderboard: 'rateLimited' });
+    await openOnlineTab();
+    await page.waitForSelector('#online-leaderboard [data-state="rate-limited"]');
+    expect(await page.textContent('#online-leaderboard')).toContain('Too many requests');
+    await shot('online-leaderboard-rate-limited.png');
+    await setFake({ leaderboard: 'failed' });
+    await page.click('[data-action="leaderboard-retry"]');
+    await page.waitForSelector('#online-leaderboard [data-state="failed"]');
+    expect(await page.textContent('#online-leaderboard')).toContain('cannot be reached');
+    await setFake({ leaderboard: 'ok' });
+    await page.click('[data-action="leaderboard-retry"]');
+    await page.waitForSelector('#online-leaderboard[data-state="ready"]');
+    // The replay downloaded before plays at once.
+    expect(await page.locator('[data-score="5003"] [data-action="play-score"]').count()).toBe(1);
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});

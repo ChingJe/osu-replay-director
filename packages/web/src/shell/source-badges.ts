@@ -1,10 +1,11 @@
 /**
  * Source labels of library items: the source an item is listed under, with
  * a lock when it is read from an osu! folder (read-only), and fainter labels
- * for the other sources that hold the same item.
+ * for the other sources that hold the same item. A replay downloaded from the
+ * osu! website is labelled API in place of Imported.
  */
 
-import type { BeatmapSetInfo, LibrarySource } from '@ord/core';
+import type { BeatmapSetInfo, LibrarySource, ReplayInfo } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { SOURCE_LABELS, isReadOnlySource, itemSources } from './source-model.ts';
@@ -35,4 +36,18 @@ export function itemBadges(item: Pick<BeatmapSetInfo, 'id' | 'alsoIn'>): HTMLEle
   return itemSources(item)
     .map((source, index) => sourceBadge(source, index > 0))
     .filter((badge) => badge !== null);
+}
+
+/** The labels of a replay: as {@link itemBadges}, with API for one downloaded from the website. */
+export function replayBadges(
+  info: Pick<ReplayInfo, 'id' | 'alsoIn' | 'apiScoreId'>,
+): HTMLElement[] {
+  const badges = itemBadges(info);
+  if (info.apiScoreId === undefined || badges[0]?.dataset.source !== 'imported') return badges;
+  const api = el('span', {
+    class: 'src src--api',
+    text: 'API',
+    attrs: { 'data-source': 'api', 'data-tip': 'Downloaded from the osu! website' },
+  });
+  return [api, ...badges.slice(1)];
 }

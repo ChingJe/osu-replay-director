@@ -2,8 +2,8 @@
  * The beatmaps tab's detail panel: the selected set's header (its background, title, artist,
  * sources, the song preview and the set's menu), the selected difficulty's numbers, every
  * difficulty of the set (those the filter does not match faded, still selectable), the play
- * buttons, and three tabs: the difficulty's local replays, the online leaderboard (needs the
- * osu! API, which comes later) and Auto's mods and cursor.
+ * buttons, and three tabs: the difficulty's local replays, the online leaderboard (from the
+ * osu! API) and Auto's mods and cursor.
  */
 
 import type { AutoCursorStyle, Beatmap } from '@ord/core';
@@ -21,6 +21,7 @@ import { renderAutoTab } from './auto-tab.ts';
 import type { DifficultyLoader } from './difficulty-loader.ts';
 import { autoModsLabel, difficultyStats } from './difficulty-stats.ts';
 import type { DifficultyStats } from './difficulty-stats.ts';
+import type { LeaderboardTab } from './leaderboard-tab.ts';
 import {
   UNKNOWN,
   difficultyColour,
@@ -48,6 +49,7 @@ const CURSOR_STYLES: readonly { value: AutoCursorStyle; label: string }[] = [
 export interface DetailPanelOptions extends ReplayActions {
   readonly preview: PreviewPlayer;
   readonly loader: DifficultyLoader;
+  readonly leaderboard: LeaderboardTab;
   auto(): AutoSettings;
   onSelect(selection: Selection): void;
   /** Plays `difficulty` with Auto (null) or a replay. */
@@ -99,6 +101,11 @@ export class DetailPanel {
   /** Auto's settings changed elsewhere (they show on the Auto button and tab). */
   refreshAuto(): void {
     this.render(false);
+  }
+
+  /** The osu! API was set up or removed: the leaderboard tab shows what it offers now. */
+  refreshOnline(): void {
+    if (this.tab === 'online') this.render(false);
   }
 
   /** The preview started or stopped. */
@@ -400,15 +407,8 @@ export class DetailPanel {
 
   private tabBody(difficulty: IndexedDifficulty): (HTMLElement | null)[] {
     if (this.tab === 'online') {
-      return [
-        el('div', { class: 'api-note' }, [
-          el('b', { text: 'Online leaderboard' }),
-          el('span', {
-            text: 'The top scores of this beatmap come from the osu! API, which the app will use in a later version.',
-          }),
-          el('span', { class: 'badge', text: 'Coming later' }),
-        ]),
-      ];
+      this.options.leaderboard.show(difficulty);
+      return [this.options.leaderboard.element];
     }
     if (this.tab === 'auto') {
       this.cursorSelect = new Select<AutoCursorStyle>({
