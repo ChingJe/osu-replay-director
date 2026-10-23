@@ -32,8 +32,8 @@ import type { LibraryPrefs } from './library-prefs.ts';
 import { normalizeAutoMods } from './playback/auto-mods.ts';
 import { DEFAULT_SHORTCUT_PREFS, parseShortcutPrefs } from './shortcut-prefs.ts';
 import type { ShortcutPrefs } from './shortcut-prefs.ts';
-import { DEFAULT_APPEARANCE, parseAppearance } from './ui/themes.ts';
-import type { AppearanceSettings } from './ui/themes.ts';
+import { DEFAULT_APPEARANCE, parseAppearance } from './appearance-prefs.ts';
+import type { AppearanceSettings } from './appearance-prefs.ts';
 
 /** How Auto plays, as the user set it up: its cursor and its mods (with their speed). */
 export interface AutoSettings {

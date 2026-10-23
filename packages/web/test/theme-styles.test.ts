@@ -4,8 +4,9 @@
  * whatever the theme, and each theme's text keeps WCAG AA contrast on its surfaces.
  */
 import { describe, expect, it } from 'vitest';
-import { THEME_IDS, THEME_TOKENS } from '../src/ui/themes.ts';
-import type { ThemeId } from '../src/ui/themes.ts';
+import { THEME_TOKENS } from '../src/ui/themes.ts';
+import { THEME_IDS } from '../src/appearance-prefs.ts';
+import type { ThemeId } from '../src/appearance-prefs.ts';
 import { composite, contrast, parseColour } from './contrast.ts';
 import type { Rgba } from './contrast.ts';
 import tokensSource from '../src/ui/tokens.css?raw';

@@ -6,7 +6,7 @@ import { DEFAULT_EXPORT_PREFS, DEFAULT_PLAYBACK_PREFS } from '../src/export-pref
 import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs, withNaturalPart } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
-import { DEFAULT_APPEARANCE } from '../src/ui/themes.ts';
+import { DEFAULT_APPEARANCE } from '../src/appearance-prefs.ts';
 import { formatLength, pickSkin } from '../src/shell/library-model.ts';
 import { baseName, describeError, importSummary } from '../src/messages.ts';
 

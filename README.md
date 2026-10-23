@@ -123,7 +123,10 @@ components (`ui/`). The playback engine (`playback/`), the video export
 (`export/`) and the scenes (`scenes/`) also run in the hidden render window,
 without any interface, so they must not import the screens (`play/`,
 `shell/`, `settings/`), the interface components (`ui/`, `export-ui/`) or
-`help/`.
+`help/`. The lint checks only direct imports, so the shared modules at the top
+of `packages/web/src` that these folders use (the prefs, `ipc.ts`,
+`messages.ts` and the like) keep to the same rule at run time; type-only
+imports, which leave nothing in the build, are fine.
 In `biome.json`, an override's `noRestrictedImports` replaces the options of any
 earlier override that matches the same file instead of adding to them, so each
 of these folder rules repeats the list of packages `core` must not import.
