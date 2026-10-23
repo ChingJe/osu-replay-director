@@ -11,16 +11,16 @@
 import { parseScoreLink } from '@ord/core';
 import type { ImportResult, ScoreLinkPreview } from '@ord/core';
 import { el } from '../dom.ts';
-import { IpcCallError, call } from '../library/ipc.ts';
+import { IpcCallError, call } from '../ipc.ts';
 import type { IndexedReplay } from '../library/library-index.ts';
 import { openDialog } from '../ui/dialog.ts';
-import { helpButton } from '../ui/help.ts';
+import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import { apiSetupNote } from './api-access.ts';
 import type { ApiAccess } from './api-access.ts';
 import { statusText, websiteLink } from './leaderboard-tab.ts';
 import { formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
-import { describeError } from './messages.ts';
+import { describeError } from '../messages.ts';
 import { formatReplayDate } from './replay-model.ts';
 
 export interface ScoreLinkDialogOptions {

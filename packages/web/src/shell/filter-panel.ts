@@ -27,7 +27,7 @@ import type {
 } from '../library/filter.ts';
 import type { LibraryIndex } from '../library/library-index.ts';
 import { closeWhenLeft } from '../ui/dismiss.ts';
-import { helpButton } from '../ui/help.ts';
+import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import {

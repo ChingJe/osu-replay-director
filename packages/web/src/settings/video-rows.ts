@@ -30,7 +30,7 @@ import type {
 } from '@ord/core';
 import { el } from '../dom.ts';
 import type { ExportPrefs } from '../export-prefs.ts';
-import { call } from '../library/ipc.ts';
+import { call } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';

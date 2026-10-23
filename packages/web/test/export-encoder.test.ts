@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { findBox, readBoxes, readMp4Tracks } from '../../../test-support/mp4.ts';
 import type { Pcm } from '../src/export/audio/mix-plan.ts';
-import { IpcCallError } from '../src/library/ipc.ts';
+import { IpcCallError } from '../src/ipc.ts';
 import { createRawFrameEncoder } from '../src/export/encode/raw-frame-encoder.ts';
 import type { ExportSink } from '../src/export/encode/video-encoder.ts';
 import { createExportEncoder } from '../src/export/encode/video-encoder.ts';

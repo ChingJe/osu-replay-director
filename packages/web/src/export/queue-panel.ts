@@ -7,8 +7,8 @@
 
 import type { ExportQueueItem, ExportQueueState, IpcChannel, IpcRequest } from '@ord/core';
 import { el } from '../dom.ts';
-import { call, onEvent } from '../library/ipc.ts';
-import { describeError } from '../shell/messages.ts';
+import { call, onEvent } from '../ipc.ts';
+import { describeError } from '../messages.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';

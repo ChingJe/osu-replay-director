@@ -17,7 +17,7 @@ import {
   websiteUrl,
 } from '../src/shell/leaderboard-tab.ts';
 import type { LeaderboardState } from '../src/shell/leaderboard-tab.ts';
-import { IpcCallError } from '../src/library/ipc.ts';
+import { IpcCallError } from '../src/ipc.ts';
 import { PendingReveal, REVEAL_WAIT_MS } from '../src/shell/library-online.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';

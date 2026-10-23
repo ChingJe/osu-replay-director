@@ -14,15 +14,15 @@
 
 import type { ImportResult, OsuBeatmap, OsuLeaderboard, OsuRankStatus, OsuScore } from '@ord/core';
 import { el } from '../dom.ts';
-import { IpcCallError, call } from '../library/ipc.ts';
+import { IpcCallError, call } from '../ipc.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
-import { helpButton } from '../ui/help.ts';
+import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { apiSetupNote } from './api-access.ts';
 import type { ApiAccess } from './api-access.ts';
 import { formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
-import { describeError } from './messages.ts';
+import { describeError } from '../messages.ts';
 import { formatReplayDate } from './replay-model.ts';
 
 /** How many scores the tab shows. */

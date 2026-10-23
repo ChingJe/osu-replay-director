@@ -6,8 +6,8 @@
  */
 
 import { el } from '../dom.ts';
-import { IpcCallError, call } from '../library/ipc.ts';
-import { describeError } from '../shell/messages.ts';
+import { IpcCallError, call } from '../ipc.ts';
+import { describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, DifficultyInfo, IpcEvents, OrdBridge, SkinInfo } from '@ord/core';
-import { IpcCallError, onLibraryChanged } from '../src/library/ipc.ts';
+import { IpcCallError, onLibraryChanged } from '../src/ipc.ts';
 import { NATURAL_PRESETS, NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import { DEFAULT_EXPORT_PREFS, DEFAULT_PLAYBACK_PREFS } from '../src/export-prefs.ts';
 import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs, withNaturalPart } from '../src/prefs.ts';
@@ -8,7 +8,7 @@ import type { Prefs } from '../src/prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_APPEARANCE } from '../src/ui/themes.ts';
 import { formatLength, pickSkin } from '../src/shell/library-model.ts';
-import { baseName, describeError, importSummary } from '../src/shell/messages.ts';
+import { baseName, describeError, importSummary } from '../src/messages.ts';
 
 function _difficulty(overrides: Partial<DifficultyInfo>): DifficultyInfo {
   return {

@@ -4,7 +4,7 @@ import { BeatmapParseError, DEFAULT_SKIN_ID, parseBeatmap, processBeatmap } from
 import type { AppliedMod, Beatmap, BeatmapSetManifest, ProcessedBeatmap } from '@ord/core';
 import { fetchText } from '../fetch.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
-import { call } from '../library/ipc.ts';
+import { call } from '../ipc.ts';
 import { loadSkin } from '../skin/index.ts';
 import type { SkinResolver } from '../skin/types.ts';
 

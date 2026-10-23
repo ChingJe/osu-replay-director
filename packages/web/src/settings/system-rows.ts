@@ -13,9 +13,9 @@ import type {
   StorageUsage,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import { IpcCallError, call } from '../library/ipc.ts';
+import { IpcCallError, call } from '../ipc.ts';
 import { openMoveDialog } from '../shell/library-dialogs.ts';
-import { MOVE_PROBLEM_TEXTS, describeError, formatBytes } from '../shell/messages.ts';
+import { MOVE_PROBLEM_TEXTS, describeError, formatBytes } from '../messages.ts';
 import { statusText } from '../shell/source-model.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';

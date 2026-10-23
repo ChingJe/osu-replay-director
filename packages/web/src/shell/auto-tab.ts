@@ -8,7 +8,7 @@
 import type { Beatmap } from '@ord/core';
 import { el } from '../dom.ts';
 import type { IndexedDifficulty } from '../library/library-index.ts';
-import { AUTO_MOD_ACRONYMS } from '../play/auto-mods.ts';
+import { AUTO_MOD_ACRONYMS } from '../playback/auto-mods.ts';
 import type { AutoSettings } from '../prefs.ts';
 import { autoSpeed, moddedSettings, toggleAutoMod, withAutoSpeed } from './difficulty-stats.ts';
 import { UNKNOWN } from './library-parts.ts';

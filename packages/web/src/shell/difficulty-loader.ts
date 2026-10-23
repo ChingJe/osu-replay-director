@@ -7,7 +7,7 @@
 import { parseBeatmap } from '@ord/core';
 import type { Beatmap, BeatmapSetManifest } from '@ord/core';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
-import { call } from '../library/ipc.ts';
+import { call } from '../ipc.ts';
 import { LruCache } from './thumbnails.ts';
 
 export class DifficultyLoader {

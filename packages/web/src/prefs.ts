@@ -29,7 +29,7 @@ import {
 import type { ExportPrefs, PlaybackPrefs } from './export-prefs.ts';
 import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from './library-prefs.ts';
 import type { LibraryPrefs } from './library-prefs.ts';
-import { normalizeAutoMods } from './play/auto-mods.ts';
+import { normalizeAutoMods } from './playback/auto-mods.ts';
 import { DEFAULT_SHORTCUT_PREFS, parseShortcutPrefs } from './shortcut-prefs.ts';
 import type { ShortcutPrefs } from './shortcut-prefs.ts';
 import { DEFAULT_APPEARANCE, parseAppearance } from './ui/themes.ts';

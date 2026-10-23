@@ -7,7 +7,7 @@
 
 import type { OsuApiState, OsuApiStatus } from '@ord/core';
 import { el } from '../dom.ts';
-import { call, onEvent } from '../library/ipc.ts';
+import { call, onEvent } from '../ipc.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
 

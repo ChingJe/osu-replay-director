@@ -4,30 +4,9 @@
  * `mountPlayback`), so that the change shows at once.
  */
 
-import { parseLibraryId } from '@ord/core';
-import type { SkinInfo } from '@ord/core';
-import { call } from '../library/ipc.ts';
+import { call } from '../ipc.ts';
 import { Select } from '../ui/select.ts';
-import type { SelectOption } from '../ui/select.ts';
-
-/** A skin as the menu names it: built-in and osu!'s own skins say so. */
-export function skinOptionLabel(skin: SkinInfo): string {
-  if (skin.builtin) return `${skin.name} (built-in)`;
-  const source = parseLibraryId(skin.id)?.source;
-  return skin.readOnly && source !== undefined ? `${skin.name} (osu! ${source})` : skin.name;
-}
-
-/**
- * The menu's options: every skin, by its label. A selected skin missing from the list (it was
- * removed meanwhile) stays, so that the menu still names what plays.
- */
-export function skinOptions(skins: readonly SkinInfo[], selected: string): SelectOption<string>[] {
-  const options = skins.map((skin) => ({ value: skin.id, label: skinOptionLabel(skin) }));
-  if (!skins.some((skin) => skin.id === selected)) {
-    options.unshift({ value: selected, label: parseLibraryId(selected)?.id ?? selected });
-  }
-  return options;
-}
+import { skinOptions } from '../skin/skin-options.ts';
 
 export interface SkinMenuConfig {
   /** The skin playing. */

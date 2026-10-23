@@ -11,7 +11,7 @@
 import type { ExportJob, VideoSettings } from '@ord/core';
 import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE, frameTimestampUs } from '@ord/core';
 import { Muxer, StreamTarget } from 'mp4-muxer';
-import { IpcCallError } from '../../library/ipc.ts';
+import { IpcCallError } from '../../ipc.ts';
 import type { Pcm } from '../audio/mix-plan.ts';
 import { audioEncoderConfig, videoEncoderConfig } from './codecs.ts';
 import type { ExportEncoder, ExportSink } from './video-encoder.ts';

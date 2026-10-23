@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clockRate } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import { replayNotices, replayRules } from '../src/playback/replay-source.ts';
-import { importSummary } from '../src/shell/messages.ts';
+import { importSummary } from '../src/messages.ts';
 import { formatAccuracy } from '../src/shell/library-parts.ts';
 import {
   formatReplayDate,

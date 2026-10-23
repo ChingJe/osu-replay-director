@@ -9,11 +9,11 @@
 
 import type { OsuBeatmap } from '@ord/core';
 import { el } from '../dom.ts';
-import { call } from '../library/ipc.ts';
+import { call } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
 import type { ApiAccess } from './api-access.ts';
 import { statusText, websiteLink } from './leaderboard-tab.ts';
-import { describeError } from './messages.ts';
+import { describeError } from '../messages.ts';
 
 type LookupState =
   | { kind: 'loading' }

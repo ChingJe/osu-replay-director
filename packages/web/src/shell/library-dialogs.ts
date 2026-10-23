@@ -6,11 +6,11 @@
 
 import type { LibraryLocation, MoveCheck } from '@ord/core';
 import { el } from '../dom.ts';
-import { IpcCallError, call, onEvent } from '../library/ipc.ts';
+import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { MOVE_PROBLEM_TEXTS, describeError, formatBytes, moveProgressText } from './messages.ts';
+import { MOVE_PROBLEM_TEXTS, describeError, formatBytes, moveProgressText } from '../messages.ts';
 import { goesInside } from './move-target.ts';
 
 function button(

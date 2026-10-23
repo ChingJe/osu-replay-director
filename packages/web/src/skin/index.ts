@@ -24,7 +24,7 @@
 
 import { fileIndexKey } from '@ord/core';
 import type { SkinManifest } from '@ord/core';
-import { call } from '../library/ipc.ts';
+import { call } from '../ipc.ts';
 import { lookupFile, skinFileUrl } from '../library/files.ts';
 import type { SkinImage, SkinResolver } from './types.ts';
 

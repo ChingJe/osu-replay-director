@@ -10,7 +10,7 @@ import { openManual } from '../help/manual.ts';
 import { shortcutLabel } from '../help/shortcuts.ts';
 import type { LibraryTab } from '../library/filter.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
-import { helpButton } from '../ui/help.ts';
+import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 
 export interface TopBarOptions {

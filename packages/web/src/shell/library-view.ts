@@ -23,14 +23,14 @@ import { beatmapSetFileUrl } from '../library/files.ts';
 import { activeConditions } from '../library/filter.ts';
 import { BEATMAP_SORT_KEYS, queryBeatmaps, queryReplays } from '../library/query.ts';
 import type { BeatmapResults, BeatmapSortKey, ReplayResults } from '../library/query.ts';
-import { call, onEvent, onLibraryChanged } from '../library/ipc.ts';
+import { call, onEvent, onLibraryChanged } from '../ipc.ts';
 import { buildIndex } from '../library/library-index.ts';
 import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
 import { currentBackdrop } from '../ui/appearance.ts';
 import { createBackdrop } from '../ui/backdrop.ts';
-import { helpButton } from '../ui/help.ts';
+import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import { showToast } from '../ui/toast.ts';
@@ -61,7 +61,7 @@ import {
   withoutFilters,
 } from './library-state.ts';
 import type { ScreenState, Selection } from './library-state.ts';
-import { describeError, importSummary, performanceText } from './messages.ts';
+import { describeError, importSummary, performanceText } from '../messages.ts';
 import { onboarding } from './onboarding.ts';
 import { PreviewPlayer } from './preview-audio.ts';
 import { ReplaysTab } from './replays-tab.ts';

@@ -7,11 +7,11 @@
 
 import type { LibraryItemKey } from '@ord/core';
 import type { IndexedReplay, IndexedSet } from '../library/library-index.ts';
-import { IpcCallError, call } from '../library/ipc.ts';
+import { IpcCallError, call } from '../ipc.ts';
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { showToast } from '../ui/toast.ts';
 import { confirmDelete } from './library-dialogs.ts';
-import { describeError } from './messages.ts';
+import { describeError } from '../messages.ts';
 
 /** Only imported items can be deleted. */
 export function isDeletable(id: string): boolean {

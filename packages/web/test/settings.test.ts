@@ -19,7 +19,7 @@ import {
 } from '../src/settings/setting-rows.ts';
 import { lastingMoveProblem } from '../src/settings/system-rows.ts';
 import { renderEstimate } from '../src/settings/video-estimate.ts';
-import { IpcCallError } from '../src/library/ipc.ts';
+import { IpcCallError } from '../src/ipc.ts';
 
 const search = (query: string) =>
   SETTING_ROWS.filter((row) => rowMatches(row, queryWords(query))).map((row) => row.id);

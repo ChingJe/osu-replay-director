@@ -6,8 +6,8 @@
 
 import { approachPreempt, bpmOfBeatLength, clockRate, mainBpm, processBeatmap } from '@ord/core';
 import type { AppliedMod, Beatmap } from '@ord/core';
-import { AUTO_MOD_CONFLICTS, AUTO_SPEED_RANGES, normalizeAutoMods } from '../play/auto-mods.ts';
-import type { AutoModAcronym } from '../play/auto-mods.ts';
+import { AUTO_MOD_CONFLICTS, AUTO_SPEED_RANGES, normalizeAutoMods } from '../playback/auto-mods.ts';
+import type { AutoModAcronym } from '../playback/auto-mods.ts';
 
 export interface DifficultyStats {
   readonly circles: number;

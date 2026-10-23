@@ -8,7 +8,7 @@ import { AUTO_CURSOR_STYLES } from '@ord/core';
 import type { AutoCursorStyle } from '@ord/core';
 import type { VolumeChannel } from '../audio/volume.ts';
 import { el } from '../dom.ts';
-import { skinOptions } from '../play/skin-menu.ts';
+import { skinOptions } from '../skin/skin-options.ts';
 import {
   currentBackdrop,
   withBackdrop,

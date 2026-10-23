@@ -9,10 +9,10 @@
  */
 
 import { el } from '../dom.ts';
-import { openManual } from '../help/manual.ts';
-import { popoverContent } from '../help/topics.ts';
-import type { PopoverContent } from '../help/topics.ts';
-import { icon } from './icons.ts';
+import { openManual } from './manual.ts';
+import { popoverContent } from './topics.ts';
+import type { PopoverContent } from './topics.ts';
+import { icon } from '../ui/icons.ts';
 
 let openPopover: { popover: HTMLElement; button: HTMLButtonElement; close: () => void } | null =
   null;

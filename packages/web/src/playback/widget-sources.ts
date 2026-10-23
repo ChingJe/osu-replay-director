@@ -27,7 +27,7 @@ import type {
   RulesClient,
   WidgetSources,
 } from '@ord/core';
-import { call } from '../library/ipc.ts';
+import { call } from '../ipc.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
 import { failTime } from './timeline-markers.ts';

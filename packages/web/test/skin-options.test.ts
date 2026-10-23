@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SkinInfo } from '@ord/core';
-import { skinOptionLabel, skinOptions } from '../src/play/skin-menu.ts';
+import { skinOptionLabel, skinOptions } from '../src/skin/skin-options.ts';
 
 const skin = (id: string, name: string, extra: Partial<SkinInfo> = {}): SkinInfo => ({
   id,

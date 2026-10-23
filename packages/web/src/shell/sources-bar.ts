@@ -9,8 +9,8 @@
 
 import type { IpcEvents, LocalSource, LocalSourceProblem, LocalSourceStatus } from '@ord/core';
 import { el } from '../dom.ts';
-import { call, onEvent } from '../library/ipc.ts';
-import { helpButton } from '../ui/help.ts';
+import { call, onEvent } from '../ipc.ts';
+import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { newProblemNotices, scanFraction, scanSummary, scanText } from './source-model.ts';

@@ -9,8 +9,8 @@ import type {
   MoveProgress,
   PerformanceProgress,
 } from '@ord/core';
-import { IpcCallError } from '../library/ipc.ts';
-import type { ToastKind } from '../ui/toast.ts';
+import { IpcCallError } from './ipc.ts';
+import type { ToastKind } from './ui/toast.ts';
 
 const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   UNSUPPORTED_TYPE: 'Only .osz, .osk and .osr files can be imported.',
