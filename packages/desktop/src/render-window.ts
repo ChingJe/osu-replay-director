@@ -55,33 +55,62 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
   return window;
 }
 
-/** How long `pageReplayJob` waits for the page's export mode to start, ms. */
-const PAGE_START_TIMEOUT_MS = 10_000;
+/** How long `pageReplayJob` waits for the page to load, start its export mode and answer, ms. */
+const PAGE_ANSWER_TIMEOUT_MS = 30_000;
 
 /**
  * Asks the render window's page for the job of a library replay with the user's settings
  * (`window.ordExportPage.replayJob` of the page's export mode): the settings are the page's.
- * The answer is unchecked (the caller checks it with `checkExportJob`).
+ * The answer is unchecked (the caller checks it with `checkExportJob`). Rejects when the page
+ * does not answer in time, fails to load, or its process goes away meanwhile.
  */
 export async function pageReplayJob(
   window: BrowserWindow,
   request: { replayId: string; beatmap: ExportBeatmap },
 ): Promise<unknown> {
   const contents = window.webContents;
-  if (contents.isLoading()) {
-    await new Promise<void>((resolve, reject) => {
-      contents.once('did-finish-load', () => resolve());
-      contents.once('did-fail-load', () => reject(new Error('The render window did not load.')));
+  const cleanups: (() => void)[] = [];
+  /** Rejects when `event` of the window's contents comes. */
+  const failOn = (event: 'render-process-gone' | 'did-fail-load' | 'destroyed', message: string) =>
+    new Promise<never>((_resolve, reject) => {
+      const listener = () => reject(new Error(message));
+      contents.once(event as 'destroyed', listener);
+      cleanups.push(() => contents.removeListener(event as 'destroyed', listener));
     });
-  }
-  // The page sets the function as its export mode starts. JSON is a valid script literal.
-  const script = `(async () => {
-    const until = Date.now() + ${PAGE_START_TIMEOUT_MS};
-    while (!window.ordExportPage && Date.now() < until) {
-      await new Promise((resolve) => setTimeout(resolve, 25));
+  const answer = async (): Promise<unknown> => {
+    if (contents.isLoading()) {
+      await new Promise<void>((resolve) => {
+        contents.once('did-finish-load', resolve);
+        cleanups.push(() => contents.removeListener('did-finish-load', resolve));
+      });
     }
-    if (!window.ordExportPage) throw new Error('The export page did not start.');
-    return window.ordExportPage.replayJob(${JSON.stringify(request)});
-  })()`;
-  return contents.executeJavaScript(script);
+    // The page sets the function as its export mode starts. JSON is a valid script literal.
+    const script = `(async () => {
+      while (!window.ordExportPage) await new Promise((resolve) => setTimeout(resolve, 25));
+      return window.ordExportPage.replayJob(${JSON.stringify(request)});
+    })()`;
+    return contents.executeJavaScript(script);
+  };
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('The render window did not answer in time.')),
+      PAGE_ANSWER_TIMEOUT_MS,
+    );
+  });
+  const answering = answer();
+  // It may still fail once something else has ended the wait.
+  answering.catch(() => {});
+  try {
+    return await Promise.race([
+      answering,
+      timeout,
+      failOn('render-process-gone', 'The render window stopped.'),
+      failOn('destroyed', 'The render window was closed.'),
+      failOn('did-fail-load', 'The render window did not load.'),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    for (const cleanup of cleanups) cleanup();
+  }
 }
