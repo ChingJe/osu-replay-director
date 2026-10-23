@@ -43,6 +43,21 @@ describe('checkExportJob', () => {
     expect(checkExportJob(job)).toBeNull();
   });
 
+  it('accepts the beatmap overrides, and a job made before them', () => {
+    expect(
+      checkExportJob(
+        edited((job) =>
+          Object.assign(job.look, { ignoreBeatmapHitsounds: true, ignoreBeatmapColours: false }),
+        ),
+      ),
+    ).toBeNull();
+    const job = edited((job) => {
+      Reflect.deleteProperty(job.look, 'ignoreBeatmapHitsounds');
+      Reflect.deleteProperty(job.look, 'ignoreBeatmapColours');
+    });
+    expect(checkExportJob(job)).toBeNull();
+  });
+
   it('names the first field that is wrong', () => {
     const cases: [string, unknown][] = [
       ['job must be an object', null],
@@ -76,6 +91,14 @@ describe('checkExportJob', () => {
       [
         'look.skipIntro must be true or false',
         edited((job) => Object.assign(job.look, { skipIntro: null })),
+      ],
+      [
+        'look.ignoreBeatmapHitsounds must be true or false',
+        edited((job) => Object.assign(job.look, { ignoreBeatmapHitsounds: 1 })),
+      ],
+      [
+        'look.ignoreBeatmapColours must be true or false',
+        edited((job) => Object.assign(job.look, { ignoreBeatmapColours: 'no' })),
       ],
       [
         'look.scenes.accent must be a colour',

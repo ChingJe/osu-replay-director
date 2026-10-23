@@ -182,7 +182,7 @@ function look(value: unknown, path: string): void {
     value,
     path,
     ['skinId', 'backgroundDim', 'cursorSize', 'hideHit300', 'elements', 'scenes'],
-    ['automaticCursorSize', 'skipIntro'],
+    ['automaticCursorSize', 'skipIntro', 'ignoreBeatmapHitsounds', 'ignoreBeatmapColours'],
   );
   libraryId(fields.skinId, `${path}.skinId`);
   number(fields.backgroundDim, `${path}.backgroundDim`, 0, 1);
@@ -192,6 +192,9 @@ function look(value: unknown, path: string): void {
   }
   boolean(fields.hideHit300, `${path}.hideHit300`);
   if (Object.hasOwn(fields, 'skipIntro')) boolean(fields.skipIntro, `${path}.skipIntro`);
+  for (const key of ['ignoreBeatmapHitsounds', 'ignoreBeatmapColours'] as const) {
+    if (Object.hasOwn(fields, key)) boolean(fields[key], `${path}.${key}`);
+  }
   const elements = fields.elements;
   if (!isPlainObject(elements) || Reflect.ownKeys(elements).length > MAX_ELEMENTS) {
     fail(`${path}.elements`, `an object of at most ${MAX_ELEMENTS} elements`);

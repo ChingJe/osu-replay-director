@@ -36,6 +36,8 @@ describe('buildExportJob', () => {
         automaticCursorSize: true,
         audioOffsetMs: 30,
         skipIntro: false,
+        ignoreBeatmapHitsounds: true,
+        ignoreBeatmapColours: false,
       },
       export: {
         ...DEFAULT_PREFS.export,
@@ -61,6 +63,8 @@ describe('buildExportJob', () => {
       automaticCursorSize: true,
       hideHit300: false,
       skipIntro: false,
+      ignoreBeatmapHitsounds: true,
+      ignoreBeatmapColours: false,
       elements,
       scenes: { accent: '#ff0000', align: 'left' },
     });

@@ -1,7 +1,7 @@
 /**
  * The export job of what the player shows: the playback's source (the replay, or Auto with its
- * mods and cursor), the player's look (skin, background dim, cursor size, hidden 300s, the
- * widgets' placement), its music and effects volumes, the segments the user kept, and the export
+ * mods and cursor), the player's look (skin, background dim, cursor size, hidden 300s, whether
+ * the beatmap's hit sounds and colours are ignored, the widgets' placement), its music and effects volumes, the segments the user kept, and the export
  * defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's file
  * name (`formatFileName`) and length (`buildProgram`) before it is queued.
  */
@@ -33,6 +33,8 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       automaticCursorSize: prefs.playback.automaticCursorSize,
       hideHit300: !prefs.showHit300,
       skipIntro: prefs.playback.skipIntro,
+      ignoreBeatmapHitsounds: prefs.playback.ignoreBeatmapHitsounds,
+      ignoreBeatmapColours: prefs.playback.ignoreBeatmapColours,
       elements: input.elements,
       scenes: defaults.scenes,
     },

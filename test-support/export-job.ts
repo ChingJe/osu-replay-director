@@ -38,6 +38,8 @@ export function sampleExportJob(): ExportJob {
       automaticCursorSize: false,
       hideHit300: true,
       skipIntro: true,
+      ignoreBeatmapHitsounds: false,
+      ignoreBeatmapColours: false,
       elements: {
         keys: { visible: true },
         pp: { visible: true, rect: { x: 24, y: 24, width: 200, height: 60 } },

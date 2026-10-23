@@ -94,6 +94,16 @@ export interface ExportLook {
    */
   skipIntro?: boolean;
   /**
+   * osu!'s "ignore beatmap hitsounds": every hit sound is the skin's (the beatmap folder's
+   * samples are left out). Off when absent (jobs made before the option).
+   */
+  ignoreBeatmapHitsounds?: boolean;
+  /**
+   * osu!'s "ignore beatmap colours": the skin's combo and slider colours instead of the
+   * beatmap's `[Colours]`. Off when absent.
+   */
+  ignoreBeatmapColours?: boolean;
+  /**
    * Placement of HUD elements and widgets by their id (the renderer's `HudElementId`s and the
    * widget ids of `INFO_WIDGET_IDS`); an element not listed keeps its default. Ids the renderer
    * does not know are ignored, so a job stays valid when elements are renamed or removed.
