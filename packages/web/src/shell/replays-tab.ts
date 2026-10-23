@@ -27,7 +27,7 @@ import {
 import { formatReplayDate, playerLabel } from './replay-model.ts';
 import { replayMenuButton } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
-import { replayBadges } from './source-badges.ts';
+import { compactReplayBadges, replayBadges } from './source-badges.ts';
 import { VirtualList } from './virtual-list-view.ts';
 
 export interface ReplaysTabOptions extends ReplayActions {
@@ -231,7 +231,7 @@ export class ReplaysTab {
       }),
       ...(this.withPp ? [el('span', { class: 'c-pp r', text: formatPp(replay.pp) })] : []),
       el('span', { class: 'c-date', text: formatReplayDate(info.timestamp) }),
-      el('span', { class: 'c-source' }, replayBadges(info)),
+      el('span', { class: 'c-source' }, compactReplayBadges(info)),
       el('span', { class: 'corners', attrs: { 'aria-hidden': 'true' } }, [
         el('i'),
         el('i'),

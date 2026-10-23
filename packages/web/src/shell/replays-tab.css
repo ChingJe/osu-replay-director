@@ -15,7 +15,7 @@
 }
 
 .replay-table {
-  --table-columns: 58px 120px minmax(150px, 1fr) 72px 86px 70px 70px 48px 92px 84px;
+  --table-columns: 58px 120px minmax(150px, 1fr) 72px 86px 70px 70px 48px 92px 124px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -23,21 +23,17 @@
 }
 
 .replays-view.has-pp .replay-table {
-  --table-columns: 58px 120px minmax(150px, 1fr) 72px 86px 70px 70px 48px 56px 92px 84px;
+  --table-columns: 58px 120px minmax(150px, 1fr) 72px 86px 70px 70px 48px 56px 92px 124px;
 }
 
-/* Narrow windows drop the source column. */
+/* Narrow windows narrow the columns; the source column keeps its room (see `.c-source`). */
 @media (max-width: 1400px) {
   .replay-table {
-    --table-columns: 58px 110px minmax(140px, 1fr) 72px 86px 70px 66px 44px 92px;
+    --table-columns: 58px 100px minmax(110px, 1fr) 72px 86px 70px 66px 44px 88px 124px;
   }
 
   .replays-view.has-pp .replay-table {
-    --table-columns: 58px 110px minmax(140px, 1fr) 72px 86px 70px 66px 44px 56px 92px;
-  }
-
-  .replay-table .c-source {
-    display: none;
+    --table-columns: 58px 100px minmax(110px, 1fr) 72px 86px 70px 66px 44px 56px 88px 124px;
   }
 }
 
@@ -162,8 +158,10 @@
   font-size: var(--text-sm);
 }
 
+/* The replay's own source and `+N` for the others (named in its tooltip): fits any number. */
 .replay-table__row .c-source {
   display: flex;
+  align-items: center;
   gap: 3px;
 }
 

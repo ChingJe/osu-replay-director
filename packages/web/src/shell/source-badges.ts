@@ -17,7 +17,7 @@ export function sourceBadge(source: LibrarySource, faint = false): HTMLElement |
   const label = SOURCE_LABELS[source as FilterSource];
   const readOnly = isReadOnlySource(source);
   const tip = faint
-    ? `Also in ${source === 'imported' ? 'the imported files' : `osu! ${source}`}`
+    ? `Also in ${sourcePlace(source)}`
     : readOnly
       ? 'Read-only: from the osu! folder'
       : 'Imported into the app’s library';
@@ -50,4 +50,34 @@ export function replayBadges(
     attrs: { 'data-source': 'api', 'data-tip': 'Downloaded from the osu! website' },
   });
   return [api, ...badges.slice(1)];
+}
+
+/** Where a source holds an item, as a sentence part: `osu! lazer`, `the imported files`. */
+function sourcePlace(source: string): string {
+  return source === 'imported' ? 'the imported files' : `osu! ${source}`;
+}
+
+/**
+ * The labels of a replay for a narrow cell: its own label as in {@link replayBadges}, then
+ * `+N` for the other sources that hold it, named in its tooltip.
+ */
+export function compactReplayBadges(
+  info: Pick<ReplayInfo, 'id' | 'alsoIn' | 'apiScoreId'>,
+): HTMLElement[] {
+  const [own, ...others] = replayBadges(info);
+  if (own === undefined) return [];
+  if (others.length === 0) return [own];
+  const places = others.map((badge) => sourcePlace(badge.dataset.source ?? ''));
+  const listed =
+    places.length === 1 ? places[0] : `${places.slice(0, -1).join(', ')} and ${places.at(-1)}`;
+  const more = el('span', {
+    class: 'src src--more',
+    text: `+${others.length}`,
+    attrs: {
+      'data-also': others.map((badge) => badge.dataset.source).join(' '),
+      'data-tip': `Also in ${listed}`,
+      'aria-label': `Also in ${listed}`,
+    },
+  });
+  return [own, more];
 }

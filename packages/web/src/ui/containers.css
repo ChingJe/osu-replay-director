@@ -310,6 +310,10 @@
 .src--api {
   --sc: var(--color-src-api);
 }
+/* `+N`: the other sources of an item, in a cell too narrow for their labels */
+.src--more {
+  --sc: var(--color-text-3);
+}
 /* Chip: a toggleable filter with a colour dot and a count */
 .chip {
   display: inline-flex;
