@@ -13,8 +13,8 @@
  * - **Motion blur**: the subframes of a frame are drawn to a float render texture and averaged
  *   with equal weights (in the sRGB values as drawn), then copied to the output canvas.
  * - **Transitions** blend two shots under one HUD (crossfade), cover with black (fade), blend
- *   the last pictures under the HUD and a badge (fast-forward), or dim the frame under the time
- *   skip card.
+ *   ghosts `ghostStep` beatmap ms apart under the HUD and a badge (fast-forward), or dim the
+ *   frame under the time skip card.
  * - **Scenes and the failure effect** are drawn by `scenes/` instead of or over gameplay.
  */
 
@@ -31,7 +31,6 @@ import {
 import type {
   ExportJob,
   HudBlend,
-  ProgramClip,
   ProgramFrame,
   ProgramTimeline,
   SceneData,
@@ -183,7 +182,7 @@ interface Shot {
   time: number;
 }
 
-/** How many earlier pictures a fast-forward blends under the newest. */
+/** How many ghosts (earlier pictures) a fast-forward blends under the newest. */
 const GHOSTS = 4;
 /** How much of what is below each newer ghost covers, and the newest picture. */
 const GHOST_ALPHA = 0.5;
@@ -228,10 +227,15 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly holder = new Container();
   /** Render textures by use, made on first use. */
   private readonly textures = new Map<string, RenderTexture>();
-  /** The fast-forward's last pictures, oldest first, and the clip they belong to. */
-  private ghosts: { clip: number; textures: RenderTexture[]; drawn: number } = {
+  /**
+   * The fast-forward's ghosts: pictures at the multiples of its `ghostStep` (beatmap ms) it has
+   * passed, the last `GHOSTS` of them, oldest first; the clip they belong to, and the next
+   * multiple to draw.
+   */
+  private ghosts: { clip: number; textures: RenderTexture[]; next: number; drawn: number } = {
     clip: -1,
     textures: [],
+    next: 0,
     drawn: 0,
   };
   /** The HUD's numbers on the last gameplay frame drawn, and those a cut carries on from. */
@@ -501,8 +505,13 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 
   /**
-   * The skipped part at its speed: the newest picture over the last ones drawn (each newer one
-   * covering half of what is below), under the badge.
+   * The skipped part at its speed: the picture at the frame's time over its ghosts, the pictures
+   * at the last `GHOSTS` multiples of `ghostStep` (beatmap ms) at or before it (each newer one
+   * covering half of what is below), under the HUD and the badge.
+   *
+   * The ghosts are drawn as the fast-forward passes their times: it only goes forward, so they
+   * cost no going back, and which ghosts a frame shows depends only on its beatmap time, not on
+   * the frame rate or the motion blur's subframes.
    */
   private drawFastForward(
     frame: Extract<ProgramFrame, { kind: 'fastForward' }>,
@@ -510,21 +519,42 @@ class ExportFrameRenderer implements FrameRenderer {
     videoMs: number,
     target: RenderTexture | null,
   ): void {
-    if (this.ghosts.clip !== clipIndex) this.ghosts = { clip: clipIndex, textures: [], drawn: 0 };
+    const clip = this.loaded.timeline.clips[clipIndex];
+    if (clip?.kind !== 'transition') throw new Error('A fast-forward outside its transition.');
+    const step = frame.ghostStep;
+    if (this.ghosts.clip !== clipIndex) {
+      this.ghosts = {
+        clip: clipIndex,
+        textures: [],
+        next: Math.ceil(clip.from / step) * step,
+        drawn: 0,
+      };
+    }
     const ghosts = this.ghosts;
-    // GHOSTS + 1 textures in turn: the oldest one is drawn over with the newest picture.
-    const current = this.texture(`ghost${ghosts.drawn % (GHOSTS + 1)}`);
-    ghosts.drawn++;
+    // The video time of a beatmap time in the fast-forward (the real-time animations' clock).
+    const covered = clip.to - clip.from;
+    const videoAt = (time: number) =>
+      covered > 0 ? clip.start + ((time - clip.from) / covered) * clip.duration : clip.start;
+    for (; ghosts.next <= frame.time; ghosts.next += step) {
+      // GHOSTS textures in turn: the oldest ghost's is drawn over with the newest.
+      const texture = this.texture(`ghost${ghosts.drawn % GHOSTS}`);
+      ghosts.drawn++;
+      this.drawPlay(ghosts.next, texture, {
+        hud: null,
+        videoMs: Math.min(videoMs, videoAt(ghosts.next)),
+        slot: 0,
+      });
+      ghosts.textures = [...ghosts.textures.filter((t) => t !== texture), texture];
+    }
+    const current = this.texture('fastForward');
     this.drawPlay(frame.time, current, { hud: FULL_HUD, hudApart: true, videoMs, slot: 0 });
-    ghosts.textures = [...ghosts.textures.filter((texture) => texture !== current), current];
-    const last = ghosts.textures.length - 1;
-    const alphas = ghosts.textures.map((_, i) =>
-      i === 0 ? 1 : i === last ? NEWEST_ALPHA : GHOST_ALPHA,
+    const layers = [...ghosts.textures, current];
+    const alphas = layers.map((_, i) =>
+      i === 0 ? 1 : i === layers.length - 1 ? NEWEST_ALPHA : GHOST_ALPHA,
     );
-    this.blend(ghosts.textures, alphas, target);
+    this.blend(layers, alphas, target);
     this.game.drawHud(target, 1);
-    const clip: ProgramClip | undefined = this.loaded.timeline.clips[clipIndex];
-    if (clip?.kind === 'transition') this.badge.update(frame, clip.from, clip.to);
+    this.badge.update(frame, clip.from, clip.to);
     this.draw(this.badge.display, target, false);
   }
 
