@@ -48,7 +48,6 @@ import { loadWidgetSources } from '../playback/widget-sources.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { DEFAULT_INFO_WIDGETS } from '../render/hud/info-widgets.ts';
 import { GameRenderer } from '../render/renderer.ts';
-import type { RenderFrame } from '../render/types.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
@@ -59,6 +58,8 @@ import type { ExportPlay } from './export-play.ts';
 import { carryHud, hudNumbers } from './hud-carry.ts';
 import type { HudNumbers } from './hud-carry.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
+import { ShotTracker, capturedFrame, capturingRenderer, playPartAt } from './shot-capture.ts';
+import type { CapturedFrame } from './shot-capture.ts';
 import { playSceneInput } from './scene-play.ts';
 import { FastForwardBadge, SkipCard } from './transition-overlays.ts';
 
@@ -175,8 +176,8 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
 interface Shot {
   readonly session: PlaybackSession;
   readonly music: ManualMusic;
-  /** The frame the session drew last (it draws into this shot's capturing renderer). */
-  readonly drawn: { frame: RenderFrame | null };
+  /** What the session drew last (it draws into this shot's capturing renderer). */
+  readonly captured: CapturedFrame;
   /** The beatmap time it was last brought to; NaN before its first. */
   time: number;
 }
@@ -199,8 +200,11 @@ interface PlayDraw {
   readonly hudApart?: boolean;
   /** The frame's video time: the clock of the real-time animations. */
   readonly videoMs: number;
-  /** Which cursor trail it draws: the two sides of a crossfade have their own. */
-  readonly cursor: 0 | 1;
+  /**
+   * The renderer's shot it draws with (its cursor trail and shakes): the two sides of a
+   * crossfade have their own.
+   */
+  readonly slot: 0 | 1;
   /** A shot not to use (the other side of a crossfade). */
   readonly besides?: Shot;
 }
@@ -232,6 +236,7 @@ class ExportFrameRenderer implements FrameRenderer {
   /** The HUD's numbers on the last gameplay frame drawn, and those a cut carries on from. */
   private lastHud: HudNumbers | null = null;
   private carried: { from: number; numbers: HudNumbers } | null = null;
+  private readonly tracker = new ShotTracker();
   private disposed = false;
 
   constructor(
@@ -262,20 +267,15 @@ class ExportFrameRenderer implements FrameRenderer {
 
   private createShot(): Shot {
     const music = new ManualMusic();
-    const drawn: Shot['drawn'] = { frame: null };
+    // The session's frames are kept and drawn by `drawPlay`, into the target it chooses.
+    const { renderer, captured } = capturingRenderer(() => this.game.reset());
     const session = createPlaySession(this.loaded.play.play, {
-      // The session's frames are kept and drawn by `drawPlay`, into the target it chooses.
-      renderer: {
-        render: (frame) => {
-          drawn.frame = frame;
-        },
-        reset: () => this.game.reset(),
-      },
+      renderer,
       music,
       hitSounds: SILENT_HIT_SOUNDS,
       widgets: { sources: this.loaded.widgets },
     });
-    return { session, music, drawn, time: Number.NaN };
+    return { session, music, captured, time: Number.NaN };
   }
 
   private texture(name: string, float = false): RenderTexture {
@@ -352,21 +352,21 @@ class ExportFrameRenderer implements FrameRenderer {
         this.drawScene(frame.scene, frame.sceneTime, frame.sceneDuration, target);
         return;
       case 'gameplay':
-        this.drawPlay(frame.time, target, { hud: frame.hud, videoMs, cursor: 0 });
+        this.drawPlay(frame.time, target, { hud: frame.hud, videoMs, slot: 0 });
         return;
       case 'fade':
-        this.drawPlay(frame.time, target, { hud: frame.hud, videoMs, cursor: 0 });
+        this.drawPlay(frame.time, target, { hud: frame.hud, videoMs, slot: 0 });
         this.cover(target, frame.black);
         return;
       case 'crossfade': {
         const outgoing = this.texture('outgoing');
         const incoming = this.texture('incoming');
-        const used = this.drawPlay(frame.from, outgoing, { hud: null, videoMs, cursor: 1 });
+        const used = this.drawPlay(frame.from, outgoing, { hud: null, videoMs, slot: 1 });
         this.drawPlay(frame.to, incoming, {
           hud: frame.hud,
           hudApart: true,
           videoMs,
-          cursor: 0,
+          slot: 0,
           besides: used,
         });
         // One HUD over both pictures: the incoming side's.
@@ -378,7 +378,7 @@ class ExportFrameRenderer implements FrameRenderer {
         this.drawFastForward(frame, clipIndex, videoMs, target);
         return;
       case 'card':
-        this.drawPlay(frame.time, target, { hud: FULL_HUD, videoMs, cursor: 0 });
+        this.drawPlay(frame.time, target, { hud: FULL_HUD, videoMs, slot: 0 });
         this.cover(target, CARD_DIM);
         this.card.update(frame);
         this.draw(this.card.display, target, false);
@@ -403,8 +403,12 @@ class ExportFrameRenderer implements FrameRenderer {
     shot.music.set(time);
     shot.time = time;
     shot.session.update();
-    const frame = shot.drawn.frame!;
-    frame.wallTime = draw.videoMs;
+    // A shot showing another part of the play, or another session, starts its trail over.
+    const part = playPartAt(this.loaded.timeline, time);
+    if (this.tracker.moved(draw.slot, this.shots.indexOf(shot), part, time)) {
+      this.game.resetShot(draw.slot);
+    }
+    const frame = capturedFrame(shot.captured, draw.videoMs);
     const { hud } = draw;
     if (hud !== null) {
       if (hud.carry !== null) {
@@ -419,7 +423,7 @@ class ExportFrameRenderer implements FrameRenderer {
     this.game.drawTo(frame, target, {
       hud: hud === null ? 'hidden' : draw.hudApart ? 'apart' : 'shown',
       hudOpacity: hud?.opacity ?? 0,
-      shot: draw.cursor,
+      shot: draw.slot,
     });
     return shot;
   }
@@ -505,7 +509,7 @@ class ExportFrameRenderer implements FrameRenderer {
     // GHOSTS + 1 textures in turn: the oldest one is drawn over with the newest picture.
     const current = this.texture(`ghost${ghosts.drawn % (GHOSTS + 1)}`);
     ghosts.drawn++;
-    this.drawPlay(frame.time, current, { hud: FULL_HUD, hudApart: true, videoMs, cursor: 0 });
+    this.drawPlay(frame.time, current, { hud: FULL_HUD, hudApart: true, videoMs, slot: 0 });
     ghosts.textures = [...ghosts.textures.filter((texture) => texture !== current), current];
     const last = ghosts.textures.length - 1;
     const alphas = ghosts.textures.map((_, i) =>
@@ -525,7 +529,7 @@ class ExportFrameRenderer implements FrameRenderer {
   ): void {
     const effect = this.failure;
     if (!effect) {
-      this.drawPlay(frame.at, target, { hud: null, videoMs, cursor: 0 });
+      this.drawPlay(frame.at, target, { hud: null, videoMs, slot: 0 });
       return;
     }
     const { effectMs } = this.loaded.job.program.failure;
@@ -537,7 +541,7 @@ class ExportFrameRenderer implements FrameRenderer {
     );
     // The effect changes the gameplay's stage (it sinks, fades, loses its colour).
     effect.update(this.game.pixi.stage, frame.progress, this.size);
-    this.drawPlay(time, target, { hud: null, videoMs, cursor: 0 });
+    this.drawPlay(time, target, { hud: null, videoMs, slot: 0 });
     this.draw(effect.display, target, false);
   }
 

@@ -122,7 +122,10 @@ export class GameRenderer {
   private readonly activeFollows: number[] = [];
   private readonly followPool: FollowPointsView[] = [];
   /** When each object was last told to shake. */
-  private readonly shakes: ShakeTimes;
+  /** When each object was last told to shake, per shot (each side of a crossfade has its own). */
+  private readonly shotShakes: ShakeTimes[];
+  /** The shot drawn now: 0, or 1 for the outgoing side of an export's crossfade. */
+  private shot: 0 | 1 = 0;
   private readonly onContextLost: () => void;
   /**
    * The WebGL context is gone. From then on `render` and `resize` do nothing,
@@ -270,7 +273,7 @@ export class GameRenderer {
     this.followViews = new Array<FollowPointsView | null>(this.followWindows.starts.length).fill(
       null,
     );
-    this.shakes = new ShakeTimes(this.objects.length);
+    this.shotShakes = [new ShakeTimes(this.objects.length)];
 
     // A lost context takes every GPU resource with it, and not all of them
     // come back when the browser restores it. This renderer therefore stays
@@ -335,7 +338,7 @@ export class GameRenderer {
    * `hidden` leaves it out and as it was (the outgoing side of a crossfade: its numbers do not
    * disturb the incoming side's animations); `apart` brings it up to the frame without drawing
    * it, for `drawHud` to draw over a blend of pictures. `shot` picks the cursor: each side of a
-   * crossfade has its own trail. Fixed-size renderers only.
+   * crossfade has its own trail and shakes. Fixed-size renderers only.
    */
   drawTo(
     frame: RenderFrame,
@@ -344,7 +347,7 @@ export class GameRenderer {
   ): void {
     if (this.destroyed || this.lost) return;
     if (!this.fixed) throw new Error('Only a fixed-size renderer draws into textures');
-    this.useCursor(options.shot);
+    this.useShot(options.shot);
     this.prepare(frame, options.hud !== 'hidden');
     const container = this.hud.container;
     const shown = container.visible;
@@ -380,25 +383,37 @@ export class GameRenderer {
     return { renderer: this.renderer, stage: this.stage };
   }
 
-  /** Shows cursor `shot` (made on first use) instead of the other. */
-  private useCursor(shot: 0 | 1): void {
-    let cursor = this.cursors[shot];
-    if (!cursor) {
-      const first = this.cursors[0]!;
-      cursor = new Cursor(this.textures, this.skinIni, first.size);
-      this.cursors[shot] = cursor;
+  /** Draws shot `shot` from now on: its cursor and its shakes, made on first use. */
+  private useShot(shot: 0 | 1): void {
+    if (!this.cursors[shot]) {
+      this.cursors[shot] = new Cursor(this.textures, this.skinIni, this.cursors[0]!.size);
+      this.shotShakes[shot] = new ShakeTimes(this.objects.length);
     }
-    if (this.cursorLayer.children[0] !== cursor.container) {
+    this.shot = shot;
+    const container = this.cursors[shot]!.container;
+    if (this.cursorLayer.children[0] !== container) {
       this.cursorLayer.removeChildren();
-      this.cursorLayer.addChild(cursor.container);
+      this.cursorLayer.addChild(container);
     }
   }
 
-  /** The cursor drawn now. */
+  /** The cursor of the shot drawn now. */
   private get cursor(): Cursor {
-    return this.cursorLayer.children[0] === this.cursors[1]?.container
-      ? this.cursors[1]!
-      : this.cursors[0]!;
+    return this.cursors[this.shot]!;
+  }
+
+  /** The shakes of the shot drawn now. */
+  private get shakes(): ShakeTimes {
+    return this.shotShakes[this.shot]!;
+  }
+
+  /**
+   * Forgets the cursor trail and the shakes of shot `shot` (an export's shot that moved to
+   * another part of the play), leaving the other shot's.
+   */
+  resetShot(shot: 0 | 1): void {
+    this.cursors[shot]?.reset();
+    this.shotShakes[shot]?.reset();
   }
 
   /** Brings every view up to `frame` without drawing. */
@@ -534,7 +549,7 @@ export class GameRenderer {
    * that nothing of the previous attempt is replayed.
    */
   reset(): void {
-    this.shakes.reset();
+    for (const shakes of this.shotShakes) shakes.reset();
     this.hud.reset();
     for (const cursor of this.cursors) cursor.reset();
   }
