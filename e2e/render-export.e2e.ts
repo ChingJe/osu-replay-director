@@ -1,0 +1,250 @@
+// End-to-end check of real exports: Auto on a synthetic map is queued from the page, the hidden
+// render window draws and encodes it, and the MP4 is read back with ffprobe (length, frame
+// count, size, audio) for both the built-in encoder (WebCodecs) and ffmpeg (libx264). The same
+// short job with motion blur and transitions is then exported twice with ffmpeg, and every
+// decoded frame of the two files must be the same (`framemd5`). Last, the other transitions
+// (fade, fast-forward, time skip card) and a replay that fails (its failure effect and card)
+// are exported; frames of them are written as PNGs to `test-results/e2e/render-export`
+// (`ORD_EXPORT_FRAMES_DIR` names another folder).
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { DEFAULT_TRANSITION } from '@ord/core';
+import type { ExportJob, ProgramSettings, ReplayInfo } from '@ord/core';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { osrFile } from '../test-support/osr.ts';
+import { sampleExportJob } from '../test-support/export-job.ts';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import {
+  difficultyKey,
+  extractFrame,
+  invoke,
+  frameHashes,
+  probe,
+  runExport,
+  videoFile,
+  watchRenderWindow,
+} from './export-run.ts';
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
+
+const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
+/** The same map with the highest HP drain, which a replay that never clicks fails. */
+const HARD_DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Drain].osu';
+const HARD_OSU = syntheticOsuFile('click.wav', 'Drain', 10);
+
+const framesDir = process.env.ORD_EXPORT_FRAMES_DIR
+  ? path.resolve(process.env.ORD_EXPORT_FRAMES_DIR)
+  : path.join(screenshotDir, 'render-export');
+
+let launched: LaunchedApp;
+let page: Page;
+let render: { log: string[]; errors: string[] };
+let job: ExportJob;
+let videos: string;
+
+/** A player card, two segments joined by a crossfade, and the results. */
+const PROGRAM: ProgramSettings = {
+  segments: [
+    { start: 500, end: 3000, transition: { ...DEFAULT_TRANSITION, kind: 'crossfade' } },
+    { start: 4400, end: 6800, transition: { ...DEFAULT_TRANSITION } },
+  ],
+  hudContinuity: 'continue',
+  intro: {
+    playerCard: { enabled: true, durationMs: 2000 },
+    beatmapCard: { enabled: false, durationMs: 2000 },
+    music: 'preview',
+  },
+  outro: { results: { enabled: true, durationMs: 2000 }, music: 'continue' },
+  failure: {
+    style: 'freeze',
+    effectMs: 1500,
+    showCard: true,
+    cardMs: 2000,
+    continueToOutro: false,
+  },
+};
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  render = watchRenderWindow(launched);
+  const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
+  await mkdir(path.dirname(archive), { recursive: true });
+  await writeFile(
+    archive,
+    makeZip([
+      { name: DIFFICULTY, data: syntheticOsuFile('click.wav') },
+      { name: HARD_DIFFICULTY, data: HARD_OSU },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  // A replay that never clicks: it misses until it fails.
+  const replay = path.join(launched.tempDir, 'picked', 'fails.osr');
+  await writeFile(
+    replay,
+    osrFile({
+      beatmapMd5: syntheticBeatmapMd5(HARD_OSU),
+      playerName: 'Synthetic Player',
+      counts: { miss: 3 },
+      frames: Array.from({ length: 300 }, (_, i) => ({ time: i * 25, x: 40, y: 40, buttons: 0 })),
+      stableStartFrames: true,
+    }),
+  );
+  await answerImportDialog(launched.app, [archive, replay]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  videos = path.join(launched.tempDir, 'out');
+  job = sampleExportJob();
+  if (job.source.kind !== 'auto') throw new Error('The sample job plays Auto');
+  job.source = { ...job.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
+  job.look.skinId = 'builtin:clean';
+  job.program = PROGRAM;
+  job.video = { ...job.video, width: 1280, height: 720, fps: 30 };
+  job.output = { folder: videos, fileNameTemplate: 'video' };
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** The job with `change` made to a copy. */
+function variant(change: (copy: ExportJob) => void): ExportJob {
+  const copy = structuredClone(job);
+  change(copy);
+  return copy;
+}
+
+describeWithFfmpeg('Exporting real videos', () => {
+  it('exports with the built-in encoder', async () => {
+    const item = await runExport(
+      page,
+      variant((copy) => (copy.output.fileNameTemplate = 'webcodecs')),
+    );
+    expect(item.error).toBeNull();
+    expect(item.state).toBe('done');
+    const probed = probe(videoFile(videos, item));
+    const frames = item.progress?.frames ?? 0;
+    expect(frames).toBeGreaterThan(0);
+    expect(probed.video).toMatchObject({ codec: 'h264', width: 1280, height: 720, frames });
+    expect(probed.audio).toMatchObject({ codec: 'opus', sampleRate: 48_000, channels: 2 });
+    expect(probed.durationSeconds).toBeCloseTo(frames / 30, 0);
+    expect(render.errors).toEqual([]);
+  });
+
+  it('exports with ffmpeg', async () => {
+    const item = await runExport(
+      page,
+      variant((copy) => {
+        copy.output.fileNameTemplate = 'ffmpeg';
+        copy.video.encoder = { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 };
+      }),
+    );
+    expect(item.error).toBeNull();
+    const probed = probe(videoFile(videos, item));
+    const frames = item.progress?.frames ?? 0;
+    expect(probed.video).toMatchObject({ codec: 'h264', width: 1280, height: 720, frames });
+    expect(probed.audio).toMatchObject({ codec: 'aac', sampleRate: 48_000, channels: 2 });
+    expect(probed.durationSeconds).toBeCloseTo(frames / 30, 0);
+    expect(render.errors).toEqual([]);
+  });
+
+  it('draws the same frames every time', async () => {
+    const short = (name: string) =>
+      variant((copy) => {
+        copy.output.fileNameTemplate = name;
+        copy.video = {
+          ...copy.video,
+          width: 1280,
+          height: 720,
+          fps: 30,
+          motionBlur: { enabled: true, frames: 4, shutter: 1 },
+          encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
+        };
+        copy.program = {
+          ...copy.program,
+          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
+          segments: [
+            { start: 1800, end: 2700, transition: { ...DEFAULT_TRANSITION, kind: 'crossfade' } },
+            { start: 2900, end: 3800, transition: { ...DEFAULT_TRANSITION, kind: 'fade' } },
+            { start: 4500, end: 5200, transition: { ...DEFAULT_TRANSITION } },
+          ],
+        };
+      });
+    const first = await runExport(page, short('first'));
+    const second = await runExport(page, short('second'));
+    expect([first.error, second.error]).toEqual([null, null]);
+    const a = frameHashes(videoFile(videos, first));
+    const b = frameHashes(videoFile(videos, second));
+    expect(a.length).toBe(first.progress?.frames);
+    expect(a.length).toBeGreaterThan(30);
+    expect(b).toEqual(a);
+    // Not one picture over and over: the frames differ from each other.
+    expect(new Set(a).size).toBeGreaterThan(a.length / 2);
+    expect(render.errors).toEqual([]);
+    console.info(render.log.filter((line) => line.startsWith('Drew')).join('\n'));
+  });
+
+  it('exports the other transitions and a failed replay', async () => {
+    const transitions = await runExport(
+      page,
+      variant((copy) => {
+        copy.output.fileNameTemplate = 'transitions';
+        copy.program = {
+          ...copy.program,
+          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
+          segments: [
+            {
+              start: 500,
+              end: 1400,
+              transition: { ...DEFAULT_TRANSITION, kind: 'fastForward', speed: 8 },
+            },
+            { start: 3000, end: 3500, transition: { ...DEFAULT_TRANSITION, kind: 'card' } },
+            { start: 4600, end: 5100, transition: { ...DEFAULT_TRANSITION, kind: 'fade' } },
+            { start: 5400, end: 6200, transition: { ...DEFAULT_TRANSITION } },
+          ],
+        };
+      }),
+    );
+    expect(transitions.error).toBeNull();
+    const replays = await invoke<ReplayInfo[]>(page, 'library.listReplays', {});
+    const fails = replays.find((replay) => replay.playerName === 'Synthetic Player');
+    if (!fails) throw new Error('The failing replay was not imported');
+    const failed = await runExport(
+      page,
+      variant((copy) => {
+        copy.output.fileNameTemplate = 'failed';
+        copy.source = {
+          kind: 'replay',
+          replayId: fails.id,
+          beatmap: { setId: copy.source.beatmap.setId, md5: syntheticBeatmapMd5(HARD_OSU) },
+        };
+        copy.program = { ...copy.program, segments: [] };
+      }),
+    );
+    expect(failed.error).toBeNull();
+    await mkdir(framesDir, { recursive: true });
+    for (const [item, seconds] of [
+      [transitions, [1.05, 1.2, 2.4, 4.0]],
+      [failed, [2.5, 3.6, 4.3, 6.5]],
+    ] as const) {
+      const file = videoFile(videos, item);
+      expect(probe(file).video?.frames).toBe(item.progress?.frames);
+      for (const at of seconds) {
+        extractFrame(
+          file,
+          at,
+          path.join(framesDir, `${item.fileName.replace('.mp4', '')}-${at}s.png`),
+        );
+      }
+    }
+    expect(render.errors).toEqual([]);
+  });
+});

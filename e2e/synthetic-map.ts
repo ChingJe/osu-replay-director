@@ -26,7 +26,8 @@ export const SYNTHETIC_TIMES = {
   spinnerMiddle: 5600,
 } as const;
 
-export function syntheticOsuFile(audio: string, version = 'Auto Test'): string {
+/** `hp`: the HP drain rate (4 by default; 10 fails a play that misses a few circles). */
+export function syntheticOsuFile(audio: string, version = 'Auto Test', hp = 4): string {
   return osuFile({
     general: { AudioFilename: audio, AudioLeadIn: 0, Mode: 0, StackLeniency: undefined },
     metadata: {
@@ -36,7 +37,7 @@ export function syntheticOsuFile(audio: string, version = 'Auto Test'): string {
       Version: version,
     },
     // 140 osu! pixels per beat: the 280-pixel slider lasts two beats.
-    difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
+    difficulty: { HPDrainRate: hp, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
     // A break between the slider and the spinner, marked on the timeline.
     events: ['2,3600,4400'],
     timingPoints: [`0,${BEAT},4,1,0,70,1,0`],
