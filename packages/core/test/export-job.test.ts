@@ -206,8 +206,22 @@ describe('formatFileName', () => {
     });
     expect(formatFileName('nul', values).name).toBe('_nul');
     expect(formatFileName('COM1.txt', values).name).toBe('_COM1.txt');
+    expect(formatFileName('COM0', values).name).toBe('_COM0');
+    expect(formatFileName('lpt¹.mp4', values).name).toBe('_lpt¹.mp4');
+    expect(formatFileName('CONIN$', values).name).toBe('_CONIN$');
+    expect(formatFileName('conout$.log', values).name).toBe('_conout$.log');
+    expect(formatFileName('CON .txt', values).name).toBe('_CON .txt');
+    expect(formatFileName('CONSOLE', values).name).toBe('CONSOLE');
     expect(formatFileName('...', values).name).toBe('video');
     expect(formatFileName('{pp}', { ...values, pp: '' }).name).toBe('video');
+  });
+
+  it('removes lone surrogates and C1 control characters', () => {
+    expect(formatFileName('a\ud800b\u0085c 😀', values)).toEqual({
+      name: 'abc 😀',
+      unknownTokens: [],
+      removedCharacters: true,
+    });
   });
 
   it('cuts long names without splitting a character', () => {

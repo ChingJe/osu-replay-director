@@ -1,4 +1,4 @@
-import { isReservedDeviceName } from '@ord/core';
+import { isReservedDeviceName, removeForbiddenCharacters } from '@ord/core';
 
 const MAX_ID_CODE_POINTS = 100;
 
@@ -8,12 +8,6 @@ const MAX_ID_CODE_POINTS = 100;
  * UTF-8 bytes, so this also bounds its JavaScript string length.
  */
 export const MAX_ID_BYTES = 255;
-
-/**
- * Characters that cannot be part of an id: path separators, control
- * characters, the remaining Windows-reserved characters and lone surrogates.
- */
-const FORBIDDEN_CHARACTERS = /[/\\<>:"|?*\p{Cc}\p{Cs}]/gu;
 
 /** Leading/trailing dots and spaces: they make hidden, relative (".", "..") or Windows-invalid names. */
 const EDGE_CHARACTERS = /^[.\s]+|[.\s]+$/g;
@@ -47,7 +41,7 @@ function truncate(text: string): string {
  */
 export function sanitizeId(baseName: string): string | null {
   let id = truncate(
-    baseName.normalize('NFC').replace(FORBIDDEN_CHARACTERS, '').replace(EDGE_CHARACTERS, ''),
+    removeForbiddenCharacters(baseName.normalize('NFC')).replace(EDGE_CHARACTERS, ''),
   );
   if (isReservedDeviceName(id)) {
     // The stem is at most a few characters, so truncating again only ever

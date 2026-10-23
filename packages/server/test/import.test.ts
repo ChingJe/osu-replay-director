@@ -821,6 +821,17 @@ describe('hostile or broken archives', () => {
       'café.png': 'café.png',
     });
   });
+
+  it('imports entry names in a legacy code page (Shift-JIS read as Latin-1)', async () => {
+    const library = await open();
+    // Shift-JIS bytes without the UTF-8 flag: not valid UTF-8, so read as Latin-1, where the
+    // lead bytes 0x95 and 0x96 become C1 control characters. The entry is still imported.
+    const nameBytes = Uint8Array.from([0x95, 0x88, 0x96, 0xca, ...Buffer.from('.png')]);
+    const archive = makeZip([{ name: '', nameBytes, data: 'png' }]);
+    expect(await importFile(library, 'legacy.osk', archive)).toMatchObject({ ok: true });
+    const name = Buffer.from(nameBytes).toString('latin1');
+    expect(Object.values((await library.skinManifest('imported:legacy')).files)).toEqual([name]);
+  });
 });
 
 describe('concurrent imports and recovery', () => {

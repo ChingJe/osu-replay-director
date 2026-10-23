@@ -4,6 +4,11 @@ import zlib from 'node:zlib';
 export interface ZipEntry {
   /** Written to the archive verbatim, so unsafe names can be produced on purpose. */
   name: string;
+  /**
+   * The name's bytes as written, instead of `name` in UTF-8, and without the UTF-8 flag: the
+   * names of archives made by tools that wrote the system's code page (Shift-JIS and others).
+   */
+  nameBytes?: Uint8Array;
   data: string | Uint8Array;
   /** Store the data deflated instead of uncompressed. */
   deflate?: boolean;
@@ -13,7 +18,8 @@ export interface ZipEntry {
 
 /**
  * Builds a zip archive in memory with plain JavaScript (entries are stored
- * uncompressed unless `deflate` is set). Names are flagged as UTF-8.
+ * uncompressed unless `deflate` is set). Names are flagged as UTF-8 unless given as
+ * `nameBytes`.
  */
 export function makeZip(entries: readonly ZipEntry[]): Buffer {
   const localParts: Buffer[] = [];
@@ -21,7 +27,8 @@ export function makeZip(entries: readonly ZipEntry[]): Buffer {
   let offset = 0;
 
   for (const entry of entries) {
-    const name = Buffer.from(entry.name, 'utf-8');
+    const name = entry.nameBytes ? Buffer.from(entry.nameBytes) : Buffer.from(entry.name, 'utf-8');
+    const flags = entry.nameBytes ? 0 : 0x0800; // UTF-8 names
     const data =
       typeof entry.data === 'string' ? Buffer.from(entry.data, 'utf-8') : Buffer.from(entry.data);
     const crc = zlib.crc32(data);
@@ -32,7 +39,7 @@ export function makeZip(entries: readonly ZipEntry[]): Buffer {
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4); // version needed
-    local.writeUInt16LE(0x0800, 6); // flags: UTF-8 names
+    local.writeUInt16LE(flags, 6);
     local.writeUInt16LE(method, 8);
     local.writeUInt32LE(0x00210000, 10); // DOS time/date (1980-01-01)
     local.writeUInt32LE(crc, 14);
@@ -45,7 +52,7 @@ export function makeZip(entries: readonly ZipEntry[]): Buffer {
     central.writeUInt32LE(0x02014b50, 0);
     central.writeUInt16LE(20, 4); // version made by
     central.writeUInt16LE(20, 6); // version needed
-    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(flags, 8);
     central.writeUInt16LE(method, 10);
     central.writeUInt32LE(0x00210000, 12);
     central.writeUInt32LE(crc, 16);
