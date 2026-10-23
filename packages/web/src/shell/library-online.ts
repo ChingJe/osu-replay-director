@@ -1,11 +1,12 @@
 /**
  * The library screen's online parts, which need the osu! API: whether it is set up, the detail
- * panel's leaderboard tab, and the score link dialog with the selection of the replay it
- * downloaded once the library lists it.
+ * panel's leaderboard tab, the look-up of a missing beatmap, and the score link dialog with the
+ * selection of the replay it downloaded once the library lists it.
  */
 
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { ApiAccess } from './api-access.ts';
+import { BeatmapLookup } from './beatmap-lookup.ts';
 import { LeaderboardTab } from './leaderboard-tab.ts';
 import { openScoreLinkDialog } from './score-link-dialog.ts';
 
@@ -22,6 +23,7 @@ export interface LibraryOnlineOptions {
 export class LibraryOnline {
   readonly api: ApiAccess;
   readonly leaderboard: LeaderboardTab;
+  readonly lookup: BeatmapLookup;
   private readonly options: LibraryOnlineOptions;
   /** A replay just downloaded, to select as soon as the library lists it. */
   private pending: { id: string; resolve(replay: IndexedReplay | null): void } | null = null;
@@ -36,6 +38,7 @@ export class LibraryOnline {
       replay: (id) => this.find(id),
       onPlay: (difficulty, replay) => options.play(difficulty, replay),
     });
+    this.lookup = new BeatmapLookup(this.api);
   }
 
   openScoreLink(): void {

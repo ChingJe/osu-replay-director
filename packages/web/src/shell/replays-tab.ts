@@ -3,7 +3,8 @@
  * heading; again for the other direction), virtually scrolled, and the selected replay's panel:
  * its beatmap, grade, player, score, accuracy, combo, mods, pp, game, the judgement counts, and
  * the buttons to play it, show it in its folder and delete it. A replay whose beatmap is not in
- * the library shows the beatmap's MD5 (with a copy button) instead.
+ * the library shows the beatmap's MD5 (with a copy button) instead, and with the osu! API set up
+ * a button that looks the beatmap up on the website.
  */
 
 import { el } from '../dom.ts';
@@ -13,6 +14,7 @@ import type { ReplayResults, ReplaySort, ReplaySortKey } from '../library/query.
 import { keepingOpenMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
+import type { BeatmapLookup } from './beatmap-lookup.ts';
 import {
   UNKNOWN,
   failedTag,
@@ -29,6 +31,7 @@ import { replayBadges } from './source-badges.ts';
 import { VirtualList } from './virtual-list-view.ts';
 
 export interface ReplaysTabOptions extends ReplayActions {
+  readonly lookup: BeatmapLookup;
   onSelect(id: string): void;
   onPlay(replay: IndexedReplay): void;
   onSort(sort: ReplaySort): void;
@@ -131,6 +134,11 @@ export class ReplaysTab {
 
   relayout(): void {
     this.list.relayout();
+  }
+
+  /** Shows the selected replay's panel again (what it offers depends on the osu! API). */
+  refreshPanel(): void {
+    this.renderPanel();
   }
 
   dispose(): void {
@@ -384,6 +392,7 @@ export class ReplaysTab {
             copy,
           ]),
           el('p', { class: 'faint', text: info.fileName, attrs: { 'data-field': 'file' } }),
+          info.beatmapMd5 === null ? null : this.options.lookup.element(info.beatmapMd5),
         ]),
         el('div', { class: 'replay-panel__who' }, [
           gradeBadge(replay.grade, true),

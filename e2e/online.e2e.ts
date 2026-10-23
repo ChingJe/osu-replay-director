@@ -1,5 +1,6 @@
 // End-to-end check of the library's osu! API parts: the "Paste score link…" dialog, the detail
-// panel's online leaderboard, and the API label of a downloaded replay. The `osuApi.*` channels are answered in the main process by made-up data
+// panel's online leaderboard, the look-up of a replay's missing beatmap, and the API label of a
+// downloaded replay. The `osuApi.*` channels are answered in the main process by made-up data
 // (the real ones need the user's API key); a download imports a synthetic replay through the
 // library as the real one does, and the replays it imported are listed with their score id.
 // Without the API, each part says it needs it and links to how to set it up. Every player
@@ -431,6 +432,13 @@ describe('the osu! API in the library', () => {
     expect(await page.getAttribute('#online-leaderboard', 'data-state')).toBe('api-missing');
     expect(await page.textContent('#online-leaderboard')).toContain('Set up osu! API');
     await shot('online-leaderboard-no-api.png');
+
+    // The replay without a beatmap keeps its MD5 and Copy, and offers no look-up.
+    await page.click('[data-tab="replays"]');
+    await page.click('#replay-table [data-unknown]');
+    await page.waitForSelector('#unmatched-replay [data-action="copy-md5"]');
+    expect(await page.locator('#beatmap-lookup').count()).toBe(0);
+    await page.click('[data-tab="beatmaps"]');
   });
 
   it('shows the leaderboard once the API is set up, loading first', async () => {
@@ -581,6 +589,21 @@ describe('the osu! API in the library', () => {
     expect(await page.textContent('#replay-table [aria-selected="true"]')).toContain(
       'Fake Player Nine',
     );
+  });
+
+  it('looks up the missing beatmap of a replay and opens its page in the browser', async () => {
+    await page.click('#replay-table [data-unknown]');
+    await page.click('#beatmap-lookup [data-action="look-up"]');
+    await page.waitForSelector('#beatmap-lookup[data-state="found"]');
+    expect(await page.textContent('#beatmap-lookup [data-field="online-beatmap"]')).toBe(
+      'Made-up Band - Another Made-up Song [Fake Insane]',
+    );
+    expect(await page.textContent('#unmatched-replay [data-field="md5"]')).toBe(MD5.missing);
+    await shot('online-beatmap-lookup.png');
+    await page.click('#beatmap-lookup [data-action="open-website"]');
+    await expect
+      .poll(async () => (await readFake()).opened)
+      .toEqual(['https://osu.ppy.sh/beatmapsets/9103#osu/103']);
     expect(launched.consoleErrors).toEqual([]);
   });
 });

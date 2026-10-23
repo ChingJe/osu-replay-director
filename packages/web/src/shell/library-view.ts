@@ -183,6 +183,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     play: (difficulty, replay) => play(difficulty, replay),
     onApiChange: () => {
       detail.refreshOnline();
+      replaysTab.refreshPanel();
       welcome.replaceChildren();
       renderBody();
     },
@@ -225,6 +226,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   });
   const replaysTab = new ReplaysTab({
     ...replayActions,
+    lookup: online.lookup,
     onSelect: (id) => selectReplay(id),
     onPlay: (replay) => playReplay(replay),
     onSort: (replaySort) => {

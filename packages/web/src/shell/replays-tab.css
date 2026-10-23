@@ -354,3 +354,33 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.beatmap-lookup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  margin-top: var(--space-1);
+}
+
+.beatmap-lookup p {
+  margin: 0;
+}
+
+.beatmap-lookup__line,
+.beatmap-lookup__found {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--color-text-2);
+}
+
+.beatmap-lookup__found {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.beatmap-lookup__found b {
+  color: var(--color-text);
+}

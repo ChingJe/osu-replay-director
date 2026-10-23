@@ -98,15 +98,16 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       'A replay names its beatmap by the beatmap file’s MD5 hash. When no beatmap in the library has that hash, the Replays tab lists it as “(Unknown beatmap)”; its panel shows the hash, with a button to copy it.',
       'Import the beatmap (the exact version the replay was played on) to play the replay.',
+      'With the osu! API set up, “Look up on osu!” asks the osu! website which beatmap has that hash, and shows its name with a link to its page, which opens in your browser. Download the beatmap there; the app does not download beatmaps itself.',
     ],
-    keywords: ['unmatched', 'missing beatmap', 'md5', 'hash'],
+    keywords: ['unmatched', 'missing beatmap', 'md5', 'hash', 'look up', 'website'],
     screen: 'library',
   },
   {
     id: 'osu-api',
     title: 'The osu! API',
     body: [
-      'Two parts of the app use the osu! website: the online leaderboard of a beatmap, and downloading a replay from a score link. They need the osu! API, which you connect once with your own OAuth application.',
+      'A few parts of the app use the osu! website: the online leaderboard of a beatmap, downloading a replay from a score link, and looking up the beatmap of a replay. They need the osu! API, which you connect once with your own OAuth application.',
       'On the osu! website, open your account settings, and under OAuth create a new application (any name; the Application Callback URL can stay empty). Then, in the app’s settings under osu! API, paste the application’s client id and client secret, and test the connection.',
       'The secret is kept in the system’s keychain, never in a plain file. The app sends at most 30 requests a minute and keeps the answers for a while, so that the website is not asked twice. Without the API, everything else works as before.',
     ],
