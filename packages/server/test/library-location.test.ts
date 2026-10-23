@@ -159,6 +159,7 @@ describe('library.checkMove', () => {
     expect(await problem(path.join(cacheDir, 'full'))).toBe('overlapsCache');
     expect(await problem(root)).toBe('containsLibrary');
     expect(await problem(file)).toBe('notFolder');
+    expect(await problem(path.join(file, 'library'))).toBe('notFolder');
     expect(await problem(full)).toBe('notEmpty');
     expect(await problem(path.join(root, 'new'), { freeSpace: async () => 10 })).toBe('noSpace');
     // An unknown free space does not stop a move.
@@ -174,6 +175,9 @@ describe('library.checkMove', () => {
       try {
         expect(await problem(path.join(locked, 'library'))).toBe('notWritable');
         expect(await problem(locked)).toBe('notWritable');
+        // A folder that cannot even be looked into.
+        await chmod(locked, 0o000);
+        expect(await problem(path.join(locked, 'library'))).toBe('notWritable');
       } finally {
         await chmod(locked, 0o755);
       }

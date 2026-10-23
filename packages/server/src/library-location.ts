@@ -343,10 +343,17 @@ export class LibraryLocationService {
     freeBytes: number | null,
   ): Promise<MoveProblem | null> {
     if (this.#options.fixed) return 'fixed';
-    const [realTarget, realLibrary] = await Promise.all([
-      realPathOf(target),
-      realPathOf(this.path),
-    ]);
+    let realTarget: string;
+    try {
+      realTarget = await realPathOf(target);
+    } catch (error) {
+      // A file where a folder of the path should be, or a folder that cannot be looked into.
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'ENOTDIR' || code === 'ELOOP') return 'notFolder';
+      if (code === 'EACCES' || code === 'EPERM') return 'notWritable';
+      throw error;
+    }
+    const realLibrary = await realPathOf(this.path);
     const caseInsensitive =
       (await caseInsensitiveAt(realLibrary)) || (await caseInsensitiveAt(realTarget));
     const inLibrary = folderContains(realLibrary, realTarget, caseInsensitive);
