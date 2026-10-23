@@ -562,13 +562,15 @@
   display: none;
   align-items: center;
   gap: var(--space-2);
-  white-space: nowrap;
+  /* A tip longer than the maximum width wraps inside the bubble. */
+  overflow-wrap: anywhere;
 }
 .tooltip.is-open {
   display: inline-flex;
   animation: fade-in var(--duration-fast) var(--ease-out);
 }
 .tooltip .kbd {
+  flex: none;
   height: 16px;
   min-width: 16px;
 }

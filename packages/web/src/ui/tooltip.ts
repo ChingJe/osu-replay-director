@@ -39,6 +39,9 @@ export function installTooltips(): void {
     const { tipShortcut: shortcut } = target.dataset;
     const key = shortcut === undefined ? target.dataset.kbd : shortcutLabel(shortcut);
     tip.replaceChildren(text, ...(key ? [el('span', { class: 'kbd', text: key })] : []));
+    // Measured at the top left, where the window's edge does not narrow it.
+    tip.style.left = '0px';
+    tip.style.top = '0px';
     tip.classList.add('is-open');
     const rect = target.getBoundingClientRect();
     const width = tip.offsetWidth;

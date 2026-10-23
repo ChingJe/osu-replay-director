@@ -1,7 +1,9 @@
 // End-to-end check that text fits its box at a small and a large window: the
 // source labels of a replay held by several sources in the replays tab, and
 // the player's skin menu and its list with a skin of a short name and one of
-// a long name. Each is photographed at 1280×720 and 1920×1080.
+// a long name, and the hints about Auto's mods: the tooltip of the player's
+// mods and the "?" popover of the library's Auto tab. Each is photographed at
+// 1280×720 and 1920×1080.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -169,6 +171,36 @@ describe('text fits its box', () => {
     }
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    expect(launched.consoleErrors).toEqual([]);
+  });
+
+  it("in the hints about Auto's mods: the player's tooltip and the Auto tab's popover", async () => {
+    await page.click('#play-button');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    for (const size of SIZES) {
+      await page.setViewportSize(size);
+      await page.mouse.move(0, size.height / 2);
+      await page.waitForSelector('.tooltip.is-open', { state: 'detached' });
+      await page.hover('[data-player="auto-mods"]');
+      await page.waitForSelector('.tooltip.is-open');
+      await waitForStableLayout(page, ['.tooltip.is-open']);
+      await shot(`fit-auto-mods-tip-${size.width}.png`);
+      expect(await page.textContent('.tooltip.is-open')).toContain("library's Auto tab");
+      expect(await overflowing('.tooltip.is-open', 'body')).toEqual([]);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+
+    await page.click('[data-subtab="auto"]');
+    for (const size of SIZES) {
+      await page.setViewportSize(size);
+      await page.click('[data-help="auto-mods"]');
+      await waitForStableLayout(page, ['.popover.is-open', '#detail']);
+      await shot(`fit-auto-help-${size.width}.png`);
+      expect(await overflowing('.popover.is-open, .popover.is-open *', 'body')).toEqual([]);
+      expect(await overflowing('#detail [data-field="auto-tab"] *', '#detail')).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
     expect(launched.consoleErrors).toEqual([]);
   });
 });
