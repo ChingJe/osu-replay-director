@@ -30,7 +30,7 @@ import { AudioOutput } from './audio/output.ts';
 import { setShortcutOverrides } from './help/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
-import { loadPrefs, savePrefs } from './prefs.ts';
+import { loadPrefs, mergeAutoChange, savePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import type { ReplayInfo } from '@ord/core';
 import { setSettingsHost } from './settings/settings-screen.ts';
@@ -113,13 +113,17 @@ function showPlayback(
   dispose();
   // Created (or resumed) from the click that starts the playback, which lets it run.
   const { output, master } = audioOutput();
+  /** Auto's settings as the player last had them. */
+  let playerAuto = prefs.auto;
   const view = mountPlayback(app, {
     target: { setId, filename, skinId: prefs.skinId },
     replay,
     title,
     auto: prefs.auto,
     onAutoChange(auto) {
-      prefs = { ...prefs, auto };
+      // Only what the player changed: the settings may have changed the rest meanwhile.
+      prefs = { ...prefs, auto: mergeAutoChange(prefs.auto, playerAuto, auto) };
+      playerAuto = auto;
       savePrefs(prefs);
     },
     showHit300: prefs.showHit300,

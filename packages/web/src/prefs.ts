@@ -81,6 +81,32 @@ export function withNaturalPart(settings: AutoSettings, part: NaturalPart): Auto
   return { ...settings, cursor: { ...settings.cursor, keys, seed, tuning }, naturalPreset };
 }
 
+/**
+ * `current` with only the parts of Auto's settings that changed from `before` to `after` taken
+ * from `after`: a view that started from `before` (the player) changes what it changed, and keeps
+ * what was changed elsewhere meanwhile (the settings' default cursor).
+ */
+export function mergeAutoChange(
+  current: AutoSettings,
+  before: AutoSettings,
+  after: AutoSettings,
+): AutoSettings {
+  const changed = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);
+  const cursor = { ...current.cursor };
+  for (const key of Object.keys(after.cursor) as (keyof NormalizedAutoCursor)[]) {
+    if (changed(before.cursor[key], after.cursor[key])) {
+      (cursor as Record<string, unknown>)[key] = after.cursor[key];
+    }
+  }
+  return {
+    cursor,
+    naturalPreset: changed(before.naturalPreset, after.naturalPreset)
+      ? after.naturalPreset
+      : current.naturalPreset,
+    mods: changed(before.mods, after.mods) ? after.mods : current.mods,
+  };
+}
+
 export const DEFAULT_AUTO_SETTINGS: AutoSettings = Object.freeze({
   // The application plays the natural cursor by default (core's own default is lazer's).
   cursor: Object.freeze({
