@@ -1,0 +1,113 @@
+// End-to-end check of the command line's export: the app is started once to import a synthetic
+// beatmap set and to save export settings of the user's own (as the settings screen would),
+// then `--export` is run on a replay of it. The replay's job must have the user's settings (its
+// file name template, its program), with the command line's options over them, and the video
+// must be a real MP4.
+import { spawn } from 'node:child_process';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { probe } from './export-run.ts';
+import { answerImportDialog, appEnvironment, appLaunch, launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticReplayFile } from './synthetic-replay.ts';
+
+const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
+
+let launched: LaunchedApp;
+let replay: string;
+
+beforeAll(async () => {
+  launched = await launchApp();
+  const { page } = launched;
+  const picked = path.join(launched.tempDir, 'picked');
+  await mkdir(picked, { recursive: true });
+  const archive = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
+  const osu = syntheticOsuFile('click.wav');
+  await writeFile(
+    archive,
+    makeZip([
+      { name: DIFFICULTY, data: osu },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  replay = path.join(picked, 'play.osr');
+  await writeFile(replay, syntheticReplayFile(osu));
+  await answerImportDialog(launched.app, [archive]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  // The user's export settings: a file name of their own, no intro cards, no results.
+  await page.evaluate(() => {
+    const prefs = JSON.parse(localStorage.getItem('ord.prefs') ?? '{}') as Record<string, unknown>;
+    prefs.export = {
+      output: { folder: null, fileNameTemplate: 'mine {player}' },
+      program: {
+        intro: {
+          playerCard: { enabled: false, durationMs: 5000 },
+          beatmapCard: { enabled: false, durationMs: 5000 },
+          music: 'none',
+        },
+        outro: { results: { enabled: false, durationMs: 9000 }, music: 'none' },
+      },
+    };
+    localStorage.setItem('ord.prefs', JSON.stringify(prefs));
+  });
+  // Closed so that the command line has the library to itself; the folders stay.
+  await launched.app.close();
+});
+
+afterAll(async () => {
+  await rm(launched.tempDir, { recursive: true, force: true });
+});
+
+/** Runs the app's command line; resolves to its exit code and output. */
+function runCli(args: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(appLaunch.executablePath, ['--mute-audio', appLaunch.appDir, ...args], {
+      cwd: appLaunch.cwd,
+      env: appEnvironment(launched.tempDir, {}),
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
+    child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
+    const timer = setTimeout(() => child.kill(), 300_000);
+    child.on('error', reject);
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr });
+    });
+  });
+}
+
+describeWithFfmpeg('Exporting from the command line', () => {
+  it('exports a replay with the user’s settings and the options over them', async () => {
+    const out = path.join(launched.tempDir, 'cli-out');
+    const result = await runCli([
+      '--export',
+      '--out',
+      out,
+      '--resolution',
+      '1280x720',
+      '--fps',
+      '30',
+      replay,
+    ]);
+    expect(result.stderr).not.toContain('could not');
+    expect(result.code).toBe(0);
+    expect(await readdir(out)).toEqual(['mine Synthetic Player.mp4']);
+    const file = path.join(out, 'mine Synthetic Player.mp4');
+    expect(result.stdout.trim().split('\n').at(-1)).toBe(file);
+    const probed = probe(file);
+    expect(probed.video).toMatchObject({ width: 1280, height: 720 });
+    expect(probed.audio).toMatchObject({ channels: 2, sampleRate: 48_000 });
+    // No intro cards and no results: about the play's length (under 10 s), not 20 s more.
+    expect(probed.durationSeconds).toBeGreaterThan(3);
+    expect(probed.durationSeconds).toBeLessThan(12);
+  }, 320_000);
+});

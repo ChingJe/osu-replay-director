@@ -43,20 +43,27 @@ export async function launchApp(
   return start(tempDir, env);
 }
 
-/** Starts the app on the folders of `tempDir`. */
-async function start(
-  tempDir: string,
-  env: (paths: { tempDir: string; dataDir: string }) => Record<string, string>,
-): Promise<LaunchedApp> {
-  const dataDir = path.join(tempDir, 'library');
+/** The app's executable (Electron) and the folder of its package, for starting it. */
+export const appLaunch = {
+  executablePath: createRequire(path.join(desktopDir, 'package.json'))('electron') as string,
+  appDir: desktopDir,
+  cwd: root,
+};
 
-  const executablePath = createRequire(path.join(desktopDir, 'package.json'))('electron') as string;
+/**
+ * The environment the app runs in on the folders of `tempDir` (see `launchApp`), with `extra`
+ * on top.
+ */
+export function appEnvironment(
+  tempDir: string,
+  extra: Record<string, string>,
+): Record<string, string> {
   const appEnv: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined && key !== 'ORD_DEV_SERVER_URL' && key !== 'ELECTRON_RUN_AS_NODE')
       appEnv[key] = value;
   }
-  appEnv.ORD_DATA_DIR = dataDir;
+  appEnv.ORD_DATA_DIR = path.join(tempDir, 'library');
   appEnv.ORD_USER_DATA_DIR = path.join(tempDir, 'user-data');
   appEnv.ORD_CACHE_DIR = path.join(tempDir, 'cache');
   appEnv.ORD_STABLE_PATH = path.join(tempDir, 'no-osu');
@@ -65,9 +72,20 @@ async function start(
   appEnv.ORD_VIDEO_DIR = path.join(tempDir, 'videos');
   // Deleted items go to a folder of the test, never the machine's trash.
   appEnv.ORD_TEST_TRASH_DIR = path.join(tempDir, 'trash');
-  Object.assign(appEnv, env({ tempDir, dataDir }));
+  Object.assign(appEnv, extra);
   // Tests must stay silent; the audio still runs, only its output is muted.
   appEnv.ORD_MUTE_AUDIO = '1';
+  return appEnv;
+}
+
+/** Starts the app on the folders of `tempDir`. */
+async function start(
+  tempDir: string,
+  env: (paths: { tempDir: string; dataDir: string }) => Record<string, string>,
+): Promise<LaunchedApp> {
+  const dataDir = path.join(tempDir, 'library');
+  const { executablePath } = appLaunch;
+  const appEnv = appEnvironment(tempDir, env({ tempDir, dataDir }));
 
   const app = await electron.launch({
     executablePath,
