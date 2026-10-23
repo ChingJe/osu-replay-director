@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>osu-replay-director</title>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#17171d"/>
+  <circle cx="128" cy="128" r="78" fill="none" stroke="#ff5fa2" stroke-width="22"/>
+  <path d="M106 86 L176 128 L106 170 Z" fill="#ff5fa2" stroke="#ff5fa2" stroke-width="8" stroke-linejoin="round"/>
+</svg>

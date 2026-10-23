@@ -225,6 +225,7 @@ function createWindow(): BrowserWindow {
     height: 800,
     show: false,
     title: 'osu-replay-director',
+    icon: appPaths.icon,
     backgroundColor: '#15151c',
     webPreferences: {
       preload,

@@ -12,6 +12,7 @@ describe('resolveAppPaths', () => {
       webDist: path.join(resourcesPath, 'web'),
       builtinSkins: path.join(resourcesPath, 'builtin-skins'),
       helper: path.join(resourcesPath, 'helper', 'ord-helper'),
+      icon: path.join(resourcesPath, 'icons', 'png', 'icon-256.png'),
     });
   });
 
@@ -20,7 +21,15 @@ describe('resolveAppPaths', () => {
       webDist: path.join(repoRoot, 'packages', 'web', 'dist'),
       builtinSkins: path.join(repoRoot, 'packages', 'builtin-skin', 'skins'),
       helper: path.join(repoRoot, 'helpers', 'ord-helper', 'dist', 'linux-x64', 'ord-helper'),
+      icon: path.join(repoRoot, 'packages', 'desktop', 'assets', 'png', 'icon-256.png'),
     });
+  });
+
+  it('gives Windows the ICO icon', () => {
+    const icon = (isPackaged: boolean) =>
+      resolveAppPaths({ isPackaged, resourcesPath, repoRoot, platform: 'win32', arch: 'x64' }).icon;
+    expect(icon(true)).toBe(path.join(resourcesPath, 'icons', 'icon.ico'));
+    expect(icon(false)).toBe(path.join(repoRoot, 'packages', 'desktop', 'assets', 'icon.ico'));
   });
 
   it("names the helper build of the platform and Windows' executable", () => {

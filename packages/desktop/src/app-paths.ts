@@ -1,6 +1,6 @@
 /**
  * The folders the main process reads its own files from: the built renderer,
- * the built-in skins and the .NET helper. Their location depends on how the
+ * the built-in skins, the .NET helper and the window icon. Their location depends on how the
  * app runs, and this module is the only place that decides it; everything
  * else receives the result as configuration.
  *
@@ -9,11 +9,14 @@
  * | `webDist`      | `<resources>/web`             | `packages/web/dist`                 |
  * | `builtinSkins` | `<resources>/builtin-skins`   | `packages/builtin-skin/skins`       |
  * | `helper`       | `<resources>/helper/<exe>`    | `helpers/ord-helper/dist/<rid>/<exe>` |
+ * | `icon`         | `<resources>/icons/<icon>`    | `packages/desktop/assets/<icon>`    |
  *
  * `<resources>` is Electron's `process.resourcesPath`: the packaging step
  * copies the folders there, outside the app archive, so they are plain files.
  * `<exe>` is `ord-helper` (`ord-helper.exe` on Windows) and `<rid>` the .NET
  * runtime identifier of the platform (`win-x64`, `linux-x64`, `osx-arm64`…).
+ * `<icon>` is `icon.ico` on Windows and `png/icon-256.png` elsewhere (macOS
+ * takes the window's icon from the app bundle and ignores it).
  * `ORD_HELPER_PATH` names another helper executable when run from the
  * repository (development and tests); a packaged app ignores it.
  */
@@ -31,6 +34,8 @@ export interface AppPaths {
    * this platform.
    */
   helper: string | null;
+  /** The windows' icon (see scripts/build-icons.mjs). */
+  icon: string;
 }
 
 export interface AppPathsContext {
@@ -60,13 +65,20 @@ function resolveHelper(context: AppPathsContext): string | null {
   return path.join(context.repoRoot, 'helpers', 'ord-helper', 'dist', rid, executable);
 }
 
+/** The icon file within the icon folder, for the platform. */
+function iconFile(platform: NodeJS.Platform): string {
+  return platform === 'win32' ? 'icon.ico' : path.join('png', 'icon-256.png');
+}
+
 export function resolveAppPaths(context: AppPathsContext): AppPaths {
   const helper = resolveHelper(context);
+  const icon = iconFile(context.platform ?? process.platform);
   if (context.isPackaged) {
     return {
       webDist: path.join(context.resourcesPath, 'web'),
       builtinSkins: path.join(context.resourcesPath, 'builtin-skins'),
       helper,
+      icon: path.join(context.resourcesPath, 'icons', icon),
     };
   }
   const packages = path.join(context.repoRoot, 'packages');
@@ -74,5 +86,6 @@ export function resolveAppPaths(context: AppPathsContext): AppPaths {
     webDist: path.join(packages, 'web', 'dist'),
     builtinSkins: path.join(packages, 'builtin-skin', 'skins'),
     helper,
+    icon: path.join(packages, 'desktop', 'assets', icon),
   };
 }
