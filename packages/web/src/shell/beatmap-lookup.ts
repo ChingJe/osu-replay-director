@@ -61,7 +61,7 @@ export class BeatmapLookup {
     const lookUp = el(
       'button',
       { class: 'btn btn--sm', attrs: { type: 'button', 'data-action': 'look-up' } },
-      [icon('search'), state === undefined ? 'Look up on osu!' : 'Look up again'],
+      [icon('external-link'), state === undefined ? 'Look up on osu!' : 'Look up again'],
     );
     lookUp.addEventListener('click', () => this.lookUp(md5));
     switch (state?.kind) {

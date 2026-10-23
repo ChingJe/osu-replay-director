@@ -262,16 +262,19 @@ function stepOne(ctx: SettingsContext, body: HTMLElement, foot: HTMLElement): vo
       el('code', { class: 'setting-path mono', text: CALLBACK_URL }),
       copy,
     ]),
-    el('a', {
-      class: 'btn btn--sm',
-      text: 'Open the osu! account settings',
-      attrs: {
-        href: OAUTH_PAGE,
-        target: '_blank',
-        rel: 'noreferrer',
-        'data-action': 'api-open-site',
+    el(
+      'a',
+      {
+        class: 'btn btn--sm',
+        attrs: {
+          href: OAUTH_PAGE,
+          target: '_blank',
+          rel: 'noreferrer',
+          'data-action': 'api-open-site',
+        },
       },
-    }),
+      [icon('external-link'), 'Open the osu! account settings'],
+    ),
   );
   foot.append(
     el('span', { class: 'faint', text: 'Step 1 of 3' }),

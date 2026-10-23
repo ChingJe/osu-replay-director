@@ -63,7 +63,7 @@ export function apiSetupNote(state: OsuApiState, feature: string): HTMLElement {
   const setup = el(
     'button',
     { class: 'btn btn--sm', attrs: { type: 'button', 'data-action': 'api-setup' } },
-    [icon('settings'), 'Set up osu! API…'],
+    [icon('key-round'), 'Set up osu! API…'],
   );
   setup.addEventListener('click', () => {
     // A dialog the note is in closes first: what opens would be behind it.

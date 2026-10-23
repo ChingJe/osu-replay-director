@@ -324,6 +324,6 @@ export function websiteLink(beatmap: OsuBeatmap): HTMLElement {
         'data-action': 'open-website',
       },
     },
-    [icon('link'), 'Open on osu!'],
+    [icon('external-link'), 'Open on osu!'],
   );
 }

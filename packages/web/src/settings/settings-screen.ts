@@ -80,7 +80,7 @@ const CATEGORY_ICONS: Readonly<Record<SettingsCategory, IconName>> = {
   general: 'settings',
   folders: 'folder',
   library: 'folder-open',
-  api: 'link',
+  api: 'key-round',
   appearance: 'sliders-horizontal',
   playback: 'play',
   video: 'film',
