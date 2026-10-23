@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { ExportQueueItem, ExportQueueState } from '@ord/core';
 import {
   RENDER_WINDOW_IDLE_MS,
+  RENDER_WINDOW_MAX_RESTARTS,
+  RENDER_WINDOW_RESTART_MS,
   RenderWindowKeeper,
   isRenderWindowChannel,
   isWorkerChannel,
@@ -49,6 +51,7 @@ function setUp() {
   const windows: FakeWindow[] = [];
   const timers: { callback: () => void; ms: number; cancelled: boolean }[] = [];
   let lost = 0;
+  let gaveUp = 0;
   const keeper = new RenderWindowKeeper<FakeWindow>({
     create: () => {
       const window = new FakeWindow();
@@ -58,6 +61,9 @@ function setUp() {
     lost: () => {
       lost++;
     },
+    gaveUp: () => {
+      gaveUp++;
+    },
     setTimer: (callback, ms) => {
       const timer = { callback, ms, cancelled: false };
       timers.push(timer);
@@ -66,7 +72,7 @@ function setUp() {
       };
     },
   });
-  return { keeper, windows, timers, lost: () => lost };
+  return { keeper, windows, timers, lost: () => lost, gaveUp: () => gaveUp };
 }
 
 describe('the render window', () => {
@@ -132,20 +138,55 @@ describe('the render window', () => {
     expect(keeper.current).toBeNull();
   });
 
-  it('fails the running job when it dies, and comes back for jobs that wait', () => {
-    const { keeper, windows, lost } = setUp();
+  it('fails the running job when it dies, and comes back after a delay', () => {
+    const { keeper, windows, timers, lost } = setUp();
     keeper.queueChanged(state(['running', 'queued']));
-    windows[0]!.webContents.on('render-process-gone', () => {});
     windows[0]!.emit('render-process-gone');
     expect(lost()).toBe(1);
     expect(windows[0]!.destroyed).toBe(true);
-    // The failed job ended; the waiting one gets a new window.
+    // The failed job ended; the waiting one gets a new window once the delay is over.
     keeper.queueChanged(state(['failed', 'queued']));
+    expect(windows).toHaveLength(1);
+    const restart = timers.find((timer) => timer.ms === RENDER_WINDOW_RESTART_MS)!;
+    restart.callback();
     expect(windows).toHaveLength(2);
-    // Closed while nothing runs but a job waits: made again at once, nothing failed.
+  });
+
+  it('waits longer each time, then fails the waiting job instead of looping', () => {
+    const { keeper, windows, timers, lost, gaveUp } = setUp();
+    keeper.queueChanged(state(['queued']));
+    const delays: number[] = [];
+    for (let i = 0; i < RENDER_WINDOW_MAX_RESTARTS - 1; i++) {
+      windows.at(-1)!.destroy();
+      const timer = timers.at(-1)!;
+      delays.push(timer.ms);
+      // Nothing comes back before the delay, however the queue changes.
+      keeper.queueChanged(state(['queued']));
+      expect(windows).toHaveLength(i + 1);
+      timer.callback();
+      expect(windows).toHaveLength(i + 2);
+    }
+    expect(delays).toEqual([RENDER_WINDOW_RESTART_MS, 2 * RENDER_WINDOW_RESTART_MS]);
+    windows.at(-1)!.destroy();
+    expect(gaveUp()).toBe(1);
+    expect(lost()).toBe(0);
+    expect(windows).toHaveLength(RENDER_WINDOW_MAX_RESTARTS);
+    // The job failed: the next one starts afresh, at once.
+    keeper.queueChanged(state(['failed', 'queued']));
+    expect(windows).toHaveLength(RENDER_WINDOW_MAX_RESTARTS + 1);
+  });
+
+  it('forgets the losses once a job is done', () => {
+    const { keeper, windows, timers, gaveUp } = setUp();
+    keeper.queueChanged(state(['queued']));
+    windows[0]!.destroy();
+    timers.at(-1)!.callback();
+    keeper.queueChanged(state(['running']));
+    keeper.queueChanged(state(['done', 'queued']));
     windows[1]!.destroy();
-    expect(lost()).toBe(1);
-    expect(windows).toHaveLength(3);
+    // Counted from one again: the first delay.
+    expect(timers.at(-1)!.ms).toBe(RENDER_WINDOW_RESTART_MS);
+    expect(gaveUp()).toBe(0);
   });
 
   it('closes at once when asked, without failing anything', () => {

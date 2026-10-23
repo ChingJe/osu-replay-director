@@ -458,6 +458,19 @@ app
               .catch((error: unknown) => console.error('Could not fail the export:', error));
           }
         },
+        // The window keeps going away before it takes a job: the job it would take fails.
+        gaveUp: () => {
+          void handlers['exportWorker.next']({})
+            .then((work) =>
+              work === null
+                ? undefined
+                : started.exports.fail(
+                    work.id,
+                    'The renderer could not start: it stopped several times in a row.',
+                  ),
+            )
+            .catch((error: unknown) => console.error('Could not fail the export:', error));
+        },
       });
       renderWindows.queueChanged(started.exports.state());
     }
