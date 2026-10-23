@@ -119,10 +119,13 @@ describe("the player's top bar and window", () => {
     await page.keyboard.press('Space');
     await page.keyboard.press('KeyF');
     await page.waitForFunction(() => document.fullscreenElement !== null);
-    expect(await page.getAttribute('[data-player="fullscreen"]', 'aria-pressed')).toBe('true');
+    // The button follows `fullscreenchange`, which fires at the next frame after
+    // `document.fullscreenElement` changes: it is waited for, not read at once.
+    const pressed = () => page.getAttribute('[data-player="fullscreen"]', 'aria-pressed');
+    await expect.poll(pressed).toBe('true');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.fullscreenElement === null);
-    expect(await page.getAttribute('[data-player="fullscreen"]', 'aria-pressed')).toBe('false');
+    await expect.poll(pressed).toBe('false');
     expect(await page.$('.playback')).not.toBeNull();
     // The button does the same; leaving the player leaves fullscreen.
     await page.click('[data-player="fullscreen"]');
