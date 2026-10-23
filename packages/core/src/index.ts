@@ -38,6 +38,8 @@ export {
 } from './api.ts';
 
 export * from './beatmap/difficulty.ts';
+export { bpmOfBeatLength, mainBpm } from './beatmap/bpm.ts';
+export type { BeatLengthPoint } from './beatmap/bpm.ts';
 export type * from './objects/types.ts';
 export { PLAYFIELD_CENTRE, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './objects/playfield.ts';
 export { processBeatmap } from './objects/process.ts';

@@ -4,7 +4,7 @@
  * for the Auto tab, the mods Auto plays with and the settings they give. Pure.
  */
 
-import { approachPreempt, clockRate, processBeatmap } from '@ord/core';
+import { approachPreempt, bpmOfBeatLength, clockRate, mainBpm, processBeatmap } from '@ord/core';
 import type { AppliedMod, Beatmap } from '@ord/core';
 import { AUTO_MOD_CONFLICTS, AUTO_SPEED_RANGES, normalizeAutoMods } from '../play/auto-mods.ts';
 import type { AutoModAcronym } from '../play/auto-mods.ts';
@@ -21,11 +21,6 @@ export interface DifficultyStats {
   readonly maxCombo: number;
 }
 
-/** The BPM of a beat length (ms per beat), rounded to two decimals. */
-function bpmOf(beatLength: number): number {
-  return Math.round((60_000 / beatLength) * 100) / 100;
-}
-
 /** The counts, tempos and max combo of a parsed difficulty (with no mods). */
 export function difficultyStats(beatmap: Beatmap): DifficultyStats {
   let circles = 0;
@@ -38,31 +33,16 @@ export function difficultyStats(beatmap: Beatmap): DifficultyStats {
   }
   const processed = processBeatmap(beatmap, { mods: [] });
   const last = processed.hitObjects.reduce((time, object) => Math.max(time, object.endTime), 0);
-  const red = beatmap.timingPoints
-    .filter((point) => point.uninherited && point.beatLength > 0)
-    .sort((a, b) => a.time - b.time);
-  // As lazer's GetMostCommonBeatLength: each red line lasts until the next one (the first from
-  // time 0, the last until the end of the last object); lines after that end count for nothing.
-  const durations = new Map<number, number>();
+  const red = beatmap.timingPoints.filter((point) => point.uninherited && point.beatLength > 0);
+  // The range covers the red lines up to the end of the last object (the first always counts).
   let bpmMin: number | null = null;
   let bpmMax: number | null = null;
-  red.forEach((point, i) => {
-    if (i > 0 && point.time > last) return;
-    const from = i === 0 ? 0 : point.time;
-    const to = i + 1 < red.length ? red[i + 1]!.time : last;
-    const beatLength = Math.round(point.beatLength * 1000) / 1000;
-    durations.set(beatLength, (durations.get(beatLength) ?? 0) + Math.max(0, to - from));
-    const bpm = bpmOf(point.beatLength);
+  const first = Math.min(...red.map((point) => point.time));
+  for (const point of red) {
+    if (point.time > last && point.time !== first) continue;
+    const bpm = bpmOfBeatLength(point.beatLength);
     bpmMin = bpmMin === null ? bpm : Math.min(bpmMin, bpm);
     bpmMax = bpmMax === null ? bpm : Math.max(bpmMax, bpm);
-  });
-  let main: number | null = null;
-  let longest = -1;
-  for (const [beatLength, length] of durations) {
-    if (length > longest) {
-      longest = length;
-      main = beatLength;
-    }
   }
   return {
     circles,
@@ -70,7 +50,7 @@ export function difficultyStats(beatmap: Beatmap): DifficultyStats {
     spinners,
     bpmMin,
     bpmMax,
-    bpmMain: main === null ? null : bpmOf(main),
+    bpmMain: mainBpm(red, last),
     maxCombo: processed.maxCombo,
   };
 }
