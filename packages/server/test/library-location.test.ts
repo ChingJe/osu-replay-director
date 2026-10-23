@@ -477,6 +477,36 @@ describe('library.move', () => {
     expect(failing.moving).toBe(false);
   });
 
+  it('leaves the setting on the copy when the old folder cannot be renamed back', async () => {
+    const current = path.join(root, 'current');
+    await service().move(current);
+    const listed = await lists();
+    const before = await contents(current);
+    const target = path.join(root, 'target');
+    const failing = service({
+      beforeStep: (step) => {
+        if (step === 'reopen') throw new Error('reopen failed');
+        failAt(['restore', 'forward'])(step);
+      },
+    });
+    await expect(failing.move(target)).rejects.toThrow('reopen failed');
+    expect(await readLibrarySetting(settingsFile)).toBe(target);
+    // The next start opens the copy, with every item, and removes the old folder left aside.
+    const opened = await resolveLibraryDir({
+      settingsFile,
+      defaultDir,
+      fixed: false,
+      warn: (message) => warnings.push(message),
+    });
+    expect(opened).toBe(target);
+    expect(await contents(target)).toEqual(before);
+    library = (await openTestLibrary(opened)).library;
+    expect(await lists()).toEqual(listed);
+    await service().removeLeftover();
+    expect(await asideOf(current)).toEqual([]);
+    expect(await readLibrarySettings(settingsFile)).toEqual({ dir: target, movedFrom: null });
+  });
+
   it('keeps the move when old files cannot be removed, and says so in the log', async () => {
     const target = path.join(root, 'target');
     const location = await service({

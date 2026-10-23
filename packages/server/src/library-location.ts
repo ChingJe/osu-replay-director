@@ -264,7 +264,9 @@ export type MoveStep =
   | 'remove'
   /** Undoing a failed switch: renaming the old folder back (each attempt), restoring the setting. */
   | 'restore'
-  | 'revert';
+  | 'revert'
+  /** Completing a switch that could not be undone. */
+  | 'forward';
 
 export interface LibraryLocationOptions {
   /** The library, whose folder this moves. */
@@ -507,7 +509,8 @@ export class LibraryLocationService {
   /**
    * Undoes a switch that failed: renames the old folder back and restores the setting. True only
    * when the old folder is confirmed at `from` and the setting is as it was; a step that fails
-   * is logged (the move's own error is the one reported).
+   * is logged (the move's own error is the one reported). When the folder cannot be renamed
+   * back, the setting is left naming the copy.
    */
   async #rollBack(
     from: string,
@@ -525,7 +528,9 @@ export class LibraryLocationService {
           { delaysMs: RENAME_RETRY_DELAYS_MS },
         );
       } catch (error) {
+        // The setting keeps naming the complete copy, which the move then completes onto.
         warn('The old library folder could not be renamed back.', error);
+        return false;
       }
     }
     try {
@@ -545,8 +550,9 @@ export class LibraryLocationService {
    * error is reported.
    */
   async #finishForward(to: string, next: LibrarySetting, cause: unknown): Promise<void> {
-    const { library, onSwitch, settingsFile, warn } = this.#options;
+    const { beforeStep, library, onSwitch, settingsFile, warn } = this.#options;
     try {
+      await beforeStep?.('forward');
       await writeLibrarySetting(settingsFile, next);
       onSwitch(await library.relocate(to));
     } catch (error) {
