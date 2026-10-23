@@ -14,25 +14,20 @@
  * with ways to start replaces the lists.
  */
 
-import type { ImportResult, LibraryLocation, LocalSourceStatus } from '@ord/core';
+import type { LibraryLocation, LocalSourceStatus } from '@ord/core';
 import { el } from '../dom.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import type { LibraryAction } from '../help/shortcuts.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import { activeConditions } from '../library/filter.ts';
-import { BEATMAP_SORT_KEYS, queryBeatmaps, queryReplays } from '../library/query.ts';
-import type { BeatmapResults, BeatmapSortKey, ReplayResults } from '../library/query.ts';
 import { call, onEvent, onLibraryChanged } from '../ipc.ts';
-import { buildIndex } from '../library/library-index.ts';
-import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
+import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
 import { currentBackdrop } from '../ui/appearance.ts';
 import { createBackdrop } from '../ui/backdrop.ts';
-import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
-import { Select } from '../ui/select.ts';
 import { showToast } from '../ui/toast.ts';
 import { DetailPanel } from './detail-panel.ts';
 import { ItemActions } from './item-actions.ts';
@@ -40,14 +35,14 @@ import { LibraryOnline } from './library-online.ts';
 import { TopBar } from './top-bar.ts';
 import { listenFileDrops, listenLibraryKeys } from './library-input.ts';
 import { DifficultyLoader } from './difficulty-loader.ts';
+import { LibraryData } from './library-data.ts';
+import { ListHead } from './list-head.ts';
 import { ConditionChips, FilterPanel } from './filter-panel.ts';
 import { pickSkin } from './library-model.ts';
 import {
   beatmapCountText,
   initialState,
   libraryPrefsOf,
-  reconcileReplay,
-  reconcileSelection,
   replayCountText,
   selectedDifficulty,
   setIndexOf,
@@ -61,7 +56,7 @@ import {
   withoutFilters,
 } from './library-state.ts';
 import type { ScreenState, Selection } from './library-state.ts';
-import { describeError, importSummary, performanceText } from '../messages.ts';
+import { describeError, importSummary } from '../messages.ts';
 import { onboarding } from './onboarding.ts';
 import { PreviewPlayer } from './preview-audio.ts';
 import { ReplaysTab } from './replays-tab.ts';
@@ -92,15 +87,6 @@ export interface LibraryViewOptions {
   onPlay(request: PlayRequest): void;
 }
 
-const SORT_LABELS: Readonly<Record<BeatmapSortKey, string>> = {
-  title: 'Title',
-  artist: 'Artist',
-  stars: 'Stars',
-  added: 'Date added',
-  played: 'Last played',
-  replays: 'Replays',
-};
-
 /** How long the prefs wait for more changes before they are saved, ms. */
 const SAVE_DELAY_MS = 400;
 
@@ -121,19 +107,40 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   const lifetime = new AbortController();
   let prefs: Prefs = { ...options.prefs };
   let state: ScreenState = options.position ?? initialState(prefs.library);
-  let index: LibraryIndex = buildIndex([], []);
-  let beatmaps: BeatmapResults = queryBeatmaps(index, state.filter, state.beatmapSort, Date.now());
-  let replays: ReplayResults = queryReplays(index, state.filter, state.replaySort, Date.now());
   let statuses: readonly LocalSourceStatus[] | null = null;
-  let listed = false;
   let disposed = false;
-  let moving = false;
-  /** Numbers the refreshes in the order they start; only the latest one is shown. */
-  let refreshesStarted = 0;
-  let refreshShown = 0;
-  /** A beatmap set just imported, to select as soon as a refresh lists it. */
-  let pendingSetId: string | null = null;
   let saveTimer = 0;
+  const data = new LibraryData({
+    state: () => state,
+    setState: (next) => {
+      state = next;
+    },
+    render: () => render(),
+    onSkins: (skins) => {
+      const skinId = pickSkin(skins, prefs.skinId, DEFAULT_PREFS.skinId);
+      if (skinId !== null && skinId !== prefs.skinId) update({ skinId });
+    },
+    onListed: (firstShow) => {
+      online.listed();
+      if (firstShow) {
+        // Measured as laid out now (the window may have changed size meanwhile).
+        setList.list.relayout();
+        replaysTab.relayout();
+        setList.list.scrollTop = state.scroll.beatmaps;
+        replaysTab.scrollTop = state.scroll.replays;
+        // Shown, should the list have changed meanwhile.
+        if (state.tab === 'beatmaps') setList.revealSelection(true);
+        else replaysTab.revealSelection();
+      }
+    },
+    onImported: (results) => {
+      for (const message of importSummary(results)) showToast(message.text, message.kind);
+    },
+    selectSet: (setId) => selectSet(setId),
+  });
+  const refresh = (): Promise<void> => data.refresh();
+  const importPaths = (paths: string[]): Promise<void> => data.importPaths(paths);
+  const recompute = (strict: boolean): void => data.recompute(strict);
 
   const savePrefs = (): void => {
     window.clearTimeout(saveTimer);
@@ -170,7 +177,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       prefs = { ...prefs, library: { ...prefs.library, confirmDelete: false } };
       savePrefs();
     },
-    findSet: (id) => index.sets.find((set) => set.id === id),
+    findSet: (id) => data.index.sets.find((set) => set.id === id),
     // The preview plays a set's audio file: stopped first, it does not keep the file open (on
     // Windows that would keep the set from moving to the trash) or play on after the delete.
     beforeDelete: (item) => {
@@ -180,7 +187,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   });
   const replayActions = { replayMenu: (replay: IndexedReplay) => actions.replayMenu(replay) };
   const online = new LibraryOnline({
-    replays: () => index.replays,
+    replays: () => data.index.replays,
     showReplay: (replay) => {
       setTab('replays');
       selectReplay(replay.id);
@@ -248,14 +255,14 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     onStatuses(next) {
       const was = showsOnboarding(
         statuses,
-        index.sets.map((set) => set.info),
-        index.replays.map((r) => r.info),
+        data.index.sets.map((set) => set.info),
+        data.index.replays.map((r) => r.info),
       );
       statuses = next;
       const now = showsOnboarding(
         statuses,
-        index.sets.map((set) => set.info),
-        index.replays.map((r) => r.info),
+        data.index.sets.map((set) => set.info),
+        data.index.replays.map((r) => r.info),
       );
       if (now !== was) renderBody();
     },
@@ -304,73 +311,33 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     onToggle: (open) => filterButton.setAttribute('aria-expanded', String(open)),
   });
   filterButton.addEventListener('click', () => {
-    filterPanel.update(state.filter, state.tab, index);
+    filterPanel.update(state.filter, state.tab, data.index);
     filterPanel.toggle();
   });
 
-  /** The background computation of star ratings and pp, while it runs. */
-  const ppText = el('span', {
-    class: 'scan-text',
-    attrs: { id: 'pp-progress', 'data-state': 'idle', 'aria-live': 'polite' },
-  });
-  // The list's header: sort, count, scan text and the read-only legend.
-  const sortSelect = new Select<BeatmapSortKey>({
-    label: 'Sort by',
-    prefix: 'Sort',
-    name: 'sort',
-    small: true,
-    options: BEATMAP_SORT_KEYS.map((key) => ({ value: key, label: SORT_LABELS[key] })),
-    value: state.beatmapSort.key,
-    onChange: (key) => {
-      const direction = key === 'title' || key === 'artist' ? 'asc' : 'desc';
-      state = { ...state, beatmapSort: { key, direction } };
+  const listHead = new ListHead({
+    list: 'beatmaps',
+    sort: state.beatmapSort,
+    scanLabel: sourcesBar.scanLabel,
+    onSort: (beatmapSort) => {
+      state = { ...state, beatmapSort };
       recompute(false);
       setList.revealSelection();
       scheduleSave();
     },
   });
-  const directionButton = el('button', {
-    class: 'icon-btn icon-btn--sm',
-    attrs: { type: 'button', 'data-action': 'sort-direction' },
-  });
-  directionButton.append(icon('arrow-up-down'));
-  directionButton.addEventListener('click', () => {
-    const { key, direction } = state.beatmapSort;
-    state = { ...state, beatmapSort: { key, direction: direction === 'asc' ? 'desc' : 'asc' } };
-    recompute(false);
-    setList.revealSelection();
-    scheduleSave();
-  });
-  const countText = el('span', { class: 'list-count', attrs: { id: 'set-count' } });
-  const legend = el('span', { class: 'lock-legend' }, [
-    icon('lock'),
-    '= from osu! folder, read-only',
-    helpButton('lock'),
-  ]);
-  const listHead = el('div', { class: 'list-head' }, [
-    el('span', { class: 'list-head__sort' }, [sortSelect.element, directionButton]),
-    countText,
-    sourcesBar.scanLabel,
-    ppText,
-    el('span', { class: 'toolbar__spacer' }),
-    legend,
-  ]);
   const emptyNote = el('div', { class: 'list-empty', attrs: { hidden: '' } });
   const listColumn = el('section', { class: 'list-col', attrs: { 'aria-label': 'Beatmap sets' } }, [
-    listHead,
+    listHead.element,
     listElement,
     emptyNote,
   ]);
   const beatmapsView = el('div', { class: 'beatmaps-view' }, [listColumn, detail.element]);
-  const replaysCount = el('span', { class: 'list-count', attrs: { id: 'replay-count' } });
-  const replaysHead = el('div', { class: 'list-head' }, [
-    replaysCount,
-    el('span', { class: 'toolbar__spacer' }),
-    legend.cloneNode(true) as HTMLElement,
+  const replaysHead = new ListHead({ list: 'replays' });
+  const replaysView = el('div', { class: 'replays-col' }, [
+    replaysHead.element,
+    replaysTab.element,
   ]);
-  // The cloned legend's "?" is not a working button: give it a fresh one.
-  replaysHead.querySelector('.lock-legend .help')?.replaceWith(helpButton('lock'));
-  const replaysView = el('div', { class: 'replays-col' }, [replaysHead, replaysTab.element]);
   const body = el('main', { class: 'library-body', attrs: { 'data-tab': state.tab } }, [
     beatmapsView,
     replaysView,
@@ -395,111 +362,41 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   const backdrop = createBackdrop(screen, currentBackdrop(prefs.appearance));
   searchInput.value = state.search;
 
-  // ---- Data ----------------------------------------------------------------------------------
-
-  async function refresh(): Promise<void> {
-    if (moving) return;
-    const number = ++refreshesStarted;
-    const [nextSets, nextSkins, nextReplays] = await Promise.all([
-      call('library.listBeatmapSets', {}),
-      call('library.listSkins', {}),
-      call('library.listReplays', {}),
-    ]);
-    // A refresh that started later shows newer lists.
-    if (disposed || number !== refreshesStarted) return;
-    refreshShown = number;
-    index = buildIndex(nextSets, nextReplays);
-    const skinId = pickSkin(nextSkins, prefs.skinId, DEFAULT_PREFS.skinId);
-    if (skinId !== null && skinId !== prefs.skinId) update({ skinId });
-    const firstShow = !listed;
-    listed = true;
-    recompute(false);
-    if (pendingSetId !== null && setIndexOf(beatmaps, pendingSetId) >= 0) {
-      selectSet(pendingSetId);
-      pendingSetId = null;
-    }
-    online.listed();
-    if (firstShow) {
-      // Measured as laid out now (the window may have changed size meanwhile).
-      setList.list.relayout();
-      replaysTab.relayout();
-      setList.list.scrollTop = state.scroll.beatmaps;
-      replaysTab.scrollTop = state.scroll.replays;
-      // Shown, should the list have changed meanwhile.
-      if (state.tab === 'beatmaps') setList.revealSelection(true);
-      else replaysTab.revealSelection();
-    }
-  }
-
-  async function importPaths(paths: string[]): Promise<void> {
-    if (paths.length === 0 || moving) return;
-    const refreshesBefore = refreshesStarted;
-    const results: ImportResult[] = await call('library.import', { paths });
-    if (disposed) return;
-    for (const message of importSummary(results)) showToast(message.text, message.kind);
-    // The main process announces the change, and the refresh that follows selects the new
-    // set. When that refresh has already been shown, select it now.
-    const firstSet = results.find((result) => result.ok && result.type === 'beatmapset');
-    if (!firstSet?.ok) return;
-    if (refreshShown > refreshesBefore && setIndexOf(beatmaps, firstSet.id) >= 0)
-      selectSet(firstSet.id);
-    else pendingSetId = firstSet.id;
-  }
-
-  /**
-   * Filters and sorts again and shows the results. `strict` (the filter changed) moves the
-   * selection off a difficulty that no longer matches.
-   */
-  function recompute(strict: boolean): void {
-    const now = Date.now();
-    beatmaps = queryBeatmaps(index, state.filter, state.beatmapSort, now);
-    replays = queryReplays(index, state.filter, state.replaySort, now);
-    state = {
-      ...state,
-      selection: reconcileSelection(beatmaps, state.selection, strict),
-      replayId: reconcileReplay(replays.replays, state.replayId),
-    };
-    render();
-  }
+  // ---- Rendering ---------------------------------------------------------------------------
 
   function render(): void {
     body.dataset.tab = state.tab;
     topBar.setTab(state.tab);
     chips.update(state.filter, state.tab);
     topBar.setFilterCount(activeConditions(state.filter, state.tab).length);
-    filterPanel.update(state.filter, state.tab, index);
-    sortSelect.setValue(state.beatmapSort.key);
-    directionButton.setAttribute(
-      'aria-label',
-      state.beatmapSort.direction === 'asc'
-        ? 'Ascending: click for descending'
-        : 'Descending: click for ascending',
+    filterPanel.update(state.filter, state.tab, data.index);
+    listHead.update(
+      beatmapCountText(data.beatmaps, {
+        sets: data.index.sets.length,
+        difficulties: data.index.difficulties.size,
+        replays: data.index.replays.length,
+      }),
+      state.beatmapSort,
     );
-    directionButton.dataset.direction = state.beatmapSort.direction;
-
-    const difficultyTotal = index.difficulties.size;
-    countText.textContent = beatmapCountText(beatmaps, {
-      sets: index.sets.length,
-      difficulties: difficultyTotal,
-      replays: index.replays.length,
-    });
-    replaysCount.textContent = replayCountText(
-      replays.replays.length,
-      index.replays.length,
-      replays.filtered,
+    replaysHead.update(
+      replayCountText(
+        data.replays.replays.length,
+        data.index.replays.length,
+        data.replays.filtered,
+      ),
     );
-    setList.setSets(beatmaps.sets, beatmaps.filtered);
+    setList.setSets(data.beatmaps.sets, data.beatmaps.filtered);
     setList.setSelection(state.selection);
-    replaysTab.show(replays, state.replaySort, state.replayId);
-    listElement.dataset.state = listed ? 'ready' : 'loading';
+    replaysTab.show(data.replays, state.replaySort, state.replayId);
+    listElement.dataset.state = data.listed ? 'ready' : 'loading';
     renderEmpty();
     renderDetail();
     renderBody();
   }
 
   function renderEmpty(): void {
-    const hasSets = index.sets.length > 0;
-    if (!listed || beatmaps.sets.length > 0) {
+    const hasSets = data.index.sets.length > 0;
+    if (!data.listed || data.beatmaps.sets.length > 0) {
       emptyNote.hidden = true;
       return;
     }
@@ -534,10 +431,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   }
 
   function renderDetail(): void {
-    const difficulty = selectedDifficulty(beatmaps, state.selection);
+    const difficulty = selectedDifficulty(data.beatmaps, state.selection);
     const match =
-      difficulty === null ? null : (beatmaps.sets[setIndexOf(beatmaps, difficulty.setId)] ?? null);
-    detail.show(match, difficulty, beatmaps.filtered);
+      difficulty === null
+        ? null
+        : (data.beatmaps.sets[setIndexOf(data.beatmaps, difficulty.setId)] ?? null);
+    detail.show(match, difficulty, data.beatmaps.filtered);
     const url =
       state.tab === 'replays'
         ? replayBackground()
@@ -553,7 +452,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   }
 
   function replayBackground(): string | null {
-    const replay = replays.replays.find((entry) => entry.id === state.replayId);
+    const replay = data.replays.replays.find((entry) => entry.id === state.replayId);
     const difficulty = replay?.difficulty ?? null;
     return difficulty === null || difficulty.info.background === null
       ? null
@@ -563,8 +462,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   function renderBody(): void {
     const greet = showsOnboarding(
       statuses,
-      index.sets.map((set) => set.info),
-      index.replays.map((r) => r.info),
+      data.index.sets.map((set) => set.info),
+      data.index.replays.map((r) => r.info),
     );
     // The welcome takes the list's place (and the whole width).
     welcome.hidden = !greet;
@@ -594,7 +493,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   }
 
   function selectSet(setId: string): void {
-    const match = beatmaps.sets[setIndexOf(beatmaps, setId)];
+    const match = data.beatmaps.sets[setIndexOf(data.beatmaps, setId)];
     if (match === undefined) return;
     if (state.selection?.setId === setId) return;
     select({ setId, md5: match.matches[0]!.info.md5 }, { reveal: true });
@@ -630,8 +529,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     difficulty: IndexedDifficulty | null = null,
     replay: IndexedReplay | null = null,
   ): void {
-    const target = difficulty ?? selectedDifficulty(beatmaps, state.selection);
-    if (target === null || moving) return;
+    const target = difficulty ?? selectedDifficulty(data.beatmaps, state.selection);
+    if (target === null || data.moving) return;
     const { info } = target;
     options.onPlay({
       setId: target.setId,
@@ -655,7 +554,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
 
   function deleteSelected(): void {
     if (state.tab === 'replays') {
-      const replay = replays.replays.find((entry) => entry.id === state.replayId);
+      const replay = data.replays.replays.find((entry) => entry.id === state.replayId);
       if (replay) actions.deleteReplay(replay);
     } else if (state.selection !== null) {
       actions.deleteSet(state.selection.setId);
@@ -672,12 +571,12 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   }
 
   function prepareMove(): void {
-    moving = true;
+    data.moving = true;
     stopFileWork();
   }
 
   function moved(location: LibraryLocation | null): void {
-    moving = false;
+    data.moving = false;
     if (location !== null) {
       footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
     }
@@ -710,20 +609,20 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       case 'next':
       case 'previous': {
         const delta = action === 'next' ? 1 : -1;
-        if (replaysShown) selectReplay(stepReplay(replays.replays, state.replayId, delta));
-        else select(stepDifficulty(beatmaps, state.selection, delta), { reveal: true });
+        if (replaysShown) selectReplay(stepReplay(data.replays.replays, state.replayId, delta));
+        else select(stepDifficulty(data.beatmaps, state.selection, delta), { reveal: true });
         return;
       }
       case 'nextSet':
       case 'previousSet': {
         if (replaysShown) return;
         const delta = action === 'nextSet' ? 1 : -1;
-        select(stepSet(beatmaps, state.selection, delta), { reveal: true });
+        select(stepSet(data.beatmaps, state.selection, delta), { reveal: true });
         return;
       }
       case 'play':
         if (replaysShown) {
-          const replay = replays.replays.find((entry) => entry.id === state.replayId);
+          const replay = data.replays.replays.find((entry) => entry.id === state.replayId);
           if (replay) playReplay(replay);
         } else {
           play();
@@ -752,15 +651,9 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   refresh().catch(reportError);
   sourcesBar.start();
   // Without the bridge (a plain browser) the calls above already report the problem.
-  const stopProgress = onEvent(window.ord, 'library.ppProgress', (progress) => {
-    const running = progress.done < progress.total;
-    ppText.dataset.state = running ? 'scanning' : 'idle';
-    ppText.replaceChildren(
-      ...(running
-        ? [el('span', { class: 'spinner' }), el('span', { text: performanceText(progress) })]
-        : []),
-    );
-  });
+  const stopProgress = onEvent(window.ord, 'library.ppProgress', (progress) =>
+    listHead.showPerformance(progress),
+  );
   const stopListening = onLibraryChanged(window.ord, () => {
     refresh().catch(reportError);
   });
@@ -776,6 +669,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     savePrefs();
     options.onLeave(state);
     disposed = true;
+    data.dispose();
     stopListening();
     stopProgress();
     sourcesBar.dispose();
@@ -788,7 +682,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     detail.dispose();
     online.dispose();
     filterPanel.dispose();
-    sortSelect.destroy();
+    listHead.dispose();
     backdrop.dispose();
   };
   return { dispose, setPrefs, prepareMove, moved };
