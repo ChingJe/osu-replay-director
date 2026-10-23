@@ -263,6 +263,18 @@ export const LOCAL_FILES = {
     false,
     'pp',
   ),
+  /**
+   * The manifest of the replay set r1 (`r1/manifest.json`): `replays[]`, each with its
+   * `replayFile` (relative to the manifest), `client`, `mods` and `osuPath` (its beatmap,
+   * relative to the stable Songs folder).
+   */
+  replaySetR1Manifest: localFile(
+    '.json',
+    'manifest',
+    'The replay set r1 manifest (r1/manifest.json)',
+    false,
+    'r1',
+  ),
   /** The first replay set: stable and lazer replays of top plays (`r1/replays`). */
   replaySetR1: localFolder('r1/replays', 'The replay set r1 (r1/replays)'),
   /**
