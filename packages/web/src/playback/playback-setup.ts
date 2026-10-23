@@ -16,6 +16,7 @@ import {
 } from '@ord/core';
 import type {
   AppliedMod,
+  Game,
   GameFrame,
   KeyFrame,
   NormalizedAutoCursor,
@@ -142,6 +143,17 @@ export interface PlayParts {
   readonly startTime: number;
 }
 
+/**
+ * A fresh engine of `play`, before its first frame: a replay's cursor starts where its first
+ * frame is, Auto's at the centre.
+ */
+export function createPlayGame(
+  play: Pick<PlayParts, 'data' | 'rules' | 'replay' | 'frames'>,
+): Game {
+  const first = play.replay === null ? undefined : play.frames[0]?.position;
+  return createGame(play.data.beatmap, { rules: play.rules, ...(first ? { cursor: first } : {}) });
+}
+
 /** A session of `play` drawn by `parts.renderer`, on `parts.music`'s clock. */
 export function createPlaySession(
   play: PlayParts,
@@ -150,16 +162,13 @@ export function createPlaySession(
     'renderer' | 'music' | 'hitSounds' | 'widgets' | 'audioOffsetMs' | 'onComplete'
   >,
 ): PlaybackSession {
-  const { data, rules, replay, frames } = play;
-  const beatmap = data.beatmap;
-  // A replay's cursor starts where its first frame is; Auto's at the centre.
-  const first = replay === null ? undefined : frames[0]?.position;
+  const { data, frames } = play;
   return new PlaybackSession({
     ...parts,
-    beatmap,
+    beatmap: data.beatmap,
     frames,
     keyFrames: play.keyFrames,
-    createGame: () => createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) }),
+    createGame: () => createPlayGame(play),
     introStart: play.startTime,
     spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
   });

@@ -10,7 +10,6 @@ import {
   beatmapEndTime,
   buildProgram,
   clockRate,
-  createGame,
   framesWithUpdates,
   recordPlay,
   skipTargetTime,
@@ -28,7 +27,7 @@ import { call } from '../ipc.ts';
 import { autoRules } from '../playback/auto-play.ts';
 import { PlayLoadError, loadPlayData } from '../playback/load.ts';
 import type { PlayTarget } from '../playback/load.ts';
-import { playFrames, playRange } from '../playback/playback-setup.ts';
+import { createPlayGame, playFrames, playRange } from '../playback/playback-setup.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
 import { loadReplay, replayRules } from '../playback/replay-source.ts';
 import { playExtent, playbackStart } from '../playback/start-time.ts';
@@ -90,8 +89,7 @@ export async function loadExportPlay(job: ExportJob): Promise<ExportPlay> {
   const play = { data, rules, replay, frames, keyFrames, startTime };
 
   // One run of the whole play, as a session makes when it is created.
-  const first = replay === null ? undefined : frames[0]?.position;
-  const result = createGame(data.beatmap, { rules, ...(first ? { cursor: first } : {}) });
+  const result = createPlayGame(play);
   const { events } = recordPlay(result, framesWithUpdates(frames, result.rules.updates));
 
   const start = playbackStart(startTime, skipTargetTime(data.beatmap), look.skipIntro ?? true);

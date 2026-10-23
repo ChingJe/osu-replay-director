@@ -6,16 +6,11 @@
  * deterministic, code.
  */
 
-import {
-  EXPORT_SAMPLE_RATE,
-  clockRate,
-  createGame,
-  framesWithUpdates,
-  musicPitch,
-} from '@ord/core';
+import { EXPORT_SAMPLE_RATE, clockRate, framesWithUpdates, musicPitch } from '@ord/core';
 import { createSampleSources, skinSoundUrl } from '../audio/hitsounds.ts';
 import { fetchBytes } from '../fetch.ts';
 import { playedSampleFolder } from '../playback/beatmap-overrides.ts';
+import { createPlayGame } from '../playback/playback-setup.ts';
 import { soundTimeline } from '../playback/sounds.ts';
 import { loopSpans } from './audio/loops.ts';
 import { normalizationGain, measureLoudness } from './audio/loudness.ts';
@@ -69,7 +64,7 @@ export async function exportAudio(
   options: ExportAudioOptions = {},
 ): Promise<Pcm> {
   const { job, play, events, timeline } = loaded;
-  const { data, rules, frames, replay } = play;
+  const { data, rules, frames } = play;
   const beatmap = data.beatmap;
   const look = {
     ignoreBeatmapHitsounds: job.look.ignoreBeatmapHitsounds ?? false,
@@ -77,8 +72,7 @@ export async function exportAudio(
   };
   const sources = createSampleSources(playedSampleFolder(data.manifest, look), data.skin);
   // The loops are worked out by a fresh engine, as a session's frame loop would decide them.
-  const first = replay === null ? undefined : frames[0]?.position;
-  const game = createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) });
+  const game = createPlayGame(play);
   const loops = loopSpans(game, framesWithUpdates(frames, game.rules.updates), beatmap, {
     spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
   });
