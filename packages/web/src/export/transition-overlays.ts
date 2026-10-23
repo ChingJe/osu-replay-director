@@ -10,7 +10,7 @@ import type { ProgramFrame } from '@ord/core';
 import { HUD_FONT_FAMILY } from '../render/hud/font.ts';
 import { formatClock } from '../render/hud/info-format.ts';
 
-/** The transitions' colours (the design tokens `--color-transition-ff`, `--color-transition-card`). */
+/** The transitions' colours (design tokens `--color-transition-ff`, `--color-transition-card`). */
 const FF_COLOUR = 0xc6a2ff;
 const CARD_COLOUR = 0xefc659;
 const PANEL_COLOUR = 0x0e1016;

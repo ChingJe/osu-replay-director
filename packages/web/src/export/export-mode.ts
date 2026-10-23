@@ -34,7 +34,7 @@ import { ProgressMeter } from './progress-meter.ts';
 
 /** What the main process may call on the export page. */
 export interface ExportPageApi {
-  /** The job of a library replay with the user's settings, as the player's export dialog makes it. */
+  /** The job of a library replay with the user's settings, as the player's export dialog does. */
   replayJob(request: { replayId: string; beatmap: ExportBeatmap }): ExportJob;
 }
 
