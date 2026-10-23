@@ -15,7 +15,7 @@ import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
 import { isRepeatedPlayPause } from '../help/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
-import { buildExportJob } from '../export/build-job.ts';
+import { buildExportJob, playerElements } from '../export/build-job.ts';
 import { openExportDialog } from '../export-ui/export-dialog.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError, call } from '../ipc.ts';
@@ -324,11 +324,15 @@ function mountOnce(
     controller.pause();
     try {
       const prefs = { ...loadPrefs(), skinId: options.target.skinId, volume };
+      // The segments as edited (they are kept whether or not their mode is on) and the HUD as
+      // shown; the rest of the program (intro, outro, failure) is the export defaults'.
+      const program = loaded?.segments.settings();
       const job = buildExportJob({
         source: await exportSource(),
         prefs,
-        segments: [],
-        elements: {},
+        segments: program?.segments ?? [],
+        ...(program ? { hudContinuity: program.hudContinuity } : {}),
+        elements: playerElements(controller.hudHidden),
       });
       await openExportDialog(job);
     } catch (error) {

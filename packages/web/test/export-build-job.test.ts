@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TRANSITION, checkExportJob } from '@ord/core';
 import type { ExportSource } from '@ord/core';
-import { buildExportJob } from '../src/export/build-job.ts';
+import { buildExportJob, playerElements } from '../src/export/build-job.ts';
+import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
 
@@ -85,5 +86,27 @@ describe('buildExportJob', () => {
     expect(segments[0]!.end).toBe(1000);
     expect(elements.pp.visible).toBe(true);
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
+  });
+
+  it('takes the HUD across cuts from the segments mode, or else from the export defaults', () => {
+    const base = { source: replay, prefs: DEFAULT_PREFS, segments: [], elements: {} };
+    expect(DEFAULT_PREFS.export.program.hudContinuity).toBe('continue');
+    expect(buildExportJob(base).program.hudContinuity).toBe('continue');
+    const job = buildExportJob({ ...base, hudContinuity: 'hide' });
+    expect(checkExportJob(job)).toBeNull();
+    expect(job.program.hudContinuity).toBe('hide');
+  });
+});
+
+describe('playerElements', () => {
+  it('keeps the default placements while the HUD shows', () => {
+    expect(playerElements(false)).toEqual({});
+  });
+
+  it('hides every element and widget while the player hides the HUD', () => {
+    const elements = playerElements(true);
+    expect(Object.keys(elements).sort()).toEqual([...HUD_ELEMENT_IDS].sort());
+    expect(Object.values(elements).every((placement) => !placement.visible)).toBe(true);
+    expect(elements.pp).toEqual({ visible: false });
   });
 });

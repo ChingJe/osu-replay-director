@@ -64,10 +64,19 @@ export async function runExport(
   timeoutMs = 600_000,
 ): Promise<ExportQueueItem> {
   const queued = await invoke<ExportQueueItem>(page, 'export.enqueue', { job });
+  return exportEnd(page, queued.id, timeoutMs);
+}
+
+/** Waits for the queued job `id` to end; resolves to its finished queue item. */
+export async function exportEnd(
+  page: Page,
+  id: string,
+  timeoutMs = 600_000,
+): Promise<ExportQueueItem> {
   const until = Date.now() + timeoutMs;
   for (;;) {
     const state = await invoke<ExportQueueState>(page, 'export.queue', {});
-    const item = state.items.find((candidate) => candidate.id === queued.id);
+    const item = state.items.find((candidate) => candidate.id === id);
     if (!item) throw new Error('The job left the queue');
     if (item.state === 'done' || item.state === 'failed' || item.state === 'cancelled') {
       return item;

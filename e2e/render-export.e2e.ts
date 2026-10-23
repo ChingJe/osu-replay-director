@@ -24,6 +24,7 @@ import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
+  exportEnd,
   extractFrame,
   invoke,
   frameHashes,
@@ -33,6 +34,7 @@ import {
   watchRenderWindow,
 } from './export-run.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { clickTimeline, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
@@ -290,5 +292,82 @@ describeWithFfmpeg('Exporting real videos', () => {
     );
     expect(after.error).toBeNull();
     expect(render.errors).toEqual([]);
+  });
+
+  it("exports the player's segments and hidden HUD from the export dialog", async () => {
+    // Short export defaults: no cards, 720p at 30 fps, into the test's folder.
+    await page.evaluate(
+      ([video, folder, failure]) => {
+        const stored = JSON.parse(localStorage.getItem('ord.prefs') ?? '{}');
+        stored.export = {
+          ...stored.export,
+          video,
+          output: { folder, fileNameTemplate: 'player-segments' },
+          program: {
+            hudContinuity: 'continue',
+            intro: {
+              playerCard: { enabled: false, durationMs: 2000 },
+              beatmapCard: { enabled: false, durationMs: 2000 },
+              music: 'preview',
+            },
+            outro: { results: { enabled: false, durationMs: 2000 }, music: 'continue' },
+            failure,
+          },
+        };
+        localStorage.setItem('ord.prefs', JSON.stringify(stored));
+      },
+      [
+        { ...job.video, motionBlur: { ...job.video.motionBlur, enabled: false } },
+        videos,
+        job.program.failure,
+      ] as const,
+    );
+    // The page keeps its prefs while it runs: it reads them again when it loads.
+    await page.reload();
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.click(`[data-difficulty="${DIFFICULTY}"]`);
+    await page.click('#play-button');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    const { range } = await waitForPlayback(page, (state) => state.playing);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (state) => !state.playing);
+    // One segment set with I and O, the HUD across cuts hidden, and the HUD hidden (H).
+    await page.keyboard.press('KeyT');
+    await page.waitForSelector('.playback[data-segments]');
+    await page.click('[data-switch="segment-snap"]');
+    await clickTimeline(page, 1500, range);
+    await page.keyboard.press('KeyI');
+    await clickTimeline(page, 4500, range);
+    await page.keyboard.press('KeyO');
+    await page.waitForSelector('.seg-box[data-segment="0"]');
+    await page.click('[data-hud="hide"]');
+    await page.keyboard.press('KeyH');
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queued = (await invoke<ExportQueueState>(page, 'export.queue', {})).items.find(
+      (item) => item.job.output.fileNameTemplate === 'player-segments',
+    );
+    if (!queued) throw new Error('The dialog did not queue the job with the stored defaults');
+    const item = await exportEnd(page, queued.id);
+    expect(item.error).toBeNull();
+
+    const [segment] = item.job.program.segments;
+    expect(item.job.program.segments).toHaveLength(1);
+    expect(segment!.start).toBeGreaterThan(1300);
+    expect(segment!.end).toBeLessThan(4700);
+    expect(item.job.program.hudContinuity).toBe('hide');
+    expect(item.job.look.elements.combo).toEqual({ visible: false });
+    expect(item.job.look.elements.pp).toEqual({ visible: false });
+    // The video is the segment alone (no cards, a single part), to within a frame.
+    const probed = probe(videoFile(videos, item));
+    const frames = item.progress?.frames ?? 0;
+    expect(probed.video?.frames).toBe(frames);
+    expect(Math.abs(frames / 30 - (segment!.end - segment!.start) / 1000)).toBeLessThanOrEqual(
+      1 / 30,
+    );
+    expect(render.errors).toEqual([]);
+    await page.keyboard.press('Escape');
   });
 });
