@@ -258,6 +258,41 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(render.errors).toEqual([]);
   });
 
+  it('lets each window call only its own channels', async () => {
+    const untrusted = { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
+    const call = (target: Page, channel: string, request: unknown) =>
+      target.evaluate(
+        ([name, body]) =>
+          (
+            window as unknown as {
+              ord: { invoke: (channel: string, request: unknown) => Promise<unknown> };
+            }
+          ).ord.invoke(name as string, body),
+        [channel, request] as const,
+      );
+    // The main window may not take the render window's work.
+    expect(await call(page, 'exportWorker.next', {})).toEqual(untrusted);
+    // A job keeps the render window open meanwhile.
+    const queued = await invoke<ExportQueueItem>(page, 'export.enqueue', {
+      job: variant((copy) => {
+        copy.output.fileNameTemplate = 'gate';
+        copy.video.motionBlur = { enabled: true, frames: 16, shutter: 1 };
+      }),
+    });
+    let renderPage: Page | undefined;
+    for (let i = 0; i < 300 && !renderPage; i++) {
+      renderPage = launched.app.windows().find((window) => window.url().includes('#export'));
+      if (!renderPage) await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    if (!renderPage) throw new Error('No render window opened');
+    // The render window may read what its jobs need, and nothing else.
+    expect(await call(renderPage, 'library.delete', { items: [] })).toEqual(untrusted);
+    expect(await call(renderPage, 'library.listBeatmapSets', {})).toMatchObject({ ok: true });
+    await invoke(page, 'export.cancel', { id: queued.id });
+    expect((await exportEnd(page, queued.id)).state).toBe('cancelled');
+    expect(render.errors).toEqual([]);
+  });
+
   it('stops a running export when it is cancelled and leaves no file', async () => {
     const queued = await invoke<ExportQueueItem>(page, 'export.enqueue', {
       job: variant((copy) => {
