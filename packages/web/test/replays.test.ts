@@ -4,7 +4,12 @@ import type { ReplayInfo } from '@ord/core';
 import { replayNotices, replayRules } from '../src/play/replay-source.ts';
 import { importSummary } from '../src/shell/messages.ts';
 import { formatAccuracy } from '../src/shell/library-parts.ts';
-import { formatReplayDate, playerLabel, shownMods } from '../src/shell/replay-model.ts';
+import {
+  formatReplayDate,
+  modsWithSpeed,
+  playerLabel,
+  shownMods,
+} from '../src/shell/replay-model.ts';
 
 const MD5_A = 'a'.repeat(32);
 const _MD5_B = 'b'.repeat(32);
@@ -43,6 +48,20 @@ describe('describing a replay', () => {
       'HD',
       'DT',
     ]);
+  });
+
+  it("adds a speed mod's speed to the mods, as Auto's show it", () => {
+    expect(modsWithSpeed([{ acronym: 'CL' }])).toBe('NM');
+    expect(modsWithSpeed([{ acronym: 'HD' }, { acronym: 'HR' }])).toBe('HDHR');
+    expect(modsWithSpeed([{ acronym: 'HD' }, { acronym: 'DT' }, { acronym: 'CL' }])).toBe(
+      'HDDT 1.50×',
+    );
+    expect(modsWithSpeed([{ acronym: 'NC' }])).toBe('NC 1.50×');
+    expect(modsWithSpeed([{ acronym: 'HT' }])).toBe('HT 0.75×');
+    expect(modsWithSpeed([{ acronym: 'DC' }])).toBe('DC 0.75×');
+    // lazer's custom speed.
+    expect(modsWithSpeed([{ acronym: 'DT', settings: { speed_change: 1.35 } }])).toBe('DT 1.35×');
+    expect(modsWithSpeed([{ acronym: 'HT', settings: { speed_change: 0.8 } }])).toBe('HT 0.80×');
   });
 
   it('labels a row with its date and player', () => {

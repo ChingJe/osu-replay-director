@@ -23,7 +23,7 @@ import { loadPrefs } from '../prefs.ts';
 import type { AutoSettings } from '../prefs.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { describeError } from '../shell/messages.ts';
-import { playerLabel, shownMods } from '../shell/replay-model.ts';
+import { modsWithSpeed, playerLabel } from '../shell/replay-model.ts';
 import { icon } from '../ui/icons.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
 import { AutoGenerator } from './auto-generator.ts';
@@ -586,7 +586,7 @@ function mountOnce(
       const { data } = result;
       const general = data.parsed.metadata;
       const player = options.replay
-        ? `${playerLabel(options.replay)} · ${shownMods(options.replay.mods).join('')}`
+        ? `${playerLabel(options.replay)} · ${modsWithSpeed(options.replay.mods)}`
         : 'Auto';
       title.replaceChildren(
         el('b', { text: `${general.artist} - ${general.title}` }),

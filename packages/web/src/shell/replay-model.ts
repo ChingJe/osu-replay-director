@@ -1,5 +1,6 @@
 /** How a replay is described on the library screen. Pure. */
 
+import { clockRate } from '@ord/core';
 import type { AppliedMod, ReplayInfo } from '@ord/core';
 
 /**
@@ -9,6 +10,17 @@ import type { AppliedMod, ReplayInfo } from '@ord/core';
 export function shownMods(mods: readonly AppliedMod[]): string[] {
   const acronyms = mods.map((mod) => mod.acronym).filter((acronym) => acronym !== 'CL');
   return acronyms.length > 0 ? acronyms : ['NM'];
+}
+
+/**
+ * A play's mods as the player's top bar shows them: the acronyms of {@link shownMods} joined,
+ * and with a speed mod the speed to two decimals, as Auto's mods show it: `HDDT 1.50×`,
+ * `DT 1.35×` (lazer's custom speed), `NM`.
+ */
+export function modsWithSpeed(mods: readonly AppliedMod[]): string {
+  const acronyms = shownMods(mods).join('');
+  const rate = clockRate(mods);
+  return rate === 1 ? acronyms : `${acronyms} ${rate.toFixed(2)}×`;
 }
 
 /** A play's date as `YYYY-MM-DD`, in local time. */
