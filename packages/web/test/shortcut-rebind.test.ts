@@ -126,7 +126,19 @@ describe('keys a row may not have', () => {
       expect(shortcutKeyRefusal('common.shortcuts', chord(code)), code).not.toBeNull();
     }
     expect(shortcutKeyRefusal('common.shortcuts', chord('F2'))).toBeNull();
-    expect(shortcutKeyRefusal('common.shortcuts', chord('F12', true))).toBeNull();
+    expect(shortcutKeyRefusal('common.shortcuts', chord('F10', true))).toBeNull();
+  });
+
+  it('refuse F11 and F12, which the window takes, for every row', () => {
+    for (const code of ['F11', 'F12']) {
+      for (const id of ['common.shortcuts', 'player.toggleHud']) {
+        expect(shortcutKeyRefusal(id, chord(code)), `${id} ${code}`).toContain('window');
+        expect(shortcutKeyRefusal(id, chord(code, true)), `${id} ${code}`).toContain('window');
+      }
+    }
+    // Saved anyway, the default stays.
+    const table = applyShortcutOverrides(COMMON_SHORTCUTS, { 'common.shortcuts': chord('F11') });
+    expect(table.rows[0]!.bindings[0]!.chord).toEqual(chord('F1'));
   });
 
   it('are ignored when saved anyway', () => {

@@ -239,14 +239,23 @@ function isFunctionKey(code: string): boolean {
 }
 
 /**
- * Why row `id` cannot have `chord`, or null when it can. Tab moves the focus, so no row takes it.
- * The shortcut list (`common.shortcuts`) works everywhere, even while typing in a field, so it
- * takes only a function key, which types nothing.
+ * The keys the window itself takes before the page sees them (the desktop app's main process):
+ * F11 toggles full screen, and F12 opens the developer tools in development builds.
+ */
+const WINDOW_KEYS: ReadonlySet<string> = new Set(['F11', 'F12']);
+
+/**
+ * Why row `id` cannot have `chord`, or null when it can. Tab moves the focus and F11/F12 belong
+ * to the window, so no row takes them. The shortcut list (`common.shortcuts`) works everywhere,
+ * even while typing in a field, so it takes only a function key, which types nothing.
  */
 export function shortcutKeyRefusal(id: string, chord: KeyChord): string | null {
   if (chord.code === 'Tab') return 'Tab moves the focus; choose another key.';
+  if (WINDOW_KEYS.has(chord.code)) {
+    return 'F11 (full screen) and F12 (developer tools) belong to the window; choose another key.';
+  }
   if (id === 'common.shortcuts' && !isFunctionKey(chord.code)) {
-    return 'The shortcut list works everywhere, even while typing; choose a function key (F1–F12).';
+    return 'The shortcut list works everywhere, even while typing; choose a function key (F1–F10).';
   }
   return null;
 }
