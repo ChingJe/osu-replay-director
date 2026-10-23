@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { osuFile, sampleOsuFile } from '../../../test-support/osu-file.ts';
@@ -156,7 +156,7 @@ describe('stable backgrounds after a scan', () => {
     expect(warnings).toEqual([]);
   });
 
-  it('finds a .osu whose case differs from osu!.db’s, and takes a missing one for none', async () => {
+  it('finds a .osu whose case differs from osu!.db’s, and tries a missing one again', async () => {
     const folder = path.join(install.root, 'Songs', install.folders.alpha);
     if (await isCaseSensitiveDir(folder)) {
       await rename(path.join(folder, 'alpha.osu'), path.join(folder, 'ALPHA.osu'));
@@ -166,9 +166,36 @@ describe('stable backgrounds after a scan', () => {
     const result = await scan();
     await refine(result);
     expect(backgrounds(result)['alpha.osu']).toBe('bg.jpg');
-    // Gone: no background (cached as none until osu!.db names another file).
+    // Gone: no background for now, and not cached, so that the next scan reads it again.
     expect(backgrounds(result)['beta easy.osu']).toBeNull();
-    expect((await readBackgroundCache(cacheDir)).get(install.md5.betaEasy)).toBeNull();
+    expect((await readBackgroundCache(cacheDir)).has(install.md5.betaEasy)).toBe(false);
+    await rename(path.join(betaFolder, 'moved.osu'), path.join(betaFolder, 'beta easy.osu'));
+    const next = await scan();
+    expect(next.index.backgroundTasks(next.backgrounds).map((task) => task.md5)).toEqual([
+      install.md5.betaEasy,
+    ]);
+    await refine(next);
+    expect(backgrounds(next)['beta easy.osu']).toBe('bg.jpg');
+    expect(warnings).toEqual([]);
+  });
+
+  it('does not cache a file it could not read, and reads it on the next scan', async () => {
+    const folder = path.join(install.root, 'Songs', install.folders.alpha);
+    const file = path.join(folder, 'alpha.osu');
+    const text = await readFile(file);
+    // A folder in the file's place: opening it works, reading it fails (EISDIR).
+    await rm(file);
+    await mkdir(file);
+    const result = await scan();
+    await refine(result);
+    expect(backgrounds(result)['alpha.osu']).toBeNull();
+    expect((await readBackgroundCache(cacheDir)).has(install.md5.alpha)).toBe(false);
+    expect(warnings).toEqual(['1 stable beatmap file(s) could not be read for their background.']);
+    await rm(file, { recursive: true });
+    await writeFile(file, text);
+    const next = await scan();
+    await refine(next);
+    expect(backgrounds(next)['alpha.osu']).toBe('bg.jpg');
   });
 
   it('hands out and saves what it read when it is cancelled', async () => {

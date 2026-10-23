@@ -169,25 +169,29 @@ async function findInFolder(folder: string, name: string): Promise<string | null
   return entries.find((entry) => entry.isFile() && foldName(entry.name) === key)?.name ?? null;
 }
 
-/** The background of one task: a name, null for none, undefined to try again next time. */
+/**
+ * The background of one task: a name, or null for a file read that names none. Undefined when
+ * the file is not there (osu!.db lists a file that is gone, or a folder cannot be listed) or is
+ * held by another program: tried again on the next scan. Other read errors are thrown.
+ */
 async function backgroundOf(task: BackgroundTask): Promise<string | null | undefined> {
   try {
     return await readBackgroundName(path.join(task.folder, task.osuFile));
   } catch (error) {
-    // Held by another program (stable saving the beatmap): tried again on the next scan.
+    // Held by another program (stable saving the beatmap).
     if (isLockError(error)) return undefined;
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
   // osu!.db's name in another case than the file's, on a file system where case matters.
   const actual = await findInFolder(task.folder, task.osuFile);
-  return actual === null ? null : readBackgroundName(path.join(task.folder, actual));
+  return actual === null ? undefined : readBackgroundName(path.join(task.folder, actual));
 }
 
 /**
  * Reads the backgrounds of `tasks`, a few files at a time, and hands the names out (and saves
- * them with the known ones) every few seconds and at the end, also when cancelled. A file that
- * cannot be read counts as one without a background, except a locked one, which is tried again
- * on the next scan.
+ * them with the known ones) every few seconds and at the end, also when cancelled. Only definite
+ * answers are kept (a background found, or a file read that names none): a file that is missing
+ * or cannot be read is tried again on the next scan.
  */
 export async function readBackgrounds(options: ReadBackgroundsOptions): Promise<void> {
   const { tasks, known, signal } = options;
@@ -221,7 +225,7 @@ export async function readBackgrounds(options: ReadBackgroundsOptions): Promise<
         name = await backgroundOf(task);
       } catch {
         failures++;
-        name = null;
+        name = undefined;
       }
       if (name !== undefined) pending.set(task.md5, name);
       done++;
