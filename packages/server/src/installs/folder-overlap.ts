@@ -86,14 +86,26 @@ export function foldersOverlap(
   caseInsensitive: boolean,
   paths: path.PlatformPath = path,
 ): boolean {
+  return (
+    folderContains(b, a, caseInsensitive, paths) || folderContains(a, b, caseInsensitive, paths)
+  );
+}
+
+/**
+ * Whether the absolute path `child` is the folder `parent` or lies inside it, compared as
+ * {@link foldersOverlap} compares.
+ */
+export function folderContains(
+  parent: string,
+  child: string,
+  caseInsensitive: boolean,
+  paths: path.PlatformPath = path,
+): boolean {
   const norm = (p: string) => (caseInsensitive ? p.toLowerCase() : p);
-  const inside = (child: string, parent: string) => {
-    const relative = paths.relative(norm(parent), norm(child));
-    if (relative === '') return true;
-    if (paths.isAbsolute(relative)) return false; // another drive
-    return relative !== '..' && !relative.startsWith(`..${paths.sep}`);
-  };
-  return inside(a, b) || inside(b, a);
+  const relative = paths.relative(norm(parent), norm(child));
+  if (relative === '') return true;
+  if (paths.isAbsolute(relative)) return false; // another drive
+  return relative !== '..' && !relative.startsWith(`..${paths.sep}`);
 }
 
 /**

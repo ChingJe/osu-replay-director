@@ -7,7 +7,7 @@ import { ExportQueue } from '@ord/server';
 import type { FfmpegService, LibraryService, OsuApiService, StorageService } from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
-import type { PerformanceRequests } from '../src/handlers.ts';
+import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 
 const VALUES = {
@@ -49,6 +49,7 @@ async function setup() {
     osuApi: {} as OsuApiService,
     exports,
     storage,
+    libraryLocation: { path: root, moving: false } as HandlerContext['libraryLocation'],
     trashItem: async () => {},
     openFolder: async () => {},
     showInFolder: (file) => shown.push(file),

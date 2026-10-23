@@ -1,4 +1,5 @@
-export { dataPaths, resolveCacheDir, resolveDataDir } from './data-dir.ts';
+export { dataPaths, isDataDirFixed, resolveCacheDir, resolveDataDir } from './data-dir.ts';
+export { LibraryLocationService } from './library-location.ts';
 /** The error type with an API error code, for the desktop handlers that raise one. */
 export { OrdError } from './errors.ts';
 export { toIpcError } from './errors.ts';

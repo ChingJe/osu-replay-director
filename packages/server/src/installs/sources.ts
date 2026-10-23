@@ -366,6 +366,18 @@ export class LocalSources implements LocalFileResolver {
     return found;
   }
 
+  /**
+   * The folders read from the installations found (see `SourceAdapter.readFolders`), which the
+   * library must keep clear of.
+   */
+  async folders(): Promise<string[]> {
+    await this.start();
+    return LOCAL_SOURCES.flatMap((source) => {
+      const entry = this.entries[source];
+      return entry.path === null ? [] : entry.adapter.readFolders(entry.path);
+    });
+  }
+
   /** Serves `ord://stable/...` and `ord://lazer/...` (see `LocalFileResolver`). */
   async resolve(
     source: LocalSource,

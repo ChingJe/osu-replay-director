@@ -20,6 +20,11 @@ import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library.ts';
+import {
+  APP_SETTINGS_FILE,
+  LibraryLocationService,
+  resolveLibraryDir,
+} from './library-location.ts';
 import type { LibraryService } from './library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
 import type { OrdRoots } from './ord-url.ts';
@@ -34,8 +39,13 @@ import { apiCacheDir, createStorageService } from './storage-usage.ts';
 import type { StorageService } from './storage-usage.ts';
 
 export interface AppServicesOptions {
-  /** The library folder (`resolveDataDir`). */
+  /**
+   * The default library folder (`resolveDataDir`); the folder used is the one the user moved
+   * the library to, if any (see `library-location.ts`).
+   */
   dataDir: string;
+  /** `dataDir` is fixed by `ORD_DATA_DIR` (`isDataDirFixed`): the library cannot move. */
+  dataDirFixed?: boolean;
   /** The cache folder (`resolveCacheDir`): local installations' indexes, the API cache, export temp files. */
   cacheDir: string;
   /** The application's settings folder (Electron's `userData`): local sources, ffmpeg, credentials, the queue. */
@@ -64,6 +74,8 @@ export interface AppServicesOptions {
 
 export interface AppServices {
   library: LibraryService;
+  /** Where the library folder is, and moving it. */
+  libraryLocation: LibraryLocationService;
   local: LocalSources;
   helper: HelperClient;
   /** Directory listings of `ord://` lookups; cleared whenever the library changes. */
@@ -135,7 +147,17 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onProgress: (source, progress) => emit('library.scanProgress', { source, ...progress }),
     onChange: (kinds) => libraryChanged(kinds),
   });
-  const paths = dataPaths(options.dataDir);
+  const appSettings = path.join(settingsDir, APP_SETTINGS_FILE);
+  const fixed = options.dataDirFixed ?? false;
+  const paths = dataPaths(
+    await resolveLibraryDir({
+      settingsFile: appSettings,
+      defaultDir: options.dataDir,
+      fixed,
+      warn: (message, error) => log.warn(message, error),
+    }),
+  );
+  // Updated in place when the library moves: `ord://`, pp and the storage usage read them.
   const roots: OrdRoots = {
     songs: paths.songs,
     skins: paths.skins,
@@ -143,6 +165,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     builtinSkins: options.builtinSkins,
     app: options.webDist ?? null,
     local,
+    importedUnavailable: () => libraryLocation.moving,
   };
   const performance = new PerformanceService({
     helper,
@@ -162,6 +185,20 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     local,
     performance,
     logger: log,
+  });
+  const libraryLocation = new LibraryLocationService({
+    library,
+    settingsFile: appSettings,
+    defaultDir: options.dataDir,
+    fixed,
+    cacheDir,
+    osuFolders: () => local.folders(),
+    onSwitch: (moved) => {
+      Object.assign(roots, { songs: moved.songs, skins: moved.skins, replays: moved.replays });
+      listings.clear();
+    },
+    onProgress: (progress) => emit('library.moveProgress', progress),
+    warn: (message, error) => log.warn(message, error),
   });
 
   // One cache: what "Clear the API cache" deletes is what the client reads.
@@ -194,10 +231,11 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     wake: () => emit('exportWorker.wake', {}),
     warn: (message, error) => log.warn(message, error),
   });
-  const storage = createStorageService({ paths, apiCache, exports });
+  const storage = createStorageService({ paths: roots, apiCache, exports });
 
   return {
     library,
+    libraryLocation,
     local,
     helper,
     listings,

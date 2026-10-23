@@ -25,7 +25,7 @@ import {
 } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
-import { createAppServices, resolveCacheDir, resolveDataDir } from '@ord/server';
+import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
 import { resolveAppPaths } from './app-paths.ts';
 import {
@@ -324,6 +324,7 @@ app
     if (!isPrimaryInstance || command.kind === 'help' || command.kind === 'error') return;
     const started = await createAppServices({
       dataDir,
+      dataDirFixed: isDataDirFixed(),
       cacheDir,
       settingsDir: app.getPath('userData'),
       helperExecutable: appPaths.helper,
@@ -355,6 +356,7 @@ app
 
     const handlers = createHandlers({
       library: started.library,
+      libraryLocation: started.libraryLocation,
       trashItem,
       openFolder,
       performance: started.performance,

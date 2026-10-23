@@ -1,0 +1,399 @@
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { MoveProgress } from '@ord/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { osrFile } from '../../../test-support/osr.ts';
+import { snapshotTree } from '../../../test-support/stable-install.ts';
+import type { DataPaths } from '../src/data-dir.ts';
+import { OrdError } from '../src/errors.ts';
+import {
+  LibraryLocationService,
+  readLibrarySetting,
+  resolveLibraryDir,
+} from '../src/library-location.ts';
+import type { LibraryLocationOptions, MoveStep } from '../src/library-location.ts';
+import type { LibraryService } from '../src/library.ts';
+import {
+  importBytes,
+  makeTempRoot,
+  makeZip,
+  openTestLibrary,
+  outcome,
+  removeTempRoot,
+  sampleOsuFile,
+} from './helpers.ts';
+
+let root: string;
+let defaultDir: string;
+let settingsFile: string;
+let cacheDir: string;
+let osuDir: string;
+let library: LibraryService;
+let progress: MoveProgress[];
+let switched: DataPaths[];
+let warnings: string[];
+
+function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocationService {
+  return new LibraryLocationService({
+    library,
+    settingsFile,
+    defaultDir,
+    fixed: false,
+    cacheDir,
+    osuFolders: async () => [osuDir],
+    onSwitch: (paths) => switched.push(paths),
+    onProgress: (step) => progress.push(step),
+    warn: (message) => warnings.push(message),
+    ...options,
+  });
+}
+
+/** What the folder holds: each file's contents and each folder, without times. */
+async function contents(dir: string): Promise<Record<string, string>> {
+  const found: Record<string, string> = {};
+  for (const relative of (await readdir(dir, { recursive: true })).sort()) {
+    const file = path.join(dir, relative);
+    found[relative.split(path.sep).join('/')] = (await stat(file)).isFile()
+      ? createHash('sha256')
+          .update(await readFile(file))
+          .digest('hex')
+      : 'dir';
+  }
+  return found;
+}
+
+/** The lists the library hands out (all of them, as the library screen shows them). */
+async function lists(): Promise<unknown> {
+  return {
+    sets: await library.listBeatmapSets(),
+    skins: await library.listSkins(),
+    replays: await library.listReplays(),
+  };
+}
+
+async function errorCode(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+    return 'ok';
+  } catch (error) {
+    return error instanceof OrdError ? error.code : `not an OrdError: ${String(error)}`;
+  }
+}
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  defaultDir = path.join(root, 'app', 'library');
+  settingsFile = path.join(root, 'settings', 'app-settings.json');
+  cacheDir = path.join(root, 'cache');
+  osuDir = path.join(root, 'osu');
+  await mkdir(cacheDir, { recursive: true });
+  await mkdir(osuDir, { recursive: true });
+  progress = [];
+  switched = [];
+  warnings = [];
+  library = (await openTestLibrary(defaultDir)).library;
+  const set = makeZip([
+    { name: 'a.osu', data: sampleOsuFile() },
+    { name: 'audio.mp3', data: 'audio' },
+    { name: 'sb/deep/star.png', data: 'star' },
+  ]);
+  expect((await importBytes(library, root, 'Set.osz', set)).ok).toBe(true);
+  const skin = makeZip([{ name: 'skin.ini', data: '[General]\nName: S\n' }]);
+  expect((await importBytes(library, root, 'Skin.osk', skin)).ok).toBe(true);
+  expect((await importBytes(library, root, 'play.osr', osrFile())).ok).toBe(true);
+});
+
+afterEach(async () => {
+  await removeTempRoot(root);
+});
+
+describe('library.location', () => {
+  it('says where the library is and how much it holds', async () => {
+    const location = await service().location();
+    const files = Object.entries(await contents(defaultDir)).filter(([, kind]) => kind !== 'dir');
+    expect(location).toMatchObject({
+      path: defaultDir,
+      defaultPath: defaultDir,
+      isDefault: true,
+      fixed: false,
+      files: files.length,
+    });
+    expect(location.bytes).toBeGreaterThan(0);
+  });
+});
+
+describe('library.checkMove', () => {
+  const problem = async (target: string, options: Partial<LibraryLocationOptions> = {}) =>
+    (await service(options).checkMove(target)).problem;
+
+  it('accepts a new or empty folder, and says what the move would copy', async () => {
+    const empty = path.join(root, 'empty');
+    await mkdir(empty);
+    const check = await service().checkMove(path.join(root, 'new', 'library'));
+    expect(check).toMatchObject({ target: path.join(root, 'new', 'library'), problem: null });
+    expect(check.files).toBe((await service().location()).files);
+    expect(check.freeBytes).toBeGreaterThan(0);
+    expect(await problem(empty)).toBeNull();
+    // Nothing was created or left behind.
+    expect(existsSync(path.join(root, 'new'))).toBe(false);
+    expect(await readdir(empty)).toEqual([]);
+  });
+
+  it('reports the first problem, in the documented order', async () => {
+    const file = path.join(root, 'a-file');
+    await writeFile(file, 'x');
+    const full = path.join(root, 'full');
+    await mkdir(full);
+    await writeFile(path.join(full, 'thing'), 'x');
+    await mkdir(path.join(cacheDir, 'full'));
+    await writeFile(path.join(cacheDir, 'full', 'thing'), 'x');
+    expect(await problem(path.join(root, 'new'), { fixed: true })).toBe('fixed');
+    expect(await problem(defaultDir)).toBe('same');
+    expect(await problem(path.join(defaultDir, 'songs'))).toBe('insideLibrary');
+    expect(await problem(path.join(root, 'app'))).toBe('containsLibrary');
+    expect(await problem(path.join(osuDir, 'inside'))).toBe('overlapsOsu');
+    // Not empty either, but overlapping the cache comes first.
+    expect(await problem(path.join(cacheDir, 'full'))).toBe('overlapsCache');
+    expect(await problem(root)).toBe('containsLibrary');
+    expect(await problem(file)).toBe('notFolder');
+    expect(await problem(full)).toBe('notEmpty');
+    expect(await problem(path.join(root, 'new'), { freeSpace: async () => 10 })).toBe('noSpace');
+    // An unknown free space does not stop a move.
+    expect(await problem(path.join(root, 'new'), { freeSpace: async () => null })).toBeNull();
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'reports a folder that cannot be written',
+    async () => {
+      const locked = path.join(root, 'locked');
+      await mkdir(locked);
+      await chmod(locked, 0o555);
+      try {
+        expect(await problem(path.join(locked, 'library'))).toBe('notWritable');
+        expect(await problem(locked)).toBe('notWritable');
+      } finally {
+        await chmod(locked, 0o755);
+      }
+    },
+  );
+
+  it('refuses a relative path', async () => {
+    expect(await errorCode(service().checkMove('relative/folder'))).toBe('BAD_REQUEST');
+  });
+});
+
+describe('library.move', () => {
+  it('copies everything, switches, removes the old folder and lists the same', async () => {
+    const before = await contents(defaultDir);
+    const listed = await lists();
+    const target = path.join(root, 'moved', 'library');
+    const location = await service().move(target);
+    expect(location).toMatchObject({ path: target, isDefault: false });
+    expect(await contents(target)).toEqual(before);
+    expect(existsSync(defaultDir)).toBe(false);
+    // Nothing left beside it either (the folder renamed aside is gone).
+    expect(await readdir(path.dirname(defaultDir))).toEqual([]);
+    expect(await readLibrarySetting(settingsFile)).toBe(target);
+    expect(library.dataDir()).toBe(target);
+    expect(switched.map((paths) => paths.root)).toEqual([target]);
+    expect(await lists()).toEqual(listed);
+    // Every phase reports, and ends with all its files.
+    const files = (await service().location()).files;
+    for (const phase of ['copy', 'verify', 'remove'] as const) {
+      const last = progress.filter((step) => step.phase === phase).at(-1);
+      expect(last).toMatchObject({ done: files, total: files });
+    }
+    // The library works in its new folder.
+    expect(
+      outcome(await importBytes(library, root, 'two.osr', osrFile({ score: 2 }))),
+    ).toMatchObject({ ok: true });
+    expect(await readdir(path.join(target, 'replays'))).toHaveLength(3);
+    expect(warnings).toEqual([]);
+  });
+
+  it('moves back to the default folder, which the setting then names no more', async () => {
+    const listed = await lists();
+    const target = path.join(root, 'elsewhere');
+    await service().move(target);
+    const back = await service().resetLocation();
+    expect(back).toMatchObject({ path: defaultDir, isDefault: true });
+    expect(await readLibrarySetting(settingsFile)).toBeNull();
+    expect(existsSync(target)).toBe(false);
+    expect(await lists()).toEqual(listed);
+    // Already there: nothing happens.
+    progress = [];
+    expect((await service().resetLocation()).path).toBe(defaultDir);
+    expect(progress).toEqual([]);
+  });
+
+  it('fails with the code of the problem, and while a move runs', async () => {
+    const full = path.join(root, 'full');
+    await mkdir(full);
+    await writeFile(path.join(full, 'thing'), 'x');
+    expect(await errorCode(service().move(full))).toBe('TARGET_NOT_EMPTY');
+    expect(await errorCode(service({ freeSpace: async () => 1 }).move(path.join(root, 'n')))).toBe(
+      'NO_SPACE',
+    );
+    expect(await errorCode(service().move(defaultDir))).toBe('BAD_REQUEST');
+    expect(await errorCode(service({ fixed: true }).move(path.join(root, 'n')))).toBe(
+      'BAD_REQUEST',
+    );
+
+    // A second move and the library's own changes wait for nothing: they are refused.
+    let release: () => void = () => {};
+    const paused = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let reached: () => void = () => {};
+    const atCopy = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    const moving = service({
+      beforeStep: async (step) => {
+        if (step === 'copy') {
+          reached();
+          await paused;
+        }
+      },
+    });
+    const first = moving.move(path.join(root, 'first'));
+    await atCopy;
+    expect(moving.moving).toBe(true);
+    expect(await errorCode(moving.move(path.join(root, 'second')))).toBe('LIBRARY_MOVING');
+    expect(await errorCode(service().move(path.join(root, 'third')))).toBe('LIBRARY_MOVING');
+    const imported = await importBytes(library, root, 'late.osr', osrFile({ score: 3 }));
+    expect(outcome(imported)).toEqual({ ok: false, code: 'LIBRARY_MOVING' });
+    expect(
+      (await library.deleteItems([{ kind: 'replays', id: 'imported:x' }], async () => {}))[0],
+    ).toMatchObject({ ok: false });
+    release();
+    await first;
+    expect(moving.moving).toBe(false);
+  });
+
+  const steps: [MoveStep, string | undefined][] = [
+    ['copy', undefined],
+    ['copy', 'songs'],
+    ['verify', undefined],
+    ['verify', 'replays'],
+    ['switch', undefined],
+    ['settings', undefined],
+    ['reopen', undefined],
+  ];
+
+  it.each(steps)(
+    'leaves the old folder as it was, and in use, when the %s step fails (%s)',
+    async (failing, inFolder) => {
+      // A setting of an earlier move, which must survive.
+      const current = path.join(root, 'current');
+      await service().move(current);
+      const before = await snapshotTree(current);
+      const settingsBefore = await readFile(settingsFile, 'utf8');
+      const listed = await lists();
+      const target = path.join(root, 'target', 'library');
+      let calls = 0;
+      const failingService = service({
+        beforeStep: (step, file) => {
+          if (step !== failing) return;
+          if (inFolder !== undefined && !file?.startsWith(inFolder)) return;
+          // The second file of the phase, so some work was done before.
+          if (++calls < (file === undefined ? 1 : 2)) return;
+          throw new Error(`${step} failed`);
+        },
+      });
+      await expect(failingService.move(target)).rejects.toThrow(`${failing} failed`);
+      expect(await snapshotTree(current)).toEqual(before);
+      expect(await readFile(settingsFile, 'utf8')).toBe(settingsBefore);
+      expect(library.dataDir()).toBe(current);
+      expect((await failingService.location()).path).toBe(current);
+      expect(await lists()).toEqual(listed);
+      // The copy is gone, and the folders made for it.
+      expect(existsSync(path.join(root, 'target'))).toBe(false);
+      expect(failingService.moving).toBe(false);
+      // The library goes on working where it was.
+      expect(
+        outcome(await importBytes(library, root, 'x.osr', osrFile({ score: 5 }))),
+      ).toMatchObject({ ok: true });
+      expect(await readdir(path.join(current, 'replays'))).toHaveLength(3);
+    },
+  );
+
+  it('removes only the copy from an empty folder the user chose, which stays', async () => {
+    const chosen = path.join(root, 'chosen');
+    await mkdir(chosen);
+    const failing = service({
+      beforeStep: (step) => {
+        if (step === 'verify') throw new Error('verify failed');
+      },
+    });
+    await expect(failing.move(chosen)).rejects.toThrow('verify failed');
+    expect(await readdir(chosen)).toEqual([]);
+  });
+
+  it('reports a locked old folder as IN_USE, with nothing moved', async () => {
+    const before = await snapshotTree(defaultDir);
+    const locked = service({
+      beforeStep: (step) => {
+        if (step === 'switch') {
+          throw Object.assign(new Error('resource busy or locked'), { code: 'EBUSY' });
+        }
+      },
+    });
+    expect(await errorCode(locked.move(path.join(root, 'target')))).toBe('IN_USE');
+    expect(await snapshotTree(defaultDir)).toEqual(before);
+    expect(existsSync(path.join(root, 'target'))).toBe(false);
+  });
+
+  it('keeps the move when old files cannot be removed, and says so in the log', async () => {
+    const target = path.join(root, 'target');
+    const location = await service({
+      beforeStep: (step, file) => {
+        if (step === 'remove' && file?.endsWith('.osr')) throw new Error('remove failed');
+      },
+    }).move(target);
+    expect(location.path).toBe(target);
+    expect(warnings).toEqual(['Some files of the old library folder could not be removed.']);
+    expect(library.dataDir()).toBe(target);
+  });
+});
+
+describe('resolveLibraryDir', () => {
+  const resolve = (fixed = false) =>
+    resolveLibraryDir({
+      settingsFile,
+      defaultDir,
+      fixed,
+      warn: (message) => warnings.push(message),
+    });
+
+  it('opens the folder the settings name, the default without one, the fixed one always', async () => {
+    expect(await resolve()).toBe(defaultDir);
+    const target = path.join(root, 'moved');
+    await service().move(target);
+    expect(await resolve()).toBe(target);
+    expect(await resolve(true)).toBe(defaultDir);
+  });
+
+  it('uses the default folder for now when the chosen one is missing', async () => {
+    const target = path.join(root, 'gone');
+    await service().move(target);
+    await removeTempRoot(target);
+    expect(await resolve()).toBe(defaultDir);
+    expect(await readLibrarySetting(settingsFile)).toBe(target);
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('ignores a settings file it cannot use', async () => {
+    await mkdir(path.dirname(settingsFile), { recursive: true });
+    for (const text of [
+      '{',
+      '{"version":2,"libraryDir":"/x"}',
+      '{"version":1,"libraryDir":"rel"}',
+    ]) {
+      await writeFile(settingsFile, text);
+      expect(await resolve()).toBe(defaultDir);
+    }
+  });
+});

@@ -6,6 +6,7 @@ import type {
   IpcEventName,
   IpcEvents,
   LibraryItemKey,
+  LibraryLocation,
 } from '@ord/core';
 import { OrdError } from '@ord/server';
 import type {
@@ -18,6 +19,7 @@ import type {
 import { createDispatcher } from '../src/dispatcher.ts';
 import {
   IMPORT_DIALOG_OPTIONS,
+  REFUSED_WHILE_MOVING,
   changedKinds,
   createHandlers,
   executableDialogOptions,
@@ -65,8 +67,29 @@ function setup(results: ImportResult[] = []) {
       ),
     ),
     itemPath: vi.fn(async ({ id }: LibraryItemKey) => `/folder/${id}`),
-    dataDir: vi.fn(() => '/data'),
   } as unknown as LibraryService;
+  const location: LibraryLocation = {
+    path: '/data',
+    defaultPath: '/data',
+    isDefault: true,
+    fixed: false,
+    files: 3,
+    bytes: 30,
+  };
+  const libraryLocation = {
+    path: '/data',
+    moving: false as boolean,
+    location: vi.fn(async () => location),
+    checkMove: vi.fn(async (target: string) => ({
+      target,
+      problem: null,
+      files: 3,
+      bytes: 30,
+      freeBytes: 100,
+    })),
+    move: vi.fn(async (target: string) => ({ ...location, path: target, isDefault: false })),
+    resetLocation: vi.fn(async () => location),
+  } satisfies HandlerContext['libraryLocation'];
   const performance = {
     difficulty: vi.fn(async () => ({
       starRating: 5,
@@ -85,6 +108,7 @@ function setup(results: ImportResult[] = []) {
     performance,
     exports: {} as ExportQueue,
     storage: {} as StorageService,
+    libraryLocation,
     trashItem: vi.fn(async () => {}),
     openFolder: vi.fn(async () => {}),
     showInFolder: vi.fn(),
@@ -106,6 +130,7 @@ function setup(results: ImportResult[] = []) {
     handlers: createHandlers(context),
     context,
     library,
+    libraryLocation,
     performance,
     events,
   };
@@ -247,6 +272,51 @@ describe('library files', () => {
     expect(context.showInFolder).toHaveBeenCalledWith('/folder/stable:x');
     expect(await handlers['shell.openLibraryFolder']({})).toBeNull();
     expect(context.openFolder).toHaveBeenCalledWith('/data');
+  });
+
+  it('answers the location channels from the library location, and app.info follows it', async () => {
+    const { handlers, libraryLocation } = setup();
+    expect((await handlers['library.location']({})).path).toBe('/data');
+    expect((await handlers['library.checkMove']({ target: '/new' })).target).toBe('/new');
+    expect((await handlers['library.move']({ target: '/new' })).path).toBe('/new');
+    expect(libraryLocation.move).toHaveBeenCalledWith('/new');
+    await handlers['library.resetLocation']({});
+    expect(libraryLocation.resetLocation).toHaveBeenCalled();
+    libraryLocation.path = '/new';
+    expect((await handlers['app.info']({})).dataDir).toBe('/new');
+  });
+
+  it('refuses the channels that list or change the library while it moves', async () => {
+    const { handlers, libraryLocation, library } = setup();
+    const dispatch = createDispatcher(handlers, () => {});
+    libraryLocation.moving = true;
+    const beatmap = { setId: 'imported:a', md5: 'a'.repeat(32) };
+    const requests: Record<(typeof REFUSED_WHILE_MOVING)[number], unknown> = {
+      'library.listBeatmapSets': {},
+      'library.listSkins': {},
+      'library.beatmapSetManifest': { id: 'imported:a' },
+      'library.skinManifest': { id: 'imported:a' },
+      'library.listReplays': {},
+      'library.import': { paths: ['/a.osz'] },
+      'library.delete': { items: [{ kind: 'songs', id: 'imported:a' }] },
+      'shell.showItem': { kind: 'songs', id: 'imported:a' },
+      'shell.openLibraryFolder': {},
+      'library.move': { target: '/new' },
+      'library.resetLocation': {},
+      'pp.difficulty': { beatmap, mods: [] },
+      'pp.play': { beatmap, mods: [], snapshots: [] },
+    };
+    for (const channel of REFUSED_WHILE_MOVING) {
+      const request = requests[channel];
+      const result = await dispatch(channel, request);
+      expect(result.ok ? 'ok' : result.error.code, channel).toBe('LIBRARY_MOVING');
+    }
+    expect(library.importPaths).not.toHaveBeenCalled();
+    // The others answer as usual.
+    for (const channel of ['app.info', 'sources.status', 'library.location'] as const) {
+      expect((await dispatch(channel, {})).ok, channel).toBe(true);
+    }
+    expect((await dispatch('library.checkMove', { target: '/new' })).ok).toBe(true);
   });
 });
 

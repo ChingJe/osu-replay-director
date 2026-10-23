@@ -391,17 +391,17 @@ describe('the library screen', () => {
     await page.keyboard.press('Escape');
   });
 
-  it('shows the library’s location, failing gently while moving is not available', async () => {
+  it('shows the library’s location, which the tests’ ORD_DATA_DIR fixes', async () => {
     await page.click('#settings-button');
     await page.click('[data-item="library-location"]');
     await page.waitForSelector('dialog[data-dialog="library-location"][open]');
-    // Until the main process can move the library, the dialog says what went wrong.
     await page.waitForFunction(
       () => !document.querySelector('dialog[data-dialog="library-location"] .spinner'),
     );
-    expect(
-      await page.isDisabled('dialog[data-dialog="library-location"] [data-action="move"]'),
-    ).toBe(true);
+    const dialog = 'dialog[data-dialog="library-location"]';
+    expect(await page.textContent(`${dialog} [data-field="path"]`)).toBe(launched.dataDir);
+    expect(await page.isDisabled(`${dialog} [data-action="change"]`)).toBe(true);
+    expect(await page.isDisabled(`${dialog} [data-action="move"]`)).toBe(true);
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="library-location"]', { state: 'detached' });
   });

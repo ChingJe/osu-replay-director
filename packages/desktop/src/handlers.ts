@@ -16,7 +16,13 @@ import type {
   PlayPerformanceRequest,
 } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { FfmpegService, LibraryService, OsuApiService, TrashItem } from '@ord/server';
+import type {
+  FfmpegService,
+  LibraryLocationService,
+  LibraryService,
+  OsuApiService,
+  TrashItem,
+} from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
@@ -43,6 +49,11 @@ export interface PerformanceRequests {
 
 export interface HandlerContext extends ExportHandlerContext {
   library: LibraryService;
+  /** Where the library folder is, and moving it. */
+  libraryLocation: Pick<
+    LibraryLocationService,
+    'path' | 'moving' | 'location' | 'checkMove' | 'move' | 'resetLocation'
+  >;
   /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
   trashItem: TrashItem;
   /** Opens a folder in the system's file manager; rejects when it cannot. */
@@ -93,17 +104,46 @@ export function changedKinds(results: readonly ImportResult[]): LibraryKind[] {
 }
 
 /**
- * The answer of a channel whose contract is fixed but whose work is not written yet: an
- * `INTERNAL` error the page reports like any other failure.
+ * The channels that fail with LIBRARY_MOVING while the library folder moves (see
+ * `library.move`): those that list, read or change the library's items, and another move.
  */
-async function notImplemented(): Promise<never> {
-  throw new OrdError('INTERNAL', 'Not implemented yet.');
+export const REFUSED_WHILE_MOVING = [
+  'library.listBeatmapSets',
+  'library.listSkins',
+  'library.beatmapSetManifest',
+  'library.skinManifest',
+  'library.listReplays',
+  'library.import',
+  'library.delete',
+  'shell.showItem',
+  'shell.openLibraryFolder',
+  'library.move',
+  'library.resetLocation',
+  'pp.difficulty',
+  'pp.play',
+] as const satisfies readonly (keyof IpcHandlers)[];
+
+/** `handlers` with the channels of {@link REFUSED_WHILE_MOVING} refused while `moving()`. */
+function refuseWhileMoving(handlers: IpcHandlers, moving: () => boolean): IpcHandlers {
+  const guarded = { ...handlers };
+  for (const channel of REFUSED_WHILE_MOVING) {
+    const handler = handlers[channel] as (request: unknown) => Promise<unknown>;
+    (guarded as Record<string, (request: unknown) => Promise<unknown>>)[channel] = async (
+      request,
+    ) => {
+      if (moving()) {
+        throw new OrdError('LIBRARY_MOVING', 'The library is being moved; try again afterwards.');
+      }
+      return handler(request);
+    };
+  }
+  return guarded;
 }
 
 export function createHandlers(context: HandlerContext): IpcHandlers {
-  const { library } = context;
-  return {
-    'app.info': async () => ({ ...context.appInfo }),
+  const { library, libraryLocation } = context;
+  const handlers: IpcHandlers = {
+    'app.info': async () => ({ ...context.appInfo, dataDir: libraryLocation.path }),
     'library.listBeatmapSets': () => library.listBeatmapSets(),
     'library.listSkins': () => library.listSkins(),
     'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),
@@ -135,13 +175,13 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return null;
     },
     'shell.openLibraryFolder': async () => {
-      await context.openFolder(library.dataDir());
+      await context.openFolder(libraryLocation.path);
       return null;
     },
-    'library.location': notImplemented,
-    'library.checkMove': notImplemented,
-    'library.move': notImplemented,
-    'library.resetLocation': notImplemented,
+    'library.location': () => libraryLocation.location(),
+    'library.checkMove': ({ target }) => libraryLocation.checkMove(target),
+    'library.move': ({ target }) => libraryLocation.move(target),
+    'library.resetLocation': () => libraryLocation.resetLocation(),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
     // Video export, storage and the render window (ExportChannels).
@@ -157,4 +197,5 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     // The osu! API (OsuApiChannels).
     ...createOsuApiHandlers(context),
   };
+  return refuseWhileMoving(handlers, () => libraryLocation.moving);
 }

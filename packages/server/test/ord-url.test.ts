@@ -168,6 +168,16 @@ describe('resolveOrdUrl: valid URLs', () => {
     expectFile(await resolveOrdUrl('ord://app', roots), 'app', 'index.html');
   });
 
+  it('serves no imported file while the library moves, and the others as usual', async () => {
+    const moving: OrdRoots = { ...roots, importedUnavailable: () => true };
+    expect(await resolveOrdUrl('ord://imported/skins/myskin/SKIN.INI', moving)).toMatchObject({
+      ok: false,
+      status: 404,
+    });
+    expect((await resolveOrdUrl('ord://builtin/skins/clean/hitcircle.png', moving)).ok).toBe(true);
+    expect((await resolveOrdUrl('ord://app/', moving)).ok).toBe(true);
+  });
+
   it('ignores the query and fragment', async () => {
     expectFile(
       await resolveOrdUrl('ord://builtin/skins/clean/hitcircle.png?v=2#x', roots),

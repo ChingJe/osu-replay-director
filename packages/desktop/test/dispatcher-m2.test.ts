@@ -10,7 +10,7 @@ import type {
 } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
-import type { PerformanceRequests } from '../src/handlers.ts';
+import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 
 const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/someone/Videos';
@@ -187,6 +187,7 @@ function setup() {
     performance: {} as PerformanceRequests,
     exports: reaching<ExportQueue>('exports'),
     storage: reaching<StorageService>('storage'),
+    libraryLocation: { path: '/data', moving: false } as HandlerContext['libraryLocation'],
     trashItem: async () => {},
     openFolder: async () => {},
     showInFolder: () => {},

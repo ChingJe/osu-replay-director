@@ -56,6 +56,16 @@ export function resolveDataDir(options: DataDirOptions = {}): string {
   return p.join(base, APP_DIR_NAME, 'library');
 }
 
+/**
+ * Whether `ORD_DATA_DIR` fixes the library folder (see {@link resolveDataDir}): it cannot be
+ * moved then.
+ */
+export function isDataDirFixed(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return Boolean(env[DATA_DIR_ENV]);
+}
+
 /** Environment variable that overrides the cache folder (tests always set it). */
 const CACHE_DIR_ENV = 'ORD_CACHE_DIR';
 

@@ -11,6 +11,7 @@ import type {
   SkinInfo,
   SkinManifest,
 } from '@ord/core';
+import { dataPaths } from './data-dir.ts';
 import type { DataPaths } from './data-dir.ts';
 import { OrdError, toIpcError } from './errors.ts';
 import { DEFAULT_IMPORT_LIMITS } from './import/limits.ts';
@@ -88,6 +89,18 @@ export interface LibraryService {
   itemPath(item: LibraryItemKey): Promise<string>;
   /** The library folder in use. */
   dataDir(): string;
+  /**
+   * Runs `task` with the library to itself, for moving its folder: the imports and deletes in
+   * progress end first, and new ones fail with LIBRARY_MOVING until it ends. Rejects with
+   * LIBRARY_MOVING when such a task runs already.
+   */
+  exclusively<T>(task: () => Promise<T>): Promise<T>;
+  /**
+   * Opens the library folder `dataDir` (a complete copy of the current one) and uses it from
+   * then on; only within {@link exclusively}. When it cannot be opened the library stays as it
+   * was and the error is thrown.
+   */
+  relocate(dataDir: string): Promise<DataPaths>;
 }
 
 /**
@@ -151,7 +164,29 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   for (const problem of builtinProblems) {
     logger.warn(`Skin "${problem.skinId}" could not be read and was left out.`, problem.error);
   }
-  const imported = opened;
+  /** The imported items of the library folder in use (replaced when the folder moves). */
+  let imported = opened;
+  /** A task has the library to itself (see `exclusively`). */
+  let exclusive = false;
+  const refuseWhileExclusive = (): void => {
+    if (exclusive) {
+      throw new OrdError('LIBRARY_MOVING', 'The library is being moved; try again afterwards.');
+    }
+  };
+  /** The changes (imports, deletes) running, and who waits for there to be none. */
+  let changing = 0;
+  const unchanged: (() => void)[] = [];
+  /** Runs a change of the library's files, refused while a task has the library to itself. */
+  const change = async <T>(task: () => Promise<T>): Promise<T> => {
+    refuseWhileExclusive();
+    changing++;
+    try {
+      return await task();
+    } finally {
+      changing--;
+      if (changing === 0) for (const resolve of unchanged.splice(0)) resolve();
+    }
+  };
 
   const local = options.local ?? null;
   /** One list per local installation, stable first (none without them). */
@@ -227,7 +262,11 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       const results: ImportResult[] = [];
       for (const filePath of filePaths) {
         try {
-          const { type, id, change: result } = await imported.importer.importFile(filePath);
+          const {
+            type,
+            id,
+            change: result,
+          } = await change(() => imported.importer.importFile(filePath));
           options.onChange?.();
           results.push({ path: filePath, ok: true, type, id: importedId(id), change: result });
         } catch (error) {
@@ -244,7 +283,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
           type,
           id,
           change: result,
-        } = await imported.importer.importReplayBytes(bytes, fileName, apiScoreId);
+        } = await change(() => imported.importer.importReplayBytes(bytes, fileName, apiScoreId));
         options.onChange?.();
         return { path: fileName, ok: true, type, id: importedId(id), change: result };
       } catch (error) {
@@ -254,7 +293,11 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       }
     },
     deleteItems: async (items, trash) => {
-      const results = await deleteImportedItems(imported, items, trash, warn);
+      if (exclusive) {
+        const error = toIpcError(new OrdError('LIBRARY_MOVING', 'The library is being moved.'));
+        return items.map((item) => ({ kind: item.kind, id: item.id, ok: false, error }));
+      }
+      const results = await change(() => deleteImportedItems(imported, items, trash, warn));
       if (results.some((result) => result.ok)) options.onChange?.();
       return results;
     },
@@ -270,6 +313,23 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       return found;
     },
     dataDir: () => imported.paths.root,
+    exclusively: async (task) => {
+      refuseWhileExclusive();
+      exclusive = true;
+      try {
+        // The imports and deletes under way end first.
+        if (changing > 0) await new Promise<void>((resolve) => unchanged.push(resolve));
+        return await task();
+      } finally {
+        exclusive = false;
+      }
+    },
+    relocate: async (dataDir) => {
+      if (!exclusive) throw new Error('The library can only be relocated while it is exclusive.');
+      imported = await openImportedItems(dataPaths(dataDir), limits, warn);
+      options.onChange?.();
+      return imported.paths;
+    },
   };
   return withPerformance(library, options.performance ?? null);
 }

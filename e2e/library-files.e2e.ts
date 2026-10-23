@@ -1,14 +1,16 @@
 // End-to-end checks of the library's file operations through the library screen: deleting an
-// imported beatmap set (its replays stay) and a replay. The library starts in its default
-// folder (no ORD_DATA_DIR), under the test's temporary folder; deleted items go to a folder of
-// the test instead of the system's trash.
+// imported beatmap set (its replays stay) and a replay, and moving the library folder to
+// another folder and back, after which the lists are the same as before. The library starts in
+// its default folder (no ORD_DATA_DIR, which would fix it), under the test's temporary folder;
+// deleted items go to a folder of the test instead of the system's trash.
+import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { launchApp } from './launch.ts';
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 const SET_COUNT = 4;
@@ -18,6 +20,8 @@ let page: Page;
 let library: FakeLibrary;
 /** The default library folder, under the test's folder. */
 let defaultDir: string;
+
+const LOCATION_DIALOG = 'dialog[data-dialog="library-location"]';
 
 /** What the library lists, without the values computed in the background. */
 function lists(): Promise<{ sets: unknown[]; skins: unknown[]; replays: unknown[] }> {
@@ -57,6 +61,16 @@ async function chooseFromMenu(button: string, item: string): Promise<void> {
       if (attempt >= 10) throw error;
     }
   }
+}
+
+async function openLocationDialog(): Promise<void> {
+  await page.click('#settings-button');
+  await page.click('[data-item="library-location"]');
+  await page.waitForSelector(`${LOCATION_DIALOG}[open]`);
+  await page.waitForFunction(
+    (selector) => !document.querySelector(`${selector} .spinner`),
+    LOCATION_DIALOG,
+  );
 }
 
 beforeAll(async () => {
@@ -123,6 +137,52 @@ describe('the library’s files', () => {
     expect(after.map((replay) => replay.id)).toEqual(before.slice(1).map((replay) => replay.id));
     expect(await readdir(path.join(launched.tempDir, 'trash'))).toHaveLength(2);
     await page.click('[data-tab="beatmaps"]');
+  });
+
+  it('moves the library to another folder, listing the same afterwards', async () => {
+    const before = await lists();
+    const target = path.join(launched.tempDir, 'moved', 'library');
+    await openLocationDialog();
+    expect(await page.textContent(`${LOCATION_DIALOG} [data-field="path"]`)).toBe(defaultDir);
+    await answerImportDialog(launched.app, [target]);
+    await page.click(`${LOCATION_DIALOG} [data-action="change"]`);
+    await page.waitForSelector(`${LOCATION_DIALOG} .move-check__ok`);
+    await page.click(`${LOCATION_DIALOG} [data-action="move"]`);
+    await page.waitForFunction(
+      ({ selector, folder }) =>
+        document.querySelector(`${selector} [data-field="path"]`)?.textContent === folder,
+      { selector: LOCATION_DIALOG, folder: target },
+      { timeout: 60_000 },
+    );
+    await page.screenshot({ path: path.join(screenshotDir, 'library-location-moved.png') });
+    expect(await page.textContent('.toast')).toContain(target);
+    expect(await lists()).toEqual(before);
+    expect(existsSync(defaultDir)).toBe(false);
+    expect((await readdir(path.join(target, 'songs'))).length).toBe(SET_COUNT - 1);
+    const info = await page.evaluate(() => window.ord!.invoke('app.info', {}));
+    expect(info.ok && info.value.dataDir).toBe(target);
+    // Its files are served from the new folder.
+    const served = await page.evaluate(async () => {
+      const sets = await window.ord!.invoke('library.listBeatmapSets', {});
+      if (!sets.ok) return false;
+      const set = sets.value[0]!;
+      const url = `ord://imported/songs/${encodeURIComponent(set.id.slice('imported:'.length))}/${encodeURIComponent(set.difficulties[0]!.filename)}`;
+      return (await fetch(url)).ok;
+    });
+    expect(served).toBe(true);
+
+    // And back to the default folder.
+    await page.click(`${LOCATION_DIALOG} [data-action="reset"]`);
+    await page.waitForFunction(
+      ({ selector, folder }) =>
+        document.querySelector(`${selector} [data-field="path"]`)?.textContent === folder,
+      { selector: LOCATION_DIALOG, folder: defaultDir },
+      { timeout: 60_000 },
+    );
+    expect(await lists()).toEqual(before);
+    expect(existsSync(target)).toBe(false);
+    await page.click(`${LOCATION_DIALOG} [data-action="close"]`);
+    await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT - 1}"]`);
   });
 
   it('logged no console errors', () => {

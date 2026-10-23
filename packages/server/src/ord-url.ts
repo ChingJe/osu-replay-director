@@ -62,6 +62,11 @@ export interface OrdRoots {
   app: string | null;
   /** The local osu! installations; null when they are not served. */
   local: LocalFileResolver | null;
+  /**
+   * Whether the imported items are not served now (the library folder is being moved); absent
+   * means they always are.
+   */
+  importedUnavailable?: () => boolean;
 }
 
 const SCHEME = 'ord:';
@@ -125,6 +130,9 @@ export async function resolveOrdUrl(
   const segments = decoded;
 
   const host = parsed.hostname.toLowerCase();
+  if (host === 'imported' && roots.importedUnavailable?.()) {
+    return fail(404, 'the library is being moved');
+  }
   if (host === 'app') {
     if (roots.app === null) return fail(404, 'app files are not served');
     return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
