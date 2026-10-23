@@ -37,7 +37,7 @@ import type { EditResult, SegmentState } from './segment-edit.ts';
 import { segmentKey } from './segment-keys.ts';
 import { SegmentTimeline } from './segment-timeline.ts';
 import type { SnapTarget } from './segment-timeline.ts';
-import { MARKER_LABELS } from './timeline-markers.ts';
+import { MARKER_LABELS } from '../playback/timeline-markers.ts';
 import type { MarkersContent } from './timeline-markers-view.ts';
 import { TransitionPopover } from './transition-popover.ts';
 import { played, transitionLabel } from './transition-labels.ts';

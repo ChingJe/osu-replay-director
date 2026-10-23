@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playStartTime } from '../src/play/start-time.ts';
+import { playStartTime } from '../src/playback/start-time.ts';
 import { makeMap } from './play-helpers.ts';
 
 // AR 9 in the helper map: a preempt of 600 ms, so the skip target is two

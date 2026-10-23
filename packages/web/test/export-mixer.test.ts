@@ -7,7 +7,7 @@ import { CUT_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-plan.ts';
 import { mix, whoosh } from '../src/export/audio/mixer.ts';
 import type { MixAssets } from '../src/export/audio/mixer.ts';
-import type { TimedSound } from '../src/play/sounds.ts';
+import type { TimedSound } from '../src/playback/sounds.ts';
 
 const OUT = 48_000;
 

@@ -9,7 +9,7 @@ import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
-import { applyHudRecords } from '../src/play/hud-records.ts';
+import { applyHudRecords } from '../src/playback/hud-records.ts';
 import { DEFAULT_WIDGETS, Hud } from '../src/render/hud/hud.ts';
 import {
   WidgetCombo,

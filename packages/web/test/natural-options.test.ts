@@ -11,8 +11,8 @@ import {
   parseBeatmap,
   processBeatmap,
 } from '@ord/core';
-import { autoFrames } from '../src/play/auto-frames.ts';
-import { packFrames, unpackFrames } from '../src/play/frame-pack.ts';
+import { autoFrames } from '../src/playback/auto-frames.ts';
+import { packFrames, unpackFrames } from '../src/playback/frame-pack.ts';
 import {
   ADVANCED_GROUPS,
   MAIN_OPTIONS,

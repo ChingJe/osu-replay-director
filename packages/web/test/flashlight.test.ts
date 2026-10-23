@@ -5,7 +5,7 @@ import {
   comboScale,
   flashlightAt,
   flashlightTimeline,
-} from '../src/play/flashlight.ts';
+} from '../src/playback/flashlight.ts';
 import { darknessAt } from '../src/render/flashlight.ts';
 
 /**

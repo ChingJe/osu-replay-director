@@ -3,8 +3,8 @@ import { createGame, framesWithUpdates, parseBeatmap, processBeatmap, recordPlay
 import type { AppliedMod, NormalizedAutoCursor } from '@ord/core';
 import { NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
-import { autoFrames } from '../src/play/auto-frames.ts';
-import { autoModsText, autoRules } from '../src/play/auto-play.ts';
+import { autoFrames } from '../src/playback/auto-frames.ts';
+import { autoModsText, autoRules } from '../src/playback/auto-play.ts';
 import { normalizeAutoMods } from '../src/play/auto-mods.ts';
 
 /** A synthetic map: a 1/4 stream at 180 BPM, jumps, a slider with repeats and ticks, a spinner. */

@@ -26,8 +26,8 @@ import type {
   OsuUser,
   PlayPerformance,
 } from '@ord/core';
-import { applyWidgetFrame, loadWidgetSources } from '../src/play/widget-sources.ts';
-import type { WidgetSourceInput } from '../src/play/widget-sources.ts';
+import { applyWidgetFrame, loadWidgetSources } from '../src/playback/widget-sources.ts';
+import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import type { HudState } from '../src/render/types.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 

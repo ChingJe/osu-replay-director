@@ -7,7 +7,7 @@ import {
   overridesChanged,
   playedBeatmapColours,
   playedSampleFolder,
-} from '../src/play/beatmap-overrides.ts';
+} from '../src/playback/beatmap-overrides.ts';
 import type { SkinResolver } from '../src/skin/types.ts';
 
 const COLOURS: BeatmapColours = {

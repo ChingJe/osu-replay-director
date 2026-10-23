@@ -18,8 +18,8 @@ import {
   markerCounts,
   markerTarget,
   markerTip,
-} from './timeline-markers.ts';
-import type { MarkerKind, TimelineMarker } from './timeline-markers.ts';
+} from '../playback/timeline-markers.ts';
+import type { MarkerKind, TimelineMarker } from '../playback/timeline-markers.ts';
 
 /** What the markers show. */
 export interface MarkersContent {

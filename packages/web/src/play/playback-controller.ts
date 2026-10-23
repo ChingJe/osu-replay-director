@@ -15,7 +15,7 @@ import { clampToTimeline } from '../playback/timeline-range.ts';
 import type { PlayerAction } from '../help/shortcuts.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlayerPanel } from './player-panel.ts';
-import type { PlaybackSession, SessionRenderer } from './session.ts';
+import type { PlaybackSession, SessionRenderer } from '../playback/session.ts';
 import type { AutoGenerations } from './test-hook.ts';
 
 /**

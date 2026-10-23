@@ -7,8 +7,8 @@ import {
   playSoundAction,
   soundActionFor,
   soundTimeline,
-} from '../src/play/sounds.ts';
-import type { SoundAction } from '../src/play/sounds.ts';
+} from '../src/playback/sounds.ts';
+import type { SoundAction } from '../src/playback/sounds.ts';
 import type { HitSoundPlayer } from '../src/audio/hitsound-player.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 

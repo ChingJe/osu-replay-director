@@ -8,8 +8,8 @@
  */
 
 import type { Game, GameEvent, GameFrame, HitSoundInfo, ProcessedBeatmap } from '@ord/core';
-import { PlayStates } from '../../play/play-states.ts';
-import { spinnerSpinRate } from '../../play/sounds.ts';
+import { PlayStates } from '../../playback/play-states.ts';
+import { spinnerSpinRate } from '../../playback/sounds.ts';
 
 /** One stretch of a looping sound, beatmap ms. */
 export type LoopSpan =

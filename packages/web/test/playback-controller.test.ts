@@ -11,7 +11,7 @@ import type {
   ControlledSession,
   FrameScheduler,
 } from '../src/play/playback-controller.ts';
-import type { SessionStatus } from '../src/play/session.ts';
+import type { SessionStatus } from '../src/playback/session.ts';
 
 /** A session that notes what it is asked to do; its time only moves when told to. */
 class FakeSession implements ControlledSession {

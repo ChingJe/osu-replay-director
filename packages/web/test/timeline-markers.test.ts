@@ -10,8 +10,8 @@ import {
   markerTip,
   markersBeforeFail,
   timelineMarkers,
-} from '../src/play/timeline-markers.ts';
-import type { MarkerKind, TimelineMarker } from '../src/play/timeline-markers.ts';
+} from '../src/playback/timeline-markers.ts';
+import type { MarkerKind, TimelineMarker } from '../src/playback/timeline-markers.ts';
 import { makeMap } from './play-helpers.ts';
 
 const AT = { x: 0, y: 0 };

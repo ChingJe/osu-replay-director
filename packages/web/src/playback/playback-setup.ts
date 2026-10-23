@@ -30,7 +30,7 @@ import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
-import type { TimelineRange } from '../playback/timeline-range.ts';
+import type { TimelineRange } from './timeline-range.ts';
 import { autoFrames } from './auto-frames.ts';
 import { autoRules } from './auto-play.ts';
 import { playedBeatmapColours, playedSampleFolder } from './beatmap-overrides.ts';

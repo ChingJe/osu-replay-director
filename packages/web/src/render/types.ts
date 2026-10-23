@@ -165,7 +165,7 @@ export interface CursorState {
   pressed: boolean;
 }
 
-/** The Flashlight mod's light (see `play/flashlight.ts`). */
+/** The Flashlight mod's light (see `playback/flashlight.ts`). */
 export interface FlashlightState {
   /** Centre in osu! pixels. */
   x: number;

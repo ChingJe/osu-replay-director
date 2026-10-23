@@ -9,8 +9,8 @@ import {
 import type { HitSoundInfo, ProcessedBeatmap } from '@ord/core';
 import { loopSpans } from '../src/export/audio/loops.ts';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
-import { PlaybackSession } from '../src/play/session.ts';
-import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
+import { PlaybackSession } from '../src/playback/session.ts';
+import type { SessionHitSounds, SessionMusic } from '../src/playback/session.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 
 const STEP = 10;

@@ -1,6 +1,6 @@
 /**
  * The Flashlight mod's darkness: black over the whole output frame except
- * a soft-edged circle of light (see `play/flashlight.ts` for where it is and
+ * a soft-edged circle of light (see `playback/flashlight.ts` for where it is and
  * how large), with the lit area darkened further while a slider is
  * followed. It lies above the playfield and the spinners and below the HUD
  * and the cursor.

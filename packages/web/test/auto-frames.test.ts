@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { framesFromInputs, generateAutoInputs } from '@ord/core';
 import { NATURAL_PRESETS, NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import type { AutoCursorStyle, AutoKeyStyle } from '@ord/core';
-import { autoFrames } from '../src/play/auto-frames.ts';
+import { autoFrames } from '../src/playback/auto-frames.ts';
 import { makeMap } from './play-helpers.ts';
 
 // A stream with slow hits between: the key styles press differently.

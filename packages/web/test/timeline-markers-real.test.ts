@@ -30,7 +30,7 @@ import {
   markerCounts,
   markersBeforeFail,
   timelineMarkers,
-} from '../src/play/timeline-markers.ts';
+} from '../src/playback/timeline-markers.ts';
 
 /** Playing every replay of both sets takes a while. */
 const TIMEOUT = 900_000;

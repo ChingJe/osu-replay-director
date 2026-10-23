@@ -9,7 +9,7 @@ import { mixSampleLookup } from '../src/export/audio/samples.ts';
 import type { MixSoundAction } from '../src/export/audio/samples.ts';
 import { createSampleSources } from '../src/audio/hitsounds.ts';
 import { createSkinResolver } from '../src/skin/index.ts';
-import type { TimedSound } from '../src/play/sounds.ts';
+import type { TimedSound } from '../src/playback/sounds.ts';
 
 const INFO: HitSoundInfo = {
   hitSound: 0,

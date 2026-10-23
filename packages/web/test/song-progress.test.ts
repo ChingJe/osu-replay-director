@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIE_INTRO_COLOUR, PIE_PLAY_COLOUR, pieSector } from '../src/render/hud/progress.ts';
-import { songProgressAt, songProgressBounds } from '../src/play/song-progress.ts';
+import { songProgressAt, songProgressBounds } from '../src/playback/song-progress.ts';
 import { makeMap } from './play-helpers.ts';
 
 describe('songProgressBounds', () => {

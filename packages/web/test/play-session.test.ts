@@ -17,10 +17,10 @@ import type {
   RuleSet,
   WidgetSources,
 } from '@ord/core';
-import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play/session.ts';
-import type { SessionHitSounds, SessionMusic } from '../src/play/session.ts';
-import { playStartTime } from '../src/play/start-time.ts';
-import type { WidgetFeed } from '../src/play/widget-sources.ts';
+import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/playback/session.ts';
+import type { SessionHitSounds, SessionMusic } from '../src/playback/session.ts';
+import { playStartTime } from '../src/playback/start-time.ts';
+import type { WidgetFeed } from '../src/playback/widget-sources.ts';
 import type { RenderFrame } from '../src/render/types.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 

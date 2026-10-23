@@ -6,8 +6,8 @@
  */
 
 import type { GameEvent } from '@ord/core';
-import { clampToTimeline } from '../playback/timeline-range.ts';
-import type { TimelineRange } from '../playback/timeline-range.ts';
+import { clampToTimeline } from './timeline-range.ts';
+import type { TimelineRange } from './timeline-range.ts';
 
 /** The kinds of markers, in the order the filter chips show them. */
 export const MARKER_KINDS = ['miss', 'sliderBreak', 'hit100', 'hit50'] as const;

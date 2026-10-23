@@ -79,7 +79,7 @@ export default defineConfig({
     port: webPort,
     strictPort: true,
   },
-  // Auto is generated in a module worker (`src/play/auto-worker.ts`).
+  // Auto is generated in a module worker (`src/playback/auto-worker.ts`).
   worker: {
     format: 'es',
   },

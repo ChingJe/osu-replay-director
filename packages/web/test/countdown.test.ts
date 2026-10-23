@@ -6,8 +6,8 @@ import {
   INTRO_COUNTDOWN_MIN,
   countdownAt,
   countdownSections,
-} from '../src/play/countdown.ts';
-import type { CountdownSection } from '../src/play/countdown.ts';
+} from '../src/playback/countdown.ts';
+import type { CountdownSection } from '../src/playback/countdown.ts';
 import { makeMap } from './play-helpers.ts';
 
 /** A map (AR 9: preempt 600) with its first object at `first` and the given breaks. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, generateAutoInputs } from '@ord/core';
 import type { GameEvent, Slider } from '@ord/core';
-import { PlayStates } from '../src/play/play-states.ts';
+import { PlayStates } from '../src/playback/play-states.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 
 const beatmap = makeMap([CIRCLE, SLIDER, SPINNER]);

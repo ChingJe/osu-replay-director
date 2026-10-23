@@ -15,8 +15,8 @@ import { withNaturalPart } from '../prefs.ts';
 import type { AutoSettings } from '../prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
-import type { AutoGenerator } from './auto-generator.ts';
-import { autoModsText } from './auto-play.ts';
+import type { AutoGenerator } from '../playback/auto-generator.ts';
+import { autoModsText } from '../playback/auto-play.ts';
 import { LatestRun } from './latest-run.ts';
 import { NATURAL_PANEL_ID, NaturalPanel } from './natural-panel.ts';
 

@@ -11,7 +11,7 @@ import {
   sliderTickUrl,
 } from '../../audio/hitsounds.ts';
 import type { SampleSources } from '../../audio/hitsounds.ts';
-import type { SoundAction } from '../../play/sounds.ts';
+import type { SoundAction } from '../../playback/sounds.ts';
 
 /**
  * A sound the plan looks up: one of `soundTimeline`'s, or the slide loop of a slider (its body

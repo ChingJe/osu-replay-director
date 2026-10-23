@@ -39,7 +39,7 @@
 
 import type { ProgramClip, ProgramTimeline } from '@ord/core';
 import type { MusicSpeed } from '../../audio/music-render.ts';
-import type { TimedSound } from '../../play/sounds.ts';
+import type { TimedSound } from '../../playback/sounds.ts';
 import { volumeGain } from '../../audio/volume.ts';
 import { equalPower, gainAt, minCurve, rampDown, rampUp } from './gain-curve.ts';
 import type { LoopSpan } from './loops.ts';
