@@ -88,6 +88,12 @@ export interface ExportLook {
   /** Whether 300 judgements are left out. */
   hideHit300: boolean;
   /**
+   * "Skip intro automatically": the gameplay starts where skipping the intro lands (the skip
+   * target, when the beatmap has an intro to skip) instead of the player's start; the intro
+   * cards still come first. On when absent, as the option is by default.
+   */
+  skipIntro?: boolean;
+  /**
    * Placement of HUD elements and widgets by their id (the renderer's `HudElementId`s and the
    * widget ids of `INFO_WIDGET_IDS`); an element not listed keeps its default. Ids the renderer
    * does not know are ignored, so a job stays valid when elements are renamed or removed.

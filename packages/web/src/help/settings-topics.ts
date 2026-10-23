@@ -113,6 +113,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['cursor', 'size', 'automatic', 'circle', 'cs', 'scale'],
   ),
   topic(
+    'settings-skip-intro',
+    'Skip intro automatically',
+    [
+      'Where a beatmap has an intro long enough to show the skip button, a playback starts past it, as if skip had been pressed at once; when it plays again from the end, it skips again. Moving back into the intro on the timeline still works. On by default.',
+      'Exported videos use the same choice: their gameplay starts at that point, after the intro cards.',
+    ],
+    ['skip', 'intro', 'start', 'automatic', 'beginning'],
+  ),
+  topic(
     'settings-ignore-beatmap-colours',
     'Ignore beatmap colours',
     [

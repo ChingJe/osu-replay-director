@@ -255,6 +255,14 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-automatic-cursor-size',
   },
   {
+    id: 'skip-intro',
+    category: 'playback',
+    label: 'Skip intro automatically',
+    description: 'Starts playbacks and exported gameplay where the skip button would go.',
+    keywords: 'skip intro start automatic beginning',
+    help: 'settings-skip-intro',
+  },
+  {
     id: 'ignore-beatmap-colours',
     category: 'playback',
     label: 'Ignore beatmap colours',

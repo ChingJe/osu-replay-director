@@ -32,6 +32,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       cursorSize: prefs.playback.cursorSize,
       automaticCursorSize: prefs.playback.automaticCursorSize,
       hideHit300: !prefs.showHit300,
+      skipIntro: prefs.playback.skipIntro,
       elements: input.elements,
       scenes: defaults.scenes,
     },

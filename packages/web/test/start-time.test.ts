@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { playStartTime } from '../src/playback/start-time.ts';
+import { PLAY_TAIL_MS, buildProgram, DEFAULT_PROGRAM_SETTINGS, skipTargetTime } from '@ord/core';
+import { playExtent } from '../src/play/segment-edit.ts';
+import { playStartTime, playbackStart } from '../src/playback/start-time.ts';
 import { makeMap } from './play-helpers.ts';
 
 // AR 9 in the helper map: a preempt of 600 ms, so the skip target is two
@@ -26,5 +28,32 @@ describe('the start time of a play', () => {
   it('ignores a negative or invalid lead-in', () => {
     expect(playStartTime(late, -300)).toBe(0);
     expect(playStartTime(late, Number.NaN)).toBe(0);
+  });
+});
+
+describe('where a playback starts from the beginning', () => {
+  it('is the skip target with the intro skipped, when there is an intro', () => {
+    const start = playStartTime(late, 0);
+    expect(skipTargetTime(late)).toBe(8000);
+    expect(playbackStart(start, skipTargetTime(late), true)).toBe(8000);
+    expect(playbackStart(start, skipTargetTime(late), false)).toBe(start);
+  });
+
+  it('is the start when there is nothing to skip', () => {
+    const start = playStartTime(early, 0);
+    expect(skipTargetTime(early)).toBe(start);
+    expect(playbackStart(start, skipTargetTime(early), true)).toBe(start);
+    expect(playbackStart(0, null, true)).toBe(0);
+  });
+
+  it("starts an export's gameplay after the skipped intro", () => {
+    const start = playbackStart(playStartTime(late, 0), skipTargetTime(late), true);
+    const play = playExtent(start, 10_000, null, 1);
+    expect(play).toEqual({ start: 8000, end: 10_000 + PLAY_TAIL_MS, failTime: null, clockRate: 1 });
+    const timeline = buildProgram(DEFAULT_PROGRAM_SETTINGS, play);
+    const gameplay = timeline.clips.filter((clip) => clip.kind === 'gameplay');
+    expect(gameplay).toEqual([expect.objectContaining({ from: 8000, to: play.end })]);
+    // The intro cards still come before it.
+    expect(timeline.clips[0]).toMatchObject({ kind: 'scene', scene: 'playerCard' });
   });
 });

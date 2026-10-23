@@ -35,6 +35,7 @@ describe('buildExportJob', () => {
         cursorSize: 1.25,
         automaticCursorSize: true,
         audioOffsetMs: 30,
+        skipIntro: false,
       },
       export: {
         ...DEFAULT_PREFS.export,
@@ -59,6 +60,7 @@ describe('buildExportJob', () => {
       cursorSize: 1.25,
       automaticCursorSize: true,
       hideHit300: false,
+      skipIntro: false,
       elements,
       scenes: { accent: '#ff0000', align: 'left' },
     });

@@ -6,7 +6,7 @@
  * them.
  */
 
-import { beatmapEndTime, clockRate } from '@ord/core';
+import { beatmapEndTime, clockRate, skipTargetTime } from '@ord/core';
 import type { ExportSource, GameEvent, ProgramSettings, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
@@ -42,6 +42,7 @@ import { SegmentMode } from './segment-mode.ts';
 import { SkinMenu } from './skin-menu.ts';
 import { overridesChanged } from '../playback/beatmap-overrides.ts';
 import { createPlaybackRenderer, setUpPlayback } from '../playback/playback-setup.ts';
+import { playbackStart } from '../playback/start-time.ts';
 import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
@@ -201,6 +202,7 @@ function mountOnce(
     output,
     toast: (message, kind) => showToast(message, kind),
     exit: () => exit(),
+    skipIntro: () => look.skipIntro,
   });
   const wake = (): void => controller.wake();
   if (resume) {
@@ -493,7 +495,7 @@ function mountOnce(
       controller,
       range,
       play: playExtent(
-        range.start,
+        playbackStart(range.start, skipTargetTime(data.beatmap), look.skipIntro),
         beatmapEndTime(data.beatmap, rules),
         markers.failTime,
         clockRate(rules.mods),
@@ -567,6 +569,7 @@ function mountOnce(
         session: setup.session,
         renderer: setup.renderer,
         range: result.range,
+        skipTarget: skipTargetTime(setup.data.beatmap),
         panel: result.panel,
         autoSession: setup.autoSession,
       });
@@ -613,7 +616,7 @@ function mountOnce(
       );
       if (resume?.segments?.on) result.segments.toggle();
       const from = resume?.time ?? null;
-      if (from === null) setup.session.start(result.range.start);
+      if (from === null) controller.playFromStart();
       else if (resume?.playing) setup.session.start(clampToTimeline(from, result.range));
       else setup.session.prepare(clampToTimeline(from, result.range));
     },
@@ -642,8 +645,9 @@ function mountOnce(
   return {
     dispose,
     setPrefs(next, nextVolume) {
-      // The beatmap's hit sounds and colours are chosen when a playback loads: it loads again.
-      if (overridesChanged(look, next)) {
+      // The beatmap's hit sounds and colours, and the play's extent in the segments mode (which
+      // the intro skip changes), are set when a playback loads: it loads again, where it was.
+      if (overridesChanged(look, next) || look.skipIntro !== next.skipIntro) {
         reload(options.target.skinId, here());
         return;
       }

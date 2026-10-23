@@ -102,7 +102,7 @@ class FakeScheduler implements FrameScheduler {
 
 type FakeRenderer = ControlledRenderer & { name: string; hudShown: boolean };
 
-function setUp() {
+function setUp(skipIntro = false) {
   const scheduler = new FakeScheduler();
   const toasts: string[] = [];
   let exits = 0;
@@ -141,6 +141,7 @@ function setUp() {
   const playback: ControlledPlayback<FakeSession, FakeRenderer> = {
     session: new FakeSession(),
     range: { start: -1000, end: 9000 },
+    skipTarget: 3000,
     renderer,
     panel,
     autoSession: () => {
@@ -160,6 +161,7 @@ function setUp() {
     exit: () => {
       exits++;
     },
+    skipIntro: () => skipIntro,
     scheduler,
   });
   return {
@@ -202,6 +204,38 @@ describe('the playback controller', () => {
     session.time = 8999.5;
     controller.playPause();
     expect(session.calls.slice(-2)).toEqual(['pause', 'start -1000']);
+  });
+
+  it('plays from the start of the timeline when the intro is not skipped', () => {
+    const { controller, playback } = setUp();
+    controller.attach(playback);
+    controller.playFromStart();
+    expect(playback.session.calls).toEqual(['start -1000']);
+  });
+
+  it('skips the intro at the start and when it starts over, but not on a move back', () => {
+    const { controller, playback } = setUp(true);
+    controller.attach(playback);
+    const session = playback.session;
+    controller.playFromStart();
+    expect(session.calls).toEqual(['start 3000']);
+    // Moving into the intro by hand stays there.
+    controller.seekTo(0);
+    expect(session.time).toBe(0);
+    controller.pause();
+    session.time = 8999.5;
+    controller.playPause();
+    expect(session.calls.at(-1)).toBe('start 3000');
+  });
+
+  it('starts at the start of the timeline when there is no intro to skip', () => {
+    const { controller, playback } = setUp(true);
+    controller.attach({ ...playback, skipTarget: null });
+    controller.playFromStart();
+    // A skip target at or before the start leaves nothing to skip either.
+    controller.attach({ ...playback, skipTarget: -1000 });
+    controller.playFromStart();
+    expect(playback.session.calls).toEqual(['start -1000', 'start -1000']);
   });
 
   it('jumps within the timeline, and steps frames only while paused', () => {

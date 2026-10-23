@@ -104,7 +104,7 @@ export class SegmentMode {
     this.config = config;
     const { range, play } = config;
     this.state = new SegmentEditorState(
-      { start: range.start, end: Math.min(range.end, play.end) },
+      { start: play.start, end: Math.min(range.end, play.end) },
       config.initial ?? { segments: [], hudContinuity: config.program.hudContinuity },
     );
     this.timeline = new SegmentTimeline(
@@ -375,9 +375,9 @@ export class SegmentMode {
   }
 
   private fixedSnapTargets(): SnapTarget[] {
-    const { beatmap, markers, range } = this.config;
+    const { beatmap, markers, range, play } = this.config;
     const targets: SnapTarget[] = [
-      { time: range.start, label: 'Replay start' },
+      { time: play.start, label: 'Replay start' },
       { time: Math.min(range.end, this.config.play.end), label: 'Replay end' },
     ];
     for (const marker of markers.markers) {

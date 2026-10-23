@@ -323,6 +323,7 @@ describe('the settings screen', () => {
     await page.click(
       '[data-setting="ignore-beatmap-hitsounds"] [data-switch="ignoreBeatmapHitsounds"]',
     );
+    await page.click('[data-setting="skip-intro"] [data-switch="skipIntro"]');
     expect(await page.textContent('[data-setting="audio-offset"] output')).toBe('+20 ms');
     const prefs = await stored();
     expect(prefs.showHit300).toBe(true);
@@ -333,6 +334,7 @@ describe('the settings screen', () => {
       audioOffsetMs: 20,
       ignoreBeatmapHitsounds: true,
       ignoreBeatmapColours: true,
+      skipIntro: false,
     });
     expect((prefs.volume as { master: number }).master).toBe(70);
     expect((prefs.auto as { cursor: { style: string } }).cursor.style).toBe('dancer');

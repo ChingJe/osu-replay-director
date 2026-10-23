@@ -68,6 +68,12 @@ export interface PlaybackPrefs {
    * osu!. Off by default.
    */
   readonly ignoreBeatmapColours: boolean;
+  /**
+   * Skips the intro at the start of a playback, as pressing skip at once would (where the
+   * beatmap has an intro to skip). Exports start their gameplay at the same point. On by
+   * default.
+   */
+  readonly skipIntro: boolean;
 }
 
 export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
@@ -77,6 +83,7 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   audioOffsetMs: 0,
   ignoreBeatmapHitsounds: false,
   ignoreBeatmapColours: false,
+  skipIntro: true,
 });
 
 /** The Video export category: what a new export starts from. */
@@ -132,6 +139,7 @@ export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
     audioOffsetMs: inRange(source.audioOffsetMs, -100, 100, fallback.audioOffsetMs),
     ignoreBeatmapHitsounds: flag(source.ignoreBeatmapHitsounds, fallback.ignoreBeatmapHitsounds),
     ignoreBeatmapColours: flag(source.ignoreBeatmapColours, fallback.ignoreBeatmapColours),
+    skipIntro: flag(source.skipIntro, fallback.skipIntro),
   };
 }
 

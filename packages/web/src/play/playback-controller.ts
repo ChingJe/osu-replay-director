@@ -11,6 +11,7 @@ import type { GameFrame } from '@ord/core';
 import type { AudioOutput } from '../audio/output.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { stepTarget } from './controls.ts';
+import { playbackStart } from '../playback/start-time.ts';
 import { clampToTimeline } from '../playback/timeline-range.ts';
 import type { PlayerAction } from '../help/shortcuts.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
@@ -68,6 +69,8 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   readonly session: S;
   readonly renderer: R;
   readonly range: TimelineRange;
+  /** Where skipping the intro lands (`skipTargetTime`); null when there is nothing to skip to. */
+  readonly skipTarget: number | null;
   readonly panel: Pick<PlayerPanel, 'setSpeed' | 'setHudHidden' | 'update' | 'markerJump'>;
   /** A new session of the same playback that plays Auto's `frames`. */
   autoSession(frames: GameFrame[]): S;
@@ -112,6 +115,11 @@ export interface PlaybackControllerConfig {
   toast(message: string, kind?: ToastKind): void;
   /** Leaves the playback (Esc). */
   exit(): void;
+  /**
+   * Whether the intro is skipped automatically ("Skip intro automatically"), read whenever the
+   * playback starts from the beginning. False when absent.
+   */
+  skipIntro?(): boolean;
   readonly scheduler?: FrameScheduler;
 }
 
@@ -256,11 +264,30 @@ export class PlaybackController<
     this.runAudio();
     // At the end, play starts over.
     if (session.time >= range.end - 1) {
-      session.start(range.start);
+      session.start(this.beginning(playback));
       return;
     }
     if (session.status === 'idle') session.begin();
     else session.resume();
+  }
+
+  /**
+   * Plays from the beginning: the timeline's start, or past the intro when it is skipped
+   * automatically, as if skip had been pressed at once. Moving back into the intro afterwards
+   * works as usual (and shows the skip button again).
+   */
+  playFromStart(): void {
+    const playback = this.playback;
+    if (!playback) return;
+    playback.session.start(this.beginning(playback));
+  }
+
+  private beginning(playback: OwnedPlayback<S, R>): number {
+    return playbackStart(
+      playback.range.start,
+      playback.skipTarget,
+      this.config.skipIntro?.() ?? false,
+    );
   }
 
   /** Pauses the clock (a completed playback's music too). */

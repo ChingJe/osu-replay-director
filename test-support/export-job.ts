@@ -37,6 +37,7 @@ export function sampleExportJob(): ExportJob {
       cursorSize: 1,
       automaticCursorSize: false,
       hideHit300: true,
+      skipIntro: true,
       elements: {
         keys: { visible: true },
         pp: { visible: true, rect: { x: 24, y: 24, width: 200, height: 60 } },

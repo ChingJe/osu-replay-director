@@ -117,6 +117,7 @@ export function defaultReplayJob(replay: ReplayInfo, beatmap: ExportBeatmap): Ex
       cursorSize: 1,
       automaticCursorSize: false,
       hideHit300: true,
+      skipIntro: true,
       elements: {},
       scenes: { ...DEFAULT_SCENE_STYLE },
     },

@@ -228,6 +228,15 @@ export function automaticCursorSizeControl(ctx: SettingsContext): HTMLElement {
   });
 }
 
+export function skipIntroControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Skip',
+    checked: ctx.prefs().playback.skipIntro,
+    name: 'skipIntro',
+    onChange: (skipIntro) => ctx.update({ playback: { ...ctx.prefs().playback, skipIntro } }),
+  });
+}
+
 export function audioOffsetControl(ctx: SettingsContext): HTMLElement {
   return slider({
     name: 'audio-offset',

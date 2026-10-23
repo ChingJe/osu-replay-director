@@ -38,6 +38,7 @@ import {
   hit300Control,
   listStyleControl,
   skinControl,
+  skipIntroControl,
   themeControl,
   volumeControl,
 } from './look-rows.ts';
@@ -119,6 +120,7 @@ const BUILDERS: Readonly<
   'background-dim': { build: backgroundDimControl },
   'cursor-size': { build: cursorSizeControl },
   'automatic-cursor-size': { build: automaticCursorSizeControl },
+  'skip-intro': { build: skipIntroControl },
   'ignore-beatmap-colours': { build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapColours') },
   'audio-offset': { build: audioOffsetControl },
   'ignore-beatmap-hitsounds': {

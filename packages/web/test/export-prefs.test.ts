@@ -33,6 +33,7 @@ describe('prefs saved before the settings screen', () => {
       audioOffsetMs: 0,
       ignoreBeatmapHitsounds: false,
       ignoreBeatmapColours: false,
+      skipIntro: true,
     });
     expect(DEFAULT_PREFS.export.video).toEqual({
       width: 1920,
@@ -128,6 +129,7 @@ describe('reading stored settings', () => {
       automaticCursorSize: false,
       ignoreBeatmapHitsounds: false,
       ignoreBeatmapColours: false,
+      skipIntro: true,
     });
     expect(
       parsePlaybackPrefs({ ...saved, ignoreBeatmapHitsounds: true, ignoreBeatmapColours: 'yes' }),
@@ -136,7 +138,14 @@ describe('reading stored settings', () => {
       automaticCursorSize: false,
       ignoreBeatmapHitsounds: true,
       ignoreBeatmapColours: false,
+      skipIntro: true,
     });
+  });
+
+  it('skips the intro unless it was turned off', () => {
+    expect(parsePlaybackPrefs({}).skipIntro).toBe(true);
+    expect(parsePlaybackPrefs({ skipIntro: 0 }).skipIntro).toBe(true);
+    expect(parsePlaybackPrefs({ skipIntro: false }).skipIntro).toBe(false);
   });
 
   it('reads the automatic cursor size, off when it is missing or not a boolean', () => {

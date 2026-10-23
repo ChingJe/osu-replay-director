@@ -38,6 +38,11 @@ describe('checkExportJob', () => {
     expect((job as ExportJob).look.automaticCursorSize).toBeUndefined();
   });
 
+  it('accepts a job made before the intro skip', () => {
+    const job = edited((job) => Reflect.deleteProperty(job.look, 'skipIntro'));
+    expect(checkExportJob(job)).toBeNull();
+  });
+
   it('names the first field that is wrong', () => {
     const cases: [string, unknown][] = [
       ['job must be an object', null],
@@ -67,6 +72,10 @@ describe('checkExportJob', () => {
       [
         'look.automaticCursorSize must be true or false',
         edited((job) => Object.assign(job.look, { automaticCursorSize: 'yes' })),
+      ],
+      [
+        'look.skipIntro must be true or false',
+        edited((job) => Object.assign(job.look, { skipIntro: null })),
       ],
       [
         'look.scenes.accent must be a colour',

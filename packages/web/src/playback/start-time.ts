@@ -19,3 +19,17 @@ export function playStartTime(beatmap: ProcessedBeatmap, audioLeadIn: number): n
   // `+ 0` turns the -0 of a zero lead-in into 0.
   return Math.min(0, -leadIn, skipTarget) + 0;
 }
+
+/**
+ * Where a playback starts from the beginning: `introStart`, or with "Skip intro automatically"
+ * on, the intro's skip target (`skipTargetTime`) when it is later, which is where pressing skip
+ * at the start would land. The player starts there, and an export's gameplay begins there
+ * (after its intro cards), so both show the same.
+ */
+export function playbackStart(
+  introStart: number,
+  skipTarget: number | null,
+  skipIntro: boolean,
+): number {
+  return skipIntro && skipTarget !== null && skipTarget > introStart ? skipTarget : introStart;
+}
