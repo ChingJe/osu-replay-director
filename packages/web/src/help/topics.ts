@@ -8,6 +8,7 @@
  * its own topics where the placeholders below mark them.
  */
 
+import { SETTINGS_TOPICS } from './settings-topics.ts';
 import type { HelpScreen } from './shortcuts.ts';
 
 export interface HelpTopic {
@@ -32,6 +33,7 @@ export const SHORTCUTS_TOPIC = 'shortcuts';
 export const HELP_CHAPTERS: readonly { readonly screen: HelpScreen; readonly title: string }[] = [
   { screen: 'library', title: 'Library' },
   { screen: 'player', title: 'Player' },
+  { screen: 'settings', title: 'Settings' },
   { screen: 'common', title: 'General' },
 ];
 
@@ -83,10 +85,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'osu-folders',
     title: 'osu! folders',
     body: [
-      'The app looks for osu! stable and osu! lazer in their usual places. If osu! is somewhere else, for example on another drive, choose its folder in the settings menu (the gear) under “osu! folder settings…”.',
+      'The app looks for osu! stable and osu! lazer in their usual places. If osu! is somewhere else, for example on another drive, choose its folder with Browse… in the settings (the gear), category osu! folders. Rescan reads it again; “Don’t read” leaves it out of the library.',
       'The app only reads these folders and never modifies their files.',
     ],
-    keywords: ['settings', 'gear', 'folder', 'path', 'songs', 'not found'],
+    keywords: ['settings', 'gear', 'folder', 'path', 'songs', 'not found', 'browse', 'rescan'],
     screen: 'library',
   },
   {
@@ -135,7 +137,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'list-styles',
     title: 'List styles and themes',
     body: [
-      'Appearance… in the settings menu (the gear) chooses the theme (A close to osu!lazer, B the default, C a director’s monitor) and, separately, how the list is drawn: compact rows with a thumbnail, wide background banners (which can curve like a carousel), or a grid of cards. The detail panel can go on the left or the right.',
+      'The Appearance category of the settings (the gear) chooses the theme (A close to osu!lazer, B the default, C a director’s monitor) and, separately, how the list is drawn: compact rows with a thumbnail, wide background banners (which can curve like a carousel), or a grid of cards. The detail panel can go on the left or the right.',
       'The page background is the selected beatmap’s image, blurred and dimmed; each theme keeps its own blur and dim.',
       'Whatever the style, the list shows one item per beatmap set; the selected set’s difficulties are listed in the detail panel.',
     ],
@@ -166,7 +168,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'library-location',
     title: 'Moving the library folder',
     body: [
-      'Library location… in the settings menu shows where the app keeps its imported files and moves them to another folder, which must be empty or not exist yet. Open library folder shows the folder in the file manager.',
+      'The Library category of the settings (the gear) shows where the app keeps its imported files; Change… moves them to another folder, which must be empty or not exist yet, and “Reset to default” moves them back. “Open folder” shows the folder in the file manager.',
       'Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder. Playback and importing stop while the library moves. The osu! folders are not affected.',
     ],
     keywords: ['library folder', 'move', 'location', 'data folder', 'disk', 'reset'],
@@ -174,12 +176,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   },
   {
     id: 'playback-options',
-    title: 'Playback options',
+    title: 'Showing 300s',
     body: [
-      '“Show 300s” in Playback options… of the settings menu draws the 300 judgements too, which osu! normally hides. It is remembered and applies to replays and Auto alike.',
-      'The skin playbacks are drawn with is chosen in the player’s top bar; the choice is remembered.',
+      '“Show 300s” in the Playback category of the settings draws the 300 judgements too, which osu! normally hides. It is remembered and applies to replays and Auto alike, from the next playback.',
+      'The skin playbacks are drawn with is chosen in the same category or in the player’s top bar; the choice is remembered.',
     ],
-    keywords: ['skin', '300', 'hit300', 'judgement', 'options'],
+    keywords: ['skin', '300', 'hit300', 'judgement', 'options', 'playback settings'],
     screen: 'library',
   },
   {
@@ -291,7 +293,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     id: SHORTCUTS_TOPIC,
     title: 'Keyboard shortcuts',
-    body: ['F1 shows the shortcuts of the current screen. Hold no Ctrl or Alt with them.'],
+    body: [
+      'F1 shows the shortcuts of the current screen. Hold no Ctrl or Alt with them.',
+      'Keys of a single key can be changed in the settings (the gear), category Keyboard shortcuts; the lists here show the keys as changed.',
+    ],
     keywords: ['keyboard', 'keys', 'hotkeys', 'F1', 'Esc'],
     screen: 'common',
   },
@@ -304,6 +309,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     keywords: ['help', 'search', 'question mark'],
     screen: 'common',
   },
+  ...SETTINGS_TOPICS,
 ];
 
 /** The topic `id`, undefined for none. */

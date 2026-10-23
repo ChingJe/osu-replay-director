@@ -187,7 +187,7 @@ for the built-in skins. Their files are served from
 The app also lists the beatmaps, skins and replays of osu! stable and
 osu!lazer on the same computer. It finds them in their default places (on
 Windows, stable through the registry as well), or in folders chosen in
-_Settings → osu! folder settings…_, where either can also be turned off. Both
+_Settings → osu! folders_, where either can also be turned off. Both
 are only ever read: nothing in them is created, changed or deleted.
 
 - **stable**: `osu!.db` (the beatmap database stable writes when it exits),

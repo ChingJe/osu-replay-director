@@ -23,6 +23,8 @@ export interface LaunchedApp {
   /** Console errors matching this are expected and not collected. */
   ignoreConsole: ((message: ConsoleMessage) => boolean) | null;
   close(): Promise<void>;
+  /** Quits the app and starts it again on the same folders (what it saved is kept). */
+  restart(): Promise<LaunchedApp>;
 }
 
 /**
@@ -37,8 +39,16 @@ export async function launchApp(
   env: (paths: { tempDir: string; dataDir: string }) => Record<string, string> = () => ({}),
 ): Promise<LaunchedApp> {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-e2e-'));
+  await prepare?.({ tempDir, dataDir: path.join(tempDir, 'library') });
+  return start(tempDir, env);
+}
+
+/** Starts the app on the folders of `tempDir`. */
+async function start(
+  tempDir: string,
+  env: (paths: { tempDir: string; dataDir: string }) => Record<string, string>,
+): Promise<LaunchedApp> {
   const dataDir = path.join(tempDir, 'library');
-  await prepare?.({ tempDir, dataDir });
 
   const executablePath = createRequire(path.join(desktopDir, 'package.json'))('electron') as string;
   const appEnv: Record<string, string> = {};
@@ -76,6 +86,10 @@ export async function launchApp(
     async close() {
       await app.close();
       await rm(tempDir, { recursive: true, force: true });
+    },
+    async restart() {
+      await app.close();
+      return start(tempDir, env);
     },
   };
   page.on('console', (message) => {

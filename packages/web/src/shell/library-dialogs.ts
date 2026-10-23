@@ -1,8 +1,7 @@
 /**
  * The library screen's dialogs: the confirmation before deleting imported items (with "Don't
  * ask again"), moving the library folder (its location, the check of the new folder, the
- * progress of the move), and the playback options (whether 300 judgements show; the skin is chosen in the
- * player's top bar).
+ * progress of the move; opened from the settings' Library category).
  */
 
 import type { LibraryLocation, MoveCheck } from '@ord/core';
@@ -10,7 +9,6 @@ import { el } from '../dom.ts';
 import { IpcCallError, call, onEvent } from '../library/ipc.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
-import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { MOVE_PROBLEM_TEXTS, describeError, formatBytes, moveProgressText } from './messages.ts';
 
@@ -75,6 +73,10 @@ export interface MoveDialogOptions {
   prepare(): void;
   /** The move ended (successfully or not): the screen lists the library again. */
   onFinished(location: LibraryLocation | null): void;
+  /** A folder already chosen (the settings' Change…): it is checked at once. */
+  readonly target?: string;
+  /** Moves the library back to the default folder at once (the settings' Reset). */
+  readonly reset?: boolean;
 }
 
 /** The dialog that shows where the library is and moves it to another folder. */
@@ -237,35 +239,14 @@ export function openMoveDialog(options: MoveDialogOptions): void {
     .catch((error: unknown) => {
       where.replaceChildren(el('p', { class: 'move-check__problem', text: describeError(error) }));
     });
-}
-
-// ---- Playback options -----------------------------------------------------------------------------
-
-export interface PlaybackOptionsDialog {
-  readonly showHit300: boolean;
-  onShowHit300(show: boolean): void;
-}
-
-/** Whether 300 judgements show (the skin menu is in the player's top bar). */
-export function openPlaybackOptions(options: PlaybackOptionsDialog): void {
-  const { body, footer, close } = openDialog({
-    title: 'Playback options',
-    name: 'playback-options',
-    size: 'sm',
-  });
-  body.append(
-    el('div', { class: 'option-rows' }, [
-      createSwitch({
-        label: 'Show 300s',
-        checked: options.showHit300,
-        name: 'showHit300',
-        onChange: options.onShowHit300,
-      }),
-    ]),
-    el('p', {
-      class: 'faint',
-      text: 'This applies to replays and Auto alike, and is remembered. The skin is chosen in the player’s top bar.',
-    }),
-  );
-  footer.append(button(['Close'], 'btn btn--primary', 'close', close));
+  if (options.target !== undefined) {
+    call('library.checkMove', { target: options.target })
+      .then((checked) => {
+        target = checked;
+        render();
+      })
+      .catch(report);
+  } else if (options.reset) {
+    void run(() => call('library.resetLocation', {}));
+  }
 }

@@ -20,6 +20,7 @@ import { createQueuePanel } from '../export/queue-panel.ts';
 import { IpcCallError, call } from '../library/ipc.ts';
 import { loadPrefs } from '../prefs.ts';
 import type { AutoSettings } from '../prefs.ts';
+import { openSettings } from '../settings/settings-screen.ts';
 import { describeError } from '../shell/messages.ts';
 import { playerLabel, shownMods } from '../shell/replay-model.ts';
 import { icon } from '../ui/icons.ts';
@@ -255,6 +256,20 @@ function mountOnce(
     [icon('film')],
   );
   exportButton.addEventListener('click', () => void exportVideo(), listen);
+  const settingsButton = el(
+    'button',
+    {
+      class: 'icon-btn icon-btn--sm',
+      attrs: {
+        id: 'player-settings-button',
+        type: 'button',
+        'aria-label': 'Settings',
+        'data-tip': 'Settings',
+      },
+    },
+    [icon('settings')],
+  );
+  settingsButton.addEventListener('click', () => openSettings('playback'), listen);
   const top = el('div', { class: 'playback-top' }, [
     back,
     title,
@@ -262,6 +277,7 @@ function mountOnce(
     exportButton,
     queuePanel.button,
     skinMenu.element,
+    settingsButton,
   ]);
   const bottom = el('div', { class: 'playback-bottom' });
   const screen = el('div', { class: 'playback', attrs: { 'data-state': 'loading' } }, [

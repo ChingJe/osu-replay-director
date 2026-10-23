@@ -1,0 +1,233 @@
+/**
+ * The rows of the Appearance and Playback categories: the theme, the library's layout and its
+ * page background (what the appearance dialog held); the default skin and Auto cursor, the 300s,
+ * the player's background dim, cursor size and audio offset, and the three volumes.
+ */
+
+import { AUTO_CURSOR_STYLES } from '@ord/core';
+import type { AutoCursorStyle } from '@ord/core';
+import type { VolumeChannel } from '../audio/volume.ts';
+import { el } from '../dom.ts';
+import { skinOptions } from '../play/skin-menu.ts';
+import {
+  currentBackdrop,
+  withBackdrop,
+  withDefaultBackdrop,
+  withThemeLayout,
+} from '../ui/appearance.ts';
+import { Segmented } from '../ui/segmented.ts';
+import { Select } from '../ui/select.ts';
+import { createSwitch } from '../ui/switch.ts';
+import { BACKDROP_LIMITS } from '../ui/themes.ts';
+import type { AppearanceSettings, DetailSide, ListStyle, ThemeId } from '../ui/themes.ts';
+import { actionButton, slider } from './settings-context.ts';
+import type { SettingsContext } from './settings-context.ts';
+
+// ---- Appearance ---------------------------------------------------------------------------------
+
+const THEME_OPTIONS: readonly { value: ThemeId; label: string }[] = [
+  { value: 'a', label: 'A · Lazer' },
+  { value: 'b', label: 'B · Tool' },
+  { value: 'c', label: 'C · Monitor' },
+];
+
+function setAppearance(ctx: SettingsContext, appearance: AppearanceSettings): void {
+  ctx.update({ appearance });
+}
+
+export function themeControl(ctx: SettingsContext): HTMLElement {
+  const theme = new Segmented<ThemeId>({
+    label: 'Theme',
+    name: 'theme',
+    options: THEME_OPTIONS,
+    value: ctx.prefs().appearance.theme,
+    onChange: (value) => {
+      setAppearance(ctx, { ...ctx.prefs().appearance, theme: value });
+      // The page background's values are the theme's own.
+      ctx.refreshRow('backdrop');
+    },
+  });
+  const pairing = actionButton(
+    'Use the theme’s layout',
+    'theme-layout',
+    () => {
+      setAppearance(ctx, withThemeLayout(ctx.prefs().appearance));
+      ctx.refresh();
+    },
+    'btn--ghost',
+  );
+  return el('div', { class: 'setting-inline' }, [theme.element, pairing]);
+}
+
+export function listStyleControl(ctx: SettingsContext): HTMLElement {
+  return new Segmented<ListStyle>({
+    label: 'List style',
+    name: 'list-style',
+    options: [
+      { value: 'rows', label: 'Rows' },
+      { value: 'banners', label: 'Banners' },
+      { value: 'grid', label: 'Grid' },
+    ],
+    value: ctx.prefs().appearance.listStyle,
+    onChange: (value) => setAppearance(ctx, { ...ctx.prefs().appearance, listStyle: value }),
+  }).element;
+}
+
+export function detailSideControl(ctx: SettingsContext): HTMLElement {
+  return new Segmented<DetailSide>({
+    label: 'Detail panel',
+    name: 'detail-side',
+    options: [
+      { value: 'left', label: 'Left' },
+      { value: 'right', label: 'Right' },
+    ],
+    value: ctx.prefs().appearance.detailSide,
+    onChange: (value) => setAppearance(ctx, { ...ctx.prefs().appearance, detailSide: value }),
+  }).element;
+}
+
+export function arcControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Curved',
+    checked: ctx.prefs().appearance.arc,
+    name: 'arc',
+    onChange: (value) => setAppearance(ctx, { ...ctx.prefs().appearance, arc: value }),
+  });
+}
+
+export function backdropControl(ctx: SettingsContext): HTMLElement {
+  const appearance = ctx.prefs().appearance;
+  const backdrop = currentBackdrop(appearance);
+  const theme = THEME_OPTIONS.find((option) => option.value === appearance.theme)!.label;
+  const row = (key: 'blur' | 'dim', label: string, unit: string): HTMLElement =>
+    el('div', { class: 'setting-labelled' }, [
+      el('span', { class: 'setting-labelled__label', text: label }),
+      slider({
+        name: `backdrop-${key}`,
+        label: `Background ${label.toLowerCase()}`,
+        min: BACKDROP_LIMITS[key].min,
+        max: BACKDROP_LIMITS[key].max,
+        step: 1,
+        value: backdrop[key],
+        format: (value) => `${value}${unit}`,
+        onInput: (value) =>
+          setAppearance(ctx, withBackdrop(ctx.prefs().appearance, { [key]: value })),
+      }),
+    ]);
+  const reset = actionButton(
+    'Reset',
+    'reset-backdrop',
+    () => {
+      setAppearance(ctx, withDefaultBackdrop(ctx.prefs().appearance));
+      ctx.refreshRow('backdrop');
+    },
+    'btn--ghost',
+  );
+  return el('div', { class: 'setting-stack' }, [
+    el('div', { class: 'setting-inline' }, [
+      el('span', { class: 'faint', text: `For theme ${theme}` }),
+      el('span', { class: 'setting-card__spacer' }),
+      reset,
+    ]),
+    row('blur', 'Blur', ' px'),
+    row('dim', 'Dim', '%'),
+  ]);
+}
+
+// ---- Playback -----------------------------------------------------------------------------------
+
+const CURSOR_LABELS: Readonly<Record<AutoCursorStyle, string>> = {
+  natural: 'Natural',
+  lazer: 'lazer',
+  dancer: 'Dancer',
+};
+
+export function skinControl(ctx: SettingsContext): HTMLElement {
+  const selected = ctx.prefs().skinId;
+  const select = new Select<string>({
+    label: 'Default skin',
+    name: 'skin',
+    options: skinOptions(ctx.data.skins ?? [], selected),
+    value: selected,
+    onChange: (skinId) => ctx.update({ skinId }),
+  });
+  return select.element;
+}
+
+export function autoCursorControl(ctx: SettingsContext): HTMLElement {
+  return new Segmented<AutoCursorStyle>({
+    label: 'Default Auto cursor',
+    name: 'auto-cursor',
+    options: (['natural', 'lazer', 'dancer'] as const)
+      .filter((style) => AUTO_CURSOR_STYLES.includes(style))
+      .map((value) => ({ value, label: CURSOR_LABELS[value] })),
+    value: ctx.prefs().auto.cursor.style,
+    onChange: (style) => {
+      const { auto } = ctx.prefs();
+      ctx.update({ auto: { ...auto, cursor: { ...auto.cursor, style } } });
+    },
+  }).element;
+}
+
+export function hit300Control(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Show',
+    checked: ctx.prefs().showHit300,
+    name: 'showHit300',
+    onChange: (showHit300) => ctx.update({ showHit300 }),
+  });
+}
+
+export function backgroundDimControl(ctx: SettingsContext): HTMLElement {
+  return slider({
+    name: 'background-dim',
+    label: 'Background dim',
+    min: 0,
+    max: 100,
+    step: 1,
+    value: ctx.prefs().playback.backgroundDim,
+    format: (value) => `${value}%`,
+    onInput: (backgroundDim) =>
+      ctx.update({ playback: { ...ctx.prefs().playback, backgroundDim } }),
+  });
+}
+
+export function cursorSizeControl(ctx: SettingsContext): HTMLElement {
+  return slider({
+    name: 'cursor-size',
+    label: 'Cursor size',
+    min: 0.5,
+    max: 2,
+    step: 0.05,
+    value: ctx.prefs().playback.cursorSize,
+    format: (value) => `${value.toFixed(2)}×`,
+    onInput: (cursorSize) => ctx.update({ playback: { ...ctx.prefs().playback, cursorSize } }),
+  });
+}
+
+export function audioOffsetControl(ctx: SettingsContext): HTMLElement {
+  return slider({
+    name: 'audio-offset',
+    label: 'Audio offset',
+    min: -100,
+    max: 100,
+    step: 1,
+    value: ctx.prefs().playback.audioOffsetMs,
+    format: (value) => `${value > 0 ? '+' : ''}${value} ms`,
+    onInput: (audioOffsetMs) =>
+      ctx.update({ playback: { ...ctx.prefs().playback, audioOffsetMs } }),
+  });
+}
+
+export function volumeControl(ctx: SettingsContext, channel: VolumeChannel): HTMLElement {
+  return slider({
+    name: `volume-${channel}`,
+    label: `${channel[0]!.toUpperCase()}${channel.slice(1)} volume`,
+    min: 0,
+    max: 100,
+    step: 1,
+    value: ctx.prefs().volume[channel],
+    format: (value) => `${value}%`,
+    onInput: (value) => ctx.update({ volume: { ...ctx.prefs().volume, [channel]: value } }),
+  });
+}

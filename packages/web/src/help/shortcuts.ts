@@ -14,8 +14,11 @@
  * so the key handling and the list both follow the user's keys.
  */
 
-/** Which screen a shortcut or a help topic belongs to; `common` is everywhere. */
-export type HelpScreen = 'library' | 'player' | 'common';
+/**
+ * Which screen a shortcut or a help topic belongs to; `common` is everywhere. The settings
+ * screen has help topics but no shortcuts of its own.
+ */
+export type HelpScreen = 'library' | 'player' | 'settings' | 'common';
 
 /** One key, with or without Shift. */
 export interface KeyChord {
@@ -368,6 +371,11 @@ export function shortcutGroups(screen: HelpScreen | null): readonly ShortcutTabl
       ? ALL_TABLES
       : ALL_TABLES.filter((table) => table.screen === screen || table.screen === 'common');
   return tables.map((table) => activeShortcuts(table));
+}
+
+/** Every screen's table with the default keys, in the order of the full list. */
+export function defaultShortcutTables(): readonly ShortcutTable<unknown>[] {
+  return ALL_TABLES;
 }
 
 /** The key of the row `id` as written in the interface, with the rebound keys ("F1"). */

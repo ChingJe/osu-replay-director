@@ -281,32 +281,34 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
     expect(await page.isDisabled('#rescan-button')).toBe(false);
   });
 
-  it('shows the folders in the osu! folder settings', async () => {
+  it('shows the folders in the settings’ osu! folders', async () => {
     await page.click('#settings-button');
-    await page.click('[data-item="osu-folders"]');
-    await page.waitForSelector('dialog[data-dialog="osu-folders"][open]');
-    const rows = await page.$$eval('[data-folder]', (items) =>
+    await page.click('[data-category="folders"]');
+    await page.waitForSelector('.settings [data-folder="lazer"]');
+    const rows = await page.$$eval('.settings [data-folder]', (items) =>
       items.map((item) => [
         item.getAttribute('data-folder'),
-        item.querySelector('code')?.textContent,
+        item.querySelector('[data-field="path"]')?.textContent,
       ]),
     );
     expect(rows).toEqual([
       ['stable', stableRoot],
       ['lazer', lazerRoot],
     ]);
-    const states = await page.$$eval('[data-field="status"]', (items) =>
+    const states = await page.$$eval('.settings [data-folder] [data-status]', (items) =>
       items.map((item) => item.textContent),
     );
-    expect(states).toEqual(['Detected', 'Detected']);
-    expect(await page.textContent('dialog[data-dialog="osu-folders"]')).toContain(
-      'The app only reads these folders and never modifies their files.',
+    expect(states).toEqual([
+      'Detected · 1 beatmap set · 1 replay',
+      'Detected · 2 beatmap sets · 2 replays',
+    ]);
+    expect(await page.textContent('[data-setting="read-only"]')).toContain(
+      'The app never writes, moves or deletes anything in them',
     );
-    // Past the dialog's opening animation.
-    await waitForStableLayout(page, ['dialog[data-dialog="osu-folders"]']);
-    await shot(page, 'sources-folders-dialog.png');
+    await waitForStableLayout(page, ['.settings__page']);
+    await shot(page, 'sources-folders-settings.png');
     await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog[data-dialog="osu-folders"]', { state: 'detached' });
+    await page.waitForSelector('.settings', { state: 'detached' });
   });
 
   it('plays a lazer beatmap with Auto and its replay', async () => {
@@ -358,16 +360,17 @@ describe('without osu!', () => {
     await shot(page, 'sources-onboarding-1280.png');
   });
 
-  it('opens the osu! folder settings from the welcome', async () => {
+  it('opens the settings’ osu! folders from the welcome', async () => {
     await page.click('[data-card="locate"]');
-    await page.waitForSelector('dialog[data-dialog="osu-folders"][open]');
-    const states = await page.$$eval('[data-field="status"]', (items) =>
+    await page.waitForSelector('.settings [data-folder="lazer"]');
+    const states = await page.$$eval('.settings [data-folder] [data-status]', (items) =>
       items.map((item) => item.textContent),
     );
     expect(states).toEqual(['Not found', 'Not found']);
-    await waitForStableLayout(page, ['dialog[data-dialog="osu-folders"]']);
+    await waitForStableLayout(page, ['.settings__page']);
     await shot(page, 'sources-folders-not-found.png');
     await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
     expect(launched.consoleErrors).toEqual([]);
   });
 });

@@ -1,0 +1,400 @@
+/**
+ * What the settings screen lists, as data: the categories with their titles and leads, and every
+ * setting row with its label, description, the words the search also finds it by and its "?"
+ * topic. The screen builds each row's controls by its id; the search runs over this data, so it
+ * can be tested without a page.
+ */
+
+import { foldName } from '@ord/core';
+
+/** The categories, in order. */
+export const SETTINGS_CATEGORIES = [
+  'general',
+  'folders',
+  'library',
+  'api',
+  'appearance',
+  'playback',
+  'video',
+  'shortcuts',
+  'privacy',
+] as const;
+export type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number];
+
+export interface CategoryInfo {
+  readonly title: string;
+  /** The sentence under the title. */
+  readonly lead: string;
+}
+
+export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
+  general: { title: 'General', lead: 'About this copy of the app and where it keeps its files.' },
+  folders: {
+    title: 'osu! folders',
+    lead: 'Where your osu! stable and lazer installations are. These are only ever read.',
+  },
+  library: {
+    title: 'Library',
+    lead: 'Where the files you import are kept, and how much space they take.',
+  },
+  api: {
+    title: 'osu! API',
+    lead: 'Optional. Lets the app show online leaderboards, open score links and download replays.',
+  },
+  appearance: { title: 'Appearance', lead: 'The look of the interface. Videos are not affected.' },
+  playback: { title: 'Playback', lead: 'How replays and Auto are shown in the player.' },
+  video: {
+    title: 'Video export',
+    lead: 'What a new export starts from. The export dialog can change it for one video.',
+  },
+  shortcuts: {
+    title: 'Keyboard shortcuts',
+    lead: 'Click a key, then press the new one. Esc cancels.',
+  },
+  privacy: { title: 'Privacy', lead: 'What leaves your computer (almost nothing) and what stays.' },
+};
+
+/** One setting of the screen. */
+export interface SettingRow {
+  /** Names the row's controls (`data-setting`) and its element (`#setting-<id>`). */
+  readonly id: string;
+  readonly category: SettingsCategory;
+  /** A heading the row starts a group under, in its category. */
+  readonly group?: string;
+  readonly label: string;
+  readonly description?: string;
+  /** More words the search finds the row by. */
+  readonly keywords?: string;
+  /** The help topic of its "?". */
+  readonly help: string;
+  /** Controls under the text instead of beside it (lists, cards, the wizard). */
+  readonly wide?: boolean;
+}
+
+export const SETTING_ROWS: readonly SettingRow[] = [
+  // ---- General
+  {
+    id: 'version',
+    category: 'general',
+    label: 'Version',
+    description: 'The version of the app and the system it runs on.',
+    keywords: 'about platform build',
+    help: 'settings-general',
+  },
+  {
+    id: 'data-folder',
+    category: 'general',
+    label: 'Library folder',
+    description: 'Where the app keeps imported beatmaps, skins and replays.',
+    keywords: 'data folder path open files',
+    help: 'settings-general',
+  },
+  // ---- osu! folders
+  {
+    id: 'stable',
+    category: 'folders',
+    label: 'osu! stable',
+    description: 'The osu! folder with osu!.db, Songs, Skins and Replays.',
+    keywords: 'path songs osu!.db detect browse rescan found not found',
+    help: 'osu-folders',
+    wide: true,
+  },
+  {
+    id: 'lazer',
+    category: 'folders',
+    label: 'osu! lazer',
+    description: 'The data folder with client.realm and its files.',
+    keywords: 'path realm detect browse rescan found not found',
+    help: 'osu-folders',
+    wide: true,
+  },
+  {
+    id: 'read-only',
+    category: 'folders',
+    label: 'Read-only access',
+    description:
+      'osu! folders are only ever read. The app never writes, moves or deletes anything in them, so osu! can keep running while you use it.',
+    keywords: 'safe modify delete lock',
+    help: 'lock',
+  },
+  // ---- Library
+  {
+    id: 'library-location',
+    category: 'library',
+    group: 'Location',
+    label: 'Library location',
+    description:
+      'Changing it moves the files for you; if anything fails, they stay where they are.',
+    keywords: 'folder path move change reset storage import',
+    help: 'library-location',
+    wide: true,
+  },
+  {
+    id: 'disk-usage',
+    category: 'library',
+    group: 'Disk usage',
+    label: 'Disk usage',
+    description: 'Only the app’s own files are counted, not your osu! folders.',
+    keywords: 'disk space size storage cache clear temporary api cache',
+    help: 'settings-disk-usage',
+    wide: true,
+  },
+  // ---- osu! API
+  {
+    id: 'api',
+    category: 'api',
+    label: 'Connect to the osu! API',
+    description:
+      'Uses your own OAuth application; the secret is kept in the system’s keychain. Everything but the online features works without it.',
+    keywords: 'oauth client id secret callback token keychain rate limit connect disconnect',
+    help: 'settings-api',
+    wide: true,
+  },
+  // ---- Appearance
+  {
+    id: 'theme',
+    category: 'appearance',
+    label: 'Theme',
+    description: 'A is close to osu!lazer, B is the default, C looks like a director’s monitor.',
+    keywords: 'look colours lazer tool monitor',
+    help: 'settings-theme',
+  },
+  {
+    id: 'list-style',
+    category: 'appearance',
+    group: 'Layout',
+    label: 'List style',
+    description: 'How the library lists the beatmap sets.',
+    keywords: 'rows banners grid layout',
+    help: 'list-styles',
+  },
+  {
+    id: 'detail-side',
+    category: 'appearance',
+    label: 'Detail panel',
+    description: 'Which side of the library the selected set’s panel is on.',
+    keywords: 'left right layout',
+    help: 'list-styles',
+  },
+  {
+    id: 'arc',
+    category: 'appearance',
+    label: 'Curved banner list',
+    description: 'Banners curve like a carousel.',
+    keywords: 'arc carousel banners',
+    help: 'list-styles',
+  },
+  {
+    id: 'backdrop',
+    category: 'appearance',
+    group: 'Page background',
+    label: 'Background blur and dim',
+    description: 'The selected beatmap’s picture behind the library, for the theme in use.',
+    keywords: 'blur dim background backdrop',
+    help: 'list-styles',
+    wide: true,
+  },
+  // ---- Playback
+  {
+    id: 'skin',
+    category: 'playback',
+    group: 'Look',
+    label: 'Default skin',
+    description: 'Built-in skins and those of your osu! folders and library.',
+    keywords: 'skin clean',
+    help: 'settings-skin',
+  },
+  {
+    id: 'auto-cursor',
+    category: 'playback',
+    label: 'Default Auto cursor',
+    description: 'How the cursor moves when Auto plays.',
+    keywords: 'auto natural lazer dancer',
+    help: 'settings-auto-cursor',
+  },
+  {
+    id: 'show-hit300',
+    category: 'playback',
+    label: 'Show 300s',
+    description: 'osu! normally hides the 300 judgements; this draws them too.',
+    keywords: 'hit 300 judgement hide',
+    help: 'playback-options',
+  },
+  {
+    id: 'background-dim',
+    category: 'playback',
+    label: 'Background dim',
+    description: 'Darkens the beatmap background behind the gameplay.',
+    keywords: 'dim background brightness',
+    help: 'settings-background-dim',
+  },
+  {
+    id: 'cursor-size',
+    category: 'playback',
+    label: 'Cursor size',
+    description: 'Relative to the skin’s cursor.',
+    keywords: 'cursor size scale',
+    help: 'settings-cursor-size',
+  },
+  {
+    id: 'audio-offset',
+    category: 'playback',
+    group: 'Audio',
+    label: 'Audio offset',
+    description:
+      'Positive values play the audio later. Only the preview on this computer moves; videos are always in sync.',
+    keywords: 'latency sync delay ms',
+    help: 'settings-audio-offset',
+  },
+  {
+    id: 'volume-master',
+    category: 'playback',
+    label: 'Master volume',
+    keywords: 'volume sound audio',
+    help: 'volume',
+  },
+  {
+    id: 'volume-music',
+    category: 'playback',
+    label: 'Music volume',
+    keywords: 'volume song',
+    help: 'volume',
+  },
+  {
+    id: 'volume-effects',
+    category: 'playback',
+    label: 'Effects volume',
+    description: 'The hitsounds.',
+    keywords: 'volume hitsound sfx',
+    help: 'volume',
+  },
+  // ---- Video export
+  {
+    id: 'encoder',
+    category: 'video',
+    group: 'Encoder',
+    label: 'Encoder',
+    description: 'Built-in needs nothing extra. FFmpeg adds hardware encoders and AAC audio.',
+    keywords: 'webcodecs ffmpeg hardware nvenc qsv amf gpu',
+    help: 'settings-encoder',
+  },
+  {
+    id: 'codec',
+    category: 'video',
+    label: 'Video codec',
+    description: 'H.264 plays everywhere; AV1 is smaller at the same quality but slower.',
+    keywords: 'h264 av1 codec',
+    help: 'settings-encoder',
+  },
+  {
+    id: 'ffmpeg',
+    category: 'video',
+    label: 'FFmpeg',
+    description: 'Your own ffmpeg; hardware encoders are found by trying them once.',
+    keywords: 'ffmpeg path nvenc qsv amf x264 hardware gpu test encoders browse',
+    help: 'settings-ffmpeg',
+    wide: true,
+  },
+  {
+    id: 'resolution',
+    category: 'video',
+    group: 'Picture',
+    label: 'Resolution',
+    keywords: '720p 1080p 1440p 4k size',
+    help: 'settings-resolution',
+  },
+  {
+    id: 'fps',
+    category: 'video',
+    label: 'Frame rate',
+    keywords: 'fps 30 60 120 240',
+    help: 'settings-resolution',
+  },
+  {
+    id: 'quality',
+    category: 'video',
+    label: 'Quality',
+    keywords: 'bitrate preset draft balanced high archive',
+    help: 'settings-quality',
+  },
+  {
+    id: 'motion-blur',
+    category: 'video',
+    label: 'Motion blur',
+    description: 'Blends several rendered frames into each frame of the video.',
+    keywords: 'blur frames blended render time smooth',
+    help: 'settings-motion-blur',
+    wide: true,
+  },
+  {
+    id: 'audio-codec',
+    category: 'video',
+    group: 'Audio',
+    label: 'Audio codec',
+    keywords: 'opus aac bitrate',
+    help: 'settings-audio-codec',
+  },
+  {
+    id: 'loudness',
+    category: 'video',
+    label: 'Loudness normalisation',
+    description: 'Brings the video to -14 LUFS, the loudness YouTube plays at.',
+    keywords: 'lufs normalize normalise volume',
+    help: 'settings-loudness',
+  },
+  {
+    id: 'output-folder',
+    category: 'video',
+    group: 'Output',
+    label: 'Output folder',
+    keywords: 'folder save videos path',
+    help: 'settings-output-folder',
+  },
+  {
+    id: 'file-name',
+    category: 'video',
+    label: 'File name template',
+    description: 'Click a token to insert it where the cursor is.',
+    keywords: 'filename template tokens player artist title diff mods acc pp date',
+    help: 'settings-file-name',
+    wide: true,
+  },
+  // ---- Keyboard shortcuts
+  {
+    id: 'shortcuts',
+    category: 'shortcuts',
+    label: 'Shortcuts',
+    description: 'Only shortcuts of a single key can be changed.',
+    keywords: 'keyboard hotkey keys binding conflict reset',
+    help: 'settings-shortcuts',
+    wide: true,
+  },
+  // ---- Privacy
+  {
+    id: 'privacy',
+    category: 'privacy',
+    label: 'What this app does with your data',
+    keywords: 'telemetry analytics tracking upload network crash',
+    help: 'settings-privacy',
+    wide: true,
+  },
+];
+
+/**
+ * Whether `row` is found by `words` (folded, from `queryWords`): every word in its label,
+ * description, keywords or its category's title; `extra` adds text the row shows (its shortcut
+ * list, say).
+ */
+export function rowMatches(row: SettingRow, words: readonly string[], extra = ''): boolean {
+  if (words.length === 0) return true;
+  const text = foldName(
+    [
+      row.label,
+      row.description ?? '',
+      row.keywords ?? '',
+      CATEGORY_INFO[row.category].title,
+      extra,
+    ].join('\n'),
+  );
+  return words.every((word) => text.includes(word));
+}

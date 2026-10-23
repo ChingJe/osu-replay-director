@@ -1,0 +1,212 @@
+/**
+ * The manual's Settings chapter: one topic for each setting's "?" (and each category's), in the
+ * order of the settings screen. Merged into `HELP_TOPICS`.
+ */
+
+import type { HelpTopic } from './topics.ts';
+
+const topic = (id: string, title: string, body: string[], keywords: string[]): HelpTopic => ({
+  id,
+  title,
+  body,
+  keywords,
+  screen: 'settings',
+});
+
+export const SETTINGS_TOPICS: readonly HelpTopic[] = [
+  topic(
+    'settings',
+    'Settings',
+    [
+      'The gear button opens the settings, from the library or the player; ✕ or Esc goes back to where you were, as you left it. A playback pauses while the settings are open.',
+      'The categories are on the left. Type in the search box (/ jumps to it) to find settings in every category at once; the words found are marked.',
+      'Every change applies at once and is remembered; there is no Save button.',
+    ],
+    ['preferences', 'options', 'gear', 'search', 'save'],
+  ),
+  topic(
+    'settings-general',
+    'General',
+    [
+      'Shows the version of the app, the system it runs on, and the library folder, where the app keeps the files you import. “Open folder” shows it in the file manager.',
+    ],
+    ['version', 'platform', 'about', 'data folder'],
+  ),
+  topic(
+    'settings-disk-usage',
+    'Disk usage',
+    [
+      'How much space the app’s own files take: imported beatmap sets, skins and replays, the cached answers of the osu! API, and temporary files of exports that did not finish. Your osu! folders are not counted.',
+      '“Clear temporary files” deletes what unfinished exports left behind (never the files of a running export). “Clear API cache” deletes the cached answers; they are fetched again when needed.',
+    ],
+    ['disk', 'space', 'size', 'storage', 'cache', 'temporary', 'clear'],
+  ),
+  topic(
+    'settings-api',
+    'Connecting the osu! API',
+    [
+      'The osu! API is optional. It lets the app show online leaderboards, open score links and download replays and avatars. Everything else works without it.',
+      'It uses an OAuth application you create yourself on the osu! website (Account settings → OAuth → New OAuth Application): its client id and secret are yours, and so is its rate limit. The Application Callback URL can stay empty; if the website asks for one, enter http://localhost.',
+      'The secret is tested before anything is saved, then kept in the system’s keychain (Windows Credential Manager, macOS Keychain or the Linux secret store), never in a plain file.',
+    ],
+    ['oauth', 'client id', 'secret', 'callback', 'token', 'keychain', 'online', 'leaderboard'],
+  ),
+  topic(
+    'settings-api-status',
+    'osu! API status and limits',
+    [
+      'Once connected, the settings show the client id, where the secret is kept and how many requests were sent in the last minute. The app sends at most 30 requests a minute and caches answers, well within what osu! allows.',
+      '“Test again” asks osu! for a fresh token with the stored credentials. “Disconnect” forgets the client id and the secret; cached answers and downloaded replays stay.',
+    ],
+    ['rate limit', 'requests', 'test', 'disconnect', 'connected', 'refused', 'unreachable'],
+  ),
+  topic(
+    'settings-theme',
+    'Theme',
+    [
+      'Changes the look of the whole interface: A is close to osu!lazer, B (the default) is a calm tool, C looks like a director’s monitor. Videos are not affected.',
+      '“Use the theme’s layout” also sets the list style and side of the detail panel the theme was designed with.',
+    ],
+    ['theme', 'look', 'colours', 'appearance'],
+  ),
+  topic(
+    'settings-skin',
+    'Default skin',
+    [
+      'The skin replays and Auto are drawn with: a built-in one, or a skin from your osu! folders or imported. The skin menu in the player’s top bar changes the same choice.',
+      'A playback that is open keeps its skin; the change applies from the next one.',
+    ],
+    ['skin', 'built-in', 'clean'],
+  ),
+  topic(
+    'settings-auto-cursor',
+    'Default Auto cursor',
+    [
+      'How the cursor moves when Auto plays: Natural like a human player, lazer like osu!lazer’s Auto, Dancer in curves between the objects. Judgements are the same with each.',
+      'The Auto tab of the library and the player’s top bar change the same choice.',
+    ],
+    ['auto', 'cursor', 'natural', 'lazer', 'dancer'],
+  ),
+  topic(
+    'settings-background-dim',
+    'Background dim',
+    [
+      'Darkens the beatmap’s background behind the gameplay, from 0% (the picture as it is) to 100% (black). The player shows the change at once.',
+    ],
+    ['dim', 'background', 'brightness', 'dark'],
+  ),
+  topic(
+    'settings-cursor-size',
+    'Cursor size',
+    [
+      'Scales the skin’s cursor, its middle and its trail, from half to twice its size. The player shows the change at once.',
+    ],
+    ['cursor', 'size', 'scale', 'trail'],
+  ),
+  topic(
+    'settings-audio-offset',
+    'Audio offset',
+    [
+      'Moves the sound against the picture in the player on this computer, from -100 to +100 ms: positive values play the audio later, for speakers or headphones that lag behind the screen.',
+      'Exported videos are always in sync and ignore it.',
+    ],
+    ['audio', 'offset', 'latency', 'sync', 'delay', 'ms'],
+  ),
+  topic(
+    'settings-encoder',
+    'Built-in encoder or FFmpeg',
+    [
+      'Built-in uses the encoder inside the app: nothing to install, H.264 or AV1 video and Opus audio. FFmpeg uses an ffmpeg you installed yourself: hardware encoders (NVIDIA NVENC, Intel QSV, AMD AMF) and AAC audio, which some video editors prefer.',
+      'Both write MP4 files that YouTube accepts.',
+    ],
+    ['encoder', 'webcodecs', 'ffmpeg', 'h264', 'av1', 'opus'],
+  ),
+  topic(
+    'settings-ffmpeg',
+    'FFmpeg and its encoders',
+    [
+      'The app looks for ffmpeg on the PATH and in the usual install places (winget, scoop, Chocolatey, C:\\ffmpeg, Homebrew, /usr/bin). “Browse…” chooses the file yourself; the app then uses only that one.',
+      '“Test encoders” tries each hardware encoder with a one-frame video, which shows which of them work with your graphics card and driver. Only encoders that work (or have not been tried) can be chosen.',
+    ],
+    ['ffmpeg', 'path', 'nvenc', 'qsv', 'amf', 'x264', 'hardware', 'gpu', 'test'],
+  ),
+  topic(
+    'settings-resolution',
+    'Resolution and frame rate',
+    [
+      'The size and frame rate of new videos. 1080p at 60 fps suits most uploads; higher frame rates take longer to render.',
+      'The export dialog can still change them for one video.',
+    ],
+    ['resolution', '720p', '1080p', '1440p', '4k', 'fps', 'frame rate'],
+  ),
+  topic(
+    'settings-quality',
+    'Quality',
+    [
+      'Sets the video bitrate: Draft about 8, Balanced 16, High 28 and Archive 80 Mbit/s at 1080p and 60 fps, scaled for other sizes and frame rates. High is a good choice for YouTube.',
+    ],
+    ['quality', 'bitrate', 'draft', 'balanced', 'high', 'archive', 'size'],
+  ),
+  topic(
+    'settings-motion-blur',
+    'Motion blur',
+    [
+      'Draws several frames for each frame of the video and blends them, for smooth cursor trails and movement.',
+      'Rendering takes about as many times longer as frames are blended: 8 frames at 60 fps draw 480 frames for each second of video. The time shown is a rough estimate.',
+    ],
+    ['motion blur', 'blend', 'frames', 'smooth', 'render time'],
+  ),
+  topic(
+    'settings-audio-codec',
+    'Audio codec',
+    [
+      'The built-in encoder always writes Opus at 192 kbit/s. With FFmpeg the audio is AAC, at 192, 256 or 320 kbit/s.',
+    ],
+    ['audio', 'codec', 'opus', 'aac', 'bitrate'],
+  ),
+  topic(
+    'settings-loudness',
+    'Loudness normalisation',
+    [
+      'Measures the finished video and changes its volume to -14 LUFS, the loudness YouTube plays at, so that your videos are neither much louder nor quieter than others.',
+      'Only the volume changes: the peaks stay below -1 dBFS, so a very dynamic song may end up a little quieter than -14 LUFS.',
+    ],
+    ['loudness', 'lufs', 'normalise', 'normalize', 'volume'],
+  ),
+  topic(
+    'settings-output-folder',
+    'Output folder',
+    [
+      'Where videos are written; by default a folder “osu-replay-director” in your Videos folder. A file that already exists is never overwritten: “(2)” is added to the name.',
+    ],
+    ['output', 'folder', 'videos', 'save', 'path'],
+  ),
+  topic(
+    'settings-file-name',
+    'File name template',
+    [
+      'Names new videos. Tokens in braces are filled in for each video: {player}, {artist}, {title}, {diff} (the difficulty), {mods}, {acc} (accuracy), {pp} and {date}. Click a token to insert it.',
+      'Characters that file names cannot hold are removed and very long names are shortened; the example under the box shows the result. A token that is misspelt stays as written.',
+    ],
+    ['file name', 'filename', 'template', 'token', 'player', 'title', 'mods'],
+  ),
+  topic(
+    'settings-shortcuts',
+    'Changing shortcut keys',
+    [
+      'Click a key in the list, then press the new key (Shift may be held). Esc cancels. Keys with Ctrl, Alt or ⌘ stay the system’s, and Esc always closes or goes back, so they cannot be chosen.',
+      'If the key already does something on the same screen, you can swap the two keys, or keep the key for both; then only the first action in the list reacts, and the conflict stays marked until it is resolved.',
+      'Only shortcuts of a single key can be changed. “Reset” gives one its default back; “Reset all” every one.',
+    ],
+    ['keyboard', 'shortcut', 'hotkey', 'rebind', 'conflict', 'swap', 'reset'],
+  ),
+  topic(
+    'settings-privacy',
+    'Privacy',
+    [
+      'The app has no telemetry, analytics or crash reporting. Replays, beatmaps, skins and videos stay on this computer; nothing is uploaded.',
+      'The only connection it makes is to osu.ppy.sh, and only after you set up the osu! API. The osu! folders are only ever read.',
+    ],
+    ['privacy', 'telemetry', 'network', 'upload', 'data', 'tracking'],
+  ),
+];

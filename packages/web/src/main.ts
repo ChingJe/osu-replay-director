@@ -6,7 +6,6 @@ import './ui/base.css';
 import './ui/controls.css';
 import './ui/containers.css';
 import './ui/backdrop.css';
-import './ui/appearance.css';
 // The screens' styles, in this order: later rules win over earlier ones of the same weight.
 import './shell/app.css';
 import './shell/library.css';
@@ -17,23 +16,26 @@ import './shell/library-detail-themes.css';
 import './shell/replays-tab.css';
 import './shell/filter-panel.css';
 import './shell/welcome.css';
-import './shell/folders-dialog.css';
 import './play/playback.css';
 import './play/segments.css';
 import './play/segment-preview.css';
 import './play/natural-panel.css';
 import './export/export.css';
 import './help/help.css';
+import './settings/settings.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
 import { AudioOutput } from './audio/output.ts';
 import { setShortcutOverrides } from './help/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
+import type { MountedPlayback } from './play/playback-view.ts';
 import { loadPrefs, savePrefs } from './prefs.ts';
+import type { Prefs } from './prefs.ts';
 import type { ReplayInfo } from '@ord/core';
+import { setSettingsHost } from './settings/settings-screen.ts';
 import { mountLibrary } from './shell/library-view.ts';
-import type { LibraryPosition } from './shell/library-view.ts';
+import type { LibraryPosition, MountedLibrary } from './shell/library-view.ts';
 import { applyAppearance } from './ui/appearance.ts';
 import { installTooltips } from './ui/tooltip.ts';
 
@@ -41,8 +43,10 @@ const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Missing #app element');
 const app: HTMLElement = root;
 
-/** Takes down the screen currently shown. */
-let dispose: () => void = () => {};
+/** The screen currently shown. */
+let screen:
+  { kind: 'library'; view: MountedLibrary } | { kind: 'playback'; view: MountedPlayback } | null =
+  null;
 let prefs = loadPrefs();
 // The stylesheets select on the root's appearance attributes; they are set before anything shows.
 applyAppearance(document.documentElement, prefs.appearance);
@@ -65,26 +69,39 @@ function audioOutput(): { output: AudioOutput<AudioContext>; master: GainNode } 
   return audioGraph;
 }
 
+/** Takes down the screen currently shown. */
+function dispose(): void {
+  screen?.view.dispose();
+  screen = null;
+}
+
+/** Remembers `next` and applies what the whole page follows: the theme and the shortcut keys. */
+function rememberPrefs(next: Prefs): void {
+  const appearanceChanged = next.appearance !== prefs.appearance;
+  const shortcutsChanged = next.shortcuts !== prefs.shortcuts;
+  prefs = next;
+  if (appearanceChanged) applyAppearance(document.documentElement, prefs.appearance);
+  if (shortcutsChanged) setShortcutOverrides(prefs.shortcuts);
+  savePrefs(prefs);
+}
+
 function showLibrary(): void {
   dispose();
   // Nothing plays outside a playback: a suspended context stops the audio
   // thread from running for nothing. The next playback resumes it.
   audioGraph?.output.suspend();
-  dispose = mountLibrary(app, {
+  const view = mountLibrary(app, {
     prefs,
     position: libraryPosition,
     onLeave(position) {
       libraryPosition = position;
     },
-    onPrefsChange(next) {
-      prefs = next;
-      applyAppearance(document.documentElement, prefs.appearance);
-      savePrefs(prefs);
-    },
+    onPrefsChange: rememberPrefs,
     onPlay(request) {
       showPlayback(request.setId, request.filename, request.title, request.replay);
     },
   });
+  screen = { kind: 'library', view };
 }
 
 function showPlayback(
@@ -96,7 +113,7 @@ function showPlayback(
   dispose();
   // Created (or resumed) from the click that starts the playback, which lets it run.
   const { output, master } = audioOutput();
-  const playback = mountPlayback(app, {
+  const view = mountPlayback(app, {
     target: { setId, filename, skinId: prefs.skinId },
     replay,
     title,
@@ -121,8 +138,29 @@ function showPlayback(
     },
     onExit: showLibrary,
   });
-  dispose = () => playback.dispose();
+  screen = { kind: 'playback', view };
 }
+
+// The settings open over either screen and hand their changes to it at once.
+setSettingsHost({
+  prefs: () => prefs,
+  setPrefs(next) {
+    rememberPrefs(next);
+    if (screen?.kind === 'library') screen.view.setPrefs(prefs);
+    else screen?.view.setPrefs(prefs.playback, prefs.volume);
+  },
+  prepareLibraryMove() {
+    // Playback reads library files: the library is shown (under the settings) instead.
+    if (screen?.kind !== 'library') showLibrary();
+    if (screen?.kind === 'library') screen.view.prepareMove();
+  },
+  libraryMoved(location) {
+    if (screen?.kind === 'library') screen.view.moved(location);
+  },
+  opened() {
+    return screen?.kind === 'playback' ? screen.view.hold() : () => {};
+  },
+});
 
 installTooltips();
 showLibrary();

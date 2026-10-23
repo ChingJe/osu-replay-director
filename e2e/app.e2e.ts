@@ -74,16 +74,14 @@ describe('desktop app', () => {
     // Nothing to play: no difficulty is shown.
     expect(await page.$('#play-button')).toBeNull();
     expect((await listedSkins()).ids).toContain('builtin:clean');
-    // Playback options hold Show 300s only; the skin menu is in the player's top bar.
+    // Show 300s and the default skin are in the settings' Playback category.
     await page.click('#settings-button');
-    await page.click('[data-item="playback-options"]');
-    await page.waitForSelector('dialog[data-dialog="playback-options"][open]');
-    expect(
-      await page.$('dialog[data-dialog="playback-options"] [data-switch="showHit300"]'),
-    ).not.toBeNull();
-    expect(await page.$('dialog[data-dialog="playback-options"] [data-select]')).toBeNull();
+    await page.waitForSelector('.settings');
+    await page.click('[data-category="playback"]');
+    expect(await page.$('[data-setting="show-hit300"] [data-switch="showHit300"]')).not.toBeNull();
+    await page.waitForSelector('[data-setting="skin"] [data-select="skin"]');
     await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog[data-dialog="playback-options"]', { state: 'detached' });
+    await page.waitForSelector('.settings', { state: 'detached' });
   });
 
   it('runs the page sandboxed, without Node', async () => {

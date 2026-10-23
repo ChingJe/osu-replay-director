@@ -1,0 +1,329 @@
+/**
+ * The rows of the General, osu! folders, Library and Privacy categories: the version and the
+ * library folder; each osu! installation's state with Browse…, Rescan and the choice to detect
+ * it or not read it; the library's location (moved through the move dialog) and its disk
+ * usage; what the app does with the user's data.
+ */
+
+import type { IpcRequest, LocalSource, LocalSourceStatus, StorageUsage } from '@ord/core';
+import { el } from '../dom.ts';
+import { call } from '../library/ipc.ts';
+import { openMoveDialog } from '../shell/library-dialogs.ts';
+import { MOVE_PROBLEM_TEXTS, formatBytes } from '../shell/messages.ts';
+import { statusText } from '../shell/source-model.ts';
+import { icon } from '../ui/icons.ts';
+import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
+import type { SettingsContext } from './settings-context.ts';
+
+// ---- General ------------------------------------------------------------------------------------
+
+export function versionControl(ctx: SettingsContext): HTMLElement {
+  const { app } = ctx.data;
+  return el('span', { class: 'setting-value', attrs: { 'data-field': 'version' } }, [
+    app === null ? el('span', { class: 'spinner' }) : `${app.version} · ${app.platform}`,
+  ]);
+}
+
+export function dataFolderControl(ctx: SettingsContext): HTMLElement {
+  return el('div', { class: 'setting-path-row' }, [
+    pathText(ctx.data.location?.path ?? ctx.data.app?.dataDir ?? null),
+    actionButton([icon('folder-open'), 'Open folder'], 'open-library-folder', () => {
+      call('shell.openLibraryFolder', {}).catch((error: unknown) => ctx.report(error));
+    }),
+  ]);
+}
+
+// ---- osu! folders -------------------------------------------------------------------------------
+
+function countsText(status: LocalSourceStatus): string {
+  const count = (n: number, one: string, many: string) =>
+    `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+  const { beatmapSets, replays } = status.counts;
+  return `${count(beatmapSets, 'beatmap set', 'beatmap sets')} · ${count(replays, 'replay', 'replays')}`;
+}
+
+function sourceState(status: LocalSourceStatus): HTMLElement {
+  if (status.state === 'scanning') return statusBadge('busy', 'Reading…');
+  const { text, ok } = statusText(status);
+  if (status.state === 'off') return statusBadge('off', text);
+  return statusBadge(ok ? 'ok' : 'bad', ok ? `${text} · ${countsText(status)}` : text);
+}
+
+/** Changes how an installation is read and shows its new state. */
+function configure(ctx: SettingsContext, request: IpcRequest<'sources.configure'>): void {
+  call('sources.configure', request)
+    .then((status) => {
+      ctx.data.statuses = (ctx.data.statuses ?? []).map((entry) =>
+        entry.source === status.source ? status : entry,
+      );
+      ctx.refreshRow(status.source);
+    })
+    .catch((error: unknown) => ctx.report(error));
+}
+
+function pickFolder(ctx: SettingsContext, title: string, then: (folder: string) => void): void {
+  call('dialog.pickFolder', { title })
+    .then((folder) => {
+      if (folder !== null) then(folder);
+    })
+    .catch((error: unknown) => ctx.report(error));
+}
+
+/** One osu! installation: state, folder, Browse…, Rescan, detect or don't read; stable's Songs. */
+export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLElement {
+  const status = ctx.data.statuses?.find((entry) => entry.source === source);
+  if (status === undefined) {
+    return el('div', { class: 'setting-card' }, [statusBadge('busy', 'Looking…')]);
+  }
+  const browse = actionButton('Browse…', 'browse', () =>
+    pickFolder(ctx, `Choose the osu! ${source} folder`, (path) =>
+      configure(ctx, { source, mode: 'manual', path }),
+    ),
+  );
+  const rescan = actionButton([icon('refresh-cw'), 'Rescan'], 'rescan', () => {
+    call('sources.rescan', { sources: [source] })
+      .then((statuses) => {
+        ctx.data.statuses = statuses;
+        ctx.refreshRow(source);
+      })
+      .catch((error: unknown) => ctx.report(error));
+  });
+  rescan.disabled = status.mode === 'off' || status.path === null || status.state === 'scanning';
+  const actions: HTMLElement[] = [browse, rescan];
+  if (status.mode !== 'auto') {
+    actions.push(
+      actionButton(
+        'Detect automatically',
+        'auto',
+        () => configure(ctx, { source, mode: 'auto' }),
+        'btn--ghost',
+      ),
+    );
+  }
+  if (status.mode !== 'off') {
+    actions.push(
+      actionButton(
+        'Don’t read',
+        'off',
+        () => configure(ctx, { source, mode: 'off' }),
+        'btn--ghost',
+      ),
+    );
+  }
+  const card = el('div', { class: 'setting-card', attrs: { 'data-folder': source } }, [
+    el('div', { class: 'setting-card__head' }, [
+      sourceState(status),
+      el('span', { class: 'setting-card__spacer' }),
+      el('span', { class: 'setting-lock faint' }, [icon('lock'), 'read-only']),
+    ]),
+    el('div', { class: 'setting-path-row' }, [
+      pathText(status.path, 'No folder found in the usual places'),
+    ]),
+    el('div', { class: 'setting-actions' }, actions),
+  ]);
+  if (source === 'stable' && (status.problem === 'songsMissing' || status.songsPath)) {
+    const songs = actionButton('Choose…', 'change-songs', () => {
+      const root = status.path;
+      if (root === null) return;
+      pickFolder(ctx, 'Choose the Songs folder of osu! stable', (folder) =>
+        configure(ctx, { source: 'stable', mode: 'manual', path: root, songsPath: folder }),
+      );
+    });
+    songs.disabled = status.path === null;
+    card.append(
+      el('div', { class: 'setting-path-row', attrs: { 'data-folder': 'songs' } }, [
+        el('span', { class: 'setting-path-row__label', text: 'Songs' }),
+        pathText(status.songsPath ?? null),
+        songs,
+      ]),
+    );
+  }
+  return card;
+}
+
+// ---- Library ------------------------------------------------------------------------------------
+
+/** Opens the move dialog (to `target`, or back to the default folder with `reset`). */
+function moveLibrary(ctx: SettingsContext, start: { target: string } | { reset: true }): void {
+  openMoveDialog({
+    ...start,
+    prepare: () => ctx.host.prepareLibraryMove(),
+    onFinished: (location) => {
+      if (location !== null) ctx.data.location = location;
+      ctx.host.libraryMoved(location);
+      ctx.refreshRow('library-location');
+      ctx.refreshRow('data-folder');
+      refreshUsage(ctx);
+    },
+  });
+}
+
+export function locationControl(ctx: SettingsContext): HTMLElement {
+  const { location, locationError } = ctx.data;
+  const change = actionButton('Change…', 'change-library', () =>
+    pickFolder(ctx, 'Choose the new library folder', (target) => moveLibrary(ctx, { target })),
+  );
+  const open = actionButton([icon('folder-open'), 'Open folder'], 'open-library-folder', () => {
+    call('shell.openLibraryFolder', {}).catch((error: unknown) => ctx.report(error));
+  });
+  const reset = actionButton(
+    'Reset to default',
+    'reset-library',
+    () => moveLibrary(ctx, { reset: true }),
+    'btn--ghost',
+  );
+  // Nothing can be moved before the location is known, or when it cannot be changed.
+  const fixed = location === null || location.fixed;
+  change.disabled = fixed;
+  reset.disabled = fixed || location.isDefault;
+  open.disabled = location === null && locationError !== null;
+  let detail: HTMLElement;
+  if (locationError !== null) {
+    detail = note('danger', [`The library’s location cannot be read: ${locationError}`]);
+  } else if (location === null) {
+    detail = el('span', { class: 'spinner' });
+  } else {
+    const facts = `${location.files.toLocaleString('en-US')} files · ${formatBytes(location.bytes)}`;
+    detail = el('p', {
+      class: 'setting-detail',
+      attrs: { 'data-field': 'library-facts' },
+      text: location.fixed
+        ? `${facts} · ${MOVE_PROBLEM_TEXTS.fixed}`
+        : `${facts}${location.isDefault ? ' · the default folder' : ''}`,
+    });
+  }
+  return el('div', { class: 'setting-stack' }, [
+    el('div', { class: 'setting-path-row' }, [
+      pathText(location?.path ?? null),
+      change,
+      open,
+      reset,
+    ]),
+    detail,
+  ]);
+}
+
+/** Reads the disk usage again. */
+function refreshUsage(ctx: SettingsContext): void {
+  call('storage.usage', {})
+    .then((usage) => {
+      ctx.data.usage = usage;
+      ctx.refreshRow('disk-usage');
+    })
+    .catch((error: unknown) => ctx.report(error));
+}
+
+const USAGE_PARTS: readonly { key: keyof StorageUsage; label: string; colour: string }[] = [
+  { key: 'songs', label: 'Beatmap sets', colour: 'var(--color-src-imported)' },
+  { key: 'skins', label: 'Skins', colour: 'var(--color-src-lazer)' },
+  { key: 'replays', label: 'Replays', colour: 'var(--color-src-stable)' },
+  { key: 'apiCache', label: 'API cache', colour: 'var(--color-src-api)' },
+  { key: 'exportTemp', label: 'Temporary export files', colour: 'var(--color-info)' },
+];
+
+/** `element` coloured `colour` (and `width` percent wide when given). */
+function swatch(element: HTMLElement, colour: string, width?: number): HTMLElement {
+  element.style.background = colour;
+  if (width !== undefined) element.style.width = `${width}%`;
+  return element;
+}
+
+export function usageControl(ctx: SettingsContext): HTMLElement {
+  const { usage } = ctx.data;
+  if (usage === null) return el('span', { class: 'spinner' });
+  const total = USAGE_PARTS.reduce((sum, part) => sum + usage[part.key], 0);
+  const bar = el(
+    'div',
+    {
+      class: 'setting-usage__bar',
+      attrs: { role: 'img', 'aria-label': `${formatBytes(total)} in all` },
+    },
+    USAGE_PARTS.filter((part) => usage[part.key] > 0).map((part) =>
+      swatch(
+        el('i', { attrs: { 'data-tip': part.label } }),
+        part.colour,
+        (usage[part.key] / total) * 100,
+      ),
+    ),
+  );
+  const legend = el('div', { class: 'setting-usage__legend' }, [
+    ...USAGE_PARTS.map((part) =>
+      el('span', { attrs: { 'data-usage': part.key } }, [
+        swatch(el('i', { class: 'setting-usage__swatch' }), part.colour),
+        `${part.label} `,
+        el('b', { class: 'num', text: formatBytes(usage[part.key]) }),
+      ]),
+    ),
+    el('span', { class: 'setting-usage__total' }, [
+      'Total ',
+      el('b', { class: 'num', text: formatBytes(total) }),
+    ]),
+  ]);
+  const clear = (kind: 'apiCache' | 'exportTemp') => () => {
+    call('storage.clear', { kind })
+      .then((next) => {
+        ctx.data.usage = next;
+        ctx.refreshRow('disk-usage');
+      })
+      .catch((error: unknown) => ctx.report(error));
+  };
+  const clearTemp = actionButton(
+    `Clear temporary files (${formatBytes(usage.exportTemp)})`,
+    'clear-export-temp',
+    clear('exportTemp'),
+  );
+  clearTemp.disabled = usage.exportTemp === 0;
+  const clearCache = actionButton('Clear API cache', 'clear-api-cache', clear('apiCache'));
+  clearCache.disabled = usage.apiCache === 0;
+  return el('div', { class: 'setting-usage' }, [
+    total > 0 ? bar : el('div', { class: 'setting-usage__bar' }),
+    legend,
+    el('div', { class: 'setting-actions' }, [clearTemp, clearCache]),
+  ]);
+}
+
+// ---- Privacy -----------------------------------------------------------------------------------
+
+export function privacyControl(ctx: SettingsContext): HTMLElement {
+  const item = (title: string, text: string): HTMLElement =>
+    el('li', {}, [icon('check'), el('div', {}, [el('b', { text: title }), el('span', { text })])]);
+  const api = ctx.data.api;
+  const apiState =
+    api?.state === 'connected'
+      ? statusBadge('ok', 'Connected')
+      : api === null || api.clientId === null
+        ? statusBadge('off', 'Not set up')
+        : statusBadge('bad', 'Set up, not connected');
+  return el('div', { class: 'setting-stack' }, [
+    el('ul', { class: 'setting-privacy' }, [
+      item(
+        'No telemetry, no analytics, no tracking.',
+        'The app keeps no usage statistics and has no crash reporter. There is nothing to opt out of.',
+      ),
+      item(
+        'Your files are never uploaded.',
+        'Replays, beatmaps, skins and the videos you make stay on this computer.',
+      ),
+      item('osu! folders are read-only.', 'Nothing in your osu! installations is changed.'),
+    ]),
+    el('div', { class: 'section-label', text: 'Connections this app can make' }),
+    el('table', { class: 'setting-table' }, [
+      el('thead', {}, [
+        el('tr', {}, [
+          el('th', { text: 'To' }),
+          el('th', { text: 'When' }),
+          el('th', { text: 'Status' }),
+        ]),
+      ]),
+      el('tbody', {}, [
+        el('tr', {}, [
+          el('td', { text: 'osu.ppy.sh (osu! API)' }),
+          el('td', {
+            text: 'Only after you set up the API: online leaderboards, score links, avatars.',
+          }),
+          el('td', {}, [apiState]),
+        ]),
+      ]),
+    ]),
+  ]);
+}

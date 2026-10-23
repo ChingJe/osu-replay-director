@@ -30,15 +30,14 @@ async function shot(name: string): Promise<void> {
   await page.screenshot({ path: path.join(screenshotDir, name) });
 }
 
-/** Chooses a theme and a list style in the appearance dialog. */
+/** Chooses a theme and a list style in the settings' Appearance category. */
 async function appearance(theme: string, listStyle: string): Promise<void> {
   await page.click('#settings-button');
-  await page.click('[data-item="appearance"]');
-  await page.waitForSelector('dialog[data-dialog="appearance"][open]');
+  await page.click('[data-category="appearance"]');
   await page.click(`[data-segmented="theme"] [data-value="${theme}"]`);
   await page.click(`[data-segmented="list-style"] [data-value="${listStyle}"]`);
   await page.keyboard.press('Escape');
-  await page.waitForSelector('dialog[data-dialog="appearance"]', { state: 'detached' });
+  await page.waitForSelector('.settings', { state: 'detached' });
 }
 
 /** Waits for the frames the virtual list renders after a scroll. */
@@ -391,19 +390,18 @@ describe('the library screen', () => {
     await page.keyboard.press('Escape');
   });
 
-  it('shows the library’s location, which the tests’ ORD_DATA_DIR fixes', async () => {
+  it('shows the library’s location in the settings, which the tests’ ORD_DATA_DIR fixes', async () => {
     await page.click('#settings-button');
-    await page.click('[data-item="library-location"]');
-    await page.waitForSelector('dialog[data-dialog="library-location"][open]');
-    await page.waitForFunction(
-      () => !document.querySelector('dialog[data-dialog="library-location"] .spinner'),
+    await page.click('[data-category="library"]');
+    await page.waitForSelector('[data-setting="library-location"] [data-field="library-facts"]');
+    expect(await page.textContent('[data-setting="library-location"] .setting-path')).toBe(
+      launched.dataDir,
     );
-    const dialog = 'dialog[data-dialog="library-location"]';
-    expect(await page.textContent(`${dialog} [data-field="path"]`)).toBe(launched.dataDir);
-    expect(await page.isDisabled(`${dialog} [data-action="change"]`)).toBe(true);
-    expect(await page.isDisabled(`${dialog} [data-action="move"]`)).toBe(true);
+    // ORD_DATA_DIR pins the library, so it cannot be moved from here.
+    expect(await page.isDisabled('[data-action="change-library"]')).toBe(true);
+    expect(await page.isDisabled('[data-action="reset-library"]')).toBe(true);
     await page.keyboard.press('Escape');
-    await page.waitForSelector('dialog[data-dialog="library-location"]', { state: 'detached' });
+    await page.waitForSelector('.settings', { state: 'detached' });
   });
 
   it('never scrolls sideways at 1280×720 or 1920×1080', async () => {

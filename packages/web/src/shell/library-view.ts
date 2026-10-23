@@ -7,15 +7,16 @@
  * condition chips under the search bar edit it.
  *
  * The top bar also holds the import menu (files can also be dropped anywhere on the window),
- * Rescan, the manual and the settings menu (osu! folders, playback options, appearance, the
- * library's location). The lists follow the library: they are listed again whenever the main
+ * Rescan, the manual and the settings (the gear; they open over the screen, which gets the
+ * changes at once through `MountedLibrary.setPrefs`). The lists follow the library: they are listed again whenever the main
  * process announces `library.changed`. With no osu! found and nothing imported, a welcome
  * with ways to start replaces the lists.
  */
 
-import type { ImportResult, LocalSourceStatus } from '@ord/core';
+import type { ImportResult, LibraryLocation, LocalSourceStatus } from '@ord/core';
 import { el } from '../dom.ts';
 import { createQueuePanel } from '../export/queue-panel.ts';
+import { openSettings } from '../settings/settings-screen.ts';
 import type { LibraryAction } from '../help/shortcuts.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import { activeConditions } from '../library/filter.ts';
@@ -26,7 +27,6 @@ import { buildIndex } from '../library/library-index.ts';
 import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
-import { openAppearanceDialog } from '../ui/appearance-dialog.ts';
 import { currentBackdrop } from '../ui/appearance.ts';
 import { createBackdrop } from '../ui/backdrop.ts';
 import { helpButton } from '../ui/help.ts';
@@ -39,8 +39,6 @@ import { TopBar } from './top-bar.ts';
 import { listenFileDrops, listenLibraryKeys } from './library-input.ts';
 import { DifficultyLoader } from './difficulty-loader.ts';
 import { ConditionChips, FilterPanel } from './filter-panel.ts';
-import { openFoldersDialog } from './folders-dialog.ts';
-import { openMoveDialog, openPlaybackOptions } from './library-dialogs.ts';
 import { pickSkin } from './library-model.ts';
 import {
   beatmapCountText,
@@ -104,8 +102,20 @@ const SORT_LABELS: Readonly<Record<BeatmapSortKey, string>> = {
 /** How long the prefs wait for more changes before they are saved, ms. */
 const SAVE_DELAY_MS = 400;
 
-/** Mounts the library screen into `root`; returns the function that takes it down again. */
-export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): () => void {
+/** The library screen on the page. */
+export interface MountedLibrary {
+  /** Takes it down. */
+  dispose(): void;
+  /** The prefs were changed elsewhere (the settings): shown at once. */
+  setPrefs(prefs: Prefs): void;
+  /** The library is about to move: the screen stops reading its files. */
+  prepareMove(): void;
+  /** The move ended (`location` is the new one, null when it failed): the lists are read again. */
+  moved(location: LibraryLocation | null): void;
+}
+
+/** Mounts the library screen into `root`. */
+export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): MountedLibrary {
   const lifetime = new AbortController();
   let prefs: Prefs = { ...options.prefs };
   let state: ScreenState = options.position ?? initialState(prefs.library);
@@ -232,7 +242,6 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
   const pickFiles = (): void => {
     void (async () => importPaths(await call('dialog.openImportFiles', {})))().catch(reportError);
   };
-  const showFolders = (): void => openFoldersDialog({ statuses, onError: reportError });
   const queuePanel = createQueuePanel();
   const topBar = new TopBar({
     rescan: sourcesBar.rescanGroup,
@@ -244,25 +253,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
       scheduleSave();
     },
     onPickFiles: pickFiles,
-    onFolders: showFolders,
-    onPlaybackOptions: () =>
-      openPlaybackOptions({
-        showHit300: prefs.showHit300,
-        onShowHit300: (showHit300) => update({ showHit300 }),
-      }),
-    onAppearance: () =>
-      openAppearanceDialog({
-        appearance: prefs.appearance,
-        onChange: (appearance) => {
-          update({ appearance });
-          backdrop.setSettings(currentBackdrop(appearance));
-          setList.relayout();
-          replaysTab.relayout();
-          setList.revealSelection();
-        },
-      }),
-    onLocation: () => showMoveDialog(),
-    onOpenFolder: () => void call('shell.openLibraryFolder', {}).catch(reportError),
+    onSettings: () => openSettings(),
   });
   const { filterButton, searchInput } = topBar;
 
@@ -555,7 +546,9 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     if (greet && !body.contains(welcome)) listElement.prepend(welcome);
     if (greet) emptyNote.hidden = true;
     if (greet && welcome.childElementCount === 0) {
-      welcome.replaceChildren(onboarding({ onPickFiles: pickFiles, onLocateOsu: showFolders }));
+      welcome.replaceChildren(
+        onboarding({ onPickFiles: pickFiles, onLocateOsu: () => openSettings('folders') }),
+      );
     }
   }
 
@@ -647,20 +640,31 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     backdrop.setImage(null);
   }
 
-  function showMoveDialog(): void {
-    openMoveDialog({
-      prepare: () => {
-        moving = true;
-        stopFileWork();
-      },
-      onFinished: (location) => {
-        moving = false;
-        if (location !== null) {
-          footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
-        }
-        refresh().catch(reportError);
-      },
-    });
+  function prepareMove(): void {
+    moving = true;
+    stopFileWork();
+  }
+
+  function moved(location: LibraryLocation | null): void {
+    moving = false;
+    if (location !== null) {
+      footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
+    }
+    refresh().catch(reportError);
+  }
+
+  /** Takes prefs changed in the settings; the screen's own part (its tab, filter…) stays. */
+  function setPrefs(next: Prefs): void {
+    const appearanceChanged = next.appearance !== prefs.appearance;
+    const autoChanged = next.auto !== prefs.auto;
+    prefs = { ...next, library: prefs.library };
+    if (appearanceChanged) {
+      backdrop.setSettings(currentBackdrop(prefs.appearance));
+      setList.relayout();
+      replaysTab.relayout();
+      setList.revealSelection();
+    }
+    if (autoChanged) detail.refreshAuto();
   }
 
   // ---- Keyboard ----------------------------------------------------------------------------------
@@ -730,7 +734,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     refresh().catch(reportError);
   });
 
-  return () => {
+  const dispose = (): void => {
     // Only the tab shown has a scroll position to read: the hidden one is not laid out (its
     // scrollTop reads 0), and its position was kept when it was left.
     state = withScroll(
@@ -755,6 +759,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): ()
     sortSelect.destroy();
     backdrop.dispose();
   };
+  return { dispose, setPrefs, prepareMove, moved };
 }
 
 /** The `ord://` URL of a difficulty's background (the protocol matches names case-insensitively). */

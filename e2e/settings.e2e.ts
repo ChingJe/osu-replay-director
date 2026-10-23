@@ -1,0 +1,622 @@
+// End-to-end checks of the settings screen: it opens over the library and the player and gives
+// them back as they were; every category's controls change and save the prefs (still there
+// after a restart); the search finds settings in every category and marks the words; shortcut
+// keys are rebound (with swap, keep both and reset) and the keys follow; the osu! API wizard
+// against made-up answers (it works, the secret is refused, osu! cannot be reached); ffmpeg
+// found and not found; no sideways scrolling at 1280×720 and 1920×1080.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { ElectronApplication, Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { waitForPlayback } from './player.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+/** What the made-up answers of the main process say; changed by `setFake`. */
+interface FakeState {
+  api: 'ok' | 'unauthorized' | 'unreachable';
+  ffmpeg: 'missing' | 'found';
+}
+
+/**
+ * Answers the osu! API, ffmpeg and file picker channels in the main process with made-up data
+ * (no network, no real ffmpeg), and every other channel as before.
+ */
+async function fakeAnswers(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ ipcMain }) => {
+    type Handler = (event: unknown, ...args: unknown[]) => unknown;
+    const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
+      ._invokeHandlers;
+    const original = handlers.get('ord:invoke')!;
+    const state = { api: 'ok', ffmpeg: 'missing', clientId: null as number | null, tested: false };
+    (globalThis as Record<string, unknown>).__settingsFake = state;
+    const status = () => ({
+      state: state.clientId === null ? 'notConfigured' : 'connected',
+      clientId: state.clientId,
+      requestsLastMinute: state.clientId === null ? 0 : 1,
+      requestsPerMinute: 30,
+      keychain: 'the test keychain',
+      checkedAt: null,
+    });
+    const encoders = [
+      'libx264',
+      'h264_nvenc',
+      'hevc_nvenc',
+      'av1_nvenc',
+      'h264_qsv',
+      'hevc_qsv',
+      'av1_qsv',
+      'h264_amf',
+      'hevc_amf',
+      'av1_amf',
+    ];
+    const ffmpeg = (userChosen: boolean) =>
+      state.ffmpeg === 'missing'
+        ? { found: false, path: null, userChosen, version: null, encoders: [], aac: false }
+        : {
+            found: true,
+            path: userChosen ? '/opt/fake/my-ffmpeg' : '/opt/fake/ffmpeg',
+            userChosen,
+            version: '7.1',
+            encoders: encoders.map((encoder) => ({
+              encoder,
+              state: !state.tested
+                ? 'untested'
+                : encoder === 'libx264' || encoder === 'h264_nvenc'
+                  ? 'available'
+                  : encoder.endsWith('_nvenc')
+                    ? 'failed'
+                    : 'missing',
+            })),
+            aac: true,
+          };
+    let chosen = false;
+    const fail = (code: string, message: string) => ({ ok: false, error: { code, message } });
+    const answer = (channel: string, request: Record<string, unknown>): unknown => {
+      switch (channel) {
+        case 'osuApi.status':
+        case 'osuApi.test':
+          return { ok: true, value: status() };
+        case 'osuApi.connect':
+          if (state.api === 'unauthorized') return fail('API_UNAUTHORIZED', 'Refused.');
+          if (state.api === 'unreachable') return fail('API_UNREACHABLE', 'Offline.');
+          state.clientId = request.clientId as number;
+          return { ok: true, value: status() };
+        case 'osuApi.disconnect':
+          state.clientId = null;
+          return { ok: true, value: status() };
+        case 'ffmpeg.status':
+          return { ok: true, value: ffmpeg(chosen) };
+        case 'ffmpeg.configure':
+          chosen = request.path !== null;
+          return { ok: true, value: ffmpeg(chosen) };
+        case 'ffmpeg.testEncoders':
+          state.tested = true;
+          return { ok: true, value: ffmpeg(chosen) };
+        case 'dialog.pickExecutable':
+          return { ok: true, value: '/opt/fake/my-ffmpeg' };
+        case 'dialog.pickFolder':
+          return { ok: true, value: '/home/someone/Videos/replays' };
+        default:
+          return undefined;
+      }
+    };
+    handlers.set('ord:invoke', (event, channel, request) => {
+      const value = answer(String(channel), (request ?? {}) as Record<string, unknown>);
+      return value === undefined ? original(event, channel, request) : value;
+    });
+  });
+}
+
+async function setFake(change: Partial<FakeState>): Promise<void> {
+  await launched.app.evaluate((_electron, next) => {
+    Object.assign(
+      (globalThis as unknown as Record<string, Record<string, unknown>>).__settingsFake!,
+      next,
+    );
+  }, change);
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await fakeAnswers(launched.app);
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** The prefs as stored. */
+function stored(): Promise<Record<string, unknown>> {
+  return page.evaluate(
+    () => JSON.parse(localStorage.getItem('ord.prefs') ?? '{}') as Record<string, unknown>,
+  );
+}
+
+async function openSettings(category: string): Promise<void> {
+  if (!(await page.$('.settings'))) await page.click('#settings-button');
+  await page.waitForSelector('.settings');
+  await page.click(`[data-category="${category}"]`);
+  await page.waitForSelector(`.settings__page[data-category="${category}"]`);
+}
+
+async function closeSettings(): Promise<void> {
+  await page.click('[data-settings="close"]');
+  await page.waitForSelector('.settings', { state: 'detached' });
+}
+
+/** Sets a range input's value as a user dragging it would. */
+async function slide(name: string, value: number): Promise<void> {
+  await page.$eval(
+    `[data-setting-slider="${name}"]`,
+    (input, next) => {
+      (input as HTMLInputElement).value = String(next);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    value,
+  );
+}
+
+async function shot(name: string): Promise<void> {
+  await mkdir(screenshotDir, { recursive: true });
+  await waitForStableLayout(page, ['.settings__page']);
+  await page.screenshot({ path: path.join(screenshotDir, name) });
+}
+
+/** The key the settings show for shortcut row `id`. */
+function keyOf(id: string): Promise<string | null> {
+  return page.textContent(`[data-shortcut-key="${id}"]`);
+}
+
+/** Clicks shortcut row `id`'s key and presses `key`. */
+async function rebind(id: string, key: string): Promise<void> {
+  await page.click(`[data-shortcut-key="${id}"]`);
+  await page.waitForSelector(`[data-shortcut-key="${id}"].is-recording`);
+  await page.keyboard.press(key);
+}
+
+describe('the settings screen', () => {
+  it('opens from the gear over the library and gives it back as it was', async () => {
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.fill('#library-search', 'kept text');
+    await page.click('#settings-button');
+    await page.waitForSelector('.settings');
+    // The gear opens the settings directly; no menu.
+    expect(await page.$('[role="menu"]')).toBeNull();
+    expect(await page.evaluate(() => document.querySelector<HTMLElement>('#app')!.inert)).toBe(
+      true,
+    );
+    // Keys go to the settings, not to the library behind.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    expect(await page.inputValue('#library-search')).toBe('kept text');
+    expect(await page.evaluate(() => document.querySelector<HTMLElement>('#app')!.inert)).toBe(
+      false,
+    );
+    await page.fill('#library-search', '');
+  });
+
+  it('shows the version and the library folder', async () => {
+    await openSettings('general');
+    await page.waitForFunction(() => !document.querySelector('[data-setting="version"] .spinner'));
+    expect(await page.textContent('.settings [data-field="version"]')).toMatch(
+      /^\d+\.\d+\.\d+ · \w+/,
+    );
+    await page.waitForFunction(
+      (dir) =>
+        document.querySelector('[data-setting="data-folder"] [data-field="path"]')?.textContent ===
+        dir,
+      launched.dataDir,
+    );
+    expect(
+      await page.$('[data-setting="data-folder"] [data-action="open-library-folder"]'),
+    ).not.toBeNull();
+    await shot('settings-general.png');
+  });
+
+  it('searches every category with /, marking the words', async () => {
+    await page.click('[data-category="general"]');
+    await page.keyboard.press('Slash');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('settings-search');
+    await page.keyboard.type('blur');
+    await page.waitForSelector('.settings__page[data-category="search"]');
+    const found = await page.$$eval('.settings__page [data-setting]', (rows) =>
+      rows.map((row) => row.getAttribute('data-setting')),
+    );
+    expect(found).toEqual(['backdrop', 'motion-blur']);
+    expect(await page.textContent('[data-field="search-count"]')).toContain('2 settings');
+    // Grouped under their categories, which the list counts.
+    expect(
+      await page.$$eval('[data-result-category]', (links) => links.map((link) => link.textContent)),
+    ).toEqual(['Appearance', 'Video export']);
+    expect(await page.textContent('[data-category="video"] .settings__count')).toBe('1');
+    expect(
+      await page.$$eval('.settings__page mark', (marks) => marks.map((m) => m.textContent)),
+    ).toContain('blur');
+    await shot('settings-search.png');
+    // Esc empties the search first; a result's category opens it.
+    await page.keyboard.press('Escape');
+    expect(await page.inputValue('#settings-search')).toBe('');
+    await page.fill('#settings-search', 'keychain');
+    await page.waitForSelector('[data-setting="api"]');
+    await page.click('[data-result-category="api"]');
+    await page.waitForSelector('.settings__page[data-category="api"]');
+  });
+
+  it('changes and saves the appearance', async () => {
+    await openSettings('appearance');
+    await page.click('[data-segmented="theme"] [data-value="c"]');
+    expect(await page.getAttribute('html', 'data-theme')).toBe('c');
+    await page.click('[data-segmented="list-style"] [data-value="grid"]');
+    expect(await page.getAttribute('html', 'data-list-style')).toBe('grid');
+    await slide('backdrop-dim', 50);
+    expect(((await stored()).appearance as { theme: string }).theme).toBe('c');
+    await shot('settings-appearance.png');
+  });
+
+  it('changes and saves the playback settings', async () => {
+    await openSettings('playback');
+    await page.waitForSelector('[data-setting="skin"] [data-select="skin"]');
+    await page.click('[data-setting="show-hit300"] [data-switch="showHit300"]');
+    await page.click('[data-segmented="auto-cursor"] [data-value="dancer"]');
+    await slide('background-dim', 40);
+    await slide('cursor-size', 1.5);
+    await slide('audio-offset', 20);
+    await slide('volume-master', 70);
+    expect(await page.textContent('[data-setting="audio-offset"] output')).toBe('+20 ms');
+    const prefs = await stored();
+    expect(prefs.showHit300).toBe(true);
+    expect(prefs.playback).toEqual({ backgroundDim: 40, cursorSize: 1.5, audioOffsetMs: 20 });
+    expect((prefs.volume as { master: number }).master).toBe(70);
+    expect((prefs.auto as { cursor: { style: string } }).cursor.style).toBe('dancer');
+    await shot('settings-playback.png');
+  });
+
+  it('shows ffmpeg not found, then found with its encoders', async () => {
+    await openSettings('video');
+    expect(await page.$('[data-setting="codec"]')).not.toBeNull();
+    expect(await page.$('[data-setting="ffmpeg"]')).toBeNull();
+    await page.click('[data-segmented="encoder"] [data-value="ffmpeg"]');
+    await page.waitForSelector('[data-ffmpeg="missing"]');
+    expect(await page.textContent('[data-field="ffmpeg-state"]')).toContain('Not found');
+    expect(await page.$('[data-setting="ffmpeg"] [data-note="warning"]')).not.toBeNull();
+    expect(await page.$('[data-setting="codec"]')).toBeNull();
+    // The audio is AAC with ffmpeg.
+    expect(await page.$('[data-select="aac-bitrate"]')).not.toBeNull();
+    await shot('settings-ffmpeg-missing.png');
+
+    await setFake({ ffmpeg: 'found' });
+    await page.click('[data-action="ffmpeg-browse"]');
+    await page.waitForSelector('[data-ffmpeg="found"]');
+    expect(await page.textContent('[data-field="ffmpeg-state"]')).toContain('Found · 7.1');
+    expect(await page.textContent('[data-setting="ffmpeg"] [data-field="path"]')).toBe(
+      '/opt/fake/my-ffmpeg',
+    );
+    await page.click('[data-action="ffmpeg-test"]');
+    await page.waitForSelector('[data-field="ffmpeg-unusable"]');
+    expect(await page.textContent('[data-field="ffmpeg-unusable"]')).toContain(
+      'NVIDIA NVENC · HEVC (did not work)',
+    );
+    await page.click('[data-select="ffmpeg-encoder"] .select__btn');
+    await page.click('.menu [role="option"]:has-text("NVIDIA NVENC · H.264")');
+    const { video } = (await stored()).export as { video: { encoder: unknown } };
+    expect(video.encoder).toEqual({ kind: 'ffmpeg', encoder: 'h264_nvenc', audioBitrate: 256_000 });
+    await shot('settings-ffmpeg-found.png');
+  });
+
+  it('changes the picture, motion blur, loudness, folder and file name', async () => {
+    await page.click('[data-segmented="fps"] [data-value="120"]');
+    await page.click('[data-segmented="quality"] [data-value="archive"]');
+    expect(await page.textContent('[data-field="bitrate"]')).toContain('at 1080p120');
+    expect(await page.isHidden('[data-field="blur-details"]')).toBe(true);
+    await page.click('[data-switch="motion-blur"]');
+    await slide('blur-frames', 4);
+    expect(await page.textContent('[data-field="blur-estimate"]')).toContain('480');
+    expect(await page.textContent('[data-field="blur-estimate"]')).toContain('estimate');
+    await page.click('[data-switch="loudness"]');
+    await page.click('[data-action="output-folder"]');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-setting="output-folder"] [data-field="path"]')
+          ?.textContent === '/home/someone/Videos/replays',
+    );
+
+    await page.fill('[data-field="file-name"]', '{title}: {bogus} ');
+    await page.click('[data-token="mods"]');
+    expect(await page.inputValue('[data-field="file-name"]')).toBe('{title}: {bogus} {mods}');
+    expect(await page.textContent('[data-field="file-name-preview"]')).toBe(
+      'Sample Song {bogus} HDDT.mp4',
+    );
+    const warnings = await page.$$eval('[data-field="file-name-warnings"] li', (items) =>
+      items.map((item) => item.textContent),
+    );
+    expect(warnings).toEqual([
+      'Unknown token {bogus}: left as written.',
+      'Characters not allowed in file names (such as / \\ : * ? " < > |) are removed.',
+    ]);
+    const prefs = (await stored()).export as {
+      video: { fps: number; quality: string; motionBlur: { enabled: boolean; frames: number } };
+      audio: { normalize: boolean };
+      output: { folder: string; fileNameTemplate: string };
+    };
+    expect(prefs.video.fps).toBe(120);
+    expect(prefs.video.quality).toBe('archive');
+    expect(prefs.video.motionBlur).toMatchObject({ enabled: true, frames: 4 });
+    expect(prefs.audio.normalize).toBe(false);
+    expect(prefs.output).toEqual({
+      folder: '/home/someone/Videos/replays',
+      fileNameTemplate: '{title}: {bogus} {mods}',
+    });
+    await shot('settings-video.png');
+  });
+
+  it('rebinds a shortcut key, which the keys and the F1 list then use', async () => {
+    await openSettings('shortcuts');
+    expect(await keyOf('player.toggleHud')).toBe('H');
+    await rebind('player.toggleHud', 'KeyJ');
+    await page.waitForFunction(
+      () => document.querySelector('[data-shortcut-key="player.toggleHud"]')?.textContent === 'J',
+    );
+    expect(await page.textContent('[data-shortcut="player.toggleHud"]')).toContain('default H');
+    expect((await stored()).shortcuts).toEqual({
+      'player.toggleHud': { code: 'KeyJ', shift: false },
+    });
+    // Esc cancels; Ctrl is the system's.
+    await page.click('[data-shortcut-key="player.fullscreen"]');
+    await page.keyboard.press('Control+KeyK');
+    await page.waitForSelector('.setting-keys__refused');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(
+      '.settings [data-shortcut-key="player.fullscreen"]:not(.is-recording)',
+    );
+    expect(await keyOf('player.fullscreen')).toBe('F');
+    expect(await page.$('.settings')).not.toBeNull();
+  });
+
+  it('swaps or keeps a key that clashes, and refuses a key that cannot change', async () => {
+    await rebind('player.fullscreen', 'KeyJ');
+    await page.waitForSelector('[data-conflict="player.fullscreen"]');
+    expect(await page.textContent('[data-conflict="player.fullscreen"]')).toContain(
+      'J is already used by “Hide or show the HUD”',
+    );
+    await page.click('[data-action="conflict-swap"]');
+    await page.waitForSelector('[data-conflict]', { state: 'detached' });
+    expect([await keyOf('player.fullscreen'), await keyOf('player.toggleHud')]).toEqual(['J', 'F']);
+
+    await rebind('player.playPause', 'KeyJ');
+    await page.click('[data-action="conflict-keep"]');
+    await page.waitForSelector('[data-field="shortcut-conflicts"]');
+    expect(await page.textContent('[data-field="shortcut-conflicts"]')).toContain(
+      'J is used by “Play / pause” and “Fullscreen on / off”',
+    );
+    expect(await page.$$eval('.setting-key.is-conflict', (keys) => keys.length)).toBe(2);
+    await shot('settings-shortcuts.png');
+
+    // The arrow keys cannot change, so ← is refused for another row.
+    await rebind('player.segments', 'ArrowLeft');
+    expect(await page.textContent('[data-conflict="player.segments"]')).toContain(
+      'which cannot be changed',
+    );
+    expect(await page.$('[data-action="conflict-swap"]')).toBeNull();
+    await page.click('[data-action="conflict-cancel"]');
+
+    await page.click('[data-action="shortcuts-reset-all"]');
+    await page.waitForSelector('[data-field="shortcut-conflicts"]', { state: 'detached' });
+    expect((await stored()).shortcuts).toEqual({});
+    expect(await keyOf('player.toggleHud')).toBe('H');
+  });
+
+  it('finds shortcuts by their text in the search', async () => {
+    await page.fill('#settings-search', 'fullscreen');
+    await page.waitForSelector(
+      '.settings__page[data-category="search"] [data-setting="shortcuts"]',
+    );
+    expect(
+      await page.$$eval('[data-setting="shortcuts"] tr[data-shortcut]', (rows) =>
+        rows.map((row) => row.getAttribute('data-shortcut')),
+      ),
+    ).toEqual(['player.fullscreen', '']);
+    // The other row found is the player's Esc, which leaves fullscreen (it cannot change).
+    expect(await page.textContent('[data-setting="shortcuts"] tr[data-shortcut=""]')).toContain(
+      'leave fullscreen',
+    );
+    await page.fill('#settings-search', '');
+    await page.click('[data-category="shortcuts"]');
+    await rebind('library.search', 'KeyK');
+    await page.waitForFunction(
+      () => document.querySelector('[data-shortcut-key="library.search"]')?.textContent === 'K',
+    );
+    await closeSettings();
+    // The library's search is on K now, and / does nothing.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Slash');
+    expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('library-search');
+    await page.keyboard.press('KeyK');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('library-search');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('F1');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"][open]');
+    expect(await page.textContent('dialog[data-dialog="shortcuts"]')).toContain('KSearch');
+    await page.keyboard.press('Escape');
+  });
+
+  it('sets up the osu! API: a refused secret, osu! unreachable, then working', async () => {
+    await openSettings('api');
+    await page.waitForSelector('[data-api="wizard"][data-step="1"]');
+    expect(await page.getAttribute('[data-action="api-open-site"]', 'href')).toBe(
+      'https://osu.ppy.sh/home/account/edit#oauth',
+    );
+    await shot('settings-api-wizard.png');
+    await page.click('[data-action="api-next"]');
+    await page.waitForSelector('[data-api="wizard"][data-step="2"]');
+    await page.fill('#api-client-id', 'abc');
+    expect(await page.textContent('.setting-wizard__hint')).toBe('The client id is a number.');
+    expect(await page.isDisabled('[data-action="api-next"]')).toBe(true);
+    await page.fill('#api-client-id', '12345');
+    await page.fill('#api-secret', 'x'.repeat(40));
+    expect(await page.getAttribute('#api-secret', 'type')).toBe('password');
+    await page.click('[data-action="api-show-secret"]');
+    expect(await page.getAttribute('#api-secret', 'type')).toBe('text');
+    await page.click('[data-action="api-next"]');
+    await page.waitForSelector('[data-api="wizard"][data-step="3"]');
+
+    await setFake({ api: 'unauthorized' });
+    await page.click('[data-action="api-connect"]');
+    await page.waitForSelector('[data-field="api-error"][data-code="API_UNAUTHORIZED"]');
+    expect(await page.textContent('[data-field="api-error"]')).toContain('refused');
+    expect(await page.isDisabled('[data-action="api-finish"]')).toBe(true);
+
+    await setFake({ api: 'unreachable' });
+    await page.click('[data-action="api-connect"]');
+    await page.waitForSelector('[data-field="api-error"][data-code="API_UNREACHABLE"]');
+    expect(await page.textContent('[data-field="api-error"]')).toContain('could not be reached');
+
+    await setFake({ api: 'ok' });
+    await page.click('[data-action="api-connect"]');
+    await page.waitForSelector('[data-api="wizard"] [data-note="success"]');
+    await page.click('[data-action="api-finish"]');
+    await page.waitForSelector('[data-api="connected"]');
+    expect(await page.textContent('[data-field="client-id"]')).toBe('12345');
+    expect(await page.textContent('[data-field="requests"]')).toBe('1 / 30');
+    expect(await page.textContent('[data-api="connected"]')).toContain('the test keychain');
+    await shot('settings-api-connected.png');
+
+    await page.click('[data-action="api-disconnect"]');
+    await page.click('dialog[data-dialog="api-disconnect"] [data-action="confirm"]');
+    await page.waitForSelector('[data-api="wizard"][data-step="1"]');
+  });
+
+  it('shows the osu! folders, the library and privacy', async () => {
+    await openSettings('folders');
+    await page.waitForSelector('.settings [data-folder="lazer"]');
+    expect(
+      await page.$$eval('.settings [data-folder] [data-status]', (items) =>
+        items.map((item) => item.textContent),
+      ),
+    ).toEqual(['Not found', 'Not found']);
+    expect(await page.$$eval('.settings [data-action="browse"]', (b) => b.length)).toBe(2);
+    await shot('settings-folders.png');
+
+    await openSettings('library');
+    // The location is not available from this build yet: the row says so, its buttons are off.
+    await page.waitForSelector('[data-setting="library-location"] [data-note="danger"]');
+    expect(await page.isDisabled('[data-action="change-library"]')).toBe(true);
+    await page.waitForSelector('[data-setting="disk-usage"] [data-usage="songs"]');
+    await shot('settings-library.png');
+
+    await openSettings('privacy');
+    expect(await page.textContent('[data-setting="privacy"]')).toContain('No telemetry');
+    await shot('settings-privacy.png');
+  });
+
+  it('never scrolls sideways at 1280×720 or 1920×1080', async () => {
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 1920, height: 1080 },
+    ]) {
+      await page.setViewportSize(size);
+      for (const category of [
+        'general',
+        'folders',
+        'library',
+        'api',
+        'appearance',
+        'playback',
+        'video',
+        'shortcuts',
+        'privacy',
+      ]) {
+        await openSettings(category);
+        const widths = await page.evaluate(() => {
+          const content = document.querySelector('.settings__content')!;
+          return {
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            content: content.scrollWidth - content.clientWidth,
+          };
+        });
+        expect(widths, `${category} at ${size.width}`).toEqual({ page: 0, content: 0 });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await closeSettings();
+  });
+
+  it('keeps every change after a restart', async () => {
+    expect(((await stored()).export as { output: unknown }).output).toEqual({
+      folder: '/home/someone/Videos/replays',
+      fileNameTemplate: '{title}: {bogus} {mods}',
+    });
+    launched = await launched.restart();
+    page = launched.page;
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await fakeAnswers(launched.app);
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    expect(await page.getAttribute('html', 'data-theme')).toBe('c');
+    await openSettings('video');
+    expect(
+      await page.getAttribute('[data-segmented="fps"] [data-value="120"]', 'aria-checked'),
+    ).toBe('true');
+    expect(await page.inputValue('[data-field="file-name"]')).toBe('{title}: {bogus} {mods}');
+    await openSettings('playback');
+    expect(await page.inputValue('[data-setting-slider="background-dim"]')).toBe('40');
+    await openSettings('shortcuts');
+    expect(await keyOf('library.search')).toBe('K');
+    await closeSettings();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('KeyK');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('library-search');
+  });
+
+  it('opens from the player, holding the playback, and gives it back', async () => {
+    const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
+    await mkdir(path.dirname(archive), { recursive: true });
+    await writeFile(
+      archive,
+      makeZip([
+        {
+          name: 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu',
+          data: syntheticOsuFile('click.wav'),
+        },
+        { name: 'click.wav', data: clickTrackWav(60_000), deflate: true },
+      ]),
+    );
+    await answerImportDialog(launched.app, [archive]);
+    await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
+    await page.waitForSelector('#beatmap-sets[data-count="1"]');
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (state) => state.playing && state.time > 500);
+
+    await page.click('#player-settings-button');
+    await page.waitForSelector('.settings__page[data-category="playback"]');
+    const held = await waitForPlayback(page, (state) => !state.playing);
+    // Space belongs to the settings now, not to the player.
+    await page.keyboard.press('Space');
+    await slide('background-dim', 90);
+    expect((await stored()).playback).toMatchObject({ backgroundDim: 90 });
+    const still = await waitForPlayback(page, (state) => !state.playing);
+    expect(still.time).toBeCloseTo(held.time, 0);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    // The playback plays on from where it was.
+    const resumed = await waitForPlayback(page, (state) => state.playing && state.time > held.time);
+    expect(resumed.time).toBeGreaterThan(held.time);
+    expect(await page.$('.playback[data-state="ready"]')).not.toBeNull();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets');
+  });
+
+  it('logged no console errors', () => {
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});

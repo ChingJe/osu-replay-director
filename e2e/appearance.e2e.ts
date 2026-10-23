@@ -1,5 +1,5 @@
 // End-to-end checks of the appearance: the root carries the theme and layout attributes from
-// the start, the appearance dialog changes them at once, the choice survives a reload, and the
+// the start, the settings' Appearance category changes them at once, the choice survives a reload, and the
 // display fonts load under the strict Content Security Policy.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -45,8 +45,8 @@ function token(name: string): Promise<string> {
 
 async function openAppearance(): Promise<void> {
   await page.click('#settings-button');
-  await page.click('[data-item="appearance"]');
-  await page.waitForSelector('dialog[data-dialog="appearance"][open]');
+  await page.click('[data-category="appearance"]');
+  await page.waitForSelector('[data-setting="theme"]');
 }
 
 /** Sets a range input's value as a user dragging it would. */
@@ -75,17 +75,17 @@ describe('the appearance', () => {
     expect(await token('--font-display')).toMatch(/^["']Outfit["']/);
   });
 
-  it('changes the theme, the layout and the backdrop at once from the dialog', async () => {
+  it('changes the theme, the layout and the backdrop at once from the settings', async () => {
     await openAppearance();
     await page.click('[data-segmented="theme"] [data-value="a"]');
     expect((await rootState()).theme).toBe('a');
     expect(await token('--shear')).toBe('-11.31deg');
     // Theme A's own backdrop values show on the sliders.
-    expect(await page.inputValue('[data-appearance="blur"]')).toBe('20');
-    expect(await page.inputValue('[data-appearance="dim"]')).toBe('25');
+    expect(await page.inputValue('[data-setting-slider="backdrop-blur"]')).toBe('20');
+    expect(await page.inputValue('[data-setting-slider="backdrop-dim"]')).toBe('25');
     expect((await rootState()).dim).toBe('0.25');
 
-    await slide('[data-appearance="dim"]', 60);
+    await slide('[data-setting-slider="backdrop-dim"]', 60);
     expect((await rootState()).dim).toBe('0.6');
     await page.click('[data-segmented="list-style"] [data-value="grid"]');
     await page.click('[data-segmented="detail-side"] [data-value="left"]');
@@ -99,8 +99,8 @@ describe('the appearance', () => {
     });
 
     // The theme's own layout, and its own background values back.
-    await page.click('[data-appearance="pairing"]');
-    await page.click('[data-appearance="reset-backdrop"]');
+    await page.click('[data-action="theme-layout"]');
+    await page.click('[data-action="reset-backdrop"]');
     expect(await rootState()).toEqual({
       theme: 'a',
       listStyle: 'banners',
@@ -112,12 +112,12 @@ describe('the appearance', () => {
   });
 
   it('keeps each theme its own background values', async () => {
-    await slide('[data-appearance="blur"]', 44);
+    await slide('[data-setting-slider="backdrop-blur"]', 44);
     await page.click('[data-segmented="theme"] [data-value="c"]');
-    expect(await page.inputValue('[data-appearance="blur"]')).toBe('28');
+    expect(await page.inputValue('[data-setting-slider="backdrop-blur"]')).toBe('28');
     expect((await rootState()).dim).toBe('0.62');
     await page.click('[data-segmented="theme"] [data-value="a"]');
-    expect(await page.inputValue('[data-appearance="blur"]')).toBe('44');
+    expect(await page.inputValue('[data-setting-slider="backdrop-blur"]')).toBe('44');
   });
 
   it('loads the display font of each theme', async () => {
@@ -134,12 +134,12 @@ describe('the appearance', () => {
     });
     expect(loaded).toEqual({ outfit: true, saira: true });
     await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: path.join(screenshotDir, 'appearance-dialog.png') });
+    await page.screenshot({ path: path.join(screenshotDir, 'appearance-settings.png') });
   });
 
   it('remembers the choice after a reload', async () => {
-    await page.click('dialog[data-dialog="appearance"] .btn--primary');
-    await page.waitForSelector('dialog[data-dialog="appearance"]', { state: 'detached' });
+    await page.click('[data-settings="close"]');
+    await page.waitForSelector('.settings', { state: 'detached' });
     await page.reload();
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     expect(await rootState()).toEqual({

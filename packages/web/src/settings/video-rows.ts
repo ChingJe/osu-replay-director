@@ -1,0 +1,473 @@
+/**
+ * The rows of the Video export category, all of them `Prefs.export` (what a new export starts
+ * from): the encoder (built-in with its codec, or the user's ffmpeg with its path, its encoders
+ * and their test), resolution, frame rate, quality (with the bitrate it gives), motion blur and
+ * its frames (with a rough render time), the audio codec, loudness normalisation, the output
+ * folder and the file name template (tokens, live preview and warnings).
+ */
+
+import {
+  AAC_BITRATES,
+  DEFAULT_FILE_NAME_TEMPLATE,
+  FILE_NAME_TOKENS,
+  FRAME_RATES,
+  MAX_TEMPLATE_LENGTH,
+  MOTION_BLUR_LIMITS,
+  OPUS_BITRATE,
+  OUTPUT_RESOLUTIONS,
+  QUALITY_PRESETS,
+  videoBitrate,
+} from '@ord/core';
+import type {
+  AacBitrate,
+  EncoderSettings,
+  FfmpegInfo,
+  FfmpegVideoEncoder,
+  FrameRate,
+  QualityPreset,
+  VideoSettings,
+  WebCodecsCodec,
+} from '@ord/core';
+import { el } from '../dom.ts';
+import type { ExportPrefs } from '../export-prefs.ts';
+import { call } from '../library/ipc.ts';
+import { icon } from '../ui/icons.ts';
+import { Segmented } from '../ui/segmented.ts';
+import { Select } from '../ui/select.ts';
+import { createSwitch } from '../ui/switch.ts';
+import { fileNamePreview, fileNameWarnings } from './file-name-preview.ts';
+import { actionButton, note, pathText, slider, statusBadge } from './settings-context.ts';
+import type { SettingsContext } from './settings-context.ts';
+import { EXAMPLE_VIDEO_MINUTES, renderEstimate } from './video-estimate.ts';
+
+const QUALITY_LABELS: Readonly<Record<QualityPreset, string>> = {
+  draft: 'Draft',
+  balanced: 'Balanced',
+  high: 'High',
+  archive: 'Archive',
+};
+
+/** How each ffmpeg encoder is named in the list. */
+const ENCODER_LABELS: Readonly<Record<FfmpegVideoEncoder, string>> = {
+  libx264: 'Software x264 (CPU) · H.264',
+  h264_nvenc: 'NVIDIA NVENC · H.264',
+  hevc_nvenc: 'NVIDIA NVENC · HEVC',
+  av1_nvenc: 'NVIDIA NVENC · AV1',
+  h264_qsv: 'Intel QSV · H.264',
+  hevc_qsv: 'Intel QSV · HEVC',
+  av1_qsv: 'Intel QSV · AV1',
+  h264_amf: 'AMD AMF · H.264',
+  hevc_amf: 'AMD AMF · HEVC',
+  av1_amf: 'AMD AMF · AV1',
+};
+
+/** The ffmpeg encoder a switch to ffmpeg starts with, and its audio bitrate. */
+const DEFAULT_FFMPEG: Extract<EncoderSettings, { kind: 'ffmpeg' }> = {
+  kind: 'ffmpeg',
+  encoder: 'libx264',
+  audioBitrate: 256_000,
+};
+
+function exportPrefs(ctx: SettingsContext): ExportPrefs {
+  return ctx.prefs().export;
+}
+
+function setVideo(ctx: SettingsContext, patch: Partial<VideoSettings>): void {
+  const current = exportPrefs(ctx);
+  ctx.update({ export: { ...current, video: { ...current.video, ...patch } } });
+}
+
+/** Whether the export uses ffmpeg. */
+export function usesFfmpeg(ctx: SettingsContext): boolean {
+  return exportPrefs(ctx).video.encoder.kind === 'ffmpeg';
+}
+
+export function encoderControl(ctx: SettingsContext): HTMLElement {
+  return new Segmented<'webcodecs' | 'ffmpeg'>({
+    label: 'Encoder',
+    name: 'encoder',
+    options: [
+      { value: 'webcodecs', label: 'Built-in' },
+      { value: 'ffmpeg', label: 'FFmpeg' },
+    ],
+    value: exportPrefs(ctx).video.encoder.kind,
+    onChange: (kind) => {
+      setVideo(ctx, {
+        encoder: kind === 'ffmpeg' ? DEFAULT_FFMPEG : { kind: 'webcodecs', codec: 'h264' },
+      });
+      if (kind === 'ffmpeg' && ctx.data.ffmpeg === null)
+        findFfmpeg(ctx, () => call('ffmpeg.status', {}));
+      // The codec, ffmpeg's and the audio codec's rows change.
+      ctx.refresh();
+    },
+  }).element;
+}
+
+export function codecControl(ctx: SettingsContext): HTMLElement {
+  const { encoder } = exportPrefs(ctx).video;
+  return new Segmented<WebCodecsCodec>({
+    label: 'Video codec',
+    name: 'codec',
+    options: [
+      { value: 'h264', label: 'H.264' },
+      { value: 'av1', label: 'AV1' },
+    ],
+    value: encoder.kind === 'webcodecs' ? encoder.codec : 'h264',
+    onChange: (codec) => setVideo(ctx, { encoder: { kind: 'webcodecs', codec } }),
+  }).element;
+}
+
+/** Asks the main process about ffmpeg (`request`), showing the row busy meanwhile. */
+export function findFfmpeg(ctx: SettingsContext, request: () => Promise<FfmpegInfo>): void {
+  ctx.data.ffmpegBusy = true;
+  ctx.refreshRow('ffmpeg');
+  request()
+    .then((info) => {
+      ctx.data.ffmpeg = info;
+    })
+    .catch((error: unknown) => ctx.report(error))
+    .finally(() => {
+      ctx.data.ffmpegBusy = false;
+      ctx.refreshRow('ffmpeg');
+    });
+}
+
+/** The encoders that can be chosen: those that worked or were not tried yet. */
+function usableEncoders(info: FfmpegInfo): FfmpegVideoEncoder[] {
+  return info.encoders
+    .filter((support) => support.state === 'available' || support.state === 'untested')
+    .map((support) => support.encoder);
+}
+
+export function ffmpegControl(ctx: SettingsContext): HTMLElement {
+  const info = ctx.data.ffmpeg;
+  const busy = ctx.data.ffmpegBusy;
+  const browse = actionButton('Browse…', 'ffmpeg-browse', () => {
+    call('dialog.pickExecutable', { title: 'Choose ffmpeg' })
+      .then((path) => {
+        if (path !== null) findFfmpeg(ctx, () => call('ffmpeg.configure', { path }));
+      })
+      .catch((error: unknown) => ctx.report(error));
+  });
+  browse.disabled = busy;
+  const head: HTMLElement[] = [];
+  if (busy) head.push(statusBadge('busy', 'Looking for ffmpeg…'));
+  else if (info === null) head.push(statusBadge('off', 'Not looked for yet'));
+  else if (info.found) head.push(statusBadge('ok', `Found · ${info.version ?? 'unknown version'}`));
+  else
+    head.push(statusBadge('bad', info.userChosen ? 'The chosen file does not work' : 'Not found'));
+  const children: HTMLElement[] = [
+    el('div', { class: 'setting-card__head', attrs: { 'data-field': 'ffmpeg-state' } }, head),
+    el('div', { class: 'setting-path-row' }, [
+      pathText(info?.path ?? null, 'No ffmpeg found on the PATH or in the usual places'),
+      browse,
+      ...(info?.userChosen
+        ? [
+            actionButton(
+              'Find automatically',
+              'ffmpeg-auto',
+              () => findFfmpeg(ctx, () => call('ffmpeg.configure', { path: null })),
+              'btn--ghost',
+            ),
+          ]
+        : []),
+    ]),
+  ];
+  if (info !== null && !info.found && !busy) {
+    children.push(
+      note('warning', [
+        icon('triangle-alert'),
+        el('span', {
+          text: 'FFmpeg is not part of the app. Install it (for example with winget, scoop or Homebrew) or choose its file, or use the built-in encoder.',
+        }),
+      ]),
+    );
+  }
+  if (info?.found) {
+    const { encoder } = exportPrefs(ctx).video;
+    const chosen = encoder.kind === 'ffmpeg' ? encoder.encoder : 'libx264';
+    const usable = usableEncoders(info);
+    const options = (usable.includes(chosen) ? usable : [chosen, ...usable]).map((value) => ({
+      value,
+      label: `${ENCODER_LABELS[value]}${info.encoders.find((support) => support.encoder === value)?.state === 'untested' ? ' · not tried yet' : ''}`,
+    }));
+    const select = new Select<FfmpegVideoEncoder>({
+      label: 'FFmpeg encoder',
+      name: 'ffmpeg-encoder',
+      options,
+      value: chosen,
+      onChange: (value) => {
+        const audioBitrate =
+          encoder.kind === 'ffmpeg' ? encoder.audioBitrate : DEFAULT_FFMPEG.audioBitrate;
+        setVideo(ctx, { encoder: { kind: 'ffmpeg', encoder: value, audioBitrate } });
+      },
+    });
+    const test = actionButton('Test encoders', 'ffmpeg-test', () =>
+      findFfmpeg(ctx, () => call('ffmpeg.testEncoders', {})),
+    );
+    test.disabled = busy;
+    const unusable = info.encoders
+      .filter((support) => support.state === 'failed' || support.state === 'missing')
+      .map(
+        (support) =>
+          `${ENCODER_LABELS[support.encoder]} (${support.state === 'failed' ? 'did not work' : 'not in this build'})`,
+      );
+    children.push(el('div', { class: 'setting-inline' }, [select.element, test]));
+    if (unusable.length > 0) {
+      children.push(
+        el('p', {
+          class: 'setting-detail',
+          attrs: { 'data-field': 'ffmpeg-unusable' },
+          text: `Not available: ${unusable.join(', ')}.`,
+        }),
+      );
+    }
+  }
+  return el(
+    'div',
+    {
+      class: 'setting-card',
+      attrs: { 'data-ffmpeg': info === null ? 'unknown' : info.found ? 'found' : 'missing' },
+    },
+    children,
+  );
+}
+
+export function resolutionControl(ctx: SettingsContext): HTMLElement {
+  const { width, height } = exportPrefs(ctx).video;
+  const select = new Select<string>({
+    label: 'Resolution',
+    name: 'resolution',
+    options: OUTPUT_RESOLUTIONS.map((size) => ({
+      value: `${size.width}x${size.height}`,
+      label: `${size.width} × ${size.height} (${size.height === 2160 ? '4K' : `${size.height}p`})`,
+    })),
+    value: `${width}x${height}`,
+    onChange: (value) => {
+      const [w, h] = value.split('x').map(Number) as [number, number];
+      setVideo(ctx, { width: w, height: h });
+      ctx.refreshRow('quality');
+    },
+  });
+  return select.element;
+}
+
+export function fpsControl(ctx: SettingsContext): HTMLElement {
+  return new Segmented<string>({
+    label: 'Frame rate',
+    name: 'fps',
+    options: FRAME_RATES.map((fps) => ({ value: String(fps), label: `${fps} fps` })),
+    value: String(exportPrefs(ctx).video.fps),
+    onChange: (value) => {
+      setVideo(ctx, { fps: Number(value) as FrameRate });
+      ctx.refreshRow('quality');
+      ctx.refreshRow('motion-blur');
+    },
+  }).element;
+}
+
+export function qualityControl(ctx: SettingsContext): HTMLElement {
+  const { video } = exportPrefs(ctx);
+  const bitrate = el('span', { class: 'setting-detail num', attrs: { 'data-field': 'bitrate' } });
+  const showBitrate = (quality: QualityPreset): void => {
+    const mbits = videoBitrate(quality, video.width, video.height, video.fps) / 1_000_000;
+    bitrate.textContent = `about ${mbits.toFixed(mbits < 10 ? 1 : 0)} Mbit/s at ${video.height}p${video.fps}`;
+  };
+  const presets = new Segmented<QualityPreset>({
+    label: 'Quality',
+    name: 'quality',
+    options: QUALITY_PRESETS.map((value) => ({ value, label: QUALITY_LABELS[value] })),
+    value: video.quality,
+    onChange: (quality) => {
+      setVideo(ctx, { quality });
+      showBitrate(quality);
+    },
+  });
+  showBitrate(video.quality);
+  return el('div', { class: 'setting-stack setting-stack--end' }, [presets.element, bitrate]);
+}
+
+export function motionBlurControl(ctx: SettingsContext): HTMLElement {
+  const { motionBlur, fps } = exportPrefs(ctx).video;
+  const estimate = el('span', { attrs: { 'data-field': 'blur-estimate' } });
+  const showEstimate = (frames: number): void => {
+    const result = renderEstimate(fps, frames);
+    estimate.replaceChildren(
+      'Draws ',
+      el('b', { class: 'num', text: result.framesPerSecond.toLocaleString('en-US') }),
+      ' frames per second of video, so rendering takes about ',
+      el('b', { text: `${result.factor}×` }),
+      ` as long: a ${EXAMPLE_VIDEO_MINUTES}-minute video at ${fps} fps roughly ${result.minutesWith} min instead of ${result.minutesWithout} min (an estimate; it depends on the computer).`,
+    );
+  };
+  const frames = slider({
+    name: 'blur-frames',
+    label: 'Frames blended',
+    min: MOTION_BLUR_LIMITS.frames.min,
+    max: MOTION_BLUR_LIMITS.frames.max,
+    step: 1,
+    value: motionBlur.frames,
+    format: (value) => `${value} frames`,
+    onInput: (value) => {
+      setVideo(ctx, { motionBlur: { ...exportPrefs(ctx).video.motionBlur, frames: value } });
+      showEstimate(value);
+    },
+  });
+  showEstimate(motionBlur.frames);
+  const details = el('div', { class: 'setting-stack', attrs: { 'data-field': 'blur-details' } }, [
+    el('div', { class: 'setting-labelled' }, [
+      el('span', { class: 'setting-labelled__label', text: 'Frames blended' }),
+      frames,
+    ]),
+    note('info', [icon('clock'), estimate]),
+  ]);
+  details.hidden = !motionBlur.enabled;
+  const toggle = createSwitch({
+    label: 'On',
+    checked: motionBlur.enabled,
+    name: 'motion-blur',
+    onChange: (enabled) => {
+      setVideo(ctx, { motionBlur: { ...exportPrefs(ctx).video.motionBlur, enabled } });
+      details.hidden = !enabled;
+    },
+  });
+  return el('div', { class: 'setting-stack' }, [toggle, details]);
+}
+
+export function audioCodecControl(ctx: SettingsContext): HTMLElement {
+  const { encoder } = exportPrefs(ctx).video;
+  if (encoder.kind !== 'ffmpeg') {
+    return el('span', {
+      class: 'setting-value',
+      attrs: { 'data-field': 'audio-codec' },
+      text: `Opus · ${OPUS_BITRATE / 1000} kbit/s (built-in encoder)`,
+    });
+  }
+  return new Select<string>({
+    label: 'Audio codec',
+    name: 'aac-bitrate',
+    options: AAC_BITRATES.map((bitrate) => ({
+      value: String(bitrate),
+      label: `AAC · ${bitrate / 1000} kbit/s`,
+    })),
+    value: String(encoder.audioBitrate),
+    onChange: (value) =>
+      setVideo(ctx, { encoder: { ...encoder, audioBitrate: Number(value) as AacBitrate } }),
+  }).element;
+}
+
+export function loudnessControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'To -14 LUFS',
+    checked: exportPrefs(ctx).audio.normalize,
+    name: 'loudness',
+    onChange: (normalize) => {
+      const current = exportPrefs(ctx);
+      ctx.update({ export: { ...current, audio: { ...current.audio, normalize } } });
+    },
+  });
+}
+
+function setOutput(ctx: SettingsContext, patch: Partial<ExportPrefs['output']>): void {
+  const current = exportPrefs(ctx);
+  ctx.update({ export: { ...current, output: { ...current.output, ...patch } } });
+}
+
+export function outputFolderControl(ctx: SettingsContext): HTMLElement {
+  const { folder } = exportPrefs(ctx).output;
+  const change = actionButton('Change…', 'output-folder', () => {
+    call('dialog.pickFolder', { title: 'Choose the folder for videos' })
+      .then((picked) => {
+        if (picked === null) return;
+        setOutput(ctx, { folder: picked });
+        ctx.refreshRow('output-folder');
+      })
+      .catch((error: unknown) => ctx.report(error));
+  });
+  const parts: HTMLElement[] = [pathText(folder, 'Videos/osu-replay-director (default)'), change];
+  if (folder !== null) {
+    parts.push(
+      actionButton(
+        'Reset to default',
+        'output-folder-default',
+        () => {
+          setOutput(ctx, { folder: null });
+          ctx.refreshRow('output-folder');
+        },
+        'btn--ghost',
+      ),
+    );
+  }
+  return el('div', { class: 'setting-path-row' }, parts);
+}
+
+export function fileNameControl(ctx: SettingsContext): HTMLElement {
+  const input = el('input', {
+    class: 'mono',
+    attrs: {
+      type: 'text',
+      spellcheck: 'false',
+      maxlength: String(MAX_TEMPLATE_LENGTH + 50),
+      'aria-label': 'File name template',
+      'data-field': 'file-name',
+    },
+  });
+  input.value = exportPrefs(ctx).output.fileNameTemplate;
+  const example = el('code', { class: 'mono', attrs: { 'data-field': 'file-name-preview' } });
+  const warnings = el('ul', {
+    class: 'setting-warnings',
+    attrs: { 'data-field': 'file-name-warnings', 'aria-live': 'polite' },
+  });
+  const show = (): void => {
+    const preview = fileNamePreview(input.value);
+    example.textContent = preview.fileName;
+    warnings.replaceChildren(
+      ...fileNameWarnings(preview).map((text) => el('li', {}, [icon('triangle-alert'), text])),
+    );
+  };
+  const save = (): void => {
+    show();
+    // A template exports refuse is not kept; the box still shows it with its warning.
+    if (input.value.length <= MAX_TEMPLATE_LENGTH)
+      setOutput(ctx, { fileNameTemplate: input.value });
+  };
+  input.addEventListener('input', save);
+  const tokens = el(
+    'div',
+    { class: 'setting-tokens' },
+    FILE_NAME_TOKENS.map((token) => {
+      const chip = el('button', {
+        class: 'chip mono',
+        text: `{${token}}`,
+        attrs: { type: 'button', 'data-token': token },
+      });
+      chip.addEventListener('click', () => {
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? start;
+        input.setRangeText(`{${token}}`, start, end, 'end');
+        input.focus();
+        save();
+      });
+      return chip;
+    }),
+  );
+  const reset = actionButton(
+    'Reset',
+    'file-name-default',
+    () => {
+      input.value = DEFAULT_FILE_NAME_TEMPLATE;
+      save();
+    },
+    'btn--ghost',
+  );
+  show();
+  return el('div', { class: 'setting-stack' }, [
+    el('div', { class: 'setting-inline setting-inline--grow' }, [
+      el('div', { class: 'input' }, [input]),
+      reset,
+    ]),
+    tokens,
+    el('p', { class: 'setting-detail' }, ['Example: ', example]),
+    warnings,
+  ]);
+}

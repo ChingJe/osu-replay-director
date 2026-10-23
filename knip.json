@@ -10,7 +10,6 @@
     "packages/desktop/src/render-window.ts": ["exports"],
     "packages/web/src/export/frame-renderer.ts": ["exports"],
     "packages/web/src/export/export-mode.ts": ["exports"],
-    "packages/web/src/settings/*.ts": ["exports"],
     "packages/core/src/export/frame-clock.ts": ["exports"]
   },
   "workspaces": {

@@ -111,6 +111,12 @@ body[data-manual='open'] .playback {
   flex: none;
 }
 
+/* On a narrow window the skin's name gives way (cut with an ellipsis) before the bar overflows. */
+.playback-top .select[data-player='skin'] {
+  flex: 0 1 auto;
+  min-width: 112px;
+}
+
 /* The volume button's popover: a labelled slider and its value per volume. */
 .volume {
   display: inline-flex;

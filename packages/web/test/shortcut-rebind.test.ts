@@ -1,0 +1,106 @@
+/**
+ * Rebinding shortcut keys in the settings: the clashes of a key with the other rows, and the
+ * overrides after swapping, keeping both or resetting.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  chordConflicts,
+  chordsOverlap,
+  currentConflicts,
+  isBindableChord,
+  rebindShortcut,
+  resetShortcut,
+} from '../src/help/shortcut-overrides.ts';
+import { PLAYER_SHORTCUTS, matchShortcut, setShortcutOverrides } from '../src/help/shortcuts.ts';
+import type { KeyChord, KeyPress } from '../src/help/shortcuts.ts';
+
+const press = (code: string, shiftKey = false): KeyPress => ({
+  code,
+  shiftKey,
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+});
+const chord = (code: string, shift: boolean | null = false): KeyChord => ({ code, shift });
+
+afterEach(() => setShortcutOverrides({}));
+
+describe('clashes', () => {
+  it('compare the key, and Shift unless either does not care', () => {
+    expect(chordsOverlap(chord('KeyH'), chord('KeyH'))).toBe(true);
+    expect(chordsOverlap(chord('KeyH'), chord('KeyH', true))).toBe(false);
+    expect(chordsOverlap(chord('Escape', null), chord('Escape', true))).toBe(true);
+    expect(chordsOverlap(chord('KeyH'), chord('KeyJ'))).toBe(false);
+  });
+
+  it('are found on the same screen and with the common rows, not on other screens', () => {
+    const texts = (id: string, key: KeyChord) =>
+      chordConflicts(id, key, {}).map((entry) => entry.id ?? entry.text);
+    // The segments' T is on the player too.
+    expect(texts('player.toggleHud', chord('KeyT'))).toEqual(['player.segments']);
+    // A key the player cannot change.
+    expect(texts('player.toggleHud', chord('ArrowLeft'))).toEqual(['1 s back / on']);
+    // The library's / is not on the player's screen, the segments' Del is.
+    expect(texts('player.toggleHud', chord('Slash'))).toEqual([]);
+    expect(texts('player.toggleHud', chord('Delete'))).toEqual(['Delete the selected segment']);
+    // F1 works everywhere.
+    expect(texts('library.search', chord('F1'))).toEqual(['common.shortcuts']);
+    expect(texts('common.shortcuts', chord('KeyH'))).toEqual(['player.toggleHud']);
+  });
+
+  it('are listed while two rows keep the same key', () => {
+    const kept = rebindShortcut({}, 'player.toggleHud', chord('KeyF'), 'keep');
+    expect(currentConflicts(kept).map((group) => group.map((entry) => entry.id))).toEqual([
+      ['player.toggleHud', 'player.fullscreen'],
+    ]);
+    expect(currentConflicts({})).toEqual([]);
+  });
+});
+
+describe('rebinding', () => {
+  it('stores a new key and drops it again when it is the default', () => {
+    const changed = rebindShortcut({}, 'player.toggleHud', chord('KeyJ'), 'swap');
+    expect(changed).toEqual({ 'player.toggleHud': chord('KeyJ') });
+    expect(rebindShortcut(changed, 'player.toggleHud', chord('KeyH'), 'swap')).toEqual({});
+  });
+
+  it('swaps: the row that had the key takes the old one', () => {
+    const swapped = rebindShortcut({}, 'player.toggleHud', chord('KeyF'), 'swap');
+    expect(swapped).toEqual({
+      'player.toggleHud': chord('KeyF'),
+      'player.fullscreen': chord('KeyH'),
+    });
+    setShortcutOverrides(swapped);
+    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyF'))?.action).toEqual({ type: 'toggleHud' });
+    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyH'))?.action).toEqual({ type: 'fullscreen' });
+    // Swapping back restores both defaults.
+    expect(rebindShortcut(swapped, 'player.toggleHud', chord('KeyH'), 'swap')).toEqual({});
+  });
+
+  it('keeps both: the first row of the list reacts', () => {
+    const kept = rebindShortcut({}, 'player.fullscreen', chord('KeyH'), 'keep');
+    expect(kept).toEqual({ 'player.fullscreen': chord('KeyH') });
+    setShortcutOverrides(kept);
+    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyH'))?.action).toEqual({ type: 'toggleHud' });
+  });
+
+  it('leaves rows that cannot be rebound as they are when swapping', () => {
+    expect(rebindShortcut({}, 'player.toggleHud', chord('ArrowLeft'), 'swap')).toEqual({
+      'player.toggleHud': chord('ArrowLeft'),
+    });
+  });
+
+  it('resets one row, and ignores an unknown id', () => {
+    const changed = { 'player.toggleHud': chord('KeyJ'), 'library.search': chord('KeyK') };
+    expect(resetShortcut(changed, 'player.toggleHud')).toEqual({ 'library.search': chord('KeyK') });
+    expect(rebindShortcut(changed, 'player.nothing', chord('KeyZ'), 'swap')).toBe(changed);
+  });
+
+  it('refuses Esc and modifier keys alone', () => {
+    expect(isBindableChord(chord('Escape'))).toBe(false);
+    expect(isBindableChord(chord('ShiftLeft', true))).toBe(false);
+    expect(isBindableChord(chord('MetaRight'))).toBe(false);
+    expect(isBindableChord(chord('KeyJ', true))).toBe(true);
+    expect(isBindableChord(chord('F5'))).toBe(true);
+  });
+});

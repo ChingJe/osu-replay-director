@@ -72,14 +72,13 @@ async function chooseFromMenu(container: string, button: string, item: string): 
   await page.click(`.menu [data-item="${item}"]`);
 }
 
-async function openLocationDialog(): Promise<void> {
+const LOCATION_ROW = '[data-setting="library-location"]';
+
+/** Opens the settings' Library category and waits for the library's location. */
+async function openLibrarySettings(): Promise<void> {
   await page.click('#settings-button');
-  await page.click('[data-item="library-location"]');
-  await page.waitForSelector(`${LOCATION_DIALOG}[open]`);
-  await page.waitForFunction(
-    (selector) => !document.querySelector(`${selector} .spinner`),
-    LOCATION_DIALOG,
-  );
+  await page.click('[data-category="library"]');
+  await page.waitForSelector(`${LOCATION_ROW} [data-field="library-facts"]`);
 }
 
 beforeAll(async () => {
@@ -151,11 +150,12 @@ describe('the library’s files', () => {
   it('moves the library to another folder, listing the same afterwards', async () => {
     const before = await lists();
     const target = path.join(launched.tempDir, 'moved', 'library');
-    await openLocationDialog();
-    expect(await page.textContent(`${LOCATION_DIALOG} [data-field="path"]`)).toBe(defaultDir);
+    await openLibrarySettings();
+    expect(await page.textContent(`${LOCATION_ROW} [data-field="path"]`)).toBe(defaultDir);
+    // Change… picks the folder, then the move dialog checks it.
     await answerImportDialog(launched.app, [target]);
-    await page.click(`${LOCATION_DIALOG} [data-action="change"]`);
-    await page.waitForSelector(`${LOCATION_DIALOG} .move-check__ok`);
+    await page.click(`${LOCATION_ROW} [data-action="change-library"]`);
+    await page.waitForSelector(`${LOCATION_DIALOG}[open] .move-check__ok`);
     await page.click(`${LOCATION_DIALOG} [data-action="move"]`);
     await page.waitForFunction(
       ({ selector, folder }) =>
@@ -191,6 +191,15 @@ describe('the library’s files', () => {
     expect(await lists()).toEqual(before);
     expect(existsSync(target)).toBe(false);
     await page.click(`${LOCATION_DIALOG} [data-action="close"]`);
+    // The settings' row follows the moves.
+    await page.waitForFunction(
+      ({ selector, folder }) =>
+        document.querySelector(`${selector} [data-field="path"]`)?.textContent === folder,
+      { selector: LOCATION_ROW, folder: defaultDir },
+    );
+    expect(await page.isDisabled(`${LOCATION_ROW} [data-action="reset-library"]`)).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
     await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT - 1}"]`);
   });
 

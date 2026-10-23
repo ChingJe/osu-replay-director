@@ -630,3 +630,29 @@
 .move-progress[hidden] {
   display: none;
 }
+
+/* A labelled folder path with its button (the library location dialog). */
+.folder-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+  color: var(--color-text);
+}
+
+.folder-row b {
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.folder-row__path {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

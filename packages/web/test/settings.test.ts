@@ -1,0 +1,126 @@
+/**
+ * The settings screen's data: its rows, their "?" topics, the search over them, the file name
+ * template's preview and the motion blur's render-time estimate.
+ */
+import { FILE_NAME_TOKENS, MAX_FILE_NAME_LENGTH, MAX_TEMPLATE_LENGTH } from '@ord/core';
+import { describe, expect, it } from 'vitest';
+import { queryWords } from '../src/help/search.ts';
+import { helpTopic } from '../src/help/topics.ts';
+import {
+  SAMPLE_FILE_NAME_VALUES,
+  fileNamePreview,
+  fileNameWarnings,
+} from '../src/settings/file-name-preview.ts';
+import {
+  CATEGORY_INFO,
+  SETTINGS_CATEGORIES,
+  SETTING_ROWS,
+  rowMatches,
+} from '../src/settings/setting-rows.ts';
+import { renderEstimate } from '../src/settings/video-estimate.ts';
+
+const search = (query: string) =>
+  SETTING_ROWS.filter((row) => rowMatches(row, queryWords(query))).map((row) => row.id);
+
+describe('the setting rows', () => {
+  it('have unique ids, and every category has rows', () => {
+    const ids = SETTING_ROWS.map((row) => row.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const category of SETTINGS_CATEGORIES) {
+      expect(CATEGORY_INFO[category].title).not.toBe('');
+      expect(
+        SETTING_ROWS.some((row) => row.category === category),
+        category,
+      ).toBe(true);
+    }
+  });
+
+  it('are listed category by category, in the categories’ order', () => {
+    const order = SETTING_ROWS.map((row) => SETTINGS_CATEGORIES.indexOf(row.category));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('each have a "?" with a manual topic', () => {
+    for (const row of SETTING_ROWS) expect(helpTopic(row.help), row.id).toBeDefined();
+    expect(helpTopic('settings')).toBeDefined();
+  });
+});
+
+describe('the settings search', () => {
+  it('finds rows in every category by label, description, keywords and category', () => {
+    expect(search('fps')).toEqual(['fps']);
+    expect(search('keychain')).toEqual(['api']);
+    expect(search('lazer')).toEqual(expect.arrayContaining(['lazer', 'theme', 'auto-cursor']));
+    expect(search('blur')).toEqual(['backdrop', 'motion-blur']);
+    // A category's title finds its rows.
+    expect(search('privacy')).toEqual(['privacy']);
+  });
+
+  it('needs every word, ignoring case', () => {
+    expect(search('MOTION blur')).toEqual(['motion-blur']);
+    expect(search('motion nothing')).toEqual([]);
+  });
+
+  it('finds everything for a blank query, and text a row shows beyond its own', () => {
+    expect(search('   ')).toHaveLength(SETTING_ROWS.length);
+    const shortcuts = SETTING_ROWS.find((row) => row.id === 'shortcuts')!;
+    expect(rowMatches(shortcuts, queryWords('fullscreen'))).toBe(false);
+    expect(rowMatches(shortcuts, queryWords('fullscreen'), 'Fullscreen on / off')).toBe(true);
+  });
+});
+
+describe('the file name preview', () => {
+  it('fills the default template with the made-up play', () => {
+    expect(fileNamePreview('{player} - {artist} - {title} [{diff}] {mods} {acc}%').fileName).toBe(
+      'SamplePlayer - Sample Artist - Sample Song [Insane] HDDT 98.30%.mp4',
+    );
+    for (const token of FILE_NAME_TOKENS) expect(SAMPLE_FILE_NAME_VALUES[token]).not.toBe('');
+    expect(fileNamePreview('{pp}pp {date}').fileName).toBe('412pp 2026-10-18.mp4');
+  });
+
+  it('has no warnings for a good template', () => {
+    expect(fileNameWarnings(fileNamePreview('{title} {mods}'))).toEqual([]);
+  });
+
+  it('warns of removed characters and unknown tokens', () => {
+    const preview = fileNamePreview('{title}: {score} / {Title}');
+    expect(preview.fileName).toBe('Sample Song {score} {Title}.mp4');
+    expect(preview.removedCharacters).toBe(true);
+    expect(preview.unknownTokens).toEqual(['{score}', '{Title}']);
+    expect(fileNameWarnings(preview)).toEqual([
+      'Unknown tokens {score}, {Title}: left as written.',
+      'Characters not allowed in file names (such as / \\ : * ? " < > |) are removed.',
+    ]);
+  });
+
+  it('warns of a name that is shortened and of a template too long to keep', () => {
+    const long = '{title} '.repeat(20);
+    const preview = fileNamePreview(long);
+    expect(preview.shortened).toBe(true);
+    expect(Array.from(preview.fileName).length).toBeLessThanOrEqual(MAX_FILE_NAME_LENGTH + 4);
+    expect(preview.templateTooLong).toBe(false);
+    const tooLong = fileNamePreview('x'.repeat(MAX_TEMPLATE_LENGTH + 1));
+    expect(tooLong.templateTooLong).toBe(true);
+    expect(fileNameWarnings(tooLong)).toEqual([
+      `The template is longer than ${MAX_TEMPLATE_LENGTH} characters.`,
+      `Names longer than ${MAX_FILE_NAME_LENGTH} characters are shortened.`,
+    ]);
+  });
+
+  it('never gives an empty name', () => {
+    expect(fileNamePreview('???').fileName).toBe('video.mp4');
+  });
+});
+
+describe('the render time estimate', () => {
+  it('grows with the frame rate and the frames blended', () => {
+    expect(renderEstimate(60, 8)).toEqual({
+      framesPerSecond: 480,
+      factor: 8,
+      minutesWithout: 4,
+      minutesWith: 35,
+    });
+    expect(renderEstimate(120, 2).framesPerSecond).toBe(240);
+    expect(renderEstimate(30, 1).minutesWith).toBe(renderEstimate(30, 1).minutesWithout);
+  });
+});

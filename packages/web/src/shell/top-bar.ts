@@ -1,12 +1,13 @@
 /**
  * The library screen's top bar: the tabs, the Filters button (with the number of active
  * conditions), the search box (with its syntax "?" and the `/` hint), the import menu, the
- * manual and the settings menu. Rescan (given by the sources bar) and the export queue's button
+ * manual and the settings (the gear). Rescan (given by the sources bar) and the export queue's button
  * (given by its panel) sit between them.
  */
 
 import { el } from '../dom.ts';
 import { openManual } from '../help/manual.ts';
+import { shortcutLabel } from '../help/shortcuts.ts';
 import type { LibraryTab } from '../library/filter.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { helpButton } from '../ui/help.ts';
@@ -21,11 +22,8 @@ export interface TopBarOptions {
   /** The user typed into the search box. */
   onSearch(text: string): void;
   onPickFiles(): void;
-  onFolders(): void;
-  onPlaybackOptions(): void;
-  onAppearance(): void;
-  onLocation(): void;
-  onOpenFolder(): void;
+  /** The gear: opens the settings. */
+  onSettings(): void;
 }
 
 export class TopBar {
@@ -109,7 +107,7 @@ export class TopBar {
         id: 'manual-button',
         type: 'button',
         'aria-label': 'Manual',
-        'data-tip': 'Manual (F1: shortcuts)',
+        'data-tip': `Manual (${shortcutLabel('common.shortcuts')}: shortcuts)`,
       },
     });
     manualButton.append(icon('book-open'));
@@ -124,38 +122,7 @@ export class TopBar {
       },
     });
     gearButton.append(icon('settings'));
-    attachDropdown(gearButton, [
-      {
-        label: 'osu! folder settings…',
-        icon: 'folder',
-        name: 'osu-folders',
-        run: options.onFolders,
-      },
-      {
-        label: 'Playback options…',
-        icon: 'play',
-        name: 'playback-options',
-        run: options.onPlaybackOptions,
-      },
-      {
-        label: 'Appearance…',
-        icon: 'sliders-horizontal',
-        name: 'appearance',
-        run: options.onAppearance,
-      },
-      {
-        label: 'Library location…',
-        icon: 'folder-open',
-        name: 'library-location',
-        run: options.onLocation,
-      },
-      {
-        label: 'Open library folder',
-        icon: 'folder-open',
-        name: 'open-library-folder',
-        run: options.onOpenFolder,
-      },
-    ]);
+    gearButton.addEventListener('click', () => options.onSettings());
     this.element = el('div', { class: 'toolbar' }, [
       el('span', { class: 'brand', text: 'osu-replay-director' }),
       el('nav', { class: 'tabs', attrs: { role: 'tablist', 'aria-label': 'Library' } }, this.tabs),
