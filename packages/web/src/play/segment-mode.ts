@@ -19,6 +19,7 @@ import type {
   Segment,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import type { SegmentAction } from '../help/shortcuts.ts';
 import { controlUsesKey } from '../ui/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { createSwitch } from '../ui/switch.ts';
@@ -32,7 +33,6 @@ import { ProgramPreview } from './program-preview.ts';
 import { SegmentEditorState, segmentIndexAt, segmentLetter } from './segment-edit.ts';
 import type { EditResult, SegmentState } from './segment-edit.ts';
 import { segmentKey } from './segment-keys.ts';
-import type { SegmentAction } from './segment-keys.ts';
 import { SegmentTimeline } from './segment-timeline.ts';
 import type { SnapTarget } from './segment-timeline.ts';
 import { MARKER_LABELS } from './timeline-markers.ts';

@@ -8,6 +8,7 @@ import {
   COMMON_SHORTCUTS,
   LIBRARY_SHORTCUTS,
   PLAYER_SHORTCUTS,
+  SEGMENT_SHORTCUTS,
   chordLabel,
   matchShortcut,
   rowLabels,
@@ -37,6 +38,7 @@ const TABLES: readonly ShortcutTable<unknown>[] = [
   COMMON_SHORTCUTS,
   LIBRARY_SHORTCUTS,
   PLAYER_SHORTCUTS,
+  SEGMENT_SHORTCUTS,
 ];
 
 describe('matchShortcut', () => {
@@ -93,7 +95,11 @@ describe('the shortcut tables', () => {
   });
 
   it('leave F1 to the shortcut list on every screen', () => {
-    for (const table of [LIBRARY_SHORTCUTS, PLAYER_SHORTCUTS] as ShortcutTable<unknown>[]) {
+    for (const table of [
+      LIBRARY_SHORTCUTS,
+      PLAYER_SHORTCUTS,
+      SEGMENT_SHORTCUTS,
+    ] as ShortcutTable<unknown>[]) {
       for (const shiftKey of [false, true]) {
         expect(matchShortcut(table, press('F1', { shiftKey }))).toBeNull();
       }
@@ -123,6 +129,7 @@ describe('the shortcut tables', () => {
       ['F'],
       ['Esc'],
     ]);
+    expect(labels(SEGMENT_SHORTCUTS)).toEqual([['T'], ['I'], ['O'], ['S'], ['Del'], ['P']]);
     expect(labels(LIBRARY_SHORTCUTS)).toEqual([['/'], ['↑', '↓'], ['←', '→'], ['Enter'], ['Del']]);
     expect(labels(COMMON_SHORTCUTS)).toEqual([['F1'], ['Esc']]);
   });
@@ -143,10 +150,10 @@ describe('the shortcut tables', () => {
   it('show a screen’s keys and the common ones from that screen, all of them otherwise', () => {
     const titles = (screen: Parameters<typeof shortcutGroups>[0]) =>
       shortcutGroups(screen).map((table) => table.screen);
-    expect(titles('player')).toEqual(['player', 'common']);
+    expect(titles('player')).toEqual(['player', 'player', 'common']);
     expect(titles('library')).toEqual(['library', 'common']);
-    expect(titles(null)).toEqual(['player', 'library', 'common']);
-    expect(titles('common')).toEqual(['player', 'library', 'common']);
+    expect(titles(null)).toEqual(['player', 'player', 'library', 'common']);
+    expect(titles('common')).toEqual(['player', 'player', 'library', 'common']);
   });
 });
 

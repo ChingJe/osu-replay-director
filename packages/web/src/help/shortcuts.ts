@@ -220,9 +220,38 @@ export function rowLabels(row: ShortcutRow<unknown>): string[] {
   return [...new Set(row.bindings.map((binding) => chordLabel(binding.chord)))];
 }
 
+/**
+ * What a key does in the player's segments mode (`play/segment-keys.ts` reads the keys). T works
+ * in the player at any time; the others while the mode is on.
+ */
+export type SegmentAction =
+  'toggle' | 'in' | 'out' | 'split' | 'delete' | 'preview' | 'undo' | 'redo';
+
+/**
+ * The segments mode's keys. Undo and redo use Ctrl (or ⌘), which the tables leave out:
+ * `segmentKey` matches them on its own.
+ */
+export const SEGMENT_SHORTCUTS: ShortcutTable<SegmentAction> = {
+  screen: 'player',
+  title: 'Segments',
+  rows: [
+    { bindings: [bind(key('KeyT'), 'toggle')], text: 'Segments mode on / off' },
+    { bindings: [bind(key('KeyI'), 'in')], text: 'In point at the playhead' },
+    { bindings: [bind(key('KeyO'), 'out')], text: 'Out point at the playhead' },
+    { bindings: [bind(key('KeyS'), 'split')], text: 'Split the segment at the playhead' },
+    {
+      bindings: [bind(key('Delete'), 'delete'), bind(key('Backspace'), 'delete')],
+      text: 'Delete the selected segment',
+      label: 'Del',
+    },
+    { bindings: [bind(key('KeyP'), 'preview')], text: 'Preview the whole video' },
+  ],
+};
+
 /** Every screen's table, in the order of the full list. */
 const ALL_TABLES: readonly ShortcutTable<unknown>[] = [
   PLAYER_SHORTCUTS,
+  SEGMENT_SHORTCUTS,
   LIBRARY_SHORTCUTS,
   COMMON_SHORTCUTS,
 ];
