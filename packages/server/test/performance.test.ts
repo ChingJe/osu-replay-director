@@ -635,51 +635,53 @@ describe('PerformanceService', () => {
     expect((await h.service.annotateReplays(lists.replays))[0]!.pp).not.toBeNull();
   });
 
-  it('computes nothing while paused, ends the request in flight first, and resumes', async () => {
-    const lists = {
-      sets: [set('stable:a', [difficulty(1), difficulty(2), difficulty(3)])],
-      replays: [] as ReplayInfo[],
-    };
-    const h = harness(lists, { batchSize: 1 });
-    const stars = h.helper.ppStars;
-    let release: () => void = () => {};
-    const inFlight = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    let entered: () => void = () => {};
-    const started = new Promise<void>((resolve) => {
-      entered = resolve;
-    });
-    h.helper.ppStars = async (params, options) => {
-      if (h.helper.methods().filter((m) => m === 'pp.stars').length === 0) {
-        entered();
-        await inFlight;
-      }
-      return stars(params, options);
-    };
-    h.service.update();
-    await started;
-    let paused = false;
-    const pausing = h.service.pause().then((resume) => {
-      paused = true;
-      return resume;
-    });
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    // The request in flight ends before the pause takes effect.
-    expect(paused).toBe(false);
-    release();
-    const resume = await pausing;
-    const sent = h.helper.methods().length;
-    h.service.update();
-    await h.service.idle();
-    expect(h.helper.methods()).toHaveLength(sent);
-    resume();
-    resume();
-    await h.service.idle();
-    expect(
-      (await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties.map((d) => d.starRating),
-    ).toEqual([1, 2, 3]);
-  });
+  it.each([
+    ['rejects', true],
+    ['still answers', false],
+  ])(
+    'aborts the request in flight on pause, which %s, keeps nothing of it, and resumes',
+    async (_, rejects) => {
+      const lists = {
+        sets: [set('stable:a', [difficulty(1), difficulty(2), difficulty(3)])],
+        replays: [] as ReplayInfo[],
+      };
+      const h = harness(lists, { batchSize: 1 });
+      const stars = h.helper.ppStars;
+      let entered: () => void = () => {};
+      const started = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
+      let first = true;
+      h.helper.ppStars = async (params, options) => {
+        if (first) {
+          first = false;
+          entered();
+          // Never ends by itself: only the abort ends it, with an error or (a helper that
+          // finished just then) with its answer.
+          await new Promise<void>((resolve) =>
+            options?.signal?.addEventListener('abort', () => resolve(), { once: true }),
+          );
+          if (rejects) throw options?.signal?.reason;
+        }
+        return stars(params, options);
+      };
+      h.service.update();
+      await started;
+      const resume = await h.service.pause();
+      const starRatings = async () =>
+        (await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties.map((d) => d.starRating);
+      expect(await starRatings()).toEqual([null, null, null]);
+      const sent = h.helper.methods().length;
+      h.service.update();
+      await h.service.idle();
+      expect(h.helper.methods()).toHaveLength(sent);
+      resume();
+      resume();
+      await h.service.idle();
+      expect(await starRatings()).toEqual([1, 2, 3]);
+      expect(h.logs).toEqual([]);
+    },
+  );
 
   describe('pp.difficulty and pp.play', () => {
     const request = { beatmap: { setId: 'stable:a', md5: md5(4) }, mods: [{ acronym: 'DT' }] };

@@ -112,7 +112,8 @@ export class PerformanceService {
   readonly #cache: PerformanceCache;
   readonly #loaded: Promise<void>;
   readonly #now: () => number;
-  readonly #abort = new AbortController();
+  /** Ends the helper request in flight: on close, and on pause (see {@link pause}). */
+  #abort = new AbortController();
   #lists: PerformanceLists | null = null;
   #running: Promise<void> | null = null;
   #again = false;
@@ -168,13 +169,15 @@ export class PerformanceService {
 
   /**
    * Stops the background computation until the function this resolves to is called (a library
-   * move runs meanwhile, during which the library's files come and go). Resolves once the
-   * request in flight, if any, has ended; the work left is taken up again on resume.
+   * move runs meanwhile, during which the library's files come and go). The helper request in
+   * flight, if any, is aborted and its answer dropped; it is sent again on resume.
    */
   async pause(): Promise<() => void> {
     this.#paused++;
     if (this.#running !== null) this.#again = true;
+    this.#abort.abort();
     await this.idle();
+    if (!this.#closed) this.#abort = new AbortController();
     let resumed = false;
     return () => {
       if (resumed) return;
@@ -296,6 +299,11 @@ export class PerformanceService {
           this.#helperFailed(error);
           return false;
         }
+        // Paused while the answer came: it may have read files a move is taking away.
+        if (this.#stopping()) {
+          reporter.finish();
+          return false;
+        }
         if (answer.calculatorVersion !== version) {
           // Another helper answered (it was updated and restarted): start over with its version.
           reporter.finish();
@@ -378,6 +386,10 @@ export class PerformanceService {
         } catch (error) {
           reporter.finish();
           this.#helperFailed(error);
+          return;
+        }
+        if (this.#stopping()) {
+          reporter.finish();
           return;
         }
         if (answer.calculatorVersion !== version) {
@@ -523,7 +535,8 @@ export class PerformanceService {
   }
 
   #helperFailed(error: unknown): void {
-    if (this.#closed) return;
+    // Aborted by close or pause: no problem of the helper.
+    if (this.#stopping()) return;
     // A missing helper is logged once, not at every update.
     const unavailable = error instanceof HelperError && error.code === 'UNAVAILABLE';
     if (unavailable && this.#helperProblemLogged) return;
