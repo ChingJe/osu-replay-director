@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, ExportQueueItem, ReplayInfo } from '@ord/core';
-import { fileNameValues } from '../src/export/job-names.ts';
+import { fileNameValues } from '../src/export-ui/job-names.ts';
 import {
   formatBytes,
   formatDuration,
@@ -9,8 +9,8 @@ import {
   progressText,
   runningItem,
   withProgress,
-} from '../src/export/queue-model.ts';
-import { estimatedExtent, videoSummary } from '../src/export/video-summary.ts';
+} from '../src/export-ui/queue-model.ts';
+import { estimatedExtent, videoSummary } from '../src/export-ui/video-summary.ts';
 import {
   SAMPLE_BEATMAP,
   sampleExportJob,

@@ -16,7 +16,7 @@
 
 import type { ImportResult, LibraryLocation, LocalSourceStatus } from '@ord/core';
 import { el } from '../dom.ts';
-import { createQueuePanel } from '../export/queue-panel.ts';
+import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import type { LibraryAction } from '../help/shortcuts.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';

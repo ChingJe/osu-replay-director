@@ -20,7 +20,7 @@ import './play/playback.css';
 import './play/segments.css';
 import './play/segment-preview.css';
 import './play/natural-panel.css';
-import './export/export.css';
+import './export-ui/export.css';
 import './help/help.css';
 import './settings/settings.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
