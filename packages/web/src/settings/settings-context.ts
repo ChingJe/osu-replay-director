@@ -42,6 +42,11 @@ export interface SettingsData {
   location: LibraryLocation | null;
   /** Why the location could not be read; null when it could. */
   locationError: string | null;
+  /**
+   * What the last move left wrong until the app restarts (RESTART_REQUIRED, OLD_LIBRARY_LEFT);
+   * null otherwise.
+   */
+  moveProblem: { code: 'RESTART_REQUIRED' | 'OLD_LIBRARY_LEFT'; text: string } | null;
   usage: StorageUsage | null;
   api: OsuApiStatus | null;
   ffmpeg: FfmpegInfo | null;

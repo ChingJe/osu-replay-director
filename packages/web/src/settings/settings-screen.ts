@@ -172,6 +172,7 @@ function mountSettings(
     statuses: null,
     location: null,
     locationError: null,
+    moveProblem: null,
     usage: null,
     api: null,
     ffmpeg: null,

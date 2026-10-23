@@ -71,8 +71,11 @@ export interface MoveDialogOptions {
    * library files (the preview, thumbnails, `ord://` loads).
    */
   prepare(): void;
-  /** The move ended (successfully or not): the screen lists the library again. */
-  onFinished(location: LibraryLocation | null): void;
+  /**
+   * The move ended: the screen lists the library again. `location` is null when it failed, with
+   * what went wrong in `error`.
+   */
+  onFinished(location: LibraryLocation | null, error?: unknown): void;
   /** A folder already chosen (the settings' Change…): it is checked at once. */
   readonly target?: string;
   /** Moves the library back to the default folder at once (the settings' Reset). */
@@ -173,7 +176,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
         'error',
       );
       console.error(error);
-      options.onFinished(null);
+      options.onFinished(null, error);
     } finally {
       moving = false;
       progress.hidden = true;

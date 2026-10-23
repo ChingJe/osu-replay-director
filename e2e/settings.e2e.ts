@@ -542,9 +542,18 @@ describe('the settings screen', () => {
     await shot('settings-folders.png');
 
     await openSettings('library');
-    // The location is not available from this build yet: the row says so, its buttons are off.
-    await page.waitForSelector('[data-setting="library-location"] [data-note="danger"]');
+    // The tests fix the library's folder (ORD_DATA_DIR): it is shown, opens, but cannot move.
+    await page.waitForSelector('[data-setting="library-location"] [data-field="library-facts"]');
+    expect(await page.textContent('[data-setting="library-location"] [data-field="path"]')).toBe(
+      launched.dataDir,
+    );
     expect(await page.isDisabled('[data-action="change-library"]')).toBe(true);
+    expect(await page.isDisabled('[data-action="reset-library"]')).toBe(true);
+    const before = (await openedFolders()).length;
+    await page.click('[data-setting="library-location"] [data-action="open-library-folder"]');
+    await expect
+      .poll(async () => (await openedFolders()).slice(before))
+      .toEqual([launched.dataDir]);
     await page.waitForSelector('[data-setting="disk-usage"] [data-usage="songs"]');
     await shot('settings-library.png');
 

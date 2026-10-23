@@ -17,7 +17,9 @@ import {
   SETTING_ROWS,
   rowMatches,
 } from '../src/settings/setting-rows.ts';
+import { lastingMoveProblem } from '../src/settings/system-rows.ts';
 import { renderEstimate } from '../src/settings/video-estimate.ts';
+import { IpcCallError } from '../src/library/ipc.ts';
 
 const search = (query: string) =>
   SETTING_ROWS.filter((row) => rowMatches(row, queryWords(query))).map((row) => row.id);
@@ -122,5 +124,22 @@ describe('the render time estimate', () => {
     });
     expect(renderEstimate(120, 2).framesPerSecond).toBe(240);
     expect(renderEstimate(30, 1).minutesWith).toBe(renderEstimate(30, 1).minutesWithout);
+  });
+});
+
+describe('a library move that failed', () => {
+  it('keeps the problems that last until a restart, in words', () => {
+    const halted = lastingMoveProblem(new IpcCallError('RESTART_REQUIRED', 'switch failed'));
+    expect(halted?.code).toBe('RESTART_REQUIRED');
+    expect(halted?.text).toContain('Restart the application');
+    const leftover = lastingMoveProblem(new IpcCallError('OLD_LIBRARY_LEFT', 'old folder'));
+    expect(leftover?.code).toBe('OLD_LIBRARY_LEFT');
+    expect(leftover?.text).toContain('old folder of an earlier library move');
+  });
+
+  it('forgets any other outcome', () => {
+    expect(lastingMoveProblem(undefined)).toBeNull();
+    expect(lastingMoveProblem(new IpcCallError('IN_USE', 'locked'))).toBeNull();
+    expect(lastingMoveProblem(new Error('anything'))).toBeNull();
   });
 });

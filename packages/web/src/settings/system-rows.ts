@@ -15,12 +15,12 @@ import type {
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../library/ipc.ts';
 import { openMoveDialog } from '../shell/library-dialogs.ts';
-import { MOVE_PROBLEM_TEXTS, formatBytes } from '../shell/messages.ts';
+import { MOVE_PROBLEM_TEXTS, describeError, formatBytes } from '../shell/messages.ts';
 import { statusText } from '../shell/source-model.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
-import type { SettingsContext } from './settings-context.ts';
+import type { SettingsContext, SettingsData } from './settings-context.ts';
 
 // ---- General ------------------------------------------------------------------------------------
 
@@ -182,13 +182,26 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
 
 // ---- Library ------------------------------------------------------------------------------------
 
+/**
+ * A failed move's problem that lasts until the app restarts, which the row keeps showing after
+ * the dialog's toast is gone; null for any other outcome.
+ */
+export function lastingMoveProblem(error: unknown): SettingsData['moveProblem'] {
+  if (!(error instanceof IpcCallError)) return null;
+  const { code } = error;
+  return code === 'RESTART_REQUIRED' || code === 'OLD_LIBRARY_LEFT'
+    ? { code, text: describeError(error) }
+    : null;
+}
+
 /** Opens the move dialog (to `target`, or back to the default folder with `reset`). */
 function moveLibrary(ctx: SettingsContext, start: { target: string } | { reset: true }): void {
   openMoveDialog({
     ...start,
     prepare: () => ctx.host.prepareLibraryMove(),
-    onFinished: (location) => {
+    onFinished: (location, error) => {
       if (location !== null) ctx.data.location = location;
+      ctx.data.moveProblem = lastingMoveProblem(error);
       ctx.host.libraryMoved(location);
       ctx.refreshRow('library-location');
       ctx.refreshRow('data-folder');
@@ -197,8 +210,14 @@ function moveLibrary(ctx: SettingsContext, start: { target: string } | { reset: 
   });
 }
 
+function moveProblemNote(problem: NonNullable<SettingsData['moveProblem']>): HTMLElement {
+  const element = note('danger', [problem.text]);
+  element.setAttribute('data-move-problem', problem.code);
+  return element;
+}
+
 export function locationControl(ctx: SettingsContext): HTMLElement {
-  const { location, locationError } = ctx.data;
+  const { location, locationError, moveProblem } = ctx.data;
   const change = actionButton('Change…', 'change-library', () =>
     pickFolder(ctx, 'Choose the new library folder', (target) => moveLibrary(ctx, { target })),
   );
@@ -211,10 +230,11 @@ export function locationControl(ctx: SettingsContext): HTMLElement {
     () => moveLibrary(ctx, { reset: true }),
     'btn--ghost',
   );
-  // Nothing can be moved before the location is known, or when it cannot be changed.
-  const fixed = location === null || location.fixed;
+  // Nothing can be moved before the location is known, when it cannot be changed, or until a
+  // restart after a move that left the library unusable.
+  const fixed = location === null || location.fixed || moveProblem?.code === 'RESTART_REQUIRED';
   change.disabled = fixed;
-  reset.disabled = fixed || location.isDefault;
+  reset.disabled = fixed || location?.isDefault !== false;
   open.disabled = location === null && locationError !== null;
   let detail: HTMLElement;
   if (locationError !== null) {
@@ -239,6 +259,7 @@ export function locationControl(ctx: SettingsContext): HTMLElement {
       reset,
     ]),
     detail,
+    ...(moveProblem === null ? [] : [moveProblemNote(moveProblem)]),
   ]);
 }
 
