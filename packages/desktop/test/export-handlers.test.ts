@@ -58,6 +58,8 @@ async function setup() {
     showOpenDialog: async () => [],
     warn: () => {},
     pickFolder: async () => null,
+    isFullScreen: () => false,
+    setFullScreen: () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
   });
   return { dispatch: createDispatcher(handlers), storage };

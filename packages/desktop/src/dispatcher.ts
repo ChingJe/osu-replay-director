@@ -183,6 +183,11 @@ function isPlayPerformanceRequest(value: unknown): boolean {
   );
 }
 
+/** `{ on }` with a boolean. */
+function isFullScreenRequest(value: unknown): boolean {
+  return hasExactKeys(value, ['on']) && typeof value.on === 'boolean';
+}
+
 function isPathsRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['paths'])) return false;
   const { paths } = value;
@@ -213,6 +218,8 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'library.resetLocation': isEmptyRequest,
   'pp.difficulty': isDifficultyPerformanceRequest,
   'pp.play': isPlayPerformanceRequest,
+  'window.isFullScreen': isEmptyRequest,
+  'window.setFullScreen': isFullScreenRequest,
   ...EXPORT_VALIDATORS,
   ...OSU_API_VALIDATORS,
 };

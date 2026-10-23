@@ -2,8 +2,8 @@
 // (chosen in the library's Auto tab) play every object a 300 and show in the
 // top bar; the skin menu reloads the playback with another skin where it was,
 // and the next playback starts with it, as does ignoring the beatmap's colours
-// in the settings; F turns
-// fullscreen on and Esc leaves it without leaving the player.
+// in the settings; the fullscreen button and F11 share the window's
+// fullscreen, and Esc leaves it before leaving the player.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -150,29 +150,8 @@ describe("the player's top bar and window", () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });
 
-  it('turns fullscreen on with F, and Esc leaves it before the player', async () => {
-    await playAuto();
-    await page.keyboard.press('Space');
-    await page.keyboard.press('KeyF');
-    await page.waitForFunction(() => document.fullscreenElement !== null);
-    // The button follows `fullscreenchange`, which fires at the next frame after
-    // `document.fullscreenElement` changes: it is waited for, not read at once.
-    const pressed = () => page.getAttribute('[data-player="fullscreen"]', 'aria-pressed');
-    await expect.poll(pressed).toBe('true');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.fullscreenElement === null);
-    await expect.poll(pressed).toBe('false');
-    expect(await page.$('.playback')).not.toBeNull();
-    // The button does the same; leaving the player leaves fullscreen.
-    await page.click('[data-player="fullscreen"]');
-    await page.waitForFunction(() => document.fullscreenElement !== null);
-    await page.click('.playback-top .btn--ghost');
-    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    await page.waitForFunction(() => document.fullscreenElement === null);
-  });
-
-  it("keeps F11 and the player's fullscreen in step", async () => {
-    /** The window's full screen, the page's, and the player's button. */
+  it('shares the window fullscreen between F11 and the button; Esc leaves it first', async () => {
+    /** The window's full screen, the page's own, and the player's button. */
     const state = async () => ({
       window: await launched.app.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0]!.isFullScreen(),
@@ -180,8 +159,8 @@ describe("the player's top bar and window", () => {
       page: await page.evaluate(() => document.fullscreenElement !== null),
       button: await page.getAttribute('[data-player="fullscreen"]', 'aria-pressed'),
     });
-    const settles = (expected: { window: boolean; page: boolean; button: string }) =>
-      expect.poll(state, { timeout: 5000 }).toEqual(expected);
+    const settles = (expected: { window: boolean; button: string }) =>
+      expect.poll(state, { timeout: 5000 }).toEqual({ ...expected, page: false });
     // F11 is the window's key, handled before the page; a key event sent to the window's
     // contents goes through that handler (Playwright's keyboard does not).
     const f11 = () =>
@@ -192,29 +171,38 @@ describe("the player's top bar and window", () => {
       });
     await playAuto();
     await page.keyboard.press('Space');
-    await settles({ window: false, page: false, button: 'false' });
-    // F11 while the player is full screen leaves both.
+    await settles({ window: false, button: 'false' });
+    // F is no longer a fullscreen key.
     await page.keyboard.press('KeyF');
-    await settles({ window: true, page: true, button: 'true' });
+    await settles({ window: false, button: 'false' });
+    // The button and F11 turn the same fullscreen on and off, and the button shows it.
+    await page.click('[data-player="fullscreen"]');
+    await settles({ window: true, button: 'true' });
     await f11();
-    await settles({ window: false, page: false, button: 'false' });
-    // F inside F11's full screen, and out of it again, keeps the window full screen.
+    await settles({ window: false, button: 'false' });
     await f11();
-    await settles({ window: true, page: false, button: 'false' });
-    await page.keyboard.press('KeyF');
-    await settles({ window: true, page: true, button: 'true' });
-    await page.keyboard.press('KeyF');
-    await settles({ window: true, page: false, button: 'false' });
-    // F11 in the player's full screen inside F11's leaves everything.
-    await page.keyboard.press('KeyF');
-    await settles({ window: true, page: true, button: 'true' });
+    await settles({ window: true, button: 'true' });
+    await page.click('[data-player="fullscreen"]');
+    await settles({ window: false, button: 'false' });
+    // Esc leaves fullscreen first, then the player.
     await f11();
-    await settles({ window: false, page: false, button: 'false' });
-    // Esc leaves the player's full screen, then the player.
-    await page.keyboard.press('KeyF');
-    await settles({ window: true, page: true, button: 'true' });
+    await settles({ window: true, button: 'true' });
     await page.keyboard.press('Escape');
-    await settles({ window: false, page: false, button: 'false' });
+    await settles({ window: false, button: 'false' });
+    expect(await page.$('.playback')).not.toBeNull();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    // Fullscreen is the window's: it stays on in the library, and a player opened in it shows it.
+    await f11();
+    const windowFullScreen = () =>
+      launched.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]!.isFullScreen(),
+      );
+    await expect.poll(windowFullScreen, { timeout: 5000 }).toBe(true);
+    await playAuto();
+    await settles({ window: true, button: 'true' });
+    await page.keyboard.press('Escape');
+    await settles({ window: false, button: 'false' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });

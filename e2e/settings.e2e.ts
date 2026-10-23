@@ -418,14 +418,14 @@ describe('the settings screen', () => {
       'player.toggleHud': { code: 'KeyJ', shift: false },
     });
     // Esc cancels; Ctrl is the system's.
-    await page.click('[data-shortcut-key="player.fullscreen"]');
+    await page.click('[data-shortcut-key="player.segments"]');
     await page.keyboard.press('Control+KeyK');
     await page.waitForSelector('.setting-keys__refused');
     await page.keyboard.press('Escape');
     await page.waitForSelector(
-      '.settings [data-shortcut-key="player.fullscreen"]:not(.is-recording)',
+      '.settings [data-shortcut-key="player.segments"]:not(.is-recording)',
     );
-    expect(await keyOf('player.fullscreen')).toBe('F');
+    expect(await keyOf('player.segments')).toBe('T');
     // The shortcut list works while typing, so it takes no letter; no row takes Tab.
     await page.click('[data-shortcut-key="common.shortcuts"]');
     await page.keyboard.press('KeyK');
@@ -438,20 +438,20 @@ describe('the settings screen', () => {
   });
 
   it('swaps or keeps a key that clashes, and refuses a key that cannot change', async () => {
-    await rebind('player.fullscreen', 'KeyJ');
-    await page.waitForSelector('[data-conflict="player.fullscreen"]');
-    expect(await page.textContent('[data-conflict="player.fullscreen"]')).toContain(
+    await rebind('player.segments', 'KeyJ');
+    await page.waitForSelector('[data-conflict="player.segments"]');
+    expect(await page.textContent('[data-conflict="player.segments"]')).toContain(
       'J is already used by “Hide or show the HUD”',
     );
     await page.click('[data-action="conflict-swap"]');
     await page.waitForSelector('[data-conflict]', { state: 'detached' });
-    expect([await keyOf('player.fullscreen'), await keyOf('player.toggleHud')]).toEqual(['J', 'F']);
+    expect([await keyOf('player.segments'), await keyOf('player.toggleHud')]).toEqual(['J', 'T']);
 
     await rebind('player.playPause', 'KeyJ');
     await page.click('[data-action="conflict-keep"]');
     await page.waitForSelector('[data-field="shortcut-conflicts"]');
     expect(await page.textContent('[data-field="shortcut-conflicts"]')).toContain(
-      'J is used by “Play / pause” and “Fullscreen on / off”',
+      'J is used by “Play / pause” and “Segments mode on / off”',
     );
     expect(await page.$$eval('.setting-key.is-conflict', (keys) => keys.length)).toBe(2);
     await shot('settings-shortcuts.png');
@@ -479,11 +479,14 @@ describe('the settings screen', () => {
       await page.$$eval('[data-setting="shortcuts"] tr[data-shortcut]', (rows) =>
         rows.map((row) => row.getAttribute('data-shortcut')),
       ),
-    ).toEqual(['player.fullscreen', '']);
-    // The other row found is the player's Esc, which leaves fullscreen (it cannot change).
-    expect(await page.textContent('[data-setting="shortcuts"] tr[data-shortcut=""]')).toContain(
-      'leave fullscreen',
-    );
+    ).toEqual(['', '']);
+    // The player's Esc, which leaves fullscreen, and the window's F11; neither can change.
+    expect(
+      await page.$$eval('[data-setting="shortcuts"] tr[data-shortcut=""]', (rows) =>
+        rows.map((row) => row.textContent),
+      ),
+    ).toEqual([expect.stringContaining('leave fullscreen'), expect.stringContaining('F11')]);
+    expect(await page.$('[data-setting="shortcuts"] tr[data-rebindable="true"]')).toBeNull();
     await page.fill('#settings-search', '');
     await page.click('[data-category="shortcuts"]');
     await rebind('library.search', 'KeyK');

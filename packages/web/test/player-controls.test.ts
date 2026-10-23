@@ -30,8 +30,9 @@ describe('player keys', () => {
     expect(playerKey(key('KeyH'))).toEqual({ type: 'toggleHud' });
     expect(playerKey(key('KeyN'))).toEqual({ type: 'marker', direction: 1 });
     expect(playerKey(key('KeyN', { shiftKey: true }))).toEqual({ type: 'marker', direction: -1 });
-    expect(playerKey(key('KeyF'))).toEqual({ type: 'fullscreen' });
-    expect(playerKey(key('KeyF', { shiftKey: true }))).toBeNull();
+    // Fullscreen is the window's (F11, which the page never sees), not the player's.
+    expect(playerKey(key('KeyF'))).toBeNull();
+    expect(playerKey(key('F11'))).toBeNull();
     expect(playerKey(key('Escape'))).toEqual({ type: 'back' });
     expect(playerKey(key('Escape', { shiftKey: true }))).toEqual({ type: 'back' });
   });

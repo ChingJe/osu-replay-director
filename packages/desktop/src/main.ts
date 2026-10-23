@@ -244,35 +244,17 @@ function createWindow(): BrowserWindow {
   });
   window.once('ready-to-show', () => window.show());
 
-  // The page's own fullscreen (the player's F key and button) also makes the window full
-  // screen. F11 then leaves both: leaving only the window's would leave the page believing it
-  // is still full screen.
-  let pageFullScreen = false;
-  window.on('enter-html-full-screen', () => {
-    pageFullScreen = true;
-  });
-  window.on('leave-html-full-screen', () => {
-    pageFullScreen = false;
-  });
-  const toggleFullScreen = (): void => {
-    if (!pageFullScreen) {
-      window.setFullScreen(!window.isFullScreen());
-      return;
-    }
-    window.once('leave-html-full-screen', () => {
-      if (!window.isDestroyed()) window.setFullScreen(false);
-    });
-    void window.webContents
-      .executeJavaScript('document.fullscreenElement && document.exitFullscreen()', true)
-      .catch((error: unknown) => console.warn('Could not leave fullscreen:', error));
-  };
+  // The page follows the window's full screen (the player's fullscreen button shows it, and its
+  // Esc leaves it), whether F11 or the page itself changed it.
+  window.on('enter-full-screen', () => sendEvent('window.fullScreenChanged', { on: true }));
+  window.on('leave-full-screen', () => sendEvent('window.fullScreenChanged', { on: false }));
 
   // The keys the default menu gave (see app-menu.ts).
   window.webContents.on('before-input-event', (event, input) => {
     const action = windowKeyAction(input, process.platform, !packaged);
     if (!action) return;
     event.preventDefault();
-    if (action === 'toggleFullScreen') toggleFullScreen();
+    if (action === 'toggleFullScreen') window.setFullScreen(!window.isFullScreen());
     else if (action === 'toggleDevTools') window.webContents.toggleDevTools();
     else window.webContents.reload();
   });
@@ -425,6 +407,8 @@ app
         return result.canceled ? null : (result.filePaths[0] ?? null);
       },
       showInFolder: (file) => shell.showItemInFolder(file),
+      isFullScreen: () => mainWindow?.isFullScreen() ?? false,
+      setFullScreen: (on) => mainWindow?.setFullScreen(on),
       // A changed library also starts computing the new items' pp.
       emit: started.emit,
     });
@@ -451,14 +435,12 @@ app
             });
     }
 
-    // The app needs no browser permissions (camera, notifications, ...) but fullscreen, which
-    // the player asks for (its F key and button).
-    session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) =>
-      callback(permission === 'fullscreen'),
+    // The app needs no browser permissions (camera, notifications, fullscreen, ...): full screen
+    // is the window's, which the page asks for through `window.setFullScreen`.
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
+      callback(false),
     );
-    session.defaultSession.setPermissionCheckHandler(
-      (_contents, permission) => permission === 'fullscreen',
-    );
+    session.defaultSession.setPermissionCheckHandler(() => false);
 
     ipcMain.handle(INVOKE_CHANNEL, (event, channel: unknown, request: unknown) => {
       // The render window's channels are not the main window's to call.

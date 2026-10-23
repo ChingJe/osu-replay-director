@@ -24,6 +24,7 @@ import type { AutoSettings } from '../prefs.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { describeError } from '../shell/messages.ts';
 import { modsWithSpeed, playerLabel } from '../shell/replay-model.ts';
+import { windowFullScreen } from '../shell/window-full-screen.ts';
 import { icon } from '../ui/icons.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
 import { AutoGenerator } from './auto-generator.ts';
@@ -103,11 +104,6 @@ export interface MountedPlayback {
   hold(): () => void;
 }
 
-/** A mounted playback as `mountOnce` gives it; `keepFullscreen` when another takes its place. */
-interface MountedOnce extends Omit<MountedPlayback, 'dispose'> {
-  dispose(keepFullscreen?: boolean): void;
-}
-
 /**
  * A loaded playback, without its session and renderer: the controller owns those (it replaces
  * them), and they are read from its `current`.
@@ -156,7 +152,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   });
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
-    mounted.dispose(true);
+    mounted.dispose();
     latest = { ...latest, target: { ...latest.target, skinId } };
     mounted = mountOnce(root, tracked(), resume, reload);
   };
@@ -176,11 +172,12 @@ function mountOnce(
   options: PlaybackOptions,
   resume: Resume | null,
   reload: (skinId: string, resume: Resume) => void,
-): MountedOnce {
+): MountedPlayback {
   const { output, master } = options;
   const audio = output.context;
   const lifetime = new AbortController();
   const listen = { signal: lifetime.signal };
+  const fullScreen = windowFullScreen();
   let disposed = false;
   let loaded: Loaded | null = null;
   // Created at once: its clock estimate improves with every read, so it has
@@ -203,7 +200,6 @@ function mountOnce(
     output,
     toast: (message, kind) => showToast(message, kind),
     exit: () => exit(),
-    toggleFullscreen: () => toggleFullscreen(),
   });
   const wake = (): void => controller.wake();
   if (resume) {
@@ -302,20 +298,6 @@ function mountOnce(
     options.onExit();
   }
 
-  /**
-   * Fullscreen is the whole page (the bars included), so that the tooltips, menus and toasts,
-   * which live at the end of the page, still show.
-   */
-  function toggleFullscreen(): void {
-    const request = document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen();
-    request.catch((error: unknown) => {
-      console.warn('Fullscreen could not be changed:', error);
-      showToast('Fullscreen is not available here.', 'warning');
-    });
-  }
-
   /** What the video plays: this replay, or Auto as the user has set it up. */
   async function exportSource(): Promise<ExportSource> {
     const { target, replay } = options;
@@ -376,9 +358,9 @@ function mountOnce(
       const action = playerKey(event);
       if (action === null) return;
       event.preventDefault();
-      // In fullscreen, Esc only leaves fullscreen (as it does everywhere).
-      if (action.type === 'back' && document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => {});
+      // In the window's fullscreen (F11 or the button), Esc leaves it before the player.
+      if (action.type === 'back' && fullScreen.isOn) {
+        fullScreen.set(false);
         return;
       }
       controller.run(action);
@@ -407,11 +389,7 @@ function mountOnce(
     listen,
   );
   window.addEventListener('focus', () => controller.cameBack(), listen);
-  document.addEventListener(
-    'fullscreenchange',
-    () => loaded?.panel.setFullscreen(document.fullscreenElement !== null),
-    listen,
-  );
+  const stopFullScreen = fullScreen.subscribe((on) => loaded?.panel.setFullscreen(on));
   // A file dropped here is not an import; without this the page would open it.
   for (const type of ['dragover', 'drop'] as const) {
     window.addEventListener(type, (event) => event.preventDefault(), listen);
@@ -468,7 +446,7 @@ function mountOnce(
           options.onVolumeChange(next);
         },
         toggleHud: () => controller.toggleHud(),
-        toggleFullscreen: () => toggleFullscreen(),
+        toggleFullscreen: () => fullScreen.toggle(),
         seekTo: (time) => controller.seekTo(time),
         jumpToMarker: (direction) => controller.jumpToMarker(direction),
       },
@@ -529,6 +507,7 @@ function mountOnce(
         applyVolumes();
       },
       ensureAudio: () => output.ensureRunning(),
+      isFullScreen: () => fullScreen.isOn,
       toast: (message, kind) => showToast(message, kind),
     });
   }
@@ -613,7 +592,7 @@ function mountOnce(
         ),
       );
       bottom.replaceChildren(result.panel.element);
-      result.panel.setFullscreen(document.fullscreenElement !== null);
+      result.panel.setFullscreen(fullScreen.isOn);
       if (result.auto) {
         skinMenu.element.before(...result.auto.options.controls);
         screen.append(result.auto.options.host);
@@ -643,7 +622,7 @@ function mountOnce(
   );
   controller.start();
 
-  function dispose(keepFullscreen = false): void {
+  function dispose(): void {
     if (disposed) return;
     disposed = true;
     const live = controller.current;
@@ -653,10 +632,7 @@ function mountOnce(
     resizeObserver.disconnect();
     setToastSlot(null);
     skinMenu.dispose();
-    // The library is not shown in fullscreen.
-    if (!keepFullscreen && document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => {});
-    }
+    stopFullScreen();
     if (loaded && live) release(loaded, live);
     loaded = null;
     music.dispose();

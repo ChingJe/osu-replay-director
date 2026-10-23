@@ -106,7 +106,6 @@ function setUp() {
   const scheduler = new FakeScheduler();
   const toasts: string[] = [];
   let exits = 0;
-  let fullscreens = 0;
   let musicReads = 0;
   const panel = {
     speed: 1,
@@ -161,9 +160,6 @@ function setUp() {
     exit: () => {
       exits++;
     },
-    toggleFullscreen: () => {
-      fullscreens++;
-    },
     scheduler,
   });
   return {
@@ -175,7 +171,6 @@ function setUp() {
     toasts,
     autoSessions,
     exits: () => exits,
-    fullscreens: () => fullscreens,
     musicReads: () => musicReads,
   };
 }
@@ -222,7 +217,7 @@ describe('the playback controller', () => {
   });
 
   it('keeps the speed and the hidden HUD, and applies them to the playback', () => {
-    const { controller, playback, panel, renderer, toasts, exits, fullscreens } = setUp();
+    const { controller, playback, panel, renderer, toasts, exits } = setUp();
     controller.setSpeed(1.5);
     expect(controller.speed).toBe(1.5);
     controller.attach(playback);
@@ -232,8 +227,6 @@ describe('the playback controller', () => {
     expect([controller.hudHidden, renderer.hudShown, panel.hudHidden]).toEqual([true, false, true]);
     controller.run({ type: 'back' });
     expect(exits()).toBe(1);
-    controller.run({ type: 'fullscreen' });
-    expect(fullscreens()).toBe(1);
   });
 
   it('jumps to markers paused, and says when there is none that way', () => {

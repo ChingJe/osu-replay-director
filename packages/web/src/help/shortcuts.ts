@@ -41,7 +41,8 @@ export interface ShortcutRow<A> {
   readonly bindings: readonly ShortcutBinding<A>[];
   /**
    * `<screen>.<action>` for a row whose single key the user can rebind (`ShortcutPrefs`);
-   * absent for rows of several keys and for Esc, which always closes or goes back.
+   * absent for rows of several keys, for Esc, which always closes or goes back, and for F11,
+   * which is the window's.
    */
   readonly id?: string;
   /** What the keys do, e.g. "1 s back / on". */
@@ -67,8 +68,11 @@ export interface KeyPress {
   readonly metaKey: boolean;
 }
 
-/** Shortcuts that work on every screen. */
-export type CommonAction = 'shortcuts' | 'close';
+/**
+ * Shortcuts that work on every screen. `fullScreen` (F11) is the window's: the desktop app's
+ * main process takes the key before the page sees it, so the row is only listed.
+ */
+export type CommonAction = 'shortcuts' | 'close' | 'fullScreen';
 
 /** Shortcuts of the library screen. */
 export type LibraryAction =
@@ -82,14 +86,16 @@ export type PlayerAction =
   | { readonly type: 'speed'; readonly speed: number }
   | { readonly type: 'toggleHud' }
   | { readonly type: 'marker'; readonly direction: 1 | -1 }
-  | { readonly type: 'fullscreen' }
   | { readonly type: 'back' };
 
 const key = (code: string, shift: boolean | null = false): KeyChord => ({ code, shift });
 
 const bind = <A>(chord: KeyChord, action: A): ShortcutBinding<A> => ({ chord, action });
 
-/** F1 opens the shortcut list; Esc closes whatever is open on top (a popover, the manual, a dialog). */
+/**
+ * F1 opens the shortcut list; Esc closes whatever is open on top (a popover, the manual, a
+ * dialog); F11 puts the window in full screen (it belongs to the window, so it cannot change).
+ */
 export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
   screen: 'common',
   title: 'Everywhere',
@@ -104,6 +110,10 @@ export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
       // Esc, with either, leaves it).
       bindings: [bind(key('Escape', null), 'close')],
       text: 'Close a popover, the manual or a dialog',
+    },
+    {
+      bindings: [bind(key('F11'), 'fullScreen')],
+      text: 'Fullscreen on / off (also the player’s fullscreen button)',
     },
   ],
 };
@@ -198,11 +208,6 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
         bind(key('KeyN', true), { type: 'marker', direction: -1 }),
       ],
       text: 'Next / previous timeline marker of the kinds shown',
-    },
-    {
-      id: 'player.fullscreen',
-      bindings: [bind(key('KeyF'), { type: 'fullscreen' })],
-      text: 'Fullscreen on / off',
     },
     {
       bindings: [bind(key('Escape', null), { type: 'back' })],

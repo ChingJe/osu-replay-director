@@ -76,6 +76,9 @@ export interface HandlerContext extends ExportHandlerContext {
   emit: EmitEvent;
   /** The osu! API (`osuApi.*`). */
   osuApi: OsuApiService;
+  /** The app window's full screen (`window.*`); false and nothing while there is no window. */
+  isFullScreen(): boolean;
+  setFullScreen(on: boolean): void;
 }
 
 export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
@@ -226,6 +229,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'library.resetLocation': () => libraryLocation.resetLocation(),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
+    'window.isFullScreen': async () => context.isFullScreen(),
+    'window.setFullScreen': async ({ on }) => {
+      context.setFullScreen(on);
+      return null;
+    },
     // Video export, storage and the render window (ExportChannels).
     ...createExportHandlers(context),
     // ffmpeg.

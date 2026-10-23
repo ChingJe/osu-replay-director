@@ -58,9 +58,9 @@ describe('clashes', () => {
   });
 
   it('are listed while two rows keep the same key', () => {
-    const kept = rebindShortcut({}, 'player.toggleHud', chord('KeyF'), 'keep');
+    const kept = rebindShortcut({}, 'player.toggleHud', chord('Space'), 'keep');
     expect(currentConflicts(kept).map((group) => group.map((entry) => entry.id))).toEqual([
-      ['player.toggleHud', 'player.fullscreen'],
+      ['player.playPause', 'player.toggleHud'],
     ]);
     expect(currentConflicts({})).toEqual([]);
   });
@@ -74,23 +74,23 @@ describe('rebinding', () => {
   });
 
   it('swaps: the row that had the key takes the old one', () => {
-    const swapped = rebindShortcut({}, 'player.toggleHud', chord('KeyF'), 'swap');
+    const swapped = rebindShortcut({}, 'player.toggleHud', chord('Space'), 'swap');
     expect(swapped).toEqual({
-      'player.toggleHud': chord('KeyF'),
-      'player.fullscreen': chord('KeyH'),
+      'player.toggleHud': chord('Space'),
+      'player.playPause': chord('KeyH'),
     });
     setShortcutOverrides(swapped);
-    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyF'))?.action).toEqual({ type: 'toggleHud' });
-    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyH'))?.action).toEqual({ type: 'fullscreen' });
+    expect(matchShortcut(PLAYER_SHORTCUTS, press('Space'))?.action).toEqual({ type: 'toggleHud' });
+    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyH'))?.action).toEqual({ type: 'playPause' });
     // Swapping back restores both defaults.
     expect(rebindShortcut(swapped, 'player.toggleHud', chord('KeyH'), 'swap')).toEqual({});
   });
 
   it('keeps both: the first row of the list reacts', () => {
-    const kept = rebindShortcut({}, 'player.fullscreen', chord('KeyH'), 'keep');
-    expect(kept).toEqual({ 'player.fullscreen': chord('KeyH') });
+    const kept = rebindShortcut({}, 'player.toggleHud', chord('Space'), 'keep');
+    expect(kept).toEqual({ 'player.toggleHud': chord('Space') });
     setShortcutOverrides(kept);
-    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyH'))?.action).toEqual({ type: 'toggleHud' });
+    expect(matchShortcut(PLAYER_SHORTCUTS, press('Space'))?.action).toEqual({ type: 'playPause' });
   });
 
   it('leaves rows that cannot be rebound as they are when swapping', () => {

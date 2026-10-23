@@ -124,6 +124,8 @@ function setup(results: ImportResult[] = []) {
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
     pickFolder: vi.fn(async () => '/picked'),
+    isFullScreen: vi.fn(() => true),
+    setFullScreen: vi.fn(),
     ffmpeg: {
       status: vi.fn(async () => FFMPEG_INFO),
       configure: vi.fn(async () => ({ ...FFMPEG_INFO, userChosen: true })),
@@ -199,6 +201,15 @@ describe('other channels', () => {
     expect(context.showOpenDialog).toHaveBeenCalledWith(IMPORT_DIALOG_OPTIONS);
     expect(IMPORT_DIALOG_OPTIONS.filters[0]?.extensions).toEqual(['osz', 'osk', 'osr']);
     expect(events).toEqual([]);
+  });
+});
+
+describe('window channels', () => {
+  it('read and set the full screen of the window', async () => {
+    const { handlers, context } = setup([]);
+    expect(await handlers['window.isFullScreen']({})).toBe(true);
+    expect(await handlers['window.setFullScreen']({ on: false })).toBeNull();
+    expect(context.setFullScreen).toHaveBeenCalledWith(false);
   });
 });
 

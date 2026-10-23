@@ -1,0 +1,31 @@
+/**
+ * The app's window over IPC: the `window.*` channels and events of `IpcContract` (see
+ * `api.ts`). Full screen is the window's alone: F11 (handled by the main process before the
+ * page sees it) and the player's fullscreen button change the same state, and the page follows
+ * it through `window.fullScreenChanged`.
+ */
+
+import type { EmptyRequest } from './api.ts';
+
+export interface WindowChannels {
+  /** Whether the app's window is full screen (F11, or the player's fullscreen button). */
+  'window.isFullScreen': { request: EmptyRequest; response: boolean };
+  /**
+   * Puts the app's window in full screen or takes it out, as F11 does. Answers once asked; the
+   * change itself is announced by `window.fullScreenChanged` (it can take a moment, and F11
+   * changes it too).
+   */
+  'window.setFullScreen': { request: { on: boolean }; response: null };
+}
+
+/** The names of {@link WindowChannels}; `IPC_CHANNELS` includes them. */
+export const WINDOW_IPC_CHANNELS = [
+  'window.isFullScreen',
+  'window.setFullScreen',
+] as const satisfies readonly (keyof WindowChannels)[];
+
+/** The `window.*` events; part of `IpcEvents`. */
+export interface WindowEvents {
+  /** The app's window went into full screen (`on`) or out of it, by F11 or `window.setFullScreen`. */
+  'window.fullScreenChanged': { on: boolean };
+}

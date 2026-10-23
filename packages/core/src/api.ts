@@ -1,7 +1,7 @@
 /**
  * The contract between the renderer (`web`) and the Electron main process
- * (`desktop`): the IPC channels, their request and response payloads, and the
- * `window.ord` bridge the preload script exposes.
+ * (`desktop`): the IPC channels and their request and response payloads. The
+ * `window.ord` bridge the preload script exposes is in `api-bridge.ts`.
  *
  * Rules for evolving this file:
  * - New channels may be added; the request or response shape of an existing
@@ -22,6 +22,8 @@ import { EXPORT_IPC_CHANNELS } from './api-export.ts';
 import type { ExportChannels, ExportEvents } from './api-export.ts';
 import { OSU_API_IPC_CHANNELS } from './api-osu.ts';
 import type { OsuApiChannels, OsuApiEvents } from './api-osu.ts';
+import { WINDOW_IPC_CHANNELS } from './api-window.ts';
+import type { WindowChannels, WindowEvents } from './api-window.ts';
 import type {
   DifficultyPerformance,
   DifficultyPerformanceRequest,
@@ -563,9 +565,10 @@ export type EmptyRequest = Record<string, never>;
 
 /**
  * Every channel. The channels of milestone 2 are declared next to their payloads:
- * `ExportChannels` (`api-export.ts`) and `OsuApiChannels` (`api-osu.ts`).
+ * `ExportChannels` (`api-export.ts`), `OsuApiChannels` (`api-osu.ts`) and `WindowChannels`
+ * (`api-window.ts`).
  */
-export interface IpcContract extends ExportChannels, OsuApiChannels {
+export interface IpcContract extends ExportChannels, OsuApiChannels, WindowChannels {
   'app.info': { request: EmptyRequest; response: AppInfo };
   'library.listBeatmapSets': { request: EmptyRequest; response: BeatmapSetInfo[] };
   /** Includes the built-in skins (`builtin: true`). */
@@ -708,6 +711,7 @@ export const IPC_CHANNELS = [
   'pp.play',
   ...EXPORT_IPC_CHANNELS,
   ...OSU_API_IPC_CHANNELS,
+  ...WINDOW_IPC_CHANNELS,
 ] as const satisfies readonly IpcChannel[];
 
 // Fails to compile when a channel is added to IpcContract but not to IPC_CHANNELS.
@@ -727,7 +731,7 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
  * Events the main process sends to the page, with their payloads. Like
  * channels, events may be added but an existing payload must not change.
  */
-export interface IpcEvents extends ExportEvents, OsuApiEvents {
+export interface IpcEvents extends ExportEvents, OsuApiEvents, WindowEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
   'library.changed': { kinds: LibraryKind[] };
   /** Progress of reading a local installation; at most every 100 ms per source. */
@@ -749,6 +753,7 @@ export const IPC_EVENTS = [
   'sources.changed',
   'library.moveProgress',
   'library.ppProgress',
+  'window.fullScreenChanged',
   'export.changed',
   'export.progress',
   'exportWorker.wake',
@@ -762,39 +767,4 @@ void allEventsListed;
 
 export function isIpcEventName(value: unknown): value is IpcEventName {
   return typeof value === 'string' && (IPC_EVENTS as readonly string[]).includes(value);
-}
-
-// ---------------------------------------------------------------------------
-// Bridge
-// ---------------------------------------------------------------------------
-
-/**
- * Structural stand-in for the DOM `File` type, so this module compiles without
- * DOM typings. Any real `File` satisfies it; the preload passes it on to
- * Electron's `webUtils.getPathForFile`, which only accepts real `File` objects.
- */
-export interface DomFile {
-  readonly name: string;
-  readonly size: number;
-  readonly type: string;
-  readonly lastModified: number;
-}
-
-/** The object the preload script exposes to the renderer as `window.ord`. */
-export interface OrdBridge {
-  invoke<C extends IpcChannel>(
-    channel: C,
-    request: IpcRequest<C>,
-  ): Promise<IpcResult<IpcResponse<C>>>;
-  /**
-   * Local path of a `File` dropped into the window (Electron's
-   * `webUtils.getPathForFile`); an empty string for files that do not come
-   * from the file system.
-   */
-  pathForFile(file: DomFile): string;
-  /**
-   * Calls `listener` whenever the main process sends `event`, until the
-   * returned function is called. Throws for an unknown event name.
-   */
-  on<E extends IpcEventName>(event: E, listener: (payload: IpcEvents[E]) => void): () => void;
 }

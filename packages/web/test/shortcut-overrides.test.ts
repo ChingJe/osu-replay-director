@@ -17,6 +17,7 @@ import {
 } from '../src/help/shortcuts.ts';
 import type { KeyChord, KeyPress } from '../src/help/shortcuts.ts';
 import { parseShortcutPrefs } from '../src/shortcut-prefs.ts';
+import { currentConflicts, shortcutEntries } from '../src/help/shortcut-overrides.ts';
 
 const press = (code: string, shiftKey = false): KeyPress => ({
   code,
@@ -30,11 +31,13 @@ const chord = (code: string, shift: boolean | null = false): KeyChord => ({ code
 afterEach(() => setShortcutOverrides({}));
 
 describe('the rebindable rows', () => {
-  it('are exactly the rows with one key, Esc aside, each with a unique <screen>.<action> id', () => {
+  it('are exactly the rows with one key, Esc and F11 aside, each with a unique <screen>.<action> id', () => {
     const ids: string[] = [];
     for (const table of shortcutGroups(null)) {
       for (const row of table.rows) {
-        const single = row.bindings.length === 1 && row.bindings[0]!.chord.code !== 'Escape';
+        // Esc always closes or goes back, and F11 is the window's: neither can change.
+        const code = row.bindings[0]!.chord.code;
+        const single = row.bindings.length === 1 && code !== 'Escape' && code !== 'F11';
         expect(row.id !== undefined, row.text).toBe(single);
         if (row.id === undefined) continue;
         expect(row.id.startsWith(`${table.screen}.`)).toBe(true);
@@ -45,7 +48,6 @@ describe('the rebindable rows', () => {
     expect(ids).toEqual([
       'player.playPause',
       'player.toggleHud',
-      'player.fullscreen',
       'player.segments',
       'player.segmentIn',
       'player.segmentOut',
@@ -92,6 +94,17 @@ describe('applying the overrides', () => {
     expect(matchShortcut(COMMON_SHORTCUTS, press('F1'))).toBeNull();
     setShortcutOverrides({});
     expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyH'))?.action).toEqual({ type: 'toggleHud' });
+  });
+
+  it('ignores a key saved for a shortcut that no longer exists', () => {
+    // The player once had its own fullscreen key (F); a key saved for it changes nothing.
+    const stored = parseShortcutPrefs({ 'player.fullscreen': { code: 'KeyH', shift: false } });
+    setShortcutOverrides(stored);
+    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyH'))?.action).toEqual({ type: 'toggleHud' });
+    expect(matchShortcut(PLAYER_SHORTCUTS, press('KeyF'))).toBeNull();
+    expect(applyShortcutOverrides(PLAYER_SHORTCUTS, stored)).toBe(PLAYER_SHORTCUTS);
+    expect(shortcutEntries(stored)).toEqual(shortcutEntries({}));
+    expect(currentConflicts(stored)).toEqual([]);
   });
 
   it('respects Shift in a rebound key', () => {

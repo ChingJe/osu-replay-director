@@ -226,12 +226,8 @@ export class PlayerPanel {
       [icon('eye-off'), 'Hide UI'],
     );
     this.hideButton.addEventListener('click', () => handlers.toggleHud());
-    this.fullscreenButton = button(
-      'fullscreen',
-      'Fullscreen',
-      { shortcut: 'player.fullscreen' },
-      'maximize',
-      () => handlers.toggleFullscreen(),
+    this.fullscreenButton = button('fullscreen', 'Fullscreen', 'F11', 'maximize', () =>
+      handlers.toggleFullscreen(),
     );
     this.fullscreenButton.setAttribute('aria-pressed', 'false');
 

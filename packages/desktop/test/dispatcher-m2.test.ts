@@ -196,6 +196,8 @@ function setup() {
     showOpenDialog: async () => [],
     warn: () => {},
     pickFolder: async () => null,
+    isFullScreen: () => false,
+    setFullScreen: () => {},
     ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,

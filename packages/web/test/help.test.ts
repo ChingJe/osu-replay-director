@@ -126,12 +126,11 @@ describe('the shortcut tables', () => {
       ['1 – 6'],
       ['H'],
       ['N', 'Shift+N'],
-      ['F'],
       ['Esc'],
     ]);
     expect(labels(SEGMENT_SHORTCUTS)).toEqual([['T'], ['I'], ['O'], ['S'], ['Del'], ['P']]);
     expect(labels(LIBRARY_SHORTCUTS)).toEqual([['/'], ['↑', '↓'], ['←', '→'], ['Enter'], ['Del']]);
-    expect(labels(COMMON_SHORTCUTS)).toEqual([['F1'], ['Esc']]);
+    expect(labels(COMMON_SHORTCUTS)).toEqual([['F1'], ['Esc'], ['F11']]);
   });
 
   it('describe every speed key in the speed row', () => {

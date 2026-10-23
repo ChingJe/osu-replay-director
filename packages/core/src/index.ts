@@ -7,10 +7,12 @@ export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
 export * from './skin/skin-ini.ts';
 export { fileIndexKey, foldName } from './file-names.ts';
 export type * from './api.ts';
+export type * from './api-bridge.ts';
 export type * from './api-operations.ts';
 export type * from './api-performance.ts';
 export type * from './api-export.ts';
 export type * from './api-osu.ts';
+export type * from './api-window.ts';
 export { rawFrameBytes } from './api-export.ts';
 export {
   OSU_API_DOWNLOAD_INTERVAL_MS,

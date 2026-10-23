@@ -75,6 +75,8 @@ export interface SegmentModeConfig {
   readonly initial: SegmentState | null;
   setMuted(muted: boolean): void;
   ensureAudio(): void;
+  /** Whether the window is full screen (the player's Esc then leaves it first). */
+  isFullScreen(): boolean;
   toast(message: string, kind?: ToastKind): void;
 }
 
@@ -547,6 +549,6 @@ export class SegmentMode {
       this.changed();
       return true;
     }
-    return document.fullscreenElement === null;
+    return !this.config.isFullScreen();
   }
 }

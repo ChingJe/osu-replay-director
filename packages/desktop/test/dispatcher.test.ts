@@ -73,6 +73,8 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       ssPp: 1,
       calculatorVersion: 'test',
     }),
+    'window.isFullScreen': async () => false,
+    'window.setFullScreen': async () => null,
     ...unimplemented(),
     ...overrides,
   };
@@ -257,6 +259,15 @@ describe('request validation', () => {
     for (const request of replayLists) {
       expect(isValidRequest('library.listReplays', request)).toBe(false);
     }
+  });
+
+  it('takes only a boolean to set the full screen', () => {
+    expect(isValidRequest('window.isFullScreen', {})).toBe(true);
+    expect(isValidRequest('window.setFullScreen', { on: true })).toBe(true);
+    expect(isValidRequest('window.setFullScreen', { on: false })).toBe(true);
+    const bad: unknown[] = [{}, { on: 1 }, { on: 'true' }, { on: true, window: 2 }, null, []];
+    for (const request of bad) expect(isValidRequest('window.setFullScreen', request)).toBe(false);
+    expect(isValidRequest('window.isFullScreen', { on: true })).toBe(false);
   });
 
   it('rejects objects with symbol keys', () => {

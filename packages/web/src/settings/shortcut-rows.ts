@@ -239,7 +239,10 @@ export function shortcutsControl(ctx: SettingsContext): HTMLElement {
     setOverrides(ctx, {});
     ctx.refreshRow('shortcuts');
   });
-  resetAll.disabled = Object.keys(overrides).length === 0;
+  // Only keys a row shows count: one saved for a shortcut that no longer exists changes nothing.
+  resetAll.disabled = !entries.some(
+    (entry) => entry.defaultChord !== null && !sameChord(entry.chords[0]!, entry.defaultChord),
+  );
   const parts: HTMLElement[] = [];
   if (conflicts.length > 0) {
     parts.push(

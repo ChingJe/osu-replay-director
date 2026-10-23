@@ -307,9 +307,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'fullscreen',
     title: 'Fullscreen',
     body: [
-      'F, or the fullscreen button, fills the screen with the player; press it again to leave. In fullscreen, Esc leaves fullscreen instead of going back to the library.',
+      'F11, or the player’s fullscreen button, puts the window in fullscreen; press either again to leave. It works on every screen, and stays on when you go back to the library. In the player, Esc leaves fullscreen first, instead of going back to the library.',
     ],
-    keywords: ['fullscreen', 'full screen', 'maximize', 'F', 'Esc'],
+    keywords: ['fullscreen', 'full screen', 'maximize', 'F11', 'Esc'],
     screen: 'player',
   },
   // Player topics still to come: the skin menu in the top bar.
