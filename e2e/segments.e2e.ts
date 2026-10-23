@@ -109,6 +109,7 @@ beforeAll(async () => {
   await answerImportDialog(launched.app, [archive]);
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
   await page.click('#play-button');
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });

@@ -90,6 +90,7 @@ describe('Exporting a video', () => {
     // The queue's button shows only once something was queued.
     expect(await page.isVisible('#export-queue-button')).toBe(false);
     await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
     await page.click(`[data-difficulty="${DIFFICULTY}"]`);
     await page.click('#play-button');

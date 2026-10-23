@@ -213,11 +213,13 @@ describe('the information widgets', () => {
     await answerImportDialog(launched.app, [set, replay]);
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click('#import-button');
-    await page.waitForSelector('#beatmap-sets[data-count="1"] [data-replay]');
+    await page.click('[data-item="import-files"]');
+    await page.waitForSelector('#beatmap-sets[data-count="1"]');
+    await page.waitForSelector('#detail [data-replay]');
   });
 
   it('shows the pp, the leaderboard and the progress of the play', async () => {
-    await page.click('[data-replay] [data-action="play-replay"]');
+    await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     const playing = await waitForPlayback(
       page,
