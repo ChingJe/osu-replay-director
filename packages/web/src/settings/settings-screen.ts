@@ -50,6 +50,7 @@ import { CATEGORY_INFO, SETTINGS_CATEGORIES, SETTING_ROWS, rowMatches } from './
 import type { SettingRow, SettingsCategory } from './setting-rows.ts';
 import { shortcutSearchText, shortcutsControl } from './shortcut-rows.ts';
 import {
+  cacheFolderControl,
   dataFolderControl,
   locationControl,
   privacyControl,
@@ -96,6 +97,7 @@ const BUILDERS: Readonly<
 > = {
   version: { build: versionControl },
   'data-folder': { build: dataFolderControl },
+  'cache-folder': { build: cacheFolderControl },
   stable: { build: (ctx) => sourceControl(ctx, 'stable') },
   lazer: { build: (ctx) => sourceControl(ctx, 'lazer') },
   'read-only': {

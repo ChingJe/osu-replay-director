@@ -89,6 +89,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     keywords: 'data folder path open files',
     help: 'settings-general',
   },
+  {
+    id: 'cache-folder',
+    category: 'general',
+    label: 'Cache folder',
+    description:
+      'Where the app keeps what it can make again: the osu! API cache and temporary export files.',
+    keywords: 'cache folder open temporary api',
+    help: 'settings-general',
+  },
   // ---- osu! folders
   {
     id: 'stable',

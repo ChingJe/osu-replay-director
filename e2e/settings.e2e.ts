@@ -4,7 +4,7 @@
 // keys are rebound (with swap, keep both and reset) and the keys follow; the osu! API wizard
 // against made-up answers (it works, the secret is refused, osu! cannot be reached); ffmpeg
 // found and not found; no sideways scrolling at 1280×720 and 1920×1080.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ElectronApplication, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -128,11 +128,31 @@ beforeAll(async () => {
   page = launched.page;
   await page.setViewportSize({ width: 1280, height: 720 });
   await fakeAnswers(launched.app);
+  await recordOpenedFolders(launched.app);
 });
 
 afterAll(async () => {
   await launched?.close();
 });
+
+/** Records the folders the app opens in the file manager instead of opening them. */
+async function recordOpenedFolders(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ shell }) => {
+    const opened: string[] = [];
+    (globalThis as unknown as { openedFolders: string[] }).openedFolders = opened;
+    shell.openPath = async (folder: string) => {
+      opened.push(folder);
+      return '';
+    };
+  });
+}
+
+/** The folders opened since `recordOpenedFolders`. */
+function openedFolders(): Promise<string[]> {
+  return launched.app.evaluate(
+    () => (globalThis as unknown as { openedFolders: string[] }).openedFolders,
+  );
+}
 
 /** The prefs as stored. */
 function stored(): Promise<Record<string, unknown>> {
@@ -204,7 +224,7 @@ describe('the settings screen', () => {
     await page.fill('#library-search', '');
   });
 
-  it('shows the version and the library folder', async () => {
+  it('shows the version, and the library and cache folders, which it opens', async () => {
     await openSettings('general');
     await page.waitForFunction(() => !document.querySelector('[data-setting="version"] .spinner'));
     expect(await page.textContent('.settings [data-field="version"]')).toMatch(
@@ -216,9 +236,19 @@ describe('the settings screen', () => {
         dir,
       launched.dataDir,
     );
-    expect(
-      await page.$('[data-setting="data-folder"] [data-action="open-library-folder"]'),
-    ).not.toBeNull();
+    await page.click('[data-setting="data-folder"] [data-action="open-library-folder"]');
+    // The cache folder is made when first needed: until then there is nothing to open.
+    const cacheDir = path.join(launched.tempDir, 'cache');
+    await rm(cacheDir, { recursive: true, force: true });
+    await page.click('[data-setting="cache-folder"] [data-action="open-cache-folder"]');
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.toast')].some((toast) =>
+        toast.textContent?.includes('The cache folder does not exist'),
+      ),
+    );
+    await mkdir(cacheDir, { recursive: true });
+    await page.click('[data-setting="cache-folder"] [data-action="open-cache-folder"]');
+    await expect.poll(openedFolders).toEqual([launched.dataDir, cacheDir]);
     await shot('settings-general.png');
   });
 
@@ -503,6 +533,12 @@ describe('the settings screen', () => {
       ),
     ).toEqual(['Not found', 'Not found']);
     expect(await page.$$eval('.settings [data-action="browse"]', (b) => b.length)).toBe(2);
+    // With no folder found, there is no folder to open.
+    expect(
+      await page.$$eval('.settings [data-folder] [data-action="open-folder"]', (buttons) =>
+        buttons.map((button) => (button as HTMLButtonElement).disabled),
+      ),
+    ).toEqual([true, true]);
     await shot('settings-folders.png');
 
     await openSettings('library');

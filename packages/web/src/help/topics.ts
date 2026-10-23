@@ -86,7 +86,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'osu-folders',
     title: 'osu! folders',
     body: [
-      'The app looks for osu! stable and osu! lazer in their usual places. If osu! is somewhere else, for example on another drive, choose its folder with Browse… in the settings (the gear), category osu! folders. Rescan reads it again; “Don’t read” leaves it out of the library.',
+      'The app looks for osu! stable and osu! lazer in their usual places. If osu! is somewhere else, for example on another drive, choose its folder with Browse… in the settings (the gear), category osu! folders. Rescan reads it again; Open shows it in the file manager; “Don’t read” leaves it out of the library.',
       'The app only reads these folders and never modifies their files.',
     ],
     keywords: ['settings', 'gear', 'folder', 'path', 'songs', 'not found', 'browse', 'rescan'],

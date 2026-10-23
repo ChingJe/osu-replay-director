@@ -28,9 +28,9 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-general',
     'General',
     [
-      'Shows the version of the app, the system it runs on, and the library folder, where the app keeps the files you import. “Open folder” shows it in the file manager.',
+      'Shows the version of the app, the system it runs on, the library folder, where the app keeps the files you import, and the cache folder, where it keeps what it can make again (the osu! API cache and temporary export files). “Open folder” shows either in the file manager.',
     ],
-    ['version', 'platform', 'about', 'data folder'],
+    ['version', 'platform', 'about', 'data folder', 'cache folder'],
   ),
   topic(
     'settings-disk-usage',

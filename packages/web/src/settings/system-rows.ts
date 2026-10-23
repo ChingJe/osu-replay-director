@@ -1,17 +1,24 @@
 /**
- * The rows of the General, osu! folders, Library and Privacy categories: the version and the
- * library folder; each osu! installation's state with Browse…, Rescan and the choice to detect
- * it or not read it; the library's location (moved through the move dialog) and its disk
- * usage; what the app does with the user's data.
+ * The rows of the General, osu! folders, Library and Privacy categories: the version, the
+ * library and cache folders; each osu! installation's state with Browse…, Rescan, Open and the
+ * choice to detect it or not read it; the library's location (moved through the move dialog)
+ * and its disk usage; what the app does with the user's data.
  */
 
-import type { IpcRequest, LocalSource, LocalSourceStatus, StorageUsage } from '@ord/core';
+import type {
+  IpcRequest,
+  LocalSource,
+  LocalSourceStatus,
+  OpenableFolder,
+  StorageUsage,
+} from '@ord/core';
 import { el } from '../dom.ts';
-import { call } from '../library/ipc.ts';
+import { IpcCallError, call } from '../library/ipc.ts';
 import { openMoveDialog } from '../shell/library-dialogs.ts';
 import { MOVE_PROBLEM_TEXTS, formatBytes } from '../shell/messages.ts';
 import { statusText } from '../shell/source-model.ts';
 import { icon } from '../ui/icons.ts';
+import { showToast } from '../ui/toast.ts';
 import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 
@@ -30,6 +37,34 @@ export function dataFolderControl(ctx: SettingsContext): HTMLElement {
     actionButton([icon('folder-open'), 'Open folder'], 'open-library-folder', () => {
       call('shell.openLibraryFolder', {}).catch((error: unknown) => ctx.report(error));
     }),
+  ]);
+}
+
+const FOLDER_NAMES: Readonly<Record<OpenableFolder, string>> = {
+  cache: 'The cache folder',
+  stable: 'The osu! stable folder',
+  lazer: 'The osu! lazer folder',
+};
+
+/** Opens a folder the main process knows by name; one that is not there yet is only noted. */
+function openKnownFolder(ctx: SettingsContext, folder: OpenableFolder): void {
+  call('shell.openFolder', { folder }).catch((error: unknown) => {
+    if (error instanceof IpcCallError && error.code === 'NOT_FOUND') {
+      showToast(
+        `${FOLDER_NAMES[folder]} does not exist (yet), so there is nothing to open.`,
+        'info',
+      );
+    } else {
+      ctx.report(error);
+    }
+  });
+}
+
+export function cacheFolderControl(ctx: SettingsContext): HTMLElement {
+  return el('div', { class: 'setting-path-row' }, [
+    actionButton([icon('folder-open'), 'Open folder'], 'open-cache-folder', () =>
+      openKnownFolder(ctx, 'cache'),
+    ),
   ]);
 }
 
@@ -89,7 +124,11 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
       .catch((error: unknown) => ctx.report(error));
   });
   rescan.disabled = status.mode === 'off' || status.path === null || status.state === 'scanning';
-  const actions: HTMLElement[] = [browse, rescan];
+  const open = actionButton([icon('folder-open'), 'Open'], 'open-folder', () =>
+    openKnownFolder(ctx, source),
+  );
+  open.disabled = status.path === null;
+  const actions: HTMLElement[] = [browse, rescan, open];
   if (status.mode !== 'auto') {
     actions.push(
       actionButton(
