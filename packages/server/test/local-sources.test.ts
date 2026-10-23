@@ -193,6 +193,27 @@ async function library(sources: LocalSources): Promise<LibraryService> {
 }
 
 describe('LocalSources', () => {
+  it('lists stable’s sets, then reads their backgrounds as the end of the scan', async () => {
+    const sources = makeSources({ helper: null, env: { ORD_STABLE_PATH: stable.root } });
+    await sources.start();
+    await settled(sources);
+    const alpha = sources.listBeatmapSets('stable').find((set) => set.title === 'Alpha');
+    expect(alpha!.difficulties[0]!.background).toBe('bg.jpg');
+    const phases = progressEvents.filter((event) => event.startsWith('stable:'));
+    expect(phases.at(-1)).toBe('stable:backgrounds');
+    expect(phases.indexOf('stable:backgrounds')).toBeGreaterThan(
+      phases.lastIndexOf('stable:replays'),
+    );
+    // The sets were listed when the scan read them, and again with their backgrounds.
+    expect(changes.filter((kinds) => kinds.includes('songs')).length).toBeGreaterThanOrEqual(2);
+    // A check finds nothing new to read.
+    progressEvents.length = 0;
+    await sources.check();
+    await settled(sources);
+    expect(progressEvents).not.toContain('stable:backgrounds');
+    await expectUntouched();
+  });
+
   it('reads both installations, then lists their items read-only', async () => {
     const sources = makeSources();
     await sources.start();

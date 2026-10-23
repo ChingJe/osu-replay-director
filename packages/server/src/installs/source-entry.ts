@@ -395,12 +395,32 @@ export class SourceEntry {
         state: this.items !== null ? 'stale' : 'error',
       };
     }
-    this.finish(running, signal.aborted ? null : outcome);
+    if (signal.aborted || outcome.refine === undefined) {
+      this.finish(running, signal.aborted ? null : outcome);
+      return;
+    }
+    // The index is listed at once; the scan goes on (and shows as running) while it is refined.
+    this.finish(running, outcome, false);
+    try {
+      await outcome.refine({
+        signal,
+        onProgress,
+        changed: () => {
+          if (!signal.aborted) this.#context.emitChange(this.#context.indexChanged());
+        },
+      });
+    } catch (error) {
+      if (!signal.aborted) this.#context.warn(`Reading osu! ${this.source} failed.`, error);
+    }
+    this.finish(running, null);
   }
 
-  /** Takes a scan's outcome (null: it was cancelled) and tells the listeners. */
-  private finish(running: Running, outcome: ScanOutcome | null): void {
-    if (this.#running === running) this.#running = null;
+  /**
+   * Takes a scan's outcome (null: it was cancelled, or it was taken already) and tells the
+   * listeners; the scan has ended unless `ended` is false.
+   */
+  private finish(running: Running, outcome: ScanOutcome | null, ended = true): void {
+    if (ended && this.#running === running) this.#running = null;
     if (outcome === null) {
       this.#context.emitStatus();
       return;

@@ -3,10 +3,12 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { mainBpm, parseBeatmap, processBeatmap } from '@ord/core';
+import { fileIndexKey, mainBpm, parseBeatmap, processBeatmap } from '@ord/core';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { parseOsuDb } from '../src/installs/stable/osu-db.ts';
+import { readBackgrounds } from '../src/installs/stable/stable-backgrounds.ts';
 import { scanStable } from '../src/installs/stable/stable-index.ts';
+import { buildFileIndex } from '../src/library/file-index.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 interface InstallManifest {
@@ -126,6 +128,52 @@ describeWithLocalData(
         replayFiles,
       );
     }, 600_000);
+
+    it('reads the backgrounds of the difficulties osu!.db describes', async () => {
+      const cacheDir = path.join(root, 'cache');
+      // The previous test's cache: the sets are listed at once.
+      const { index, backgrounds } = await scanStable({ root: stable, cacheDir });
+      const tasks = index.backgroundTasks(backgrounds);
+      const started = performance.now();
+      await readBackgrounds({
+        tasks,
+        known: backgrounds,
+        cacheDir,
+        onFound: (names) => index.addBackgrounds(names),
+        warn: (message) => console.warn(message),
+      });
+      const elapsed = performance.now() - started;
+      const sets = index.listBeatmapSets();
+      const withBackground = sets.filter((set) =>
+        set.difficulties.some((difficulty) => difficulty.background !== null),
+      );
+      const difficulties = sets.flatMap((set) => set.difficulties);
+      const named = difficulties.filter((difficulty) => difficulty.background !== null);
+      // Whether the names are of files that exist, on 100 sets spread over the list.
+      const sample = Array.from(
+        { length: 100 },
+        (_, i) => withBackground[Math.floor((i * withBackground.length) / 100)]!,
+      );
+      let present = 0;
+      for (const set of sample) {
+        const folder = path.join(stable, 'Songs', set.id.slice('stable:'.length));
+        const name = set.difficulties.find((difficulty) => difficulty.background)!.background!;
+        const index = await buildFileIndex(folder);
+        if (index[fileIndexKey(name)] !== undefined) present++;
+      }
+      console.info(
+        `stable backgrounds: ${tasks.length} .osu files read in ${elapsed.toFixed(0)} ms; ` +
+          `${withBackground.length} of ${sets.length} sets ` +
+          `(${((100 * withBackground.length) / sets.length).toFixed(1)} %) and ${named.length} of ` +
+          `${difficulties.length} difficulties have a background; the file exists for ` +
+          `${present} of ${sample.length} sampled sets`,
+      );
+      expect(withBackground.length / sets.length).toBeGreaterThan(0.9);
+      expect(present).toBeGreaterThanOrEqual(90);
+      // Read once: the next scan has nothing left to read.
+      const again = await scanStable({ root: stable, cacheDir });
+      expect(again.index.backgroundTasks(again.backgrounds)).toEqual([]);
+    }, 900_000);
 
     it('takes the BPM from osu!.db as core finds it in the .osu files', async () => {
       const db = parseOsuDb(await readFile(path.join(stable, 'osu!.db')));

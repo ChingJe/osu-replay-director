@@ -13,6 +13,8 @@ import type {
   StatusDetails,
 } from '../source-adapter.ts';
 import type { LocalSourceSettings } from '../settings.ts';
+import { throttleProgress } from '../scan-progress.ts';
+import { readBackgrounds } from './stable-backgrounds.ts';
 import { resolveStableFile } from './stable-files.ts';
 import { cachedStableIndex, scanStable } from './stable-index.ts';
 import type { StableIndex } from './stable-index.ts';
@@ -94,6 +96,9 @@ export class StableAdapter implements SourceAdapter {
       songsPath: this.songsPath(),
       cacheDir: this.#context.cacheDir,
     });
+    const tasks = result.index.backgroundTasks(result.backgrounds);
+    const cacheDir = this.#context.cacheDir;
+    const warn = this.#context.warn;
     return {
       problem: result.problem,
       scannedAt: Date.now(),
@@ -102,6 +107,25 @@ export class StableAdapter implements SourceAdapter {
       apply: () => {
         this.#items = stableItems(result.index);
       },
+      ...(tasks.length === 0
+        ? {}
+        : {
+            refine: ({ signal, onProgress, changed }) =>
+              readBackgrounds({
+                tasks,
+                known: result.backgrounds,
+                cacheDir,
+                signal,
+                onProgress: throttleProgress(onProgress),
+                warn,
+                onFound: (found) => {
+                  // Only while this scan's index is the one listed (cancelled otherwise).
+                  if (signal.aborted) return;
+                  result.index.addBackgrounds(found);
+                  changed();
+                },
+              }),
+          }),
     };
   }
 

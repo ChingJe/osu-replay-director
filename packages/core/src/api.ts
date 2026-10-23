@@ -84,8 +84,10 @@ export interface DifficultyInfo {
   previewTime: number;
   /**
    * Background image path inside the set folder, resolved like `audio`. Null
-   * when none or missing, and always null for a stable set (`osu!.db` does not
-   * name it; players read it from the `.osu`).
+   * when none or missing. For a stable set described by `osu!.db` (which does
+   * not name it), the name the `.osu` gives, read in the background after a
+   * scan (null until then, see the `backgrounds` scan phase) and, like
+   * `audio`, not checked against the folder: look it up case-insensitively.
    */
   background: string | null;
   /**
@@ -463,7 +465,11 @@ export type ScanPhase =
   | 'lazerCopy'
   /** The helper reading the copy (units: as the helper reports them). */
   | 'lazerRead'
-  /** Reading the background image's name from a `.osu` of each stable set (units: sets). */
+  /**
+   * Reading the background image's names from the `.osu` files of stable's difficulties that
+   * `osu!.db` describes (units: files; only those not read before). The sets are listed
+   * already and get their backgrounds as they are read.
+   */
   | 'backgrounds';
 
 // ---------------------------------------------------------------------------

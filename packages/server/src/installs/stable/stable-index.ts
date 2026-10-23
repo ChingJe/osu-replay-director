@@ -25,6 +25,8 @@ import type { BeatmapSetMeta } from '../../library/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
 import { scanSkin } from '../../library/skins.ts';
 import type { ProgressListener } from '../scan-progress.ts';
+import { readBackgroundCache } from './stable-backgrounds.ts';
+import type { BackgroundNames, BackgroundTask } from './stable-backgrounds.ts';
 import { throttleProgress } from '../scan-progress.ts';
 import { LATEST_KNOWN_OSU_DB_VERSION, OsuDbFormatError, parseOsuDb } from './osu-db.ts';
 import type { StableCache, StableSet, StableSkin } from './stable-cache.ts';
@@ -93,6 +95,8 @@ export interface StableScanResult {
   index: StableIndex;
   problem: StableProblem | null;
   report: StableScanReport;
+  /** The cached background names (see `stable-backgrounds.ts`), which the index lists. */
+  backgrounds: BackgroundNames;
 }
 
 export interface StableScanOptions {
@@ -336,6 +340,7 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
     warn('The index of osu! stable could not be cached; it is rebuilt on the next scan.', error);
   }
 
+  const backgrounds = await readBackgroundCache(options.cacheDir);
   const index = new StableIndex({
     root,
     songsPath,
@@ -343,9 +348,11 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
     sets: songs.sets,
     skins: skins.skins,
     replays: replays.replays,
+    backgrounds,
   });
   return {
     index,
+    backgrounds,
     problem,
     report: {
       osuDb: osuDb.report,
@@ -379,13 +386,18 @@ export async function cachedStableIndex(
   if (cache === null) return null;
   const listing = await listSongs(songsPath);
   const sets = new Map<string, FoundSet>();
-  const candidates: StableSet[] = [...cache.sets];
+  const candidates: (StableSet & { fromOsuDb: boolean })[] = cache.sets.map((set) => ({
+    ...set,
+    fromOsuDb: true,
+  }));
   for (const [folder, scanned] of cache.songsScan) {
-    if (scanned.set !== null) candidates.push({ folder, meta: scanned.set });
+    if (scanned.set !== null) candidates.push({ folder, meta: scanned.set, fromOsuDb: false });
   }
-  for (const { folder, meta } of candidates) {
+  for (const { folder, meta, fromOsuDb } of candidates) {
     const onDisk = listing?.find(folder) ?? null;
-    if (onDisk !== null && !sets.has(onDisk)) sets.set(onDisk, { folder: onDisk, meta });
+    if (onDisk !== null && !sets.has(onDisk)) {
+      sets.set(onDisk, { folder: onDisk, meta, fromOsuDb });
+    }
   }
   const replays = new Map<string, FoundReplay>();
   for (const [relPath, cached] of cache.replays) {
@@ -400,6 +412,7 @@ export async function cachedStableIndex(
   const index = new StableIndex({
     root,
     songsPath,
+    backgrounds: await readBackgroundCache(options.cacheDir),
     skinsPath: path.join(root, findEntry(rootEntries, 'Skins')?.name ?? 'Skins'),
     sets: [...sets.values()],
     skins: cache.skins,
@@ -417,6 +430,8 @@ export interface StableIndexContents {
   sets: readonly FoundSet[];
   skins: readonly StableSkin[];
   replays: readonly FoundReplay[];
+  /** Background names by `.osu` MD5, for the difficulties whose own is not known. */
+  backgrounds?: ReadonlyMap<string, string | null>;
 }
 
 /** The library id of the stable item `id` (a folder name, or a replay's id). */
@@ -435,14 +450,22 @@ export class StableIndex {
   readonly songsPath: string;
   readonly skinsPath: string;
   private readonly sets = new IdMap<BeatmapSetMeta>();
+  /** The sets described by `osu!.db` (see `FoundSet.fromOsuDb`), by folder. */
+  private readonly osuDbSets = new IdMap<true>();
   private readonly skins = new IdMap<StableSkin>();
   private readonly replays = new Map<string, FoundReplay>();
+  /** Background names by `.osu` MD5 (see `stable-backgrounds.ts`). */
+  private readonly backgrounds: Map<string, string | null>;
 
   constructor(contents: StableIndexContents) {
     this.root = contents.root;
     this.songsPath = contents.songsPath;
     this.skinsPath = contents.skinsPath;
-    for (const set of contents.sets) this.sets.set(set.folder, set.meta);
+    this.backgrounds = new Map(contents.backgrounds ?? []);
+    for (const set of contents.sets) {
+      this.sets.set(set.folder, set.meta);
+      if (set.fromOsuDb) this.osuDbSets.set(set.folder, true);
+    }
     for (const skin of contents.skins) this.skins.set(skin.folder, skin);
     for (const replay of contents.replays) this.replays.set(replay.id, replay);
   }
@@ -458,11 +481,49 @@ export class StableIndex {
     };
   }
 
-  /** Sorted by title, then id. */
+  /**
+   * Sorted by title, then id. The difficulties described by `osu!.db` (which names no
+   * background) get the background read from their `.osu` files, once known.
+   */
   listBeatmapSets(): BeatmapSetInfo[] {
     return [...this.sets]
-      .map(([folder, meta]) => ({ id: stableId(folder), ...meta }))
+      .map(([folder, meta]) => ({
+        id: stableId(folder),
+        ...meta,
+        difficulties: this.osuDbSets.has(folder)
+          ? meta.difficulties.map((difficulty) => ({
+              ...difficulty,
+              background: this.backgrounds.get(difficulty.md5) ?? null,
+            }))
+          : meta.difficulties,
+      }))
       .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  }
+
+  /**
+   * The difficulties described by `osu!.db` whose background is not in `known` (one per MD5),
+   * to read from their `.osu` files.
+   */
+  backgroundTasks(known: ReadonlyMap<string, string | null>): BackgroundTask[] {
+    const tasks = new Map<string, BackgroundTask>();
+    for (const [folder, meta] of this.sets) {
+      if (!this.osuDbSets.has(folder)) continue;
+      for (const difficulty of meta.difficulties) {
+        const { md5 } = difficulty;
+        if (known.has(md5) || tasks.has(md5)) continue;
+        tasks.set(md5, {
+          md5,
+          folder: path.join(this.songsPath, folder),
+          osuFile: difficulty.filename,
+        });
+      }
+    }
+    return [...tasks.values()];
+  }
+
+  /** Takes background names read since the index was made. */
+  addBackgrounds(names: ReadonlyMap<string, string | null>): void {
+    for (const [md5, name] of names) this.backgrounds.set(md5, name);
   }
 
   /** Sorted by name, then id. */

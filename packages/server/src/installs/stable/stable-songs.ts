@@ -207,6 +207,8 @@ export function songsFolderLooksWrong(sets: readonly StableSet[], listing: Songs
 export interface FoundSet {
   folder: string;
   meta: BeatmapSetMeta;
+  /** Described by `osu!.db`, which names no backgrounds (they are read later); else scanned. */
+  fromOsuDb: boolean;
 }
 
 export interface SongsResult {
@@ -283,7 +285,7 @@ export async function indexSongs(options: SongsOptions): Promise<SongsResult> {
   }
   counts.fromOsuDb = fromDb.size;
 
-  const sets: FoundSet[] = [...fromDb].map(([folder, meta]) => ({ folder, meta }));
+  const sets: FoundSet[] = [...fromDb].map(([folder, meta]) => ({ folder, meta, fromOsuDb: true }));
   const scanned = new Map<string, ScannedFolder>();
   const toScan = listing.folders.filter((folder) => !fromDb.has(folder));
   onProgress({ phase: 'songs', done: 0, total: toScan.length });
@@ -302,7 +304,7 @@ export async function indexSongs(options: SongsOptions): Promise<SongsResult> {
         counts.withoutBeatmaps++;
         if (result.nested) counts.nested++;
       } else {
-        sets.push({ folder, meta: result.set });
+        sets.push({ folder, meta: result.set, fromOsuDb: false });
       }
     } catch (error) {
       counts.unreadable++;

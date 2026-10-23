@@ -83,6 +83,20 @@ export interface IndexRead {
 export interface ScanOutcome extends IndexRead {
   problem: LocalSourceProblem | null;
   state: Extract<LocalSourceStatus['state'], 'ready' | 'stale' | 'error'>;
+  /**
+   * Work that completes the index after it is applied and listed (stable's background names):
+   * the entry runs it as the rest of the scan, which it is cancelled with. It calls `changed`
+   * whenever the lists it completes have changed.
+   */
+  refine?(context: RefineContext): Promise<void>;
+}
+
+/** What {@link ScanOutcome.refine} gets from the entry that runs it. */
+export interface RefineContext {
+  signal: AbortSignal;
+  onProgress: ProgressListener;
+  /** The index's lists changed. */
+  changed(): void;
 }
 
 /** One scan of the installation at `root`. */
