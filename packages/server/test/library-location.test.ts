@@ -556,12 +556,16 @@ describe('library.move', () => {
     const [aside] = await asideOf(defaultDir);
     const leftover = path.join(path.dirname(defaultDir), aside!);
     expect((await readLibrarySettings(settingsFile)).movedFrom).toBe(leftover);
+    // Another move would forget it: refused until it is gone.
+    expect(await errorCode(service().move(path.join(root, 'next')))).toBe('OLD_LIBRARY_LEFT');
+    expect(existsSync(path.join(root, 'next'))).toBe(false);
     await service().removeLeftover();
     expect(existsSync(leftover)).toBe(false);
     expect(await readLibrarySettings(settingsFile)).toEqual({ dir: target, movedFrom: null });
     expect(warnings.at(-1)).toMatch(
       /^Removing .*, the old folder of an unfinished library move\.$/,
     );
+    expect((await service().move(path.join(root, 'next'))).path).toBe(path.join(root, 'next'));
   });
 
   it('names the verified copy in the setting before the old folder goes', async () => {

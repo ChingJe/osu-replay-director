@@ -508,6 +508,11 @@ export const API_ERROR_CODES = [
   'LIBRARY_MOVING',
   /** A library move failed in a way that leaves the library unusable until the app restarts. */
   'RESTART_REQUIRED',
+  /**
+   * The old folder of an earlier library move could not all be removed yet; the library is not
+   * moved again until it is gone (the next start tries again, or the user deletes it).
+   */
+  'OLD_LIBRARY_LEFT',
   /** The helper program that computes star ratings and pp is missing or does not work. */
   'HELPER_UNAVAILABLE',
   /** The osu! API is not set up (no client id and secret stored). */

@@ -31,6 +31,8 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   TARGET_NOT_EMPTY: 'The destination folder must be empty.',
   NO_SPACE: 'There is not enough free space at the destination.',
   LIBRARY_MOVING: 'The library is being moved. Try again when the move has finished.',
+  OLD_LIBRARY_LEFT:
+    'The old folder of an earlier library move is still there. Restart the application to remove it, then try again.',
   RESTART_REQUIRED:
     'The library folder could not be switched. Restart the application to use the library.',
   HELPER_UNAVAILABLE:

@@ -404,6 +404,7 @@ export class LibraryLocationService {
     try {
       return await this.#options.library.exclusively(async () => {
         await this.#cleaning;
+        await this.#refuseWithLeftover();
         // The star ratings and pp computed in the background read the library's files, which
         // come and go during a move: that waits until the move has ended.
         const resume = await this.#options.pauseBackground?.();
@@ -422,6 +423,20 @@ export class LibraryLocationService {
     } finally {
       this.#moving = false;
     }
+  }
+
+  /**
+   * Refuses a move while the old folder of an earlier one is still there (its files could not
+   * all be removed): the setting names one such folder at a time, and a new move would forget it.
+   */
+  async #refuseWithLeftover(): Promise<void> {
+    const { movedFrom } = await readLibrarySettings(this.#options.settingsFile);
+    if (movedFrom === null || !(await isFolder(movedFrom))) return;
+    this.#options.warn(`The old folder of an earlier library move is still there: ${movedFrom}`);
+    throw new OrdError(
+      'OLD_LIBRARY_LEFT',
+      `The old folder of an earlier move is still there (${movedFrom}).`,
+    );
   }
 
   /** Copies, checks and switches to `to`, then removes the old files (see the module comment). */
