@@ -426,6 +426,32 @@ describe('the library screen', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
+  it('shows a vertical scrollbar on the set list and the replays table', async () => {
+    // The scrollbar takes room beside the content; a hidden or overlaid one would not.
+    const scrollbar = (selector: string) =>
+      page.$eval(selector, (element) => ({
+        overflows: element.scrollHeight > element.clientHeight,
+        width: (element as HTMLElement).offsetWidth - element.clientWidth,
+      }));
+    for (const theme of THEMES) {
+      for (const style of LIST_STYLES) {
+        await appearance(theme, style);
+        await frames();
+        const list = await scrollbar('#beatmap-sets');
+        expect(list.overflows, `${theme} ${style}`).toBe(true);
+        expect(list.width, `${theme} ${style}`).toBeGreaterThan(0);
+        // The banners' offsets and arc still do not scroll the list sideways.
+        expect(await sidewaysScrolls(), `${theme} ${style}`).toEqual([]);
+      }
+      await page.click('[data-tab="replays"]');
+      await frames();
+      const table = await scrollbar('#replay-table');
+      expect(table.overflows, theme).toBe(true);
+      expect(table.width, theme).toBeGreaterThan(0);
+      await page.click('[data-tab="beatmaps"]');
+    }
+  });
+
   for (const theme of THEMES) {
     for (const style of LIST_STYLES) {
       it(`shows theme ${theme} with ${style}`, async () => {

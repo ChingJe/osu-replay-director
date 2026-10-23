@@ -20,6 +20,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   outline: none;
+  /* A thin scrollbar in every theme and list style (the colours come from ui/base.css). The
+     banners' offsets and arc reach past the right edge; overflow-x keeps them clipped. */
   scrollbar-width: thin;
 }
 
@@ -52,7 +54,6 @@
   --vl-pad-top-ratio: 0.38;
   --vl-pad-bottom-ratio: 0.55;
   --vl-pad-x: 0;
-  scrollbar-width: none;
 }
 
 :root[data-list-style='grid'] .library-list {
