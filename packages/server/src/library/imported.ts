@@ -48,6 +48,22 @@ export async function openImportedItems(
   const songs = new SongLibrary(paths.songs);
   const skins = new SkinLibrary(paths.skins);
   const replays = new ReplayLibrary(paths.replays, limits.maxReplayBytes);
+  await loadAll(songs, skins, replays, warn);
+
+  const importer = new Importer({ paths, limits, songs, skins, replays, warn });
+  return { paths, songs, skins, replays, importer };
+}
+
+/**
+ * Loads (or loads again) every set, skin and replay from their folders. A single unreadable one
+ * is left out and logged instead of failing the whole.
+ */
+async function loadAll(
+  songs: SongLibrary,
+  skins: SkinLibrary,
+  replays: ReplayLibrary,
+  warn: LibraryWarn,
+): Promise<void> {
   const [songProblems, skinProblems, replayProblems] = await Promise.all([
     songs.load(),
     skins.load(),
@@ -72,9 +88,38 @@ export async function openImportedItems(
       problem.error,
     );
   }
+}
 
-  const importer = new Importer({ paths, limits, songs, skins, replays, warn });
-  return { paths, songs, skins, replays, importer };
+/** What the lists of `items` hold, per kind, to tell whether reading them again changed them. */
+function listings(items: ImportedItems): Record<LibraryKind, string> {
+  return {
+    songs: JSON.stringify(items.songs.list()),
+    skins: JSON.stringify(items.skins.list()),
+    replays: JSON.stringify(items.replays.list()),
+  };
+}
+
+/**
+ * Reads the library folder of `items` again, as at the start: folders and replay files put back
+ * from outside (from the system's trash, say) are listed again, with their own `meta.json` when
+ * it is valid, and those removed from outside are no longer listed. Returns the kinds whose
+ * lists changed. Must not run while an import or a delete changes the folder (run it in the
+ * importer's queue).
+ */
+export async function rereadImportedItems(
+  items: ImportedItems,
+  warn: LibraryWarn,
+): Promise<LibraryKind[]> {
+  const before = listings(items);
+  const { paths } = items;
+  await Promise.all([
+    mkdir(paths.songs, { recursive: true }),
+    mkdir(paths.skins, { recursive: true }),
+    mkdir(paths.replays, { recursive: true }),
+  ]);
+  await loadAll(items.songs, items.skins, items.replays, warn);
+  const after = listings(items);
+  return (['songs', 'skins', 'replays'] as const).filter((kind) => before[kind] !== after[kind]);
 }
 
 /**

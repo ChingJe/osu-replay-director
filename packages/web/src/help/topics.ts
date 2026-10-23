@@ -77,6 +77,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     title: 'Rescan',
     body: [
       "Reads osu! stable's osu!.db and lazer's database again to find new beatmaps and replays. This also happens on start-up, so you rarely need it.",
+      'It also reads the library folder again: beatmap sets, skins and replays put back into it (for example from the recycle bin) are listed again, and those removed from it are no longer listed.',
       'The line under the top bar shows the progress while the folders are read.',
     ],
     keywords: ['refresh', 'reload', 'scan', 'osu!.db', 'database'],

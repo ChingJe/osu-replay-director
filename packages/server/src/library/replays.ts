@@ -250,7 +250,7 @@ function byNewest(a: [string, StoredReplay], b: [string, StoredReplay]): number 
  * changes are made one at a time (the importer serialises them).
  */
 export class ReplayLibrary {
-  private readonly replays = new Map<string, StoredReplay>();
+  private replays = new Map<string, StoredReplay>();
   private readonly dir: string;
   private readonly maxBytes: number;
 
@@ -267,7 +267,8 @@ export class ReplayLibrary {
    * Other files in the folder are ignored.
    */
   async load(): Promise<ReplayLoadProblem[]> {
-    this.replays.clear();
+    // Read into a new map, which then replaces the old one: until then, the old one is listed.
+    const replays = new Map<string, StoredReplay>();
     const problems: ReplayLoadProblem[] = [];
     const ids = (await readdir(this.dir, { withFileTypes: true }))
       .filter((entry) => entry.isFile())
@@ -281,7 +282,7 @@ export class ReplayLibrary {
     for (const id of ids) {
       const known = index?.get(id);
       if (known) {
-        this.replays.set(id, known);
+        replays.set(id, known);
         continue;
       }
       changed = true;
@@ -291,11 +292,12 @@ export class ReplayLibrary {
         const hints = oldHints.get(id);
         const stored = describeReplay(parseOsr(bytes), hints?.fileName ?? fileName);
         if (hints?.apiScoreId !== undefined) stored.apiScoreId = hints.apiScoreId;
-        this.replays.set(id, stored);
+        replays.set(id, stored);
       } catch (error) {
         problems.push({ kind: 'skipped', fileName, error });
       }
     }
+    this.replays = replays;
     if (changed) {
       try {
         await this.saveIndex();

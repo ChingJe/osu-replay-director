@@ -5,6 +5,7 @@ import type {
   DeleteResult,
   ImportResult,
   LibraryItemKey,
+  LibraryKind,
   LocalSource,
   LocalSourceStatus,
   ReplayInfo,
@@ -20,7 +21,7 @@ import { mergeBeatmapSets, mergeReplays } from './installs/merge.ts';
 import type { LocalSources, SourceConfiguration } from './installs/sources.ts';
 import { deleteImportedItems } from './library/delete-items.ts';
 import type { TrashItem } from './library/delete-items.ts';
-import { importedItemPath, openImportedItems } from './library/imported.ts';
+import { importedItemPath, openImportedItems, rereadImportedItems } from './library/imported.ts';
 import { BuiltinSkinLibrary } from './library/skins.ts';
 import { withPerformance } from './performance/library-hook.ts';
 import type { PerformanceService } from './performance/service.ts';
@@ -60,6 +61,12 @@ export interface LibraryService {
   configureSource(configuration: SourceConfiguration): Promise<LocalSourceStatus>;
   /** See the `sources.rescan` channel. */
   rescan(sources?: readonly LocalSource[]): Promise<LocalSourceStatus[]>;
+  /**
+   * Reads the library folder's sets, skins and replays again, after the imports and deletes in
+   * progress: items put back or removed from outside the application are listed or dropped.
+   * Returns the kinds whose lists changed; nothing while the folder moves or after `halt`.
+   */
+  rereadImported(): Promise<LibraryKind[]>;
   /** See the `sources.check` channel. */
   checkSources(): Promise<LocalSourceStatus[]>;
   /**
@@ -270,6 +277,14 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       return local.configure(configuration);
     },
     rescan: async (sources) => (local === null ? [] : local.rescan(sources)),
+    rereadImported: async () => {
+      if (halted || exclusive) return [];
+      const kinds = await change(() =>
+        imported.importer.exclusive(() => rereadImportedItems(imported, warn)),
+      );
+      if (kinds.length > 0) options.onChange?.();
+      return kinds;
+    },
     checkSources: async () => (local === null ? [] : local.check()),
     importPaths: async (filePaths) => {
       const results: ImportResult[] = [];

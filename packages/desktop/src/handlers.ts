@@ -180,7 +180,14 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'dialog.openImportFiles': () => context.showOpenDialog(IMPORT_DIALOG_OPTIONS),
     'sources.status': () => library.sources(),
     'sources.configure': (request) => library.configureSource(request),
-    'sources.rescan': ({ sources }) => library.rescan(sources),
+    'sources.rescan': async ({ sources }) => {
+      // Rescanning everything reads the library's own folder again too.
+      if (sources === undefined) {
+        const kinds = await library.rereadImported();
+        if (kinds.length > 0) context.emit('library.changed', { kinds });
+      }
+      return library.rescan(sources);
+    },
     'sources.check': () => library.checkSources(),
     'dialog.pickFolder': ({ title }) => context.pickFolder(title),
     'library.delete': async ({ items }) => {

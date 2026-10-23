@@ -53,7 +53,11 @@ export class SourcesBar {
       'button',
       {
         class: 'btn',
-        attrs: { id: 'rescan-button', type: 'button', 'data-tip': 'Read the osu! folders again' },
+        attrs: {
+          id: 'rescan-button',
+          type: 'button',
+          'data-tip': 'Read the osu! folders and the library folder again',
+        },
       },
       [icon('refresh-cw'), 'Rescan'],
     );

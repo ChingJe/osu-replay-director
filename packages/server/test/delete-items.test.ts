@@ -95,6 +95,48 @@ describe('deleteItems', () => {
     ]);
   });
 
+  it('lists items put back from the trash, and drops items removed from outside, when read again', async () => {
+    const { library, replayIds } = await filled();
+    const setsBefore = await library.listBeatmapSets();
+    const skinsBefore = await library.listSkins();
+    const replaysBefore = await library.listReplays();
+    await library.deleteItems(
+      [
+        { kind: 'songs', id: 'imported:My Set' },
+        { kind: 'skins', id: 'imported:Skin' },
+        { kind: 'replays', id: `imported:${replayIds[1]}` },
+      ],
+      trash,
+    );
+    expect(await library.rereadImported()).toEqual([]);
+
+    // Restored from the trash: moved back into place, each with what it had.
+    for (const [index, item] of trashed.entries()) {
+      await rename(
+        path.join(trashDir, `${index}-${path.basename(item)}`),
+        path.join(dataDir, ...item.split('/')),
+      );
+    }
+    expect(await library.rereadImported()).toEqual(['songs', 'skins', 'replays']);
+    expect(await library.listBeatmapSets()).toEqual(setsBefore);
+    expect(await library.listSkins()).toEqual(skinsBefore);
+    // A replay's name and download mark are kept in the replays' index, which no longer lists it:
+    // the restored one is named after its file.
+    expect(await library.listReplays()).toEqual(
+      replaysBefore.map((replay) =>
+        replay.id === `imported:${replayIds[1]}`
+          ? { ...replay, fileName: `${replayIds[1]}.osr` }
+          : replay,
+      ),
+    );
+
+    // Removed from outside the application: no longer listed.
+    await rename(path.join(dataDir, 'skins', 'Skin'), path.join(root, 'Skin elsewhere'));
+    expect(await library.rereadImported()).toEqual(['skins']);
+    expect((await library.listSkins()).map((skin) => skin.id)).toEqual([]);
+    expect(await library.listBeatmapSets()).toEqual(setsBefore);
+  });
+
   it('refuses the osu! folders’ items and built-in skins, and what is not there', async () => {
     const { library, replayIds } = await filled();
     const results = await library.deleteItems(

@@ -283,7 +283,7 @@ export interface SetLoadProblem {
  * `songs/<setId>/meta.json`. Set ids are case-insensitive (see {@link IdMap}).
  */
 export class SongLibrary {
-  private readonly sets = new IdMap<StoredBeatmapSet>();
+  private sets = new IdMap<StoredBeatmapSet>();
   private readonly songsDir: string;
 
   constructor(songsDir: string) {
@@ -302,14 +302,15 @@ export class SongLibrary {
    * systems), the first in sort order is used and the others are reported.
    */
   async load(): Promise<SetLoadProblem[]> {
-    this.sets.clear();
+    // Read into a new map, which then replaces the old one: until then, the old one is listed.
+    const sets = new IdMap<StoredBeatmapSet>();
     const problems: SetLoadProblem[] = [];
     const entries = await readdir(this.songsDir, { withFileTypes: true });
     entries.sort((a, b) => compareCodeUnits(a.name, b.name));
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       const setId = entry.name;
-      if (this.sets.has(setId)) {
+      if (sets.has(setId)) {
         problems.push({ setId, kind: 'skipped', error: new Error(DUPLICATE_ID_MESSAGE) });
         continue;
       }
@@ -338,7 +339,7 @@ export class SongLibrary {
         continue;
       }
       if (!stored) continue;
-      this.sets.set(setId, stored);
+      sets.set(setId, stored);
       if (!rescanned) continue;
       try {
         await writeMeta(dir, stored.meta);
@@ -346,6 +347,7 @@ export class SongLibrary {
         problems.push({ setId, kind: 'not-saved', error });
       }
     }
+    this.sets = sets;
     return problems;
   }
 

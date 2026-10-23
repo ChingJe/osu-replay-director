@@ -50,7 +50,7 @@ function byNameThenId(a: SkinInfo, b: SkinInfo): number {
  * startup. Skin ids are case-insensitive (see {@link IdMap}).
  */
 export class SkinLibrary {
-  private readonly skins = new IdMap<SkinManifest>();
+  private skins = new IdMap<SkinManifest>();
   private readonly skinsDir: string;
 
   constructor(skinsDir: string) {
@@ -63,25 +63,24 @@ export class SkinLibrary {
    * order) only in case.
    */
   async load(): Promise<SkinLoadProblem[]> {
-    this.skins.clear();
+    // Read into a new map, which then replaces the old one: until then, the old one is listed.
+    const skins = new IdMap<SkinManifest>();
     const problems: SkinLoadProblem[] = [];
     const entries = await readdir(this.skinsDir, { withFileTypes: true });
     entries.sort((a, b) => compareCodeUnits(a.name, b.name));
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
-      if (this.skins.has(entry.name)) {
+      if (skins.has(entry.name)) {
         problems.push({ skinId: entry.name, error: new Error(DUPLICATE_ID_MESSAGE) });
         continue;
       }
       try {
-        this.skins.set(
-          entry.name,
-          await scanSkin(path.join(this.skinsDir, entry.name), entry.name),
-        );
+        skins.set(entry.name, await scanSkin(path.join(this.skinsDir, entry.name), entry.name));
       } catch (error) {
         problems.push({ skinId: entry.name, error });
       }
     }
+    this.skins = skins;
     return problems;
   }
 

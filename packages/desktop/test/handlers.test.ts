@@ -62,6 +62,7 @@ function setup(results: ImportResult[] = []) {
     sources: vi.fn(async () => []),
     configureSource: vi.fn(async () => ({ source: 'lazer' })),
     rescan: vi.fn(async () => []),
+    rereadImported: vi.fn(async () => ['songs']),
     checkSources: vi.fn(async () => []),
     deleteItems: vi.fn(async (items: LibraryItemKey[]): Promise<DeleteResult[]> =>
       items.map(({ kind, id }) =>
@@ -214,9 +215,11 @@ describe('local source channels', () => {
     });
     expect(library.rescan).toHaveBeenNthCalledWith(1, undefined);
     expect(library.rescan).toHaveBeenNthCalledWith(2, ['stable']);
+    // Rescanning everything reads the library's own folder again too, and tells what changed.
+    expect(library.rereadImported).toHaveBeenCalledTimes(1);
     expect(library.checkSources).toHaveBeenCalledTimes(1);
     expect(context.pickFolder).toHaveBeenCalledWith('Pick');
-    expect(events).toEqual([]);
+    expect(events).toEqual([['library.changed', { kinds: ['songs'] }]]);
   });
 });
 
