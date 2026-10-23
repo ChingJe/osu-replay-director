@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type {
   AppliedMod,
@@ -461,6 +461,7 @@ describe('PerformanceService', () => {
       sets: [set('stable:a', [difficulty(1), difficulty(2), difficulty(3)])],
       replays: [replay('stable:r1', 1)],
     };
+    for (const n of [1, 2, 3]) await writeFile(path.join(root, `${n}.osu`), 'osu');
     const h = harness(lists);
     h.helper.errors.set('1.osu', 'INVALID_BEATMAP');
     h.helper.errors.set('2.osu', 'NOT_FOUND');
@@ -603,6 +604,81 @@ describe('PerformanceService', () => {
     expect(
       (await h.service.annotateBeatmapSets(lists.sets)).map((s) => s.difficulties[0]!.starRating),
     ).toEqual([1, 2]);
+  });
+
+  it('does not remember as unreadable a file that went away while it was read', async () => {
+    const lists = {
+      sets: [set('stable:a', [difficulty(1), difficulty(2)])],
+      replays: [] as ReplayInfo[],
+    };
+    // 1.osu is gone (a library move or a delete took it while the helper read it).
+    await writeFile(path.join(root, '2.osu'), 'osu');
+    const h = harness(lists);
+    h.helper.errors.set('1.osu', 'INVALID_BEATMAP');
+    await run(h);
+    h.helper.errors.clear();
+    await run(h);
+    expect(
+      (await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties.map((d) => d.starRating),
+    ).toEqual([1, 2]);
+    // The same for a replay's pp: its beatmap went away while it was computed.
+    lists.replays = [replay('stable:r1', 2)];
+    h.helper.errors.set('2.osu', 'INVALID_BEATMAP');
+    await rm(path.join(root, '2.osu'));
+    h.helper.calls = [];
+    await run(h);
+    expect(h.helper.methods()).toEqual(['pp.info', 'pp.scores']);
+    h.helper.errors.clear();
+    h.helper.calls = [];
+    await run(h);
+    expect(h.helper.methods()).toEqual(['pp.info', 'pp.scores']);
+    expect((await h.service.annotateReplays(lists.replays))[0]!.pp).not.toBeNull();
+  });
+
+  it('computes nothing while paused, ends the request in flight first, and resumes', async () => {
+    const lists = {
+      sets: [set('stable:a', [difficulty(1), difficulty(2), difficulty(3)])],
+      replays: [] as ReplayInfo[],
+    };
+    const h = harness(lists, { batchSize: 1 });
+    const stars = h.helper.ppStars;
+    let release: () => void = () => {};
+    const inFlight = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let entered: () => void = () => {};
+    const started = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    h.helper.ppStars = async (params, options) => {
+      if (h.helper.methods().filter((m) => m === 'pp.stars').length === 0) {
+        entered();
+        await inFlight;
+      }
+      return stars(params, options);
+    };
+    h.service.update();
+    await started;
+    let paused = false;
+    const pausing = h.service.pause().then((resume) => {
+      paused = true;
+      return resume;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    // The request in flight ends before the pause takes effect.
+    expect(paused).toBe(false);
+    release();
+    const resume = await pausing;
+    const sent = h.helper.methods().length;
+    h.service.update();
+    await h.service.idle();
+    expect(h.helper.methods()).toHaveLength(sent);
+    resume();
+    resume();
+    await h.service.idle();
+    expect(
+      (await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties.map((d) => d.starRating),
+    ).toEqual([1, 2, 3]);
   });
 
   describe('pp.difficulty and pp.play', () => {

@@ -195,6 +195,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       listings.clear();
     },
     onProgress: (progress) => emit('library.moveProgress', progress),
+    pauseBackground: () => performance.pause(),
     warn: (message, error) => log.warn(message, error),
   });
 

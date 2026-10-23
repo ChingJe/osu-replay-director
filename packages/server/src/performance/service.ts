@@ -10,6 +10,7 @@
  * Without the helper nothing is computed and the values stay null; the next `update` tries
  * again.
  */
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ordUrl, parseLibraryId, parseOsr, replayUrl } from '@ord/core';
 import type {
@@ -116,6 +117,8 @@ export class PerformanceService {
   #running: Promise<void> | null = null;
   #again = false;
   #closed = false;
+  /** How many {@link pause} calls are not resumed yet; nothing is computed while any is. */
+  #paused = 0;
   #helperProblemLogged = false;
   #lastSave = Number.NEGATIVE_INFINITY;
 
@@ -160,7 +163,25 @@ export class PerformanceService {
   update(): void {
     if (this.#closed) return;
     this.#again = true;
-    this.#running ??= this.#loop();
+    if (this.#paused === 0) this.#running ??= this.#loop();
+  }
+
+  /**
+   * Stops the background computation until the function this resolves to is called (a library
+   * move runs meanwhile, during which the library's files come and go). Resolves once the
+   * request in flight, if any, has ended; the work left is taken up again on resume.
+   */
+  async pause(): Promise<() => void> {
+    this.#paused++;
+    if (this.#running !== null) this.#again = true;
+    await this.idle();
+    let resumed = false;
+    return () => {
+      if (resumed) return;
+      resumed = true;
+      this.#paused--;
+      if (this.#paused === 0 && this.#again && !this.#closed) this.#running ??= this.#loop();
+    };
   }
 
   /** Resolves when no computation runs (for tests and shutdown). */
@@ -205,7 +226,7 @@ export class PerformanceService {
   // ---- The background computation -------------------------------------------------
 
   async #loop(): Promise<void> {
-    while (this.#again && !this.#closed) {
+    while (this.#again && !this.#stopping()) {
       this.#again = false;
       try {
         await this.#pass();
@@ -248,7 +269,7 @@ export class PerformanceService {
     // osu!.db can list difficulties whose files are gone: counted, and logged once per run.
     let missing = 0;
     for (let start = 0; start < pending.length; start += batchSize) {
-      if (this.#closed) break;
+      if (this.#stopping()) break;
       const batch = await Promise.all(
         pending.slice(start, start + batchSize).map(async ([md5, entry]) => ({
           md5,
@@ -283,6 +304,7 @@ export class PerformanceService {
         }
       }
       let added = false;
+      const gone = await this.#vanished(found, answer?.results);
       found.forEach((item, index) => {
         const result = answer?.results[index];
         if (result?.ok) {
@@ -291,7 +313,7 @@ export class PerformanceService {
             maxCombo: result.maxCombo,
           });
           added = true;
-        } else if (result?.error.code === 'INVALID_BEATMAP') {
+        } else if (result?.error.code === 'INVALID_BEATMAP' && !gone.has(index)) {
           // The file will not become readable: remember that, rather than trying every time.
           this.#cache.setStars(item.md5, null);
         } else {
@@ -306,7 +328,7 @@ export class PerformanceService {
     }
     reporter.finish();
     if (missing > 0) this.#log(`${missing} beatmap files were not found; tried again next time`);
-    return !this.#closed;
+    return !this.#stopping();
   }
 
   /** Computes the missing values of the replays whose beatmap has a star rating. */
@@ -329,7 +351,7 @@ export class PerformanceService {
     const items = [...pending];
     const batchSize = this.#options.batchSize ?? DEFAULT_BATCH_SIZE;
     for (let start = 0; start < items.length; start += batchSize) {
-      if (this.#closed) break;
+      if (this.#stopping()) break;
       const batch = await Promise.all(
         items.slice(start, start + batchSize).map(async ([key, { replay, entry }]) => ({
           key,
@@ -365,6 +387,10 @@ export class PerformanceService {
         }
       }
       let added = false;
+      const gone = await this.#vanished(
+        ready.map((item) => ({ file: (item.input as PpScore).path })),
+        answer?.results,
+      );
       ready.forEach((item, index) => {
         const result = answer?.results[index];
         if (result?.ok) {
@@ -375,7 +401,7 @@ export class PerformanceService {
           };
           this.#cache.setScore(item.key, value);
           added = true;
-        } else if (result?.error.code === 'INVALID_BEATMAP') {
+        } else if (result?.error.code === 'INVALID_BEATMAP' && !gone.has(index)) {
           this.#cache.setScore(item.key, null);
         } else {
           this.#log(
@@ -430,6 +456,26 @@ export class PerformanceService {
   }
 
   // ---- Files ------------------------------------------------------------------------
+
+  /**
+   * The indexes of the items the helper found unreadable whose file is gone by now: it was
+   * removed or moved while the helper read it (a delete, or a library move), which says nothing
+   * about the beatmap, so they are tried again rather than remembered as unreadable.
+   */
+  async #vanished(
+    items: readonly { file: string }[],
+    results: readonly { ok: boolean; error?: { code: string } }[] | undefined,
+  ): Promise<Set<number>> {
+    const gone = new Set<number>();
+    await Promise.all(
+      items.map(async (item, index) => {
+        const result = results?.[index];
+        if (result === undefined || result.ok || result.error?.code !== 'INVALID_BEATMAP') return;
+        if (!(await isFile(item.file))) gone.add(index);
+      }),
+    );
+    return gone;
+  }
 
   /**
    * The `.osu` file of a difficulty of the library and its number of hit objects (which sets
@@ -500,6 +546,11 @@ export class PerformanceService {
     return this.#options.maxReplayBytes ?? DEFAULT_MAX_REPLAY_BYTES;
   }
 
+  /** The computation is to stop at the next batch (closing, or paused). */
+  #stopping(): boolean {
+    return this.#closed || this.#paused > 0;
+  }
+
   #log(message: string, error?: unknown): void {
     try {
       this.#options.log?.(message, error);
@@ -526,4 +577,12 @@ function difficultyEntries(sets: readonly BeatmapSetInfo[]): Map<string, Difficu
 /** A replay's id without its source: the start of its file's SHA-256, the same in every source. */
 function contentKey(libraryId: string): string | null {
   return parseLibraryId(libraryId)?.id ?? null;
+}
+
+async function isFile(file: string): Promise<boolean> {
+  try {
+    return (await stat(file)).isFile();
+  } catch {
+    return false;
+  }
 }

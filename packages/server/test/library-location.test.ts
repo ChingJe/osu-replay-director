@@ -321,6 +321,27 @@ describe('library.move', () => {
     },
   );
 
+  it('pauses the background work for the whole move, also when it fails', async () => {
+    for (const failing of [false, true]) {
+      const events: string[] = [];
+      const moving = service({
+        pauseBackground: async () => {
+          events.push('pause');
+          return () => events.push('resume');
+        },
+        beforeStep: (step) => {
+          events.push(step);
+          if (failing && step === 'reopen') throw new Error('reopen failed');
+        },
+      });
+      const target = path.join(root, failing ? 'failing' : 'moved');
+      await moving.move(target).catch(() => {});
+      expect(events[0]).toBe('pause');
+      expect(events.at(-1)).toBe('resume');
+      expect(events.filter((event) => event === 'resume')).toHaveLength(1);
+    }
+  });
+
   it('removes only the copy from an empty folder the user chose, which stays', async () => {
     const chosen = path.join(root, 'chosen');
     await mkdir(chosen);

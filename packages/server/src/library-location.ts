@@ -254,6 +254,8 @@ export interface LibraryLocationOptions {
   /** The library opened the new folder `paths` (a move switched). */
   onSwitch(paths: DataPaths): void;
   onProgress(progress: MoveProgress): void;
+  /** Stops the background work that reads the library's files; resolves to what resumes it. */
+  pauseBackground?(): Promise<() => void>;
   warn: (message: string, error?: unknown) => void;
   /** For tests: the free space of the drive of a folder (default: what the system says). */
   freeSpace?: (folder: string) => Promise<number | null>;
@@ -377,10 +379,17 @@ export class LibraryLocationService {
     try {
       return await this.#options.library.exclusively(async () => {
         await this.#cleaning;
-        const check = await this.checkMove(target);
-        if (check.problem !== null) throw problemError(check.problem);
-        await this.#transfer(this.path, check.target);
-        return this.location();
+        // The star ratings and pp computed in the background read the library's files, which
+        // come and go during a move: that waits until the move has ended.
+        const resume = await this.#options.pauseBackground?.();
+        try {
+          const check = await this.checkMove(target);
+          if (check.problem !== null) throw problemError(check.problem);
+          await this.#transfer(this.path, check.target);
+          return await this.location();
+        } finally {
+          resume?.();
+        }
       });
     } finally {
       this.#moving = false;
