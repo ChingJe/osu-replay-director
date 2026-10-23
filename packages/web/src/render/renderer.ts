@@ -37,7 +37,7 @@ import { Container, Graphics, Sprite, type Texture, WebGLRenderer } from 'pixi.j
 import type { HitObject } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
-import { Cursor } from './cursor.ts';
+import { Cursor, cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
 import { Hud } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
@@ -49,7 +49,7 @@ import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-
 import type { SkinTextures } from './skin-textures.ts';
 import { SliderBodyFactory } from './slider-body.ts';
 import { createObjectPlayState } from './types.ts';
-import type { ObjectPlayState, RenderFrame, RendererConfig } from './types.ts';
+import type { LookOptions, ObjectPlayState, RenderFrame, RendererConfig } from './types.ts';
 import { CircleView } from './views/circle-view.ts';
 import { FollowPointsView } from './views/follow-points-view.ts';
 import type { ObjectView } from './views/object-view.ts';
@@ -82,6 +82,8 @@ export class GameRenderer {
   private readonly hud: Hud;
   private readonly cursor: Cursor;
   private dimAmount: number;
+  /** The circle size the play is drawn with, for the automatic cursor size. */
+  private readonly circleSize: number;
   /** Size of the output frame, and the layout of its contents: fixed for the renderer's lifetime. */
   private readonly frame: FrameSize;
   private readonly layout: Layout;
@@ -230,7 +232,8 @@ export class GameRenderer {
     });
 
     this.hud = new Hud(textures, skin.ini, config.hitWindows, config.hud);
-    this.cursor = new Cursor(textures, skin.ini, config.options.cursorSize ?? 1);
+    this.circleSize = beatmap.difficulty.circleSize;
+    this.cursor = new Cursor(textures, skin.ini, this.cursorSize(config.options));
     this.stage.addChild(this.flashlight.container, this.hud.container, this.cursor.container);
 
     const difficulty = beatmap.difficulty;
@@ -399,13 +402,21 @@ export class GameRenderer {
    * Shows or hides the whole HUD from the next frame on (the "hide UI"
    * toggle); each element keeps its own setting.
    */
-  /** Changes the background dim (0–1) and the cursor size, as given at creation, at once. */
-  setLook(look: { backgroundDim: number; cursorSize: number }): void {
+  /**
+   * Changes the background dim (0–1) and the cursor size (with the automatic cursor size), as
+   * given at creation, at once.
+   */
+  setLook(look: LookOptions): void {
     if (this.destroyed || this.lost) return;
     this.dimAmount = Math.min(1, Math.max(0, look.backgroundDim));
     this.dim.alpha = this.dimAmount;
     this.dim.visible = this.dimAmount > 0;
-    this.cursor.setSize(look.cursorSize);
+    this.cursor.setSize(this.cursorSize(look));
+  }
+
+  /** The size the cursor is drawn at, relative to the skin's. */
+  private cursorSize(look: Partial<LookOptions>): number {
+    return cursorSizeFor(look.cursorSize ?? 1, look.automaticCursorSize ?? false, this.circleSize);
   }
 
   setHudShown(shown: boolean): void {

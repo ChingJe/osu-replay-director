@@ -29,6 +29,7 @@ describe('prefs saved before the settings screen', () => {
     expect(DEFAULT_PREFS.playback).toEqual({
       backgroundDim: 70,
       cursorSize: 1,
+      automaticCursorSize: false,
       audioOffsetMs: 0,
       ignoreBeatmapHitsounds: false,
       ignoreBeatmapColours: false,
@@ -124,12 +125,24 @@ describe('reading stored settings', () => {
     const saved = { backgroundDim: 40, cursorSize: 1.5, audioOffsetMs: 10 };
     expect(parsePlaybackPrefs(saved)).toEqual({
       ...saved,
+      automaticCursorSize: false,
       ignoreBeatmapHitsounds: false,
       ignoreBeatmapColours: false,
     });
     expect(
       parsePlaybackPrefs({ ...saved, ignoreBeatmapHitsounds: true, ignoreBeatmapColours: 'yes' }),
-    ).toEqual({ ...saved, ignoreBeatmapHitsounds: true, ignoreBeatmapColours: false });
+    ).toEqual({
+      ...saved,
+      automaticCursorSize: false,
+      ignoreBeatmapHitsounds: true,
+      ignoreBeatmapColours: false,
+    });
+  });
+
+  it('reads the automatic cursor size, off when it is missing or not a boolean', () => {
+    expect(parsePlaybackPrefs({ automaticCursorSize: true }).automaticCursorSize).toBe(true);
+    expect(parsePlaybackPrefs({ automaticCursorSize: 1 }).automaticCursorSize).toBe(false);
+    expect(parsePlaybackPrefs({}).automaticCursorSize).toBe(false);
   });
 
   it('keeps only well-formed rebound keys', () => {

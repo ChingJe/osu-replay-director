@@ -35,6 +35,7 @@ export function sampleExportJob(): ExportJob {
       skinId: 'builtin:clean',
       backgroundDim: 0.7,
       cursorSize: 1,
+      automaticCursorSize: false,
       hideHit300: true,
       elements: {
         keys: { visible: true },

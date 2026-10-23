@@ -29,6 +29,7 @@ import {
   arcControl,
   audioOffsetControl,
   autoCursorControl,
+  automaticCursorSizeControl,
   backdropControl,
   backgroundDimControl,
   cursorSizeControl,
@@ -117,6 +118,7 @@ const BUILDERS: Readonly<
   'show-hit300': { build: hit300Control },
   'background-dim': { build: backgroundDimControl },
   'cursor-size': { build: cursorSizeControl },
+  'automatic-cursor-size': { build: automaticCursorSizeControl },
   'ignore-beatmap-colours': { build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapColours') },
   'audio-offset': { build: audioOffsetControl },
   'ignore-beatmap-hitsounds': {

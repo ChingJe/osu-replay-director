@@ -178,17 +178,18 @@ function rect(value: unknown, path: string): void {
 }
 
 function look(value: unknown, path: string): void {
-  const fields = object(value, path, [
-    'skinId',
-    'backgroundDim',
-    'cursorSize',
-    'hideHit300',
-    'elements',
-    'scenes',
-  ]);
+  const fields = object(
+    value,
+    path,
+    ['skinId', 'backgroundDim', 'cursorSize', 'hideHit300', 'elements', 'scenes'],
+    ['automaticCursorSize'],
+  );
   libraryId(fields.skinId, `${path}.skinId`);
   number(fields.backgroundDim, `${path}.backgroundDim`, 0, 1);
   number(fields.cursorSize, `${path}.cursorSize`, 0.5, 2);
+  if (Object.hasOwn(fields, 'automaticCursorSize')) {
+    boolean(fields.automaticCursorSize, `${path}.automaticCursorSize`);
+  }
   boolean(fields.hideHit300, `${path}.hideHit300`);
   const elements = fields.elements;
   if (!isPlainObject(elements) || Reflect.ownKeys(elements).length > MAX_ELEMENTS) {

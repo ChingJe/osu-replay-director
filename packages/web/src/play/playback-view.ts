@@ -651,6 +651,7 @@ function mountOnce(
       controller.current?.renderer.setLook({
         backgroundDim: look.backgroundDim / 100,
         cursorSize: look.cursorSize,
+        automaticCursorSize: look.automaticCursorSize,
       });
       volume = nextVolume;
       applyVolumes();

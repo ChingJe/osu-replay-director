@@ -104,6 +104,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['cursor', 'size', 'scale', 'trail'],
   ),
   topic(
+    'settings-automatic-cursor-size',
+    'Automatic cursor size',
+    [
+      'Scales the cursor, its middle and its trail with the beatmap’s circle size, as the same option in osu! does: the cursor keeps its size at CS 4 and gets smaller as the circles do. The circle size counts after Hard Rock, Easy and difficulty changes. Off by default.',
+      'It multiplies the cursor size above. The player shows the change at once, and exports use it too.',
+    ],
+    ['cursor', 'size', 'automatic', 'circle', 'cs', 'scale'],
+  ),
+  topic(
     'settings-ignore-beatmap-colours',
     'Ignore beatmap colours',
     [

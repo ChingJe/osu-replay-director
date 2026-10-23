@@ -80,6 +80,11 @@ export interface ExportLook {
   backgroundDim: number;
   /** Cursor size, 1 being the skin's; 0.5–2. */
   cursorSize: number;
+  /**
+   * osu!'s automatic cursor size: the cursor size is also scaled by the beatmap's circle size
+   * (`automaticCursorScale`). Off when absent (jobs made before the option).
+   */
+  automaticCursorSize?: boolean;
   /** Whether 300 judgements are left out. */
   hideHit300: boolean;
   /**

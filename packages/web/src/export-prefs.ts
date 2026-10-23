@@ -48,6 +48,11 @@ export interface PlaybackPrefs {
   /** Cursor size, 1 being the skin's; 0.5–2, in steps of 0.05. */
   readonly cursorSize: number;
   /**
+   * osu!'s automatic cursor size: the cursor also shrinks and grows with the beatmap's circle
+   * size (CS after the mods). Off by default, as in osu!.
+   */
+  readonly automaticCursorSize: boolean;
+  /**
    * Audio offset of the preview on this computer, ms (-100–100): positive plays the audio later.
    * Exports are always in sync and ignore it.
    */
@@ -68,6 +73,7 @@ export interface PlaybackPrefs {
 export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   backgroundDim: 70,
   cursorSize: 1,
+  automaticCursorSize: false,
   audioOffsetMs: 0,
   ignoreBeatmapHitsounds: false,
   ignoreBeatmapColours: false,
@@ -122,6 +128,7 @@ export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
   return {
     backgroundDim: inRange(source.backgroundDim, 0, 100, fallback.backgroundDim),
     cursorSize: inRange(source.cursorSize, 0.5, 2, fallback.cursorSize),
+    automaticCursorSize: flag(source.automaticCursorSize, fallback.automaticCursorSize),
     audioOffsetMs: inRange(source.audioOffsetMs, -100, 100, fallback.audioOffsetMs),
     ignoreBeatmapHitsounds: flag(source.ignoreBeatmapHitsounds, fallback.ignoreBeatmapHitsounds),
     ignoreBeatmapColours: flag(source.ignoreBeatmapColours, fallback.ignoreBeatmapColours),

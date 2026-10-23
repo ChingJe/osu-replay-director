@@ -43,6 +43,16 @@ export function circleRadius(circleSize: number): number {
   return Math.fround(OBJECT_RADIUS * scale);
 }
 
+/**
+ * Factor of osu!'s automatic cursor size: the cursor shrinks with the circles,
+ * 1 at CS 4, 0.86 at CS 5, 0.3 at CS 9. `1 - 0.7 * (1 + CS - 5) / 5`, as in
+ * lazer's `OsuCursor.GetScaleForCircleSize` (it is given the circle size the
+ * mods leave).
+ */
+export function automaticCursorScale(circleSize: number): number {
+  return 1 - (0.7 * (1 + circleSize - 5)) / 5;
+}
+
 const PREEMPT_AR0 = 1800;
 const PREEMPT_AR5 = 1200;
 const PREEMPT_AR10 = 450;

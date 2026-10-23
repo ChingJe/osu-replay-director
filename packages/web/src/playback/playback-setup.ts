@@ -78,6 +78,7 @@ export async function createPlaybackRenderer(
       hidden: hasMod(rules.mods, 'HD'),
       backgroundDim: look.backgroundDim / 100,
       cursorSize: look.cursorSize,
+      automaticCursorSize: look.automaticCursorSize,
       hideHit300: !settings.showHit300,
     },
   });

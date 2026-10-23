@@ -2,10 +2,25 @@ import { describe, expect, it } from 'vitest';
 import {
   approachFadeIn,
   approachPreempt,
+  automaticCursorScale,
   circleRadius,
   stackOffsetPerLevel,
 } from '../src/beatmap/difficulty.ts';
 import { hitWindows } from '../src/rules/stable/judgement.ts';
+
+describe('automaticCursorScale', () => {
+  // lazer's OsuCursor.GetScaleForCircleSize: 1 - 0.7 (1 + CS - 5) / 5.
+  it.each([
+    [0, 1.56],
+    [4, 1],
+    [5, 0.86],
+    [7, 0.58],
+    [10, 0.16],
+    [4.2, 0.972],
+  ])('CS %d -> %d', (cs, scale) => {
+    expect(automaticCursorScale(cs)).toBeCloseTo(scale, 10);
+  });
+});
 
 describe('circleRadius', () => {
   // 64 x (1 - 0.7 (CS - 5) / 5) / 2, i.e. 54.4 - 4.48 CS, times 1.00041.

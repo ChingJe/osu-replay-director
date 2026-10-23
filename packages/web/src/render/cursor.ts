@@ -14,6 +14,7 @@
  */
 
 import { Container, Sprite, Texture } from 'pixi.js';
+import { automaticCursorScale } from '@ord/core';
 import type { SkinIni } from '@ord/core';
 import type { Layout } from './layout.ts';
 import { osuToScreenX, osuToScreenY } from './layout.ts';
@@ -41,6 +42,14 @@ const ROTATION_PERIOD = 10000;
  */
 function cursorDrawScale(skinScale: number, size: number): number {
   return skinScale * (Number.isFinite(size) && size > 0 ? size : 1);
+}
+
+/**
+ * The cursor size option with osu!'s automatic cursor size applied when it is on: the option
+ * times `automaticCursorScale` of the circle size the mods (and any difficulty overrides) leave.
+ */
+export function cursorSizeFor(size: number, automatic: boolean, circleSize: number): number {
+  return automatic ? size * automaticCursorScale(circleSize) : size;
 }
 
 export class Cursor {

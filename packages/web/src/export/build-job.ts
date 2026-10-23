@@ -30,6 +30,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       skinId: prefs.skinId,
       backgroundDim: prefs.playback.backgroundDim / 100,
       cursorSize: prefs.playback.cursorSize,
+      automaticCursorSize: prefs.playback.automaticCursorSize,
       hideHit300: !prefs.showHit300,
       elements: input.elements,
       scenes: defaults.scenes,

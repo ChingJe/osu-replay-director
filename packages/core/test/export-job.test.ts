@@ -32,6 +32,12 @@ describe('checkExportJob', () => {
     ).toBeNull();
   });
 
+  it('accepts a job made before the automatic cursor size, which then has it off', () => {
+    const job = edited((job) => Reflect.deleteProperty(job.look, 'automaticCursorSize'));
+    expect(checkExportJob(job)).toBeNull();
+    expect((job as ExportJob).look.automaticCursorSize).toBeUndefined();
+  });
+
   it('names the first field that is wrong', () => {
     const cases: [string, unknown][] = [
       ['job must be an object', null],
@@ -57,6 +63,10 @@ describe('checkExportJob', () => {
       [
         'look.cursorSize must be a number from 0.5 to 2',
         edited((job) => (job.look.cursorSize = 3)),
+      ],
+      [
+        'look.automaticCursorSize must be true or false',
+        edited((job) => Object.assign(job.look, { automaticCursorSize: 'yes' })),
       ],
       [
         'look.scenes.accent must be a colour',

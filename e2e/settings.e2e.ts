@@ -314,6 +314,7 @@ describe('the settings screen', () => {
     await page.click('[data-segmented="auto-cursor"] [data-value="dancer"]');
     await slide('background-dim', 40);
     await slide('cursor-size', 1.5);
+    await page.click('[data-setting="automatic-cursor-size"] [data-switch="automaticCursorSize"]');
     await slide('audio-offset', 20);
     await slide('volume-master', 70);
     await page.click(
@@ -328,6 +329,7 @@ describe('the settings screen', () => {
     expect(prefs.playback).toEqual({
       backgroundDim: 40,
       cursorSize: 1.5,
+      automaticCursorSize: true,
       audioOffsetMs: 20,
       ignoreBeatmapHitsounds: true,
       ignoreBeatmapColours: true,

@@ -231,6 +231,12 @@ export interface RenderFrame {
   wallTime?: number;
 }
 
+/** The options a renderer can change after its creation (`GameRenderer.setLook`). */
+export type LookOptions = Pick<
+  RendererOptions,
+  'backgroundDim' | 'cursorSize' | 'automaticCursorSize'
+>;
+
 interface RendererOptions {
   /** Hidden mod: no approach circles, early fade-out, fading slider bodies. */
   hidden: boolean;
@@ -238,6 +244,11 @@ interface RendererOptions {
   backgroundDim: number;
   /** Size of the cursor, its middle and its trail, 1 being the skin's. 1 when absent. */
   cursorSize?: number;
+  /**
+   * osu!'s automatic cursor size: `cursorSize` is also scaled by the beatmap's circle size
+   * (see `cursorSizeFor`). False when absent.
+   */
+  automaticCursorSize?: boolean;
   /**
    * Whether 300 judgements are left out. The other judgements still show.
    * This is a renderer option rather than a skin edit, so any skin's hit300

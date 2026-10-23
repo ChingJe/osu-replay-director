@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { frameDuration, frameIndex } from '../src/render/animation.ts';
+import { cursorSizeFor } from '../src/render/cursor.ts';
 import { glyphSuffix, layoutGlyphs } from '../src/render/font-layout.ts';
 import {
   OUTPUT_FRAME,
@@ -95,6 +96,19 @@ describe('layout', () => {
     expect(tall.scale).toBe(1);
     expect(tall.x).toBe(-600);
     expect(tall.y).toBe(0);
+  });
+});
+
+describe('cursor size', () => {
+  it('is the option alone without the automatic cursor size', () => {
+    expect(cursorSizeFor(1.5, false, 7)).toBe(1.5);
+  });
+
+  it("scales the option by the circle size's factor with it", () => {
+    expect(cursorSizeFor(1, true, 4)).toBeCloseTo(1, 10);
+    expect(cursorSizeFor(1.5, true, 7)).toBeCloseTo(1.5 * 0.58, 10);
+    // HR's CS 5.2 (from 4) gives a smaller cursor than the beatmap's own CS.
+    expect(cursorSizeFor(1, true, 5.2)).toBeLessThan(cursorSizeFor(1, true, 4));
   });
 });
 

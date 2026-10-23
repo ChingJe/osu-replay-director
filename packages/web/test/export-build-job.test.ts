@@ -33,6 +33,7 @@ describe('buildExportJob', () => {
         ...DEFAULT_PREFS.playback,
         backgroundDim: 40,
         cursorSize: 1.25,
+        automaticCursorSize: true,
         audioOffsetMs: 30,
       },
       export: {
@@ -56,6 +57,7 @@ describe('buildExportJob', () => {
       skinId: 'imported:mine',
       backgroundDim: 0.4,
       cursorSize: 1.25,
+      automaticCursorSize: true,
       hideHit300: false,
       elements,
       scenes: { accent: '#ff0000', align: 'left' },

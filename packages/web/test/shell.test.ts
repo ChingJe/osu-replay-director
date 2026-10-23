@@ -353,6 +353,7 @@ describe('remembered choices', () => {
       playback: {
         backgroundDim: 55,
         cursorSize: 1.25,
+        automaticCursorSize: true,
         audioOffsetMs: -12,
         ignoreBeatmapHitsounds: true,
         ignoreBeatmapColours: true,

@@ -218,6 +218,16 @@ export function cursorSizeControl(ctx: SettingsContext): HTMLElement {
   });
 }
 
+export function automaticCursorSizeControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Follow circle size',
+    checked: ctx.prefs().playback.automaticCursorSize,
+    name: 'automaticCursorSize',
+    onChange: (automaticCursorSize) =>
+      ctx.update({ playback: { ...ctx.prefs().playback, automaticCursorSize } }),
+  });
+}
+
 export function audioOffsetControl(ctx: SettingsContext): HTMLElement {
   return slider({
     name: 'audio-offset',
