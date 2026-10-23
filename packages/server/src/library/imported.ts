@@ -4,7 +4,7 @@
  * folder, and another when the folder moves.
  */
 
-import { mkdir } from 'node:fs/promises';
+import { mkdir, stat } from 'node:fs/promises';
 import type { LibraryKind } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { Importer } from '../import/importer.ts';
@@ -103,15 +103,24 @@ function listings(items: ImportedItems): Record<LibraryKind, string> {
  * Reads the library folder of `items` again, as at the start: folders and replay files put back
  * from outside (from the system's trash, say) are listed again, with their own `meta.json` when
  * it is valid, and those removed from outside are no longer listed. Returns the kinds whose
- * lists changed. Must not run while an import or a delete changes the folder (run it in the
+ * lists changed; none when the library folder itself is missing, which is logged and not made
+ * again. Must not run while an import or a delete changes the folder (run it in the
  * importer's queue).
  */
 export async function rereadImportedItems(
   items: ImportedItems,
   warn: LibraryWarn,
 ): Promise<LibraryKind[]> {
-  const before = listings(items);
   const { paths } = items;
+  // A library folder that is gone (a drive removed, say) is not made again, empty: the lists
+  // stay as they are until it is back.
+  const root = await stat(paths.root).catch(() => null);
+  if (root === null || !root.isDirectory()) {
+    warn('The library folder is missing, so it was not read again.');
+    return [];
+  }
+  const before = listings(items);
+  // A folder of one kind removed by hand is made again (empty), inside the library folder.
   await Promise.all([
     mkdir(paths.songs, { recursive: true }),
     mkdir(paths.skins, { recursive: true }),

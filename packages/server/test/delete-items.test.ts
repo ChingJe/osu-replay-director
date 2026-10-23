@@ -95,6 +95,23 @@ describe('deleteItems', () => {
     ]);
   });
 
+  it('keeps the lists, and makes no folder, when the library folder is gone on reading again', async () => {
+    await filled();
+    const { library: watched, logs } = await openTestLibrary(dataDir);
+    const sets = await watched.listBeatmapSets();
+    const replays = await watched.listReplays();
+    expect(sets).toHaveLength(1);
+    // As when the drive it is on is removed.
+    await rename(dataDir, path.join(root, 'unplugged'));
+    expect(await watched.rereadImported()).toEqual([]);
+    expect(existsSync(dataDir)).toBe(false);
+    expect(await watched.listBeatmapSets()).toEqual(sets);
+    expect(await watched.listReplays()).toEqual(replays);
+    expect(logs.map((log) => log.message)).toContain(
+      'The library folder is missing, so it was not read again.',
+    );
+  });
+
   it('lists items put back from the trash, and drops items removed from outside, when read again', async () => {
     const { library, replayIds } = await filled();
     const setsBefore = await library.listBeatmapSets();
