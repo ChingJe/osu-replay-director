@@ -7,6 +7,11 @@
  * Keys are matched by `KeyboardEvent.code`, the physical key, so that they
  * stay where they are on any keyboard layout. Nothing with Ctrl, Alt or Meta
  * is a shortcut here: those combinations stay the system's.
+ *
+ * A row with a single key has an `id` (`<screen>.<action>`) and can be given
+ * another key in the settings. The rebound keys are set once for the page
+ * (`setShortcutOverrides`); `matchShortcut` and `shortcutGroups` apply them,
+ * so the key handling and the list both follow the user's keys.
  */
 
 /** Which screen a shortcut or a help topic belongs to; `common` is everywhere. */
@@ -29,6 +34,11 @@ export interface ShortcutBinding<A> {
 /** One line of the shortcut list: one or more related keys and what they do. */
 export interface ShortcutRow<A> {
   readonly bindings: readonly ShortcutBinding<A>[];
+  /**
+   * `<screen>.<action>` for a row whose single key the user can rebind (`ShortcutPrefs`);
+   * absent for rows of several keys and for Esc, which always closes or goes back.
+   */
+  readonly id?: string;
   /** What the keys do, e.g. "1 s back / on". */
   readonly text: string;
   /** How the keys are written when listing each one would be too long (e.g. "1 – 6"). */
@@ -79,7 +89,11 @@ export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
   screen: 'common',
   title: 'Everywhere',
   rows: [
-    { bindings: [bind(key('F1'), 'shortcuts')], text: 'Keyboard shortcuts (this list)' },
+    {
+      id: 'common.shortcuts',
+      bindings: [bind(key('F1'), 'shortcuts')],
+      text: 'Keyboard shortcuts (this list)',
+    },
     {
       // With or without Shift: Shift+Esc must not fall through to the screen (the player's
       // Esc, with either, leaves it).
@@ -97,7 +111,11 @@ export const LIBRARY_SHORTCUTS: ShortcutTable<LibraryAction> = {
   screen: 'library',
   title: 'Library',
   rows: [
-    { bindings: [bind(key('Slash'), 'search')], text: 'Search (also Ctrl+F)' },
+    {
+      id: 'library.search',
+      bindings: [bind(key('Slash'), 'search')],
+      text: 'Search (also Ctrl+F)',
+    },
     {
       bindings: [bind(key('ArrowUp'), 'previous'), bind(key('ArrowDown'), 'next')],
       text: 'Previous / next difficulty or replay',
@@ -112,6 +130,7 @@ export const LIBRARY_SHORTCUTS: ShortcutTable<LibraryAction> = {
       label: 'Enter',
     },
     {
+      id: 'library.delete',
       bindings: [bind(key('Delete'), 'delete')],
       text: 'Delete the selected imported replay or set',
     },
@@ -130,7 +149,11 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
   screen: 'player',
   title: 'Player',
   rows: [
-    { bindings: [bind(key('Space'), { type: 'playPause' })], text: 'Play / pause' },
+    {
+      id: 'player.playPause',
+      bindings: [bind(key('Space'), { type: 'playPause' })],
+      text: 'Play / pause',
+    },
     {
       bindings: [
         bind(key('ArrowLeft'), { type: 'jump', ms: -SHORT_JUMP_MS }),
@@ -159,7 +182,11 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
       text: `Preview speed: ${PLAYBACK_SPEEDS.map((speed) => `${speed}×`).join(', ')}`,
       label: `1 – ${PLAYBACK_SPEEDS.length}`,
     },
-    { bindings: [bind(key('KeyH'), { type: 'toggleHud' })], text: 'Hide or show the HUD' },
+    {
+      id: 'player.toggleHud',
+      bindings: [bind(key('KeyH'), { type: 'toggleHud' })],
+      text: 'Hide or show the HUD',
+    },
     {
       bindings: [
         bind(key('KeyN'), { type: 'marker', direction: 1 }),
@@ -167,7 +194,11 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
       ],
       text: 'Next / previous timeline marker of the kinds shown',
     },
-    { bindings: [bind(key('KeyF'), { type: 'fullscreen' })], text: 'Fullscreen on / off' },
+    {
+      id: 'player.fullscreen',
+      bindings: [bind(key('KeyF'), { type: 'fullscreen' })],
+      text: 'Fullscreen on / off',
+    },
     {
       bindings: [bind(key('Escape', null), { type: 'back' })],
       text: 'Back to the library (in fullscreen: leave fullscreen; not in the segments mode)',
@@ -175,16 +206,66 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
   ],
 };
 
+/** Rebound keys by row id (the prefs' `ShortcutPrefs`). */
+export type ShortcutOverrides = Readonly<Record<string, KeyChord>>;
+
+/** The keys the user rebound, applied by `matchShortcut` and `shortcutGroups`. */
+let overrides: ShortcutOverrides = {};
+/** The tables with `overrides` applied, made once per table until the overrides change. */
+let applied = new WeakMap<ShortcutTable<unknown>, ShortcutTable<unknown>>();
+
+/** Sets the rebound keys for the whole page (from the prefs, at start and on every change). */
+export function setShortcutOverrides(next: ShortcutOverrides): void {
+  overrides = next;
+  applied = new WeakMap();
+}
+
 /**
- * The binding of `press` in `table`, null when the key is none of the table's.
- * A press with Ctrl, Alt or Meta never matches.
+ * `table` with the rebound keys of `keys` in place of the defaults: a row with an `id` that
+ * `keys` lists gets that key (with the row's action); every other row is kept as it is.
+ */
+export function applyShortcutOverrides<A>(
+  table: ShortcutTable<A>,
+  keys: ShortcutOverrides,
+): ShortcutTable<A> {
+  if (!table.rows.some((row) => row.id !== undefined && keys[row.id] !== undefined)) return table;
+  return {
+    ...table,
+    rows: table.rows.map((row) => {
+      const chord = row.id === undefined ? undefined : keys[row.id];
+      const binding = row.bindings[0];
+      if (chord === undefined || binding === undefined) return row;
+      return { ...row, bindings: [{ chord, action: binding.action }] };
+    }),
+  };
+}
+
+/** The rebound keys in force (the object last given to `setShortcutOverrides`). */
+export function currentShortcutOverrides(): ShortcutOverrides {
+  return overrides;
+}
+
+/** `table` with the page's rebound keys applied. */
+export function activeShortcuts<A>(table: ShortcutTable<A>): ShortcutTable<A> {
+  let result = applied.get(table);
+  if (result === undefined) {
+    result = applyShortcutOverrides(table, overrides);
+    applied.set(table, result);
+  }
+  return result as ShortcutTable<A>;
+}
+
+/**
+ * The binding of `press` in `table` with the user's rebound keys applied, null when the key is
+ * none of the table's. A press with Ctrl, Alt or Meta never matches. When two rows have the same
+ * key (the user kept both), the first row reacts.
  */
 export function matchShortcut<A>(
   table: ShortcutTable<A>,
   press: KeyPress,
 ): ShortcutBinding<A> | null {
   if (press.ctrlKey || press.altKey || press.metaKey) return null;
-  for (const row of table.rows) {
+  for (const row of activeShortcuts(table).rows) {
     for (const binding of row.bindings) {
       const { code, shift } = binding.chord;
       if (code === press.code && (shift === null || shift === press.shiftKey)) return binding;
@@ -235,16 +316,36 @@ export const SEGMENT_SHORTCUTS: ShortcutTable<SegmentAction> = {
   screen: 'player',
   title: 'Segments',
   rows: [
-    { bindings: [bind(key('KeyT'), 'toggle')], text: 'Segments mode on / off' },
-    { bindings: [bind(key('KeyI'), 'in')], text: 'In point at the playhead' },
-    { bindings: [bind(key('KeyO'), 'out')], text: 'Out point at the playhead' },
-    { bindings: [bind(key('KeyS'), 'split')], text: 'Split the segment at the playhead' },
+    {
+      id: 'player.segments',
+      bindings: [bind(key('KeyT'), 'toggle')],
+      text: 'Segments mode on / off',
+    },
+    {
+      id: 'player.segmentIn',
+      bindings: [bind(key('KeyI'), 'in')],
+      text: 'In point at the playhead',
+    },
+    {
+      id: 'player.segmentOut',
+      bindings: [bind(key('KeyO'), 'out')],
+      text: 'Out point at the playhead',
+    },
+    {
+      id: 'player.segmentSplit',
+      bindings: [bind(key('KeyS'), 'split')],
+      text: 'Split the segment at the playhead',
+    },
     {
       bindings: [bind(key('Delete'), 'delete'), bind(key('Backspace'), 'delete')],
       text: 'Delete the selected segment',
       label: 'Del',
     },
-    { bindings: [bind(key('KeyP'), 'preview')], text: 'Preview the whole video' },
+    {
+      id: 'player.segmentPreview',
+      bindings: [bind(key('KeyP'), 'preview')],
+      text: 'Preview the whole video',
+    },
   ],
 };
 
@@ -257,11 +358,23 @@ const ALL_TABLES: readonly ShortcutTable<unknown>[] = [
 ];
 
 /**
- * The groups of the shortcut list. Opened from a screen (`screen` given):
- * that screen's keys, then the ones that work everywhere. Opened from the
- * manual (`screen` null): every screen's.
+ * The groups of the shortcut list, with the rebound keys. Opened from a screen
+ * (`screen` given): that screen's keys, then the ones that work everywhere.
+ * Opened from the manual (`screen` null): every screen's.
  */
 export function shortcutGroups(screen: HelpScreen | null): readonly ShortcutTable<unknown>[] {
-  if (screen === null || screen === 'common') return ALL_TABLES;
-  return ALL_TABLES.filter((table) => table.screen === screen || table.screen === 'common');
+  const tables =
+    screen === null || screen === 'common'
+      ? ALL_TABLES
+      : ALL_TABLES.filter((table) => table.screen === screen || table.screen === 'common');
+  return tables.map((table) => activeShortcuts(table));
+}
+
+/** The key of the row `id` as written in the interface, with the rebound keys ("F1"). */
+export function shortcutLabel(id: string): string {
+  for (const table of ALL_TABLES) {
+    const row = activeShortcuts(table).rows.find((candidate) => candidate.id === id);
+    if (row) return rowLabels(row).join(' / ');
+  }
+  throw new Error(`No shortcut row "${id}".`);
 }

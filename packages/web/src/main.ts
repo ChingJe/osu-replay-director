@@ -28,6 +28,7 @@ import './help/help.css';
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
 import { AudioOutput } from './audio/output.ts';
+import { setShortcutOverrides } from './help/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import { loadPrefs, savePrefs } from './prefs.ts';
 import type { ReplayInfo } from '@ord/core';
@@ -45,6 +46,8 @@ let dispose: () => void = () => {};
 let prefs = loadPrefs();
 // The stylesheets select on the root's appearance attributes; they are set before anything shows.
 applyAppearance(document.documentElement, prefs.appearance);
+// The key handling and the shortcut lists follow the keys the user rebound.
+setShortcutOverrides(prefs.shortcuts);
 /** Where the user was in the library, given back when they return to it from a playback. */
 let libraryPosition: LibraryPosition | null = null;
 

@@ -16,8 +16,15 @@ import { controlUsesKey } from '../ui/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { highlightPieces, queryWords, searchTopics } from './search.ts';
 import { joinKeys, toggleShortcutSheet } from './shortcut-sheet.ts';
-import { COMMON_SHORTCUTS, matchShortcut, rowLabels, shortcutGroups } from './shortcuts.ts';
-import type { HelpScreen } from './shortcuts.ts';
+import {
+  COMMON_SHORTCUTS,
+  currentShortcutOverrides,
+  matchShortcut,
+  rowLabels,
+  shortcutGroups,
+  shortcutLabel,
+} from './shortcuts.ts';
+import type { HelpScreen, ShortcutOverrides } from './shortcuts.ts';
 import { HELP_CHAPTERS, HELP_TOPICS, SHORTCUTS_TOPIC } from './topics.ts';
 import type { HelpTopic } from './topics.ts';
 
@@ -87,7 +94,7 @@ class Manual {
         attrs: {
           type: 'button',
           'data-tip': 'Keyboard shortcuts',
-          'data-kbd': 'F1',
+          'data-kbd': shortcutLabel('common.shortcuts'),
           'data-manual': 'shortcuts',
         },
       },
@@ -294,9 +301,17 @@ class Manual {
 }
 
 let manual: Manual | null = null;
+/** The rebound keys the manual's shortcut lists were written with. */
+let manualKeys: ShortcutOverrides | null = null;
 
 function theManual(): Manual {
+  // Rebound keys rewrite the lists; a manual that is open stays as it is until it is closed.
+  if (manual !== null && !manual.isOpen && manualKeys !== currentShortcutOverrides()) {
+    manual.element.remove();
+    manual = null;
+  }
   if (manual === null) {
+    manualKeys = currentShortcutOverrides();
     manual = new Manual();
     manual.render();
   }
