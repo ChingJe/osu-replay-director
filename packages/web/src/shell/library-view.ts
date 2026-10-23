@@ -171,6 +171,11 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
       savePrefs();
     },
     findSet: (id) => index.sets.find((set) => set.id === id),
+    // The preview plays a set's audio file: stopped first, it does not keep the file open (on
+    // Windows that would keep the set from moving to the trash) or play on after the delete.
+    beforeDelete: (item) => {
+      if (item.kind === 'songs') preview.stop();
+    },
     onError: reportError,
   });
   const replayActions = { replayMenu: (replay: IndexedReplay) => actions.replayMenu(replay) };

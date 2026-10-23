@@ -30,6 +30,8 @@ export interface ItemActionsOptions {
   stopConfirming(): void;
   /** The listed set `id`, for the confirmation's text. */
   findSet(id: string): IndexedSet | undefined;
+  /** `item` is about to be deleted (confirmed): let go of what uses its files. */
+  beforeDelete(item: LibraryItemKey): void;
   onError(error: unknown): void;
 }
 
@@ -97,6 +99,7 @@ export class ItemActions {
 
   private remove(item: LibraryItemKey, what: string, title: string, text: string[]): void {
     const run = (): void => {
+      this.options.beforeDelete(item);
       call('library.delete', { items: [item] })
         .then((results) => {
           for (const result of results) {
