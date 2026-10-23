@@ -7,12 +7,9 @@
 
 import type { OsuApiState, OsuApiStatus } from '@ord/core';
 import { el } from '../dom.ts';
-import { openManual } from '../help/manual.ts';
 import { call, onEvent } from '../library/ipc.ts';
+import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
-
-/** The manual's section on connecting the osu! API. */
-export const API_TOPIC = 'osu-api';
 
 /**
  * Whether online requests can be sent in `state`: credentials are stored. Requests may still
@@ -22,9 +19,9 @@ export function isApiUsable(state: OsuApiState): boolean {
   return state === 'connected' || state === 'invalidCredentials' || state === 'unreachable';
 }
 
-/** Shows how to connect the osu! API: the manual's section on it. */
+/** Shows where to connect the osu! API: the settings' osu! API category. */
 export function openApiSetup(): void {
-  openManual(API_TOPIC);
+  openSettings('api');
 }
 
 export class ApiAccess {

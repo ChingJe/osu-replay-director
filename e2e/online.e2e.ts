@@ -376,16 +376,12 @@ describe('the osu! API in the library', () => {
       'osu! API required',
     );
     await shot('online-score-link-no-api.png');
-    // "Set up osu! API…" closes the dialog and shows how to connect the API.
+    // "Set up osu! API…" closes the dialog and opens the settings where the API is connected.
     await dialog.locator('[data-action="api-setup"]').click();
-    await page.waitForSelector('[data-manual="drawer"]:not([hidden])');
+    await page.waitForSelector('.settings__page[data-category="api"]');
     expect(await page.locator('dialog[data-dialog="score-link"]').count()).toBe(0);
-    expect(
-      await page
-        .locator('section[data-topic="osu-api"]')
-        .evaluate((section) => section === document.activeElement),
-    ).toBe(true);
     await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
 
     await setFake({ state: 'connected' });
     await page.waitForFunction(
