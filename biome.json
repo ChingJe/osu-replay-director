@@ -582,6 +582,55 @@
       }
     },
     {
+      "includes": [
+        "packages/web/src/playback/**",
+        "packages/web/src/export/**",
+        "packages/web/src/scenes/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron"
+                    ],
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge."
+                  },
+                  {
+                    "group": [
+                      "**/play/**",
+                      "**/shell/**",
+                      "**/settings/**",
+                      "**/ui/**",
+                      "**/export-ui/**",
+                      "**/help/**"
+                    ],
+                    "message": "playback, export and scenes run without the interface (the export renders in a hidden window): they must not import the screens (play, shell, settings), the interface components (ui, export-ui) or the help."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/web/src/**"],
       "linter": {
         "rules": {

@@ -109,6 +109,13 @@ Inside `core` the folders are layered the same way: the leaf modules
 `skin/` come first, then `objects/`, `rules/`, `game/` and `replay/`, and
 `auto/`, `hud/` and `assist/` on top; the lint keeps each lower layer from
 importing the ones above it.
+Inside `web`, `render/`, `audio/`, `skin/` and `library/` are building blocks
+that must not import the screens (`play/`, `shell/`) or the interface
+components (`ui/`). The playback engine (`playback/`), the video export
+(`export/`) and the scenes (`scenes/`) also run in the hidden render window,
+without any interface, so they must not import the screens (`play/`,
+`shell/`, `settings/`), the interface components (`ui/`, `export-ui/`) or
+`help/`.
 In `biome.json`, an override's `noRestrictedImports` replaces the options of any
 earlier override that matches the same file instead of adding to them, so each
 of these folder rules repeats the list of packages `core` must not import.
