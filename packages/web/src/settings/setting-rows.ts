@@ -246,6 +246,14 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-cursor-size',
   },
   {
+    id: 'ignore-beatmap-colours',
+    category: 'playback',
+    label: 'Ignore beatmap colours',
+    description: 'Uses the skin’s combo and slider colours instead of the beatmap’s.',
+    keywords: 'beatmap colours colors combo slider skin',
+    help: 'settings-ignore-beatmap-colours',
+  },
+  {
     id: 'audio-offset',
     category: 'playback',
     group: 'Audio',
@@ -254,6 +262,14 @@ export const SETTING_ROWS: readonly SettingRow[] = [
       'Positive values play the audio later. Only the preview on this computer moves; videos are always in sync.',
     keywords: 'latency sync delay ms',
     help: 'settings-audio-offset',
+  },
+  {
+    id: 'ignore-beatmap-hitsounds',
+    category: 'playback',
+    label: 'Ignore beatmap hitsounds',
+    description: 'Plays the skin’s hitsounds instead of the beatmap’s own samples.',
+    keywords: 'beatmap hitsounds samples sounds skin custom',
+    help: 'settings-ignore-beatmap-hitsounds',
   },
   {
     id: 'volume-master',

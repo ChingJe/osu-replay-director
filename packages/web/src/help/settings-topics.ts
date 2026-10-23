@@ -104,6 +104,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['cursor', 'size', 'scale', 'trail'],
   ),
   topic(
+    'settings-ignore-beatmap-colours',
+    'Ignore beatmap colours',
+    [
+      'A beatmap can set its own combo colours and slider colours. With this on, the skin’s colours are used instead, as with the same switch in osu!.',
+      'An open playback loads again with the change, where it was.',
+    ],
+    ['beatmap', 'colours', 'colors', 'combo', 'slider', 'skin'],
+  ),
+  topic(
     'settings-audio-offset',
     'Audio offset',
     [
@@ -111,6 +120,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
       'Exported videos are always in sync and ignore it.',
     ],
     ['audio', 'offset', 'latency', 'sync', 'delay', 'ms'],
+  ),
+  topic(
+    'settings-ignore-beatmap-hitsounds',
+    'Ignore beatmap hitsounds',
+    [
+      'A beatmap can bring its own hitsound samples, in its folder. With this on, the skin’s hitsounds (or the default ones) play instead, as with the same switch in osu!. When and which sounds play stays the beatmap’s: its whistles, finishes and claps, its sample sets and volumes.',
+      'An open playback loads again with the change, where it was.',
+    ],
+    ['beatmap', 'hitsounds', 'samples', 'sounds', 'skin', 'custom'],
   ),
   topic(
     'settings-encoder',

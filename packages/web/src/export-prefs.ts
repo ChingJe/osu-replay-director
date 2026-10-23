@@ -52,12 +52,25 @@ export interface PlaybackPrefs {
    * Exports are always in sync and ignore it.
    */
   readonly audioOffsetMs: number;
+  /**
+   * Plays the skin's hit sound samples (or the default ones) instead of those in the beatmap's
+   * folder, custom sample indexes and files included; the sample sets, volumes and additions
+   * stay the beatmap's, as in osu!. Off by default.
+   */
+  readonly ignoreBeatmapHitsounds: boolean;
+  /**
+   * Uses the skin's combo and slider colours instead of the beatmap's `[Colours]`, as in
+   * osu!. Off by default.
+   */
+  readonly ignoreBeatmapColours: boolean;
 }
 
 export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   backgroundDim: 70,
   cursorSize: 1,
   audioOffsetMs: 0,
+  ignoreBeatmapHitsounds: false,
+  ignoreBeatmapColours: false,
 });
 
 /** The Video export category: what a new export starts from. */
@@ -110,6 +123,8 @@ export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
     backgroundDim: inRange(source.backgroundDim, 0, 100, fallback.backgroundDim),
     cursorSize: inRange(source.cursorSize, 0.5, 2, fallback.cursorSize),
     audioOffsetMs: inRange(source.audioOffsetMs, -100, 100, fallback.audioOffsetMs),
+    ignoreBeatmapHitsounds: flag(source.ignoreBeatmapHitsounds, fallback.ignoreBeatmapHitsounds),
+    ignoreBeatmapColours: flag(source.ignoreBeatmapColours, fallback.ignoreBeatmapColours),
   };
 }
 

@@ -1,7 +1,8 @@
 // End-to-end check of the player's top bar and window: Auto's mods and speed
 // (chosen in the library's Auto tab) play every object a 300 and show in the
 // top bar; the skin menu reloads the playback with another skin where it was,
-// and the next playback starts with it; F turns
+// and the next playback starts with it, as does ignoring the beatmap's colours
+// in the settings; F turns
 // fullscreen on and Esc leaves it without leaving the player.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -110,6 +111,41 @@ describe("the player's top bar and window", () => {
       (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
       chosen,
     );
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  });
+
+  it("loads the playback again where it was when the beatmap's colours are ignored", async () => {
+    await playAuto();
+    const before = await waitForPlayback(page, (state) => state.playing);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (state) => !state.playing);
+    await clickTimeline(page, 2500, before.range);
+    await waitForPlayback(page, (state) => Math.abs(state.time - 2500) < 60);
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.click('#player-settings-button');
+    await page.click('[data-category="playback"]');
+    await page.click(
+      '[data-setting="ignore-beatmap-colours"] [data-switch="ignoreBeatmapColours"]',
+    );
+    await page.click('[data-settings="close"]');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+      timeout: 60_000,
+    });
+    const after = await waitForPlayback(page, (state) => Math.abs(state.time - 2500) < 60);
+    expect(after.playing).toBe(false);
+    // Changing it back loads it again too.
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.click('#player-settings-button');
+    await page.click('[data-category="playback"]');
+    await page.click(
+      '[data-setting="ignore-beatmap-colours"] [data-switch="ignoreBeatmapColours"]',
+    );
+    await page.click('[data-settings="close"]');
+    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+      timeout: 60_000,
+    });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });

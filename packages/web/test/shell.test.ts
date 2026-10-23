@@ -349,7 +349,13 @@ describe('remembered choices', () => {
         listStyle: 'grid',
         backdrop: { ...DEFAULT_APPEARANCE.backdrop, c: { blur: 10, dim: 80 } },
       },
-      playback: { backgroundDim: 55, cursorSize: 1.25, audioOffsetMs: -12 },
+      playback: {
+        backgroundDim: 55,
+        cursorSize: 1.25,
+        audioOffsetMs: -12,
+        ignoreBeatmapHitsounds: true,
+        ignoreBeatmapColours: true,
+      },
       export: {
         ...DEFAULT_EXPORT_PREFS,
         video: {

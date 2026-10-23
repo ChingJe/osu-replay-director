@@ -38,6 +38,7 @@ import { playExtent } from './segment-edit.ts';
 import type { SegmentState } from './segment-edit.ts';
 import { SegmentMode } from './segment-mode.ts';
 import { SkinMenu } from './skin-menu.ts';
+import { overridesChanged } from './beatmap-overrides.ts';
 import { createPlaybackRenderer, setUpPlayback } from './playback-setup.ts';
 import type { PlaybackSetup, RendererSettings } from './playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
@@ -75,7 +76,10 @@ export interface PlaybackOptions {
   onExit(): void;
 }
 
-/** Where a playback reloaded with another skin goes on from: as the one before was. */
+/**
+ * Where a playback reloaded (with another skin, or other Playback settings) goes on from: as
+ * the one before was.
+ */
 interface Resume {
   /** The time it was at; null when it had not loaded yet. */
   readonly time: number | null;
@@ -206,20 +210,24 @@ function mountOnce(
     controller.setSpeed(resume.speed);
     if (resume.hudHidden) controller.toggleHud();
   }
+  /** Where the playback is, for one reloaded in its place. */
+  const here = (): Resume => {
+    // A preview puts the playback back where it was.
+    controller.endOverride();
+    const session = controller.current?.session;
+    const segments = loaded?.segments;
+    return {
+      time: session?.time ?? null,
+      playing: session?.playing ?? false,
+      speed: controller.speed,
+      hudHidden: controller.hudHidden,
+      segments: segments ? { state: segments.saved(), on: segments.active } : null,
+    };
+  };
   const skinMenu = new SkinMenu({
     skinId: options.target.skinId,
     onChange(skinId) {
-      // A preview puts the playback back where it was.
-      controller.endOverride();
-      const session = controller.current?.session;
-      const segments = loaded?.segments;
-      reload(skinId, {
-        time: session?.time ?? null,
-        playing: session?.playing ?? false,
-        speed: controller.speed,
-        hudHidden: controller.hudHidden,
-        segments: segments ? { state: segments.saved(), on: segments.active } : null,
-      });
+      reload(skinId, here());
     },
     onError(error) {
       console.error(error);
@@ -657,6 +665,11 @@ function mountOnce(
   return {
     dispose,
     setPrefs(next, nextVolume) {
+      // The beatmap's hit sounds and colours are chosen when a playback loads: it loads again.
+      if (overridesChanged(look, next)) {
+        reload(options.target.skinId, here());
+        return;
+      }
       look = next;
       controller.current?.renderer.setLook({
         backgroundDim: look.backgroundDim / 100,

@@ -29,7 +29,12 @@ describe('buildExportJob', () => {
       skinId: 'imported:mine',
       showHit300: true,
       volume: { master: 10, music: 35, effects: 90 },
-      playback: { backgroundDim: 40, cursorSize: 1.25, audioOffsetMs: 30 },
+      playback: {
+        ...DEFAULT_PREFS.playback,
+        backgroundDim: 40,
+        cursorSize: 1.25,
+        audioOffsetMs: 30,
+      },
       export: {
         ...DEFAULT_PREFS.export,
         video: { ...DEFAULT_PREFS.export.video, fps: 120, quality: 'draft' },

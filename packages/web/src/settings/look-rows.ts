@@ -169,6 +169,19 @@ export function autoCursorControl(ctx: SettingsContext): HTMLElement {
   }).element;
 }
 
+/** A switch for one of the Playback settings that ignore a part of the beatmap. */
+export function ignoreBeatmapControl(
+  ctx: SettingsContext,
+  key: 'ignoreBeatmapHitsounds' | 'ignoreBeatmapColours',
+): HTMLElement {
+  return createSwitch({
+    label: 'Ignore',
+    checked: ctx.prefs().playback[key],
+    name: key,
+    onChange: (checked) => ctx.update({ playback: { ...ctx.prefs().playback, [key]: checked } }),
+  });
+}
+
 export function hit300Control(ctx: SettingsContext): HTMLElement {
   return createSwitch({
     label: 'Show',

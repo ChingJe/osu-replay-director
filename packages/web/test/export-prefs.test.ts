@@ -26,7 +26,13 @@ describe('prefs saved before the settings screen', () => {
   });
 
   it('start from 1080p60 H.264 at high quality, normalised to -14 LUFS, freeze on failure', () => {
-    expect(DEFAULT_PREFS.playback).toEqual({ backgroundDim: 70, cursorSize: 1, audioOffsetMs: 0 });
+    expect(DEFAULT_PREFS.playback).toEqual({
+      backgroundDim: 70,
+      cursorSize: 1,
+      audioOffsetMs: 0,
+      ignoreBeatmapHitsounds: false,
+      ignoreBeatmapColours: false,
+    });
     expect(DEFAULT_PREFS.export.video).toEqual({
       width: 1920,
       height: 1080,
@@ -111,7 +117,19 @@ describe('reading stored settings', () => {
   it('keeps the playback values only within their ranges', () => {
     expect(
       parsePlaybackPrefs({ backgroundDim: 101, cursorSize: 0.25, audioOffsetMs: -100 }),
-    ).toEqual({ backgroundDim: 70, cursorSize: 1, audioOffsetMs: -100 });
+    ).toEqual({ ...DEFAULT_PLAYBACK_PREFS, audioOffsetMs: -100 });
+  });
+
+  it('adds the switches that ignore the beatmap to playback prefs saved before them', () => {
+    const saved = { backgroundDim: 40, cursorSize: 1.5, audioOffsetMs: 10 };
+    expect(parsePlaybackPrefs(saved)).toEqual({
+      ...saved,
+      ignoreBeatmapHitsounds: false,
+      ignoreBeatmapColours: false,
+    });
+    expect(
+      parsePlaybackPrefs({ ...saved, ignoreBeatmapHitsounds: true, ignoreBeatmapColours: 'yes' }),
+    ).toEqual({ ...saved, ignoreBeatmapHitsounds: true, ignoreBeatmapColours: false });
   });
 
   it('keeps only well-formed rebound keys', () => {

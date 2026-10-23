@@ -34,6 +34,7 @@ import { starColor } from '../ui/star-colors.ts';
 import type { TimelineRange } from './controls.ts';
 import { autoFrames } from './auto-frames.ts';
 import { autoRules } from './auto-play.ts';
+import { playedBeatmapColours, playedSampleFolder } from './beatmap-overrides.ts';
 import { PlayLoadError, loadPlayData } from './load.ts';
 import type { PlayData, PlayTarget } from './load.ts';
 import { loadReplay, replayNotices, replayRules } from './replay-source.ts';
@@ -48,7 +49,10 @@ export interface RendererSettings {
   /** The element the renderer's canvas goes into. */
   readonly stage: HTMLElement;
   readonly showHit300: boolean;
-  /** The Playback settings right now: background dim, cursor size, the preview's audio offset. */
+  /**
+   * The Playback settings right now: background dim, cursor size, the preview's audio offset,
+   * and whether the beatmap's hit sounds and colours are ignored.
+   */
   look(): PlaybackPrefs;
   /** Whether the "hide UI" toggle is on right now. */
   hudHidden(): boolean;
@@ -61,14 +65,15 @@ export async function createPlaybackRenderer(
   settings: RendererSettings,
 ): Promise<GameRenderer> {
   const look = settings.look();
+  const colours = playedBeatmapColours(data.parsed.colours, look);
   const renderer = await GameRenderer.create({
     container: settings.stage,
     beatmap: data.beatmap,
     hitWindows: rules.hitWindows(data.beatmap.difficulty),
     skin: data.skin,
-    comboColours: resolveComboColours(data.parsed.colours.combo, data.skin.ini.colours.combo),
-    sliderBorder: data.parsed.colours.sliderBorder,
-    sliderTrackOverride: data.parsed.colours.sliderTrackOverride,
+    comboColours: resolveComboColours(colours.combo, data.skin.ini.colours.combo),
+    sliderBorder: colours.sliderBorder,
+    sliderTrackOverride: colours.sliderTrackOverride,
     backgroundUrl: data.backgroundUrl,
     options: {
       hidden: hasMod(rules.mods, 'HD'),
@@ -133,7 +138,8 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
   const rules = replay === null ? autoRules(options.autoMods) : replayRules(replay);
   const data = await loadPlayData(options.target, rules.mods);
   const bank = new SampleBank(audio, { destination: master });
-  const hitSounds = new HitSoundPlayer(bank, createSampleSources(data.manifest, data.skin));
+  const samples = playedSampleFolder(data.manifest, options.renderer.look());
+  const hitSounds = new HitSoundPlayer(bank, createSampleSources(samples, data.skin));
   const rendererPromise = createPlaybackRenderer(data, rules, options.renderer);
   try {
     const [renderer, , buffer, missingSamples] = await Promise.all([

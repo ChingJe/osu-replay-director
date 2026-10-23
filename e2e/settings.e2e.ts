@@ -301,10 +301,22 @@ describe('the settings screen', () => {
     await slide('cursor-size', 1.5);
     await slide('audio-offset', 20);
     await slide('volume-master', 70);
+    await page.click(
+      '[data-setting="ignore-beatmap-colours"] [data-switch="ignoreBeatmapColours"]',
+    );
+    await page.click(
+      '[data-setting="ignore-beatmap-hitsounds"] [data-switch="ignoreBeatmapHitsounds"]',
+    );
     expect(await page.textContent('[data-setting="audio-offset"] output')).toBe('+20 ms');
     const prefs = await stored();
     expect(prefs.showHit300).toBe(true);
-    expect(prefs.playback).toEqual({ backgroundDim: 40, cursorSize: 1.5, audioOffsetMs: 20 });
+    expect(prefs.playback).toEqual({
+      backgroundDim: 40,
+      cursorSize: 1.5,
+      audioOffsetMs: 20,
+      ignoreBeatmapHitsounds: true,
+      ignoreBeatmapColours: true,
+    });
     expect((prefs.volume as { master: number }).master).toBe(70);
     expect((prefs.auto as { cursor: { style: string } }).cursor.style).toBe('dancer');
     await shot('settings-playback.png');
