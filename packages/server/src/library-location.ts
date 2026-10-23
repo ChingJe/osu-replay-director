@@ -61,6 +61,15 @@ import {
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
 
+/**
+ * The free space a move leaves on the target's drive, beyond the library's size: 5% of it, at
+ * least 100 MB. The drive is shared (with the settings, the cache and other programs), and the
+ * file system needs room of its own for the folders and files written.
+ */
+export function spaceMargin(bytes: number): number {
+  return Math.max(Math.ceil(bytes * 0.05), 100 * 1024 * 1024);
+}
+
 /** At most one progress report per this many milliseconds (and one at the end of each phase). */
 const PROGRESS_INTERVAL_MS = 100;
 
@@ -373,7 +382,7 @@ export class LibraryLocationService {
     }
     if (entries !== null && entries.length > 0) return 'notEmpty';
     if (!(await isWritable(target))) return 'notWritable';
-    if (freeBytes !== null && freeBytes < bytes) return 'noSpace';
+    if (freeBytes !== null && freeBytes < bytes + spaceMargin(bytes)) return 'noSpace';
     return null;
   }
 

@@ -69,7 +69,7 @@ export type MoveProblem =
   | 'notEmpty'
   /** The target (or the folder that would hold it) cannot be written. */
   | 'notWritable'
-  /** The target's drive has less free space than the library's size. */
+  /** The target's drive has too little free space for the library and a margin (5%, at least 100 MB). */
   | 'noSpace';
 
 /** The answer of `library.checkMove`: whether the library can move to a folder. */

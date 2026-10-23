@@ -8,7 +8,7 @@ import { osrFile } from '../../../test-support/osr.ts';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
-import { LibraryLocationService } from '../src/library-location.ts';
+import { LibraryLocationService, spaceMargin } from '../src/library-location.ts';
 import {
   readLibrarySetting,
   readLibrarySettings,
@@ -162,6 +162,15 @@ describe('library.checkMove', () => {
     expect(await problem(path.join(file, 'library'))).toBe('notFolder');
     expect(await problem(full)).toBe('notEmpty');
     expect(await problem(path.join(root, 'new'), { freeSpace: async () => 10 })).toBe('noSpace');
+    // The library's size is not enough: a margin is kept free.
+    const { bytes } = await service().location();
+    const margin = spaceMargin(bytes);
+    expect(margin).toBe(100 * 1024 * 1024);
+    expect(spaceMargin(10 * 1024 ** 3)).toBe(512 * 1024 ** 2);
+    const space = (free: number) => ({ freeSpace: async () => free });
+    expect(await problem(path.join(root, 'new'), space(bytes))).toBe('noSpace');
+    expect(await problem(path.join(root, 'new'), space(bytes + margin - 1))).toBe('noSpace');
+    expect(await problem(path.join(root, 'new'), space(bytes + margin))).toBeNull();
     // An unknown free space does not stop a move.
     expect(await problem(path.join(root, 'new'), { freeSpace: async () => null })).toBeNull();
   });
