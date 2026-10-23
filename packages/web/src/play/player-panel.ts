@@ -11,6 +11,8 @@ import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { Select } from '../ui/select.ts';
+import { tipKeyAttrs } from '../ui/tooltip.ts';
+import type { TipKey } from '../ui/tooltip.ts';
 import { LONG_JUMP_MS, PLAYBACK_SPEEDS } from '../help/shortcuts.ts';
 import type { PlayerAction } from '../help/shortcuts.ts';
 import { formatPlayerTime, formatSpeed, timeAtFraction, timelineFraction } from './controls.ts';
@@ -139,7 +141,7 @@ export class PlayerPanel {
     const button = (
       name: string,
       label: string,
-      kbd: string,
+      kbd: TipKey,
       iconName: IconName,
       onClick: () => void,
       iconSize?: 'lg',
@@ -152,7 +154,7 @@ export class PlayerPanel {
             type: 'button',
             'aria-label': label,
             'data-tip': label,
-            'data-kbd': kbd,
+            ...tipKeyAttrs(kbd),
             'data-player': name,
           },
         },
@@ -186,7 +188,7 @@ export class PlayerPanel {
     this.frameButtons = [frameBack, frameOn];
     this.playButton = el('button', {
       class: 'transport-play',
-      attrs: { type: 'button', 'data-kbd': 'Space', 'data-player': 'play' },
+      attrs: { type: 'button', 'data-tip-shortcut': 'player.playPause', 'data-player': 'play' },
     });
     this.playButton.addEventListener('click', () => handlers.playPause());
 
@@ -217,15 +219,19 @@ export class PlayerPanel {
           type: 'button',
           'aria-pressed': String(config.hudHidden),
           'data-tip': 'Hide the score, combo and other HUD elements',
-          'data-kbd': 'H',
+          'data-tip-shortcut': 'player.toggleHud',
           'data-player': 'hideHud',
         },
       },
       [icon('eye-off'), 'Hide UI'],
     );
     this.hideButton.addEventListener('click', () => handlers.toggleHud());
-    this.fullscreenButton = button('fullscreen', 'Fullscreen', 'F', 'maximize', () =>
-      handlers.toggleFullscreen(),
+    this.fullscreenButton = button(
+      'fullscreen',
+      'Fullscreen',
+      { shortcut: 'player.fullscreen' },
+      'maximize',
+      () => handlers.toggleFullscreen(),
     );
     this.fullscreenButton.setAttribute('aria-pressed', 'false');
 

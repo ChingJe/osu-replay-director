@@ -3,10 +3,21 @@
  * rests on it for 500 ms (at once when moving from one control with a
  * tooltip to another within 300 ms) and while it has keyboard focus. Any
  * element with `data-tip` (and optionally `data-kbd`) gets one; this replaces
- * the native `title`, which cannot be styled.
+ * the native `title`, which cannot be styled. A key the user can rebind is
+ * named by its shortcut row instead (`data-tip-shortcut`), and read when the
+ * tooltip shows, so it follows the settings.
  */
 
 import { el } from '../dom.ts';
+import { shortcutLabel } from '../help/shortcuts.ts';
+
+/** A tooltip's key: as written, or the current key of a shortcut row (by its id). */
+export type TipKey = string | { readonly shortcut: string };
+
+/** The attribute that gives a tooltip `key`. */
+export function tipKeyAttrs(key: TipKey): Record<string, string> {
+  return typeof key === 'string' ? { 'data-kbd': key } : { 'data-tip-shortcut': key.shortcut };
+}
 
 const SHOW_DELAY_MS = 500;
 const CHAIN_MS = 300;
@@ -25,7 +36,8 @@ export function installTooltips(): void {
   const show = (target: HTMLElement): void => {
     current = target;
     const text = target.dataset.tip ?? '';
-    const key = target.dataset.kbd;
+    const { tipShortcut: shortcut } = target.dataset;
+    const key = shortcut === undefined ? target.dataset.kbd : shortcutLabel(shortcut);
     tip.replaceChildren(text, ...(key ? [el('span', { class: 'kbd', text: key })] : []));
     tip.classList.add('is-open');
     const rect = target.getBoundingClientRect();

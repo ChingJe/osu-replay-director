@@ -657,6 +657,18 @@ describe('the settings screen', () => {
     const resumed = await waitForPlayback(page, (state) => state.playing && state.time > held.time);
     expect(resumed.time).toBeGreaterThan(held.time);
     expect(await page.$('.playback[data-state="ready"]')).not.toBeNull();
+    // The player's tooltips name the keys as they are now: rebinding one changes its tooltip.
+    await page.click('#player-settings-button');
+    await openSettings('shortcuts');
+    await rebind('player.toggleHud', 'KeyG');
+    await page.waitForFunction(
+      () => document.querySelector('[data-shortcut-key="player.toggleHud"]')?.textContent === 'G',
+    );
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    await page.hover('[data-player="hideHud"]');
+    await page.waitForSelector('.tooltip.is-open');
+    expect(await page.textContent('.tooltip .kbd')).toBe('G');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets');
   });

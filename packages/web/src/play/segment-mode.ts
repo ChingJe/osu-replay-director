@@ -23,6 +23,8 @@ import type { SegmentAction } from '../help/shortcuts.ts';
 import { controlUsesKey } from '../ui/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { createSwitch } from '../ui/switch.ts';
+import { tipKeyAttrs } from '../ui/tooltip.ts';
+import type { TipKey } from '../ui/tooltip.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { TimelineRange } from './controls.ts';
 import { OutputPanel, SCENE_NAMES } from './output-panel.ts';
@@ -174,7 +176,7 @@ export class SegmentMode {
 
     const tool = (
       label: string,
-      kbd: string,
+      kbd: TipKey,
       tip: string,
       name: string,
       action: () => void,
@@ -182,7 +184,7 @@ export class SegmentMode {
       const button = el('button', {
         class: 'btn btn--ghost btn--sm',
         text: label,
-        attrs: { type: 'button', 'data-tip': tip, 'data-kbd': kbd, 'data-segments': name },
+        attrs: { type: 'button', 'data-tip': tip, ...tipKeyAttrs(kbd), 'data-segments': name },
       });
       button.addEventListener('click', action);
       return button;
@@ -194,9 +196,23 @@ export class SegmentMode {
     this.redoButton = tool('↷', 'Ctrl+Shift+Z', 'Redo', 'redo', () => this.act('redo'));
     const tools = el('div', { class: 'seg-tools', attrs: { 'data-segments': 'tools' } }, [
       el('span', { class: 'timeline-markers__label', text: 'Segments' }),
-      tool('In', 'I', 'Set the in point at the playhead', 'in', () => this.act('in')),
-      tool('Out', 'O', 'Set the out point at the playhead', 'out', () => this.act('out')),
-      tool('Split', 'S', 'Split the segment at the playhead', 'split', () => this.act('split')),
+      tool('In', { shortcut: 'player.segmentIn' }, 'Set the in point at the playhead', 'in', () =>
+        this.act('in'),
+      ),
+      tool(
+        'Out',
+        { shortcut: 'player.segmentOut' },
+        'Set the out point at the playhead',
+        'out',
+        () => this.act('out'),
+      ),
+      tool(
+        'Split',
+        { shortcut: 'player.segmentSplit' },
+        'Split the segment at the playhead',
+        'split',
+        () => this.act('split'),
+      ),
       this.deleteButton,
       el('span', { class: 'toolbar__sep' }),
       createSwitch({
@@ -221,7 +237,7 @@ export class SegmentMode {
           'aria-pressed': 'false',
           'aria-label': 'Segments',
           'data-tip': 'Choose the parts of the replay that go into the video',
-          'data-kbd': 'T',
+          'data-tip-shortcut': 'player.segments',
           'data-player': 'segments',
         },
       },

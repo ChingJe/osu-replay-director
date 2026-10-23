@@ -242,7 +242,11 @@ export class OutputPanel {
     const play = el('button', {
       class: 'btn btn--primary',
       text: '▶ Preview whole video',
-      attrs: { type: 'button', 'data-segments': 'preview-whole', 'data-kbd': 'P' },
+      attrs: {
+        type: 'button',
+        'data-segments': 'preview-whole',
+        'data-tip-shortcut': 'player.segmentPreview',
+      },
     });
     play.addEventListener('click', () => this.config.preview());
     const speeds = PREVIEW_SPEEDS.map((speed) => {
