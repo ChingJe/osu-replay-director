@@ -128,6 +128,8 @@ interface Fake {
   imports: number;
   /** URLs given to the system's browser. */
   opened: string[];
+  /** How many times `osuApi.scoreLink` was asked. */
+  scoreLinks: number;
 }
 
 /**
@@ -154,6 +156,7 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
         release: null as (() => void) | null,
         imports: 0,
         opened: [] as string[],
+        scoreLinks: 0,
       };
       (globalThis as unknown as { ordFakeOsuApi: typeof fake }).ordFakeOsuApi = fake;
       shell.openExternal = async (url: string) => {
@@ -196,6 +199,7 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
               value: { beatmapId: request.beatmapId, mods: [], scores: data.board, fetchedAt: 0 },
             };
           case 'osuApi.scoreLink': {
+            fake.scoreLinks += 1;
             const id = /([0-9]+)\/?$/.exec(String(request.link))?.[1] ?? '';
             const preview = data.previews[id];
             if (preview === undefined) return failure('NOT_FOUND', 'No such score.');
@@ -265,7 +269,9 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
 }
 
 /** Changes the fake, then announces the API's state as the main process does. */
-async function setFake(patch: Partial<Omit<Fake, 'release' | 'imports' | 'opened'>>) {
+async function setFake(
+  patch: Partial<Omit<Fake, 'release' | 'imports' | 'opened' | 'scoreLinks'>>,
+) {
   await launched.app.evaluate(
     ({ BrowserWindow }, { patch, status }) => {
       const fake = (globalThis as unknown as { ordFakeOsuApi: Fake }).ordFakeOsuApi;
@@ -282,10 +288,11 @@ async function setFake(patch: Partial<Omit<Fake, 'release' | 'imports' | 'opened
   );
 }
 
-async function readFake(): Promise<Pick<Fake, 'imports' | 'opened'>> {
+async function readFake(): Promise<Pick<Fake, 'imports' | 'opened' | 'scoreLinks'>> {
   return launched.app.evaluate(() => {
-    const { imports, opened } = (globalThis as unknown as { ordFakeOsuApi: Fake }).ordFakeOsuApi;
-    return { imports, opened };
+    const { imports, opened, scoreLinks } = (globalThis as unknown as { ordFakeOsuApi: Fake })
+      .ordFakeOsuApi;
+    return { imports, opened, scoreLinks };
   });
 }
 
@@ -543,6 +550,12 @@ describe('the osu! API in the library', () => {
       'Synthetic Artist - Synthetic Song [Auto Test]',
     );
     expect(await dialog.locator('[data-field="in-library"]').count()).toBe(1);
+    // The same link is not asked about again (Enter, or the paste of the same text).
+    const asked = (await readFake()).scoreLinks;
+    await page.press('#score-link-input', 'Enter');
+    await dialog.locator('[data-action="score-look-up"]').click();
+    expect((await readFake()).scoreLinks).toBe(asked);
+    expect(await page.getAttribute('#score-link-result', 'data-state')).toBe('preview');
     await shot('online-score-link-preview.png');
 
     await dialog.locator('[data-action="score-download"]').click();

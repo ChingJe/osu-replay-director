@@ -97,12 +97,17 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
     render();
   };
 
+  /** The link last asked about; asked again only after a failure. */
+  let askedText: string | null = null;
   const ask = (): void => {
     const text = input.value.trim();
+    if (text === askedText && stage.kind !== 'failed') return;
+    askedText = null;
     if (text === '' || parseScoreLink(text) === null) {
       set({ kind: text === '' ? 'idle' : 'invalid' });
       return;
     }
+    askedText = text;
     const number = ++asked;
     set({ kind: 'loading' });
     call('osuApi.scoreLink', { link: text }).then(
