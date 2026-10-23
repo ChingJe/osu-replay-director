@@ -131,6 +131,13 @@ describe('text fits its box', () => {
         await overflowing('#replay-table .c-source, #replay-table .c-source > *', '.c-source'),
       ).toEqual([]);
       expect(await overflowing('#replay-panel .replay-panel__who *', '.replay-panel')).toEqual([]);
+      // The beatmap's length, in the panel always and in the table when there is room.
+      expect(await page.textContent('#replay-panel [data-value="Length"] .kv__value')).toMatch(
+        /^\d+:\d\d$/,
+      );
+      const lengthCell = page.locator('#replay-table .replay-table__row .c-length').first();
+      expect(await lengthCell.isVisible()).toBe(size.width > 1400);
+      if (size.width > 1400) expect(await lengthCell.textContent()).toMatch(/^\d+:\d\d$/);
     }
     await page.click('[data-tab="beatmaps"]');
     expect(launched.consoleErrors).toEqual([]);

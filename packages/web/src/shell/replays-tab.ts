@@ -1,10 +1,10 @@
 /**
  * The replays tab: every replay of the library in a table that sorts by any column (click a
  * heading; again for the other direction), virtually scrolled, and the selected replay's panel:
- * its beatmap, grade, player, score, accuracy, combo, mods, pp, game, the judgement counts, and
- * the buttons to play it, show it in its folder and delete it. A replay whose beatmap is not in
- * the library shows the beatmap's MD5 (with a copy button) instead, and with the osu! API set up
- * a button that looks the beatmap up on the website.
+ * its beatmap, grade, player, score, accuracy, combo, mods, pp, length (at the replay's speed),
+ * game, the judgement counts, and the buttons to play it, show it in its folder and delete it.
+ * A replay whose beatmap is not in the library shows the beatmap's MD5 (with a copy button)
+ * instead, and with the osu! API set up a button that looks the beatmap up on the website.
  */
 
 import { el } from '../dom.ts';
@@ -24,6 +24,7 @@ import {
   modBadges,
   starBadge,
 } from './library-parts.ts';
+import { formatLength } from './library-model.ts';
 import { formatReplayDate, playerLabel } from './replay-model.ts';
 import { replayMenuButton } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
@@ -49,6 +50,7 @@ const COLUMNS: readonly { label: string; key: ReplaySortKey; className: string }
   { label: 'Combo', key: 'combo', className: 'c-combo r' },
   { label: 'Miss', key: 'misses', className: 'c-miss r' },
   { label: 'pp', key: 'pp', className: 'c-pp r' },
+  { label: 'Length', key: 'length', className: 'c-length r' },
   { label: 'Date', key: 'date', className: 'c-date' },
   { label: 'Source', key: 'source', className: 'c-source' },
 ];
@@ -230,6 +232,10 @@ export class ReplaysTab {
         text: String(info.counts.miss),
       }),
       ...(this.withPp ? [el('span', { class: 'c-pp r', text: formatPp(replay.pp) })] : []),
+      el('span', {
+        class: 'c-length r',
+        text: replay.lengthMs === null ? UNKNOWN : formatLength(replay.lengthMs),
+      }),
       el('span', { class: 'c-date', text: formatReplayDate(info.timestamp) }),
       el('span', { class: 'c-source' }, compactReplayBadges(info)),
       el('span', { class: 'corners', attrs: { 'aria-hidden': 'true' } }, [
@@ -300,6 +306,8 @@ export class ReplaysTab {
           .join(' ') || 'None',
       ],
       ...(replay.pp === null ? [] : ([['pp', formatPp(replay.pp)]] as [string, string][])),
+      // At the replay's speed, as the Auto tab shows a length under its mods.
+      ['Length', replay.lengthMs === null ? UNKNOWN : formatLength(replay.lengthMs)],
       ['Game', `osu! ${info.client}`],
     ];
     const play = el(

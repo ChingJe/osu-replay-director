@@ -8,7 +8,14 @@
  * Pure data and functions, no DOM.
  */
 
-import { accuracy, computeGrade, foldName, hasSilverGrades, parseLibraryId } from '@ord/core';
+import {
+  accuracy,
+  clockRate,
+  computeGrade,
+  foldName,
+  hasSilverGrades,
+  parseLibraryId,
+} from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, Grade, ReplayInfo, ReplayRank } from '@ord/core';
 import { BEATMAP_SOURCES } from './filter.ts';
 import type { BeatmapSource } from './filter.ts';
@@ -133,6 +140,12 @@ export interface IndexedReplay {
   readonly starRating: number | null;
   /** `info.pp`, null when absent. */
   readonly pp: number | null;
+  /**
+   * How long the beatmap plays at the replay's speed: the difficulty's length divided by the
+   * clock rate of its mods (DT, NC, HT, DC and their speed), as the Auto tab shows it. Null
+   * when the difficulty is unknown.
+   */
+  readonly lengthMs: number | null;
   /**
    * The replay's own searchable text, folded and `\n`-joined: player name, beatmap MD5 and
    * file name (its beatmap's text is in its difficulty and set).
@@ -307,6 +320,7 @@ function indexReplay(
         : null,
     starRating: knownNumber(info.starRating),
     pp: knownNumber(info.pp),
+    lengthMs: difficulty === null ? null : difficulty.info.lengthMs / clockRate(info.mods),
     searchText: searchText([player ?? '', info.beatmapMd5 ?? '', info.fileName]),
   };
 }

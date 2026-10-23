@@ -58,6 +58,7 @@ export type BeatmapSort = SortOrder<BeatmapSortKey>;
  *   first when ascending;
  * - `combo`: `info.maxCombo`; `misses`: `info.counts.miss`; `score`: `info.score`;
  * - `date`: `info.timestamp`;
+ * - `length`: the beatmap's length at the replay's speed (unknown beatmaps last);
  * - `source`: the replay's best-ranked source in the order stable, lazer, imported (a replay in
  *   both stable and lazer sorts as stable).
  */
@@ -71,6 +72,7 @@ export const REPLAY_SORT_KEYS = [
   'combo',
   'misses',
   'pp',
+  'length',
   'date',
   'source',
   'score',
@@ -418,6 +420,8 @@ function replaySortValue(replay: IndexedReplay, key: ReplaySortKey): SortValue |
       return info.counts.miss;
     case 'pp':
       return replay.pp;
+    case 'length':
+      return replay.lengthMs;
     case 'date':
       return info.timestamp;
     case 'source': {

@@ -432,6 +432,34 @@ describe('sorting the replays tab', () => {
     expect(sorted('mods', 'desc')).toEqual(['stable:r4', 'imported:r3', 'lazer:r1', 'stable:r2']);
   });
 
+  it("gives the beatmap's length at the replay's speed, and sorts by it", () => {
+    const lengths = Object.fromEntries(
+      queryReplays(index, EMPTY_FILTER, DEFAULT_REPLAY_SORT, NOW).replays.map((r) => [
+        r.id,
+        r.lengthMs,
+      ]),
+    );
+    // DT plays 120 s in 80 s; an unknown beatmap has no length.
+    expect(lengths).toEqual({
+      'lazer:r1': 80_000,
+      'stable:r2': 90_400,
+      'imported:r3': null,
+      'stable:r4': 300_000,
+    });
+    expect(sorted('length')).toEqual(['lazer:r1', 'stable:r2', 'stable:r4', 'imported:r3']);
+    expect(sorted('length', 'desc')).toEqual(['stable:r4', 'stable:r2', 'lazer:r1', 'imported:r3']);
+    // A custom speed counts: lazer's DT at 1.25×.
+    const custom = buildIndex(SETS, [
+      replay({
+        id: 'lazer:r5',
+        beatmapMd5: md5('Insane C'),
+        mods: [{ acronym: 'DT', settings: { speed_change: 1.25 } }],
+      }),
+    ]);
+    const [only] = queryReplays(custom, EMPTY_FILTER, DEFAULT_REPLAY_SORT, NOW).replays;
+    expect(only!.lengthMs).toBe(96_000);
+  });
+
   it('sorts by the numbers of the play', () => {
     expect(sorted('combo', 'desc')).toEqual(['stable:r4', 'lazer:r1', 'stable:r2', 'imported:r3']);
     expect(sorted('score')).toEqual(['stable:r4', 'stable:r2', 'imported:r3', 'lazer:r1']);
