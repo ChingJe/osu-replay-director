@@ -111,7 +111,14 @@ function connectedView(ctx: SettingsContext): HTMLElement {
       attrs: { type: 'button', 'data-action': 'api-redo' },
     });
     redo.addEventListener('click', () => {
-      Object.assign(ctx.wizard, { redo: true, step: 2, result: null });
+      // Set up again from empty fields: no secret of an earlier attempt is kept.
+      Object.assign(ctx.wizard, {
+        redo: true,
+        step: 2,
+        secret: '',
+        showSecret: false,
+        result: null,
+      });
       ctx.refreshRow('api');
     });
     children.push(
@@ -385,6 +392,9 @@ function stepThree(ctx: SettingsContext, body: HTMLElement, foot: HTMLElement): 
       })
         .then((status) => {
           ctx.data.api = status;
+          // The keychain has the secret now: the page does not keep it a moment longer.
+          wizard.secret = '';
+          wizard.showSecret = false;
           wizard.result = { ok: true };
         })
         .catch((error: unknown) => {

@@ -526,6 +526,9 @@ describe('the settings screen', () => {
     await setFake({ api: 'ok' });
     await page.click('[data-action="api-connect"]');
     await page.waitForSelector('[data-api="wizard"] [data-note="success"]');
+    // Once stored in the keychain, the secret is no longer kept by the page: there is nothing
+    // left to test with.
+    expect(await page.isDisabled('[data-action="api-connect"]')).toBe(true);
     await page.click('[data-action="api-finish"]');
     await page.waitForSelector('[data-api="connected"]');
     expect(await page.textContent('[data-field="client-id"]')).toBe('12345');
