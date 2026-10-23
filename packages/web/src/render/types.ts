@@ -265,6 +265,12 @@ export interface RendererConfig {
   container: HTMLElement;
   /** Size of the output frame everything is laid out in; default `OUTPUT_FRAME` (1920x1080). */
   frame?: FrameSize;
+  /**
+   * The canvas is exactly `frame`'s size at resolution 1, not fitted to the container (the
+   * export, whose video has that size); its content is kept after drawing, to be read back.
+   * False when absent.
+   */
+  fixedSize?: boolean;
   beatmap: ProcessedBeatmap;
   /** Hit windows of the rules the beatmap is played by: a circle stays until `hit50` after its time. */
   hitWindows: Readonly<HitWindows>;

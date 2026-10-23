@@ -64,7 +64,7 @@ export class Cursor {
   private readonly rotateTrail: boolean;
   private readonly expand: boolean;
   /** The cursor size option: cursor, middle and trail alike. */
-  private size: number;
+  private cursorSize: number;
 
   /** Ring buffer of trail parts in screen pixels with their wall-clock birth times. */
   private readonly parts: Sprite[] = [];
@@ -82,7 +82,7 @@ export class Cursor {
   /** @param size Size relative to the skin's, see {@link cursorDrawScale}. */
   constructor(textures: SkinTextures, ini: SkinIni, size = 1) {
     const general = ini.general;
-    this.size = size;
+    this.cursorSize = size;
     this.rotate = general.cursorRotate;
     this.rotateTrail = general.cursorRotate && general.cursorTrailRotate;
     this.expand = general.cursorExpand;
@@ -135,11 +135,28 @@ export class Cursor {
 
   /** Changes the cursor size option (see {@link cursorDrawScale}); the next frame uses it. */
   setSize(size: number): void {
-    this.size = size;
+    this.cursorSize = size;
+  }
+
+  /** The cursor size option. */
+  get size(): number {
+    return this.cursorSize;
   }
 
   /**
-   * @param now Wall-clock time in ms (`performance.now()`).
+   * Forgets the trail and the motion so far: the play starts over elsewhere, and the trail must
+   * not streak across from where it was.
+   */
+  reset(): void {
+    this.clearTrail();
+    this.lastX = Number.NaN;
+    this.lastY = Number.NaN;
+    this.lastUpdate = Number.NaN;
+    this.expandScale = 1;
+  }
+
+  /**
+   * @param now Wall-clock time in ms (`performance.now()`, or the export's video time).
    */
   update(cursor: CursorState | null, layout: Layout, now: number): void {
     if (cursor === null) {
@@ -151,7 +168,7 @@ export class Cursor {
     this.container.visible = true;
     const x = osuToScreenX(layout, cursor.x);
     const y = osuToScreenY(layout, cursor.y);
-    const scale = cursorDrawScale(layout.skinScale, this.size);
+    const scale = cursorDrawScale(layout.skinScale, this.cursorSize);
     const dt = Number.isNaN(this.lastUpdate) ? 0 : Math.max(0, now - this.lastUpdate);
     this.lastUpdate = now;
 

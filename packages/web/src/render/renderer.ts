@@ -20,7 +20,9 @@
  *
  * Everything is drawn in a fixed output frame (see `layout.ts`); the stage
  * is scaled as a whole to show that frame at the size that fits the
- * container, so the window size never changes the composition.
+ * container, so the window size never changes the composition. A
+ * fixed-size renderer (`RendererConfig.fixedSize`, the export's) has a canvas
+ * of exactly the frame's size at resolution 1, whatever the container's size.
  *
  * Scene graph, bottom to top (the layer order of osu! stable):
  *
@@ -33,7 +35,14 @@
  *   cursor trail, cursor (frame pixels)
  */
 
-import { Container, Graphics, Sprite, type Texture, WebGLRenderer } from 'pixi.js';
+import {
+  Container,
+  Graphics,
+  type RenderTexture,
+  Sprite,
+  type Texture,
+  WebGLRenderer,
+} from 'pixi.js';
 import type { HitObject } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
@@ -48,6 +57,7 @@ import type { IndexRange, LifetimeWindows } from './lifetime.ts';
 import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-textures.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import { SliderBodyFactory } from './slider-body.ts';
+import type { SkinResolver } from '../skin/types.ts';
 import { createObjectPlayState } from './types.ts';
 import type { LookOptions, ObjectPlayState, RenderFrame, RendererConfig } from './types.ts';
 import { CircleView } from './views/circle-view.ts';
@@ -72,20 +82,30 @@ export class GameRenderer {
   private readonly sliderBodies: SliderBodyFactory;
   private readonly context: RenderContext;
   private readonly objects: readonly HitObject[];
+  private readonly skinIni: SkinResolver['ini'];
 
   private readonly stage = new Container();
+  /**
+   * What is drawn: the stage, as a child, so that its own opacity and filters (which the
+   * export's failure effect changes) apply; those of the container a render starts from do not.
+   */
+  private readonly root = new Container({ children: [this.stage] });
   private readonly background: Sprite | null;
   private readonly dim = new Graphics();
   private readonly playfield = new Container();
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
   private readonly hud: Hud;
-  private readonly cursor: Cursor;
+  /** The cursor and its trail; a second one for the other side of an export's crossfade. */
+  private readonly cursors: Cursor[];
+  private readonly cursorLayer = new Container();
   private dimAmount: number;
   /** The circle size the play is drawn with, for the automatic cursor size. */
   private readonly circleSize: number;
   /** Size of the output frame, and the layout of its contents: fixed for the renderer's lifetime. */
   private readonly frame: FrameSize;
+  /** The canvas is the frame's size at resolution 1 (`RendererConfig.fixedSize`). */
+  private readonly fixed: boolean;
   private readonly layout: Layout;
   /** How the frame is shown in the container, from the last `resize`. */
 
@@ -132,16 +152,20 @@ export class GameRenderer {
             return null;
           });
     try {
-      const fit = hostFit(config.container, config.frame ?? OUTPUT_FRAME);
+      const fixed = config.fixedSize === true;
+      const fit = hostFit(config.container, config.frame ?? OUTPUT_FRAME, fixed);
       const [, loadedTextures, loadedBackground] = await Promise.all([
         renderer.init({
           width: fit.width,
           height: fit.height,
-          resolution: deviceResolution(),
-          autoDensity: true,
+          resolution: fixed ? 1 : deviceResolution(),
+          autoDensity: !fixed,
           antialias: false,
           backgroundColor: 0x000000,
           powerPreference: 'high-performance',
+          // The export reads the canvas after drawing (WebCodecs or a read-back), maybe in a
+          // later task: what was drawn must still be there.
+          preserveDrawingBuffer: fixed,
         }),
         texturesLoading,
         backgroundLoading,
@@ -179,7 +203,9 @@ export class GameRenderer {
     this.textures = textures;
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
+    this.skinIni = skin.ini;
     this.frame = config.frame ?? OUTPUT_FRAME;
+    this.fixed = config.fixedSize === true;
     this.layout = computeLayout(this.frame.width, this.frame.height);
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
 
@@ -233,8 +259,9 @@ export class GameRenderer {
 
     this.hud = new Hud(textures, skin.ini, config.hitWindows, config.hud);
     this.circleSize = beatmap.difficulty.circleSize;
-    this.cursor = new Cursor(textures, skin.ini, this.cursorSize(config.options));
-    this.stage.addChild(this.flashlight.container, this.hud.container, this.cursor.container);
+    this.cursors = [new Cursor(textures, skin.ini, this.cursorSize(config.options))];
+    this.cursorLayer.addChild(this.cursors[0]!.container);
+    this.stage.addChild(this.flashlight.container, this.hud.container, this.cursorLayer);
 
     const difficulty = beatmap.difficulty;
     this.objectWindows = objectLifetimes(this.objects, difficulty.preempt, config.hitWindows.hit50);
@@ -260,9 +287,9 @@ export class GameRenderer {
   resize(): void {
     if (this.destroyed || this.lost) return;
     const layout = this.layout;
-    const fit = hostFit(this.host, this.frame);
+    const fit = hostFit(this.host, this.frame, this.fixed);
     // The device pixel ratio changes with browser zoom and between monitors.
-    const resolution = deviceResolution();
+    const resolution = this.fixed ? 1 : deviceResolution();
     const resolutionChanged = resolution !== this.renderer.resolution;
     this.renderer.resize(fit.width, fit.height, resolution);
     this.stage.scale.set(fit.scale);
@@ -298,8 +325,87 @@ export class GameRenderer {
    */
   render(frame: RenderFrame): void {
     if (this.destroyed || this.lost) return;
+    this.prepare(frame);
+    this.renderer.render(this.root);
+  }
+
+  /**
+   * Draws one frame into `target` (a render texture of the frame's size), or onto the canvas
+   * when null, for the export's composition. `hud`: `shown` draws the HUD at `hudOpacity`;
+   * `hidden` leaves it out and as it was (the outgoing side of a crossfade: its numbers do not
+   * disturb the incoming side's animations); `apart` brings it up to the frame without drawing
+   * it, for `drawHud` to draw over a blend of pictures. `shot` picks the cursor: each side of a
+   * crossfade has its own trail. Fixed-size renderers only.
+   */
+  drawTo(
+    frame: RenderFrame,
+    target: RenderTexture | null,
+    options: { hud: 'shown' | 'hidden' | 'apart'; hudOpacity: number; shot: 0 | 1 },
+  ): void {
+    if (this.destroyed || this.lost) return;
+    if (!this.fixed) throw new Error('Only a fixed-size renderer draws into textures');
+    this.useCursor(options.shot);
+    this.prepare(frame, options.hud !== 'hidden');
+    const container = this.hud.container;
+    const shown = container.visible;
+    container.visible = shown && options.hud === 'shown' && options.hudOpacity > 0;
+    container.alpha = options.hudOpacity;
+    if (target === null) this.renderer.render(this.root);
+    else this.renderer.render({ container: this.root, target, clear: true });
+    container.visible = shown;
+    container.alpha = 1;
+  }
+
+  /** Draws the HUD as the last `drawTo` left it (`apart`) over `target`, at `opacity`. */
+  drawHud(target: RenderTexture | null, opacity: number): void {
+    if (this.destroyed || this.lost || opacity <= 0 || !this.hud.container.visible) return;
+    // The stage with only the HUD showing: its opacity applies to it as a child.
+    const hud = this.hud.container;
+    const shown = this.stage.children.map((child) => child.visible);
+    for (const child of this.stage.children) child.visible = child === hud;
+    hud.alpha = opacity;
+    if (target === null) this.renderer.render({ container: this.root, clear: false });
+    else this.renderer.render({ container: this.root, target, clear: false });
+    hud.alpha = 1;
+    this.stage.children.forEach((child, i) => {
+      child.visible = shown[i] ?? true;
+    });
+  }
+
+  /**
+   * The PixiJS renderer and the stage, for the export to draw its own layers (scenes,
+   * transitions, the failure effect, which changes the stage) with the same WebGL context.
+   */
+  get pixi(): { readonly renderer: WebGLRenderer; readonly stage: Container } {
+    return { renderer: this.renderer, stage: this.stage };
+  }
+
+  /** Shows cursor `shot` (made on first use) instead of the other. */
+  private useCursor(shot: 0 | 1): void {
+    let cursor = this.cursors[shot];
+    if (!cursor) {
+      const first = this.cursors[0]!;
+      cursor = new Cursor(this.textures, this.skinIni, first.size);
+      this.cursors[shot] = cursor;
+    }
+    if (this.cursorLayer.children[0] !== cursor.container) {
+      this.cursorLayer.removeChildren();
+      this.cursorLayer.addChild(cursor.container);
+    }
+  }
+
+  /** The cursor drawn now. */
+  private get cursor(): Cursor {
+    return this.cursorLayer.children[0] === this.cursors[1]?.container
+      ? this.cursors[1]!
+      : this.cursors[0]!;
+  }
+
+  /** Brings every view up to `frame` without drawing. */
+  private prepare(frame: RenderFrame, hud = true): void {
     const time = frame.time;
-    const now = performance.now();
+    // An export passes its video time: the real-time animations are then the same every run.
+    const now = frame.wallTime ?? performance.now();
 
     this.shakes.update(time, frame.notifications);
 
@@ -307,9 +413,8 @@ export class GameRenderer {
     this.updateViews(time, frame.objects);
     this.updateFollowPoints(time);
     this.flashlight.update(frame.flashlight ?? null);
-    this.hud.update(frame.hud, time);
+    if (hud) this.hud.update(frame.hud, time);
     this.cursor.update(frame.cursor, this.layout, now);
-    this.renderer.render(this.stage);
   }
 
   /** Gives every object that is on screen at `time` a view, and takes back the others. */
@@ -399,10 +504,6 @@ export class GameRenderer {
   }
 
   /**
-   * Shows or hides the whole HUD from the next frame on (the "hide UI"
-   * toggle); each element keeps its own setting.
-   */
-  /**
    * Changes the background dim (0–1) and the cursor size (with the automatic cursor size), as
    * given at creation, at once.
    */
@@ -411,7 +512,7 @@ export class GameRenderer {
     this.dimAmount = Math.min(1, Math.max(0, look.backgroundDim));
     this.dim.alpha = this.dimAmount;
     this.dim.visible = this.dimAmount > 0;
-    this.cursor.setSize(this.cursorSize(look));
+    for (const cursor of this.cursors) cursor.setSize(this.cursorSize(look));
   }
 
   /** The size the cursor is drawn at, relative to the skin's. */
@@ -419,18 +520,23 @@ export class GameRenderer {
     return cursorSizeFor(look.cursorSize ?? 1, look.automaticCursorSize ?? false, this.circleSize);
   }
 
+  /**
+   * Shows or hides the whole HUD from the next frame on (the "hide UI"
+   * toggle); each element keeps its own setting.
+   */
   setHudShown(shown: boolean): void {
     this.hud.setShown(shown);
   }
 
   /**
    * Forgets everything accumulated from earlier frames: the shakes seen so
-   * far and the HUD's combo animation. Call when the play starts over, so
+   * far, the HUD's combo animation and the cursor trail. Call when the play starts over, so
    * that nothing of the previous attempt is replayed.
    */
   reset(): void {
     this.shakes.reset();
     this.hud.reset();
+    for (const cursor of this.cursors) cursor.reset();
   }
 
   /**
@@ -463,8 +569,8 @@ export class GameRenderer {
 
     this.flashlight.destroy();
     this.hud.destroy();
-    this.cursor.destroy();
-    this.stage.destroy({ children: true });
+    for (const cursor of this.cursors) cursor.destroy();
+    this.root.destroy({ children: true });
     this.sliderBodies.destroy();
     this.textures.destroy();
     if (this.backgroundTexture) destroyImageTexture(this.backgroundTexture);
@@ -477,7 +583,11 @@ function deviceResolution(): number {
   return Math.min(window.devicePixelRatio || 1, MAX_RESOLUTION);
 }
 
-/** Where `frame` is shown in `host`: as large as fits, centred by the host's CSS. */
-function hostFit(host: HTMLElement, frame: FrameSize): FrameFit {
+/**
+ * Where `frame` is shown in `host`: as large as fits, centred by the host's CSS; for a
+ * fixed-size renderer, at its own size.
+ */
+function hostFit(host: HTMLElement, frame: FrameSize, fixed: boolean): FrameFit {
+  if (fixed) return { width: frame.width, height: frame.height, scale: 1 };
   return fitFrame(host.clientWidth, host.clientHeight, frame);
 }
