@@ -87,7 +87,10 @@ export interface FrameRenderer {
   readonly canvas: HTMLCanvasElement;
   /** Draws frame `index` (with its subframes); frames should be drawn in increasing order. */
   render(index: number): Promise<void>;
-  /** Reads the canvas back as `rgba` bytes (for ffmpeg), top row first. */
+  /**
+   * Reads the canvas back as `rgba` bytes (for ffmpeg), top row first. The array is reused two
+   * calls later: a frame may still be on its way while the next is read, never two.
+   */
   readPixels(): Uint8Array;
   dispose(): void;
 }
@@ -250,6 +253,9 @@ class ExportFrameRenderer implements FrameRenderer {
   private lastHud: HudNumbers | null = null;
   private carried: { from: number; numbers: HudNumbers } | null = null;
   private readonly tracker = new ShotTracker();
+  /** The readback's buffers (see `readPixels`): WebGL's rows, and the two frames turn about. */
+  private readback: { read: Uint8Array; frames: [Uint8Array, Uint8Array]; next: 0 | 1 } | null =
+    null;
   private disposed = false;
 
   constructor(
@@ -593,11 +599,21 @@ class ExportFrameRenderer implements FrameRenderer {
     const gl = this.pixi.gl;
     const { width, height } = this.size;
     const rowBytes = width * 4;
-    const read = new Uint8Array(rowBytes * height);
+    const bytes = rowBytes * height;
+    // Kept between frames: at 1080p a frame is 8 MB, too much to allocate for every frame.
+    // Two frames turn about because the encoder reads the next frame while the one before is
+    // still being sent to the main process.
+    this.readback ??= {
+      read: new Uint8Array(bytes),
+      frames: [new Uint8Array(bytes), new Uint8Array(bytes)],
+      next: 0,
+    };
+    const { read, frames, next } = this.readback;
+    this.readback.next = next === 0 ? 1 : 0;
     // The canvas is the last target every frame is drawn to, so it is the one bound.
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, read);
     // WebGL reads the bottom row first.
-    const pixels = new Uint8Array(rowBytes * height);
+    const pixels = frames[next];
     for (let y = 0; y < height; y++) {
       const from = (height - 1 - y) * rowBytes;
       pixels.set(read.subarray(from, from + rowBytes), y * rowBytes);
@@ -608,6 +624,7 @@ class ExportFrameRenderer implements FrameRenderer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.readback = null;
     for (const shot of this.shots) shot.session.stop();
     this.failure?.destroy();
     for (const view of this.scenes.values()) view.destroy();

@@ -12,7 +12,10 @@ import { IpcCallError } from '../../ipc.ts';
 import type { Pcm } from '../audio/mix-plan.ts';
 import type { ExportEncoder, ExportSink } from './video-encoder.ts';
 
-/** Reads the canvas as `rgba`, top row first: `width × height × 4` bytes. */
+/**
+ * Reads the canvas as `rgba`, top row first: `width × height × 4` bytes. The buffer may be
+ * reused from the call before last (one frame is sent while the next is read).
+ */
 export type ReadPixels = (
   canvas: HTMLCanvasElement | OffscreenCanvas,
   width: number,
