@@ -244,12 +244,35 @@ function createWindow(): BrowserWindow {
   });
   window.once('ready-to-show', () => window.show());
 
+  // The page's own fullscreen (the player's F key and button) also makes the window full
+  // screen. F11 then leaves both: leaving only the window's would leave the page believing it
+  // is still full screen.
+  let pageFullScreen = false;
+  window.on('enter-html-full-screen', () => {
+    pageFullScreen = true;
+  });
+  window.on('leave-html-full-screen', () => {
+    pageFullScreen = false;
+  });
+  const toggleFullScreen = (): void => {
+    if (!pageFullScreen) {
+      window.setFullScreen(!window.isFullScreen());
+      return;
+    }
+    window.once('leave-html-full-screen', () => {
+      if (!window.isDestroyed()) window.setFullScreen(false);
+    });
+    void window.webContents
+      .executeJavaScript('document.fullscreenElement && document.exitFullscreen()', true)
+      .catch((error: unknown) => console.warn('Could not leave fullscreen:', error));
+  };
+
   // The keys the default menu gave (see app-menu.ts).
   window.webContents.on('before-input-event', (event, input) => {
     const action = windowKeyAction(input, process.platform, !packaged);
     if (!action) return;
     event.preventDefault();
-    if (action === 'toggleFullScreen') window.setFullScreen(!window.isFullScreen());
+    if (action === 'toggleFullScreen') toggleFullScreen();
     else if (action === 'toggleDevTools') window.webContents.toggleDevTools();
     else window.webContents.reload();
   });

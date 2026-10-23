@@ -170,4 +170,52 @@ describe("the player's top bar and window", () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.waitForFunction(() => document.fullscreenElement === null);
   });
+
+  it("keeps F11 and the player's fullscreen in step", async () => {
+    /** The window's full screen, the page's, and the player's button. */
+    const state = async () => ({
+      window: await launched.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]!.isFullScreen(),
+      ),
+      page: await page.evaluate(() => document.fullscreenElement !== null),
+      button: await page.getAttribute('[data-player="fullscreen"]', 'aria-pressed'),
+    });
+    const settles = (expected: { window: boolean; page: boolean; button: string }) =>
+      expect.poll(state, { timeout: 5000 }).toEqual(expected);
+    // F11 is the window's key, handled before the page; a key event sent to the window's
+    // contents goes through that handler (Playwright's keyboard does not).
+    const f11 = () =>
+      launched.app.evaluate(({ BrowserWindow }) => {
+        const contents = BrowserWindow.getAllWindows()[0]!.webContents;
+        contents.sendInputEvent({ type: 'keyDown', keyCode: 'F11' });
+        contents.sendInputEvent({ type: 'keyUp', keyCode: 'F11' });
+      });
+    await playAuto();
+    await page.keyboard.press('Space');
+    await settles({ window: false, page: false, button: 'false' });
+    // F11 while the player is full screen leaves both.
+    await page.keyboard.press('KeyF');
+    await settles({ window: true, page: true, button: 'true' });
+    await f11();
+    await settles({ window: false, page: false, button: 'false' });
+    // F inside F11's full screen, and out of it again, keeps the window full screen.
+    await f11();
+    await settles({ window: true, page: false, button: 'false' });
+    await page.keyboard.press('KeyF');
+    await settles({ window: true, page: true, button: 'true' });
+    await page.keyboard.press('KeyF');
+    await settles({ window: true, page: false, button: 'false' });
+    // F11 in the player's full screen inside F11's leaves everything.
+    await page.keyboard.press('KeyF');
+    await settles({ window: true, page: true, button: 'true' });
+    await f11();
+    await settles({ window: false, page: false, button: 'false' });
+    // Esc leaves the player's full screen, then the player.
+    await page.keyboard.press('KeyF');
+    await settles({ window: true, page: true, button: 'true' });
+    await page.keyboard.press('Escape');
+    await settles({ window: false, page: false, button: 'false' });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  });
 });
