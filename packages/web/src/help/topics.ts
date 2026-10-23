@@ -204,7 +204,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'library-location',
     title: 'Moving the library folder',
     body: [
-      'The Library category of the settings (the gear) shows where the app keeps its imported files; Change… moves them to another folder, which must be empty or not exist yet, and “Reset to default” moves them back. “Open folder” shows the folder in the file manager.',
+      'The Library category of the settings (the gear) shows where the app keeps its imported files; Change… moves them to another folder, and “Reset to default” moves them back. A new or empty folder is used as it is; a folder that already holds other things gets a new folder named osu-replay-director inside it for the library (which must itself be empty, if it is there already). The dialog shows the folder that will be used before anything moves. “Open folder” shows the folder in the file manager.',
       'Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder. Playback and importing stop while the library moves. The osu! folders are not affected.',
     ],
     keywords: ['library folder', 'move', 'location', 'data folder', 'disk', 'reset'],

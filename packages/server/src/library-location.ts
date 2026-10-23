@@ -174,6 +174,12 @@ async function sha256Of(file: string): Promise<string> {
   return hash.digest('hex');
 }
 
+/**
+ * The folder made for the library inside a folder the user picks that already holds other
+ * things, so that the library does not mix its files with them.
+ */
+export const LIBRARY_SUBFOLDER = 'osu-replay-director';
+
 /** The error a move fails with when `library.checkMove` reports `problem`. */
 function problemError(problem: MoveProblem): OrdError {
   switch (problem) {
@@ -329,9 +335,17 @@ export class LibraryLocationService {
     };
   }
 
-  /** See `library.checkMove`. */
+  /**
+   * See `library.checkMove`: the folder chosen, or the {@link LIBRARY_SUBFOLDER} inside it when
+   * it already holds other things.
+   */
   async checkMove(target: string): Promise<MoveCheck> {
-    const resolved = normaliseTarget(target);
+    return this.#check(normaliseTarget(target), true);
+  }
+
+  /** `library.checkMove` of `resolved`, used as it is unless `pick` lets it pick a subfolder. */
+  async #check(resolved: string, pick: boolean): Promise<MoveCheck> {
+    if (pick) resolved = await this.#destinationIn(resolved);
     const tree = await readTree(this.path);
     const freeBytes = await (this.#options.freeSpace ?? freeSpace)(resolved);
     return {
@@ -343,7 +357,46 @@ export class LibraryLocationService {
     };
   }
 
-  /** See `library.move`. */
+  /**
+   * The library folder to use when the user picks `chosen`: `chosen` itself when it is new or
+   * empty (or is a file or the library folder, which the checks then refuse), else the
+   * {@link LIBRARY_SUBFOLDER} inside it.
+   */
+  async #destinationIn(chosen: string): Promise<string> {
+    if (await this.#same(chosen, this.path).catch(() => false)) return chosen;
+    if (await this.#isEmptyTarget(chosen)) return chosen;
+    let info: Awaited<ReturnType<typeof stat>>;
+    try {
+      info = await stat(chosen);
+    } catch {
+      return chosen;
+    }
+    return info.isDirectory() ? path.join(chosen, LIBRARY_SUBFOLDER) : chosen;
+  }
+
+  /**
+   * Whether `target` holds nothing (or is not there yet). The default folder may hold the empty
+   * folders a library makes when it opens (it was opened there for a run while the chosen
+   * folder was missing): that is as good as empty.
+   */
+  async #isEmptyTarget(target: string): Promise<boolean> {
+    let entries: string[];
+    try {
+      entries = await readdir(target);
+    } catch {
+      return true;
+    }
+    return (
+      entries.length === 0 ||
+      ((await this.#same(target, this.#options.defaultDir)) && (await isEmptySkeleton(target)))
+    );
+  }
+
+  /**
+   * See `library.move`: `target` is the folder `library.checkMove` answered with. It is used as
+   * it is: a folder that has been filled since is refused, not swapped for a subfolder the user
+   * did not see.
+   */
   move(target: string): Promise<LibraryLocation> {
     return this.#moveTo(normaliseTarget(target));
   }
@@ -400,13 +453,7 @@ export class LibraryLocationService {
     } catch {
       // Not there yet: it is created.
     }
-    if (entries !== null && entries.length > 0) {
-      // The default folder may hold the empty folders a library makes when it opens (it was
-      // opened there for a run while the chosen folder was missing): that is as good as empty.
-      const skeleton =
-        (await this.#same(target, this.#options.defaultDir)) && (await isEmptySkeleton(target));
-      if (!skeleton) return 'notEmpty';
-    }
+    if (entries !== null && !(await this.#isEmptyTarget(target))) return 'notEmpty';
     if (!(await isWritable(target))) return 'notWritable';
     if (freeBytes !== null && freeBytes < bytes + spaceMargin(bytes)) return 'noSpace';
     return null;
@@ -426,7 +473,7 @@ export class LibraryLocationService {
         // come and go during a move: that waits until the move has ended.
         const resume = await this.#options.pauseBackground?.();
         try {
-          const check = await this.checkMove(target);
+          const check = await this.#check(target, false);
           if (check.problem !== null) throw problemError(check.problem);
           // The default folder under another spelling (case, a link) is used under its own, which
           // the next start looks for (and finds a renamed-aside copy of) by name.

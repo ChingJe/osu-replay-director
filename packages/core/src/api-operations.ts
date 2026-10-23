@@ -48,7 +48,9 @@ export interface LibraryLocation {
 
 /**
  * Why a folder cannot become the library folder. The checks run in this order and the first
- * that fails is reported.
+ * that fails is reported. `library.checkMove` checks the folder it would use: the one chosen,
+ * or a new `osu-replay-director` folder inside it when it already holds other things (and is
+ * not the library folder, nor a file).
  */
 export type MoveProblem =
   /** The location is fixed (`LibraryLocation.fixed`). */
@@ -65,7 +67,10 @@ export type MoveProblem =
   | 'overlapsCache'
   /** The target exists and is a file, not a folder. */
   | 'notFolder'
-  /** The target is a folder with something in it (only empty or new folders are accepted). */
+  /**
+   * The target is a folder with something in it (only empty or new folders are accepted): for
+   * `library.checkMove`, the `osu-replay-director` folder inside a chosen folder that holds things.
+   */
   | 'notEmpty'
   /** The target (or the folder that would hold it) cannot be written. */
   | 'notWritable'
@@ -74,7 +79,10 @@ export type MoveProblem =
 
 /** The answer of `library.checkMove`: whether the library can move to a folder. */
 export interface MoveCheck {
-  /** The target as it would be used (absolute, normalised). */
+  /**
+   * The folder the library would move to (absolute, normalised): the one chosen, or the
+   * `osu-replay-director` folder inside it (see {@link MoveProblem}). Pass it to `library.move`.
+   */
   target: string;
   /** Null when the move can start. */
   problem: MoveProblem | null;

@@ -17,7 +17,7 @@ import { osrFile } from '../../../test-support/osr.ts';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
-import { LibraryLocationService, spaceMargin } from '../src/library-location.ts';
+import { LIBRARY_SUBFOLDER, LibraryLocationService, spaceMargin } from '../src/library-location.ts';
 import {
   isAsideOf,
   readLibrarySetting,
@@ -163,13 +163,14 @@ describe('library.checkMove', () => {
     expect(await problem(path.join(root, 'new'), { fixed: true })).toBe('fixed');
     expect(await problem(defaultDir)).toBe('same');
     expect(await problem(path.join(defaultDir, 'songs'))).toBe('insideLibrary');
-    expect(await problem(path.join(root, 'app'))).toBe('containsLibrary');
     expect(await problem(path.join(osuDir, 'inside'))).toBe('overlapsOsu');
     // Not empty either, but overlapping the cache comes first.
     expect(await problem(path.join(cacheDir, 'full'))).toBe('overlapsCache');
-    expect(await problem(root)).toBe('containsLibrary');
     expect(await problem(file)).toBe('notFolder');
     expect(await problem(path.join(file, 'library'))).toBe('notFolder');
+    // A folder with things in it, whose folder for the library has things in it too.
+    await mkdir(path.join(full, LIBRARY_SUBFOLDER));
+    await writeFile(path.join(full, LIBRARY_SUBFOLDER, 'thing'), 'x');
     expect(await problem(full)).toBe('notEmpty');
     expect(await problem(path.join(root, 'new'), { freeSpace: async () => 10 })).toBe('noSpace');
     // The library's size is not enough: a margin is kept free.
@@ -183,6 +184,42 @@ describe('library.checkMove', () => {
     expect(await problem(path.join(root, 'new'), space(bytes + margin))).toBeNull();
     // An unknown free space does not stop a move.
     expect(await problem(path.join(root, 'new'), { freeSpace: async () => null })).toBeNull();
+  });
+
+  it('uses a new folder inside a chosen folder that holds other things', async () => {
+    const full = path.join(root, 'full');
+    await mkdir(full);
+    await writeFile(path.join(full, 'thing'), 'x');
+    const inside = path.join(full, LIBRARY_SUBFOLDER);
+    expect(await service().checkMove(full)).toMatchObject({ target: inside, problem: null });
+    // Nothing was created.
+    expect(await readdir(full)).toEqual(['thing']);
+    // The library's own folder's parent holds the library: a new folder beside it.
+    expect(await service().checkMove(path.join(root, 'app'))).toMatchObject({
+      target: path.join(root, 'app', LIBRARY_SUBFOLDER),
+      problem: null,
+    });
+    // An empty folder of that name is used.
+    await mkdir(inside);
+    expect(await service().checkMove(full)).toMatchObject({ target: inside, problem: null });
+    // The library folder itself, and a file, are reported as they are.
+    expect(await service().checkMove(defaultDir)).toMatchObject({
+      target: defaultDir,
+      problem: 'same',
+    });
+    expect(await service().checkMove(path.join(full, 'thing'))).toMatchObject({
+      target: path.join(full, 'thing'),
+      problem: 'notFolder',
+    });
+  });
+
+  it('reports a folder that contains the library, through the folder made inside', async () => {
+    const outer = path.join(root, 'outer');
+    await service().move(path.join(outer, LIBRARY_SUBFOLDER, 'library'));
+    expect(await service().checkMove(outer)).toMatchObject({
+      target: path.join(outer, LIBRARY_SUBFOLDER),
+      problem: 'containsLibrary',
+    });
   });
 
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
@@ -284,6 +321,20 @@ describe('library.move', () => {
       expect(await lists()).toEqual(listed);
     },
   );
+
+  it('moves into the folder the check answered with, and takes the folder given as it is', async () => {
+    const listed = await lists();
+    const full = path.join(root, 'full');
+    await mkdir(full);
+    await writeFile(path.join(full, 'thing'), 'x');
+    // A move is given the folder the check answered with; the chosen one is refused.
+    expect(await errorCode(service().move(full))).toBe('TARGET_NOT_EMPTY');
+    const { target } = await service().checkMove(full);
+    const location = await service().move(target);
+    expect(location).toMatchObject({ path: path.join(full, LIBRARY_SUBFOLDER) });
+    expect((await readdir(full)).sort()).toEqual([LIBRARY_SUBFOLDER, 'thing']);
+    expect(await lists()).toEqual(listed);
+  });
 
   it('fails with the code of the problem, and while a move runs', async () => {
     const full = path.join(root, 'full');

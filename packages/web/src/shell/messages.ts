@@ -118,7 +118,8 @@ export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
   overlapsOsu: 'The new folder cannot be inside an osu! folder, or contain one.',
   overlapsCache: 'The new folder cannot overlap the app’s cache folder.',
   notFolder: 'This is a file, not a folder.',
-  notEmpty: 'The folder must be empty (or not exist yet).',
+  notEmpty:
+    'The folder holds other things, and so does its osu-replay-director folder. Choose an empty folder, or one without an osu-replay-director folder that holds things.',
   notWritable: 'The folder cannot be written to.',
   noSpace: 'There is not enough free space on that drive.',
 };

@@ -117,12 +117,15 @@ export function openMoveDialog(options: MoveDialogOptions): void {
     }),
   );
   let target: MoveCheck | null = null;
+  /** The folder the user picked; `target.target` is a new folder inside it when it holds things. */
+  let picked: string | null = options.target ?? null;
   let location: LibraryLocation | null = null;
 
   const change = button(['Change…'], 'btn', 'change', () => {
     void call('dialog.pickFolder', { title: 'Choose the new library folder' })
       .then(async (folder) => {
         if (folder === null) return;
+        picked = folder;
         target = await call('library.checkMove', { target: folder });
         render();
       })
@@ -210,11 +213,25 @@ export function openMoveDialog(options: MoveDialogOptions): void {
     } else {
       const ok = target.problem === null;
       const free = target.freeBytes === null ? '' : `, ${formatBytes(target.freeBytes)} free there`;
+      const inside = picked !== null && target.target !== picked;
       check.replaceChildren(
         el('div', { class: 'folder-row' }, [
           el('b', { text: 'Move to' }),
-          el('code', { class: 'mono folder-row__path', text: target.target }),
+          el('code', {
+            class: 'mono folder-row__path',
+            text: target.target,
+            attrs: { 'data-field': 'target', 'data-tip': target.target },
+          }),
         ]),
+        ...(inside
+          ? [
+              el('p', {
+                class: 'faint',
+                text: 'The folder you chose holds other things, so the library goes into a folder of its own inside it.',
+                attrs: { 'data-field': 'inside' },
+              }),
+            ]
+          : []),
         el('p', {
           class: ok ? 'move-check__ok' : 'move-check__problem',
           text: ok

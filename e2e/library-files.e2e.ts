@@ -1,10 +1,11 @@
 // End-to-end checks of the library's file operations through the library screen: deleting an
 // imported beatmap set (its replays stay) and a replay, and moving the library folder to
-// another folder and back, after which the lists are the same as before. The library starts in
+// another folder (a folder of its own inside the one picked, which holds other things) and
+// back, after which the lists are the same as before. The library starts in
 // its default folder (no ORD_DATA_DIR, which would fix it), under the test's temporary folder;
 // deleted items go to a folder of the test instead of the system's trash.
 import { existsSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -149,13 +150,20 @@ describe('the library’s files', () => {
 
   it('moves the library to another folder, listing the same afterwards', async () => {
     const before = await lists();
-    const target = path.join(launched.tempDir, 'moved', 'library');
+    // A folder that holds something already: the library goes into a folder of its own in it.
+    const picked = path.join(launched.tempDir, 'moved');
+    await mkdir(picked, { recursive: true });
+    await writeFile(path.join(picked, 'notes.txt'), 'not the library');
+    const target = path.join(picked, 'osu-replay-director');
     await openLibrarySettings();
     expect(await page.textContent(`${LOCATION_ROW} [data-field="path"]`)).toBe(defaultDir);
-    // Change… picks the folder, then the move dialog checks it.
-    await answerImportDialog(launched.app, [target]);
+    // Change… picks the folder, then the move dialog checks it and shows where it will go.
+    await answerImportDialog(launched.app, [picked]);
     await page.click(`${LOCATION_ROW} [data-action="change-library"]`);
     await page.waitForSelector(`${LOCATION_DIALOG}[open] .move-check__ok`);
+    expect(await page.textContent(`${LOCATION_DIALOG} [data-field="target"]`)).toBe(target);
+    expect(await page.isVisible(`${LOCATION_DIALOG} [data-field="inside"]`)).toBe(true);
+    await page.screenshot({ path: path.join(screenshotDir, 'library-location-inside.png') });
     await page.click(`${LOCATION_DIALOG} [data-action="move"]`);
     await page.waitForFunction(
       ({ selector, folder }) =>
@@ -190,6 +198,7 @@ describe('the library’s files', () => {
     );
     expect(await lists()).toEqual(before);
     expect(existsSync(target)).toBe(false);
+    expect(await readdir(picked)).toEqual(['notes.txt']);
     await page.click(`${LOCATION_DIALOG} [data-action="close"]`);
     await page.waitForSelector(LOCATION_DIALOG, { state: 'detached' });
     // The settings' row follows the moves.

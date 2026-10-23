@@ -643,10 +643,10 @@ export interface IpcContract extends ExportChannels, OsuApiChannels {
   'shell.openFolder': { request: { folder: OpenableFolder }; response: null };
   /** Where the library is stored, and how much it holds. */
   'library.location': { request: EmptyRequest; response: LibraryLocation };
-  /** Checks whether the library can move to `target` (an absolute path); changes nothing. */
+  /** Checks where (see `MoveCheck.target`) and whether the library can move; changes nothing. */
   'library.checkMove': { request: { target: string }; response: MoveCheck };
   /**
-   * Moves the library to `target` (an absolute path to an empty or new folder): copies and
+   * Moves the library to `target` (`MoveCheck.target`, used as it is): copies and
    * verifies every file, switches to the new folder, then removes the old files. On any failure
    * the copy is removed and the library stays where it was. Answers when done; progress comes as
    * `library.moveProgress` events. The cache folder is separate and does not move.
