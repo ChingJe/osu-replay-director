@@ -4,6 +4,11 @@ import { el } from '../dom.ts';
 
 export interface SwitchConfig {
   readonly label: string;
+  /**
+   * Text shown beside the switch for each state, in place of `label` (which then only names it
+   * for assistive technology); follows the switch as it is toggled.
+   */
+  readonly stateText?: { readonly on: string; readonly off: string };
   readonly checked: boolean;
   /** Value for automated tests (`data-switch`). */
   readonly name: string;
@@ -22,12 +27,19 @@ export function createSwitch(config: SwitchConfig): HTMLElement {
       'data-switch': config.name,
     },
   });
+  const shown = (checked: boolean): string =>
+    config.stateText === undefined
+      ? config.label
+      : checked
+        ? config.stateText.on
+        : config.stateText.off;
+  const text = el('span', { text: shown(config.checked) });
   control.addEventListener('click', () => {
     const checked = control.getAttribute('aria-checked') !== 'true';
     control.setAttribute('aria-checked', String(checked));
+    text.textContent = shown(checked);
     config.onChange(checked);
   });
-  const text = el('span', { text: config.label });
   const row = el('span', { class: 'switch-row' }, [control, text]);
   // Clicking the text toggles as well.
   text.addEventListener('click', () => control.click());

@@ -347,7 +347,13 @@ describe('the settings screen', () => {
     await page.click('[data-segmented="quality"] [data-value="archive"]');
     expect(await page.textContent('[data-field="bitrate"]')).toContain('at 1080p120');
     expect(await page.isHidden('[data-field="blur-details"]')).toBe(true);
+    // The text beside the switch says its state, before and after it is toggled.
+    const blurText = '.switch-row:has([data-switch="motion-blur"]) > span';
+    expect(await page.getAttribute('[data-switch="motion-blur"]', 'aria-checked')).toBe('false');
+    expect(await page.textContent(blurText)).toBe('Off');
     await page.click('[data-switch="motion-blur"]');
+    expect(await page.getAttribute('[data-switch="motion-blur"]', 'aria-checked')).toBe('true');
+    expect(await page.textContent(blurText)).toBe('On');
     await slide('blur-frames', 4);
     expect(await page.textContent('[data-field="blur-estimate"]')).toContain('480');
     expect(await page.textContent('[data-field="blur-estimate"]')).toContain('estimate');

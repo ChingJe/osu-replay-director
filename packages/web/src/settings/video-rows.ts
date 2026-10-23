@@ -323,7 +323,8 @@ export function motionBlurControl(ctx: SettingsContext): HTMLElement {
   ]);
   details.hidden = !motionBlur.enabled;
   const toggle = createSwitch({
-    label: 'On',
+    label: 'Motion blur',
+    stateText: { on: 'On', off: 'Off' },
     checked: motionBlur.enabled,
     name: 'motion-blur',
     onChange: (enabled) => {
