@@ -5,8 +5,7 @@
 
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { foldName, parseSkinIni } from '@ord/core';
-import { isSafeSegment } from '../../path-safety.ts';
+import { foldName, isSafeSegment, parseSkinIni } from '@ord/core';
 import type { ProgressListener } from '../scan-progress.ts';
 import type { StableSkin } from './stable-cache.ts';
 

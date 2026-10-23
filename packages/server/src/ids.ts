@@ -1,4 +1,4 @@
-import { isReservedDeviceName } from './path-safety.ts';
+import { isReservedDeviceName } from '@ord/core';
 
 const MAX_ID_CODE_POINTS = 100;
 

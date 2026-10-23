@@ -8,7 +8,7 @@
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { DirectoryListings } from './directory-listings.ts';
-import { isSafeSegment } from './path-safety.ts';
+import { isSafeSegment } from '@ord/core';
 
 export type OrdResolution =
   | { ok: true; filePath: string }

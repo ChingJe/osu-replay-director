@@ -3,8 +3,7 @@
  * scan, the cache and the file server all accept exactly the same ones.
  */
 
-import { foldName } from '@ord/core';
-import { isSafeSegment } from '../../path-safety.ts';
+import { foldName, isSafeSegment } from '@ord/core';
 
 /**
  * True when `relPath` (`/`-separated, relative to the stable folder) names an

@@ -92,7 +92,8 @@
         "packages/core/src/types.ts",
         "packages/core/src/math.ts",
         "packages/core/src/text.ts",
-        "packages/core/src/file-names.ts"
+        "packages/core/src/file-names.ts",
+        "packages/core/src/safe-names.ts"
       ],
       "linter": {
         "rules": {

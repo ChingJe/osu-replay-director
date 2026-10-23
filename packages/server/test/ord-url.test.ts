@@ -4,7 +4,6 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ordUrl } from '@ord/core';
 import { DirectoryListings, resolveOrdUrl } from '../src/index.ts';
-import { isSafeSegment } from '../src/path-safety.ts';
 import type { OrdRoots } from '../src/index.ts';
 import type { OrdResolution } from '../src/file-resolution.ts';
 import type { LocalFileResolver } from '../src/ord-url.ts';
@@ -519,63 +518,6 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
           expect(path.relative(roots.songs, result.filePath).startsWith('..')).toBe(false);
         }
       }
-    }
-  });
-});
-
-describe('isSafeSegment', () => {
-  it('accepts ordinary file names', () => {
-    for (const name of [
-      'a',
-      'Audio.MP3',
-      '.hidden',
-      'a..b',
-      '...a',
-      'name with spaces',
-      '日本語',
-      'CONSOLE.png',
-      'com10.wav',
-      'lpt.png',
-    ]) {
-      expect(isSafeSegment(name)).toBe(true);
-    }
-  });
-
-  it('rejects everything that is not a single entry name', () => {
-    for (const name of [
-      '',
-      '.',
-      '..',
-      '...',
-      '. .',
-      ' ',
-      'a/b',
-      'a\\b',
-      'C:',
-      'a:b',
-      'a\u0000',
-      '\u001f',
-      '\u007f',
-      'x.',
-      'x ',
-      'a<b',
-      'a>b',
-      'a"b',
-      'a|b',
-      'a?b',
-      'a*b',
-      'file.png:stream',
-      'CON',
-      'con',
-      'nul.png',
-      'NUL .png',
-      'Aux.tar.gz',
-      'COM1',
-      'lpt9.txt',
-      'COM¹',
-      'CONIN$',
-    ]) {
-      expect(isSafeSegment(name)).toBe(false);
     }
   });
 });

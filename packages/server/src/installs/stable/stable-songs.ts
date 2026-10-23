@@ -12,13 +12,12 @@
 import type { Dirent } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { foldName } from '@ord/core';
+import { foldName, isSafeSegment } from '@ord/core';
 import type { DifficultyInfo } from '@ord/core';
 import { buildFileIndex } from '../../library/file-index.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
 import { scanBeatmapSet } from '../../library/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
-import { isSafeSegment } from '../../path-safety.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import type { OsuDbBeatmap } from './osu-db.ts';
 import type { ScannedFolder, StableSet } from './stable-cache.ts';

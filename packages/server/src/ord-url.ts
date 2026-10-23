@@ -26,12 +26,11 @@
  * the area's root folder.
  */
 
-import { isLocalSource } from '@ord/core';
+import { isLocalSource, isSafeSegment } from '@ord/core';
 import type { LibraryKind } from '@ord/core';
 import { DirectoryListings } from './directory-listings.ts';
 import { fail, resolveBelow } from './file-resolution.ts';
 import type { OrdResolution } from './file-resolution.ts';
-import { isSafeSegment } from './path-safety.ts';
 
 /**
  * Serves the files of the local osu! installations (`ord://stable/...`,

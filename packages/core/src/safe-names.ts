@@ -1,11 +1,9 @@
 /**
- * Rules for file and folder names that come from untrusted sources (archive
- * entries, `ord://` URLs, library folder names), and the name folding used to
- * look them up case-insensitively.
- *
- * The rules are the union of what Windows, macOS and Linux reject or treat
- * specially, so a name accepted here means the same single entry on every
- * platform, and the library looks the same wherever it is stored.
+ * Rules for file and folder names that must mean the same single entry on Windows, macOS and
+ * Linux: names from untrusted sources (archive entries, `ord://` URLs, library folder names),
+ * the library's storage ids, and the names of exported videos. The rules are the union of what
+ * the three systems reject or treat specially, so a name accepted here is stored and found the
+ * same way wherever the library lives.
  */
 
 /**

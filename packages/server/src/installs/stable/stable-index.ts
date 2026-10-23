@@ -9,7 +9,7 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { foldName, formatLibraryId } from '@ord/core';
+import { foldName, formatLibraryId, isSafeSegment } from '@ord/core';
 import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
@@ -23,7 +23,6 @@ import { buildFileIndex } from '../../library/file-index.ts';
 import { IdMap } from '../../library/id-map.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
-import { isSafeSegment } from '../../path-safety.ts';
 import { scanSkin } from '../../library/skins.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import { readBackgroundCache } from './stable-backgrounds.ts';

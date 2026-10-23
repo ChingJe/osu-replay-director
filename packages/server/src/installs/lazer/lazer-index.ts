@@ -9,13 +9,12 @@
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { fileIndexKey, formatLibraryId, isMd5Hex } from '@ord/core';
+import { fileIndexKey, formatLibraryId, isMd5Hex, isSafeSegment } from '@ord/core';
 import type { BeatmapSetInfo, DifficultyInfo, FileIndex, ReplayInfo, SkinInfo } from '@ord/core';
 import { isFiniteNumber, isRecord, isString } from '../../json-guards.ts';
 import type { StoredReplay } from '../../library/replays.ts';
 import type { BeatmapSetMeta } from '../../library/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
-import { isSafeSegment } from '../../path-safety.ts';
 
 /** The index format this version reads (`header.format`). */
 const INDEX_FORMAT = 1;

@@ -1,10 +1,9 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { builtinSkinId, defaultSkinIni, parseSkinIni } from '@ord/core';
+import { builtinSkinId, defaultSkinIni, isSafeSegment, parseSkinIni } from '@ord/core';
 import type { SkinInfo, SkinManifest } from '@ord/core';
 import { compareCodeUnits } from '../ordering.ts';
-import { isSafeSegment } from '../path-safety.ts';
 import { buildFileIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 

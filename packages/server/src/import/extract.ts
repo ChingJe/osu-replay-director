@@ -4,7 +4,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
-import { isSafeSegment } from '../path-safety.ts';
+import { isSafeSegment } from '@ord/core';
 import type { ImportLimits } from './limits.ts';
 
 /** Files that are never needed for playback and are left out of the extracted data. */
