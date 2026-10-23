@@ -1,6 +1,17 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveAppPaths } from '../src/app-paths.ts';
+import { isPackagedBuild, resolveAppPaths } from '../src/app-paths.ts';
+
+describe('isPackagedBuild', () => {
+  it('is packaged only when Electron says so and the app is not an argument', () => {
+    expect(isPackagedBuild(true, undefined)).toBe(true);
+    expect(isPackagedBuild(true, false)).toBe(true);
+    // A renamed Electron executable running the repository's app folder.
+    expect(isPackagedBuild(true, true)).toBe(false);
+    expect(isPackagedBuild(false, true)).toBe(false);
+    expect(isPackagedBuild(false, undefined)).toBe(false);
+  });
+});
 
 describe('resolveAppPaths', () => {
   const resourcesPath = path.resolve('/opt/app/resources');

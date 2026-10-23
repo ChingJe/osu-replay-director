@@ -29,7 +29,7 @@ import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
 import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
 import { APP_USER_MODEL_ID, applicationMenuTemplate, windowKeyAction } from './app-menu.ts';
-import { resolveAppPaths } from './app-paths.ts';
+import { isPackagedBuild, resolveAppPaths } from './app-paths.ts';
 import {
   PRODUCTION_APP_URL,
   isAppUrl,
@@ -47,8 +47,10 @@ import { EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 
 /** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
 const here = path.dirname(fileURLToPath(import.meta.url));
+/** A packaged build; false when run from the repository, even by a renamed Electron. */
+const packaged = isPackagedBuild(app.isPackaged, process.defaultApp);
 const appPaths = resolveAppPaths({
-  isPackaged: app.isPackaged,
+  isPackaged: packaged,
   resourcesPath: process.resourcesPath,
   repoRoot: path.resolve(here, '..', '..', '..'),
 });
@@ -149,7 +151,7 @@ function defaultVideoFolder(): string {
  * trash of the machine they run on.
  */
 async function trashItem(item: string): Promise<void> {
-  const testTrash = app.isPackaged ? undefined : process.env.ORD_TEST_TRASH_DIR;
+  const testTrash = packaged ? undefined : process.env.ORD_TEST_TRASH_DIR;
   if (!testTrash) return shell.trashItem(item);
   await mkdir(testTrash, { recursive: true });
   await rename(item, path.join(testTrash, `${Date.now()}-${path.basename(item)}`));
@@ -244,7 +246,7 @@ function createWindow(): BrowserWindow {
 
   // The keys the default menu gave (see app-menu.ts).
   window.webContents.on('before-input-event', (event, input) => {
-    const action = windowKeyAction(input, process.platform, !app.isPackaged);
+    const action = windowKeyAction(input, process.platform, !packaged);
     if (!action) return;
     event.preventDefault();
     if (action === 'toggleFullScreen') window.setFullScreen(!window.isFullScreen());
@@ -350,7 +352,7 @@ app
       builtinSkins: appPaths.builtinSkins,
       webDist: devServer ? null : appPaths.webDist,
       // The test overrides of the osu! folders are for development builds only.
-      pathOverrides: !app.isPackaged,
+      pathOverrides: !packaged,
       encryption,
       defaultVideoFolder: defaultVideoFolder(),
       // Chromium's network stack, so that the system's proxy settings apply.
@@ -413,7 +415,7 @@ app
 
     // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts);
     // never in a packaged build, whatever its environment.
-    if (!app.isPackaged && process.env.ORD_TEST_EXPORT_WORKER === '1') {
+    if (!packaged && process.env.ORD_TEST_EXPORT_WORKER === '1') {
       (globalThis as { ordTestExportWorker?: unknown }).ordTestExportWorker = (
         channel: IpcChannel,
         request: unknown,

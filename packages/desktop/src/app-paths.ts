@@ -23,6 +23,17 @@
 import path from 'node:path';
 import { helperExecutableName, helperRid } from '@ord/server';
 
+/**
+ * Whether this is a packaged build: Electron's `app.isPackaged`, unless the app was passed as
+ * an argument to the Electron executable (`process.defaultApp`). `app.isPackaged` only looks at
+ * the executable's name, so an Electron executable renamed to the product's name reports
+ * "packaged" even when it runs the repository's app folder; that run still reads its files from
+ * the repository and keeps the development features.
+ */
+export function isPackagedBuild(isPackaged: boolean, defaultApp: boolean | undefined): boolean {
+  return isPackaged && defaultApp !== true;
+}
+
 export interface AppPaths {
   /** The built renderer, served under `ord://app/`. */
   webDist: string;
@@ -39,7 +50,7 @@ export interface AppPaths {
 }
 
 export interface AppPathsContext {
-  /** Electron's `app.isPackaged`. */
+  /** Whether this is a packaged build ({@link isPackagedBuild}). */
   isPackaged: boolean;
   /** Electron's `process.resourcesPath`; only used when packaged. */
   resourcesPath: string;
