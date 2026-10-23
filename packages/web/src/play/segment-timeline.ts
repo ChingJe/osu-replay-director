@@ -11,7 +11,7 @@
 
 import { el } from '../dom.ts';
 import { timeAtFraction, timelineFraction } from './controls.ts';
-import type { TimelineRange } from './controls.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
 import {
   formatLength,
   formatSeconds,

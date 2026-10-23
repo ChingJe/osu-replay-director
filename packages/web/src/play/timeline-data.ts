@@ -6,7 +6,7 @@
 
 import type { ProcessedBeatmap } from '@ord/core';
 import { timelineFraction } from './controls.ts';
-import type { TimelineRange } from './controls.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
 
 /**
  * The number of objects starting in each of `bins` equal parts of the

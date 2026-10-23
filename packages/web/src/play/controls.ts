@@ -6,6 +6,8 @@
 
 import { PLAYER_SHORTCUTS, matchShortcut } from '../help/shortcuts.ts';
 import type { KeyPress, PlayerAction } from '../help/shortcuts.ts';
+import { clampToTimeline } from '../playback/timeline-range.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
 
 /** One frame of the frame step: 1/60 s. */
 export const FRAME_STEP_MS = 1000 / 60;
@@ -29,17 +31,6 @@ export const FRAME_STEP_MS = 1000 / 60;
  */
 export function playerKey(press: KeyPress): PlayerAction | null {
   return matchShortcut(PLAYER_SHORTCUTS, press)?.action ?? null;
-}
-
-/** The span of the timeline: from where the playback starts to where everything is judged. */
-export interface TimelineRange {
-  readonly start: number;
-  readonly end: number;
-}
-
-/** `time` brought into the timeline. */
-export function clampToTimeline(time: number, range: TimelineRange): number {
-  return Math.min(range.end, Math.max(range.start, time));
 }
 
 /** Where a jump or a frame step goes from `time`, within the timeline. */

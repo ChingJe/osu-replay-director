@@ -26,7 +26,7 @@ import { createSwitch } from '../ui/switch.ts';
 import { tipKeyAttrs } from '../ui/tooltip.ts';
 import type { TipKey } from '../ui/tooltip.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import type { TimelineRange } from './controls.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
 import { OutputPanel, SCENE_NAMES } from './output-panel.ts';
 import type { PreviewSpeed } from './output-panel.ts';
 import type { PlayerPanel } from './player-panel.ts';

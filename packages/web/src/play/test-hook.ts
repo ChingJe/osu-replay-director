@@ -6,7 +6,7 @@
  */
 
 import type { GameFrame, ProcessedBeatmap } from '@ord/core';
-import type { TimelineRange } from './controls.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from './session.ts';
 
 declare const __ORD_TEST_HOOKS__: boolean;

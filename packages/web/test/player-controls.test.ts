@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   FRAME_STEP_MS,
-  clampToTimeline,
   formatPlayerTime,
   formatSpeed,
   playerKey,
@@ -9,6 +8,7 @@ import {
   timeAtFraction,
   timelineFraction,
 } from '../src/play/controls.ts';
+import { clampToTimeline } from '../src/playback/timeline-range.ts';
 import { PLAYBACK_SPEEDS } from '../src/help/shortcuts.ts';
 import type { KeyPress } from '../src/help/shortcuts.ts';
 import { breakSpans, objectDensity } from '../src/play/timeline-data.ts';

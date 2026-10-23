@@ -10,7 +10,7 @@
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { formatPlayerTime, timelineFraction } from './controls.ts';
-import type { TimelineRange } from './controls.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
 import {
   MARKER_KINDS,
   MARKER_LABELS,

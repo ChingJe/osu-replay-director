@@ -10,9 +10,10 @@
 import type { GameFrame } from '@ord/core';
 import type { AudioOutput } from '../audio/output.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import { clampToTimeline, stepTarget } from './controls.ts';
+import { stepTarget } from './controls.ts';
+import { clampToTimeline } from '../playback/timeline-range.ts';
 import type { PlayerAction } from '../help/shortcuts.ts';
-import type { TimelineRange } from './controls.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlayerPanel } from './player-panel.ts';
 import type { PlaybackSession, SessionRenderer } from './session.ts';
 import type { AutoGenerations } from './test-hook.ts';

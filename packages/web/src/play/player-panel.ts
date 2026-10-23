@@ -16,7 +16,7 @@ import type { TipKey } from '../ui/tooltip.ts';
 import { LONG_JUMP_MS, PLAYBACK_SPEEDS } from '../help/shortcuts.ts';
 import type { PlayerAction } from '../help/shortcuts.ts';
 import { formatPlayerTime, formatSpeed, timeAtFraction, timelineFraction } from './controls.ts';
-import type { TimelineRange } from './controls.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { TimelineSpan } from './timeline-data.ts';
 import { TimelineDrag } from './timeline-drag.ts';
 import { TimelineMarkersView } from './timeline-markers-view.ts';
