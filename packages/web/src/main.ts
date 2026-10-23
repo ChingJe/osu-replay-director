@@ -96,7 +96,7 @@ function showPlayback(
   dispose();
   // Created (or resumed) from the click that starts the playback, which lets it run.
   const { output, master } = audioOutput();
-  dispose = mountPlayback(app, {
+  const playback = mountPlayback(app, {
     target: { setId, filename, skinId: prefs.skinId },
     replay,
     title,
@@ -106,6 +106,7 @@ function showPlayback(
       savePrefs(prefs);
     },
     showHit300: prefs.showHit300,
+    playback: prefs.playback,
     program: prefs.export.program,
     output,
     master,
@@ -120,6 +121,7 @@ function showPlayback(
     },
     onExit: showLibrary,
   });
+  dispose = () => playback.dispose();
 }
 
 installTooltips();

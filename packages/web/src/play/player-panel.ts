@@ -329,6 +329,11 @@ export class PlayerPanel {
     return this.markers.jumpTarget(time, direction);
   }
 
+  /** Shows volumes set elsewhere (the settings) in the volume control. */
+  setVolume(volume: VolumeSettings): void {
+    this.volumeControl.setVolume(volume);
+  }
+
   setSpeed(speed: number): void {
     this.speedSelect.setValue(String(speed));
   }

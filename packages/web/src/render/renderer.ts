@@ -81,7 +81,7 @@ export class GameRenderer {
   private readonly flashlight = new FlashlightOverlay();
   private readonly hud: Hud;
   private readonly cursor: Cursor;
-  private readonly dimAmount: number;
+  private dimAmount: number;
   /** Size of the output frame, and the layout of its contents: fixed for the renderer's lifetime. */
   private readonly frame: FrameSize;
   private readonly layout: Layout;
@@ -399,6 +399,15 @@ export class GameRenderer {
    * Shows or hides the whole HUD from the next frame on (the "hide UI"
    * toggle); each element keeps its own setting.
    */
+  /** Changes the background dim (0–1) and the cursor size, as given at creation, at once. */
+  setLook(look: { backgroundDim: number; cursorSize: number }): void {
+    if (this.destroyed || this.lost) return;
+    this.dimAmount = Math.min(1, Math.max(0, look.backgroundDim));
+    this.dim.alpha = this.dimAmount;
+    this.dim.visible = this.dimAmount > 0;
+    this.cursor.setSize(look.cursorSize);
+  }
+
   setHudShown(shown: boolean): void {
     this.hud.setShown(shown);
   }

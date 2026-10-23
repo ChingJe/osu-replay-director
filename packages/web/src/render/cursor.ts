@@ -55,7 +55,7 @@ export class Cursor {
   private readonly rotateTrail: boolean;
   private readonly expand: boolean;
   /** The cursor size option: cursor, middle and trail alike. */
-  private readonly size: number;
+  private size: number;
 
   /** Ring buffer of trail parts in screen pixels with their wall-clock birth times. */
   private readonly parts: Sprite[] = [];
@@ -122,6 +122,11 @@ export class Cursor {
   private clearTrail(): void {
     this.partTime.fill(Number.NEGATIVE_INFINITY);
     this.lastPartTime = Number.NEGATIVE_INFINITY;
+  }
+
+  /** Changes the cursor size option (see {@link cursorDrawScale}); the next frame uses it. */
+  setSize(size: number): void {
+    this.size = size;
   }
 
   /**

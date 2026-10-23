@@ -109,6 +109,12 @@ export class VolumeControl {
     this.render();
   }
 
+  /** Shows `volume` (set elsewhere, e.g. in the settings) without calling `onChange`. */
+  setVolume(volume: VolumeSettings): void {
+    this.volume = volume;
+    this.render();
+  }
+
   private get isOpen(): boolean {
     return !this.popover.hidden;
   }

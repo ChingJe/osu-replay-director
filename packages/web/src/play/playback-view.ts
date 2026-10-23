@@ -13,6 +13,7 @@ import type { AudioOutput } from '../audio/output.ts';
 import { applyVolume } from '../audio/volume.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
+import type { PlaybackPrefs } from '../export-prefs.ts';
 import { buildExportJob } from '../export/build-job.ts';
 import { openExportDialog } from '../export/export-dialog.ts';
 import { createQueuePanel } from '../export/queue-panel.ts';
@@ -54,6 +55,8 @@ export interface PlaybackOptions {
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
   readonly showHit300: boolean;
+  /** The background dim, the cursor size and the preview's audio offset when it starts. */
+  readonly playback: PlaybackPrefs;
   /** The program's choices besides the segments (the intro, outro, failure screen, HUD). */
   readonly program: Omit<ProgramSettings, 'segments'>;
   /** The audio graph of the page: the context's output and the node everything plays through. */
@@ -81,8 +84,23 @@ interface Resume {
   readonly segments: { readonly state: SegmentState; readonly on: boolean } | null;
 }
 
-/** Takes a mounted playback down; `keepFullscreen` when another one takes its place. */
-type Unmount = (keepFullscreen?: boolean) => void;
+/** A playback on the screen. */
+export interface MountedPlayback {
+  /** Takes it down. */
+  dispose(): void;
+  /** The Playback settings or the volumes were changed elsewhere (the settings): shown at once. */
+  setPrefs(look: PlaybackPrefs, volume: VolumeSettings): void;
+  /**
+   * Pauses it while something covers it (the settings); the function returned plays it on if it
+   * was playing.
+   */
+  hold(): () => void;
+}
+
+/** A mounted playback as `mountOnce` gives it; `keepFullscreen` when another takes its place. */
+interface MountedOnce extends Omit<MountedPlayback, 'dispose'> {
+  dispose(keepFullscreen?: boolean): void;
+}
 
 /**
  * A loaded playback, without its session and renderer: the controller owns those (it replaces
@@ -113,10 +131,10 @@ function loadErrorMessage(error: unknown): string {
 }
 
 /**
- * Mounts the playback screen into `root`; returns the function that takes it down again. A
- * change of skin in the player mounts it again with the new skin, where it was.
+ * Mounts the playback screen into `root`. A change of skin in the player mounts it again with
+ * the new skin, where it was.
  */
-export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () => void {
+export function mountPlayback(root: HTMLElement, options: PlaybackOptions): MountedPlayback {
   /** The options with the changes made in the player so far, for the next mount. */
   let latest = options;
   const tracked = (): PlaybackOptions => ({
@@ -132,12 +150,19 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): () =
   });
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
-    unmount(true);
+    mounted.dispose(true);
     latest = { ...latest, target: { ...latest.target, skinId } };
-    unmount = mountOnce(root, tracked(), resume, reload);
+    mounted = mountOnce(root, tracked(), resume, reload);
   };
-  let unmount = mountOnce(root, tracked(), null, reload);
-  return () => unmount();
+  let mounted = mountOnce(root, tracked(), null, reload);
+  return {
+    dispose: () => mounted.dispose(),
+    setPrefs(playback, volume) {
+      latest = { ...latest, playback, volume };
+      mounted.setPrefs(playback, volume);
+    },
+    hold: () => mounted.hold(),
+  };
 }
 
 function mountOnce(
@@ -145,7 +170,7 @@ function mountOnce(
   options: PlaybackOptions,
   resume: Resume | null,
   reload: (skinId: string, resume: Resume) => void,
-): Unmount {
+): MountedOnce {
   const { output, master } = options;
   const audio = output.context;
   const lifetime = new AbortController();
@@ -156,6 +181,7 @@ function mountOnce(
   // settled by the time the playback starts.
   const music = new MusicPlayer(audio, { destination: master });
   let volume = options.volume;
+  let look = options.playback;
   /** A preview of the video sounds only in places: the music and the effects are muted meanwhile. */
   let muted = false;
   /** Sets the volumes on the output, the music and (once loaded) the effects. */
@@ -371,6 +397,7 @@ function mountOnce(
   const rendererSettings: RendererSettings = {
     stage,
     showHit300: options.showHit300,
+    look: () => look,
     hudHidden: () => controller.hudHidden,
   };
 
@@ -610,5 +637,25 @@ function mountOnce(
     music.dispose();
   }
 
-  return dispose;
+  return {
+    dispose,
+    setPrefs(next, nextVolume) {
+      look = next;
+      controller.current?.renderer.setLook({
+        backgroundDim: look.backgroundDim / 100,
+        cursorSize: look.cursorSize,
+      });
+      volume = nextVolume;
+      applyVolumes();
+      loaded?.panel.setVolume(volume);
+      wake();
+    },
+    hold() {
+      const wasPlaying = controller.playing;
+      controller.pause();
+      return () => {
+        if (wasPlaying && !disposed && !controller.playing) controller.playPause();
+      };
+    },
+  };
 }

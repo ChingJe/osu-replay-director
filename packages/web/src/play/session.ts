@@ -124,6 +124,12 @@ export interface SessionOptions {
   widgets?: Readonly<WidgetFeed>;
   /** Called once per attempt when every object has been judged or the player failed. */
   onComplete?(): void;
+  /**
+   * The preview's audio offset on this computer, in real ms, read every frame: positive plays
+   * the audio later than the picture. The picture and the judging run this far ahead of the
+   * music clock (behind it when negative); the hit sounds stay on the music. 0 when absent.
+   */
+  audioOffsetMs?(): number;
 }
 
 export class PlaybackSession {
@@ -329,7 +335,7 @@ export class PlaybackSession {
     }
     // Everything up to the pause still happens, with its sounds.
     const now = music.currentTime();
-    this.process(now);
+    this.process(this.shownTime(now));
     this.scheduleSounds(now);
     // The last object was judged just now: pause as a completed playback.
     if (this.current !== 'running') return this.pause();
@@ -373,9 +379,16 @@ export class PlaybackSession {
   update(): void {
     const { music } = this.options;
     const now = music.currentTime();
-    if (this.current === 'running' || this.current === 'completed') this.process(now);
+    const shown = this.shownTime(now);
+    if (this.current === 'running' || this.current === 'completed') this.process(shown);
     if (music.isPlaying) this.scheduleSounds(now);
-    this.draw(now);
+    this.draw(shown);
+  }
+
+  /** The beatmap time the picture shows when the music clock is at `now` (the audio offset). */
+  private shownTime(now: number): number {
+    const offset = this.options.audioOffsetMs?.() ?? 0;
+    return offset === 0 ? now : now + offset * this.rate;
   }
 
   /** Brings the fresh engine up to `target` with the frames, without a sound. */

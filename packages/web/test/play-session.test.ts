@@ -158,6 +158,8 @@ interface SetupOptions {
   readonly rules?: RuleSet;
   readonly spinnerFrequencyModulate?: boolean;
   readonly widgets?: WidgetFeed;
+  /** The preview's audio offset, real ms. */
+  readonly audioOffsetMs?: number;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -184,6 +186,9 @@ function setup(options: SetupOptions = {}) {
     hitSounds,
     ...(spinnerFrequencyModulate === undefined ? {} : { spinnerFrequencyModulate }),
     ...(options.widgets ? { widgets: options.widgets } : {}),
+    ...(options.audioOffsetMs === undefined
+      ? {}
+      : { audioOffsetMs: () => options.audioOffsetMs ?? 0 }),
     onComplete: () => void completed++,
   });
   /** Runs frames every `step` ms of beatmap time up to `until`. */
@@ -613,6 +618,29 @@ describe('scheduling the sounds', () => {
     run(960);
     session.stop();
     expect(hitSounds.calls).toEqual([]);
+  });
+});
+
+describe('the audio offset of the preview', () => {
+  it('draws and judges ahead of the music by a positive offset, the sounds on the music', () => {
+    const { session, music, run, renderer, hitSounds } = setup({ audioOffsetMs: 40 });
+    session.start(-1000);
+    run(500);
+    expect(renderer.last?.time).toBe(540);
+    // The circle at 1000 is judged when the picture reaches it, 40 ms before the music does.
+    run(955);
+    expect(session.game.combo).toBe(0);
+    run(962);
+    expect(session.game.combo).toBe(1);
+    expect(hitSounds.played[0]?.when).toBeCloseTo(music.contextTimeAt(1000)!, 9);
+  });
+
+  it('draws behind the music by a negative offset, scaled by the playback speed', () => {
+    const { session, run, renderer } = setup({ audioOffsetMs: -50 });
+    session.setPlaybackSpeed(2);
+    session.start(-1000);
+    run(500);
+    expect(renderer.last?.time).toBe(400);
   });
 });
 

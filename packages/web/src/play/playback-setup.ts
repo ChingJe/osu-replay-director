@@ -23,6 +23,7 @@ import type {
   RuleSet,
 } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
+import type { PlaybackPrefs } from '../export-prefs.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
@@ -42,14 +43,13 @@ import { playStartTime } from './start-time.ts';
 import { feedWidgets } from './widget-sources.ts';
 import type { WidgetFeed } from './widget-sources.ts';
 
-/** Background dim of the playback, 0–1. */
-const BACKGROUND_DIM = 0.7;
-
 /** How a playback's renderer is made. */
 export interface RendererSettings {
   /** The element the renderer's canvas goes into. */
   readonly stage: HTMLElement;
   readonly showHit300: boolean;
+  /** The Playback settings right now: background dim, cursor size, the preview's audio offset. */
+  look(): PlaybackPrefs;
   /** Whether the "hide UI" toggle is on right now. */
   hudHidden(): boolean;
 }
@@ -60,6 +60,7 @@ export async function createPlaybackRenderer(
   rules: RuleSet,
   settings: RendererSettings,
 ): Promise<GameRenderer> {
+  const look = settings.look();
   const renderer = await GameRenderer.create({
     container: settings.stage,
     beatmap: data.beatmap,
@@ -71,7 +72,8 @@ export async function createPlaybackRenderer(
     backgroundUrl: data.backgroundUrl,
     options: {
       hidden: hasMod(rules.mods, 'HD'),
-      backgroundDim: BACKGROUND_DIM,
+      backgroundDim: look.backgroundDim / 100,
+      cursorSize: look.cursorSize,
       hideHit300: !settings.showHit300,
     },
     hud: { infoWidgets: { starColour: starColor } },
@@ -194,6 +196,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         hitSounds,
         spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
         widgets,
+        audioOffsetMs: () => options.renderer.look().audioOffsetMs,
       });
       feedWidgets(widgets, session.events, {
         data,
