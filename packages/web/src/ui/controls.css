@@ -315,6 +315,11 @@
 .menu__item .icon {
   color: var(--color-text-2);
 }
+.menu__item .menu__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .menu__item .shortcut {
   margin-left: auto;
   padding-left: var(--space-6);

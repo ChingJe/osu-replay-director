@@ -100,8 +100,10 @@ export class Select<T extends string> {
             class: 'menu__item',
             attrs: { type: 'button', role: 'option', 'data-value': option.value, tabindex: '-1' },
           },
-          [icon('check'), option.label],
+          [icon('check'), el('span', { class: 'menu__label', text: option.label })],
         );
+        // A label too long for the list is cut short; the whole of it shows on hover.
+        item.title = option.label;
         item.querySelector('svg')?.classList.add('check');
         item.addEventListener('click', () => this.pick(option.value));
         this.items.push(item);
@@ -132,10 +134,15 @@ export class Select<T extends string> {
     if (this.isOpen) return;
     const rect = this.button.getBoundingClientRect();
     this.list.style.minWidth = `${rect.width}px`;
-    this.list.style.left = `${rect.left}px`;
+    // Measured at the left edge, where nothing narrows it.
+    this.list.style.left = '0px';
+    this.list.classList.add('is-open');
+    // Under the button's left edge, moved left as far as it needs to stay in the window: a
+    // narrow button near the right edge has a list wider than itself.
+    const width = this.list.offsetWidth;
+    this.list.style.left = `${Math.max(4, Math.min(rect.left, window.innerWidth - width - 4))}px`;
     // Below the button, or above it when there is no room below.
     const below = window.innerHeight - rect.bottom;
-    this.list.classList.add('is-open');
     const height = this.list.offsetHeight;
     const top = below >= height + 8 ? rect.bottom + 4 : Math.max(4, rect.top - height - 4);
     this.list.style.top = `${top}px`;

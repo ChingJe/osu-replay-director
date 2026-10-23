@@ -1,10 +1,12 @@
 // End-to-end check that text fits its box at a small and a large window: the
-// source labels of a replay held by several sources in the replays tab. Each
-// is photographed at 1280×720 and 1920×1080.
+// source labels of a replay held by several sources in the replays tab, and
+// the player's skin menu and its list with a skin of a short name and one of
+// a long name. Each is photographed at 1280×720 and 1920×1080.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
 import { STABLE_FOLDER, SHARED_OSU, makePlayableLazer, makePlayableStable } from './fake-osu.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -20,6 +22,8 @@ const SIZES = [
 ] as const;
 
 const STABLE_SET = `stable:${STABLE_FOLDER}`;
+const SHORT_SKIN = 'A';
+const LONG_SKIN = 'A Skin With A Rather Long Name That Does Not Fit In The List Of Skins';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -40,7 +44,8 @@ function overflowing(selector: string, container: string, clipped = false): Prom
     (elements, [within, cut]) =>
       elements
         .filter((element) => {
-          if (!(element instanceof HTMLElement) || element.offsetParent === null) return false;
+          if (!(element instanceof HTMLElement) || element.getClientRects().length === 0)
+            return false;
           const box = element.getBoundingClientRect();
           const outer = element.closest(within)?.getBoundingClientRect();
           const sticksOut =
@@ -84,7 +89,11 @@ beforeAll(async () => {
   const replay = path.join(picked, 'stable replay.osr');
   // The replay stable and lazer hold too: one replay with three sources.
   await writeFile(replay, syntheticReplayFile(SHARED_OSU));
-  await answerImportDialog(launched.app, [replay]);
+  const skins = [SHORT_SKIN, LONG_SKIN].map((name) => path.join(picked, `${name}.osk`));
+  for (const skin of skins) {
+    await writeFile(skin, makeZip([{ name: 'cursor.png', data: 'not an image' }]));
+  }
+  await answerImportDialog(launched.app, [replay, ...skins]);
   await page.waitForSelector(`[data-set-id="${STABLE_SET}"]`, { timeout: 60_000 });
   await page.click('#import-button');
   await page.click('[data-item="import-files"]');
@@ -122,6 +131,44 @@ describe('text fits its box', () => {
       expect(await overflowing('#replay-panel .replay-panel__who *', '.replay-panel')).toEqual([]);
     }
     await page.click('[data-tab="beatmaps"]');
+    expect(launched.consoleErrors).toEqual([]);
+  });
+
+  it("in the player's skin menu and its list, with a short and a long name", async () => {
+    await page.click(`#beatmap-sets [data-set-id="${STABLE_SET}"]`);
+    await page.click('#play-button');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    const menu = '[data-select="player-skin"]';
+    for (const skin of [SHORT_SKIN, LONG_SKIN]) {
+      await page.click(`${menu} .select__btn`);
+      await page.click(`${menu} [role="option"][data-value="imported:${skin}"]`);
+      await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+      await page.waitForFunction(
+        ([selector, name]) => document.querySelector(`${selector} .val`)?.textContent === name,
+        [menu, skin] as const,
+      );
+      for (const size of SIZES) {
+        await page.setViewportSize(size);
+        await waitForStableLayout(page, ['.playback-top', menu]);
+        expect(await overflowing(`${menu} .select__btn`, '.select')).toEqual([]);
+        expect(await overflowing(`${menu} .select__btn *`, '.select__btn', true)).toEqual([]);
+        expect(await overflowing('.playback-top > *', '.playback-top', true)).toEqual([]);
+        // The list stays in the window, and long names are cut short inside it.
+        await page.click(`${menu} .select__btn`);
+        await waitForStableLayout(page, [`${menu} .menu.is-open`]);
+        const name = skin === SHORT_SKIN ? 'short' : 'long';
+        await shot(`fit-player-skin-${name}-${size.width}.png`);
+        expect(await overflowing(`${menu} .menu.is-open`, 'body')).toEqual([]);
+        expect(await overflowing(`${menu} .menu.is-open [role="option"]`, '.menu')).toEqual([]);
+        expect(
+          await overflowing(`${menu} .menu.is-open [role="option"] *`, '[role="option"]', true),
+        ).toEqual([]);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector(`${menu} .menu.is-open`, { state: 'detached' });
+      }
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     expect(launched.consoleErrors).toEqual([]);
   });
 });
