@@ -8,7 +8,7 @@ import type { AppliedMod, ReplayRank } from '@ord/core';
 import { el } from '../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { icon } from '../ui/icons.ts';
-import { starColor, starTextColor } from '../ui/star-colors.ts';
+import { starColor, starTextColor } from '../render/star-colors.ts';
 import { shownMods } from './replay-model.ts';
 
 /** Shown for a value that is not known. */

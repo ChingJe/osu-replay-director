@@ -30,7 +30,7 @@ import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
-import { starColor } from '../ui/star-colors.ts';
+import { starColor } from '../render/star-colors.ts';
 import type { TimelineRange } from './controls.ts';
 import { autoFrames } from './auto-frames.ts';
 import { autoRules } from './auto-play.ts';

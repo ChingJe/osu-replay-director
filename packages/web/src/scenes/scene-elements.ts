@@ -9,7 +9,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { sceneText } from '@ord/core';
 import type { SceneElement, SceneRect } from '@ord/core';
 import { JUDGEMENT_COLOURS } from '../render/hud/widget.ts';
-import { starColor, starTextColor } from '../ui/star-colors.ts';
+import { starColor, starTextColor } from '../render/star-colors.ts';
 import { createChartView } from './scene-charts.ts';
 import { countUpText, fillSceneText, statGridValues } from './scene-rules.ts';
 import {

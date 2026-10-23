@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { starColor, starTextColor } from '../src/ui/star-colors.ts';
+import { starColor, starTextColor } from '../src/render/star-colors.ts';
 import { contrast } from './contrast.ts';
 
 describe('starColor', () => {

@@ -15,7 +15,7 @@ import {
 } from '../src/scenes/scene-rules.ts';
 import { cardLook, motionLook, motionProgress, templateTime } from '../src/scenes/scene-timing.ts';
 import { SCENE_COLOURS, styleColour } from '../src/scenes/scene-style.ts';
-import { starColor } from '../src/ui/star-colors.ts';
+import { starColor } from '../src/render/star-colors.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const ONLINE = sampleSceneData({ online: true, failed: false });

@@ -8,7 +8,7 @@ import type { TextStyleFontWeight, Texture } from 'pixi.js';
 import type { ReplayRank, SceneData, SceneTextStyle } from '@ord/core';
 import { HUD_FONT_FAMILY } from '../render/hud/font.ts';
 import { JUDGEMENT_COLOURS } from '../render/hud/widget.ts';
-import { starColor } from '../ui/star-colors.ts';
+import { starColor } from '../render/star-colors.ts';
 import { clampUnit, easeOut } from './scene-timing.ts';
 
 export const SCENE_COLOURS = {
