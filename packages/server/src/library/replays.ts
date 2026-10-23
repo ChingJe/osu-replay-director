@@ -17,12 +17,12 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { isMd5Hex, isSettingValue, parseOsr } from '@ord/core';
+import { isMd5Hex, isReplayRank, isSettingValue, parseOsr } from '@ord/core';
 import type { AppliedMod, ModSettingValue, Replay, ReplayCounts, ReplayInfo } from '@ord/core';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { readReplayFile } from '../import/replay-file.ts';
 import { isFiniteNumber, isRecord } from '../json-guards.ts';
-import { isReplayRank, lazerAccuracy, lazerRank } from './lazer-score.ts';
+import { lazerAccuracy, lazerRank } from './lazer-score.ts';
 import { compareCodeUnits } from '../ordering.ts';
 
 /** The index file inside the replays folder. */

@@ -5,7 +5,7 @@
  * leaves out get their documented defaults (0 counts, null dates).
  */
 
-import { isSettingValue } from '@ord/core';
+import { isReplayRank, isSettingValue } from '@ord/core';
 import type {
   AppliedMod,
   ModSettingValue,
@@ -13,7 +13,6 @@ import type {
   OsuRankStatus,
   OsuScore,
   OsuUser,
-  ReplayRank,
   ScoreStatistics,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
@@ -81,8 +80,6 @@ const RANK_STATUSES: readonly OsuRankStatus[] = [
   'qualified',
   'loved',
 ];
-
-const RANKS: readonly ReplayRank[] = ['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D', 'F'];
 
 /** The country code in upper case, or null. */
 function countryCode(value: unknown): string | null {
@@ -183,7 +180,7 @@ export function mapScore(value: unknown): OsuScore {
     statistics: mapStatistics(score.statistics),
     maxCombo: count(score.max_combo, 'score.max_combo'),
     accuracy: Math.min(1, Math.max(0, accuracy)),
-    rank: RANKS.includes(rank as ReplayRank) ? (rank as ReplayRank) : 'F',
+    rank: isReplayRank(rank) ? rank : 'F',
     pp: pp === undefined || pp === null ? null : finite(pp, 'score.pp'),
     totalScore: count(score.total_score, 'score.total_score'),
     legacyTotalScore: stable ? count(score.legacy_total_score, 'score.legacy_total_score') : null,

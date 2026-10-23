@@ -4,6 +4,7 @@
  * (a star rating still being computed, a pp value) show as "—".
  */
 
+import { formatAccuracyFloor, gradeLetter } from '@ord/core';
 import type { AppliedMod, ReplayRank } from '@ord/core';
 import { el } from '../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
@@ -67,23 +68,11 @@ export function difficultyDots(
   return dots;
 }
 
-const GRADE_TEXT: Readonly<Record<ReplayRank, string>> = {
-  XH: 'SS',
-  X: 'SS',
-  SH: 'S',
-  S: 'S',
-  A: 'A',
-  B: 'B',
-  C: 'C',
-  D: 'D',
-  F: 'F',
-};
-
 /** A grade badge (`SS`, silver for XH/SH with HD or FL; `F` for a failed play). */
 export function gradeBadge(grade: ReplayRank, large = false): HTMLElement {
   return el('span', {
     class: `grade g-${grade}${large ? ' grade--lg' : ''}`,
-    text: GRADE_TEXT[grade],
+    text: gradeLetter(grade),
     attrs: { 'data-grade': grade },
   });
 }
@@ -110,7 +99,7 @@ export function modBadges(mods: readonly AppliedMod[]): HTMLElement {
 
 /** `98.76%`: two decimals, rounded down as the game shows it. */
 export function formatAccuracy(accuracy: number): string {
-  return `${(Math.floor(accuracy * 10_000 + 1e-9) / 100).toFixed(2)}%`;
+  return `${formatAccuracyFloor(accuracy)}%`;
 }
 
 /** `312.4` pp, or "—". */

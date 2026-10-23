@@ -5,7 +5,7 @@
  */
 
 import { Container, Graphics } from 'pixi.js';
-import { sceneText } from '@ord/core';
+import { formatAccuracyFloor, sceneText } from '@ord/core';
 import type {
   OsuScore,
   ReplayRank,
@@ -470,12 +470,7 @@ function topPlaysView(
     );
     const ppColour = highlighted ? context.accent : SCENE_COLOURS.text;
     text(row.pp === null ? '—' : `${sceneNumber(row.pp)}pp`, right - 140, 1, ppColour, 700);
-    text(
-      `${(Math.floor(row.accuracy * 10_000 + 1e-7) / 100).toFixed(2)}%`,
-      right - 260,
-      1,
-      0xd5dae4,
-    );
+    text(`${formatAccuracyFloor(row.accuracy)}%`, right - 260, 1, 0xd5dae4);
     text(`${sceneNumber(row.maxCombo)}x`, right - 390, 1, 0xd5dae4);
     return { view, rank };
   };
@@ -543,7 +538,7 @@ function leaderboardView(
       new Graphics().rect(0, y, size.width, 1).fill({ color: 0xffffff, alpha: 0.1 }),
     );
     const pp = first.pp === null ? '' : ` · ${sceneNumber(first.pp)}pp`;
-    const accuracy = ` · ${(Math.floor(first.accuracy * 10_000 + 1e-7) / 100).toFixed(2)}%`;
+    const accuracy = ` · ${formatAccuracyFloor(first.accuracy)}%`;
     const note = sceneLabel(`Previous #1: ${first.user.username}${pp}${accuracy}`, {
       size: 21,
       fill: SCENE_COLOURS.muted,

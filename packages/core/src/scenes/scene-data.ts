@@ -16,6 +16,7 @@ import type { StrainPeaks } from '../api-performance.ts';
 import { DEFAULT_PROGRAM_SETTINGS } from '../export/program.ts';
 import type { FailureStyle, SceneKind } from '../export/program.ts';
 import type { AppliedMod } from '../mods.ts';
+import { formatAccuracyFloor, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
 import type { RulesClient } from '../types.ts';
 import { builtinTemplate } from './builtin-templates.ts';
@@ -183,7 +184,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'player.pp':
       return user ? formatPp(user.pp) : null;
     case 'player.accuracy':
-      return user ? formatAccuracy(user.accuracy) : null;
+      return user ? `${formatAccuracyFloor(user.accuracy)}%` : null;
     case 'player.playCount':
       return user ? formatCount(user.playCount) : null;
     case 'player.playTime':
@@ -237,7 +238,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'play.score':
       return formatCount(play.score);
     case 'play.accuracy':
-      return formatAccuracy(play.accuracy);
+      return `${formatAccuracyFloor(play.accuracy)}%`;
     case 'play.maxCombo':
       return formatCombo(play.maxCombo);
     case 'play.grade':
@@ -306,15 +307,6 @@ function formatRank(rank: number | null): string | null {
   return rank === null ? null : `#${formatCount(rank)}`;
 }
 
-/**
- * A 0–1 accuracy as a percentage with two decimals, rounded down as osu! shows it (99.999 % is
- * not 100.00 %); the small allowance keeps values like 0.29 (28.999... after scaling) at 29.00.
- */
-function formatAccuracy(accuracy: number): string {
-  const hundredths = Math.floor(clampUnit(accuracy) * 10_000 + 1e-7);
-  return `${(hundredths / 100).toFixed(2)}%`;
-}
-
 /** A 0–1 ratio as a percentage with two decimals, rounded. */
 function formatPercent(ratio: number): string {
   return `${(clampUnit(ratio) * 100).toFixed(2)}%`;
@@ -343,13 +335,6 @@ function formatBpm(bpm: SceneData['beatmap']['bpm']): string {
   const min = Math.round(bpm.min);
   const max = Math.round(bpm.max);
   return min === max ? String(Math.round(bpm.main)) : `${min}–${max}`;
-}
-
-/** The letter shown for a grade: SS for X and XH, S for SH (the silver ones keep their letter). */
-function gradeLetter(grade: ReplayRank): string {
-  if (grade === 'X' || grade === 'XH') return 'SS';
-  if (grade === 'SH') return 'S';
-  return grade;
 }
 
 /**

@@ -9,14 +9,16 @@
  */
 
 import {
-  accuracy,
   clockRate,
   computeGrade,
   foldName,
   hasSilverGrades,
   parseLibraryId,
+  rankOfGrade,
+  replayAccuracy,
+  replayHitCounts,
 } from '@ord/core';
-import type { BeatmapSetInfo, DifficultyInfo, Grade, ReplayInfo, ReplayRank } from '@ord/core';
+import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo, ReplayRank } from '@ord/core';
 import { BEATMAP_SOURCES } from './filter.ts';
 import type { BeatmapSource } from './filter.ts';
 
@@ -230,23 +232,9 @@ function compareReplays(a: IndexedReplay, b: IndexedReplay): number {
   );
 }
 
-/** Core's grades under the names replay files use. */
-const RANK_OF_GRADE: Readonly<Record<Grade, ReplayRank>> = {
-  SSH: 'XH',
-  SS: 'X',
-  SH: 'SH',
-  S: 'S',
-  A: 'A',
-  B: 'B',
-  C: 'C',
-  D: 'D',
-};
-
 /** The grade of the header counts, as the player computes it (see {@link IndexedReplay.grade}). */
 function countsGrade(info: ReplayInfo): ReplayRank {
-  const { n300, n100, n50, miss } = info.counts;
-  const counts = { count300: n300, count100: n100, count50: n50, countMiss: miss };
-  return RANK_OF_GRADE[computeGrade(counts, hasSilverGrades(info.mods))];
+  return rankOfGrade(computeGrade(replayHitCounts(info), hasSilverGrades(info.mods)));
 }
 
 /** The order in which sources are preferred for a replay of an MD5 listed in several sets. */
@@ -310,9 +298,7 @@ function indexReplay(
     sources,
     player,
     grade: rank ?? (failed ? 'F' : countsGrade(info)),
-    accuracy:
-      knownNumber(info.accuracy) ??
-      accuracy({ count300: n300, count100: n100, count50: n50, countMiss: miss }),
+    accuracy: replayAccuracy(info),
     failed,
     progress:
       failed && difficulty !== null && objects > 0

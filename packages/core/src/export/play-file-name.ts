@@ -6,7 +6,7 @@
 
 import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import type { AppliedMod } from '../mods.ts';
-import { accuracy } from '../rules/stable/scoring.ts';
+import { formatAccuracyFloor, replayAccuracy } from '../grades.ts';
 import type { FileNameValues } from './file-name.ts';
 
 /**
@@ -18,23 +18,11 @@ function modsToken(mods: readonly AppliedMod[]): string {
   return acronyms.length > 0 ? acronyms.join('') : 'NM';
 }
 
-/** Accuracy (0–1) as two decimals rounded down, as the game shows it: `98.76`. */
-function accuracyToken(value: number): string {
-  return (Math.floor(value * 10_000 + 1e-9) / 100).toFixed(2);
-}
-
 /** `YYYY-MM-DD` in local time. */
 function dateToken(timestamp: number): string {
   const date = new Date(timestamp);
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** The replay's own accuracy (a lazer replay's), else stable's from its judgement counts. */
-function replayAccuracy(replay: ReplayInfo): number {
-  if (replay.accuracy !== undefined) return replay.accuracy;
-  const { n300, n100, n50, miss } = replay.counts;
-  return accuracy({ count300: n300, count100: n100, count50: n50, countMiss: miss });
 }
 
 /**
@@ -55,7 +43,7 @@ export function playFileNameValues(
     player: replay.playerName ?? 'Unknown player',
     ...beatmap,
     mods: modsToken(replay.mods),
-    acc: accuracyToken(replayAccuracy(replay)),
+    acc: formatAccuracyFloor(replayAccuracy(replay)),
     pp: typeof replay.pp === 'number' ? String(Math.round(replay.pp)) : '',
     date: dateToken(replay.timestamp),
   };

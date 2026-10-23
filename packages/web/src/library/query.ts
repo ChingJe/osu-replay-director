@@ -11,7 +11,7 @@
  * the order is total and the same on every machine.
  */
 
-import { foldName, normalizeMods } from '@ord/core';
+import { REPLAY_RANKS, foldName, normalizeMods } from '@ord/core';
 import type { ReplayRank } from '@ord/core';
 import { RANGE_KEYS, RANGE_SPECS, activeConditions } from './filter.ts';
 import type { BeatmapSource, LibraryFilter, RangeFilter, RangeKey } from './filter.ts';
@@ -394,7 +394,7 @@ export function queryReplays(
 }
 
 /** Grades from worst to best. */
-const GRADE_ORDER: readonly ReplayRank[] = ['F', 'D', 'C', 'B', 'A', 'S', 'SH', 'X', 'XH'];
+const GRADE_ORDER: readonly ReplayRank[] = REPLAY_RANKS.toReversed();
 
 /** The order in which a replay's best source is picked for the `source` sort. */
 const SOURCE_RANK: readonly BeatmapSource[] = ['stable', 'lazer', 'imported'];

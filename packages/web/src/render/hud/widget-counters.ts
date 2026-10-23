@@ -6,6 +6,7 @@
  */
 
 import type { Text } from 'pixi.js';
+import { formatAccuracyFloor } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { HUD_FONT_METRICS } from './font.ts';
 import { THEME_COLOUR, Widget, setText, widgetText } from './widget.ts';
@@ -21,9 +22,7 @@ export function formatWidgetScore(score: number): string {
  * shows it (99.999 % is not 100.00 %).
  */
 export function formatWidgetAccuracy(accuracy: number): string {
-  // The small allowance keeps a value like 0.29 (28.999... after scaling) at 29.00.
-  const hundredths = Math.floor(Math.max(0, Math.min(1, accuracy)) * 10_000 + 1e-7);
-  return `${(hundredths / 100).toFixed(2)}%`;
+  return `${formatAccuracyFloor(accuracy)}%`;
 }
 
 /** The small uppercase label above a value. */

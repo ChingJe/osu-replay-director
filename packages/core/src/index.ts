@@ -58,7 +58,16 @@ export * from './mods.ts';
 export type * from './rules/types.ts';
 export * from './rules/results.ts';
 export { approximateMods, createRules, unsupportedMods, unverifiedMods } from './rules/create.ts';
-export { accuracy, computeGrade } from './rules/stable/scoring.ts';
+export { computeGrade } from './rules/stable/scoring.ts';
+export {
+  REPLAY_RANKS,
+  formatAccuracyFloor,
+  gradeLetter,
+  isReplayRank,
+  rankOfGrade,
+  replayAccuracy,
+  replayHitCounts,
+} from './grades.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { framesFromInputs } from './game/frames.ts';

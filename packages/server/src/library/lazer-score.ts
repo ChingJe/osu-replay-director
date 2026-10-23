@@ -6,24 +6,8 @@
  * Copyright (c) ppy Pty Ltd <contact@ppy.sh>).
  */
 
+import { isReplayRank } from '@ord/core';
 import type { LazerHitResult, LazerScoreInfo, LazerStatistics, ReplayRank } from '@ord/core';
-
-const RANKS: ReadonlySet<string> = new Set<ReplayRank>([
-  'XH',
-  'X',
-  'SH',
-  'S',
-  'A',
-  'B',
-  'C',
-  'D',
-  'F',
-]);
-
-/** True for one of osu!lazer's grades. */
-export function isReplayRank(value: unknown): value is ReplayRank {
-  return typeof value === 'string' && RANKS.has(value);
-}
 
 /**
  * The base score of each result that counts towards accuracy. Misses, bonuses (spinner
