@@ -4,8 +4,13 @@
  * computed by the helper's `pp.play`. The final snapshot must hold the replay's own record (the
  * header's counts, combo and stable score; a lazer replay's every statistic), and the final pp
  * must be the one osu-tools gives the replay: stable replays by `simulate -l` with the header's
- * values, lazer replays by osu-tools' replay flow. A few snapshots in the middle of a play are
- * checked against `simulate` on the beatmap cut after as many objects.
+ * values, lazer replays by osu-tools' replay flow. Failed plays, and a few snapshots in the
+ * middle of a play, are checked against `simulate` on the beatmap cut after as many objects.
+ *
+ * What is independent: the header (counts, combo, score, statistics) and osu-tools' pp. The
+ * counts of a snapshot in the middle of a play were taken from the application's own snapshots
+ * when the manifest was made (nothing else records them), so only the pp osu-tools gives those
+ * counts is compared there, not the counts themselves.
  *
  * The replays, beatmaps and osu-tools' values are local data (`pp/plays.manifest.json`).
  */
@@ -28,19 +33,25 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 interface PartialCase {
   /** Objects judged at the snapshot (the last snapshot with that many). */
   objects: number;
-  statistics: ScoreStatistics;
-  maxCombo: number;
-  legacyTotalScore?: number;
-  /** osu-tools' `simulate` on the beatmap cut after `objects` objects. */
+  /** osu-tools' `simulate` on the beatmap cut after `objects` objects, with that snapshot's counts. */
   pp: number;
 }
 
 interface PlayCase {
+  /**
+   * Relative to the local data folder, or to the stable folder after `stable:` (the replays of
+   * failed plays that stable exported to its Replays folder).
+   */
   replayFile: string;
   osuPath: string;
   client: 'stable' | 'lazer';
   mods: string;
   pp: number;
+  /**
+   * The play failed: osu-tools computed it on the beatmap cut after the objects judged (those
+   * due during the fail animation included), as `pp.play` computes a failed play.
+   */
+  failed?: boolean;
   partial: PartialCase[];
 }
 
@@ -59,11 +70,11 @@ const TIMEOUT = 600_000;
 const FINAL_TOLERANCE = 1e-9;
 
 /**
- * In the middle of a play the helper takes the difficulty of the beatmap so far from the whole
- * beatmap's timed attributes, while osu-tools computes the cut beatmap on its own; the two may
- * differ slightly (by 0.05 % at most when this was written).
+ * In the middle of a play (or at its fail) the helper takes the difficulty of the beatmap so far
+ * from the whole beatmap's timed attributes, while osu-tools computes the cut beatmap on its own;
+ * the two may differ slightly (by 0.053 % at most when this was written).
  */
-const PARTIAL_TOLERANCE = 0.002;
+const PARTIAL_TOLERANCE = 0.001;
 
 /** Lazer's names of the statistics `ScoreStatistics` keeps. */
 const LAZER_NAMES: Record<keyof ScoreStatistics, string> = {
@@ -93,6 +104,13 @@ function recorded(replay: Replay): Partial<ScoreSnapshot> {
     statistics[key] = replay.lazer?.statistics[name as never] ?? 0;
   }
   return { maxCombo: replay.maxCombo, statistics: statistics as unknown as ScoreStatistics };
+}
+
+function replayPath(file: string): string {
+  const stable = /^stable:(.*)$/.exec(file);
+  return stable
+    ? path.join(localPath(LOCAL_FILES.stableInstall), ...stable[1]!.split('/'))
+    : path.join(LOCAL_DIR, file);
 }
 
 describeWithLocalData(
@@ -127,9 +145,11 @@ describeWithLocalData(
           expect(manifest.cases.length).toBeGreaterThan(20);
           let finalDifference = 0;
           let partialDifference = 0;
+          let failedChecks = 0;
+          let partialChecks = 0;
           for (const entry of manifest.cases) {
             const label = `${entry.client} ${entry.mods} ${entry.replayFile}`;
-            const replay = parseOsr(await readFile(path.join(LOCAL_DIR, entry.replayFile)));
+            const replay = parseOsr(await readFile(replayPath(entry.replayFile)));
             const beatmapFile = path.join(songs, ...entry.osuPath.split('/'));
             const played = playReplay(replay, await readFile(beatmapFile, 'utf8'));
             // The mods an export hands over: the rules' (see `loadExportPlay`).
@@ -146,7 +166,8 @@ describeWithLocalData(
                 .map((event) => event.time),
             );
             const last = snapshots.at(-1);
-            expect(last?.objects, label).toBe(played.beatmap.hitObjects.length);
+            expect(played.failed, label).toBe(entry.failed === true);
+            if (!entry.failed) expect(last?.objects, label).toBe(played.beatmap.hitObjects.length);
             expect(last, label).toMatchObject(recorded(replay));
             if (replay.client === 'lazer') expect(last?.legacyTotalScore, label).toBeUndefined();
 
@@ -157,24 +178,19 @@ describeWithLocalData(
             });
             expect(performance.points.length, label).toBe(snapshots.length);
             const relative = Math.abs(performance.finalPp - entry.pp) / entry.pp;
-            finalDifference = Math.max(finalDifference, relative);
+            if (entry.failed) failedChecks++;
+            if (entry.failed) partialDifference = Math.max(partialDifference, relative);
+            else finalDifference = Math.max(finalDifference, relative);
             expect(relative, `${label}: ${performance.finalPp} vs ${entry.pp}`).toBeLessThan(
-              FINAL_TOLERANCE,
+              entry.failed ? PARTIAL_TOLERANCE : FINAL_TOLERANCE,
             );
 
             for (const partial of entry.partial) {
               const index = snapshots.findLastIndex(
                 (snapshot) => snapshot.objects === partial.objects,
               );
-              const snapshot = snapshots[index];
-              const { statistics, maxCombo, legacyTotalScore } = partial;
-              expect(snapshot, `${label} at ${partial.objects}`).toEqual({
-                time: snapshot?.time,
-                objects: partial.objects,
-                statistics,
-                maxCombo,
-                ...(legacyTotalScore === undefined ? {} : { legacyTotalScore }),
-              });
+              expect(index, `${label} at ${partial.objects}`).toBeGreaterThanOrEqual(0);
+              partialChecks++;
               const pp = performance.points[index]!.pp;
               partialDifference = Math.max(
                 partialDifference,
@@ -186,9 +202,13 @@ describeWithLocalData(
               ).toBeLessThan(PARTIAL_TOLERANCE);
             }
           }
+          // Neither kind of check may silently drop out of the manifest.
+          expect(failedChecks).toBeGreaterThan(0);
+          expect(partialChecks).toBeGreaterThan(0);
           console.info(
             `${manifest.cases.length} plays: final pp within ${finalDifference.toExponential(2)}, ` +
-              `mid-play within ${partialDifference.toExponential(2)} (relative)`,
+              `${failedChecks} failed and ${partialChecks} mid-play within ` +
+              `${partialDifference.toExponential(2)} (relative)`,
           );
         },
         TIMEOUT,
