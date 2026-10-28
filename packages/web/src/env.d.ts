@@ -1,4 +1,4 @@
-import type { OrdBridge, WidgetFrame } from '@ord/core';
+import type { OrdBridge, PlayExtent, ProgramClip, SceneData, WidgetFrame } from '@ord/core';
 
 /** State of the playback on screen, as the test build's hook reports it (see `play/test-hook.ts`). */
 interface OrdPlaybackSnapshot {
@@ -47,11 +47,24 @@ interface OrdPlaybackSnapshot {
   readonly widgets: WidgetFrame | null;
 }
 
+/** What an export loaded, as the test build's hook reports it (see `export/test-hook.ts`). */
+interface OrdExportSnapshot {
+  readonly timeline: { readonly clips: readonly ProgramClip[]; readonly durationMs: number };
+  readonly extent: PlayExtent;
+  readonly frameCount: number;
+  /** The play's result as the scenes show it; null when the program has no scenes. */
+  readonly results: SceneData['play'] | null;
+  /** `pp.play`'s final pp of the play; null when it was not computed. */
+  readonly finalPp: number | null;
+}
+
 declare global {
   interface Window {
     /** Provided by the desktop app's preload script; missing in a plain browser. */
     ord?: OrdBridge;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: read-only state for the end-to-end tests. */
     __ordTest?: { playback(): OrdPlaybackSnapshot | null };
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: the render window's exports, by job id. */
+    __ordTestExports?: { exports: Record<string, OrdExportSnapshot> };
   }
 }

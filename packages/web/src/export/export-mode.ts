@@ -31,6 +31,7 @@ import { exportAudio } from './export-audio.ts';
 import { createFrameRenderer, loadExport } from './frame-renderer.ts';
 import type { FrameRenderer, LoadedExport } from './frame-renderer.ts';
 import { ProgressMeter } from './progress-meter.ts';
+import { exposeExportHook } from './test-hook.ts';
 
 /** What the main process may call on the export page. */
 export interface ExportPageApi {
@@ -95,6 +96,7 @@ async function runJob(invoke: Invoke, work: ExportWork): Promise<void> {
   try {
     await report(true);
     loaded = await loadExport(job);
+    exposeExportHook(id, loaded);
     meter = new ProgressMeter(loaded.frameCount);
     // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
     encoder = await createExportEncoder(job, workerSink(invoke, id), () => {
