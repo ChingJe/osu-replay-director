@@ -3,21 +3,21 @@
   "vcs": {
     "enabled": true,
     "clientKind": "git",
-    "useIgnoreFile": true
+    "useIgnoreFile": true,
   },
   "files": {
     "includes": [
       "**",
       "!packages/builtin-skin/skins",
       "!packages/builtin-skin/manifest.json",
-      "!**/dist"
-    ]
+      "!**/dist",
+    ],
   },
   "formatter": {
-    "enabled": false
+    "enabled": false,
   },
   "assist": {
-    "enabled": false
+    "enabled": false,
   },
   "linter": {
     "enabled": true,
@@ -27,26 +27,48 @@
         "noUnusedVariables": "error",
         "noUnusedImports": "error",
         "noUnusedFunctionParameters": "error",
-        "noUnusedPrivateClassMembers": "error"
+        "noUnusedPrivateClassMembers": "error",
       },
       "nursery": {
         "noFloatingPromises": "error",
-        "noMisusedPromises": "error"
+        "noMisusedPromises": "error",
       },
       "style": {
         "noNonNullAssertion": "off",
         "useImportType": "error",
         "useNodejsImportProtocol": "error",
-        "useExponentiationOperator": "off"
+        "useExponentiationOperator": "off",
       },
       "suspicious": {
         "noDoubleEquals": "error",
         "noExplicitAny": "error",
-        "noImportCycles": "error"
-      }
-    }
+        "noImportCycles": "error",
+      },
+    },
   },
+  // The dependency direction between packages and between folders.
+  //
+  // Packages: server uses core; desktop uses core and server (and builtin-skin
+  // by package name); web uses core only and reaches the main process through
+  // the IPC bridge; builtin-skin imports no other package.
+  //
+  // Inside core the folders are layered: the leaf modules (types.ts, mods.ts,
+  // math.ts, text.ts, file-names.ts, safe-names.ts), beatmap and skin come
+  // first, then objects, rules, game and replay, and auto, hud and assist on
+  // top. Each layer may not import the ones above it, and none of them up to
+  // replay may import the rest of core that builds on them (the IPC contract
+  // in api*.ts, grades.ts, export, scenes and widgets).
+  //
+  // Inside web, render, audio, skin and library are building blocks that may
+  // not import anything built on them. playback, export and scenes also run in
+  // the hidden render window, without any interface, so they may not import
+  // the screens, the interface components or the help.
+  //
+  // An override's noRestrictedImports replaces the options of any earlier
+  // override that matches the same file instead of adding to them, so each
+  // folder rule repeats the list of packages its package must not import.
   "overrides": [
+    // core: no other workspace package, no Electron, no PixiJS.
     {
       "includes": ["packages/core/**"],
       "linter": {
@@ -75,17 +97,18 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "core is pure logic and imports no other workspace package."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "core is pure logic and imports no other workspace package.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
+    // core's leaf modules: the bottom layer.
     {
       "includes": [
         "packages/core/src/mods.ts",
@@ -93,7 +116,7 @@
         "packages/core/src/math.ts",
         "packages/core/src/text.ts",
         "packages/core/src/file-names.ts",
-        "packages/core/src/safe-names.ts"
+        "packages/core/src/safe-names.ts",
       ],
       "linter": {
         "rules": {
@@ -121,9 +144,9 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "core is pure logic and imports no other workspace package."
+                    "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
                     "group": [
@@ -133,17 +156,28 @@
                       "**/replay/**",
                       "**/auto/**",
                       "**/hud/**",
-                      "**/assist/**"
+                      "**/assist/**",
                     ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; the leaf modules must not import objects, rules, game, replay, auto, hud or assist."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; the leaf modules must not import objects, rules, game, replay, auto, hud or assist.",
+                  },
+                  {
+                    "group": [
+                      "**/api*.ts",
+                      "**/grades.ts",
+                      "**/export/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                    ],
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes or widgets.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
+    // core's layers, from the bottom up: beatmap, skin, objects, rules, game, replay.
     {
       "includes": ["packages/core/src/beatmap/**"],
       "linter": {
@@ -172,9 +206,9 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "core is pure logic and imports no other workspace package."
+                    "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
                     "group": [
@@ -184,16 +218,26 @@
                       "**/replay/**",
                       "**/auto/**",
                       "**/hud/**",
-                      "**/assist/**"
+                      "**/assist/**",
                     ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; beatmap must not import objects, rules, game, replay, auto, hud or assist."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; beatmap must not import objects, rules, game, replay, auto, hud or assist.",
+                  },
+                  {
+                    "group": [
+                      "**/api*.ts",
+                      "**/grades.ts",
+                      "**/export/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                    ],
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes or widgets.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["packages/core/src/skin/**"],
@@ -223,9 +267,9 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "core is pure logic and imports no other workspace package."
+                    "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
                     "group": [
@@ -235,16 +279,26 @@
                       "**/replay/**",
                       "**/auto/**",
                       "**/hud/**",
-                      "**/assist/**"
+                      "**/assist/**",
                     ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; skin must not import objects, rules, game, replay, auto, hud or assist."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; skin must not import objects, rules, game, replay, auto, hud or assist.",
+                  },
+                  {
+                    "group": [
+                      "**/api*.ts",
+                      "**/grades.ts",
+                      "**/export/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                    ],
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes or widgets.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["packages/core/src/objects/**"],
@@ -274,9 +328,9 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "core is pure logic and imports no other workspace package."
+                    "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
                     "group": [
@@ -285,16 +339,26 @@
                       "**/replay/**",
                       "**/auto/**",
                       "**/hud/**",
-                      "**/assist/**"
+                      "**/assist/**",
                     ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; objects must not import rules, game, replay, auto, hud or assist."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; objects must not import rules, game, replay, auto, hud or assist.",
+                  },
+                  {
+                    "group": [
+                      "**/api*.ts",
+                      "**/grades.ts",
+                      "**/export/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                    ],
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes or widgets.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["packages/core/src/rules/**"],
@@ -324,9 +388,9 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "core is pure logic and imports no other workspace package."
+                    "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
                     "group": [
@@ -334,16 +398,26 @@
                       "**/replay/**",
                       "**/auto/**",
                       "**/hud/**",
-                      "**/assist/**"
+                      "**/assist/**",
                     ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; rules must not import game, replay, auto, hud or assist."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; rules must not import game, replay, auto, hud or assist.",
+                  },
+                  {
+                    "group": [
+                      "**/api*.ts",
+                      "**/grades.ts",
+                      "**/export/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                    ],
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes or widgets.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["packages/core/src/game/**"],
@@ -373,20 +447,30 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "core is pure logic and imports no other workspace package."
+                    "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
                     "group": ["**/replay/**", "**/auto/**", "**/hud/**", "**/assist/**"],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; game must not import replay, auto, hud or assist."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; game must not import replay, auto, hud or assist.",
+                  },
+                  {
+                    "group": [
+                      "**/api*.ts",
+                      "**/grades.ts",
+                      "**/export/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                    ],
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes or widgets.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["packages/core/src/replay/**"],
@@ -416,31 +500,43 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "core is pure logic and imports no other workspace package."
+                    "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
                     "group": ["**/auto/**", "**/hud/**", "**/assist/**"],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; replay must not import auto, hud or assist."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; replay must not import auto, hud or assist.",
+                  },
+                  {
+                    "group": [
+                      "**/api*.ts",
+                      "**/grades.ts",
+                      "**/export/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                    ],
+                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes or widgets.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
+    // core (which the renderer also runs) imports no Node.js modules.
     {
       "includes": ["packages/core/src/**"],
       "linter": {
         "rules": {
           "correctness": {
-            "noNodejsModules": "error"
-          }
-        }
-      }
+            "noNodejsModules": "error",
+          },
+        },
+      },
     },
+    // server, desktop and web: which packages each may import.
     {
       "includes": ["packages/server/**"],
       "linter": {
@@ -465,16 +561,16 @@
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "server may only import @ord/core."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "server may only import @ord/core.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["packages/desktop/**"],
@@ -493,16 +589,16 @@
                       "**/web/test/**",
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "desktop may only import @ord/core, @ord/server and @ord/builtin-skin (by package name); it talks to web through IPC."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "desktop may only import @ord/core, @ord/server and @ord/builtin-skin (by package name); it talks to web through IPC.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["packages/web/**"],
@@ -527,23 +623,24 @@
                       "@ord/builtin-skin/**",
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
-                      "electron"
+                      "electron",
                     ],
-                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
+    // web's building blocks.
     {
       "includes": [
         "packages/web/src/render/**",
         "packages/web/src/audio/**",
         "packages/web/src/skin/**",
-        "packages/web/src/library/**"
+        "packages/web/src/library/**",
       ],
       "linter": {
         "rules": {
@@ -566,26 +663,38 @@
                       "@ord/builtin-skin/**",
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
-                      "electron"
+                      "electron",
                     ],
-                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge."
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
                   },
                   {
                     "group": ["**/play/**", "**/shell/**", "**/ui/**"],
-                    "message": "render, audio, skin and library are building blocks: they must not import the screens (play, shell) or the interface components (ui)."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "render, audio, skin and library are building blocks: they must not import the screens (play, shell) or the interface components (ui).",
+                  },
+                  {
+                    "group": [
+                      "**/playback/**",
+                      "**/export/**",
+                      "**/scenes/**",
+                      "**/settings/**",
+                      "**/export-ui/**",
+                      "**/help/**",
+                    ],
+                    "message": "render, audio, skin and library are building blocks: they must not import the playback engine, the export, the scenes, the settings screen, the export interface or the help.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
+    // web's playback engine, export and scenes, which run without the interface.
     {
       "includes": [
         "packages/web/src/playback/**",
         "packages/web/src/export/**",
-        "packages/web/src/scenes/**"
+        "packages/web/src/scenes/**",
       ],
       "linter": {
         "rules": {
@@ -608,9 +717,9 @@
                       "@ord/builtin-skin/**",
                       "**/builtin-skin/src/**",
                       "**/builtin-skin/test/**",
-                      "electron"
+                      "electron",
                     ],
-                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge."
+                    "message": "web may only import @ord/core; it reaches server and desktop through the IPC bridge.",
                   },
                   {
                     "group": [
@@ -619,27 +728,29 @@
                       "**/settings/**",
                       "**/ui/**",
                       "**/export-ui/**",
-                      "**/help/**"
+                      "**/help/**",
                     ],
-                    "message": "playback, export and scenes run without the interface (the export renders in a hidden window): they must not import the screens (play, shell, settings), the interface components (ui, export-ui) or the help."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "playback, export and scenes run without the interface (the export renders in a hidden window): they must not import the screens (play, shell, settings), the interface components (ui, export-ui) or the help.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
+    // The renderer code imports no Node.js modules.
     {
       "includes": ["packages/web/src/**"],
       "linter": {
         "rules": {
           "correctness": {
-            "noNodejsModules": "error"
-          }
-        }
-      }
+            "noNodejsModules": "error",
+          },
+        },
+      },
     },
+    // builtin-skin: standalone.
     {
       "includes": ["packages/builtin-skin/**"],
       "linter": {
@@ -668,26 +779,26 @@
                       "**/web/src/**",
                       "**/web/test/**",
                       "electron",
-                      "pixi.js"
+                      "pixi.js",
                     ],
-                    "message": "builtin-skin is standalone and imports no other workspace package."
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    "message": "builtin-skin is standalone and imports no other workspace package.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     {
       "includes": ["packages/web/src/**/*.css"],
       "linter": {
         "rules": {
           "style": {
-            "noDescendingSpecificity": "off"
-          }
-        }
-      }
-    }
-  ]
+            "noDescendingSpecificity": "off",
+          },
+        },
+      },
+    },
+  ],
 }

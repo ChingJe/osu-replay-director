@@ -102,7 +102,7 @@ header. Run it with `--help` for the options.
 | Script                | Tool                                   | Checks                                                                                                                                                                                       |
 | --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                       |
-| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.json`)                                                                                                 |
+| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                |
 | `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in source (`packages/*/src`, `helpers/*/src` and `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests` and `e2e`) (`file-size.config.json`) |
 
@@ -118,20 +118,23 @@ Inside `core` the folders are layered the same way: the leaf modules
 `game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
 each lower layer from importing the ones above it. The rest of `core` (the IPC
 contract in `api*.ts`, `grades.ts`, `export/`, `scenes/` and `widgets/`) builds
-on any of these layers.
+on any of these layers, and the lint keeps the layers up to `replay/` from
+importing it.
 Inside `web`, `render/`, `audio/`, `skin/` and `library/` are building blocks
-that must not import the screens (`play/`, `shell/`) or the interface
-components (`ui/`). The playback engine (`playback/`), the video export
-(`export/`) and the scenes (`scenes/`) also run in the hidden render window,
-without any interface, so they must not import the screens (`play/`,
-`shell/`, `settings/`), the interface components (`ui/`, `export-ui/`) or
-`help/`. The lint checks only direct imports, so the shared modules at the top
-of `packages/web/src` that these folders use (the prefs, `ipc.ts`,
-`messages.ts` and the like) keep to the same rule at run time; type-only
-imports, which leave nothing in the build, are fine.
-In `biome.json`, an override's `noRestrictedImports` replaces the options of any
-earlier override that matches the same file instead of adding to them, so each
-of these folder rules repeats the list of packages `core` must not import.
+that must not import anything built on them: the screens (`play/`, `shell/`,
+`settings/`), the interface components (`ui/`, `export-ui/`), `help/`, the
+playback engine (`playback/`), the video export (`export/`) or the scenes
+(`scenes/`). The playback engine, the video export and the scenes also run in
+the hidden render window, without any interface, so they must not import the
+screens, the interface components or `help/`. The lint checks only direct
+imports, so the shared modules at the top of `packages/web/src` that these
+folders use (the prefs, `ipc.ts`, `messages.ts` and the like) keep to the same
+rule at run time; type-only imports, which leave nothing in the build, are
+fine.
+`biome.jsonc` explains these layers in its comments. An override's
+`noRestrictedImports` replaces the options of any earlier override that
+matches the same file instead of adding to them, so each of these folder rules
+repeats the list of packages its package must not import.
 
 A file that has to stay over the size limit for now is listed in
 `file-size.config.json` with the reason.
