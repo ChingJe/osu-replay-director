@@ -6,11 +6,36 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
+import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const desktopDir = path.join(root, 'packages', 'desktop');
 export const screenshotDir = path.join(root, 'test-results', 'e2e');
+
+/** Calls `channel` from `page` through its `window.ord` and answers the result as it came. */
+export async function invokeResult<C extends IpcChannel>(
+  page: Page,
+  channel: C,
+  request: IpcRequest<C>,
+): Promise<IpcResult<IpcResponse<C>>> {
+  const result = await page.evaluate(({ name, body }) => window.ord!.invoke(name, body), {
+    name: channel as IpcChannel,
+    body: request as IpcRequest<IpcChannel>,
+  });
+  return result as IpcResult<IpcResponse<C>>;
+}
+
+/** Calls `channel` from `page` and answers its value; throws when the call fails. */
+export async function invoke<C extends IpcChannel>(
+  page: Page,
+  channel: C,
+  request: IpcRequest<C>,
+): Promise<IpcResponse<C>> {
+  const result = await invokeResult(page, channel, request);
+  if (!result.ok) throw new Error(`${channel}: ${result.error.code} ${result.error.message}`);
+  return result.value;
+}
 
 export interface LaunchedApp {
   app: ElectronApplication;

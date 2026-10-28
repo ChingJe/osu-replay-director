@@ -9,13 +9,7 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_TRANSITION } from '@ord/core';
-import type {
-  ExportJob,
-  ExportQueueItem,
-  ExportQueueState,
-  ProgramSettings,
-  ReplayInfo,
-} from '@ord/core';
+import type { ExportJob, ProgramSettings } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -25,15 +19,15 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
   exportEnd,
+  exportFramesDir,
   extractFrame,
-  invoke,
   frameHashes,
   probe,
   runExport,
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, invokeResult, launchApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -44,9 +38,7 @@ const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].
 const HARD_DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Drain].osu';
 const HARD_OSU = syntheticOsuFile('click.wav', 'Drain', 10);
 
-const framesDir = process.env.ORD_EXPORT_FRAMES_DIR
-  ? path.resolve(process.env.ORD_EXPORT_FRAMES_DIR)
-  : path.join(screenshotDir, 'render-export');
+const framesDir = exportFramesDir('render-export');
 
 let launched: LaunchedApp;
 let page: Page;
@@ -224,7 +216,7 @@ describeWithFfmpeg('Exporting real videos', () => {
       }),
     );
     expect(transitions.error).toBeNull();
-    const replays = await invoke<ReplayInfo[]>(page, 'library.listReplays', {});
+    const replays = await invoke(page, 'library.listReplays', {});
     const fails = replays.find((replay) => replay.playerName === 'Synthetic Player');
     if (!fails) throw new Error('The failing replay was not imported');
     const failed = await runExport(
@@ -260,20 +252,10 @@ describeWithFfmpeg('Exporting real videos', () => {
 
   it('lets each window call only its own channels', async () => {
     const untrusted = { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
-    const call = (target: Page, channel: string, request: unknown) =>
-      target.evaluate(
-        ([name, body]) =>
-          (
-            window as unknown as {
-              ord: { invoke: (channel: string, request: unknown) => Promise<unknown> };
-            }
-          ).ord.invoke(name as string, body),
-        [channel, request] as const,
-      );
     // The main window may not take the render window's work.
-    expect(await call(page, 'exportWorker.next', {})).toEqual(untrusted);
+    expect(await invokeResult(page, 'exportWorker.next', {})).toEqual(untrusted);
     // A job keeps the render window open meanwhile.
-    const queued = await invoke<ExportQueueItem>(page, 'export.enqueue', {
+    const queued = await invoke(page, 'export.enqueue', {
       job: variant((copy) => {
         copy.output.fileNameTemplate = 'gate';
         copy.video.motionBlur = { enabled: true, frames: 16, shutter: 1 };
@@ -286,24 +268,24 @@ describeWithFfmpeg('Exporting real videos', () => {
     }
     if (!renderPage) throw new Error('No render window opened');
     // The render window may read what its jobs need, and nothing else.
-    expect(await call(renderPage, 'library.delete', { items: [] })).toEqual(untrusted);
-    expect(await call(renderPage, 'library.listBeatmapSets', {})).toMatchObject({ ok: true });
+    expect(await invokeResult(renderPage, 'library.delete', { items: [] })).toEqual(untrusted);
+    expect(await invokeResult(renderPage, 'library.listBeatmapSets', {})).toMatchObject({
+      ok: true,
+    });
     await invoke(page, 'export.cancel', { id: queued.id });
     expect((await exportEnd(page, queued.id)).state).toBe('cancelled');
     expect(render.errors).toEqual([]);
   });
 
   it('stops a running export when it is cancelled and leaves no file', async () => {
-    const queued = await invoke<ExportQueueItem>(page, 'export.enqueue', {
+    const queued = await invoke(page, 'export.enqueue', {
       job: variant((copy) => {
         copy.output.fileNameTemplate = 'cancelled';
         copy.video.motionBlur = { enabled: true, frames: 16, shutter: 1 };
       }),
     });
     const stateOf = async () =>
-      (await invoke<ExportQueueState>(page, 'export.queue', {})).items.find(
-        (item) => item.id === queued.id,
-      );
+      (await invoke(page, 'export.queue', {})).items.find((item) => item.id === queued.id);
     // Cancelled while it draws its frames.
     for (let i = 0; i < 600; i++) {
       const item = await stateOf();
@@ -381,7 +363,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     await page.waitForSelector('dialog[data-dialog="export"][open]');
     await page.click('#export-start');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
-    const queued = (await invoke<ExportQueueState>(page, 'export.queue', {})).items.find(
+    const queued = (await invoke(page, 'export.queue', {})).items.find(
       (item) => item.job.output.fileNameTemplate === 'player-segments',
     );
     if (!queued) throw new Error('The dialog did not queue the job with the stored defaults');

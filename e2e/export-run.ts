@@ -4,33 +4,21 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
-import type {
-  ExportJob,
-  ExportQueueItem,
-  ExportQueueState,
-  IpcResult,
-  ReplayInfo,
-} from '@ord/core';
+import type { ExportJob, ExportQueueItem, ReplayInfo } from '@ord/core';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
-import { answerImportDialog } from './launch.ts';
+import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
-/** Calls a channel from the main window's page. */
-export async function invoke<T>(page: Page, channel: string, request: unknown): Promise<T> {
-  const result = (await page.evaluate(
-    ([name, body]) =>
-      (
-        window as unknown as {
-          ord: { invoke: (channel: string, request: unknown) => Promise<unknown> };
-        }
-      ).ord.invoke(name as string, body),
-    [channel, request] as const,
-  )) as IpcResult<T>;
-  if (!result.ok) throw new Error(`${channel}: ${result.error.code} ${result.error.message}`);
-  return result.value;
+/**
+ * The folder an export test writes its sample frames to: `ORD_EXPORT_FRAMES_DIR` when set, else
+ * `test-results/e2e/<name>`.
+ */
+export function exportFramesDir(name: string): string {
+  const named = process.env.ORD_EXPORT_FRAMES_DIR;
+  return named ? path.resolve(named) : path.join(screenshotDir, name);
 }
 
 /** The library key of the difficulty named `filename`. */
@@ -38,11 +26,7 @@ export async function difficultyKey(
   page: Page,
   filename: string,
 ): Promise<{ setId: string; md5: string }> {
-  const sets = await invoke<{ id: string; difficulties: { filename: string; md5: string }[] }[]>(
-    page,
-    'library.listBeatmapSets',
-    {},
-  );
+  const sets = await invoke(page, 'library.listBeatmapSets', {});
   for (const set of sets) {
     const difficulty = set.difficulties.find((d) => d.filename === filename);
     if (difficulty) return { setId: set.id, md5: difficulty.md5 };
@@ -109,7 +93,7 @@ export async function importRealPlays(
     const beatmap = await difficultyKey(page, path.basename(play.beatmapFile));
     // Several replays of one difficulty are told apart by their score and combo.
     const header = parseOsr(await readFile(play.replayFile));
-    const replays = await invoke<ReplayInfo[]>(page, 'library.listReplays', {
+    const replays = await invoke(page, 'library.listReplays', {
       beatmapMd5: beatmap.md5,
     });
     const replay =
@@ -149,7 +133,7 @@ export async function runExport(
   job: ExportJob,
   timeoutMs = 600_000,
 ): Promise<ExportQueueItem> {
-  const queued = await invoke<ExportQueueItem>(page, 'export.enqueue', { job });
+  const queued = await invoke(page, 'export.enqueue', { job });
   return exportEnd(page, queued.id, timeoutMs);
 }
 
@@ -161,7 +145,7 @@ export async function exportEnd(
 ): Promise<ExportQueueItem> {
   const until = Date.now() + timeoutMs;
   for (;;) {
-    const state = await invoke<ExportQueueState>(page, 'export.queue', {});
+    const state = await invoke(page, 'export.queue', {});
     const item = state.items.find((candidate) => candidate.id === id);
     if (!item) throw new Error('The job left the queue');
     if (item.state === 'done' || item.state === 'failed' || item.state === 'cancelled') {

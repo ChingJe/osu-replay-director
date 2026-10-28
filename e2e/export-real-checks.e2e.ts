@@ -16,7 +16,7 @@
 // (`ORD_EXPORT_FRAMES_DIR` names another folder) to be looked at.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_TRANSITION, parseOsr } from '@ord/core';
@@ -33,14 +33,16 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import {
-  LOCAL_DIR,
-  LOCAL_FILES,
-  describeWithLocalData,
-  localPath,
-} from '../test-support/local-data.ts';
+  playReplayPath,
+  readPlaysManifest,
+  stableSongsFolder,
+} from '../test-support/plays-manifest.ts';
+import type { PlayCase } from '../test-support/plays-manifest.ts';
 import { playReplay } from '../test-support/replay-verification.ts';
 import {
+  exportFramesDir,
   extractFrame,
   importRealPlays,
   probe,
@@ -49,7 +51,7 @@ import {
   watchRenderWindow,
 } from './export-run.ts';
 import type { ImportedPlay } from './export-run.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 const TIMEOUT = 900_000;
@@ -67,26 +69,10 @@ const LOUDNESS_SLACK_LU = 0.3;
 /** How far the coded audio's sample peak may be from the ceiling. */
 const PEAK_SLACK_DB = 0.5;
 
-const framesDir = process.env.ORD_EXPORT_FRAMES_DIR
-  ? path.resolve(process.env.ORD_EXPORT_FRAMES_DIR)
-  : path.join(screenshotDir, 'export-real-checks');
-
-interface ManifestCase {
-  replayFile: string;
-  osuPath: string;
-  client: 'stable' | 'lazer';
-  mods: string;
-  failed?: boolean;
-}
+const framesDir = exportFramesDir('export-real-checks');
 
 /** What the render window's test hook keeps of an export (see `web/src/export/test-hook.ts`). */
-interface ExportSnapshot {
-  timeline: { clips: ProgramClip[]; durationMs: number };
-  extent: { clockRate: number; failTime: number | null };
-  frameCount: number;
-  results: SceneData['play'] | null;
-  finalPp: number | null;
-}
+type ExportSnapshot = NonNullable<Window['__ordTestExports']>['exports'][string];
 
 /** A play of the manifest, played by the engine here as well. */
 interface Play {
@@ -99,14 +85,13 @@ interface Play {
   rate: number;
 }
 
-function loadPlay(name: string, entry: ManifestCase, songs: string): Play {
-  const stable = /^stable:(.*)$/.exec(entry.replayFile);
-  const replayFile = stable
-    ? path.join(localPath(LOCAL_FILES.stableInstall), ...stable[1]!.split('/'))
-    : path.join(LOCAL_DIR, entry.replayFile);
+function loadPlay(name: string, entry: PlayCase, songs: string): Play {
+  const replayFile = playReplayPath(entry.replayFile);
   const beatmapFile = path.join(songs, ...entry.osuPath.split('/'));
   const replay = parseOsr(readFileSync(replayFile));
   const played = playReplay(replay, readFileSync(beatmapFile, 'utf8'));
+  // The clock rate is worked out here rather than with core's `clockRate`, so that the sync
+  // check does not take the rate from the code it checks.
   const speed = replay.mods.find((mod) => ['DT', 'NC', 'HT', 'DC'].includes(mod.acronym));
   const fallback = speed?.acronym === 'HT' || speed?.acronym === 'DC' ? 0.75 : speed ? 1.5 : 1;
   const setting = speed?.settings?.speed_change;
@@ -419,16 +404,14 @@ describeWithLocalData(
     const imported = new Map<string, ImportedPlay>();
 
     beforeAll(async () => {
-      const manifest = JSON.parse(
-        await readFile(localPath(LOCAL_FILES.ppPlaysManifest), 'utf8'),
-      ) as { cases: ManifestCase[] };
-      const songs = path.join(localPath(LOCAL_FILES.stableInstall), 'Songs');
-      const pick = (name: string, test: (entry: ManifestCase) => boolean): void => {
+      const manifest = await readPlaysManifest();
+      const songs = stableSongsFolder();
+      const pick = (name: string, test: (entry: PlayCase) => boolean): void => {
         const entry = manifest.cases.find(test);
         if (!entry) throw new Error(`The manifest has no ${name} play`);
         plays.set(name, loadPlay(name, entry, songs));
       };
-      const has = (entry: ManifestCase, mod: string): boolean =>
+      const has = (entry: PlayCase, mod: string): boolean =>
         entry.mods.match(/../g)?.includes(mod) ?? false;
       pick('dt', (e) => e.client === 'stable' && !e.failed && has(e, 'DT'));
       pick('ht', (e) => e.client === 'stable' && !e.failed && has(e, 'HT'));
@@ -477,12 +460,10 @@ describeWithLocalData(
         .windows()
         .find((candidate) => candidate.url().includes('#export'));
       if (!renderWindow) throw new Error('The render window is gone');
-      const snapshot = (await renderWindow.evaluate(
-        (id) =>
-          (window as unknown as { __ordTestExports?: { exports: Record<string, unknown> } })
-            .__ordTestExports?.exports[id],
+      const snapshot: ExportSnapshot | undefined = await renderWindow.evaluate(
+        (id) => window.__ordTestExports?.exports[id],
         item.id,
-      )) as ExportSnapshot | undefined;
+      );
       if (!snapshot) throw new Error('The test hook has nothing of the export (not a test build?)');
       return snapshot;
     }

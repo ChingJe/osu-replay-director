@@ -15,6 +15,7 @@ import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import {
+  exportFramesDir,
   extractFrame,
   importRealPlays,
   probe,
@@ -22,15 +23,13 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /** Exports of a few hundred 1080p frames on a software renderer take minutes. */
 const TIMEOUT = 900_000;
 
-const framesDir = process.env.ORD_EXPORT_FRAMES_DIR
-  ? path.resolve(process.env.ORD_EXPORT_FRAMES_DIR)
-  : path.join(screenshotDir, 'export-real');
+const framesDir = exportFramesDir('export-real');
 
 interface ManifestReplay {
   replayFile: string;

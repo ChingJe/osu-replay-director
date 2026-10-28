@@ -20,45 +20,16 @@ import { createRules, parseOsr, replayRulesOptions, scoreSnapshots } from '@ord/
 import type { Replay, ScoreSnapshot, ScoreStatistics } from '@ord/core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
+import { LOCAL_FILES, describeWithLocalData } from '../../../test-support/local-data.ts';
 import {
-  LOCAL_DIR,
-  LOCAL_FILES,
-  describeWithLocalData,
-  localPath,
-} from '../../../test-support/local-data.ts';
+  playReplayPath,
+  readPlaysManifest,
+  stableSongsFolder,
+} from '../../../test-support/plays-manifest.ts';
+import type { PlaysManifest } from '../../../test-support/plays-manifest.ts';
 import { playReplay } from '../../../test-support/replay-verification.ts';
 import { HelperClient } from '../src/helper/client.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
-
-interface PartialCase {
-  /** Objects judged at the snapshot (the last snapshot with that many). */
-  objects: number;
-  /** osu-tools' `simulate` on the beatmap cut after `objects` objects, with that snapshot's counts. */
-  pp: number;
-}
-
-interface PlayCase {
-  /**
-   * Relative to the local data folder, or to the stable folder after `stable:` (the replays of
-   * failed plays that stable exported to its Replays folder).
-   */
-  replayFile: string;
-  osuPath: string;
-  client: 'stable' | 'lazer';
-  mods: string;
-  pp: number;
-  /**
-   * The play failed: osu-tools computed it on the beatmap cut after the objects judged (those
-   * due during the fail animation included), as `pp.play` computes a failed play.
-   */
-  failed?: boolean;
-  partial: PartialCase[];
-}
-
-interface PlaysManifest {
-  calculatorVersion: string;
-  cases: PlayCase[];
-}
 
 /** Playing a few dozen replays and computing their pp over time. */
 const TIMEOUT = 600_000;
@@ -106,13 +77,6 @@ function recorded(replay: Replay): Partial<ScoreSnapshot> {
   return { maxCombo: replay.maxCombo, statistics: statistics as unknown as ScoreStatistics };
 }
 
-function replayPath(file: string): string {
-  const stable = /^stable:(.*)$/.exec(file);
-  return stable
-    ? path.join(localPath(LOCAL_FILES.stableInstall), ...stable[1]!.split('/'))
-    : path.join(LOCAL_DIR, file);
-}
-
 describeWithLocalData(
   'pp of exported real plays against osu-tools',
   [LOCAL_FILES.ppPlaysManifest, LOCAL_FILES.stableInstall],
@@ -126,9 +90,8 @@ describeWithLocalData(
       beforeAll(async () => {
         root = await makeTempRoot();
         client = new HelperClient({ executable: helperExecutable(), cacheDir: root });
-        const file = localPath(LOCAL_FILES.ppPlaysManifest);
-        manifest = JSON.parse(await readFile(file, 'utf8')) as PlaysManifest;
-        songs = path.join(localPath(LOCAL_FILES.stableInstall), 'Songs');
+        manifest = await readPlaysManifest();
+        songs = stableSongsFolder();
       });
 
       afterAll(async () => {
@@ -149,7 +112,7 @@ describeWithLocalData(
           let partialChecks = 0;
           for (const entry of manifest.cases) {
             const label = `${entry.client} ${entry.mods} ${entry.replayFile}`;
-            const replay = parseOsr(await readFile(replayPath(entry.replayFile)));
+            const replay = parseOsr(await readFile(playReplayPath(entry.replayFile)));
             const beatmapFile = path.join(songs, ...entry.osuPath.split('/'));
             const played = playReplay(replay, await readFile(beatmapFile, 'utf8'));
             // The mods an export hands over: the rules' (see `loadExportPlay`).
