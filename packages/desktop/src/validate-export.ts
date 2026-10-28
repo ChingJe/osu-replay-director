@@ -5,7 +5,7 @@
  */
 import path from 'node:path';
 import { FRAME_RATES, checkExportJob } from '@ord/core';
-import type { ExportChannels } from '@ord/core';
+import type { ExportChannels, ExportJob } from '@ord/core';
 import {
   hasExactKeys,
   isBytes,
@@ -42,11 +42,20 @@ function isIdRequest(value: unknown): boolean {
   return hasExactKeys(value, ['id']) && isJobId(value.id);
 }
 
+/**
+ * What is wrong with `value` as a job for this system's queue: `checkExportJob`'s problem, or an
+ * output folder that is not absolute here; null when nothing is.
+ */
+export function checkQueueableJob(value: unknown): string | null {
+  const problem = checkExportJob(value);
+  if (problem !== null) return problem;
+  const { folder } = (value as ExportJob).output;
+  return folder === null || path.isAbsolute(folder) ? null : 'output.folder must be absolute.';
+}
+
 /** `{ job }`: a valid job whose output folder, if any, is absolute. */
 function isEnqueueRequest(value: unknown): boolean {
-  if (!hasExactKeys(value, ['job']) || checkExportJob(value.job) !== null) return false;
-  const { folder } = (value.job as { output: { folder: string | null } }).output;
-  return folder === null || path.isAbsolute(folder);
+  return hasExactKeys(value, ['job']) && checkQueueableJob(value.job) === null;
 }
 
 function isNullOrNonNegative(value: unknown): boolean {

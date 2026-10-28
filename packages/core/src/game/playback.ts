@@ -22,6 +22,11 @@ export function sliderLastPoint(slider: Slider): number {
   return last;
 }
 
+/** The end of the last object (a slider's or spinner's end, a circle's time); 0 without any. */
+export function lastObjectEnd(objects: readonly { readonly endTime: number }[]): number {
+  return objects.reduce((end, object) => Math.max(end, object.endTime), 0);
+}
+
 /**
  * Time by which every object of `beatmap` has certainly been judged under
  * `rules` (default: stable's rules without mods), once no frame follows:

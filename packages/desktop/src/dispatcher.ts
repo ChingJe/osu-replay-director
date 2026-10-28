@@ -5,7 +5,14 @@
  * `BAD_REQUEST` without reaching any handler.
  */
 import path from 'node:path';
-import { OPENABLE_FOLDERS, isIpcChannel, isLocalSource, isMd5Hex, parseLibraryId } from '@ord/core';
+import {
+  OPENABLE_FOLDERS,
+  isIpcChannel,
+  isLocalSource,
+  isMd5Hex,
+  isPlainObject,
+  parseLibraryId,
+} from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 import { EXPORT_VALIDATORS } from './validate-export.ts';
@@ -18,7 +25,6 @@ import {
   isLibraryId,
   isMod,
   isPath,
-  isPlainObject,
 } from './request-shapes.ts';
 
 export type IpcHandlers = {

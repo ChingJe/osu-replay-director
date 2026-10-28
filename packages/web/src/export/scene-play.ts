@@ -4,7 +4,7 @@
  * and rate, and the result of one run of the whole play (at its end, or at the fail).
  */
 
-import { beatmapTempo, circleRadius, clockRate, rankOfGrade } from '@ord/core';
+import { beatmapTempo, circleRadius, clockRate, lastObjectEnd, rankOfGrade } from '@ord/core';
 import type { Game, SceneData } from '@ord/core';
 import type { SceneDataInput } from '../scenes/build-scene-data.ts';
 import type { ExportPlay } from './export-play.ts';
@@ -20,7 +20,7 @@ export function playSceneInput(
   const difficulty = beatmap.difficulty;
   const objects = beatmap.hitObjects;
   const first = objects[0]?.time ?? 0;
-  const last = objects.reduce((end, object) => Math.max(end, object.endTime), first);
+  const last = lastObjectEnd(objects);
   // The play's mods do not move its objects in time: `last` is the unmodded one.
   const tempo = beatmapTempo(parsed.timingPoints, last);
   const heard = (bpm: number | null): number => (bpm ?? 0) * rate;

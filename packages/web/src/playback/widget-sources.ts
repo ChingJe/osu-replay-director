@@ -8,7 +8,14 @@
  * job, so both show the same.
  */
 
-import { beatmapBpm, clockRate, isMd5Hex, scoreSnapshots, widgetFrameAt } from '@ord/core';
+import {
+  beatmapBpm,
+  clockRate,
+  isMd5Hex,
+  lastObjectEnd,
+  scoreSnapshots,
+  widgetFrameAt,
+} from '@ord/core';
 import type {
   AppliedMod,
   Beatmap,
@@ -107,7 +114,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     mods,
     clockRate: input.clockRate,
     firstObjectTime: objects[0]?.time ?? 0,
-    lastObjectEnd: objects.reduce((end, object) => Math.max(end, object.endTime), 0),
+    lastObjectEnd: lastObjectEnd(objects),
     introStart: input.introStart,
     // The file's times, moved as the beatmap's objects are (old formats are 24 ms late).
     bpm: beatmapBpm(input.parsed.timingPoints).map(({ time, value }) => ({

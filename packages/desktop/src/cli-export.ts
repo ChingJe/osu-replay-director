@@ -8,7 +8,6 @@
  * left queued stay queued: the render window is only handed this run's jobs (see
  * {@link CliExport.allowsNext}), and the queue's pause is restored at the end.
  */
-import path from 'node:path';
 import { checkExportJob, findListed } from '@ord/core';
 import type {
   ExportBeatmap,
@@ -21,6 +20,7 @@ import type {
 import type { ExportQueue, LibraryService } from '@ord/server';
 import { NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
+import { checkQueueableJob } from './validate-export.ts';
 import type { CliOverrides } from './cli.ts';
 
 export interface CliExportContext {
@@ -291,13 +291,9 @@ export class CliExport {
     } catch {
       throw new InputError(CLI_EXIT_CODES.usage, `${input}: not a readable JSON file.`);
     }
-    const problem = checkExportJob(data);
+    const problem = checkQueueableJob(data);
     if (problem !== null) throw new InputError(CLI_EXIT_CODES.usage, `${input}: ${problem}`);
-    const job = data as ExportJob;
-    if (job.output.folder !== null && !path.isAbsolute(job.output.folder)) {
-      throw new InputError(CLI_EXIT_CODES.usage, `${input}: output.folder must be absolute.`);
-    }
-    return job;
+    return data as ExportJob;
   }
 
   private async replayJob(input: string): Promise<ExportJob> {

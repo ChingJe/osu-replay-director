@@ -293,6 +293,16 @@ type MissingChannels = Exclude<IpcChannel, (typeof IPC_CHANNELS)[number]>;
 const allChannelsListed: [MissingChannels] extends [never] ? true : false = true;
 void allChannelsListed;
 
+/**
+ * A plain object: not null, not an array, and made by an object literal or `JSON.parse` (no class
+ * instance), as the checks of data from outside accept.
+ */
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
 export function isIpcChannel(value: unknown): value is IpcChannel {
   return typeof value === 'string' && (IPC_CHANNELS as readonly string[]).includes(value);
 }

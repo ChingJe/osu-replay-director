@@ -29,7 +29,7 @@ export * from './export/file-name.ts';
 export { playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_SEGMENTS, MAX_TEMPLATE_LENGTH, checkExportJob } from './export/validate.ts';
-export { isIpcChannel, isIpcEventName } from './api.ts';
+export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
   builtinSkinId,
@@ -73,7 +73,7 @@ export {
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { framesFromInputs } from './game/frames.ts';
-export { beatmapEndTime } from './game/playback.ts';
+export { beatmapEndTime, lastObjectEnd } from './game/playback.ts';
 export { framesWithUpdates } from './game/updates.ts';
 export type { FrameIterator, FrameSequence } from './game/updates.ts';
 export { generateAutoInputs } from './auto/auto.ts';

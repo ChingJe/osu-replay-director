@@ -5,6 +5,7 @@
  * clamped, so a job that is accepted renders exactly as written.
  */
 
+import { isPlainObject } from '../api.ts';
 import { parseLibraryId } from '../api-library.ts';
 import { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES } from '../auto/auto-cursor.ts';
 import { isSettingValue } from '../mods.ts';
@@ -51,12 +52,6 @@ type Fields = Record<string, unknown>;
 
 function fail(path: string, expected: string): never {
   throw new Invalid(`${path} must be ${expected}`);
-}
-
-function isPlainObject(value: unknown): value is Fields {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 /** `value` as an object with exactly `keys` (and `optional` ones if present). */

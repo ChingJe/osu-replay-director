@@ -4,7 +4,7 @@
  * renderer is not trusted, so each check accepts only the plain data the contract describes
  * (no class instances, no inherited or extra keys).
  */
-import { isSettingValue, parseLibraryId } from '@ord/core';
+import { isPlainObject, isSettingValue, parseLibraryId } from '@ord/core';
 
 /** Longest id accepted in a request; real ids are far shorter. */
 export const MAX_ID_LENGTH = 512;
@@ -12,12 +12,6 @@ export const MAX_ID_LENGTH = 512;
 export const MAX_PATH_LENGTH = 32_767;
 /** Most settings accepted per mod; real mods have far fewer. */
 const MAX_MOD_SETTINGS = 16;
-
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
 
 /** A plain object whose own keys are exactly `keys`. */
 export function hasExactKeys(
