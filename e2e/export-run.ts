@@ -1,10 +1,21 @@
 // Helpers of the end-to-end tests that export real videos: queueing a job from the page, waiting
 // for the render window to finish it, and reading the file back with ffprobe and ffmpeg.
 import { spawnSync } from 'node:child_process';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportQueueItem, ExportQueueState, IpcResult } from '@ord/core';
+import { parseOsr } from '@ord/core';
+import type {
+  ExportJob,
+  ExportQueueItem,
+  ExportQueueState,
+  IpcResult,
+  ReplayInfo,
+} from '@ord/core';
 import type { Page } from 'playwright';
+import { makeZip } from '../test-support/archives.ts';
+import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
+import { answerImportDialog } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /** Calls a channel from the main window's page. */
@@ -37,6 +48,81 @@ export async function difficultyKey(
     if (difficulty) return { setId: set.id, md5: difficulty.md5 };
   }
   throw new Error(`${filename} is not in the library`);
+}
+
+/** Every file of a folder and its subfolders, for an .osz. */
+async function folderEntries(folder: string, prefix = ''): Promise<ZipEntry[]> {
+  const entries: ZipEntry[] = [];
+  for (const entry of await readdir(folder, { withFileTypes: true })) {
+    const file = path.join(folder, entry.name);
+    const name = prefix + entry.name;
+    if (entry.isDirectory()) entries.push(...(await folderEntries(file, `${name}/`)));
+    else if (entry.isFile()) entries.push({ name, data: await readFile(file), deflate: true });
+  }
+  return entries;
+}
+
+/** A real replay and the `.osu` file it was played on (in its beatmap set's folder). */
+interface RealPlay {
+  readonly replayFile: string;
+  readonly beatmapFile: string;
+}
+
+/** A real play in the library: its difficulty's key and its replay. */
+export interface ImportedPlay {
+  readonly beatmap: { setId: string; md5: string };
+  readonly replay: ReplayInfo;
+}
+
+/**
+ * Imports real plays through the import dialog: each beatmap set's folder packed into an .osz
+ * (once per folder) and each replay copied under a neutral name, all in the app's temporary
+ * folder. Resolves to the plays as the library lists them, in the same order.
+ */
+export async function importRealPlays(
+  launched: LaunchedApp,
+  plays: readonly RealPlay[],
+): Promise<ImportedPlay[]> {
+  const { page } = launched;
+  const picked = path.join(launched.tempDir, 'picked');
+  await mkdir(picked, { recursive: true });
+  const folders = [...new Set(plays.map((play) => path.dirname(play.beatmapFile)))];
+  const files: string[] = [];
+  for (const [i, folder] of folders.entries()) {
+    const osz = path.join(picked, `set-${i}.osz`);
+    await writeFile(osz, makeZip(await folderEntries(folder)));
+    files.push(osz);
+  }
+  for (const [i, play] of plays.entries()) {
+    const osr = path.join(picked, `play-${i}.osr`);
+    await writeFile(osr, await readFile(play.replayFile));
+    files.push(osr);
+  }
+  await answerImportDialog(launched.app, files);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector(`#beatmap-sets[data-count="${folders.length}"]`);
+
+  const imported: ImportedPlay[] = [];
+  for (const play of plays) {
+    const beatmap = await difficultyKey(page, path.basename(play.beatmapFile));
+    // Several replays of one difficulty are told apart by their score and combo.
+    const header = parseOsr(await readFile(play.replayFile));
+    const replays = await invoke<ReplayInfo[]>(page, 'library.listReplays', {
+      beatmapMd5: beatmap.md5,
+    });
+    const replay =
+      replays.length === 1
+        ? replays[0]
+        : replays.find(
+            (candidate) =>
+              candidate.score === header.score && candidate.maxCombo === header.maxCombo,
+          );
+    if (!replay) throw new Error(`The replay ${path.basename(play.replayFile)} was not imported`);
+    imported.push({ beatmap, replay });
+  }
+  return imported;
 }
 
 /**

@@ -5,27 +5,24 @@
 // checked with ffprobe, and a few frames are written as PNGs to `test-results/e2e/export-real`
 // (`ORD_EXPORT_FRAMES_DIR` names another folder) to be looked at.
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_TRANSITION } from '@ord/core';
-import type { ExportJob, ExportQueueItem, ReplayInfo } from '@ord/core';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { makeZip } from '../test-support/archives.ts';
-import type { ZipEntry } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import {
-  difficultyKey,
   extractFrame,
-  invoke,
+  importRealPlays,
   probe,
   runExport,
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /** Exports of a few hundred 1080p frames on a software renderer take minutes. */
@@ -39,18 +36,6 @@ interface ManifestReplay {
   replayFile: string;
   client: string;
   osuPath: string;
-}
-
-/** Every file of a folder and its subfolders, for an .osz. */
-async function folderEntries(folder: string, prefix = ''): Promise<ZipEntry[]> {
-  const entries: ZipEntry[] = [];
-  for (const entry of await readdir(folder, { withFileTypes: true })) {
-    const file = path.join(folder, entry.name);
-    const name = prefix + entry.name;
-    if (entry.isDirectory()) entries.push(...(await folderEntries(file, `${name}/`)));
-    else if (entry.isFile()) entries.push({ name, data: await readFile(file), deflate: true });
-  }
-  return entries;
 }
 
 describeWithLocalData(
@@ -76,27 +61,10 @@ describeWithLocalData(
       launched = await launchApp();
       page = launched.page;
       render = watchRenderWindow(launched);
-      const picked = path.join(launched.tempDir, 'picked');
-      await mkdir(picked, { recursive: true });
-      const osz = path.join(picked, 'set.osz');
-      await writeFile(osz, makeZip(await folderEntries(path.dirname(beatmapFile))));
-      const osr = path.join(picked, 'play.osr');
-      await writeFile(
-        osr,
-        await readFile(path.join(path.dirname(manifestFile), chosen.replayFile)),
-      );
-      await answerImportDialog(launched.app, [osz, osr]);
-      await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-      await page.click('#import-button');
-      await page.click('[data-item="import-files"]');
-      await page.waitForSelector('#beatmap-sets[data-count="1"]');
-
-      const beatmap = await difficultyKey(page, path.basename(beatmapFile));
-      const replays = await invoke<ReplayInfo[]>(page, 'library.listReplays', {
-        beatmapMd5: beatmap.md5,
-      });
-      const replay = replays[0];
-      if (!replay) throw new Error('The replay was not imported');
+      const [imported] = await importRealPlays(launched, [
+        { replayFile: path.join(path.dirname(manifestFile), chosen.replayFile), beatmapFile },
+      ]);
+      const { beatmap, replay } = imported!;
       videos = path.join(launched.tempDir, 'out');
       job = sampleExportJob();
       job.source = { kind: 'replay', replayId: replay.id, beatmap };
