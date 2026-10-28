@@ -28,8 +28,10 @@ import { buildExportJob } from './build-job.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
-import { createFrameRenderer, loadExport } from './frame-renderer.ts';
-import type { FrameRenderer, LoadedExport } from './frame-renderer.ts';
+import { loadExport } from './export-load.ts';
+import type { LoadedExport } from './export-load.ts';
+import { createFrameRenderer } from './frame-renderer.ts';
+import type { FrameRenderer } from './frame-renderer.ts';
 import { ProgressMeter } from './progress-meter.ts';
 import { exposeExportHook } from './test-hook.ts';
 

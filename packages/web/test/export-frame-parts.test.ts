@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROGRAM_SETTINGS, buildProgram } from '@ord/core';
 import type { ProgramTimeline } from '@ord/core';
-import { exportNeedsPerformance } from '../src/export/frame-renderer.ts';
+import { exportNeedsPerformance } from '../src/export/export-load.ts';
 import { carryHud, hudNumbers } from '../src/export/hud-carry.ts';
 import { ProgressMeter } from '../src/export/progress-meter.ts';
 import type { HudState } from '../src/render/types.ts';

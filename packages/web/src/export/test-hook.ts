@@ -4,7 +4,7 @@
  * (see `vite.config.ts`); in other builds the code below is removed as dead code.
  */
 
-import type { LoadedExport } from './frame-renderer.ts';
+import type { LoadedExport } from './export-load.ts';
 
 declare const __ORD_TEST_HOOKS__: boolean;
 

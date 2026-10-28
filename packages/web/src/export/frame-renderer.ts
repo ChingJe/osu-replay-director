@@ -21,66 +21,32 @@
 import {
   builtinSceneTemplate,
   clipIndexAt,
-  frameCount,
   frameTime,
   hasMod,
   programFrameAt,
   resolveComboColours,
   subframeTimes,
 } from '@ord/core';
-import type {
-  ExportJob,
-  HudBlend,
-  ProgramFrame,
-  ProgramTimeline,
-  SceneData,
-  SceneKind,
-  WidgetSources,
-} from '@ord/core';
+import type { HudBlend, ProgramFrame, SceneKind } from '@ord/core';
 import { Container, Graphics, RenderTexture, Sprite } from 'pixi.js';
 import type { WebGLRenderer } from 'pixi.js';
-import { call } from '../ipc.ts';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlaybackSession } from '../playback/session.ts';
-import { loadWidgetSources } from '../playback/widget-sources.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { loadHudFont } from '../render/hud/font.ts';
-import { DEFAULT_INFO_WIDGETS } from '../render/hud/info-widgets.ts';
 import { GameRenderer } from '../render/renderer.ts';
-import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
 import { createSceneView } from '../scenes/scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
-import { loadExportPlay } from './export-play.ts';
-import type { ExportPlay } from './export-play.ts';
 import { carryHud, hudNumbers } from './hud-carry.ts';
 import type { HudNumbers } from './hud-carry.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
 import { ShotTracker, capturedFrame, capturingRenderer, playPartAt } from './shot-capture.ts';
 import type { CapturedFrame } from './shot-capture.ts';
-import { playSceneInput } from './scene-play.ts';
+import type { LoadedExport } from './export-load.ts';
 import { FastForwardBadge, SkipCard } from './transition-overlays.ts';
-
-/** Everything loaded for one export (the beatmap, skin, replay frames, pp, scene data). */
-export interface LoadedExport {
-  readonly job: ExportJob;
-  readonly timeline: ProgramTimeline;
-  /** Frames of the video (`frameCount(timeline.durationMs, fps)`). */
-  readonly frameCount: number;
-  /** The play and its program. */
-  readonly play: ExportPlay;
-  /** What the information widgets show. */
-  readonly widgets: WidgetSources;
-  /** What the scenes and the failure effect show; null when the program has neither. */
-  readonly scenes: SceneData | null;
-  /**
-   * The player's avatar (a blob URL), for the scenes; null without one. Whoever loaded the
-   * export revokes it when the export ends, however it ends.
-   */
-  readonly avatarUrl: string | null;
-}
 
 export interface FrameRenderer {
   /** The canvas frames are drawn on, at the video's size. */
@@ -93,94 +59,6 @@ export interface FrameRenderer {
    */
   readPixels(): Uint8Array;
   dispose(): void;
-}
-
-/** The widgets whose values come from the pp calculator (`pp.difficulty`, `pp.play`). */
-const PP_WIDGETS = ['pp', 'stars', 'strainGraph', 'leaderboard'] as const;
-
-/**
- * Whether the export shows anything the pp calculator gives: a widget of {@link PP_WIDGETS}
- * that shows, or a scene (the cards show the stars and the pp). Without it the export does not
- * ask for pp at all.
- */
-export function exportNeedsPerformance(job: ExportJob, timeline: ProgramTimeline): boolean {
-  const shown = (id: (typeof PP_WIDGETS)[number]) =>
-    job.look.elements[id]?.visible ?? DEFAULT_INFO_WIDGETS[id].visible;
-  return PP_WIDGETS.some(shown) || timeline.clips.some((clip) => clip.kind === 'scene');
-}
-
-/** Whether the program shows scenes or a failure effect (which need the scene data). */
-function needsScenes(timeline: ProgramTimeline): boolean {
-  return timeline.clips.some((clip) => clip.kind === 'scene' || clip.kind === 'failEffect');
-}
-
-/** The player's avatar as a blob URL, when the API is connected and knows the player. */
-async function loadAvatar(widgets: WidgetSources): Promise<string | null> {
-  const user = widgets.player;
-  if (!user?.hasAvatar) return null;
-  try {
-    const image = await call('osuApi.avatar', { userId: user.userId });
-    if (image === null) return null;
-    return URL.createObjectURL(new Blob([image.data], { type: image.mime }));
-  } catch {
-    return null;
-  }
-}
-
-/** Loads the job's replay or Auto, beatmap, skin, pp and scene data, and builds its time line. */
-export async function loadExport(job: ExportJob): Promise<LoadedExport> {
-  const play = await loadExportPlay(job);
-  const { timeline, replayInfo, events } = play;
-  const { data, rules, replay, startTime } = play.play;
-  const online = await call('osuApi.status', {}).then(
-    (status) => status.state === 'connected',
-    () => false,
-  );
-  const widgets = await loadWidgetSources({
-    bridge: window.ord!,
-    beatmapKey: job.source.beatmap,
-    parsed: data.parsed,
-    beatmap: data.beatmap,
-    client: rules.client,
-    mods: rules.mods,
-    clockRate: play.extent.clockRate,
-    introStart: startTime,
-    events,
-    playerName: replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? ''),
-    failTime: play.extent.failTime,
-    online,
-    performance: exportNeedsPerformance(job, timeline),
-  });
-  let scenes: SceneData | null = null;
-  let avatarUrl: string | null = null;
-  if (needsScenes(timeline)) {
-    const userId = widgets.player?.userId;
-    const [onlineBeatmap, topPlays, avatar] = await Promise.all([
-      online
-        ? call('osuApi.beatmap', { md5: job.source.beatmap.md5 }).catch(() => null)
-        : Promise.resolve(null),
-      online && userId !== undefined
-        ? call('osuApi.userBest', { userId, limit: 100 }).catch(() => null)
-        : Promise.resolve(null),
-      loadAvatar(widgets),
-    ]);
-    avatarUrl = avatar;
-    try {
-      scenes = await buildSceneData({ widgets, ...playSceneInput(play), onlineBeatmap, topPlays });
-    } catch (error) {
-      if (avatarUrl !== null) URL.revokeObjectURL(avatarUrl);
-      throw error;
-    }
-  }
-  return {
-    job,
-    timeline,
-    frameCount: frameCount(timeline.durationMs, job.video.fps),
-    play,
-    widgets,
-    scenes,
-    avatarUrl,
-  };
 }
 
 /** One playback of the play the export draws from, on its own manual clock. */
@@ -202,6 +80,53 @@ const NEWEST_ALPHA = 0.6;
 const FULL_HUD: HudBlend = Object.freeze({ opacity: 1, carry: null });
 /** The dimming under the time skip card. */
 const CARD_DIM = 0.6;
+
+/**
+ * The fast-forward's ghosts: pictures at the multiples of its `ghostStep` (beatmap ms) it has
+ * passed, the last `GHOSTS` of them, oldest first, for one clip at a time.
+ */
+class GhostTrail {
+  /** The clip the ghosts belong to; -1 before the first. */
+  private clip = -1;
+  /** The next multiple of the step to draw. */
+  private next = 0;
+  private drawn = 0;
+  private list: RenderTexture[] = [];
+
+  /** Starts over at the first multiple of `step` from `from` unless `clip` is already followed. */
+  follow(clip: number, from: number, step: number): void {
+    if (this.clip === clip) return;
+    this.clip = clip;
+    this.list = [];
+    this.next = Math.ceil(from / step) * step;
+    this.drawn = 0;
+  }
+
+  /** The beatmap time of the next ghost to draw when it is at or before `time`, else null. */
+  due(time: number): number | null {
+    return this.next <= time ? this.next : null;
+  }
+
+  /**
+   * Which of the `GHOSTS` textures the next ghost is drawn into: each in turn, so the oldest
+   * ghost's is drawn over with the newest.
+   */
+  get slot(): number {
+    return this.drawn % GHOSTS;
+  }
+
+  /** The due ghost was drawn into `texture`; the next one is `step` later. */
+  add(texture: RenderTexture, step: number): void {
+    this.drawn++;
+    this.next += step;
+    this.list = [...this.list.filter((t) => t !== texture), texture];
+  }
+
+  /** The ghosts' pictures, oldest first. */
+  get textures(): readonly RenderTexture[] {
+    return this.list;
+  }
+}
 
 /** How one shot of gameplay is drawn. */
 interface PlayDraw {
@@ -238,17 +163,7 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly holder = new Container();
   /** Render textures by use, made on first use. */
   private readonly textures = new Map<string, RenderTexture>();
-  /**
-   * The fast-forward's ghosts: pictures at the multiples of its `ghostStep` (beatmap ms) it has
-   * passed, the last `GHOSTS` of them, oldest first; the clip they belong to, and the next
-   * multiple to draw.
-   */
-  private ghosts: { clip: number; textures: RenderTexture[]; next: number; drawn: number } = {
-    clip: -1,
-    textures: [],
-    next: 0,
-    drawn: 0,
-  };
+  private readonly ghosts = new GhostTrail();
   /** The HUD's numbers on the last gameplay frame drawn, and those a cut carries on from. */
   private lastHud: HudNumbers | null = null;
   private carried: { from: number; numbers: HudNumbers } | null = null;
@@ -536,29 +451,20 @@ class ExportFrameRenderer implements FrameRenderer {
     const clip = this.loaded.timeline.clips[clipIndex];
     if (clip?.kind !== 'transition') throw new Error('A fast-forward outside its transition.');
     const step = frame.ghostStep;
-    if (this.ghosts.clip !== clipIndex) {
-      this.ghosts = {
-        clip: clipIndex,
-        textures: [],
-        next: Math.ceil(clip.from / step) * step,
-        drawn: 0,
-      };
-    }
     const ghosts = this.ghosts;
+    ghosts.follow(clipIndex, clip.from, step);
     // The video time of a beatmap time in the fast-forward (the real-time animations' clock).
     const covered = clip.to - clip.from;
     const videoAt = (time: number) =>
       covered > 0 ? clip.start + ((time - clip.from) / covered) * clip.duration : clip.start;
-    for (; ghosts.next <= frame.time; ghosts.next += step) {
-      // GHOSTS textures in turn: the oldest ghost's is drawn over with the newest.
-      const texture = this.texture(`ghost${ghosts.drawn % GHOSTS}`);
-      ghosts.drawn++;
-      this.drawPlay(ghosts.next, texture, {
+    for (let time = ghosts.due(frame.time); time !== null; time = ghosts.due(frame.time)) {
+      const texture = this.texture(`ghost${ghosts.slot}`);
+      this.drawPlay(time, texture, {
         hud: null,
-        videoMs: Math.min(videoMs, videoAt(ghosts.next)),
+        videoMs: Math.min(videoMs, videoAt(time)),
         slot: 0,
       });
-      ghosts.textures = [...ghosts.textures.filter((t) => t !== texture), texture];
+      ghosts.add(texture, step);
     }
     const current = this.texture('fastForward');
     this.drawPlay(frame.time, current, { hud: FULL_HUD, hudApart: true, videoMs, slot: 0 });
