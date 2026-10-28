@@ -581,12 +581,6 @@ export interface HealthProcessor {
    * clock) nor after `time`.
    */
   drainTo(time: number, notBefore: number): number | null;
-  /**
-   * Empties the bar for good: the player failed with health left, as a
-   * replay records it (`RuleSet.recordedFail`), and the game shows the bar
-   * empty from then on.
-   */
-  empty(): void;
 }
 
 // ---------------------------------------------------------------- rule set

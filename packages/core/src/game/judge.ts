@@ -30,9 +30,40 @@ export type MutableSliderState = Mutable<Omit<SliderState, 'points'>> & {
 export type MutableSpinnerState = Mutable<SpinnerState>;
 export type MutableObjectState = MutableCircleState | MutableSliderState | MutableSpinnerState;
 
+/**
+ * The rule set's health processor, which the judge can also empty for good:
+ * a play that fails as its replay records it fails with whatever health is
+ * left, and the bar shows empty from then on, whatever is judged after.
+ */
+export class JudgedHealth implements HealthProcessor {
+  private readonly processor: HealthProcessor;
+  private emptied = false;
+
+  constructor(processor: HealthProcessor) {
+    this.processor = processor;
+  }
+
+  get value(): number {
+    return this.emptied ? 0 : this.processor.value;
+  }
+
+  apply(judgement: Judgement, time: number): boolean {
+    return !this.emptied && this.processor.apply(judgement, time);
+  }
+
+  drainTo(time: number, notBefore: number): number | null {
+    return this.emptied ? null : this.processor.drainTo(time, notBefore);
+  }
+
+  /** Empties the bar for good: later judgements and drain change nothing. */
+  empty(): void {
+    this.emptied = true;
+  }
+}
+
 export class Judge {
   readonly scoreProcessor: ScoreProcessor;
-  readonly healthProcessor: HealthProcessor;
+  readonly healthProcessor: JudgedHealth;
   private readonly states: readonly MutableObjectState[];
   /** Runs when the player fails, before the `failed` event (to stop what is going on). */
   private readonly onFail: (time: number, events: GameEvent[]) => void;
@@ -42,8 +73,9 @@ export class Judge {
   private hasFailed = false;
   private hasFinished = false;
   /**
-   * The replay recorded a fail: the play never completes, even when its last
-   * frame judges the last object; `Game.endInput` fails it there.
+   * The replay recorded a fail (`RuleSet.recordedFail`): the play never
+   * completes, even when its last frame judges the last object; `endInput`
+   * fails it at that frame instead.
    */
   private readonly recordedFail: boolean;
 
@@ -55,7 +87,7 @@ export class Judge {
     afterFail: (time: number, events: GameEvent[]) => void = () => {},
   ) {
     this.scoreProcessor = rules.createScoreProcessor(beatmap);
-    this.healthProcessor = rules.createHealthProcessor(beatmap);
+    this.healthProcessor = new JudgedHealth(rules.createHealthProcessor(beatmap));
     this.states = states;
     this.onFail = onFail;
     this.afterFail = afterFail;
@@ -180,6 +212,17 @@ export class Judge {
     this.onFail(time, events);
     events.push({ type: 'failed', time });
     this.afterFail(time, events);
+  }
+
+  /**
+   * No frame follows; `time` is the last frame's. A play whose replay
+   * recorded a fail fails there, with its bar emptied, unless it already
+   * ended. Before any frame (`time` not finite) there is no frame to fail at.
+   */
+  endInput(time: number, events: GameEvent[]): void {
+    if (!this.recordedFail || this.ended || !Number.isFinite(time)) return;
+    this.healthProcessor.empty();
+    this.fail(time, events);
   }
 
   /** Every object was judged; nothing happens when the replay recorded a fail. */

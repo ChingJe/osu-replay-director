@@ -93,8 +93,6 @@ export class StableHealthProcessor implements HealthProcessor {
   private comboHundreds = 0;
   private comboBad = 0;
   private livesLeft: number;
-  /** Emptied for good (see `empty`). */
-  private emptied = false;
 
   constructor(beatmap: ProcessedBeatmap, options: StableHealthOptions) {
     const { mods } = options;
@@ -116,7 +114,6 @@ export class StableHealthProcessor implements HealthProcessor {
   }
 
   apply(judgement: Judgement, time: number): boolean {
-    if (this.emptied) return false;
     this.drainTo(time);
     const result = healthResult(judgement);
     let change = result === null ? 0 : healthChange(result, this.hp, this.multipliers);
@@ -137,14 +134,7 @@ export class StableHealthProcessor implements HealthProcessor {
     return this.decidesFail;
   }
 
-  empty(): void {
-    this.emptied = true;
-    this.health = 0;
-    this.anchor = 0;
-  }
-
   drainTo(time: number): null {
-    if (this.emptied) return null;
     const drained = drainBetween(this.segments, this.anchorTime, time) * this.drainRate;
     this.health = Math.max(0, this.anchor - drained);
     return null;

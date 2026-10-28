@@ -199,8 +199,6 @@ export class LazerHealthProcessor implements HealthProcessor {
   private readonly gainMultiplier: number;
   private health = 1;
   private drainedUntil = Number.NEGATIVE_INFINITY;
-  /** Emptied for good (see `empty`). */
-  private emptied = false;
   /** The lives left of each EZ among `failOverrides`, by its position there. */
   private readonly livesLeft: number[];
   /** Per object: whether it starts a combo and ends one, as lazer sees it (`lazerCombos`). */
@@ -245,14 +243,7 @@ export class LazerHealthProcessor implements HealthProcessor {
     return this.health;
   }
 
-  /** Lazer's rules never know a recorded fail; empties the bar all the same. */
-  empty(): void {
-    this.emptied = true;
-    this.health = 0;
-  }
-
   apply(judgement: Judgement, time: number): boolean {
-    if (this.emptied) return false;
     this.drain(time);
     const info = lazerJudgement(judgement, this.options.sliders);
     this.health = Math.min(
@@ -286,7 +277,7 @@ export class LazerHealthProcessor implements HealthProcessor {
   }
 
   drainTo(time: number): null {
-    if (!this.emptied) this.drain(time);
+    this.drain(time);
     return null;
   }
 

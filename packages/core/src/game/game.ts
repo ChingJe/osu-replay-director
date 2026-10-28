@@ -38,16 +38,10 @@ import { clockRate, normalizeMods } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { hitCounts } from '../rules/results.ts';
 import type { HitCounts, HitStatistics } from '../rules/results.ts';
-import type {
-  Grade,
-  HealthProcessor,
-  HitWindows,
-  RuleSet,
-  ScoreProcessor,
-} from '../rules/types.ts';
+import type { Grade, HitWindows, RuleSet, ScoreProcessor } from '../rules/types.ts';
 import { Clicks } from './clicks.ts';
 import { Judge } from './judge.ts';
-import type { MutableObjectState } from './judge.ts';
+import type { JudgedHealth, MutableObjectState } from './judge.ts';
 import { PlayerInput } from './player.ts';
 import { SliderPlay } from './sliders.ts';
 import { SpinnerPlay } from './spinners.ts';
@@ -111,8 +105,8 @@ export class Game {
   readonly hitWindows: Readonly<HitWindows>;
   /** Score, combo, statistics, accuracy and grade, kept by the rule set's processor. */
   readonly scoreProcessor: ScoreProcessor;
-  /** Health and failing, kept by the rule set's processor. */
-  readonly healthProcessor: HealthProcessor;
+  /** Health and failing, kept by the rule set's processor (emptied at a recorded fail). */
+  readonly healthProcessor: JudgedHealth;
   /**
    * Speed of beatmap time relative to real time (see `clockRate`). For the
    * caller's clock.
@@ -445,12 +439,8 @@ export class Game {
     const events: GameEvent[] = [];
     if (this.inputEnded) return events;
     this.inputEnded = true;
-    // A replay that recorded a fail ends at the fail (see `RuleSet.recordedFail`).
-    // (Before any frame there is no last frame to fail at.)
-    if (this.rules.recordedFail === true && !this.judge.ended && Number.isFinite(this.time)) {
-      this.healthProcessor.empty();
-      this.judge.fail(this.time, events);
-    }
+    // A replay that recorded a fail ends at the fail (see `Judge.endInput`).
+    this.judge.endInput(this.time, events);
     if (!this.judge.ended) this.sliders.endInput(this.time, events);
     if (!this.timeline.endInput() || this.judge.ended) return events;
     this.timeline.processUntil(now, events);
