@@ -618,10 +618,10 @@ export interface RuleSet {
   readonly inputsBeforeEvents: boolean;
   readonly timing: JudgementTiming;
   /**
-   * How long (beatmap milliseconds) the clock keeps running after the
-   * player fails, during which the objects that come due are missed (stable
-   * goes on judging through its fail animation). 0: nothing is judged after
-   * a fail.
+   * How long (real milliseconds: the beatmap's clock runs the mods' clock
+   * rate times as far) the clock keeps running after the player fails,
+   * during which the objects that come due are missed (stable goes on
+   * judging through its fail animation). 0: nothing is judged after a fail.
    */
   readonly failAnimation: number;
   /**

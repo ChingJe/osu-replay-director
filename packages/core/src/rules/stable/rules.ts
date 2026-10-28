@@ -12,18 +12,22 @@ import { spinnerDuration, spinnerHalfSpins, spinnerRequirement } from './spinner
 import { StableSpinnerModel } from './spinner-model.ts';
 
 /**
- * How much time stable's fail animation lets pass, in beatmap milliseconds:
- * the objects that come due meanwhile are missed and counted in the score.
+ * How long stable's fail animation lets the game go on, in real
+ * milliseconds: the objects that come due meanwhile are missed and counted
+ * in the score. Under DT and HT the beatmap's clock runs faster or slower
+ * through it, like the music.
  *
- * The value was fitted on failed replays, almost all without rate-changing
- * mods: their frames end at the fail, and the misses in their header beyond
- * the engine's are the objects due within about 1260-1275 ms after it. It is
- * applied in beatmap time; whether stable's animation runs in beatmap time
- * (so 1270 ms of the beatmap under DT and HT too) or in real time (1270 ms
- * times the clock rate of the beatmap) is not known, as too few failed DT or
- * HT replays were available to tell.
+ * Fitted on failed stable replays: their frames end at the fail, and the
+ * misses in their header beyond the engine's are the objects due within
+ * the animation (circles at the end of their 50 window, sliders and
+ * spinners at their end). Any length from 1230 to 1255 ms reproduces the
+ * most headers (at 1240 ms 33 of 48; 8 more are one miss off, the rest are
+ * judged differently before the fail); single replays allow lengths from
+ * about 1180 to 1310 ms, so the game's own length is not quite constant. The DT replays
+ * fit the real-time length (1.5 times as much of the beatmap), not the same
+ * length of beatmap time.
  */
-const FAIL_ANIMATION = 1270;
+const FAIL_ANIMATION = 1240;
 
 /**
  * Mods stable's rules judge as the game does: `processBeatmap` applies what

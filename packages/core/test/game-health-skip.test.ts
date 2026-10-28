@@ -155,7 +155,7 @@ describe('failing', () => {
     expect(game.failed).toBe(true);
     expect(game.finished).toBe(false);
     expect(game.health).toBe(0);
-    // Stable's fail animation lets 1270 ms pass: the circles due meanwhile
+    // Stable's fail animation lets 1240 ms pass: the circles due meanwhile
     // (all the others here) are missed after the fail.
     expect(judgements(events.slice(failedAt))).toHaveLength(10 - fatal - 1);
     expect(game.counts.countMiss).toBe(10);
@@ -166,7 +166,7 @@ describe('failing', () => {
     const game = makeGame({ hitObjects: [...TEN.hitObjects, '100,100,3000,1,0'] });
     const events = game.endInput(5000);
     const failed = events.find((event) => event.type === 'failed')!;
-    expect(failed.time).toBeLessThan(3000 + 120.5 - 1270);
+    expect(failed.time).toBeLessThan(3000 + 120.5 - 1240);
     expect(game.counts.countMiss).toBe(10);
     expect(game.objects[10]!.result).toBeNull();
   });

@@ -1,9 +1,13 @@
-/** Failing by what a replay records instead of by health. */
+/**
+ * Stable's fail animation (how long it lasts, what it judges) and failing
+ * by what a replay records instead of by health.
+ */
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/game/game.ts';
 import type { GameEvent } from '../src/game/types.ts';
 import { replayRulesOptions } from '../src/replay/rules-options.ts';
 import { createRules } from '../src/rules/create.ts';
+import type { RulesOptions } from '../src/rules/create.ts';
 import { judgements, makeGame, ofType } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
@@ -14,6 +18,66 @@ function idle(game: Game, time: number): GameEvent[] {
 
 // Ten circles 10 ms apart at HP 6, all missed: the play fails on one of them.
 const TEN = Array.from({ length: 10 }, (_, i) => `100,100,${1000 + i * 10},1,0`);
+
+/** When the ten circles' misses fail the play (nothing else changes it). */
+function failTime(): number {
+  const events = makeGame({ hitObjects: TEN }).endInput(5000);
+  return events.find((event) => event.type === 'failed')!.time;
+}
+
+/** The ten circles, then `extra`; all missed by `endInput`. */
+function failedGame(extra: string[], rules: RulesOptions = { client: 'stable' }): Game {
+  const game = makeGame({ hitObjects: [...TEN, ...extra] }, { rules: createRules(rules) });
+  game.endInput(10_000);
+  return game;
+}
+
+describe("stable's fail animation", () => {
+  it('lasts 1240 ms of real time', () => {
+    expect(createRules({ client: 'stable' }).failAnimation).toBe(1240);
+  });
+
+  it('lets the beatmap run 1.5 times as far under DT, 0.75 times under HT', () => {
+    const fail = failTime();
+    const { missAfter } = createRules({ client: 'stable' }).hitWindows(
+      makeGame({ hitObjects: TEN }).beatmap.difficulty,
+    );
+    // A circle due (its 50 window over) 1500 ms after the fail: past 1240 ms,
+    // within 1.5 x 1240 = 1860 ms.
+    const late = `100,100,${Math.round(fail + 1500 - missAfter)},1,0`;
+    expect(failedGame([late]).objects[10]!.result).toBeNull();
+    const dt = failedGame([late], { client: 'stable', mods: applied('DT') });
+    expect(dt.failed).toBe(true);
+    expect(dt.objects[10]!.result).toBe(0);
+    // One due 1000 ms after the fail: within 1240 ms, past 0.75 x 1240 = 930 ms.
+    const soon = `100,100,${Math.round(fail + 1000 - missAfter)},1,0`;
+    expect(failedGame([soon]).objects[10]!.result).toBe(0);
+    const ht = failedGame([soon], { client: 'stable', mods: applied('HT') });
+    expect(ht.failed).toBe(true);
+    expect(ht.objects[10]!.result).toBeNull();
+  });
+
+  it('judges a slider whose head was never judged at its end, not by its head', () => {
+    const fail = failTime();
+    // Its head's deadline is within the animation, its end is not.
+    const start = Math.round(fail + 600);
+    const game = failedGame([`100,300,${start},2,0,L|450:300,1,700`]);
+    const slider = game.beatmap.hitObjects[10]!;
+    expect(slider.endTime - fail).toBeGreaterThan(1240);
+    expect(game.objects[10]!.result).toBeNull();
+    // A shorter one ends within it: a miss at its end.
+    const short = failedGame([`100,300,${start},2,0,L|200:300,1,100`]);
+    const events = makeGame(
+      { hitObjects: [...TEN, `100,300,${start},2,0,L|200:300,1,100`] },
+      { rules: createRules({ client: 'stable' }) },
+    ).endInput(10_000);
+    expect(short.objects[10]!.result).toBe(0);
+    const end = short.beatmap.hitObjects[10]!.endTime;
+    expect(end - fail).toBeLessThan(1240);
+    expect(judgements(events).at(-1)).toMatchObject({ objectIndex: 10, result: 0 });
+    expect(judgements(events).at(-1)!.time).toBeGreaterThan(start + 200);
+  });
+});
 
 describe('failing as a replay records it', () => {
   const stable = (recordedFail: boolean, mods: string[] = []) =>

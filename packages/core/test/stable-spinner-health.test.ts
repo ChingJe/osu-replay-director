@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { createRules } from '../src/rules/create.ts';
 import { computeDrain, drainSegments } from '../src/rules/stable/health.ts';
 import { spinnerDuration, spinnerRequirement } from '../src/rules/stable/spinner.ts';
 import {
@@ -198,11 +197,5 @@ describe('stable drain', () => {
       { start: 400, end: 2000, scale: 0.75 },
       { start: 2000, end: 3000, scale: 0.1875 },
     ]);
-  });
-});
-
-describe('stable failing', () => {
-  it('lets 1270 ms of beatmap time pass in the fail animation', () => {
-    expect(createRules({ client: 'stable', mods: [] }).failAnimation).toBe(1270);
   });
 });

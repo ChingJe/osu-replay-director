@@ -490,22 +490,22 @@ export class Game {
 
   /**
    * After a fail at `time`, the objects that come due within the rule set's
-   * `failAnimation` are judged without input, in time order: circles and
-   * slider heads still unjudged are missed by their deadline, sliders get
-   * their result from the points judged so far at their end, spinners at
-   * theirs.
+   * `failAnimation` (real time) are judged without input, in time order:
+   * circles still unjudged are missed by their deadline, sliders get their
+   * result at their end (a miss when the head was never judged, as in play:
+   * a slider is judged at its end, not when its head is missed; otherwise
+   * from the points judged so far), spinners at theirs.
    */
   private failAnimation(time: number, events: GameEvent[]): void {
-    const until = time + this.rules.failAnimation;
+    const until = time + this.rules.failAnimation * this.clockRate;
     const due: { time: number; index: number }[] = [];
     for (const object of this.beatmap.hitObjects) {
       if (this.states[object.index]!.result !== null) continue;
       const slider = this.sliders.runtimes[object.index];
       let at: number;
       if (object.kind === 'spinner') at = object.endTime;
-      else if (!slider || this.sliders.isHeadPending(slider)) {
-        at = object.time + this.hitWindows.missAfter;
-      } else at = this.rules.slider.endTime?.(slider.slider) ?? object.endTime;
+      else if (!slider) at = object.time + this.hitWindows.missAfter;
+      else at = this.rules.slider.endTime?.(slider.slider) ?? object.endTime;
       if (at <= until) due.push({ time: Math.max(at, time), index: object.index });
     }
     due.sort((a, b) => a.time - b.time || a.index - b.index);

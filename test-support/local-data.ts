@@ -288,6 +288,18 @@ export const LOCAL_FILES = {
     'audio',
   ),
   /**
+   * Failed plays in the stable Replays folder (`failed-replays/manifest.json`): `replays[]`,
+   * each with `replayFile` (`stable:Replays/<name>`, relative to the stable folder) and whether
+   * the engine reproduced its header (`reproduced`: counts and max combo; `scoreReproduced`).
+   */
+  failedReplaysManifest: localFile(
+    '.json',
+    'manifest',
+    'The failed replays manifest (failed-replays/manifest.json)',
+    false,
+    'failed-replays',
+  ),
+  /**
    * The manifest of the replay set r1 (`r1/manifest.json`): `replays[]`, each with its
    * `replayFile` (relative to the manifest), `client`, `mods` and `osuPath` (its beatmap,
    * relative to the stable Songs folder).
