@@ -277,6 +277,17 @@ export const LOCAL_FILES = {
     'pp',
   ),
   /**
+   * Real songs for the loudness test (`audio/loudness.manifest.json`): `songs[]`, each with
+   * `audioPath` relative to the stable Songs folder.
+   */
+  loudnessManifest: localFile(
+    '.json',
+    'loudness.manifest',
+    'The loudness test songs (audio/loudness.manifest.json)',
+    false,
+    'audio',
+  ),
+  /**
    * The manifest of the replay set r1 (`r1/manifest.json`): `replays[]`, each with its
    * `replayFile` (relative to the manifest), `client`, `mods` and `osuPath` (its beatmap,
    * relative to the stable Songs folder).
