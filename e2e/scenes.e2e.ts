@@ -2,7 +2,7 @@
 // the failure effects, drawn with made-up data (`test-support/scene-data.ts`) on a page of their
 // own (`packages/web/test/scene-harness/`), built with Vite and opened in Electron. Every template is drawn with
 // and without the osu! API and for a passed and a failed play; the pictures are kept in
-// `test-results/e2e/scenes/` for comparing with the scenes and failed-replay demos. The checks
+// `test-results/e2e/scenes/` to be looked at. The checks
 // here are what can be told without looking: a scene is the same picture every time it is
 // drawn at the same instant, and leaving out the online data changes the picture.
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';

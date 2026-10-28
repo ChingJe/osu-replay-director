@@ -91,12 +91,15 @@ interface SpinnerLook {
   approachAlpha: number;
 }
 
-/** Converts a canvas blur measured at the demo's 1.5 canvas pixels per osu! pixel. */
+/**
+ * The blurs below were tuned on a canvas drawn at 1.5 canvas pixels per osu! pixel, with circles
+ * of CS 4. Converts such a canvas blur to the screen.
+ */
 export const screenBlur = (canvasBlur: number): number => (canvasBlur / 1.5) * K;
-/** The demo's circle radius (CS 4), for converting fixed canvas blurs to circle images. */
-const DEMO_RADIUS = 54.4 - 4.48 * 4;
-export const circleBlur = (canvasBlur: number): number => (canvasBlur / 1.5) * (R / DEMO_RADIUS);
-/** A blur given as a multiple of the circle radius in the demo. */
+/** The circle radius the blurs were tuned at (CS 4), for converting them to circle images. */
+const TUNED_RADIUS = 54.4 - 4.48 * 4;
+export const circleBlur = (canvasBlur: number): number => (canvasBlur / 1.5) * (R / TUNED_RADIUS);
+/** A blur given as a multiple of the circle radius on that canvas. */
 export const radiusBlur = (k: number): number => (k * R) / 1.5;
 
 export function looks(style: StyleName): Look {

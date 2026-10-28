@@ -13,7 +13,7 @@
 
 import { gameplayTime } from './frame-clock.ts';
 
-/** The transitions between two kept segments (the segments demo). */
+/** The transitions between two kept segments. */
 export const TRANSITION_KINDS = ['cut', 'fade', 'crossfade', 'fastForward', 'card'] as const;
 /**
  * - `cut`: straight to the next segment.
@@ -111,7 +111,7 @@ export interface OutroSettings {
 }
 
 /**
- * The failure screen of a failed play (decision of the failed-replay demo): `classic`, as the
+ * The failure screen of a failed play: `classic`, as the
  * game: it slows down, the playfield sinks and fades with a red tint, the music winds down; or
  * `freeze`: the frame freezes and loses its colour, a FAILED stamp lands, the music fades out.
  */

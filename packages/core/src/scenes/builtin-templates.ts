@@ -1,14 +1,14 @@
 /**
- * The built-in scene templates: the player card, the beatmap card and the results of the scenes
- * demo, and the two failure cards of the failed-replay demo (a FAILED card for `classic`, a
- * partial result beside a FAILED stamp for `freeze`).
+ * The built-in scene templates: the player card, the beatmap card and the results (with top
+ * plays), and the two failure cards (a FAILED card for `classic`, a partial result beside a
+ * FAILED stamp for `freeze`).
  *
  * Every rectangle is in the pixels of a 1920x1080 frame. A template describes the scene with all
  * its data present; elements whose data is missing are left out when it is drawn, and a panel
  * then shrinks to what is left of its content (see the scene renderer), so that a card without
  * the osu! API is smaller rather than half empty.
  *
- * Delays follow the demos: the card first, then its parts with short staggered delays, all
+ * Delays: the card first, then its parts with short staggered delays, all
  * within `idealMs` so that a scene of the ideal length shows everything for a while.
  */
 

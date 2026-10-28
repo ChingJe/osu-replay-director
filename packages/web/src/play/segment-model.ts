@@ -1,5 +1,5 @@
 /**
- * The segments the user keeps for a video (the segments demo), as pure functions over
+ * The segments the user keeps for a video, as pure functions over
  * `Segment[]` (beatmap time, in order, not overlapping, each at least `MIN_SEGMENT_MS`), so the
  * editor's every action is testable and undoable (each returns a new list; the editor keeps the
  * history). Lists that would break those rules are repaired the same way everywhere: segments are

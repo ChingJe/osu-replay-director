@@ -28,9 +28,9 @@ import { PlayerInfoWidget } from './widget-player.ts';
 import { StrainGraphWidget } from './widget-strain.ts';
 
 /**
- * Where each information widget is by default and whether it shows: the layout editor demo's
- * defaults (pp, progress, player info and leaderboard shown; health and the strain graph
- * hidden), and stars and BPM (not in the demo) hidden below the player info.
+ * Where each information widget is by default and whether it shows: pp, progress, player info
+ * and leaderboard shown; health, the strain graph, and stars and BPM (below the player info)
+ * hidden.
  */
 export const DEFAULT_INFO_WIDGETS: Readonly<
   Record<InfoWidgetId, { readonly rect: WidgetRect; readonly visible: boolean }>

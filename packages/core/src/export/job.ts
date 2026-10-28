@@ -59,7 +59,7 @@ export interface ElementPlacement {
   rect?: { x: number; y: number; width: number; height: number };
 }
 
-/** The scenes' shared style (the scenes demo's "Style" panel). */
+/** The style every scene of a video shares. */
 export interface SceneStyle {
   /** Accent colour of the cards, `#rrggbb` (lower case). */
   accent: string;

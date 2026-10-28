@@ -467,9 +467,9 @@ export interface SceneTemplate {
 }
 
 /**
- * The built-in template of a scene (for `failCard`, of a failure style): the layouts of the
- * scenes demo (player card, beatmap card, results with top plays) and the failed-replay demo
- * (FAILED card for `classic`, partial result card for `freeze`). `align: 'left'` of
+ * The built-in template of a scene (for `failCard`, of a failure style): player card, beatmap
+ * card, results with top plays, and the failure cards (FAILED card for `classic`, partial result
+ * card for `freeze`). `align: 'left'` of
  * `SceneStyle` moves the intro cards' content to the left third.
  */
 export function builtinSceneTemplate(
