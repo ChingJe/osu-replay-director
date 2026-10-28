@@ -22,9 +22,12 @@ video.
 > beatmap's online leaderboard and downloads the replay of a pasted score
 > link. For a video, the player picks the segments to keep and the
 > transitions between them and previews the intro, outro and failure
-> scenes, and the export dialog queues the job; drawing the video's frames
-> is not there yet, so no video file is written. The layout editor is not
-> there yet either.
+> scenes, and the export dialog queues the job. A hidden window then draws
+> the frames and writes an MP4, with the built-in encoder (WebCodecs) or
+> FFmpeg, optionally with motion blur, including the transitions and the
+> scenes. The same export runs from the command line
+> (`osu-replay-director --export [options] <input>...`, `--help` lists the
+> options). The layout editor is not there yet.
 
 ## Auto's natural cursor
 
@@ -56,7 +59,6 @@ off the main thread, and the settings are remembered.
 - A layout editor for every element, including intro, outro, and skin HUD
   elements.
 - Exportable style profiles, so a channel can keep a consistent look.
-- Video export with WebCodecs or FFmpeg, with optional motion blur.
 
 ## Development
 
@@ -134,35 +136,23 @@ of these folder rules repeats the list of packages `core` must not import.
 A file that has to stay over the size limit for now is listed in
 `file-size.config.json` with the reason.
 
-A module whose interface is fixed before the code that uses it is written (the
-theme contract in `packages/web/src/ui/themes.ts`, whose token list only the
-tests read) is listed under `ignoreIssues` in `knip.json`, so that its exports
-are not reported as unused; the entry is removed once the screens use them.
-The parts of video export that draw the frames are fixed the same way before
-their code exists: their modules are stubs whose functions throw "not
-implemented" (`packages/web/src/export/frame-renderer.ts` and `export-mode.ts`,
-`packages/desktop/src/render-window.ts`), and the core modules they will use
-(`packages/core/src/export/frame-clock.ts`, and the scene text and template
-functions of `packages/core/src/scenes/scene-data.ts`) export functions nothing
-calls yet.
-They are listed under `ignoreIssues` too; each entry is removed when its
-module is implemented and used. An export of a package's entry point that only
+An export of a package's entry point that only
 other packages' tests use is tagged `@internal`, which knip's production check
 accepts.
 
 ### Project layout
 
-| Folder                  | Contents                                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `packages/core`         | Platform-independent logic and the types shared by every process, including the IPC contract (`src/api.ts`)                                |
-| `packages/server`       | Node-only logic: the library and imports, the local osu! installations (`src/installs`), the helper's client (`src/helper`), `ord://` URLs |
-| `packages/desktop`      | Electron main process and preload script                                                                                                   |
-| `packages/web`          | The renderer (Vite, TypeScript, PixiJS)                                                                                                    |
-| `packages/builtin-skin` | The skins that ship with the app                                                                                                           |
-| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                              |
-| `test-support`          | Helpers shared by the tests                                                                                                                |
-| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                             |
-| `scripts`               | Development scripts (Node, cross-platform)                                                                                                 |
+| Folder                  | Contents                                                                                                                                                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`         | Platform-independent logic and the types shared by every process, including the IPC contract (`src/api.ts`)                                                                                                                               |
+| `packages/server`       | Node-only logic: the library and imports, the local osu! installations (`src/installs`), the helper's client (`src/helper`), the export queue and FFmpeg (`src/export`, `src/ffmpeg`), the osu! API client (`src/osu-api`), `ord://` URLs |
+| `packages/desktop`      | Electron main process, preload script, the hidden render window and the command line                                                                                                                                                      |
+| `packages/web`          | The renderer (Vite, TypeScript, PixiJS), which also draws and encodes the exported videos                                                                                                                                                 |
+| `packages/builtin-skin` | The skins that ship with the app                                                                                                                                                                                                          |
+| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                                                                             |
+| `test-support`          | Helpers shared by the tests                                                                                                                                                                                                               |
+| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                                                                            |
+| `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                                                                                |
 
 The renderer runs sandboxed and talks to the main process only through
 `window.ord` (see `OrdBridge` in `packages/core/src/api.ts`). Library and skin
@@ -277,6 +267,7 @@ None of these are needed for normal use.
 | `ORD_WEB_PORT`                 | `npm run dev`      | Port of the Vite dev server (default 5173)                                                                      |
 | `ORD_TEST_HOOKS`               | `npm run build`    | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)    |
 | `ORD_E2E_XVFB`                 | `npm run test:e2e` | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                     |
+| `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e` | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                        |
 | `ORD_LOCAL_DATA`               | `npm test`         | Folder with the real-world test data (default: `local` next to the repository folder)                           |
 | `ORD_REQUIRE_LOCAL_DATA`       | `npm test`         | `1` makes a missing real-data file a failure instead of a skip                                                  |
 | `ORD_REQUIRE_HELPER`           | `npm test`         | `1` makes a missing helper build a failure instead of a skip                                                    |
