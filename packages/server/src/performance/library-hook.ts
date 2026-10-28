@@ -2,7 +2,7 @@
  * Connects the library to the computed star ratings and pp: the service computes from the
  * library's own lists, and the lists the library hands out carry the computed values.
  */
-import type { LibraryService } from '../library.ts';
+import type { LibraryService } from '../library/library.ts';
 import type { PerformanceService } from './service.ts';
 
 /** The library with the computed values added to its lists; the library itself without a service. */

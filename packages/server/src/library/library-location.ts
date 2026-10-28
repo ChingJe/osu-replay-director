@@ -41,15 +41,15 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress } from '@ord/core';
-import type { DataPaths } from './data-dir.ts';
-import { OrdError } from './errors.ts';
-import { isLockError, retryWhileLocked } from './file-locks.ts';
+import type { DataPaths } from '../data-dir.ts';
+import { OrdError } from '../errors.ts';
+import { isLockError, retryWhileLocked } from '../file-locks.ts';
 import {
   caseInsensitiveAt,
   folderContains,
   overlapsAny,
   realPathOf,
-} from './installs/folder-overlap.ts';
+} from '../installs/folder-overlap.ts';
 import type { LibraryService } from './library.ts';
 import {
   asideName,

@@ -17,15 +17,19 @@ import { osrFile } from '../../../test-support/osr.ts';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
-import { LIBRARY_SUBFOLDER, LibraryLocationService, spaceMargin } from '../src/library-location.ts';
+import {
+  LIBRARY_SUBFOLDER,
+  LibraryLocationService,
+  spaceMargin,
+} from '../src/library/library-location.ts';
 import {
   isAsideOf,
   readLibrarySetting,
   readLibrarySettings,
   resolveLibraryDir,
-} from '../src/library-setting.ts';
-import type { LibraryLocationOptions, MoveStep } from '../src/library-location.ts';
-import type { LibraryService } from '../src/library.ts';
+} from '../src/library/library-setting.ts';
+import type { LibraryLocationOptions, MoveStep } from '../src/library/library-location.ts';
+import type { LibraryService } from '../src/library/library.ts';
 import {
   importBytes,
   makeTempRoot,

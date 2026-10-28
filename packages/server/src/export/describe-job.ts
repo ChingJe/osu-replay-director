@@ -7,7 +7,7 @@
 import { jobDifficulty, jobReplay, playFileNameValues } from '@ord/core';
 import type { ExportJob, FileNameValues } from '@ord/core';
 import { OrdError } from '../errors.ts';
-import type { LibraryService } from '../library.ts';
+import type { LibraryService } from '../library/library.ts';
 
 /** NOT_FOUND for a job whose beatmap, replay or skin is not in the library, naming which. */
 export class NotInLibraryError extends OrdError {

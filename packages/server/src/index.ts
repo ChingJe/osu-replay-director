@@ -1,14 +1,14 @@
 export { isDataDirFixed, resolveCacheDir, resolveDataDir } from './data-dir.ts';
 /** @internal Only the desktop tests open a library of their own. */
 export { dataPaths } from './data-dir.ts';
-export { LibraryLocationService } from './library-location.ts';
+export { LibraryLocationService } from './library/library-location.ts';
 /** The error type with an API error code, for the desktop handlers that raise one. */
 export { OrdError } from './errors.ts';
 export { toIpcError } from './errors.ts';
 export { NotInLibraryError } from './export/describe-job.ts';
 /** @internal Only the desktop tests open a library of their own. */
-export { openLibrary } from './library.ts';
-export type { LibraryService } from './library.ts';
+export { openLibrary } from './library/library.ts';
+export type { LibraryService } from './library/library.ts';
 export type { TrashItem } from './library/delete-items.ts';
 export { DirectoryListings } from './directory-listings.ts';
 export { resolveOrdUrl } from './ord-url.ts';

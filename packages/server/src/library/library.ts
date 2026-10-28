@@ -12,19 +12,19 @@ import type {
   SkinInfo,
   SkinManifest,
 } from '@ord/core';
-import { dataPaths } from './data-dir.ts';
-import type { DataPaths } from './data-dir.ts';
-import { OrdError, toIpcError } from './errors.ts';
-import { DEFAULT_IMPORT_LIMITS } from './import/limits.ts';
-import type { ImportLimits } from './import/limits.ts';
-import { mergeBeatmapSets, mergeReplays } from './installs/merge.ts';
-import type { LocalSources, SourceConfiguration } from './installs/sources.ts';
-import { deleteImportedItems } from './library/delete-items.ts';
-import type { TrashItem } from './library/delete-items.ts';
-import { importedItemPath, openImportedItems, rereadImportedItems } from './library/imported.ts';
-import { BuiltinSkinLibrary } from './library/skins.ts';
-import { withPerformance } from './performance/library-hook.ts';
-import type { PerformanceService } from './performance/service.ts';
+import { dataPaths } from '../data-dir.ts';
+import type { DataPaths } from '../data-dir.ts';
+import { OrdError, toIpcError } from '../errors.ts';
+import { DEFAULT_IMPORT_LIMITS } from '../import/limits.ts';
+import type { ImportLimits } from '../import/limits.ts';
+import { mergeBeatmapSets, mergeReplays } from '../installs/merge.ts';
+import type { LocalSources, SourceConfiguration } from '../installs/sources.ts';
+import { deleteImportedItems } from './delete-items.ts';
+import type { TrashItem } from './delete-items.ts';
+import { importedItemPath, openImportedItems, rereadImportedItems } from './imported.ts';
+import { BuiltinSkinLibrary } from './skins.ts';
+import { withPerformance } from '../performance/library-hook.ts';
+import type { PerformanceService } from '../performance/service.ts';
 
 /**
  * Access to the library: the imported beatmap sets, skins and replays, the

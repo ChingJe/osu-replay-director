@@ -19,10 +19,10 @@ import { HelperClient } from './helper/client.ts';
 import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LocalSources } from './installs/sources.ts';
-import { openLibrary } from './library.ts';
-import { LibraryLocationService } from './library-location.ts';
-import { APP_SETTINGS_FILE, resolveLibraryDir } from './library-setting.ts';
-import type { LibraryService } from './library.ts';
+import { openLibrary } from './library/library.ts';
+import { LibraryLocationService } from './library/library-location.ts';
+import { APP_SETTINGS_FILE, resolveLibraryDir } from './library/library-setting.ts';
+import type { LibraryService } from './library/library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
 import type { OrdRoots } from './ord-url.ts';
 import { ApiCache } from './osu-api/cache.ts';
@@ -38,7 +38,7 @@ import type { StorageService } from './storage-usage.ts';
 export interface AppServicesOptions {
   /**
    * The default library folder (`resolveDataDir`); the folder used is the one the user moved
-   * the library to, if any (see `library-location.ts`).
+   * the library to, if any (see `library/library-location.ts`).
    */
   dataDir: string;
   /** `dataDir` is fixed by `ORD_DATA_DIR` (`isDataDirFixed`): the library cannot move. */
