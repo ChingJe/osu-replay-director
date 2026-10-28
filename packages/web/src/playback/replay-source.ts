@@ -59,7 +59,7 @@ export function replayNotices(replay: {
 
 /** The rules a replay is played by: those of the client that recorded it (`replayRulesOptions`). */
 export function replayRules(
-  replay: Pick<Replay, 'client' | 'mods' | 'version' | 'timestamp' | 'lazer'>,
+  replay: Pick<Replay, 'client' | 'mods' | 'version' | 'timestamp' | 'lazer' | 'lifeBar'>,
 ): RuleSet {
   return createRules(replayRulesOptions(replay));
 }

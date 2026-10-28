@@ -434,6 +434,9 @@ export class Game {
    * last frame is that frame's time; it is never earlier than that.
    * Returns the events, like `advance(time)`.
    *
+   * When the rules know from a replay that the play failed, it fails here,
+   * at the last frame (`RuleSet.recordedFail`).
+   *
    * Without rules that judge at frames this changes nothing and returns no
    * events; so does every call after the first.
    */
@@ -442,6 +445,12 @@ export class Game {
     const events: GameEvent[] = [];
     if (this.inputEnded) return events;
     this.inputEnded = true;
+    // A replay that recorded a fail ends at the fail (see `RuleSet.recordedFail`).
+    // (Before any frame there is no last frame to fail at.)
+    if (this.rules.recordedFail === true && !this.judge.ended && Number.isFinite(this.time)) {
+      this.healthProcessor.empty();
+      this.judge.fail(this.time, events);
+    }
     if (!this.judge.ended) this.sliders.endInput(this.time, events);
     if (!this.timeline.endInput() || this.judge.ended) return events;
     this.timeline.processUntil(now, events);

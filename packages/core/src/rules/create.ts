@@ -40,6 +40,15 @@ export interface RulesOptions {
    * `FrameUpdates`); at least `MIN_DISPLAY_INTERVAL`. Default: 1 ms.
    */
   readonly displayInterval?: number;
+  /**
+   * For stable's rules: whether the play failed, as the replay records it
+   * (`replayRulesOptions` reads it from stable's life bar graph). Stable's
+   * health bar can only be approximated, and near 0 the approximation
+   * decides wrongly now and then; the replay knows. When given, the play
+   * fails at its last frame (true) or not at all (false) whatever health
+   * does. Default: health decides.
+   */
+  readonly recordedFail?: boolean;
 }
 
 /** The rules a play is judged, scored and failed by. Auto and replays are played by rules made here. */
@@ -47,7 +56,7 @@ export function createRules(options: RulesOptions): RuleSet {
   const mods = normalizeMods(options.mods ?? []);
   switch (options.client) {
     case 'stable':
-      return createStableRules(mods, options.replayVersion);
+      return createStableRules(mods, options.replayVersion, options.recordedFail ?? null);
     case 'lazer':
       return createLazerRules(
         mods,

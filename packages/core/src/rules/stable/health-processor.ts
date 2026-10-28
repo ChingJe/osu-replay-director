@@ -5,6 +5,9 @@
  * Draining alone never fails: health stays at 0 until the next judgement,
  * which fails the player unless it brings health back up. With EZ the
  * first two such failures spend an extra life instead and restore health.
+ * When a replay records whether the play failed, health running out does
+ * not fail the player (see `StableHealthOptions.decidesFail`); health still
+ * moves, and SD and PF still fail on what they fail on.
  */
 
 import type { HitObject, ProcessedBeatmap } from '../../objects/types.ts';
@@ -58,6 +61,13 @@ export interface StableHealthOptions {
   readonly mods: readonly AppliedMod[];
   /** Spinners follow the rules of builds before 2019-05-10 (drain is not slowed). */
   readonly oldSpinners: boolean;
+  /**
+   * Whether health running out fails the player. False when a replay
+   * records whether the play failed, which then decides instead. SD and PF
+   * fail either way: they fail on a single judgement, which the engine
+   * reproduces, not on the approximated health.
+   */
+  readonly decidesFail: boolean;
   /** The half rotations a spinner needs. */
   spinnerHalfSpins(spinner: HitObject): number;
 }
@@ -72,6 +82,7 @@ export class StableHealthProcessor implements HealthProcessor {
   private readonly noFail: boolean;
   private readonly suddenDeath: boolean;
   private readonly perfect: boolean;
+  private readonly decidesFail: boolean;
   private readonly drainRate: number;
   private readonly multipliers: HealthMultipliers;
   private readonly segments: readonly DrainSegment[];
@@ -82,6 +93,8 @@ export class StableHealthProcessor implements HealthProcessor {
   private comboHundreds = 0;
   private comboBad = 0;
   private livesLeft: number;
+  /** Emptied for good (see `empty`). */
+  private emptied = false;
 
   constructor(beatmap: ProcessedBeatmap, options: StableHealthOptions) {
     const { mods } = options;
@@ -89,6 +102,7 @@ export class StableHealthProcessor implements HealthProcessor {
     this.noFail = hasMod(mods, 'NF');
     this.perfect = hasMod(mods, 'PF');
     this.suddenDeath = this.perfect || hasMod(mods, 'SD');
+    this.decidesFail = options.decidesFail;
     this.livesLeft = hasMod(mods, 'EZ') ? EASY_EXTRA_LIVES : 0;
     const { drainRate, multipliers } = computeDrain(beatmap, options.spinnerHalfSpins);
     this.drainRate = drainRate;
@@ -102,6 +116,7 @@ export class StableHealthProcessor implements HealthProcessor {
   }
 
   apply(judgement: Judgement, time: number): boolean {
+    if (this.emptied) return false;
     this.drainTo(time);
     const result = healthResult(judgement);
     let change = result === null ? 0 : healthChange(result, this.hp, this.multipliers);
@@ -119,10 +134,17 @@ export class StableHealthProcessor implements HealthProcessor {
       this.anchor = this.health;
       return false;
     }
-    return true;
+    return this.decidesFail;
+  }
+
+  empty(): void {
+    this.emptied = true;
+    this.health = 0;
+    this.anchor = 0;
   }
 
   drainTo(time: number): null {
+    if (this.emptied) return null;
     const drained = drainBetween(this.segments, this.anchorTime, time) * this.drainRate;
     this.health = Math.max(0, this.anchor - drained);
     return null;

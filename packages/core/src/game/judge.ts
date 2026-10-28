@@ -41,6 +41,11 @@ export class Judge {
   private judgedCount = 0;
   private hasFailed = false;
   private hasFinished = false;
+  /**
+   * The replay recorded a fail: the play never completes, even when its last
+   * frame judges the last object; `Game.endInput` fails it there.
+   */
+  private readonly recordedFail: boolean;
 
   constructor(
     rules: RuleSet,
@@ -54,6 +59,7 @@ export class Judge {
     this.states = states;
     this.onFail = onFail;
     this.afterFail = afterFail;
+    this.recordedFail = rules.recordedFail === true;
   }
 
   get failed(): boolean {
@@ -176,7 +182,9 @@ export class Judge {
     this.afterFail(time, events);
   }
 
+  /** Every object was judged; nothing happens when the replay recorded a fail. */
   complete(time: number, events: GameEvent[]): void {
+    if (this.recordedFail) return;
     this.hasFinished = true;
     events.push({ type: 'completed', time });
   }

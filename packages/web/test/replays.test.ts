@@ -163,6 +163,7 @@ describe('the judgement of a replay', () => {
       version: 30_000_016,
       timestamp: Date.UTC(2026, 0, 1),
       lazer: null,
+      lifeBar: [],
     });
     expect(lazerDt.client).toBe('lazer');
     expect(clockRate(lazerDt.mods)).toBe(1.3);
@@ -172,6 +173,7 @@ describe('the judgement of a replay', () => {
       version: 1,
       timestamp: 0,
       lazer: null,
+      lifeBar: [],
     });
     expect(stableHt.client).toBe('stable');
     expect(clockRate(stableHt.mods)).toBe(0.75);

@@ -75,6 +75,7 @@ describe('replayRulesOptions', () => {
     version: 30000016,
     timestamp: Date.UTC(2025, 0, 1),
     lazer: clientVersion === undefined ? null : ({ clientVersion } as LazerScoreInfo),
+    lifeBar: [],
   });
 
   it('passes on what tells the release, the client version included', () => {

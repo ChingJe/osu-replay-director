@@ -85,9 +85,14 @@ const SPINNER_RULES_CHANGE = 20190510;
  *   stable's health bar.
  *
  * `replayVersion` is the game version of a replay: spinners of builds
- * before 2019-05-10 follow the old rules.
+ * before 2019-05-10 follow the old rules. `recordedFail`: see
+ * `RulesOptions.recordedFail` (null: health decides).
  */
-export function createStableRules(mods: readonly AppliedMod[], replayVersion?: number): RuleSet {
+export function createStableRules(
+  mods: readonly AppliedMod[],
+  replayVersion?: number,
+  recordedFail: boolean | null = null,
+): RuleSet {
   const oldSpinners = replayVersion !== undefined && replayVersion < SPINNER_RULES_CHANGE;
   const scoreV2 = hasMod(mods, 'SV2');
   return {
@@ -96,6 +101,7 @@ export function createStableRules(mods: readonly AppliedMod[], replayVersion?: n
     evaluation: { kind: 'frames' },
     updates: { kind: 'frames' },
     failAnimation: FAIL_ANIMATION,
+    recordedFail,
     inputsBeforeEvents: true,
     timing: { scoringPoints: 'atNextFrame', deadlines: 'atNextFrame', maxPointsPerFrame: 1 },
     hitWindows: (difficulty) => hitWindows(difficulty.overallDifficulty),
@@ -115,6 +121,7 @@ export function createStableRules(mods: readonly AppliedMod[], replayVersion?: n
       new StableHealthProcessor(beatmap, {
         mods,
         oldSpinners,
+        decidesFail: recordedFail === null,
         spinnerHalfSpins: (spinner) =>
           spinnerHalfSpins(spinnerDuration(spinner), beatmap.difficulty.overallDifficulty),
       }),

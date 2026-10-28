@@ -581,6 +581,12 @@ export interface HealthProcessor {
    * clock) nor after `time`.
    */
   drainTo(time: number, notBefore: number): number | null;
+  /**
+   * Empties the bar for good: the player failed with health left, as a
+   * replay records it (`RuleSet.recordedFail`), and the game shows the bar
+   * empty from then on.
+   */
+  empty(): void;
 }
 
 // ---------------------------------------------------------------- rule set
@@ -618,6 +624,13 @@ export interface RuleSet {
    * a fail.
    */
   readonly failAnimation: number;
+  /**
+   * Whether the play failed, as a replay records it, or null when it does
+   * not. When known, health no longer decides: the play fails when its input
+   * ends (`Game.endInput`), at the last frame, and never before; otherwise
+   * it does not fail at all. See `RulesOptions.recordedFail`.
+   */
+  readonly recordedFail: boolean | null;
   /** Hit windows of circles and slider heads for the beatmap's OD. */
   hitWindows(difficulty: ProcessedDifficulty): HitWindows;
   /**

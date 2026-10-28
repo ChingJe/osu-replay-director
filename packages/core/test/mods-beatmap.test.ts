@@ -169,6 +169,7 @@ describe('scoring and health with HR and EZ', () => {
     const miss = { type: 'object', object: circle, result: 0 } as const;
     const missesUntilFail = (...acronyms: string[]) => {
       const health = new StableHealthProcessor(beatmap, {
+        decidesFail: true,
         mods: applied(...acronyms),
         oldSpinners: false,
         spinnerHalfSpins: () => 0,

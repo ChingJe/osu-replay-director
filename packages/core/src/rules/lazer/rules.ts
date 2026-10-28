@@ -195,6 +195,7 @@ export function createLazerRules(
     // The display's interval is real time; the clock runs `rate` times as fast.
     updates: { kind: 'display', interval: displayInterval * rate },
     failAnimation: 0,
+    recordedFail: null,
     inputsBeforeEvents: true,
     timing: {
       scoringPoints: 'atNextFrame',
