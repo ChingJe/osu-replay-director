@@ -9,6 +9,7 @@ import {
   gameplayTime,
   jobDifficulty,
   jobReplay,
+  resolvedLook,
   subframeTimes,
   videoBitrate,
 } from '../src/index.ts';
@@ -302,5 +303,33 @@ describe('job library entries', () => {
     expect(jobDifficulty(sampleReplayJob(), [{ ...set, alsoIn: [] }])).toBe(undefined);
     expect(jobReplay(sampleReplayJob(), [replay])).toBe(replay);
     expect(jobReplay(sampleExportJob(), [replay])).toBeUndefined();
+  });
+});
+
+describe('resolvedLook', () => {
+  it('gives the switches older jobs leave out their defaults, and keeps those given', () => {
+    const look = sampleExportJob().look;
+    const {
+      automaticCursorSize: _a,
+      skipIntro: _s,
+      ignoreBeatmapHitsounds: _h,
+      ignoreBeatmapColours: _c,
+      ...older
+    } = look;
+    expect(resolvedLook(older)).toEqual({
+      ...older,
+      automaticCursorSize: false,
+      skipIntro: true,
+      ignoreBeatmapHitsounds: false,
+      ignoreBeatmapColours: false,
+    });
+    const given = {
+      ...older,
+      automaticCursorSize: true,
+      skipIntro: false,
+      ignoreBeatmapHitsounds: true,
+      ignoreBeatmapColours: true,
+    };
+    expect(resolvedLook(given)).toEqual(given);
   });
 });

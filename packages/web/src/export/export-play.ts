@@ -14,6 +14,7 @@ import {
   framesWithUpdates,
   jobDifficulty,
   recordPlay,
+  resolvedLook,
   skipTargetTime,
 } from '@ord/core';
 import type {
@@ -91,7 +92,11 @@ export async function loadExportPlay(job: ExportJob): Promise<ExportPlay> {
   const result = createPlayGame(play);
   const { events } = recordPlay(result, framesWithUpdates(frames, result.rules.updates));
 
-  const start = playbackStart(startTime, skipTargetTime(data.beatmap), look.skipIntro ?? true);
+  const start = playbackStart(
+    startTime,
+    skipTargetTime(data.beatmap),
+    resolvedLook(look).skipIntro,
+  );
   const extent = playExtent(
     start,
     beatmapEndTime(data.beatmap, rules),

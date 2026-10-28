@@ -112,6 +112,27 @@ export interface ExportLook {
   scenes: SceneStyle;
 }
 
+/** The switches of {@link ExportLook} that older jobs leave out. */
+type LookSwitch =
+  'automaticCursorSize' | 'skipIntro' | 'ignoreBeatmapHitsounds' | 'ignoreBeatmapColours';
+
+/** An {@link ExportLook} with every switch given. */
+export type ResolvedLook = ExportLook & Required<Pick<ExportLook, LookSwitch>>;
+
+/**
+ * `look` with the switches it leaves out at their values when absent: the automatic cursor
+ * size and both "ignore beatmap" options off, skipping the intro on.
+ */
+export function resolvedLook(look: ExportLook): ResolvedLook {
+  return {
+    ...look,
+    automaticCursorSize: look.automaticCursorSize ?? false,
+    skipIntro: look.skipIntro ?? true,
+    ignoreBeatmapHitsounds: look.ignoreBeatmapHitsounds ?? false,
+    ignoreBeatmapColours: look.ignoreBeatmapColours ?? false,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Video
 // ---------------------------------------------------------------------------

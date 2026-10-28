@@ -25,6 +25,7 @@ import {
   hasMod,
   programFrameAt,
   resolveComboColours,
+  resolvedLook,
   subframeTimes,
 } from '@ord/core';
 import type { HudBlend, ProgramFrame, SceneKind } from '@ord/core';
@@ -576,12 +577,9 @@ async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneV
 
 export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRenderer> {
   const { job } = loaded;
-  const { look } = job;
+  const look = resolvedLook(job.look);
   const { data, rules } = loaded.play.play;
-  const colours = playedBeatmapColours(data.parsed.colours, {
-    ignoreBeatmapHitsounds: look.ignoreBeatmapHitsounds ?? false,
-    ignoreBeatmapColours: look.ignoreBeatmapColours ?? false,
-  });
+  const colours = playedBeatmapColours(data.parsed.colours, look);
   // The canvas needs a place in the page; the window is small and never shown.
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden';
@@ -604,7 +602,7 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
         hidden: hasMod(rules.mods, 'HD'),
         backgroundDim: look.backgroundDim,
         cursorSize: look.cursorSize,
-        automaticCursorSize: look.automaticCursorSize ?? false,
+        automaticCursorSize: look.automaticCursorSize,
         hideHit300: look.hideHit300,
       },
       hud: { elements: look.elements },

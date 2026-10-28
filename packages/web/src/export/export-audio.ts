@@ -6,7 +6,13 @@
  * deterministic, code.
  */
 
-import { EXPORT_SAMPLE_RATE, clockRate, framesWithUpdates, musicPitch } from '@ord/core';
+import {
+  EXPORT_SAMPLE_RATE,
+  clockRate,
+  framesWithUpdates,
+  musicPitch,
+  resolvedLook,
+} from '@ord/core';
 import { createSampleSources, skinSoundUrl } from '../audio/hitsounds.ts';
 import { fetchBytes } from '../fetch.ts';
 import { playedSampleFolder } from '../playback/beatmap-overrides.ts';
@@ -66,10 +72,7 @@ export async function exportAudio(
   const { job, play, events, timeline } = loaded;
   const { data, rules, frames } = play;
   const beatmap = data.beatmap;
-  const look = {
-    ignoreBeatmapHitsounds: job.look.ignoreBeatmapHitsounds ?? false,
-    ignoreBeatmapColours: job.look.ignoreBeatmapColours ?? false,
-  };
+  const look = resolvedLook(job.look);
   const sources = createSampleSources(playedSampleFolder(data.manifest, look), data.skin);
   // The loops are worked out by a fresh engine, as a session's frame loop would decide them.
   const game = createPlayGame(play);
