@@ -30,7 +30,6 @@ import 'pixi.js/unsafe-eval';
 import { EXPORT_MODE_HASH } from '@ord/core';
 import { AudioOutput } from './audio/output.ts';
 import { startExportMode } from './export/export-mode.ts';
-import { bridge } from './ipc.ts';
 import { setShortcutOverrides } from './help/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
@@ -172,7 +171,7 @@ setSettingsHost({
 
 if (window.location.hash === EXPORT_MODE_HASH) {
   // The hidden render window: it renders exports, and shows nothing.
-  void startExportMode(bridge()).catch((error: unknown) => {
+  void startExportMode().catch((error: unknown) => {
     console.error('The export mode could not start:', error);
   });
 } else {

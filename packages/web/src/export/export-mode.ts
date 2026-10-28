@@ -12,34 +12,21 @@
  * page, where only it can read them.
  */
 
-import type {
-  ExportBeatmap,
-  ExportJob,
-  ExportWork,
-  IpcChannel,
-  IpcRequest,
-  IpcResponse,
-  OrdBridge,
-} from '@ord/core';
-import { IpcCallError } from '../ipc.ts';
+import type { ExportPageApi, ExportWork } from '@ord/core';
+import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { loadPrefs } from '../prefs.ts';
 import { buildExportJob } from './build-job.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
+import { ExportFailure } from './export-failure.ts';
 import { loadExport } from './export-load.ts';
 import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { ProgressMeter } from './progress-meter.ts';
 import { exposeExportHook } from './test-hook.ts';
-
-/** What the main process may call on the export page. */
-export interface ExportPageApi {
-  /** The job of a library replay with the user's settings, as the player's export dialog does. */
-  replayJob(request: { replayId: string; beatmap: ExportBeatmap }): ExportJob;
-}
 
 declare global {
   interface Window {
@@ -50,43 +37,41 @@ declare global {
 /** The job was cancelled (the answer of `exportWorker.progress`). */
 class CancelledError extends Error {}
 
-type Invoke = <C extends IpcChannel>(channel: C, request: IpcRequest<C>) => Promise<IpcResponse<C>>;
-
 /** The message for the user when a job fails: never a path. */
 function failureMessage(error: unknown): string {
   if (error instanceof CancelledError) return 'The export was cancelled.';
-  if (error instanceof PlayLoadError) return error.message;
+  if (error instanceof PlayLoadError || error instanceof ExportFailure) return error.message;
   if (error instanceof IpcCallError && error.code !== null) return error.message;
   return 'The video could not be made: something unexpected went wrong.';
 }
 
 /** The `exportWorker.*` calls of job `id` an encoder makes. */
-function workerSink(invoke: Invoke, id: string): ExportSink {
+function workerSink(id: string): ExportSink {
   return {
     writeFile: async (position, data) => {
-      await invoke('exportWorker.writeFile', { id, position, data });
+      await call('exportWorker.writeFile', { id, position, data });
     },
     writeAudio: async (position, data) => {
-      await invoke('exportWorker.writeAudio', { id, position, data });
+      await call('exportWorker.writeAudio', { id, position, data });
     },
     startFfmpeg: async (format) => {
-      await invoke('exportWorker.startFfmpeg', { id, format });
+      await call('exportWorker.startFfmpeg', { id, format });
     },
     writeFrames: async (data) => {
-      await invoke('exportWorker.writeFrames', { id, data });
+      await call('exportWorker.writeFrames', { id, data });
     },
   };
 }
 
 /** Runs one job to its end; never rejects. */
-async function runJob(invoke: Invoke, work: ExportWork): Promise<void> {
+async function runJob(work: ExportWork): Promise<void> {
   const { id, job } = work;
   let meter = new ProgressMeter(0);
   const abort = new AbortController();
   /** Reports the progress (when due, unless `now`); throws once the job was cancelled. */
   const report = async (now = false): Promise<void> => {
     if (!meter.due(performance.now()) && !now) return;
-    const answer = await invoke('exportWorker.progress', { id, progress: meter.progress() });
+    const answer = await call('exportWorker.progress', { id, progress: meter.progress() });
     if (answer.cancelled) {
       abort.abort();
       throw new CancelledError();
@@ -101,7 +86,7 @@ async function runJob(invoke: Invoke, work: ExportWork): Promise<void> {
     exposeExportHook(id, loaded);
     meter = new ProgressMeter(loaded.frameCount);
     // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
-    encoder = await createExportEncoder(job, workerSink(invoke, id), () => {
+    encoder = await createExportEncoder(job, workerSink(id), () => {
       if (!renderer) throw new Error('No frame renderer.');
       return renderer.readPixels().buffer as ArrayBuffer;
     });
@@ -133,7 +118,7 @@ async function runJob(invoke: Invoke, work: ExportWork): Promise<void> {
     meter.enter('finishing');
     await report(true);
     await encoder.finish();
-    await invoke('exportWorker.finish', { id });
+    await call('exportWorker.finish', { id });
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
       console.error('The export failed:', error);
@@ -142,7 +127,7 @@ async function runJob(invoke: Invoke, work: ExportWork): Promise<void> {
     const message = abort.signal.aborted
       ? failureMessage(new CancelledError())
       : failureMessage(error);
-    await invoke('exportWorker.fail', { id, message }).catch((failed: unknown) =>
+    await call('exportWorker.fail', { id, message }).catch((failed: unknown) =>
       console.error('The failure could not be reported:', failed),
     );
   } finally {
@@ -152,12 +137,9 @@ async function runJob(invoke: Invoke, work: ExportWork): Promise<void> {
 }
 
 /** Starts the export mode; resolves when the page is ready for jobs. */
-export async function startExportMode(bridge: OrdBridge): Promise<void> {
-  const invoke: Invoke = async (channel, request) => {
-    const result = await bridge.invoke(channel, request);
-    if (!result.ok) throw new IpcCallError(result.error.code, result.error.message);
-    return result.value;
-  };
+export async function startExportMode(): Promise<void> {
+  // Without the bridge (a plain browser) the export mode cannot start.
+  const ord = bridge();
   window.ordExportPage = {
     replayJob: ({ replayId, beatmap }) =>
       buildExportJob({
@@ -178,19 +160,19 @@ export async function startExportMode(bridge: OrdBridge): Promise<void> {
       while (again) {
         again = false;
         for (;;) {
-          const next = await invoke('exportWorker.next', {}).catch((error: unknown) => {
+          const next = await call('exportWorker.next', {}).catch((error: unknown) => {
             console.error('No export could be taken:', error);
             return null;
           });
           if (next === null) break;
-          await runJob(invoke, next);
+          await runJob(next);
         }
       }
     } finally {
       running = false;
     }
   };
-  bridge.on('exportWorker.wake', () => {
+  onEvent(ord, 'exportWorker.wake', () => {
     void work();
   });
   void work();

@@ -34,7 +34,6 @@ import type { WebGLRenderer } from 'pixi.js';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlaybackSession } from '../playback/session.ts';
-import { PlayLoadError } from '../playback/load.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
@@ -46,6 +45,7 @@ import type { HudNumbers } from './hud-carry.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
 import { ShotTracker, capturedFrame, capturingRenderer, playPartAt } from './shot-capture.ts';
 import type { CapturedFrame } from './shot-capture.ts';
+import { ExportFailure } from './export-failure.ts';
 import type { LoadedExport } from './export-load.ts';
 import { FastForwardBadge, SkipCard } from './transition-overlays.ts';
 
@@ -361,7 +361,7 @@ class ExportFrameRenderer implements FrameRenderer {
       shot: draw.slot,
     });
     if (this.game.contextLost) {
-      throw new PlayLoadError(
+      throw new ExportFailure(
         'The graphics driver stopped drawing (its WebGL context was lost); the video was not finished.',
       );
     }

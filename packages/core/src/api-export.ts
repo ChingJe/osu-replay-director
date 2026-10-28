@@ -16,7 +16,7 @@
  */
 
 import type { EmptyRequest } from './api.ts';
-import type { ExportJob, FfmpegVideoEncoder } from './export/job.ts';
+import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
 
 // ---------------------------------------------------------------------------
 // The queue
@@ -114,6 +114,15 @@ export interface FfmpegInfo {
  * loads the page with it).
  */
 export const EXPORT_MODE_HASH = '#export';
+
+/**
+ * What the main process may call on the page in export mode, as `window.ordExportPage` (through
+ * `executeJavaScript`, so the answer arrives as plain data).
+ */
+export interface ExportPageApi {
+  /** The job of a library replay with the user's settings, as the player's export dialog does. */
+  replayJob(request: { replayId: string; beatmap: ExportBeatmap }): ExportJob;
+}
 
 /** A job handed to the render window. */
 export interface ExportWork {
