@@ -10,7 +10,8 @@
 // Security model (see https://www.electronjs.org/docs/latest/tutorial/security):
 // the page runs sandboxed with context isolation and no Node integration, may
 // only load the app itself, and talks to this process exclusively through the
-// validated `window.ord.invoke` channel.
+// validated `window.ord.invoke` channel, of which each window may call only its
+// share (window-access.ts).
 import { mkdir, readFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +27,6 @@ import {
   session,
   shell,
 } from 'electron';
-import type { IpcMainInvokeEvent } from 'electron';
 import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
 import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
@@ -45,12 +45,14 @@ import { createHandlers } from './handlers.ts';
 import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
 import { createRenderWindow, pageReplayJob } from './render-window.ts';
-import {
-  RenderWindowKeeper,
-  isRenderWindowChannel,
-  isWorkerChannel,
-} from './render-window-keeper.ts';
+import { RenderWindowKeeper } from './render-window-keeper.ts';
 import { EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
+import {
+  channelAllowed,
+  isWorkerChannel,
+  secureWebPreferences,
+  senderWindow,
+} from './window-access.ts';
 
 /** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -176,39 +178,20 @@ async function openFolder(folder: string): Promise<void> {
 
 let keychain: Encryption | null = null;
 /** The system's keychain, asked for only when the osu! API first needs it. */
+function systemKeychain(): Encryption {
+  keychain ??= keychainEncryption(safeStorage, process.platform);
+  return keychain;
+}
 const encryption: Encryption = {
   get available() {
-    keychain ??= keychainEncryption(safeStorage, process.platform);
-    return keychain.available;
+    return systemKeychain().available;
   },
   get keychainName() {
-    keychain ??= keychainEncryption(safeStorage, process.platform);
-    return keychain.keychainName;
+    return systemKeychain().keychainName;
   },
-  encrypt(text) {
-    keychain ??= keychainEncryption(safeStorage, process.platform);
-    return keychain.encrypt(text);
-  },
-  decrypt(data) {
-    keychain ??= keychainEncryption(safeStorage, process.platform);
-    return keychain.decrypt(data);
-  },
+  encrypt: (text) => systemKeychain().encrypt(text),
+  decrypt: (data) => systemKeychain().decrypt(data),
 };
-
-/**
- * Which of the app's windows sent a call: only the app's own top-level page may call IPC, never
- * subframes or other pages.
- */
-function senderWindow(event: IpcMainInvokeEvent): 'main' | 'render' | null {
-  const frame = event.senderFrame;
-  if (frame === null || frame !== event.sender.mainFrame || !isAppUrl(frame.url, devServer)) {
-    return null;
-  }
-  if (mainWindow !== null && event.sender === mainWindow.webContents) return 'main';
-  const render = renderWindows?.current;
-  if (render && event.sender === render.webContents) return 'render';
-  return null;
-}
 
 /**
  * Sends an event to the main frame of the app's windows (the main window and the render
@@ -246,18 +229,7 @@ function createWindow(): BrowserWindow {
     title: 'osu-replay-director',
     icon: appPaths.icon,
     backgroundColor: '#15151c',
-    webPreferences: {
-      preload,
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      nodeIntegrationInWorker: false,
-      nodeIntegrationInSubFrames: false,
-      webSecurity: true,
-      allowRunningInsecureContent: false,
-      webviewTag: false,
-      spellcheck: false,
-    },
+    webPreferences: secureWebPreferences(preload),
   });
   window.once('ready-to-show', () => window.show());
 
@@ -327,6 +299,11 @@ async function closeServices(started: AppServices): Promise<void> {
   });
   await Promise.race([started.close().catch(() => {}), timeout]);
   clearTimeout(timer);
+}
+
+/** Whether the render window may take the next queued job: on the command line, only its own. */
+function allowsNextJob(): boolean {
+  return cliExport === null || cliExport.allowsNext();
 }
 
 /** The render window's keeper; there is always one on the command line. */
@@ -437,11 +414,8 @@ app
       setFullScreen: (on) => mainWindow?.setFullScreen(on),
       // A changed library also starts computing the new items' pp.
       emit: started.emit,
+      allowsNextJob,
     });
-    // The command line's render window gets only the command line's jobs.
-    const next = handlers['exportWorker.next'];
-    handlers['exportWorker.next'] = async (request) =>
-      cliExport && !cliExport.allowsNext() ? null : next(request);
     const dispatch = createDispatcher(handlers, (error) =>
       console.error('IPC handler failed:', error),
     );
@@ -462,15 +436,9 @@ app
         },
         // The window keeps going away before it takes a job: the job it would take fails.
         gaveUp: () => {
-          void handlers['exportWorker.next']({})
-            .then((work) =>
-              work === null
-                ? undefined
-                : started.exports.fail(
-                    work.id,
-                    'The renderer could not start: it stopped several times in a row.',
-                  ),
-            )
+          if (!allowsNextJob()) return;
+          void started.exports
+            .failNextQueued('The renderer could not start: it stopped several times in a row.')
             .catch((error: unknown) => console.error('Could not fail the export:', error));
         },
       });
@@ -497,14 +465,12 @@ app
     session.defaultSession.setPermissionCheckHandler(() => false);
 
     ipcMain.handle(INVOKE_CHANNEL, (event, channel: unknown, request: unknown) => {
-      // The render window's channels are not the main window's to call, and the render window
-      // may only read what an export needs.
-      const from = senderWindow(event);
-      const allowed =
-        from === 'main'
-          ? !isWorkerChannel(channel)
-          : from === 'render' && isRenderWindowChannel(channel);
-      if (!allowed) {
+      const from = senderWindow(
+        event,
+        { main: mainWindow, render: renderWindows?.current ?? null },
+        (url) => isAppUrl(url, devServer),
+      );
+      if (!channelAllowed(from, channel)) {
         return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
       }
       return dispatch(channel, request);

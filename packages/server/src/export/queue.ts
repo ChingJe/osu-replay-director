@@ -276,6 +276,24 @@ export class ExportQueue {
     });
   }
 
+  /**
+   * Fails the job `next` would start, without starting it, with `message`: for when the render
+   * window cannot take it (it keeps going away), so that the jobs after it get their chance.
+   * Nothing happens while the queue is paused or a job runs.
+   */
+  failNextQueued(message: string): Promise<void> {
+    return this.change(async () => {
+      if (this.closed || this.paused || this.entries.some(isRunning)) return;
+      const entry = this.entries.find((candidate) => candidate.item.state === 'queued');
+      if (!entry) return;
+      entry.item.state = 'failed';
+      entry.item.error = message;
+      entry.item.finishedAt = this.now();
+      await this.changed();
+      this.wakeIfDue();
+    });
+  }
+
   progress(id: string, progress: ExportProgress): { cancelled: boolean } {
     const entry = this.entry(id);
     if (entry.item.state !== 'running') return { cancelled: true };

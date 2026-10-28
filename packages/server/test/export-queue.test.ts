@@ -316,6 +316,28 @@ describe('ExportQueue: cancelling and failing', () => {
     expect((await queue.cancel(a.id)).items[0]!.state).toBe('failed');
   });
 
+  it('fails the next queued job without starting it, unless one runs or it is paused', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    const b = await queue.enqueue(jobNamed('b'));
+    await queue.failNextQueued('The renderer could not start.');
+    expect(queue.state().items[0]).toMatchObject({
+      id: a.id,
+      state: 'failed',
+      error: 'The renderer could not start.',
+      startedAt: null,
+    });
+    expect(await readdir(videos()).catch(() => [])).toEqual([]);
+    await queue.setPaused(true);
+    await queue.failNextQueued('paused');
+    expect(states(queue.state())).toEqual(['failed', 'queued']);
+    await queue.setPaused(false);
+    expect((await queue.next())!.id).toBe(b.id);
+    await queue.enqueue(jobNamed('c'));
+    await queue.failNextQueued('running');
+    expect(states(queue.state())).toEqual(['failed', 'running', 'queued']);
+  });
+
   it('rejects a write once the job is not running', async () => {
     const queue = await openQueue();
     const a = await queue.enqueue(jobNamed('a'));

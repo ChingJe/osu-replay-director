@@ -1,6 +1,6 @@
 /**
- * The render window's rights and life: which channels it may call, and that it exists while the
- * export queue has work, goes a minute after, and fails the running job when it dies with it.
+ * The render window's life: it exists while the export queue has work, goes a minute after, and
+ * fails the running job when it dies with it.
  */
 import { describe, expect, it } from 'vitest';
 import type { ExportQueueItem, ExportQueueState } from '@ord/core';
@@ -9,8 +9,6 @@ import {
   RENDER_WINDOW_MAX_RESTARTS,
   RENDER_WINDOW_RESTART_MS,
   RenderWindowKeeper,
-  isRenderWindowChannel,
-  isWorkerChannel,
   queueHasWork,
 } from '../src/render-window-keeper.ts';
 import type { RenderWindowLike } from '../src/render-window-keeper.ts';
@@ -76,39 +74,6 @@ function setUp() {
 }
 
 describe('the render window', () => {
-  it('may call its own channels and the reads an export needs, nothing else', () => {
-    for (const channel of [
-      'exportWorker.next',
-      'exportWorker.writeFrames',
-      'app.info',
-      'library.listBeatmapSets',
-      'library.beatmapSetManifest',
-      'library.listReplays',
-      'pp.play',
-      'osuApi.user',
-      'osuApi.avatar',
-    ]) {
-      expect(isRenderWindowChannel(channel)).toBe(true);
-    }
-    for (const channel of [
-      'library.import',
-      'library.delete',
-      'library.move',
-      'export.enqueue',
-      'export.cancel',
-      'osuApi.connect',
-      'osuApi.downloadReplay',
-      'dialog.pickFolder',
-      'shell.openFolder',
-      'window.setFullScreen',
-      42,
-    ]) {
-      expect(isRenderWindowChannel(channel)).toBe(false);
-    }
-    expect(isWorkerChannel('exportWorker.finish')).toBe(true);
-    expect(isWorkerChannel('export.queue')).toBe(false);
-  });
-
   it('has work while a job runs or one is due', () => {
     expect(queueHasWork(state([]))).toBe(false);
     expect(queueHasWork(state(['done', 'failed', 'cancelled']))).toBe(false);

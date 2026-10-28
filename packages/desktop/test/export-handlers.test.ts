@@ -25,7 +25,7 @@ let root: string;
 let changes: ExportQueueState[];
 let shown: string[];
 
-async function setup() {
+async function setup(extra: Pick<HandlerContext, 'allowsNextJob'> = {}) {
   const exports = await ExportQueue.open({
     file: path.join(root, 'queue.json'),
     defaultFolder: path.join(root, 'videos'),
@@ -61,6 +61,7 @@ async function setup() {
     isFullScreen: () => false,
     setFullScreen: () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
+    ...extra,
   });
   return { dispatch: createDispatcher(handlers), storage };
 }
@@ -107,6 +108,17 @@ describe('export handlers', () => {
       value: { items: [], paused: false },
     });
     expect(changes.length).toBeGreaterThan(3);
+  });
+
+  it('hand the worker no job while the context does not allow the next', async () => {
+    let allowed = false;
+    const { dispatch } = await setup({ allowsNextJob: () => allowed });
+    await dispatch('export.enqueue', { job: sampleExportJob() });
+    expect(await dispatch('exportWorker.next', {})).toEqual({ ok: true, value: null });
+    allowed = true;
+    expect(await dispatch('exportWorker.next', {})).toMatchObject({
+      value: { fileName: expect.any(String) },
+    });
   });
 
   it('answer NOT_FOUND for an unknown job and a video that is gone', async () => {

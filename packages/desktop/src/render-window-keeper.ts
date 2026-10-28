@@ -1,40 +1,10 @@
 /**
- * Who may call what from the render window, and when it exists: it is made when the export
- * queue has work, closed a minute after it ran out of work, and a window that crashed or closed
- * with a job running fails that job. Electron is reached only through `RenderWindowLike`, so
- * this is tested without it.
+ * When the render window exists: it is made when the export queue has work, closed a minute
+ * after it ran out of work, and a window that crashed or closed with a job running fails that
+ * job. Electron is reached only through `RenderWindowLike`, so this is tested without it. What
+ * the window may call is in `window-access.ts`.
  */
-import type { ExportQueueState, IpcChannel } from '@ord/core';
-
-/** The channels besides `exportWorker.*` the render window may call: what an export reads. */
-const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
-  'app.info',
-  'library.listBeatmapSets',
-  'library.listSkins',
-  'library.beatmapSetManifest',
-  'library.skinManifest',
-  'library.listReplays',
-  'pp.difficulty',
-  'pp.play',
-  'osuApi.status',
-  'osuApi.beatmap',
-  'osuApi.leaderboard',
-  'osuApi.user',
-  'osuApi.userBest',
-  'osuApi.avatar',
-]);
-
-/** Whether `channel` is one of the render window's own (`exportWorker.*`), which only it may call. */
-export function isWorkerChannel(channel: unknown): boolean {
-  return typeof channel === 'string' && channel.startsWith('exportWorker.');
-}
-
-/** Whether the render window may call `channel`. */
-export function isRenderWindowChannel(channel: unknown): boolean {
-  return (
-    isWorkerChannel(channel) || (typeof channel === 'string' && RENDER_WINDOW_READS.has(channel))
-  );
-}
+import type { ExportQueueState } from '@ord/core';
 
 /** Whether the queue has work for the render window: a job running, or one due to start. */
 export function queueHasWork(state: ExportQueueState): boolean {

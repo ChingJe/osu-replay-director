@@ -8,7 +8,7 @@
  * `backgroundThrottling: false` (a hidden page's timers must not be slowed), a 320x180 size (the
  * export draws on its own canvas at the video's size). Only this window may call the
  * `exportWorker.*` channels, and it may call nothing else but `app.info`, `library.*` reads,
- * `pp.*` and `osuApi.*` reads that the export needs (see `render-window-keeper.ts`).
+ * `pp.*` and `osuApi.*` reads that the export needs (see `window-access.ts`).
  *
  * It is created when the queue has work and closed after the queue has been idle for a minute
  * (`RenderWindowKeeper`); on the command line it goes when the application exits, once its jobs
@@ -17,6 +17,7 @@
 import { BrowserWindow } from 'electron';
 import { EXPORT_MODE_HASH } from '@ord/core';
 import type { ExportBeatmap } from '@ord/core';
+import { secureWebPreferences } from './window-access.ts';
 
 export interface RenderWindowOptions {
   /** The preload script (the main window's). */
@@ -32,19 +33,7 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
     height: 180,
     show: false,
     title: 'osu-replay-director',
-    webPreferences: {
-      preload: options.preload,
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      nodeIntegrationInWorker: false,
-      nodeIntegrationInSubFrames: false,
-      webSecurity: true,
-      allowRunningInsecureContent: false,
-      webviewTag: false,
-      spellcheck: false,
-      backgroundThrottling: false,
-    },
+    webPreferences: secureWebPreferences(options.preload, { backgroundThrottling: false }),
   });
   // It never goes anywhere else and opens nothing.
   window.webContents.on('will-navigate', (event) => event.preventDefault());

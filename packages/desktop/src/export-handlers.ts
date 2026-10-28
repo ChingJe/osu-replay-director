@@ -12,6 +12,11 @@ export interface ExportHandlerContext {
   storage: StorageService;
   /** Shows a file in the system's file manager. */
   showInFolder(file: string): void;
+  /**
+   * Whether the render window may be handed the next queued job (`exportWorker.next`); the
+   * command line keeps the jobs the user left queued for the application. Always when absent.
+   */
+  allowsNextJob?(): boolean;
 }
 
 type ExportHandlerChannel = `export.${string}` | `exportWorker.${string}` | `storage.${string}`;
@@ -42,7 +47,7 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
     },
     'storage.usage': () => storage.usage(),
     'storage.clear': ({ kind }) => storage.clear(kind),
-    'exportWorker.next': () => exports.next(),
+    'exportWorker.next': async () => ((context.allowsNextJob?.() ?? true) ? exports.next() : null),
     'exportWorker.progress': async ({ id, progress }) => exports.progress(id, progress),
     'exportWorker.writeFile': async ({ id, position, data }) => {
       await exports.writeFile(id, position, bytesOf(data));
