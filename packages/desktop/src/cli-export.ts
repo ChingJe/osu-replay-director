@@ -9,7 +9,7 @@
  * {@link CliExport.allowsNext}), and the queue's pause is restored at the end.
  */
 import path from 'node:path';
-import { checkExportJob } from '@ord/core';
+import { checkExportJob, findListed } from '@ord/core';
 import type {
   ExportBeatmap,
   ExportJob,
@@ -308,9 +308,7 @@ export class CliExport {
       throw new InputError(CLI_EXIT_CODES.usage, `${input}: ${reason}`);
     }
     const replays = await library.listReplays();
-    const replay = replays.find(
-      (candidate) => candidate.id === result.id || candidate.alsoIn?.includes(result.id),
-    );
+    const replay = findListed(replays, result.id);
     const md5 = replay?.beatmapMd5 ?? null;
     const sets = md5 === null ? [] : await library.listBeatmapSets();
     const set = sets.find((candidate) => candidate.difficulties.some((d) => d.md5 === md5));

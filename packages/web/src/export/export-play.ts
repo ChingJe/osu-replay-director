@@ -10,7 +10,9 @@ import {
   beatmapEndTime,
   buildProgram,
   clockRate,
+  findListed,
   framesWithUpdates,
+  jobDifficulty,
   recordPlay,
   skipTargetTime,
 } from '@ord/core';
@@ -50,11 +52,10 @@ export interface ExportPlay {
 
 /** The library's file name of the job's difficulty, and the set it is listed under. */
 async function findDifficulty(job: ExportJob): Promise<{ setId: string; filename: string }> {
-  const { setId, md5 } = job.source.beatmap;
+  const { setId } = job.source.beatmap;
   const sets = await call('library.listBeatmapSets', {});
-  const set = sets.find((candidate) => candidate.id === setId || candidate.alsoIn?.includes(setId));
-  const difficulty = set?.difficulties.find((candidate) => candidate.md5 === md5);
-  if (!set || !difficulty) {
+  const difficulty = jobDifficulty(job, sets);
+  if (!difficulty) {
     throw new PlayLoadError('The beatmap of this export is no longer in the library.');
   }
   return { setId, filename: difficulty.filename };
@@ -62,9 +63,7 @@ async function findDifficulty(job: ExportJob): Promise<{ setId: string; filename
 
 async function findReplay(replayId: string, md5: string): Promise<ReplayInfo> {
   const replays = await call('library.listReplays', { beatmapMd5: md5 });
-  const info = replays.find(
-    (candidate) => candidate.id === replayId || candidate.alsoIn?.includes(replayId),
-  );
+  const info = findListed(replays, replayId);
   if (!info) throw new PlayLoadError('The replay of this export is no longer in the library.');
   return info;
 }

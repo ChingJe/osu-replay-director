@@ -4,7 +4,7 @@
  * date). Shared by the desktop application and the command line.
  */
 
-import { playFileNameValues } from '@ord/core';
+import { jobDifficulty, jobReplay, playFileNameValues } from '@ord/core';
 import type { ExportJob, FileNameValues } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library.ts';
@@ -30,11 +30,7 @@ export async function describeExportJob(
 ): Promise<{ title: string; fileNameValues: FileNameValues }> {
   const { source } = job;
   const sets = await library.listBeatmapSets();
-  const set = sets.find(
-    (candidate) =>
-      candidate.id === source.beatmap.setId || candidate.alsoIn?.includes(source.beatmap.setId),
-  );
-  const difficulty = set?.difficulties.find((candidate) => candidate.md5 === source.beatmap.md5);
+  const difficulty = jobDifficulty(job, sets);
   if (!difficulty) throw new NotInLibraryError('beatmap');
   const skins = await library.listSkins();
   if (!skins.some((skin) => skin.id === job.look.skinId)) {
@@ -44,10 +40,7 @@ export async function describeExportJob(
   let fileNameValues: FileNameValues;
   if (source.kind === 'replay') {
     const replays = await library.listReplays(source.beatmap.md5);
-    const replay = replays.find(
-      (candidate) =>
-        candidate.id === source.replayId || candidate.alsoIn?.includes(source.replayId),
-    );
+    const replay = jobReplay(job, replays);
     if (!replay) throw new NotInLibraryError('replay');
     fileNameValues = playFileNameValues(difficulty, { replay });
   } else {

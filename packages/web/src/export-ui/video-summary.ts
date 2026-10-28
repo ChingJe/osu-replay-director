@@ -5,14 +5,34 @@
  * the length is "about": the player's exact start and a failed replay's end are not known here.
  */
 
-import { PLAY_TAIL_MS, buildProgram, frameCount } from '@ord/core';
-import type { ExportJob, PlayExtent } from '@ord/core';
+import {
+  PLAY_TAIL_MS,
+  buildProgram,
+  clockRate,
+  frameCount,
+  jobDifficulty,
+  jobReplay,
+} from '@ord/core';
+import type { BeatmapSetInfo, ExportJob, PlayExtent, ReplayInfo } from '@ord/core';
 import { formatDuration } from './queue-model.ts';
 
 /** What the listing tells of the play: the difficulty's length, ms, and the clock rate. */
 export interface PlayEstimate {
   lengthMs: number;
   clockRate: number;
+}
+
+/** The play's length and clock rate from the library's lists; null when it is not listed. */
+export function playEstimate(
+  job: ExportJob,
+  sets: readonly BeatmapSetInfo[],
+  replays: readonly ReplayInfo[],
+): PlayEstimate | null {
+  const difficulty = jobDifficulty(job, sets);
+  if (!difficulty) return null;
+  const { source } = job;
+  const mods = source.kind === 'auto' ? source.mods : jobReplay(job, replays)?.mods;
+  return mods ? { lengthMs: difficulty.lengthMs, clockRate: clockRate(mods) } : null;
 }
 
 export function estimatedExtent(play: PlayEstimate): PlayExtent {

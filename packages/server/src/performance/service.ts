@@ -12,7 +12,7 @@
  */
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ordUrl, parseLibraryId, parseOsr, replayUrl } from '@ord/core';
+import { findListed, ordUrl, parseLibraryId, parseOsr, replayUrl } from '@ord/core';
 import type {
   BeatmapKey,
   BeatmapSetInfo,
@@ -497,7 +497,7 @@ export class PerformanceService {
     const lists = this.#lists;
     if (lists !== null) {
       const sets = await lists.listBeatmapSets();
-      const set = sets.find((item) => item.id === key.setId || item.alsoIn?.includes(key.setId));
+      const set = findListed(sets, key.setId);
       const difficulty = set?.difficulties.find((item) => item.md5 === key.md5);
       if (set && difficulty) {
         const setIds = [key.setId, set.id, ...(set.alsoIn ?? [])];

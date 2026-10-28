@@ -10,7 +10,7 @@ import {
   runningItem,
   withProgress,
 } from '../src/export-ui/queue-model.ts';
-import { estimatedExtent, videoSummary } from '../src/export-ui/video-summary.ts';
+import { estimatedExtent, playEstimate, videoSummary } from '../src/export-ui/video-summary.ts';
 import {
   SAMPLE_BEATMAP,
   sampleExportJob,
@@ -143,5 +143,26 @@ describe('videoSummary', () => {
 
   it('says nothing until the play is known', () => {
     expect(videoSummary(sampleExportJob(), null)).toBe('');
+  });
+
+  it('estimates a replay listed under another of its sources', () => {
+    const sets = [
+      {
+        id: 'imported:set',
+        alsoIn: [SAMPLE_BEATMAP.setId],
+        difficulties: [{ md5: SAMPLE_BEATMAP.md5, lengthMs: 90_000 }],
+      } as BeatmapSetInfo,
+    ];
+    // The job names the replay by its stable id; the list shows it under its lazer id.
+    const replay = {
+      id: 'lazer:merged',
+      alsoIn: ['stable:abc123'],
+      mods: [{ acronym: 'DT' }],
+    } as ReplayInfo;
+    expect(playEstimate(sampleReplayJob(), sets, [replay])).toEqual({
+      lengthMs: 90_000,
+      clockRate: 1.5,
+    });
+    expect(playEstimate(sampleReplayJob(), sets, [{ ...replay, alsoIn: [] }])).toBeNull();
   });
 });

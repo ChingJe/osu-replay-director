@@ -246,6 +246,17 @@ export function isMd5Hex(value: unknown): value is string {
 }
 
 /**
+ * The item of a library list that `id` names: the one listed under it, or the one that also is
+ * in `id`'s source (`alsoIn`: the same set or replay in several sources is listed once).
+ */
+export function findListed<T extends { readonly id: string; readonly alsoIn?: readonly string[] }>(
+  items: readonly T[],
+  id: string,
+): T | undefined {
+  return items.find((item) => item.id === id || item.alsoIn?.includes(id) === true);
+}
+
+/**
  * Where a library item comes from: imported into the app's own library,
  * shipped with the app, or read (never written) from a local osu! stable or
  * osu!lazer installation.

@@ -8,7 +8,6 @@
 
 import {
   AAC_BITRATES,
-  clockRate,
   FRAME_RATES,
   MAX_TEMPLATE_LENGTH,
   MOTION_BLUR_LIMITS,
@@ -36,7 +35,7 @@ import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { fileNameValues } from './job-names.ts';
-import { videoSummary } from './video-summary.ts';
+import { playEstimate, videoSummary } from './video-summary.ts';
 import type { PlayEstimate } from './video-summary.ts';
 
 const QUALITY_LABELS: Readonly<Record<QualityPreset, string>> = Object.freeze({
@@ -84,24 +83,6 @@ async function libraryLists(
       : Promise.resolve([]),
   ]);
   return { sets, replays };
-}
-
-/** The play's length and clock rate from the library's lists; null when it is not listed. */
-function playEstimate(
-  job: ExportJob,
-  sets: readonly BeatmapSetInfo[],
-  replays: readonly ReplayInfo[],
-): PlayEstimate | null {
-  const { source } = job;
-  const difficulty = sets
-    .find((set) => set.id === source.beatmap.setId || set.alsoIn?.includes(source.beatmap.setId))
-    ?.difficulties.find((candidate) => candidate.md5 === source.beatmap.md5);
-  if (!difficulty) return null;
-  const mods =
-    source.kind === 'auto'
-      ? source.mods
-      : replays.find((replay) => replay.id === source.replayId)?.mods;
-  return mods ? { lengthMs: difficulty.lengthMs, clockRate: clockRate(mods) } : null;
 }
 
 /** Saves `job` as a JSON file through the browser's download (a save dialog in the app). */

@@ -27,11 +27,13 @@ export * from './export/program.ts';
 export * from './export/frame-clock.ts';
 export * from './export/file-name.ts';
 export { playFileNameValues } from './export/play-file-name.ts';
+export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_SEGMENTS, MAX_TEMPLATE_LENGTH, checkExportJob } from './export/validate.ts';
 export { isIpcChannel, isIpcEventName } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
   builtinSkinId,
+  findListed,
   formatLibraryId,
   isMd5Hex,
   ordUrl,

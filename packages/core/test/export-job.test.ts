@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkExportJob,
+  findListed,
   formatFileName,
   frameCount,
   frameTime,
   frameTimestampUs,
   gameplayTime,
+  jobDifficulty,
+  jobReplay,
   subframeTimes,
   videoBitrate,
 } from '../src/index.ts';
-import type { ExportJob, FileNameValues } from '../src/index.ts';
-import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import type { BeatmapSetInfo, ExportJob, FileNameValues, ReplayInfo } from '../src/index.ts';
+import {
+  SAMPLE_BEATMAP,
+  sampleExportJob,
+  sampleReplayJob,
+} from '../../../test-support/export-job.ts';
 
 /** `sampleExportJob()` changed by `edit`. */
 function edited(edit: (job: ExportJob & Record<string, unknown>) => void): unknown {
@@ -270,5 +277,30 @@ describe('formatFileName', () => {
     const long = formatFileName('😀'.repeat(300), values).name;
     expect(Array.from(long)).toHaveLength(180);
     expect(long.endsWith('😀')).toBe(true);
+  });
+});
+
+describe('job library entries', () => {
+  const difficulty = { md5: SAMPLE_BEATMAP.md5 } as BeatmapSetInfo['difficulties'][number];
+  const set = {
+    id: 'lazer:9',
+    alsoIn: [SAMPLE_BEATMAP.setId],
+    difficulties: [difficulty],
+  } as BeatmapSetInfo;
+  const replay = { id: 'imported:r', alsoIn: ['stable:abc123'] } as ReplayInfo;
+
+  it('find an item under its listed id or another of its sources', () => {
+    const items = [{ id: 'a' }, { id: 'b', alsoIn: ['c'] }];
+    expect(findListed(items, 'b')).toBe(items[1]);
+    expect(findListed(items, 'c')).toBe(items[1]);
+    expect(findListed(items, 'd')).toBeUndefined();
+  });
+
+  it("find the job's difficulty and replay through the sources they are also in", () => {
+    const sets = [set];
+    expect(jobDifficulty(sampleReplayJob(), sets)).toBe(difficulty);
+    expect(jobDifficulty(sampleReplayJob(), [{ ...set, alsoIn: [] }])).toBe(undefined);
+    expect(jobReplay(sampleReplayJob(), [replay])).toBe(replay);
+    expect(jobReplay(sampleExportJob(), [replay])).toBeUndefined();
   });
 });
