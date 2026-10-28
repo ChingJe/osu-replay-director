@@ -264,6 +264,19 @@ export const LOCAL_FILES = {
     'pp',
   ),
   /**
+   * Real replays the engine reproduces exactly, with the pp osu-tools gives them
+   * (`pp/plays.manifest.json`): `cases[]`, each with `replayFile` (relative to the local data
+   * folder), `osuPath` (relative to the stable Songs folder), the final `pp`, and `partial[]`
+   * checks in the middle of the play.
+   */
+  ppPlaysManifest: localFile(
+    '.json',
+    'plays.manifest',
+    'The pp manifest of real plays (pp/plays.manifest.json)',
+    false,
+    'pp',
+  ),
+  /**
    * The manifest of the replay set r1 (`r1/manifest.json`): `replays[]`, each with its
    * `replayFile` (relative to the manifest), `client`, `mods` and `osuPath` (its beatmap,
    * relative to the stable Songs folder).
