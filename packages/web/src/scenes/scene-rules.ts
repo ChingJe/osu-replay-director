@@ -29,17 +29,31 @@ function meets(requirement: SceneRequirement, data: SceneData): boolean {
   }
 }
 
-/** Whether a text has any `{field}` placeholder (a heading or label has none). */
+/**
+ * Whether a text has any `{field}` placeholder (a heading or label has none), by the shared
+ * template syntax: a doubled brace is a literal one, not a placeholder.
+ */
 export function textHasFields(text: string): boolean {
-  for (const [, name] of text.matchAll(/\{([^{}]*)\}/g))
-    if (name && isSceneField(name)) return true;
-  return false;
+  let found = false;
+  formatTemplate(
+    text,
+    {},
+    {
+      purpose: 'scene',
+      field: (name) => {
+        if (!isSceneField(name)) return undefined;
+        found = true;
+        return '';
+      },
+    },
+  );
+  return found;
 }
 
 /**
  * A text with its `{field}` placeholders filled in with `sceneText` (the shared template syntax,
- * `formatTemplate`); null when any of its fields has no value. Braces around anything that is
- * not a token are kept as they are.
+ * `formatTemplate`); null when any of its fields has no value. Anything else in braces (short
+ * tokens included, which scenes have no values for) is kept as written.
  */
 export function fillSceneText(text: string, data: SceneData): string | null {
   const filled = formatTemplate(
@@ -48,6 +62,7 @@ export function fillSceneText(text: string, data: SceneData): string | null {
     {
       purpose: 'scene',
       field: (name) => (isSceneField(name) ? sceneText(data, name) : undefined),
+      keepTokensWithoutValue: true,
     },
   );
   return filled.missingFields.length > 0 ? null : filled.text;

@@ -11,6 +11,7 @@ import {
   countUpText,
   elementShown,
   fillSceneText,
+  textHasFields,
   statGridValues,
 } from '../src/scenes/scene-rules.ts';
 import { cardLook, motionLook, motionProgress, templateTime } from '../src/scenes/scene-timing.ts';
@@ -47,6 +48,17 @@ describe('scene text and data', () => {
     );
     expect(fillSceneText('Level {player.level}', OFFLINE)).toBeNull();
     expect(fillSceneText('{not.a.field} and {}', OFFLINE)).toBe('{not.a.field} and {}');
+  });
+
+  it('keeps short tokens and escaped braces as written', () => {
+    // Scenes have values only for fields; a short token stays as the text says.
+    expect(fillSceneText('{player} played {beatmap.title}', ONLINE)).toBe(
+      '{player} played Velvet Horizon',
+    );
+    expect(fillSceneText('{{beatmap.title}}', ONLINE)).toBe('{beatmap.title}');
+    expect(textHasFields('{beatmap.title}')).toBe(true);
+    expect(textHasFields('{{beatmap.title}}')).toBe(false);
+    expect(textHasFields('{player} {nothing.here} {}')).toBe(false);
   });
 
   it('lists the statistics that have values', () => {

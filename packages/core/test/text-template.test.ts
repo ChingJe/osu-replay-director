@@ -64,6 +64,23 @@ describe('formatTemplate', () => {
     );
   });
 
+  it('can keep short tokens without a value as written', () => {
+    expect(
+      formatTemplate(
+        '{player} {rank} {title}',
+        { player: 'P' },
+        {
+          purpose: 'scene',
+          keepTokensWithoutValue: true,
+        },
+      ),
+    ).toEqual({
+      text: 'P {rank} {title}',
+      unknownTokens: ['{rank}', '{title}'],
+      missingFields: [],
+    });
+  });
+
   it('asks the caller for field tokens and reports the missing ones', () => {
     const field = (name: string) =>
       name === 'play.accuracy' ? '98.71%' : name === 'online.rank' ? null : undefined;

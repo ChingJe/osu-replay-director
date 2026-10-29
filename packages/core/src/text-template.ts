@@ -93,6 +93,12 @@ export interface TemplateOptions {
    * unknown.
    */
   field?: (name: string) => string | null | undefined;
+  /**
+   * A short token without a value stays as written and is reported with the unknown tokens,
+   * instead of writing nothing: for texts whose values come only from fields (the scenes' text,
+   * which always kept the braces it did not fill).
+   */
+  keepTokensWithoutValue?: boolean;
 }
 
 export interface FormattedText {
@@ -119,7 +125,7 @@ export function tokensFor(purpose: TextPurpose): TextToken[] {
 
 /**
  * Fills in `template` for `options.purpose`: each short token (exact case) becomes its value
- * (nothing when it has none), each field token its field's text. File names do not escape
+ * (nothing when it has none, unless `keepTokensWithoutValue`), each field token its field's text. File names do not escape
  * braces (a name may hold them as written, as file name templates always could); every other
  * purpose reads `{{` and `}}` as one literal brace.
  */
@@ -135,8 +141,11 @@ export function formatTemplate(
   const text = template.replace(syntax, (group: string, name: string | undefined) => {
     if (name === undefined) return group[0]!;
     const token = tokenOf(name, options.purpose);
-    if (token !== null) return values[token] ?? '';
-    if (name.includes('.') && options.field !== undefined) {
+    if (token !== null) {
+      const value = values[token];
+      if (value !== undefined) return value;
+      if (!options.keepTokensWithoutValue) return '';
+    } else if (name.includes('.') && options.field !== undefined) {
       const field = options.field(name);
       if (field === null) {
         missingFields.push(name);
