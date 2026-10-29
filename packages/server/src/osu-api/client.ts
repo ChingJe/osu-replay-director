@@ -18,7 +18,8 @@
  * - `GET /users/{id}/osu?key=id` and `GET /users/{name}/osu?key=username` → `OsuUser`; its
  *   `avatar_url` → `FetchedImage`
  * - `GET /users/{id}/scores/best?mode=osu&limit=<n>` → `OsuScore[]`
- * - `GET /scores/{id}` and `GET /scores/osu/{legacyId}` → `OsuScore` and its beatmap
+ * - `GET /scores/{id}` and `GET /scores/osu/{legacyId}` → `OsuScore` and its beatmap (the
+ *   score's compact set has no ranked date: a dated beatmap is completed by the MD5 lookup)
  * - `GET /scores/{id}/download` and `GET /scores/osu/{legacyId}/download` → the `.osr` bytes
  *   (at most one per `OSU_API_DOWNLOAD_INTERVAL_MS`)
  */
@@ -178,6 +179,18 @@ function sameOrigin(location: string | null, from: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** States whose sets have a ranked (or loved, qualified) date. */
+const DATED_STATUSES: ReadonlySet<string> = new Set(['ranked', 'approved', 'qualified', 'loved']);
+
+/**
+ * Whether a beatmap that came with a score should have a ranked date its set left out (the
+ * score endpoints send the compact set, which has no `ranked_date` field at all).
+ */
+function lacksRankedDate(beatmap: OsuBeatmap, beatmapset: unknown): boolean {
+  if (!DATED_STATUSES.has(beatmap.status)) return false;
+  return typeof beatmapset !== 'object' || beatmapset === null || !('ranked_date' in beatmapset);
 }
 
 function errorName(error: unknown): string {
@@ -357,7 +370,7 @@ export class OsuApiClient implements OsuApiService {
   }
 
   score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }> {
-    return this.cached('score', `${link.kind}:${link.id}`, async () => {
+    return this.cached('score', `${link.kind}:${link.id}`, async (dontStore) => {
       const path = link.kind === 'score' ? `/scores/${link.id}` : `/scores/osu/${link.id}`;
       const notFound = new OrdError('NOT_FOUND', 'The osu! website has no such osu! score.');
       const response = await this.get(path, {});
@@ -372,7 +385,23 @@ export class OsuApiClient implements OsuApiService {
       } catch {
         // Not all of it came with the score: asked for on its own below.
       }
-      if (embedded !== null && embedded.md5 !== null) return { score, beatmap: embedded };
+      if (embedded !== null && embedded.md5 !== null) {
+        const set = beatmapset ?? (beatmap as { beatmapset?: unknown }).beatmapset;
+        if (!lacksRankedDate(embedded, set)) return { score, beatmap: embedded };
+        // The set that comes with a score is the website's compact one, without `ranked_date`.
+        // The lookup by MD5 has it, and shares its cache with `beatmap()`, which the scenes and
+        // the leaderboard ask for anyway. Without it, the score still shows; a lookup that failed
+        // for now (offline, too many requests) is not remembered for the score's whole lifetime.
+        try {
+          const full = await this.beatmap(embedded.md5);
+          return { score, beatmap: full ?? embedded };
+        } catch (error) {
+          const code = error instanceof OrdError ? error.code : errorName(error);
+          this.log(`osu! API: the beatmap of a score could not be looked up (${code}).`);
+          dontStore();
+          return { score, beatmap: embedded };
+        }
+      }
       const beatmapPath = `/beatmaps/${score.beatmapId}`;
       const beatmapResponse = await this.get(beatmapPath, {});
       if (beatmapResponse === null) {
@@ -663,10 +692,15 @@ export class OsuApiClient implements OsuApiService {
   }
 
   /**
-   * The cached answer of `key`, else the one `load` fetches (then cached; a cache that cannot be
-   * written only costs a request later). API_NOT_CONFIGURED without credentials, cached or not.
+   * The cached answer of `key`, else the one `load` fetches (then cached, unless `load` called
+   * `dontStore` for an answer that is only good for now; a cache that cannot be written only
+   * costs a request later). API_NOT_CONFIGURED without credentials, cached or not.
    */
-  private async cached<T>(kind: CacheKind, key: string, load: () => Promise<T>): Promise<T> {
+  private async cached<T>(
+    kind: CacheKind,
+    key: string,
+    load: (dontStore: () => void) => Promise<T>,
+  ): Promise<T> {
     await this.requireCredentials();
     const entry = await this.cache.get<T>(kind, key).catch(() => null);
     if (entry !== null) return entry.value;
@@ -674,7 +708,11 @@ export class OsuApiClient implements OsuApiService {
     const running = this.pending.get(id);
     if (running !== undefined) return running as Promise<T>;
     const promise = (async () => {
-      const value = await load();
+      let store = true;
+      const value = await load(() => {
+        store = false;
+      });
+      if (!store) return value;
       await this.cache.set(kind, key, value).catch((error: unknown) => {
         this.log(`osu! API: an answer could not be cached (${errorName(error)}).`);
       });

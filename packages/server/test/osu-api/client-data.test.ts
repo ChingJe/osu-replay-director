@@ -317,17 +317,89 @@ describe('profile pictures', () => {
 });
 
 describe('scores and replays', () => {
-  it('reads a score with the beatmap it came with', async () => {
+  it('reads a score with the beatmap it came with, its ranked date from the lookup', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /scores/5000000001', { json: fixture('score-lazer') });
+    website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
     expect(await client.score({ kind: 'score', id: 5000000001 })).toEqual({
       score: LAZER_SCORE,
       beatmap: BEATMAP,
     });
-    expect(website.apiRequests()).toEqual(['GET /scores/5000000001']);
-    // Cached for a day.
+    expect(website.apiRequests()).toEqual([
+      'GET /scores/5000000001',
+      `GET /beatmaps/lookup?checksum=${MD5}`,
+    ]);
+    // Cached for a day; the lookup is the one `beatmap` answers from.
     await client.score({ kind: 'score', id: 5000000001 });
-    expect(website.apiRequests()).toHaveLength(1);
+    expect(await client.beatmap(MD5)).toEqual(BEATMAP);
+    expect(website.apiRequests()).toHaveLength(2);
+  });
+
+  it('keeps the beatmap that came with a score when the lookup has nothing', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /scores/5000000001', { json: fixture('score-lazer') });
+    const { beatmap } = await client.score({ kind: 'score', id: 5000000001 });
+    // The lookup answered 404: everything but the ranked date came with the score.
+    expect(beatmap).toEqual({ ...BEATMAP, rankedDate: null });
+    expect(website.apiRequests()).toHaveLength(2);
+    // A 404 is an answer: the score is cached with it.
+    await client.score({ kind: 'score', id: 5000000001 });
+    expect(website.apiRequests()).toHaveLength(2);
+  });
+
+  it('does not cache a score whose beatmap lookup failed for now', async () => {
+    const { client, website, logs } = setupClient(root);
+    website.on('GET /scores/5000000001', { json: fixture('score-lazer') });
+    let lookupDown = true;
+    website.on('GET /beatmaps/lookup', () => {
+      if (lookupDown) throw new TypeError('fetch failed');
+      return { json: fixture('beatmap-lookup') };
+    });
+    const first = await client.score({ kind: 'score', id: 5000000001 });
+    expect(first.beatmap).toEqual({ ...BEATMAP, rankedDate: null });
+    expect(logs).toContain(
+      'osu! API: the beatmap of a score could not be looked up (API_UNREACHABLE).',
+    );
+    lookupDown = false;
+    // Asked again, the score is fetched again and now gets its ranked date; then it is cached.
+    const second = await client.score({ kind: 'score', id: 5000000001 });
+    expect(second.beatmap).toEqual(BEATMAP);
+    await client.score({ kind: 'score', id: 5000000001 });
+    expect(website.apiRequests()).toEqual([
+      'GET /scores/5000000001',
+      `GET /beatmaps/lookup?checksum=${MD5}`,
+      'GET /scores/5000000001',
+      `GET /beatmaps/lookup?checksum=${MD5}`,
+    ]);
+  });
+
+  it('does not cache a score whose beatmap lookup was refused for too many requests', async () => {
+    const { client, website, clock } = setupClient(root);
+    website.on('GET /scores/5000000001', { json: fixture('score-lazer') });
+    let refuse = true;
+    website.on('GET /beatmaps/lookup', () =>
+      refuse
+        ? { status: 429, json: { error: null }, headers: { 'retry-after': '2' } }
+        : { json: fixture('beatmap-lookup') },
+    );
+    const first = await client.score({ kind: 'score', id: 5000000001 });
+    expect(first.beatmap.rankedDate).toBeNull();
+    refuse = false;
+    await clock.advance(2000);
+    const second = await client.score({ kind: 'score', id: 5000000001 });
+    expect(second.beatmap).toEqual(BEATMAP);
+    expect(website.apiRequests()).toHaveLength(4);
+  });
+
+  it('looks up no ranked date for a beatmap that has none', async () => {
+    const { client, website } = setupClient(root);
+    const json = fixture('score-lazer');
+    (json.beatmap as Record<string, unknown>).status = 'graveyard';
+    (json.beatmapset as Record<string, unknown>).status = 'graveyard';
+    website.on('GET /scores/5000000001', { json });
+    const { beatmap } = await client.score({ kind: 'score', id: 5000000001 });
+    expect(beatmap).toEqual({ ...BEATMAP, status: 'graveyard', rankedDate: null });
+    expect(website.apiRequests()).toEqual(['GET /scores/5000000001']);
   });
 
   it('reads a stable score by its old id, asking for the beatmap when it came incomplete', async () => {
