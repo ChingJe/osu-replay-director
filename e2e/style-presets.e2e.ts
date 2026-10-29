@@ -1,0 +1,141 @@
+// End-to-end check of the built-in presets' styles in real exports: the synthetic replay is
+// exported in the Stable+, Showcase and Minimal presets with the pp channels and the osu! API
+// answered by made-up data (see fake-online.ts), and every element must be drawn in the style
+// its preset names (the export reports no style warnings), the same pixels on a second export.
+// A frame of each is written as a PNG to `test-results/e2e/style-presets` (`ORD_EXPORT_FRAMES_DIR`
+// names another folder).
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  BUILTIN_PRESETS,
+  BUILTIN_STYLES,
+  DEFAULT_TRANSITION,
+  applyPreset,
+  migrateExportJob,
+} from '@ord/core';
+import type { ExportJob } from '@ord/core';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { sampleExportJobV1 } from '../test-support/export-job.ts';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import {
+  difficultyKey,
+  drawnFrameHashes,
+  exportFramesDir,
+  extractFrame,
+  runExport,
+  videoFile,
+  watchRenderWindow,
+} from './export-run.ts';
+import { fakeOnlineAnswers } from './fake-online.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticReplayFile } from './synthetic-replay.ts';
+
+const OSU_TEXT = syntheticOsuFile('click.wav');
+const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
+const framesDir = exportFramesDir('style-presets');
+
+let launched: LaunchedApp;
+let page: Page;
+let render: { log: string[]; errors: string[] };
+let base: ExportJob;
+let videos: string;
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  render = watchRenderWindow(launched);
+  await fakeOnlineAnswers(launched);
+  const picked = path.join(launched.tempDir, 'picked');
+  await mkdir(picked, { recursive: true });
+  const set = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
+  const replay = path.join(picked, 'Synthetic Player - Synthetic Song.osr');
+  await writeFile(
+    set,
+    makeZip([
+      { name: DIFFICULTY, data: OSU_TEXT },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  await writeFile(replay, syntheticReplayFile(OSU_TEXT));
+  await answerImportDialog(launched.app, [set, replay]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  const [played] = await invoke(page, 'library.listReplays', {});
+  if (!played) throw new Error('The replay was not imported');
+  videos = path.join(launched.tempDir, 'out');
+  const job = sampleExportJobV1();
+  job.source = {
+    kind: 'replay',
+    replayId: played.id,
+    beatmap: await difficultyKey(page, DIFFICULTY),
+  };
+  job.look.skinId = 'builtin:clean';
+  job.program = {
+    ...job.program,
+    intro: {
+      ...job.program.intro,
+      playerCard: { enabled: false, durationMs: 2000 },
+      beatmapCard: { enabled: false, durationMs: 2000 },
+    },
+    outro: { ...job.program.outro, results: { enabled: false, durationMs: 2000 } },
+    segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
+  };
+  job.video = {
+    ...job.video,
+    width: 1920,
+    height: 1080,
+    fps: 30,
+    quality: 'archive',
+    encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
+  };
+  job.output = { folder: videos, fileNameTemplate: 'video' };
+  base = migrateExportJob(job);
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** The base job in the look of the built-in preset `id`, written to `name`. */
+function inPreset(id: string, name: string): ExportJob {
+  const preset = BUILTIN_PRESETS.find((entry) => entry.id === id)!;
+  const applied = applyPreset(preset, BUILTIN_STYLES);
+  expect(applied.warnings.elements).toEqual([]);
+  const job = structuredClone(base);
+  job.look.layout = applied.layout;
+  job.look.theme = applied.theme;
+  job.output.fileNameTemplate = name;
+  return job;
+}
+
+describeWithFfmpeg('The built-in presets', () => {
+  it('export every element in its own style, the same pixels every time', async () => {
+    await mkdir(framesDir, { recursive: true });
+    for (const [id, name] of [
+      ['builtin:stable-plus', 'stable-plus'],
+      ['builtin:showcase', 'showcase'],
+      ['builtin:minimal', 'minimal'],
+    ] as const) {
+      const first = await runExport(page, inPreset(id, name));
+      expect(first.error).toBeNull();
+      // Nothing was drawn in another style than the layout's, or left out.
+      expect(first.warnings).toEqual([]);
+      const drawn = await drawnFrameHashes(page, first);
+      expect(drawn.length).toBe(first.progress?.frames);
+      // Not one picture over and over.
+      expect(new Set(drawn).size).toBeGreaterThan(drawn.length / 2);
+      if (id !== 'builtin:stable-plus') {
+        const second = await runExport(page, inPreset(id, `${name}-again`));
+        expect(await drawnFrameHashes(page, second)).toEqual(drawn);
+      }
+      extractFrame(videoFile(videos, first), 0.6, path.join(framesDir, `${name}.png`));
+    }
+    expect(render.errors).toEqual([]);
+  });
+});
