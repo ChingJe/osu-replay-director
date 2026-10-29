@@ -9,6 +9,7 @@ import type { ExportJob, ProgramTimeline, SceneData, VideoLayout, WidgetSources 
 import { call } from '../ipc.ts';
 import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
+import { loadSceneOnline } from '../scenes/scene-sources.ts';
 import { loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
 import { playSceneInput } from './scene-play.ts';
@@ -53,19 +54,6 @@ function needsScenes(timeline: ProgramTimeline): boolean {
   return timeline.clips.some((clip) => clip.kind === 'scene' || clip.kind === 'failEffect');
 }
 
-/** The player's avatar as a blob URL, when the API is connected and knows the player. */
-async function loadAvatar(widgets: WidgetSources): Promise<string | null> {
-  const user = widgets.player;
-  if (!user?.hasAvatar) return null;
-  try {
-    const image = await call('osuApi.avatar', { userId: user.userId });
-    if (image === null) return null;
-    return URL.createObjectURL(new Blob([image.data], { type: image.mime }));
-  } catch {
-    return null;
-  }
-}
-
 /** Loads the job's replay or Auto, beatmap, skin, pp and scene data, and builds its time line. */
 export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   const play = await loadExportPlay(job);
@@ -94,17 +82,12 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   let scenes: SceneData | null = null;
   let avatarUrl: string | null = null;
   if (needsScenes(timeline)) {
-    const userId = widgets.player?.userId;
-    const [onlineBeatmap, topPlays, avatar] = await Promise.all([
-      online
-        ? call('osuApi.beatmap', { md5: job.source.beatmap.md5 }).catch(() => null)
-        : Promise.resolve(null),
-      online && userId !== undefined
-        ? call('osuApi.userBest', { userId, limit: 100 }).catch(() => null)
-        : Promise.resolve(null),
-      loadAvatar(widgets),
-    ]);
-    avatarUrl = avatar;
+    const { onlineBeatmap, topPlays, ...rest } = await loadSceneOnline(
+      widgets,
+      job.source.beatmap.md5,
+      online,
+    );
+    avatarUrl = rest.avatarUrl;
     try {
       scenes = await buildSceneData({ widgets, ...playSceneInput(play), onlineBeatmap, topPlays });
     } catch (error) {
