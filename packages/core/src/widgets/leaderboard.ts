@@ -4,7 +4,7 @@
  */
 
 import type { OsuScore } from '../api-osu.ts';
-import { rankOfGrade } from '../grades.ts';
+import type { ReplayRank } from '../api-library.ts';
 import type {
   LeaderboardRow,
   LeaderboardSource,
@@ -89,14 +89,16 @@ function placeOf(rows: readonly LeaderboardRow[], value: number): number {
  * The rows of the leaderboard with the live row placed: the website's scores in the order's
  * value (best first; equal values keep the website's order), the live row above every score
  * lower than its own and below those equal or higher (a tie does not overtake). Ranks are
- * 1-based over all rows. The live row's misses are not known here and read 0. Every row
- * returned is new; the website rows' `mods` arrays are shared between frames.
+ * 1-based over all rows. The live row has `grade` (the play's, as the widget frame has it); its
+ * misses are not known here and read 0. Every row returned is new; the website rows' `mods`
+ * arrays are shared between frames.
  */
 export function liveLeaderboard(
   source: LeaderboardSource,
   sources: WidgetSources,
   live: LiveValues,
   pp: number | null,
+  grade: ReplayRank,
 ): { rows: LeaderboardRow[]; liveRank: number } {
   const website = sortedWebsiteRows(source, sources.client === 'stable');
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
@@ -113,7 +115,7 @@ export function liveLeaderboard(
     maxCombo: live.maxCombo,
     misses: 0,
     mods: sources.mods.map((mod) => mod.acronym),
-    grade: rankOfGrade(live.grade),
+    grade,
     live: true,
   });
   for (let i = index; i < website.length; i++) rows.push({ ...website[i]!, rank: i + 2 });

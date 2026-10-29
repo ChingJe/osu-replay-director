@@ -110,7 +110,7 @@ export interface LeaderboardRow {
   maxCombo: number;
   misses: number;
   mods: string[];
-  /** The website's grade of the score; the live row's grade so far. */
+  /** The website's grade of the score; the live row's grade so far (`F` once it failed). */
   grade: ReplayRank;
   /** The live row of the play being shown. */
   live: boolean;
@@ -169,6 +169,7 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
   const { performance, difficulty } = sources;
   const point = performance === null ? null : lastAtOrBefore(performance.points, judged);
   const currentPp = performance === null ? null : (point?.pp ?? 0);
+  const grade = failed ? 'F' : rankOfGrade(live.grade);
   return {
     time,
     progress: progressAt(sources, time),
@@ -180,12 +181,12 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
       ss: performance?.ssPp ?? difficulty?.ssPp ?? null,
     },
     health: live.health,
-    grade: failed ? 'F' : rankOfGrade(live.grade),
+    grade,
     strainPosition: difficulty === null ? null : strainPositionAt(difficulty, time),
     leaderboard:
       sources.leaderboard === null
         ? null
-        : liveLeaderboard(sources.leaderboard, sources, live, currentPp),
+        : liveLeaderboard(sources.leaderboard, sources, live, currentPp, grade),
     failed,
   };
 }

@@ -157,6 +157,13 @@ describe('widgetFrameAt: pp and stars', () => {
     const after = widgetFrameAt(failed, LIVE, 2900);
     expect(after.failed).toBe(true);
     expect(after.grade).toBe('F');
+    // The live leaderboard row says the same.
+    const board = widgetFrameAt(
+      sources({ failTime: 2500, leaderboard: { scores: SCORES, order: 'pp' } }),
+      LIVE,
+      2900,
+    ).leaderboard!;
+    expect(board.rows.find((row) => row.live)!.grade).toBe('F');
     // The difficulty would say 3.4 → 5.5 at 3000; the stars stay at what was played.
     expect(widgetFrameAt(failed, LIVE, 3500).stars).toBe(3.4);
     expect(after.progress.fraction).toBe(0.95);
