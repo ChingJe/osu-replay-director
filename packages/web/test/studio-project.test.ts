@@ -175,6 +175,30 @@ describe('presets and scenes', () => {
     expect(look.layout).toEqual(defaultLayout());
   });
 
+  it('keep the presets saved before presets had scenes when another is saved', () => {
+    const store = memory();
+    store.setItem(
+      'ord.presets',
+      JSON.stringify([{ id: 'user:1', name: 'Old', layout: defaultLayout(), theme: null }]),
+    );
+    saveUserPreset('New', { layout: defaultLayout(), theme: null, scenes: CENTRED }, store);
+    saveUserPreset('Newer', { layout: defaultLayout(), theme: null, scenes: CENTRED }, store);
+    const presets = loadUserPresets(store);
+    expect(presets.map((preset) => preset.name)).toEqual(['Old', 'New', 'Newer']);
+    expect(presets[0]!.scenes).toBeNull();
+    expect(presets[1]!.scenes).toEqual(CENTRED);
+    // Kept without the key, as it was saved.
+    expect(JSON.parse(store.getItem('ord.presets')!)[0]).not.toHaveProperty('scenes');
+    // One stored with null scenes (as this version once wrote them) is read too.
+    store.setItem(
+      'ord.presets',
+      JSON.stringify([
+        { id: 'user:1', name: 'Old', layout: defaultLayout(), theme: null, scenes: null },
+      ]),
+    );
+    expect(loadUserPresets(store).map((preset) => preset.name)).toEqual(['Old']);
+  });
+
   it('mark the look edited when a scene changes, and keep no step for a drag that changed nothing', () => {
     const base = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory());
     const state = new StudioState({ ...base, presetId: 'builtin:stable-plus' });

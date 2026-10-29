@@ -147,8 +147,9 @@ function readLook(value: unknown): StoredLook | null {
     stored?.startsWith('builtin:') === true &&
     !BUILTIN_PRESETS.some((preset) => preset.id === stored);
   const presetId = gone ? null : stored;
-  const scenes = Object.hasOwn(source, 'scenes') ? readScenes(source.scenes) : null;
-  if (scenes === null && Object.hasOwn(source, 'scenes')) return null;
+  // Scenes stored as null (a user preset saved before presets kept them) are none.
+  const scenes = source.scenes == null ? null : readScenes(source.scenes);
+  if (scenes === null && source.scenes != null) return null;
   return { layout, theme, scenes, presetId, edited: gone || source.edited === true };
 }
 
@@ -365,8 +366,10 @@ export function saveUserPreset(
     existing === undefined
       ? [...presets, preset]
       : presets.map((entry) => (entry.id === id ? preset : entry));
+  // A preset without scenes is kept without the key, as it was first saved.
+  const stored = next.map(({ scenes, ...rest }) => (scenes === null ? rest : { ...rest, scenes }));
   try {
-    store?.setItem(PRESETS_KEY, JSON.stringify(next));
+    store?.setItem(PRESETS_KEY, JSON.stringify(stored));
   } catch {
     return null;
   }
