@@ -162,9 +162,9 @@ async function existingFile(file: string): Promise<void> {
   try {
     isFile = (await stat(file)).isFile();
   } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That style profile file is not there.', error);
+    throw new OrdError('NOT_FOUND', 'That style profile file was not found.', error);
   }
-  if (!isFile) throw new OrdError('NOT_FOUND', 'That style profile file is not there.');
+  if (!isFile) throw new OrdError('NOT_FOUND', 'That style profile file was not found.');
 }
 
 /**

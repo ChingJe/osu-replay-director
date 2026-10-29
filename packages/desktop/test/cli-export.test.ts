@@ -53,6 +53,9 @@ let render: 'finish' | 'fail' | 'hang';
 let onDescribe: (() => void) | null;
 /** The style profiles `--profile` finds, by name. */
 let profiles: Record<string, Profile>;
+/** The profiles looked up, and those accepted (whose files a profile file would add). */
+let lookedUp: string[];
+let added: string[];
 
 interface Harness {
   run: CliExport;
@@ -144,9 +147,13 @@ async function harness(
         ],
       },
       profiles: {
-        forCommandLine: async (wanted) => {
+        forCommandLine: async (wanted, accept) => {
+          lookedUp.push(wanted);
           const found = profiles[wanted];
           if (found === undefined) throw new OrdError('NOT_FOUND', `No profile "${wanted}".`);
+          await accept?.(found);
+          // As the service does: a profile file's files are added once it was accepted.
+          added.push(wanted);
           return found;
         },
       },
@@ -195,6 +202,8 @@ beforeEach(async () => {
   render = 'finish';
   onDescribe = null;
   profiles = {};
+  lookedUp = [];
+  added = [];
 });
 
 afterEach(async () => {
@@ -381,6 +390,19 @@ describe('--profile', () => {
       expect(err.join('\n')).toContain(`--profile ${wanted}: ${message}`);
       expect(queue.state().items).toEqual([]);
     }
+    // The skin is checked before anything of the profile is added.
+    expect(added).toEqual([]);
+  });
+
+  it('is ignored, with a warning, when every input is a job file', async () => {
+    files['job.json'] = jobFile();
+    const { run, queue } = await harness([path.join(root, 'job.json')], { profile: 'Nothing' });
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(lookedUp).toEqual([]);
+    expect(err.join('\n')).toContain(
+      '--profile Nothing is ignored: job files keep their own look.',
+    );
+    expect(queue.state().items[0]!.job.look).toEqual(sampleExportJob().look);
   });
 });
 

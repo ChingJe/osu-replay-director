@@ -142,6 +142,11 @@ function queueFailureCode(error: unknown): number {
   return CLI_EXIT_CODES.failed;
 }
 
+/** Whether the input `input` is a job file (by its extension), rather than a replay. */
+function isJobFile(input: string): boolean {
+  return input.toLowerCase().endsWith('.json');
+}
+
 function isFinished(item: ExportQueueItem): boolean {
   return item.state === 'done' || item.state === 'failed' || item.state === 'cancelled';
 }
@@ -274,28 +279,39 @@ export class CliExport {
   /**
    * The look of `--profile`: the profile, and the library's skin of the skin it names (the
    * built-in one it has when it names none). Throws a usage error when there is no such profile,
-   * it cannot be read, or the library has no skin of its name.
+   * it cannot be read, or the library has no skin of its name (checked before a profile file's
+   * files are added to the library). Null without `--profile`, and when every input is a job
+   * file (which keeps its own look; a warning says so).
    */
   private async profileLook(): Promise<{ profile: Profile; skinId: string } | null> {
     const wanted = this.overrides.profile;
     if (wanted === undefined) return null;
+    if (this.inputs.every(isJobFile)) {
+      this.context.stderr(`--profile ${wanted} is ignored: job files keep their own look.`);
+      return null;
+    }
+    let skinId = '';
+    const skinOf = async (profile: Profile): Promise<void> => {
+      const name = profile.parts.skin?.name;
+      if (name === undefined) return;
+      const skin = skinByName(await this.context.library.listSkins(), name);
+      if (skin === null) {
+        throw new InputError(
+          CLI_EXIT_CODES.usage,
+          `--profile ${wanted}: its skin "${name}" is not in the library.`,
+        );
+      }
+      skinId = skin.id;
+    };
     let profile: Profile;
     try {
-      profile = await this.context.profiles.forCommandLine(wanted);
+      profile = await this.context.profiles.forCommandLine(wanted, skinOf);
     } catch (error) {
+      if (error instanceof InputError) throw error;
       const message = error instanceof OrdError ? error.message : 'it could not be read.';
       throw new InputError(CLI_EXIT_CODES.usage, `--profile ${wanted}: ${message}`);
     }
-    const name = profile.parts.skin?.name;
-    if (name === undefined) return { profile, skinId: '' };
-    const skin = skinByName(await this.context.library.listSkins(), name);
-    if (skin === null) {
-      throw new InputError(
-        CLI_EXIT_CODES.usage,
-        `--profile ${wanted}: its skin "${name}" is not in the library.`,
-      );
-    }
-    return { profile, skinId: skin.id };
+    return { profile, skinId };
   }
 
   private async readInputs(): Promise<ExportJob[]> {
@@ -307,7 +323,7 @@ export class CliExport {
         const job = await this.replayJob(input);
         return look === null ? job : applyProfileToJob(job, look.profile, look.skinId);
       };
-      const job = input.toLowerCase().endsWith('.json')
+      const job = isJobFile(input)
         ? applyOverrides(await this.readJobFile(input), this.overrides, true)
         : applyOverrides(await replayJob(), this.overrides, false);
       const problem = checkExportJob(job);

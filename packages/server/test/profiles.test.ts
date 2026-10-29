@@ -610,4 +610,25 @@ describe('the command line', () => {
     expect(await profiles.forCommandLine(file)).toEqual(profile);
     expect(await libraryFiles()).toContain(path.join('assets', `${profile.assets[0]!.sha256}.png`));
   });
+
+  it('let the caller refuse a profile before any of its files is added', async () => {
+    const profiles = service();
+    const profile = profileWithAsset();
+    const file = await writeArchive(
+      'logo.ordprofile',
+      profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
+    );
+    const seen: Profile[] = [];
+    await expect(
+      profiles.forCommandLine(file, (read) => {
+        seen.push(read);
+        throw new Error('no such skin');
+      }),
+    ).rejects.toThrow('no such skin');
+    expect(seen).toEqual([profile]);
+    expect(await libraryFiles()).toEqual([]);
+    await expect(
+      profiles.forCommandLine(path.join(root, 'missing.ordprofile')),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: expect.stringMatching(/not found/) });
+  });
 });

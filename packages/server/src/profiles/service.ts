@@ -226,12 +226,20 @@ export class ProfileService {
   /**
    * The profile the command line's `--profile` names: an `.ordprofile` file (whose files are
    * then added to the library, for the export to draw), or else the name of one of the
-   * library's (the same name in another case when no name matches exactly). BAD_REQUEST when
-   * there is none of that name, or several.
+   * library's (the same name in another case when no name matches exactly). NOT_FOUND when
+   * there is no such file or no profile of that name, BAD_REQUEST when there are several.
+   * `accept` sees the profile first and may throw to refuse it: then nothing is written.
    */
-  async forCommandLine(nameOrFile: string): Promise<Profile> {
+  async forCommandLine(
+    nameOrFile: string,
+    accept: (profile: Profile) => Promise<void> | void = () => {},
+  ): Promise<Profile> {
     if (nameOrFile.toLowerCase().endsWith(PROFILE_FILE_EXTENSION)) {
-      return (await this.#readAdding(nameOrFile, () => true)).profile;
+      // Read once to see the profile, then again to add its files (if it is still that file).
+      const { profile } = await readProfileArchive(nameOrFile);
+      const sha256 = await fileSha256(nameOrFile);
+      await accept(profile);
+      return (await this.#readAdding(nameOrFile, () => true, sha256)).profile;
     }
     const profiles = await this.#store.list();
     const exact = profiles.filter((entry) => entry.profile.manifest.name === nameOrFile);
@@ -249,6 +257,7 @@ export class ProfileService {
         `Several style profiles are called "${nameOrFile}"; rename one, or give its .ordprofile file.`,
       );
     }
+    await accept(matches[0]!.profile);
     return matches[0]!.profile;
   }
 }
