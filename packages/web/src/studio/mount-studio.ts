@@ -81,13 +81,15 @@ export function mountStudio(host: StudioHost): Studio {
     clockRate(rules.mods),
   );
   const scenes = new SceneMonitor({
-    load: () =>
+    load: (signal) =>
       loadPlayScenes({
         setup,
         target: host.target,
         extent,
+        signal,
         session: () => controller.current?.session ?? null,
       }),
+    source: () => controller.current?.session ?? null,
     renderer: () => controller.current?.renderer ?? null,
     redraw: () => controller.wake(),
   });

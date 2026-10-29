@@ -6,7 +6,8 @@
  * The play's scene data is made once, when a scene is first shown: from the playback's run of the
  * whole play, the widgets' sources (the pp, the player's profile) and, with the osu! API, the
  * website's beatmap, the player's best scores and avatar, as an export of the play gets them.
- * Views are made once per look and kept until the look changes.
+ * Data that could not be made is not tried again until the playback session changes. Views are
+ * made once per look and kept until the look changes.
  */
 
 import type { ComponentTheme, PlayExtent, SceneData, SceneKind, SceneLook } from '@ord/core';
@@ -34,18 +35,21 @@ const SOURCES_POLL_MS = 100;
 
 /**
  * Makes the scene data of the play `setup` plays (`session` is the current one: Auto's is made
- * again when Auto is), as an export of it would: null when it cannot be made.
+ * again when Auto is), as an export of it would: null when it cannot be made, or when `signal`
+ * aborts first.
  */
 export async function loadPlayScenes(parts: {
   readonly setup: Pick<PlaybackSetup, 'data' | 'rules' | 'replay'>;
   readonly target: PlayTarget;
   readonly extent: PlayExtent;
+  readonly signal: AbortSignal;
   session(): PlaybackSession | null;
 }): Promise<PlayScenes | null> {
+  const { signal } = parts;
   const started = performance.now();
   let session = parts.session();
   while (session?.widgetSources == null) {
-    if (performance.now() - started > SOURCES_WAIT_MS) return null;
+    if (signal.aborted || performance.now() - started > SOURCES_WAIT_MS) return null;
     await new Promise((resolve) => setTimeout(resolve, SOURCES_POLL_MS));
     session = parts.session();
   }
@@ -63,6 +67,10 @@ export async function loadPlayScenes(parts: {
     md5 ?? '',
     online && md5 !== null,
   );
+  if (signal.aborted) {
+    if (avatarUrl !== null) URL.revokeObjectURL(avatarUrl);
+    return null;
+  }
   const sceneData = await buildSceneData({
     widgets,
     ...playSceneInput({
@@ -73,12 +81,21 @@ export async function loadPlayScenes(parts: {
     onlineBeatmap,
     topPlays,
   });
+  if (signal.aborted) {
+    if (avatarUrl !== null) URL.revokeObjectURL(avatarUrl);
+    return null;
+  }
   return { data: sceneData, avatarUrl };
 }
 
 export interface SceneMonitorConfig {
-  /** Makes the play's scene data (called once, and again only after it failed). */
-  load(): Promise<PlayScenes | null>;
+  /**
+   * Makes the play's scene data (called once, and again only after it failed and `source`
+   * changed); `signal` aborts when the monitor is destroyed.
+   */
+  load(signal: AbortSignal): Promise<PlayScenes | null>;
+  /** What the scene data is made from now (the playback session), compared by identity. */
+  source(): unknown;
   /** The playback's renderer now; null while there is none. */
   renderer(): GameRenderer | null;
   /** Draws the picture again (the playback may be paused). */
@@ -96,6 +113,9 @@ export class SceneMonitor {
   private readonly config: SceneMonitorConfig;
   private scenes: Promise<PlayScenes | null> | null = null;
   private loaded: PlayScenes | null = null;
+  /** The source the scene data last failed to be made from; it is not tried again from it. */
+  private failed: { readonly source: unknown } | null = null;
+  private readonly abort = new AbortController();
   /** The view of each look made, by its key. */
   private readonly views = new Map<string, Promise<SceneView | null>>();
   private readonly ready = new Map<string, SceneView>();
@@ -123,7 +143,8 @@ export class SceneMonitor {
     sceneTime: number,
     duration: number,
   ): boolean {
-    const key = JSON.stringify([kind, look, theme]);
+    // The template follows from the style, so the look is known by its style and options.
+    const key = JSON.stringify([kind, look.styleId, look.options, theme]);
     this.wanted = { kind, key, sceneTime, duration };
     const view = this.ready.get(key);
     if (view !== undefined) {
@@ -134,19 +155,34 @@ export class SceneMonitor {
     // one stays until then).
     if (this.coverKind !== null && this.coverKind !== kind) this.uncover();
     if (!this.views.has(key)) {
-      this.views.set(key, this.make(look, theme));
-      void this.views.get(key)!.then((made) => {
-        if (made === null || this.destroyed) return;
-        this.ready.set(key, made);
-        this.forget(kind, key);
-        const wanted = this.wanted;
-        if (wanted?.key === key) {
-          this.cover(kind, made, wanted.sceneTime, wanted.duration);
-          this.config.redraw();
-        }
-      });
+      const making = this.make(look, theme);
+      this.views.set(key, making);
+      void making.then((made) => this.made(kind, key, making, made));
     }
     return false;
+  }
+
+  /**
+   * Takes the view `making` made for `key`: shown when it is still wanted, else dropped (a look
+   * asked for again is made again). One not made is tried again when it is asked for again.
+   */
+  private made(
+    kind: SceneKind,
+    key: string,
+    making: Promise<SceneView | null>,
+    made: SceneView | null,
+  ): void {
+    const current = this.views.get(key) === making;
+    const wanted = this.wanted;
+    if (made === null || this.destroyed || !current || wanted?.key !== key) {
+      if (current) this.views.delete(key);
+      made?.destroy();
+      return;
+    }
+    this.ready.set(key, made);
+    this.forget(kind, key);
+    this.cover(kind, made, wanted.sceneTime, wanted.duration);
+    this.config.redraw();
   }
 
   /** Shows the gameplay again. */
@@ -166,6 +202,7 @@ export class SceneMonitor {
 
   destroy(): void {
     this.destroyed = true;
+    this.abort.abort();
     this.hide();
     for (const view of this.ready.values()) view.destroy();
     this.ready.clear();
@@ -196,24 +233,37 @@ export class SceneMonitor {
     }
   }
 
-  private async make(look: SceneLook, theme: Readonly<ComponentTheme>): Promise<SceneView | null> {
-    this.scenes ??= this.config.load().then(
+  /** The play's scene data: made once; null when it cannot be (now, or from this source). */
+  private playScenes(): Promise<PlayScenes | null> {
+    if (this.scenes !== null) return this.scenes;
+    const source = this.config.source();
+    if (this.failed !== null && this.failed.source === source) return Promise.resolve(null);
+    const failed = (): null => {
+      this.failed = { source };
+      this.scenes = null;
+      return null;
+    };
+    this.scenes = this.config.load(this.abort.signal).then(
       (scenes) => {
-        if (scenes === null) this.scenes = null;
+        if (this.destroyed) {
+          if (scenes?.avatarUrl) URL.revokeObjectURL(scenes.avatarUrl);
+          return null;
+        }
+        if (scenes === null) return failed();
         this.loaded = scenes;
         return scenes;
       },
       (error: unknown) => {
         console.error('The scenes cannot be shown:', error);
-        this.scenes = null;
-        return null;
+        return failed();
       },
     );
-    const scenes = await this.scenes;
-    if (scenes === null || this.destroyed) {
-      this.views.clear();
-      return null;
-    }
+    return this.scenes;
+  }
+
+  private async make(look: SceneLook, theme: Readonly<ComponentTheme>): Promise<SceneView | null> {
+    const scenes = await this.playScenes();
+    if (scenes === null || this.destroyed) return null;
     try {
       const view = await createSceneView(look, scenes.data, theme, {
         background: scenes.data.beatmap.backgroundUrl,
