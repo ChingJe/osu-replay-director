@@ -24,6 +24,7 @@ import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_PROGRAM_SETTINGS, builtinSceneTemplate } from '@ord/core';
 import type { FailureStyle, SceneData, SceneElement } from '@ord/core';
+import type { StageLook } from '../render/types.ts';
 import { drawStamp } from './scene-elements.ts';
 import { elementShown, fillSceneText } from './scene-rules.ts';
 import { SCENE_COLOURS, labelOptions, placeText, sceneLabel } from './scene-style.ts';
@@ -37,7 +38,7 @@ export interface FailureEffect {
    */
   gameplayTime(at: number, progress: number, effectMs: number, clockRate: number): number;
   /** Applies the effect at `progress` to `gameplay` (the renderer's stage) and draws its overlay. */
-  update(gameplay: Container, progress: number, frame: { width: number; height: number }): void;
+  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void;
   destroy(): void;
 }
 
@@ -113,7 +114,7 @@ interface Saved {
 
 abstract class BaseEffect implements FailureEffect {
   readonly display = new Container();
-  private readonly saved = new Map<Container, Saved>();
+  private readonly saved = new Map<StageLook, Saved>();
   protected effectMs: number = DEFAULT_PROGRAM_SETTINGS.failure.effectMs;
 
   gameplayTime(at: number, progress: number, effectMs: number, clockRate: number): number {
@@ -129,13 +130,13 @@ abstract class BaseEffect implements FailureEffect {
   ): number;
 
   abstract update(
-    gameplay: Container,
+    gameplay: StageLook,
     progress: number,
     frame: { width: number; height: number },
   ): void;
 
   /** How `gameplay` was before the effect first touched it. */
-  protected original(gameplay: Container): Saved {
+  protected original(gameplay: StageLook): Saved {
     let saved = this.saved.get(gameplay);
     if (!saved) {
       const filters = gameplay.filters;
@@ -169,7 +170,7 @@ class ClassicEffect extends BaseEffect {
     return slowedTime(at, progress, effectMs, clockRate);
   }
 
-  update(gameplay: Container, progress: number, frame: { width: number; height: number }): void {
+  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
     const saved = this.original(gameplay);
     const p = clampUnit(progress);
     const sink = p * p;
@@ -233,7 +234,7 @@ class FreezeEffect extends BaseEffect {
     }
   }
 
-  update(gameplay: Container, progress: number, frame: { width: number; height: number }): void {
+  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
     const saved = this.original(gameplay);
     const elapsed = clampUnit(progress) * this.effectMs;
     this.filter ??= new ColorMatrixFilter();

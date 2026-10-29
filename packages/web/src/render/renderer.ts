@@ -46,20 +46,26 @@ import {
 import type { HitObject } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
-import { Cursor, cursorSizeFor } from './cursor.ts';
+import { cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
 import { Hud } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
-import { ShakeTimes } from './shakes.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
 import type { IndexRange, LifetimeWindows } from './lifetime.ts';
 import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-textures.ts';
 import type { SkinTextures } from './skin-textures.ts';
+import { RendererShots } from './shots.ts';
+import type { ShotIndex } from './shots.ts';
 import { SliderBodyFactory } from './slider-body.ts';
-import type { SkinResolver } from '../skin/types.ts';
 import { createObjectPlayState } from './types.ts';
-import type { LookOptions, ObjectPlayState, RenderFrame, RendererConfig } from './types.ts';
+import type {
+  LookOptions,
+  ObjectPlayState,
+  RenderFrame,
+  RendererConfig,
+  StageLook,
+} from './types.ts';
 import { CircleView } from './views/circle-view.ts';
 import { FollowPointsView } from './views/follow-points-view.ts';
 import type { ObjectView } from './views/object-view.ts';
@@ -82,7 +88,6 @@ export class GameRenderer {
   private readonly sliderBodies: SliderBodyFactory;
   private readonly context: RenderContext;
   private readonly objects: readonly HitObject[];
-  private readonly skinIni: SkinResolver['ini'];
 
   private readonly stage = new Container();
   /**
@@ -96,9 +101,8 @@ export class GameRenderer {
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
   private readonly hud: Hud;
-  /** The cursor and its trail; a second one for the other side of an export's crossfade. */
-  private readonly cursors: Cursor[];
-  private readonly cursorLayer = new Container();
+  /** The cursor and the shakes of each shot (see `drawTo`). */
+  private readonly shots: RendererShots;
   private dimAmount: number;
   /** The circle size the play is drawn with, for the automatic cursor size. */
   private readonly circleSize: number;
@@ -121,11 +125,6 @@ export class GameRenderer {
   private readonly followViews: (FollowPointsView | null)[];
   private readonly activeFollows: number[] = [];
   private readonly followPool: FollowPointsView[] = [];
-  /** When each object was last told to shake. */
-  /** When each object was last told to shake, per shot (each side of a crossfade has its own). */
-  private readonly shotShakes: ShakeTimes[];
-  /** The shot drawn now: 0, or 1 for the outgoing side of an export's crossfade. */
-  private shot: 0 | 1 = 0;
   private readonly onContextLost: () => void;
   /**
    * The WebGL context is gone. From then on `render` and `resize` do nothing,
@@ -206,7 +205,6 @@ export class GameRenderer {
     this.textures = textures;
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
-    this.skinIni = skin.ini;
     this.frame = config.frame ?? OUTPUT_FRAME;
     this.fixed = config.fixedSize === true;
     this.layout = computeLayout(this.frame.width, this.frame.height);
@@ -262,9 +260,13 @@ export class GameRenderer {
 
     this.hud = new Hud(textures, skin.ini, config.hitWindows, config.hud);
     this.circleSize = beatmap.difficulty.circleSize;
-    this.cursors = [new Cursor(textures, skin.ini, this.cursorSize(config.options))];
-    this.cursorLayer.addChild(this.cursors[0]!.container);
-    this.stage.addChild(this.flashlight.container, this.hud.container, this.cursorLayer);
+    this.shots = new RendererShots(
+      textures,
+      skin.ini,
+      this.objects.length,
+      this.cursorSize(config.options),
+    );
+    this.stage.addChild(this.flashlight.container, this.hud.container, this.shots.layer);
 
     const difficulty = beatmap.difficulty;
     this.objectWindows = objectLifetimes(this.objects, difficulty.preempt, config.hitWindows.hit50);
@@ -273,7 +275,6 @@ export class GameRenderer {
     this.followViews = new Array<FollowPointsView | null>(this.followWindows.starts.length).fill(
       null,
     );
-    this.shotShakes = [new ShakeTimes(this.objects.length)];
 
     // A lost context takes every GPU resource with it, and not all of them
     // come back when the browser restores it. This renderer therefore stays
@@ -343,11 +344,11 @@ export class GameRenderer {
   drawTo(
     frame: RenderFrame,
     target: RenderTexture | null,
-    options: { hud: 'shown' | 'hidden' | 'apart'; hudOpacity: number; shot: 0 | 1 },
+    options: { hud: 'shown' | 'hidden' | 'apart'; hudOpacity: number; shot: ShotIndex },
   ): void {
     if (this.destroyed || this.lost) return;
     if (!this.fixed) throw new Error('Only a fixed-size renderer draws into textures');
-    this.useShot(options.shot);
+    this.shots.use(options.shot);
     this.prepare(frame, options.hud !== 'hidden');
     const container = this.hud.container;
     const shown = container.visible;
@@ -384,44 +385,27 @@ export class GameRenderer {
   }
 
   /**
-   * The PixiJS renderer and the stage, for the export to draw its own layers (scenes,
-   * transitions, the failure effect, which changes the stage) with the same WebGL context.
+   * The PixiJS renderer, for the export to draw its own layers (scenes, transitions) with the
+   * same WebGL context.
    */
-  get pixi(): { readonly renderer: WebGLRenderer; readonly stage: Container } {
-    return { renderer: this.renderer, stage: this.stage };
+  get pixiRenderer(): WebGLRenderer {
+    return this.renderer;
   }
 
-  /** Draws shot `shot` from now on: its cursor and its shakes, made on first use. */
-  private useShot(shot: 0 | 1): void {
-    if (!this.cursors[shot]) {
-      this.cursors[shot] = new Cursor(this.textures, this.skinIni, this.cursors[0]!.size);
-      this.shotShakes[shot] = new ShakeTimes(this.objects.length);
-    }
-    this.shot = shot;
-    const container = this.cursors[shot]!.container;
-    if (this.cursorLayer.children[0] !== container) {
-      this.cursorLayer.removeChildren();
-      this.cursorLayer.addChild(container);
-    }
-  }
-
-  /** The cursor of the shot drawn now. */
-  private get cursor(): Cursor {
-    return this.cursors[this.shot]!;
-  }
-
-  /** The shakes of the shot drawn now. */
-  private get shakes(): ShakeTimes {
-    return this.shotShakes[this.shot]!;
+  /**
+   * The whole gameplay picture as an effect drawn over a play may change it (the export's
+   * failure effect sinks it, fades it and takes its colour away); nothing else of the scene.
+   */
+  get stageLook(): StageLook {
+    return this.stage;
   }
 
   /**
    * Forgets the cursor trail and the shakes of shot `shot` (an export's shot that moved to
    * another part of the play), leaving the other shot's.
    */
-  resetShot(shot: 0 | 1): void {
-    this.cursors[shot]?.reset();
-    this.shotShakes[shot]?.reset();
+  resetShot(shot: ShotIndex): void {
+    this.shots.reset(shot);
   }
 
   /** Brings every view up to `frame` without drawing. */
@@ -430,14 +414,14 @@ export class GameRenderer {
     // An export passes its video time: the real-time animations are then the same every run.
     const now = frame.wallTime ?? performance.now();
 
-    this.shakes.update(time, frame.notifications);
+    this.shots.shakes.update(time, frame.notifications);
 
     this.syncViews(time);
     this.updateViews(time, frame.objects);
     this.updateFollowPoints(time);
     this.flashlight.update(frame.flashlight ?? null);
     if (hud) this.hud.update(frame.hud, time);
-    this.cursor.update(frame.cursor, this.layout, now);
+    this.shots.cursor.update(frame.cursor, this.layout, now);
   }
 
   /** Gives every object that is on screen at `time` a view, and takes back the others. */
@@ -465,7 +449,7 @@ export class GameRenderer {
     const active = this.activeObjects;
     for (let i = 0; i < active.length; i++) {
       const index = active[i]!;
-      this.views[index]!.update(time, states[index] ?? BLANK_STATE, this.shakes.at(index));
+      this.views[index]!.update(time, states[index] ?? BLANK_STATE, this.shots.shakes.at(index));
     }
   }
 
@@ -535,7 +519,7 @@ export class GameRenderer {
     this.dimAmount = Math.min(1, Math.max(0, look.backgroundDim));
     this.dim.alpha = this.dimAmount;
     this.dim.visible = this.dimAmount > 0;
-    for (const cursor of this.cursors) cursor.setSize(this.cursorSize(look));
+    this.shots.setCursorSize(this.cursorSize(look));
   }
 
   /** The size the cursor is drawn at, relative to the skin's. */
@@ -557,9 +541,8 @@ export class GameRenderer {
    * that nothing of the previous attempt is replayed.
    */
   reset(): void {
-    for (const shakes of this.shotShakes) shakes.reset();
+    this.shots.resetAll();
     this.hud.reset();
-    for (const cursor of this.cursors) cursor.reset();
   }
 
   /**
@@ -592,7 +575,7 @@ export class GameRenderer {
 
     this.flashlight.destroy();
     this.hud.destroy();
-    for (const cursor of this.cursors) cursor.destroy();
+    this.shots.destroy();
     this.root.destroy({ children: true });
     this.sliderBodies.destroy();
     this.textures.destroy();

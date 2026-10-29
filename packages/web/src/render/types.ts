@@ -20,6 +20,7 @@ import type {
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
+import type { Filter } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
 import type { HudOptions } from './hud/hud.ts';
 import type { FrameSize } from './layout.ts';
@@ -289,4 +290,17 @@ export interface RendererConfig {
   options: RendererOptions;
   /** Where the HUD's elements are and which show, and the information widgets' options. */
   hud?: HudOptions;
+}
+
+/**
+ * What an effect over the whole gameplay picture may change of it (`GameRenderer.stageLook`):
+ * its vertical offset, its opacity and its filters. `destroyed` tells an effect that puts them
+ * back that the renderer is already gone.
+ */
+export interface StageLook {
+  y: number;
+  alpha: number;
+  get filters(): readonly Filter[];
+  set filters(value: Filter[] | null);
+  readonly destroyed: boolean;
 }

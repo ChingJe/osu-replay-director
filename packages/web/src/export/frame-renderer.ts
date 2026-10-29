@@ -183,7 +183,7 @@ class ExportFrameRenderer implements FrameRenderer {
     this.loaded = loaded;
     this.host = host;
     this.game = game;
-    this.pixi = game.pixi.renderer;
+    this.pixi = game.pixiRenderer;
     this.canvas = game.canvas;
     const { width, height } = loaded.job.video;
     this.size = { width, height };
@@ -497,7 +497,7 @@ class ExportFrameRenderer implements FrameRenderer {
       this.loaded.timeline.play.clockRate,
     );
     // The effect changes the gameplay's stage (it sinks, fades, loses its colour).
-    effect.update(this.game.pixi.stage, frame.progress, this.size);
+    effect.update(this.game.stageLook, frame.progress, this.size);
     this.drawPlay(time, target, { hud: null, videoMs, slot: 0 });
     this.draw(effect.display, target, false);
   }
