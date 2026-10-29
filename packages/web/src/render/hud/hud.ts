@@ -51,13 +51,14 @@ interface PlacedPart {
   readonly style: HudStyle;
   /** What holds the part's display (and its underlay); the placement is theirs. */
   readonly holders: readonly Container[];
-  /** When it shows by its spans; null: throughout. */
-  readonly spans: SpanShowing | null;
+  /** When it shows by its spans; null: throughout. Replaced by `retarget`. */
+  spans: SpanShowing | null;
 }
 
 /**
- * What decides which parts the HUD makes and how they are stacked: everything of the look but
- * the elements' places, turns and opacity, which `layout` applies to the parts as they are.
+ * What decides which parts the HUD makes, how they look and how they are stacked: everything of
+ * the look but the elements' places, turns and opacity, which `layout` applies to the parts as
+ * they are, and the time line's spans, which `update` reads.
  */
 function structureOf(look: Readonly<VideoLook>): string {
   const elements = look.layout.elements.map((element) => [
@@ -68,7 +69,7 @@ function structureOf(look: Readonly<VideoLook>): string {
     element.visible,
     element.scenes.includes('gameplay'),
   ]);
-  return JSON.stringify([elements, look.spans?.clips ?? null, look.spans?.spans ?? null]);
+  return JSON.stringify([elements, look.theme]);
 }
 
 /** A front waiting for the next skin health bar, and the holder it follows without one. */
@@ -148,14 +149,20 @@ export class Hud {
 
   /**
    * Takes the places, turns and opacity of `look`'s elements when it differs from the HUD's own
-   * look in nothing else (an element moved, resized or turned in the editor), so that the parts
-   * are kept; returns whether it did. `layout` then applies them. The theme is not compared: a
-   * caller changing it makes a new HUD.
+   * look in nothing else (an element moved, resized or turned in the editor, a clip trimmed), so
+   * that the parts are kept; returns whether it did. `layout` then applies the places; the spans
+   * apply from the next `update`.
    */
   retarget(look: Readonly<VideoLook>): boolean {
     if (structureOf(look) !== this.structure) return false;
     const byId = new Map(look.layout.elements.map((element) => [element.id, element]));
-    for (const placed of this.parts) placed.element = byId.get(placed.element.id)!;
+    const spans = look.spans === undefined ? new Map() : gameplaySpans(look.spans);
+    for (const placed of this.parts) {
+      placed.element = byId.get(placed.element.id)!;
+      placed.spans = spans.get(placed.element.id) ?? null;
+      // An element that no longer has spans shows again throughout.
+      if (placed.spans === null) for (const holder of placed.holders) holder.visible = true;
+    }
     return true;
   }
 

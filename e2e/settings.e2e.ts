@@ -509,14 +509,12 @@ describe('the settings screen', () => {
       'player.toggleHud': { code: 'KeyJ', shift: false },
     });
     // Esc cancels; Ctrl is the system's.
-    await page.click('[data-shortcut-key="player.segments"]');
+    await page.click('[data-shortcut-key="player.studio"]');
     await page.keyboard.press('Control+KeyK');
     await page.waitForSelector('.setting-keys__refused');
     await page.keyboard.press('Escape');
-    await page.waitForSelector(
-      '.settings [data-shortcut-key="player.segments"]:not(.is-recording)',
-    );
-    expect(await keyOf('player.segments')).toBe('T');
+    await page.waitForSelector('.settings [data-shortcut-key="player.studio"]:not(.is-recording)');
+    expect(await keyOf('player.studio')).toBe('E');
     // The shortcut list works while typing, so it takes no letter; no row takes Tab.
     await page.click('[data-shortcut-key="common.shortcuts"]');
     await page.keyboard.press('KeyK');
@@ -529,27 +527,27 @@ describe('the settings screen', () => {
   });
 
   it('swaps or keeps a key that clashes, and refuses a key that cannot change', async () => {
-    await rebind('player.segments', 'KeyJ');
-    await page.waitForSelector('[data-conflict="player.segments"]');
-    expect(await page.textContent('[data-conflict="player.segments"]')).toContain(
+    await rebind('player.studio', 'KeyJ');
+    await page.waitForSelector('[data-conflict="player.studio"]');
+    expect(await page.textContent('[data-conflict="player.studio"]')).toContain(
       'J is already used by “Hide or show the HUD”',
     );
     await page.click('[data-action="conflict-swap"]');
     await page.waitForSelector('[data-conflict]', { state: 'detached' });
-    expect([await keyOf('player.segments'), await keyOf('player.toggleHud')]).toEqual(['J', 'T']);
+    expect([await keyOf('player.studio'), await keyOf('player.toggleHud')]).toEqual(['J', 'E']);
 
     await rebind('player.playPause', 'KeyJ');
     await page.click('[data-action="conflict-keep"]');
     await page.waitForSelector('[data-field="shortcut-conflicts"]');
     expect(await page.textContent('[data-field="shortcut-conflicts"]')).toContain(
-      'J is used by “Play / pause” and “Segments mode on / off”',
+      'J is used by “Play / pause” and “Studio on / off (back to the player view)”',
     );
     expect(await page.$$eval('.setting-key.is-conflict', (keys) => keys.length)).toBe(2);
     await shot('settings-shortcuts.png');
 
     // The arrow keys cannot change, so ← is refused for another row.
-    await rebind('player.segments', 'ArrowLeft');
-    expect(await page.textContent('[data-conflict="player.segments"]')).toContain(
+    await rebind('player.studio', 'ArrowLeft');
+    expect(await page.textContent('[data-conflict="player.studio"]')).toContain(
       'which cannot be changed',
     );
     expect(await page.$('[data-action="conflict-swap"]')).toBeNull();

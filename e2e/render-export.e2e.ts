@@ -383,7 +383,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(render.errors).toEqual([]);
   });
 
-  it("exports the player's segments and hidden HUD from the export dialog", async () => {
+  it("exports the studio's gameplay clip and hidden HUD from the export dialog", async () => {
     // Short export defaults: no cards, 720p at 30 fps, into the test's folder.
     await page.evaluate(
       ([video, folder, failure]) => {
@@ -420,16 +420,23 @@ describeWithFfmpeg('Exporting real videos', () => {
     const { range } = await waitForPlayback(page, (state) => state.playing);
     await page.keyboard.press('Space');
     await waitForPlayback(page, (state) => !state.playing);
-    // One segment set with I and O, the HUD across cuts hidden, and the HUD hidden (H).
-    await page.keyboard.press('KeyT');
-    await page.waitForSelector('.playback[data-segments]');
-    await page.click('[data-switch="segment-snap"]');
+    // One gameplay clip trimmed with I and O in the studio, the HUD across cuts hidden, and the
+    // HUD hidden (H). The player's own timeline moves the playhead while the studio is closed.
     await clickTimeline(page, 1500, range);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.click('[data-switch="studio-snap"]');
     await page.keyboard.press('KeyI');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
     await clickTimeline(page, 4500, range);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
     await page.keyboard.press('KeyO');
-    await page.waitForSelector('.seg-box[data-segment="0"]');
-    await page.click('[data-hud="hide"]');
+    await page.click('[data-select="studio-hud"] .select__btn');
+    await page.click('[data-select="studio-hud"] [role="option"][data-value="hide"]');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
     await page.keyboard.press('KeyH');
     await page.keyboard.press('Control+KeyE');
     await page.waitForSelector('dialog[data-dialog="export"][open]');
@@ -442,7 +449,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     const item = await exportEnd(page, queued.id);
     expect(item.error).toBeNull();
 
-    // The queue holds the job the player's settings make: its time line has the segment, and
+    // The queue holds the job the studio's project makes: its time line has the clip, and
     // its layout hides every element.
     const program = programFromTimeline(item.job.timeline);
     const [segment] = program.segments;

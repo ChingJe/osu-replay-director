@@ -211,7 +211,7 @@ export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
     },
     {
       bindings: [bind(key('Escape', null), { type: 'back' })],
-      text: 'Back to the library (in fullscreen: leave fullscreen; not in the segments mode)',
+      text: 'Back to the library (in fullscreen: leave fullscreen; not in the studio)',
     },
   ],
 };
@@ -366,48 +366,81 @@ export function rowLabels(row: ShortcutRow<unknown>): string[] {
 }
 
 /**
- * What a key does in the player's segments mode (`play/segment-keys.ts` reads the keys). T works
- * in the player at any time; the others while the mode is on.
+ * What a key does in the studio (`studioKey` in `studio/studio.ts` reads the keys). E works in the player at
+ * any time; the others while the studio is open.
  */
-export type SegmentAction =
-  'toggle' | 'in' | 'out' | 'split' | 'delete' | 'preview' | 'undo' | 'redo';
+export type StudioAction =
+  | { readonly type: 'toggle' }
+  | { readonly type: 'nudge'; readonly dx: number; readonly dy: number }
+  | { readonly type: 'in' | 'out' | 'split' | 'delete' | 'preview' }
+  | { readonly type: 'undo' | 'redo' };
+
+/** How far the arrow keys move the selected element, reference pixels (Shift: 10 times). */
+export const NUDGE_PX = 1;
+
+const nudge = (dx: number, dy: number): StudioAction => ({ type: 'nudge', dx, dy });
 
 /**
- * The segments mode's keys. Undo and redo use Ctrl (or ⌘), which the tables leave out:
- * `segmentKey` matches them on its own.
+ * The studio's keys. The arrows move the selected element (the player's jumps without one);
+ * undo and redo use Ctrl (or ⌘), which the tables leave out: `studioKey` matches them on its own.
+ * The rows keep the ids the segments mode's keys had, so that keys the user rebound for them
+ * still apply.
  */
-export const SEGMENT_SHORTCUTS: ShortcutTable<SegmentAction> = {
+export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
   screen: 'player',
-  title: 'Segments',
+  title: 'Studio',
   rows: [
     {
-      id: 'player.segments',
-      bindings: [bind(key('KeyT'), 'toggle')],
-      text: 'Segments mode on / off',
+      id: 'player.studio',
+      bindings: [bind(key('KeyE'), { type: 'toggle' })],
+      text: 'Studio on / off (back to the player view)',
     },
     {
-      id: 'player.segmentIn',
-      bindings: [bind(key('KeyI'), 'in')],
-      text: 'In point at the playhead',
+      bindings: [
+        bind(key('ArrowLeft'), nudge(-NUDGE_PX, 0)),
+        bind(key('ArrowRight'), nudge(NUDGE_PX, 0)),
+        bind(key('ArrowUp'), nudge(0, -NUDGE_PX)),
+        bind(key('ArrowDown'), nudge(0, NUDGE_PX)),
+      ],
+      text: 'Move the selected element by 1 px',
+      label: '← ↑ → ↓',
     },
     {
-      id: 'player.segmentOut',
-      bindings: [bind(key('KeyO'), 'out')],
-      text: 'Out point at the playhead',
+      bindings: [
+        bind(key('ArrowLeft', true), nudge(-10 * NUDGE_PX, 0)),
+        bind(key('ArrowRight', true), nudge(10 * NUDGE_PX, 0)),
+        bind(key('ArrowUp', true), nudge(0, -10 * NUDGE_PX)),
+        bind(key('ArrowDown', true), nudge(0, 10 * NUDGE_PX)),
+      ],
+      text: 'Move the selected element by 10 px',
+      label: 'Shift+arrows',
     },
     {
       id: 'player.segmentSplit',
-      bindings: [bind(key('KeyS'), 'split')],
-      text: 'Split the segment at the playhead',
+      bindings: [bind(key('KeyS'), { type: 'split' })],
+      text: 'Split the gameplay clip at the playhead',
     },
     {
-      bindings: [bind(key('Delete'), 'delete'), bind(key('Backspace'), 'delete')],
-      text: 'Delete the selected segment',
+      id: 'player.segmentIn',
+      bindings: [bind(key('KeyI'), { type: 'in' })],
+      text: 'Trim the gameplay clip at the playhead: start there',
+    },
+    {
+      id: 'player.segmentOut',
+      bindings: [bind(key('KeyO'), { type: 'out' })],
+      text: 'Trim the gameplay clip at the playhead: end there',
+    },
+    {
+      bindings: [
+        bind(key('Delete'), { type: 'delete' }),
+        bind(key('Backspace'), { type: 'delete' }),
+      ],
+      text: 'Delete the selected gameplay clip, or hide the selected element',
       label: 'Del',
     },
     {
       id: 'player.segmentPreview',
-      bindings: [bind(key('KeyP'), 'preview')],
+      bindings: [bind(key('KeyP'), { type: 'preview' })],
       text: 'Preview the whole video',
     },
   ],
@@ -416,7 +449,7 @@ export const SEGMENT_SHORTCUTS: ShortcutTable<SegmentAction> = {
 /** Every screen's table, in the order of the full list. */
 const ALL_TABLES: readonly ShortcutTable<unknown>[] = [
   PLAYER_SHORTCUTS,
-  SEGMENT_SHORTCUTS,
+  STUDIO_SHORTCUTS,
   LIBRARY_SHORTCUTS,
   COMMON_SHORTCUTS,
 ];

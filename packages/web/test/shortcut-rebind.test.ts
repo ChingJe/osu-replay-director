@@ -45,13 +45,18 @@ describe('clashes', () => {
   it('are found on the same screen and with the common rows, not on other screens', () => {
     const texts = (id: string, key: KeyChord) =>
       chordConflicts(id, key, {}).map((entry) => entry.id ?? entry.text);
-    // The segments' T is on the player too.
-    expect(texts('player.toggleHud', chord('KeyT'))).toEqual(['player.segments']);
-    // A key the player cannot change.
-    expect(texts('player.toggleHud', chord('ArrowLeft'))).toEqual(['1 s back / on']);
-    // The library's / is not on the player's screen, the segments' Del is.
+    // The studio's E is on the player too.
+    expect(texts('player.toggleHud', chord('KeyE'))).toEqual(['player.studio']);
+    // Keys the player cannot change (the arrows jump, or move the studio's selection).
+    expect(texts('player.toggleHud', chord('ArrowLeft'))).toEqual([
+      '1 s back / on',
+      'Move the selected element by 1 px',
+    ]);
+    // The library's / is not on the player's screen, the studio's Del is.
     expect(texts('player.toggleHud', chord('Slash'))).toEqual([]);
-    expect(texts('player.toggleHud', chord('Delete'))).toEqual(['Delete the selected segment']);
+    expect(texts('player.toggleHud', chord('Delete'))).toEqual([
+      'Delete the selected gameplay clip, or hide the selected element',
+    ]);
     // F1 works everywhere.
     expect(texts('library.search', chord('F1'))).toEqual(['common.shortcuts']);
     expect(texts('common.shortcuts', chord('KeyH'))).toEqual(['player.toggleHud']);

@@ -1,6 +1,6 @@
 /**
- * The preview of a program in the player: the whole video ("Preview whole video", at 1, 4 or
- * 8×) or one transition with a little of the segments around it. It reads the time line frame
+ * The preview of a program in the studio: the whole video (P), or a part of it (one transition
+ * with a little of the clips around it). It reads the time line frame
  * by frame (`programFrameAt`, as the export does) and drives the player's own session to the
  * beatmap time each frame shows, running it while the picture moves and holding it where it
  * stands still, with what the renderer cannot draw on its own laid over the picture: the black
@@ -13,8 +13,8 @@
 import { clipIndexAt, programFrameAt } from '@ord/core';
 import type { ProgramClip, ProgramFrame, ProgramTimeline } from '@ord/core';
 import { el } from '../dom.ts';
-import type { ControlledSession } from './playback-controller.ts';
-import { formatLength, formatSeconds, formatTenths } from './segment-edit.ts';
+import type { ControlledSession } from '../play/playback-controller.ts';
+import { formatLength, formatSeconds, formatTenths } from './clip-names.ts';
 
 /** What the preview needs of the picture and the audio. */
 export interface PreviewHost {

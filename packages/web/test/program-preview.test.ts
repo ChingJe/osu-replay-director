@@ -6,14 +6,9 @@ import {
   programFrameAt,
 } from '@ord/core';
 import type { ProgramSettings, Segment, Transition } from '@ord/core';
-import { previewShot } from '../src/play/program-preview.ts';
-import { segmentKey } from '../src/play/segment-keys.ts';
-import {
-  canFastForward,
-  chipLabel,
-  played,
-  transitionLabel,
-} from '../src/play/transition-labels.ts';
+import { previewShot } from '../src/studio/program-preview.ts';
+import { studioKey } from '../src/studio/studio.ts';
+import { chipLabel, played, transitionLabel } from '../src/studio/transition-labels.ts';
 
 function seg(start: number, end: number, changes: Partial<Transition> = {}): Segment {
   return { start, end, transition: { ...DEFAULT_TRANSITION, ...changes } };
@@ -87,9 +82,6 @@ describe('the preview of a program', () => {
 describe('the transition labels', () => {
   it('names a transition as it plays', () => {
     const before = seg(0, 10_000, { kind: 'fastForward', speed: 32 });
-    expect(canFastForward(before, seg(10_999, 20_000), 1)).toBe(false);
-    expect(canFastForward(before, seg(11_000, 20_000), 1)).toBe(true);
-    expect(canFastForward(before, seg(11_000, 20_000), 1.5)).toBe(false);
     const cut = played(before, seg(10_500, 20_000), 1);
     expect(cut).toEqual({ kind: 'cut', duration: 0 });
     const fastForward = played(before, seg(30_000, 40_000), 1);
@@ -120,15 +112,16 @@ describe('the transition labels', () => {
   });
 });
 
-describe('the keys of the segments mode', () => {
+describe('the keys of the studio', () => {
   const press = (
     code: string,
     mods: Partial<Record<'shiftKey' | 'ctrlKey' | 'altKey' | 'metaKey', boolean>> = {},
   ) =>
-    segmentKey({ code, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...mods });
+    studioKey({ code, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...mods })
+      ?.type ?? null;
 
-  it('maps the letters, Del and the undo keys', () => {
-    expect(press('KeyT')).toBe('toggle');
+  it('maps the letters, Del, the arrows and the undo keys', () => {
+    expect(press('KeyE')).toBe('toggle');
     expect(press('KeyI')).toBe('in');
     expect(press('KeyO')).toBe('out');
     expect(press('KeyS')).toBe('split');
@@ -139,10 +132,23 @@ describe('the keys of the segments mode', () => {
     expect(press('KeyZ', { metaKey: true })).toBe('undo');
     expect(press('KeyZ', { ctrlKey: true, shiftKey: true })).toBe('redo');
     expect(press('KeyY', { ctrlKey: true })).toBe('redo');
+    expect(
+      studioKey({ code: 'ArrowUp', shiftKey: true, ctrlKey: false, altKey: false, metaKey: false }),
+    ).toEqual({ type: 'nudge', dx: 0, dy: -10 });
+    expect(
+      studioKey({
+        code: 'ArrowLeft',
+        shiftKey: false,
+        ctrlKey: false,
+        altKey: false,
+        metaKey: false,
+      }),
+    ).toEqual({ type: 'nudge', dx: -1, dy: 0 });
   });
 
   it('leaves other keys and combinations alone', () => {
-    expect(press('KeyT', { shiftKey: true })).toBeNull();
+    expect(press('KeyE', { shiftKey: true })).toBeNull();
+    expect(press('KeyT')).toBeNull();
     expect(press('KeyS', { ctrlKey: true })).toBeNull();
     expect(press('KeyZ')).toBeNull();
     expect(press('KeyZ', { ctrlKey: true, altKey: true })).toBeNull();

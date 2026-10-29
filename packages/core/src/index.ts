@@ -118,16 +118,33 @@ export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts
 export { countsAt, keyStateAt, recentHits, unstableRate } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
 export * from './scenes/scene-data.ts';
-export { BUILTIN_ELEMENTS, defaultLayout } from './layout/layout.ts';
+export {
+  BUILTIN_ELEMENTS,
+  MAX_ELEMENT_NAME,
+  defaultLayout,
+  placedBuiltin,
+} from './layout/layout.ts';
 export type { PlacedElement, VideoLayout } from './layout/layout.ts';
-export { referenceScale, toFrameRect } from './layout/resolution.ts';
+export { checkVideoLayout } from './layout/check-layout.ts';
+export { resolveLayout } from './layout/resolve-layout.ts';
+export { checkTimeline } from './export/check-timeline.ts';
+export { ANCHORS, REFERENCE_FRAME, referenceScale, toFrameRect } from './layout/resolution.ts';
 export type { Anchor, LayoutRect } from './layout/resolution.ts';
-export { ELEMENT_TYPE_INFO } from './styles/element-types.ts';
-export { resolveOptions } from './styles/option-schema.ts';
-export type { OptionValues } from './styles/option-schema.ts';
+export { ELEMENT_TYPE_INFO, VIDEO_SCENES } from './styles/element-types.ts';
+export type { ElementType, StyledType, VideoScene } from './styles/element-types.ts';
+export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
+export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
 export { BUILTIN_STYLES } from './styles/builtin-styles.ts';
 export { createStyleRegistry, resolveStyle } from './styles/registry.ts';
-export type { StyleWarning } from './styles/registry.ts';
-export { CLASSIC_THEME, classicThemeWithAccent } from './theme/theme.ts';
+export type { StyleDefinition, StyleWarning } from './styles/registry.ts';
+export {
+  CLASSIC_THEME,
+  FONT_IDS,
+  FONT_ROLES,
+  checkComponentTheme,
+  classicThemeWithAccent,
+} from './theme/theme.ts';
+export { applyPreset } from './profile/presets.ts';
+export { BUILTIN_PRESETS } from './profile/builtin-presets.ts';
 export type { ComponentTheme } from './theme/theme.ts';
 export { builtinSceneLooks } from './scenes/scene-styles.ts';

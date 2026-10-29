@@ -1,0 +1,189 @@
+/* The studio's monitor: its header, the viewfinder corners, the safe areas, the selection with
+   its handles, and the snapping guides over the picture. */
+
+.studio-monhead {
+  background: var(--color-bg);
+  gap: var(--space-4);
+}
+.studio-readout {
+  color: var(--color-text-3);
+  font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono);
+  text-transform: uppercase;
+}
+.studio-readout b {
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+.studio-monhead .btn {
+  margin-left: auto;
+}
+
+.studio-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.playback:not([data-studio]) .studio-overlay {
+  display: none;
+}
+.studio-viewfinder,
+.studio-frame {
+  position: absolute;
+}
+.studio-viewfinder {
+  pointer-events: none;
+}
+.studio-viewfinder i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 0 solid rgba(255, 255, 255, 0.55);
+}
+.studio-viewfinder i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-width: 1.5px 0 0 1.5px;
+}
+.studio-viewfinder i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-width: 1.5px 1.5px 0 0;
+}
+.studio-viewfinder i:nth-child(3) {
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 1.5px 1.5px;
+}
+.studio-viewfinder i:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1.5px 1.5px 0;
+}
+.studio-frame {
+  touch-action: none;
+  pointer-events: auto;
+}
+.studio-safe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.studio-safe[hidden] {
+  display: none;
+}
+.studio-safe__area {
+  position: absolute;
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+}
+.studio-hover,
+.studio-sel {
+  position: absolute;
+  transform-origin: 50% 50%;
+}
+.studio-hover {
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.studio-hover[hidden],
+.studio-sel[hidden] {
+  display: none;
+}
+.studio-sel {
+  box-shadow: 0 0 0 1.5px var(--color-accent-border);
+  cursor: move;
+}
+.studio-sel[data-locked='true'] {
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+.studio-sel[data-locked='true'] .studio-sel__handle,
+.studio-sel[data-locked='true'] .studio-sel__rotate,
+.studio-sel[data-rotate='false'] .studio-sel__rotate {
+  display: none;
+}
+.studio-sel__tag {
+  position: absolute;
+  left: -2px;
+  bottom: calc(100% + 18px);
+  padding: 3px 6px;
+  border-radius: 2px;
+  background: var(--color-accent-fill);
+  color: var(--color-text-on-fill);
+  font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.studio-sel__handle,
+.studio-sel__rotate {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border: 1px solid var(--color-accent-fill);
+  border-radius: 2px;
+  background: #fff;
+}
+.studio-sel__handle--nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.studio-sel__handle--n {
+  left: 50%;
+  top: 0;
+  cursor: ns-resize;
+}
+.studio-sel__handle--ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.studio-sel__handle--e {
+  left: 100%;
+  top: 50%;
+  cursor: ew-resize;
+}
+.studio-sel__handle--se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.studio-sel__handle--s {
+  left: 50%;
+  top: 100%;
+  cursor: ns-resize;
+}
+.studio-sel__handle--sw {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.studio-sel__handle--w {
+  left: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
+.studio-sel__rotate {
+  left: 50%;
+  top: -16px;
+  border-radius: 50%;
+  cursor: grab;
+}
+.studio-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.studio-guide {
+  position: absolute;
+  background: var(--color-guide);
+}
+.studio-guide--x {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.studio-guide--y {
+  left: 0;
+  right: 0;
+  height: 1px;
+}

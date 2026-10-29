@@ -50,20 +50,6 @@ export interface PlayerPanelConfig {
   readonly handlers: PlayerHandlers;
 }
 
-/** The segment editor's parts, which the panel puts in their places (see `attachSegments`). */
-export interface SegmentParts {
-  /** Its tools, at the end of the markers' row. */
-  readonly tools: HTMLElement;
-  /** The transition chips, between the markers and the track. */
-  readonly chipLane: HTMLElement;
-  /** The boxes of the segments, on the track under the playhead. */
-  readonly layer: HTMLElement;
-  /** Below the track. */
-  readonly ruler: HTMLElement;
-  /** The mode's button, in the transport row before "Hide UI". */
-  readonly button: HTMLElement;
-}
-
 export class PlayerPanel {
   readonly element: HTMLElement;
   /** The timeline: the markers above, the track, the tooltip. */
@@ -290,13 +276,9 @@ export class PlayerPanel {
     window.addEventListener('blur', end, { signal: this.lifetime.signal });
   }
 
-  /** Puts the segment editor's parts in place. */
-  attachSegments(parts: SegmentParts): void {
-    this.markers.bar.append(parts.tools);
-    this.track.before(parts.chipLane);
-    this.playhead.before(parts.layer);
-    this.track.after(parts.ruler);
-    this.hideButton.before(parts.button);
+  /** Puts `control` in the transport row, before the "Hide UI" toggle. */
+  insertControl(control: HTMLElement): void {
+    this.hideButton.before(control);
   }
 
   /** Calls `listener` with the time on every update (one listener). */

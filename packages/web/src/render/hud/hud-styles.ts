@@ -19,7 +19,15 @@ import {
   resolveOptions,
   resolveStyle,
 } from '@ord/core';
-import type { HitWindows, LayoutRect, OptionValues, PlacedElement, StyleWarning } from '@ord/core';
+import type {
+  HitWindows,
+  LayoutRect,
+  OptionValues,
+  PlacedElement,
+  StyleDefinition,
+  StyledType,
+  StyleWarning,
+} from '@ord/core';
 import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';
 import { Countdown } from './countdown.ts';
@@ -147,4 +155,14 @@ export function resolveHudStyle(
   if (style === null) return { warning: warning! };
   const options = resolveOptions(style.options, warning === null ? element.options : {}).values;
   return { id: style.id, style: STYLES.get(style.id)!, options, warning };
+}
+
+/** The styles of `type` the renderer draws, in core's order: what the studio offers. */
+export function drawnStylesOf(type: StyledType): StyleDefinition[] {
+  return DRAWN_STYLES.stylesOf(type);
+}
+
+/** How the style `styleId` is placed; null for one the renderer does not draw. */
+export function hudStylePlacement(styleId: string): HudStyle['placement'] | null {
+  return STYLES.get(styleId)?.placement ?? null;
 }

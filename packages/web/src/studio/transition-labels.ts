@@ -1,5 +1,5 @@
 /**
- * How the segment editor names and shows the transitions: each kind's name, mark, colour and
+ * How the studio names and shows the transitions: each kind's name, mark, colour and
  * description, and the labels of a transition as it plays (a fast-forward over a gap too short
  * for it plays as a cut, as the program builds it).
  */
@@ -55,12 +55,6 @@ export type PlayedTransition = ReturnType<typeof playedTransition>;
 /** What the transition after `before` plays, as the program builds it. */
 export function played(before: Segment, after: Segment, clockRate: number): PlayedTransition {
   return playedTransition(before.transition, before, after, clockRate);
-}
-
-/** Whether the gap between `before` and `after` is long enough to fast-forward through. */
-export function canFastForward(before: Segment, after: Segment, clockRate: number): boolean {
-  const fastForward = { ...before.transition, kind: 'fastForward' as const };
-  return playedTransition(fastForward, before, after, clockRate).kind === 'fastForward';
 }
 
 function seconds(ms: number): string {

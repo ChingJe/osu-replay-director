@@ -8,7 +8,7 @@ import {
   COMMON_SHORTCUTS,
   LIBRARY_SHORTCUTS,
   PLAYER_SHORTCUTS,
-  SEGMENT_SHORTCUTS,
+  STUDIO_SHORTCUTS,
   chordLabel,
   matchShortcut,
   rowLabels,
@@ -38,7 +38,7 @@ const TABLES: readonly ShortcutTable<unknown>[] = [
   COMMON_SHORTCUTS,
   LIBRARY_SHORTCUTS,
   PLAYER_SHORTCUTS,
-  SEGMENT_SHORTCUTS,
+  STUDIO_SHORTCUTS,
 ];
 
 describe('matchShortcut', () => {
@@ -98,7 +98,7 @@ describe('the shortcut tables', () => {
     for (const table of [
       LIBRARY_SHORTCUTS,
       PLAYER_SHORTCUTS,
-      SEGMENT_SHORTCUTS,
+      STUDIO_SHORTCUTS,
     ] as ShortcutTable<unknown>[]) {
       for (const shiftKey of [false, true]) {
         expect(matchShortcut(table, press('F1', { shiftKey }))).toBeNull();
@@ -128,7 +128,16 @@ describe('the shortcut tables', () => {
       ['N', 'Shift+N'],
       ['Esc'],
     ]);
-    expect(labels(SEGMENT_SHORTCUTS)).toEqual([['T'], ['I'], ['O'], ['S'], ['Del'], ['P']]);
+    expect(labels(STUDIO_SHORTCUTS)).toEqual([
+      ['E'],
+      ['← ↑ → ↓'],
+      ['Shift+arrows'],
+      ['S'],
+      ['I'],
+      ['O'],
+      ['Del'],
+      ['P'],
+    ]);
     expect(labels(LIBRARY_SHORTCUTS)).toEqual([['/'], ['↑', '↓'], ['←', '→'], ['Enter'], ['Del']]);
     expect(labels(COMMON_SHORTCUTS)).toEqual([['F1'], ['Esc'], ['F11']]);
   });

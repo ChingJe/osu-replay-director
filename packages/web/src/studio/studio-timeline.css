@@ -1,0 +1,251 @@
+/* The studio's timeline: the ruler, the program track's clips and transitions, the markers, the
+   elements' tracks and the playhead. */
+
+.studio-tl__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-left: auto;
+}
+.studio-length {
+  color: var(--color-text-2);
+  font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono);
+  white-space: nowrap;
+}
+.studio-tl__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  padding: 0 var(--space-3) var(--space-2) 0;
+}
+.studio-tl__heads {
+  border-right: 1px solid var(--color-border-subtle);
+}
+.studio-tl__head,
+.studio-tl__lane {
+  height: 22px;
+  margin-bottom: 2px;
+}
+.studio-tl__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0 var(--space-2-5, 10px);
+  border: 0;
+  border-radius: 0 3px 3px 0;
+  background: none;
+  color: var(--color-text-3);
+  font: var(--weight-medium) 10.5px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.studio-tl__head--element {
+  font: var(--weight-regular) var(--text-sm) / 1 var(--font-ui);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-text-2);
+  cursor: pointer;
+}
+.studio-tl__head--element[aria-pressed='true'] {
+  background: var(--color-surface-3);
+  color: var(--color-text);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}
+.studio-tl__head--element[data-hidden='true'] {
+  color: var(--color-text-disabled);
+}
+.studio-tl__head--program,
+.studio-tl__program {
+  height: 38px;
+}
+.studio-tl__area {
+  position: relative;
+  margin-left: var(--space-2-5, 10px);
+}
+.studio-tl__lanes {
+  position: relative;
+  touch-action: none;
+}
+.studio-tl__lane {
+  position: relative;
+  border-radius: 2px;
+  background: var(--color-timeline-track);
+}
+.studio-tl__ruler {
+  background: none;
+  cursor: pointer;
+}
+.studio-tl__tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 6px;
+  background: var(--color-border);
+}
+.studio-tl__tick.is-major {
+  height: 12px;
+  background: var(--color-border-strong);
+}
+.studio-tl__tick span {
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  color: var(--color-text-3);
+  font: 9.5px/1 var(--font-mono);
+}
+.studio-tl__played {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-timeline-played);
+  pointer-events: none;
+}
+.studio-tl__playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-playhead);
+  pointer-events: none;
+}
+.studio-tl__playhead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 10px;
+  height: 8px;
+  background: var(--color-playhead);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.studio-clip {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 4px;
+  padding: 3px 7px;
+  overflow: hidden;
+  border-top: 2px solid var(--clip, var(--color-text-3));
+  border-radius: 2px;
+  background: var(--color-surface-4);
+  color: var(--color-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.studio-clip small {
+  display: block;
+  color: var(--color-text-3);
+  font: 10.5px/13px var(--font-mono);
+}
+.studio-clip__title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.studio-clip--game {
+  --clip: var(--color-group-gameplay);
+  background: #26292b;
+}
+.studio-clip--scene {
+  --clip: var(--color-group-scene);
+  background: #2a2822;
+}
+.studio-clip--scene[data-enabled='false'] {
+  opacity: 0.45;
+}
+.studio-clip--fail {
+  --clip: var(--color-judge-miss);
+  background: #2c2023;
+}
+.studio-clip[aria-selected='true'] {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.studio-clip__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 7px;
+  cursor: ew-resize;
+}
+/* On the program track the transition chips sit at the top of the junction, the edges below. */
+.studio-tl__program .studio-clip__edge {
+  top: 14px;
+}
+.studio-clip__edge--start {
+  left: 0;
+}
+.studio-clip__edge--end {
+  right: 0;
+}
+.studio-clip__edge:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.studio-chip {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 14px;
+  margin: 0 0 0 -9px;
+  padding: 0;
+  border: 1px solid var(--chip);
+  border-radius: 3px;
+  background: var(--color-surface-2);
+  color: var(--chip);
+  font-size: 11px;
+  cursor: pointer;
+}
+.studio-chip[aria-pressed='true'] {
+  background: var(--color-surface-4);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.studio-tl__break {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-left: 1px solid var(--color-timeline-break-edge);
+  border-right: 1px solid var(--color-timeline-break-edge);
+  background: var(--color-timeline-break);
+}
+.studio-tl__miss,
+.studio-tl__fail {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-judge-miss);
+}
+.studio-tl__fail {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--color-error, var(--color-judge-miss));
+}
+.studio-bar {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  min-width: 3px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 2px;
+  background: var(--color-surface-4);
+  cursor: pointer;
+}
+.studio-bar[data-hidden='true'] {
+  opacity: 0.4;
+}
+.studio-tl__element[aria-selected='true'] .studio-bar {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}

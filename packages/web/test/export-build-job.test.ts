@@ -5,10 +5,12 @@ import {
   checkExportJob,
   defaultLayout,
   programFromTimeline,
+  timelineFromProgram,
 } from '@ord/core';
-import type { ExportSource } from '@ord/core';
+import type { ExportSource, Segment, VideoLayout } from '@ord/core';
 import { buildExportJob } from '../src/export/build-job.ts';
-import { playerLayout, playerVideoLook } from '../src/playback/video-look.ts';
+import { projectVideoLook, shownLayout } from '../src/playback/video-look.ts';
+import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
 
@@ -21,21 +23,29 @@ const auto: ExportSource = {
   cursor: DEFAULT_PREFS.auto.cursor,
 };
 
+/** A project with `layout` and the time line of `segments` and the export defaults' program. */
+function project(
+  segments: Segment[] = [],
+  layout: VideoLayout = defaultLayout(),
+  hudContinuity = DEFAULT_PREFS.export.program.hudContinuity,
+): ProjectVideo {
+  return {
+    layout,
+    theme: null,
+    timeline: timelineFromProgram({ ...DEFAULT_PREFS.export.program, hudContinuity, segments }),
+  };
+}
+
 describe('buildExportJob', () => {
   it('makes a valid job of the default settings', () => {
     for (const source of [replay, auto]) {
-      const job = buildExportJob({
-        source,
-        prefs: DEFAULT_PREFS,
-        segments: [],
-        layout: playerLayout(false),
-      });
+      const job = buildExportJob({ source, prefs: DEFAULT_PREFS, project: project() });
       expect(checkExportJob(job)).toBeNull();
       expect(job.source).toEqual(source);
     }
   });
 
-  it('takes the look and volumes from the player and the rest from the export defaults', () => {
+  it('takes the look and volumes from the player, the project, and the rest from the export defaults', () => {
     const prefs: Prefs = {
       ...DEFAULT_PREFS,
       skinId: 'imported:mine',
@@ -70,7 +80,7 @@ describe('buildExportJob', () => {
       width: 3,
       height: 4,
     };
-    const job = buildExportJob({ source: auto, prefs, segments, layout });
+    const job = buildExportJob({ source: auto, prefs, project: project(segments, layout) });
     expect(checkExportJob(job)).toBeNull();
     expect(job.look.skinId).toBe('imported:mine');
     expect(job.look.gameplay).toEqual({
@@ -98,39 +108,57 @@ describe('buildExportJob', () => {
 
   it('shares nothing with its input', () => {
     const segments = [{ start: 0, end: 1000, transition: { ...DEFAULT_TRANSITION } }];
-    const layout = playerLayout(false);
-    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, segments, layout });
+    const input = project(segments);
+    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: input });
     const gameplay = job.timeline.clips.find((clip) => clip.kind === 'gameplay')!;
     if (gameplay.kind === 'gameplay') gameplay.end = 2;
     job.look.layout.elements.find((element) => element.id === 'pp')!.visible = false;
     job.video.motionBlur.frames = 3;
-    expect(segments[0]!.end).toBe(1000);
-    expect(layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
+    expect(programFromTimeline(input.timeline).segments[0]!.end).toBe(1000);
+    expect(input.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
   });
 
-  it('takes the HUD across cuts from the segments mode, or else from the export defaults', () => {
+  it('takes the HUD across cuts and the element spans from the project’s time line', () => {
     const base = {
       source: replay,
       prefs: DEFAULT_PREFS,
-      segments: [],
-      layout: playerLayout(false),
+      project: project([], defaultLayout(), 'hide'),
     };
-    expect(DEFAULT_PREFS.export.program.hudContinuity).toBe('continue');
-    expect(buildExportJob(base).timeline.hudContinuity).toBe('continue');
-    const job = buildExportJob({ ...base, hudContinuity: 'hide' });
+    const job = buildExportJob(base);
     expect(checkExportJob(job)).toBeNull();
     expect(job.timeline.hudContinuity).toBe('hide');
+    const spans = [{ elementId: 'pp', clipId: 'gameplay-1', start: 100, end: 900 }];
+    const withSpans = buildExportJob({
+      ...base,
+      project: { ...base.project, timeline: { ...base.project.timeline, spans } },
+    });
+    expect(checkExportJob(withSpans)).toBeNull();
+    expect(withSpans.timeline.spans).toEqual(spans);
+  });
+
+  it('hides the HUD in the video while the player hides it', () => {
+    const job = buildExportJob({
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      project: project(),
+      hudHidden: true,
+    });
+    expect(checkExportJob(job)).toBeNull();
+    expect(
+      job.look.layout.elements.filter((element) => element.visible).map((element) => element.id),
+    ).toEqual(['playfield']);
   });
 });
 
-describe('the player’s look', () => {
-  it('is the default layout while the HUD shows', () => {
-    expect(playerLayout(false)).toEqual(defaultLayout());
+describe('a project’s look', () => {
+  it('is its layout while the HUD shows', () => {
+    const layout = defaultLayout();
+    expect(shownLayout(layout, false)).toBe(layout);
   });
 
   it('hides every element but the playfield while the player hides the HUD', () => {
-    const { elements } = playerLayout(true);
+    const { elements } = shownLayout(defaultLayout(), true);
     expect(elements.filter((element) => element.visible).map((element) => element.id)).toEqual([
       'playfield',
     ]);
@@ -139,11 +167,16 @@ describe('the player’s look', () => {
     );
   });
 
-  it('draws in the classic theme with the accent of the export settings', () => {
+  it('draws in its theme, or the classic theme with the accent of the export settings', () => {
     const prefs = {
       export: { ...DEFAULT_PREFS.export, scenes: { accent: '#123456', align: 'center' as const } },
     };
-    expect(playerVideoLook(prefs).theme).toEqual({ ...CLASSIC_THEME, accent: '#123456' });
-    expect(playerVideoLook(DEFAULT_PREFS).theme).toEqual(CLASSIC_THEME);
+    expect(projectVideoLook(project(), prefs).theme).toEqual({
+      ...CLASSIC_THEME,
+      accent: '#123456',
+    });
+    expect(projectVideoLook(project(), DEFAULT_PREFS).theme).toEqual(CLASSIC_THEME);
+    const own = { ...CLASSIC_THEME, accent: '#abcdef' };
+    expect(projectVideoLook({ ...project(), theme: own }, prefs).theme).toEqual(own);
   });
 });

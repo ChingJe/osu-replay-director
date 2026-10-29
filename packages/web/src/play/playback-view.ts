@@ -6,7 +6,7 @@
  * them.
  */
 
-import { beatmapEndTime, clockRate, skipTargetTime } from '@ord/core';
+import { skipTargetTime } from '@ord/core';
 import type { ExportSource, GameEvent, ProgramSettings, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
@@ -16,7 +16,7 @@ import { el } from '../dom.ts';
 import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
 import { buildExportJob } from '../export/build-job.ts';
-import { playerLayout, playerVideoLook } from '../playback/video-look.ts';
+import { projectVideoLook } from '../playback/video-look.ts';
 import { openExportDialog } from '../export-ui/export-dialog.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError, call } from '../ipc.ts';
@@ -37,12 +37,12 @@ import { PlayLoadError } from '../playback/load.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
-import type { SegmentState } from './segment-edit.ts';
-import { SegmentMode } from './segment-mode.ts';
+import { mountStudio, openProject } from '../studio/mount-studio.ts';
+import type { Studio } from '../studio/studio.ts';
+import type { StudioState } from '../studio/studio-state.ts';
 import { SkinMenu } from './skin-menu.ts';
 import { overridesChanged } from '../playback/beatmap-overrides.ts';
 import { createPlaybackRenderer, setUpPlayback } from '../playback/playback-setup.ts';
-import { playExtent, playbackStart } from '../playback/start-time.ts';
 import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup.ts';
 import { exposePlaybackHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
@@ -63,7 +63,7 @@ export interface PlaybackOptions {
   readonly showHit300: boolean;
   /** The background dim, the cursor size and the preview's audio offset when it starts. */
   readonly playback: PlaybackPrefs;
-  /** The program's choices besides the segments (the intro, outro, failure screen, HUD). */
+  /** The program's choices besides the segments (the intro, outro, failure screen, HUD): a new project's time line. */
   readonly program: Omit<ProgramSettings, 'segments'>;
   /** The audio graph of the page: the context's output and the node everything plays through. */
   readonly output: AudioOutput<AudioContext>;
@@ -89,8 +89,8 @@ interface Resume {
   readonly playing: boolean;
   readonly speed: number;
   readonly hudHidden: boolean;
-  /** The segments kept so far, and whether their mode was on; null when it had not loaded. */
-  readonly segments: { readonly state: SegmentState; readonly on: boolean } | null;
+  /** Whether the studio was open. */
+  readonly studio: boolean;
 }
 
 /** A playback on the screen. */
@@ -112,8 +112,8 @@ export interface MountedPlayback {
  */
 interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session' | 'autoSession'> {
   readonly panel: PlayerPanel;
-  /** The segments mode, on the panel. */
-  readonly segments: SegmentMode;
+  /** The studio around the picture. */
+  readonly studio: Studio;
   /** Auto's cursor and options; null for a replay. */
   readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
 }
@@ -152,13 +152,16 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       options.onAutoChange(auto);
     },
   });
+  // The studio's project lives as long as the screen, through reloads (and its undo history with
+  // it), and is kept in the page's storage after every change.
+  const studio = openProject(options.target, options.replay?.id ?? null, options.program);
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
     mounted.dispose();
     latest = { ...latest, target: { ...latest.target, skinId } };
-    mounted = mountOnce(root, tracked(), resume, reload);
+    mounted = mountOnce(root, tracked(), resume, reload, studio);
   };
-  let mounted = mountOnce(root, tracked(), null, reload);
+  let mounted = mountOnce(root, tracked(), null, reload, studio);
   return {
     dispose: () => mounted.dispose(),
     setPrefs(playback, volume) {
@@ -174,6 +177,7 @@ function mountOnce(
   options: PlaybackOptions,
   resume: Resume | null,
   reload: (skinId: string, resume: Resume) => void,
+  project: StudioState,
 ): MountedPlayback {
   const { output, master } = options;
   const audio = output.context;
@@ -187,6 +191,8 @@ function mountOnce(
   const music = new MusicPlayer(audio, { destination: master });
   let volume = options.volume;
   let look = options.playback;
+  /** The settings the video's look reads (the scenes' accent), read again when they change. */
+  let videoPrefs = loadPrefs();
   /** A preview of the video sounds only in places: the music and the effects are muted meanwhile. */
   let muted = false;
   /** Sets the volumes on the output, the music and (once loaded) the effects. */
@@ -214,13 +220,12 @@ function mountOnce(
     // A preview puts the playback back where it was.
     controller.endOverride();
     const session = controller.current?.session;
-    const segments = loaded?.segments;
     return {
       time: session?.time ?? null,
       playing: session?.playing ?? false,
       speed: controller.speed,
       hudHidden: controller.hudHidden,
-      segments: segments ? { state: segments.saved(), on: segments.active } : null,
+      studio: loaded?.studio.active ?? resume?.studio ?? false,
     };
   };
   const skinMenu = new SkinMenu({
@@ -235,6 +240,8 @@ function mountOnce(
   });
 
   const stage = el('div', { class: 'playback-stage' });
+  const status = el('div', { class: 'playback-status', text: 'Loading…' });
+  const view = el('div', { class: 'playback-view' }, [stage, status]);
   const back = el(
     'button',
     {
@@ -245,7 +252,6 @@ function mountOnce(
   );
   back.addEventListener('click', () => exit(), listen);
   const title = el('span', { class: 'playback-title', text: options.title });
-  const status = el('div', { class: 'playback-status', text: 'Loading…' });
   // Toasts go in the top bar so that they never cover the output frame.
   const toastSlot = el('div', { class: 'toast-slot' });
   const queuePanel = createQueuePanel();
@@ -290,7 +296,7 @@ function mountOnce(
   const bottom = el('div', { class: 'playback-bottom' });
   const screen = el('div', { class: 'playback', attrs: { 'data-state': 'loading' } }, [
     top,
-    el('div', { class: 'playback-view' }, [stage, status]),
+    view,
     bottom,
   ]);
   root.replaceChildren(screen);
@@ -321,19 +327,23 @@ function mountOnce(
   /** Opens the export dialog on what the player shows (the playback pauses meanwhile). */
   async function exportVideo(): Promise<void> {
     if (exporting) return;
+    // A time line that keeps nothing of this play makes no video.
+    const problem = loaded?.studio.exportProblem() ?? null;
+    if (problem !== null) {
+      showToast(problem, 'error');
+      return;
+    }
     exporting = true;
     controller.pause();
     try {
       const prefs = { ...loadPrefs(), skinId: options.target.skinId, volume };
-      // The segments as edited (they are kept whether or not their mode is on) and the HUD as
-      // shown; the rest of the program (intro, outro, failure) is the export defaults'.
-      const program = loaded?.segments.settings();
+      // The studio's project as it stands (whether or not the studio is open), and the HUD as
+      // shown.
       const job = buildExportJob({
         source: await exportSource(),
         prefs,
-        segments: program?.segments ?? [],
-        ...(program ? { hudContinuity: program.hudContinuity } : {}),
-        layout: playerLayout(controller.hudHidden),
+        project: project.committed,
+        hudHidden: controller.hudHidden,
       });
       await openExportDialog(job);
     } catch (error) {
@@ -408,7 +418,7 @@ function mountOnce(
     stage,
     showHit300: options.showHit300,
     look: () => look,
-    video: () => playerVideoLook(loadPrefs()),
+    video: () => projectVideoLook(project.project, videoPrefs),
     hudHidden: () => controller.hudHidden,
   };
 
@@ -483,41 +493,32 @@ function mountOnce(
       range,
       audioMissing,
       panel,
-      segments: segmentMode(setup, panel),
+      studio: mountStudio({
+        screen,
+        view,
+        stage,
+        top,
+        exportButton,
+        panel,
+        controller,
+        project,
+        setup,
+        markers: playMarkers(setup),
+        skipIntro: look.skipIntro,
+        videoPrefs: () => videoPrefs,
+        setMuted(next) {
+          if (next === muted) return;
+          muted = next;
+          applyVolumes();
+        },
+        ensureAudio: () => output.ensureRunning(),
+        toast: (message, kind) => showToast(message, kind),
+        isFullScreen: () => fullScreen.isOn,
+        wake,
+      }),
       auto: options.replay ? null : autoOptions(setup),
     };
     return { loaded, setup };
-  }
-
-  /** The segments mode of the playback's panel. */
-  function segmentMode(setup: PlaybackSetup, panel: PlayerPanel): SegmentMode {
-    const { data, rules, range } = setup;
-    const markers = playMarkers(setup);
-    return new SegmentMode({
-      screen,
-      stage,
-      panel,
-      controller,
-      range,
-      play: playExtent(
-        playbackStart(range.start, skipTargetTime(data.beatmap), look.skipIntro),
-        beatmapEndTime(data.beatmap, rules),
-        markers.failTime,
-        clockRate(rules.mods),
-      ),
-      beatmap: data.beatmap,
-      markers,
-      program: options.program,
-      initial: resume?.segments?.state ?? null,
-      setMuted(next) {
-        if (next === muted) return;
-        muted = next;
-        applyVolumes();
-      },
-      ensureAudio: () => output.ensureRunning(),
-      isFullScreen: () => fullScreen.isOn,
-      toast: (message, kind) => showToast(message, kind),
-    });
   }
 
   /** Auto's cursor menu and options, regenerating the play on every change. */
@@ -556,7 +557,7 @@ function mountOnce(
     live.session.stop();
     target.auto?.options.dispose();
     target.auto?.generator.dispose();
-    target.segments.destroy();
+    target.studio.destroy();
     target.panel.destroy();
     target.bank.dispose();
     live.renderer.destroy();
@@ -619,7 +620,7 @@ function mountOnce(
         () => ({ master: master.gain.value, music: music.volume, effects: result.bank.volume }),
         lifetime.signal,
       );
-      if (resume?.segments?.on) result.segments.toggle();
+      if (resume?.studio) result.studio.toggle();
       const from = resume?.time ?? null;
       if (from === null) controller.playFromStart();
       else if (resume?.playing) setup.session.start(clampToTimeline(from, result.range));
@@ -650,7 +651,9 @@ function mountOnce(
   return {
     dispose,
     setPrefs(next, nextVolume) {
-      // The beatmap's hit sounds and colours, and the play's extent in the segments mode (which
+      videoPrefs = loadPrefs();
+      controller.current?.renderer.setVideo(projectVideoLook(project.project, videoPrefs));
+      // The beatmap's hit sounds and colours, and the play's extent in the studio (which
       // the intro skip changes), are set when a playback loads: it loads again, where it was.
       if (overridesChanged(look, next) || look.skipIntro !== next.skipIntro) {
         reload(options.target.skinId, here());

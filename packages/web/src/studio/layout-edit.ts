@@ -1,0 +1,308 @@
+/**
+ * The studio's edits of a layout, as pure functions: moving, resizing and turning an element's
+ * box, and changing its style, options, scenes, visibility, lock, name and place in the order.
+ * Each returns a new layout and leaves the one given as it was, so that the studio keeps every
+ * step for undo. Boxes are in the 1920x1080 reference frame of layouts.
+ */
+
+import {
+  BUILTIN_ELEMENTS,
+  BUILTIN_STYLES,
+  ELEMENT_TYPE_INFO,
+  MAX_ELEMENT_NAME,
+  defaultOptions,
+  placedBuiltin,
+} from '@ord/core';
+import type { LayoutRect, OptionValue, PlacedElement, VideoLayout, VideoScene } from '@ord/core';
+
+/** A handle of the selection box: a corner or the middle of an edge. */
+export type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+export const HANDLES: readonly Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+
+/** The smallest box an edit leaves, reference pixels. */
+export const MIN_BOX = 8;
+
+/** How a resize keeps the element's shape. */
+export interface ResizeMode {
+  /**
+   * Whether the edge handles stretch the box in one direction (Shift, on a type that may be
+   * stretched); otherwise every handle keeps the proportions.
+   */
+  readonly stretch: boolean;
+}
+
+/** `rect` moved by `dx`, `dy`. */
+export function moveRect(rect: Readonly<LayoutRect>, dx: number, dy: number): LayoutRect {
+  return { x: rect.x + dx, y: rect.y + dy, width: rect.width, height: rect.height };
+}
+
+/** Which way a handle moves the box's horizontal and vertical edges: -1 the first, 1 the second. */
+function handleSides(handle: Handle): { x: -1 | 0 | 1; y: -1 | 0 | 1 } {
+  const x = handle.includes('w') ? -1 : handle.includes('e') ? 1 : 0;
+  const y = handle.startsWith('n') ? -1 : handle.startsWith('s') ? 1 : 0;
+  return { x, y };
+}
+
+/**
+ * `start` resized by dragging `handle` by `dx`, `dy` (reference pixels, unturned). A corner keeps
+ * the proportions and the opposite corner in place; an edge stretches the box one way when
+ * `mode.stretch`, and otherwise scales it about the middle of the opposite edge. Never smaller
+ * than {@link MIN_BOX}.
+ */
+export function resizeRect(
+  start: Readonly<LayoutRect>,
+  handle: Handle,
+  dx: number,
+  dy: number,
+  mode: ResizeMode,
+): LayoutRect {
+  const sides = handleSides(handle);
+  const corner = sides.x !== 0 && sides.y !== 0;
+  let width = start.width + sides.x * dx;
+  let height = start.height + sides.y * dy;
+  if (corner || !mode.stretch) {
+    // One factor for both: from the larger of the two moves, as the pointer goes.
+    const fx = sides.x === 0 ? null : width / start.width;
+    const fy = sides.y === 0 ? null : height / start.height;
+    let factor = fx ?? fy ?? 1;
+    if (fx !== null && fy !== null) factor = Math.abs(fx - 1) >= Math.abs(fy - 1) ? fx : fy;
+    const least = Math.max(MIN_BOX / start.width, MIN_BOX / start.height);
+    factor = Math.max(least, factor);
+    width = start.width * factor;
+    height = start.height * factor;
+  } else {
+    width = Math.max(MIN_BOX, width);
+    height = Math.max(MIN_BOX, height);
+  }
+  // The opposite side stays; an edge handle's other axis stays centred.
+  const x =
+    sides.x === -1
+      ? start.x + start.width - width
+      : sides.x === 1
+        ? start.x
+        : start.x + (start.width - width) / 2;
+  const y =
+    sides.y === -1
+      ? start.y + start.height - height
+      : sides.y === 1
+        ? start.y
+        : start.y + (start.height - height) / 2;
+  return { x, y, width, height };
+}
+
+/** The angle in degrees of the point (`x`, `y`) about (`cx`, `cy`), clockwise from up. */
+function bearing(cx: number, cy: number, x: number, y: number): number {
+  return (Math.atan2(x - cx, cy - y) * 180) / Math.PI;
+}
+
+/** `degrees` brought into -180 (excluded) to 180. */
+export function normalizeDegrees(degrees: number): number {
+  let result = degrees % 360;
+  if (result > 180) result -= 360;
+  if (result <= -180) result += 360;
+  return result === 0 ? 0 : result;
+}
+
+/** Steps the rotation snaps to while snapping is on, degrees. */
+export const ROTATION_SNAP = 15;
+
+/**
+ * The rotation after dragging the turning handle from `from` to `to` about the box's centre
+ * `centre`, starting at `startRotation`; in steps of {@link ROTATION_SNAP} when `snap`.
+ */
+export function rotateBy(
+  centre: { x: number; y: number },
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  startRotation: number,
+  snap: boolean,
+): number {
+  const turned =
+    startRotation +
+    bearing(centre.x, centre.y, to.x, to.y) -
+    bearing(centre.x, centre.y, from.x, from.y);
+  const degrees = snap ? Math.round(turned / ROTATION_SNAP) * ROTATION_SNAP : turned;
+  return normalizeDegrees(Math.round(degrees * 100) / 100);
+}
+
+/** The element `id` of `layout`, or throws (the studio only edits elements it shows). */
+export function elementOf(layout: Readonly<VideoLayout>, id: string): PlacedElement {
+  const element = layout.elements.find((candidate) => candidate.id === id);
+  if (element === undefined) throw new Error(`No element "${id}" in the layout.`);
+  return element;
+}
+
+/** `layout` with the element `id` changed by `change` (a copy; the rest shared). */
+export function updateElement(
+  layout: Readonly<VideoLayout>,
+  id: string,
+  change: Partial<Omit<PlacedElement, 'id' | 'type'>>,
+): VideoLayout {
+  elementOf(layout, id);
+  return {
+    elements: layout.elements.map((element) =>
+      element.id === id ? { ...element, ...change } : element,
+    ),
+  };
+}
+
+/** Whether an element of `element`'s type may be stretched (else it keeps its proportions). */
+export function canStretch(element: Readonly<PlacedElement>): boolean {
+  // The skin's elements place themselves by their height and always keep their proportions.
+  return ELEMENT_TYPE_INFO[element.type].sizing === 'free' && !element.styleId.endsWith('.skin');
+}
+
+/** Whether an element can be turned (the playfield cannot). */
+export function canRotate(element: Readonly<PlacedElement>): boolean {
+  return element.type !== 'playfield';
+}
+
+/** Whether an element can be hidden (the playfield cannot). */
+export function canHide(element: Readonly<PlacedElement>): boolean {
+  return element.type !== 'playfield';
+}
+
+/**
+ * `layout` with the element `id` drawn in the style `styleId`, its options at the new style's
+ * defaults. The box stays when both styles are placed the same way (`samePlacement`); otherwise
+ * the element goes back to the new style's own place.
+ */
+export function setStyle(
+  layout: Readonly<VideoLayout>,
+  id: string,
+  styleId: string,
+  samePlacement: boolean,
+): VideoLayout {
+  const style = BUILTIN_STYLES.get(styleId);
+  const element = elementOf(layout, id);
+  if (style === undefined || style.type !== element.type) {
+    throw new Error(`Style ${styleId} is not one of a ${element.type}.`);
+  }
+  return updateElement(layout, id, {
+    styleId,
+    options: defaultOptions(style.options),
+    ...(samePlacement ? {} : { rect: null }),
+  });
+}
+
+/** `layout` with option `key` of the element `id` set to `value`. */
+export function setOption(
+  layout: Readonly<VideoLayout>,
+  id: string,
+  key: string,
+  value: OptionValue,
+): VideoLayout {
+  const element = elementOf(layout, id);
+  return updateElement(layout, id, { options: { ...element.options, [key]: value } });
+}
+
+/**
+ * `layout` with the element `id` shown in `scene` or not; an element keeps at least one scene,
+ * and only those its type allows.
+ */
+export function toggleScene(
+  layout: Readonly<VideoLayout>,
+  id: string,
+  scene: VideoScene,
+): VideoLayout {
+  const element = elementOf(layout, id);
+  if (!ELEMENT_TYPE_INFO[element.type].scenes.includes(scene)) return { ...layout };
+  const has = element.scenes.includes(scene);
+  if (has && element.scenes.length === 1) return { ...layout };
+  const scenes = has
+    ? element.scenes.filter((entry) => entry !== scene)
+    : ELEMENT_TYPE_INFO[element.type].scenes.filter(
+        (entry) => entry === scene || element.scenes.includes(entry),
+      );
+  return updateElement(layout, id, { scenes });
+}
+
+/** `layout` with the element `id` renamed (an empty name goes back to the type's). */
+export function renameElement(
+  layout: Readonly<VideoLayout>,
+  id: string,
+  name: string,
+): VideoLayout {
+  const trimmed = name.trim().slice(0, MAX_ELEMENT_NAME);
+  return updateElement(layout, id, { name: trimmed === '' ? null : trimmed });
+}
+
+/** The name the studio shows for an element: its own, or its type's. */
+export function elementName(element: Readonly<PlacedElement>): string {
+  return element.name ?? ELEMENT_TYPE_INFO[element.type].name;
+}
+
+/**
+ * `layout` with the element `id` moved to `index` of the back-to-front order (clamped), the
+ * others keeping theirs.
+ */
+export function moveInOrder(layout: Readonly<VideoLayout>, id: string, index: number): VideoLayout {
+  const element = elementOf(layout, id);
+  const rest = layout.elements.filter((candidate) => candidate.id !== id);
+  const at = Math.max(0, Math.min(rest.length, Math.round(index)));
+  rest.splice(at, 0, element);
+  return { elements: rest };
+}
+
+/**
+ * The element `id` as it is by default: a built-in element as the default layout has it (shown),
+ * any other in its style's defaults at its style's own place. Its scenes, name and lock stay.
+ */
+export function resetElement(layout: Readonly<VideoLayout>, id: string): VideoLayout {
+  const element = elementOf(layout, id);
+  const builtin = BUILTIN_ELEMENTS.find(
+    (candidate) => candidate.id === id && candidate.type === element.type,
+  );
+  if (builtin !== undefined) {
+    const fresh = placedBuiltin(builtin);
+    return updateElement(layout, id, {
+      styleId: fresh.styleId,
+      options: fresh.options,
+      rect: fresh.rect,
+      rotation: 0,
+      opacity: 1,
+      visible: true,
+    });
+  }
+  const style = BUILTIN_STYLES.get(element.styleId);
+  return updateElement(layout, id, {
+    options: style === undefined ? {} : defaultOptions(style.options),
+    rect: null,
+    rotation: 0,
+    opacity: 1,
+    visible: true,
+  });
+}
+
+/** The built-in elements `layout` does not show: hidden, or not in it at all. */
+export function addableBuiltins(layout: Readonly<VideoLayout>): string[] {
+  return BUILTIN_ELEMENTS.filter((builtin) => {
+    const element = layout.elements.find((candidate) => candidate.id === builtin.id);
+    return element === undefined || !element.visible;
+  }).map((builtin) => builtin.id);
+}
+
+/**
+ * `layout` with the built-in element `id` shown: a hidden one is shown where it is, a missing one
+ * added at its defaults on top of the others (an element of the same type with another id may
+ * already be there; both are kept).
+ */
+export function addBuiltin(layout: Readonly<VideoLayout>, id: string): VideoLayout {
+  const existing = layout.elements.find((candidate) => candidate.id === id);
+  if (existing !== undefined) return updateElement(layout, id, { visible: true });
+  const builtin = BUILTIN_ELEMENTS.find((candidate) => candidate.id === id);
+  if (builtin === undefined) throw new Error(`No built-in element "${id}".`);
+  return { elements: [...layout.elements, { ...placedBuiltin(builtin), visible: true }] };
+}
+
+/** A rectangle rounded to hundredths, as edits store it (no long fractions in saved layouts). */
+export function roundRect(rect: Readonly<LayoutRect>): LayoutRect {
+  const round = (value: number): number => Math.round(value * 100) / 100;
+  return {
+    x: round(rect.x),
+    y: round(rect.y),
+    width: round(rect.width),
+    height: round(rect.height),
+  };
+}

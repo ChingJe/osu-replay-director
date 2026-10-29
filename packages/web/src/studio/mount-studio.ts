@@ -1,0 +1,126 @@
+/**
+ * How the player screen hosts the studio: the project it edits (read from the page's storage
+ * for the replay or difficulty, and kept there after every change), and the studio made on a
+ * loaded playback, wired to its controller, its renderer and the player's bars.
+ */
+
+import { beatmapEndTime, clockRate, skipTargetTime } from '@ord/core';
+import type { LayoutRect, ProgramSettings } from '@ord/core';
+import type { PlaybackController } from '../play/playback-controller.ts';
+import type { PlayerPanel } from '../play/player-panel.ts';
+import type { MarkersContent } from '../play/timeline-markers-view.ts';
+import type { PlaybackSetup } from '../playback/playback-setup.ts';
+import { playExtent, playbackStart } from '../playback/start-time.ts';
+import { projectVideoLook } from '../playback/video-look.ts';
+import type { Prefs } from '../prefs.ts';
+import type { ToastKind } from '../ui/toast.ts';
+import { loadProject, projectKey, saveProject } from './project.ts';
+import { Studio } from './studio.ts';
+import { StudioState } from './studio-state.ts';
+
+/**
+ * The project of the replay `replayId` (null: Auto on the difficulty `target`), kept in the
+ * page's storage after every change. A new one has the time line of `program`.
+ */
+export function openProject(
+  target: { readonly setId: string; readonly filename: string },
+  replayId: string | null,
+  program: Omit<ProgramSettings, 'segments'>,
+): StudioState {
+  const key =
+    replayId === null
+      ? projectKey.auto(target.setId, target.filename)
+      : projectKey.replay(replayId);
+  const state = new StudioState(loadProject(key, { ...program, segments: [] }));
+  state.subscribe((change) => {
+    if (change === 'project' && !state.dragging) saveProject(key, state.committed);
+  });
+  return state;
+}
+
+/** What the studio is made on: the player screen's parts and the loaded playback. */
+export interface StudioHost {
+  readonly screen: HTMLElement;
+  readonly view: HTMLElement;
+  readonly stage: HTMLElement;
+  /** The top bar, and the button the studio's go before. */
+  readonly top: HTMLElement;
+  readonly exportButton: HTMLElement;
+  readonly panel: PlayerPanel;
+  readonly controller: PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>;
+  readonly project: StudioState;
+  readonly setup: PlaybackSetup;
+  readonly markers: MarkersContent;
+  /** Whether the playback starts after the intro (the play's extent depends on it). */
+  readonly skipIntro: boolean;
+  /** The settings the video's look reads now (the scenes' accent). */
+  videoPrefs(): Pick<Prefs, 'export'>;
+  setMuted(muted: boolean): void;
+  ensureAudio(): void;
+  toast(message: string, kind?: ToastKind): void;
+  isFullScreen(): boolean;
+  /** The picture's area changed. */
+  wake(): void;
+}
+
+/** The studio of a loaded playback. */
+export function mountStudio(host: StudioHost): Studio {
+  const { controller, project, setup, panel, top, exportButton } = host;
+  const { data, rules, range } = setup;
+  const studio = new Studio({
+    screen: host.screen,
+    view: host.view,
+    stage: host.stage,
+    state: project,
+    controller: {
+      get current() {
+        return controller.current;
+      },
+      get hudHidden() {
+        return controller.hudHidden;
+      },
+      get speed() {
+        return controller.speed;
+      },
+      scrubStart: () => controller.scrubStart(),
+      scrub: (time) => controller.scrub(time),
+      scrubEnd: () => controller.scrubEnd(),
+      setOverride: (override) => controller.setOverride(override),
+      endOverride: () => controller.endOverride(),
+      wake: () => controller.wake(),
+    },
+    redraw: () =>
+      controller.current?.renderer.setVideo(projectVideoLook(project.project, host.videoPrefs())),
+    boxes: (): ReadonlyMap<string, LayoutRect> => {
+      const playfield = project.layout.elements.find((element) => element.type === 'playfield');
+      return controller.current?.renderer.elementBoxes(playfield?.id ?? 'playfield') ?? new Map();
+    },
+    range,
+    play: playExtent(
+      playbackStart(range.start, skipTargetTime(data.beatmap), host.skipIntro),
+      beatmapEndTime(data.beatmap, rules),
+      host.markers.failTime,
+      clockRate(rules.mods),
+    ),
+    markers: host.markers,
+    breaks: data.beatmap.breaks.map((period) => ({
+      start: period.startTime,
+      end: period.endTime,
+    })),
+    setMuted: (muted) => host.setMuted(muted),
+    ensureAudio: () => host.ensureAudio(),
+    toast: (message, kind) => host.toast(message, kind),
+    isFullScreen: () => host.isFullScreen(),
+    onToggle(open) {
+      // Open, its button ("Player view") is in the top bar; closed, in the transport row,
+      // which has room for it on any window.
+      if (open) top.insertBefore(studio.button, exportButton);
+      else panel.insertControl(studio.button);
+      host.wake();
+    },
+  });
+  panel.onTime((time) => studio.setTime(time));
+  top.insertBefore(studio.status, exportButton);
+  panel.insertControl(studio.button);
+  return studio;
+}

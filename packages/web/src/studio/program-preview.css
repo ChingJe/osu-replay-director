@@ -1,25 +1,4 @@
-/* The picture in the segments mode: a skipped part greyed out, and the previews of the video. */
-
-.seg-skipped-tag {
-  position: absolute;
-  left: var(--space-3);
-  top: var(--space-3);
-  display: none;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--color-text-3);
-  background: rgba(10, 12, 16, 0.85);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-}
-
-.playback-stage[data-skipped] .seg-skipped-tag {
-  display: block;
-}
-
-.playback-stage[data-skipped] canvas {
-  filter: grayscale(0.75) brightness(0.8);
-}
+/* The preview of the whole video in the studio (P): the overlays the renderer cannot draw. */
 
 .playback-stage[data-preview='fastForward'] canvas {
   filter: blur(1.1px) saturate(1.25);

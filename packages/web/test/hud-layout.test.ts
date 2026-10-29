@@ -365,6 +365,26 @@ describe('the HUD from a layout', () => {
     expect(holder.scale.x).toBeCloseTo(2);
     const restyled = layoutWith({ pp: { options: { showFc: false } } });
     expect(hud.retarget({ layout: restyled, theme: CLASSIC_THEME })).toBe(false);
+    expect(hud.retarget({ layout: moved, theme: { ...CLASSIC_THEME, accent: '#123456' } })).toBe(
+      false,
+    );
+    // New spans (a trimmed clip, an element's out point) keep the parts too.
+    const clips: Timeline['clips'] = [{ kind: 'gameplay', id: 'gameplay-1', start: 0, end: 9000 }];
+    const spans: Timeline['spans'] = [
+      { elementId: 'pp', clipId: 'gameplay-1', start: 1000, end: 2000 },
+    ];
+    expect(hud.retarget({ layout: moved, theme: CLASSIC_THEME, spans: { clips, spans } })).toBe(
+      true,
+    );
+    hud.update(STATE, 5000);
+    expect(holder.visible).toBe(false);
+    hud.update(STATE, 1500);
+    expect(holder.visible).toBe(true);
+    hud.update(STATE, 5000);
+    expect(hud.retarget({ layout: moved, theme: CLASSIC_THEME, spans: { clips, spans: [] } })).toBe(
+      true,
+    );
+    expect(holder.visible).toBe(true);
   });
 
   it('gives each element’s box in reference pixels, the skin’s by where the skin draws it', () => {

@@ -1,0 +1,713 @@
+/**
+ * The studio: the player's second state (E, or the "Studio" button), one screen with the
+ * player. Around the player's picture, which becomes the monitor (the renderer itself, so that
+ * the preview is the video), it puts the library (presets, elements, layers) at the left, the
+ * inspector at the right and the timeline below; the player's controls stay under the monitor.
+ * It edits the project (`StudioState`): the layout, live on the monitor and in the panels, and
+ * the time line (the gameplay clips the segments mode once kept, the intro and outro, the
+ * transitions, the elements' spans). Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y)
+ * and is kept with the project.
+ */
+
+import { BUILTIN_PRESETS, BUILTIN_STYLES, buildProgram, programFromTimeline } from '@ord/core';
+import type {
+  LayoutRect,
+  PlacedElement,
+  PlayExtent,
+  ProgramTimeline,
+  TimelineClip,
+} from '@ord/core';
+import { el } from '../dom.ts';
+import { STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
+import type { KeyPress, StudioAction } from '../keys/shortcuts.ts';
+import { controlUsesKey } from '../keys/control-keys.ts';
+import { icon } from '../ui/icons.ts';
+import { createSwitch } from '../ui/switch.ts';
+import { Select } from '../ui/select.ts';
+import type { ToastKind } from '../ui/toast.ts';
+import type { ControlledSession, FrameOverride } from '../play/playback-controller.ts';
+import { ProgramPreview } from './program-preview.ts';
+import type { MarkersContent } from '../play/timeline-markers-view.ts';
+import type { TimelineRange } from '../playback/timeline-range.ts';
+import { formatTenths, sceneClipName } from './clip-names.ts';
+import { Inspector } from './inspector.ts';
+import { elementName, updateElement, canHide, moveRect, roundRect } from './layout-edit.ts';
+import { LibraryPanel } from './library-panel.ts';
+import { Monitor } from './monitor.ts';
+import type { StudioState } from './studio-state.ts';
+import { StudioTimeline } from './studio-timeline.ts';
+import {
+  clipBounds,
+  deleteClip,
+  fitToPlay,
+  gameplayClips,
+  setHudContinuity,
+  splitAt,
+  trimClip,
+} from './timeline-edit.ts';
+import type { PlaySpan } from './timeline-edit.ts';
+import { loadUserPresets } from './project.ts';
+
+/** How long after the last arrow key its moves become one step of the history, ms. */
+const NUDGE_IDLE_MS = 500;
+
+/** What the studio uses of the playback controller. */
+export interface StudioController {
+  readonly current: {
+    readonly session: ControlledSession;
+    readonly renderer: { setHudShown(shown: boolean): void };
+  } | null;
+  readonly hudHidden: boolean;
+  readonly speed: number;
+  scrubStart(): void;
+  scrub(time: number): void;
+  scrubEnd(): void;
+  setOverride(override: FrameOverride<ControlledSession> | null): void;
+  endOverride(): void;
+  wake(): void;
+}
+
+export interface StudioConfig {
+  /** The playback screen, marked `data-studio` while the studio is open; the panels go in it. */
+  readonly screen: HTMLElement;
+  /** What the picture is in (the monitor's layer goes over it). */
+  readonly view: HTMLElement;
+  /** The element the renderer's canvas is in. */
+  readonly stage: HTMLElement;
+  readonly state: StudioState;
+  readonly controller: StudioController;
+  /** Draws the project as it is now (the renderer takes its layout). */
+  redraw(): void;
+  /** The boxes of the elements as drawn now, reference pixels; empty before the picture loads. */
+  boxes(): ReadonlyMap<string, LayoutRect>;
+  readonly range: TimelineRange;
+  readonly play: PlayExtent;
+  readonly markers: MarkersContent;
+  readonly breaks: readonly PlaySpan[];
+  setMuted(muted: boolean): void;
+  ensureAudio(): void;
+  toast(message: string, kind?: ToastKind): void;
+  /** Whether the window is full screen (Esc then leaves it first). */
+  isFullScreen(): boolean;
+  /** The studio opened or closed (the picture's area changed). */
+  onToggle(open: boolean): void;
+}
+
+/** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
+export function studioKey(press: KeyPress): StudioAction | null {
+  if (press.ctrlKey !== press.metaKey && !press.altKey) {
+    if (press.code === 'KeyZ') return { type: press.shiftKey ? 'redo' : 'undo' };
+    if (press.code === 'KeyY' && !press.shiftKey) return { type: 'redo' };
+    return null;
+  }
+  return matchShortcut(STUDIO_SHORTCUTS, press)?.action ?? null;
+}
+
+/** The name of the style an element is drawn in. */
+function styleName(element: Readonly<PlacedElement>): string {
+  return BUILTIN_STYLES.get(element.styleId)?.name ?? element.styleId;
+}
+
+export class Studio {
+  /** The top bar's button that opens and closes it. */
+  readonly button: HTMLButtonElement;
+  /** The top bar's project and preset status. */
+  readonly status: HTMLElement;
+  private readonly config: StudioConfig;
+  private readonly monitor: Monitor;
+  private readonly inspector: Inspector;
+  private readonly library: LibraryPanel;
+  private readonly timeline: StudioTimeline;
+  private readonly monitorHead: HTMLElement;
+  private readonly sceneReadout: HTMLElement;
+  private readonly safeButton: HTMLButtonElement;
+  private readonly undoButton: HTMLButtonElement;
+  private readonly redoButton: HTMLButtonElement;
+  private readonly lengthText: HTMLElement;
+  private readonly hudSelect: Select<'continue' | 'hide'>;
+  private readonly preview: ProgramPreview;
+  private readonly lifetime = new AbortController();
+  private readonly unsubscribe: () => void;
+  private readonly resizeObserver: ResizeObserver;
+  private readonly play: PlaySpan;
+  /** Arrow keys held down: their moves show live and become one step when they stop. */
+  private nudging: {
+    readonly id: string;
+    readonly box: LayoutRect;
+    timer: number;
+    dx: number;
+    dy: number;
+  } | null = null;
+  private open = false;
+  private snap = true;
+  private frame = 0;
+
+  constructor(config: StudioConfig) {
+    this.config = config;
+    const { state } = config;
+    // What the time line can keep: the play as it starts (with the intro skipped or not) and
+    // ends (where it fails), within the timeline's range.
+    this.play = { start: config.play.start, end: Math.min(config.range.end, config.play.end) };
+    // A project kept from a longer play, or before the intro was skipped, may have clips outside
+    // this one, of which no video can be made: it is fitted to it, and the user told.
+    const fitted = fitToPlay(state.committed.timeline, this.play);
+    if (fitted.changed) {
+      state.reset({ ...state.committed, timeline: fitted.timeline });
+      config.toast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
+    }
+    this.button = el(
+      'button',
+      {
+        class: 'btn btn--ghost studio-toggle',
+        attrs: {
+          type: 'button',
+          'aria-pressed': 'false',
+          'data-player': 'studio',
+          'data-tip': 'Edit the video: its layout, elements and timeline',
+          'data-tip-shortcut': 'player.studio',
+        },
+      },
+      [icon('layout-grid', 'sm'), el('span', { text: 'Studio' })],
+    );
+    this.button.addEventListener('click', () => this.toggle());
+    this.status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
+
+    this.monitor = new Monitor({
+      view: config.view,
+      state,
+      boxes: () => config.boxes(),
+      styleName,
+    });
+    const play = this.play;
+    this.inspector = new Inspector({
+      state,
+      boxes: () => config.boxes(),
+      play,
+      clockRate: config.play.clockRate,
+    });
+    this.library = new LibraryPanel({
+      state,
+      styleName,
+      toast: (message) => config.toast(message),
+    });
+
+    const tool = (
+      label: string,
+      tip: string,
+      name: string,
+      action: () => void,
+      kbd?: string,
+    ): HTMLButtonElement => {
+      const button = el('button', {
+        class: 'btn btn--ghost btn--sm',
+        text: label,
+        attrs: {
+          type: 'button',
+          'data-tip': tip,
+          'data-studio': name,
+          ...(kbd === undefined
+            ? {}
+            : kbd.startsWith('player.')
+              ? { 'data-tip-shortcut': kbd }
+              : { 'data-kbd': kbd }),
+        },
+      });
+      button.addEventListener('click', action);
+      return button;
+    };
+    this.undoButton = tool('Undo', 'Undo', 'undo', () => this.act({ type: 'undo' }), 'Ctrl+Z');
+    this.redoButton = tool(
+      'Redo',
+      'Redo',
+      'redo',
+      () => this.act({ type: 'redo' }),
+      'Ctrl+Shift+Z',
+    );
+    this.lengthText = el('span', { class: 'studio-length', attrs: { 'data-studio': 'length' } });
+    this.hudSelect = new Select<'continue' | 'hide'>({
+      label: 'HUD across cuts',
+      prefix: 'HUD at cuts',
+      name: 'studio-hud',
+      small: true,
+      options: [
+        { value: 'continue', label: 'Continues' },
+        { value: 'hide', label: 'Hides' },
+      ],
+      value: state.timeline.hudContinuity,
+      onChange: (value) =>
+        state.commit({ timeline: setHudContinuity(state.timeline, value) }, 'HUD at cuts', false),
+    });
+    this.timeline = new StudioTimeline({
+      state,
+      range: config.range,
+      play,
+      clockRate: config.play.clockRate,
+      markers: config.markers,
+      breaks: config.breaks,
+      playhead: () => this.time(),
+      scrub: {
+        scrubStart: () => config.controller.scrubStart(),
+        scrub: (time) => config.controller.scrub(time),
+        scrubEnd: () => config.controller.scrubEnd(),
+      },
+      snapping: () => this.snap,
+      tools: [
+        tool(
+          'Split',
+          'Split the gameplay clip at the playhead',
+          'split',
+          () => this.act({ type: 'split' }),
+          'player.segmentSplit',
+        ),
+        tool(
+          'Preview',
+          'Preview the whole video',
+          'preview',
+          () => this.act({ type: 'preview' }),
+          'player.segmentPreview',
+        ),
+        createSwitch({
+          label: 'Snap',
+          checked: true,
+          name: 'studio-snap',
+          onChange: (checked) => {
+            this.snap = checked;
+          },
+        }),
+        this.hudSelect.element,
+        this.undoButton,
+        this.redoButton,
+        this.lengthText,
+      ],
+    });
+
+    this.sceneReadout = el('b');
+    this.safeButton = el('button', {
+      class: 'btn btn--ghost btn--sm',
+      text: 'Safe areas',
+      attrs: {
+        type: 'button',
+        'aria-pressed': 'false',
+        'data-studio': 'safe',
+        'data-tip': 'Title and action safe areas',
+      },
+    });
+    this.safeButton.addEventListener('click', () => {
+      this.monitor.setSafeAreas(!this.monitor.safeAreas);
+      this.safeButton.setAttribute('aria-pressed', String(this.monitor.safeAreas));
+    });
+    this.monitorHead = el('div', { class: 'studio-panel__head studio-monhead' }, [
+      el('span', { class: 'studio-panel__title', text: 'Program' }),
+      el('span', { class: 'studio-readout' }, [el('span', { text: 'Scene ' }), this.sceneReadout]),
+      el('span', { class: 'studio-readout', text: 'Fit 1920×1080' }),
+      this.safeButton,
+    ]);
+
+    this.preview = new ProgramPreview(
+      {
+        stage: config.stage,
+        setHudShown: (shown) =>
+          config.controller.current?.renderer.setHudShown(shown && !config.controller.hudHidden),
+        setMuted: (muted) => config.setMuted(muted),
+        ensureAudio: () => config.ensureAudio(),
+        playbackSpeed: () => config.controller.speed,
+        sceneName: (clip) =>
+          clip.scene === 'failCard' ? 'Failure card' : sceneClipName(clip.scene),
+        now: () => performance.now(),
+      },
+      () => config.controller.endOverride(),
+    );
+
+    config.screen.append(
+      this.library.element,
+      this.monitorHead,
+      this.inspector.element,
+      this.timeline.element,
+    );
+    this.unsubscribe = state.subscribe((change) => this.changed(change));
+    // On the document as the key bubbles up: after a popover or dialog has taken its keys, and
+    // before the player's own shortcuts on the window.
+    document.addEventListener('keydown', (event) => this.key(event), {
+      signal: this.lifetime.signal,
+    });
+    // The arrows' moves end when the key is released, or anything is clicked.
+    document.addEventListener(
+      'keyup',
+      (event) => {
+        if (event.code.startsWith('Arrow')) this.endNudge();
+      },
+      { signal: this.lifetime.signal },
+    );
+    config.screen.addEventListener('pointerdown', () => this.endNudge(), {
+      capture: true,
+      signal: this.lifetime.signal,
+    });
+    this.resizeObserver = new ResizeObserver(() => this.place());
+    this.resizeObserver.observe(config.view);
+    this.changed('project');
+  }
+
+  get active(): boolean {
+    return this.open;
+  }
+
+  toggle(): void {
+    this.open = !this.open;
+    const { screen, controller } = this.config;
+    screen.toggleAttribute('data-studio', this.open);
+    this.button.setAttribute('aria-pressed', String(this.open));
+    this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Studio';
+    if (!this.open) {
+      this.endNudge();
+      this.monitor.cancel();
+      this.timeline.cancel();
+      controller.endOverride();
+    } else {
+      this.library.update();
+      this.inspector.update();
+      this.timeline.update();
+      this.updateStatus();
+    }
+    this.config.onToggle(this.open);
+  }
+
+  /** Where the playback is, beatmap ms. */
+  private time(): number {
+    return this.config.controller.current?.session.time ?? this.config.range.start;
+  }
+
+  /** Fits the monitor's layer to the picture. */
+  place(): void {
+    this.monitor.place(this.config.stage.querySelector('canvas'));
+  }
+
+  private changed(change: 'project' | 'selection'): void {
+    const { state } = this.config;
+    if (change === 'project') {
+      this.config.redraw();
+      this.config.controller.wake();
+    }
+    this.monitor.draw();
+    if (!this.open) return;
+    // The panels and the status are drawn once per frame, however many changes a drag makes.
+    if (this.frame !== 0) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.updateStatus();
+      this.inspector.update();
+      this.library.update();
+      this.timeline.update();
+      this.hudSelect.setValue(state.timeline.hudContinuity);
+    });
+  }
+
+  private updateStatus(): void {
+    const { state } = this.config;
+    const { presetId, edited } = state.project;
+    const preset =
+      presetId === null
+        ? null
+        : (BUILTIN_PRESETS.find((entry) => entry.id === presetId)?.name ??
+          loadUserPresets().find((entry) => entry.id === presetId)?.name ??
+          null);
+    this.status.replaceChildren(
+      el('span', { text: 'Preset ' }),
+      el('b', { text: preset ?? 'Default' }),
+    );
+    if (edited) {
+      this.status.append(el('span', { class: 'studio-edited', text: 'edited' }));
+    }
+    this.undoButton.disabled = state.undoLabel === null;
+    this.redoButton.disabled = state.redoLabel === null;
+    this.undoButton.dataset.tip =
+      state.undoLabel === null ? 'Nothing to undo' : `Undo: ${state.undoLabel}`;
+    this.redoButton.dataset.tip =
+      state.redoLabel === null ? 'Nothing to redo' : `Redo: ${state.redoLabel}`;
+    const program = this.program();
+    this.lengthText.textContent =
+      program === null ? 'No video' : `Video ${formatTenths(program.durationMs)}`;
+    this.lengthText.dataset.problem = String(program === null);
+  }
+
+  /**
+   * The program the time line makes, as the export builds it; null when none can be made (the
+   * fitting when the studio opens prevents it; this keeps a slip from breaking the screen).
+   */
+  private program(): ProgramTimeline | null {
+    try {
+      return buildProgram(programFromTimeline(this.config.state.timeline), this.config.play);
+    } catch (error) {
+      console.error('The timeline makes no video:', error);
+      return null;
+    }
+  }
+
+  /** Why the project cannot be exported now; null when it can. */
+  exportProblem(): string | null {
+    return this.program() === null
+      ? 'The timeline keeps nothing of the play: fix it in the studio before exporting.'
+      : null;
+  }
+
+  /** Follows the playhead (the player's panel calls it on every update). */
+  setTime(time: number): void {
+    if (!this.open) return;
+    // The picture is refitted after its area changes; the layer follows it.
+    this.place();
+    this.timeline.setTime(time);
+    const scene = this.sceneAt(time);
+    if (this.sceneReadout.textContent !== scene) this.sceneReadout.textContent = scene;
+  }
+
+  /** What the monitor shows at beatmap time `time`: a gameplay clip, or a part not in the video. */
+  private sceneAt(time: number): string {
+    const clips = gameplayClips(this.config.state.timeline);
+    const index = clips.findIndex((clip) => {
+      const bounds = clipBounds(clip, this.play);
+      return bounds.start <= time && time < bounds.end;
+    });
+    if (index < 0) return 'Skipped (not in the video)';
+    return clips.length > 1 ? `Gameplay ${index + 1}` : 'Gameplay';
+  }
+
+  // ---- Actions -------------------------------------------------------------------------
+
+  private act(action: StudioAction): void {
+    const { state, toast } = this.config;
+    const { play } = this;
+    switch (action.type) {
+      case 'toggle':
+        this.toggle();
+        return;
+      case 'undo':
+      case 'redo': {
+        const label = action.type === 'undo' ? state.undo() : state.redo();
+        toast(
+          label === null
+            ? `Nothing to ${action.type}`
+            : `${action.type === 'undo' ? 'Undid' : 'Redid'}: ${label}`,
+        );
+        return;
+      }
+      case 'nudge':
+        this.nudge(action.dx, action.dy);
+        return;
+      case 'split': {
+        const next = splitAt(state.timeline, this.time(), play);
+        if (next === null)
+          toast(
+            'Nothing to split here: the playhead must be inside a gameplay clip, away from its edges',
+          );
+        else state.commit({ timeline: next }, 'Split clip', false);
+        return;
+      }
+      case 'in':
+      case 'out': {
+        const time = this.time();
+        const clip = this.clipAround(time);
+        const next =
+          clip === null
+            ? null
+            : trimClip(state.timeline, clip.id, action.type === 'in' ? 'start' : 'end', time, play);
+        if (next === null) toast('Nothing to trim here');
+        else
+          state.commit(
+            { timeline: next },
+            action.type === 'in' ? 'Trim clip start' : 'Trim clip end',
+            false,
+          );
+        return;
+      }
+      case 'delete': {
+        // What was selected last: a clip of the timeline, or an element of the monitor.
+        const clip =
+          state.lastSelected === 'clip'
+            ? state.timeline.clips.find((entry) => entry.id === state.clip)
+            : undefined;
+        if (clip !== undefined) {
+          if (clip.kind !== 'gameplay') return;
+          const next = deleteClip(state.timeline, clip.id);
+          if (next !== null) {
+            state.commit({ timeline: next }, 'Delete clip', false);
+            state.selectClip(null);
+          }
+          return;
+        }
+        if (state.lastSelected !== 'element') return;
+        const element = state.layout.elements.find((entry) => entry.id === state.element);
+        if (element !== undefined && canHide(element) && element.visible) {
+          state.commit(
+            { layout: updateElement(state.layout, element.id, { visible: false }) },
+            `Hide ${elementName(element)}`,
+          );
+        }
+        return;
+      }
+      case 'preview':
+        this.previewWhole();
+        return;
+    }
+  }
+
+  /** The gameplay clip `time` is in, or the nearest one's that starts after it or ends before it. */
+  private clipAround(time: number): TimelineClip | null {
+    const clips = gameplayClips(this.config.state.timeline);
+    const { play } = this;
+    return (
+      clips.find((clip) => {
+        const bounds = clipBounds(clip, play);
+        return bounds.start <= time && time <= bounds.end;
+      }) ??
+      clips.find((clip) => clipBounds(clip, play).start > time) ??
+      clips.at(-1) ??
+      null
+    );
+  }
+
+  /**
+   * Moves the selected element by `dx`, `dy`: the moves of keys held down (or pressed in quick
+   * succession) show live and become one step of the history once they stop.
+   */
+  private nudge(dx: number, dy: number): void {
+    const { state } = this.config;
+    const id = state.element;
+    if (this.nudging !== null && this.nudging.id !== id) this.endNudge();
+    const element = state.layout.elements.find((entry) => entry.id === id);
+    if (element === undefined || element.locked) return;
+    // The box the moves start from: the one drawn before the first of them.
+    const box = this.nudging?.box ?? this.config.boxes().get(element.id);
+    if (box === undefined) return;
+    const nudging = this.nudging ?? { id: element.id, box, timer: 0, dx: 0, dy: 0 };
+    this.nudging = nudging;
+    nudging.dx += dx;
+    nudging.dy += dy;
+    window.clearTimeout(nudging.timer);
+    nudging.timer = window.setTimeout(() => this.endNudge(), NUDGE_IDLE_MS);
+    state.preview({
+      layout: updateElement(state.committed.layout, element.id, {
+        rect: roundRect(moveRect(box, nudging.dx, nudging.dy)),
+      }),
+    });
+  }
+
+  /** Makes the moves of the arrow keys one step of the history. */
+  private endNudge(): void {
+    const nudging = this.nudging;
+    if (nudging === null) return;
+    this.nudging = null;
+    window.clearTimeout(nudging.timer);
+    const element = this.config.state.committed.layout.elements.find(
+      (entry) => entry.id === nudging.id,
+    );
+    this.config.state.finish(`Nudge ${element === undefined ? 'element' : elementName(element)}`);
+  }
+
+  private previewWhole(): void {
+    const program = this.program();
+    if (program === null) {
+      this.config.toast(this.exportProblem()!, 'error');
+      return;
+    }
+    const { controller } = this.config;
+    controller.endOverride();
+    const returnTo = this.time();
+    const preview = this.preview;
+    controller.setOverride({
+      frame: (session) => preview.frame(session),
+      end: () => preview.end(),
+    });
+    preview.start({
+      timeline: program,
+      speed: 1,
+      label: 'Previewing the whole video',
+      returnTo,
+      progress: () => {},
+      finished: () => this.config.toast('Preview finished'),
+    });
+  }
+
+  // ---- Keys ----------------------------------------------------------------------------
+
+  private key(event: KeyboardEvent): void {
+    const target = event.target as Element | null;
+    if (target?.closest?.('dialog') || document.querySelector('dialog[open]')) return;
+    if (target?.closest?.('select, .menu') || controlUsesKey(target, event.key)) return;
+    if (event.code === 'Escape' && this.escape()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    const action = studioKey(event);
+    if (action === null) return;
+    if (action.type !== 'toggle' && !this.open) return;
+    // The arrows move an element only when one is selected; else they are the player's jumps.
+    if (action.type === 'nudge' && this.config.state.element === null) return;
+    if (action.type === 'nudge' && this.nudging !== null) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.act(action);
+      return;
+    }
+    // Any other key ends a run of moves first.
+    this.endNudge();
+    // While something is dragged, keys would change the project under the drag.
+    if (this.config.state.dragging || this.timeline.dragging || this.preview.running) {
+      if (action.type !== 'toggle' || !this.preview.running) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
+    if (event.repeat && action.type !== 'undo' && action.type !== 'redo' && action.type !== 'nudge')
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.act(action);
+  }
+
+  /**
+   * Esc in the studio: cancels a drag, stops a preview, drops the selection. With nothing to
+   * cancel it does nothing, so that a press too many loses no work: it neither closes the studio
+   * (E does) nor goes back to the library as the player's Esc does; in fullscreen it still leaves
+   * fullscreen. Returns whether the key is taken from the player.
+   */
+  private escape(): boolean {
+    if (this.nudging !== null) {
+      window.clearTimeout(this.nudging.timer);
+      this.nudging = null;
+      this.config.state.cancel();
+      return true;
+    }
+    if (this.monitor.cancel() || this.timeline.cancel()) return true;
+    if (this.preview.running) {
+      this.config.controller.endOverride();
+      return true;
+    }
+    if (!this.open) return false;
+    const { state } = this.config;
+    if (state.element !== null || state.clip !== null) {
+      state.selectElement(null);
+      state.selectClip(null);
+      return true;
+    }
+    return !this.config.isFullScreen();
+  }
+
+  destroy(): void {
+    if (this.nudging !== null) window.clearTimeout(this.nudging.timer);
+    // The state outlives the studio (a playback reloaded with another skin makes a new one).
+    this.unsubscribe();
+    this.resizeObserver.disconnect();
+    this.lifetime.abort();
+    cancelAnimationFrame(this.frame);
+    this.preview.destroy();
+    this.monitor.dispose();
+    for (const part of [
+      this.library.element,
+      this.monitorHead,
+      this.inspector.element,
+      this.timeline.element,
+    ])
+      part.remove();
+  }
+}

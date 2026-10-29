@@ -18,7 +18,7 @@ import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { loadPrefs } from '../prefs.ts';
 import { buildExportJob } from './build-job.ts';
-import { playerLayout } from '../playback/video-look.ts';
+import { loadProject, projectKey } from '../studio/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
@@ -145,13 +145,15 @@ export async function startExportMode(): Promise<void> {
   // Without the bridge (a plain browser) the export mode cannot start.
   const ord = bridge();
   window.ordExportPage = {
-    replayJob: ({ replayId, beatmap }) =>
-      buildExportJob({
-        source: { kind: 'replay', replayId, beatmap },
-        prefs: loadPrefs(),
+    replayJob: ({ replayId, beatmap }) => {
+      const prefs = loadPrefs();
+      // The studio's project of the replay, as the player would export it.
+      const project = loadProject(projectKey.replay(replayId), {
+        ...prefs.export.program,
         segments: [],
-        layout: playerLayout(false),
-      }),
+      });
+      return buildExportJob({ source: { kind: 'replay', replayId, beatmap }, prefs, project });
+    },
   };
   let running = false;
   let again = false;
