@@ -345,6 +345,20 @@ export const LOCAL_FILES = {
     false,
     'digests',
   ),
+  /**
+   * Beatmap sets of the user's library that ship skin elements in their folder
+   * (`beatmap-skins/manifest.json`): `sets[]`, each with its `stableFolder` (relative to the
+   * stable Songs folder), the `md5` of a difficulty (the same set in lazer has it too), the
+   * still `images` and the `animations` (`separator`, `frames`) the folder serves, and
+   * elements it does not serve (`absent`). The names stay out of this repository.
+   */
+  beatmapSkinsManifest: localFile(
+    '.json',
+    'manifest',
+    'The beatmap skin manifest (beatmap-skins/manifest.json)',
+    false,
+    'beatmap-skins',
+  ),
   /** The osu! API's records of r1's beatmaps, with their max combo (`r1/api/beatmap`). */
   beatmapRecordsR1: localFolder(
     'r1/api/beatmap',
