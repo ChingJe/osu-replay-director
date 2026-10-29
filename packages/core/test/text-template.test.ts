@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { FILE_NAME_TOKENS, formatFileName } from '../src/index.ts';
+import type { FileNameValues } from '../src/index.ts';
+import { TEXT_TOKENS, formatTemplate, tokensFor } from '../src/text-template.ts';
+import type { TextValues } from '../src/text-template.ts';
+
+const values: TextValues = {
+  player: 'Sample Player',
+  artist: 'Lumen Drift',
+  title: 'Velvet Horizon',
+  diff: 'Insane',
+  mods: 'HDDT',
+  acc: '98.71',
+  pp: '412',
+  stars: '6.84',
+  status: 'FC',
+};
+
+describe('the token registry', () => {
+  it('names every token once', () => {
+    const names = TEXT_TOKENS.map((token) => token.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of names) expect(name).toMatch(/^[a-z_]+$/);
+  });
+
+  it('offers file names exactly the tokens they always had', () => {
+    expect(tokensFor('fileName')).toEqual([...FILE_NAME_TOKENS]);
+    expect(tokensFor('youtube')).toEqual(TEXT_TOKENS.map((token) => token.name));
+  });
+});
+
+describe('formatTemplate', () => {
+  it('fills in short tokens without units, and nothing for a token without a value', () => {
+    expect(
+      formatTemplate(
+        '{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {rank}',
+        values,
+        {
+          purpose: 'youtube',
+        },
+      ),
+    ).toEqual({
+      text: 'Sample Player | Lumen Drift - Velvet Horizon [Insane] +HDDT 98.71% 412pp ',
+      unknownTokens: [],
+      missingFields: [],
+    });
+  });
+
+  it('keeps and reports groups that are not tokens of the purpose', () => {
+    expect(formatTemplate('{stars} {Player} {} {x}', values, { purpose: 'fileName' })).toEqual({
+      text: '{stars} {Player} {} {x}',
+      unknownTokens: ['{stars}', '{Player}', '{}', '{x}'],
+      missingFields: [],
+    });
+    expect(formatTemplate('{stars}', values, { purpose: 'thumbnail' }).text).toBe('6.84');
+  });
+
+  it('reads doubled braces as literal ones, except in file names', () => {
+    expect(formatTemplate('{{player}} }} {{', values, { purpose: 'scene' }).text).toBe(
+      '{player} } {',
+    );
+    expect(formatTemplate('{{player}}', values, { purpose: 'fileName' }).text).toBe(
+      '{Sample Player}',
+    );
+  });
+
+  it('asks the caller for field tokens and reports the missing ones', () => {
+    const field = (name: string) =>
+      name === 'play.accuracy' ? '98.71%' : name === 'online.rank' ? null : undefined;
+    expect(
+      formatTemplate('{play.accuracy} {online.rank} {play.nothing}', values, {
+        purpose: 'scene',
+        field,
+      }),
+    ).toEqual({
+      text: '98.71%  {play.nothing}',
+      unknownTokens: ['{play.nothing}'],
+      missingFields: ['online.rank'],
+    });
+    // Without a resolver, field tokens are unknown.
+    expect(formatTemplate('{play.accuracy}', values, { purpose: 'scene' }).unknownTokens).toEqual([
+      '{play.accuracy}',
+    ]);
+  });
+});
+
+describe('file names through the registry', () => {
+  const names: FileNameValues = {
+    player: 'P',
+    artist: 'A',
+    title: 'T',
+    diff: 'D',
+    mods: 'NM',
+    acc: '100.00',
+    pp: '',
+    date: '2026-10-29',
+  };
+
+  it('fill in as before, braces included', () => {
+    expect(formatFileName('{{player}} {pp} {date}', names)).toEqual({
+      name: '{P} 2026-10-29',
+      unknownTokens: [],
+      removedCharacters: false,
+    });
+  });
+});

@@ -1,0 +1,151 @@
+/**
+ * Text templates: the one syntax of every text the user writes with values of the play in it:
+ * video file names, the text of scene and custom text elements, thumbnail text and the YouTube
+ * title and description. A template is plain text with tokens written `{name}`:
+ *
+ * - **Short tokens** ({@link TEXT_TOKENS}, `{player}`, `{acc}`…) hold the bare value, without
+ *   a unit, so that templates add their own (`{acc}%`, `{pp}pp`), as file name templates always
+ *   have.
+ * - **Field tokens** have a dot (`{play.accuracy}`): the scenes' fields, written with their unit
+ *   and format (`98.42%`); the caller resolves them (see {@link TemplateOptions.field}).
+ *
+ * Outside file names, `{{` and `}}` write a literal brace. A `{…}` group that is not a token of
+ * the purpose stays in the text as written and is reported, so that previews can warn about it.
+ */
+
+/** Where a template is used; it decides the tokens available and whether braces escape. */
+export const TEXT_PURPOSES = ['fileName', 'scene', 'thumbnail', 'youtube'] as const;
+export type TextPurpose = (typeof TEXT_PURPOSES)[number];
+
+const ALL_PURPOSES = TEXT_PURPOSES;
+const NOT_FILE_NAMES = ['scene', 'thumbnail', 'youtube'] as const;
+
+export interface TextTokenInfo {
+  readonly name: string;
+  /** What the value is, in English, for the token lists of the settings and editors. */
+  readonly description: string;
+  readonly purposes: readonly TextPurpose[];
+}
+
+/**
+ * Every short token, in the order the editors list them. File names keep exactly the tokens
+ * they have always had (`FILE_NAME_TOKENS`); the others are for the texts of the video and the
+ * publishing helpers.
+ */
+export const TEXT_TOKENS = [
+  { name: 'player', description: 'Player name ("Auto" for Auto)', purposes: ALL_PURPOSES },
+  { name: 'artist', description: "The song's artist", purposes: ALL_PURPOSES },
+  { name: 'title', description: "The song's title", purposes: ALL_PURPOSES },
+  { name: 'diff', description: 'Difficulty name', purposes: ALL_PURPOSES },
+  { name: 'mapper', description: "The difficulty's creator", purposes: NOT_FILE_NAMES },
+  {
+    name: 'stars',
+    description: 'Star rating under the mods, two decimals',
+    purposes: NOT_FILE_NAMES,
+  },
+  {
+    name: 'mods',
+    description: 'Mod acronyms run together (HDDT), NM without any',
+    purposes: ALL_PURPOSES,
+  },
+  { name: 'acc', description: 'Accuracy, two decimals, without %', purposes: ALL_PURPOSES },
+  {
+    name: 'pp',
+    description: 'pp, rounded, without pp; empty when unknown',
+    purposes: ALL_PURPOSES,
+  },
+  { name: 'combo', description: 'Highest combo of the play', purposes: NOT_FILE_NAMES },
+  { name: 'maxcombo', description: "The beatmap's maximum combo", purposes: NOT_FILE_NAMES },
+  { name: 'misses', description: 'Number of misses', purposes: NOT_FILE_NAMES },
+  {
+    name: 'rank',
+    description: "Place on the beatmap's leaderboard, as #12; empty without the osu! API",
+    purposes: NOT_FILE_NAMES,
+  },
+  {
+    name: 'status',
+    description: '#1, NEW TOP PLAY, FC or the misses (2 MISSES)',
+    purposes: NOT_FILE_NAMES,
+  },
+  { name: 'grade', description: 'Grade letter (SS, S, A…)', purposes: NOT_FILE_NAMES },
+  { name: 'skin', description: "The skin's name", purposes: NOT_FILE_NAMES },
+  {
+    name: 'date',
+    description: "Date of the play, YYYY-MM-DD (the export's for Auto)",
+    purposes: ALL_PURPOSES,
+  },
+  {
+    name: 'beatmap_url',
+    description: "The difficulty's page on the osu! website; empty when it has none",
+    purposes: NOT_FILE_NAMES,
+  },
+] as const satisfies readonly TextTokenInfo[];
+export type TextToken = (typeof TEXT_TOKENS)[number]['name'];
+
+/** The value of each short token for one play; a token without a value writes nothing. */
+export type TextValues = Readonly<Partial<Record<TextToken, string>>>;
+
+export interface TemplateOptions {
+  purpose: TextPurpose;
+  /**
+   * The text of a field token (its name without braces, `play.accuracy`): null when the field's
+   * data is missing, undefined when there is no such field. Without it, field tokens are
+   * unknown.
+   */
+  field?: (name: string) => string | null | undefined;
+}
+
+export interface FormattedText {
+  text: string;
+  /** `{…}` groups that are not tokens of the purpose, in order (left in the text as written). */
+  unknownTokens: string[];
+  /** Field tokens whose data is missing, in order (they write nothing). */
+  missingFields: string[];
+}
+
+function tokenOf(name: string, purpose: TextPurpose): TextToken | null {
+  const token = TEXT_TOKENS.find((entry) => entry.name === name);
+  return token !== undefined && (token.purposes as readonly TextPurpose[]).includes(purpose)
+    ? token.name
+    : null;
+}
+
+/** The tokens a purpose offers, in the editors' order. */
+export function tokensFor(purpose: TextPurpose): TextToken[] {
+  return TEXT_TOKENS.filter((token) =>
+    (token.purposes as readonly TextPurpose[]).includes(purpose),
+  ).map((token) => token.name);
+}
+
+/**
+ * Fills in `template` for `options.purpose`: each short token (exact case) becomes its value
+ * (nothing when it has none), each field token its field's text. File names do not escape
+ * braces (a name may hold them as written, as file name templates always could); every other
+ * purpose reads `{{` and `}}` as one literal brace.
+ */
+export function formatTemplate(
+  template: string,
+  values: TextValues,
+  options: TemplateOptions,
+): FormattedText {
+  const unknownTokens: string[] = [];
+  const missingFields: string[] = [];
+  const escapes = options.purpose !== 'fileName';
+  const syntax = escapes ? /\{\{|\}\}|\{([^{}]*)\}/g : /\{([^{}]*)\}/g;
+  const text = template.replace(syntax, (group: string, name: string | undefined) => {
+    if (name === undefined) return group[0]!;
+    const token = tokenOf(name, options.purpose);
+    if (token !== null) return values[token] ?? '';
+    if (name.includes('.') && options.field !== undefined) {
+      const field = options.field(name);
+      if (field === null) {
+        missingFields.push(name);
+        return '';
+      }
+      if (field !== undefined) return field;
+    }
+    unknownTokens.push(group);
+    return group;
+  });
+  return { text, unknownTokens, missingFields };
+}

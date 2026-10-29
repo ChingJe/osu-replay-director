@@ -14,6 +14,7 @@
 
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { AppliedMod } from '../mods.ts';
+import type { TextToken } from '../text-template.ts';
 import type { ProgramSettings } from './program.ts';
 
 /** The version of the job format; a job of another version is rejected, not migrated. */
@@ -310,10 +311,11 @@ export const DEFAULT_AUDIO_MIX = Object.freeze({
 // ---------------------------------------------------------------------------
 
 /**
- * The tokens of a file name template, written `{name}` (see `formatFileName`):
- * player name ("Auto" for Auto), the song's artist and title, the difficulty name, the mods
- * (acronyms, `NM` without any), the accuracy (two decimals, no `%`), the pp (rounded; empty
- * when unknown) and the date of the play (`YYYY-MM-DD`; the export's date for Auto).
+ * The tokens of a file name template, written `{name}` (see `formatFileName` and the shared
+ * token registry, `TEXT_TOKENS`): player name ("Auto" for Auto), the song's artist and title,
+ * the difficulty name, the mods (acronyms, `NM` without any), the accuracy (two decimals, no
+ * `%`), the pp (rounded; empty when unknown) and the date of the play (`YYYY-MM-DD`; the
+ * export's date for Auto).
  */
 export const FILE_NAME_TOKENS = [
   'player',
@@ -324,7 +326,7 @@ export const FILE_NAME_TOKENS = [
   'acc',
   'pp',
   'date',
-] as const;
+] as const satisfies readonly TextToken[];
 export type FileNameToken = (typeof FILE_NAME_TOKENS)[number];
 
 export const DEFAULT_FILE_NAME_TEMPLATE = '{player} - {artist} - {title} [{diff}] {mods} {acc}%';

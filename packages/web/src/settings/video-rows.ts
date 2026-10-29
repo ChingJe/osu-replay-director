@@ -9,7 +9,7 @@
 import {
   AAC_BITRATES,
   DEFAULT_FILE_NAME_TEMPLATE,
-  FILE_NAME_TOKENS,
+  tokensFor,
   FRAME_RATES,
   MAX_TEMPLATE_LENGTH,
   MOTION_BLUR_LIMITS,
@@ -436,7 +436,7 @@ export function fileNameControl(ctx: SettingsContext): HTMLElement {
   const tokens = el(
     'div',
     { class: 'setting-tokens' },
-    FILE_NAME_TOKENS.map((token) => {
+    tokensFor('fileName').map((token) => {
       const chip = el('button', {
         class: 'chip mono',
         text: `{${token}}`,

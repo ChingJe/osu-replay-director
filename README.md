@@ -114,7 +114,8 @@ renderer code in `packages/web/src` do not import Node.js modules.
 
 Inside `core` the folders are layered the same way: the leaf modules
 (`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`,
-`safe-names.ts`), `beatmap/` and `skin/` come first, then `objects/`, `rules/`,
+`safe-names.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`),
+`beatmap/` and `skin/` come first, then `objects/`, `rules/`,
 `game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
 each lower layer from importing the ones above it. The rest of `core` (the IPC
 contract in `api*.ts`, `grades.ts`, `export/`, `scenes/` and `widgets/`) builds

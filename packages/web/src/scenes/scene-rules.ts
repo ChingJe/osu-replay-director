@@ -4,7 +4,7 @@
  * a value), never drawn as an empty box.
  */
 
-import { SCENE_FIELDS, sceneText } from '@ord/core';
+import { SCENE_FIELDS, formatTemplate, sceneText } from '@ord/core';
 import type { SceneData, SceneElement, SceneField, SceneRequirement } from '@ord/core';
 
 const FIELDS: ReadonlySet<string> = new Set(SCENE_FIELDS);
@@ -37,18 +37,20 @@ export function textHasFields(text: string): boolean {
 }
 
 /**
- * A text with its `{field}` placeholders filled in with `sceneText`; null when any of its fields
- * has no value. Braces around anything that is not a field are kept as they are.
+ * A text with its `{field}` placeholders filled in with `sceneText` (the shared template syntax,
+ * `formatTemplate`); null when any of its fields has no value. Braces around anything that is
+ * not a token are kept as they are.
  */
 export function fillSceneText(text: string, data: SceneData): string | null {
-  let missing = false;
-  const filled = text.replace(/\{([^{}]*)\}/g, (placeholder, name: string) => {
-    if (!isSceneField(name)) return placeholder;
-    const value = sceneText(data, name);
-    if (value === null) missing = true;
-    return value ?? '';
-  });
-  return missing ? null : filled;
+  const filled = formatTemplate(
+    text,
+    {},
+    {
+      purpose: 'scene',
+      field: (name) => (isSceneField(name) ? sceneText(data, name) : undefined),
+    },
+  );
+  return filled.missingFields.length > 0 ? null : filled.text;
 }
 
 /** The fields of a `statGrid` that have values, with their texts. */

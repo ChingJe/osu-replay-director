@@ -6,13 +6,13 @@
  */
 
 import {
-  FILE_NAME_TOKENS,
   MAX_FILE_NAME_LENGTH,
   MAX_TEMPLATE_LENGTH,
   formatFileName,
+  formatTemplate,
   playFileNameValues,
 } from '@ord/core';
-import type { FileNameToken, FileNameValues, ReplayInfo } from '@ord/core';
+import type { FileNameValues, ReplayInfo } from '@ord/core';
 
 /** A made-up replay (no real player or score) for the preview. */
 const SAMPLE_REPLAY: ReplayInfo = {
@@ -56,9 +56,7 @@ export function fileNamePreview(
   values: FileNameValues = SAMPLE_FILE_NAME_VALUES,
 ): FileNamePreview {
   const formatted = formatFileName(template, values);
-  const filled = template.replace(/\{([^{}]*)\}/g, (group, name: string) =>
-    (FILE_NAME_TOKENS as readonly string[]).includes(name) ? values[name as FileNameToken] : group,
-  );
+  const filled = formatTemplate(template, values, { purpose: 'fileName' }).text;
   return {
     fileName: `${formatted.name}.mp4`,
     unknownTokens: formatted.unknownTokens,
