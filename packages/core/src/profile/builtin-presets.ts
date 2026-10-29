@@ -125,8 +125,20 @@ const MINIMAL: Preset = {
   theme: CLASSIC_THEME,
 };
 
-/** The built-in presets, in the order the library lists them. */
-export const BUILTIN_PRESETS: readonly Readonly<Preset>[] = Object.freeze([
+/** `value` with every object in it frozen, so that shared built-in data cannot be changed. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const entry of Object.values(value)) deepFreeze(entry);
+  }
+  return value;
+}
+
+/**
+ * The built-in presets, in the order the library lists them; frozen all the way down
+ * (`applyPreset` copies what it gives).
+ */
+export const BUILTIN_PRESETS: readonly Readonly<Preset>[] = deepFreeze([
   STABLE_PLUS,
   SHOWCASE,
   MINIMAL,

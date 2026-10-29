@@ -83,6 +83,15 @@ describe('the built-in presets', () => {
     ]);
   });
 
+  it('are frozen all the way down', () => {
+    const preset = BUILTIN_PRESETS[0]!;
+    expect(Object.isFrozen(preset.layout.elements[1]!.options)).toBe(true);
+    expect(Object.isFrozen(preset.scenes.results)).toBe(true);
+    expect(() => {
+      (preset.layout.elements[0] as { locked: boolean }).locked = true;
+    }).toThrow(TypeError);
+  });
+
   it('share nothing with what applying them gives', () => {
     const preset = BUILTIN_PRESETS[0]!;
     const applied = applyPreset(preset, BUILTIN_STYLES);

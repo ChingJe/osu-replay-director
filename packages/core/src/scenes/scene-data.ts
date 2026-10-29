@@ -397,11 +397,23 @@ export const SCENE_ELEMENT_TYPES = [
 ] as const;
 export type SceneElementType = (typeof SCENE_ELEMENT_TYPES)[number];
 
+/** How an element enters: fading, rising, growing or sliding in. */
+export const SCENE_MOTION_EFFECTS = ['fade', 'rise', 'scale', 'slide'] as const;
+/** The font weights of scene text. */
+export const SCENE_TEXT_WEIGHTS = [400, 500, 600, 700, 800] as const;
+/** The colours of scene text (see `SceneTextStyle.colour`). */
+export const SCENE_TEXT_COLOURS = ['text', 'muted', 'accent', 'judgement', 'stars'] as const;
+export const SCENE_TEXT_ALIGNS = ['left', 'center', 'right'] as const;
+/** The fonts of scene text (see `SceneTextStyle.font`). */
+export const SCENE_TEXT_FONTS = ['display', 'body', 'mono'] as const;
+/** The data an element can need (see `SceneRequirement`). */
+export const SCENE_REQUIREMENTS = ['online', 'offline', 'pp', 'failed', 'passed'] as const;
+
 /** How an element appears: after `delayMs` from the scene's start, over `durationMs`. */
 export interface SceneMotion {
   delayMs: number;
   durationMs: number;
-  effect: 'fade' | 'rise' | 'scale' | 'slide';
+  effect: (typeof SCENE_MOTION_EFFECTS)[number];
   /** Numbers count up from 0 while it appears (scores, accuracy, pp). */
   countUp?: boolean;
 }
@@ -409,27 +421,27 @@ export interface SceneMotion {
 export interface SceneTextStyle {
   /** Pixels at 1920x1080. */
   size: number;
-  weight: 400 | 500 | 600 | 700 | 800;
+  weight: (typeof SCENE_TEXT_WEIGHTS)[number];
   /**
    * `accent` is `SceneStyle.accent`; `judgement` the failure red; `stars` the colour of the
    * beatmap's star rating (osu!'s difficulty spectrum). A text in `stars` is drawn on a pill of
    * that colour, as osu! shows a star rating.
    */
-  colour: 'text' | 'muted' | 'accent' | 'judgement' | 'stars';
-  align: 'left' | 'center' | 'right';
+  colour: (typeof SCENE_TEXT_COLOURS)[number];
+  align: (typeof SCENE_TEXT_ALIGNS)[number];
   /**
    * `display` (Outfit) for titles and `body` (Inter) are shipped with the program. `mono` is the
    * system's monospace font, as none is shipped, so it can look different from one machine to
    * another; no built-in template uses it.
    */
-  font: 'display' | 'body' | 'mono';
+  font: (typeof SCENE_TEXT_FONTS)[number];
 }
 
 /**
  * The data an element needs to be drawn: `online` (the API's data), `offline` (no API data: what
  * stands in for it, such as when the replay was recorded), `pp`, a `failed` or `passed` play.
  */
-export type SceneRequirement = 'online' | 'offline' | 'pp' | 'failed' | 'passed';
+export type SceneRequirement = (typeof SCENE_REQUIREMENTS)[number];
 
 export interface SceneElement {
   /** Unique within the template (the layout editor names elements by it). */

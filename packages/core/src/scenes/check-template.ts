@@ -20,7 +20,16 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { SCENE_ELEMENT_TYPES, SCENE_FIELDS } from './scene-data.ts';
+import {
+  SCENE_ELEMENT_TYPES,
+  SCENE_FIELDS,
+  SCENE_MOTION_EFFECTS,
+  SCENE_REQUIREMENTS,
+  SCENE_TEXT_ALIGNS,
+  SCENE_TEXT_COLOURS,
+  SCENE_TEXT_FONTS,
+  SCENE_TEXT_WEIGHTS,
+} from './scene-data.ts';
 
 /** A template's id. */
 export const TEMPLATE_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
@@ -33,13 +42,6 @@ export const SCENE_TEMPLATE_LIMITS = Object.freeze({
   /** Longest delay, length or entrance of anything in a scene, ms. */
   ms: 60_000,
 });
-
-const MOTION_EFFECTS = ['fade', 'rise', 'scale', 'slide'] as const;
-const WEIGHTS = [400, 500, 600, 700, 800] as const;
-const TEXT_COLOURS = ['text', 'muted', 'accent', 'judgement', 'stars'] as const;
-const ALIGNS = ['left', 'center', 'right'] as const;
-const FONTS = ['display', 'body', 'mono'] as const;
-const REQUIREMENTS = ['online', 'offline', 'pp', 'failed', 'passed'] as const;
 
 function checkElement(value: unknown, path: string): string {
   const limits = SCENE_TEMPLATE_LIMITS;
@@ -70,10 +72,10 @@ function checkElement(value: unknown, path: string): string {
     'font',
   ]);
   number(style.size, `${path}.style.size`, 1, 1000);
-  oneOf(style.weight, `${path}.style.weight`, WEIGHTS);
-  oneOf(style.colour, `${path}.style.colour`, TEXT_COLOURS);
-  oneOf(style.align, `${path}.style.align`, ALIGNS);
-  oneOf(style.font, `${path}.style.font`, FONTS);
+  oneOf(style.weight, `${path}.style.weight`, SCENE_TEXT_WEIGHTS);
+  oneOf(style.colour, `${path}.style.colour`, SCENE_TEXT_COLOURS);
+  oneOf(style.align, `${path}.style.align`, SCENE_TEXT_ALIGNS);
+  oneOf(style.font, `${path}.style.font`, SCENE_TEXT_FONTS);
   const enter = object(
     fields.enter,
     `${path}.enter`,
@@ -82,11 +84,11 @@ function checkElement(value: unknown, path: string): string {
   );
   number(enter.delayMs, `${path}.enter.delayMs`, 0, limits.ms);
   number(enter.durationMs, `${path}.enter.durationMs`, 0, limits.ms);
-  oneOf(enter.effect, `${path}.enter.effect`, MOTION_EFFECTS);
+  oneOf(enter.effect, `${path}.enter.effect`, SCENE_MOTION_EFFECTS);
   if (Object.hasOwn(enter, 'countUp')) boolean(enter.countUp, `${path}.enter.countUp`);
-  const requires = list(fields.requires, `${path}.requires`, REQUIREMENTS.length);
+  const requires = list(fields.requires, `${path}.requires`, SCENE_REQUIREMENTS.length);
   for (const [index, requirement] of requires.entries()) {
-    oneOf(requirement, `${path}.requires[${index}]`, REQUIREMENTS);
+    oneOf(requirement, `${path}.requires[${index}]`, SCENE_REQUIREMENTS);
   }
   if (new Set(requires).size !== requires.length)
     fail(`${path}.requires`, 'different requirements');
