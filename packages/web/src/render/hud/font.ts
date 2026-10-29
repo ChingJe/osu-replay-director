@@ -38,13 +38,27 @@ export function videoFontFamily(id: FontId): string[] {
   return [VIDEO_FONT_FAMILIES[id], HUD_FONT_FAMILY, 'sans-serif'];
 }
 
-/** The faces of the other shipped fonts the overlays draw with (weights `fonts.css` has). */
-const OTHER_FACES = [
-  '600 32px "Saira Semi Condensed"',
-  '700 32px "Saira Semi Condensed"',
-  '600 32px Outfit',
-  '800 32px Outfit',
-] as const;
+/** The families of the other shipped fonts, declared by the page's style sheet (`fonts.css`). */
+const OTHER_FAMILIES: ReadonlySet<string> = new Set(
+  Object.values(VIDEO_FONT_FAMILIES).filter((family) => family !== HUD_FONT_FAMILY),
+);
+
+/**
+ * Loads every face the page declares of the other shipped fonts: each weight and each subset
+ * (Latin and Latin Extended). A browser loads a face only once text needs it, so a name with a
+ * character of another subset would first be drawn in the fallback font and later in the font
+ * itself; loading them all before anything is drawn makes every frame the same.
+ */
+async function loadOtherFaces(): Promise<void> {
+  const faces = [...document.fonts].filter((face) =>
+    OTHER_FAMILIES.has(face.family.replace(/^["']|["']$/g, '')),
+  );
+  const results = await Promise.allSettled(faces.map((face) => face.load()));
+  for (const result of results) {
+    // A page without the style sheet has none; one that fails draws Inter in its place.
+    if (result.status === 'rejected') console.warn('A font face did not load:', result.reason);
+  }
+}
 
 let loading: Promise<void> | null = null;
 
@@ -60,8 +74,7 @@ export function loadHudFont(): Promise<void> {
     });
     await face.load();
     document.fonts.add(face);
-    // Declared by the page's style sheet; a page without it draws Inter in their place.
-    await Promise.all(OTHER_FACES.map((font) => document.fonts.load(font))).catch(() => undefined);
+    await loadOtherFaces();
   })().catch((error: unknown) => {
     // Let the next playback try again.
     loading = null;
