@@ -152,6 +152,7 @@ export async function exportEnd(
     const item = state.items.find((candidate) => candidate.id === id);
     if (!item) throw new Error('The job left the queue');
     if (item.state === 'done' || item.state === 'failed' || item.state === 'cancelled') {
+      if (item.state === 'done') await keepDrawnHashes(page, item);
       return item;
     }
     if (Date.now() > until) throw new Error(`The export did not end in time (${item.state})`);
@@ -255,6 +256,19 @@ export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promi
   if (hashes === null)
     throw new Error('The test hook has nothing of the export (not a test build?)');
   return hashes;
+}
+
+/**
+ * With `ORD_DRAWN_HASHES_DIR` set, writes the drawn pixels' hashes of every finished export to
+ * `<folder>/<file name>.json`, so that two builds can be compared frame by frame (for example a
+ * change that must not change any picture, against the main branch).
+ */
+async function keepDrawnHashes(page: Page, item: ExportQueueItem): Promise<void> {
+  const folder = process.env.ORD_DRAWN_HASHES_DIR;
+  if (!folder) return;
+  await mkdir(folder, { recursive: true });
+  const hashes = await drawnFrameHashes(page, item);
+  await writeFile(path.join(folder, `${item.fileName}.json`), `${JSON.stringify(hashes)}\n`);
 }
 
 /** The file a finished job wrote, in `folder`. */
