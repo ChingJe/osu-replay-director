@@ -11,6 +11,7 @@
 import { ImageSource, Texture } from 'pixi.js';
 import { fetchOk } from '../fetch.ts';
 import type { SkinImage, SkinResolver } from '../skin/types.ts';
+import { frameDuration, sourceFrameDuration } from './animation.ts';
 import { glyphSuffix } from './font-layout.ts';
 
 /** Single images, by element name. */
@@ -113,6 +114,12 @@ export interface SkinTextures {
   image(name: ImageName): Texture | null;
   /** Frames of an element; empty when no skin has it. */
   animation(name: AnimationName): readonly Texture[];
+  /**
+   * Duration (ms) of one frame of an element's animation: by the selected skin's
+   * `AnimationFramerate`, but for frames from the beatmap's folder (see
+   * `sourceFrameDuration`).
+   */
+  frameDuration(name: AnimationName): number;
   font(name: FontName): GlyphMap;
   /** All texture sources, for uploading to the GPU ahead of time. */
   readonly sources: readonly ImageSource[];
@@ -168,6 +175,7 @@ export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures
 
   const images = new Map<string, Texture | null>();
   const animations = new Map<string, readonly Texture[]>();
+  const durations = new Map<string, number>();
   const fonts = new Map<FontName, Map<string, Texture>>();
   const jobs: Promise<void>[] = [];
 
@@ -188,6 +196,11 @@ export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures
           usable.push(texture);
         }
         animations.set(name, usable);
+        const { animationFramerate } = skin.ini.general;
+        durations.set(
+          name,
+          sourceFrameDuration(usable.length, animationFramerate, frames[0]?.source),
+        );
       }),
     );
   };
@@ -217,6 +230,8 @@ export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures
   return {
     image: (name) => images.get(name) ?? null,
     animation: (name) => animations.get(name) ?? EMPTY,
+    frameDuration: (name) =>
+      durations.get(name) ?? frameDuration(0, skin.ini.general.animationFramerate),
     font: (name) => fonts.get(name)!,
     sources: textures.map((texture) => texture.source as ImageSource),
     destroy() {

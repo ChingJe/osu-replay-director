@@ -1,5 +1,7 @@
 /** Frame selection for animated skin elements. */
 
+import type { SkinImageSource } from '../skin/types.ts';
+
 /**
  * Duration of one frame in milliseconds.
  *
@@ -10,6 +12,21 @@
 export function frameDuration(frameCount: number, iniFramerate: number): number {
   if (iniFramerate > 0) return 1000 / iniFramerate;
   return 1000 / Math.max(1, frameCount);
+}
+
+/**
+ * Duration of one frame in milliseconds of an animation whose frames come from `source`. A
+ * beatmap's folder has no `skin.ini` (its skin settings are those of the `.osu` file, which
+ * has no `AnimationFramerate`), so its animations last one second whatever the skin's frame
+ * rate: osu!lazer takes the frame rate from the skin the frames come from
+ * (`LegacySkinExtensions.getFrameLength`; Copyright (c) ppy Pty Ltd, MIT Licence).
+ */
+export function sourceFrameDuration(
+  frameCount: number,
+  iniFramerate: number,
+  source: SkinImageSource | undefined,
+): number {
+  return frameDuration(frameCount, source === 'beatmap' ? -1 : iniFramerate);
 }
 
 /**

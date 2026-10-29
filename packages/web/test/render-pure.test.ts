@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameDuration, frameIndex } from '../src/render/animation.ts';
+import { frameDuration, frameIndex, sourceFrameDuration } from '../src/render/animation.ts';
 import { cursorSizeFor } from '../src/render/cursor.ts';
 import { glyphSuffix, layoutGlyphs } from '../src/render/font-layout.ts';
 import {
@@ -122,6 +122,13 @@ describe('animation frames', () => {
   it('uses AnimationFramerate when positive', () => {
     expect(frameDuration(10, 60)).toBeCloseTo(1000 / 60);
     expect(frameDuration(10, 0)).toBe(100);
+  });
+
+  it("lasts a second from the beatmap's folder, whatever the skin's frame rate", () => {
+    expect(sourceFrameDuration(4, 60, 'beatmap')).toBe(250);
+    expect(sourceFrameDuration(4, 60, 'skin')).toBeCloseTo(1000 / 60);
+    expect(sourceFrameDuration(4, 60, 'fallback')).toBeCloseTo(1000 / 60);
+    expect(sourceFrameDuration(0, -1, undefined)).toBe(1000);
   });
 
   it('holds the last frame of a one-shot animation', () => {

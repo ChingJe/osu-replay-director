@@ -81,7 +81,7 @@ export async function loadExportPlay(job: ExportJob): Promise<ExportPlay> {
     source.kind === 'replay' ? await findReplay(source.replayId, source.beatmap.md5) : null;
   const replay = replayInfo === null ? null : await loadReplay(replayInfo);
   const rules = source.kind === 'auto' ? autoRules(source.mods) : replayRules(replay!);
-  const data = await loadPlayData(target, rules.mods);
+  const data = await loadPlayData(target, rules.mods, look.gameplay);
   const { startTime } = playRange(data, rules);
   const { frames, keyFrames } = playFrames(
     data.beatmap,

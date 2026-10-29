@@ -172,7 +172,7 @@ export function autoCursorControl(ctx: SettingsContext): HTMLElement {
 /** A switch for one of the Playback settings that ignore a part of the beatmap. */
 export function ignoreBeatmapControl(
   ctx: SettingsContext,
-  key: 'ignoreBeatmapHitsounds' | 'ignoreBeatmapColours',
+  key: 'ignoreBeatmapHitsounds' | 'ignoreBeatmapColours' | 'ignoreBeatmapSkin',
 ): HTMLElement {
   return createSwitch({
     label: 'Ignore',

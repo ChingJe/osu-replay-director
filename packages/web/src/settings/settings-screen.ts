@@ -121,6 +121,7 @@ const BUILDERS: Readonly<
   'cursor-size': { build: cursorSizeControl },
   'automatic-cursor-size': { build: automaticCursorSizeControl },
   'skip-intro': { build: skipIntroControl },
+  'ignore-beatmap-skin': { build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapSkin') },
   'ignore-beatmap-colours': { build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapColours') },
   'audio-offset': { build: audioOffsetControl },
   'ignore-beatmap-hitsounds': {

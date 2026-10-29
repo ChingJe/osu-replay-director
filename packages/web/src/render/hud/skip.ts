@@ -1,7 +1,7 @@
 /** The skip button in the bottom right corner, shown while the intro can be skipped. */
 
 import { Container, Sprite, Texture } from 'pixi.js';
-import { frameDuration, frameIndex } from '../animation.ts';
+import { frameIndex } from '../animation.ts';
 import type { HudState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
 import type { FrameLayout, HudElement, HudSkin, SkinBox } from './element.ts';
@@ -13,9 +13,9 @@ export class SkipButton implements HudElement {
   private readonly frames: readonly Texture[];
   private readonly frameDuration: number;
 
-  constructor({ textures, ini }: HudSkin) {
+  constructor({ textures }: HudSkin) {
     this.frames = textures.animation('play-skip');
-    this.frameDuration = frameDuration(this.frames.length, ini.general.animationFramerate);
+    this.frameDuration = textures.frameDuration('play-skip');
     this.sprite = new Sprite(this.frames[0] ?? Texture.EMPTY);
     this.sprite.anchor.set(1, 1);
     this.sprite.visible = false;

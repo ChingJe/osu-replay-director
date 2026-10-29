@@ -65,7 +65,7 @@ export class JudgementSprite {
       sprite.visible = false;
       return;
     }
-    const duration = this.context.frameDuration(frames.length);
+    const duration = this.context.textures.frameDuration(ELEMENT[shown]);
     sprite.texture = frames[frameIndex(elapsed, frames.length, duration, false)] ?? Texture.EMPTY;
     const scale = this.context.circleScale;
     sprite.visible = true;

@@ -141,6 +141,7 @@ const INFO_IDS = [
 const NO_TEXTURES = {
   image: () => null,
   animation: () => [],
+  frameDuration: () => 1000,
   font: () => new Map(),
 } as unknown as SkinTextures;
 

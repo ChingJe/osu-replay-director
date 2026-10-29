@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSkinIni, fileIndexKey, parseSkinIni } from '@ord/core';
-import type { FileIndex, SkinManifest } from '@ord/core';
+import type { BeatmapSetManifest, FileIndex, SkinManifest } from '@ord/core';
 import {
   beatmapSetFileUrl,
   beatmapSetFileUrlByName,
@@ -159,21 +159,33 @@ describe('createSkinResolver with the default skin alone', () => {
   });
 
   it('prefers @2x and reports the scale', () => {
-    expect(skin.image('hit300')).toEqual({ url: `${DEFAULT_URL}/hit300%402x.png`, scale: 2 });
-    expect(skin.image('hitcircle')).toEqual({ url: `${DEFAULT_URL}/hitcircle.png`, scale: 1 });
+    expect(skin.image('hit300')).toEqual({
+      url: `${DEFAULT_URL}/hit300%402x.png`,
+      scale: 2,
+      source: 'skin',
+    });
+    expect(skin.image('hitcircle')).toEqual({
+      url: `${DEFAULT_URL}/hitcircle.png`,
+      scale: 1,
+      source: 'skin',
+    });
     expect(skin.image('nothing')).toBeNull();
   });
 
   it('matches names case-insensitively and returns the actual file name', () => {
-    expect(skin.image('go')).toEqual({ url: `${DEFAULT_URL}/Go.png`, scale: 1 });
-    expect(skin.image('GO')).toEqual({ url: `${DEFAULT_URL}/Go.png`, scale: 1 });
+    expect(skin.image('go')).toEqual({ url: `${DEFAULT_URL}/Go.png`, scale: 1, source: 'skin' });
+    expect(skin.image('GO')).toEqual({ url: `${DEFAULT_URL}/Go.png`, scale: 1, source: 'skin' });
     expect(skin.image('ranking-sh')?.url).toBe(`${DEFAULT_URL}/ranking-SH%402x.png`);
     expect(skin.sample('failsound')).toBe(`${DEFAULT_URL}/FailSound.wav`);
   });
 
   it('resolves font glyphs from the ini prefix', () => {
     const prefix = skin.ini.fonts.scorePrefix;
-    expect(skin.image(`${prefix}-0`)).toEqual({ url: `${DEFAULT_URL}/num/berlin-0.png`, scale: 1 });
+    expect(skin.image(`${prefix}-0`)).toEqual({
+      url: `${DEFAULT_URL}/num/berlin-0.png`,
+      scale: 1,
+      source: 'skin',
+    });
     expect(skin.image(`${prefix}-percent`)?.url).toBe(`${DEFAULT_URL}/num/berlin-percent.png`);
     expect(skin.image('num\\berlin-9')?.url).toBe(`${DEFAULT_URL}/num/berlin-9.png`);
     expect(skin.image(`${skin.ini.fonts.hitCirclePrefix}-3`)?.url).toBe(
@@ -184,47 +196,55 @@ describe('createSkinResolver with the default skin alone', () => {
   it('reads animation frames up to the first gap', () => {
     const frames = skin.animation('followpoint');
     expect(frames).toHaveLength(10);
-    expect(frames[0]).toEqual({ url: `${DEFAULT_URL}/followpoint-0.png`, scale: 1 });
+    expect(frames[0]).toEqual({
+      url: `${DEFAULT_URL}/followpoint-0.png`,
+      scale: 1,
+      source: 'skin',
+    });
     expect(frames[9]?.url).toBe(`${DEFAULT_URL}/followpoint-9.png`);
   });
 
   it('prefers animation frames over the static image', () => {
     expect(skin.animation('hit300')).toEqual([
-      { url: `${DEFAULT_URL}/hit300-0.png`, scale: 1 },
-      { url: `${DEFAULT_URL}/hit300-1.png`, scale: 1 },
+      { url: `${DEFAULT_URL}/hit300-0.png`, scale: 1, source: 'skin' },
+      { url: `${DEFAULT_URL}/hit300-1.png`, scale: 1, source: 'skin' },
     ]);
     // image() is the static lookup.
     expect(skin.image('hit300')?.scale).toBe(2);
   });
 
   it('falls back to the static image as a single frame', () => {
-    expect(skin.animation('hit100')).toEqual([{ url: `${DEFAULT_URL}/hit100.png`, scale: 1 }]);
+    expect(skin.animation('hit100')).toEqual([
+      { url: `${DEFAULT_URL}/hit100.png`, scale: 1, source: 'skin' },
+    ]);
     expect(skin.animation('play-skip')).toEqual([
-      { url: `${DEFAULT_URL}/play-skip%402x.png`, scale: 2 },
+      { url: `${DEFAULT_URL}/play-skip%402x.png`, scale: 2, source: 'skin' },
     ]);
     expect(skin.animation('nothing')).toEqual([]);
   });
 
   it('uses the slider ball naming without a separator', () => {
     expect(skin.animation('sliderb', '')).toEqual([
-      { url: `${DEFAULT_URL}/sliderb0%402x.png`, scale: 2 },
+      { url: `${DEFAULT_URL}/sliderb0%402x.png`, scale: 2, source: 'skin' },
     ]);
     // With the default separator there is no "sliderb-0" and no static "sliderb".
     expect(skin.animation('sliderb')).toEqual([]);
   });
 
-  it('reports own elements', () => {
-    expect(skin.hasOwn('spinner-background')).toBe(true);
-    expect(skin.hasOwn('spinner-circle')).toBe(true);
-    expect(skin.hasOwn('spinner-middle2')).toBe(true);
-    expect(skin.hasOwn('sliderendcircle')).toBe(true);
-    expect(skin.hasOwn('sliderstartcircle')).toBe(false);
-    expect(skin.hasOwn('sliderstartcircleoverlay')).toBe(true);
+  it('names the source of each element', () => {
+    expect(skin.image('spinner-background')?.source).toBe('skin');
+    expect(skin.image('sliderendcircle')?.source).toBe('skin');
+    expect(skin.image('sliderstartcircle')).toBeNull();
+    expect(skin.animation('sliderstartcircleoverlay')[0]?.source).toBe('skin');
   });
 
   it('accepts jpg only for backgrounds', () => {
     expect(skin.image('menu-background')?.url).toBe(`${DEFAULT_URL}/menu-background.jpg`);
-    expect(skin.image('playfield')).toEqual({ url: `${DEFAULT_URL}/playfield%402x.jpg`, scale: 2 });
+    expect(skin.image('playfield')).toEqual({
+      url: `${DEFAULT_URL}/playfield%402x.jpg`,
+      scale: 2,
+      source: 'skin',
+    });
     const odd = createSkinResolver(manifest('odd', ['hitcircle.jpg', 'hitcircle.gif']), null);
     expect(odd.image('hitcircle')).toBeNull();
   });
@@ -246,7 +266,7 @@ describe('createSkinResolver with the default skin alone', () => {
   it('ignores inherited property names', () => {
     expect(skin.image('constructor')).toBeNull();
     expect(skin.sample('tostring')).toBeNull();
-    expect(skin.hasOwn('hasownproperty')).toBe(false);
+    expect(skin.animation('hasownproperty')).toEqual([]);
   });
 
   it('returns the same objects on repeated lookups', () => {
@@ -290,18 +310,34 @@ describe('createSkinResolver with a selected skin and the default skin', () => {
 
   it('takes the selected skin first, in any resolution', () => {
     // The selected skin's normal file wins over nothing; its @2x wins over the default's normal.
-    expect(skin.image('hitcircle')).toEqual({ url: `${selectedUrl}/HitCircle.png`, scale: 1 });
-    expect(skin.image('cursor')).toEqual({ url: `${selectedUrl}/cursor%402x.png`, scale: 2 });
+    expect(skin.image('hitcircle')).toEqual({
+      url: `${selectedUrl}/HitCircle.png`,
+      scale: 1,
+      source: 'skin',
+    });
+    expect(skin.image('cursor')).toEqual({
+      url: `${selectedUrl}/cursor%402x.png`,
+      scale: 2,
+      source: 'skin',
+    });
   });
 
   it('prefers a normal file of the selected skin over an @2x file of the default skin', () => {
     const low = createSkinResolver(manifest('low', ['hit300.png']), DEFAULT_SKIN);
-    expect(low.image('hit300')).toEqual({ url: 'ord://imported/skins/low/hit300.png', scale: 1 });
+    expect(low.image('hit300')).toEqual({
+      url: 'ord://imported/skins/low/hit300.png',
+      scale: 1,
+      source: 'skin',
+    });
   });
 
   it('falls back to the default skin per element', () => {
     expect(skin.image('approachcircle')?.url).toBe(`${DEFAULT_URL}/approachcircle.png`);
-    expect(skin.image('hit300')).toEqual({ url: `${DEFAULT_URL}/hit300%402x.png`, scale: 2 });
+    expect(skin.image('hit300')).toEqual({
+      url: `${DEFAULT_URL}/hit300%402x.png`,
+      scale: 2,
+      source: 'fallback',
+    });
     expect(skin.sample('spinnerbonus')).toBe(`${DEFAULT_URL}/spinnerbonus.wav`);
     expect(skin.sample('combobreak')).toBe(`${selectedUrl}/combobreak.ogg`);
     // The font prefix of the selected skin has no glyphs anywhere.
@@ -310,7 +346,7 @@ describe('createSkinResolver with a selected skin and the default skin', () => {
 
   it('keeps a static element of the selected skin over an animation of the default skin', () => {
     expect(skin.animation('followpoint')).toEqual([
-      { url: `${selectedUrl}/followpoint.png`, scale: 1 },
+      { url: `${selectedUrl}/followpoint.png`, scale: 1, source: 'skin' },
     ]);
   });
 
@@ -329,25 +365,112 @@ describe('createSkinResolver with a selected skin and the default skin', () => {
   it('resolves each frame on its own when @2x and normal frames are mixed', () => {
     // The default skin's static hit100 is not used to fill the gap at frame 3.
     expect(skin.animation('hit100')).toEqual([
-      { url: `${selectedUrl}/hit100-0%402x.png`, scale: 2 },
-      { url: `${selectedUrl}/hit100-1.png`, scale: 1 },
-      { url: `${selectedUrl}/hit100-2%402x.png`, scale: 2 },
+      { url: `${selectedUrl}/hit100-0%402x.png`, scale: 2, source: 'skin' },
+      { url: `${selectedUrl}/hit100-1.png`, scale: 1, source: 'skin' },
+      { url: `${selectedUrl}/hit100-2%402x.png`, scale: 2, source: 'skin' },
     ]);
   });
 
-  it('reports only the selected skin in hasOwn', () => {
-    expect(skin.hasOwn('spinner-circle')).toBe(true);
-    expect(skin.hasOwn('spinner-background')).toBe(false);
-    expect(skin.hasOwn('cursor')).toBe(true);
-    expect(skin.hasOwn('HITCIRCLE')).toBe(true);
-    expect(skin.hasOwn('approachcircle')).toBe(false);
+  it('names the skin each element comes from', () => {
+    expect(skin.image('spinner-circle')?.source).toBe('skin');
+    expect(skin.image('spinner-background')?.source).toBe('fallback');
+    expect(skin.image('HITCIRCLE')?.source).toBe('skin');
+    expect(skin.animation('hit300')[0]?.source).toBe('fallback');
   });
 
   it('treats the same manifest passed twice as a single skin', () => {
     const same = createSkinResolver(DEFAULT_SKIN, { ...DEFAULT_SKIN });
     expect(same.image('hitcircle')?.url).toBe(`${DEFAULT_URL}/hitcircle.png`);
-    expect(same.hasOwn('hitcircle')).toBe(true);
+    expect(same.image('hitcircle')?.source).toBe('skin');
     expect(same.image('nothing')).toBeNull();
+  });
+});
+
+describe('createSkinResolver with the skin elements of a beatmap', () => {
+  const selected = manifest('mine', [
+    'hitcircle@2x.png',
+    'cursor.png',
+    'sliderstartcircle.png',
+    'combobreak.wav',
+    ...range(3).map((i) => `hit300-${i}.png`),
+  ]);
+  /** A beatmap set's folder, as the server indexes it. */
+  const beatmap: BeatmapSetManifest = {
+    id: 'stable:123 Artist - Title',
+    files: Object.fromEntries(
+      [
+        'Artist - Title (Mapper) [Hard].osu',
+        'audio.mp3',
+        'bg.jpg',
+        'HitCircle.png',
+        'hitcircle@2x.png',
+        'ApproachCircle@2x.png',
+        'hit300.png',
+        'sliderb0.png',
+        'sliderb1.png',
+        'default-1.png',
+        'skin.ini',
+        'combobreak.wav',
+        'SB/cursor.png',
+      ].map((name) => [fileIndexKey(name), name]),
+    ),
+  };
+  const beatmapUrl = 'ord://stable/songs/123%20Artist%20-%20Title';
+  const skin = createSkinResolver(selected, DEFAULT_SKIN, beatmap);
+
+  it("takes the beatmap's image before the selected skin's and the fallback's", () => {
+    expect(skin.image('hitcircle')).toEqual({
+      url: `${beatmapUrl}/HitCircle.png`,
+      scale: 1,
+      source: 'beatmap',
+    });
+    expect(skin.image('default-1')?.source).toBe('beatmap');
+    // What the beatmap lacks comes from the skins, element by element; files in its
+    // sub-folders (a storyboard's) are not skin elements.
+    expect(skin.image('cursor')?.url).toBe('ord://imported/skins/mine/cursor.png');
+    expect(skin.image('hitcircleoverlay')?.source).toBe('fallback');
+  });
+
+  it("never takes an @2x file from the beatmap's folder", () => {
+    // The beatmap's own hitcircle.png, at its size, though it also has hitcircle@2x.png.
+    expect(skin.image('hitcircle')?.scale).toBe(1);
+    // An element the beatmap has only as @2x is the skin's.
+    expect(skin.image('approachcircle')).toEqual({
+      url: `${DEFAULT_URL}/approachcircle.png`,
+      scale: 1,
+      source: 'fallback',
+    });
+  });
+
+  it("takes a whole animation from the beatmap's folder when it has any form of it", () => {
+    // The beatmap's still hit300 beats the selected skin's three frames.
+    expect(skin.animation('hit300')).toEqual([
+      { url: `${beatmapUrl}/hit300.png`, scale: 1, source: 'beatmap' },
+    ]);
+    expect(skin.animation('sliderb', '').map((frame) => frame.url)).toEqual([
+      `${beatmapUrl}/sliderb0.png`,
+      `${beatmapUrl}/sliderb1.png`,
+    ]);
+    expect(skin.animation('followpoint')[0]?.source).toBe('fallback');
+  });
+
+  it("keeps the selected skin's ini and samples", () => {
+    // The beatmap's skin.ini is not read; its sounds are the hit sound module's.
+    expect(skin.ini).toBe(selected.ini);
+    expect(skin.sample('combobreak')).toBe('ord://imported/skins/mine/combobreak.wav');
+  });
+
+  it('passes over the selected skin to the beatmap, then the fallback skin', () => {
+    expect(skin.fallbackImage('default-1')?.source).toBe('beatmap');
+    expect(skin.fallbackImage('default-2')?.source).toBe('fallback');
+    expect(skin.fallbackImage('cursor')?.source).toBe('fallback');
+  });
+
+  it('is the skins alone without the beatmap', () => {
+    const plain = createSkinResolver(selected, DEFAULT_SKIN, null);
+    expect(plain.image('hitcircle')?.url).toBe('ord://imported/skins/mine/hitcircle%402x.png');
+    expect(plain.animation('hit300')).toHaveLength(3);
+    expect(plain.fallbackImage('default-1')?.source).toBe('fallback');
   });
 });
 
@@ -391,6 +514,7 @@ describe('loadSkin', () => {
     expect(skin.image('hitcircle')).toEqual({
       url: 'ord://imported/skins/other/hitcircle%402x.png',
       scale: 2,
+      source: 'skin',
     });
     expect(skin.image('hitcircleoverlay')?.url).toBe(`${DEFAULT_URL}/hitcircleoverlay.png`);
   });

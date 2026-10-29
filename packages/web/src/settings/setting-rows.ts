@@ -263,6 +263,14 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-skip-intro',
   },
   {
+    id: 'ignore-beatmap-skin',
+    category: 'playback',
+    label: 'Ignore beatmap skin',
+    description: 'Uses only the skin’s images, leaving out the skin elements a beatmap brings.',
+    keywords: 'beatmap skin elements images hitcircle cursor',
+    help: 'settings-ignore-beatmap-skin',
+  },
+  {
     id: 'ignore-beatmap-colours',
     category: 'playback',
     label: 'Ignore beatmap colours',

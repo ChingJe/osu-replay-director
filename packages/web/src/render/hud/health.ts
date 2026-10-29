@@ -10,7 +10,7 @@
 
 import { Container, Sprite, Texture } from 'pixi.js';
 import { clamp01 } from '../anim/easing.ts';
-import { frameDuration, frameIndex } from '../animation.ts';
+import { frameIndex } from '../animation.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
@@ -82,7 +82,7 @@ export class HealthBar implements HudElement {
   /** The background's size, skin pixels (0 x 0 without one). */
   private readonly background: { readonly width: number; readonly height: number };
 
-  constructor({ textures, ini }: HudSkin) {
+  constructor({ textures }: HudSkin) {
     const root = this.display;
     const background = textures.image('scorebar-bg');
     this.background = { width: background?.width ?? 0, height: background?.height ?? 0 };
@@ -94,7 +94,7 @@ export class HealthBar implements HudElement {
       );
       this.fillWidths.push(frame.frame.width);
     }
-    this.fillFrameDuration = frameDuration(this.fillFrames.length, ini.general.animationFramerate);
+    this.fillFrameDuration = textures.frameDuration('scorebar-colour');
     this.fill = new Sprite(this.fillFrames[0] ?? Texture.EMPTY);
     this.textures = textures;
     const markerTexture = textures.image('scorebar-marker');

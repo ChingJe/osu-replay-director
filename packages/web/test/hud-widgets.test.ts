@@ -81,6 +81,7 @@ describe('the HUD widgets by default', () => {
   const textures = {
     image: () => null,
     animation: () => [],
+    frameDuration: () => 1000,
     font: () => new Map(),
   } as unknown as SkinTextures;
 

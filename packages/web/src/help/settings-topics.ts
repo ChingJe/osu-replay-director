@@ -122,6 +122,16 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['skip', 'intro', 'start', 'automatic', 'beginning'],
   ),
   topic(
+    'settings-ignore-beatmap-skin',
+    'Ignore beatmap skin',
+    [
+      'A beatmap can bring skin elements in its folder, such as its own hit circles, numbers, slider ball or cursor; as in osu!, they are drawn in place of the skin’s, and the skin fills in everything else. With this on, only the skin’s images are used, as with the same switch in osu!.',
+      'Sounds in the beatmap’s folder follow “Ignore beatmap hitsounds” instead, and the beatmap’s colours “Ignore beatmap colours”.',
+      'An open playback loads again with the change, where it was. Exported videos use the same choice.',
+    ],
+    ['beatmap', 'skin', 'elements', 'images', 'hitcircle', 'cursor'],
+  ),
+  topic(
     'settings-ignore-beatmap-colours',
     'Ignore beatmap colours',
     [

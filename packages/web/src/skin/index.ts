@@ -3,60 +3,81 @@
  *
  * Lookup rules implemented here:
  *
- * - Sources are tried in order: the selected skin, then the fallback skin
- *   (a built-in skin, which fills in whatever the selected skin lacks).
- *   Fallback is per element: an element is taken entirely from the first
- *   source that has it in any form.
- * - Within one source an image is looked up as `name@2x.png`, then
- *   `name.png`. A few non-gameplay backgrounds also accept `.jpg` (see
- *   {@link JPG_ELEMENTS}), tried after `.png` at the same resolution.
- * - Animations: within one source the frames `name-0`, `name-1`, ... are read
- *   until the first gap; when the source has no frame 0 its static `name` is
- *   used as a single frame; only then is the next source tried. So an
- *   animation beats the static image of the same skin, and any form in the
- *   selected skin beats every form in the fallback skin.
- * - `@2x` and normal files may be mixed inside one animation: every frame is
- *   resolved on its own (`@2x` first), and carries its own `scale`, so a
- *   frame exists when either resolution exists. This is what stable does.
- * - Names are matched case-insensitively through the manifest's lower-case
- *   keys.
+ * - Images are taken from up to three sources, in order: the skin elements in the folder of
+ *   the beatmap being played (unless "Ignore beatmap skin" is on), the selected skin, then the
+ *   fallback skin (a built-in skin, which fills in whatever the others lack). This is the order
+ *   of osu! stable and osu!lazer, where the beatmap's skin comes before the user's skin for
+ *   every image the gameplay draws, the HUD and the cursor included (lazer's `Player` puts
+ *   all of them inside its `RulesetSkinProvidingContainer`, whose `BeatmapSkinProvidingContainer`
+ *   serves the beatmap's skin first; Copyright (c) ppy Pty Ltd, MIT Licence).
+ * - Fallback is per element: an element is taken entirely from the first source that has it in
+ *   any form (lazer's `LegacySkinExtensions.GetTextures`).
+ * - Within one source, files are found by the rules of `findSkinImageFile` and
+ *   `findSkinAnimationFiles` (core): `@2x` before normal resolution in a skin, never `@2x` from
+ *   a beatmap's folder; an animation (`name-0`, `name-1`, ... until the first gap) beats the
+ *   still `name` of the same source, and any form in an earlier source beats every form in a
+ *   later one.
+ * - Only images come from the beatmap's folder. Its `skin.ini` is not read: osu!lazer reads a
+ *   beatmap's skin settings from the `.osu` file (`LegacyBeatmapSkin`), whose only ones are its
+ *   `[Colours]`, which "Ignore beatmap colours" governs. Its sounds are the hit sound module's,
+ *   under "Ignore beatmap hitsounds" (`audio/hitsounds.ts`).
+ * - Names are matched case-insensitively through the manifests' lower-case keys.
  */
 
-import { fileIndexKey } from '@ord/core';
-import type { SkinManifest } from '@ord/core';
+import {
+  BEATMAP_FOLDER_RULES,
+  SKIN_FOLDER_RULES,
+  fileIndexKey,
+  findSkinAnimationFiles,
+  findSkinImageFile,
+} from '@ord/core';
+import type { BeatmapSetManifest, FileIndex, SkinFileRules, SkinManifest } from '@ord/core';
 import { call } from '../ipc.ts';
-import { lookupFile, skinFileUrl } from '../library/files.ts';
-import type { SkinImage, SkinResolver } from './types.ts';
+import { beatmapSetFileUrl, lookupFile, skinFileUrl } from '../library/files.ts';
+import type { SkinImage, SkinImageSource, SkinResolver } from './types.ts';
 
 /** Sample extensions in lookup order. */
 export const SAMPLE_EXTENSIONS: readonly string[] = ['.wav', '.ogg', '.mp3'];
 
-/**
- * Elements stable also loads from a `.jpg`. Everything else must be a `.png`.
- */
-const JPG_ELEMENTS: ReadonlySet<string> = new Set(['menu-background', 'playfield']);
-
-function findImage(source: SkinManifest, name: string): SkinImage | null {
-  const extensions = JPG_ELEMENTS.has(name) ? ['.png', '.jpg'] : ['.png'];
-  for (const [suffix, scale] of [
-    ['@2x', 2],
-    ['', 1],
-  ] as const) {
-    for (const extension of extensions) {
-      const path = lookupFile(source.files, `${name}${suffix}${extension}`);
-      if (path !== null) return { url: skinFileUrl(source.id, path), scale };
-    }
-  }
-  return null;
+/** One place images are taken from. */
+interface ImageSource {
+  readonly kind: SkinImageSource;
+  readonly files: FileIndex;
+  readonly rules: SkinFileRules;
+  url(path: string): string;
 }
 
-function findFrames(source: SkinManifest, name: string, separator: string): SkinImage[] {
-  const frames: SkinImage[] = [];
-  for (let index = 0; ; index++) {
-    const frame = findImage(source, `${name}${separator}${index}`);
-    if (frame === null) return frames;
-    frames.push(frame);
-  }
+function skinSource(kind: 'skin' | 'fallback', manifest: SkinManifest): ImageSource {
+  return {
+    kind,
+    files: manifest.files,
+    rules: SKIN_FOLDER_RULES,
+    url: (path) => skinFileUrl(manifest.id, path),
+  };
+}
+
+function beatmapSource(manifest: BeatmapSetManifest): ImageSource {
+  return {
+    kind: 'beatmap',
+    files: manifest.files,
+    rules: BEATMAP_FOLDER_RULES,
+    url: (path) => beatmapSetFileUrl(manifest.id, path),
+  };
+}
+
+function findImage(source: ImageSource, name: string): SkinImage | null {
+  const file = findSkinImageFile(source.files, name, source.rules);
+  return file === null
+    ? null
+    : { url: source.url(file.path), scale: file.scale, source: source.kind };
+}
+
+function findAnimation(source: ImageSource, name: string, separator: '-' | ''): SkinImage[] {
+  return findSkinAnimationFiles(source.files, name, separator, source.rules).map((file) => ({
+    url: source.url(file.path),
+    scale: file.scale,
+    source: source.kind,
+  }));
 }
 
 function findSample(source: SkinManifest, name: string): string | null {
@@ -68,22 +89,42 @@ function findSample(source: SkinManifest, name: string): string | null {
 }
 
 /**
- * Builds the resolver for a selected skin and the fallback skin. Pass null,
- * or the selected manifest again, when the selected skin is the fallback.
- * Pure: no requests are made.
+ * Builds the resolver for a selected skin and the fallback skin, with the skin elements of a
+ * beatmap set's folder in front of both. Pass null, or the selected manifest again, for
+ * `fallback` when the selected skin is the fallback; pass null for `beatmap` when the beatmap's
+ * skin is ignored (or there is no beatmap). Pure: no requests are made.
  */
 export function createSkinResolver(
   selected: SkinManifest,
   fallback: SkinManifest | null,
+  beatmap: BeatmapSetManifest | null = null,
 ): SkinResolver {
-  const sources: SkinManifest[] =
+  const skins: SkinManifest[] =
     fallback === null || fallback === selected || fallback.id === selected.id
       ? [selected]
       : [selected, fallback];
+  const skinSources = skins.map((skin, index) =>
+    skinSource(index === 0 ? 'skin' : 'fallback', skin),
+  );
+  const sources: ImageSource[] =
+    beatmap === null ? skinSources : [beatmapSource(beatmap), ...skinSources];
+  // The sources `fallbackImage` reads: the selected skin passed over.
+  const passedOver: ImageSource[] =
+    beatmap === null
+      ? [skinSources[skinSources.length - 1]!]
+      : [sources[0]!, skinSources[skinSources.length - 1]!];
 
   const images = new Map<string, SkinImage | null>();
   const animations = new Map<string, readonly SkinImage[]>();
   const samples = new Map<string, string | null>();
+
+  const firstImage = (from: readonly ImageSource[], key: string): SkinImage | null => {
+    for (const source of from) {
+      const image = findImage(source, key);
+      if (image !== null) return image;
+    }
+    return null;
+  };
 
   return {
     ini: selected.ini,
@@ -92,11 +133,7 @@ export function createSkinResolver(
       const key = fileIndexKey(name);
       let result = images.get(key);
       if (result === undefined) {
-        result = null;
-        for (const source of sources) {
-          result = findImage(source, key);
-          if (result !== null) break;
-        }
+        result = firstImage(sources, key);
         images.set(key, result);
       }
       return result;
@@ -109,14 +146,9 @@ export function createSkinResolver(
       if (result === undefined) {
         result = [];
         for (const source of sources) {
-          const frames = findFrames(source, key, separator);
+          const frames = findAnimation(source, key, separator);
           if (frames.length > 0) {
             result = frames;
-            break;
-          }
-          const still = findImage(source, key);
-          if (still !== null) {
-            result = [still];
             break;
           }
         }
@@ -127,14 +159,7 @@ export function createSkinResolver(
     },
 
     fallbackImage(name) {
-      return findImage(sources[sources.length - 1]!, fileIndexKey(name));
-    },
-
-    // Exact name only: animation frames are not considered, so an element the
-    // selected skin has only as `name-0`, `name-1`, ... (or `sliderb0`) is
-    // reported under those frame names, not under `name`.
-    hasOwn(name) {
-      return findImage(selected, fileIndexKey(name)) !== null;
+      return firstImage(passedOver, fileIndexKey(name));
     },
 
     sample(name) {
@@ -142,8 +167,8 @@ export function createSkinResolver(
       let result = samples.get(key);
       if (result === undefined) {
         result = null;
-        for (const source of sources) {
-          result = findSample(source, key);
+        for (const skin of skins) {
+          result = findSample(skin, key);
           if (result !== null) break;
         }
         samples.set(key, result);
@@ -155,18 +180,21 @@ export function createSkinResolver(
 
 /**
  * Fetches the manifest of the selected skin and, when it is a different skin,
- * of the fallback skin, and returns the resolver over both.
+ * of the fallback skin, and returns the resolver over both, behind the skin
+ * elements of `beatmap`'s folder when it is given.
  *
  * @param fallbackSkinId Id of the fallback skin; null when there is none.
+ * @param beatmap The set being played; null when its skin is ignored.
  */
 export async function loadSkin(
   skinId: string,
   fallbackSkinId: string | null,
+  beatmap: BeatmapSetManifest | null = null,
 ): Promise<SkinResolver> {
   const manifest = (id: string) => call('library.skinManifest', { id });
   if (fallbackSkinId === null || fallbackSkinId === skinId) {
-    return createSkinResolver(await manifest(skinId), null);
+    return createSkinResolver(await manifest(skinId), null, beatmap);
   }
   const [selected, fallback] = await Promise.all([manifest(skinId), manifest(fallbackSkinId)]);
-  return createSkinResolver(selected, fallback);
+  return createSkinResolver(selected, fallback, beatmap);
 }

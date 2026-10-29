@@ -4,6 +4,7 @@
 export * from './types.ts';
 export * from './beatmap/types.ts';
 export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
+export * from './skin/skin-files.ts';
 export * from './skin/skin-ini.ts';
 export { fileIndexKey, foldName } from './file-names.ts';
 export { isReservedDeviceName, isSafeSegment, removeForbiddenCharacters } from './safe-names.ts';

@@ -65,7 +65,7 @@ export class FollowPointsView {
     const frames = context.textures.animation('followpoint');
     if (frames.length === 0) return;
     const animated = frames.length > 1;
-    const duration = context.frameDuration(frames.length);
+    const duration = context.textures.frameDuration('followpoint');
     const preempt = followPointPreempt(context.preempt);
 
     for (let k = 0; k < this.count; k++) {

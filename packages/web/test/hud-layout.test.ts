@@ -18,6 +18,7 @@ import type { HudState } from '../src/render/types.ts';
 const TEXTURES = {
   image: () => null,
   animation: () => [],
+  frameDuration: () => 1000,
   font: () => new Map(),
 } as unknown as SkinTextures;
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };

@@ -18,8 +18,7 @@ function judgementContext(hideHit300: boolean): { context: RenderContext; layer:
   const context = {
     hideHit300,
     layers: { judgements: layer },
-    textures: { animation: () => [Texture.WHITE] },
-    frameDuration: () => 16,
+    textures: { animation: () => [Texture.WHITE], frameDuration: () => 16 },
     modernSkin: true,
     circleScale: 1,
   } as unknown as RenderContext;
@@ -82,6 +81,7 @@ describe('the HUD', () => {
   const textures = {
     image: () => null,
     animation: () => [],
+    frameDuration: () => 1000,
     font: () => new Map([...'0123456789x.%,'].map((glyph) => [glyph, Texture.WHITE])),
   } as unknown as SkinTextures;
   const skin = { textures, ini: defaultSkinIni() };

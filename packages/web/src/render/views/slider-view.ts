@@ -388,8 +388,9 @@ export class SliderView implements ObjectView<Slider> {
       const frames = context.textures.animation('sliderb');
       const elapsed = time - slider.time;
       this.ball.texture =
-        frames[frameIndex(elapsed, frames.length, context.frameDuration(frames.length), true)] ??
-        Texture.EMPTY;
+        frames[
+          frameIndex(elapsed, frames.length, context.textures.frameDuration('sliderb'), true)
+        ] ?? Texture.EMPTY;
       // The sprite points along the path; on the way back it is mirrored when the skin asks for it.
       this.ball.rotation = pathAngleAt(slider.path, progress.pathProgress);
       const flip = progress.reversed && context.ini.general.sliderBallFlip;
@@ -399,7 +400,12 @@ export class SliderView implements ObjectView<Slider> {
       const frames = context.textures.animation('sliderfollowcircle');
       this.followCircle.texture =
         frames[
-          frameIndex(time - slider.time, frames.length, context.frameDuration(frames.length), true)
+          frameIndex(
+            time - slider.time,
+            frames.length,
+            context.textures.frameDuration('sliderfollowcircle'),
+            true,
+          )
         ] ?? Texture.EMPTY;
       this.followCircle.alpha = followState.alpha;
       this.followCircle.scale.set(circleScale * followState.scale);

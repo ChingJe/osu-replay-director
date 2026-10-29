@@ -7,6 +7,7 @@ import {
   overridesChanged,
   playedBeatmapColours,
   playedSampleFolder,
+  playedSkinFolder,
 } from '../src/playback/beatmap-overrides.ts';
 import type { SkinResolver } from '../src/skin/types.ts';
 
@@ -61,9 +62,24 @@ describe("the Playback settings that ignore the beatmap's parts", () => {
     expect(urls(true)).toEqual(['skin:soft-hitnormal', 'skin:soft-hitclap']);
   });
 
+  it("leaves out the beatmap's skin elements only when they are ignored", () => {
+    expect(playedSkinFolder(MANIFEST, DEFAULT_PLAYBACK_PREFS)).toBe(MANIFEST);
+    expect(
+      playedSkinFolder(MANIFEST, { ...DEFAULT_PLAYBACK_PREFS, ignoreBeatmapSkin: true }),
+    ).toBeNull();
+  });
+
   it('tells when a change needs the playback loaded again', () => {
-    const on = { ...DEFAULT_PLAYBACK_PREFS, ignoreBeatmapHitsounds: true };
-    expect(overridesChanged(DEFAULT_PLAYBACK_PREFS, on)).toBe(true);
-    expect(overridesChanged(on, { ...on })).toBe(false);
+    for (const key of [
+      'ignoreBeatmapHitsounds',
+      'ignoreBeatmapColours',
+      'ignoreBeatmapSkin',
+    ] as const) {
+      const on = { ...DEFAULT_PLAYBACK_PREFS, [key]: true };
+      expect(overridesChanged(DEFAULT_PLAYBACK_PREFS, on)).toBe(true);
+      expect(overridesChanged(on, { ...on })).toBe(false);
+    }
+    const dimmed: typeof DEFAULT_PLAYBACK_PREFS = { ...DEFAULT_PLAYBACK_PREFS, backgroundDim: 1 };
+    expect(overridesChanged(DEFAULT_PLAYBACK_PREFS, dimmed)).toBe(false);
   });
 });

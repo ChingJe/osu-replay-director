@@ -228,9 +228,10 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
   const { audio, master, music } = options;
   const replay = options.replay === null ? null : await loadReplay(options.replay);
   const rules = replay === null ? autoRules(options.autoMods) : replayRules(replay);
-  const data = await loadPlayData(options.target, rules.mods);
+  const look = options.renderer.look();
+  const data = await loadPlayData(options.target, rules.mods, look);
   const bank = new SampleBank(audio, { destination: master });
-  const samples = playedSampleFolder(data.manifest, options.renderer.look());
+  const samples = playedSampleFolder(data.manifest, look);
   const hitSounds = new HitSoundPlayer(bank, createSampleSources(samples, data.skin));
   const rendererPromise = createPlaybackRenderer(data, rules, options.renderer);
   try {

@@ -5,6 +5,8 @@ import type { AppliedMod, Beatmap, BeatmapSetManifest, ProcessedBeatmap } from '
 import { fetchText } from '../fetch.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../ipc.ts';
+import { playedSkinFolder } from './beatmap-overrides.ts';
+import type { PlaybackPrefs } from '../export-prefs.ts';
 import { loadSkin } from '../skin/index.ts';
 import type { SkinResolver } from '../skin/types.ts';
 
@@ -19,6 +21,9 @@ export interface PlayTarget {
   readonly skinId: string;
 }
 
+/** The Playback settings that change what is loaded. */
+export type PlayLoadLook = Pick<PlaybackPrefs, 'ignoreBeatmapSkin'>;
+
 export interface PlayData {
   manifest: BeatmapSetManifest;
   parsed: Beatmap;
@@ -31,11 +36,13 @@ export interface PlayData {
 
 /**
  * Fetches the difficulty and processes it for the play's mods, and resolves
- * the skin. Throws `PlayLoadError` or an IPC error.
+ * the skin, with the skin elements of the set's folder in front of it unless
+ * `look` ignores them. Throws `PlayLoadError` or an IPC error.
  */
 export async function loadPlayData(
   target: PlayTarget,
-  mods: readonly AppliedMod[] = [],
+  mods: readonly AppliedMod[],
+  look: PlayLoadLook,
 ): Promise<PlayData> {
   const manifest = await call('library.beatmapSetManifest', { id: target.setId });
   const osuUrl = beatmapSetFileUrlByName(manifest, target.filename);
@@ -46,7 +53,7 @@ export async function loadPlayData(
       console.error(error);
       throw new PlayLoadError('The beatmap file could not be read.');
     }),
-    loadSkin(target.skinId, DEFAULT_SKIN_ID),
+    loadSkin(target.skinId, DEFAULT_SKIN_ID, playedSkinFolder(manifest, look)),
   ]);
   let parsed: Beatmap;
   try {

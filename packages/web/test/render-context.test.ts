@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Texture } from 'pixi.js';
 import { defaultSkinIni, fileIndexKey } from '@ord/core';
-import type { FileIndex, SkinManifest } from '@ord/core';
+import type { BeatmapSetManifest, FileIndex, SkinManifest } from '@ord/core';
 import { createRenderContext } from '../src/render/context.ts';
 import type { ContextInit } from '../src/render/context.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
@@ -31,14 +31,15 @@ function fakeTextures(skin: SkinResolver): SkinTextures {
       return image === null ? null : texture(image.url);
     },
     animation: (name) => skin.animation(name).map((image) => texture(image.url)),
+    frameDuration: () => 1000,
     font: () => new Map(),
     sources: [],
     destroy: () => {},
   };
 }
 
-function sliderCircles(selected: SkinManifest) {
-  const skin = createSkinResolver(selected, BUILTIN);
+function sliderCircles(selected: SkinManifest, beatmap: BeatmapSetManifest | null = null) {
+  const skin = createSkinResolver(selected, BUILTIN, beatmap);
   const init = {
     beatmap: { difficulty: { radius: 32, preempt: 1200, fadeIn: 800 } },
     skin,
@@ -88,5 +89,39 @@ describe('slider end circles with the built-in fallback skin', () => {
     expect(circles.end.overlay).toEqual([builtin('sliderendcircleoverlay')]);
     // The built-in skin has no slider start circle.
     expect(circles.start).toEqual(circles.hit);
+  });
+});
+
+describe("slider circles with a beatmap's skin elements", () => {
+  const user = manifest('imported:user', [
+    'hitcircle',
+    'hitcircleoverlay',
+    'sliderstartcircle',
+    'sliderstartcircleoverlay',
+  ]);
+  const beatmap = (names: string[]): BeatmapSetManifest => ({
+    id: 'stable:set',
+    files: manifest('stable:set', names).files,
+  });
+  const fromBeatmap = (name: string): string => `ord://stable/songs/set/${name}.png`;
+
+  it("keep a beatmap's own hit circle on the slider ends, without the skin's slider circles", () => {
+    const circles = sliderCircles(user, beatmap(['hitcircle', 'hitcircleoverlay']));
+    expect(circles.hit).toEqual({
+      circle: fromBeatmap('hitcircle'),
+      overlay: [fromBeatmap('hitcircleoverlay')],
+    });
+    expect(circles.start).toEqual(circles.hit);
+    expect(circles.end).toEqual(circles.hit);
+  });
+
+  it("take a beatmap's slider circle over the skin's hit circle, with only its own overlay", () => {
+    const circles = sliderCircles(user, beatmap(['sliderstartcircle']));
+    expect(circles.hit.circle).toContain('imported/skins/user/hitcircle.png');
+    expect(circles.start).toEqual({ circle: fromBeatmap('sliderstartcircle'), overlay: [] });
+  });
+
+  it('are those of the skins alone when the beatmap has none of them', () => {
+    expect(sliderCircles(user, beatmap(['cursor']))).toEqual(sliderCircles(user));
   });
 });

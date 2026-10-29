@@ -3,8 +3,7 @@
 import type { Container, Texture } from 'pixi.js';
 import type { ProcessedBeatmap, Rgb, SkinIni } from '@ord/core';
 import { OBJECT_RADIUS, comboColourOf } from '@ord/core';
-import type { SkinResolver } from '../skin/types.ts';
-import { frameDuration } from './animation.ts';
+import type { SkinImageSource, SkinResolver } from '../skin/types.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import type { SliderBodyFactory } from './slider-body.ts';
 
@@ -58,17 +57,18 @@ export interface RenderContext {
   /** Combo colour of an object as a 0xRRGGBB tint. */
   comboTint(comboColourIndex: number): number;
   comboColour(comboColourIndex: number): Rgb;
-  /** Frame duration (ms) of an animation obeying `AnimationFramerate`. */
-  frameDuration(frameCount: number): number;
 }
 
 export function rgbToTint(colour: Rgb): number {
   return (colour.r << 16) | (colour.g << 8) | colour.b;
 }
 
-function hasOwnElement(skin: SkinResolver, name: string): boolean {
-  return skin.hasOwn(name) || skin.hasOwn(`${name}-0`);
-}
+/** Order of the sources of skin images: an earlier one is drawn in place of a later one. */
+const SOURCE_ORDER: Readonly<Record<SkinImageSource, number>> = {
+  beatmap: 0,
+  skin: 1,
+  fallback: 2,
+};
 
 /**
  * Picks the sprites of a slider start or end circle (osu! wiki, "Skinning/osu!"):
@@ -76,10 +76,11 @@ function hasOwnElement(skin: SkinResolver, name: string): boolean {
  * do, only their own `...overlay` is used - without one there is no overlay
  * at all rather than `hitcircleoverlay`.
  *
- * With skin fallback there is one more rule to settle: a selected skin that
- * brings its own `hitcircle` but no `slider*circle` must not pick up the
- * fallback skin's `slider*circle`, which would mix two skins on one slider.
- * The override is therefore only taken from the skin `hitcircle` comes from.
+ * With several sources (the beatmap's skin elements, the selected skin, the
+ * fallback skin) there is one more rule to settle: a source that brings its own
+ * `hitcircle` but no `slider*circle` must not pick up a later source's
+ * `slider*circle`, which would mix two skins on one slider. The override is
+ * therefore only taken from the source `hitcircle` comes from, or an earlier one.
  */
 function resolveSliderCircle(
   skin: SkinResolver,
@@ -88,16 +89,21 @@ function resolveSliderCircle(
   hitCircle: CircleSkin,
 ): CircleSkin {
   const circle = textures.image(prefix);
-  if (circle === null) return hitCircle;
-  const ownOverride = skin.hasOwn(prefix);
-  const ownHitCircle = skin.hasOwn('hitcircle');
-  if (!ownOverride && ownHitCircle) return hitCircle;
+  const override = skin.image(prefix);
+  if (circle === null || override === null) return hitCircle;
+  const hitCircleSource = skin.image('hitcircle')?.source;
+  if (
+    hitCircleSource !== undefined &&
+    SOURCE_ORDER[override.source] > SOURCE_ORDER[hitCircleSource]
+  ) {
+    return hitCircle;
+  }
 
   const overlayName = `${prefix}overlay` as const;
-  const overlay = textures.animation(overlayName);
-  // The overlay has to come from the same skin as the circle.
-  const sameSkin = hasOwnElement(skin, overlayName) === ownOverride;
-  return { circle, overlay: sameSkin ? overlay : [] };
+  // The overlay has to come from the same source as the circle.
+  const overlaySource = skin.animation(overlayName)[0]?.source;
+  const sameSource = overlaySource === undefined || overlaySource === override.source;
+  return { circle, overlay: sameSource ? textures.animation(overlayName) : [] };
 }
 
 export interface ContextInit {
@@ -145,6 +151,5 @@ export function createRenderContext(init: ContextInit): RenderContext {
     pixelsPerUnit: init.pixelsPerUnit,
     comboTint: (index) => (tints.length === 0 ? 0xffffff : tints[index % tints.length]!),
     comboColour: (index) => comboColourOf(colours, index),
-    frameDuration: (frameCount) => frameDuration(frameCount, ini.general.animationFramerate),
   };
 }
