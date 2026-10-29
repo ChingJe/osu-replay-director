@@ -24,7 +24,14 @@ import { makeMap } from './game-helpers.ts';
 import type { MapOptions } from './game-helpers.ts';
 import { applied } from './mods.ts';
 
-const LIVE: LiveValues = { score: 500_000, accuracy: 0.97, combo: 12, maxCombo: 40, health: 0.6 };
+const LIVE: LiveValues = {
+  score: 500_000,
+  accuracy: 0.97,
+  combo: 12,
+  maxCombo: 40,
+  health: 0.6,
+  grade: 'A',
+};
 
 const DIFFICULTY: DifficultyPerformance = {
   starRating: 5.5,
@@ -146,9 +153,10 @@ describe('widgetFrameAt: pp and stars', () => {
 
   it('stops where the play failed, while the clock and the progress run on', () => {
     const failed = sources({ performance: null, failTime: 2500 });
-    expect(widgetFrameAt(failed, LIVE, 2499).failed).toBe(false);
+    expect(widgetFrameAt(failed, LIVE, 2499)).toMatchObject({ failed: false, grade: 'A' });
     const after = widgetFrameAt(failed, LIVE, 2900);
     expect(after.failed).toBe(true);
+    expect(after.grade).toBe('F');
     // The difficulty would say 3.4 → 5.5 at 3000; the stars stay at what was played.
     expect(widgetFrameAt(failed, LIVE, 3500).stars).toBe(3.4);
     expect(after.progress.fraction).toBe(0.95);
@@ -258,6 +266,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
       maxCombo: 40,
       misses: 0,
       mods: ['HD', 'CL'],
+      grade: 'A',
       live: true,
     });
     expect(end.rows[0]).toMatchObject({
@@ -265,6 +274,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
       score: 130,
       misses: 1,
       mods: ['HR'],
+      grade: SCORES[1]!.rank,
       live: false,
     });
   });

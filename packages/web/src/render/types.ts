@@ -15,6 +15,7 @@ import type {
   HitRecord,
   HitResult,
   HitWindows,
+  KeyRecord,
   ProcessedBeatmap,
   Rgb,
   SliderState,
@@ -116,6 +117,11 @@ export interface HudState {
   songProgress: SongProgressState | null;
   /** The key overlay. */
   keys: KeyOverlayState;
+  /**
+   * Every press of the two keys in the whole play, the same object on every frame of a playback,
+   * for overlays that draw the keys' history (the key trail). Absent when not known.
+   */
+  keyHistory?: KeyHistory | null;
   /** The hit error bar and the unstable rate. */
   hitError: HitErrorState;
   /** The 300s, 100s, 50s and misses so far. */
@@ -132,6 +138,14 @@ export interface HudState {
    * the leaderboard's order). Absent or null as `widgets`.
    */
   widgetSources?: Readonly<WidgetSources> | null;
+}
+
+/** The presses of the two keys over the whole play (`recordKeys`). */
+export interface KeyHistory {
+  /** The left key's presses and the right key's, each in time order. */
+  readonly presses: KeyRecord['presses'];
+  /** Beatmap ms per real ms (the mods' speed). */
+  readonly clockRate: number;
 }
 
 /** The two keys of the key overlay. */

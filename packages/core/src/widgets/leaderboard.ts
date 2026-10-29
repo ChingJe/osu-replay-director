@@ -4,6 +4,7 @@
  */
 
 import type { OsuScore } from '../api-osu.ts';
+import { rankOfGrade } from '../grades.ts';
 import type {
   LeaderboardRow,
   LeaderboardSource,
@@ -29,6 +30,7 @@ function websiteRow(score: OsuScore, value: number): LeaderboardRow {
     maxCombo: score.maxCombo,
     misses: score.statistics.miss,
     mods: score.mods.map((mod) => mod.acronym),
+    grade: score.rank,
     live: false,
   };
 }
@@ -111,6 +113,7 @@ export function liveLeaderboard(
     maxCombo: live.maxCombo,
     misses: 0,
     mods: sources.mods.map((mod) => mod.acronym),
+    grade: rankOfGrade(live.grade),
     live: true,
   });
   for (let i = index; i < website.length; i++) rows.push({ ...website[i]!, rank: i + 2 });

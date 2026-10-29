@@ -74,6 +74,7 @@ function hud(
             stars: pp / 100,
             pp: { current: pp, fc: 500, ss: 600 },
             health: misses > 2 ? 0.5 : 1,
+            grade: 'A',
             strainPosition: 0.5,
             leaderboard: null,
             failed: false,

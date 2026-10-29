@@ -19,7 +19,10 @@ import type {
 import type { TimingPoint } from '../beatmap/types.ts';
 import type { GameEvent } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
+import type { ReplayRank } from '../api-library.ts';
+import { rankOfGrade } from '../grades.ts';
 import type { AppliedMod } from '../mods.ts';
+import type { Grade } from '../rules/types.ts';
 import type { RulesClient } from '../types.ts';
 import { liveLeaderboard } from './leaderboard.ts';
 import { lastAtOrBefore } from './timed.ts';
@@ -88,6 +91,8 @@ export interface LiveValues {
   maxCombo: number;
   /** 0–1. */
   health: number;
+  /** The grade so far, by the play's rules. */
+  grade: Grade;
 }
 
 /** One row of the live leaderboard. */
@@ -105,6 +110,8 @@ export interface LeaderboardRow {
   maxCombo: number;
   misses: number;
   mods: string[];
+  /** The website's grade of the score; the live row's grade so far. */
+  grade: ReplayRank;
   /** The live row of the play being shown. */
   live: boolean;
 }
@@ -142,6 +149,8 @@ export interface WidgetFrame {
    * itself is `difficulty.strains`.
    */
   strainPosition: number | null;
+  /** The play's grade so far (`F` once a failing play has failed). */
+  grade: ReplayRank;
   /** null without a leaderboard. */
   leaderboard: { rows: LeaderboardRow[]; liveRank: number } | null;
   failed: boolean;
@@ -171,6 +180,7 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
       ss: performance?.ssPp ?? difficulty?.ssPp ?? null,
     },
     health: live.health,
+    grade: failed ? 'F' : rankOfGrade(live.grade),
     strainPosition: difficulty === null ? null : strainPositionAt(difficulty, time),
     leaderboard:
       sources.leaderboard === null

@@ -53,6 +53,7 @@ function row(rank: number, username: string, score: number, live = false): Leade
     maxCombo: 100,
     misses: 0,
     mods: [],
+    grade: 'S',
     live,
   };
 }
@@ -64,6 +65,7 @@ const FRAME: WidgetFrame = {
   stars: 5.437,
   pp: { current: 123.4, fc: 140.2, ss: 300 },
   health: 0.5,
+  grade: 'A',
   strainPosition: 0.5,
   leaderboard: {
     rows: [row(1, 'Alpha', 400), row(2, 'Bravo', 300), row(3, 'Player', 123, true)],
@@ -150,6 +152,7 @@ function widget(id: (typeof INFO_IDS)[number], options: OptionValues = {}) {
   const context = {
     skin: { textures: NO_TEXTURES, ini: defaultSkinIni() },
     hitWindows: WINDOWS,
+    theme: CLASSIC_THEME,
     colours: widgetColours(CLASSIC_THEME),
   };
   const made = resolved.style.create(context, resolved.options, resolved.style.defaultBox);
