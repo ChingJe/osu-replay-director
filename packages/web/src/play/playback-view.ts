@@ -663,8 +663,9 @@ function mountOnce(
     setPrefs(next, nextVolume) {
       videoPrefs = loadPrefs();
       controller.current?.renderer.setVideo(projectVideoLook(project.project, videoPrefs));
-      // The beatmap's hit sounds and colours, and the play's extent in the studio (which
-      // the intro skip changes), are set when a playback loads: it loads again, where it was.
+      // The beatmap's skin elements, hit sounds and colours, and the play's extent in the
+      // studio (which the intro skip changes), are set when a playback loads: it loads again,
+      // where it was.
       if (overridesChanged(look, next) || look.skipIntro !== next.skipIntro) {
         reload(options.target.skinId, here());
         return;
