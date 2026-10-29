@@ -19,7 +19,8 @@ import { formatAccuracyFloor, gradeLetter } from '@ord/core';
 import type { ComponentTheme, LeaderboardOrder, LeaderboardRow, WidgetFrame } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { gradeColour } from '../grade-colors.ts';
-import { formatPp, groupDigits } from './info-format.ts';
+import { showBoardValue } from './board-value.ts';
+import { groupDigits } from './info-format.ts';
 import {
   drawCorners,
   drawPlate,
@@ -36,11 +37,6 @@ import { initialOf } from './widget-player.ts';
 import type { WidgetSize } from './widget.ts';
 import { InfoWidget } from './widget-info.ts';
 import { shortName, visibleRows } from './widget-leaderboard.ts';
-
-/** A row's value: its pp, or its score in the board's order. */
-export function boardValue(row: LeaderboardRow, order: LeaderboardOrder): string {
-  return order === 'pp' ? formatPp(row.pp) : groupDigits(row.score);
-}
 
 /** The rows the board shows for the frame, and its order; null without a leaderboard. */
 function boardRows(
@@ -135,11 +131,7 @@ export class CompactBoard extends RowBoard {
       view.name.tint = row.live ? this.look.text : this.look.text2;
       setText(view.rank, String(row.rank));
       setText(view.name, shortName(row.username));
-      setText(view.value, boardValue(row, board.order));
-      view.unit.visible = board.order === 'pp';
-      view.value.x = view.unit.visible
-        ? view.unit.x - view.unit.width - COMPACT.unitGap
-        : this.width - COMPACT.padding;
+      showBoardValue(view.value, view.unit, row, board.order, COMPACT.unitGap);
     });
     return true;
   }
@@ -285,9 +277,7 @@ export class AvatarBoard extends RowBoard {
         labelCase(this.look, `${groupDigits(row.maxCombo)}x${mods === '' ? '' : ` · ${mods}`}`),
       );
     }
-    setText(view.value, boardValue(row, order));
-    view.unit.visible = order === 'pp';
-    view.value.x = view.unit.visible ? view.unit.x - view.unit.width - 3 : view.unit.x;
+    showBoardValue(view.value, view.unit, row, order, 3);
     setText(view.accuracy, `${formatAccuracyFloor(row.accuracy)}%`);
   }
 }

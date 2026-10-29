@@ -14,11 +14,11 @@ import { formatAccuracyFloor, gradeLetter } from '@ord/core';
 import type { ComponentTheme, LeaderboardRow, WidgetFrame } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { gradeColour } from '../grade-colors.ts';
+import { showBoardValue } from './board-value.ts';
 import { PLATE_RADIUS, drawCorners, labelCase, labelText, numberText, panelLook } from './panel.ts';
 import type { PanelLook } from './panel.ts';
 import { setText } from './widget.ts';
 import type { WidgetSize } from './widget.ts';
-import { boardValue } from './widget-board-rows.ts';
 import { InfoWidget } from './widget-info.ts';
 import { shortName, visibleRows } from './widget-leaderboard.ts';
 
@@ -112,9 +112,7 @@ export class CardBoard extends InfoWidget {
         view.detail,
         labelCase(this.look, `#${row.rank} · ${formatAccuracyFloor(row.accuracy)}%`),
       );
-      setText(view.value, boardValue(row, order));
-      view.unit.visible = order === 'pp';
-      view.value.x = view.unit.visible ? view.unit.x - view.unit.width - 3 : view.unit.x;
+      showBoardValue(view.value, view.unit, row, order, 3);
     });
     return true;
   }

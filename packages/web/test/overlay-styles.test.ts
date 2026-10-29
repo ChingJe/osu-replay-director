@@ -29,7 +29,7 @@ import { formatPpDecimals } from '../src/render/hud/info-format.ts';
 import { MIN_BAR_WIDTH, trailBarsAt, trailPixelsPerMs } from '../src/render/hud/key-trail.ts';
 import { mixColour, optionColour, panelLook, placeholderTone } from '../src/render/hud/panel.ts';
 import { cardOffsets } from '../src/render/hud/widget-board-cards.ts';
-import { boardValue } from '../src/render/hud/widget-board-rows.ts';
+import { boardValue } from '../src/render/hud/board-value.ts';
 import { formatRank } from '../src/render/hud/widget-map-info.ts';
 import { curveUpTo, skillCurves } from '../src/render/hud/widget-strain-area.ts';
 import { formatUrValue } from '../src/render/hud/widget-ur-box.ts';
