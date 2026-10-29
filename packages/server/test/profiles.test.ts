@@ -3,13 +3,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MAX_ASSETS, PROFILE_PARTS, checkProfile, profileWithParts } from '@ord/core';
 import type { Profile, ProfilePart, SkinInfo } from '@ord/core';
-import {
-  TINY_PNG,
-  profileArchive,
-  profileWithAsset,
-  sampleProfile,
-  sha256Hex,
-} from '../../../test-support/profiles.ts';
+import { profileArchive, sha256Hex } from '../../../test-support/profile-archives.ts';
+import { TINY_PNG, profileWithAsset, sampleProfile } from '../../../test-support/profiles.ts';
 import { readProfileArchive, writeProfileArchive } from '../src/profiles/archive.ts';
 import { ProfileService } from '../src/profiles/service.ts';
 import { makeTempRoot, makeZip, removeTempRoot } from './helpers.ts';
@@ -308,7 +303,7 @@ describe('a malicious or broken .ordprofile', () => {
       'a file that is not of its kind',
       () => {
         const fake = new TextEncoder().encode('GIF89a not a png at all.....');
-        const profile = profileWithAsset(fake);
+        const profile = profileWithAsset(fake, sha256Hex(fake));
         return profileArchive(profile, new Map([[profile.assets[0]!.sha256, fake]]));
       },
       /is not a png file/,

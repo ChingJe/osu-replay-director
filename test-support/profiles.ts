@@ -1,10 +1,9 @@
 /**
- * Style profiles and `.ordprofile` files for tests, made up at test time (no real player, skin,
- * picture or path): a profile of every part in the Showcase preset's look, one that also packs a
- * file (a tiny PNG named by an option of a style this version does not have, which a profile may
- * carry for a newer version), and the archive of a profile.
+ * Style profiles for tests, made up at test time (no real player, skin, picture or path): a
+ * profile of every part in the Showcase preset's look, and one that also packs a file (a tiny PNG
+ * named by an option of a style this version does not have, which a profile may carry for a
+ * newer version). Their `.ordprofile` files are in `profile-archives.ts`.
  */
-import { createHash } from 'node:crypto';
 import { AUTO_CURSOR_DEFAULTS } from '../packages/core/src/auto/auto-cursor.ts';
 import {
   BUILTIN_PRESETS,
@@ -14,12 +13,9 @@ import {
   DEFAULT_TRANSITION,
   DEFAULT_VIDEO_SETTINGS,
   applyPreset,
-  assetEntryName,
 } from '../packages/core/src/index.ts';
 import type { Profile } from '../packages/core/src/index.ts';
 import { PROFILE_FORMAT, PROFILE_FORMAT_VERSION } from '../packages/core/src/profile/profile.ts';
-import { makeZip } from './archives.ts';
-import type { ZipEntry } from './archives.ts';
 
 /** A complete profile of every part (no files), in the Showcase preset's look. */
 export function sampleProfile(name = 'Sample look'): Profile {
@@ -81,17 +77,18 @@ export const TINY_PNG = new Uint8Array([
   0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
 ]);
 
-export function sha256Hex(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
-}
+/** The SHA-256 of {@link TINY_PNG}. */
+export const TINY_PNG_SHA256 = '2ac6c1fcbe91d3a4568fba0ff20bc823cee20209c2e068380d483b31834925a0';
 
 /**
  * {@link sampleProfile} with an element of a style this version does not have, whose option
- * names `file` (a PNG), packed with it.
+ * names `file` (whose SHA-256 is `hash`), packed with it.
  */
-export function profileWithAsset(file: Uint8Array = TINY_PNG): Profile {
+export function profileWithAsset(
+  file: Uint8Array = TINY_PNG,
+  hash: string = TINY_PNG_SHA256,
+): Profile {
   const profile = sampleProfile('Look with a logo');
-  const hash = sha256Hex(file);
   const first = profile.parts.layout!.elements[0]!;
   profile.parts.layout!.elements.push({
     ...structuredClone(first),
@@ -104,20 +101,4 @@ export function profileWithAsset(file: Uint8Array = TINY_PNG): Profile {
   });
   profile.assets = [{ sha256: hash, type: 'png', name: 'logo.png', bytes: file.length }];
   return profile;
-}
-
-/** The `.ordprofile` bytes of `profile` and its files (by hash), plus any `extra` entries. */
-export function profileArchive(
-  profile: unknown,
-  files: ReadonlyMap<string, Uint8Array> = new Map(),
-  extra: readonly ZipEntry[] = [],
-): Buffer {
-  const entries: ZipEntry[] = [
-    { name: 'profile.json', data: JSON.stringify(profile), deflate: true },
-  ];
-  for (const asset of (profile as Profile).assets ?? []) {
-    const data = files.get(asset.sha256);
-    if (data !== undefined) entries.push({ name: assetEntryName(asset), data });
-  }
-  return makeZip([...entries, ...extra]);
 }
