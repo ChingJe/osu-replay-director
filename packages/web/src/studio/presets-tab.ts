@@ -64,6 +64,14 @@ export class PresetsTab {
   private readonly config: PresetsTabConfig;
   private skins: readonly SkinInfo[] = [];
   private appVersion = '0.0.0';
+  /** The changes last worked out, and what from. */
+  private lastChanges: {
+    project: object;
+    stored: StoredProfile;
+    skins: readonly SkinInfo[];
+    prefs: string;
+    changes: ProfileChange[];
+  } | null = null;
 
   constructor(config: PresetsTabConfig) {
     this.config = config;
@@ -96,10 +104,26 @@ export class PresetsTab {
 
   /** The profile the project was made with, and what changed since; null when none. */
   private applied(): { stored: StoredProfile; changes: ProfileChange[] } | null {
-    const stored = this.config.profiles.find(this.config.state.project.presetId);
+    const { project } = this.config.state;
+    const stored = this.config.profiles.find(project.presetId);
     if (stored === null) return null;
+    // Asked for on every redraw (a drag redraws each frame): worked out again only when the
+    // project, the profile, the skins or the settings changed.
+    const prefs = JSON.stringify(this.config.prefs());
+    const last = this.lastChanges;
+    if (
+      last !== null &&
+      last.project === project &&
+      last.stored === stored &&
+      last.skins === this.skins &&
+      last.prefs === prefs
+    ) {
+      return { stored, changes: last.changes };
+    }
     const saved = stored.profile.parts;
-    return { stored, changes: profileChanges(saved, this.nowParts(saved)) };
+    const changes = profileChanges(saved, this.nowParts(saved));
+    this.lastChanges = { project, stored, skins: this.skins, prefs, changes };
+    return { stored, changes };
   }
 
   /** The name of the preset or profile the look started from, and whether it changed since. */
