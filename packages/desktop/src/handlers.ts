@@ -29,6 +29,8 @@ import type { IpcHandlers } from './dispatcher.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
+import { createProfileHandlers } from './profile-handlers.ts';
+import type { ProfileHandlerContext } from './profile-handlers.ts';
 
 /** Sends an event to the app's page (if it is open); never throws. */
 export type EmitEvent = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => void;
@@ -49,7 +51,7 @@ export interface PerformanceRequests {
   play(request: PlayPerformanceRequest): Promise<PlayPerformance>;
 }
 
-export interface HandlerContext extends ExportHandlerContext {
+export interface HandlerContext extends ExportHandlerContext, ProfileHandlerContext {
   library: LibraryService;
   /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
@@ -130,6 +132,16 @@ export const REFUSED_WHILE_MOVING = [
   'library.resetLocation',
   'pp.difficulty',
   'pp.play',
+  // Style profiles and their files are kept in the library folder.
+  'profiles.list',
+  'profiles.get',
+  'profiles.save',
+  'profiles.rename',
+  'profiles.duplicate',
+  'profiles.delete',
+  'profiles.exportFile',
+  'profiles.previewImport',
+  'profiles.import',
 ] as const satisfies readonly (keyof IpcHandlers)[];
 
 /** `handlers` with the channels of {@link REFUSED_WHILE_MOVING} refused while `moving()`. */
@@ -246,6 +258,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     },
     // The osu! API (OsuApiChannels).
     ...createOsuApiHandlers(context),
+    // Style profiles (ProfileChannels).
+    ...createProfileHandlers(context),
   };
   return refuseWhileMoving(handlers, () => libraryLocation.moving);
 }

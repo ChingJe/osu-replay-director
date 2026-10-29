@@ -2,7 +2,11 @@
  * The `.ordprofile` file: a zip archive holding `profile.json` and the files the profile packs,
  * each as `assets/<sha256>.<ext>`, and nothing else. This module holds the rules every reader
  * and writer applies (names, sizes, what must be there); reading and writing the zip itself is
- * the main process's (`ProfileArchive`), which already reads zip archives for imports.
+ * the main process's, which already reads zip archives for imports. Reading applies
+ * `archiveProblem` to the directory, counts the unpacked bytes of every entry against the same
+ * limits, reads `profile.json` with `readProfileJson`, applies `archiveAssetsProblem`, and checks
+ * that each packed file's SHA-256 and leading bytes match its name and kind. Nothing is written
+ * until the user imports.
  */
 
 import type { AssetType } from '../asset-refs.ts';
@@ -110,16 +114,4 @@ export function archiveAssetsProblem(
 /** The hash a packed file's name gives; the reader checks it against the content's. */
 export function assetEntryHash(name: string): string | null {
   return ASSET_ENTRY.exec(name)?.[1] ?? null;
-}
-
-/**
- * Reads and writes `.ordprofile` files; the main process implements it. Reading applies
- * `archiveProblem` to the directory, counts the unpacked bytes of every entry against the same
- * limits, reads `profile.json` with `readProfileJson`, applies `archiveAssetsProblem`, and
- * checks that each packed file's SHA-256 and leading bytes match its name and kind. Nothing is
- * written until the user imports.
- */
-export interface ProfileArchive {
-  read(file: string): Promise<{ profile: Profile; files: ReadonlyMap<string, Uint8Array> }>;
-  write(file: string, profile: Profile, files: ReadonlyMap<string, Uint8Array>): Promise<void>;
 }

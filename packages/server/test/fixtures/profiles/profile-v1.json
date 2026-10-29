@@ -1,0 +1,2110 @@
+{
+  "format": "osu-replay-director/profile",
+  "version": 1,
+  "manifest": {
+    "name": "Version 1 example",
+    "author": "Example author",
+    "createdAt": "2026-10-29T12:00:00.000Z",
+    "appVersion": "0.1.0",
+    "description": null,
+    "basePreset": "builtin:showcase"
+  },
+  "parts": {
+    "layout": {
+      "elements": [
+        {
+          "id": "playfield",
+          "type": "playfield",
+          "styleId": "builtin:playfield.stable",
+          "options": {},
+          "rect": null,
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        },
+        {
+          "id": "skip",
+          "type": "skip",
+          "styleId": "builtin:skip.skin",
+          "options": {},
+          "rect": null,
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        },
+        {
+          "id": "countdown",
+          "type": "countdown",
+          "styleId": "builtin:countdown.classic",
+          "options": {},
+          "rect": null,
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        },
+        {
+          "id": "mapInfo",
+          "type": "mapInfo",
+          "styleId": "builtin:mapInfo.broadcast",
+          "options": {
+            "corners": true,
+            "player": true
+          },
+          "rect": {
+            "x": 460,
+            "y": 0,
+            "width": 1000,
+            "height": 120
+          },
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        },
+        {
+          "id": "strainGraph",
+          "type": "strainGraph",
+          "styleId": "builtin:strainGraph.area",
+          "options": {
+            "aim": "accent",
+            "speed": "muted",
+            "progress": true
+          },
+          "rect": {
+            "x": 14,
+            "y": 180,
+            "width": 320,
+            "height": 200
+          },
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        },
+        {
+          "id": "leaderboard",
+          "type": "leaderboard",
+          "styleId": "builtin:leaderboard.avatar",
+          "options": {
+            "rows": 7,
+            "order": "pp",
+            "avatar": true,
+            "stats": true,
+            "footer": true
+          },
+          "rect": {
+            "x": 6,
+            "y": 396,
+            "width": 340,
+            "height": 440
+          },
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay", "results"]
+        },
+        {
+          "id": "combo",
+          "type": "combo",
+          "styleId": "builtin:combo.box",
+          "options": {
+            "max": true
+          },
+          "rect": {
+            "x": 580,
+            "y": 996,
+            "width": 220,
+            "height": 64
+          },
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        },
+        {
+          "id": "hitError",
+          "type": "hitError",
+          "styleId": "builtin:hitError.ur",
+          "options": {
+            "counts": true
+          },
+          "rect": {
+            "x": 820,
+            "y": 972,
+            "width": 280,
+            "height": 92
+          },
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        },
+        {
+          "id": "pp",
+          "type": "pp",
+          "styleId": "builtin:pp.box",
+          "options": {
+            "label": "PP",
+            "fc": true
+          },
+          "rect": {
+            "x": 1120,
+            "y": 996,
+            "width": 220,
+            "height": 64
+          },
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        },
+        {
+          "id": "keys",
+          "type": "keys",
+          "styleId": "builtin:keys.trail",
+          "options": {
+            "speed": 600,
+            "k1": "accent",
+            "k2": "muted",
+            "fade": 60,
+            "counts": true
+          },
+          "rect": {
+            "x": 1540,
+            "y": 400,
+            "width": 360,
+            "height": 96
+          },
+          "anchor": "auto",
+          "rotation": 0,
+          "opacity": 1,
+          "locked": false,
+          "name": null,
+          "visible": true,
+          "scenes": ["gameplay"]
+        }
+      ]
+    },
+    "theme": {
+      "baseId": "director",
+      "accent": "#ff5fa2",
+      "colours": {
+        "text": "#ededf0",
+        "muted": "#93939d",
+        "surface": "#141416",
+        "surfaceAlpha": 0.86,
+        "border": "#2f2f35",
+        "borderAlpha": 1,
+        "judgement": {
+          "great": "#62b8ff",
+          "ok": "#7fdc8a",
+          "meh": "#efc659",
+          "miss": "#ff6b78"
+        }
+      },
+      "fonts": {
+        "display": "saira-semi-condensed",
+        "body": "saira-semi-condensed",
+        "numbers": "saira-semi-condensed"
+      },
+      "plate": "solid",
+      "card": {
+        "radius": 4,
+        "plate": "solid",
+        "shadow": 0
+      },
+      "text": {
+        "shadow": 0,
+        "letterSpacing": 0.08,
+        "uppercaseLabels": true
+      },
+      "motion": {
+        "enterMs": 450,
+        "stagger": 1,
+        "easing": "out-cubic"
+      }
+    },
+    "scenes": {
+      "playerCard": {
+        "styleId": "builtin:playerCard.compact",
+        "options": {
+          "stats": true,
+          "playCount": false
+        },
+        "template": {
+          "id": "player-card-compact",
+          "kind": "playerCard",
+          "name": "Compact player card",
+          "background": {
+            "kind": "beatmap",
+            "blur": 32,
+            "dim": 0.82,
+            "colour": "#0c0c0e"
+          },
+          "inMs": 500,
+          "outMs": 400,
+          "idealMs": 3800,
+          "elements": [
+            {
+              "id": "card",
+              "type": "panel",
+              "rect": {
+                "x": 360,
+                "y": 290,
+                "width": 1200,
+                "height": 500
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 0,
+                "durationMs": 480,
+                "effect": "scale"
+              },
+              "requires": []
+            },
+            {
+              "id": "avatar",
+              "type": "avatar",
+              "rect": {
+                "x": 410,
+                "y": 340,
+                "width": 200,
+                "height": 200
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 150,
+                "durationMs": 480,
+                "effect": "scale"
+              },
+              "requires": []
+            },
+            {
+              "id": "name",
+              "type": "text",
+              "rect": {
+                "x": 650,
+                "y": 344,
+                "width": 860,
+                "height": 80
+              },
+              "style": {
+                "size": 64,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "display"
+              },
+              "enter": {
+                "delayMs": 220,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "{player.name}"
+            },
+            {
+              "id": "played",
+              "type": "text",
+              "rect": {
+                "x": 650,
+                "y": 432,
+                "width": 860,
+                "height": 32
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 300,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["offline"],
+              "text": "Replay recorded {player.playedAt}"
+            },
+            {
+              "id": "country",
+              "type": "country",
+              "rect": {
+                "x": 650,
+                "y": 434,
+                "width": 120,
+                "height": 34
+              },
+              "style": {
+                "size": 16,
+                "weight": 800,
+                "colour": "text",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 300,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"]
+            },
+            {
+              "id": "statistics",
+              "type": "statGrid",
+              "rect": {
+                "x": 650,
+                "y": 490,
+                "width": 860,
+                "height": 96
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 420,
+                "durationMs": 700,
+                "effect": "rise",
+                "countUp": true
+              },
+              "requires": ["online"],
+              "fields": [
+                {
+                  "label": "Global rank",
+                  "field": "player.globalRank"
+                },
+                {
+                  "label": "Performance",
+                  "field": "player.pp"
+                },
+                {
+                  "label": "Accuracy",
+                  "field": "player.accuracy"
+                },
+                {
+                  "label": "Play count",
+                  "field": "player.playCount"
+                }
+              ],
+              "option": "stats"
+            },
+            {
+              "id": "play-count",
+              "type": "playCountGraph",
+              "rect": {
+                "x": 410,
+                "y": 620,
+                "width": 1100,
+                "height": 120
+              },
+              "style": {
+                "size": 16,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 560,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": ["online"],
+              "option": "playCount"
+            }
+          ]
+        }
+      },
+      "beatmapCard": {
+        "styleId": "builtin:beatmapCard.compact",
+        "options": {
+          "difficulty": true,
+          "website": true
+        },
+        "template": {
+          "id": "beatmap-card-compact",
+          "kind": "beatmapCard",
+          "name": "Compact beatmap card",
+          "background": {
+            "kind": "beatmap",
+            "blur": 32,
+            "dim": 0.82,
+            "colour": "#0c0c0e"
+          },
+          "inMs": 500,
+          "outMs": 400,
+          "idealMs": 3600,
+          "elements": [
+            {
+              "id": "card",
+              "type": "panel",
+              "rect": {
+                "x": 360,
+                "y": 240,
+                "width": 1200,
+                "height": 600
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 0,
+                "durationMs": 480,
+                "effect": "scale"
+              },
+              "requires": []
+            },
+            {
+              "id": "title",
+              "type": "text",
+              "rect": {
+                "x": 410,
+                "y": 280,
+                "width": 1100,
+                "height": 76
+              },
+              "style": {
+                "size": 60,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "display"
+              },
+              "enter": {
+                "delayMs": 160,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "{beatmap.title}"
+            },
+            {
+              "id": "artist",
+              "type": "text",
+              "rect": {
+                "x": 410,
+                "y": 356,
+                "width": 1100,
+                "height": 40
+              },
+              "style": {
+                "size": 28,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 220,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "{beatmap.artist}"
+            },
+            {
+              "id": "stars",
+              "type": "text",
+              "rect": {
+                "x": 410,
+                "y": 412,
+                "width": 150,
+                "height": 40
+              },
+              "style": {
+                "size": 24,
+                "weight": 700,
+                "colour": "stars",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 280,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "★ {beatmap.stars}"
+            },
+            {
+              "id": "version",
+              "type": "text",
+              "rect": {
+                "x": 576,
+                "y": 412,
+                "width": 560,
+                "height": 40
+              },
+              "style": {
+                "size": 28,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 280,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "{beatmap.version}"
+            },
+            {
+              "id": "mods",
+              "type": "modBadges",
+              "rect": {
+                "x": 1150,
+                "y": 412,
+                "width": 360,
+                "height": 40
+              },
+              "style": {
+                "size": 20,
+                "weight": 800,
+                "colour": "text",
+                "align": "right",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 300,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": []
+            },
+            {
+              "id": "mapper",
+              "type": "text",
+              "rect": {
+                "x": 410,
+                "y": 460,
+                "width": 1100,
+                "height": 32
+              },
+              "style": {
+                "size": 20,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 320,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "mapped by {beatmap.creator}"
+            },
+            {
+              "id": "facts",
+              "type": "statGrid",
+              "rect": {
+                "x": 410,
+                "y": 512,
+                "width": 1100,
+                "height": 88
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 420,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": [],
+              "fields": [
+                {
+                  "label": "BPM",
+                  "field": "beatmap.bpm"
+                },
+                {
+                  "label": "Length",
+                  "field": "beatmap.length"
+                },
+                {
+                  "label": "Max combo",
+                  "field": "beatmap.maxCombo"
+                }
+              ]
+            },
+            {
+              "id": "difficulty",
+              "type": "statGrid",
+              "rect": {
+                "x": 410,
+                "y": 612,
+                "width": 1100,
+                "height": 88
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 520,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": [],
+              "fields": [
+                {
+                  "label": "CS",
+                  "field": "beatmap.cs"
+                },
+                {
+                  "label": "AR",
+                  "field": "beatmap.ar"
+                },
+                {
+                  "label": "OD",
+                  "field": "beatmap.od"
+                },
+                {
+                  "label": "HP",
+                  "field": "beatmap.hp"
+                }
+              ],
+              "option": "difficulty"
+            },
+            {
+              "id": "website",
+              "type": "statGrid",
+              "rect": {
+                "x": 410,
+                "y": 712,
+                "width": 1100,
+                "height": 88
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 620,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": ["online"],
+              "fields": [
+                {
+                  "label": "Favourites",
+                  "field": "beatmap.favourites"
+                },
+                {
+                  "label": "Plays",
+                  "field": "beatmap.playCount"
+                },
+                {
+                  "label": "Ranked",
+                  "field": "beatmap.rankedDate"
+                }
+              ],
+              "option": "website"
+            }
+          ]
+        }
+      },
+      "results": {
+        "styleId": "builtin:results.showcase",
+        "options": {
+          "strain": true,
+          "ranking": true,
+          "corners": true,
+          "ppSource": true
+        },
+        "template": {
+          "id": "results-showcase",
+          "kind": "results",
+          "name": "Showcase results",
+          "background": {
+            "kind": "beatmap",
+            "blur": 32,
+            "dim": 0.82,
+            "colour": "#0c0c0e"
+          },
+          "inMs": 500,
+          "outMs": 400,
+          "idealMs": 6000,
+          "elements": [
+            {
+              "id": "header",
+              "type": "panel",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 1920,
+                "height": 96
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 0,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": []
+            },
+            {
+              "id": "cs-label",
+              "type": "text",
+              "rect": {
+                "x": 56,
+                "y": 34,
+                "width": 36,
+                "height": 30
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "CS"
+            },
+            {
+              "id": "cs",
+              "type": "text",
+              "rect": {
+                "x": 96,
+                "y": 24,
+                "width": 90,
+                "height": 48
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "{beatmap.cs}"
+            },
+            {
+              "id": "ar-label",
+              "type": "text",
+              "rect": {
+                "x": 200,
+                "y": 34,
+                "width": 36,
+                "height": 30
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "AR"
+            },
+            {
+              "id": "ar",
+              "type": "text",
+              "rect": {
+                "x": 240,
+                "y": 24,
+                "width": 90,
+                "height": 48
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "{beatmap.ar}"
+            },
+            {
+              "id": "title",
+              "type": "text",
+              "rect": {
+                "x": 360,
+                "y": 22,
+                "width": 1200,
+                "height": 52
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "center",
+                "font": "display"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "{beatmap.artist} – {beatmap.title} [{beatmap.version}]"
+            },
+            {
+              "id": "od-label",
+              "type": "text",
+              "rect": {
+                "x": 1594,
+                "y": 34,
+                "width": 36,
+                "height": 30
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "OD"
+            },
+            {
+              "id": "od",
+              "type": "text",
+              "rect": {
+                "x": 1634,
+                "y": 24,
+                "width": 90,
+                "height": 48
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "{beatmap.od}"
+            },
+            {
+              "id": "hp-label",
+              "type": "text",
+              "rect": {
+                "x": 1734,
+                "y": 34,
+                "width": 36,
+                "height": 30
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "HP"
+            },
+            {
+              "id": "hp",
+              "type": "text",
+              "rect": {
+                "x": 1774,
+                "y": 24,
+                "width": 90,
+                "height": 48
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 60,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": [],
+              "text": "{beatmap.hp}"
+            },
+            {
+              "id": "strain-panel",
+              "type": "panel",
+              "rect": {
+                "x": 56,
+                "y": 150,
+                "width": 380,
+                "height": 250
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 300,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "option": "strain"
+            },
+            {
+              "id": "strain-heading",
+              "type": "text",
+              "rect": {
+                "x": 76,
+                "y": 166,
+                "width": 340,
+                "height": 24
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 300,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "Strain",
+              "option": "strain"
+            },
+            {
+              "id": "strain",
+              "type": "strainGraph",
+              "rect": {
+                "x": 76,
+                "y": 204,
+                "width": 340,
+                "height": 176
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 300,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "option": "strain"
+            },
+            {
+              "id": "leaderboard-panel",
+              "type": "panel",
+              "rect": {
+                "x": 56,
+                "y": 420,
+                "width": 380,
+                "height": 200
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 2400,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"],
+              "option": "ranking"
+            },
+            {
+              "id": "leaderboard-heading",
+              "type": "text",
+              "rect": {
+                "x": 76,
+                "y": 436,
+                "width": 340,
+                "height": 24
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 2400,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"],
+              "text": "Map leaderboard",
+              "option": "ranking"
+            },
+            {
+              "id": "leaderboard",
+              "type": "leaderboardPlace",
+              "rect": {
+                "x": 76,
+                "y": 472,
+                "width": 340,
+                "height": 128
+              },
+              "style": {
+                "size": 56,
+                "weight": 600,
+                "colour": "accent",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 2400,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"],
+              "option": "ranking"
+            },
+            {
+              "id": "total-pp-panel",
+              "type": "panel",
+              "rect": {
+                "x": 56,
+                "y": 640,
+                "width": 380,
+                "height": 150
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 2600,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"],
+              "option": "ranking"
+            },
+            {
+              "id": "total-pp-heading",
+              "type": "text",
+              "rect": {
+                "x": 76,
+                "y": 656,
+                "width": 340,
+                "height": 24
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 2600,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"],
+              "text": "Player rank",
+              "option": "ranking"
+            },
+            {
+              "id": "total-pp-avatar",
+              "type": "avatar",
+              "rect": {
+                "x": 76,
+                "y": 696,
+                "width": 64,
+                "height": 64
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 2600,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"],
+              "option": "ranking"
+            },
+            {
+              "id": "total-pp",
+              "type": "text",
+              "rect": {
+                "x": 156,
+                "y": 698,
+                "width": 260,
+                "height": 34
+              },
+              "style": {
+                "size": 26,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 2600,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"],
+              "text": "{online.totalPp}",
+              "option": "ranking"
+            },
+            {
+              "id": "total-pp-label",
+              "type": "text",
+              "rect": {
+                "x": 156,
+                "y": 734,
+                "width": 260,
+                "height": 24
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 2600,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["online"],
+              "text": "Total performance",
+              "option": "ranking"
+            },
+            {
+              "id": "corners",
+              "type": "corners",
+              "rect": {
+                "x": 630,
+                "y": 170,
+                "width": 660,
+                "height": 660
+              },
+              "style": {
+                "size": 40,
+                "weight": 400,
+                "colour": "accent",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 200,
+                "durationMs": 480,
+                "effect": "scale"
+              },
+              "requires": [],
+              "option": "corners"
+            },
+            {
+              "id": "grade",
+              "type": "gradeRing",
+              "rect": {
+                "x": 660,
+                "y": 200,
+                "width": 600,
+                "height": 600
+              },
+              "style": {
+                "size": 420,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 250,
+                "durationMs": 600,
+                "effect": "scale"
+              },
+              "requires": []
+            },
+            {
+              "id": "mods",
+              "type": "modBadges",
+              "rect": {
+                "x": 660,
+                "y": 772,
+                "width": 600,
+                "height": 40
+              },
+              "style": {
+                "size": 22,
+                "weight": 800,
+                "colour": "text",
+                "align": "center",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 650,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": []
+            },
+            {
+              "id": "score-label",
+              "type": "text",
+              "rect": {
+                "x": 1330,
+                "y": 214,
+                "width": 534,
+                "height": 24
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 400,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "Score"
+            },
+            {
+              "id": "score",
+              "type": "text",
+              "rect": {
+                "x": 1330,
+                "y": 240,
+                "width": 534,
+                "height": 80
+              },
+              "style": {
+                "size": 68,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 400,
+                "durationMs": 900,
+                "effect": "slide",
+                "countUp": true
+              },
+              "requires": [],
+              "text": "{play.score}"
+            },
+            {
+              "id": "combo-label",
+              "type": "text",
+              "rect": {
+                "x": 1330,
+                "y": 334,
+                "width": 534,
+                "height": 24
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 500,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "Combo"
+            },
+            {
+              "id": "combo",
+              "type": "text",
+              "rect": {
+                "x": 1330,
+                "y": 360,
+                "width": 534,
+                "height": 60
+              },
+              "style": {
+                "size": 48,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 500,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "{play.maxCombo}"
+            },
+            {
+              "id": "map-combo",
+              "type": "text",
+              "rect": {
+                "x": 1564,
+                "y": 334,
+                "width": 300,
+                "height": 24
+              },
+              "style": {
+                "size": 18,
+                "weight": 400,
+                "colour": "muted",
+                "align": "right",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 500,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "of {beatmap.maxCombo}"
+            },
+            {
+              "id": "accuracy-label",
+              "type": "text",
+              "rect": {
+                "x": 1330,
+                "y": 434,
+                "width": 534,
+                "height": 24
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 600,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "Accuracy"
+            },
+            {
+              "id": "accuracy",
+              "type": "text",
+              "rect": {
+                "x": 1330,
+                "y": 460,
+                "width": 534,
+                "height": 60
+              },
+              "style": {
+                "size": 48,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 600,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": [],
+              "text": "{play.accuracy}"
+            },
+            {
+              "id": "pp-label",
+              "type": "text",
+              "rect": {
+                "x": 1330,
+                "y": 534,
+                "width": 534,
+                "height": 24
+              },
+              "style": {
+                "size": 16,
+                "weight": 500,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 700,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["pp", "passed"],
+              "text": "Performance"
+            },
+            {
+              "id": "pp-box",
+              "type": "panel",
+              "rect": {
+                "x": 1330,
+                "y": 562,
+                "width": 300,
+                "height": 84
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "accent",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 700,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["pp", "passed"]
+            },
+            {
+              "id": "pp",
+              "type": "text",
+              "rect": {
+                "x": 1352,
+                "y": 570,
+                "width": 256,
+                "height": 68
+              },
+              "style": {
+                "size": 52,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 700,
+                "durationMs": 900,
+                "effect": "slide",
+                "countUp": true
+              },
+              "requires": ["pp", "passed"],
+              "text": "{play.pp}"
+            },
+            {
+              "id": "fc-pp",
+              "type": "text",
+              "rect": {
+                "x": 1650,
+                "y": 590,
+                "width": 214,
+                "height": 32
+              },
+              "style": {
+                "size": 20,
+                "weight": 400,
+                "colour": "muted",
+                "align": "right",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 760,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["pp", "passed"],
+              "text": "if FC {play.fcPp}"
+            },
+            {
+              "id": "failed",
+              "type": "text",
+              "rect": {
+                "x": 1330,
+                "y": 562,
+                "width": 534,
+                "height": 40
+              },
+              "style": {
+                "size": 26,
+                "weight": 600,
+                "colour": "judgement",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 700,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["failed"],
+              "text": "FAILED at {play.failedAt} · played {play.failedFraction}"
+            },
+            {
+              "id": "failed-progress",
+              "type": "progressBar",
+              "rect": {
+                "x": 1330,
+                "y": 618,
+                "width": 534,
+                "height": 14
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 760,
+                "durationMs": 480,
+                "effect": "slide"
+              },
+              "requires": ["failed"]
+            },
+            {
+              "id": "judgements",
+              "type": "judgementTiles",
+              "rect": {
+                "x": 1330,
+                "y": 676,
+                "width": 534,
+                "height": 112
+              },
+              "style": {
+                "size": 34,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 850,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": []
+            },
+            {
+              "id": "pp-source",
+              "type": "text",
+              "rect": {
+                "x": 1130,
+                "y": 1026,
+                "width": 734,
+                "height": 26
+              },
+              "style": {
+                "size": 15,
+                "weight": 400,
+                "colour": "muted",
+                "align": "right",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 1200,
+                "durationMs": 480,
+                "effect": "fade"
+              },
+              "requires": ["pp"],
+              "text": "pp source: {play.calculator}",
+              "option": "ppSource"
+            }
+          ]
+        }
+      },
+      "failCard": {
+        "styleId": "builtin:failCard.compact",
+        "options": {
+          "judgements": true
+        },
+        "template": {
+          "id": "fail-card-compact",
+          "kind": "failCard",
+          "name": "Compact failure card",
+          "background": {
+            "kind": "beatmap",
+            "blur": 32,
+            "dim": 0.86,
+            "colour": "#0c0c0e"
+          },
+          "inMs": 400,
+          "outMs": 400,
+          "idealMs": 2500,
+          "elements": [
+            {
+              "id": "card",
+              "type": "panel",
+              "rect": {
+                "x": 560,
+                "y": 250,
+                "width": 800,
+                "height": 580
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 0,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": []
+            },
+            {
+              "id": "failed",
+              "type": "text",
+              "rect": {
+                "x": 600,
+                "y": 290,
+                "width": 720,
+                "height": 110
+              },
+              "style": {
+                "size": 96,
+                "weight": 700,
+                "colour": "judgement",
+                "align": "center",
+                "font": "display"
+              },
+              "enter": {
+                "delayMs": 80,
+                "durationMs": 480,
+                "effect": "scale"
+              },
+              "requires": [],
+              "text": "FAILED"
+            },
+            {
+              "id": "beatmap",
+              "type": "text",
+              "rect": {
+                "x": 600,
+                "y": 410,
+                "width": 720,
+                "height": 40
+              },
+              "style": {
+                "size": 28,
+                "weight": 600,
+                "colour": "text",
+                "align": "center",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 160,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": [],
+              "text": "{beatmap.title} [{beatmap.version}]"
+            },
+            {
+              "id": "player",
+              "type": "text",
+              "rect": {
+                "x": 600,
+                "y": 452,
+                "width": 720,
+                "height": 30
+              },
+              "style": {
+                "size": 20,
+                "weight": 400,
+                "colour": "muted",
+                "align": "center",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 200,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": [],
+              "text": "played by {player.name}"
+            },
+            {
+              "id": "mods",
+              "type": "modBadges",
+              "rect": {
+                "x": 600,
+                "y": 492,
+                "width": 720,
+                "height": 32
+              },
+              "style": {
+                "size": 18,
+                "weight": 800,
+                "colour": "text",
+                "align": "center",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 200,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": []
+            },
+            {
+              "id": "failed-at",
+              "type": "text",
+              "rect": {
+                "x": 600,
+                "y": 546,
+                "width": 360,
+                "height": 30
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 260,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": ["failed"],
+              "text": "Failed at {play.failedAt}"
+            },
+            {
+              "id": "fraction",
+              "type": "text",
+              "rect": {
+                "x": 960,
+                "y": 546,
+                "width": 360,
+                "height": 30
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "text",
+                "align": "right",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 260,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": ["failed"],
+              "text": "{play.failedFraction} of the map"
+            },
+            {
+              "id": "progress",
+              "type": "progressBar",
+              "rect": {
+                "x": 600,
+                "y": 586,
+                "width": 720,
+                "height": 12
+              },
+              "style": {
+                "size": 22,
+                "weight": 400,
+                "colour": "muted",
+                "align": "left",
+                "font": "body"
+              },
+              "enter": {
+                "delayMs": 300,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": ["failed"]
+            },
+            {
+              "id": "statistics",
+              "type": "statGrid",
+              "rect": {
+                "x": 600,
+                "y": 620,
+                "width": 720,
+                "height": 88
+              },
+              "style": {
+                "size": 32,
+                "weight": 600,
+                "colour": "text",
+                "align": "center",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 360,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": [],
+              "fields": [
+                {
+                  "label": "Score",
+                  "field": "play.score"
+                },
+                {
+                  "label": "Accuracy",
+                  "field": "play.accuracy"
+                },
+                {
+                  "label": "Max combo",
+                  "field": "play.maxCombo"
+                }
+              ]
+            },
+            {
+              "id": "judgements",
+              "type": "judgementTiles",
+              "rect": {
+                "x": 600,
+                "y": 720,
+                "width": 720,
+                "height": 70
+              },
+              "style": {
+                "size": 26,
+                "weight": 600,
+                "colour": "text",
+                "align": "left",
+                "font": "numbers"
+              },
+              "enter": {
+                "delayMs": 420,
+                "durationMs": 480,
+                "effect": "rise"
+              },
+              "requires": [],
+              "option": "judgements"
+            }
+          ]
+        }
+      }
+    },
+    "timeline": {
+      "hudContinuity": "continue",
+      "intro": {
+        "playerCard": {
+          "enabled": true,
+          "durationMs": 3000
+        },
+        "beatmapCard": {
+          "enabled": false,
+          "durationMs": 4000
+        },
+        "music": "preview"
+      },
+      "outro": {
+        "results": {
+          "enabled": true,
+          "durationMs": 9000
+        },
+        "music": "continue"
+      },
+      "failure": {
+        "style": "freeze",
+        "effectMs": 1500,
+        "showCard": true,
+        "cardMs": 4500,
+        "continueToOutro": false
+      },
+      "transition": {
+        "kind": "cut",
+        "fadeMs": 600,
+        "crossfadeMs": 800,
+        "speed": 16,
+        "cardMs": 1500
+      }
+    },
+    "skin": {
+      "name": "Some Skin",
+      "gameplay": {
+        "backgroundDim": 0.8,
+        "cursorSize": 1.2,
+        "automaticCursorSize": false,
+        "hideHit300": true,
+        "skipIntro": true,
+        "ignoreBeatmapHitsounds": false,
+        "ignoreBeatmapColours": true
+      }
+    },
+    "cursor": {
+      "auto": {
+        "style": "natural",
+        "keys": "hybrid",
+        "seed": 7,
+        "tuning": {
+          "progressCap": 0.6,
+          "nearAway": 0,
+          "jumpArc": 0,
+          "departureSpread": 1,
+          "waitActivity": 1,
+          "followSlack": 1,
+          "kindBias": [1, 1, 1, 1],
+          "restMotion": 1,
+          "restlessRange": 1,
+          "arriveSpeed": 1,
+          "departSpeed": 1,
+          "scatter": 1,
+          "streamJitter": 1,
+          "streamScatter": 1,
+          "leanTime": 40
+        }
+      }
+    },
+    "export": {
+      "video": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "quality": "archive",
+        "motionBlur": {
+          "enabled": false,
+          "frames": 8,
+          "shutter": 1
+        },
+        "encoder": {
+          "kind": "webcodecs",
+          "codec": "h264"
+        }
+      },
+      "audio": {
+        "music": 70,
+        "effects": 60,
+        "normalize": true,
+        "targetLufs": -14,
+        "fadeInMs": 1000,
+        "fadeOutMs": 2000
+      },
+      "fileNameTemplate": "{player} - {title}"
+    },
+    "youtube": {
+      "title": "{player} | {title}",
+      "description": "Rendered locally."
+    }
+  },
+  "assets": []
+}

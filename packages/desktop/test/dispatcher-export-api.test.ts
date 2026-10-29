@@ -6,6 +6,7 @@ import type {
   FfmpegService,
   LibraryService,
   OsuApiService,
+  ProfileService,
   StorageService,
 } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
@@ -219,6 +220,8 @@ function setup() {
     ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,
+    profiles: {} as ProfileService,
+    showSaveDialog: async () => null,
   };
   return createDispatcher(createHandlers(context));
 }

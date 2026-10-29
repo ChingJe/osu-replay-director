@@ -9,7 +9,7 @@ import {
   assetEntryHash,
   assetEntryName,
 } from '../src/profile/archive.ts';
-import type { ArchiveEntry, ProfileArchive } from '../src/profile/archive.ts';
+import type { ArchiveEntry } from '../src/profile/archive.ts';
 import { BUILTIN_PRESETS } from '../src/profile/builtin-presets.ts';
 import { checkProfile } from '../src/profile/check-profile.ts';
 import { migrateProfile, readProfileJson } from '../src/profile/migrate-profile.ts';
@@ -425,20 +425,8 @@ describe('the .ordprofile archive', () => {
     packedSize: 1234,
   };
 
-  it('is a file of its own extension, read and written by the main process', async () => {
+  it('is a file of its own extension', () => {
     expect(PROFILE_FILE_EXTENSION).toBe('.ordprofile');
-    // The shape the main process implements, here in memory.
-    const stored = new Map<string, { profile: Profile; files: ReadonlyMap<string, Uint8Array> }>();
-    const archive: ProfileArchive = {
-      read: async (file) => stored.get(file)!,
-      write: async (file, profile, files) => void stored.set(file, { profile, files }),
-    };
-    await archive.write(
-      'look.ordprofile',
-      sampleProfile(),
-      new Map([[logo.name, new Uint8Array(1)]]),
-    );
-    expect((await archive.read('look.ordprofile')).profile).toEqual(sampleProfile());
   });
 
   it('names packed files by their hash and kind', () => {

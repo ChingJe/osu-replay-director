@@ -127,6 +127,19 @@ function assetReferences(
   return { known, possible };
 }
 
+/**
+ * The hashes of the files `layout` names (by asset options of styles `registry` has, and by
+ * option values in the form of a hash under keys no known style has): the files a profile with
+ * this layout must pack, and may pack.
+ */
+export function layoutAssetHashes(
+  layout: VideoLayout | undefined,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): Set<string> {
+  const { known, possible } = assetReferences(layout, registry);
+  return new Set([...known.keys(), ...possible]);
+}
+
 function checkParts(
   value: unknown,
   path: string,

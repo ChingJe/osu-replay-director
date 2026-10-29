@@ -32,6 +32,7 @@ import { EncryptedFileCredentialStore } from './osu-api/credentials.ts';
 import type { Encryption } from './osu-api/credentials.ts';
 import { RateLimiter } from './osu-api/rate-limit.ts';
 import { PerformanceService, performanceCacheFile } from './performance/service.ts';
+import { ProfileService } from './profiles/service.ts';
 import { apiCacheDir, createStorageService } from './storage-usage.ts';
 import type { StorageService } from './storage-usage.ts';
 
@@ -88,6 +89,8 @@ export interface AppServices {
   apiCache: ApiCache;
   /** What the application stores on disk, and its clean-ups (`storage.*`). */
   storage: StorageService;
+  /** The style profiles of the library (`profiles.*`). */
+  profiles: ProfileService;
   /**
    * Sends an event to the page, as `options.emit`; a changed library also starts computing what
    * its new items need (the handlers send their events through it).
@@ -238,6 +241,13 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     warn: (message, error) => log.warn(message, error),
   });
   const storage = createStorageService({ paths: roots, apiCache, exports });
+  const profiles = new ProfileService({
+    libraryDir: () => libraryLocation.path,
+    skins: () => library.listSkins(),
+    ffmpegReady: async () => (await ffmpeg.status()).found,
+    onChange: () => emit('profiles.changed', {}),
+    warn: (message, error) => log.warn(message, error),
+  });
 
   return {
     library,
@@ -252,6 +262,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     exports,
     apiCache,
     storage,
+    profiles,
     emit,
     start(startOptions) {
       libraryPerformance = startOptions?.libraryPerformance ?? true;

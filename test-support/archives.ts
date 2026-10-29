@@ -14,6 +14,11 @@ export interface ZipEntry {
   deflate?: boolean;
   /** Uncompressed size to declare in the headers; lies when it differs from the real size. */
   declaredSize?: number;
+  /**
+   * The central directory's external attributes: the high 16 bits are a Unix file mode
+   * (`0o120777 << 16` makes the entry a symbolic link).
+   */
+  externalAttributes?: number;
 }
 
 /**
@@ -59,6 +64,7 @@ export function makeZip(entries: readonly ZipEntry[]): Buffer {
     central.writeUInt32LE(payload.length, 20);
     central.writeUInt32LE(declaredSize, 24);
     central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE((entry.externalAttributes ?? 0) >>> 0, 38);
     central.writeUInt32LE(offset, 42);
     centralParts.push(central, name);
 

@@ -39,6 +39,8 @@ import { EXPORT_IPC_CHANNELS } from './api-export.ts';
 import type { ExportChannels, ExportEvents } from './api-export.ts';
 import { OSU_API_IPC_CHANNELS } from './api-osu.ts';
 import type { OsuApiChannels, OsuApiEvents } from './api-osu.ts';
+import { PROFILE_IPC_CHANNELS } from './api-profiles.ts';
+import type { ProfileChannels, ProfileEvents } from './api-profiles.ts';
 import { WINDOW_IPC_CHANNELS } from './api-window.ts';
 import type { WindowChannels, WindowEvents } from './api-window.ts';
 import type {
@@ -139,11 +141,12 @@ export type IpcResult<T> = { ok: true; value: T } | { ok: false; error: IpcError
 export type EmptyRequest = Record<string, never>;
 
 /**
- * Every channel. The export, osu! API and window channels are declared next to their
- * payloads: `ExportChannels` (`api-export.ts`), `OsuApiChannels` (`api-osu.ts`) and
- * `WindowChannels` (`api-window.ts`).
+ * Every channel. The export, osu! API, window and profile channels are declared next to their
+ * payloads: `ExportChannels` (`api-export.ts`), `OsuApiChannels` (`api-osu.ts`),
+ * `WindowChannels` (`api-window.ts`) and `ProfileChannels` (`api-profiles.ts`).
  */
-export interface IpcContract extends ExportChannels, OsuApiChannels, WindowChannels {
+export interface IpcContract
+  extends ExportChannels, OsuApiChannels, WindowChannels, ProfileChannels {
   'app.info': { request: EmptyRequest; response: AppInfo };
   'library.listBeatmapSets': { request: EmptyRequest; response: BeatmapSetInfo[] };
   /** Includes the built-in skins (`builtin: true`). */
@@ -239,7 +242,8 @@ export interface IpcContract extends ExportChannels, OsuApiChannels, WindowChann
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
    * `library.import`, `library.delete`, `shell.showItem`, `shell.openLibraryFolder`,
-   * `library.move`, `library.resetLocation`, `pp.difficulty` and `pp.play`; `ord://` requests
+   * `library.move`, `library.resetLocation`, `pp.difficulty`, `pp.play` and the `profiles.*`
+   * channels but `profiles.pickFile`; `ord://` requests
    * for imported files fail. The others (`app.info`, `dialog.*`, `sources.*`,
    * `library.location`, `library.checkMove`) answer as usual.
    */
@@ -287,6 +291,7 @@ export const IPC_CHANNELS = [
   ...EXPORT_IPC_CHANNELS,
   ...OSU_API_IPC_CHANNELS,
   ...WINDOW_IPC_CHANNELS,
+  ...PROFILE_IPC_CHANNELS,
 ] as const satisfies readonly IpcChannel[];
 
 // Fails to compile when a channel is added to IpcContract but not to IPC_CHANNELS.
@@ -308,7 +313,7 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
  * Events the main process sends to the page, with their payloads. Like
  * channels, events may be added but an existing payload must not change.
  */
-export interface IpcEvents extends ExportEvents, OsuApiEvents, WindowEvents {
+export interface IpcEvents extends ExportEvents, OsuApiEvents, WindowEvents, ProfileEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
   'library.changed': { kinds: LibraryKind[] };
   /** Progress of reading a local installation; at most every 100 ms per source. */
@@ -335,6 +340,7 @@ export const IPC_EVENTS = [
   'export.progress',
   'exportWorker.wake',
   'osuApi.changed',
+  'profiles.changed',
 ] as const satisfies readonly IpcEventName[];
 
 // Fails to compile when an event is added to IpcEvents but not to IPC_EVENTS.

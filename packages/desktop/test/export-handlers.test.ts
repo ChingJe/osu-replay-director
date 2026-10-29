@@ -4,7 +4,13 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportQueueState, IpcEventName, IpcEvents } from '@ord/core';
 import { ExportQueue } from '@ord/server';
-import type { FfmpegService, LibraryService, OsuApiService, StorageService } from '@ord/server';
+import type {
+  FfmpegService,
+  LibraryService,
+  OsuApiService,
+  ProfileService,
+  StorageService,
+} from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
@@ -61,6 +67,8 @@ async function setup(extra: Pick<HandlerContext, 'allowsNextJob'> = {}) {
     isFullScreen: () => false,
     setFullScreen: () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
+    profiles: {} as ProfileService,
+    showSaveDialog: async () => null,
     ...extra,
   });
   return { dispatch: createDispatcher(handlers), storage };

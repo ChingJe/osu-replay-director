@@ -17,6 +17,8 @@ export type * from './api-performance.ts';
 export type * from './api-export.ts';
 export type * from './api-osu.ts';
 export type * from './api-window.ts';
+export type * from './api-profiles.ts';
+export { MAX_PROFILES, PROFILE_ID } from './api-profiles.ts';
 export { MAX_EXPORT_WARNINGS, rawFrameBytes } from './api-export.ts';
 export {
   OSU_API_DOWNLOAD_INTERVAL_MS,
@@ -152,6 +154,23 @@ export {
 } from './theme/theme.ts';
 export { applyPreset } from './profile/presets.ts';
 export { BUILTIN_PRESETS } from './profile/builtin-presets.ts';
+export { PROFILE_LIMITS, PROFILE_PARTS } from './profile/profile.ts';
+export type { Profile, ProfilePart } from './profile/profile.ts';
+export { checkProfile } from './profile/check-profile.ts';
+export { readProfileJson } from './profile/migrate-profile.ts';
+export {
+  PROFILE_FILE_EXTENSION,
+  PROFILE_JSON_NAME,
+  archiveAssetsProblem,
+  archiveProblem,
+  assetEntryHash,
+  assetEntryName,
+} from './profile/archive.ts';
+export type { ArchiveEntry } from './profile/archive.ts';
+export { profileWithParts, skinByName } from './profile/profile-parts.ts';
+export { assetTypeOfBytes } from './asset-magic.ts';
+export { MAX_ASSETS } from './asset-refs.ts';
+export type { AssetRef } from './asset-refs.ts';
 export type { ComponentTheme, FontId } from './theme/theme.ts';
 export { builtinSceneLooks, resolveSceneLooks, sceneChoices } from './scenes/scene-styles.ts';
 export type { SceneChoice, SceneLook } from './scenes/scene-styles.ts';

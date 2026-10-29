@@ -19,8 +19,10 @@ import type {
   FfmpegService,
   LibraryService,
   OsuApiService,
+  ProfileService,
   StorageService,
 } from '@ord/server';
+import { sampleProfile } from '../../../test-support/profiles.ts';
 import { createDispatcher } from '../src/dispatcher.ts';
 import {
   IMPORT_DIALOG_OPTIONS,
@@ -136,6 +138,8 @@ function setup(results: ImportResult[] = []) {
       events.push([event, payload]);
     },
     osuApi: {} as OsuApiService,
+    profiles: {} as ProfileService,
+    showSaveDialog: vi.fn(async () => null),
   };
   return {
     handlers: createHandlers(context),
@@ -388,6 +392,15 @@ describe('library files', () => {
       'library.resetLocation': {},
       'pp.difficulty': { beatmap, mods: [] },
       'pp.play': { beatmap, mods: [], snapshots: [] },
+      'profiles.list': {},
+      'profiles.get': { id: 'a1' },
+      'profiles.save': { id: null, profile: sampleProfile() },
+      'profiles.rename': { id: 'a1', name: 'New' },
+      'profiles.duplicate': { id: 'a1' },
+      'profiles.delete': { id: 'a1' },
+      'profiles.exportFile': { id: 'a1', parts: ['theme'], author: '' },
+      'profiles.previewImport': { path: path.resolve('/a.ordprofile') },
+      'profiles.import': { path: path.resolve('/a.ordprofile'), parts: ['theme'], name: null },
     };
     for (const channel of REFUSED_WHILE_MOVING) {
       const request = requests[channel];

@@ -22,3 +22,5 @@ export type { Encryption } from './osu-api/credentials.ts';
 export type { FfmpegService } from './ffmpeg/detect.ts';
 export { ExportQueue } from './export/queue.ts';
 export type { StorageService } from './storage-usage.ts';
+/** The style profiles of the library; the desktop tests make one of their own. */
+export { ProfileService } from './profiles/service.ts';

@@ -1,0 +1,442 @@
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MAX_ASSETS, PROFILE_PARTS, checkProfile, profileWithParts } from '@ord/core';
+import type { Profile, ProfilePart, SkinInfo } from '@ord/core';
+import {
+  TINY_PNG,
+  profileArchive,
+  profileWithAsset,
+  sampleProfile,
+  sha256Hex,
+} from '../../../test-support/profiles.ts';
+import { readProfileArchive, writeProfileArchive } from '../src/profiles/archive.ts';
+import { ProfileService } from '../src/profiles/service.ts';
+import { makeTempRoot, makeZip, removeTempRoot } from './helpers.ts';
+
+let root: string;
+let library: string;
+let changes: number;
+let warnings: string[];
+let skins: SkinInfo[];
+/** The current format version. */
+const PROFILE_FORMAT_VERSION = sampleProfile().version;
+
+function service(): ProfileService {
+  return new ProfileService({
+    libraryDir: () => library,
+    skins: async () => skins,
+    ffmpegReady: async () => false,
+    onChange: () => changes++,
+    warn: (message) => warnings.push(message),
+  });
+}
+
+/** Every file below the library folder, relative to it. */
+async function libraryFiles(): Promise<string[]> {
+  return (await readdir(library, { recursive: true })).sort();
+}
+
+async function writeArchive(name: string, bytes: Uint8Array): Promise<string> {
+  const file = path.join(root, name);
+  await writeFile(file, bytes);
+  return file;
+}
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  library = path.join(root, 'library');
+  await mkdir(library);
+  changes = 0;
+  warnings = [];
+  skins = [{ id: 'builtin:clean', name: 'Some Skin', author: '', builtin: true }];
+});
+
+afterEach(async () => {
+  await removeTempRoot(root);
+});
+
+describe('the profile store', () => {
+  it('saves, lists by name, renames, duplicates and deletes profiles', async () => {
+    const profiles = service();
+    const b = await profiles.save(null, sampleProfile('beta'));
+    const a = await profiles.save(null, sampleProfile('Alpha'));
+    expect(b.id).toMatch(/^[a-f0-9]{12}$/);
+    expect((await profiles.list()).map((entry) => entry.profile.manifest.name)).toEqual([
+      'Alpha',
+      'beta',
+    ]);
+    expect((await profiles.get(a.id)).profile).toEqual(sampleProfile('Alpha'));
+    const renamed = await profiles.rename(a.id, '  Gamma ');
+    expect(renamed.profile.manifest.name).toBe('Gamma');
+    const copy = await profiles.duplicate(b.id);
+    expect(copy.id).not.toBe(b.id);
+    expect(copy.profile.manifest.name).toBe('beta copy');
+    expect(copy.profile.parts).toEqual(sampleProfile().parts);
+    const trashed: string[] = [];
+    await profiles.delete(b.id, async (file) => {
+      trashed.push(path.relative(library, file));
+    });
+    expect(trashed).toEqual([path.join('profiles', `${b.id}.json`)]);
+    expect(changes).toBe(5);
+    await expect(profiles.get('missing')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('saves in place under the id given, and only valid profiles with their files here', async () => {
+    const profiles = service();
+    const first = await profiles.save(null, sampleProfile('One'));
+    const again = await profiles.save(first.id, sampleProfile('One, again'));
+    expect(again.id).toBe(first.id);
+    expect(await profiles.list()).toHaveLength(1);
+    const broken = { ...sampleProfile(), extra: 1 } as unknown as Profile;
+    await expect(profiles.save(null, broken)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    // A profile that packs a file the library does not have.
+    await expect(profiles.save(null, profileWithAsset())).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('leaves out files that are not readable profiles, and reads older versions', async () => {
+    const profiles = service();
+    const folder = path.join(library, 'profiles');
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, 'broken.json'), '{');
+    await writeFile(path.join(folder, 'notes.txt'), 'x');
+    await writeFile(
+      path.join(folder, 'old.json'),
+      await readFile(path.join(import.meta.dirname, 'fixtures/profiles/profile-v1.json')),
+    );
+    const listed = await profiles.list();
+    expect(listed.map((entry) => entry.id)).toEqual(['old']);
+    expect(listed[0]!.profile.version).toBe(PROFILE_FORMAT_VERSION);
+    expect(listed[0]!.profile.parts.skin!.gameplay.ignoreBeatmapSkin).toBe(false);
+    expect(warnings.some((message) => message.includes('broken'))).toBe(true);
+  });
+});
+
+describe('.ordprofile files', () => {
+  it('give back every part as written, and only the parts chosen', async () => {
+    const profiles = service();
+    const profile = profileWithAsset();
+    const files = new Map([[profile.assets[0]!.sha256, TINY_PNG]]);
+    const file = path.join(root, 'out.ordprofile');
+    await writeProfileArchive(file, profile, files);
+    const read = await readProfileArchive(file);
+    expect(read.profile).toEqual(profile);
+    expect([...read.files]).toEqual([...files]);
+    // The same profile gives the same bytes.
+    const second = path.join(root, 'again.ordprofile');
+    await writeProfileArchive(second, profile, files);
+    expect(await readFile(second)).toEqual(await readFile(file));
+    // Each part on its own makes the trip unchanged.
+    for (const part of PROFILE_PARTS) {
+      const preview = await profiles.previewImport(file);
+      expect(preview.profile.parts[part]).toEqual(profile.parts[part]);
+      const result = await profiles.import(file, [part], `Only ${part}`);
+      expect(result.stored!.profile.parts).toEqual({ [part]: profile.parts[part] });
+      expect(checkProfile(result.stored!.profile)).toBeNull();
+    }
+  });
+
+  it('export only the chosen parts, by the author given, with the files they use', async () => {
+    const profiles = service();
+    const profile = profileWithAsset();
+    const source = await writeArchive(
+      'in.ordprofile',
+      profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
+    );
+    const { stored } = await profiles.import(source, [...PROFILE_PARTS], 'Mine');
+    const out = path.join(root, 'out.ordprofile');
+    await profiles.exportFile(stored!.id, ['theme', 'skin'], ' Me ', out);
+    const themeOnly = await readProfileArchive(out);
+    expect(Object.keys(themeOnly.profile.parts)).toEqual(['theme', 'skin']);
+    expect(themeOnly.profile.assets).toEqual([]);
+    expect(themeOnly.profile.manifest.author).toBe('Me');
+    await profiles.exportFile(stored!.id, ['layout'], '', out);
+    const withLayout = await readProfileArchive(out);
+    expect(withLayout.profile.assets).toEqual(profile.assets);
+    expect(withLayout.files.get(profile.assets[0]!.sha256)).toEqual(TINY_PNG);
+  });
+
+  it('preview what a file holds without writing anything', async () => {
+    const profiles = service();
+    skins = [];
+    const profile = profileWithAsset();
+    const file = await writeArchive(
+      'Look.ordprofile',
+      profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
+    );
+    const preview = await profiles.previewImport(file);
+    expect(preview).toMatchObject({
+      fileName: 'Look.ordprofile',
+      fileVersion: PROFILE_FORMAT_VERSION,
+      missingSkin: 'Some Skin',
+      ffmpegReady: false,
+      unknownStyles: ['future:image.logo'],
+    });
+    expect(preview.bytes).toBe((await readFile(file)).length);
+    expect(preview.profile).toEqual(profile);
+    expect(await libraryFiles()).toEqual([]);
+    expect(changes).toBe(0);
+  });
+
+  it('import only the parts chosen, and leave the others out', async () => {
+    const profiles = service();
+    const profile = profileWithAsset();
+    const file = await writeArchive(
+      'in.ordprofile',
+      profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
+    );
+    const parts: ProfilePart[] = ['theme', 'timeline', 'export'];
+    const { stored } = await profiles.import(file, parts, 'Some parts');
+    expect(stored!.profile).toEqual({
+      ...profileWithParts(profile, parts),
+      manifest: { ...profile.manifest, name: 'Some parts' },
+    });
+    // Without the layout, the file it packs is not copied.
+    expect(await libraryFiles()).toEqual(['profiles', path.join('profiles', `${stored!.id}.json`)]);
+    // Applied only: the files the parts use are kept, no profile is written.
+    const applied = await profiles.import(file, ['layout'], null);
+    expect(applied.stored).toBeNull();
+    expect(applied.profile.parts).toEqual({ layout: profile.parts.layout });
+    expect(await libraryFiles()).toContain(path.join('assets', `${profile.assets[0]!.sha256}.png`));
+    expect(await profiles.list()).toHaveLength(1);
+  });
+
+  it('migrate a file of an older format version', async () => {
+    const profiles = service();
+    const v1 = JSON.parse(
+      await readFile(path.join(import.meta.dirname, 'fixtures/profiles/profile-v1.json'), 'utf-8'),
+    ) as Profile;
+    const file = await writeArchive('old.ordprofile', profileArchive(v1));
+    const preview = await profiles.previewImport(file);
+    expect(preview.fileVersion).toBe(1);
+    expect(preview.profile.version).toBe(PROFILE_FORMAT_VERSION);
+    expect(preview.profile.parts.skin!.gameplay).toEqual({
+      ...v1.parts.skin!.gameplay,
+      ignoreBeatmapSkin: false,
+    });
+    const { stored } = await profiles.import(file, [...PROFILE_PARTS], 'Old one');
+    expect(stored!.profile.parts.layout).toEqual(v1.parts.layout);
+  });
+});
+
+/** A valid profile with a packed file, as entries to break one way or another. */
+function validParts() {
+  const profile = profileWithAsset();
+  const hash = profile.assets[0]!.sha256;
+  return { profile, hash, entry: `assets/${hash}.png` };
+}
+
+describe('a malicious or broken .ordprofile', () => {
+  const cases: [string, () => Uint8Array, RegExp][] = [
+    [
+      'a path out of the archive',
+      () => {
+        const { profile, hash } = validParts();
+        return profileArchive(profile, new Map([[hash, TINY_PNG]]), [
+          { name: '../evil.json', data: '{}' },
+        ]);
+      },
+      /has no place in a profile/,
+    ],
+    [
+      'an absolute path',
+      () => profileArchive(sampleProfile(), new Map(), [{ name: '/etc/passwd', data: 'x' }]),
+      /has no place/,
+    ],
+    [
+      'a backslash path',
+      () =>
+        profileArchive(sampleProfile(), new Map(), [{ name: 'assets\\..\\..\\x.png', data: 'x' }]),
+      /has no place/,
+    ],
+    [
+      'a symbolic link',
+      () => {
+        const { profile, entry } = validParts();
+        return makeZip([
+          { name: 'profile.json', data: JSON.stringify(profile) },
+          { name: entry, data: '/etc/passwd', externalAttributes: (0o120777 << 16) >>> 0 },
+        ]);
+      },
+      /is not a plain file/,
+    ],
+    [
+      'a folder',
+      () => profileArchive(sampleProfile(), new Map(), [{ name: 'assets/', data: '' }]),
+      /is not a plain file/,
+    ],
+    [
+      'an extra file',
+      () => profileArchive(sampleProfile(), new Map(), [{ name: 'readme.txt', data: 'hi' }]),
+      /has no place in a profile/,
+    ],
+    [
+      'an extra packed file the profile does not list',
+      () => {
+        const other = new Uint8Array([...TINY_PNG, 1]);
+        return profileArchive(sampleProfile(), new Map(), [
+          { name: `assets/${sha256Hex(other)}.png`, data: other },
+        ]);
+      },
+      /is not a file the profile lists/,
+    ],
+    [
+      'a name listed twice',
+      () =>
+        makeZip([
+          { name: 'profile.json', data: JSON.stringify(sampleProfile()) },
+          { name: 'profile.json', data: JSON.stringify(sampleProfile()) },
+        ]),
+      /listed twice/,
+    ],
+    [
+      'a file whose hash is not its name',
+      () => {
+        const { profile, entry } = validParts();
+        const other = new Uint8Array([...TINY_PNG]);
+        other[20] = 9;
+        return makeZip([
+          { name: 'profile.json', data: JSON.stringify(profile) },
+          { name: entry, data: other },
+        ]);
+      },
+      /is not the file its name says/,
+    ],
+    [
+      'a file that is not of its kind',
+      () => {
+        const fake = new TextEncoder().encode('GIF89a not a png at all.....');
+        const profile = profileWithAsset(fake);
+        return profileArchive(profile, new Map([[profile.assets[0]!.sha256, fake]]));
+      },
+      /is not a png file/,
+    ],
+    [
+      'a file larger than its header claims',
+      () => {
+        const { profile, entry } = validParts();
+        return makeZip([
+          { name: 'profile.json', data: JSON.stringify(profile) },
+          { name: entry, data: new Uint8Array([...TINY_PNG, ...TINY_PNG]), declaredSize: 32 },
+        ]);
+      },
+      /damaged|size listed|larger/,
+    ],
+    [
+      'a profile.json larger than its header claims (unpacked bytes are counted)',
+      () =>
+        makeZip([
+          {
+            name: 'profile.json',
+            data: JSON.stringify(sampleProfile()),
+            deflate: true,
+            declaredSize: 100,
+          },
+        ]),
+      /damaged|larger/,
+    ],
+    [
+      'a zip bomb',
+      () =>
+        makeZip([
+          { name: 'profile.json', data: JSON.stringify(sampleProfile()) },
+          {
+            name: `assets/${'c'.repeat(64)}.png`,
+            data: new Uint8Array(5 * 1024 * 1024),
+            deflate: true,
+          },
+        ]),
+      /unpacks to more than/,
+    ],
+    [
+      'more entries than a profile can have',
+      () =>
+        makeZip([
+          { name: 'profile.json', data: JSON.stringify(sampleProfile()) },
+          ...Array.from({ length: MAX_ASSETS + 1 }, (_, index) => ({
+            name: `assets/${index.toString(16).padStart(64, '0')}.png`,
+            data: TINY_PNG,
+          })),
+        ]),
+      /more than \d+ entries/,
+    ],
+    [
+      'no profile.json',
+      () => makeZip([{ name: `assets/${'d'.repeat(64)}.png`, data: TINY_PNG }]),
+      /has no place|no profile\.json|is not a file the profile lists/,
+    ],
+    ['an extra JSON key', () => profileArchive({ ...sampleProfile(), extra: true }), /profile/],
+    [
+      'a number out of range',
+      () => {
+        const profile = sampleProfile();
+        profile.parts.skin!.gameplay.backgroundDim = 7;
+        return profileArchive(profile);
+      },
+      /parts\.skin\.gameplay\.backgroundDim/,
+    ],
+    [
+      'a packed file no part uses',
+      () => {
+        const profile = sampleProfile();
+        const hash = sha256Hex(TINY_PNG);
+        profile.assets = [{ sha256: hash, type: 'png', name: 'x.png', bytes: TINY_PNG.length }];
+        return profileArchive(profile, new Map([[hash, TINY_PNG]]));
+      },
+      /assets\[0\]/,
+    ],
+    [
+      'a newer format version',
+      () => profileArchive({ ...sampleProfile(), version: PROFILE_FORMAT_VERSION + 1 }),
+      /newer version of osu-replay-director/,
+    ],
+    ['not JSON', () => makeZip([{ name: 'profile.json', data: '{"format":' }]), /not valid JSON/],
+    ['not a zip', () => new TextEncoder().encode('just text'), /not a zip archive/],
+  ];
+
+  for (const [what, make, message] of cases) {
+    it(`is refused, and nothing is written: ${what}`, async () => {
+      const profiles = service();
+      const file = await writeArchive('bad.ordprofile', make());
+      await expect(profiles.previewImport(file)).rejects.toMatchObject({
+        code: 'INVALID_ARCHIVE',
+        message: expect.stringMatching(message),
+      });
+      await expect(profiles.import(file, [...PROFILE_PARTS], 'Bad')).rejects.toMatchObject({
+        code: 'INVALID_ARCHIVE',
+      });
+      expect(await libraryFiles()).toEqual([]);
+      expect(changes).toBe(0);
+    });
+  }
+
+  it('never names a path in its messages', async () => {
+    const profiles = service();
+    const file = await writeArchive('bad.ordprofile', new TextEncoder().encode('x'));
+    const error = await profiles.previewImport(file).catch((caught: unknown) => caught);
+    expect((error as Error).message).not.toContain(root);
+  });
+});
+
+describe('the command line', () => {
+  it('finds a profile by name or by file, and adds the files a file packs', async () => {
+    const profiles = service();
+    await profiles.save(null, sampleProfile('Channel Look'));
+    expect((await profiles.forCommandLine('channel look')).manifest.name).toBe('Channel Look');
+    await expect(profiles.forCommandLine('Nothing')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await profiles.save(null, sampleProfile('channel look'));
+    expect((await profiles.forCommandLine('channel look')).manifest.name).toBe('channel look');
+    await profiles.save(null, sampleProfile('Twice'));
+    await profiles.save(null, sampleProfile('Twice'));
+    await expect(profiles.forCommandLine('Twice')).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    const profile = profileWithAsset();
+    const file = await writeArchive(
+      'logo.ordprofile',
+      profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
+    );
+    expect(await profiles.forCommandLine(file)).toEqual(profile);
+    expect(await libraryFiles()).toContain(path.join('assets', `${profile.assets[0]!.sha256}.png`));
+  });
+});

@@ -81,8 +81,9 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
 }
 
 /**
- * The export, storage and osu! API channels, which these routing tests never call: each
- * rejects. `dispatcher-export-api.test.ts` covers them against their real handlers.
+ * The export, storage, osu! API and profile channels, which these routing tests never call: each
+ * rejects. `dispatcher-export-api.test.ts` and `profile-handlers.test.ts` cover them against
+ * their real handlers.
  */
 function rejectingServiceHandlers() {
   const reject = async () => {
@@ -121,6 +122,16 @@ function rejectingServiceHandlers() {
     'osuApi.avatar': reject,
     'osuApi.scoreLink': reject,
     'osuApi.downloadReplay': reject,
+    'profiles.list': reject,
+    'profiles.get': reject,
+    'profiles.save': reject,
+    'profiles.rename': reject,
+    'profiles.duplicate': reject,
+    'profiles.delete': reject,
+    'profiles.exportFile': reject,
+    'profiles.pickFile': reject,
+    'profiles.previewImport': reject,
+    'profiles.import': reject,
   };
 }
 

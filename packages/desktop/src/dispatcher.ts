@@ -17,6 +17,7 @@ import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
 import { EXPORT_VALIDATORS } from './validate-export.ts';
 import { OSU_API_VALIDATORS } from './validate-osu-api.ts';
+import { PROFILE_VALIDATORS } from './validate-profiles.ts';
 import {
   MAX_ID_LENGTH,
   hasExactKeys,
@@ -228,6 +229,7 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'window.setFullScreen': isFullScreenRequest,
   ...EXPORT_VALIDATORS,
   ...OSU_API_VALIDATORS,
+  ...PROFILE_VALIDATORS,
 };
 
 /** True when `request` has the shape `channel` expects. */

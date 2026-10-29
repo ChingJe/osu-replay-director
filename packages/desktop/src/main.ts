@@ -390,12 +390,19 @@ app
       osuApi: started.osuApi,
       exports: started.exports,
       storage: started.storage,
+      profiles: started.profiles,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
       showOpenDialog: async (options) => {
         const result = mainWindow
           ? await dialog.showOpenDialog(mainWindow, options)
           : await dialog.showOpenDialog(options);
         return result.canceled ? [] : result.filePaths;
+      },
+      showSaveDialog: async (options) => {
+        const result = mainWindow
+          ? await dialog.showSaveDialog(mainWindow, options)
+          : await dialog.showSaveDialog(options);
+        return result.canceled || result.filePath === '' ? null : result.filePath;
       },
       pickFolder: async (title) => {
         const options = { title, properties: ['openDirectory' as const] };
