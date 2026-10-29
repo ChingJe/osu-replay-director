@@ -160,7 +160,7 @@ export {
   PROFILE_LIMITS,
   PROFILE_PARTS,
 } from './profile/profile.ts';
-export type { Profile, ProfilePart, ProfileParts } from './profile/profile.ts';
+export type { Profile, ProfileAsset, ProfilePart, ProfileParts } from './profile/profile.ts';
 export { checkProfile } from './profile/check-profile.ts';
 export { readProfileJson } from './profile/migrate-profile.ts';
 export {
@@ -170,6 +170,7 @@ export {
   archiveProblem,
   assetEntryHash,
   assetEntryName,
+  shownName,
 } from './profile/archive.ts';
 export type { ArchiveEntry } from './profile/archive.ts';
 export { applyProfileToJob, profileWithParts, skinByName } from './profile/profile-parts.ts';

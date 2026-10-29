@@ -19,6 +19,10 @@ export interface ZipEntry {
    * (`0o120777 << 16` makes the entry a symbolic link).
    */
   externalAttributes?: number;
+  /** General purpose flags to add (`1`: the entry claims to be encrypted). */
+  flags?: number;
+  /** The compression method to declare instead (the data is written as given). */
+  method?: number;
 }
 
 /**
@@ -33,12 +37,12 @@ export function makeZip(entries: readonly ZipEntry[]): Buffer {
 
   for (const entry of entries) {
     const name = entry.nameBytes ? Buffer.from(entry.nameBytes) : Buffer.from(entry.name, 'utf-8');
-    const flags = entry.nameBytes ? 0 : 0x0800; // UTF-8 names
+    const flags = (entry.nameBytes ? 0 : 0x0800) | (entry.flags ?? 0); // UTF-8 names
     const data =
       typeof entry.data === 'string' ? Buffer.from(entry.data, 'utf-8') : Buffer.from(entry.data);
     const crc = zlib.crc32(data);
     const payload = entry.deflate ? zlib.deflateRawSync(data) : data;
-    const method = entry.deflate ? 8 : 0;
+    const method = entry.method ?? (entry.deflate ? 8 : 0);
     const declaredSize = entry.declaredSize ?? data.length;
 
     const local = Buffer.alloc(30);

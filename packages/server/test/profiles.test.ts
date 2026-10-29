@@ -1,4 +1,5 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MAX_ASSETS, PROFILE_PARTS, checkProfile, profileWithParts } from '@ord/core';
@@ -113,16 +114,20 @@ describe('.ordprofile files', () => {
   it('give back every part as written, and only the parts chosen', async () => {
     const profiles = service();
     const profile = profileWithAsset();
-    const files = new Map([[profile.assets[0]!.sha256, TINY_PNG]]);
+    const logo = path.join(root, 'logo.png');
+    await writeFile(logo, TINY_PNG);
     const file = path.join(root, 'out.ordprofile');
-    await writeProfileArchive(file, profile, files);
+    await writeProfileArchive(file, profile, () => logo);
     const read = await readProfileArchive(file);
     expect(read.profile).toEqual(profile);
-    expect([...read.files]).toEqual([...files]);
-    // The same profile gives the same bytes.
+    const unpacked = path.join(root, 'unpacked.png');
+    await readProfileArchive(file, () => unpacked);
+    expect(new Uint8Array(await readFile(unpacked))).toEqual(TINY_PNG);
+    // The same profile gives the same bytes, and the temporary file is gone.
     const second = path.join(root, 'again.ordprofile');
-    await writeProfileArchive(second, profile, files);
+    await writeProfileArchive(second, profile, () => logo);
     expect(await readFile(second)).toEqual(await readFile(file));
+    expect((await readdir(root)).filter((name) => name.includes('.ord-tmp-'))).toEqual([]);
     // Each part on its own makes the trip unchanged.
     for (const part of PROFILE_PARTS) {
       const preview = await profiles.previewImport(file);
@@ -150,7 +155,17 @@ describe('.ordprofile files', () => {
     await profiles.exportFile(stored!.id, ['layout'], '', out);
     const withLayout = await readProfileArchive(out);
     expect(withLayout.profile.assets).toEqual(profile.assets);
-    expect(withLayout.files.get(profile.assets[0]!.sha256)).toEqual(TINY_PNG);
+    const unpacked = path.join(root, 'unpacked.png');
+    await readProfileArchive(out, () => unpacked);
+    expect(new Uint8Array(await readFile(unpacked))).toEqual(TINY_PNG);
+    // A file the profile packs that the library lost: refused, and the target left as it was.
+    const before = await readFile(out);
+    await rm(path.join(library, 'assets'), { recursive: true });
+    await expect(profiles.exportFile(stored!.id, ['layout'], '', out)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(await readFile(out)).toEqual(before);
+    expect((await readdir(root)).filter((name) => name.includes('.ord-tmp-'))).toEqual([]);
   });
 
   it('preview what a file holds without writing anything', async () => {
@@ -314,10 +329,70 @@ describe('a malicious or broken .ordprofile', () => {
         const { profile, entry } = validParts();
         return makeZip([
           { name: 'profile.json', data: JSON.stringify(profile) },
-          { name: entry, data: new Uint8Array([...TINY_PNG, ...TINY_PNG]), declaredSize: 32 },
+          {
+            name: entry,
+            data: new Uint8Array([...TINY_PNG, ...TINY_PNG]),
+            declaredSize: 32,
+            deflate: true,
+          },
         ]);
       },
-      /damaged|size listed|larger/,
+      // The zip reader's own size check finds it, before any byte is counted.
+      /damaged/,
+    ],
+    [
+      'a file smaller than its header claims',
+      () => {
+        // The profile and the header both say 64 bytes; the data has 32: the zip reader's size
+        // check alone finds it.
+        const file = new Uint8Array(64);
+        file.set(TINY_PNG);
+        const profile = profileWithAsset(file, sha256Hex(file));
+        return makeZip([
+          { name: 'profile.json', data: JSON.stringify(profile) },
+          {
+            name: `assets/${sha256Hex(file)}.png`,
+            data: TINY_PNG,
+            declaredSize: 64,
+            deflate: true,
+          },
+        ]);
+      },
+      /damaged/,
+    ],
+    [
+      'an encrypted entry',
+      () =>
+        makeZip([
+          { name: 'profile.json', data: JSON.stringify(sampleProfile()), deflate: true, flags: 1 },
+        ]),
+      /is encrypted/,
+    ],
+    [
+      'a name that is not UTF-8',
+      () =>
+        profileArchive(sampleProfile(), new Map(), [
+          { name: '', nameBytes: new Uint8Array([0x61, 0xff, 0xfe, 0x2e, 0x70]), data: 'x' },
+        ]),
+      /not UTF-8/,
+    ],
+    [
+      'an unsupported compression method',
+      () => makeZip([{ name: 'profile.json', data: JSON.stringify(sampleProfile()), method: 12 }]),
+      /damaged/,
+    ],
+    [
+      'profile.json in another case',
+      () => makeZip([{ name: 'PROFILE.JSON', data: JSON.stringify(sampleProfile()) }]),
+      /PROFILE\.JSON has no place in a profile/,
+    ],
+    [
+      'a name with control and direction characters',
+      () =>
+        profileArchive(sampleProfile(), new Map(), [
+          { name: `evil\u202egnp.exe\u0007${'x'.repeat(200)}`, data: 'x' },
+        ]),
+      /^This is not a usable style profile: evilgnp\.exex+… has no place in a profile\.$/,
     ],
     [
       'a profile.json larger than its header claims (unpacked bytes are counted)',
@@ -412,6 +487,62 @@ describe('a malicious or broken .ordprofile', () => {
     const file = await writeArchive('bad.ordprofile', new TextEncoder().encode('x'));
     const error = await profiles.previewImport(file).catch((caught: unknown) => caught);
     expect((error as Error).message).not.toContain(root);
+  });
+});
+
+describe('a large .ordprofile', () => {
+  it('is read, imported and written a part at a time', { timeout: 120_000 }, async () => {
+    const SIZE = 128 * 1024 * 1024;
+    const big = path.join(root, 'big.png');
+    const hash = createHash('sha256');
+    const handle = await open(big, 'w');
+    try {
+      const chunk = Buffer.alloc(1024 * 1024, 0x2a);
+      for (let at = 0; at < SIZE; at += chunk.length) {
+        const part = at === 0 ? Buffer.concat([TINY_PNG, chunk.subarray(TINY_PNG.length)]) : chunk;
+        hash.update(part);
+        await handle.write(part);
+      }
+    } finally {
+      await handle.close();
+    }
+    const sha256 = hash.digest('hex');
+    const profile = profileWithAsset(TINY_PNG, sha256);
+    profile.assets[0]!.bytes = SIZE;
+    const file = path.join(root, 'big.ordprofile');
+
+    // The memory outside the JavaScript heap (where file data is held), at its highest.
+    let peak = 0;
+    const sample = (): void => {
+      peak = Math.max(peak, process.memoryUsage().arrayBuffers);
+    };
+    const measured = async (run: () => Promise<unknown>): Promise<number> => {
+      const before = process.memoryUsage().arrayBuffers;
+      peak = before;
+      const timer = setInterval(sample, 5);
+      try {
+        await run();
+      } finally {
+        clearInterval(timer);
+        sample();
+      }
+      return peak - before;
+    };
+    // Holding the file needs all of its size; chunks waiting for the collector stay well below.
+    const bounded = SIZE / 2;
+
+    expect(await measured(() => writeProfileArchive(file, profile, () => big))).toBeLessThan(
+      bounded,
+    );
+    const profiles = service();
+    expect(await measured(() => profiles.previewImport(file))).toBeLessThan(bounded);
+    expect(await measured(() => profiles.import(file, [...PROFILE_PARTS], 'Big'))).toBeLessThan(
+      bounded,
+    );
+    expect((await libraryFiles()).filter((name) => name.startsWith('assets'))).toEqual([
+      'assets',
+      path.join('assets', `${sha256}.png`),
+    ]);
   });
 });
 

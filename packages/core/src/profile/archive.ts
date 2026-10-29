@@ -33,6 +33,27 @@ const ASSET_EXTENSIONS: Readonly<Record<AssetType, string>> = {
  */
 export const MAX_COMPRESSION_RATIO = 100;
 
+/** Longest name a message shows, characters; a longer one is cut. */
+const SHOWN_NAME_LENGTH = 80;
+
+/** Control characters and the marks that reverse the direction of text. */
+const UNSHOWN_CHARACTER =
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: removing control characters is the point.
+  /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/**
+ * `name` (of a file in an archive, or one a profile gives) as a message may show it: without
+ * control characters or the marks that reverse the direction of text (which could make a name
+ * read as another), and cut to {@link SHOWN_NAME_LENGTH} characters.
+ */
+export function shownName(name: string): string {
+  const plain = name.replace(UNSHOWN_CHARACTER, '');
+  const characters = [...plain];
+  return characters.length > SHOWN_NAME_LENGTH
+    ? `${characters.slice(0, SHOWN_NAME_LENGTH - 1).join('')}…`
+    : plain;
+}
+
 /** The name a packed file has in the archive. */
 export function assetEntryName(asset: Pick<ProfileAsset, 'sha256' | 'type'>): string {
   return `assets/${asset.sha256}.${ASSET_EXTENSIONS[asset.type]}`;
@@ -67,20 +88,21 @@ export function archiveProblem(entries: readonly ArchiveEntry[]): string | null 
   const names = new Set<string>();
   let total = 0;
   for (const entry of entries) {
-    if (entry.kind !== 'file') return `${entry.name} is not a plain file`;
-    if (names.has(entry.name)) return `${entry.name} is listed twice`;
+    if (entry.kind !== 'file') return `${shownName(entry.name)} is not a plain file`;
+    if (names.has(entry.name)) return `${shownName(entry.name)} is listed twice`;
     names.add(entry.name);
     const isJson = entry.name === PROFILE_JSON_NAME;
-    if (!isJson && !ASSET_ENTRY.test(entry.name)) return `${entry.name} has no place in a profile`;
+    if (!isJson && !ASSET_ENTRY.test(entry.name))
+      return `${shownName(entry.name)} has no place in a profile`;
     const limit = isJson ? PROFILE_LIMITS.jsonBytes : PROFILE_LIMITS.assetBytes;
     if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > limit) {
-      return `${entry.name} is larger than ${limit} bytes`;
+      return `${shownName(entry.name)} is larger than ${limit} bytes`;
     }
     if (!Number.isSafeInteger(entry.packedSize) || entry.packedSize < 0) {
-      return `${entry.name} has no packed size`;
+      return `${shownName(entry.name)} has no packed size`;
     }
     if (entry.size > MAX_COMPRESSION_RATIO * Math.max(1, entry.packedSize)) {
-      return `${entry.name} unpacks to more than ${MAX_COMPRESSION_RATIO} times its size`;
+      return `${shownName(entry.name)} unpacks to more than ${MAX_COMPRESSION_RATIO} times its size`;
     }
     total += entry.size;
     if (total > PROFILE_LIMITS.totalBytes) return 'the files are larger than a profile may be';
@@ -103,12 +125,13 @@ export function archiveAssetsProblem(
   );
   for (const asset of profile.assets) {
     const entry = files.get(assetEntryName(asset));
-    if (entry === undefined) return `the file ${asset.name} is missing`;
-    if (entry.size !== asset.bytes) return `the file ${asset.name} is not the size listed`;
+    if (entry === undefined) return `the file ${shownName(asset.name)} is missing`;
+    if (entry.size !== asset.bytes)
+      return `the file ${shownName(asset.name)} is not the size listed`;
     files.delete(entry.name);
   }
   const [extra] = files.keys();
-  return extra === undefined ? null : `${extra} is not a file the profile lists`;
+  return extra === undefined ? null : `${shownName(extra)} is not a file the profile lists`;
 }
 
 /** The hash a packed file's name gives; the reader checks it against the content's. */

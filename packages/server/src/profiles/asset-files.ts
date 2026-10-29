@@ -1,17 +1,32 @@
 /**
  * The library's asset folder: the files a look uses (pictures and videos of elements the user
  * adds), each kept once as `<sha256>.<ext>` under the hash of its content. Style profiles pack
- * them by that hash, and an import adds those it brings. Only checked files are written: the
- * name is made from the hash and the kind, never from anything the user typed.
+ * them by that hash, and an import adds those it brings. Only checked files take their place:
+ * an import streams each file to a temporary file in the folder, which is renamed to its name
+ * only once the whole profile passed (and removed otherwise). Names are made from the hash and
+ * the kind, never from anything the user typed.
  */
 
-import { mkdir, readFile, stat } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { mkdir, rename, rm, rmdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { assetEntryName } from '@ord/core';
-import type { AssetRef } from '@ord/core';
-import { writeFileAtomic } from '../atomic-write.ts';
+import type { AssetRef, ProfileAsset } from '@ord/core';
 
 type AssetKey = Pick<AssetRef, 'sha256' | 'type'>;
+
+/** The prefix of the temporary files of imports in progress. */
+const TEMPORARY_PREFIX = '.ord-import-';
+
+/** Files being added to the folder: written to temporary files, then kept or dropped. */
+export interface AssetImport {
+  /** Where to write `asset` while it is checked (a file that does not exist yet). */
+  target(asset: ProfileAsset): string;
+  /** Gives each file written its name (one the folder already had is left as it was). */
+  keep(): Promise<void>;
+  /** Removes the files written. */
+  drop(): Promise<void>;
+}
 
 export class AssetFiles {
   readonly #folder: () => string;
@@ -21,33 +36,52 @@ export class AssetFiles {
     this.#folder = folder;
   }
 
-  #path(asset: AssetKey): string {
+  /** The file `asset` is kept in (whether or not the folder has it). */
+  file(asset: AssetKey): string {
     return path.join(this.#folder(), path.posix.basename(assetEntryName(asset)));
-  }
-
-  /** The bytes of `asset`, or null when the folder does not have it. */
-  async read(asset: AssetKey): Promise<Uint8Array | null> {
-    try {
-      return new Uint8Array(await readFile(this.#path(asset)));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-      throw error;
-    }
   }
 
   /** Whether the folder has `asset`, of `bytes` bytes. */
   async has(asset: AssetKey, bytes: number): Promise<boolean> {
     try {
-      return (await stat(this.#path(asset))).size === bytes;
+      return (await stat(this.file(asset))).size === bytes;
     } catch {
       return false;
     }
   }
 
-  /** Keeps `data` as `asset` (its hash already checked); nothing when it is there already. */
-  async write(asset: AssetKey, data: Uint8Array): Promise<void> {
-    if (await this.has(asset, data.length)) return;
-    await mkdir(this.#folder(), { recursive: true });
-    await writeFileAtomic(this.#path(asset), data);
+  /** Starts adding files (the folder is made if needed). */
+  async begin(): Promise<AssetImport> {
+    const folder = this.#folder();
+    // A folder made only for this import is removed again if nothing was kept in it.
+    const made = (await mkdir(folder, { recursive: true })) !== undefined;
+    const tidy = async (): Promise<void> => {
+      if (made) await rmdir(folder).catch(() => undefined);
+    };
+    const run = randomBytes(6).toString('hex');
+    const written: { asset: ProfileAsset; file: string }[] = [];
+    const drop = async (): Promise<void> => {
+      for (const { file } of written.splice(0)) await rm(file, { force: true });
+      await tidy();
+    };
+    return {
+      target: (asset) => {
+        const file = path.join(folder, `${TEMPORARY_PREFIX}${run}-${asset.sha256}`);
+        written.push({ asset, file });
+        return file;
+      },
+      keep: async () => {
+        try {
+          for (const { asset, file } of written) {
+            if (await this.has(asset, asset.bytes)) await rm(file, { force: true });
+            else await rename(file, this.file(asset));
+          }
+          written.length = 0;
+        } finally {
+          await drop();
+        }
+      },
+      drop,
+    };
   }
 }

@@ -14,10 +14,12 @@ import {
   SCENE_KINDS,
   checkProfile,
   profileWithParts,
+  shownName,
   skinByName,
 } from '@ord/core';
 import type {
   Profile,
+  ProfileAsset,
   ProfileImportPreview,
   ProfileImportResult,
   ProfilePart,
@@ -27,6 +29,7 @@ import type {
 import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { readProfileArchive, writeProfileArchive } from './archive.ts';
+import type { ReadProfile } from './archive.ts';
 import { AssetFiles } from './asset-files.ts';
 import { ProfileStore } from './store.ts';
 
@@ -93,7 +96,7 @@ export class ProfileService {
     if (problem !== null) throw new OrdError('BAD_REQUEST', `The profile is not valid: ${problem}`);
     for (const asset of profile.assets) {
       if (!(await this.#assets.has(asset, asset.bytes))) {
-        throw new OrdError('NOT_FOUND', `The file ${asset.name} is not in the library.`);
+        throw new OrdError('NOT_FOUND', `The file ${shownName(asset.name)} is not in the library.`);
       }
     }
     const saved = await this.#store.save(id, profile);
@@ -139,15 +142,7 @@ export class ProfileService {
     const { profile } = await this.#store.get(id);
     const chosen = profileWithParts(profile, parts);
     chosen.manifest.author = author.trim().slice(0, PROFILE_LIMITS.author);
-    const files = new Map<string, Uint8Array>();
-    for (const asset of chosen.assets) {
-      const bytes = await this.#assets.read(asset);
-      if (bytes === null) {
-        throw new OrdError('NOT_FOUND', `The file ${asset.name} is not in the library.`);
-      }
-      files.set(asset.sha256, bytes);
-    }
-    await writeProfileArchive(file, chosen, files);
+    await writeProfileArchive(file, chosen, (asset) => this.#assets.file(asset));
   }
 
   /** What the `.ordprofile` file `file` holds; writes nothing. */
@@ -179,16 +174,38 @@ export class ProfileService {
     parts: readonly ProfilePart[],
     name: string | null,
   ): Promise<ProfileImportResult> {
-    const read = await readProfileArchive(file);
+    const newName = name === null ? null : profileName(name);
+    // Only the files the parts chosen use are added.
+    const read = await this.#readAdding(file, (asset, profile) =>
+      profileWithParts(profile, parts).assets.some((used) => used.sha256 === asset.sha256),
+    );
     const chosen = profileWithParts(read.profile, parts);
-    if (name !== null) chosen.manifest.name = profileName(name);
-    for (const asset of chosen.assets) {
-      await this.#assets.write(asset, read.files.get(asset.sha256)!);
-    }
-    if (name === null) return { profile: chosen, stored: null };
+    if (newName !== null) chosen.manifest.name = newName;
+    if (newName === null) return { profile: chosen, stored: null };
     const stored = await this.#store.save(null, chosen);
     this.#options.onChange();
     return { profile: chosen, stored };
+  }
+
+  /**
+   * Reads and checks `file`, streaming the packed files `wanted` takes into the asset folder,
+   * where they take their place only once the whole file passed.
+   */
+  async #readAdding(
+    file: string,
+    wanted: (asset: ProfileAsset, profile: Profile) => boolean,
+  ): Promise<ReadProfile> {
+    const adding = await this.#assets.begin();
+    try {
+      const read = await readProfileArchive(file, (asset, profile) =>
+        wanted(asset, profile) ? adding.target(asset) : null,
+      );
+      await adding.keep();
+      return read;
+    } catch (error) {
+      await adding.drop();
+      throw error;
+    }
   }
 
   /**
@@ -199,11 +216,7 @@ export class ProfileService {
    */
   async forCommandLine(nameOrFile: string): Promise<Profile> {
     if (nameOrFile.toLowerCase().endsWith(PROFILE_FILE_EXTENSION)) {
-      const read = await readProfileArchive(nameOrFile);
-      for (const asset of read.profile.assets) {
-        await this.#assets.write(asset, read.files.get(asset.sha256)!);
-      }
-      return read.profile;
+      return (await this.#readAdding(nameOrFile, () => true)).profile;
     }
     const profiles = await this.#store.list();
     const exact = profiles.filter((entry) => entry.profile.manifest.name === nameOrFile);
