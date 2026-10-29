@@ -4,8 +4,8 @@
  * made with as `profile:<id>`.
  *
  * The presets the studio once kept in the page's storage become profiles of the library the
- * first time the list is read (the projects made with them then name the new profiles); they are
- * kept where they were until every one of them is saved, so that a failure loses none.
+ * first time the list is read (the projects made with them then name the new profiles); each
+ * stays where it was until it is saved, so that a failure loses none and repeats none.
  */
 
 import {
@@ -18,12 +18,7 @@ import {
 import type { Profile, ProfileParts, StoredProfile } from '@ord/core';
 import { bridge, call, onEvent } from '../ipc.ts';
 import { projectScenes } from '../playback/video-look.ts';
-import {
-  clearUserPresets,
-  loadUserPresets,
-  presetLook,
-  replacePresetIds,
-} from '../studio/project.ts';
+import { loadUserPresets, movedPreset, presetLook } from '../studio/project.ts';
 import type { ProjectStorage } from '../studio/project.ts';
 import { newProfile } from './profile-look.ts';
 
@@ -53,13 +48,13 @@ export interface PresetMigration {
 
 /**
  * Saves each preset kept in the page's storage as a profile (its layout, theme and, when it
- * kept them, scenes), then forgets the presets and makes the projects made with them name the
- * new profiles. Returns how many it saved. A failure leaves the presets where they were.
+ * kept them, scenes); each one saved is taken out of the storage at once, and the projects made
+ * with it name the new profile from then on. Returns how many it saved. A failure leaves the
+ * presets not saved yet where they were, for the next try.
  */
 export async function migrateUserPresets(migration: PresetMigration): Promise<number> {
   const presets = loadUserPresets(migration.store);
   if (presets.length === 0) return 0;
-  const ids = new Map<string, string>();
   for (const preset of presets) {
     const look = presetLook(preset.id, presets)!;
     const parts: ProfileParts = {
@@ -75,10 +70,8 @@ export async function migrateUserPresets(migration: PresetMigration): Promise<nu
       ).scenes;
     }
     const saved = await migration.save(newProfile(preset.name, parts, migration.appVersion, null));
-    ids.set(preset.id, profilePresetId(saved.id));
+    movedPreset(preset.id, profilePresetId(saved.id), migration.store);
   }
-  clearUserPresets(migration.store);
-  replacePresetIds(ids, migration.store);
   return presets.length;
 }
 

@@ -88,6 +88,8 @@ const MAX_USER_PRESETS = 50;
 
 const PROJECTS_KEY = 'ord.projects';
 const PRESETS_KEY = 'ord.presets';
+/** The presets that became style profiles: what each old id names now. */
+const MOVED_PRESETS_KEY = 'ord.movedPresets';
 
 /** Minimal `Storage`, so that tests can pass a fake. */
 export type ProjectStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -171,13 +173,19 @@ type StoredLook = Omit<ProjectLook, 'scenes'> & {
  * The look stored as `value`, or null when it does not pass; scenes missing from it are taken
  * from `defaults`.
  */
-function readLook(value: unknown, defaults: SceneDefaults): StoredLook | null {
+function readLook(
+  value: unknown,
+  defaults: SceneDefaults,
+  moved: Readonly<Record<string, string>> = {},
+): StoredLook | null {
   if (typeof value !== 'object' || value === null) return null;
   const source = value as Record<string, unknown>;
   const layout = readLayout(source.layout);
   const theme = readTheme(source.theme);
   if (layout === null || theme === undefined) return null;
-  const stored = typeof source.presetId === 'string' ? source.presetId : null;
+  const named = typeof source.presetId === 'string' ? source.presetId : null;
+  // A preset of the page's storage that became a style profile names the profile.
+  const stored = named !== null && Object.hasOwn(moved, named) ? moved[named]! : named;
   // A built-in preset this version no longer has (or not yet): the look is the user's own now.
   const gone =
     stored?.startsWith('builtin:') === true &&
@@ -206,8 +214,9 @@ function withScenes(look: StoredLook, scenes: SceneDefaults): ProjectLook {
 function readProject(
   value: unknown,
   defaults: SceneDefaults,
+  moved: Readonly<Record<string, string>>,
 ): (StoredLook & { timeline: Timeline }) | null {
-  const look = readLook(value, defaults);
+  const look = readLook(value, defaults, moved);
   if (look === null) return null;
   const timeline = (value as Record<string, unknown>).timeline;
   try {
@@ -291,14 +300,15 @@ export function loadProject(
   store: ProjectStorage | null = pageStorage(),
 ): StudioProject {
   const stored = readStore(store);
+  const moved = readMovedPresets(store);
   const found = stored.projects.find(([entry]) => entry === key);
-  const read = found === undefined ? null : readProject(found[1], scenes);
+  const read = found === undefined ? null : readProject(found[1], scenes, moved);
   if (read !== null) {
     const project = { ...withScenes(read, scenes), timeline: read.timeline };
     if (read.scenes === null || !read.complete) replaceStored(store, stored, key, project);
     return project;
   }
-  const last = readLook(stored.last, scenes);
+  const last = readLook(stored.last, scenes, moved);
   const look = last === null ? defaultLook(scenes) : withScenes(last, scenes);
   const timeline = timelineFromProgram({ ...program, segments: [] });
   return { ...look, timeline: pruneSpans(timeline, look.layout.elements) };
@@ -398,35 +408,43 @@ function parseUserPresets(text: string): UserPreset[] {
   return presets;
 }
 
-/** Forgets the presets kept in the page's storage (once they are profiles of the library). */
-export function clearUserPresets(store: ProjectStorage | null = pageStorage()): void {
+/**
+ * Records that the preset `presetId` kept in the page's storage is now `movedTo` (a style profile
+ * of the library): the preset is taken out of the storage, and projects that name it name
+ * `movedTo` from then on when they are read (one being edited meanwhile may still be saved with
+ * the old id). Done for each preset as soon as it is moved, so that moving them again after a
+ * failure moves only the rest.
+ */
+export function movedPreset(
+  presetId: string,
+  movedTo: string,
+  store: ProjectStorage | null = pageStorage(),
+): void {
   try {
-    store?.setItem(PRESETS_KEY, '[]');
+    const ids = { ...readMovedPresets(store), [presetId]: movedTo };
+    store?.setItem(MOVED_PRESETS_KEY, JSON.stringify(ids));
+    const raw: unknown = JSON.parse(store?.getItem(PRESETS_KEY) ?? '[]');
+    const left = Array.isArray(raw)
+      ? raw.filter((entry) => (entry as { id?: unknown } | null)?.id !== presetId)
+      : [];
+    store?.setItem(PRESETS_KEY, JSON.stringify(left));
   } catch {
-    // Storage may be full or disabled: the presets are moved again next time, as new profiles.
+    // Storage may be full or disabled: the preset is moved again next time.
   }
 }
 
-/**
- * Makes the projects kept (and the look a new project starts from) that name a preset of `ids`
- * name what it maps to instead.
- */
-export function replacePresetIds(
-  ids: ReadonlyMap<string, string>,
-  store: ProjectStorage | null = pageStorage(),
-): void {
-  const stored = readStore(store);
-  const replace = (value: unknown): unknown => {
-    if (typeof value !== 'object' || value === null) return value;
-    const presetId = (value as { presetId?: unknown }).presetId;
-    const next = typeof presetId === 'string' ? ids.get(presetId) : undefined;
-    return next === undefined ? value : { ...value, presetId: next };
-  };
-  const projects = stored.projects.map(([key, value]): [string, unknown] => [key, replace(value)]);
+/** What the presets that became profiles became, by their old id. */
+function readMovedPresets(store: ProjectStorage | null): Record<string, string> {
   try {
-    store?.setItem(PROJECTS_KEY, JSON.stringify({ projects, last: replace(stored.last) }));
+    const raw: unknown = JSON.parse(store?.getItem(MOVED_PRESETS_KEY) ?? '{}');
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+    return Object.fromEntries(
+      Object.entries(raw).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
+    );
   } catch {
-    // Storage may be full or disabled: the projects keep naming the presets, as unknown ones.
+    return {};
   }
 }
 

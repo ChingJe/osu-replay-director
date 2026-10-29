@@ -218,19 +218,59 @@ describe('the old presets', () => {
     );
   });
 
-  it('stay where they were when one cannot be saved', async () => {
+  it('move only the rest after a failure, none twice and none lost', async () => {
     const store = memory();
-    const kept = JSON.stringify([
-      { id: 'user:1', name: 'One', layout: defaultLayout(), theme: null },
-    ]);
-    store.setItem('ord.presets', kept);
-    const save = async (): Promise<StoredProfile> => {
-      throw new Error('no library');
+    const look = { layout: defaultLayout(), theme: null };
+    store.setItem(
+      'ord.presets',
+      JSON.stringify(
+        ['One', 'Two', 'Three'].map((name, i) => ({ id: `user:${i + 1}`, name, ...look })),
+      ),
+    );
+    saveProject('replay:1', { ...project(), presetId: 'user:3' }, store);
+    const library: string[] = [];
+    let failAt = 'Two';
+    const save = async (profile: Profile): Promise<StoredProfile> => {
+      if (profile.manifest.name === failAt) throw new Error('no library');
+      library.push(profile.manifest.name);
+      return { id: `p${library.length}`, modifiedAt: 0, profile };
     };
-    await expect(
-      migrateUserPresets({ store, save, appVersion: '0.1.0', accent: '#123456' }),
-    ).rejects.toThrow('no library');
-    expect(store.getItem('ord.presets')).toBe(kept);
+    const migrate = () =>
+      migrateUserPresets({ store, save, appVersion: '0.1.0', accent: '#123456' });
+    await expect(migrate()).rejects.toThrow('no library');
+    expect(library).toEqual(['One']);
+    // The next start moves the rest.
+    failAt = '';
+    expect(await migrate()).toBe(2);
+    expect(library).toEqual(['One', 'Two', 'Three']);
+    expect(await migrate()).toBe(0);
+    expect(JSON.parse(store.getItem('ord.presets')!)).toEqual([]);
+    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).presetId).toBe(
+      profilePresetId('p3'),
+    );
+  });
+
+  it('let a project saved with an old id meanwhile name the new profile', async () => {
+    const store = memory();
+    store.setItem(
+      'ord.presets',
+      JSON.stringify([{ id: 'user:1', name: 'One', layout: defaultLayout(), theme: null }]),
+    );
+    const save = async (profile: Profile): Promise<StoredProfile> => ({
+      id: 'p1',
+      modifiedAt: 0,
+      profile,
+    });
+    await migrateUserPresets({ store, save, appVersion: '0.1.0', accent: '#123456' });
+    // A studio opened before the move saves its project with the old id afterwards.
+    saveProject('replay:2', { ...project(), presetId: 'user:1' }, store);
+    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, SCENES, store).presetId).toBe(
+      profilePresetId('p1'),
+    );
+    // A new project from that look too.
+    expect(loadProject('replay:3', DEFAULT_PROGRAM_SETTINGS, SCENES, store).presetId).toBe(
+      profilePresetId('p1'),
+    );
   });
 });
 
