@@ -379,7 +379,8 @@ describe('runProgram', () => {
       const started = performance.now();
       const result = await runProgram(process.execPath, ['-e', script], { timeoutMs: 1_000 });
       expect(result.code).toBeNull();
-      expect(performance.now() - started).toBeLessThan(5_000);
+      // Loose on purpose (about a second): unkilled, it would never end.
+      expect(performance.now() - started).toBeLessThan(30_000);
       const pid = Number(await readFile(pidFile, 'utf8'));
       const alive = () => {
         try {

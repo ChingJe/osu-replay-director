@@ -415,12 +415,11 @@ describe('LocalSources', () => {
   });
 
   it('cancels the running scan at once when closing', async () => {
-    const sources = makeSources({ helper: fakeHelper({ delayMs: { 'lazer.readIndex': 3000 } }) });
+    // The read is answered only when cancelled, so closing ends only by cancelling it.
+    const sources = makeSources({ helper: fakeHelper({ hangOn: 'lazer.readIndex' }) });
     await sources.start();
     await readsAsked(1);
-    const closing = Date.now();
     await sources.close();
-    expect(Date.now() - closing).toBeLessThan(1500);
     expect(await helperReads('$/cancel')).toBe(1);
   });
 

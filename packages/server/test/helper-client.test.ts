@@ -313,14 +313,16 @@ describe('HelperClient', () => {
     it('stops a helper that does not answer the cancel, and starts a new one', async () => {
       const record = path.join(root, 'record.ndjson');
       const client = fakeClient(
-        { delayMs: { 'lazer.readIndex': 5_000 }, record },
+        // An answer far later than any test may take: only stopping the helper ends it.
+        { delayMs: { 'lazer.readIndex': 300_000 }, record },
         { cancelGraceMs: 200 },
       );
       await client.start();
       const started = Date.now();
       const error = await errorOf(client.readLazerIndex(readIndexParams(), { timeoutMs: 200 }));
       expect(error.code).toBe('TIMEOUT');
-      expect(Date.now() - started).toBeLessThan(3_000);
+      // Loose on purpose (it takes well under a second): a busy machine must not fail it.
+      expect(Date.now() - started).toBeLessThan(30_000);
       expect(client.unavailableReason).toBeNull();
       expect((await recorded(record)).some((m) => m.method === '$/cancel')).toBe(true);
       // The request failed only once the process had ended.
@@ -516,7 +518,8 @@ describe('HelperClient', () => {
       await client.start();
       const started = Date.now();
       await client.close();
-      expect(Date.now() - started).toBeLessThan(3_000);
+      // Loose on purpose (it takes well under a second): unkilled, it would never end.
+      expect(Date.now() - started).toBeLessThan(30_000);
       expect(logs.some((line) => line.includes('killing it'))).toBe(true);
     });
 

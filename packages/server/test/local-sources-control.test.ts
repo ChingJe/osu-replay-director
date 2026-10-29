@@ -547,33 +547,45 @@ describe('LocalSources with operations at the same time', () => {
   it('answers a check with the next detection even while checks keep coming', async () => {
     const chosen = await makeFakeStableInstall(path.join(root, 'chosen'));
     const base = nodeDetectHost();
+    // Checks are paced by the detections, not by the clock: every look at the
+    // chosen folder makes a new check while that detection is still running.
+    const limit = 30;
     let slow = false;
+    const checks: Promise<unknown>[] = [];
     const sources = makeSources({
       async kind(target) {
-        // Every detection takes several hundred milliseconds.
-        if (slow && target.startsWith(chosen.root + path.sep)) await delay(300);
+        if (slow && checks.length < limit && target.startsWith(chosen.root + path.sep)) {
+          checks.push(sources.check());
+          // Timers run after the new check has asked for its detection.
+          await delay(10);
+        }
         return base.kind(target);
       },
     });
     await sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
     await settled(sources);
     slow = true;
-    const asked = Date.now();
-    let answeredAfter = -1;
-    const checks: Promise<unknown>[] = [
+    let issuedWhenAnswered = -1;
+    checks.push(
       sources.check().then(() => {
-        answeredAfter = Date.now() - asked;
+        issuedWhenAnswered = checks.length;
       }),
-    ];
-    for (let i = 0; i < 15; i++) {
-      await delay(200);
-      checks.push(sources.check());
+    );
+    // A check made during a detection is pushed before it ends, so once every
+    // check listed is answered no further one can come.
+    for (let waited = 0; waited < checks.length;) {
+      waited = checks.length;
+      await Promise.all(checks.slice(0, waited));
     }
-    await Promise.all(checks);
-    // Answered by its own detection, not after the checks stopped (about 3 s).
-    expect(answeredAfter).toBeGreaterThan(0);
-    expect(answeredAfter).toBeLessThan(2000);
-  }, 20_000);
+    slow = false;
+    // The checks made during the first detection share one later detection,
+    // so the first is answered by its own detection; were each check to start
+    // a detection of its own, the first would wait until the checks stop.
+    expect(issuedWhenAnswered).toBeGreaterThan(1);
+    expect(issuedWhenAnswered).toBeLessThan(limit / 2);
+    // The checks kept coming after it was answered, and every one was answered.
+    expect(checks.length).toBe(limit);
+  });
 
   it('saves both settings when both installations are configured at once', async () => {
     const sources = makeSources();
