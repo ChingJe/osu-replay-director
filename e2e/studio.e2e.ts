@@ -275,20 +275,22 @@ describe('the studio', () => {
 
   it('applies a preset, and marks it edited after a change', async () => {
     await page.click('[data-tab="presets"]');
-    await page.click('[data-preset="builtin:minimal"]');
-    await page.waitForSelector('[data-preset="builtin:minimal"][aria-pressed="true"]');
+    await page.click('[data-preset="builtin:no-hud"]');
+    await page.waitForSelector('[data-preset="builtin:no-hud"][aria-pressed="true"]');
     let project = await savedProject();
-    expect(project.presetId).toBe('builtin:minimal');
+    expect(project.presetId).toBe('builtin:no-hud');
     expect(project.edited).toBe(false);
     expect(project.layout.elements.some((element) => element.id === 'leaderboard')).toBe(false);
-    expect(await page.textContent('[data-studio="status"]')).toBe('Preset Minimal');
+    expect(await page.textContent('[data-studio="status"]')).toBe('Preset No HUD');
     await shot('studio-presets');
-    // The leaderboard comes back from the elements, and the preset shows as edited.
+    // The leaderboard and the pp counter come back from the elements, and the preset shows as
+    // edited.
     await page.click('[data-tab="elements"]');
     await page.click('[data-add="leaderboard"]');
+    await page.click('[data-add="pp"]');
     project = await savedProject();
     expect(project.edited).toBe(true);
-    expect(await page.textContent('[data-studio="status"]')).toContain('edited');
+    await page.waitForSelector('[data-studio="status"] .studio-edited');
     const job = await exportedJob();
     expect(job.look.layout.elements.map((element) => element.id)).toEqual(
       project.layout.elements.map((element) => element.id),

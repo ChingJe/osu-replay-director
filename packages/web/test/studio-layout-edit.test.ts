@@ -221,9 +221,9 @@ describe('layout edits', () => {
     expect(addableBuiltins(layout)).toContain('stars');
     expect(addableBuiltins(layout)).not.toContain('pp');
     expect(elementOf(addBuiltin(layout, 'stars'), 'stars').visible).toBe(true);
-    const minimal = presetLook(BUILTIN_PRESETS[2]!.id, [])!.layout;
-    expect(minimal.elements.some((element) => element.id === 'leaderboard')).toBe(false);
-    const added = addBuiltin(minimal, 'leaderboard');
+    const bare = presetLook(BUILTIN_PRESETS[2]!.id, [])!.layout;
+    expect(bare.elements.some((element) => element.id === 'leaderboard')).toBe(false);
+    const added = addBuiltin(bare, 'leaderboard');
     expect(added.elements.at(-1)).toMatchObject({ id: 'leaderboard', visible: true });
   });
 
@@ -346,8 +346,8 @@ describe('the studio’s state', () => {
     const state = new StudioState(project());
     state.commit({ layout: addBuiltin(state.layout, 'stars') }, 'Add');
     state.selectElement('stars');
-    const minimal = presetLook('builtin:minimal', [])!;
-    state.commit({ ...minimal, presetId: 'builtin:minimal', edited: false }, 'Apply Minimal');
+    const noHud = presetLook('builtin:no-hud', [])!;
+    state.commit({ ...noHud, presetId: 'builtin:no-hud', edited: false }, 'Apply No HUD');
     expect(state.element).toBeNull();
     expect(state.project.edited).toBe(false);
   });

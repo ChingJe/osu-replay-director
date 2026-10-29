@@ -9,11 +9,11 @@ import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
 import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
 
 describe('the built-in presets', () => {
-  it('are Stable+, Showcase and Minimal, with stored layouts that keep the playfield', () => {
+  it('are Stable+, Showcase and No HUD, with stored layouts that keep the playfield', () => {
     expect(BUILTIN_PRESETS.map((preset) => preset.id)).toEqual([
       'builtin:stable-plus',
       'builtin:showcase',
-      'builtin:minimal',
+      'builtin:no-hud',
     ]);
     for (const preset of BUILTIN_PRESETS) {
       expect(firstProblem(() => checkVideoLayout(preset.layout, 'layout', null))).toBeNull();
@@ -21,7 +21,7 @@ describe('the built-in presets', () => {
       expect(Object.keys(preset.scenes).sort()).toEqual([...SCENE_KINDS].sort());
       const ids = preset.layout.elements.map((element) => element.id);
       expect(ids).toContain('playfield');
-      expect(ids).toContain('skip');
+      expect(ids).toContain('countdown');
     }
   });
 
@@ -38,7 +38,7 @@ describe('the built-in presets', () => {
   });
 
   it('draw every element and scene in the style they name', () => {
-    const [stablePlus, showcase, minimal] = BUILTIN_PRESETS;
+    const [stablePlus, showcase, noHud] = BUILTIN_PRESETS;
     for (const preset of BUILTIN_PRESETS) {
       const applied = applyPreset(preset, BUILTIN_STYLES);
       expect(applied.warnings.elements).toEqual([]);
@@ -71,24 +71,11 @@ describe('the built-in presets', () => {
     expect(show.scenes.failCard.options).toEqual({ judgements: true });
     expect(show.theme).toEqual(BUILTIN_THEMES.director);
 
-    const small = applyPreset(minimal!, BUILTIN_STYLES);
-    expect(small.warnings.scenes).toEqual([]);
-    expect(small.scenes.results.options).toEqual({
-      strain: false,
-      ranking: false,
-      corners: false,
-      ppSource: false,
-    });
-    expect(small.layout.elements.map((element) => element.id)).toEqual([
-      'playfield',
-      'skip',
-      'countdown',
-      'score',
-      'accuracy',
-      'combo',
-      'pp',
-    ]);
-    expect(small.layout.elements.at(-1)!.options).toEqual({ size: 30, decimals: 0, plate: false });
+    // No HUD: the playfield (with the cursor) and the beatmap's countdown, nothing else.
+    const bare = applyPreset(noHud!, BUILTIN_STYLES);
+    expect(bare.layout.elements.map((element) => element.id)).toEqual(['playfield', 'countdown']);
+    expect(bare.warnings.scenes).toEqual([]);
+    expect(bare.theme.baseId).toBe('classic');
   });
 
   it('are frozen all the way down', () => {

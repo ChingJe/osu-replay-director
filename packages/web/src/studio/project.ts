@@ -141,10 +141,15 @@ function readLook(value: unknown): StoredLook | null {
   const layout = readLayout(source.layout);
   const theme = readTheme(source.theme);
   if (layout === null || theme === undefined) return null;
-  const presetId = typeof source.presetId === 'string' ? source.presetId : null;
+  const stored = typeof source.presetId === 'string' ? source.presetId : null;
+  // A built-in preset this version no longer has (or not yet): the look is the user's own now.
+  const gone =
+    stored?.startsWith('builtin:') === true &&
+    !BUILTIN_PRESETS.some((preset) => preset.id === stored);
+  const presetId = gone ? null : stored;
   const scenes = Object.hasOwn(source, 'scenes') ? readScenes(source.scenes) : null;
   if (scenes === null && Object.hasOwn(source, 'scenes')) return null;
-  return { layout, theme, scenes, presetId, edited: source.edited === true };
+  return { layout, theme, scenes, presetId, edited: gone || source.edited === true };
 }
 
 /** `look` with `scenes` when it has none of its own. */

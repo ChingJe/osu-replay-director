@@ -1,5 +1,5 @@
 // End-to-end check of the built-in presets' styles in real exports: the synthetic replay is
-// exported in the Stable+, Showcase and Minimal presets with the pp channels and the osu! API
+// exported in the Stable+, Showcase and No HUD presets with the pp channels and the osu! API
 // answered by made-up data (see fake-online.ts), and every element must be drawn in the style
 // its preset names (the export reports no style warnings), the same pixels on a second export.
 // A frame of each is written as a PNG to `test-results/e2e/style-presets` (`ORD_EXPORT_FRAMES_DIR`
@@ -120,7 +120,7 @@ describeWithFfmpeg('The built-in presets', () => {
     for (const [id, name] of [
       ['builtin:stable-plus', 'stable-plus'],
       ['builtin:showcase', 'showcase'],
-      ['builtin:minimal', 'minimal'],
+      ['builtin:no-hud', 'no-hud'],
     ] as const) {
       const first = await runExport(page, inPreset(id, name));
       expect(first.error).toBeNull();

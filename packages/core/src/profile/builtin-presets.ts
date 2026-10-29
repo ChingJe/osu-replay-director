@@ -5,13 +5,14 @@
  * - **Showcase**: for showcase videos: a map info bar across the top, the strain graph and the
  *   leaderboard on the left (the leaderboard also on the results), boxes for the combo, the
  *   unstable rate and the pp along the bottom, and a key overlay with trails.
- * - **Minimal**: only the score, accuracy, combo and pp, small, out of the way.
+ * - **No HUD**: the playfield and the cursor alone, for map showcases and edits. The beatmap's
+ *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
- * All three keep the playfield, the skip button and the countdown. Showcase and Minimal are drawn
- * in the director theme (flat plates, condensed numbers) with the flat scenes (compact cards, the
- * showcase results with its large grade; Minimal's results only the grade and the figures);
- * Stable+ keeps the classic theme and scenes. A style a preset names that this version does not
- * have shows in its type's default style (`applyPreset`).
+ * Stable+ and Showcase keep the playfield, the skip button and the countdown. Showcase is drawn
+ * in the director theme (flat plates, condensed type) with the flat scenes (compact cards, the
+ * showcase results with its large grade); Stable+ and No HUD keep the classic theme and scenes.
+ * A style a preset names that this version does not have shows in its type's default style
+ * (`applyPreset`).
  */
 
 import type { ElementType, VideoScene } from '../styles/element-types.ts';
@@ -63,15 +64,13 @@ const CLASSIC_SCENES: Preset['scenes'] = {
   failCard: { styleId: 'builtin:failCard.partial', options: {} },
 };
 
-/** The flat scenes of the director theme; `results` takes the showcase results' switches. */
-function flatScenes(results: Preset['scenes']['results']['options'] = {}): Preset['scenes'] {
-  return {
-    playerCard: { styleId: 'builtin:playerCard.compact', options: {} },
-    beatmapCard: { styleId: 'builtin:beatmapCard.compact', options: {} },
-    results: { styleId: 'builtin:results.showcase', options: results },
-    failCard: { styleId: 'builtin:failCard.compact', options: {} },
-  };
-}
+/** The flat scenes of the director theme. */
+const FLAT_SCENES: Preset['scenes'] = {
+  playerCard: { styleId: 'builtin:playerCard.compact', options: {} },
+  beatmapCard: { styleId: 'builtin:beatmapCard.compact', options: {} },
+  results: { styleId: 'builtin:results.showcase', options: {} },
+  failCard: { styleId: 'builtin:failCard.compact', options: {} },
+};
 
 const STABLE_PLUS: Preset = {
   id: 'builtin:stable-plus',
@@ -115,26 +114,19 @@ const SHOWCASE: Preset = {
       element('keys', 'keys', 'trail', box(1540, 400, 360, 96)),
     ],
   },
-  scenes: flatScenes(),
+  scenes: FLAT_SCENES,
   theme: DIRECTOR_THEME,
 };
 
-const MINIMAL: Preset = {
-  id: 'builtin:minimal',
-  name: 'Minimal',
-  description: 'Score, accuracy, combo and pp, out of the way.',
+const NO_HUD: Preset = {
+  id: 'builtin:no-hud',
+  name: 'No HUD',
+  description: 'Clean gameplay for map showcases and edits: no score, combo or other overlays.',
   layout: {
-    elements: [
-      PLAYFIELD,
-      ...GAME_PROMPTS,
-      element('score', 'score', 'small', box(1676, 22, 220, 34)),
-      element('accuracy', 'accuracy', 'small', box(1716, 62, 180, 30)),
-      element('combo', 'combo', 'small', box(28, 1020, 160, 34)),
-      element('pp', 'pp', 'plain', box(1726, 1008, 170, 52), { size: 30, plate: false }),
-    ],
+    elements: [PLAYFIELD, element('countdown', 'countdown', 'classic', null)],
   },
-  scenes: flatScenes({ strain: false, ranking: false, corners: false, ppSource: false }),
-  theme: DIRECTOR_THEME,
+  scenes: CLASSIC_SCENES,
+  theme: CLASSIC_THEME,
 };
 
 /** `value` with every object in it frozen, so that shared built-in data cannot be changed. */
@@ -153,5 +145,5 @@ function deepFreeze<T>(value: T): T {
 export const BUILTIN_PRESETS: readonly Readonly<Preset>[] = deepFreeze([
   STABLE_PLUS,
   SHOWCASE,
-  MINIMAL,
+  NO_HUD,
 ]);

@@ -131,12 +131,31 @@ describe('the scenes of a project', () => {
 
 describe('presets and scenes', () => {
   it('apply the scenes a built-in preset names', () => {
-    for (const id of ['builtin:stable-plus', 'builtin:showcase', 'builtin:minimal']) {
+    for (const id of ['builtin:stable-plus', 'builtin:showcase', 'builtin:no-hud']) {
       const look = presetLook(id, [])!;
       expect(Object.keys(look.scenes!).sort(), id).toEqual(
         ['beatmapCard', 'failCard', 'playerCard', 'results'].sort(),
       );
     }
+  });
+
+  it('let go of a built-in preset this version does not have, keeping the look', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    // Minimal was a built-in preset of an earlier version.
+    const kept = { ...project, presetId: 'builtin:minimal', edited: false };
+    saveProject('replay:1', kept, store);
+    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    expect(read.presetId).toBeNull();
+    expect(read.edited).toBe(true);
+    expect(read.layout).toEqual(project.layout);
+    // A new project from that look too; a user's preset is kept as it is.
+    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).presetId).toBeNull();
+    saveProject('replay:1', { ...project, presetId: 'user:3' }, store);
+    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).presetId).toBe(
+      'user:3',
+    );
+    expect(presetLook('builtin:minimal', [])).toBeNull();
   });
 
   it("keep a user preset's scenes, and leave them for one saved without", () => {

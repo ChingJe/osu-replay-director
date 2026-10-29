@@ -13,6 +13,8 @@ import {
   BUILTIN_STYLES,
   CLASSIC_THEME,
   applyPreset,
+  defaultLayout,
+  defaultOptions,
   defaultSkinIni,
 } from '@ord/core';
 import type {
@@ -184,11 +186,26 @@ const FRAME: WidgetFrame = {
   failed: false,
 };
 
-/** Every element of the three presets' layouts but the playfield, in their styles. */
+/** The small text styles, which no built-in preset uses: on the default layout's elements. */
+function smallTextElements(): PlacedElement[] {
+  return defaultLayout()
+    .elements.filter((element) => ['score', 'accuracy', 'combo'].includes(element.type))
+    .map((element) => {
+      const styleId = `builtin:${element.type}.small`;
+      const options = defaultOptions(BUILTIN_STYLES.get(styleId)!.options);
+      return { ...element, id: `${element.type}Small`, styleId, options, rect: null };
+    });
+}
+
+/**
+ * Every element of the built-in presets' layouts but the playfield, in their styles, and the
+ * small text styles.
+ */
 function presetElements(): PlacedElement[] {
-  return BUILTIN_PRESETS.flatMap(
-    (preset) => applyPreset(preset, BUILTIN_STYLES).layout.elements,
-  ).filter((element) => element.type !== 'playfield');
+  return [
+    ...BUILTIN_PRESETS.flatMap((preset) => applyPreset(preset, BUILTIN_STYLES).layout.elements),
+    ...smallTextElements(),
+  ].filter((element) => element.type !== 'playfield');
 }
 
 /** The texts shown, leaving out hidden parts. */
