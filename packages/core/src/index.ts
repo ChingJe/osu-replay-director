@@ -35,6 +35,8 @@ export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { MAX_SEGMENTS } from './export/check-timeline.ts';
 export { checkExportJob } from './export/validate.ts';
 export { parseExportJob } from './export/migrate-job.ts';
+/** @internal Public for the tests, which make version 2 jobs from version 1 samples. */
+export { migrateExportJob } from './export/migrate-job.ts';
 export { programFromTimeline, timelineFromProgram } from './export/timeline.ts';
 export type * from './export/timeline.ts';
 export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';

@@ -227,6 +227,50 @@ export function frameHashes(file: string): string[] {
     .map((line) => line.split(',').at(-1)?.trim() ?? '');
 }
 
+/** The frame at `seconds` of `file` in grey levels (one byte a pixel, rows top first). */
+export function greyFrame(file: string, seconds: number): Buffer {
+  const result = spawnSync(
+    FFMPEG,
+    [
+      '-v',
+      'error',
+      '-ss',
+      String(seconds),
+      '-i',
+      file,
+      '-frames:v',
+      '1',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'gray',
+      '-',
+    ],
+    { maxBuffer: 64 * 1024 * 1024 },
+  );
+  if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
+  return result.stdout;
+}
+
+/**
+ * The mean difference of two grey frames `width` pixels wide in a rectangle of them (0–255): near
+ * 0 where they show the same.
+ */
+export function regionDifference(
+  a: Buffer,
+  b: Buffer,
+  width: number,
+  rect: { x: number; y: number; width: number; height: number },
+): number {
+  let sum = 0;
+  for (let y = rect.y; y < rect.y + rect.height; y++) {
+    for (let x = rect.x; x < rect.x + rect.width; x++) {
+      sum += Math.abs(a[y * width + x]! - b[y * width + x]!);
+    }
+  }
+  return sum / (rect.width * rect.height);
+}
+
 /** Writes the frame at `seconds` of `file` as a PNG. */
 export function extractFrame(file: string, seconds: number, png: string): void {
   const result = spawnSync(

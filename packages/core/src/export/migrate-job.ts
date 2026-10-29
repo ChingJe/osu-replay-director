@@ -24,7 +24,10 @@ import { timelineFromProgram } from './timeline.ts';
 import { checkExportJob } from './validate.ts';
 import { checkExportJobV1 } from './validate-v1.ts';
 
-/** The version 2 job a valid version 1 job stands for (it passes `checkExportJob`). */
+/**
+ * The version 2 job a valid version 1 job stands for (it passes `checkExportJob`). Entry points
+ * read jobs with `parseExportJob`, which migrates.
+ */
 export function migrateExportJob(job: ExportJobV1): ExportJob {
   const look = resolvedLook(job.look);
   return {

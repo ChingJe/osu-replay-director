@@ -6,10 +6,12 @@
 // drawn must be the same in every frame. Last, the other transitions
 // (fade, fast-forward, time skip card) and a replay that fails (its failure effect and card)
 // are exported; frames of them are written as PNGs to `test-results/e2e/render-export`
-// (`ORD_EXPORT_FRAMES_DIR` names another folder). A running export is cancelled, too.
+// (`ORD_EXPORT_FRAMES_DIR` names another folder). A layout that moves, scales, turns and hides
+// elements is exported and compared with the default one, region by region. A running export is
+// cancelled, too.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRANSITION, programFromTimeline } from '@ord/core';
+import { DEFAULT_TRANSITION, migrateExportJob, programFromTimeline } from '@ord/core';
 import type { ExportJobV1, ProgramSettings } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -24,7 +26,9 @@ import {
   exportFramesDir,
   extractFrame,
   frameHashes,
+  greyFrame,
   probe,
+  regionDifference,
   runExport,
   videoFile,
   watchRenderWindow,
@@ -262,6 +266,59 @@ describeWithFfmpeg('Exporting real videos', () => {
         );
       }
     }
+    expect(render.errors).toEqual([]);
+  });
+
+  it('draws the elements as the layout places them', async () => {
+    // A short part of the play, no cards, near-lossless so that only what is drawn differs.
+    const plain = migrateExportJob(
+      variant((copy) => {
+        copy.output.fileNameTemplate = 'layout-default';
+        copy.video = {
+          ...copy.video,
+          quality: 'archive',
+          encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
+        };
+        copy.program = {
+          ...copy.program,
+          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
+          segments: [{ start: 2000, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
+        };
+      }),
+    );
+    const edited = structuredClone(plain);
+    edited.output.fileNameTemplate = 'layout-edited';
+    const element = (id: string) => edited.look.layout.elements.find((entry) => entry.id === id)!;
+    // The judgement counts (200 x 132) half as large again, turned a quarter, at the left; the
+    // skin's score hidden.
+    Object.assign(element('judgements'), {
+      rect: { x: 40, y: 600, width: 300, height: 198 },
+      rotation: 90,
+    });
+    element('skinScore').visible = false;
+    const [before, after] = [await runExport(page, plain), await runExport(page, edited)];
+    expect([before.error, after.error]).toEqual([null, null]);
+    const a = greyFrame(videoFile(videos, before), 0.3);
+    const b = greyFrame(videoFile(videos, after), 0.3);
+    // Rectangles of the 1920x1080 reference frame, in the 1280x720 video's pixels.
+    const region = (x: number, y: number, width: number, height: number) => ({
+      x: Math.round((x * 2) / 3),
+      y: Math.round((y * 2) / 3),
+      width: Math.round((width * 2) / 3),
+      height: Math.round((height * 2) / 3),
+    });
+    const differs = (x: number, y: number, width: number, height: number) =>
+      regionDifference(a, b, 1280, region(x, y, width, height));
+    // Gone from the top right corner and from the counts' own place…
+    expect(differs(1500, 0, 410, 60)).toBeGreaterThan(4);
+    expect(differs(1590, 394, 200, 132)).toBeGreaterThan(4);
+    // …and drawn turned at the left: its counts (the right end of its rows) at the bottom of
+    // the turned box, below where it would end at its own size.
+    expect(differs(91, 549, 198, 300)).toBeGreaterThan(4);
+    expect(differs(100, 805, 180, 44)).toBeGreaterThan(2);
+    // The rest of the frame is the same.
+    expect(differs(1600, 600, 300, 300)).toBeLessThan(1);
     expect(render.errors).toEqual([]);
   });
 

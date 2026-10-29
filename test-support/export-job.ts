@@ -12,8 +12,8 @@ import {
   DEFAULT_VIDEO_SETTINGS,
   EXPORT_JOB_V1_VERSION,
   NATURAL_TUNING_DEFAULTS,
+  migrateExportJob,
 } from '../packages/core/src/index.ts';
-import { migrateExportJob } from '../packages/core/src/export/migrate-job.ts';
 import type { ExportJob, ExportJobV1, Segment } from '../packages/core/src/index.ts';
 
 /** A deep copy of plain data, so that tests can change a job freely. */
@@ -44,7 +44,8 @@ export function sampleExportJobV1(): ExportJobV1 {
       ignoreBeatmapColours: false,
       elements: {
         keys: { visible: true },
-        pp: { visible: true, rect: { x: 24, y: 24, width: 200, height: 60 } },
+        // The pp's own size: only its place differs from the default layout.
+        pp: { visible: true, rect: { x: 24, y: 24, width: 190, height: 40 } },
       },
       scenes: { ...DEFAULT_SCENE_STYLE },
     },

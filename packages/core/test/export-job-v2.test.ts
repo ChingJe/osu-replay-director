@@ -9,13 +9,13 @@ import {
   DEFAULT_TRANSITION,
   builtinSceneTemplate,
   checkExportJob,
+  migrateExportJob,
   parseExportJob,
   programFromTimeline,
   resolvedLook,
 } from '../src/index.ts';
 import type { ExportJob, ExportJobV1, ResolvedLook } from '../src/index.ts';
 import { legacyFromLayout } from '../src/layout/legacy-elements.ts';
-import { migrateExportJob } from '../src/export/migrate-job.ts';
 import { LEFT_PLAYER_CARD, builtinSceneLooks } from '../src/scenes/scene-styles.ts';
 
 /** A version 1 job with every switch of its look given. */
