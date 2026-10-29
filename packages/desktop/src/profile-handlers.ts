@@ -6,6 +6,7 @@
  * are taken). A profile is exported under its own name, made safe for a file name.
  */
 import { randomBytes } from 'node:crypto';
+import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { PROFILE_FILE_EXTENSION, isReservedDeviceName, removeForbiddenCharacters } from '@ord/core';
 import type { ProfileChannels } from '@ord/core';
@@ -19,6 +20,8 @@ export interface SaveDialogOptions {
   title: string;
   defaultPath: string;
   filters: Array<{ name: string; extensions: string[] }>;
+  /** `showOverwriteConfirmation`: asks before replacing a file (Linux does not by default). */
+  properties: Array<'showOverwriteConfirmation'>;
 }
 
 export interface ProfileHandlerContext {
@@ -30,10 +33,8 @@ export interface ProfileHandlerContext {
   showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
 }
 
-const PROFILE_FILTERS = [
-  { name: 'Style profiles', extensions: [PROFILE_FILE_EXTENSION.slice(1)] },
-  { name: 'All files', extensions: ['*'] },
-];
+const PROFILE_FILTER = { name: 'Style profiles', extensions: [PROFILE_FILE_EXTENSION.slice(1)] };
+const PROFILE_FILTERS = [PROFILE_FILTER, { name: 'All files', extensions: ['*'] }];
 
 export const PROFILE_OPEN_DIALOG: OpenDialogOptions = {
   title: 'Import a style profile',
@@ -51,11 +52,29 @@ export function profileFileName(name: string): string {
   return `${isReservedDeviceName(base) ? `${base}_` : base}${PROFILE_FILE_EXTENSION}`;
 }
 
-/** `file` with the profile extension when it was given without one. */
-function withExtension(file: string): string {
-  return file.toLowerCase().endsWith(PROFILE_FILE_EXTENSION)
-    ? file
-    : `${file}${PROFILE_FILE_EXTENSION}`;
+/**
+ * `file` with the profile extension when it was given without one. The save dialog asked before
+ * replacing the file chosen, but not this other one: BAD_REQUEST when it already exists.
+ */
+async function withExtension(file: string): Promise<string> {
+  if (file.toLowerCase().endsWith(PROFILE_FILE_EXTENSION)) return file;
+  const named = `${file}${PROFILE_FILE_EXTENSION}`;
+  if (await exists(named)) {
+    throw new OrdError(
+      'BAD_REQUEST',
+      `A file named ${path.basename(named)} is already there; choose another name, or choose that file to replace it.`,
+    );
+  }
+  return named;
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await lstat(file);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Most files offered for import whose tokens are kept; older tokens are forgotten. */
@@ -106,10 +125,13 @@ export function createProfileHandlers(
       const chosen = await context.showSaveDialog({
         title: 'Export a style profile',
         defaultPath: profileFileName(profile.manifest.name),
-        filters: PROFILE_FILTERS,
+        // Only the profile filter, so that the dialog itself adds the extension (where the
+        // system's dialog does) and asks before replacing a file of that name.
+        filters: [PROFILE_FILTER],
+        properties: ['showOverwriteConfirmation'],
       });
       if (chosen === null) return null;
-      const file = withExtension(chosen);
+      const file = await withExtension(chosen);
       await profiles.exportFile(id, parts, author, file);
       return path.basename(file);
     },

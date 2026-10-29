@@ -56,8 +56,32 @@ describe('profile handlers', () => {
     await mkdir(path.dirname(target));
     const name = await handlers['profiles.exportFile']({ id, parts: ['theme'], author: 'Me' });
     expect(name).toBe('chosen.ordprofile');
-    expect(context.showSaveDialog).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultPath: 'AB C.ordprofile' }),
+    expect(context.showSaveDialog).toHaveBeenCalledWith({
+      title: 'Export a style profile',
+      defaultPath: 'AB C.ordprofile',
+      filters: [{ name: 'Style profiles', extensions: ['ordprofile'] }],
+      properties: ['showOverwriteConfirmation'],
+    });
+    expect((await readFile(`${target}.ordprofile`)).subarray(0, 2).toString()).toBe('PK');
+  });
+
+  it('never replace a file the dialog did not ask about', async () => {
+    const target = path.join(root, 'chosen');
+    const { handlers } = setup(target);
+    const { id } = await handlers['profiles.save']({ id: null, profile: sampleProfile() });
+    // The dialog was answered "chosen"; "chosen.ordprofile" is another file, already there.
+    await writeFile(`${target}.ordprofile`, 'mine');
+    await expect(
+      handlers['profiles.exportFile']({ id, parts: ['theme'], author: '' }),
+    ).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: expect.stringMatching(/already there/),
+    });
+    expect(await readFile(`${target}.ordprofile`, 'utf-8')).toBe('mine');
+    // A file chosen with the extension was asked about by the dialog, and is replaced.
+    const { handlers: again } = setup(`${target}.ordprofile`);
+    expect(await again['profiles.exportFile']({ id, parts: ['theme'], author: '' })).toBe(
+      'chosen.ordprofile',
     );
     expect((await readFile(`${target}.ordprofile`)).subarray(0, 2).toString()).toBe('PK');
   });

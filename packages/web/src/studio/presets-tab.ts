@@ -89,7 +89,8 @@ export class PresetsTab {
       this.skins = await call('library.listSkins', {});
       this.config.changed();
     } catch {
-      // Without the list, the look is saved without its skin until it can be read.
+      // Without the list, a new profile is saved without a skin until it can be read (saving to
+      // a profile keeps the skin it has).
     }
   }
 
