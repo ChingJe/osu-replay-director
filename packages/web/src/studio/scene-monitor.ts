@@ -104,6 +104,7 @@ export class SceneMonitor {
   /** The renderer the scene covers now, and the view it shows. */
   private covered: GameRenderer | null = null;
   private coverView: SceneView | null = null;
+  private coverKind: SceneKind | null = null;
   private destroyed = false;
 
   constructor(config: SceneMonitorConfig) {
@@ -126,9 +127,12 @@ export class SceneMonitor {
     this.wanted = { kind, key, sceneTime, duration };
     const view = this.ready.get(key);
     if (view !== undefined) {
-      this.cover(view, sceneTime, duration);
+      this.cover(kind, view, sceneTime, duration);
       return true;
     }
+    // Another scene is not left on the picture while this one is made (an earlier look of this
+    // one stays until then).
+    if (this.coverKind !== null && this.coverKind !== kind) this.uncover();
     if (!this.views.has(key)) {
       this.views.set(key, this.make(look, theme));
       void this.views.get(key)!.then((made) => {
@@ -137,7 +141,7 @@ export class SceneMonitor {
         this.forget(kind, key);
         const wanted = this.wanted;
         if (wanted?.key === key) {
-          this.cover(made, wanted.sceneTime, wanted.duration);
+          this.cover(kind, made, wanted.sceneTime, wanted.duration);
           this.config.redraw();
         }
       });
@@ -148,16 +152,16 @@ export class SceneMonitor {
   /** Shows the gameplay again. */
   hide(): void {
     this.wanted = null;
+    this.uncover();
+  }
+
+  private uncover(): void {
     if (this.covered === null) return;
     this.covered.setCover(null);
     this.covered = null;
     this.coverView = null;
+    this.coverKind = null;
     this.config.redraw();
-  }
-
-  /** Whether a scene is drawn in place of the gameplay. */
-  get showing(): boolean {
-    return this.covered !== null;
   }
 
   destroy(): void {
@@ -169,7 +173,7 @@ export class SceneMonitor {
     if (this.loaded?.avatarUrl) URL.revokeObjectURL(this.loaded.avatarUrl);
   }
 
-  private cover(view: SceneView, sceneTime: number, duration: number): void {
+  private cover(kind: SceneKind, view: SceneView, sceneTime: number, duration: number): void {
     const renderer = this.config.renderer();
     if (renderer === null) return;
     if (this.covered !== null && this.covered !== renderer) this.covered.setCover(null);
@@ -177,6 +181,7 @@ export class SceneMonitor {
     renderer.setCover(view);
     this.covered = renderer;
     this.coverView = view;
+    this.coverKind = kind;
   }
 
   /** Drops the views of other looks of `kind` (an earlier style or theme) than `keep`. */
@@ -184,11 +189,7 @@ export class SceneMonitor {
     const prefix = `${JSON.stringify([kind]).slice(0, -1)},`;
     for (const [key, view] of this.ready) {
       if (key === keep || !key.startsWith(prefix)) continue;
-      if (this.coverView === view) {
-        this.covered?.setCover(null);
-        this.covered = null;
-        this.coverView = null;
-      }
+      if (this.coverView === view) this.uncover();
       this.ready.delete(key);
       this.views.delete(key);
       view.destroy();
