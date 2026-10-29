@@ -5,8 +5,8 @@
  * draws without the play's widget values, a leaderboard, a profile or the key history (offline,
  * no osu! API, no helper) without throwing.
  */
-import { Graphics, Text } from 'pixi.js';
-import type { Container } from 'pixi.js';
+import { Text } from 'pixi.js';
+import type { Container, Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_PRESETS,
@@ -267,19 +267,23 @@ describe('the overlay styles', () => {
     const trail = made(
       presetElements().find((element) => element.styleId === 'builtin:keys.trail')!,
     );
-    const history = { presses: [PRESSES, []] as const, clockRate: 1 };
-    const state = { ...BASE, keyHistory: history };
-    const drawn = (time: number) => {
-      trail.update(state, time);
-      const bars = trail.display.children[0]!.children.filter(
-        (child): child is Graphics => child instanceof Graphics,
-      );
-      return bars.map((graphics) => JSON.stringify(graphics.bounds));
+    /** The first key's bars at `time`: their left and right edges in the lane. */
+    const drawn = (time: number, clockRate: number): number[] => {
+      trail.update({ ...BASE, keyHistory: { presses: [PRESSES, []], clockRate } }, time);
+      // Each lane is its track, its bars, its label box idle and held.
+      const bounds = (trail.display.children[0]!.children[1] as Graphics).bounds;
+      return [bounds.minX, bounds.maxX].map((edge) => Math.round(edge * 100) / 100);
     };
-    const at2300 = drawn(2300);
-    drawn(4000);
-    drawn(1200);
-    expect(drawn(2300)).toEqual(at2300);
+    // The lane is 290 px (360 less the label box and its gap); at 600 px/s the press held
+    // from 2000 is 300 ms = 180 px long at 2300.
+    expect(drawn(2300, 1)).toEqual([110, 290]);
+    drawn(4000, 1);
+    drawn(1200, 1);
+    expect(drawn(2300, 1)).toEqual([110, 290]);
+    // DT (1.5 beatmap ms per real ms): the same 300 beatmap ms are 200 real ms, 120 px.
+    expect(drawn(2300, 1.5)).toEqual([170, 290]);
+    // HT: 400 real ms, 240 px.
+    expect(drawn(2300, 0.75)).toEqual([50, 290]);
   });
 
   it('keep an element’s box between styles drawn at the same size, else take the new size', () => {
