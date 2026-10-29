@@ -20,6 +20,7 @@ import {
   classicThemeWithAccent,
   resolveLayout,
   resolveSceneLooks,
+  profileWithParts,
   sameData,
   sceneChoices,
   skinByName,
@@ -165,6 +166,23 @@ export function prefsFromParts(
     };
   }
   return { prefs: next, missingSkin };
+}
+
+/**
+ * `profile` with the look as it is now (`now`) in place of each part it has; a part the look
+ * cannot give now (the skin, while the library's skins cannot be read or the skin is not among
+ * them) stays as it was. Only the files its layout still uses stay listed (applying a profile
+ * drops the options of styles this version does not have, and the files they named with them).
+ */
+export function profileSavedTo(profile: Readonly<Profile>, now: Readonly<ProfileParts>): Profile {
+  const parts: ProfileParts = {};
+  for (const part of PROFILE_PARTS) {
+    const value = now[part] ?? profile.parts[part];
+    if (Object.hasOwn(profile.parts, part) && value !== undefined) {
+      (parts as Record<string, unknown>)[part] = value;
+    }
+  }
+  return profileWithParts({ ...profile, parts }, PROFILE_PARTS);
 }
 
 /** A new profile called `name` of `parts`, made by this version (`appVersion`) now. */

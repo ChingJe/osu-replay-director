@@ -15,7 +15,7 @@ import {
   profileWithParts,
 } from '@ord/core';
 import type { Profile, SkinInfo, StoredProfile } from '@ord/core';
-import { sampleProfile } from '../../../test-support/profiles.ts';
+import { profileWithAsset, sampleProfile } from '../../../test-support/profiles.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/profiles-ui/part-summaries.ts';
@@ -28,6 +28,7 @@ import {
   currentParts,
   newProfile,
   prefsFromParts,
+  profileSavedTo,
   projectFromParts,
 } from '../src/profiles-ui/profile-look.ts';
 import { loadProject, saveProject, settingsScenes } from '../src/studio/project.ts';
@@ -132,6 +133,31 @@ describe('a profile applied, and the look saved again', () => {
     const profile = newProfile('Mine', parts, '0.1.0', 'builtin:showcase', new Date(0));
     expect(checkProfile(profile)).toBeNull();
     expect(profile.manifest.createdAt).toBe('1970-01-01T00:00:00.000Z');
+  });
+});
+
+describe('the look saved to a profile', () => {
+  it('lists only the files its layout still uses, so that the profile stays valid', () => {
+    // A profile packing a file named by a style this version lacks: applying it drops that
+    // option (the element falls back to its type's default style).
+    const profile = profileWithAsset();
+    const { project: next, prefs } = applied(profile);
+    const now = currentParts({ project: next, prefs, skinName: 'Some Skin' }, profile.parts);
+    const saved = profileSavedTo(profile, now);
+    expect(saved.assets).toEqual([]);
+    expect(checkProfile(saved)).toBeNull();
+    expect(saved.manifest).toEqual(profile.manifest);
+  });
+
+  it('keeps the parts the look cannot give now, and only the parts the profile has', () => {
+    const profile = profileWithParts(sampleProfile(), ['theme', 'skin']);
+    const now = currentParts({ project: project(), prefs: DEFAULT_PREFS, skinName: null });
+    const saved = profileSavedTo(profile, now);
+    expect(Object.keys(saved.parts)).toEqual(['theme', 'skin']);
+    // The skin's name is not known now: the profile keeps its skin part.
+    expect(saved.parts.skin).toEqual(profile.parts.skin);
+    expect(saved.parts.theme).toEqual(now.theme);
+    expect(checkProfile(saved)).toBeNull();
   });
 });
 

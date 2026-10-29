@@ -36,6 +36,7 @@ import {
   currentParts,
   newProfile,
   prefsFromParts,
+  profileSavedTo,
   projectFromParts,
 } from '../profiles-ui/profile-look.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
@@ -380,14 +381,9 @@ export class PresetsTab {
 
   /** Saves the look in place of the parts `stored` has. */
   private async saveTo(stored: StoredProfile): Promise<void> {
-    const saved = stored.profile.parts;
-    const now = this.nowParts(saved);
-    const parts: ProfileParts = {};
-    for (const part of Object.keys(saved) as (keyof ProfileParts)[]) {
-      if (now[part] !== undefined) (parts as Record<string, unknown>)[part] = now[part];
-    }
+    const profile = profileSavedTo(stored.profile, this.nowParts(stored.profile.parts));
     try {
-      await call('profiles.save', { id: stored.id, profile: { ...stored.profile, parts } });
+      await call('profiles.save', { id: stored.id, profile });
       await this.config.profiles.refresh();
       this.config.toast(`Saved to ${stored.profile.manifest.name}`, 'success');
     } catch (error) {
