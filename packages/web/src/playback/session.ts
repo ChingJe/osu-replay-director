@@ -30,6 +30,7 @@ import type {
   GameFrame,
   KeyFrame,
   ProcessedBeatmap,
+  WidgetSources,
 } from '@ord/core';
 import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
@@ -172,6 +173,8 @@ export class PlaybackSession {
   private readonly records: HudRecords;
   /** Every event of the whole play, in the order the engine reported them. */
   private readonly playEvents: readonly GameEvent[];
+  /** The engine of that run, at its end (or at the fail). */
+  private readonly playResult: Game;
 
   constructor(options: SessionOptions) {
     this.options = options;
@@ -183,6 +186,7 @@ export class PlaybackSession {
     this.upcoming = this.played[Symbol.iterator]();
     const { events, record } = recordPlay(recordingGame, this.played);
     this.playEvents = events;
+    this.playResult = recordingGame;
     this.sounds = soundTimeline(events, this.beatmap);
     this.records = { play: record, keys: recordKeys(options.keyFrames, this.beatmap, record) };
     this.engine = options.createGame();
@@ -224,6 +228,16 @@ export class PlaybackSession {
   /** The engine of the current attempt. A new one is created by every `prepare`. */
   get game(): Game {
     return this.engine;
+  }
+
+  /** The result of the whole play: its engine at the end, or at the fail. */
+  get result(): Game {
+    return this.playResult;
+  }
+
+  /** What the information widgets are drawn from; null until it is loaded. */
+  get widgetSources(): WidgetSources | null {
+    return this.options.widgets?.sources ?? null;
   }
 
   /** Every event of the whole play (worked out once, when the session was made), in order. */

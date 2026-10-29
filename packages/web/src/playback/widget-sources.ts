@@ -257,7 +257,7 @@ export function feedWidgets(
 }
 
 /** The MD5 of the difficulty `target` plays, from the library; null when it is not listed. */
-async function difficultyMd5(target: PlayTarget): Promise<string | null> {
+export async function difficultyMd5(target: PlayTarget): Promise<string | null> {
   try {
     const sets = await call('library.listBeatmapSets', {});
     const set = sets.find((candidate) => candidate.id === target.setId);

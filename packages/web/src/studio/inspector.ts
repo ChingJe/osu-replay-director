@@ -3,7 +3,8 @@
  * its style (thumbnails of the styles of its type the renderer draws), the style's options (a
  * form made from the style's option schema), its place, size, turn, opacity and anchor, the
  * scenes it shows in, and a reset to its defaults. For a clip of the time line: whether an intro
- * or outro card plays and how long, a gameplay clip's bounds, a transition's kind and length.
+ * or outro card plays and how long, and its scene's style and options (the failure clip's card
+ * too), a gameplay clip's bounds, a transition's kind and length.
  * Every change is one step of the studio's history.
  */
 
@@ -35,6 +36,7 @@ import {
 } from './layout-edit.ts';
 import { formRow, numberField, optionRows } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
+import { sceneLookParts } from './scene-inspector.ts';
 import { styleThumb } from './thumbs.ts';
 import { formatTenths, sceneClipName } from './clip-names.ts';
 import {
@@ -108,7 +110,13 @@ export class Inspector {
       state.lastSelected === 'clip'
         ? state.timeline.clips.find((entry) => entry.id === state.clip)
         : undefined;
-    const shown = JSON.stringify([state.element, state.clip, element ?? null, clip ?? null]);
+    const shown = JSON.stringify([
+      state.element,
+      state.clip,
+      element ?? null,
+      clip ?? null,
+      clip === undefined ? null : state.project.scenes,
+    ]);
     // A field being typed in keeps its text, unless what it shows changed (an undo, another
     // selection).
     const active = document.activeElement;
@@ -381,6 +389,7 @@ export class Inspector {
                 ),
             }),
           ),
+          ...sceneLookParts(state, clip.scene),
         ];
       case 'gameplay': {
         const remove = el('button', {
@@ -452,8 +461,9 @@ export class Inspector {
           head('Failure', 'When the play fails'),
           el('p', {
             class: 'studio-note',
-            text: 'Plays only when the play fails; its look is in the export settings.',
+            text: 'Plays only when the play fails; the failure effect is in the export settings.',
           }),
+          ...sceneLookParts(state, 'failCard'),
         ];
     }
   }

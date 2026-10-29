@@ -80,6 +80,13 @@ const MAX_RESOLUTION = 2;
 
 const BLANK_STATE: Readonly<ObjectPlayState> = Object.freeze(createObjectPlayState());
 
+/** What the player can show in place of the gameplay (see `GameRenderer.setCover`). */
+export interface RendererCover {
+  readonly display: Container;
+  /** Lays it out for an output frame of this size. */
+  layout(frame: { width: number; height: number }): void;
+}
+
 export class GameRenderer {
   /** The canvas, already appended to the container given at creation. */
   readonly canvas: HTMLCanvasElement;
@@ -97,7 +104,11 @@ export class GameRenderer {
    * What is drawn: the stage, as a child, so that its own opacity and filters (which the
    * export's failure effect changes) apply; those of the container a render starts from do not.
    */
-  private readonly root = new Container({ children: [this.stage] });
+  private readonly root: Container;
+  /** What covers the gameplay in the player (a scene the studio shows); null for none. */
+  private cover: RendererCover | null = null;
+  /** Where the cover is drawn, scaled like the stage. */
+  private readonly coverLayer = new Container({ visible: false });
   private readonly background: Sprite | null;
   private readonly dim = new Graphics();
   private readonly playfield = new Container();
@@ -206,6 +217,7 @@ export class GameRenderer {
     backgroundTexture: Texture | null,
   ) {
     const { beatmap, skin } = config;
+    this.root = new Container({ children: [this.stage, this.coverLayer] });
     this.host = config.container;
     this.renderer = renderer;
     this.textures = textures;
@@ -355,6 +367,8 @@ export class GameRenderer {
     const resolutionChanged = resolution !== this.renderer.resolution;
     this.renderer.resize(fit.width, fit.height, resolution);
     this.stage.scale.set(fit.scale);
+    this.coverLayer.scale.set(fit.scale);
+    this.cover?.layout(this.frame);
 
     if (this.background && this.backgroundTexture) {
       const cover = coverFit(layout, this.backgroundTexture.width, this.backgroundTexture.height);
@@ -389,6 +403,23 @@ export class GameRenderer {
     if (this.destroyed || this.lost) return;
     this.prepare(frame);
     this.renderer.render(this.root);
+  }
+
+  /**
+   * Draws `cover` in place of the gameplay from the next frame on (the studio shows a scene of
+   * the video on the monitor), laid out for the output frame; null shows the gameplay again. The
+   * gameplay keeps being brought up to date under it. The caller keeps and destroys the cover.
+   */
+  setCover(cover: RendererCover | null): void {
+    if (this.destroyed || this.cover === cover) return;
+    if (this.cover !== null) this.coverLayer.removeChild(this.cover.display);
+    this.cover = cover;
+    if (cover !== null) this.coverLayer.addChild(cover.display);
+    this.stage.visible = cover === null;
+    this.coverLayer.visible = cover !== null;
+    // Marked on the canvas for the page's styles and its tests.
+    this.canvas.dataset.covered = String(cover !== null);
+    this.resize();
   }
 
   /**
@@ -653,6 +684,8 @@ export class GameRenderer {
     this.flashlight.destroy();
     this.hud.destroy();
     this.shots.destroy();
+    // The cover is its owner's to destroy.
+    if (this.cover !== null) this.coverLayer.removeChild(this.cover.display);
     this.root.destroy({ children: true });
     this.sliderBodies.destroy();
     this.textures.destroy();

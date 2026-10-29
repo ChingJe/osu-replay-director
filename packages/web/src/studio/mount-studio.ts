@@ -9,13 +9,15 @@ import type { LayoutRect, ProgramSettings } from '@ord/core';
 import type { PlaybackController } from '../play/playback-controller.ts';
 import type { PlayerPanel } from '../play/player-panel.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
+import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import { playExtent, playbackStart } from '../playback/start-time.ts';
-import { projectVideoLook } from '../playback/video-look.ts';
+import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { loadProject, projectKey, saveProject } from './project.ts';
 import type { SceneDefaults } from './project.ts';
+import { SceneMonitor, loadPlayScenes } from './scene-monitor.ts';
 import { Studio } from './studio.ts';
 import { StudioState } from './studio-state.ts';
 
@@ -58,6 +60,8 @@ export interface StudioHost {
   readonly skipIntro: boolean;
   /** The settings the video's look reads now (the scenes' accent). */
   videoPrefs(): Pick<Prefs, 'export'>;
+  /** The difficulty played (the scenes look the website's data up by it). */
+  readonly target: PlayTarget;
   setMuted(muted: boolean): void;
   ensureAudio(): void;
   toast(message: string, kind?: ToastKind): void;
@@ -70,6 +74,23 @@ export interface StudioHost {
 export function mountStudio(host: StudioHost): Studio {
   const { controller, project, setup, panel, top, exportButton } = host;
   const { data, rules, range } = setup;
+  const extent = playExtent(
+    playbackStart(range.start, skipTargetTime(data.beatmap), host.skipIntro),
+    beatmapEndTime(data.beatmap, rules),
+    host.markers.failTime,
+    clockRate(rules.mods),
+  );
+  const scenes = new SceneMonitor({
+    load: () =>
+      loadPlayScenes({
+        setup,
+        target: host.target,
+        extent,
+        session: () => controller.current?.session ?? null,
+      }),
+    renderer: () => controller.current?.renderer ?? null,
+    redraw: () => controller.wake(),
+  });
   const studio = new Studio({
     screen: host.screen,
     view: host.view,
@@ -99,12 +120,9 @@ export function mountStudio(host: StudioHost): Studio {
       return controller.current?.renderer.elementBoxes(playfield?.id ?? 'playfield') ?? new Map();
     },
     range,
-    play: playExtent(
-      playbackStart(range.start, skipTargetTime(data.beatmap), host.skipIntro),
-      beatmapEndTime(data.beatmap, rules),
-      host.markers.failTime,
-      clockRate(rules.mods),
-    ),
+    play: extent,
+    scenes,
+    theme: () => projectTheme(project.project, host.videoPrefs()),
     markers: host.markers,
     breaks: data.beatmap.breaks.map((period) => ({
       start: period.startTime,

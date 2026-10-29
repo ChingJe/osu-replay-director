@@ -66,6 +66,7 @@ async function savedProject(): Promise<{
   timeline: ExportJob['timeline'];
   presetId: string | null;
   edited: boolean;
+  scenes: ExportJob['look']['scenes'];
 }> {
   return page.evaluate(() => {
     const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
@@ -295,6 +296,39 @@ describe('the studio', () => {
     expect(job.look.layout.elements.map((element) => element.id)).toEqual(
       project.layout.elements.map((element) => element.id),
     );
+  });
+
+  it("shows a scene clip's scene on the monitor and changes its style", async () => {
+    const canvas = '.playback-stage canvas';
+    await page.click('[data-clip="results"]');
+    await page.waitForSelector('[data-studio="scene-styles"]');
+    // The scene renderer draws the results in place of the gameplay.
+    await page.waitForSelector(`${canvas}[data-covered="true"]`);
+    await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
+    await shot('studio-scene-results');
+    const pressed = (style: string) =>
+      `[data-studio="scene-styles"] [data-style="${style}"][aria-pressed="true"]`;
+    await page.waitForSelector(pressed('builtin:results.classic'));
+    await page.click('[data-studio="scene-styles"] [data-style="builtin:results.showcase"]');
+    await page.waitForSelector(pressed('builtin:results.showcase'));
+    // Its options are a form made from the style's schema.
+    await page.click('[data-studio="inspector"] [data-switch="option-strain"]');
+    const project = await savedProject();
+    expect(project.scenes.results).toEqual({
+      styleId: 'builtin:results.showcase',
+      options: { strain: false, ranking: true, corners: true, ppSource: true },
+    });
+    expect(project.edited).toBe(true);
+    await page.waitForSelector(`${canvas}[data-covered="true"]`);
+    await shot('studio-scene-showcase');
+    // Back to the gameplay: the monitor shows it again.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(`${canvas}[data-covered="false"]`);
+    // The export takes the scenes as the studio left them.
+    const job = await exportedJob();
+    expect(job.look.scenes.results.styleId).toBe('builtin:results.showcase');
+    expect(job.look.scenes.results.options.strain).toBe(false);
+    expect(job.look.scenes.results.template.id).toBe('results-showcase');
   });
 
   it('splits at the playhead with S, trims, picks a transition and deletes a clip', async () => {

@@ -203,6 +203,8 @@ export interface PlaybackSetupOptions {
 
 export interface PlaybackSetup {
   readonly data: PlayData;
+  /** The replay played; null for Auto. */
+  readonly replay: Replay | null;
   /** The rules the play is judged by, made for its mods. */
   readonly rules: RuleSet;
   /** What the user should know about the judgement of the replay; empty for Auto. */
@@ -288,6 +290,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     session.setPlaybackSpeed(options.speed);
     return {
       data,
+      replay,
       rules,
       notices: replay === null ? [] : replayNotices(replay),
       renderer,

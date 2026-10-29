@@ -5,13 +5,14 @@
  * beatmap time each frame shows, running it while the picture moves and holding it where it
  * stands still, with what the renderer cannot draw on its own laid over the picture: the black
  * of a fade, the outgoing picture of a crossfade (a still of its last frame), the fast-forward
- * badge, the time skip card, the failure effect, and a placeholder for the scenes.
+ * badge, the time skip card and the failure effect. The scenes are drawn in place of the
+ * gameplay by the scene renderer (a placeholder stands in while a scene's view is being made).
  *
  * The music and hit sounds play only in gameplay at 1×; the export mixes the real audio.
  */
 
 import { clipIndexAt, programFrameAt } from '@ord/core';
-import type { ProgramClip, ProgramFrame, ProgramTimeline } from '@ord/core';
+import type { ProgramClip, ProgramFrame, ProgramTimeline, SceneKind } from '@ord/core';
 import { el } from '../dom.ts';
 import type { ControlledSession } from '../play/playback-controller.ts';
 import { formatLength, formatSeconds, formatTenths } from './clip-names.ts';
@@ -29,6 +30,13 @@ export interface PreviewHost {
   playbackSpeed(): number;
   /** Placeholder text of a scene clip. */
   sceneName(clip: Extract<ProgramClip, { kind: 'scene' }>): string;
+  /**
+   * Draws scene `kind` `sceneTime` ms into a scene lasting `duration` ms in place of the
+   * gameplay; returns whether it is drawn (else the placeholder shows).
+   */
+  showScene(kind: SceneKind, sceneTime: number, duration: number): boolean;
+  /** Shows the gameplay again. */
+  hideScene(): void;
   /** Real time in ms. */
   now(): number;
 }
@@ -216,6 +224,7 @@ export class ProgramPreview {
     this.run = null;
     this.overlay.hidden = true;
     delete this.host.stage.dataset.preview;
+    this.host.hideScene();
     this.host.setMuted(false);
     this.host.setHudShown(true);
     const session = this.session;
@@ -276,7 +285,12 @@ export class ProgramPreview {
     }
     stage.dataset.preview = frame.kind;
     if (frame.kind === 'failEffect') stage.dataset.preview = `fail-${frame.style}`;
-    this.black.style.opacity = String(frame.kind === 'scene' ? 1 : shot.black);
+    const scene =
+      frame.kind === 'scene' && clip.kind === 'scene'
+        ? this.host.showScene(clip.scene, frame.sceneTime, frame.sceneDuration)
+        : false;
+    if (frame.kind !== 'scene') this.host.hideScene();
+    this.black.style.opacity = String(frame.kind === 'scene' && !scene ? 1 : shot.black);
     this.still.style.opacity = String(shot.still);
     this.still.hidden = frame.kind !== 'crossfade';
     this.badge.hidden = frame.kind !== 'fastForward';
@@ -295,8 +309,8 @@ export class ProgramPreview {
       );
       this.card.style.opacity = String(Math.max(0, fade));
     }
-    this.scene.hidden = frame.kind !== 'scene';
-    if (frame.kind === 'scene' && clip.kind === 'scene') {
+    this.scene.hidden = frame.kind !== 'scene' || scene;
+    if (frame.kind === 'scene' && clip.kind === 'scene' && !scene) {
       this.scene.replaceChildren(
         el('b', { text: this.host.sceneName(clip) }),
         el('span', {

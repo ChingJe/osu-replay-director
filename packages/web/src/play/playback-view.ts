@@ -491,10 +491,11 @@ function mountOnce(
       master,
       music,
     });
-    const { data, rules, notices, bank, range, audioMissing } = setup;
+    const { data, replay, rules, notices, bank, range, audioMissing } = setup;
     const panel = createPanel(setup);
     const loaded: Loaded = {
       data,
+      replay,
       rules,
       notices,
       bank,
@@ -511,6 +512,7 @@ function mountOnce(
         controller,
         project,
         setup,
+        target: options.target,
         markers: playMarkers(setup),
         skipIntro: look.skipIntro,
         videoPrefs: () => videoPrefs,

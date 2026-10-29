@@ -11,6 +11,7 @@
 
 import { BUILTIN_PRESETS, BUILTIN_STYLES, buildProgram, programFromTimeline } from '@ord/core';
 import type {
+  ComponentTheme,
   LayoutRect,
   PlacedElement,
   PlayExtent,
@@ -29,11 +30,14 @@ import type { ControlledSession, FrameOverride } from '../play/playback-controll
 import { ProgramPreview } from './program-preview.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
-import { formatTenths, sceneClipName } from './clip-names.ts';
+import { formatTenths } from './clip-names.ts';
 import { Inspector } from './inspector.ts';
 import { elementName, updateElement, canHide, moveRect, roundRect } from './layout-edit.ts';
 import { LibraryPanel } from './library-panel.ts';
 import { Monitor } from './monitor.ts';
+import type { SceneMonitor } from './scene-monitor.ts';
+import { sceneName } from './scene-inspector.ts';
+import { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
 import { StudioTimeline } from './studio-timeline.ts';
 import {
@@ -76,6 +80,10 @@ export interface StudioConfig {
   readonly stage: HTMLElement;
   readonly state: StudioState;
   readonly controller: StudioController;
+  /** Draws the video's scenes on the monitor; the studio destroys it with itself. */
+  readonly scenes: SceneMonitor;
+  /** The project's component theme as the video has it. */
+  theme(): Readonly<ComponentTheme>;
   /** Draws the project as it is now (the renderer takes its layout). */
   redraw(): void;
   /** The boxes of the elements as drawn now, reference pixels; empty before the picture loads. */
@@ -126,6 +134,7 @@ export class Studio {
   private readonly lengthText: HTMLElement;
   private readonly hudSelect: Select<'continue' | 'hide'>;
   private readonly preview: ProgramPreview;
+  private readonly scenes: StudioScenes;
   private readonly lifetime = new AbortController();
   private readonly unsubscribe: () => void;
   private readonly resizeObserver: ResizeObserver;
@@ -303,6 +312,13 @@ export class Studio {
       this.safeButton,
     ]);
 
+    this.scenes = new StudioScenes({
+      state,
+      scenes: config.scenes,
+      theme: () => config.theme(),
+      monitor: this.monitor,
+      wake: () => config.controller.wake(),
+    });
     this.preview = new ProgramPreview(
       {
         stage: config.stage,
@@ -311,8 +327,9 @@ export class Studio {
         setMuted: (muted) => config.setMuted(muted),
         ensureAudio: () => config.ensureAudio(),
         playbackSpeed: () => config.controller.speed,
-        sceneName: (clip) =>
-          clip.scene === 'failCard' ? 'Failure card' : sceneClipName(clip.scene),
+        sceneName: (clip) => sceneName(clip.scene),
+        showScene: (kind, sceneTime, duration) => this.scenes.showAt(kind, sceneTime, duration),
+        hideScene: () => config.scenes.hide(),
         now: () => performance.now(),
       },
       () => config.controller.endOverride(),
@@ -388,6 +405,7 @@ export class Studio {
       this.config.controller.wake();
     }
     this.monitor.draw();
+    this.scenes.sync(this.open, this.preview.running);
     if (!this.open) return;
     // The panels and the status are drawn once per frame, however many changes a drag makes.
     if (this.frame !== 0) return;
@@ -455,7 +473,8 @@ export class Studio {
     // The picture is refitted after its area changes; the layer follows it.
     this.place();
     this.timeline.setTime(time);
-    const scene = this.sceneAt(time);
+    const shown = this.scenes.shown;
+    const scene = shown === null ? this.sceneAt(time) : sceneName(shown);
     if (this.sceneReadout.textContent !== scene) this.sceneReadout.textContent = scene;
   }
 
@@ -614,7 +633,10 @@ export class Studio {
     const preview = this.preview;
     controller.setOverride({
       frame: (session) => preview.frame(session),
-      end: () => preview.end(),
+      end: () => {
+        preview.end();
+        this.scenes.sync(this.open, false);
+      },
     });
     preview.start({
       timeline: program,
@@ -701,6 +723,7 @@ export class Studio {
     this.lifetime.abort();
     cancelAnimationFrame(this.frame);
     this.preview.destroy();
+    this.config.scenes.destroy();
     this.monitor.dispose();
     for (const part of [
       this.library.element,

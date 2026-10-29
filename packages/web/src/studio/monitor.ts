@@ -159,6 +159,16 @@ export class Monitor {
     this.safe.hidden = !shown;
   }
 
+  /**
+   * The monitor shows a scene (`name`) in place of the gameplay, or the gameplay again (null):
+   * the gameplay's elements are then neither shown selected nor picked on it.
+   */
+  setScene(name: string | null): void {
+    if (name === null) delete this.frame.dataset.scene;
+    else this.frame.dataset.scene = name;
+    this.draw();
+  }
+
   /** Fits the layer to the picture (`canvas`, the renderer's) where it is now. */
   place(canvas: HTMLCanvasElement | null): void {
     const view = this.config.view.getBoundingClientRect();
@@ -193,7 +203,7 @@ export class Monitor {
     const element =
       id === null ? undefined : state.layout.elements.find((entry) => entry.id === id);
     const box = id === null ? undefined : this.config.boxes().get(id);
-    if (element === undefined || box === undefined) {
+    if (element === undefined || box === undefined || this.frame.dataset.scene !== undefined) {
       this.selection.hidden = true;
       return;
     }
@@ -244,7 +254,7 @@ export class Monitor {
   }
 
   private down(event: PointerEvent): void {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || this.frame.dataset.scene !== undefined) return;
     const { state } = this.config;
     const point = this.point(event);
     const handle = (event.target as HTMLElement).dataset.handle as Drag['kind'] | undefined;
@@ -352,7 +362,7 @@ export class Monitor {
   }
 
   private showHover(point: { x: number; y: number }): void {
-    const element = this.hit(point);
+    const element = this.frame.dataset.scene === undefined ? this.hit(point) : null;
     const box = element === null ? undefined : this.config.boxes().get(element.id);
     if (element === null || box === undefined || element.id === this.config.state.element) {
       this.hover.hidden = true;
