@@ -112,12 +112,19 @@ function strainLength(data: SceneData): number {
 }
 
 /**
- * Whether an element is drawn for `data`: its requirements are met and the data it shows is
- * there. A panel is further left out when nothing it holds is drawn (see `arrangeScene`).
+ * Whether an element is drawn for `data`: its requirements are met, the data it shows is there,
+ * and the switch of the scene's style it is tied to (if any) is on in `options`. A panel is
+ * further left out when nothing it holds is drawn (see `arrangeScene`).
  */
-export function elementShown(element: SceneElement, data: SceneData): boolean {
+export function elementShown(
+  element: SceneElement,
+  data: SceneData,
+  options: Readonly<Record<string, unknown>> = {},
+): boolean {
   return (
-    element.requires.every((requirement) => meets(requirement, data)) && hasData(element, data)
+    (element.option === undefined || options[element.option] !== false) &&
+    element.requires.every((requirement) => meets(requirement, data)) &&
+    hasData(element, data)
   );
 }
 

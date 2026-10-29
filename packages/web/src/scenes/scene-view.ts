@@ -13,7 +13,7 @@
  */
 
 import { BlurFilter, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import type { ComponentTheme, SceneData, SceneRect, SceneTemplate } from '@ord/core';
+import type { ComponentTheme, SceneData, SceneLook, SceneRect, SceneTemplate } from '@ord/core';
 import { fetchOk } from '../fetch.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
@@ -79,7 +79,7 @@ class PixiSceneView implements SceneView {
   private readonly template: SceneTemplate;
 
   constructor(
-    template: SceneTemplate,
+    { template, options }: Pick<SceneLook, 'template' | 'options'>,
     data: SceneData,
     theme: Readonly<ComponentTheme>,
     images: { background: Texture | null; avatar: Texture | null },
@@ -101,7 +101,7 @@ class PixiSceneView implements SceneView {
 
     const context = { data, palette: scenePalette(theme), avatar: images.avatar };
     const shown = new Set(
-      template.elements.filter((element) => elementShown(element, data)).map((e) => e.id),
+      template.elements.filter((element) => elementShown(element, data, options)).map((e) => e.id),
     );
     const rects = arrangeScene(template.elements, shown);
     for (const element of template.elements) {
@@ -177,15 +177,18 @@ class PixiSceneView implements SceneView {
   }
 }
 
-/** Loads the images the scene needs and creates its view. */
+/**
+ * Loads the images the scene needs and creates its view: its template, with the elements its
+ * style's switches leave out (`options`) left out.
+ */
 export async function createSceneView(
-  template: SceneTemplate,
+  look: Pick<SceneLook, 'template' | 'options'>,
   data: SceneData,
   theme: Readonly<ComponentTheme>,
   images: { background: string | null; avatar: string | null },
 ): Promise<SceneView> {
   const [background, avatar, fonts] = await Promise.allSettled([
-    template.background.kind === 'beatmap' ? loadTexture(images.background) : null,
+    look.template.background.kind === 'beatmap' ? loadTexture(images.background) : null,
     loadTexture(images.avatar),
     loadSceneFonts(),
   ]);
@@ -199,5 +202,5 @@ export async function createSceneView(
     loaded.avatar?.destroy(true);
     throw fonts.reason;
   }
-  return new PixiSceneView(template, data, theme, loaded);
+  return new PixiSceneView(look, data, theme, loaded);
 }

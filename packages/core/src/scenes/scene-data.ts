@@ -455,6 +455,12 @@ export interface SceneElement {
   enter: SceneMotion;
   /** Hidden when any of these is missing (and while a `{field}` of its text is null). */
   requires: SceneRequirement[];
+  /**
+   * The key of a switch of the scene's style that shows or hides the element (a part of the card
+   * the user can leave out): hidden while that option is off, and then left out like an element
+   * without its data. Without it the element is always there.
+   */
+  option?: string;
 }
 
 /**

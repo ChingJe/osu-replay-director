@@ -109,6 +109,36 @@ describe('scene text and data', () => {
     expect(elementShown(element({ id: 'g', type: 'statGrid', fields: [] }), ONLINE)).toBe(false);
   });
 
+  it("hides an element while its style's switch is off, and closes up around it", () => {
+    const stats = element({
+      id: 'stats',
+      option: 'stats',
+      rect: { x: 40, y: 140, width: 400, height: 40 },
+    });
+    expect(elementShown(stats, ONLINE)).toBe(true);
+    expect(elementShown(stats, ONLINE, { stats: true })).toBe(true);
+    expect(elementShown(stats, ONLINE, { stats: false })).toBe(false);
+    // Only a switch that is off hides it: other options and values do not.
+    expect(elementShown(stats, ONLINE, { other: false, stats: 'yes' })).toBe(true);
+    const card = element({
+      id: 'card',
+      type: 'panel',
+      rect: { x: 0, y: 0, width: 480, height: 220 },
+    });
+    const title = element({
+      id: 'title',
+      text: '{beatmap.title}',
+      rect: { x: 40, y: 40, width: 400, height: 60 },
+    });
+    const elements = [card, title, stats];
+    const shown = (options: Record<string, boolean>) =>
+      new Set(elements.filter((e) => elementShown(e, ONLINE, options)).map((e) => e.id));
+    expect(arrangeScene(elements, shown({ stats: true })).get('card')?.height).toBe(220);
+    // The card shrinks to its title, keeping its margins.
+    expect(arrangeScene(elements, shown({ stats: false })).get('card')?.height).toBe(140);
+    expect(arrangeScene(elements, shown({ stats: false })).has('stats')).toBe(false);
+  });
+
   it('colours a text by the star rating, or as text while it is not known', () => {
     const context = {
       palette: scenePalette({ ...CLASSIC_THEME, accent: '#123456' }),

@@ -169,7 +169,7 @@ window.__sceneHarness = {
     );
     const data = sampleSceneData({ online: shot.online, failed: shot.failed });
     const theme = classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
-    const view = await createSceneView(template, data, theme, {
+    const view = await createSceneView({ template, options: {} }, data, theme, {
       background: shot.background ? await pictureUrl(1280, 720, [320, 200, 30]) : null,
       avatar: shot.online ? await pictureUrl(256, 256, [250, 290]) : null,
     });

@@ -71,6 +71,10 @@ describe('checkSceneTemplate', () => {
         (t) => (t.elements[0]!.requires = ['online', 'online']),
       ],
       ['template.elements[0].text must be a text', (t) => (t.elements[0]!.text = 'x'.repeat(2001))],
+      [
+        'template.elements[0].option must be an option key',
+        (t) => (t.elements[0]!.option = 'Not a key'),
+      ],
     ];
     for (const [message, edit] of cases) {
       const value = template();
@@ -79,8 +83,9 @@ describe('checkSceneTemplate', () => {
     }
   });
 
-  it('accepts the font roles of the theme', () => {
+  it('accepts the font roles and an element tied to a switch of its style', () => {
     const value = template();
+    value.elements[0]!.option = 'topPlays';
     value.elements[0]!.style.font = 'numbers';
     expect(check(value)).toBeNull();
     Object.assign(value.elements[0]!.style, { font: 'mono' });

@@ -593,7 +593,7 @@ async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneV
   for (const clip of timeline.clips) if (clip.kind === 'scene') kinds.add(clip.scene);
   try {
     for (const kind of kinds) {
-      const view = await createSceneView(job.look.scenes[kind].template, data, job.look.theme, {
+      const view = await createSceneView(job.look.scenes[kind], data, job.look.theme, {
         background: loaded.play.play.data.backgroundUrl,
         avatar: loaded.avatarUrl,
       });

@@ -17,7 +17,7 @@ import {
 import { FAILURE_STYLES } from '../export/program.ts';
 import { checkLayoutRect } from '../layout/check-layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
-import { checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
+import { OPTION_KEY, checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import {
@@ -49,7 +49,7 @@ function checkElement(value: unknown, path: string): string {
     value,
     path,
     ['id', 'type', 'rect', 'style', 'enter', 'requires'],
-    ['text', 'fields'],
+    ['text', 'fields', 'option'],
   );
   const id = pattern(fields.id, `${path}.id`, TEMPLATE_ID, 'an element id');
   oneOf(fields.type, `${path}.type`, SCENE_ELEMENT_TYPES);
@@ -92,6 +92,9 @@ function checkElement(value: unknown, path: string): string {
   }
   if (new Set(requires).size !== requires.length)
     fail(`${path}.requires`, 'different requirements');
+  if (Object.hasOwn(fields, 'option')) {
+    pattern(fields.option, `${path}.option`, OPTION_KEY, 'an option key');
+  }
   return id;
 }
 
