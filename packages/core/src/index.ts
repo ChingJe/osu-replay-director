@@ -118,3 +118,4 @@ export * from './widgets/widget-data.ts';
 export * from './scenes/scene-data.ts';
 export { BUILTIN_ELEMENTS } from './layout/layout.ts';
 export { referenceScale, toFrameRect } from './layout/resolution.ts';
+export type { Anchor, LayoutRect } from './layout/resolution.ts';

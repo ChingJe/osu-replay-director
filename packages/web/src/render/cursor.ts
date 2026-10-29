@@ -17,7 +17,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { automaticCursorScale } from '@ord/core';
 import type { SkinIni } from '@ord/core';
 import type { Layout } from './layout.ts';
-import { osuToScreenX, osuToScreenY } from './layout.ts';
+import { SKIN_TO_VIRTUAL, osuToScreenX, osuToScreenY } from './layout.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import type { CursorState } from './types.ts';
 
@@ -36,7 +36,8 @@ const ROTATION_PERIOD = 10000;
 
 /**
  * The scale the cursor, its middle and its trail are drawn at: the skin's
- * scale for the output frame times the cursor size option. The spacing of the
+ * scale for the playfield (which a layout may make larger or smaller than the
+ * frame's) times the cursor size option. The spacing of the
  * dense trail grows with it, as it is measured in trail images. A size that
  * is not a positive number counts as 1.
  */
@@ -168,7 +169,7 @@ export class Cursor {
     this.container.visible = true;
     const x = osuToScreenX(layout, cursor.x);
     const y = osuToScreenY(layout, cursor.y);
-    const scale = cursorDrawScale(layout.skinScale, this.cursorSize);
+    const scale = cursorDrawScale(layout.scale * SKIN_TO_VIRTUAL, this.cursorSize);
     const dt = Number.isNaN(this.lastUpdate) ? 0 : Math.max(0, now - this.lastUpdate);
     this.lastUpdate = now;
 

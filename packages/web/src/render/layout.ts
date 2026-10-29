@@ -20,9 +20,14 @@
  *
  * The HUD is laid out in skin pixels but anchored to the edges of the
  * output frame, not of the virtual screen.
+ *
+ * A layout may place the playfield itself (`computeLayout`'s `playfield`): then the playfield,
+ * and with it the hit objects, the cursor and the spinners, are moved and scaled; the HUD and
+ * the background stay with the frame.
  */
 
-import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from '@ord/core';
+import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, toFrameRect } from '@ord/core';
+import type { Anchor, LayoutRect } from '@ord/core';
 
 /** Size of the output frame in its own pixels. */
 export interface FrameSize {
@@ -91,9 +96,15 @@ export interface Layout {
   readonly height: number;
   /** Frame pixels per virtual pixel and per osu! pixel. */
   readonly scale: number;
-  /** Frame pixels per skin pixel. */
+  /**
+   * Frame pixels per skin pixel of the HUD: by the frame's size, whatever the playfield's (what
+   * is drawn in the playfield, the cursor among them, goes by `scale`).
+   */
   readonly skinScale: number;
-  /** Frame position of the top left corner of the virtual screen; never negative. */
+  /**
+   * Frame position of the top left corner of the virtual screen: never negative in stable's
+   * layout; a playfield the layout places near or past an edge can put it outside the frame.
+   */
   readonly virtualX: number;
   readonly virtualY: number;
   /** Frame position of osu! pixel (0, 0). */
@@ -101,7 +112,44 @@ export interface Layout {
   readonly playfieldY: number;
 }
 
-export function computeLayout(width: number, height: number): Layout {
+/** Where the playfield is in the virtual screen: osu! pixel (0, 0) in virtual pixels. */
+const PLAYFIELD_IN_VIRTUAL = {
+  x: (VIRTUAL_WIDTH - PLAYFIELD_WIDTH) / 2,
+  y: (VIRTUAL_HEIGHT - PLAYFIELD_HEIGHT) / 2 + PLAYFIELD_Y_SHIFT,
+} as const;
+
+/** Frame pixels per skin pixel of the HUD in a `width` x `height` frame. */
+function frameSkinScale(width: number, height: number): number {
+  return Math.min(height / VIRTUAL_HEIGHT, width / VIRTUAL_WIDTH) * SKIN_TO_VIRTUAL;
+}
+
+/**
+ * The layout of a `width` x `height` frame. Without `playfield`, stable's: the virtual screen
+ * fitted into the frame and centred. With it, the playfield (its 512x384 osu! pixels) fills
+ * `playfield`, a rectangle of the 1920x1080 reference frame placed by `anchor` (core's
+ * `toFrameRect`): its width sets the scale (the height follows, 4:3), its top left corner is
+ * osu! pixel (0, 0), and the virtual screen (the spinners') keeps its place around it.
+ */
+export function computeLayout(
+  width: number,
+  height: number,
+  playfield: LayoutRect | null = null,
+  anchor: Anchor = 'auto',
+): Layout {
+  if (playfield !== null) {
+    const placed = toFrameRect(playfield, width, height, anchor);
+    const scale = placed.width / PLAYFIELD_WIDTH;
+    return {
+      width,
+      height,
+      scale,
+      skinScale: frameSkinScale(width, height),
+      virtualX: placed.x - PLAYFIELD_IN_VIRTUAL.x * scale,
+      virtualY: placed.y - PLAYFIELD_IN_VIRTUAL.y * scale,
+      playfieldX: placed.x,
+      playfieldY: placed.y,
+    };
+  }
   const scale = Math.min(height / VIRTUAL_HEIGHT, width / VIRTUAL_WIDTH);
   const virtualX = (width - VIRTUAL_WIDTH * scale) / 2;
   const virtualY = (height - VIRTUAL_HEIGHT * scale) / 2;
@@ -112,8 +160,8 @@ export function computeLayout(width: number, height: number): Layout {
     skinScale: scale * SKIN_TO_VIRTUAL,
     virtualX,
     virtualY,
-    playfieldX: virtualX + ((VIRTUAL_WIDTH - PLAYFIELD_WIDTH) / 2) * scale,
-    playfieldY: virtualY + ((VIRTUAL_HEIGHT - PLAYFIELD_HEIGHT) / 2 + PLAYFIELD_Y_SHIFT) * scale,
+    playfieldX: virtualX + PLAYFIELD_IN_VIRTUAL.x * scale,
+    playfieldY: virtualY + PLAYFIELD_IN_VIRTUAL.y * scale,
   };
 }
 
