@@ -1,0 +1,122 @@
+/**
+ * The `.ordprofile` file: a zip archive holding `profile.json` and the files the profile packs,
+ * each as `assets/<sha256>.<ext>`, and nothing else. This module holds the rules every reader
+ * and writer applies (names, sizes, what must be there); reading and writing the zip itself is
+ * the main process's (`ProfileArchive`), which already reads zip archives for imports.
+ */
+
+import type { AssetType } from '../asset-refs.ts';
+import { MAX_ASSETS } from '../asset-refs.ts';
+import { PROFILE_LIMITS } from './profile.ts';
+import type { Profile, ProfileAsset } from './profile.ts';
+
+export const PROFILE_FILE_EXTENSION = '.ordprofile';
+export const PROFILE_JSON_NAME = 'profile.json';
+
+/** The extension a packed file of each kind is named with. */
+const ASSET_EXTENSIONS: Readonly<Record<AssetType, string>> = {
+  png: 'png',
+  jpeg: 'jpg',
+  webp: 'webp',
+  gif: 'gif',
+  mp4: 'mp4',
+  webm: 'webm',
+};
+
+/**
+ * How far the archive's entries may compress: an entry that unpacks to more than this many
+ * times its packed size is refused (a zip bomb), whatever its headers claim.
+ */
+export const MAX_COMPRESSION_RATIO = 100;
+
+/** The name a packed file has in the archive. */
+export function assetEntryName(asset: Pick<ProfileAsset, 'sha256' | 'type'>): string {
+  return `assets/${asset.sha256}.${ASSET_EXTENSIONS[asset.type]}`;
+}
+
+/** One entry of an archive as its directory lists it. */
+export interface ArchiveEntry {
+  /** As stored (forward slashes). */
+  name: string;
+  kind: 'file' | 'directory' | 'symlink' | 'other';
+  /** The unpacked size the entry claims, bytes (checked again while it is read). */
+  size: number;
+  /** Its packed size, bytes. */
+  packedSize: number;
+}
+
+const ASSET_ENTRY = new RegExp(
+  `^assets/([0-9a-f]{64})\\.(${Object.values(ASSET_EXTENSIONS).join('|')})$`,
+);
+
+/**
+ * What is wrong with an archive's directory, before anything is unpacked: an entry that is not
+ * a plain file, a name other than `profile.json` and `assets/<sha256>.<ext>` (so no folders,
+ * absolute paths, `..`, backslashes or other files), a name listed twice, more entries than a
+ * profile can need, a `profile.json` larger than its limit, a file larger than its limit or
+ * all of them larger than theirs, or an entry that compresses more than
+ * {@link MAX_COMPRESSION_RATIO}. Null when none is. Sizes are claimed by the archive; the reader
+ * counts the bytes it unpacks and stops at the same limits.
+ */
+export function archiveProblem(entries: readonly ArchiveEntry[]): string | null {
+  if (entries.length > 1 + MAX_ASSETS) return `the file has more than ${1 + MAX_ASSETS} entries`;
+  const names = new Set<string>();
+  let total = 0;
+  for (const entry of entries) {
+    if (entry.kind !== 'file') return `${entry.name} is not a plain file`;
+    if (names.has(entry.name)) return `${entry.name} is listed twice`;
+    names.add(entry.name);
+    const isJson = entry.name === PROFILE_JSON_NAME;
+    if (!isJson && !ASSET_ENTRY.test(entry.name)) return `${entry.name} has no place in a profile`;
+    const limit = isJson ? PROFILE_LIMITS.jsonBytes : PROFILE_LIMITS.assetBytes;
+    if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > limit) {
+      return `${entry.name} is larger than ${limit} bytes`;
+    }
+    if (entry.size > MAX_COMPRESSION_RATIO * Math.max(1, entry.packedSize)) {
+      return `${entry.name} unpacks to more than ${MAX_COMPRESSION_RATIO} times its size`;
+    }
+    total += entry.size;
+    if (total > PROFILE_LIMITS.totalBytes) return 'the files are larger than a profile may be';
+  }
+  if (!names.has(PROFILE_JSON_NAME)) return `the file has no ${PROFILE_JSON_NAME}`;
+  return null;
+}
+
+/**
+ * What is wrong between a checked profile and the archive's files: a file its `assets` lists
+ * that the archive does not have (or of another size), or a file the archive has that the
+ * profile does not list. Null when they match.
+ */
+export function archiveAssetsProblem(
+  profile: Pick<Profile, 'assets'>,
+  entries: readonly ArchiveEntry[],
+): string | null {
+  const files = new Map(
+    entries.filter((entry) => entry.name !== PROFILE_JSON_NAME).map((entry) => [entry.name, entry]),
+  );
+  for (const asset of profile.assets) {
+    const entry = files.get(assetEntryName(asset));
+    if (entry === undefined) return `the file ${asset.name} is missing`;
+    if (entry.size !== asset.bytes) return `the file ${asset.name} is not the size listed`;
+    files.delete(entry.name);
+  }
+  const [extra] = files.keys();
+  return extra === undefined ? null : `${extra} is not a file the profile lists`;
+}
+
+/** The hash a packed file's name gives; the reader checks it against the content's. */
+export function assetEntryHash(name: string): string | null {
+  return ASSET_ENTRY.exec(name)?.[1] ?? null;
+}
+
+/**
+ * Reads and writes `.ordprofile` files; the main process implements it. Reading applies
+ * `archiveProblem` to the directory, counts the unpacked bytes of every entry against the same
+ * limits, reads `profile.json` with `readProfileJson`, applies `archiveAssetsProblem`, and
+ * checks that each packed file's SHA-256 and leading bytes match its name and kind. Nothing is
+ * written until the user imports.
+ */
+export interface ProfileArchive {
+  read(file: string): Promise<{ profile: Profile; files: ReadonlyMap<string, Uint8Array> }>;
+  write(file: string, profile: Profile, files: ReadonlyMap<string, Uint8Array>): Promise<void>;
+}

@@ -8,6 +8,8 @@
  * style profiles store them as they are.
  */
 
+import { SHA256_HEX } from '../asset-refs.ts';
+import type { AssetType } from '../asset-refs.ts';
 import { fail, isPlainObject } from '../field-checks.ts';
 import { TEXT_PURPOSES } from '../text-template.ts';
 import type { TextPurpose } from '../text-template.ts';
@@ -40,6 +42,9 @@ export type FontValue = FontRole | FontId;
  * - `text`: plain text of at most `maxLength` characters (no tokens).
  * - `font`: a {@link FontValue}.
  * - `template`: text with tokens (see `formatTemplate`) for `purpose`.
+ * - `asset`: a file of the library (a picture, a video) by the SHA-256 of its content, of one of
+ *   the `types` (empty: none chosen yet). Style profiles pack the files their asset options
+ *   name.
  */
 export type OptionSpec =
   | (OptionBase & {
@@ -59,7 +64,8 @@ export type OptionSpec =
   | (OptionBase & { kind: 'boolean'; default: boolean })
   | (OptionBase & { kind: 'text'; default: string; maxLength: number })
   | (OptionBase & { kind: 'font'; default: FontValue })
-  | (OptionBase & { kind: 'template'; default: string; maxLength: number; purpose: TextPurpose });
+  | (OptionBase & { kind: 'template'; default: string; maxLength: number; purpose: TextPurpose })
+  | (OptionBase & { kind: 'asset'; default: ''; types: readonly AssetType[] });
 
 export type OptionSchema = readonly OptionSpec[];
 export type OptionValue = number | string | boolean;
@@ -92,6 +98,8 @@ export function acceptsValue(spec: OptionSpec, value: unknown): boolean {
     case 'text':
     case 'template':
       return typeof value === 'string' && value.length <= spec.maxLength && !value.includes('\0');
+    case 'asset':
+      return value === '' || (typeof value === 'string' && SHA256_HEX.test(value));
     case 'font':
       return (
         typeof value === 'string' &&
@@ -191,6 +199,9 @@ export function schemaProblem(schema: OptionSchema): string | null {
     }
     if (spec.kind === 'template' && !TEXT_PURPOSES.includes(spec.purpose)) {
       return `option ${spec.key} has no purpose`;
+    }
+    if (spec.kind === 'asset' && spec.types.length === 0) {
+      return `option ${spec.key} accepts no kind of file`;
     }
     if (!acceptsValue(spec, spec.default)) return `option ${spec.key} has an invalid default`;
   }
