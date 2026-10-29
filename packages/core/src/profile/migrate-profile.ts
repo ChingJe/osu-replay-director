@@ -12,33 +12,41 @@ import { checkProfile } from './check-profile.ts';
 import { PROFILE_FORMAT, PROFILE_FORMAT_VERSION, PROFILE_LIMITS } from './profile.ts';
 import type { Profile } from './profile.ts';
 
+/** A migration's result: the profile of the next version, or why it cannot be one. */
+type Migrated = { profile: Record<string, unknown> } | { error: string };
+
 /**
  * Version 1 to 2: the skin part's gameplay look uses the beatmap's skin elements, as every
- * video did before the switch to ignore them existed. A gameplay look that is not an object, or
- * already has the switch, is left as it is (`checkProfile` then judges it as version 2).
+ * video did before the switch to ignore them existed. A gameplay look that is not an object is
+ * left for `checkProfile` to report; one that already has the switch is not of version 1 and is
+ * refused.
  */
-function addIgnoreBeatmapSkin(profile: Record<string, unknown>): Record<string, unknown> {
+function addIgnoreBeatmapSkin(profile: Record<string, unknown>): Migrated {
   const parts = profile.parts;
-  if (!isPlainObject(parts) || !isPlainObject(parts.skin)) return { ...profile, version: 2 };
+  if (!isPlainObject(parts) || !isPlainObject(parts.skin)) {
+    return { profile: { ...profile, version: 2 } };
+  }
   const gameplay = parts.skin.gameplay;
-  if (!isPlainObject(gameplay) || Object.hasOwn(gameplay, 'ignoreBeatmapSkin')) {
-    return { ...profile, version: 2 };
+  if (!isPlainObject(gameplay)) return { profile: { ...profile, version: 2 } };
+  if (Object.hasOwn(gameplay, 'ignoreBeatmapSkin')) {
+    return { error: 'parts.skin.gameplay.ignoreBeatmapSkin is not a field of a version 1 profile' };
   }
   const skin = { ...parts.skin, gameplay: { ...gameplay, ignoreBeatmapSkin: false } };
-  return { ...profile, version: 2, parts: { ...parts, skin } };
+  return { profile: { ...profile, version: 2, parts: { ...parts, skin } } };
 }
 
 /**
  * The migrations, by the version they read: `MIGRATIONS[n]` turns a profile of version `n` into
- * one of version `n + 1`. Each reads only its own version.
+ * one of version `n + 1`, or says why it cannot. Each reads only its own version.
  */
-const MIGRATIONS: Readonly<
-  Record<number, (profile: Record<string, unknown>) => Record<string, unknown>>
-> = { 1: addIgnoreBeatmapSkin };
+const MIGRATIONS: Readonly<Record<number, (profile: Record<string, unknown>) => Migrated>> = {
+  1: addIgnoreBeatmapSkin,
+};
 
 /**
  * `value` brought to the current format version, or why it cannot be: not a profile, made by a
- * newer version, or of a version this one cannot read. The result is not checked yet.
+ * newer version, of a version this one cannot read, or with a field its version did not have.
+ * The result is not checked yet.
  */
 export function migrateProfile(value: unknown): { profile: unknown } | { error: string } {
   if (!isPlainObject(value) || value.format !== PROFILE_FORMAT) {
@@ -57,7 +65,9 @@ export function migrateProfile(value: unknown): { profile: unknown } | { error: 
     if (migrate === undefined) {
       return { error: 'This profile has no format version this version can read.' };
     }
-    profile = migrate(profile);
+    const migrated = migrate(profile);
+    if ('error' in migrated) return migrated;
+    profile = migrated.profile;
     version += 1;
   }
   return { profile };

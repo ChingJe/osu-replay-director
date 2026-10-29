@@ -398,6 +398,17 @@ describe('reading profile JSON', () => {
         parts: { skin: { name: 'Some Skin', gameplay: { ...gameplay, ignoreBeatmapSkin: false } } },
       },
     });
+    // A version 1 profile cannot have the version 2 field.
+    const named = structuredClone(v1);
+    Object.assign(named.parts.skin.gameplay, { ignoreBeatmapSkin: true });
+    expect(readProfileJson(JSON.stringify(named), REGISTRY)).toEqual({
+      error: 'parts.skin.gameplay.ignoreBeatmapSkin is not a field of a version 1 profile',
+    });
+    // A version 1 profile without a skin part is only renumbered.
+    const { skin: _skin, ...noSkin } = v1.parts;
+    expect(migrateProfile({ ...v1, parts: noSkin })).toEqual({
+      profile: { ...v1, parts: noSkin, version: 2 },
+    });
     // The version 2 field is required from version 2 on.
     expect(readProfileJson(JSON.stringify({ ...v1, version: 2 }), REGISTRY)).toMatchObject({
       error: 'parts.skin.gameplay.ignoreBeatmapSkin must be present',
