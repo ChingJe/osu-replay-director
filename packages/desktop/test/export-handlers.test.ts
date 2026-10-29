@@ -96,8 +96,8 @@ describe('export handlers', () => {
       value: null,
     });
     await dispatch('exportWorker.writeFile', { id, position: 3, data: new Uint8Array([4]) });
-    const finished = await dispatch('exportWorker.finish', { id });
-    expect(finished).toMatchObject({ ok: true, value: { state: 'done', bytes: 4 } });
+    const finished = await dispatch('exportWorker.finish', { id, warnings: [] });
+    expect(finished).toMatchObject({ ok: true, value: { state: 'done', bytes: 4, warnings: [] } });
 
     expect(await dispatch('export.showFile', { id })).toEqual({ ok: true, value: null });
     expect(shown).toEqual([

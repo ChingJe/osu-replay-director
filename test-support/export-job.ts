@@ -1,7 +1,7 @@
 /**
  * Complete, valid export jobs for tests: Auto on a made-up difficulty with every setting at its
- * default, or a replay job, in version 1 of the format (as the page still builds them) or
- * migrated to the current one. Tests change one field at a time to check what is accepted.
+ * default, or a replay job, in version 1 of the format (as job files and queues of earlier
+ * versions hold them) or migrated to the current one. Tests change one field at a time to check what is accepted.
  */
 import {
   DEFAULT_AUDIO_MIX,
@@ -12,8 +12,8 @@ import {
   DEFAULT_VIDEO_SETTINGS,
   EXPORT_JOB_V1_VERSION,
   NATURAL_TUNING_DEFAULTS,
-  migrateExportJob,
 } from '../packages/core/src/index.ts';
+import { migrateExportJob } from '../packages/core/src/export/migrate-job.ts';
 import type { ExportJob, ExportJobV1, Segment } from '../packages/core/src/index.ts';
 
 /** A deep copy of plain data, so that tests can change a job freely. */

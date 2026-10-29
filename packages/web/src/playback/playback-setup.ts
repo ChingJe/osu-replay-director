@@ -33,6 +33,7 @@ import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
+import type { VideoLook } from '../render/types.ts';
 import type { TimelineRange } from './timeline-range.ts';
 import { autoFrames } from './auto-frames.ts';
 import { autoRules } from './auto-play.ts';
@@ -44,7 +45,7 @@ import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
-import { feedWidgets } from './widget-sources.ts';
+import { feedWidgets, leaderboardOrder } from './widget-sources.ts';
 import type { WidgetFeed } from './widget-sources.ts';
 
 /** How a playback's renderer is made. */
@@ -57,6 +58,8 @@ export interface RendererSettings {
    * and whether the beatmap's hit sounds and colours are ignored.
    */
   look(): PlaybackPrefs;
+  /** The video's layout and theme right now. */
+  video(): VideoLook;
   /** Whether the "hide UI" toggle is on right now. */
   hudHidden(): boolean;
 }
@@ -85,6 +88,7 @@ export async function createPlaybackRenderer(
       automaticCursorSize: look.automaticCursorSize,
       hideHit300: !settings.showHit300,
     },
+    video: settings.video(),
   });
   // The "hide UI" toggle hides the whole HUD; the judgements and the cursor stay.
   renderer.setHudShown(!settings.hudHidden());
@@ -276,6 +280,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         target: options.target,
         replay,
         startTime,
+        leaderboardOrder: leaderboardOrder(options.renderer.video().layout),
       });
       return session;
     };

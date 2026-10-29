@@ -9,7 +9,7 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseExportJob } from '@ord/core';
+import { MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
 import type { ExportProgress, ExportQueueItem, ExportState } from '@ord/core';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../json-guards.ts';
@@ -87,7 +87,15 @@ function readItem(value: unknown): ExportQueueItem | null {
     startedAt,
     finishedAt,
     bytes,
+    // Queues saved before warnings were kept have none.
+    warnings: readWarnings(value.warnings),
   };
+}
+
+/** The warnings of a stored item: those that are text, at most `MAX_EXPORT_WARNINGS`. */
+function readWarnings(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isString).slice(0, MAX_EXPORT_WARNINGS);
 }
 
 /**

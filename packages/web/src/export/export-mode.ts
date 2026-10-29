@@ -3,7 +3,7 @@
  * takes jobs from the main process (`exportWorker.next`, again on `exportWorker.wake`) and runs
  * each: load (`loadExport`), check the encoder, mix the audio (`exportAudio`: `planMix`, `mix`,
  * `measureLoudness`, `normalizationGain`), encode it, draw and encode every frame, then
- * `exportWorker.finish`. Progress goes out at most 4 times a second (`exportWorker.progress`);
+ * `exportWorker.finish` (with what the video draws otherwise than the job says, as warnings). Progress goes out at most 4 times a second (`exportWorker.progress`);
  * when its answer says the job was cancelled, or anything fails, the run stops, releases the
  * renderer and calls `exportWorker.fail` with a message for the user.
  *
@@ -12,11 +12,13 @@
  * page, where only it can read them.
  */
 
+import { MAX_EXPORT_WARNINGS } from '@ord/core';
 import type { ExportPageApi, ExportWork } from '@ord/core';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { loadPrefs } from '../prefs.ts';
 import { buildExportJob } from './build-job.ts';
+import { playerLayout } from '../playback/video-look.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
@@ -119,7 +121,8 @@ async function runJob(work: ExportWork): Promise<void> {
     meter.enter('finishing');
     await report(true);
     await encoder.finish();
-    await call('exportWorker.finish', { id });
+    const warnings = renderer.warnings.slice(0, MAX_EXPORT_WARNINGS);
+    await call('exportWorker.finish', { id, warnings });
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
       console.error('The export failed:', error);
@@ -147,7 +150,7 @@ export async function startExportMode(): Promise<void> {
         source: { kind: 'replay', replayId, beatmap },
         prefs: loadPrefs(),
         segments: [],
-        elements: {},
+        layout: playerLayout(false),
       }),
   };
   let running = false;

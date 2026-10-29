@@ -4,10 +4,11 @@
  * any part that fails or is not there yet (the channels answer INTERNAL before they are built)
  * stays null without stopping the rest.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createGame,
   createRules,
+  defaultLayout,
   framesFromInputs,
   framesWithUpdates,
   generateAutoInputs,
@@ -26,7 +27,11 @@ import type {
   OsuUser,
   PlayPerformance,
 } from '@ord/core';
-import { applyWidgetFrame, loadWidgetSources } from '../src/playback/widget-sources.ts';
+import {
+  applyWidgetFrame,
+  leaderboardOrder,
+  loadWidgetSources,
+} from '../src/playback/widget-sources.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import type { HudState } from '../src/render/types.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
@@ -145,6 +150,45 @@ describe('loadWidgetSources', () => {
     expect(request('osuApi.beatmap')).toEqual({ md5: MD5 });
     expect(request('osuApi.leaderboard')).toEqual({ beatmapId: 42, mods: [], limit: 50 });
     expect(request('osuApi.user')).toEqual({ username: 'Someone' });
+  });
+
+  it('ranks the leaderboard as the layout’s leaderboard asks', async () => {
+    const answers = {
+      'osuApi.beatmap': ONLINE_BEATMAP,
+      'osuApi.leaderboard': {
+        ...LEADERBOARD,
+        scores: [{ totalScore: 1000, pp: 10 }],
+      } as unknown as OsuLeaderboard,
+    };
+    const byScore = await loadWidgetSources(
+      input(fakeBridge(answers).bridge, { leaderboardOrder: 'score' }),
+    );
+    expect(byScore.leaderboard?.order).toBe('score');
+    // Without every score's total it cannot rank by score: by pp, with a warning.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const missing = await loadWidgetSources(
+      input(
+        fakeBridge({
+          ...answers,
+          'osuApi.leaderboard': { ...LEADERBOARD, scores: [{ pp: 10 }] },
+        }).bridge,
+        { leaderboardOrder: 'score' },
+      ),
+    );
+    expect(missing.leaderboard?.order).toBe('pp');
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it('reads the order of the leaderboard the layout shows', () => {
+    const layout = defaultLayout();
+    expect(leaderboardOrder(layout)).toBe('pp');
+    const board = layout.elements.find((element) => element.id === 'leaderboard')!;
+    board.options = { ...board.options, order: 'score' };
+    expect(leaderboardOrder(layout)).toBe('score');
+    // A hidden one is not drawn: by pp.
+    board.visible = false;
+    expect(leaderboardOrder(layout)).toBe('pp');
   });
 
   it('goes on with nulls while the channels are not there (INTERNAL) or fail', async () => {

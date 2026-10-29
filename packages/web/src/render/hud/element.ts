@@ -1,46 +1,23 @@
 /**
- * The common shape of the HUD's parts. Each part is drawn, laid out and
- * shown or hidden on its own, so that the layout editor and style files can
- * address it by its id.
+ * The common shape of the HUD's parts. Each part is drawn, laid out and shown or hidden on its
+ * own; the HUD (`hud.ts`) makes one for each element of the layout, in the element's style
+ * (`hud-styles.ts`), and places it.
  */
 
 import type { Container } from 'pixi.js';
-import { INFO_WIDGET_IDS } from '@ord/core';
 import type { SkinIni } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
 
-/**
- * Every HUD element: the skin's (drawn with its images and fonts, named
- * `skin*`), the skip button and the countdown, then the application's own
- * widgets and its information widgets (`INFO_WIDGET_IDS`).
- */
-export const HUD_ELEMENT_IDS = [
-  'skinScore',
-  'skinAccuracy',
-  'skinProgress',
-  'skinHealth',
-  'skinCombo',
-  'skinKeys',
-  'skip',
-  'countdown',
-  'keys',
-  'hitError',
-  'judgements',
-  'score',
-  'accuracy',
-  'combo',
-  ...INFO_WIDGET_IDS,
-] as const;
-
-export type HudElementId = (typeof HUD_ELEMENT_IDS)[number];
-
 /** Where the HUD is laid out: the output frame, and how sharply it is shown. */
 export interface FrameLayout {
   /** The layout of the output frame, in frame pixels. */
   readonly frame: Layout;
-  /** Device pixels per frame pixel at which the frame is shown (for rasterised text). */
+  /**
+   * Device pixels per frame pixel at which the element is shown (for rasterised text): the
+   * frame's, times whatever scaling the element's placement adds.
+   */
   readonly resolution: number;
 }
 
@@ -50,12 +27,36 @@ export interface HudSkin {
   readonly ini: SkinIni;
 }
 
+/**
+ * The box a part that places itself (the skin's elements, the countdown) draws in where it
+ * places itself, in skin pixels, and the point of it that stays put when the layout moves and
+ * scales it (`alignX`, `alignY`: 0 left or top, 1 right or bottom; the score's top right
+ * corner, the combo's bottom left). Fixed for a frame and a skin, whatever is shown.
+ */
+export interface SkinBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly alignX: number;
+  readonly alignY: number;
+}
+
 export interface HudElement {
-  readonly id: HudElementId;
   /** What the element draws; the HUD puts it into the scene at the element's place in the order. */
   readonly display: Container;
-  /** Places the element in the output frame. */
+  /**
+   * A part drawn behind the rest of the HUD's elements up to the skin's health bar (the song
+   * progress pie's fill, which stable draws under the health bar and its border over it).
+   */
+  readonly underlay?: Container;
+  /** Lays the element out in the output frame. */
   layout(frame: FrameLayout): void;
+  /**
+   * For a part that places itself in the frame (`display` in frame pixels): the box it draws in
+   * there (see {@link SkinBox}). Absent for a widget, which draws in its own box.
+   */
+  naturalBox?(frame: Layout): SkinBox;
   /** Shows the state at beatmap time `time`. */
   update(state: Readonly<HudState>, time: number): void;
   setVisible(visible: boolean): void;

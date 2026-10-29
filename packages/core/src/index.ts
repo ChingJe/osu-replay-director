@@ -16,7 +16,7 @@ export type * from './api-performance.ts';
 export type * from './api-export.ts';
 export type * from './api-osu.ts';
 export type * from './api-window.ts';
-export { rawFrameBytes } from './api-export.ts';
+export { MAX_EXPORT_WARNINGS, rawFrameBytes } from './api-export.ts';
 export {
   OSU_API_DOWNLOAD_INTERVAL_MS,
   OSU_API_REQUESTS_PER_MINUTE,
@@ -34,8 +34,8 @@ export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { MAX_SEGMENTS } from './export/check-timeline.ts';
 export { checkExportJob } from './export/validate.ts';
-export { exportJobView, migrateExportJob, parseExportJob } from './export/migrate-job.ts';
-export { programFromTimeline } from './export/timeline.ts';
+export { parseExportJob } from './export/migrate-job.ts';
+export { programFromTimeline, timelineFromProgram } from './export/timeline.ts';
 export type * from './export/timeline.ts';
 export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
 export {
@@ -116,6 +116,16 @@ export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts
 export { countsAt, keyStateAt, recentHits, unstableRate } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
 export * from './scenes/scene-data.ts';
-export { BUILTIN_ELEMENTS } from './layout/layout.ts';
+export { BUILTIN_ELEMENTS, defaultLayout } from './layout/layout.ts';
+export type { PlacedElement, VideoLayout } from './layout/layout.ts';
 export { referenceScale, toFrameRect } from './layout/resolution.ts';
 export type { Anchor, LayoutRect } from './layout/resolution.ts';
+export { ELEMENT_TYPE_INFO } from './styles/element-types.ts';
+export { resolveOptions } from './styles/option-schema.ts';
+export type { OptionValues } from './styles/option-schema.ts';
+export { BUILTIN_STYLES } from './styles/builtin-styles.ts';
+export { createStyleRegistry, resolveStyle } from './styles/registry.ts';
+export type { StyleWarning } from './styles/registry.ts';
+export { CLASSIC_THEME, classicThemeWithAccent } from './theme/theme.ts';
+export type { ComponentTheme } from './theme/theme.ts';
+export { builtinSceneLooks } from './scenes/scene-styles.ts';

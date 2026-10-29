@@ -9,8 +9,8 @@ import type { Text } from 'pixi.js';
 import type { LeaderboardOrder, LeaderboardRow, WidgetFrame } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { groupDigits, formatPp } from './info-format.ts';
-import { MUTED_TEXT_COLOUR, THEME_COLOUR, setText, widgetText } from './widget.ts';
-import type { WidgetRect } from './widget.ts';
+import { MUTED_TEXT_COLOUR, setText, widgetText } from './widget.ts';
+import type { WidgetColours, WidgetSize } from './widget.ts';
 import { InfoWidget } from './widget-info.ts';
 
 /** Rows shown by default, and the most and fewest. */
@@ -30,7 +30,10 @@ const MAX_SLIDE_STEP_MS = 250;
 /** Names longer than this many characters are cut short with an ellipsis. */
 const NAME_LENGTH = 14;
 
-/** The background of the live row: the theme colour mixed into the rows' dark grey. */
+/**
+ * The background of the live row: the classic accent (Sky) mixed into the rows' dark grey. A
+ * fixed colour: the live row's border follows the theme's accent, its fill not yet.
+ */
 const LIVE_ROW = { color: 0x2e455a, alpha: 0.8 } as const;
 
 /**
@@ -91,15 +94,15 @@ export class LeaderboardWidget extends InfoWidget {
   private slides = new Map<string, Slide>();
   private lastTime = Number.NaN;
 
-  constructor(rect: WidgetRect, rows: number | undefined) {
-    super('leaderboard', rect);
+  constructor(size: WidgetSize, colours: WidgetColours, rows: number | undefined) {
+    super(colours);
     const count = Math.round(
       Math.min(
         LEADERBOARD_ROWS.max,
         Math.max(LEADERBOARD_ROWS.min, rows ?? LEADERBOARD_ROWS.default),
       ),
     );
-    this.views = Array.from({ length: count }, () => this.rowView(rect.width));
+    this.views = Array.from({ length: count }, () => this.rowView(size.width));
   }
 
   private rowView(width: number): RowView {
@@ -109,7 +112,7 @@ export class LeaderboardWidget extends InfoWidget {
     const live = shape(new Graphics())
       .fill(LIVE_ROW)
       .roundRect(1, 1, width - 2, ROW.height - 2, ROW.radius - 1)
-      .stroke({ color: THEME_COLOUR, width: 2 });
+      .stroke({ color: this.colours.accent, width: 2 });
     box.addChild(plain, live);
     this.root.addChild(box);
     const text = (size: number, weight: '400' | '600' | '700', anchorX: 0 | 1) => {

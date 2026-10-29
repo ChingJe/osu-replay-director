@@ -13,15 +13,16 @@ import {
   findListed,
   framesWithUpdates,
   jobDifficulty,
+  programFromTimeline,
   recordPlay,
-  resolvedLook,
   skipTargetTime,
 } from '@ord/core';
 import type {
-  ExportJobView,
+  ExportJob,
   Game,
   GameEvent,
   PlayExtent,
+  ProgramSettings,
   ProgramTimeline,
   Replay,
   ReplayInfo,
@@ -37,7 +38,9 @@ import { playExtent, playbackStart } from '../playback/start-time.ts';
 import { failTime } from '../playback/timeline-markers.ts';
 
 export interface ExportPlay {
-  readonly job: ExportJobView;
+  readonly job: ExportJob;
+  /** The job's time line as the program's settings (`programFromTimeline`). */
+  readonly program: ProgramSettings;
   readonly target: PlayTarget;
   /** The replay's library entry; null for Auto. */
   readonly replayInfo: ReplayInfo | null;
@@ -52,7 +55,7 @@ export interface ExportPlay {
 }
 
 /** The library's file name of the job's difficulty, and the set it is listed under. */
-async function findDifficulty(job: ExportJobView): Promise<{ setId: string; filename: string }> {
+async function findDifficulty(job: ExportJob): Promise<{ setId: string; filename: string }> {
   const { setId } = job.source.beatmap;
   const sets = await call('library.listBeatmapSets', {});
   const difficulty = jobDifficulty(job, sets);
@@ -70,7 +73,7 @@ async function findReplay(replayId: string, md5: string): Promise<ReplayInfo> {
 }
 
 /** Loads the job's play and builds its program. Throws `PlayLoadError` or an IPC error. */
-export async function loadExportPlay(job: ExportJobView): Promise<ExportPlay> {
+export async function loadExportPlay(job: ExportJob): Promise<ExportPlay> {
   const { source, look } = job;
   const { setId, filename } = await findDifficulty(job);
   const target: PlayTarget = { setId, filename, skinId: look.skinId };
@@ -92,23 +95,20 @@ export async function loadExportPlay(job: ExportJobView): Promise<ExportPlay> {
   const result = createPlayGame(play);
   const { events } = recordPlay(result, framesWithUpdates(frames, result.rules.updates));
 
-  const start = playbackStart(
-    startTime,
-    skipTargetTime(data.beatmap),
-    resolvedLook(look).skipIntro,
-  );
+  const start = playbackStart(startTime, skipTargetTime(data.beatmap), look.gameplay.skipIntro);
   const extent = playExtent(
     start,
     beatmapEndTime(data.beatmap, rules),
     failTime(events),
     clockRate(rules.mods),
   );
+  const program = programFromTimeline(job.timeline);
   let timeline: ProgramTimeline;
   try {
-    timeline = buildProgram(job.program, extent);
+    timeline = buildProgram(program, extent);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     throw new PlayLoadError('None of the segments of this export is in the play.');
   }
-  return { job, target, replayInfo, play, events, result, extent, timeline };
+  return { job, program, target, replayInfo, play, events, result, extent, timeline };
 }

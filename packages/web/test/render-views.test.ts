@@ -1,10 +1,9 @@
 import { Container, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { defaultSkinIni } from '@ord/core';
+import { BUILTIN_ELEMENTS, defaultSkinIni } from '@ord/core';
 import type { RenderContext } from '../src/render/context.ts';
 import { AccuracyCounter } from '../src/render/hud/accuracy.ts';
 import { ComboCounter } from '../src/render/hud/combo.ts';
-import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
 import { Hud } from '../src/render/hud/hud.ts';
 import { SongProgressPie } from '../src/render/hud/progress.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -99,16 +98,20 @@ describe('the HUD', () => {
     judgements: { count300: 4, count100: 1, count50: 0, countMiss: 0 },
   };
   const frame = { frame: computeLayout(1920, 1080), resolution: 1 };
+  /** The ids of the elements of the default layout the HUD draws. */
+  const HUD_IDS = BUILTIN_ELEMENTS.filter((element) => element.type !== 'playfield').map(
+    (element) => element.id,
+  );
   const windows = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
 
   it('hides one element and leaves the others alone', () => {
     const hud = new Hud(textures, skin.ini, windows);
     hud.layout(frame);
-    for (const id of HUD_ELEMENT_IDS) hud.setVisible(id, true);
+    for (const id of HUD_IDS) hud.setVisible(id, true);
     hud.update(state, 1000);
-    const shown = () => hud.container.children.map((child) => child.visible);
+    const shown = () => hud.container.children.map((holder) => holder.children[0]!.visible);
     expect(shown().every(Boolean)).toBe(true);
-    for (const id of HUD_ELEMENT_IDS) {
+    for (const id of HUD_IDS) {
       hud.setVisible(id, false);
       hud.update(state, 1016);
       // The pie has two parts: its fill under the health bar and its frame over it.
@@ -122,14 +125,15 @@ describe('the HUD', () => {
   it('stacks the elements in stable’s order, the health bar between the pie’s fill and frame', () => {
     const hud = new Hud(textures, skin.ini, windows);
     hud.layout(frame);
-    for (const id of HUD_ELEMENT_IDS) hud.setVisible(id, true);
+    for (const id of HUD_IDS) hud.setVisible(id, true);
     hud.update(state, 1000);
     // Which element each child of the container (bottom to top) belongs to.
     const owners: string[] = hud.container.children.map(() => '');
-    for (const id of HUD_ELEMENT_IDS) {
+    for (const id of HUD_IDS) {
       hud.setVisible(id, false);
-      hud.container.children.forEach((child, index) => {
-        if (!child.visible) owners[index] = owners[index] ? `${owners[index]},${id}` : id;
+      hud.container.children.forEach((holder, index) => {
+        if (!holder.children[0]!.visible)
+          owners[index] = owners[index] ? `${owners[index]},${id}` : id;
       });
       hud.setVisible(id, true);
     }

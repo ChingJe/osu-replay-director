@@ -23,6 +23,7 @@ import type {
   IpcChannel,
   IpcRequest,
   IpcResponse,
+  LeaderboardOrder,
   LeaderboardSource,
   LiveValues,
   OrdBridge,
@@ -32,6 +33,7 @@ import type {
   Replay,
   RuleSet,
   RulesClient,
+  VideoLayout,
   WidgetSources,
 } from '@ord/core';
 import { call } from '../ipc.ts';
@@ -79,6 +81,27 @@ export interface WidgetSourceInput {
    * strains stay null. True when absent.
    */
   performance?: boolean;
+  /** How the leaderboard ranks the play (`leaderboardOrder`); by pp when absent. */
+  leaderboardOrder?: LeaderboardOrder;
+}
+
+/**
+ * How the layout's leaderboard ranks the play: the `order` option of the first leaderboard that
+ * shows in the gameplay (by pp without one). The widgets share one leaderboard, so leaderboards
+ * that disagree are drawn in the first one's order, with a warning.
+ */
+export function leaderboardOrder(layout: Readonly<VideoLayout>): LeaderboardOrder {
+  const orders = layout.elements
+    .filter(
+      (element) =>
+        element.type === 'leaderboard' && element.visible && element.scenes.includes('gameplay'),
+    )
+    .map((element) => (element.options.order === 'score' ? 'score' : 'pp'));
+  const [order = 'pp'] = orders;
+  if (orders.some((other) => other !== order)) {
+    console.warn(`The leaderboards are sorted differently; all are sorted by ${order}.`);
+  }
+  return order;
 }
 
 export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
@@ -102,7 +125,9 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     calculate && snapshots.length <= MAX_SNAPSHOTS
       ? ask('pp.play', { beatmap: key, mods, snapshots })
       : Promise.resolve(null),
-    known && input.online ? loadLeaderboard(ask, key.md5) : Promise.resolve(null),
+    known && input.online
+      ? loadLeaderboard(ask, key.md5, input.leaderboardOrder ?? 'pp')
+      : Promise.resolve(null),
     // Auto has no account, and a replay without a player name names nobody to look up.
     input.online && input.playerName !== AUTO_NAME && input.playerName.trim() !== ''
       ? ask('osuApi.user', { username: input.playerName })
@@ -130,8 +155,16 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
   };
 }
 
-/** The difficulty's leaderboard on the website, in pp order; null when it has none. */
-async function loadLeaderboard(ask: Ask, md5: string): Promise<LeaderboardSource | null> {
+/**
+ * The difficulty's leaderboard on the website, to be ranked in `order`; null when it has none.
+ * Ranking by score needs every score's total; a leaderboard without them is ranked by pp, with
+ * a warning.
+ */
+async function loadLeaderboard(
+  ask: Ask,
+  md5: string,
+  order: LeaderboardOrder,
+): Promise<LeaderboardSource | null> {
   const online = await ask('osuApi.beatmap', { md5 });
   if (online === null || !LISTED.has(online.status)) return null;
   const board = await ask('osuApi.leaderboard', {
@@ -139,7 +172,12 @@ async function loadLeaderboard(ask: Ask, md5: string): Promise<LeaderboardSource
     mods: [],
     limit: LEADERBOARD_LIMIT,
   });
-  return board === null ? null : { scores: board.scores, order: 'pp' };
+  if (board === null) return null;
+  if (order === 'score' && !board.scores.every((score) => Number.isFinite(score.totalScore))) {
+    console.warn('The leaderboard has scores without a total: it is ranked by pp.');
+    return { scores: board.scores, order: 'pp' };
+  }
+  return { scores: board.scores, order };
 }
 
 /**
@@ -172,6 +210,8 @@ export interface WidgetPlay {
   readonly target: PlayTarget;
   readonly replay: Replay | null;
   readonly startTime: number;
+  /** How the leaderboard ranks the play (`leaderboardOrder`); by pp when absent. */
+  readonly leaderboardOrder?: LeaderboardOrder;
 }
 
 /**
@@ -209,6 +249,7 @@ export function feedWidgets(
       playerName: replay === null ? 'Auto' : (replay.playerName ?? ''),
       failTime: failTime(events),
       online,
+      leaderboardOrder: play.leaderboardOrder ?? 'pp',
     });
   })().catch((error: unknown) => {
     console.error('The widgets cannot be loaded:', error);

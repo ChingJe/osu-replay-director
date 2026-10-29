@@ -14,7 +14,8 @@ import { frameDuration, frameIndex } from '../animation.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
-import type { FrameLayout, HudElement, HudSkin } from './element.ts';
+import type { FrameLayout, HudElement, HudSkin, SkinBox } from './element.ts';
+import type { Layout } from '../layout.ts';
 
 /** Position of `scorebar-colour` relative to `scorebar-bg`: old layout, and new (with `scorebar-marker`). */
 const FILL_OFFSET_OLD = { x: 3 * 1.6, y: 10 * 1.6 };
@@ -56,7 +57,6 @@ function kiElementFor(health: number): 'scorebar-ki' | 'scorebar-kidanger' | 'sc
 }
 
 export class HealthBar implements HudElement {
-  readonly id = 'skinHealth';
   /** The skin's background, fill and marker, or the built-in bar. */
   readonly display = new Container();
   private readonly fill: Sprite;
@@ -79,10 +79,14 @@ export class HealthBar implements HudElement {
   private readonly builtIn: { readonly backing: Sprite; readonly bar: Sprite } | null;
   private builtInWidth = BUILT_IN_BAR.width;
   private shown = -1;
+  /** The background's size, skin pixels (0 x 0 without one). */
+  private readonly background: { readonly width: number; readonly height: number };
 
   constructor({ textures, ini }: HudSkin) {
     const root = this.display;
-    root.addChild(new Sprite(textures.image('scorebar-bg') ?? Texture.EMPTY));
+    const background = textures.image('scorebar-bg');
+    this.background = { width: background?.width ?? 0, height: background?.height ?? 0 };
+    root.addChild(new Sprite(background ?? Texture.EMPTY));
 
     for (const frame of textures.animation('scorebar-colour')) {
       this.fillFrames.push(
@@ -141,6 +145,25 @@ export class HealthBar implements HudElement {
     this.builtIn.bar.position.set(x, y);
     this.builtIn.bar.height = height;
     this.shown = -1;
+  }
+
+  /**
+   * From the top left corner, which stays put: the background and the full fill, or the
+   * built-in bar.
+   */
+  naturalBox(frame: Layout): SkinBox {
+    let right = this.background.width;
+    let bottom = this.background.height;
+    if (this.builtIn) {
+      const { x, y, height, padding } = BUILT_IN_BAR;
+      const width = Math.min(BUILT_IN_BAR.width, skinFrameSize(frame).width / 3);
+      right = Math.max(right, x + width + padding);
+      bottom = Math.max(bottom, y + height + padding);
+    } else {
+      right = Math.max(right, this.fillOffset.x + (this.fillWidths[0] ?? 0));
+      bottom = Math.max(bottom, this.fillOffset.y + (this.fillFrames[0]?.height ?? 0));
+    }
+    return { x: 0, y: 0, width: right, height: bottom, alignX: 0, alignY: 0 };
   }
 
   update(state: Readonly<HudState>, time: number): void {

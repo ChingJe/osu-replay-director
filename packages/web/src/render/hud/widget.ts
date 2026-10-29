@@ -1,44 +1,66 @@
 /**
  * What the application's own HUD widgets (as opposed to the skin's HUD
- * elements) share: their look (white text with a soft shadow, the theme
- * colour, the judgement colours, Inter) and their placement.
+ * elements) share: their look (white text with a soft shadow, the theme's
+ * accent and judgement colours, Inter) and how they are drawn.
  *
- * A widget is placed by a rectangle in the pixels of a 1920x1080 output
- * frame, as the layout editor shows it, and drawn at its natural size in
- * those pixels. A frame of another size scales it with the frame's height
- * (as the skin's HUD) and keeps it at the same scaled distance from the
- * nearest horizontal edge or the centre (see core's `anchorX`), so that on a frame
- * of another shape it neither leaves the frame nor runs into its neighbours.
+ * A widget draws at its natural size in pixels of the 1920x1080 reference
+ * frame, from its top left corner; the HUD places it (see `placement.ts`):
+ * it scales it to the box the layout gives it and to the output frame, turns
+ * it and sets its opacity.
  */
 
 import { Container, Text } from 'pixi.js';
-import { referenceScale, toFrameRect } from '@ord/core';
+import { CLASSIC_THEME, referenceScale } from '@ord/core';
+import type { ComponentTheme } from '@ord/core';
 import type { TextStyleFontWeight } from 'pixi.js';
-import type { FrameLayout, HudElement, HudElementId } from './element.ts';
+import type { FrameLayout, HudElement } from './element.ts';
 import { HUD_FONT_FAMILY } from './font.ts';
 import type { HudState } from '../types.ts';
 
-/** Where a widget is, in the pixels of a 1920x1080 frame. */
-export interface WidgetRect {
-  readonly x: number;
-  readonly y: number;
+/** A widget's natural size, in pixels of the reference frame. */
+export interface WidgetSize {
   readonly width: number;
   readonly height: number;
 }
 
-/** The theme colour (Sky; themes come later). */
-export const THEME_COLOUR = 0x7cc4ff;
+/** The colours of the component theme the widgets use, as Pixi numbers. */
+export interface WidgetColours {
+  /** The accent: labels, units, held keys, bars, the live leaderboard row. */
+  readonly accent: number;
+  /** The colours of the judgements. */
+  readonly judgement: {
+    readonly 300: number;
+    readonly 100: number;
+    readonly 50: number;
+    readonly miss: number;
+  };
+}
+
+/** `#rrggbb` as a Pixi colour number. */
+export function colourOf(hex: string): number {
+  return Number.parseInt(hex.slice(1), 16);
+}
+
+/** The widget colours of a theme. */
+export function widgetColours(theme: Readonly<ComponentTheme>): WidgetColours {
+  const { judgement } = theme.colours;
+  return {
+    accent: colourOf(theme.accent),
+    judgement: {
+      300: colourOf(judgement.great),
+      100: colourOf(judgement.ok),
+      50: colourOf(judgement.meh),
+      miss: colourOf(judgement.miss),
+    },
+  };
+}
 
 /**
- * The colours of the judgements: the design system's `--color-judge-*` in `ui/tokens.css`, which
- * Pixi cannot read (a test keeps the two equal).
+ * The judgement colours of the classic theme: the design system's `--color-judge-*` in
+ * `ui/tokens.css`, which Pixi cannot read (a test keeps the two equal). The scenes use them
+ * until they take the video's theme.
  */
-export const JUDGEMENT_COLOURS = {
-  300: 0x62b8ff,
-  100: 0x7fdc8a,
-  50: 0xefc659,
-  miss: 0xff6b78,
-} as const;
+export const JUDGEMENT_COLOURS = widgetColours(CLASSIC_THEME).judgement;
 
 /** Muted text: the names next to the judgement counts. */
 export const MUTED_TEXT_COLOUR = 0xcfd4de;
@@ -79,21 +101,18 @@ export function widgetText(options: WidgetTextOptions): Text {
 }
 
 /**
- * The common part of a widget: its root container placed at its rectangle,
- * its texts kept sharp at the size the frame is shown at, and showing and
- * hiding.
+ * The common part of a widget: its root container, which it draws into in reference pixels,
+ * its texts kept sharp at the size the frame is shown at, and showing and hiding.
  */
 export abstract class Widget implements HudElement {
   readonly display = new Container();
   /** What the widget draws, in pixels of the reference frame from its top left corner. */
   protected readonly root = new Container();
-  readonly id: HudElementId;
-  private readonly rect: WidgetRect;
+  protected readonly colours: WidgetColours;
   private readonly texts: Text[] = [];
 
-  constructor(id: HudElementId, rect: WidgetRect) {
-    this.id = id;
-    this.rect = rect;
+  constructor(colours: WidgetColours) {
+    this.colours = colours;
     this.display.addChild(this.root);
   }
 
@@ -104,11 +123,12 @@ export abstract class Widget implements HudElement {
     return text;
   }
 
+  /**
+   * Keeps the texts sharp: `resolution` counts the device pixels per frame pixel and any
+   * scaling the HUD's placement adds; the reference frame is scaled to the frame's height.
+   */
   layout({ frame, resolution }: FrameLayout): void {
     const scale = referenceScale(frame.height);
-    const placed = toFrameRect(this.rect, frame.width, frame.height);
-    this.root.position.set(placed.x, placed.y);
-    this.root.scale.set(scale);
     for (const text of this.texts) text.resolution = Math.max(1, scale * resolution);
   }
 

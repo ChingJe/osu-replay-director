@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TRANSITION, checkExportJob, exportJobView } from '@ord/core';
+import {
+  CLASSIC_THEME,
+  DEFAULT_TRANSITION,
+  checkExportJob,
+  defaultLayout,
+  programFromTimeline,
+} from '@ord/core';
 import type { ExportSource } from '@ord/core';
-import { buildExportJob, playerElements } from '../src/export/build-job.ts';
-import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
+import { buildExportJob } from '../src/export/build-job.ts';
+import { playerLayout, playerVideoLook } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
-import { completeLegacy } from '../../../test-support/legacy-layout.ts';
 
 const beatmap = { setId: 'imported:Some Set', md5: 'ab'.repeat(16) };
 const replay: ExportSource = { kind: 'replay', replayId: 'stable:0123abcd', beatmap };
@@ -19,7 +24,12 @@ const auto: ExportSource = {
 describe('buildExportJob', () => {
   it('makes a valid job of the default settings', () => {
     for (const source of [replay, auto]) {
-      const job = buildExportJob({ source, prefs: DEFAULT_PREFS, segments: [], elements: {} });
+      const job = buildExportJob({
+        source,
+        prefs: DEFAULT_PREFS,
+        segments: [],
+        layout: playerLayout(false),
+      });
       expect(checkExportJob(job)).toBeNull();
       expect(job.source).toEqual(source);
     }
@@ -52,15 +62,18 @@ describe('buildExportJob', () => {
       { start: 1000, end: 5000, transition: { ...DEFAULT_TRANSITION, kind: 'fade' as const } },
       { start: 9000, end: 12_000, transition: { ...DEFAULT_TRANSITION } },
     ];
-    const elements = {
-      pp: { visible: false },
-      keys: { visible: true, rect: { x: 1, y: 2, width: 3, height: 4 } },
+    const layout = defaultLayout();
+    layout.elements.find((element) => element.id === 'pp')!.visible = false;
+    layout.elements.find((element) => element.id === 'keys')!.rect = {
+      x: 1,
+      y: 2,
+      width: 3,
+      height: 4,
     };
-    const job = buildExportJob({ source: auto, prefs, segments, elements });
+    const job = buildExportJob({ source: auto, prefs, segments, layout });
     expect(checkExportJob(job)).toBeNull();
-    const view = exportJobView(job);
-    expect(view.look).toEqual({
-      skinId: 'imported:mine',
+    expect(job.look.skinId).toBe('imported:mine');
+    expect(job.look.gameplay).toEqual({
       backgroundDim: 0.4,
       cursorSize: 1.25,
       automaticCursorSize: true,
@@ -68,32 +81,41 @@ describe('buildExportJob', () => {
       skipIntro: false,
       ignoreBeatmapHitsounds: true,
       ignoreBeatmapColours: false,
-      elements: completeLegacy(elements),
-      scenes: { accent: '#ff0000', align: 'left' },
     });
+    expect(job.look.layout).toEqual(layout);
+    expect(job.look.theme).toEqual({ ...CLASSIC_THEME, accent: '#ff0000' });
+    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.left');
+    expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
+    expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.partial');
+    const program = programFromTimeline(job.timeline);
     expect(job.audio).toMatchObject({ music: 35, effects: 90, normalize: true, targetLufs: -14 });
     expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
     expect(job.output).toEqual({ folder: '/videos', fileNameTemplate: '{title}' });
     // The last segment's transition is never played; the time line keeps none after it.
-    expect(view.program.segments).toEqual(segments);
-    expect(view.program.failure).toEqual(DEFAULT_PREFS.export.program.failure);
+    expect(program.segments).toEqual(segments);
+    expect(program.failure).toEqual(DEFAULT_PREFS.export.program.failure);
   });
 
   it('shares nothing with its input', () => {
     const segments = [{ start: 0, end: 1000, transition: { ...DEFAULT_TRANSITION } }];
-    const elements = { pp: { visible: true } };
-    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, segments, elements });
+    const layout = playerLayout(false);
+    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, segments, layout });
     const gameplay = job.timeline.clips.find((clip) => clip.kind === 'gameplay')!;
     if (gameplay.kind === 'gameplay') gameplay.end = 2;
     job.look.layout.elements.find((element) => element.id === 'pp')!.visible = false;
     job.video.motionBlur.frames = 3;
     expect(segments[0]!.end).toBe(1000);
-    expect(elements.pp.visible).toBe(true);
+    expect(layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
   });
 
   it('takes the HUD across cuts from the segments mode, or else from the export defaults', () => {
-    const base = { source: replay, prefs: DEFAULT_PREFS, segments: [], elements: {} };
+    const base = {
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      segments: [],
+      layout: playerLayout(false),
+    };
     expect(DEFAULT_PREFS.export.program.hudContinuity).toBe('continue');
     expect(buildExportJob(base).timeline.hudContinuity).toBe('continue');
     const job = buildExportJob({ ...base, hudContinuity: 'hide' });
@@ -102,15 +124,26 @@ describe('buildExportJob', () => {
   });
 });
 
-describe('playerElements', () => {
-  it('keeps the default placements while the HUD shows', () => {
-    expect(playerElements(false)).toEqual({});
+describe('the player’s look', () => {
+  it('is the default layout while the HUD shows', () => {
+    expect(playerLayout(false)).toEqual(defaultLayout());
   });
 
-  it('hides every element and widget while the player hides the HUD', () => {
-    const elements = playerElements(true);
-    expect(Object.keys(elements).sort()).toEqual([...HUD_ELEMENT_IDS].sort());
-    expect(Object.values(elements).every((placement) => !placement.visible)).toBe(true);
-    expect(elements.pp).toEqual({ visible: false });
+  it('hides every element but the playfield while the player hides the HUD', () => {
+    const { elements } = playerLayout(true);
+    expect(elements.filter((element) => element.visible).map((element) => element.id)).toEqual([
+      'playfield',
+    ]);
+    expect(elements.map((element) => element.id)).toEqual(
+      defaultLayout().elements.map((element) => element.id),
+    );
+  });
+
+  it('draws in the classic theme with the accent of the export settings', () => {
+    const prefs = {
+      export: { ...DEFAULT_PREFS.export, scenes: { accent: '#123456', align: 'center' as const } },
+    };
+    expect(playerVideoLook(prefs).theme).toEqual({ ...CLASSIC_THEME, accent: '#123456' });
+    expect(playerVideoLook(DEFAULT_PREFS).theme).toEqual(CLASSIC_THEME);
   });
 });

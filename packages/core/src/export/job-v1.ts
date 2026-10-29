@@ -2,8 +2,7 @@
  * Version 1 of the export job format, as jobs were made before layouts: the look is the
  * player's settings, whether each built-in element shows (and its box), and one style for the
  * scenes; the program is the segment editor's `ProgramSettings`. Such jobs (job files, queues
- * saved by an earlier version) are migrated to the current format (`migrateExportJob`); until
- * the renderer draws layouts, it reads a job through its version 1 view (`exportJobView`).
+ * saved by an earlier version) are migrated to the current format (`migrateExportJob`).
  */
 
 import type { ExportSource, AudioSettings, OutputSettings, VideoSettings } from './job.ts';
@@ -66,9 +65,9 @@ export interface ExportLookV1 {
    */
   ignoreBeatmapColours?: boolean;
   /**
-   * Placement of HUD elements and widgets by their id (the renderer's `HudElementId`s and the
-   * widget ids of `INFO_WIDGET_IDS`); an element not listed keeps its default. Ids the renderer
-   * does not know are ignored, so a job stays valid when elements are renamed or removed.
+   * Placement of HUD elements and widgets by their id (the ids of the built-in elements of
+   * layouts, `BUILTIN_ELEMENTS`); an element not listed keeps its default. Other ids are
+   * ignored, so a job stays valid when elements are renamed or removed.
    */
   elements: Record<string, ElementPlacement>;
   scenes: SceneStyle;
@@ -104,6 +103,3 @@ export interface ExportJobV1 {
   audio: AudioSettings;
   output: OutputSettings;
 }
-
-/** A version 1 job with every switch of its look given: what the renderer reads. */
-export type ExportJobView = ExportJobV1 & { look: ResolvedLook };

@@ -19,13 +19,11 @@
  */
 
 import {
-  builtinSceneTemplate,
   clipIndexAt,
   frameTime,
   hasMod,
   programFrameAt,
   resolveComboColours,
-  resolvedLook,
   subframeTimes,
 } from '@ord/core';
 import type { HudBlend, ProgramFrame, SceneKind } from '@ord/core';
@@ -35,11 +33,13 @@ import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { loadHudFont } from '../render/hud/font.ts';
+import { describeStyleWarning } from '../render/hud/hud.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
 import { createSceneView } from '../scenes/scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
+import { gameplayClipIds, hudClipAt } from './hud-clip.ts';
 import { carryHud, hudNumbers } from './hud-carry.ts';
 import type { HudNumbers } from './hud-carry.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
@@ -59,6 +59,11 @@ export interface FrameRenderer {
    * calls later: a frame may still be on its way while the next is read, never two.
    */
   readPixels(): Uint8Array;
+  /**
+   * What the video draws otherwise than the job says, for the user: elements in styles this
+   * version does not draw (`describeStyleWarning`).
+   */
+  readonly warnings: readonly string[];
   dispose(): void;
 }
 
@@ -144,6 +149,8 @@ interface PlayDraw {
   readonly slot: 0 | 1;
   /** A shot not to use (the other side of a crossfade). */
   readonly besides?: Shot;
+  /** The time line's gameplay clip the HUD belongs to (`hudClipAt`). */
+  readonly clip: string | null;
 }
 
 class ExportFrameRenderer implements FrameRenderer {
@@ -153,6 +160,8 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly game: GameRenderer;
   private readonly pixi: WebGLRenderer;
   private readonly size: { readonly width: number; readonly height: number };
+  /** The job's gameplay clips, by segment (`gameplayClipIds`). */
+  private readonly clipIds: readonly string[];
   private readonly shots: Shot[] = [];
   private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
   private readonly failure: FailureEffect | null;
@@ -187,8 +196,9 @@ class ExportFrameRenderer implements FrameRenderer {
     this.canvas = game.canvas;
     const { width, height } = loaded.job.video;
     this.size = { width, height };
+    this.clipIds = gameplayClipIds(loaded.job.timeline);
     this.scenes = scenes;
-    const { failure } = loaded.job.program;
+    const { failure } = loaded.play.program;
     const fails = loaded.timeline.clips.some((clip) => clip.kind === 'failEffect');
     this.failure =
       fails && loaded.scenes !== null
@@ -282,27 +292,36 @@ class ExportFrameRenderer implements FrameRenderer {
     videoMs: number,
     target: RenderTexture | null,
   ): void {
+    const clip = hudClipAt(this.loaded.timeline, this.clipIds, clipIndex, videoMs);
     switch (frame.kind) {
       case 'scene':
         this.drawScene(frame.scene, frame.sceneTime, frame.sceneDuration, target);
         return;
       case 'gameplay':
-        this.drawPlay(frame.time, target, { hud: frame.hud, videoMs, slot: 0 });
+        this.drawPlay(frame.time, target, { hud: frame.hud, videoMs, slot: 0, clip });
         return;
       case 'fade':
-        this.drawPlay(frame.time, target, { hud: frame.hud, videoMs, slot: 0 });
+        this.drawPlay(frame.time, target, { hud: frame.hud, videoMs, slot: 0, clip });
         this.cover(target, frame.black);
         return;
       case 'crossfade': {
         const outgoing = this.texture('outgoing');
         const incoming = this.texture('incoming');
-        const used = this.drawPlay(frame.from, outgoing, { hud: null, videoMs, slot: 1 });
+        // The outgoing side draws no HUD; the one HUD over both is the incoming clip's.
+        const before = hudClipAt(this.loaded.timeline, this.clipIds, clipIndex - 1, videoMs);
+        const used = this.drawPlay(frame.from, outgoing, {
+          hud: null,
+          videoMs,
+          slot: 1,
+          clip: before,
+        });
         this.drawPlay(frame.to, incoming, {
           hud: frame.hud,
           hudApart: true,
           videoMs,
           slot: 0,
           besides: used,
+          clip,
         });
         // One HUD over both pictures: the incoming side's.
         this.blend([outgoing, incoming], [1, frame.mix], target);
@@ -310,10 +329,10 @@ class ExportFrameRenderer implements FrameRenderer {
         return;
       }
       case 'fastForward':
-        this.drawFastForward(frame, clipIndex, videoMs, target);
+        this.drawFastForward(frame, clipIndex, videoMs, target, clip);
         return;
       case 'card':
-        this.drawPlay(frame.time, target, { hud: FULL_HUD, videoMs, slot: 0 });
+        this.drawPlay(frame.time, target, { hud: FULL_HUD, videoMs, slot: 0, clip });
         this.cover(target, CARD_DIM);
         this.card.update(frame);
         this.draw(this.card.display, target, false);
@@ -359,6 +378,7 @@ class ExportFrameRenderer implements FrameRenderer {
       hud: hud === null ? 'hidden' : draw.hudApart ? 'apart' : 'shown',
       hudOpacity: hud?.opacity ?? 0,
       shot: draw.slot,
+      clip: draw.clip,
     });
     if (this.game.contextLost) {
       throw new ExportFailure(
@@ -448,6 +468,7 @@ class ExportFrameRenderer implements FrameRenderer {
     clipIndex: number,
     videoMs: number,
     target: RenderTexture | null,
+    hudClip: string | null,
   ): void {
     const clip = this.loaded.timeline.clips[clipIndex];
     if (clip?.kind !== 'transition') throw new Error('A fast-forward outside its transition.');
@@ -464,11 +485,18 @@ class ExportFrameRenderer implements FrameRenderer {
         hud: null,
         videoMs: Math.min(videoMs, videoAt(time)),
         slot: 0,
+        clip: null,
       });
       ghosts.add(texture, step);
     }
     const current = this.texture('fastForward');
-    this.drawPlay(frame.time, current, { hud: FULL_HUD, hudApart: true, videoMs, slot: 0 });
+    this.drawPlay(frame.time, current, {
+      hud: FULL_HUD,
+      hudApart: true,
+      videoMs,
+      slot: 0,
+      clip: hudClip,
+    });
     const layers = [...ghosts.textures, current];
     const alphas = layers.map((_, i) =>
       i === 0 ? 1 : i === layers.length - 1 ? NEWEST_ALPHA : GHOST_ALPHA,
@@ -486,10 +514,10 @@ class ExportFrameRenderer implements FrameRenderer {
   ): void {
     const effect = this.failure;
     if (!effect) {
-      this.drawPlay(frame.at, target, { hud: null, videoMs, slot: 0 });
+      this.drawPlay(frame.at, target, { hud: null, videoMs, slot: 0, clip: null });
       return;
     }
-    const { effectMs } = this.loaded.job.program.failure;
+    const { effectMs } = this.loaded.play.program.failure;
     const time = effect.gameplayTime(
       frame.at,
       frame.progress,
@@ -498,8 +526,12 @@ class ExportFrameRenderer implements FrameRenderer {
     );
     // The effect changes the gameplay's stage (it sinks, fades, loses its colour).
     effect.update(this.game.stageLook, frame.progress, this.size);
-    this.drawPlay(time, target, { hud: null, videoMs, slot: 0 });
+    this.drawPlay(time, target, { hud: null, videoMs, slot: 0, clip: null });
     this.draw(effect.display, target, false);
+  }
+
+  get warnings(): readonly string[] {
+    return this.game.styleWarnings.map(describeStyleWarning);
   }
 
   readPixels(): Uint8Array {
@@ -557,11 +589,7 @@ async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneV
   for (const clip of timeline.clips) if (clip.kind === 'scene') kinds.add(clip.scene);
   try {
     for (const kind of kinds) {
-      const template = builtinSceneTemplate(kind, {
-        failureStyle: job.program.failure.style,
-        align: job.look.scenes.align,
-      });
-      const view = await createSceneView(template, data, job.look.scenes, {
+      const view = await createSceneView(job.look.scenes[kind].template, data, job.look.theme, {
         background: loaded.play.play.data.backgroundUrl,
         avatar: loaded.avatarUrl,
       });
@@ -577,7 +605,7 @@ async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneV
 
 export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRenderer> {
   const { job } = loaded;
-  const look = resolvedLook(job.look);
+  const look = job.look.gameplay;
   const { data, rules } = loaded.play.play;
   const colours = playedBeatmapColours(data.parsed.colours, look);
   // The canvas needs a place in the page; the window is small and never shown.
@@ -605,7 +633,7 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
         automaticCursorSize: look.automaticCursorSize,
         hideHit300: look.hideHit300,
       },
-      hud: { elements: look.elements },
+      video: { layout: job.look.layout, theme: job.look.theme, spans: job.timeline },
     });
     const scenes = await createScenes(loaded);
     return new ExportFrameRenderer(loaded, host, game, scenes);

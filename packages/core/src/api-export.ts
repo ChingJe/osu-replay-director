@@ -67,7 +67,16 @@ export interface ExportQueueItem {
   finishedAt: number | null;
   /** Size of the finished file, bytes; null unless `done`. */
   bytes: number | null;
+  /**
+   * What the finished video draws otherwise than the job says (an element in a style this
+   * version does not draw, drawn in its type's default or left out), for the user; at most
+   * {@link MAX_EXPORT_WARNINGS}. Empty unless `done`.
+   */
+  warnings: string[];
 }
+
+/** Most warnings a finished export keeps. */
+export const MAX_EXPORT_WARNINGS = 20;
 
 /** The queue as a whole: its items in order (finished ones first, then running, then queued). */
 export interface ExportQueueState {
@@ -240,8 +249,11 @@ export interface ExportChannels {
    * ffmpeg has taken them (this is the back-pressure: send the next call after the answer).
    */
   'exportWorker.writeFrames': { request: { id: string; data: ArrayBuffer }; response: null };
-  /** Render window: everything is written; closes the file (or waits for ffmpeg) and names it. */
-  'exportWorker.finish': { request: { id: string }; response: ExportQueueItem };
+  /**
+   * Render window: everything is written; closes the file (or waits for ffmpeg) and names it.
+   * `warnings` (at most `MAX_EXPORT_WARNINGS`) go on the finished item.
+   */
+  'exportWorker.finish': { request: { id: string; warnings: string[] }; response: ExportQueueItem };
   /**
    * Render window: the job failed or was cancelled; `message` is for the user (no paths). The
    * partial files are deleted.

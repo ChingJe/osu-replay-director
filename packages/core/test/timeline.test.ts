@@ -174,4 +174,27 @@ describe('checkTimeline', () => {
     );
     expect(check(spans([{ ...span, start: Number.NaN }]))).toMatch(/spans\[0\]\.start/);
   });
+
+  it('keeps every span within its clip', () => {
+    const spans = (value: Timeline['spans']) => edited((t) => (t.spans = value));
+    // gameplay-2 is beatmap 30,000–40,000; the scenes run from 0 to their length (5,000 and
+    // 9,000 by default).
+    const inside = [
+      { elementId: 'pp', clipId: 'gameplay-2', start: 30_000, end: 40_000 },
+      { elementId: 'pp', clipId: 'gameplay-2', start: null, end: 35_000 },
+      { elementId: 'pp', clipId: 'results', start: 0, end: 9000 },
+    ];
+    expect(check(spans(inside))).toBeNull();
+    const outside: [Timeline['spans'][number], string][] = [
+      [{ elementId: 'pp', clipId: 'gameplay-2', start: 29_999, end: null }, 'start'],
+      [{ elementId: 'pp', clipId: 'gameplay-2', start: 40_000, end: null }, 'start'],
+      [{ elementId: 'pp', clipId: 'gameplay-2', start: null, end: 40_001 }, 'end'],
+      [{ elementId: 'pp', clipId: 'gameplay-2', start: null, end: 30_000 }, 'end'],
+      [{ elementId: 'pp', clipId: 'results', start: -1, end: null }, 'start'],
+      [{ elementId: 'pp', clipId: 'player-card', start: null, end: 999_999 }, 'end'],
+    ];
+    for (const [span, key] of outside) {
+      expect(check(spans([span]))).toBe(`timeline.spans[0].${key} must be a time within its clip`);
+    }
+  });
 });

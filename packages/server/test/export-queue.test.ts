@@ -175,8 +175,13 @@ describe('ExportQueue: queueing and rendering', () => {
     expect(progress).toEqual([[item.id, PROGRESS]]);
     await queue.writeFile(item.id, 0, new Uint8Array([1, 2, 3]));
     await queue.writeFile(item.id, 3, new Uint8Array([4]));
-    const done = await queue.finish(item.id);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const done = await queue.finish(item.id, ['The pp style builtin:pp.neon is not drawn.']);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
     expect(done).toMatchObject({ state: 'done', bytes: 4, progress: PROGRESS, error: null });
+    expect(done.warnings).toEqual(['The pp style builtin:pp.neon is not drawn.']);
+    expect(item.warnings).toEqual([]);
     expect(done.finishedAt).toBeGreaterThan(done.startedAt!);
     expect(await readdir(videos())).toEqual(['Auto Song.mp4']);
     expect(await queue.outputPath(item.id)).toBe(path.join(videos(), 'Auto Song.mp4'));

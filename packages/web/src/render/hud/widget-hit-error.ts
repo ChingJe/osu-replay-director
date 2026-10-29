@@ -9,8 +9,8 @@ import { Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import type { HitWindows } from '@ord/core';
 import type { HudState } from '../types.ts';
-import { JUDGEMENT_COLOURS, THEME_COLOUR, Widget, setText, widgetText } from './widget.ts';
-import type { WidgetRect } from './widget.ts';
+import { Widget, setText, widgetText } from './widget.ts';
+import type { WidgetColours } from './widget.ts';
 
 export interface HitErrorBarOptions {
   /** Whether the unstable rate shows above the bar. */
@@ -48,8 +48,8 @@ export class HitErrorBar extends Widget {
   /** The timing error at either end of the bar: the 50 window. */
   private readonly halfWindow: number;
 
-  constructor(rect: WidgetRect, windows: Readonly<HitWindows>, options: HitErrorBarOptions) {
-    super('hitError', rect);
+  constructor(colours: WidgetColours, windows: Readonly<HitWindows>, options: HitErrorBarOptions) {
+    super(colours);
     this.halfWindow = windows.hit50;
     this.text = options.ur
       ? this.addText(widgetText({ size: 17, weight: '600', anchorX: 0.5, anchorY: 0.5 }))
@@ -69,9 +69,9 @@ export class HitErrorBar extends Widget {
         )
         .fill({ color, alpha });
     };
-    band(windows.hit50, JUDGEMENT_COLOURS[50], 0.55);
-    band(windows.hit100, JUDGEMENT_COLOURS[100], 0.65);
-    band(windows.hit300, THEME_COLOUR, 0.9);
+    band(windows.hit50, colours.judgement[50], 0.55);
+    band(windows.hit100, colours.judgement[100], 0.65);
+    band(windows.hit300, colours.accent, 0.9);
     bands.rect((BAR.width - BAR.lineWidth) / 2, BAR.top, BAR.lineWidth, BAR.height).fill(0xffffff);
     this.root.addChild(bands);
 
@@ -104,7 +104,7 @@ export class HitErrorBar extends Widget {
       if (mark === undefined) continue;
       const position = Math.max(-1, Math.min(1, mark.offset / this.halfWindow));
       view.x = (BAR.width / 2) * (1 + position);
-      view.tint = JUDGEMENT_COLOURS[mark.result];
+      view.tint = this.colours.judgement[mark.result];
       view.alpha = (1 - mark.fade) * MARK_ALPHA;
     }
   }

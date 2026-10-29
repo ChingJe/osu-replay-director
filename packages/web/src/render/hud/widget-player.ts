@@ -9,8 +9,8 @@ import type { Text } from 'pixi.js';
 import type { WidgetFrame } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { groupDigits } from './info-format.ts';
-import { MUTED_TEXT_COLOUR, THEME_COLOUR, setText, widgetText } from './widget.ts';
-import type { WidgetRect } from './widget.ts';
+import { MUTED_TEXT_COLOUR, setText, widgetText } from './widget.ts';
+import type { WidgetColours, WidgetSize } from './widget.ts';
 import { InfoWidget } from './widget-info.ts';
 
 const AVATAR = { size: 64, ring: 3 } as const;
@@ -52,13 +52,13 @@ export class PlayerInfoWidget extends InfoWidget {
   private readonly rank: Text;
   private readonly mods: readonly TagView[];
 
-  constructor(rect: WidgetRect) {
-    super('playerInfo', rect);
+  constructor(size: WidgetSize, colours: WidgetColours) {
+    super(colours);
     const radius = AVATAR.size / 2;
-    const centreY = rect.height / 2;
+    const centreY = size.height / 2;
     const avatar = new Graphics()
       .circle(radius, centreY, radius)
-      .fill(THEME_COLOUR)
+      .fill(colours.accent)
       .circle(radius, centreY, radius - AVATAR.ring / 2)
       .stroke({ color: 0xffffff, alpha: 0.85, width: AVATAR.ring });
     this.root.addChild(avatar);

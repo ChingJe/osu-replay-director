@@ -13,7 +13,7 @@
  */
 
 import { BlurFilter, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import type { SceneData, SceneRect, SceneStyle, SceneTemplate } from '@ord/core';
+import type { ComponentTheme, SceneData, SceneRect, SceneTemplate } from '@ord/core';
 import { fetchOk } from '../fetch.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
@@ -86,7 +86,7 @@ class PixiSceneView implements SceneView {
   constructor(
     template: SceneTemplate,
     data: SceneData,
-    style: SceneStyle,
+    theme: Readonly<ComponentTheme>,
     images: { background: Texture | null; avatar: Texture | null },
   ) {
     this.template = template;
@@ -104,7 +104,7 @@ class PixiSceneView implements SceneView {
     }
     this.background.addChild(new Graphics());
 
-    const accent = parseColour(style.accent, 0x7cc4ff);
+    const accent = parseColour(theme.accent, 0x7cc4ff);
     const context = { data, accent, avatar: images.avatar };
     const shown = new Set(
       template.elements.filter((element) => elementShown(element, data)).map((e) => e.id),
@@ -187,7 +187,7 @@ class PixiSceneView implements SceneView {
 export async function createSceneView(
   template: SceneTemplate,
   data: SceneData,
-  style: SceneStyle,
+  theme: Readonly<ComponentTheme>,
   images: { background: string | null; avatar: string | null },
 ): Promise<SceneView> {
   const [background, avatar, fonts] = await Promise.allSettled([
@@ -205,5 +205,5 @@ export async function createSceneView(
     loaded.avatar?.destroy(true);
     throw fonts.reason;
   }
-  return new PixiSceneView(template, data, style, loaded);
+  return new PixiSceneView(template, data, theme, loaded);
 }

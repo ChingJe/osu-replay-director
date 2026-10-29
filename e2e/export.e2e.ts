@@ -164,7 +164,7 @@ describe('Exporting a video', () => {
     await screenshot('export-queue-running');
 
     await writeBytes(work!.id, 0, [0, 0, 0, 8, 102, 116, 121, 112]);
-    await worker('exportWorker.finish', { id: work!.id });
+    await worker('exportWorker.finish', { id: work!.id, warnings: [] });
     await page.waitForSelector('.queue-item[data-state="done"]');
     await screenshot('export-queue-done');
     const videos = path.join(launched.tempDir, 'videos');

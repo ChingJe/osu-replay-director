@@ -1,14 +1,14 @@
 /**
  * The key overlay: the two keys one above the other, each filled with the
- * theme colour while held, with its label and (option `counts`) the
+ * theme's accent while held, with its label and (option `counts`) the
  * presses counted so far.
  */
 
 import { Container, Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import type { HudState } from '../types.ts';
-import { THEME_COLOUR, Widget, setText, widgetText } from './widget.ts';
-import type { WidgetRect } from './widget.ts';
+import { Widget, setText, widgetText } from './widget.ts';
+import type { WidgetColours } from './widget.ts';
 
 export interface KeyOverlayOptions {
   /** Whether the counts show under the labels. */
@@ -32,8 +32,8 @@ interface KeyView {
 export class KeyOverlay extends Widget {
   private readonly keys: readonly [KeyView, KeyView];
 
-  constructor(rect: WidgetRect, options: KeyOverlayOptions) {
-    super('keys', rect);
+  constructor(colours: WidgetColours, options: KeyOverlayOptions) {
+    super(colours);
     const key = (index: 0 | 1): KeyView => {
       const box = new Container();
       box.position.set(0, index * (KEY.size + KEY.gap));
@@ -45,7 +45,7 @@ export class KeyOverlay extends Widget {
           .fill({ color: fill, alpha: fillAlpha })
           .stroke({ color: 0xffffff, alpha: borderAlpha, width: KEY.border });
       const idle = shape(new Graphics(), 0x0a0c12, 0.5, 0.4);
-      const lit = shape(new Graphics(), THEME_COLOUR, 1, 1);
+      const lit = shape(new Graphics(), colours.accent, 1, 1);
       lit.visible = false;
       box.addChild(idle, lit);
       const label = this.addText(

@@ -8,7 +8,8 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { clamp01 } from '../anim/easing.ts';
 import type { HudState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
-import type { FrameLayout, HudElement } from './element.ts';
+import type { FrameLayout, HudElement, SkinBox } from './element.ts';
+import type { Layout } from '../layout.ts';
 
 const COUNTDOWN = {
   fontSize: 84,
@@ -20,7 +21,6 @@ const COUNTDOWN = {
 } as const;
 
 export class Countdown implements HudElement {
-  readonly id = 'countdown';
   readonly display = new Container();
   private readonly root = new Container();
   private readonly text: Text;
@@ -54,6 +54,22 @@ export class Countdown implements HudElement {
     this.root.position.set(size.width / 2, size.height / 2);
     // The text is rasterised: keep it sharp at whatever size the HUD is scaled to.
     this.text.resolution = Math.max(1, frame.skinScale * resolution);
+  }
+
+  /** The number and the bar in the middle of the frame, their centre staying put. */
+  naturalBox(frame: Layout): SkinBox {
+    const size = skinFrameSize(frame);
+    // The number's line (as tall as the font's size) above the bar's bottom.
+    const top = -COUNTDOWN.fontSize / 2;
+    const bottom = COUNTDOWN.barY + COUNTDOWN.barHeight;
+    return {
+      x: size.width / 2 - COUNTDOWN.barWidth / 2,
+      y: size.height / 2 + top,
+      width: COUNTDOWN.barWidth,
+      height: bottom - top,
+      alignX: 0.5,
+      alignY: 0.5,
+    };
   }
 
   update(state: Readonly<HudState>): void {

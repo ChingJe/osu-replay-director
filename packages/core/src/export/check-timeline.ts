@@ -64,6 +64,22 @@ export function checkFailureFields(fields: Fields, path: string): void {
 
 const FAILURE_KEYS = ['style', 'effectMs', 'showCard', 'cardMs', 'continueToOutro'] as const;
 
+/**
+ * The times a span of `clip` may cover, in the clip's own time: a scene from its start to its
+ * length, a gameplay clip between its beatmap times (without end for the whole play), the
+ * others from their start on (their length depends on the play).
+ */
+function clipBounds({ kind, fields }: { kind: string; fields: Fields }): [number, number] {
+  if (kind === 'scene') return [0, fields.durationMs as number];
+  if (kind === 'gameplay') {
+    return [
+      (fields.start as number | null) ?? Number.NEGATIVE_INFINITY,
+      (fields.end as number | null) ?? Number.POSITIVE_INFINITY,
+    ];
+  }
+  return [0, Number.POSITIVE_INFINITY];
+}
+
 /** A clip of a time line; returns its kind and id. */
 function checkClip(value: unknown, path: string): { kind: string; id: string; fields: Fields } {
   if (!isPlainObject(value)) fail(path, 'an object');
@@ -140,7 +156,7 @@ function checkGameplay(
  * Throws `Invalid` at the first field of `value` that is not a valid `Timeline`: its clips in
  * the order the time line keeps (the player card, the beatmap card, the gameplay clips and their
  * transitions, the failure clip, the results), ids different, and spans that name clips of it
- * (with bounds in order). Which elements the spans name is the caller's to check (`elementIds`,
+ * (with bounds in order, within the clip: see `clipBounds`). Which elements the spans name is the caller's to check (`elementIds`,
  * when given).
  */
 export function checkTimeline(
@@ -180,9 +196,16 @@ export function checkTimeline(
       fail(`${at}.elementId`, 'an element of the layout');
     }
     const clipId = pattern(entry.clipId, `${at}.clipId`, CLIP_ID, 'a clip id');
-    if (!ids.has(clipId)) fail(`${at}.clipId`, 'a clip of the time line');
+    const clip = clips.find((candidate) => candidate.id === clipId);
+    if (clip === undefined) fail(`${at}.clipId`, 'a clip of the time line');
+    const [lower, upper] = clipBounds(clip);
     for (const key of ['start', 'end'] as const) {
-      if (entry[key] !== null) number(entry[key], `${at}.${key}`, -TIME_LIMIT, TIME_LIMIT);
+      if (entry[key] === null) continue;
+      const time = number(entry[key], `${at}.${key}`, -TIME_LIMIT, TIME_LIMIT);
+      // A span starts before its clip ends and ends after it starts, all within the clip.
+      const inside =
+        key === 'start' ? time >= lower && time < upper : time > lower && time <= upper;
+      if (!inside) fail(`${at}.${key}`, 'a time within its clip');
     }
     if (
       typeof entry.start === 'number' &&

@@ -1,7 +1,7 @@
 /**
  * The application's own score, accuracy and combo counters (the skin's are
  * `score.ts`, `accuracy.ts` and `combo.ts`): plain numbers in Inter, the
- * score and the combo under a small label in the theme colour. Not shown by
+ * score and the combo under a small label in the theme's accent. Not shown by
  * default.
  */
 
@@ -9,8 +9,8 @@ import type { Text } from 'pixi.js';
 import { formatAccuracyFloor } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { HUD_FONT_METRICS } from './font.ts';
-import { THEME_COLOUR, Widget, setText, widgetText } from './widget.ts';
-import type { WidgetRect } from './widget.ts';
+import { Widget, setText, widgetText } from './widget.ts';
+import type { WidgetColours, WidgetSize } from './widget.ts';
 
 /** The score with eight digits, zeros in front (lazer's standardised score fits too). */
 export function formatWidgetScore(score: number): string {
@@ -26,11 +26,11 @@ export function formatWidgetAccuracy(accuracy: number): string {
 }
 
 /** The small uppercase label above a value. */
-function label(text: string, anchorX: 0 | 1): Text {
+function label(text: string, anchorX: 0 | 1, colour: number): Text {
   const label = widgetText({
     size: 13,
     weight: '700',
-    fill: THEME_COLOUR,
+    fill: colour,
     letterSpacing: 13 * 0.14,
     anchorX,
     anchorY: 0.5,
@@ -43,13 +43,13 @@ function label(text: string, anchorX: 0 | 1): Text {
 export class WidgetScore extends Widget {
   private readonly value: Text;
 
-  constructor(rect: WidgetRect) {
-    super('score', rect);
-    this.addText(label('SCORE', 1)).position.set(rect.width, 9);
+  constructor(size: WidgetSize, colours: WidgetColours) {
+    super(colours);
+    this.addText(label('SCORE', 1, colours.accent)).position.set(size.width, 9);
     this.value = this.addText(
       widgetText({ size: 48, weight: '600', letterSpacing: 48 * 0.04, anchorX: 1, anchorY: 0.5 }),
     );
-    this.value.position.set(rect.width, 43);
+    this.value.position.set(size.width, 43);
   }
 
   update(state: Readonly<HudState>): void {
@@ -61,10 +61,10 @@ export class WidgetScore extends Widget {
 export class WidgetAccuracy extends Widget {
   private readonly value: Text;
 
-  constructor(rect: WidgetRect) {
-    super('accuracy', rect);
+  constructor(size: WidgetSize, colours: WidgetColours) {
+    super(colours);
     this.value = this.addText(widgetText({ size: 34, weight: '600', anchorX: 1, anchorY: 0.5 }));
-    this.value.position.set(rect.width, rect.height / 2);
+    this.value.position.set(size.width, size.height / 2);
   }
 
   update(state: Readonly<HudState>): void {
@@ -80,9 +80,9 @@ export class WidgetCombo extends Widget {
   private readonly value: Text;
   private readonly suffix: Text;
 
-  constructor(rect: WidgetRect) {
-    super('combo', rect);
-    this.addText(label('COMBO', 0)).position.set(0, 9);
+  constructor(colours: WidgetColours) {
+    super(colours);
+    this.addText(label('COMBO', 0, colours.accent)).position.set(0, 9);
     const valueSize = COMBO_SIZES.value;
     const suffixSize = COMBO_SIZES.suffix;
     const baseline = 52 + valueSize * ((HUD_FONT_METRICS.ascent - HUD_FONT_METRICS.descent) / 2);

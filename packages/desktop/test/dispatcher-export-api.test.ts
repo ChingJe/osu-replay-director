@@ -58,7 +58,13 @@ const VALID: Record<string, unknown[]> = {
     { id: 'a', format: { ...format, pixelFormat: 'yuv420p', fps: 240 } },
   ],
   'exportWorker.writeFrames': [{ id: 'a', data: bytes }],
-  'exportWorker.finish': [{ id: 'a' }],
+  'exportWorker.finish': [
+    { id: 'a', warnings: [] },
+    {
+      id: 'a',
+      warnings: ['The pp style builtin:pp.neon is not drawn: drawn as builtin:pp.classic.'],
+    },
+  ],
   'exportWorker.fail': [{ id: 'a', message: 'The encoder stopped.' }],
   'osuApi.status': [{}],
   'osuApi.connect': [{ clientId: 38214, clientSecret: 'test-secret-not-real-0000000000000000000' }],
@@ -115,6 +121,12 @@ const INVALID: Record<string, unknown[]> = {
     { id: 'a', format: { ...format, pixelFormat: 'bgra' } },
   ],
   'exportWorker.writeFrames': [{ id: 'a', data: 'frames' }, { id: 'a' }],
+  'exportWorker.finish': [
+    { id: 'a' },
+    { id: 'a', warnings: [''] },
+    { id: 'a', warnings: ['x'.repeat(1001)] },
+    { id: 'a', warnings: Array.from({ length: 21 }, () => 'warning') },
+  ],
   'exportWorker.fail': [
     { id: 'a', message: '' },
     { id: 'a', message: 'x'.repeat(1001) },

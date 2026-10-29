@@ -7,14 +7,18 @@ import { Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import type { HitCounts } from '@ord/core';
 import type { HudState } from '../types.ts';
-import { JUDGEMENT_COLOURS, MUTED_TEXT_COLOUR, Widget, setText, widgetText } from './widget.ts';
-import type { WidgetRect } from './widget.ts';
+import { MUTED_TEXT_COLOUR, Widget, setText, widgetText } from './widget.ts';
+import type { WidgetColours } from './widget.ts';
 
-const ROWS: readonly { name: string; colour: number; count: keyof HitCounts }[] = [
-  { name: '300', colour: JUDGEMENT_COLOURS[300], count: 'count300' },
-  { name: '100', colour: JUDGEMENT_COLOURS[100], count: 'count100' },
-  { name: '50', colour: JUDGEMENT_COLOURS[50], count: 'count50' },
-  { name: 'Miss', colour: JUDGEMENT_COLOURS.miss, count: 'countMiss' },
+const ROWS: readonly {
+  name: string;
+  colour: keyof WidgetColours['judgement'];
+  count: keyof HitCounts;
+}[] = [
+  { name: '300', colour: 300, count: 'count300' },
+  { name: '100', colour: 100, count: 'count100' },
+  { name: '50', colour: 50, count: 'count50' },
+  { name: 'Miss', colour: 'miss', count: 'countMiss' },
 ];
 
 /** The layout in pixels: rows and their columns. */
@@ -29,13 +33,13 @@ const LAYOUT = {
 export class JudgementCounts extends Widget {
   private readonly counts: readonly Text[];
 
-  constructor(rect: WidgetRect) {
-    super('judgements', rect);
+  constructor(colours: WidgetColours) {
+    super(colours);
     const dots = new Graphics();
     this.root.addChild(dots);
     this.counts = ROWS.map((row, index) => {
       const y = index * (LAYOUT.rowHeight + LAYOUT.rowGap) + LAYOUT.rowHeight / 2;
-      dots.circle(LAYOUT.dotRadius, y, LAYOUT.dotRadius).fill(row.colour);
+      dots.circle(LAYOUT.dotRadius, y, LAYOUT.dotRadius).fill(colours.judgement[row.colour]);
       const name = this.addText(
         widgetText({
           size: 18,

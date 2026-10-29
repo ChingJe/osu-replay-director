@@ -25,22 +25,6 @@ import { liveLeaderboard } from './leaderboard.ts';
 import { lastAtOrBefore } from './timed.ts';
 import { judgementSnapshots } from './snapshots.ts';
 
-/**
- * The information widgets, by the id the layout and `ExportLook.elements` use (they join the
- * renderer's `HUD_ELEMENT_IDS` when they are drawn).
- */
-export const INFO_WIDGET_IDS = [
-  'pp',
-  'stars',
-  'bpm',
-  'strainGraph',
-  'leaderboard',
-  'playerInfo',
-  'health',
-  'progress',
-] as const;
-export type InfoWidgetId = (typeof INFO_WIDGET_IDS)[number];
-
 /** How the live leaderboard ranks the player among the website's scores. */
 export type LeaderboardOrder = 'pp' | 'score';
 

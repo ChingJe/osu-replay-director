@@ -18,7 +18,8 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import type { HudState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
-import type { FrameLayout, HudElement, HudSkin } from './element.ts';
+import type { FrameLayout, HudElement, HudSkin, SkinBox } from './element.ts';
+import type { Layout } from '../layout.ts';
 import { widgetText } from './widget.ts';
 
 /** The keys, top to bottom. */
@@ -63,7 +64,6 @@ interface KeyView {
 }
 
 export class SkinKeyOverlay implements HudElement {
-  readonly id = 'skinKeys';
   readonly display = new Container();
   /** Everything drawn; empty and hidden when the skin has no key image. */
   private readonly root = new Container();
@@ -115,6 +115,22 @@ export class SkinKeyOverlay implements HudElement {
       view.box.position.set(x, OVERLAY_TOP + KEY_COLUMN.pitch * (index + 0.5));
       view.text.resolution = Math.max(1, frame.skinScale * resolution);
     });
+  }
+
+  /**
+   * The background laid down from the frame's right edge (or the keys' column without one),
+   * its top right corner staying put.
+   */
+  naturalBox(frame: Layout): SkinBox {
+    const { width } = skinFrameSize(frame);
+    const texture = this.background?.texture ?? null;
+    // Turned a quarter: the image's height runs across the frame, its width (stretched) down.
+    const across = texture?.height ?? KEY_COLUMN.inset + this.keyWidth;
+    const down =
+      texture === null
+        ? KEY_COLUMN.pitch * SKIN_KEY_NAMES.length
+        : texture.width * BACKGROUND_STRETCH;
+    return { x: width - across, y: OVERLAY_TOP, width: across, height: down, alignX: 1, alignY: 0 };
   }
 
   update(state: Readonly<HudState>): void {

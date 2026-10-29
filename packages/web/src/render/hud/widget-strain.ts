@@ -1,14 +1,13 @@
 /**
  * The strain graph: the beatmap's strain peaks as a filled curve (the skills summed, smoothed
- * over three sections), the part already played drawn again in the theme colour with a line
+ * over three sections), the part already played drawn again in the theme's accent with a line
  * where the play is.
  */
 
 import { Graphics } from 'pixi.js';
 import type { StrainPeaks, WidgetFrame } from '@ord/core';
 import type { HudState } from '../types.ts';
-import { THEME_COLOUR } from './widget.ts';
-import type { WidgetRect } from './widget.ts';
+import type { WidgetColours, WidgetSize } from './widget.ts';
 import { InfoWidget } from './widget-info.ts';
 
 /**
@@ -93,11 +92,11 @@ export class StrainGraphWidget extends InfoWidget {
   /** Where the played part was drawn up to, in half pixels. */
   private playedTo = Number.NaN;
 
-  constructor(rect: WidgetRect) {
-    super('strainGraph', rect);
-    this.width = rect.width;
-    this.height = rect.height;
-    this.marker.rect(-1, 0, 2, rect.height).fill(THEME_COLOUR);
+  constructor(size: WidgetSize, colours: WidgetColours) {
+    super(colours);
+    this.width = size.width;
+    this.height = size.height;
+    this.marker.rect(-1, 0, 2, size.height).fill(colours.accent);
     this.root.addChild(this.all, this.played, this.marker);
   }
 
@@ -111,7 +110,7 @@ export class StrainGraphWidget extends InfoWidget {
       this.playedTo = right;
       const area = areaUnder(this.curve, right, this.height);
       this.played.clear();
-      if (area.length > 0) this.played.poly(area).fill({ color: THEME_COLOUR, alpha: 0.45 });
+      if (area.length > 0) this.played.poly(area).fill({ color: this.colours.accent, alpha: 0.45 });
     }
     this.marker.x = right;
     this.marker.visible = right > 0 && right < this.width;

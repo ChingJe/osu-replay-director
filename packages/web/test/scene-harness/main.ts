@@ -3,7 +3,7 @@
 // screenshots (`scenes.e2e.ts`). It is built with Vite and opened in Electron; the test calls
 // `window.__sceneHarness` and saves the PNGs it returns.
 import { Application, Container, Graphics, Text } from 'pixi.js';
-import { DEFAULT_SCENE_STYLE, builtinSceneTemplate } from '@ord/core';
+import { DEFAULT_SCENE_STYLE, builtinSceneTemplate, classicThemeWithAccent } from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
 import { createSceneView } from '../../src/scenes/scene-view.ts';
@@ -163,12 +163,8 @@ window.__sceneHarness = {
         : { align: shot.align },
     );
     const data = sampleSceneData({ online: shot.online, failed: shot.failed });
-    const style = {
-      ...DEFAULT_SCENE_STYLE,
-      align: shot.align,
-      accent: shot.accent ?? DEFAULT_SCENE_STYLE.accent,
-    };
-    const view = await createSceneView(template, data, style, {
+    const theme = classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
+    const view = await createSceneView(template, data, theme, {
       background: shot.background ? await pictureUrl(1280, 720, [320, 200, 30]) : null,
       avatar: shot.online ? await pictureUrl(256, 256, [250, 290]) : null,
     });

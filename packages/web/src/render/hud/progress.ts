@@ -14,7 +14,8 @@ import type { GlyphMap } from '../skin-textures.ts';
 import { SpriteText } from '../sprite-text.ts';
 import type { HudState, SongProgressState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
-import type { FrameLayout, HudElement, HudSkin } from './element.ts';
+import type { FrameLayout, HudElement, HudSkin, SkinBox } from './element.ts';
+import type { Layout } from '../layout.ts';
 import { ACCURACY_SCALE, accuracyTop, shownScore } from './score-layout.ts';
 
 /**
@@ -53,7 +54,6 @@ export function pieSector(
 }
 
 export class SongProgressPie implements HudElement {
-  readonly id = 'skinProgress';
   /** The pie's border and centre dot, in front of the health bar (as in stable). */
   readonly display = new Container();
   /**
@@ -105,6 +105,29 @@ export class SongProgressPie implements HudElement {
     this.place(Math.max(0, this.placedFor));
   }
 
+  /** The pie where a score of 0 puts it, its centre staying put. */
+  naturalBox(frame: Layout): SkinBox {
+    const centre = this.centre(skinFrameSize(frame).width, 0);
+    const half = PIE_DIAMETER / 2;
+    return {
+      x: centre.x - half,
+      y: centre.y - half,
+      width: PIE_DIAMETER,
+      height: PIE_DIAMETER,
+      alignX: 0.5,
+      alignY: 0.5,
+    };
+  }
+
+  /** The pie's centre in a frame `frameWidth` skin pixels wide, below a score of `score`. */
+  private centre(frameWidth: number, score: number): { x: number; y: number } {
+    const top = accuracyTop(this.scoreFont, score);
+    return {
+      x: frameWidth - this.reference.width * ACCURACY_SCALE - PIE_GAP - PIE_DIAMETER / 2,
+      y: top + (this.reference.height * ACCURACY_SCALE) / 2,
+    };
+  }
+
   /**
    * Left of the accuracy, vertically centred on it (lazer's `LegacySkin`).
    * It goes by the accuracy's starting text, so it stays put as the text
@@ -112,11 +135,8 @@ export class SongProgressPie implements HudElement {
    */
   private place(score: number): void {
     this.placedFor = score;
-    const top = accuracyTop(this.scoreFont, score);
-    this.frame.position.set(
-      this.frameWidth - this.reference.width * ACCURACY_SCALE - PIE_GAP - PIE_DIAMETER / 2,
-      top + (this.reference.height * ACCURACY_SCALE) / 2,
-    );
+    const centre = this.centre(this.frameWidth, score);
+    this.frame.position.set(centre.x, centre.y);
     this.fill.position.copyFrom(this.frame.position);
   }
 

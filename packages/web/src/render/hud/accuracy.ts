@@ -4,14 +4,15 @@ import { Container } from 'pixi.js';
 import { clamp01 } from '../anim/easing.ts';
 import { formatAccuracy } from '../font-layout.ts';
 import type { GlyphMap } from '../skin-textures.ts';
-import { SpriteText } from '../sprite-text.ts';
+import { SpriteText, spriteTextSize } from '../sprite-text.ts';
+import type { SpriteTextOptions } from '../sprite-text.ts';
+import type { Layout } from '../layout.ts';
 import type { HudState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
-import type { FrameLayout, HudElement, HudSkin } from './element.ts';
+import type { FrameLayout, HudElement, HudSkin, SkinBox } from './element.ts';
 import { ACCURACY_MARGIN_X, ACCURACY_SCALE, accuracyTop, shownScore } from './score-layout.ts';
 
 export class AccuracyCounter implements HudElement {
-  readonly id = 'skinAccuracy';
   readonly display = new Container();
   private readonly text: SpriteText;
   private readonly scoreFont: GlyphMap;
@@ -21,15 +22,21 @@ export class AccuracyCounter implements HudElement {
   private placedFor = -1;
   private frameWidth = 0;
 
+  /** The size of `100.00%`, in skin pixels. */
+  private readonly size: { readonly width: number; readonly height: number };
+
   constructor({ textures, ini }: HudSkin) {
     this.scoreFont = textures.font('score');
-    this.text = new SpriteText({
+    const options: SpriteTextOptions = {
       glyphs: this.scoreFont,
       overlap: ini.fonts.scoreOverlap,
       originX: 1,
       originY: 0,
       fixedWidthDigits: true,
-    });
+    };
+    this.text = new SpriteText(options);
+    const size = spriteTextSize(options, formatAccuracy(1));
+    this.size = { width: size.width * ACCURACY_SCALE, height: size.height * ACCURACY_SCALE };
     this.text.container.scale.set(ACCURACY_SCALE);
     this.display.addChild(this.text.container);
   }
@@ -38,6 +45,13 @@ export class AccuracyCounter implements HudElement {
     this.display.scale.set(frame.skinScale);
     this.frameWidth = skinFrameSize(frame).width;
     this.place(Math.max(0, this.placedFor));
+  }
+
+  /** `100.00%` below a score of 0, its top right corner staying put. */
+  naturalBox(frame: Layout): SkinBox {
+    const right = skinFrameSize(frame).width - ACCURACY_MARGIN_X;
+    const top = accuracyTop(this.scoreFont, 0);
+    return { x: right - this.size.width, y: top, ...this.size, alignX: 1, alignY: 0 };
   }
 
   update(state: Readonly<HudState>): void {

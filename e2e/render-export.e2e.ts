@@ -9,7 +9,7 @@
 // (`ORD_EXPORT_FRAMES_DIR` names another folder). A running export is cancelled, too.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRANSITION, exportJobView } from '@ord/core';
+import { DEFAULT_TRANSITION, programFromTimeline } from '@ord/core';
 import type { ExportJobV1, ProgramSettings } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -385,16 +385,16 @@ describeWithFfmpeg('Exporting real videos', () => {
     const item = await exportEnd(page, queued.id);
     expect(item.error).toBeNull();
 
-    // The queue holds the job migrated to the current format; its version 1 view is what the
-    // player's settings were.
-    const queuedView = exportJobView(item.job);
-    const [segment] = queuedView.program.segments;
-    expect(queuedView.program.segments).toHaveLength(1);
+    // The queue holds the job the player's settings make: its time line has the segment, and
+    // its layout hides every element.
+    const program = programFromTimeline(item.job.timeline);
+    const [segment] = program.segments;
+    expect(program.segments).toHaveLength(1);
     expect(segment!.start).toBeGreaterThan(1300);
     expect(segment!.end).toBeLessThan(4700);
-    expect(queuedView.program.hudContinuity).toBe('hide');
-    expect(queuedView.look.elements.combo).toMatchObject({ visible: false });
-    expect(queuedView.look.elements.pp).toMatchObject({ visible: false });
+    expect(program.hudContinuity).toBe('hide');
+    const shown = item.job.look.layout.elements.filter((element) => element.visible);
+    expect(shown.map((element) => element.id)).toEqual(['playfield']);
     // The video is the segment alone (no cards, a single part), to within a frame.
     const probed = probe(videoFile(videos, item));
     const frames = item.progress?.frames ?? 0;

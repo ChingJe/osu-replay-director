@@ -7,11 +7,17 @@
 import { Graphics, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_ELEMENTS, defaultSkinIni, toFrameRect } from '@ord/core';
+import {
+  BUILTIN_ELEMENTS,
+  BUILTIN_STYLES,
+  CLASSIC_THEME,
+  defaultSkinIni,
+  toFrameRect,
+} from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
 import { applyHudRecords } from '../src/playback/hud-records.ts';
-import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
-import { DEFAULT_WIDGETS, Hud } from '../src/render/hud/hud.ts';
+import { Hud } from '../src/render/hud/hud.ts';
+import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
 import {
   WidgetCombo,
   formatWidgetAccuracy,
@@ -24,7 +30,7 @@ import {
 } from '../src/render/hud/widget-hit-error.ts';
 import { JudgementCounts } from '../src/render/hud/widget-judgements.ts';
 import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
-import { JUDGEMENT_COLOURS } from '../src/render/hud/widget.ts';
+import { JUDGEMENT_COLOURS, widgetColours } from '../src/render/hud/widget.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -32,6 +38,10 @@ import tokensCss from '../src/ui/tokens.css?raw';
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
+const COLOURS = widgetColours(CLASSIC_THEME);
+
+/** The application's widgets of the default layout, with their boxes and visibility. */
+const WIDGETS = BUILTIN_ELEMENTS.filter((element) => element.rect !== null);
 
 const STATE: HudState = {
   score: 123456,
@@ -78,10 +88,11 @@ describe('the HUD widgets by default', () => {
     const hud = new Hud(textures, defaultSkinIni(), WINDOWS);
     // The widgets are stacked after the skin's elements, in this order, the information widgets
     // after them.
+    // Each element is held by a container the layout places; it shows or hides itself.
     const children = hud.container.children;
-    const widgets = children.slice(-14, -8).map((child) => child.visible);
+    const widgets = children.slice(-14, -8).map((child) => child.children[0]!.visible);
     expect(widgets).toEqual([true, true, true, false, false, false]);
-    expect(Object.keys(DEFAULT_WIDGETS)).toEqual([
+    expect(WIDGETS.slice(0, 6).map((element) => element.id)).toEqual([
       'keys',
       'hitError',
       'judgements',
@@ -91,34 +102,43 @@ describe('the HUD widgets by default', () => {
     ]);
   });
 
-  it("draws every built-in element of core's layout but the playfield, in its order", () => {
-    expect(BUILTIN_ELEMENTS.map((element) => element.id)).toEqual([
-      'playfield',
-      ...HUD_ELEMENT_IDS,
-    ]);
+  it("draws every style of core's built-in elements but the playfield's", () => {
+    for (const element of BUILTIN_ELEMENTS) {
+      if (element.type === 'playfield') continue;
+      expect(HUD_STYLE_IDS).toContain(element.styleId);
+    }
+    // And every element style core has (the scenes are drawn by the scene views).
+    const elementStyles = BUILTIN_STYLES.styles.filter(
+      (style) =>
+        style.type !== 'playfield' &&
+        !style.id.includes('Card.') &&
+        !style.id.startsWith('builtin:results.'),
+    );
+    expect([...HUD_STYLE_IDS].sort()).toEqual(elementStyles.map((style) => style.id).sort());
   });
 
   it("are placed at the layout editor's default positions, scaled with the frame", () => {
-    const keys = new KeyOverlay(DEFAULT_WIDGETS.keys.rect, { counts: true });
-    keys.layout(FULL_HD);
-    const [root] = keys.display.children;
-    expect([root!.x, root!.y, root!.scale.x]).toEqual([1832, 380, 1]);
-    keys.layout({ frame: computeLayout(1280, 720), resolution: 2 });
-    expect(root!.x).toBeCloseTo((1832 * 1280) / 1920, 9);
-    expect(root!.y).toBeCloseTo(380 * (720 / 1080), 9);
-    expect(root!.scale.x).toBeCloseTo(720 / 1080, 9);
+    const hud = new Hud(textures, defaultSkinIni(), WINDOWS);
+    hud.layout(FULL_HD);
+    const keys = hud.container.children.at(-14)!;
+    expect([keys.x, keys.y, keys.scale.x]).toEqual([1832, 380, 1]);
+    hud.layout({ frame: computeLayout(1280, 720), resolution: 2 });
+    expect(keys.x).toBeCloseTo((1832 * 1280) / 1920, 9);
+    expect(keys.y).toBeCloseTo(380 * (720 / 1080), 9);
+    expect(keys.scale.x).toBeCloseTo(720 / 1080, 9);
     // Text is drawn for the size it is shown at.
-    expect(textNodes(keys.display)[0]!.resolution).toBeCloseTo((2 * 720) / 1080, 9);
+    expect(textNodes(keys)[0]!.resolution).toBeCloseTo((2 * 720) / 1080, 9);
   });
 
   it('keep their distance from the nearest edge or the centre on a frame of another shape', () => {
-    const { keys, hitError, combo } = DEFAULT_WIDGETS;
+    const rectOf = (id: string) => WIDGETS.find((element) => element.id === id)!.rect!;
     // 4:3 at 1440x1080: the same scale, 480 pixels narrower.
-    expect(toFrameRect(keys.rect, 1440, 1080).x).toBe(1832 - 480);
-    expect(toFrameRect(hitError.rect, 1440, 1080).x).toBe(760 - 240);
-    expect(toFrameRect(combo.rect, 1440, 1080).x).toBe(24);
+    expect(toFrameRect(rectOf('keys'), 1440, 1080).x).toBe(1832 - 480);
+    expect(toFrameRect(rectOf('hitError'), 1440, 1080).x).toBe(760 - 240);
+    expect(toFrameRect(rectOf('combo'), 1440, 1080).x).toBe(24);
     // Every default widget stays inside the frame.
-    for (const { rect } of Object.values(DEFAULT_WIDGETS)) {
+    for (const { rect } of WIDGETS) {
+      if (rect === null) continue;
       for (const [width, height] of [
         [1440, 1080],
         [2560, 1080],
@@ -135,7 +155,7 @@ describe('the HUD widgets by default', () => {
 
 describe('the key overlay', () => {
   it('fills a held key and shows the labels and counts', () => {
-    const keys = new KeyOverlay(DEFAULT_WIDGETS.keys.rect, { counts: true });
+    const keys = new KeyOverlay(COLOURS, { counts: true });
     keys.update(STATE);
     expect(texts(keys.display)).toEqual(['K1', '3', 'K2', '2']);
     const [root] = keys.display.children;
@@ -150,7 +170,7 @@ describe('the key overlay', () => {
   });
 
   it('leaves out the counts when asked to', () => {
-    const keys = new KeyOverlay(DEFAULT_WIDGETS.keys.rect, { counts: false });
+    const keys = new KeyOverlay(COLOURS, { counts: false });
     keys.update(STATE);
     expect(texts(keys.display)).toEqual(['K1', 'K2']);
   });
@@ -165,16 +185,16 @@ describe('the hit error bar', () => {
   it('shows the unstable rate with two decimals, 0.00 before the first hit', () => {
     expect(formatUnstableRate(null)).toBe('UR 0.00');
     expect(formatUnstableRate(81.6497)).toBe('UR 81.65');
-    const bar = new HitErrorBar(DEFAULT_WIDGETS.hitError.rect, WINDOWS, { ur: true });
+    const bar = new HitErrorBar(COLOURS, WINDOWS, { ur: true });
     bar.update(STATE);
     expect(texts(bar.display)).toEqual(['UR 81.65']);
-    const hidden = new HitErrorBar(DEFAULT_WIDGETS.hitError.rect, WINDOWS, { ur: false });
+    const hidden = new HitErrorBar(COLOURS, WINDOWS, { ur: false });
     hidden.update(STATE);
     expect(texts(hidden.display)).toEqual([]);
   });
 
   it('puts a mark at its error, the 50 window at either end, in its colour, fading', () => {
-    const bar = new HitErrorBar(DEFAULT_WIDGETS.hitError.rect, WINDOWS, { ur: true });
+    const bar = new HitErrorBar(COLOURS, WINDOWS, { ur: true });
     bar.update({
       ...STATE,
       hitError: {
@@ -202,7 +222,7 @@ describe('the hit error bar', () => {
   });
 
   it('shows at most 20 marks: the latest', () => {
-    const bar = new HitErrorBar(DEFAULT_WIDGETS.hitError.rect, WINDOWS, { ur: true });
+    const bar = new HitErrorBar(COLOURS, WINDOWS, { ur: true });
     const many = Array.from({ length: 30 }, (_, index) => ({
       offset: index,
       result: 300 as const,
@@ -220,7 +240,7 @@ describe('the hit error bar', () => {
 
 describe('the judgement counts', () => {
   it('lists the 300s, 100s, 50s and misses', () => {
-    const counts = new JudgementCounts(DEFAULT_WIDGETS.judgements.rect);
+    const counts = new JudgementCounts(COLOURS);
     counts.update(STATE);
     expect(texts(counts.display)).toEqual(['300', '40', '100', '3', '50', '1', 'Miss', '2']);
   });
@@ -243,7 +263,7 @@ describe("the widgets' score, accuracy and combo", () => {
   });
 
   it('puts the x of the combo after its digits', () => {
-    const combo = new WidgetCombo(DEFAULT_WIDGETS.combo.rect);
+    const combo = new WidgetCombo(COLOURS);
     combo.update(STATE);
     expect(texts(combo.display)).toEqual(['COMBO', '12', 'x']);
     const suffix = textNodes(combo.display)[2]!;

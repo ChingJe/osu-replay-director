@@ -10,6 +10,7 @@
  */
 
 import type {
+  ComponentTheme,
   HitCounts,
   HitRecord,
   HitResult,
@@ -17,12 +18,13 @@ import type {
   ProcessedBeatmap,
   Rgb,
   SliderState,
+  VideoLayout,
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
 import type { Filter } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
-import type { HudOptions } from './hud/hud.ts';
+import type { SpanSource } from './hud/gameplay-spans.ts';
 import type { FrameSize } from './layout.ts';
 
 /**
@@ -288,8 +290,19 @@ export interface RendererConfig {
   /** Background image, null for a plain black background. */
   backgroundUrl: string | null;
   options: RendererOptions;
-  /** Where the HUD's elements are and which show, and the information widgets' options. */
-  hud?: HudOptions;
+  /** The video's layout and theme; the default layout in the classic theme when absent. */
+  video?: VideoLook;
+}
+
+/**
+ * How the video looks around the play: where the playfield and every element of the HUD are,
+ * in which style, and which show (the layout), the colours of the application's widgets (the
+ * theme), and when elements show (the time line's element spans; none: throughout).
+ */
+export interface VideoLook {
+  readonly layout: Readonly<VideoLayout>;
+  readonly theme: Readonly<ComponentTheme>;
+  readonly spans?: SpanSource;
 }
 
 /**

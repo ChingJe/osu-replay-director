@@ -6,13 +6,7 @@
  * deterministic, code.
  */
 
-import {
-  EXPORT_SAMPLE_RATE,
-  clockRate,
-  framesWithUpdates,
-  musicPitch,
-  resolvedLook,
-} from '@ord/core';
+import { EXPORT_SAMPLE_RATE, clockRate, framesWithUpdates, musicPitch } from '@ord/core';
 import { createSampleSources, skinSoundUrl } from '../audio/hitsounds.ts';
 import { fetchBytes } from '../fetch.ts';
 import { playedSampleFolder } from '../playback/beatmap-overrides.ts';
@@ -72,8 +66,10 @@ export async function exportAudio(
   const { job, play, events, timeline } = loaded;
   const { data, rules, frames } = play;
   const beatmap = data.beatmap;
-  const look = resolvedLook(job.look);
-  const sources = createSampleSources(playedSampleFolder(data.manifest, look), data.skin);
+  const sources = createSampleSources(
+    playedSampleFolder(data.manifest, job.look.gameplay),
+    data.skin,
+  );
   // The loops are worked out by a fresh engine, as a session's frame loop would decide them.
   const game = createPlayGame(play);
   const loops = loopSpans(game, framesWithUpdates(frames, game.rules.updates), beatmap, {
@@ -91,8 +87,8 @@ export async function exportAudio(
     speed: { rate: clockRate(rules.mods), pitch: musicPitch(rules.mods) },
     previewTime: data.parsed.general.previewTime,
     songLengthMs,
-    intro: { music: job.program.intro.music },
-    outro: { music: job.program.outro.music },
+    intro: { music: job.timeline.music.intro },
+    outro: { music: job.timeline.music.outro },
     failSound: skinSoundUrl('failsound', sources),
     musicVolume: job.audio.music,
     effectsVolume: job.audio.effects,

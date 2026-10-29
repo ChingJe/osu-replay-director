@@ -1,28 +1,26 @@
 /**
- * Reading export jobs of any version, and the version 1 view the renderer reads.
+ * Reading export jobs of any version.
  *
- * A version 1 job becomes the version 2 job that draws the same video: its element switches
- * and boxes become the built-in elements of the layout (`layoutFromLegacy`), its scene style
- * becomes the classic theme with its accent and the built-in scene styles of its alignment (the
- * failure card of its failure style), and its program becomes the time line
- * (`timelineFromProgram`).
+ * A version 1 job becomes the version 2 job of the same settings: its element switches and
+ * boxes become the built-in elements of the layout (`layoutFromLegacy`), its scene style becomes
+ * the classic theme with its accent and the built-in scene styles of its alignment (the failure
+ * card of its failure style), and its program becomes the time line (`timelineFromProgram`).
  *
- * Until the renderer draws layouts and time lines itself, it reads a job through
- * {@link exportJobView}: the version 1 job it stands for. The view keeps what version 1 can
- * hold; the rest (elements the user added, other styles and their options, rotation, opacity,
- * scenes other than the gameplay, edited scene templates, the theme but its accent, element
- * spans) is carried by the job but not drawn yet.
+ * The video is the same but where version 2 draws more of the settings: the application's
+ * widgets take the job's accent (version 1 drew them in the classic accent whatever the scenes'
+ * was), and a widget given a box of another size than its own is scaled to the box (version 1
+ * drew it at its own size from the box's corner).
  */
 
 import { copyData, isPlainObject } from '../field-checks.ts';
-import { layoutFromLegacy, legacyFromLayout } from '../layout/legacy-elements.ts';
-import { LEFT_PLAYER_CARD, builtinSceneLooks } from '../scenes/scene-styles.ts';
+import { layoutFromLegacy } from '../layout/legacy-elements.ts';
+import { builtinSceneLooks } from '../scenes/scene-styles.ts';
 import { classicThemeWithAccent } from '../theme/theme.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
 import type { ExportJob } from './job.ts';
 import { EXPORT_JOB_V1_VERSION, resolvedLook } from './job-v1.ts';
-import type { ExportJobV1, ExportJobView } from './job-v1.ts';
-import { programFromTimeline, timelineFromProgram } from './timeline.ts';
+import type { ExportJobV1 } from './job-v1.ts';
+import { timelineFromProgram } from './timeline.ts';
 import { checkExportJob } from './validate.ts';
 import { checkExportJobV1 } from './validate-v1.ts';
 
@@ -49,32 +47,6 @@ export function migrateExportJob(job: ExportJobV1): ExportJob {
       assets: [],
     },
     timeline: timelineFromProgram(job.program),
-    video: copyData(job.video),
-    audio: { ...job.audio },
-    output: { ...job.output },
-  };
-}
-
-/**
- * The version 1 job `job` draws as (see the module's notes): what the renderer reads, every
- * switch of the look given. The intro cards are laid out to the left when the player card's
- * style is the left one.
- */
-export function exportJobView(job: ExportJob): ExportJobView {
-  const { gameplay } = job.look;
-  return {
-    version: EXPORT_JOB_V1_VERSION,
-    source: copyData(job.source),
-    look: {
-      skinId: job.look.skinId,
-      ...gameplay,
-      elements: legacyFromLayout(job.look.layout),
-      scenes: {
-        accent: job.look.theme.accent,
-        align: job.look.scenes.playerCard.styleId === LEFT_PLAYER_CARD ? 'left' : 'center',
-      },
-    },
-    program: programFromTimeline(job.timeline),
     video: copyData(job.video),
     audio: { ...job.audio },
     output: { ...job.output },

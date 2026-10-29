@@ -9,13 +9,42 @@ import {
   DEFAULT_TRANSITION,
   builtinSceneTemplate,
   checkExportJob,
-  exportJobView,
-  migrateExportJob,
   parseExportJob,
+  programFromTimeline,
   resolvedLook,
 } from '../src/index.ts';
-import type { ExportJob, ExportJobV1, ExportJobView } from '../src/index.ts';
-import { builtinSceneLooks } from '../src/scenes/scene-styles.ts';
+import type { ExportJob, ExportJobV1, ResolvedLook } from '../src/index.ts';
+import { legacyFromLayout } from '../src/layout/legacy-elements.ts';
+import { migrateExportJob } from '../src/export/migrate-job.ts';
+import { LEFT_PLAYER_CARD, builtinSceneLooks } from '../src/scenes/scene-styles.ts';
+
+/** A version 1 job with every switch of its look given. */
+type ExportJobView = ExportJobV1 & { look: ResolvedLook };
+
+/**
+ * The version 1 job a job stands for: what it keeps of version 1 (the built-in elements'
+ * visibility and boxes, the accent, the intro cards' alignment, the program). Migrating a
+ * version 1 job and taking this back must give the job that was migrated.
+ */
+function exportJobView(job: ExportJob): ExportJobView {
+  return {
+    version: 1,
+    source: structuredClone(job.source),
+    look: {
+      skinId: job.look.skinId,
+      ...job.look.gameplay,
+      elements: legacyFromLayout(job.look.layout),
+      scenes: {
+        accent: job.look.theme.accent,
+        align: job.look.scenes.playerCard.styleId === LEFT_PLAYER_CARD ? 'left' : 'center',
+      },
+    },
+    program: programFromTimeline(job.timeline),
+    video: structuredClone(job.video),
+    audio: { ...job.audio },
+    output: { ...job.output },
+  };
+}
 
 /** What the renderer read of a version 1 job before migration existed. */
 function asRendered(job: ExportJobV1): ExportJobView {

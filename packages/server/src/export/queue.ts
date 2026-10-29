@@ -53,7 +53,7 @@ function isRunning(entry: QueueEntry): boolean {
 }
 
 function copyItem(item: ExportQueueItem): ExportQueueItem {
-  return { ...item, progress: item.progress && { ...item.progress } };
+  return { ...item, progress: item.progress && { ...item.progress }, warnings: [...item.warnings] };
 }
 
 /** The message of a failure for the user: an `OrdError`'s own, else a general one. */
@@ -179,6 +179,7 @@ export class ExportQueue {
         startedAt: null,
         finishedAt: null,
         bytes: null,
+        warnings: [],
       };
       this.entries.push({ item, folder: null, partFile: null, audioFile: null });
       await this.changed();
@@ -321,7 +322,11 @@ export class ExportQueue {
     return this.write(id, (active) => active.writeFrames(data));
   }
 
-  async finish(id: string): Promise<ExportQueueItem> {
+  /**
+   * Completes job `id`'s file. `warnings` are what the render window drew otherwise than the
+   * job says; they go on the finished item and into the log.
+   */
+  async finish(id: string, warnings: readonly string[] = []): Promise<ExportQueueItem> {
     const active = this.activeFor(id);
     let bytes: number;
     try {
@@ -343,6 +348,8 @@ export class ExportQueue {
       entry.item.state = 'done';
       entry.item.fileName = active.output.fileName;
       entry.item.bytes = bytes;
+      entry.item.warnings = [...warnings];
+      for (const warning of warnings) console.warn(`Export ${id}: ${warning}`);
       entry.item.finishedAt = this.now();
       entry.partFile = null;
       entry.audioFile = null;

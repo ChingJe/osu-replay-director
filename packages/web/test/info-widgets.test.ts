@@ -7,10 +7,16 @@
 import { Text, Texture } from 'pixi.js';
 import type { Container, Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { defaultSkinIni, toFrameRect } from '@ord/core';
-import type { LeaderboardRow, OsuUser, WidgetFrame, WidgetSources } from '@ord/core';
-import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
+import {
+  BUILTIN_ELEMENTS,
+  CLASSIC_THEME,
+  defaultLayout,
+  defaultSkinIni,
+  toFrameRect,
+} from '@ord/core';
+import type { LeaderboardRow, OptionValues, OsuUser, WidgetFrame, WidgetSources } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
+import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import {
   colourNumber,
   formatClock,
@@ -18,9 +24,14 @@ import {
   formatStars,
   groupDigits,
 } from '../src/render/hud/info-format.ts';
-import { DEFAULT_INFO_WIDGETS, createInfoWidget } from '../src/render/hud/info-widgets.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
-import { ROW_SLIDE_MS, shortName, visibleRows } from '../src/render/hud/widget-leaderboard.ts';
+import {
+  LeaderboardWidget,
+  ROW_SLIDE_MS,
+  shortName,
+  visibleRows,
+} from '../src/render/hud/widget-leaderboard.ts';
+import { widgetColours } from '../src/render/hud/widget.ts';
 import { initialOf, shownMods } from '../src/render/hud/widget-player.ts';
 import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -113,8 +124,35 @@ function textNodes(node: Container): Text[] {
   return node.children.flatMap((child) => textNodes(child));
 }
 
-function widget(id: Parameters<typeof createInfoWidget>[0], options = {}) {
-  const made = createInfoWidget(id, DEFAULT_INFO_WIDGETS[id].rect, options);
+/** The information widgets, as the default layout has them. */
+const INFO_IDS = [
+  'pp',
+  'stars',
+  'bpm',
+  'strainGraph',
+  'leaderboard',
+  'playerInfo',
+  'health',
+  'progress',
+] as const;
+
+const NO_TEXTURES = {
+  image: () => null,
+  animation: () => [],
+  font: () => new Map(),
+} as unknown as SkinTextures;
+
+/** The widget of the default layout's element `id`, made by its style with `options`. */
+function widget(id: (typeof INFO_IDS)[number], options: OptionValues = {}) {
+  const element = defaultLayout().elements.find((entry) => entry.id === id)!;
+  const resolved = resolveHudStyle({ ...element, options: { ...element.options, ...options } });
+  if (!('style' in resolved) || resolved.style.placement !== 'box') throw new Error(id);
+  const context = {
+    skin: { textures: NO_TEXTURES, ini: defaultSkinIni() },
+    hitWindows: WINDOWS,
+    colours: widgetColours(CLASSIC_THEME),
+  };
+  const made = resolved.style.create(context, resolved.options, resolved.style.defaultBox);
   made.layout(FULL_HD);
   return made;
 }
@@ -140,7 +178,7 @@ describe('the numbers of the information widgets', () => {
 
 describe('the information widgets', () => {
   it('show nothing before the play’s values are known', () => {
-    for (const id of Object.keys(DEFAULT_INFO_WIDGETS) as (keyof typeof DEFAULT_INFO_WIDGETS)[]) {
+    for (const id of INFO_IDS) {
       const made = widget(id);
       made.update(state(null), 0);
       expect(texts(made.display), id).toEqual([]);
@@ -158,7 +196,7 @@ describe('the information widgets', () => {
     expect(texts(pp.display)).toEqual(['140', 'PP']);
     pp.update(state({ ...FRAME, pp: { current: null, fc: null, ss: null } }), 0);
     expect(texts(pp.display)).toEqual(['—', 'PP']);
-    const plain = widget('pp', { ppShowFc: false });
+    const plain = widget('pp', { showFc: false });
     plain.update(state(FRAME), 0);
     expect(texts(plain.display)).toEqual(['123', 'PP']);
   });
@@ -314,7 +352,8 @@ describe('the leaderboard', () => {
   it('keeps between 3 and 10 rows', () => {
     const many = Array.from({ length: 12 }, (_, i) => row(i + 1, `P${i}`, 100 - i));
     const shown = (rowsOption: number) => {
-      const board = widget('leaderboard', { leaderboardRows: rowsOption });
+      const rect = BUILTIN_ELEMENTS.find((element) => element.id === 'leaderboard')!.rect!;
+      const board = new LeaderboardWidget(rect, widgetColours(CLASSIC_THEME), rowsOption);
       board.update(state({ ...FRAME, leaderboard: { rows: many, liveRank: 1 } }), 0);
       return texts(board.display).length / 3;
     };
@@ -425,19 +464,16 @@ describe("the skin's key overlay", () => {
 });
 
 describe('the HUD’s layout', () => {
-  const textures = {
-    image: () => null,
-    animation: () => [],
-    font: () => new Map(),
-  } as unknown as SkinTextures;
+  const textures = NO_TEXTURES;
 
-  /** Whether each element shows, by its id (by hiding it and seeing which child goes). */
+  /** Whether each element shows, by its id (by hiding it and seeing which holder's part goes). */
   function shown(hud: Hud): Record<string, boolean> {
-    const before = hud.container.children.map((child) => child.visible);
+    const parts = () => hud.container.children.map((holder) => holder.children[0]!.visible);
     const result: Record<string, boolean> = {};
-    for (const id of HUD_ELEMENT_IDS) {
+    for (const { id } of BUILTIN_ELEMENTS) {
+      const before = parts();
       hud.setVisible(id, false);
-      const index = hud.container.children.findIndex((child, i) => before[i] !== child.visible);
+      const index = parts().findIndex((visible, i) => before[i] !== visible);
       result[id] = index >= 0;
       // Whatever it was before, it goes back.
       if (index >= 0) hud.setVisible(id, true);
@@ -463,17 +499,19 @@ describe('the HUD’s layout', () => {
     });
   });
 
-  it('shows, hides and moves elements as the layout asks, ignoring ids it does not know', () => {
-    const hud = new Hud(textures, defaultSkinIni(), WINDOWS, {
-      elements: {
-        skinScore: { visible: false },
-        skinKeys: { visible: true },
-        pp: { visible: false },
-        strainGraph: { visible: true, rect: { x: 100, y: 900, width: 800, height: 60 } },
-        keys: { visible: true, rect: { x: 50, y: 400, width: 72, height: 160 } },
-        removedLongAgo: { visible: true },
-      },
-    });
+  it('shows, hides and moves elements as the layout asks', () => {
+    const layout = defaultLayout();
+    const set = (id: string, change: object) =>
+      Object.assign(
+        layout.elements.find((element) => element.id === id)!,
+        change,
+      );
+    set('skinScore', { visible: false });
+    set('skinKeys', { visible: true });
+    set('pp', { visible: false });
+    set('strainGraph', { visible: true, rect: { x: 100, y: 900, width: 800, height: 60 } });
+    set('keys', { rect: { x: 50, y: 400, width: 72, height: 160 } });
+    const hud = new Hud(textures, defaultSkinIni(), WINDOWS, { layout, theme: CLASSIC_THEME });
     hud.layout(FULL_HD);
     expect(shown(hud)).toMatchObject({
       skinScore: false,
@@ -482,22 +520,22 @@ describe('the HUD’s layout', () => {
       strainGraph: true,
       keys: true,
     });
-    // Where a shown element's widget is: the child that its hiding hides.
-    const position = (id: (typeof HUD_ELEMENT_IDS)[number]) => {
-      const children = hud.container.children;
-      const before = children.map((child) => child.visible);
+    // Where a shown element is: the holder of the part that its hiding hides.
+    const position = (id: string) => {
+      const holders = hud.container.children;
+      const before = holders.map((holder) => holder.children[0]!.visible);
       hud.setVisible(id, false);
-      const index = children.findIndex((child, i) => before[i] && !child.visible);
+      const index = holders.findIndex((holder, i) => before[i] && !holder.children[0]!.visible);
       hud.setVisible(id, true);
-      const root = children[index]!.children[0]!;
-      return [root.x, root.y];
+      return [holders[index]!.x, holders[index]!.y];
     };
     expect(position('strainGraph')).toEqual([100, 900]);
     expect(position('keys')).toEqual([50, 400]);
   });
 
   it('keeps every information widget inside frames of other shapes', () => {
-    for (const { rect } of Object.values(DEFAULT_INFO_WIDGETS)) {
+    for (const id of INFO_IDS) {
+      const rect = BUILTIN_ELEMENTS.find((element) => element.id === id)!.rect!;
       for (const [width, height] of [
         [1440, 1080],
         [2560, 1080],

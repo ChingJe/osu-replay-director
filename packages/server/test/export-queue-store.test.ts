@@ -29,6 +29,7 @@ function item(id: string): ExportQueueItem {
     startedAt: null,
     finishedAt: null,
     bytes: null,
+    warnings: [],
   };
 }
 
@@ -46,5 +47,19 @@ describe('the export queue file', () => {
     const read = await readQueue(file);
     expect(read.entries.map((stored) => stored.item.id)).toEqual(['a']);
     expect(read.entries[0]!.item.job).toEqual(sampleExportJob());
+  });
+
+  it('keeps the warnings of finished items, and reads none for items saved without', async () => {
+    const file = path.join(root, 'export-queue.json');
+    const warned = { ...item('a'), warnings: ['The pp style builtin:pp.neon is not drawn.'] };
+    const entry = { item: warned, folder: null, partFile: null, audioFile: null };
+    await writeQueue(file, { entries: [entry], paused: false });
+    expect((await readQueue(file)).entries[0]!.item.warnings).toEqual(warned.warnings);
+    const saved = JSON.parse(await readFile(file, 'utf8')) as {
+      entries: { item: Record<string, unknown> }[];
+    };
+    Reflect.deleteProperty(saved.entries[0]!.item, 'warnings');
+    await writeFile(file, JSON.stringify(saved));
+    expect((await readQueue(file)).entries[0]!.item.warnings).toEqual([]);
   });
 });

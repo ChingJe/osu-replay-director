@@ -74,7 +74,7 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       await exports.writeFrames(id, bytesOf(data));
       return null;
     },
-    'exportWorker.finish': ({ id }) => exports.finish(id),
+    'exportWorker.finish': ({ id, warnings }) => exports.finish(id, warnings),
     'exportWorker.fail': async ({ id, message }) => {
       await exports.fail(id, message);
       return null;

@@ -15,7 +15,8 @@ import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
 import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
-import { buildExportJob, playerElements } from '../export/build-job.ts';
+import { buildExportJob } from '../export/build-job.ts';
+import { playerLayout, playerVideoLook } from '../playback/video-look.ts';
 import { openExportDialog } from '../export-ui/export-dialog.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError, call } from '../ipc.ts';
@@ -332,7 +333,7 @@ function mountOnce(
         prefs,
         segments: program?.segments ?? [],
         ...(program ? { hudContinuity: program.hudContinuity } : {}),
-        elements: playerElements(controller.hudHidden),
+        layout: playerLayout(controller.hudHidden),
       });
       await openExportDialog(job);
     } catch (error) {
@@ -407,6 +408,7 @@ function mountOnce(
     stage,
     showHit300: options.showHit300,
     look: () => look,
+    video: () => playerVideoLook(loadPrefs()),
     hudHidden: () => controller.hudHidden,
   };
 

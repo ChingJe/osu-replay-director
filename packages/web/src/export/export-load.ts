@@ -4,17 +4,10 @@
  * shows scenes or a failure effect.
  */
 
-import { exportJobView, frameCount } from '@ord/core';
-import type {
-  ExportJob,
-  ExportJobView,
-  ProgramTimeline,
-  SceneData,
-  WidgetSources,
-} from '@ord/core';
+import { BUILTIN_STYLES, frameCount } from '@ord/core';
+import type { ExportJob, ProgramTimeline, SceneData, VideoLayout, WidgetSources } from '@ord/core';
 import { call } from '../ipc.ts';
-import { loadWidgetSources } from '../playback/widget-sources.ts';
-import { DEFAULT_INFO_WIDGETS } from '../render/hud/info-widgets.ts';
+import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
@@ -22,11 +15,7 @@ import { playSceneInput } from './scene-play.ts';
 
 /** Everything loaded for one export (the beatmap, skin, replay frames, pp, scene data). */
 export interface LoadedExport {
-  /**
-   * The job as the renderer reads it: its version 1 view (`exportJobView`), until the renderer
-   * draws layouts and time lines itself.
-   */
-  readonly job: ExportJobView;
+  readonly job: ExportJob;
   readonly timeline: ProgramTimeline;
   /** Frames of the video (`frameCount(timeline.durationMs, fps)`). */
   readonly frameCount: number;
@@ -43,18 +32,20 @@ export interface LoadedExport {
   readonly avatarUrl: string | null;
 }
 
-/** The widgets whose values come from the pp calculator (`pp.difficulty`, `pp.play`). */
-const PP_WIDGETS = ['pp', 'stars', 'strainGraph', 'leaderboard'] as const;
-
 /**
- * Whether the export shows anything the pp calculator gives: a widget of {@link PP_WIDGETS}
- * that shows, or a scene (the cards show the stars and the pp). Without it the export does not
- * ask for pp at all.
+ * Whether the export shows anything the pp calculator gives: an element of the gameplay that
+ * shows in a style that needs it (core's `StyleDefinition.needs`: the pp, the stars, the strain
+ * graph, the leaderboard), or a scene (the cards show the stars and the pp). Without it the
+ * export does not ask for pp at all.
  */
-export function exportNeedsPerformance(job: ExportJobView, timeline: ProgramTimeline): boolean {
-  const shown = (id: (typeof PP_WIDGETS)[number]) =>
-    job.look.elements[id]?.visible ?? DEFAULT_INFO_WIDGETS[id].visible;
-  return PP_WIDGETS.some(shown) || timeline.clips.some((clip) => clip.kind === 'scene');
+export function exportNeedsPerformance(layout: VideoLayout, timeline: ProgramTimeline): boolean {
+  const needs = layout.elements.some(
+    (element) =>
+      element.visible &&
+      element.scenes.includes('gameplay') &&
+      BUILTIN_STYLES.get(element.styleId)?.needs.includes('performance') === true,
+  );
+  return needs || timeline.clips.some((clip) => clip.kind === 'scene');
 }
 
 /** Whether the program shows scenes or a failure effect (which need the scene data). */
@@ -76,8 +67,7 @@ async function loadAvatar(widgets: WidgetSources): Promise<string | null> {
 }
 
 /** Loads the job's replay or Auto, beatmap, skin, pp and scene data, and builds its time line. */
-export async function loadExport(queued: ExportJob): Promise<LoadedExport> {
-  const job = exportJobView(queued);
+export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   const play = await loadExportPlay(job);
   const { timeline, replayInfo, events } = play;
   const { data, rules, replay, startTime } = play.play;
@@ -98,7 +88,8 @@ export async function loadExport(queued: ExportJob): Promise<LoadedExport> {
     playerName: replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? ''),
     failTime: play.extent.failTime,
     online,
-    performance: exportNeedsPerformance(job, timeline),
+    performance: exportNeedsPerformance(job.look.layout, timeline),
+    leaderboardOrder: leaderboardOrder(job.look.layout),
   });
   let scenes: SceneData | null = null;
   let avatarUrl: string | null = null;

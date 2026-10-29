@@ -38,6 +38,7 @@ function item(patch: Partial<ExportQueueItem>): ExportQueueItem {
     startedAt: null,
     finishedAt: null,
     bytes: null,
+    warnings: [],
     ...patch,
   };
 }

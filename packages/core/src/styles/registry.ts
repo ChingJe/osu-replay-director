@@ -104,9 +104,8 @@ export interface StyleWarning {
 
 /**
  * The style an element of `type` stored as `styleId` is drawn in, and why if it is another.
- *
- * @internal Applying stored layouts (`resolveLayout`) is for the studio; only tests call it so
- * far.
+ * Applying stored layouts (`resolveLayout`) resolves against every style this version has; the
+ * renderer resolves against those it draws.
  */
 export function resolveStyle(
   registry: StyleRegistry,

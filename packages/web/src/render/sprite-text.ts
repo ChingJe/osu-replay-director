@@ -39,6 +39,18 @@ export function textHeight(glyphs: GlyphMap, text: string): number {
   return height;
 }
 
+/** The size of `text` laid out as a {@link SpriteText} with `options` would lay it out. */
+export function spriteTextSize(
+  options: SpriteTextOptions,
+  text: string,
+): { readonly width: number; readonly height: number } {
+  const measured = new SpriteText(options);
+  measured.setText(text);
+  const size = { width: measured.width, height: measured.height };
+  measured.container.destroy({ children: true });
+  return size;
+}
+
 /**
  * A line of glyph sprites. The container's own position, scale and alpha are
  * free for the owner to use; glyphs are laid out around the origin in skin

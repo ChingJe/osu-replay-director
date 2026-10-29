@@ -5,10 +5,11 @@
 
 import { Container } from 'pixi.js';
 import { easeOutQuad } from '../anim/easing.ts';
-import { SpriteText } from '../sprite-text.ts';
+import { SpriteText, spriteTextSize } from '../sprite-text.ts';
+import type { Layout } from '../layout.ts';
 import type { HudState } from '../types.ts';
 import { skinFrameSize } from './element.ts';
-import type { FrameLayout, HudElement, HudSkin } from './element.ts';
+import type { FrameLayout, HudElement, HudSkin, SkinBox } from './element.ts';
 
 const COMBO_MARGIN = 10;
 const COMBO_SCALE = 1.28;
@@ -19,9 +20,10 @@ const COMBO_BUMP_DURATION = 100;
 const COMBO_BUMP_SCALE = 1.1;
 /** A combo change only pops when time moved forward by at most this much since the last frame (not after a seek). */
 const COMBO_POP_MAX_STEP = 250;
+/** The combo the box the layout places is measured by. */
+const NATURAL_COMBO = '000x';
 
 export class ComboCounter implements HudElement {
-  readonly id = 'skinCombo';
   readonly display = new Container();
   private readonly combo: SpriteText;
   private readonly pop: SpriteText;
@@ -29,6 +31,8 @@ export class ComboCounter implements HudElement {
   /** Beatmap time of the last combo increase, for the pop animation. */
   private grewAt = Number.NEGATIVE_INFINITY;
   private lastTime = Number.NaN;
+  /** The size of a combo of three digits, in skin pixels. */
+  private readonly size: { readonly width: number; readonly height: number };
 
   constructor({ textures, ini }: HudSkin) {
     const options = {
@@ -37,6 +41,8 @@ export class ComboCounter implements HudElement {
       originX: 0,
       originY: 1,
     };
+    const size = spriteTextSize(options, NATURAL_COMBO);
+    this.size = { width: size.width * COMBO_SCALE, height: size.height * COMBO_SCALE };
     this.pop = new SpriteText(options);
     this.combo = new SpriteText(options);
     this.display.addChild(this.pop.container, this.combo.container);
@@ -46,6 +52,18 @@ export class ComboCounter implements HudElement {
     this.display.scale.set(frame.skinScale);
     this.combo.container.position.set(COMBO_MARGIN, skinFrameSize(frame).height - COMBO_MARGIN);
     this.pop.container.position.copyFrom(this.combo.container.position);
+  }
+
+  /** A combo of three digits in the bottom left corner, which stays put. */
+  naturalBox(frame: Layout): SkinBox {
+    const bottom = skinFrameSize(frame).height - COMBO_MARGIN;
+    return {
+      x: COMBO_MARGIN,
+      y: bottom - this.size.height,
+      ...this.size,
+      alignX: 0,
+      alignY: 1,
+    };
   }
 
   update(state: Readonly<HudState>, time: number): void {

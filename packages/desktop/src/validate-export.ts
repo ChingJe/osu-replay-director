@@ -5,7 +5,7 @@
  * absolute on this system.
  */
 import path from 'node:path';
-import { FRAME_RATES, parseExportJob } from '@ord/core';
+import { FRAME_RATES, MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
 import type { ExportChannels, ExportJob } from '@ord/core';
 import {
   hasExactKeys,
@@ -147,7 +147,12 @@ export const EXPORT_VALIDATORS: {
     hasExactKeys(value, ['id', 'data']) &&
     isJobId(value.id) &&
     isBytes(value.data, MAX_WRITE_BYTES),
-  'exportWorker.finish': isIdRequest,
+  'exportWorker.finish': (value) =>
+    hasExactKeys(value, ['id', 'warnings']) &&
+    isJobId(value.id) &&
+    Array.isArray(value.warnings) &&
+    value.warnings.length <= MAX_EXPORT_WARNINGS &&
+    value.warnings.every((warning) => isText(warning, MAX_MESSAGE_LENGTH)),
   'exportWorker.fail': (value) =>
     hasExactKeys(value, ['id', 'message']) &&
     isJobId(value.id) &&

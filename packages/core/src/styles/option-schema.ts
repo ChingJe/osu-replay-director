@@ -119,9 +119,6 @@ export function defaultOptions(schema: OptionSchema): Record<string, OptionValue
  * default; values of options the schema does not have are dropped. Each value not used is
  * reported, so that a stored layout made by another version (or for another style) still
  * loads, and the user is told what changed. `values` that is not an object counts as empty.
- *
- * @internal Applying stored layouts (`resolveLayout`) is for the studio; only tests call it so
- * far.
  */
 export function resolveOptions(
   schema: OptionSchema,

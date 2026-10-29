@@ -2,8 +2,7 @@
  * The layout of version 1 export jobs (`ExportLook.elements`): whether each built-in element
  * shows and, for the application's widgets, its box, by the element's id; an element not listed
  * keeps its default, and ids the renderer does not know are ignored. These functions convert it
- * to a layout and back, so that version 1 jobs keep rendering as they did, and so that the
- * renderer, until it draws layouts itself, reads the layout through this view.
+ * to a layout and back, so that version 1 jobs keep rendering as they did.
  */
 
 import { BUILTIN_ELEMENTS, defaultLayout } from './layout.ts';
@@ -42,6 +41,9 @@ export function layoutFromLegacy(elements: Readonly<LegacyElements>): VideoLayou
  * (elements the user added, other styles, option values, rotation, opacity, anchors, the order
  * and scenes other than the gameplay) is left out; a built-in element not in the layout, or
  * not in the gameplay, is hidden.
+ *
+ * @internal The tests hold migrated layouts to it: a version 1 layout comes back from its
+ * migration as it was.
  */
 export function legacyFromLayout(layout: VideoLayout): LegacyElements {
   const elements: LegacyElements = {};

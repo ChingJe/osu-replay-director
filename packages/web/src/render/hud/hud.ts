@@ -1,173 +1,212 @@
 /**
- * The HUD: the skin's score, accuracy, song progress pie, combo, health
- * bar and key overlay, the skip button and the break / intro countdown, the
- * application's own widgets (key overlay, hit error bar, judgement counts,
- * score, accuracy, combo) and its information widgets (pp, stars, BPM,
- * strain graph, leaderboard, player info, health, progress), each an
- * independent {@link HudElement}. This puts them into the scene (the skin's
- * in stable's order, the widgets above), places and shows them as the
- * layout asks (`HudOptions.elements`), and passes the layout and every
- * frame's state on to all of them.
+ * The HUD: every element of the video's layout that shows in the gameplay (but the playfield,
+ * which the renderer draws), each drawn in its style (`hud-styles.ts`) and placed by the layout
+ * (`placement.ts`): moved and scaled to its rectangle, turned, made translucent, stacked in the
+ * layout's order (elements before the playfield go behind it, `below`), shown or hidden, and
+ * shown only in its spans of the time line. The default layout is the HUD as it always was: the
+ * skin's score, accuracy, song progress pie, health bar, combo and keys where the skin puts
+ * them, the skip button and the countdown, then the application's widgets in their boxes.
+ *
+ * As in stable, the song progress pie's fill is behind the skin's health bar and its border and
+ * dot in front (a skin's full-window `scorebar-bg` frames the score and the pie; stable footage
+ * with XooMoon shows the dot over an opaque part of `scorebar-bg`, the fill only where that is
+ * translucent): an element with an underlay has the underlay at its place in the order and the
+ * rest just in front of the next skin health bar.
  */
 
 import { Container } from 'pixi.js';
-import { BUILTIN_ELEMENTS, INFO_WIDGET_IDS } from '@ord/core';
-import type { ElementPlacement, HitWindows, SkinIni } from '@ord/core';
+import { CLASSIC_THEME, ELEMENT_TYPE_INFO, defaultLayout, referenceScale } from '@ord/core';
+import type { HitWindows, PlacedElement, SkinIni, StyleWarning } from '@ord/core';
 import type { SkinTextures } from '../skin-textures.ts';
-import type { HudState } from '../types.ts';
-import { AccuracyCounter } from './accuracy.ts';
-import { ComboCounter } from './combo.ts';
-import { Countdown } from './countdown.ts';
-import type { FrameLayout, HudElement, HudElementId } from './element.ts';
-import { HealthBar } from './health.ts';
-import { DEFAULT_INFO_WIDGETS, builtinDefaults, createInfoWidget } from './info-widgets.ts';
-import type { InfoWidgetOptions } from './info-widgets.ts';
-import { SkinKeyOverlay } from './skin-keys.ts';
-import { SongProgressPie } from './progress.ts';
-import { ScoreCounter } from './score.ts';
-import { SkipButton } from './skip.ts';
-import type { Widget, WidgetRect } from './widget.ts';
-import { WidgetAccuracy, WidgetCombo, WidgetScore } from './widget-counters.ts';
-import { HitErrorBar } from './widget-hit-error.ts';
-import { JudgementCounts } from './widget-judgements.ts';
-import { KeyOverlay } from './widget-keys.ts';
+import type { HudState, VideoLook } from '../types.ts';
+import type { FrameLayout, HudElement } from './element.ts';
+import { gameplaySpans, spanShows } from './gameplay-spans.ts';
+import type { SpanShowing } from './gameplay-spans.ts';
+import { resolveHudStyle } from './hud-styles.ts';
+import type { HudStyle } from './hud-styles.ts';
+import { IDENTITY_PLACEMENT, placeAnchored, placeInBox } from './placement.ts';
+import type { Placement } from './placement.ts';
+import { widgetColours } from './widget.ts';
 
-/** The widgets, in the order they are stacked (bottom first). */
-const WIDGET_IDS = [
-  'keys',
-  'hitError',
-  'judgements',
-  'score',
-  'accuracy',
-  'combo',
-] as const satisfies readonly HudElementId[];
+/** The default layout in the classic theme: the HUD as it was before layouts. */
+export function defaultVideoLook(): VideoLook {
+  return { layout: defaultLayout(), theme: CLASSIC_THEME };
+}
 
-type WidgetId = (typeof WIDGET_IDS)[number];
+/** A style warning for the user (and the log). */
+export function describeStyleWarning(warning: Readonly<StyleWarning>): string {
+  const instead = warning.fallback === null ? 'left out' : `drawn as ${warning.fallback}`;
+  return `The ${warning.type} style ${warning.styleId} is not drawn: ${instead}.`;
+}
 
-/**
- * Where each widget is by default (in the pixels of a 1920x1080 frame) and
- * whether it shows: the layout editor's default layout, which shows the
- * skin's score, accuracy and combo rather than the widgets'.
- */
-export const DEFAULT_WIDGETS: Readonly<
-  Record<WidgetId, { readonly rect: WidgetRect; readonly visible: boolean }>
-> = builtinDefaults(WIDGET_IDS);
+/** The style whose element the front of an underlaid element goes in front of. */
+const SKIN_HEALTH_STYLE = 'builtin:health.skin';
 
-/** The skin's elements that are not shown unless the layout asks for them. */
-const HIDDEN_SKIN_ELEMENTS: ReadonlySet<string> = new Set(
-  BUILTIN_ELEMENTS.filter((element) => element.rect === null && !element.visible).map(
-    (element) => element.id,
-  ),
-);
+/** An element of the layout as the HUD draws it. */
+interface PlacedPart {
+  readonly element: Readonly<PlacedElement>;
+  readonly part: HudElement;
+  readonly style: HudStyle;
+  /** What holds the part's display (and its underlay); the placement is theirs. */
+  readonly holders: readonly Container[];
+  /** When it shows by its spans; null: throughout. */
+  readonly spans: SpanShowing | null;
+}
 
-/** How the HUD is set up. */
-export interface HudOptions {
-  /**
-   * Where each element is and whether it shows, by its id (`ExportLook.elements`): ids the HUD
-   * does not know are ignored, and an element not listed keeps its default. The skin's elements
-   * keep the skin's places; only whether they show is taken from here.
-   */
-  readonly elements?: Readonly<Record<string, ElementPlacement>>;
-  /** The information widgets' options. */
-  readonly infoWidgets?: InfoWidgetOptions;
+/** A front waiting for the next skin health bar, and the holder it follows without one. */
+interface WaitingFront {
+  readonly front: Container;
+  readonly after: Container;
+  readonly stack: Container[];
 }
 
 export class Hud {
+  /** The elements in front of the playfield. */
   readonly container = new Container();
-  private readonly elements: readonly HudElement[];
+  /** The elements behind the playfield (before it in the layout's order). */
+  readonly below = new Container();
+  /** The elements drawn in another style than their own, or not drawn at all. */
+  readonly warnings: readonly StyleWarning[];
+  private readonly parts: readonly PlacedPart[];
 
   constructor(
     textures: SkinTextures,
     ini: SkinIni,
     hitWindows: Readonly<HitWindows>,
-    options: HudOptions = {},
+    look: Readonly<VideoLook> = defaultVideoLook(),
   ) {
-    const skin = { textures, ini };
-    const score = new ScoreCounter(skin);
-    const accuracy = new AccuracyCounter(skin);
-    const progress = new SongProgressPie(skin);
-    const health = new HealthBar(skin);
-    const combo = new ComboCounter(skin);
-    const keys = new SkinKeyOverlay(skin);
-    const skip = new SkipButton(skin);
-    const countdown = new Countdown();
-    const placements = options.elements ?? {};
-    const placement = (id: HudElementId): ElementPlacement | undefined =>
-      Object.hasOwn(placements, id) ? placements[id] : undefined;
-    const rect = (id: WidgetId) => placement(id)?.rect ?? DEFAULT_WIDGETS[id].rect;
-    const byId: Record<WidgetId, Widget> = {
-      keys: new KeyOverlay(rect('keys'), { counts: true }),
-      hitError: new HitErrorBar(rect('hitError'), hitWindows, { ur: true }),
-      judgements: new JudgementCounts(rect('judgements')),
-      score: new WidgetScore(rect('score')),
-      accuracy: new WidgetAccuracy(rect('accuracy')),
-      combo: new WidgetCombo(rect('combo')),
-    };
-    const widgets = WIDGET_IDS.map((id) => {
-      byId[id].setVisible(placement(id)?.visible ?? DEFAULT_WIDGETS[id].visible);
-      return byId[id];
-    });
-    const infoWidgets = INFO_WIDGET_IDS.map((id) => {
-      const defaults = DEFAULT_INFO_WIDGETS[id];
-      const widget = createInfoWidget(
-        id,
-        placement(id)?.rect ?? defaults.rect,
-        options.infoWidgets,
-      );
-      widget.setVisible(placement(id)?.visible ?? defaults.visible);
-      return widget;
-    });
-    const skinElements = [score, accuracy, progress, health, combo, keys];
-    for (const element of [...skinElements, skip, countdown]) {
-      element.setVisible(placement(element.id)?.visible ?? !HIDDEN_SKIN_ELEMENTS.has(element.id));
+    const context = { skin: { textures, ini }, hitWindows, colours: widgetColours(look.theme) };
+    const spans = look.spans === undefined ? new Map() : gameplaySpans(look.spans);
+    const warnings: StyleWarning[] = [];
+    const parts: PlacedPart[] = [];
+    const below: Container[] = [];
+    const front: Container[] = [];
+    let stack = below;
+    let waiting: WaitingFront[] = [];
+    for (const element of look.layout.elements) {
+      if (element.type === 'playfield') {
+        stack = front;
+        continue;
+      }
+      if (!element.scenes.includes('gameplay')) continue;
+      const resolved = resolveHudStyle(element);
+      if (resolved.warning !== null) warnings.push(resolved.warning);
+      if (!('style' in resolved)) continue;
+      const { style, options } = resolved;
+      const part =
+        style.placement === 'box'
+          ? style.create(context, options, style.defaultBox)
+          : style.create(context, options);
+      part.setVisible(element.visible);
+      const holder = new Container();
+      holder.addChild(part.display);
+      const holders = [holder];
+      if (part.underlay !== undefined) {
+        const under = new Container();
+        under.addChild(part.underlay);
+        holders.unshift(under);
+        stack.push(under);
+        waiting.push({ front: holder, after: under, stack });
+      } else {
+        stack.push(holder);
+        if (resolved.id === SKIN_HEALTH_STYLE) {
+          stack.push(...waiting.map((entry) => entry.front));
+          waiting = [];
+        }
+      }
+      parts.push({ element, part, style, holders, spans: spans.get(element.id) ?? null });
     }
-    this.elements = [...skinElements, skip, countdown, ...widgets, ...infoWidgets];
-    // As in stable, the health bar is in front of the score, the accuracy and
-    // the pie's fill, so that a skin's full-window `scorebar-bg` can frame
-    // them; the pie's border and dot are in front of the health bar (stable
-    // footage with XooMoon: the dot shows over an opaque part of
-    // `scorebar-bg`, the fill only where that is translucent).
-    this.container.addChild(
-      score.display,
-      accuracy.display,
-      progress.underlay,
-      health.display,
-      progress.display,
-      combo.display,
-      keys.display,
-      skip.display,
-      countdown.display,
-      ...widgets.map((widget) => widget.display),
-      ...infoWidgets.map((widget) => widget.display),
-    );
+    for (const entry of waiting) {
+      entry.stack.splice(entry.stack.indexOf(entry.after) + 1, 0, entry.front);
+    }
+    if (below.length > 0) this.below.addChild(...below);
+    if (front.length > 0) this.container.addChild(...front);
+    for (const warning of warnings) console.warn(describeStyleWarning(warning));
+    this.warnings = warnings;
+    this.parts = parts;
   }
 
   /** Places every element in the output frame. */
   layout(frame: FrameLayout): void {
-    for (const element of this.elements) element.layout(frame);
+    for (const placed of this.parts) {
+      const placement = this.placement(placed, frame);
+      placed.part.layout({
+        frame: frame.frame,
+        resolution: frame.resolution * placement.contentScale,
+      });
+      for (const holder of placed.holders) {
+        holder.position.set(placement.x, placement.y);
+        holder.pivot.set(placement.pivotX, placement.pivotY);
+        holder.scale.set(placement.scaleX, placement.scaleY);
+        holder.rotation = placement.rotation;
+        holder.alpha = placed.element.opacity;
+      }
+    }
   }
 
-  update(state: Readonly<HudState>, time: number): void {
-    for (const element of this.elements) element.update(state, time);
+  private placement({ element, part, style }: PlacedPart, { frame }: FrameLayout): Placement {
+    const { width: frameWidth, height: frameHeight } = frame;
+    const { anchor, rotation } = element;
+    if (style.placement === 'box') {
+      const rect = element.rect ?? style.defaultBox;
+      const uniform = ELEMENT_TYPE_INFO[element.type].sizing === 'uniform';
+      const input = { frameWidth, frameHeight, rect, anchor, rotation };
+      return placeInBox(input, style.defaultBox, uniform);
+    }
+    if (element.rect === null && rotation === 0) return IDENTITY_PLACEMENT;
+    const box = part.naturalBox!(frame);
+    // Without a rectangle: where the skin puts it in this frame, in reference pixels from the
+    // frame's left edge (to be turned about), so placed by the left edge to come back to it.
+    const perSkinPixel = frame.skinScale / referenceScale(frameHeight);
+    const rect = element.rect ?? {
+      x: box.x * perSkinPixel,
+      y: box.y * perSkinPixel,
+      width: box.width * perSkinPixel,
+      height: box.height * perSkinPixel,
+    };
+    const input = {
+      frameWidth,
+      frameHeight,
+      rect,
+      anchor: element.rect === null ? ('left' as const) : anchor,
+      rotation,
+    };
+    return placeAnchored(input, box, frame.skinScale);
+  }
+
+  /**
+   * Shows the state at beatmap time `time` of a frame of the gameplay clip `clip` (the time
+   * line's id; null when the frame does not say, as in the player), which decides which elements
+   * with spans show.
+   */
+  update(state: Readonly<HudState>, time: number, clip: string | null = null): void {
+    for (const { part, holders, spans } of this.parts) {
+      part.update(state, time);
+      if (spans === null) continue;
+      const shown = spanShows(spans, time, clip);
+      for (const holder of holders) holder.visible = shown;
+    }
   }
 
   /** Shows or hides the whole HUD (the "hide UI" toggle), leaving each element's own setting. */
   setShown(shown: boolean): void {
     this.container.visible = shown;
+    this.below.visible = shown;
   }
 
-  /** Shows or hides one element from now on. */
-  setVisible(id: HudElementId, visible: boolean): void {
-    for (const element of this.elements) if (element.id === id) element.setVisible(visible);
+  /** Shows or hides the element `id` of the layout from now on. */
+  setVisible(id: string, visible: boolean): void {
+    for (const { element, part } of this.parts) if (element.id === id) part.setVisible(visible);
   }
 
   /** Forgets what happened in an earlier attempt (the combo pop in flight). */
   reset(): void {
-    for (const element of this.elements) element.reset?.();
+    for (const { part } of this.parts) part.reset?.();
   }
 
   destroy(): void {
-    for (const element of this.elements) element.destroy();
+    for (const { part } of this.parts) part.destroy();
     this.container.destroy({ children: true });
+    this.below.destroy({ children: true });
   }
 }

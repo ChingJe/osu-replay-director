@@ -27,11 +27,12 @@
  * Scene graph, bottom to top (the layer order of osu! stable):
  *
  *   background image, dim
+ *   HUD elements the layout puts behind the playfield (none by default)
  *   playfield (osu! pixels): follow points, judgement sprites, hit objects,
  *     slider balls and follow circles, approach circles
  *   spinners (virtual 640x480 pixels)
  *   the Flashlight mod's darkness (frame pixels)
- *   HUD elements (placed in the output frame, sized in skin pixels)
+ *   HUD elements (placed in the output frame by the layout, in its order)
  *   cursor trail, cursor (frame pixels)
  */
 
@@ -43,12 +44,12 @@ import {
   type Texture,
   WebGLRenderer,
 } from 'pixi.js';
-import type { HitObject } from '@ord/core';
+import type { HitObject, StyleWarning } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
-import { Hud } from './hud/hud.ts';
+import { Hud, defaultVideoLook } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
@@ -65,6 +66,7 @@ import type {
   RenderFrame,
   RendererConfig,
   StageLook,
+  VideoLook,
 } from './types.ts';
 import { CircleView } from './views/circle-view.ts';
 import { FollowPointsView } from './views/follow-points-view.ts';
@@ -207,7 +209,14 @@ export class GameRenderer {
     this.objects = beatmap.hitObjects;
     this.frame = config.frame ?? OUTPUT_FRAME;
     this.fixed = config.fixedSize === true;
-    this.layout = computeLayout(this.frame.width, this.frame.height);
+    const video: VideoLook = config.video ?? defaultVideoLook();
+    const playfield = video.layout.elements.find((element) => element.type === 'playfield');
+    this.layout = computeLayout(
+      this.frame.width,
+      this.frame.height,
+      playfield?.rect ?? null,
+      playfield?.anchor,
+    );
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
 
     this.canvas = renderer.canvas as HTMLCanvasElement;
@@ -258,7 +267,9 @@ export class GameRenderer {
       pixelsPerUnit: 1,
     });
 
-    this.hud = new Hud(textures, skin.ini, config.hitWindows, config.hud);
+    this.hud = new Hud(textures, skin.ini, config.hitWindows, video);
+    // Elements before the playfield in the layout's order are behind it.
+    this.stage.addChildAt(this.hud.below, this.stage.getChildIndex(this.playfield));
     this.circleSize = beatmap.difficulty.circleSize;
     this.shots = new RendererShots(
       textures,
@@ -339,25 +350,41 @@ export class GameRenderer {
    * `hidden` leaves it out and as it was (the outgoing side of a crossfade: its numbers do not
    * disturb the incoming side's animations); `apart` brings it up to the frame without drawing
    * it, for `drawHud` to draw over a blend of pictures. `shot` picks the cursor: each side of a
-   * crossfade has its own trail and shakes. Fixed-size renderers only.
+   * crossfade has its own trail and shakes. `clip` is the time line's gameplay clip the frame
+   * belongs to, which decides the HUD elements that show only in their spans (see `Hud.update`).
+   * Fixed-size renderers only.
    */
   drawTo(
     frame: RenderFrame,
     target: RenderTexture | null,
-    options: { hud: 'shown' | 'hidden' | 'apart'; hudOpacity: number; shot: ShotIndex },
+    options: {
+      hud: 'shown' | 'hidden' | 'apart';
+      hudOpacity: number;
+      shot: ShotIndex;
+      clip: string | null;
+    },
   ): void {
     if (this.destroyed || this.lost) return;
     if (!this.fixed) throw new Error('Only a fixed-size renderer draws into textures');
     this.shots.use(options.shot);
-    this.prepare(frame, options.hud !== 'hidden');
-    const container = this.hud.container;
-    const shown = container.visible;
-    container.visible = shown && options.hud === 'shown' && options.hudOpacity > 0;
-    container.alpha = options.hudOpacity;
+    this.prepare(frame, options.hud !== 'hidden', options.clip);
+    const layers = [this.hud.below, this.hud.container];
+    const shown = this.hud.container.visible;
+    for (const layer of layers) {
+      layer.visible = shown && options.hud === 'shown' && options.hudOpacity > 0;
+      layer.alpha = options.hudOpacity;
+    }
     if (target === null) this.renderer.render(this.root);
     else this.renderer.render({ container: this.root, target, clear: true });
-    container.visible = shown;
-    container.alpha = 1;
+    for (const layer of layers) {
+      layer.visible = shown;
+      layer.alpha = 1;
+    }
+  }
+
+  /** The HUD's elements drawn in another style than their own, or not drawn (`Hud.warnings`). */
+  get styleWarnings(): readonly StyleWarning[] {
+    return this.hud.warnings;
   }
 
   /**
@@ -368,17 +395,20 @@ export class GameRenderer {
     return this.lost;
   }
 
-  /** Draws the HUD as the last `drawTo` left it (`apart`) over `target`, at `opacity`. */
+  /**
+   * Draws the HUD as the last `drawTo` left it (`apart`) over `target`, at `opacity`. Elements
+   * behind the playfield are drawn over the picture too: the picture is a blend of several.
+   */
   drawHud(target: RenderTexture | null, opacity: number): void {
     if (this.destroyed || this.lost || opacity <= 0 || !this.hud.container.visible) return;
     // The stage with only the HUD showing: its opacity applies to it as a child.
-    const hud = this.hud.container;
+    const layers: readonly Container[] = [this.hud.below, this.hud.container];
     const shown = this.stage.children.map((child) => child.visible);
-    for (const child of this.stage.children) child.visible = child === hud;
-    hud.alpha = opacity;
+    for (const child of this.stage.children) child.visible = layers.includes(child);
+    for (const layer of layers) layer.alpha = opacity;
     if (target === null) this.renderer.render({ container: this.root, clear: false });
     else this.renderer.render({ container: this.root, target, clear: false });
-    hud.alpha = 1;
+    for (const layer of layers) layer.alpha = 1;
     this.stage.children.forEach((child, i) => {
       child.visible = shown[i] ?? true;
     });
@@ -409,7 +439,7 @@ export class GameRenderer {
   }
 
   /** Brings every view up to `frame` without drawing. */
-  private prepare(frame: RenderFrame, hud = true): void {
+  private prepare(frame: RenderFrame, hud = true, clip: string | null = null): void {
     const time = frame.time;
     // An export passes its video time: the real-time animations are then the same every run.
     const now = frame.wallTime ?? performance.now();
@@ -420,7 +450,7 @@ export class GameRenderer {
     this.updateViews(time, frame.objects);
     this.updateFollowPoints(time);
     this.flashlight.update(frame.flashlight ?? null);
-    if (hud) this.hud.update(frame.hud, time);
+    if (hud) this.hud.update(frame.hud, time, clip);
     this.shots.cursor.update(frame.cursor, this.layout, now);
   }
 
