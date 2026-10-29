@@ -4,7 +4,7 @@
  * profile packs the files it refers to.
  */
 
-import { fail, list, object, oneOf, pattern, text } from '../field-checks.ts';
+import { fail, list, object, oneOf, pattern, text } from './field-checks.ts';
 
 export const ASSET_TYPES = ['png', 'jpeg', 'webp', 'gif', 'mp4', 'webm'] as const;
 export type AssetType = (typeof ASSET_TYPES)[number];

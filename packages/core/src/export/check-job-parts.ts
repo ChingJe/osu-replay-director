@@ -69,7 +69,8 @@ function mods(value: unknown, path: string): void {
   });
 }
 
-function cursor(value: unknown, path: string): void {
+/** Auto's cursor settings (`NormalizedAutoCursor`, every field given). */
+export function checkAutoCursor(value: unknown, path: string): void {
   const fields = object(value, path, ['style', 'keys', 'seed', 'tuning']);
   oneOf(fields.style, `${path}.style`, AUTO_CURSOR_STYLES);
   oneOf(fields.keys, `${path}.keys`, AUTO_KEY_STYLES);
@@ -98,7 +99,7 @@ export function checkSource(value: unknown, path: string): void {
     const fields = object(value, path, ['kind', 'beatmap', 'mods', 'cursor']);
     beatmap(fields.beatmap, `${path}.beatmap`);
     mods(fields.mods, `${path}.mods`);
-    cursor(fields.cursor, `${path}.cursor`);
+    checkAutoCursor(fields.cursor, `${path}.cursor`);
   } else {
     fail(`${path}.kind`, 'replay or auto');
   }
@@ -165,4 +166,28 @@ export function checkOutput(value: unknown, path: string): void {
   const fields = object(value, path, ['folder', 'fileNameTemplate']);
   if (fields.folder !== null) text(fields.folder, `${path}.folder`, MAX_PATH_LENGTH);
   text(fields.fileNameTemplate, `${path}.fileNameTemplate`, MAX_TEMPLATE_LENGTH);
+}
+
+/** How the gameplay looks (`GameplayLook`), every switch given. */
+export function checkGameplayLook(value: unknown, path: string): void {
+  const fields = object(value, path, [
+    'backgroundDim',
+    'cursorSize',
+    'automaticCursorSize',
+    'hideHit300',
+    'skipIntro',
+    'ignoreBeatmapHitsounds',
+    'ignoreBeatmapColours',
+  ]);
+  number(fields.backgroundDim, `${path}.backgroundDim`, 0, 1);
+  number(fields.cursorSize, `${path}.cursorSize`, 0.5, 2);
+  for (const key of [
+    'automaticCursorSize',
+    'hideHit300',
+    'skipIntro',
+    'ignoreBeatmapHitsounds',
+    'ignoreBeatmapColours',
+  ] as const) {
+    boolean(fields[key], `${path}.${key}`);
+  }
 }

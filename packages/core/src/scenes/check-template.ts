@@ -17,6 +17,9 @@ import {
 import { FAILURE_STYLES } from '../export/program.ts';
 import { checkLayoutRect } from '../layout/check-layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
+import { checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
+import { STYLE_ID, styleIdType } from '../styles/registry.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import { SCENE_ELEMENT_TYPES, SCENE_FIELDS } from './scene-data.ts';
 
 /** A template's id. */
@@ -125,5 +128,35 @@ export function checkSceneTemplate(value: unknown, path: string): void {
     const id = checkElement(element, at);
     if (ids.has(id)) fail(`${at}.id`, 'different from the other elements');
     ids.add(id);
+  }
+}
+
+/**
+ * Throws `Invalid` at the first field of `value` that is not a valid scene of every kind
+ * (`Record<SceneKind, SceneLook>`): each a style of its scene, its option values and a template
+ * of its kind. With `registry` the scenes are resolved (an export job's): each style is one the
+ * registry has and its options are valid; without, they are stored (a style profile's): a style
+ * need only be of the id form and name the scene, and options only be plain values.
+ */
+export function checkSceneLooks(
+  value: unknown,
+  path: string,
+  registry: StyleRegistry | null,
+): void {
+  const scenes = object(value, path, SCENE_KINDS);
+  for (const kind of SCENE_KINDS) {
+    const at = `${path}.${kind}`;
+    const scene = object(scenes[kind], at, ['styleId', 'options', 'template']);
+    const styleId = pattern(scene.styleId, `${at}.styleId`, STYLE_ID, 'a style id');
+    if (registry === null) {
+      if (styleIdType(styleId) !== kind) fail(`${at}.styleId`, `a style of the ${kind} scene`);
+      checkOptionShape(scene.options, `${at}.options`);
+    } else {
+      const style = registry.get(styleId);
+      if (style?.type !== kind) fail(`${at}.styleId`, `a style of the ${kind} scene`);
+      checkOptionValues(style.options, scene.options, `${at}.options`);
+    }
+    checkSceneTemplate(scene.template, `${at}.template`);
+    if ((scene.template as { kind: unknown }).kind !== kind) fail(`${at}.template.kind`, kind);
   }
 }

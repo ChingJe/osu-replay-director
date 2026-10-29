@@ -6,16 +6,15 @@
  * and scenes name only styles this version has, with valid option values.
  */
 
-import { boolean, fail, firstProblem, number, object } from '../field-checks.ts';
-import { checkAssetRefs } from '../layout/assets.ts';
+import { fail, firstProblem, object } from '../field-checks.ts';
+import { checkAssetRefs } from '../asset-refs.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
-import { SCENE_KINDS } from '../scene-kinds.ts';
-import { checkSceneTemplate } from '../scenes/check-template.ts';
+import { checkSceneLooks } from '../scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
-import { checkOptionValues } from '../styles/option-schema.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import {
   checkAudio,
+  checkGameplayLook,
   checkLibraryId,
   checkOutput,
   checkSource,
@@ -24,51 +23,13 @@ import {
 import { checkTimeline } from './check-timeline.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
 
-function checkGameplayLook(value: unknown, path: string): void {
-  const fields = object(value, path, [
-    'backgroundDim',
-    'cursorSize',
-    'automaticCursorSize',
-    'hideHit300',
-    'skipIntro',
-    'ignoreBeatmapHitsounds',
-    'ignoreBeatmapColours',
-  ]);
-  number(fields.backgroundDim, `${path}.backgroundDim`, 0, 1);
-  number(fields.cursorSize, `${path}.cursorSize`, 0.5, 2);
-  for (const key of [
-    'automaticCursorSize',
-    'hideHit300',
-    'skipIntro',
-    'ignoreBeatmapHitsounds',
-    'ignoreBeatmapColours',
-  ] as const) {
-    boolean(fields[key], `${path}.${key}`);
-  }
-}
-
-function checkScenes(value: unknown, path: string): void {
-  const scenes = object(value, path, SCENE_KINDS);
-  for (const kind of SCENE_KINDS) {
-    const at = `${path}.${kind}`;
-    const scene = object(scenes[kind], at, ['styleId', 'options', 'template']);
-    const style = typeof scene.styleId === 'string' ? BUILTIN_STYLES.get(scene.styleId) : undefined;
-    if (style?.type !== kind) fail(`${at}.styleId`, `a style of the ${kind} scene`);
-    checkOptionValues(style.options, scene.options, `${at}.options`);
-    checkSceneTemplate(scene.template, `${at}.template`);
-    if ((scene.template as { kind: unknown }).kind !== kind) {
-      fail(`${at}.template.kind`, kind);
-    }
-  }
-}
-
 function checkLook(value: unknown, path: string): Set<string> {
   const fields = object(value, path, ['skinId', 'gameplay', 'layout', 'theme', 'scenes', 'assets']);
   checkLibraryId(fields.skinId, `${path}.skinId`);
   checkGameplayLook(fields.gameplay, `${path}.gameplay`);
   checkVideoLayout(fields.layout, `${path}.layout`, BUILTIN_STYLES);
   checkComponentTheme(fields.theme, `${path}.theme`);
-  checkScenes(fields.scenes, `${path}.scenes`);
+  checkSceneLooks(fields.scenes, `${path}.scenes`, BUILTIN_STYLES);
   checkAssetRefs(fields.assets, `${path}.assets`);
   const { elements } = fields.layout as { elements: { id: string }[] };
   return new Set(elements.map((element) => element.id));

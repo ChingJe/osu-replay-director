@@ -17,7 +17,7 @@
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
-import type { AssetRef } from '../layout/assets.ts';
+import type { AssetRef } from '../asset-refs.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneLook } from '../scenes/scene-styles.ts';

@@ -114,13 +114,17 @@ renderer code in `packages/web/src` do not import Node.js modules.
 
 Inside `core` the folders are layered the same way: the leaf modules
 (`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`,
-`safe-names.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`),
-`beatmap/` and `skin/` come first, then `objects/`, `rules/`,
-`game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
+`safe-names.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`,
+`asset-refs.ts`), `beatmap/` and `skin/` come first, then `objects/`,
+`rules/`, `game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
 each lower layer from importing the ones above it. The rest of `core` (the IPC
 contract in `api*.ts`, `grades.ts`, `export/`, `scenes/` and `widgets/`) builds
 on any of these layers, and the lint keeps the layers up to `replay/` from
-importing it.
+importing it. The video's design data is layered as well: `theme/` (the
+component theme), then `styles/` (element types, the style registry and option
+schemas), then `layout/` (placed elements), which `export/`, `scenes/` and
+`widgets/` build on; `profile/` (presets and style profiles) builds on those,
+and only the IPC contract builds on `profile/`.
 Inside `web`, `render/`, `audio/`, `skin/`, `library/` and `keys/` are building
 blocks that must not import anything built on them: the screens (`play/`, `shell/`,
 `settings/`), the interface components (`ui/`, `export-ui/`), `help/`, the
