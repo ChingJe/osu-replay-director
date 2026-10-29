@@ -37,14 +37,18 @@ import type {
   VideoLayout,
 } from '@ord/core';
 import type { ExportPrefs } from '../export-prefs.ts';
+import type { ProjectScenes } from '../playback/video-look.ts';
 import { pruneSpans } from './timeline-edit.ts';
 
 export interface StudioProject {
   layout: VideoLayout;
   /** The component theme; null for the classic theme with the export settings' accent. */
   theme: ComponentTheme | null;
-  /** Each scene's style and options (its card is the style's template). */
-  scenes: Record<SceneKind, SceneChoice>;
+  /**
+   * Each scene's style and options (its card is the style's template); the failure card's is
+   * null while it follows the failure effect (see `ProjectScenes`).
+   */
+  scenes: ProjectScenes;
   timeline: Timeline;
   /** The preset the look started from (`builtin:…`, or a user preset's id); null for none. */
   presetId: string | null;
@@ -65,11 +69,16 @@ export interface UserPreset {
   layout: VideoLayout;
   theme: ComponentTheme | null;
   /** Null for a preset saved before presets kept the scenes: applying it leaves them as they are. */
-  scenes: Record<SceneKind, SceneChoice> | null;
+  scenes: ProjectScenes | null;
 }
 
 /** What a new project, or one kept without scenes, takes its scenes from. */
-export type SceneDefaults = Readonly<Record<SceneKind, SceneChoice>>;
+export type SceneDefaults = Readonly<ProjectScenes>;
+
+/** A copy of `scenes` that shares nothing with it. */
+function copyScenes(scenes: Readonly<ProjectScenes>): ProjectScenes {
+  return structuredClone(scenes) as ProjectScenes;
+}
 
 /** Most projects kept; the least recently edited go first. */
 export const MAX_PROJECTS = 50;
@@ -100,23 +109,32 @@ function readLayout(value: unknown): VideoLayout | null {
   }
 }
 
+/** A scene choice as stored, or null when `value` is not one. */
+function readChoice(value: unknown): SceneChoice | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { styleId, options } = value as Record<string, unknown>;
+  if (typeof styleId !== 'string') return null;
+  return { styleId, options: (options ?? {}) as SceneChoice['options'] };
+}
+
 /**
  * The scenes stored as `value`, resolved against the application's styles (a style it does not
- * have falls back to the scene's default); null when there are none (stored before projects had
- * scenes) or they are not scenes.
+ * have falls back to the scene's default); null when they are not scenes. A failure card stored
+ * as null, or not at all, follows the failure effect.
  */
-function readScenes(value: unknown): Record<SceneKind, SceneChoice> | null {
+function readScenes(value: unknown): ProjectScenes | null {
   if (typeof value !== 'object' || value === null) return null;
   const source = value as Record<string, unknown>;
   const choices = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
-    const entry = source[kind];
-    if (typeof entry !== 'object' || entry === null) return null;
-    const { styleId, options } = entry as Record<string, unknown>;
-    if (typeof styleId !== 'string') return null;
-    choices[kind] = { styleId, options: (options ?? {}) as SceneChoice['options'] };
+    const choice = readChoice(source[kind]);
+    if (choice !== null) choices[kind] = choice;
+    else if (kind !== 'failCard') return null;
+    // Resolved like the others, then left to follow the effect.
+    else choices[kind] = { styleId: 'builtin:failCard.partial', options: {} };
   }
-  return sceneChoices(resolveSceneLooks(choices, BUILTIN_STYLES).scenes);
+  const resolved = sceneChoices(resolveSceneLooks(choices, BUILTIN_STYLES).scenes);
+  return { ...resolved, failCard: source.failCard == null ? null : resolved.failCard };
 }
 
 function readTheme(value: unknown): ComponentTheme | null | undefined {
@@ -131,7 +149,7 @@ function readTheme(value: unknown): ComponentTheme | null | undefined {
 
 /** A look as stored: without scenes when it was kept before projects had them. */
 type StoredLook = Omit<ProjectLook, 'scenes'> & {
-  scenes: Record<SceneKind, SceneChoice> | null;
+  scenes: ProjectScenes | null;
 };
 
 /** The look stored as `value`, or null when it does not pass. */
@@ -156,7 +174,7 @@ function readLook(value: unknown): StoredLook | null {
 /** `look` with `scenes` when it has none of its own. */
 function withScenes(look: StoredLook, scenes: SceneDefaults): ProjectLook {
   const { layout, theme, presetId, edited } = look;
-  return { layout, theme, scenes: look.scenes ?? sceneChoices(scenes), presetId, edited };
+  return { layout, theme, scenes: look.scenes ?? copyScenes(scenes), presetId, edited };
 }
 
 /** The project stored as `value`, or null when it does not pass. */
@@ -199,13 +217,21 @@ function readStore(store: ProjectStorage | null): StoredProjects {
 
 /**
  * The scenes the export settings give: the intro cards centred or to the left, the classic
- * results, and the failure card of the failure style.
+ * results, and the failure card following the failure effect.
  */
-export function settingsScenes(
-  settings: Pick<ExportPrefs, 'scenes' | 'program'>,
-): Record<SceneKind, SceneChoice> {
-  return sceneChoices(builtinSceneLooks(settings.scenes, settings.program.failure.style));
+export function settingsScenes(settings: Pick<ExportPrefs, 'scenes'>): ProjectScenes {
+  const { failCard: _effect, ...rest } = sceneChoices(builtinSceneLooks(settings.scenes, 'freeze'));
+  return { ...rest, failCard: null };
 }
+
+/**
+ * The failure cards that belong to a failure effect (the FAILED card of the classic one, the
+ * partial result of the freeze): a preset naming one keeps the card following the effect.
+ */
+const EFFECT_CARDS: ReadonlySet<string> = new Set([
+  'builtin:failCard.failed',
+  'builtin:failCard.partial',
+]);
 
 /**
  * The look of a project nobody has edited: the default layout in the classic theme, with
@@ -215,7 +241,7 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
   return {
     layout: defaultLayout(),
     theme: null,
-    scenes: sceneChoices(scenes),
+    scenes: copyScenes(scenes),
     presetId: null,
     edited: false,
   };
@@ -360,7 +386,7 @@ export function saveUserPreset(
     name,
     layout: structuredClone(look.layout),
     theme: look.theme,
-    scenes: structuredClone(look.scenes),
+    scenes: copyScenes(look.scenes),
   };
   const next =
     existing === undefined
@@ -405,14 +431,19 @@ export function presetLook(
     const applied = applyPreset(builtin, BUILTIN_STYLES);
     // The classic theme follows the export settings' accent, as the default look does.
     const classic = JSON.stringify(applied.theme) === JSON.stringify(CLASSIC_THEME);
+    const scenes = sceneChoices(applied.scenes);
     return {
       layout: applied.layout,
       theme: classic ? null : applied.theme,
-      scenes: sceneChoices(applied.scenes),
+      // A preset's own failure card is chosen; one that belongs to an effect follows it.
+      scenes: {
+        ...scenes,
+        failCard: EFFECT_CARDS.has(scenes.failCard.styleId) ? null : scenes.failCard,
+      },
     };
   }
   const user = userPresets.find((preset) => preset.id === presetId);
   if (user === undefined) return null;
   const look = { layout: structuredClone(user.layout), theme: user.theme };
-  return user.scenes === null ? look : { ...look, scenes: structuredClone(user.scenes) };
+  return user.scenes === null ? look : { ...look, scenes: copyScenes(user.scenes) };
 }

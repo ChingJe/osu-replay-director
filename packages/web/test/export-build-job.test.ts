@@ -130,6 +130,32 @@ describe('buildExportJob', () => {
     expect(job.look.scenes.results.options).toEqual({});
   });
 
+  it("gives a failure card that follows the effect the effect's own card", () => {
+    const follows = project();
+    expect(follows.scenes.failCard).toBeNull();
+    const freeze = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: follows });
+    expect(freeze.look.scenes.failCard.styleId).toBe('builtin:failCard.partial');
+    const classic = {
+      ...follows,
+      timeline: timelineFromProgram({
+        ...DEFAULT_PREFS.export.program,
+        failure: { ...DEFAULT_PREFS.export.program.failure, style: 'classic' as const },
+        segments: [],
+      }),
+    };
+    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: classic });
+    expect(checkExportJob(job)).toBeNull();
+    expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.failed');
+    // A card chosen in the studio stays, whatever the effect.
+    const chosen = {
+      ...classic,
+      scenes: { ...classic.scenes, failCard: { styleId: 'builtin:failCard.compact', options: {} } },
+    };
+    const kept = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: chosen });
+    expect(kept.look.scenes.failCard.styleId).toBe('builtin:failCard.compact');
+    expect(kept.look.scenes.failCard.options).toEqual({ judgements: true });
+  });
+
   it('shares nothing with its input', () => {
     const segments = [{ start: 0, end: 1000, transition: { ...DEFAULT_TRANSITION } }];
     const input = project(segments);

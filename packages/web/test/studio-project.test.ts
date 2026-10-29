@@ -26,14 +26,8 @@ function memory(): Storage {
   } as Storage;
 }
 
-const CENTRED = settingsScenes({ scenes: DEFAULT_SCENE_STYLE, program: DEFAULT_PROGRAM_SETTINGS });
-const LEFT_CLASSIC = settingsScenes({
-  scenes: { ...DEFAULT_SCENE_STYLE, align: 'left' },
-  program: {
-    ...DEFAULT_PROGRAM_SETTINGS,
-    failure: { ...DEFAULT_PROGRAM_SETTINGS.failure, style: 'classic' },
-  },
-});
+const CENTRED = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
+const LEFT_CLASSIC = settingsScenes({ scenes: { ...DEFAULT_SCENE_STYLE, align: 'left' } });
 
 /** What a project kept by a version before projects had scenes looks like. */
 function storedWithoutScenes(project: StudioProject): unknown {
@@ -46,8 +40,9 @@ describe('the scenes of a project', () => {
     expect(CENTRED.playerCard).toEqual({ styleId: 'builtin:playerCard.centred', options: {} });
     expect(LEFT_CLASSIC.playerCard.styleId).toBe('builtin:playerCard.left');
     expect(LEFT_CLASSIC.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
-    expect(LEFT_CLASSIC.failCard.styleId).toBe('builtin:failCard.failed');
-    expect(CENTRED.failCard.styleId).toBe('builtin:failCard.partial');
+    // The failure card follows the failure effect.
+    expect(LEFT_CLASSIC.failCard).toBeNull();
+    expect(CENTRED.failCard).toBeNull();
     const fresh = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, memory());
     expect(fresh.scenes).toEqual(LEFT_CLASSIC);
     // A copy: changing the project leaves the defaults.
@@ -158,6 +153,32 @@ describe('presets and scenes', () => {
     expect(presetLook('builtin:minimal', [])).toBeNull();
   });
 
+  it('let the failure card follow the effect unless the preset has a card of its own', () => {
+    // Stable+ names the partial result, which belongs to the freeze effect: it follows.
+    expect(presetLook('builtin:stable-plus', [])!.scenes!.failCard).toBeNull();
+    expect(presetLook('builtin:no-hud', [])!.scenes!.failCard).toBeNull();
+    // Showcase's compact card belongs to its look: it is chosen.
+    expect(presetLook('builtin:showcase', [])!.scenes!.failCard).toEqual({
+      styleId: 'builtin:failCard.compact',
+      options: { judgements: true },
+    });
+  });
+
+  it('keep a chosen failure card, and read one stored as null or not at all as following', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const chosen = { styleId: 'builtin:failCard.failed', options: {} };
+    saveProject('replay:1', { ...project, scenes: { ...project.scenes, failCard: chosen } }, store);
+    expect(
+      loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes.failCard,
+    ).toEqual(chosen);
+    const { failCard: _card, ...withoutCard } = project.scenes;
+    saveProject('replay:1', { ...project, scenes: withoutCard as typeof project.scenes }, store);
+    expect(
+      loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes.failCard,
+    ).toBeNull();
+  });
+
   it("keep a user preset's scenes, and leave them for one saved without", () => {
     const store = memory();
     const scenes = { ...CENTRED, failCard: { styleId: 'builtin:failCard.failed', options: {} } };
@@ -213,7 +234,7 @@ describe('presets and scenes', () => {
     );
     expect(state.project.edited).toBe(true);
     expect(state.undo()).toBe('Style of Failure card');
-    expect(state.project.scenes.failCard.styleId).toBe('builtin:failCard.partial');
+    expect(state.project.scenes.failCard).toBeNull();
     state.preview({ scenes: structuredClone(state.committed.scenes) });
     state.finish('Nothing');
     expect(state.undoLabel).toBeNull();

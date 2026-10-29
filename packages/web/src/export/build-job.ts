@@ -10,7 +10,7 @@
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
 import type { ExportJob, ExportSource } from '@ord/core';
-import { projectTheme, shownLayout } from '../playback/video-look.ts';
+import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 
@@ -45,7 +45,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       },
       layout: shownLayout(project.layout, input.hudHidden === true),
       theme: projectTheme(project, prefs),
-      scenes: resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes,
+      scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
       assets: [],
     },
     timeline: project.timeline,

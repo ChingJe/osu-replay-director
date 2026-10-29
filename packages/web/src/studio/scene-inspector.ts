@@ -9,7 +9,9 @@ import { BUILTIN_STYLES, defaultOptions, resolveOptions } from '@ord/core';
 import type { SceneChoice, SceneKind, SceneTemplate } from '@ord/core';
 import { el } from '../dom.ts';
 import { sceneClipName } from './clip-names.ts';
-import { optionRows } from './options-form.ts';
+import { projectScenes } from '../playback/video-look.ts';
+import { createSwitch } from '../ui/switch.ts';
+import { formRow, optionRows } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { sceneStyleThumb } from './thumbs.ts';
 
@@ -23,18 +25,44 @@ function section(text: string): HTMLElement {
   return el('div', { class: 'studio-sec', text });
 }
 
-/** `state`'s scenes with scene `kind` in `choice`, as one step called `label`. */
-function setScene(state: StudioState, kind: SceneKind, choice: SceneChoice, label: string): void {
+/**
+ * `state`'s scenes with scene `kind` in `choice` (for the failure card, null: following the
+ * failure effect), as one step called `label`.
+ */
+function setScene(
+  state: StudioState,
+  kind: SceneKind,
+  choice: SceneChoice | null,
+  label: string,
+): void {
+  if (choice === null && kind !== 'failCard') return;
   state.commit({ scenes: { ...state.project.scenes, [kind]: choice } }, label);
 }
 
-/** The style picker and the options of scene `kind`. */
+/**
+ * The style picker and the options of scene `kind`; for the failure card also whether it follows
+ * the failure effect (picking a style chooses it instead).
+ */
 export function sceneLookParts(state: StudioState, kind: SceneKind): HTMLElement[] {
-  const choice = state.project.scenes[kind];
+  const choice = projectScenes(state.project)[kind];
   const name = sceneName(kind);
   const styles = BUILTIN_STYLES.stylesOf(kind);
-  const parts: HTMLElement[] = [
-    section('Style'),
+  const parts: HTMLElement[] = [section('Style')];
+  if (kind === 'failCard') {
+    const follows = state.project.scenes.failCard === null;
+    parts.push(
+      formRow(
+        'Card',
+        createSwitch({
+          label: 'Follows the failure effect',
+          name: 'fail-card-follows',
+          checked: follows,
+          onChange: (checked) => setScene(state, kind, checked ? null : choice, `Card of ${name}`),
+        }),
+      ),
+    );
+  }
+  parts.push(
     el(
       'div',
       { class: 'studio-styles', attrs: { 'data-studio': 'scene-styles' } },
@@ -63,7 +91,7 @@ export function sceneLookParts(state: StudioState, kind: SceneKind): HTMLElement
         return button;
       }),
     ),
-  ];
+  );
   const style = BUILTIN_STYLES.get(choice.styleId);
   if (style !== undefined && style.options.length > 0) {
     const values = resolveOptions(style.options, choice.options).values;

@@ -7,6 +7,7 @@
 
 import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
+import { projectScenes } from '../playback/video-look.ts';
 import type { Monitor } from './monitor.ts';
 import type { SceneMonitor } from './scene-monitor.ts';
 import { sceneName, selectedScene, settledTime } from './scene-inspector.ts';
@@ -27,8 +28,11 @@ export class StudioScenes {
   /** The scene shown for the clip selected; null while the monitor shows the gameplay. */
   private selected: SceneKind | null = null;
   /** The project's scenes as the export draws them, and the choices they were made of. */
-  private looks: { readonly of: unknown; readonly scenes: Record<SceneKind, SceneLook> } | null =
-    null;
+  private looks: {
+    readonly of: unknown;
+    readonly timeline: unknown;
+    readonly scenes: Record<SceneKind, SceneLook>;
+  } | null = null;
 
   constructor(config: StudioScenesConfig) {
     this.config = config;
@@ -72,9 +76,12 @@ export class StudioScenes {
 
   /** Scene `kind` of the project, as the export draws it. */
   private lookOf(kind: SceneKind): SceneLook {
-    const of = this.config.state.project.scenes;
-    if (this.looks?.of !== of) {
-      this.looks = { of, scenes: resolveSceneLooks(of, BUILTIN_STYLES).scenes };
+    const project = this.config.state.project;
+    const of = project.scenes;
+    // The failure card may follow the time line's failure effect.
+    if (this.looks?.of !== of || this.looks.timeline !== project.timeline) {
+      const scenes = resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes;
+      this.looks = { of, timeline: project.timeline, scenes };
     }
     return this.looks.scenes[kind];
   }

@@ -264,7 +264,7 @@ describe('layout edits', () => {
 });
 
 /** The scenes of the default export settings. */
-const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE, program: DEFAULT_PROGRAM_SETTINGS });
+const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
 
 function project(): StudioProject {
   return {

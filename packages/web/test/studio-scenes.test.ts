@@ -22,7 +22,7 @@ function state(): StudioState {
   return new StudioState({
     layout: defaultLayout(),
     theme: null,
-    scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE, program: DEFAULT_PROGRAM_SETTINGS }),
+    scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
     timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
     presetId: null,
     edited: false,
