@@ -88,10 +88,9 @@ describe('the built-in elements', () => {
     expect(firstProblem(() => checkVideoLayout(layout, 'layout', null))).toBeNull();
     const { layout: resolved, warnings } = resolveLayout(layout, BUILTIN_STYLES);
     expect(warnings).toEqual([]);
-    expect(resolved.elements.map((element) => ({ ...element, options: {} }))).toEqual(
-      layout.elements,
-    );
-    expect(resolved.elements.find((element) => element.id === 'leaderboard')!.options).toEqual({
+    // Every built-in element carries every option of its style.
+    expect(resolved).toEqual(layout);
+    expect(layout.elements.find((element) => element.id === 'leaderboard')!.options).toEqual({
       rows: 5,
       order: 'pp',
     });

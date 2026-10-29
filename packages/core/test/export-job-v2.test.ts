@@ -67,6 +67,18 @@ describe('migrateExportJob', () => {
     }
   });
 
+  it('carries every option value, so that later defaults do not change a queued job', () => {
+    const job = migrateExportJob(sampleExportJobV1());
+    const options = Object.fromEntries(job.look.layout.elements.map((e) => [e.id, e.options]));
+    expect(options.leaderboard).toEqual({ rows: 5, order: 'pp' });
+    expect(options.pp).toEqual({ showFc: true });
+    expect(options.keys).toEqual({ counts: true });
+    expect(options.hitError).toEqual({ ur: true });
+    const partial = migrateExportJob(sampleExportJobV1());
+    partial.look.layout.elements.find((e) => e.id === 'leaderboard')!.options = { rows: 5 };
+    expect(checkExportJob(partial)).toBe('look.layout.elements[19].options.order must be present');
+  });
+
   it('carries the scene style as the theme and the scene styles', () => {
     const [, , , left] = v1Jobs();
     const job = migrateExportJob(left!);

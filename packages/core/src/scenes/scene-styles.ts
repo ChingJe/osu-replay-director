@@ -8,6 +8,8 @@
 
 import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
+import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { defaultOptions } from '../styles/option-schema.ts';
 import { builtinTemplate } from './builtin-templates.ts';
 import type { SceneTemplate } from './scene-data.ts';
 
@@ -39,11 +41,14 @@ export function sceneStyleTemplate(styleId: string): SceneTemplate | null {
     : null;
 }
 
-/** A scene in a built-in style, with its template; throws for a style that is not one. */
+/**
+ * A scene in a built-in style, with its template and every option of the style at its default;
+ * throws for a style that is not one.
+ */
 export function builtinSceneLook(kind: SceneKind, styleId: string): SceneLook {
   const template = sceneStyleTemplate(styleId);
   if (template === null || template.kind !== kind) {
     throw new RangeError(`${styleId} is not a built-in style of the ${kind} scene`);
   }
-  return { styleId, options: {}, template };
+  return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)?.options ?? []), template };
 }

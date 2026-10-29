@@ -140,15 +140,20 @@ export function resolveOptions(
 }
 
 /**
- * Throws `Invalid` unless `value` holds only options of `schema`, each valid (strict, for data
- * this version made, such as export jobs). Options left out take their defaults.
+ * Throws `Invalid` unless `value` holds exactly the options of `schema`, each valid (strict, for
+ * resolved data such as export jobs). Every option must be given: a job carries its values, so
+ * that a later version changing a style's defaults does not change how a queued job renders.
  */
 export function checkOptionValues(schema: OptionSchema, value: unknown, path: string): void {
   checkOptionShape(value, path);
-  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+  const values = value as Record<string, unknown>;
+  for (const [key, entry] of Object.entries(values)) {
     const spec = schema.find((option) => option.key === key);
     if (spec === undefined) fail(`${path}.${key}`, 'an option of the style');
     if (!acceptsValue(spec, entry)) fail(`${path}.${key}`, `a valid ${spec.kind} option`);
+  }
+  for (const spec of schema) {
+    if (!Object.hasOwn(values, spec.key)) fail(`${path}.${spec.key}`, 'present');
   }
 }
 
@@ -185,7 +190,16 @@ export function schemaProblem(schema: OptionSchema): string | null {
     if (!OPTION_KEY.test(spec.key)) return `option key ${spec.key} is not of the key form`;
     if (keys.has(spec.key)) return `option ${spec.key} is listed twice`;
     keys.add(spec.key);
-    if (spec.kind === 'number' && !(spec.min < spec.max && spec.step > 0)) {
+    if (
+      spec.kind === 'number' &&
+      !(
+        Number.isFinite(spec.min) &&
+        Number.isFinite(spec.max) &&
+        Number.isFinite(spec.step) &&
+        spec.min < spec.max &&
+        spec.step > 0
+      )
+    ) {
       return `option ${spec.key} has no range`;
     }
     if (spec.kind === 'enum') {

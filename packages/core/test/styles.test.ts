@@ -81,10 +81,18 @@ describe('option values', () => {
   it('checks values strictly against a schema', () => {
     const check = (value: unknown) =>
       firstProblem(() => checkOptionValues(SCHEMA, value, 'options'));
-    expect(check({})).toBeNull();
-    expect(check({ speed: 650, counts: false })).toBeNull();
-    expect(check({ glow: true })).toBe('options.glow must be an option of the style');
-    expect(check({ speed: 640 })).toBe('options.speed must be a valid number option');
+    const all = defaultOptions(SCHEMA);
+    expect(check(all)).toBeNull();
+    expect(check({ ...all, speed: 650, counts: false })).toBeNull();
+    // A resolved set of values is complete: a later default must not change it.
+    expect(check({})).toBe('options.speed must be present');
+    expect(check({ ...all, font: undefined })).toBe(
+      'options.font must be a number, true, false or a text',
+    );
+    const { font: _font, ...withoutFont } = all;
+    expect(check(withoutFont)).toBe('options.font must be present');
+    expect(check({ ...all, glow: true })).toBe('options.glow must be an option of the style');
+    expect(check({ ...all, speed: 640 })).toBe('options.speed must be a valid number option');
     expect(check(JSON.parse('{"__proto__": 1}'))).toBe('options must be keyed by option keys');
   });
 
@@ -103,6 +111,19 @@ describe('option values', () => {
   });
 
   it('finds unsound schemas', () => {
+    for (const bad of [Number.POSITIVE_INFINITY, Number.NaN]) {
+      const range = {
+        key: 'n',
+        kind: 'number',
+        label: 'N',
+        default: 0,
+        min: 0,
+        max: 10,
+        step: 1,
+      } as const;
+      expect(schemaProblem([{ ...range, max: bad }])).toBe('option n has no range');
+      expect(schemaProblem([{ ...range, step: bad }])).toBe('option n has no range');
+    }
     expect(schemaProblem(SCHEMA)).toBeNull();
     expect(schemaProblem([SCHEMA[0]!, SCHEMA[0]!])).toBe('option speed is listed twice');
     expect(

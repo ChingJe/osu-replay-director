@@ -13,6 +13,8 @@
 
 import type { Anchor, LayoutRect } from './resolution.ts';
 import type { ElementType, VideoScene } from '../styles/element-types.ts';
+import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 
 /** An element's id: unique in its layout. */
@@ -121,13 +123,13 @@ export const BUILTIN_ELEMENTS: readonly BuiltinElement[] = Object.freeze([
   builtin('progress', 'progress', 'classic', true, box(24, 78, 340, 28)),
 ]);
 
-/** A built-in element at its defaults, as a placed element of the gameplay. */
+/** A built-in element at its defaults (every option of its style given), in the gameplay. */
 export function placedBuiltin(element: BuiltinElement): PlacedElement {
   return {
     id: element.id,
     type: element.type,
     styleId: element.styleId,
-    options: {},
+    options: defaultOptions(BUILTIN_STYLES.get(element.styleId)!.options),
     rect: element.rect === null ? null : { ...element.rect },
     anchor: 'auto',
     rotation: 0,
