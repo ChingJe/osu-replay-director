@@ -21,6 +21,7 @@ describe('parseCliArgs', () => {
     expect(parse('--help')).toEqual({ kind: 'help' });
     expect(parse('--export', '--help')).toEqual({ kind: 'help' });
     expect(CLI_USAGE).toContain('--motion-blur <frames|off>');
+    expect(CLI_USAGE).toContain('--profile <file|name>');
     expect(CLI_USAGE).toContain('1920x1080');
   });
 
@@ -57,6 +58,8 @@ describe('parseCliArgs', () => {
       '--quality=archive',
       '--motion-blur',
       '12',
+      '--profile',
+      'looks/Channel.ORDPROFILE',
       '--json',
       'play.osr',
     );
@@ -72,9 +75,15 @@ describe('parseCliArgs', () => {
         fps: 120,
         quality: 'archive',
         motionBlur: 12,
+        profile: path.join(cwd, 'looks/Channel.ORDPROFILE'),
       },
       json: true,
     });
+    // A profile of the library is named, not a file.
+    expect(parse('--export', '--profile=My Look', 'a.osr')).toMatchObject({
+      overrides: { profile: 'My Look' },
+    });
+    expect(error('--export', '--profile', ' ', 'a.osr')).toMatch(/--profile needs a file/);
     expect(parse('--export', '--codec', 'av1', '--motion-blur=off', 'a.json')).toMatchObject({
       overrides: { codec: 'av1', motionBlur: 0 },
     });

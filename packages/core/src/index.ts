@@ -167,7 +167,7 @@ export {
   assetEntryName,
 } from './profile/archive.ts';
 export type { ArchiveEntry } from './profile/archive.ts';
-export { profileWithParts, skinByName } from './profile/profile-parts.ts';
+export { applyProfileToJob, profileWithParts, skinByName } from './profile/profile-parts.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export type { AssetRef } from './asset-refs.ts';

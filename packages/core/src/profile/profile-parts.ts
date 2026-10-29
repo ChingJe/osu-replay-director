@@ -1,15 +1,21 @@
 /**
  * Parts of a style profile: a profile cut down to the parts a user chose to export or import,
- * with only the files those parts still use, and the library's skin a profile names.
+ * with only the files those parts still use, and the job of a video in a profile's look (the
+ * command line's `--profile`).
  */
 
 import type { SkinInfo } from '../api-library.ts';
+import type { ExportJob } from '../export/job.ts';
 import { copyData } from '../field-checks.ts';
+import { resolveLayout } from '../layout/resolve-layout.ts';
+import { resolveSceneLooks, sceneChoices } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { pruneSpans } from '../export/timeline.ts';
 import { layoutAssetHashes } from './check-profile.ts';
 import { PROFILE_PARTS } from './profile.ts';
 import type { Profile, ProfilePart, ProfileParts } from './profile.ts';
+import { withTimelineDefaults } from './timeline-defaults.ts';
 
 /**
  * `profile` with only those of `parts` it has, and only the files they still use (a copy that
@@ -34,6 +40,52 @@ export function profileWithParts(
     parts: kept,
     assets: profile.assets.filter((asset) => used.has(asset.sha256)).map((asset) => ({ ...asset })),
   };
+}
+
+/**
+ * `job` in the look of `profile`: each part the profile has takes the place of the job's (the
+ * layout, theme and scenes resolved against the application's styles; the time line's cards,
+ * failure screen, HUD across cuts and music; the skin, as `skinId`, and the gameplay look; Auto's
+ * cursor when Auto plays; the video and audio settings and the file name template); the parts it
+ * lacks are left as they are. The element spans are kept to the elements of the layout, and the
+ * job lists the files the layout still uses. `skinId` is the library's skin of the profile's
+ * skin name (ignored when the profile has no skin part).
+ */
+export function applyProfileToJob(
+  job: Readonly<ExportJob>,
+  profile: Readonly<Profile>,
+  skinId: string,
+): ExportJob {
+  const result = copyData(job) as ExportJob;
+  const { parts } = profile;
+  if (parts.layout !== undefined) {
+    result.look.layout = resolveLayout(copyData(parts.layout), BUILTIN_STYLES).layout;
+    const used = layoutAssetHashes(result.look.layout);
+    result.look.assets = profile.assets
+      .filter((asset) => used.has(asset.sha256))
+      .map(({ sha256, type, name }) => ({ sha256, type, name }));
+  }
+  if (parts.theme !== undefined) result.look.theme = copyData(parts.theme);
+  if (parts.scenes !== undefined) {
+    result.look.scenes = resolveSceneLooks(sceneChoices(parts.scenes), BUILTIN_STYLES).scenes;
+  }
+  if (parts.timeline !== undefined) {
+    result.timeline = withTimelineDefaults(result.timeline, parts.timeline);
+  }
+  result.timeline = pruneSpans(result.timeline, result.look.layout.elements);
+  if (parts.skin !== undefined) {
+    result.look.skinId = skinId;
+    result.look.gameplay = { ...parts.skin.gameplay };
+  }
+  if (parts.cursor !== undefined && result.source.kind === 'auto') {
+    result.source.cursor = copyData(parts.cursor.auto);
+  }
+  if (parts.export !== undefined) {
+    result.video = copyData(parts.export.video);
+    result.audio = { ...parts.export.audio };
+    result.output.fileNameTemplate = parts.export.fileNameTemplate;
+  }
+  return result;
 }
 
 /**

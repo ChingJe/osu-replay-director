@@ -23,8 +23,12 @@
  * | `--fps <n>` | one of `FRAME_RATES` |
  * | `--quality <preset>` | one of `QUALITY_PRESETS` |
  * | `--motion-blur <frames\|off>` | 2–16 subframes |
+ * | `--profile <file\|name>` | a style profile (an `.ordprofile` file, or the name of one of the library's) |
  * | `--json` | progress and results as JSON lines on standard output |
  * | `--help` | the usage, then exit 0 |
+ *
+ * With `--profile`, every replay is exported in the profile's look (each part it has takes the
+ * place of the default; job files keep their own look); the other options still override it.
  *
  * Without `--json`, progress is one line per second on standard error and the written files on
  * standard output. The inputs are exported in order. Ctrl+C cancels this run's exports and exits
@@ -50,7 +54,8 @@ export const CLI_EXIT_CODES = Object.freeze({
   failed: 1,
   /**
    * Bad arguments or an invalid job file, or one naming a replay or skin that is not in the
-   * library (nothing was exported).
+   * library, or a style profile that cannot be read or names a skin the library lacks (nothing
+   * was exported).
    */
   usage: 2,
   /** Cancelled with Ctrl+C. */
@@ -70,6 +75,8 @@ export interface CliOverrides {
   quality?: string;
   /** Subframes, or 0 for off. */
   motionBlur?: number;
+  /** An `.ordprofile` file (made absolute), or the name of a profile of the library. */
+  profile?: string;
 }
 
 /** What the command line asked for. */
@@ -98,11 +105,15 @@ Options (they apply to every input; job files keep their own settings but --out)
   --fps <n>                   ${FRAME_RATES.join(', ')}
   --quality <preset>          ${QUALITY_PRESETS.join(', ')}
   --motion-blur <frames|off>  ${MOTION_BLUR_LIMITS.frames.min}-${MOTION_BLUR_LIMITS.frames.max} subframes per frame
+  --profile <file|name>       a style profile: an .ordprofile file, or the name of one of the
+                              library's; replays are exported in its look (the options above
+                              still apply)
   --json                      progress and results as JSON lines on standard output
   --help                      this help
 
 Exit codes: 0 done, 1 an export failed, 2 bad arguments or job file (or its replay or skin
-is not in the library), 3 cancelled (Ctrl+C), 4 the beatmap is not in the library.
+is not in the library, or the profile cannot be read), 3 cancelled (Ctrl+C), 4 the beatmap is
+not in the library.
 On Linux without a display, run it under xvfb-run.
 `;
 
@@ -117,6 +128,7 @@ const VALUE_OPTIONS = [
   'fps',
   'quality',
   'motion-blur',
+  'profile',
 ] as const;
 type ValueOption = (typeof VALUE_OPTIONS)[number];
 
@@ -215,6 +227,10 @@ function applyOption(
       overrides.motionBlur = frames;
       return;
     }
+    case 'profile':
+      if (value.trim() === '') throw new UsageError('--profile needs a file or a profile name.');
+      overrides.profile = /\.ordprofile$/i.test(value) ? path.resolve(cwd, value) : value;
+      return;
   }
 }
 

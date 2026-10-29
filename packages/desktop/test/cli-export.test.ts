@@ -2,8 +2,15 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { BeatmapSetInfo, ExportBeatmap, ExportJob, ImportResult, ReplayInfo } from '@ord/core';
-import { ExportQueue, NotInLibraryError } from '@ord/server';
+import type {
+  BeatmapSetInfo,
+  ExportBeatmap,
+  ExportJob,
+  ImportResult,
+  Profile,
+  ReplayInfo,
+} from '@ord/core';
+import { ExportQueue, NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from '../src/cli.ts';
 import type { CliOverrides } from '../src/cli.ts';
 import {
@@ -14,6 +21,7 @@ import {
   progressLine,
 } from '../src/cli-export.ts';
 import { SAMPLE_BEATMAP, sampleExportJob } from '../../../test-support/export-job.ts';
+import { sampleProfile } from '../../../test-support/profiles.ts';
 
 const VALUES = {
   player: 'somebody',
@@ -43,6 +51,8 @@ let err: string[];
 let render: 'finish' | 'fail' | 'hang';
 /** Called as the queue describes a job (while the job is being queued). */
 let onDescribe: (() => void) | null;
+/** The style profiles `--profile` finds, by name. */
+let profiles: Record<string, Profile>;
 
 interface Harness {
   run: CliExport;
@@ -129,6 +139,16 @@ async function harness(
         ],
         listReplays: async () => [files.noMap ? { ...REPLAY, beatmapMd5: 'e'.repeat(32) } : REPLAY],
         listBeatmapSets: async () => [SET],
+        listSkins: async () => [
+          { id: 'imported:skin', name: 'Some Skin', author: '', builtin: false },
+        ],
+      },
+      profiles: {
+        forCommandLine: async (wanted) => {
+          const found = profiles[wanted];
+          if (found === undefined) throw new OrdError('NOT_FOUND', `No profile "${wanted}".`);
+          return found;
+        },
       },
       exports: queue,
       readFile: async (file) => {
@@ -174,6 +194,7 @@ beforeEach(async () => {
   err = [];
   render = 'finish';
   onDescribe = null;
+  profiles = {};
 });
 
 afterEach(async () => {
@@ -321,6 +342,45 @@ describe('CliExport', () => {
       [false, 'done'],
       [true, 'queued'],
     ]);
+  });
+});
+
+describe('--profile', () => {
+  it('exports replays in the profile’s look, under the options, and job files in theirs', async () => {
+    const profile = sampleProfile('Channel');
+    profiles.Channel = profile;
+    files['job.json'] = jobFile();
+    const { run, queue } = await harness(
+      [path.join(root, 'play.osr'), path.join(root, 'job.json')],
+      { profile: 'Channel', fps: 60 },
+    );
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    const [replay, own] = queue.state().items.map((item) => item.job);
+    expect(replay!.look.theme).toEqual(profile.parts.theme);
+    expect(replay!.look.layout).toEqual(profile.parts.layout);
+    expect(replay!.look.skinId).toBe('imported:skin');
+    expect(replay!.look.gameplay).toEqual(profile.parts.skin!.gameplay);
+    expect(replay!.video.quality).toBe('archive');
+    // The command line's own option wins over the profile's 30 fps.
+    expect(replay!.video.fps).toBe(60);
+    expect(replay!.output.fileNameTemplate).toBe('{player} - {title}');
+    expect(own!.look).toEqual(sampleExportJob().look);
+  });
+
+  it('exits 2, queueing nothing, for a profile it cannot find or whose skin is missing', async () => {
+    const lost = sampleProfile('Lost');
+    lost.parts.skin!.name = 'Not Here';
+    profiles.Lost = lost;
+    for (const [wanted, message] of [
+      ['Nothing', 'No profile "Nothing".'],
+      ['Lost', 'its skin "Not Here" is not in the library.'],
+    ] as const) {
+      err = [];
+      const { run, queue } = await harness([path.join(root, 'play.osr')], { profile: wanted });
+      expect(await run.run(), wanted).toBe(CLI_EXIT_CODES.usage);
+      expect(err.join('\n')).toContain(`--profile ${wanted}: ${message}`);
+      expect(queue.state().items).toEqual([]);
+    }
   });
 });
 

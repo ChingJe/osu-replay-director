@@ -8,23 +8,26 @@
  * left queued stay queued: the render window is only handed this run's jobs (see
  * {@link CliExport.allowsNext}), and the queue's pause is restored at the end.
  */
-import { checkExportJob, findListed } from '@ord/core';
+import { applyProfileToJob, checkExportJob, findListed, skinByName } from '@ord/core';
 import type {
   ExportBeatmap,
   ExportJob,
   ExportProgress,
   ExportQueueItem,
   ExportQueueState,
+  Profile,
   ReplayInfo,
 } from '@ord/core';
-import type { ExportQueue, LibraryService } from '@ord/server';
+import type { ExportQueue, LibraryService, ProfileService } from '@ord/server';
 import { NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import { readQueueableJob } from './validate-export.ts';
 import type { CliOverrides } from './cli.ts';
 
 export interface CliExportContext {
-  library: Pick<LibraryService, 'importPaths' | 'listReplays' | 'listBeatmapSets'>;
+  library: Pick<LibraryService, 'importPaths' | 'listReplays' | 'listBeatmapSets' | 'listSkins'>;
+  /** The style profiles (`--profile`). */
+  profiles: Pick<ProfileService, 'forCommandLine'>;
   exports: Pick<ExportQueue, 'enqueue' | 'state' | 'cancel' | 'move' | 'setPaused' | 'outputPath'>;
   readFile(file: string): Promise<string>;
   /**
@@ -268,13 +271,45 @@ export class CliExport {
 
   // -------------------------------------------------------------------------
 
+  /**
+   * The look of `--profile`: the profile, and the library's skin of the skin it names (the
+   * built-in one it has when it names none). Throws a usage error when there is no such profile,
+   * it cannot be read, or the library has no skin of its name.
+   */
+  private async profileLook(): Promise<{ profile: Profile; skinId: string } | null> {
+    const wanted = this.overrides.profile;
+    if (wanted === undefined) return null;
+    let profile: Profile;
+    try {
+      profile = await this.context.profiles.forCommandLine(wanted);
+    } catch (error) {
+      const message = error instanceof OrdError ? error.message : 'it could not be read.';
+      throw new InputError(CLI_EXIT_CODES.usage, `--profile ${wanted}: ${message}`);
+    }
+    const name = profile.parts.skin?.name;
+    if (name === undefined) return { profile, skinId: '' };
+    const skin = skinByName(await this.context.library.listSkins(), name);
+    if (skin === null) {
+      throw new InputError(
+        CLI_EXIT_CODES.usage,
+        `--profile ${wanted}: its skin "${name}" is not in the library.`,
+      );
+    }
+    return { profile, skinId: skin.id };
+  }
+
   private async readInputs(): Promise<ExportJob[]> {
     const jobs: ExportJob[] = [];
+    const look = await this.profileLook();
     for (const input of this.inputs) {
       if (this.cancelled) break;
+      const replayJob = async () => {
+        const job = await this.replayJob(input);
+        return look === null ? job : applyProfileToJob(job, look.profile, look.skinId);
+      };
       const job = input.toLowerCase().endsWith('.json')
         ? applyOverrides(await this.readJobFile(input), this.overrides, true)
-        : applyOverrides(await this.replayJob(input), this.overrides, false);
+        : applyOverrides(await replayJob(), this.overrides, false);
       const problem = checkExportJob(job);
       if (problem !== null) {
         throw new InputError(CLI_EXIT_CODES.usage, `${input}: ${problem}`);
