@@ -11,6 +11,7 @@ import {
   ELEMENT_TYPES,
   ELEMENT_TYPE_INFO,
   MAX_ELEMENT_NAME,
+  REFERENCE_FRAME,
   defaultOptions,
   placedBuiltin,
 } from '@ord/core';
@@ -172,26 +173,52 @@ export function canHide(element: Readonly<PlacedElement>): boolean {
 }
 
 /**
+ * `rect` at `size`, keeping the point it is anchored by: in each direction its near edge when it
+ * is in the first or last third of the reference frame, otherwise its middle (as elements keep
+ * their distance from the nearest edge or the centre on frames of other shapes).
+ */
+export function resizedInPlace(
+  rect: Readonly<LayoutRect>,
+  size: { readonly width: number; readonly height: number },
+): LayoutRect {
+  const place = (start: number, length: number, next: number, frame: number): number => {
+    const middle = start + length / 2;
+    if (middle < frame / 3) return start;
+    if (middle > (frame * 2) / 3) return start + length - next;
+    return middle - next / 2;
+  };
+  return {
+    x: place(rect.x, rect.width, size.width, REFERENCE_FRAME.width),
+    y: place(rect.y, rect.height, size.height, REFERENCE_FRAME.height),
+    width: size.width,
+    height: size.height,
+  };
+}
+
+/**
  * `layout` with the element `id` drawn in the style `styleId`, its options at the new style's
- * defaults. The box stays when both styles are placed the same way (`samePlacement`); otherwise
- * the element goes back to the new style's own place.
+ * defaults. Its box: kept (`keep`), the new style's own place (`own`), or resized to a size given
+ * where it is (see {@link resizedInPlace}; an element at its style's own place goes to the new
+ * style's).
  */
 export function setStyle(
   layout: Readonly<VideoLayout>,
   id: string,
   styleId: string,
-  samePlacement: boolean,
+  box: 'keep' | 'own' | { readonly width: number; readonly height: number },
 ): VideoLayout {
   const style = BUILTIN_STYLES.get(styleId);
   const element = elementOf(layout, id);
   if (style === undefined || style.type !== element.type) {
     throw new Error(`Style ${styleId} is not one of a ${element.type}.`);
   }
-  return updateElement(layout, id, {
-    styleId,
-    options: defaultOptions(style.options),
-    ...(samePlacement ? {} : { rect: null }),
-  });
+  const rect =
+    box === 'keep'
+      ? element.rect
+      : box === 'own' || element.rect === null
+        ? null
+        : resizedInPlace(element.rect, box);
+  return updateElement(layout, id, { styleId, options: defaultOptions(style.options), rect });
 }
 
 /** `layout` with option `key` of the element `id` set to `value`. */

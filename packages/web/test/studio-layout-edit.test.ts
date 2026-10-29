@@ -22,6 +22,7 @@ import {
   moveRect,
   renameElement,
   resetElement,
+  resizedInPlace,
   resizeRect,
   rotateBy,
   setOption,
@@ -144,13 +145,42 @@ describe('layout edits', () => {
     const withBox = updateElement(layout, 'score', {
       rect: { x: 5, y: 5, width: 100, height: 30 },
     });
-    const skin = setStyle(withBox, 'score', 'builtin:score.skin', false);
+    const skin = setStyle(withBox, 'score', 'builtin:score.skin', 'own');
     expect(elementOf(skin, 'score')).toMatchObject({ styleId: 'builtin:score.skin', rect: null });
-    const kept = setStyle(withBox, 'score', 'builtin:score.classic', true);
+    const kept = setStyle(withBox, 'score', 'builtin:score.classic', 'keep');
     expect(elementOf(kept, 'score').rect).toEqual({ x: 5, y: 5, width: 100, height: 30 });
-    expect(() => setStyle(layout, 'score', 'builtin:pp.classic', true)).toThrow();
+    // Another size: the top left corner stays (the box is in the frame's first third).
+    const small = setStyle(withBox, 'score', 'builtin:score.small', { width: 220, height: 34 });
+    expect(elementOf(small, 'score').rect).toEqual({ x: 5, y: 5, width: 220, height: 34 });
+    // The default score box (340 x 70 at the top right) keeps its right edge.
+    const right = setStyle(layout, 'score', 'builtin:score.small', { width: 220, height: 34 });
+    expect(elementOf(right, 'score').rect).toEqual({ x: 1680, y: 14, width: 220, height: 34 });
+    // At its style's own place, it goes to the new style's.
+    const own = updateElement(layout, 'score', { rect: null });
+    const moved = setStyle(own, 'score', 'builtin:score.small', { width: 220, height: 34 });
+    expect(elementOf(moved, 'score').rect).toBeNull();
+    expect(() => setStyle(layout, 'score', 'builtin:pp.classic', 'keep')).toThrow();
     const option = setOption(layout, 'leaderboard', 'rows', 8);
     expect(elementOf(option, 'leaderboard').options).toEqual({ rows: 8, order: 'pp' });
+  });
+
+  it('resizes a box where it is: by its near edge in an outer third, else by its middle', () => {
+    const size = { width: 100, height: 20 };
+    expect(resizedInPlace({ x: 10, y: 10, width: 50, height: 10 }, size)).toEqual({
+      x: 10,
+      y: 10,
+      ...size,
+    });
+    expect(resizedInPlace({ x: 1800, y: 1000, width: 100, height: 60 }, size)).toEqual({
+      x: 1800,
+      y: 1040,
+      ...size,
+    });
+    expect(resizedInPlace({ x: 900, y: 500, width: 120, height: 80 }, size)).toEqual({
+      x: 910,
+      y: 530,
+      ...size,
+    });
   });
 
   it('knows which elements stretch: free types, never the skin’s', () => {

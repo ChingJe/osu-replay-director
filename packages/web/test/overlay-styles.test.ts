@@ -24,7 +24,7 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
-import { resolveHudStyle, stylesShareBox } from '../src/render/hud/hud-styles.ts';
+import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { formatPpDecimals } from '../src/render/hud/info-format.ts';
 import { MIN_BAR_WIDTH, trailBarsAt, trailPixelsPerMs } from '../src/render/hud/key-trail.ts';
 import { mixColour, optionColour, panelLook, placeholderTone } from '../src/render/hud/panel.ts';
@@ -282,13 +282,19 @@ describe('the overlay styles', () => {
     expect(drawn(2300)).toEqual(at2300);
   });
 
-  it('keep an element’s box only between styles drawn at the same size', () => {
-    expect(stylesShareBox('builtin:keys.classic', 'builtin:keys.trail')).toBe(false);
-    expect(stylesShareBox('builtin:pp.box', 'builtin:pp.box')).toBe(true);
+  it('keep an element’s box between styles drawn at the same size, else take the new size', () => {
+    expect(boxOnStyleChange('builtin:keys.classic', 'builtin:keys.trail')).toEqual({
+      width: 360,
+      height: 96,
+    });
     // Two box styles of one type drawn at different sizes (190 x 40 and 220 x 64).
-    expect(stylesShareBox('builtin:pp.classic', 'builtin:pp.box')).toBe(false);
-    expect(stylesShareBox('builtin:score.skin', 'builtin:score.small')).toBe(false);
-    expect(stylesShareBox('builtin:score.skin', 'builtin:score.skin')).toBe(true);
+    expect(boxOnStyleChange('builtin:pp.classic', 'builtin:pp.box')).toEqual({
+      width: 220,
+      height: 64,
+    });
+    expect(boxOnStyleChange('builtin:pp.box', 'builtin:pp.box')).toBe('keep');
+    expect(boxOnStyleChange('builtin:score.skin', 'builtin:score.small')).toBe('own');
+    expect(boxOnStyleChange('builtin:score.skin', 'builtin:score.skin')).toBe('keep');
   });
 
   it('have boxes of their own that the built-in presets place them in at their size', () => {

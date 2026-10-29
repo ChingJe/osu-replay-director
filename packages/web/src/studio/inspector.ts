@@ -17,7 +17,7 @@ import type {
   VideoScene,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import { drawnStylesOf, stylesShareBox } from '../render/hud/hud-styles.ts';
+import { boxOnStyleChange, drawnStylesOf } from '../render/hud/hud-styles.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { TRANSITION_INFO, played, transitionLabel } from './transition-labels.ts';
@@ -168,9 +168,9 @@ export class Inspector {
             );
             button.addEventListener('click', () => {
               if (entry.id === element.styleId) return;
-              const same = stylesShareBox(element.styleId, entry.id);
+              const box = boxOnStyleChange(element.styleId, entry.id);
               this.edit(`Style of ${name}`, (layout) =>
-                setStyle(layout, element.id, entry.id, same),
+                setStyle(layout, element.id, entry.id, box),
               );
             });
             return button;

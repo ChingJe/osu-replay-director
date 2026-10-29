@@ -293,15 +293,22 @@ export function drawnStylesOf(type: StyledType): StyleDefinition[] {
 }
 
 /**
- * Whether an element changing from the style `from` to `to` keeps its box: both place themselves,
- * or both are drawn in a box of the same natural size. Otherwise the drawing would be stretched to
- * a box made for another shape (a key overlay's narrow column holding a wide trail), so the
- * element goes back to the new style's own box.
+ * What an element's box becomes when its style changes from `from` to `to`:
+ * - `keep`: both place themselves, or both are drawn in a box of the same natural size;
+ * - the new style's natural size, when both are drawn in boxes of different sizes (a key
+ *   overlay's narrow column would squash a wide trail), the element staying where it is;
+ * - `own`: the new style's own place, between a style that places itself and one in a box.
  */
-export function stylesShareBox(from: string, to: string): boolean {
+export function boxOnStyleChange(
+  from: string,
+  to: string,
+): 'keep' | 'own' | { readonly width: number; readonly height: number } {
   const a = STYLES.get(from);
   const b = STYLES.get(to);
-  if (a === undefined || b === undefined || a.placement !== b.placement) return false;
-  if (a.placement === 'anchored' || b.placement === 'anchored') return true;
-  return a.defaultBox.width === b.defaultBox.width && a.defaultBox.height === b.defaultBox.height;
+  if (a === undefined || b === undefined || a.placement !== b.placement) return 'own';
+  if (a.placement === 'anchored' || b.placement === 'anchored') return 'keep';
+  const { width, height } = b.defaultBox;
+  return a.defaultBox.width === width && a.defaultBox.height === height
+    ? 'keep'
+    : { width, height };
 }
