@@ -116,11 +116,53 @@ describe('the scenes of a project', () => {
     store.setItem(
       'ord.projects',
       JSON.stringify({
-        projects: [['replay:1', { ...project, edited: true, scenes: { results: 5 } }]],
+        projects: [['replay:1', { ...project, edited: true, scenes: 5 }]],
         last: null,
       }),
     );
     expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).edited).toBe(false);
+  });
+
+  it('take the defaults for the scenes a stored project is missing, and keep the rest', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const showcase = { styleId: 'builtin:results.showcase', options: {} };
+    const { playerCard: _gone, ...partial } = { ...project.scenes, results: showcase };
+    store.setItem(
+      'ord.projects',
+      JSON.stringify({
+        projects: [
+          ['replay:1', { ...project, edited: true, scenes: { ...partial, beatmapCard: 5 } }],
+        ],
+        last: null,
+      }),
+    );
+    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, store);
+    expect(read.edited).toBe(true);
+    expect(read.scenes.playerCard).toEqual(LEFT_CLASSIC.playerCard);
+    expect(read.scenes.beatmapCard).toEqual(LEFT_CLASSIC.beatmapCard);
+    expect(read.scenes.results.styleId).toBe('builtin:results.showcase');
+    // Kept again complete, so later defaults do not change them.
+    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes).toEqual(
+      read.scenes,
+    );
+    // A user preset kept without some scenes takes the scenes' defaults for those.
+    store.setItem(
+      'ord.presets',
+      JSON.stringify([
+        {
+          id: 'user:1',
+          name: 'Old',
+          layout: defaultLayout(),
+          theme: null,
+          scenes: { results: showcase },
+        },
+      ]),
+    );
+    const preset = loadUserPresets(store)[0]!;
+    expect(preset.scenes!.results.styleId).toBe('builtin:results.showcase');
+    expect(preset.scenes!.playerCard).toEqual(CENTRED.playerCard);
+    expect(preset.scenes!.failCard).toBeNull();
   });
 });
 

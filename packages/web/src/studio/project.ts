@@ -16,6 +16,7 @@ import {
   BUILTIN_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
+  DEFAULT_SCENE_STYLE,
   SCENE_KINDS,
   applyPreset,
   builtinSceneLooks,
@@ -120,21 +121,31 @@ function readChoice(value: unknown): SceneChoice | null {
 /**
  * The scenes stored as `value`, resolved against the application's styles (a style it does not
  * have falls back to the scene's default); null when they are not scenes. A failure card stored
- * as null, or not at all, follows the failure effect.
+ * as null, or not at all, follows the failure effect; another scene stored wrongly, or not at
+ * all, takes the one of `defaults` (and `complete` says so).
  */
-function readScenes(value: unknown): ProjectScenes | null {
+function readScenes(
+  value: unknown,
+  defaults: SceneDefaults,
+): { scenes: ProjectScenes; complete: boolean } | null {
   if (typeof value !== 'object' || value === null) return null;
   const source = value as Record<string, unknown>;
   const choices = {} as Record<SceneKind, SceneChoice>;
+  let complete = true;
   for (const kind of SCENE_KINDS) {
     const choice = readChoice(source[kind]);
     if (choice !== null) choices[kind] = choice;
-    else if (kind !== 'failCard') return null;
-    // Resolved like the others, then left to follow the effect.
-    else choices[kind] = { styleId: 'builtin:failCard.partial', options: {} };
+    else if (kind === 'failCard') {
+      // Resolved like the others, then left to follow the effect.
+      choices[kind] = { styleId: 'builtin:failCard.partial', options: {} };
+    } else {
+      choices[kind] = { ...defaults[kind], options: { ...defaults[kind].options } };
+      complete = false;
+    }
   }
   const resolved = sceneChoices(resolveSceneLooks(choices, BUILTIN_STYLES).scenes);
-  return { ...resolved, failCard: source.failCard == null ? null : resolved.failCard };
+  const failCard = readChoice(source.failCard) === null ? null : resolved.failCard;
+  return { scenes: { ...resolved, failCard }, complete };
 }
 
 function readTheme(value: unknown): ComponentTheme | null | undefined {
@@ -147,13 +158,20 @@ function readTheme(value: unknown): ComponentTheme | null | undefined {
   }
 }
 
-/** A look as stored: without scenes when it was kept before projects had them. */
+/**
+ * A look as stored: without scenes when it was kept before projects had them; `complete` is
+ * false when some of its scenes were missing and taken from the defaults.
+ */
 type StoredLook = Omit<ProjectLook, 'scenes'> & {
   scenes: ProjectScenes | null;
+  complete: boolean;
 };
 
-/** The look stored as `value`, or null when it does not pass. */
-function readLook(value: unknown): StoredLook | null {
+/**
+ * The look stored as `value`, or null when it does not pass; scenes missing from it are taken
+ * from `defaults`.
+ */
+function readLook(value: unknown, defaults: SceneDefaults): StoredLook | null {
   if (typeof value !== 'object' || value === null) return null;
   const source = value as Record<string, unknown>;
   const layout = readLayout(source.layout);
@@ -166,9 +184,16 @@ function readLook(value: unknown): StoredLook | null {
     !BUILTIN_PRESETS.some((preset) => preset.id === stored);
   const presetId = gone ? null : stored;
   // Scenes stored as null (a user preset saved before presets kept them) are none.
-  const scenes = source.scenes == null ? null : readScenes(source.scenes);
-  if (scenes === null && source.scenes != null) return null;
-  return { layout, theme, scenes, presetId, edited: gone || source.edited === true };
+  const read = source.scenes == null ? null : readScenes(source.scenes, defaults);
+  if (read === null && source.scenes != null) return null;
+  return {
+    layout,
+    theme,
+    scenes: read?.scenes ?? null,
+    complete: read?.complete ?? false,
+    presetId,
+    edited: gone || source.edited === true,
+  };
 }
 
 /** `look` with `scenes` when it has none of its own. */
@@ -178,8 +203,11 @@ function withScenes(look: StoredLook, scenes: SceneDefaults): ProjectLook {
 }
 
 /** The project stored as `value`, or null when it does not pass. */
-function readProject(value: unknown): (StoredLook & { timeline: Timeline }) | null {
-  const look = readLook(value);
+function readProject(
+  value: unknown,
+  defaults: SceneDefaults,
+): (StoredLook & { timeline: Timeline }) | null {
+  const look = readLook(value, defaults);
   if (look === null) return null;
   const timeline = (value as Record<string, unknown>).timeline;
   try {
@@ -224,6 +252,9 @@ export function settingsScenes(settings: Pick<ExportPrefs, 'scenes'>): ProjectSc
   return { ...rest, failCard: null };
 }
 
+/** The scenes a user preset kept without some of them takes for those (the scenes' defaults). */
+const PRESET_SCENE_DEFAULTS: SceneDefaults = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
+
 /**
  * The failure cards that belong to a failure effect (the FAILED card of the classic one, the
  * partial result of the freeze): a preset naming one keeps the card following the effect.
@@ -261,13 +292,13 @@ export function loadProject(
 ): StudioProject {
   const stored = readStore(store);
   const found = stored.projects.find(([entry]) => entry === key);
-  const read = found === undefined ? null : readProject(found[1]);
+  const read = found === undefined ? null : readProject(found[1], scenes);
   if (read !== null) {
     const project = { ...withScenes(read, scenes), timeline: read.timeline };
-    if (read.scenes === null) replaceStored(store, stored, key, project);
+    if (read.scenes === null || !read.complete) replaceStored(store, stored, key, project);
     return project;
   }
-  const last = readLook(stored.last);
+  const last = readLook(stored.last, scenes);
   const look = last === null ? defaultLook(scenes) : withScenes(last, scenes);
   const timeline = timelineFromProgram({ ...program, segments: [] });
   return { ...look, timeline: pruneSpans(timeline, look.layout.elements) };
@@ -353,7 +384,7 @@ function parseUserPresets(text: string): UserPreset[] {
   for (const entry of raw.slice(0, MAX_USER_PRESETS)) {
     if (typeof entry !== 'object' || entry === null) continue;
     const { id, name } = entry as Record<string, unknown>;
-    const look = readLook(entry);
+    const look = readLook(entry, PRESET_SCENE_DEFAULTS);
     if (typeof id !== 'string' || typeof name !== 'string' || look === null) continue;
     presets.push({
       id,
