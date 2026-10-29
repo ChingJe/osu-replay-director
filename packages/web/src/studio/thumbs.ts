@@ -138,124 +138,154 @@ type ScenePart = readonly [
   text?: string,
 ];
 
-/** The flat card of the compact styles, the round glass card of the classic ones. */
-const SCENE_LOOKS: Readonly<Record<string, 'glass' | 'flat'>> = {
-  centred: 'glass',
-  left: 'glass',
-  classic: 'glass',
-  failed: 'glass',
-  partial: 'glass',
-  compact: 'flat',
-  showcase: 'flat',
-};
-
 /**
- * Miniatures of the scene styles: where each puts its card, its picture, its text and its
- * figures, in a 16:9 frame (drawings of the layout, not renders).
+ * A miniature of a scene style: its cards' look (the round glass card of the classic styles, the
+ * flat one of the compact styles) and where it puts its card, its picture, its text and its
+ * figures, in a 16:9 frame (a drawing of the layout, not a render).
  */
-const SCENE_PARTS: Readonly<Record<string, readonly ScenePart[]>> = {
-  'builtin:playerCard.centred': [
-    ['card', 11, 18, 78, 63],
-    ['dot', 18, 24, 14, 24],
-    ['line', 15, 52, 22, 6],
-    ['line', 42, 24, 18, 10],
-    ['line', 64, 24, 18, 10],
-    ['tile', 42, 40, 40, 9],
-    ['area', 42, 54, 40, 22],
-  ],
-  'builtin:playerCard.left': [
-    ['card', 6, 18, 64, 63],
-    ['dot', 10, 24, 14, 24],
-    ['line', 10, 52, 20, 6],
-    ['line', 34, 24, 15, 10],
-    ['line', 52, 24, 14, 10],
-    ['tile', 34, 40, 32, 9],
-    ['area', 34, 54, 32, 22],
-  ],
-  'builtin:playerCard.compact': [
-    ['card', 19, 30, 62, 40],
-    ['dot', 22, 35, 11, 19],
-    ['line', 36, 36, 30, 7],
-    ['tile', 36, 52, 42, 10],
-  ],
-  'builtin:beatmapCard.centred': [
-    ['card', 11, 18, 78, 63],
-    ['line', 15, 24, 50, 9],
-    ['line', 15, 36, 30, 5],
-    ['tile', 15, 56, 38, 9],
-    ['tile', 15, 68, 38, 9],
-    ['bars', 60, 40, 25, 36],
-  ],
-  'builtin:beatmapCard.left': [
-    ['card', 6, 18, 60, 63],
-    ['line', 10, 24, 42, 9],
-    ['line', 10, 36, 26, 5],
-    ['tile', 10, 56, 30, 9],
-    ['tile', 10, 68, 30, 9],
-    ['bars', 44, 40, 18, 36],
-  ],
-  'builtin:beatmapCard.compact': [
-    ['card', 19, 22, 62, 56],
-    ['line', 22, 27, 40, 8],
-    ['line', 22, 38, 24, 4],
-    ['tile', 22, 48, 56, 8],
-    ['tile', 22, 58, 56, 8],
-    ['tile', 22, 68, 56, 6],
-  ],
-  'builtin:results.classic': [
-    ['card', 4, 4, 92, 10],
-    ['card', 4, 16, 37, 74],
-    ['text', 7, 20, 12, 18, 'S'],
-    ['line', 7, 44, 30, 8],
-    ['tile', 7, 58, 30, 9],
-    ['card', 43, 16, 53, 48],
-    ['row', 45, 22, 49, 5],
-    ['row', 45, 30, 49, 5],
-    ['row', 45, 38, 49, 5],
-    ['card', 43, 66, 26, 24],
-    ['card', 70, 66, 26, 24],
-  ],
-  'builtin:results.showcase': [
-    ['band', 0, 0, 100, 9],
-    ['card', 3, 14, 20, 23],
-    ['card', 3, 39, 20, 18],
-    ['ring', 36, 18, 28, 50, 'S'],
-    ['line', 70, 22, 22, 7],
-    ['line', 70, 34, 16, 6],
-    ['line', 70, 45, 16, 6],
-    ['tile', 70, 58, 26, 9],
-  ],
-  'builtin:failCard.failed': [
-    ['card', 27, 19, 46, 61],
-    ['fail', 31, 25, 38, 13, 'FAILED'],
-    ['line', 33, 42, 34, 5],
-    ['line', 33, 56, 34, 3],
-    ['tile', 33, 63, 34, 9],
-  ],
-  'builtin:failCard.partial': [
-    ['fail', 10, 32, 38, 18, 'FAILED'],
-    ['card', 64, 0, 36, 100],
-    ['line', 67, 22, 26, 6],
-    ['line', 67, 54, 26, 3],
-    ['tile', 67, 60, 26, 18],
-  ],
-  'builtin:failCard.compact': [
-    ['card', 29, 23, 42, 54],
-    ['fail', 33, 27, 34, 11, 'FAILED'],
-    ['line', 33, 42, 34, 4],
-    ['line', 33, 52, 34, 2],
-    ['tile', 33, 58, 34, 7],
-    ['tile', 33, 67, 34, 6],
-  ],
+interface SceneThumb {
+  readonly look: 'glass' | 'flat';
+  readonly parts: readonly ScenePart[];
+}
+
+/** The miniatures of the scene styles, by style id. */
+const SCENE_THUMBS: Readonly<Record<string, SceneThumb>> = {
+  'builtin:playerCard.centred': {
+    look: 'glass',
+    parts: [
+      ['card', 11, 18, 78, 63],
+      ['dot', 18, 24, 14, 24],
+      ['line', 15, 52, 22, 6],
+      ['line', 42, 24, 18, 10],
+      ['line', 64, 24, 18, 10],
+      ['tile', 42, 40, 40, 9],
+      ['area', 42, 54, 40, 22],
+    ],
+  },
+  'builtin:playerCard.left': {
+    look: 'glass',
+    parts: [
+      ['card', 6, 18, 64, 63],
+      ['dot', 10, 24, 14, 24],
+      ['line', 10, 52, 20, 6],
+      ['line', 34, 24, 15, 10],
+      ['line', 52, 24, 14, 10],
+      ['tile', 34, 40, 32, 9],
+      ['area', 34, 54, 32, 22],
+    ],
+  },
+  'builtin:playerCard.compact': {
+    look: 'flat',
+    parts: [
+      ['card', 19, 30, 62, 40],
+      ['dot', 22, 35, 11, 19],
+      ['line', 36, 36, 30, 7],
+      ['tile', 36, 52, 42, 10],
+    ],
+  },
+  'builtin:beatmapCard.centred': {
+    look: 'glass',
+    parts: [
+      ['card', 11, 18, 78, 63],
+      ['line', 15, 24, 50, 9],
+      ['line', 15, 36, 30, 5],
+      ['tile', 15, 56, 38, 9],
+      ['tile', 15, 68, 38, 9],
+      ['bars', 60, 40, 25, 36],
+    ],
+  },
+  'builtin:beatmapCard.left': {
+    look: 'glass',
+    parts: [
+      ['card', 6, 18, 60, 63],
+      ['line', 10, 24, 42, 9],
+      ['line', 10, 36, 26, 5],
+      ['tile', 10, 56, 30, 9],
+      ['tile', 10, 68, 30, 9],
+      ['bars', 44, 40, 18, 36],
+    ],
+  },
+  'builtin:beatmapCard.compact': {
+    look: 'flat',
+    parts: [
+      ['card', 19, 22, 62, 56],
+      ['line', 22, 27, 40, 8],
+      ['line', 22, 38, 24, 4],
+      ['tile', 22, 48, 56, 8],
+      ['tile', 22, 58, 56, 8],
+      ['tile', 22, 68, 56, 6],
+    ],
+  },
+  'builtin:results.classic': {
+    look: 'glass',
+    parts: [
+      ['card', 4, 4, 92, 10],
+      ['card', 4, 16, 37, 74],
+      ['text', 7, 20, 12, 18, 'S'],
+      ['line', 7, 44, 30, 8],
+      ['tile', 7, 58, 30, 9],
+      ['card', 43, 16, 53, 48],
+      ['row', 45, 22, 49, 5],
+      ['row', 45, 30, 49, 5],
+      ['row', 45, 38, 49, 5],
+      ['card', 43, 66, 26, 24],
+      ['card', 70, 66, 26, 24],
+    ],
+  },
+  'builtin:results.showcase': {
+    look: 'flat',
+    parts: [
+      ['band', 0, 0, 100, 9],
+      ['card', 3, 14, 20, 23],
+      ['card', 3, 39, 20, 18],
+      ['ring', 36, 18, 28, 50, 'S'],
+      ['line', 70, 22, 22, 7],
+      ['line', 70, 34, 16, 6],
+      ['line', 70, 45, 16, 6],
+      ['tile', 70, 58, 26, 9],
+    ],
+  },
+  'builtin:failCard.failed': {
+    look: 'glass',
+    parts: [
+      ['card', 27, 19, 46, 61],
+      ['fail', 31, 25, 38, 13, 'FAILED'],
+      ['line', 33, 42, 34, 5],
+      ['line', 33, 56, 34, 3],
+      ['tile', 33, 63, 34, 9],
+    ],
+  },
+  'builtin:failCard.partial': {
+    look: 'glass',
+    parts: [
+      ['fail', 10, 32, 38, 18, 'FAILED'],
+      ['card', 64, 0, 36, 100],
+      ['line', 67, 22, 26, 6],
+      ['line', 67, 54, 26, 3],
+      ['tile', 67, 60, 26, 18],
+    ],
+  },
+  'builtin:failCard.compact': {
+    look: 'flat',
+    parts: [
+      ['card', 29, 23, 42, 54],
+      ['fail', 33, 27, 34, 11, 'FAILED'],
+      ['line', 33, 42, 34, 4],
+      ['line', 33, 52, 34, 2],
+      ['tile', 33, 58, 34, 7],
+      ['tile', 33, 67, 34, 6],
+    ],
+  },
 };
 
 /** A thumbnail of the scene style `styleId`: a miniature of where it places its parts. */
 export function sceneStyleThumb(styleId: string): HTMLElement {
+  const thumb = SCENE_THUMBS[styleId];
   const frame = el('div', {
     class: 'studio-scene-thumb',
-    attrs: { 'aria-hidden': 'true', 'data-look': SCENE_LOOKS[lookOf(styleId)] ?? 'glass' },
+    attrs: { 'aria-hidden': 'true', 'data-look': thumb?.look ?? 'glass' },
   });
-  for (const [kind, x, y, width, height, text] of SCENE_PARTS[styleId] ?? []) {
+  for (const [kind, x, y, width, height, text] of thumb?.parts ?? []) {
     const node = el('i', { class: `studio-scene-thumb__${kind}`, text: text ?? '' });
     node.style.left = `${x}%`;
     node.style.top = `${y}%`;
