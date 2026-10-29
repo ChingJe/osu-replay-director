@@ -4,11 +4,15 @@
 // `window.__sceneHarness` and saves the PNGs it returns.
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import {
+  BUILTIN_PRESETS,
+  BUILTIN_STYLES,
   CLASSIC_THEME,
   DEFAULT_SCENE_STYLE,
   builtinSceneTemplate,
   classicThemeWithAccent,
+  resolveSceneLooks,
 } from '@ord/core';
+import type { OptionValues } from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
 import { createSceneView } from '../../src/scenes/scene-view.ts';
@@ -29,12 +33,21 @@ export interface SceneShot {
   accent?: string;
   /** Whether the beatmap has a background image (a made-up gradient). */
   background: boolean;
+  /**
+   * A scene style to draw instead of the built-in template of `kind` (with `options`, in the
+   * theme of the built-in preset `preset`, or the classic theme).
+   */
+  styleId?: string;
+  options?: OptionValues;
+  preset?: string;
 }
 
 export interface FailureShot {
   style: FailureStyle;
   /** Whether a failure card follows (without one the freeze stamp is centred). */
   showCard: boolean;
+  /** The failure card's style when one follows (the partial result card when not given). */
+  cardStyle?: string;
   progress: number;
   effectMs: number;
   width: number;
@@ -141,6 +154,12 @@ function fakeGameplay(width: number, height: number): Container {
   return stage;
 }
 
+/** The look of a scene in the style `styleId` with `options` (completed with the defaults). */
+function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues) {
+  const scenes = { ...BUILTIN_PRESETS[0]!.scenes, [kind]: { styleId, options } };
+  return resolveSceneLooks(scenes, BUILTIN_STYLES).scenes[kind];
+}
+
 window.__sceneHarness = {
   async compare(a, b) {
     const [first, second] = await Promise.all([pixels(a), pixels(b)]);
@@ -161,15 +180,23 @@ window.__sceneHarness = {
 
   async scene(shot) {
     const app = await application(shot.width, shot.height);
-    const template = builtinSceneTemplate(
-      shot.kind,
-      shot.failureStyle
-        ? { failureStyle: shot.failureStyle, align: shot.align }
-        : { align: shot.align },
-    );
+    const look =
+      shot.styleId === undefined
+        ? {
+            template: builtinSceneTemplate(
+              shot.kind,
+              shot.failureStyle
+                ? { failureStyle: shot.failureStyle, align: shot.align }
+                : { align: shot.align },
+            ),
+            options: {},
+          }
+        : styledLook(shot.kind, shot.styleId, shot.options ?? {});
     const data = sampleSceneData({ online: shot.online, failed: shot.failed });
-    const theme = classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
-    const view = await createSceneView({ template, options: {} }, data, theme, {
+    const preset = BUILTIN_PRESETS.find((entry) => entry.id === shot.preset);
+    const theme =
+      preset?.theme ?? classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
+    const view = await createSceneView(look, data, theme, {
       background: shot.background ? await pictureUrl(1280, 720, [320, 200, 30]) : null,
       avatar: shot.online ? await pictureUrl(256, 256, [250, 290]) : null,
     });
@@ -188,7 +215,9 @@ window.__sceneHarness = {
     const gameplay = fakeGameplay(shot.width, shot.height);
     const effect = createFailureEffect(shot.style, {
       data: sampleSceneData({ online: false, failed: true }),
-      showCard: shot.showCard,
+      card: shot.showCard
+        ? styledLook('failCard', shot.cardStyle ?? 'builtin:failCard.partial', {}).template
+        : null,
       theme: CLASSIC_THEME,
     });
     app.stage.addChild(gameplay, effect.display);

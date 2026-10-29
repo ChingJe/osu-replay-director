@@ -8,9 +8,10 @@
  * - **Minimal**: only the score, accuracy, combo and pp, small, out of the way.
  *
  * All three keep the playfield, the skip button and the countdown. Showcase and Minimal are drawn
- * in the director theme (flat plates, condensed numbers); Stable+ keeps the classic one. A style a
- * preset names that this version does not have (the Showcase results card, which comes later)
- * shows in its type's default style (`applyPreset`).
+ * in the director theme (flat plates, condensed numbers) with the flat scenes (compact cards, the
+ * showcase results with its large grade; Minimal's results only the grade and the figures);
+ * Stable+ keeps the classic theme and scenes. A style a preset names that this version does not
+ * have shows in its type's default style (`applyPreset`).
  */
 
 import type { ElementType, VideoScene } from '../styles/element-types.ts';
@@ -62,6 +63,16 @@ const CLASSIC_SCENES: Preset['scenes'] = {
   failCard: { styleId: 'builtin:failCard.partial', options: {} },
 };
 
+/** The flat scenes of the director theme; `results` takes the showcase results' switches. */
+function flatScenes(results: Preset['scenes']['results']['options'] = {}): Preset['scenes'] {
+  return {
+    playerCard: { styleId: 'builtin:playerCard.compact', options: {} },
+    beatmapCard: { styleId: 'builtin:beatmapCard.compact', options: {} },
+    results: { styleId: 'builtin:results.showcase', options: results },
+    failCard: { styleId: 'builtin:failCard.compact', options: {} },
+  };
+}
+
 const STABLE_PLUS: Preset = {
   id: 'builtin:stable-plus',
   name: 'Stable+',
@@ -104,7 +115,7 @@ const SHOWCASE: Preset = {
       element('keys', 'keys', 'trail', box(1540, 400, 360, 96)),
     ],
   },
-  scenes: { ...CLASSIC_SCENES, results: { styleId: 'builtin:results.showcase', options: {} } },
+  scenes: flatScenes(),
   theme: DIRECTOR_THEME,
 };
 
@@ -122,7 +133,7 @@ const MINIMAL: Preset = {
       element('pp', 'pp', 'plain', box(1726, 1008, 170, 52), { size: 30, plate: false }),
     ],
   },
-  scenes: CLASSIC_SCENES,
+  scenes: flatScenes({ strain: false, ranking: false, corners: false, ppSource: false }),
   theme: DIRECTOR_THEME,
 };
 

@@ -153,6 +153,67 @@ describe('scenes', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  it('draws the flat scene styles in the showcase theme, with and without the API', async () => {
+    const styles = [
+      'builtin:playerCard.compact',
+      'builtin:beatmapCard.compact',
+      'builtin:results.showcase',
+      'builtin:failCard.compact',
+    ];
+    for (const styleId of styles) {
+      const kind = styleId.slice(
+        styleId.indexOf(':') + 1,
+        styleId.indexOf('.'),
+      ) as SceneShot['kind'];
+      const name = styleId.slice(styleId.indexOf(':') + 1).replace('.', '-');
+      const pictures = new Map<string, string>();
+      for (const online of [true, false]) {
+        for (const failed of [false, true]) {
+          if (kind === 'failCard' && !failed) continue;
+          if (kind !== 'results' && kind !== 'failCard' && failed) continue;
+          const shot = settled(kind, { online, failed, styleId, preset: 'builtin:showcase' });
+          const picture = await scene(shot);
+          const label = `${name}-${online ? 'api' : 'no-api'}-${failed ? 'failed' : 'passed'}`;
+          await save(label, picture);
+          pictures.set(label, picture);
+        }
+      }
+      if (kind !== 'failCard')
+        expect(pictures.get(`${name}-api-passed`), name).not.toBe(
+          pictures.get(`${name}-no-api-passed`),
+        );
+    }
+    // The results with every switch off: only the grade and the figures.
+    const minimal = settled('results', {
+      online: true,
+      failed: false,
+      styleId: 'builtin:results.showcase',
+      options: { strain: false, ranking: false, corners: false, ppSource: false },
+      preset: 'builtin:showcase',
+    });
+    const full = settled('results', {
+      online: true,
+      failed: false,
+      styleId: 'builtin:results.showcase',
+      preset: 'builtin:showcase',
+    });
+    const [left, all] = [await scene(minimal), await scene(full)];
+    await save('results-showcase-switches-off', left);
+    expect((await compare(left, all)).pixels).toBeGreaterThan(10_000);
+    // A switch of a card leaves its part out, and the card closes up.
+    const without = await scene(
+      settled('playerCard', {
+        online: true,
+        failed: false,
+        styleId: 'builtin:playerCard.compact',
+        options: { stats: false, playCount: true },
+        preset: 'builtin:showcase',
+      }),
+    );
+    await save('playerCard-compact-graph-no-stats', without);
+    expect(pageErrors).toEqual([]);
+  });
+
   it('draws the intro cards on the left with the left layout', async () => {
     for (const kind of ['playerCard', 'beatmapCard'] as const) {
       for (const online of [true, false]) {
@@ -238,6 +299,16 @@ describe('scenes', () => {
       ...FULL_HD,
     });
     await save('effect-freeze-100-no-card', alone);
+    // A card without a stamp (the compact one) follows: the stamp lands in the middle too.
+    const compact = await failure({
+      style: 'freeze',
+      progress: 1,
+      effectMs: 1500,
+      showCard: true,
+      cardStyle: 'builtin:failCard.compact',
+      ...FULL_HD,
+    });
+    expect((await compare(alone, compact)).pixels).toBe(0);
     const withCard = await failure({
       style: 'freeze',
       progress: 1,

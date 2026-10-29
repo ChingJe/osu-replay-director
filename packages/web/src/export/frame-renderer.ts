@@ -204,7 +204,7 @@ class ExportFrameRenderer implements FrameRenderer {
       fails && loaded.scenes !== null
         ? createFailureEffect(failure.style, {
             data: loaded.scenes,
-            showCard: failure.showCard,
+            card: failure.showCard ? loaded.job.look.scenes.failCard.template : null,
             theme: loaded.job.look.theme,
           })
         : null;

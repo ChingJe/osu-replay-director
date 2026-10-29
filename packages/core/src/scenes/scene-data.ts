@@ -377,6 +377,11 @@ export interface SceneRect {
  * - `leaderboardPlace`: where the play places on the beatmap's leaderboard (and who was first).
  * - `progressBar`: how much of the beatmap a failed play got through.
  * - `stamp`: a FAILED stamp.
+ * - `gradeRing`: the grade letter, upright, inside a ring on the card's plate.
+ * - `corners`: corner marks in the accent colour framing the element's rectangle, each arm
+ *   `style.size` long.
+ * - `judgementTiles`: 300, 100, 50 and miss as tiles on the card's plate, each topped by a rule
+ *   of its colour.
  */
 export const SCENE_ELEMENT_TYPES = [
   'text',
@@ -394,6 +399,9 @@ export const SCENE_ELEMENT_TYPES = [
   'leaderboardPlace',
   'progressBar',
   'stamp',
+  'gradeRing',
+  'corners',
+  'judgementTiles',
 ] as const;
 export type SceneElementType = (typeof SCENE_ELEMENT_TYPES)[number];
 

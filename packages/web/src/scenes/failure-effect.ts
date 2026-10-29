@@ -10,10 +10,11 @@
  *   (scale 1.6 → 1 with a slight rotation, 250 ms) and stays, with where the play failed and how
  *   much of the beatmap it got through under it.
  *
- * The failure card that may follow is a scene (`failCard` template). When one follows, the stamp
- * and its line land where the built-in `freeze` card shows them (left of centre, beside the
- * partial result), so that the card takes over without them jumping; when none follows, they are
- * centred. Their place, size and text are taken from that template, so the two always agree.
+ * The failure card that may follow is a scene (`failCard` template). When one follows and has a
+ * stamp (the partial result card: left of centre, beside the result), the stamp and its line land
+ * where the card shows them, so that the card takes over without them jumping; otherwise they are
+ * centred. Their place, size and text are taken from that card (or from the built-in partial
+ * result card when it has none), so the two always agree.
  *
  * Times within the effect (the 300 ms of desaturation, the stamp's 250 ms) are measured with the
  * effect length last given to `gameplayTime`, which the caller asks for every frame before
@@ -23,7 +24,13 @@
 import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_PROGRAM_SETTINGS, builtinSceneTemplate } from '@ord/core';
-import type { ComponentTheme, FailureStyle, SceneData, SceneElement } from '@ord/core';
+import type {
+  ComponentTheme,
+  FailureStyle,
+  SceneData,
+  SceneElement,
+  SceneTemplate,
+} from '@ord/core';
 import type { StageLook } from '../render/types.ts';
 import { drawStamp } from './scene-elements.ts';
 import { elementShown, fillSceneText } from './scene-rules.ts';
@@ -47,8 +54,11 @@ export interface FailureEffect {
 export interface FailureEffectOptions {
   /** The play (its `play.failed` gives the line under the freeze stamp). */
   data: SceneData;
-  /** Whether a failure card follows the effect; without one the freeze stamp is centred. */
-  showCard: boolean;
+  /**
+   * The failure card that follows the effect; null when none does. The freeze stamp lands where
+   * its stamp is, centred when it has none.
+   */
+  card: SceneTemplate | null;
   /** The video's component theme: the stamp's colour and the line's font. */
   theme: Readonly<ComponentTheme>;
 }
@@ -69,12 +79,28 @@ const FREEZE_DARKEN = 0.35;
 const FRAME_WIDTH = 1920;
 const FRAME_HEIGHT = 1080;
 
-/** An element of the built-in `freeze` failure card, which the stamp lands on. */
-function freezeCardElement(id: string): SceneElement {
-  const template = builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' });
-  const element = template.elements.find((e) => e.id === id);
-  if (!element) throw new Error(`The freeze failure card has no ${id}`);
-  return element;
+/**
+ * The stamp and the line under it of `card`, and whether they come from it: the built-in
+ * `freeze` failure card's when it has no stamp (or there is no card).
+ */
+function stampElements(card: SceneTemplate | null): {
+  stamp: SceneElement;
+  note: SceneElement;
+  own: boolean;
+} {
+  const find = (template: SceneTemplate) => ({
+    stamp: template.elements.find((e) => e.type === 'stamp'),
+    note: template.elements.find((e) => e.id === 'stamp-note'),
+  });
+  const own = card === null ? null : find(card);
+  if (own?.stamp !== undefined && own.note !== undefined) {
+    return { stamp: own.stamp, note: own.note, own: true };
+  }
+  const builtin = find(
+    builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' }),
+  );
+  if (!builtin.stamp || !builtin.note) throw new Error('The freeze failure card has no stamp');
+  return { stamp: builtin.stamp, note: builtin.note, own: false };
 }
 
 const IDENTITY: ColorMatrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
@@ -193,8 +219,8 @@ class FreezeEffect extends BaseEffect {
   private readonly stamp = new Container();
   /** Whether the stamp is drawn (on the first update, like the filter). */
   private stampDrawn = false;
-  private readonly stampElement = freezeCardElement('stamp');
-  private readonly noteElement = freezeCardElement('stamp-note');
+  private readonly stampElement: SceneElement;
+  private readonly noteElement: SceneElement;
   private readonly data: SceneData;
   private readonly palette: ScenePalette;
   /** The line under the stamp; null when the play has no fail to tell. */
@@ -205,13 +231,16 @@ class FreezeEffect extends BaseEffect {
   constructor(options: FailureEffectOptions) {
     super();
     this.display.addChild(this.stamp);
-    const { data, showCard } = options;
+    const { data } = options;
+    const elements = stampElements(options.card);
+    this.stampElement = elements.stamp;
+    this.noteElement = elements.note;
     this.data = data;
     this.palette = scenePalette(options.theme);
     const text = this.noteElement.text ?? '';
     this.note = elementShown(this.noteElement, data) ? fillSceneText(text, data) : null;
     const { rect } = this.stampElement;
-    this.shift = showCard ? 0 : FRAME_WIDTH / 2 - (rect.x + rect.width / 2);
+    this.shift = elements.own ? 0 : FRAME_WIDTH / 2 - (rect.x + rect.width / 2);
   }
 
   protected time(at: number): number {

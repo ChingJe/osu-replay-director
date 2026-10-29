@@ -37,7 +37,7 @@ describe('the built-in presets', () => {
     }
   });
 
-  it('draw every element in the style they name; only the Showcase results card comes later', () => {
+  it('draw every element and scene in the style they name', () => {
     const [stablePlus, showcase, minimal] = BUILTIN_PRESETS;
     for (const preset of BUILTIN_PRESETS) {
       const applied = applyPreset(preset, BUILTIN_STYLES);
@@ -64,20 +64,21 @@ describe('the built-in presets', () => {
       styleId: 'builtin:leaderboard.avatar',
       scenes: ['gameplay', 'results'],
     });
-    expect(show.warnings.scenes).toEqual([
-      {
-        scene: 'results',
-        style: {
-          problem: 'unknown',
-          styleId: 'builtin:results.showcase',
-          type: 'results',
-          fallback: 'builtin:results.classic',
-        },
-      },
-    ]);
+    expect(show.warnings.scenes).toEqual([]);
+    expect(show.scenes.results.styleId).toBe('builtin:results.showcase');
+    expect(show.scenes.results.template.id).toBe('results-showcase');
+    expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.compact');
+    expect(show.scenes.failCard.options).toEqual({ judgements: true });
     expect(show.theme).toEqual(BUILTIN_THEMES.director);
 
     const small = applyPreset(minimal!, BUILTIN_STYLES);
+    expect(small.warnings.scenes).toEqual([]);
+    expect(small.scenes.results.options).toEqual({
+      strain: false,
+      ranking: false,
+      corners: false,
+      ppSource: false,
+    });
     expect(small.layout.elements.map((element) => element.id)).toEqual([
       'playfield',
       'skip',

@@ -259,6 +259,14 @@ export function drawTile(
     .fill({ color: 0xffffff, alpha: TILE_ALPHA });
 }
 
+/** The judgements in order, with their names and the keys of their counts and colours. */
+export const JUDGEMENTS = [
+  { name: '300', key: 'count300', colour: 300 },
+  { name: '100', key: 'count100', colour: 100 },
+  { name: '50', key: 'count50', colour: 50 },
+  { name: 'Miss', key: 'countMiss', colour: 'miss' },
+] as const;
+
 /** The dark text on the mod badges. */
 const BADGE_TEXT = 0x141821;
 

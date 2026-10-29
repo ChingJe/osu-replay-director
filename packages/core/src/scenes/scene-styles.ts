@@ -17,6 +17,12 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import { builtinTemplate } from './builtin-templates.ts';
+import {
+  compactBeatmapCard,
+  compactFailCard,
+  compactPlayerCard,
+  showcaseResults,
+} from './flat-templates.ts';
 import type { SceneTemplate } from './scene-data.ts';
 
 /** The built-in template each built-in scene style stands for. */
@@ -28,6 +34,10 @@ const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
   'builtin:results.classic': () => builtinTemplate('results', 'freeze', 'center'),
   'builtin:failCard.failed': () => builtinTemplate('failCard', 'classic', 'center'),
   'builtin:failCard.partial': () => builtinTemplate('failCard', 'freeze', 'center'),
+  'builtin:playerCard.compact': compactPlayerCard,
+  'builtin:beatmapCard.compact': compactBeatmapCard,
+  'builtin:results.showcase': showcaseResults,
+  'builtin:failCard.compact': compactFailCard,
 };
 
 /**

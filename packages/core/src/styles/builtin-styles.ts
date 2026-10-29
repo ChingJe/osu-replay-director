@@ -268,11 +268,38 @@ const DEFINITIONS: readonly StyleDefinition[] = [
   ),
   style('playerCard', 'centred', 'Centred', ['online']),
   style('playerCard', 'left', 'Left-aligned', ['online']),
+  style(
+    'playerCard',
+    'compact',
+    'Compact',
+    ['online'],
+    [toggle('stats', 'Statistics', true), toggle('playCount', 'Plays per month', false)],
+  ),
   style('beatmapCard', 'centred', 'Centred', ['performance', 'online']),
   style('beatmapCard', 'left', 'Left-aligned', ['performance', 'online']),
+  style(
+    'beatmapCard',
+    'compact',
+    'Compact',
+    ['performance', 'online'],
+    [toggle('difficulty', 'CS, AR, OD, HP', true), toggle('website', 'Website statistics', true)],
+  ),
   style('results', 'classic', 'Top plays', ['performance', 'online']),
+  style(
+    'results',
+    'showcase',
+    'Showcase',
+    ['performance', 'online'],
+    [
+      toggle('strain', 'Strain graph', true),
+      toggle('ranking', 'Leaderboard and rank', true),
+      toggle('corners', 'Frame corners', true),
+      toggle('ppSource', 'pp source', true),
+    ],
+  ),
   style('failCard', 'failed', 'FAILED card'),
   style('failCard', 'partial', 'Partial result', ['performance']),
+  style('failCard', 'compact', 'Compact', [], [toggle('judgements', 'Judgements', true)]),
 ];
 
 /** The registry of the application's own styles. */

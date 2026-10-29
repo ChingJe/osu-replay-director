@@ -26,13 +26,54 @@ describe('scene styles', () => {
         expect(check(template)).toBeNull();
         expect(builtinSceneLook(kind, style.id)).toEqual({
           styleId: style.id,
-          options: {},
+          options: Object.fromEntries(style.options.map((option) => [option.key, option.default])),
           template,
         });
+        // Every switch a template's elements name is a switch of its style.
+        const switches = style.options.filter((o) => o.kind === 'boolean').map((o) => o.key);
+        for (const element of template!.elements) {
+          if (element.option !== undefined) expect(switches, style.id).toContain(element.option);
+        }
+        // And every option of a scene style is used by its template.
+        for (const key of switches) {
+          expect(
+            template!.elements.some((e) => e.option === key),
+            `${style.id} ${key}`,
+          ).toBe(true);
+        }
       }
     }
     expect(sceneStyleTemplate('builtin:results.poster')).toBeNull();
     expect(() => builtinSceneLook('results', 'builtin:playerCard.left')).toThrow(RangeError);
+  });
+
+  it('keep their ids, which projects, presets and profiles store', () => {
+    expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual([
+      'builtin:playerCard.centred',
+      'builtin:playerCard.left',
+      'builtin:playerCard.compact',
+      'builtin:beatmapCard.centred',
+      'builtin:beatmapCard.left',
+      'builtin:beatmapCard.compact',
+      'builtin:results.classic',
+      'builtin:results.showcase',
+      'builtin:failCard.failed',
+      'builtin:failCard.partial',
+      'builtin:failCard.compact',
+    ]);
+    expect(
+      Object.fromEntries(
+        BUILTIN_STYLES.styles
+          .filter((style) => (SCENE_KINDS as readonly string[]).includes(style.type))
+          .filter((style) => style.options.length > 0)
+          .map((style) => [style.id, style.options.map((o) => `${o.key}=${String(o.default)}`)]),
+      ),
+    ).toEqual({
+      'builtin:playerCard.compact': ['stats=true', 'playCount=false'],
+      'builtin:beatmapCard.compact': ['difficulty=true', 'website=true'],
+      'builtin:results.showcase': ['strain=true', 'ranking=true', 'corners=true', 'ppSource=true'],
+      'builtin:failCard.compact': ['judgements=true'],
+    });
   });
 
   it('stand for the templates the scenes have always drawn', () => {

@@ -4,14 +4,14 @@
  */
 import { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME } from '@ord/core';
+import { CLASSIC_THEME, builtinSceneTemplate } from '@ord/core';
 import { createFailureEffect, freezeMatrix, slowedTime } from '../src/scenes/failure-effect.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const FRAME = { width: 1920, height: 1080 };
 const OPTIONS = {
   data: sampleSceneData({ online: false, failed: true }),
-  showCard: true,
+  card: builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' }),
   theme: CLASSIC_THEME,
 };
 

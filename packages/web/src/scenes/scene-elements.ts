@@ -10,8 +10,10 @@ import { sceneText } from '@ord/core';
 import type { SceneElement, SceneRect } from '@ord/core';
 import { starColor, starTextColor } from '../render/star-colors.ts';
 import { createChartView } from './scene-charts.ts';
+import { cornersView, gradeRingView, judgementTilesView } from './scene-plates.ts';
 import { countUpText, fillSceneText, statGridValues, textHasFields } from './scene-rules.ts';
 import {
+  JUDGEMENTS,
   barFill,
   drawModBadges,
   drawPanel,
@@ -260,14 +262,6 @@ function gradeView(element: SceneElement, size: SceneRect, context: ElementConte
   };
 }
 
-/** The judgements in order, with their names and the keys of their counts and colours. */
-export const JUDGEMENTS = [
-  { name: '300', key: 'count300', colour: 300 },
-  { name: '100', key: 'count100', colour: 100 },
-  { name: '50', key: 'count50', colour: 50 },
-  { name: 'Miss', key: 'countMiss', colour: 'miss' },
-] as const;
-
 function judgementsView(
   element: SceneElement,
   size: SceneRect,
@@ -428,6 +422,12 @@ export function createElementView(
       return progressBarView(size, context);
     case 'stamp':
       return stampView(element, size, context);
+    case 'gradeRing':
+      return gradeRingView(element, size, context);
+    case 'corners':
+      return cornersView(element, size, context);
+    case 'judgementTiles':
+      return judgementTilesView(element, size, context);
     default:
       return createChartView(element, size, context);
   }

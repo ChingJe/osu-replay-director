@@ -4,7 +4,13 @@
  * The pictures themselves are checked by the end-to-end screenshots (`e2e/scenes.e2e.ts`).
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PRESETS, CLASSIC_THEME, builtinSceneTemplate } from '@ord/core';
+import {
+  BUILTIN_PRESETS,
+  BUILTIN_STYLES,
+  CLASSIC_THEME,
+  builtinSceneTemplate,
+  resolveSceneLooks,
+} from '@ord/core';
 import type { SceneData, SceneElement, SceneRect, SceneTemplate } from '@ord/core';
 import { arrangeScene } from '../src/scenes/scene-layout.ts';
 import {
@@ -137,6 +143,46 @@ describe('scene text and data', () => {
     // The card shrinks to its title, keeping its margins.
     expect(arrangeScene(elements, shown({ stats: false })).get('card')?.height).toBe(140);
     expect(arrangeScene(elements, shown({ stats: false })).has('stats')).toBe(false);
+  });
+
+  it('closes the flat scenes up without the API, for a failed play and with switches off', () => {
+    const showcase = BUILTIN_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
+    const looks = resolveSceneLooks(showcase.scenes, BUILTIN_STYLES).scenes;
+    const ids = (kind: keyof typeof looks, data: SceneData, options = looks[kind].options) => {
+      const { template } = looks[kind];
+      const shown = new Set(
+        template.elements.filter((e) => elementShown(e, data, options)).map((e) => e.id),
+      );
+      return arrangeScene(template.elements, shown);
+    };
+    // The player card: the statistics need the API; the card shrinks and centres again.
+    const online = ids('playerCard', ONLINE);
+    const offline = ids('playerCard', OFFLINE);
+    expect(online.has('statistics')).toBe(true);
+    expect(online.has('play-count')).toBe(false);
+    expect(offline.has('statistics')).toBe(false);
+    expect(offline.has('played')).toBe(true);
+    const card = offline.get('card')!;
+    expect(card.height).toBeLessThan(online.get('card')!.height);
+    expect(card.y + card.height / 2).toBeCloseTo(540, 5);
+    // The results: the ranking needs the API; a failed play shows where it failed, not pp.
+    expect(ids('results', ONLINE).has('leaderboard')).toBe(true);
+    expect(ids('results', OFFLINE).has('leaderboard')).toBe(false);
+    expect(ids('results', OFFLINE).has('strain')).toBe(true);
+    const failed = ids('results', FAILED);
+    expect(failed.has('pp')).toBe(false);
+    expect(failed.has('failed')).toBe(true);
+    // With the left column off, the grade and the figures centre themselves.
+    const alone = ids('results', OFFLINE, { ...looks.results.options, strain: false });
+    const frame = alone.get('corners')!;
+    const judgements = alone.get('judgements')!;
+    expect((frame.x + judgements.x + judgements.width) / 2).toBeCloseTo(960, 0);
+    expect(frame.x).toBeLessThan(ids('results', OFFLINE).get('corners')!.x);
+    // The failure card without its judgements is smaller and still centred.
+    const fail = ids('failCard', FAILED, { judgements: false });
+    expect(fail.has('judgements')).toBe(false);
+    const failCard = fail.get('card')!;
+    expect(failCard.y + failCard.height / 2).toBeCloseTo(540, 5);
   });
 
   it('colours a text by the star rating, or as text while it is not known', () => {
