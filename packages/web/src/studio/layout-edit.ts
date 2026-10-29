@@ -320,8 +320,9 @@ export function addableBuiltins(layout: Readonly<VideoLayout>): string[] {
 
 /**
  * The element types that have a style but no built-in element (the map info bar) and that
- * `layout` does not show (hidden, or not in it at all): what the library offers to add besides
- * the built-in elements. The custom types (text, pictures…) are added another way.
+ * `layout` does not show in the gameplay (hidden, only in other scenes, or not in it at all):
+ * what the library offers to add besides the built-in elements. The custom types (text,
+ * pictures…) are added another way.
  */
 export function addableTypes(layout: Readonly<VideoLayout>): ElementType[] {
   return ELEMENT_TYPES.filter(
@@ -329,14 +330,18 @@ export function addableTypes(layout: Readonly<VideoLayout>): ElementType[] {
       !ELEMENT_TYPE_INFO[type].userAdded &&
       BUILTIN_STYLES.defaultOf(type) !== null &&
       !BUILTIN_ELEMENTS.some((builtin) => builtin.type === type) &&
-      !layout.elements.some((element) => element.type === type && element.visible),
+      !layout.elements.some(
+        (element) =>
+          element.type === type && element.visible && element.scenes.includes('gameplay'),
+      ),
   );
 }
 
 /**
- * `layout` with an element of `type` shown: a hidden one is shown where it is; otherwise one is
- * added on top, in the type's default style at its own place, in the gameplay, its id the type's
- * name (with a number after it if that is taken). The element's id is returned with the layout.
+ * `layout` with an element of `type` shown in the gameplay: one already there (hidden, or only in
+ * other scenes) is shown where it is, in the gameplay too; otherwise one is added on top, in the
+ * type's default style at its own place, its id the type's name (with a number after it if that
+ * is taken). The element's id is returned with the layout.
  */
 export function addElementOfType(
   layout: Readonly<VideoLayout>,
@@ -344,7 +349,10 @@ export function addElementOfType(
 ): { layout: VideoLayout; id: string } {
   const hidden = layout.elements.find((element) => element.type === type);
   if (hidden !== undefined) {
-    return { layout: updateElement(layout, hidden.id, { visible: true }), id: hidden.id };
+    const scenes: VideoScene[] = hidden.scenes.includes('gameplay')
+      ? hidden.scenes
+      : ['gameplay', ...hidden.scenes];
+    return { layout: updateElement(layout, hidden.id, { visible: true, scenes }), id: hidden.id };
   }
   const style = BUILTIN_STYLES.defaultOf(type);
   if (style === null) throw new Error(`No style draws a ${type}.`);

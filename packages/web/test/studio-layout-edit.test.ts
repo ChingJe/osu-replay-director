@@ -248,6 +248,13 @@ describe('layout edits', () => {
     const shown = addElementOfType(hidden, 'mapInfo');
     expect(shown.layout.elements).toHaveLength(added.elements.length);
     expect(elementOf(shown.layout, 'mapInfo')).toMatchObject({ visible: true, rect: { x: 1 } });
+    // One only in the results is shown in the gameplay too.
+    const elsewhere = updateElement(added, 'mapInfo', { scenes: ['results'] });
+    expect(addableTypes(elsewhere)).toEqual(['mapInfo']);
+    expect(elementOf(addElementOfType(elsewhere, 'mapInfo').layout, 'mapInfo').scenes).toEqual([
+      'gameplay',
+      'results',
+    ]);
     // Another element already named so: the new one takes a number.
     const named = { elements: [{ ...elementOf(defaultLayout(), 'pp'), id: 'mapInfo' }] };
     expect(addElementOfType(named, 'mapInfo').id).toBe('mapInfo-2');
