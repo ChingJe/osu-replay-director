@@ -1,6 +1,7 @@
 /**
- * A complete, valid export job for tests: Auto on a made-up difficulty with every setting at its
- * default, or a replay job. Tests change one field at a time to check what is accepted.
+ * Complete, valid export jobs for tests: Auto on a made-up difficulty with every setting at its
+ * default, or a replay job, in version 1 of the format (as the page still builds them) or
+ * migrated to the current one. Tests change one field at a time to check what is accepted.
  */
 import {
   DEFAULT_AUDIO_MIX,
@@ -9,10 +10,11 @@ import {
   DEFAULT_SCENE_STYLE,
   DEFAULT_TRANSITION,
   DEFAULT_VIDEO_SETTINGS,
-  EXPORT_JOB_VERSION,
+  EXPORT_JOB_V1_VERSION,
   NATURAL_TUNING_DEFAULTS,
+  migrateExportJob,
 } from '../packages/core/src/index.ts';
-import type { ExportJob, Segment } from '../packages/core/src/index.ts';
+import type { ExportJob, ExportJobV1, Segment } from '../packages/core/src/index.ts';
 
 /** A deep copy of plain data, so that tests can change a job freely. */
 function copy<T>(value: T): T {
@@ -22,9 +24,9 @@ function copy<T>(value: T): T {
 export const SAMPLE_BEATMAP = { setId: 'imported:Sample Set', md5: '0123456789abcdef'.repeat(2) };
 
 /** Auto with the natural cursor on {@link SAMPLE_BEATMAP}, default settings, no segments. */
-export function sampleExportJob(): ExportJob {
-  return copy<ExportJob>({
-    version: EXPORT_JOB_VERSION,
+export function sampleExportJobV1(): ExportJobV1 {
+  return copy<ExportJobV1>({
+    version: EXPORT_JOB_V1_VERSION,
     source: {
       kind: 'auto',
       beatmap: SAMPLE_BEATMAP,
@@ -54,8 +56,8 @@ export function sampleExportJob(): ExportJob {
 }
 
 /** A replay job with two segments joined by a crossfade, encoded with ffmpeg. */
-export function sampleReplayJob(): ExportJob {
-  const job = sampleExportJob();
+export function sampleReplayJobV1(): ExportJobV1 {
+  const job = sampleExportJobV1();
   job.source = { kind: 'replay', replayId: 'stable:abc123', beatmap: SAMPLE_BEATMAP };
   const segments: Segment[] = [
     { start: 1000, end: 20_000, transition: { ...DEFAULT_TRANSITION, kind: 'crossfade' } },
@@ -67,4 +69,14 @@ export function sampleReplayJob(): ExportJob {
     encoder: { kind: 'ffmpeg', encoder: 'h264_nvenc', audioBitrate: 256_000 },
   };
   return job;
+}
+
+/** {@link sampleExportJobV1} in the current format. */
+export function sampleExportJob(): ExportJob {
+  return migrateExportJob(sampleExportJobV1());
+}
+
+/** {@link sampleReplayJobV1} in the current format. */
+export function sampleReplayJob(): ExportJob {
+  return migrateExportJob(sampleReplayJobV1());
 }

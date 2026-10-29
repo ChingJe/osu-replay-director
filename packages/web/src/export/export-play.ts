@@ -18,7 +18,7 @@ import {
   skipTargetTime,
 } from '@ord/core';
 import type {
-  ExportJob,
+  ExportJobView,
   Game,
   GameEvent,
   PlayExtent,
@@ -37,7 +37,7 @@ import { playExtent, playbackStart } from '../playback/start-time.ts';
 import { failTime } from '../playback/timeline-markers.ts';
 
 export interface ExportPlay {
-  readonly job: ExportJob;
+  readonly job: ExportJobView;
   readonly target: PlayTarget;
   /** The replay's library entry; null for Auto. */
   readonly replayInfo: ReplayInfo | null;
@@ -52,7 +52,7 @@ export interface ExportPlay {
 }
 
 /** The library's file name of the job's difficulty, and the set it is listed under. */
-async function findDifficulty(job: ExportJob): Promise<{ setId: string; filename: string }> {
+async function findDifficulty(job: ExportJobView): Promise<{ setId: string; filename: string }> {
   const { setId } = job.source.beatmap;
   const sets = await call('library.listBeatmapSets', {});
   const difficulty = jobDifficulty(job, sets);
@@ -70,7 +70,7 @@ async function findReplay(replayId: string, md5: string): Promise<ReplayInfo> {
 }
 
 /** Loads the job's play and builds its program. Throws `PlayLoadError` or an IPC error. */
-export async function loadExportPlay(job: ExportJob): Promise<ExportPlay> {
+export async function loadExportPlay(job: ExportJobView): Promise<ExportPlay> {
   const { source, look } = job;
   const { setId, filename } = await findDifficulty(job);
   const target: PlayTarget = { setId, filename, skinId: look.skinId };

@@ -5,10 +5,14 @@
  * volumes, the segments the user kept and the HUD across their cuts, and the export defaults
  * (`Prefs.export`) as the export dialog left them. The dialog shows the result's file name
  * (`formatFileName`) and length (`buildProgram`) before it is queued.
+ *
+ * The player's settings have the shape of a version 1 job (a layout of switches and boxes, the
+ * segments); the job is that, migrated to the current format, until the studio edits layouts
+ * and time lines itself.
  */
 
-import { EXPORT_JOB_VERSION } from '@ord/core';
-import type { ExportJob, ExportSource, HudContinuity, Segment } from '@ord/core';
+import { EXPORT_JOB_V1_VERSION, migrateExportJob } from '@ord/core';
+import type { ExportJob, ExportJobV1, ExportSource, HudContinuity, Segment } from '@ord/core';
 import type { Prefs } from '../prefs.ts';
 import { HUD_ELEMENT_IDS } from '../render/hud/element.ts';
 
@@ -19,7 +23,7 @@ export interface ExportJobInput {
   /** The HUD across cuts as the segments mode has it; the export defaults' when absent. */
   hudContinuity?: HudContinuity;
   /** Placement of the HUD elements and widgets as the player has them (by element id). */
-  elements: ExportJob['look']['elements'];
+  elements: ExportJobV1['look']['elements'];
 }
 
 /** The job; it always passes `checkExportJob`. */
@@ -27,8 +31,8 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs } = input;
   const defaults = prefs.export;
   // A copy: the job travels and is kept, and must not share objects with the prefs.
-  return structuredClone({
-    version: EXPORT_JOB_VERSION,
+  const job: ExportJobV1 = structuredClone({
+    version: EXPORT_JOB_V1_VERSION,
     source: input.source,
     look: {
       skinId: prefs.skinId,
@@ -51,6 +55,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...defaults.audio },
     output: defaults.output,
   });
+  return migrateExportJob(job);
 }
 
 /**
@@ -58,7 +63,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
  * element and widget hidden while the player hides the HUD (H), so the video shows what the
  * preview does.
  */
-export function playerElements(hudHidden: boolean): ExportJob['look']['elements'] {
+export function playerElements(hudHidden: boolean): ExportJobV1['look']['elements'] {
   if (!hudHidden) return {};
   return Object.fromEntries(HUD_ELEMENT_IDS.map((id) => [id, { visible: false }]));
 }

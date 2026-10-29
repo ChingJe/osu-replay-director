@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import { completeLegacy } from '../../../test-support/legacy-layout.ts';
+import {
+  sampleExportJob,
+  sampleExportJobV1,
+  sampleReplayJobV1,
+} from '../../../test-support/export-job.ts';
+import {
+  DEFAULT_TRANSITION,
+  checkExportJob,
+  exportJobView,
+  migrateExportJob,
+  parseExportJob,
+  resolvedLook,
+} from '../src/index.ts';
+import type { ExportJob, ExportJobV1, ExportJobView } from '../src/index.ts';
+
+/** What the renderer read of a version 1 job before migration existed. */
+function asRendered(job: ExportJobV1): ExportJobView {
+  const look = resolvedLook(job.look);
+  const segments = job.program.segments.map((segment, index, all) =>
+    // The last segment's transition is never played.
+    index === all.length - 1 ? { ...segment, transition: { ...DEFAULT_TRANSITION } } : segment,
+  );
+  return {
+    ...job,
+    look: { ...look, elements: completeLegacy(look.elements) },
+    program: { ...job.program, segments },
+  };
+}
+
+/** Version 1 jobs with every kind of look and program. */
+function v1Jobs(): ExportJobV1[] {
+  const jobs: ExportJobV1[] = [sampleExportJobV1(), sampleReplayJobV1()];
+  const older = sampleExportJobV1();
+  for (const key of [
+    'automaticCursorSize',
+    'skipIntro',
+    'ignoreBeatmapHitsounds',
+    'ignoreBeatmapColours',
+  ] as const) {
+    Reflect.deleteProperty(older.look, key);
+  }
+  jobs.push(older);
+  const left = sampleReplayJobV1();
+  left.look.scenes = { accent: '#ff8800', align: 'left' };
+  left.look.elements = {
+    skinScore: { visible: false },
+    leaderboard: { visible: true, rect: { x: 1, y: 2, width: 300, height: 200 } },
+    removedWidget: { visible: true },
+  };
+  left.program.failure = { ...left.program.failure, style: 'classic', continueToOutro: true };
+  left.program.intro.playerCard.enabled = false;
+  left.program.outro.music = 'none';
+  jobs.push(left);
+  return jobs;
+}
+
+describe('migrateExportJob', () => {
+  it('makes valid jobs that draw what the version 1 jobs drew', () => {
+    for (const v1 of v1Jobs()) {
+      const job = migrateExportJob(v1);
+      expect(checkExportJob(job)).toBeNull();
+      expect(exportJobView(job)).toEqual(asRendered(v1));
+      // The view of a view's job is the same view.
+      expect(exportJobView(migrateExportJob(exportJobView(job)))).toEqual(exportJobView(job));
+    }
+  });
+
+  it('carries the scene style as the theme and the scene styles', () => {
+    const [, , , left] = v1Jobs();
+    const job = migrateExportJob(left!);
+    expect(job.look.theme.accent).toBe('#ff8800');
+    expect(job.look.theme.baseId).toBe('classic');
+    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.left');
+    expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
+    expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.failed');
+    expect(job.look.scenes.results.template.kind).toBe('results');
+    expect(job.look.assets).toEqual([]);
+    expect(job.look.layout.elements.some((element) => element.id === 'removedWidget')).toBe(false);
+    const sample = migrateExportJob(sampleExportJobV1());
+    expect(sample.look.scenes.failCard.styleId).toBe('builtin:failCard.partial');
+  });
+
+  it('shares nothing with the version 1 job', () => {
+    const v1 = sampleReplayJobV1();
+    const job = migrateExportJob(v1);
+    job.video.motionBlur.frames = 3;
+    job.look.layout.elements[1]!.visible = false;
+    if (job.source.kind === 'replay') job.source.beatmap.md5 = 'f'.repeat(32);
+    expect(v1.video.motionBlur.frames).toBe(8);
+    expect(v1.source.beatmap.md5).not.toBe('f'.repeat(32));
+  });
+});
+
+describe('parseExportJob', () => {
+  it('migrates valid version 1 jobs and takes current ones as they are', () => {
+    const v1 = sampleExportJobV1();
+    expect(parseExportJob(v1)).toEqual({ job: migrateExportJob(v1) });
+    const current = sampleExportJob();
+    const parsed = parseExportJob(current);
+    expect(parsed).toEqual({ job: current });
+  });
+
+  it("reports a version 1 job's problem as version 1 sees it", () => {
+    const v1 = sampleExportJobV1();
+    v1.look.cursorSize = 9;
+    expect(parseExportJob(v1)).toEqual({ error: 'look.cursorSize must be a number from 0.5 to 2' });
+    expect(parseExportJob({ ...sampleExportJob(), version: 3 })).toEqual({
+      error: 'job.version must be 2',
+    });
+    expect(parseExportJob(null)).toEqual({ error: 'job must be an object' });
+  });
+});
+
+describe('checkExportJob', () => {
+  function edited(edit: (job: ExportJob & Record<string, unknown>) => void): unknown {
+    const job = sampleExportJob() as ExportJob & Record<string, unknown>;
+    edit(job);
+    return job;
+  }
+
+  it('names the first field that is wrong', () => {
+    const cases: [string, unknown][] = [
+      ['job must be an object with the fields', edited((job) => (job.program = {}))],
+      [
+        'look must be an object with the fields',
+        edited((job) => Object.assign(job.look, { elements: {} })),
+      ],
+      [
+        'look.gameplay.skipIntro must be true or false',
+        edited((job) => Object.assign(job.look.gameplay, { skipIntro: undefined })),
+      ],
+      [
+        'look.layout.elements[1].styleId must be a style this version has',
+        edited((job) => (job.look.layout.elements[1]!.styleId = 'builtin:score.neon')),
+      ],
+      [
+        'look.layout.elements[15].options.showFc must be a valid boolean option',
+        edited((job) => (job.look.layout.elements[15]!.options = { showFc: 1 })),
+      ],
+      ['look.theme.accent must be a colour', edited((job) => (job.look.theme.accent = '#FFF'))],
+      [
+        'look.scenes.results.styleId must be a style of the results scene',
+        edited((job) => (job.look.scenes.results.styleId = 'builtin:playerCard.left')),
+      ],
+      [
+        'look.scenes.results.template.kind must be results',
+        edited((job) => (job.look.scenes.results.template = job.look.scenes.playerCard.template)),
+      ],
+      [
+        'look.scenes.failCard must be present',
+        edited((job) => Reflect.deleteProperty(job.look.scenes, 'failCard')),
+      ],
+      [
+        'look.assets[1].sha256 must be a file not listed before',
+        edited((job) => {
+          const asset = { sha256: 'a'.repeat(64), type: 'png' as const, name: 'logo.png' };
+          job.look.assets = [asset, { ...asset }];
+        }),
+      ],
+      [
+        'timeline.spans[0].elementId must be an element of the layout',
+        edited((job) =>
+          job.timeline.spans.push({ elementId: 'nowhere', clipId: 'results', start: 0, end: null }),
+        ),
+      ],
+      [
+        'timeline.clips[0] must be the playerCard clip',
+        edited((job) => job.timeline.clips.shift()),
+      ],
+      ['video.fps must be one of', edited((job) => Object.assign(job.video, { fps: 50 }))],
+    ];
+    for (const [message, job] of cases) expect(checkExportJob(job)).toContain(message);
+  });
+
+  it('accepts added elements, spans and files', () => {
+    const job = edited((job) => {
+      job.look.layout.elements.push({
+        ...job.look.layout.elements[15]!,
+        id: 'custom-1',
+        options: { showFc: false },
+        scenes: ['gameplay', 'results'],
+        rotation: -30,
+        opacity: 0.4,
+      });
+      job.timeline.spans.push({ elementId: 'custom-1', clipId: 'results', start: 1000, end: 4000 });
+      job.look.assets = [{ sha256: 'b'.repeat(64), type: 'webm', name: 'clip.webm' }];
+    });
+    expect(checkExportJob(job)).toBeNull();
+    // The view keeps what version 1 can show: the built-in elements.
+    expect(Object.keys(exportJobView(job as ExportJob).look.elements)).not.toContain('custom-1');
+  });
+});

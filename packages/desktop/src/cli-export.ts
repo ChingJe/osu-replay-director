@@ -20,7 +20,7 @@ import type {
 import type { ExportQueue, LibraryService } from '@ord/server';
 import { NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
-import { checkQueueableJob } from './validate-export.ts';
+import { readQueueableJob } from './validate-export.ts';
 import type { CliOverrides } from './cli.ts';
 
 export interface CliExportContext {
@@ -291,9 +291,9 @@ export class CliExport {
     } catch {
       throw new InputError(CLI_EXIT_CODES.usage, `${input}: not a readable JSON file.`);
     }
-    const problem = checkQueueableJob(data);
-    if (problem !== null) throw new InputError(CLI_EXIT_CODES.usage, `${input}: ${problem}`);
-    return data as ExportJob;
+    const read = readQueueableJob(data);
+    if ('error' in read) throw new InputError(CLI_EXIT_CODES.usage, `${input}: ${read.error}`);
+    return read.job;
   }
 
   private async replayJob(input: string): Promise<ExportJob> {

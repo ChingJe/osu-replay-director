@@ -1,0 +1,128 @@
+/**
+ * The style registry: every style an element type (or a scene) can be drawn in, as data. A
+ * style is an entry `{ id, type, name, options, needs }`; the renderer keeps a drawing factory
+ * for each id (web side), so adding a style is one entry here and one module there, and stored
+ * data never changes shape: layouts store a `styleId` and option values.
+ *
+ * Style ids are `<namespace>:<type>.<name>`. The application's own styles are in the `builtin`
+ * namespace (`builtin:pp.classic`); other namespaces are kept for style packs added by users
+ * later. An id the registry does not know (a profile made by a newer version, a pack that is not
+ * installed, a style not implemented yet) falls back to its type's default style, with a
+ * warning (see {@link resolveStyle}).
+ */
+
+import type { SceneKind } from '../scene-kinds.ts';
+import { ELEMENT_TYPE_INFO, isElementType } from './element-types.ts';
+import type { StyledType } from './element-types.ts';
+import { schemaProblem } from './option-schema.ts';
+import type { OptionSchema } from './option-schema.ts';
+
+/** `<namespace>:<type>.<name>`; the namespace of the application's own styles is `builtin`. */
+export const STYLE_ID = /^[a-z][a-z0-9-]{0,31}:[a-z][a-zA-Z0-9]{0,31}\.[a-z0-9][a-z0-9-]{0,47}$/;
+
+/**
+ * What a style needs to be drawn, so that an export loads only what its visible elements use:
+ * `skin` (the skin's images and fonts), `performance` (the pp calculator: pp, stars, strains),
+ * `online` (the osu! API: the leaderboard, the player's profile), `keys` (the key presses),
+ * `hits` (the judgements as they happen).
+ */
+export const STYLE_NEEDS = ['skin', 'performance', 'online', 'keys', 'hits'] as const;
+export type StyleNeed = (typeof STYLE_NEEDS)[number];
+
+export interface StyleDefinition {
+  id: string;
+  type: StyledType;
+  /** English, for the style picker. */
+  name: string;
+  options: OptionSchema;
+  needs: readonly StyleNeed[];
+}
+
+/** The default style of each scene (the failure card's is the default failure style's). */
+const SCENE_DEFAULT_STYLES: Readonly<Record<SceneKind, string>> = {
+  playerCard: 'builtin:playerCard.centred',
+  beatmapCard: 'builtin:beatmapCard.centred',
+  results: 'builtin:results.classic',
+  failCard: 'builtin:failCard.partial',
+};
+
+/** The id of the style a type falls back to (it may not be registered yet). */
+export function defaultStyleId(type: StyledType): string {
+  return isElementType(type) ? ELEMENT_TYPE_INFO[type].defaultStyle : SCENE_DEFAULT_STYLES[type];
+}
+
+/** The type part of a style id (`pp` of `builtin:pp.classic`); null when it is not an id. */
+export function styleIdType(id: string): string | null {
+  if (!STYLE_ID.test(id)) return null;
+  return id.slice(id.indexOf(':') + 1, id.indexOf('.'));
+}
+
+export interface StyleRegistry {
+  readonly styles: readonly StyleDefinition[];
+  get(id: string): StyleDefinition | undefined;
+  /** The styles of a type, in registration order. */
+  stylesOf(type: StyledType): StyleDefinition[];
+  /** The type's default style; null when it is not registered (the type has no style yet). */
+  defaultOf(type: StyledType): StyleDefinition | null;
+}
+
+/**
+ * A registry of `definitions`. Throws when one is malformed (an id not of the id form or not
+ * naming its type, an id listed twice, an unsound option schema): a programming error.
+ */
+export function createStyleRegistry(definitions: readonly StyleDefinition[]): StyleRegistry {
+  const byId = new Map<string, StyleDefinition>();
+  for (const style of definitions) {
+    if (styleIdType(style.id) !== style.type) {
+      throw new Error(`Style ${style.id} is not an id of a ${style.type} style`);
+    }
+    if (byId.has(style.id)) throw new Error(`Style ${style.id} is registered twice`);
+    const problem = schemaProblem(style.options);
+    if (problem !== null) throw new Error(`Style ${style.id}: ${problem}`);
+    byId.set(style.id, style);
+  }
+  const styles = [...definitions];
+  return {
+    styles,
+    get: (id) => byId.get(id),
+    stylesOf: (type) => styles.filter((style) => style.type === type),
+    defaultOf: (type) => byId.get(defaultStyleId(type)) ?? null,
+  };
+}
+
+/**
+ * Why a stored style was not used: the registry does not know it (`unknown`), or it is a style
+ * of another type (`wrongType`). `fallback` is the style used instead; null when the type has no
+ * style yet (the element is not drawn).
+ */
+export interface StyleWarning {
+  problem: 'unknown' | 'wrongType';
+  styleId: string;
+  type: StyledType;
+  fallback: string | null;
+}
+
+/**
+ * The style an element of `type` stored as `styleId` is drawn in, and why if it is another.
+ *
+ * @internal Applying stored layouts (`resolveLayout`) is for the studio; only tests call it so
+ * far.
+ */
+export function resolveStyle(
+  registry: StyleRegistry,
+  type: StyledType,
+  styleId: string,
+): { style: StyleDefinition | null; warning: StyleWarning | null } {
+  const style = registry.get(styleId);
+  if (style !== undefined && style.type === type) return { style, warning: null };
+  const fallback = registry.defaultOf(type);
+  return {
+    style: fallback,
+    warning: {
+      problem: style === undefined ? 'unknown' : 'wrongType',
+      styleId,
+      type,
+      fallback: fallback?.id ?? null,
+    },
+  };
+}

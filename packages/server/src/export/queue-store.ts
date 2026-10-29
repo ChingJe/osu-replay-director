@@ -2,15 +2,15 @@
  * The export queue's file: its items with what the queue needs to clean up after them (the
  * folder the video went to, the `.part` and audio files a job may have left), and whether it is
  * paused. Written atomically after every change; read back leniently: a missing or damaged file
- * is an empty queue, and an entry that is not a valid item (a job `checkExportJob` rejects, an
+ * is an empty queue, and an entry that is not a valid item (a job `parseExportJob` rejects, an
  * unknown state) is dropped. The files an entry names are deleted later, so a `.part` file that
  * is not one is read as none; the audio file is checked by the queue, which knows its folder.
  */
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { checkExportJob } from '@ord/core';
-import type { ExportJob, ExportProgress, ExportQueueItem, ExportState } from '@ord/core';
+import { parseExportJob } from '@ord/core';
+import type { ExportProgress, ExportQueueItem, ExportState } from '@ord/core';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../json-guards.ts';
 
@@ -66,7 +66,8 @@ function readItem(value: unknown): ExportQueueItem | null {
   if (!isRecord(value)) return null;
   const { id, job, title, state, fileName, error, queuedAt, startedAt, finishedAt, bytes } = value;
   if (!isString(id) || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null;
-  if (checkExportJob(job) !== null) return null;
+  const parsed = parseExportJob(job);
+  if (!('job' in parsed)) return null;
   if (!isString(title) || !isString(fileName) || !STATES.includes(state as ExportState)) {
     return null;
   }
@@ -76,7 +77,7 @@ function readItem(value: unknown): ExportQueueItem | null {
   }
   return {
     id,
-    job: job as ExportJob,
+    job: parsed.job,
     title,
     state: state as ExportState,
     progress: readProgress(value.progress),

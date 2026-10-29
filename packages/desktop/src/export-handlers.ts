@@ -6,6 +6,14 @@
 import type { ExportQueue, StorageService } from '@ord/server';
 import { OrdError } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
+import { readQueueableJob } from './validate-export.ts';
+
+/** A job the dispatcher accepted, in the current format (a version 1 job migrated). */
+function queueableJob(value: unknown) {
+  const read = readQueueableJob(value);
+  if ('error' in read) throw new OrdError('BAD_REQUEST', read.error);
+  return read.job;
+}
 
 export interface ExportHandlerContext {
   exports: ExportQueue;
@@ -33,7 +41,8 @@ function bytesOf(data: ArrayBuffer | Uint8Array): Uint8Array {
 export function createExportHandlers(context: ExportHandlerContext): ExportHandlers {
   const { exports, storage } = context;
   return {
-    'export.enqueue': ({ job }) => exports.enqueue(job),
+    // The dispatcher has checked the job; a version 1 job is migrated here.
+    'export.enqueue': ({ job }) => exports.enqueue(queueableJob(job)),
     'export.queue': async () => exports.state(),
     'export.cancel': ({ id }) => exports.cancel(id),
     'export.remove': ({ ids }) => exports.remove(ids),

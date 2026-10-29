@@ -12,6 +12,7 @@ import {
   frameCount,
   jobDifficulty,
   jobReplay,
+  programFromTimeline,
 } from '@ord/core';
 import type { BeatmapSetInfo, ExportJob, PlayExtent, ReplayInfo } from '@ord/core';
 import { formatDuration } from './queue-model.ts';
@@ -49,7 +50,7 @@ export function videoSummary(job: ExportJob, play: PlayEstimate | null): string 
   if (play === null) return '';
   let durationMs: number;
   try {
-    durationMs = buildProgram(job.program, estimatedExtent(play)).durationMs;
+    durationMs = buildProgram(programFromTimeline(job.timeline), estimatedExtent(play)).durationMs;
   } catch {
     return 'The video’s length is not known yet.';
   }

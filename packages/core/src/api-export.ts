@@ -17,6 +17,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
+import type { ExportJobV1 } from './export/job-v1.ts';
 
 // ---------------------------------------------------------------------------
 // The queue
@@ -170,11 +171,12 @@ export interface StorageUsage {
 /** The export channels; part of `IpcContract`. */
 export interface ExportChannels {
   /**
-   * Adds a job at the end of the queue. BAD_REQUEST when `checkExportJob` rejects it or its
-   * folder is not absolute; NOT_FOUND when its replay, beatmap or skin is not in the library;
-   * FFMPEG_UNAVAILABLE when it asks for ffmpeg and none works. Sends `export.changed`.
+   * Adds a job at the end of the queue; a version 1 job is migrated first (the queue holds
+   * current jobs). BAD_REQUEST when `parseExportJob` rejects it or its folder is not absolute;
+   * NOT_FOUND when its replay, beatmap or skin is not in the library; FFMPEG_UNAVAILABLE when it
+   * asks for ffmpeg and none works. Sends `export.changed`.
    */
-  'export.enqueue': { request: { job: ExportJob }; response: ExportQueueItem };
+  'export.enqueue': { request: { job: ExportJob | ExportJobV1 }; response: ExportQueueItem };
   'export.queue': { request: EmptyRequest; response: ExportQueueState };
   /**
    * Cancels a queued job (it becomes `cancelled`) or a running one (`cancelling`, then

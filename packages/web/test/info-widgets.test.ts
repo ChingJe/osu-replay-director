@@ -7,7 +7,7 @@
 import { Text, Texture } from 'pixi.js';
 import type { Container, Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { defaultSkinIni } from '@ord/core';
+import { defaultSkinIni, toFrameRect } from '@ord/core';
 import type { LeaderboardRow, OsuUser, WidgetFrame, WidgetSources } from '@ord/core';
 import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
 import { Hud } from '../src/render/hud/hud.ts';
@@ -20,7 +20,6 @@ import {
 } from '../src/render/hud/info-format.ts';
 import { DEFAULT_INFO_WIDGETS, createInfoWidget } from '../src/render/hud/info-widgets.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
-import { widgetX } from '../src/render/hud/widget.ts';
 import { ROW_SLIDE_MS, shortName, visibleRows } from '../src/render/hud/widget-leaderboard.ts';
 import { initialOf, shownMods } from '../src/render/hud/widget-player.ts';
 import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
@@ -505,7 +504,7 @@ describe('the HUD’s layout', () => {
         [1080, 1080],
       ] as const) {
         const scale = height / 1080;
-        const x = widgetX(rect, width, scale);
+        const { x } = toFrameRect(rect, width, height);
         expect(x).toBeGreaterThanOrEqual(0);
         expect(x + rect.width * scale).toBeLessThanOrEqual(width);
       }

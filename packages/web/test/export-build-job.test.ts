@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TRANSITION, checkExportJob } from '@ord/core';
+import { DEFAULT_TRANSITION, checkExportJob, exportJobView } from '@ord/core';
 import type { ExportSource } from '@ord/core';
 import { buildExportJob, playerElements } from '../src/export/build-job.ts';
 import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
+import { completeLegacy } from '../../../test-support/legacy-layout.ts';
 
 const beatmap = { setId: 'imported:Some Set', md5: 'ab'.repeat(16) };
 const replay: ExportSource = { kind: 'replay', replayId: 'stable:0123abcd', beatmap };
@@ -57,7 +58,8 @@ describe('buildExportJob', () => {
     };
     const job = buildExportJob({ source: auto, prefs, segments, elements });
     expect(checkExportJob(job)).toBeNull();
-    expect(job.look).toEqual({
+    const view = exportJobView(job);
+    expect(view.look).toEqual({
       skinId: 'imported:mine',
       backgroundDim: 0.4,
       cursorSize: 1.25,
@@ -66,22 +68,24 @@ describe('buildExportJob', () => {
       skipIntro: false,
       ignoreBeatmapHitsounds: true,
       ignoreBeatmapColours: false,
-      elements,
+      elements: completeLegacy(elements),
       scenes: { accent: '#ff0000', align: 'left' },
     });
     expect(job.audio).toMatchObject({ music: 35, effects: 90, normalize: true, targetLufs: -14 });
     expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
     expect(job.output).toEqual({ folder: '/videos', fileNameTemplate: '{title}' });
-    expect(job.program.segments).toEqual(segments);
-    expect(job.program.failure).toEqual(DEFAULT_PREFS.export.program.failure);
+    // The last segment's transition is never played; the time line keeps none after it.
+    expect(view.program.segments).toEqual(segments);
+    expect(view.program.failure).toEqual(DEFAULT_PREFS.export.program.failure);
   });
 
   it('shares nothing with its input', () => {
     const segments = [{ start: 0, end: 1000, transition: { ...DEFAULT_TRANSITION } }];
     const elements = { pp: { visible: true } };
     const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, segments, elements });
-    job.program.segments[0]!.end = 2;
-    job.look.elements.pp!.visible = false;
+    const gameplay = job.timeline.clips.find((clip) => clip.kind === 'gameplay')!;
+    if (gameplay.kind === 'gameplay') gameplay.end = 2;
+    job.look.layout.elements.find((element) => element.id === 'pp')!.visible = false;
     job.video.motionBlur.frames = 3;
     expect(segments[0]!.end).toBe(1000);
     expect(elements.pp.visible).toBe(true);
@@ -91,10 +95,10 @@ describe('buildExportJob', () => {
   it('takes the HUD across cuts from the segments mode, or else from the export defaults', () => {
     const base = { source: replay, prefs: DEFAULT_PREFS, segments: [], elements: {} };
     expect(DEFAULT_PREFS.export.program.hudContinuity).toBe('continue');
-    expect(buildExportJob(base).program.hudContinuity).toBe('continue');
+    expect(buildExportJob(base).timeline.hudContinuity).toBe('continue');
     const job = buildExportJob({ ...base, hudContinuity: 'hide' });
     expect(checkExportJob(job)).toBeNull();
-    expect(job.program.hudContinuity).toBe('hide');
+    expect(job.timeline.hudContinuity).toBe('hide');
   });
 });
 

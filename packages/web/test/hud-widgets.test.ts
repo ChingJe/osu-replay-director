@@ -7,9 +7,10 @@
 import { Graphics, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { defaultSkinIni } from '@ord/core';
+import { BUILTIN_ELEMENTS, defaultSkinIni, toFrameRect } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
 import { applyHudRecords } from '../src/playback/hud-records.ts';
+import { HUD_ELEMENT_IDS } from '../src/render/hud/element.ts';
 import { DEFAULT_WIDGETS, Hud } from '../src/render/hud/hud.ts';
 import {
   WidgetCombo,
@@ -23,7 +24,7 @@ import {
 } from '../src/render/hud/widget-hit-error.ts';
 import { JudgementCounts } from '../src/render/hud/widget-judgements.ts';
 import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
-import { JUDGEMENT_COLOURS, widgetX } from '../src/render/hud/widget.ts';
+import { JUDGEMENT_COLOURS } from '../src/render/hud/widget.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -90,6 +91,13 @@ describe('the HUD widgets by default', () => {
     ]);
   });
 
+  it("draws every built-in element of core's layout but the playfield, in its order", () => {
+    expect(BUILTIN_ELEMENTS.map((element) => element.id)).toEqual([
+      'playfield',
+      ...HUD_ELEMENT_IDS,
+    ]);
+  });
+
   it("are placed at the layout editor's default positions, scaled with the frame", () => {
     const keys = new KeyOverlay(DEFAULT_WIDGETS.keys.rect, { counts: true });
     keys.layout(FULL_HD);
@@ -106,9 +114,9 @@ describe('the HUD widgets by default', () => {
   it('keep their distance from the nearest edge or the centre on a frame of another shape', () => {
     const { keys, hitError, combo } = DEFAULT_WIDGETS;
     // 4:3 at 1440x1080: the same scale, 480 pixels narrower.
-    expect(widgetX(keys.rect, 1440, 1)).toBe(1832 - 480);
-    expect(widgetX(hitError.rect, 1440, 1)).toBe(760 - 240);
-    expect(widgetX(combo.rect, 1440, 1)).toBe(24);
+    expect(toFrameRect(keys.rect, 1440, 1080).x).toBe(1832 - 480);
+    expect(toFrameRect(hitError.rect, 1440, 1080).x).toBe(760 - 240);
+    expect(toFrameRect(combo.rect, 1440, 1080).x).toBe(24);
     // Every default widget stays inside the frame.
     for (const { rect } of Object.values(DEFAULT_WIDGETS)) {
       for (const [width, height] of [
@@ -117,7 +125,7 @@ describe('the HUD widgets by default', () => {
         [1080, 1080],
       ] as const) {
         const scale = height / 1080;
-        const x = widgetX(rect, width, scale);
+        const { x } = toFrameRect(rect, width, height);
         expect(x).toBeGreaterThanOrEqual(0);
         expect(x + rect.width * scale).toBeLessThanOrEqual(width);
       }

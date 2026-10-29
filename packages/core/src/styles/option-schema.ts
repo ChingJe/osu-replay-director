@@ -1,0 +1,198 @@
+/**
+ * The options of a style, declared as data. Each style lists its options (a number with a range
+ * and a step, a colour, a choice, a switch, a text, a font, a text template); the inspector is
+ * made from the list, so a new style needs no interface code, and stored values are checked and
+ * completed against it (see {@link resolveOptions}).
+ *
+ * Values are plain JSON values (numbers, texts, true or false), so that layouts, export jobs and
+ * style profiles store them as they are.
+ */
+
+import { fail, isPlainObject } from '../field-checks.ts';
+import { TEXT_PURPOSES } from '../text-template.ts';
+import type { TextPurpose } from '../text-template.ts';
+import { FONT_IDS, FONT_ROLES, isColourValue } from '../theme/theme.ts';
+import type { ColourValue, FontId, FontRole } from '../theme/theme.ts';
+
+/** An option's key: what values are stored under. */
+export const OPTION_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/;
+/** Most options a style may have, and a stored set of values may hold. */
+export const MAX_OPTIONS = 32;
+/** Longest text or template option value, characters (a YouTube description fits). */
+export const MAX_OPTION_TEXT = 10_000;
+
+interface OptionBase {
+  key: string;
+  /** What the inspector calls it, in English. */
+  label: string;
+}
+
+/** A font option's value: a role of the theme (follows it), or one shipped font. */
+export type FontValue = FontRole | FontId;
+
+/**
+ * One option of a style.
+ * - `number`: from `min` to `max` in steps of `step` from `min`; `unit` is shown after it (`px`,
+ *   `%`, `ms`).
+ * - `colour`: a {@link ColourValue}: a role of the theme or a fixed `#rrggbb`.
+ * - `enum`: one of `choices`.
+ * - `boolean`: a switch.
+ * - `text`: plain text of at most `maxLength` characters (no tokens).
+ * - `font`: a {@link FontValue}.
+ * - `template`: text with tokens (see `formatTemplate`) for `purpose`.
+ */
+export type OptionSpec =
+  | (OptionBase & {
+      kind: 'number';
+      default: number;
+      min: number;
+      max: number;
+      step: number;
+      unit?: string;
+    })
+  | (OptionBase & { kind: 'colour'; default: ColourValue })
+  | (OptionBase & {
+      kind: 'enum';
+      default: string;
+      choices: readonly { value: string; label: string }[];
+    })
+  | (OptionBase & { kind: 'boolean'; default: boolean })
+  | (OptionBase & { kind: 'text'; default: string; maxLength: number })
+  | (OptionBase & { kind: 'font'; default: FontValue })
+  | (OptionBase & { kind: 'template'; default: string; maxLength: number; purpose: TextPurpose });
+
+export type OptionSchema = readonly OptionSpec[];
+export type OptionValue = number | string | boolean;
+/** A style's option values by key. */
+export type OptionValues = Readonly<Record<string, OptionValue>>;
+
+/** Why a stored value was not used: no such option, or a value the option does not accept. */
+export interface OptionIssue {
+  key: string;
+  problem: 'unknown' | 'invalid';
+}
+
+const STEP_TOLERANCE = 1e-9;
+
+/** Whether `value` is one the option accepts. */
+export function acceptsValue(spec: OptionSpec, value: unknown): boolean {
+  switch (spec.kind) {
+    case 'number': {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+      if (value < spec.min || value > spec.max) return false;
+      const steps = (value - spec.min) / spec.step;
+      return Math.abs(steps - Math.round(steps)) < STEP_TOLERANCE * Math.max(1, Math.abs(steps));
+    }
+    case 'colour':
+      return isColourValue(value);
+    case 'enum':
+      return spec.choices.some((choice) => choice.value === value);
+    case 'boolean':
+      return typeof value === 'boolean';
+    case 'text':
+    case 'template':
+      return typeof value === 'string' && value.length <= spec.maxLength && !value.includes('\0');
+    case 'font':
+      return (
+        typeof value === 'string' &&
+        ((FONT_ROLES as readonly string[]).includes(value) ||
+          (FONT_IDS as readonly string[]).includes(value))
+      );
+  }
+}
+
+/** Every option at its default. */
+export function defaultOptions(schema: OptionSchema): Record<string, OptionValue> {
+  return Object.fromEntries(schema.map((spec) => [spec.key, spec.default]));
+}
+
+/**
+ * `values` checked against `schema` and completed: an option without a valid value takes its
+ * default; values of options the schema does not have are dropped. Each value not used is
+ * reported, so that a stored layout made by another version (or for another style) still
+ * loads, and the user is told what changed. `values` that is not an object counts as empty.
+ *
+ * @internal Applying stored layouts (`resolveLayout`) is for the studio; only tests call it so
+ * far.
+ */
+export function resolveOptions(
+  schema: OptionSchema,
+  values: unknown,
+): { values: OptionValues; issues: OptionIssue[] } {
+  const given = isPlainObject(values) ? values : {};
+  const issues: OptionIssue[] = [];
+  const resolved = defaultOptions(schema);
+  for (const [key, value] of Object.entries(given)) {
+    const spec = schema.find((entry) => entry.key === key);
+    if (spec === undefined) issues.push({ key, problem: 'unknown' });
+    else if (acceptsValue(spec, value)) resolved[key] = value as OptionValue;
+    else issues.push({ key, problem: 'invalid' });
+  }
+  return { values: resolved, issues };
+}
+
+/**
+ * Throws `Invalid` unless `value` holds only options of `schema`, each valid (strict, for data
+ * this version made, such as export jobs). Options left out take their defaults.
+ */
+export function checkOptionValues(schema: OptionSchema, value: unknown, path: string): void {
+  checkOptionShape(value, path);
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const spec = schema.find((option) => option.key === key);
+    if (spec === undefined) fail(`${path}.${key}`, 'an option of the style');
+    if (!acceptsValue(spec, entry)) fail(`${path}.${key}`, `a valid ${spec.kind} option`);
+  }
+}
+
+/**
+ * Throws `Invalid` unless `value` is a set of option values of any style: at most
+ * {@link MAX_OPTIONS} keys of the option key form, each a finite number, true or false, or a
+ * text of at most {@link MAX_OPTION_TEXT} characters (for stored data whose style may be one
+ * this version does not have; see {@link resolveOptions}).
+ */
+export function checkOptionShape(value: unknown, path: string): void {
+  if (!isPlainObject(value) || Reflect.ownKeys(value).length > MAX_OPTIONS) {
+    fail(path, `an object of at most ${MAX_OPTIONS} options`);
+  }
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== 'string' || !OPTION_KEY.test(key)) fail(path, 'keyed by option keys');
+    const entry = value[key];
+    const ok =
+      typeof entry === 'boolean' ||
+      (typeof entry === 'number' && Number.isFinite(entry)) ||
+      (typeof entry === 'string' && entry.length <= MAX_OPTION_TEXT && !entry.includes('\0'));
+    if (!ok) fail(`${path}.${key}`, 'a number, true, false or a text');
+  }
+}
+
+/**
+ * What is wrong with a schema itself (a programming error of a style, found by the registry's
+ * tests): keys not unique or not of the key form, a range or step that makes no sense, a default
+ * the option does not accept, choices not unique. Null when it is sound.
+ */
+export function schemaProblem(schema: OptionSchema): string | null {
+  if (schema.length > MAX_OPTIONS) return `more than ${MAX_OPTIONS} options`;
+  const keys = new Set<string>();
+  for (const spec of schema) {
+    if (!OPTION_KEY.test(spec.key)) return `option key ${spec.key} is not of the key form`;
+    if (keys.has(spec.key)) return `option ${spec.key} is listed twice`;
+    keys.add(spec.key);
+    if (spec.kind === 'number' && !(spec.min < spec.max && spec.step > 0)) {
+      return `option ${spec.key} has no range`;
+    }
+    if (spec.kind === 'enum') {
+      const values = spec.choices.map((choice) => choice.value);
+      if (values.length < 2 || new Set(values).size !== values.length) {
+        return `option ${spec.key} needs two or more different choices`;
+      }
+    }
+    if ((spec.kind === 'text' || spec.kind === 'template') && spec.maxLength > MAX_OPTION_TEXT) {
+      return `option ${spec.key} allows texts longer than ${MAX_OPTION_TEXT}`;
+    }
+    if (spec.kind === 'template' && !TEXT_PURPOSES.includes(spec.purpose)) {
+      return `option ${spec.key} has no purpose`;
+    }
+    if (!acceptsValue(spec, spec.default)) return `option ${spec.key} has an invalid default`;
+  }
+  return null;
+}

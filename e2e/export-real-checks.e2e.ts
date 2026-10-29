@@ -21,7 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_TRANSITION, parseOsr } from '@ord/core';
 import type {
-  ExportJob,
+  ExportJobV1,
   ExportQueueItem,
   GameEvent,
   ProcessedBeatmap,
@@ -31,7 +31,7 @@ import type {
 } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { sampleExportJob } from '../test-support/export-job.ts';
+import { sampleExportJobV1 } from '../test-support/export-job.ts';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import {
@@ -434,9 +434,9 @@ describeWithLocalData(
     });
 
     /** A 720p60 job of `name`'s replay, with `start`–`end` (beatmap ms) and nothing around it. */
-    function jobOf(name: string, start: number, end: number): ExportJob {
+    function jobOf(name: string, start: number, end: number): ExportJobV1 {
       const { beatmap, replay } = imported.get(name)!;
-      const job = sampleExportJob();
+      const job = sampleExportJobV1();
       job.source = { kind: 'replay', replayId: replay.id, beatmap };
       job.look.skinId = 'builtin:clean';
       job.program = {

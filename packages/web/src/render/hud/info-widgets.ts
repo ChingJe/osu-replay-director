@@ -20,6 +20,7 @@
  * - `progress`: elapsed / total time and a bar (the skin's pie is separate).
  */
 
+import { BUILTIN_ELEMENTS, INFO_WIDGET_IDS } from '@ord/core';
 import type { InfoWidgetId } from '@ord/core';
 import type { Widget, WidgetRect } from './widget.ts';
 import { BpmWidget, HealthWidget, PpWidget, ProgressWidget, StarsWidget } from './widget-info.ts';
@@ -28,22 +29,30 @@ import { PlayerInfoWidget } from './widget-player.ts';
 import { StrainGraphWidget } from './widget-strain.ts';
 
 /**
+ * The default boxes and visibility of the application's widgets of `ids`, from the built-in
+ * elements of core's layout (`BUILTIN_ELEMENTS`), which version 1 export jobs and the layout
+ * share.
+ */
+export function builtinDefaults<Id extends string>(
+  ids: readonly Id[],
+): Readonly<Record<Id, { readonly rect: WidgetRect; readonly visible: boolean }>> {
+  const defaults = {} as Record<Id, { readonly rect: WidgetRect; readonly visible: boolean }>;
+  for (const id of ids) {
+    const element = BUILTIN_ELEMENTS.find((entry) => entry.id === id);
+    if (element?.rect == null) throw new Error(`${id} is not a widget of the layout`);
+    defaults[id] = { rect: element.rect, visible: element.visible };
+  }
+  return defaults;
+}
+
+/**
  * Where each information widget is by default and whether it shows: pp, progress, player info
  * and leaderboard shown; health, the strain graph, and stars and BPM (below the player info)
  * hidden.
  */
 export const DEFAULT_INFO_WIDGETS: Readonly<
   Record<InfoWidgetId, { readonly rect: WidgetRect; readonly visible: boolean }>
-> = {
-  pp: { rect: { x: 1710, y: 134, width: 190, height: 40 }, visible: true },
-  stars: { rect: { x: 24, y: 206, width: 130, height: 36 }, visible: false },
-  bpm: { rect: { x: 164, y: 206, width: 130, height: 36 }, visible: false },
-  strainGraph: { rect: { x: 560, y: 1000, width: 800, height: 60 }, visible: false },
-  leaderboard: { rect: { x: 24, y: 290, width: 280, height: 216 }, visible: true },
-  playerInfo: { rect: { x: 24, y: 126, width: 300, height: 72 }, visible: true },
-  health: { rect: { x: 24, y: 24, width: 460, height: 14 }, visible: false },
-  progress: { rect: { x: 24, y: 78, width: 340, height: 28 }, visible: true },
-};
+> = builtinDefaults(INFO_WIDGET_IDS);
 
 /** Options of the widgets that have any. */
 export interface InfoWidgetOptions {

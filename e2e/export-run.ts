@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
-import type { ExportJob, ExportQueueItem, ReplayInfo } from '@ord/core';
+import type { ExportJob, ExportJobV1, ExportQueueItem, ReplayInfo } from '@ord/core';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
@@ -127,10 +127,13 @@ export function watchRenderWindow(launched: LaunchedApp): { log: string[]; error
   return { log, errors };
 }
 
-/** Queues `job` and waits for it to end; resolves to its finished queue item. */
+/**
+ * Queues `job` (a version 1 job is migrated by the application) and waits for it to end;
+ * resolves to its finished queue item.
+ */
 export async function runExport(
   page: Page,
-  job: ExportJob,
+  job: ExportJob | ExportJobV1,
   timeoutMs = 600_000,
 ): Promise<ExportQueueItem> {
   const queued = await invoke(page, 'export.enqueue', { job });

@@ -8,7 +8,7 @@ import type { FfmpegService, LibraryService, OsuApiService, StorageService } fro
 import { createDispatcher } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
-import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { sampleExportJob, sampleExportJobV1 } from '../../../test-support/export-job.ts';
 
 const VALUES = {
   player: 'Auto',
@@ -119,6 +119,12 @@ describe('export handlers', () => {
     expect(await dispatch('exportWorker.next', {})).toMatchObject({
       value: { fileName: expect.any(String) },
     });
+  });
+
+  it('queue a version 1 job migrated to the current format', async () => {
+    const { dispatch } = await setup();
+    const queued = await dispatch('export.enqueue', { job: sampleExportJobV1() });
+    expect(queued).toMatchObject({ ok: true, value: { job: sampleExportJob() } });
   });
 
   it('answer NOT_FOUND for an unknown job and a video that is gone', async () => {

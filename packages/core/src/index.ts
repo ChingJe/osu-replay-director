@@ -23,6 +23,7 @@ export {
   parseScoreLink,
 } from './api-osu.ts';
 export * from './export/job.ts';
+export * from './export/job-v1.ts';
 export * from './export/program.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
@@ -30,7 +31,12 @@ export * from './export/file-name.ts';
 export { formatTemplate, tokensFor } from './text-template.ts';
 export { playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
-export { MAX_SEGMENTS, MAX_TEMPLATE_LENGTH, checkExportJob } from './export/validate.ts';
+export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
+export { MAX_SEGMENTS } from './export/check-timeline.ts';
+export { checkExportJob } from './export/validate.ts';
+export { exportJobView, migrateExportJob, parseExportJob } from './export/migrate-job.ts';
+export { programFromTimeline } from './export/timeline.ts';
+export type * from './export/timeline.ts';
 export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
@@ -110,3 +116,5 @@ export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts
 export { countsAt, keyStateAt, recentHits, unstableRate } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
 export * from './scenes/scene-data.ts';
+export { BUILTIN_ELEMENTS } from './layout/layout.ts';
+export { referenceScale, toFrameRect } from './layout/resolution.ts';

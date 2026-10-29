@@ -56,6 +56,34 @@ export function object(
   return value;
 }
 
+/**
+ * `value` as a plain object of at most `maxEntries` entries whose keys match `keyPattern` (what
+ * the keys are: `keys`, for the message); the values are the caller's to check.
+ */
+export function record(
+  value: unknown,
+  path: string,
+  maxEntries: number,
+  keyPattern: RegExp,
+  keys: string,
+): Fields {
+  if (!isPlainObject(value) || Reflect.ownKeys(value).length > maxEntries) {
+    fail(path, `an object of at most ${maxEntries} entries`);
+  }
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== 'string' || !keyPattern.test(key)) fail(path, `keyed by ${keys}`);
+  }
+  return value;
+}
+
+/** `value` as an array of at most `maxLength` entries. */
+export function list(value: unknown, path: string, maxLength: number): unknown[] {
+  if (!Array.isArray(value) || value.length > maxLength) {
+    fail(path, `a list of at most ${maxLength} entries`);
+  }
+  return value;
+}
+
 export function number(value: unknown, path: string, min: number, max: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
     fail(path, `a number from ${min} to ${max}`);
@@ -85,4 +113,22 @@ export function text(value: unknown, path: string, maxLength: number, minLength 
   }
   if (value.includes('\0')) fail(path, 'a text without NUL characters');
   return value;
+}
+
+/** A colour as `#rrggbb` in lower case: the one way colours are written in data. */
+export const HEX_COLOUR = /^#[0-9a-f]{6}$/;
+
+export function hexColour(value: unknown, path: string): string {
+  return pattern(value, path, HEX_COLOUR, 'a colour #rrggbb in lower case');
+}
+
+/** A text matching `pattern` (which bounds its length). */
+export function pattern(value: unknown, path: string, regex: RegExp, what: string): string {
+  if (typeof value !== 'string' || !regex.test(value)) fail(path, what);
+  return value;
+}
+
+/** A deep copy of plain JSON data (the data these checks accept), sharing nothing with it. */
+export function copyData<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
 }

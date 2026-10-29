@@ -11,7 +11,7 @@
  */
 
 import { Container } from 'pixi.js';
-import { INFO_WIDGET_IDS } from '@ord/core';
+import { BUILTIN_ELEMENTS, INFO_WIDGET_IDS } from '@ord/core';
 import type { ElementPlacement, HitWindows, SkinIni } from '@ord/core';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
@@ -20,7 +20,7 @@ import { ComboCounter } from './combo.ts';
 import { Countdown } from './countdown.ts';
 import type { FrameLayout, HudElement, HudElementId } from './element.ts';
 import { HealthBar } from './health.ts';
-import { DEFAULT_INFO_WIDGETS, createInfoWidget } from './info-widgets.ts';
+import { DEFAULT_INFO_WIDGETS, builtinDefaults, createInfoWidget } from './info-widgets.ts';
 import type { InfoWidgetOptions } from './info-widgets.ts';
 import { SkinKeyOverlay } from './skin-keys.ts';
 import { SongProgressPie } from './progress.ts';
@@ -51,17 +51,14 @@ type WidgetId = (typeof WIDGET_IDS)[number];
  */
 export const DEFAULT_WIDGETS: Readonly<
   Record<WidgetId, { readonly rect: WidgetRect; readonly visible: boolean }>
-> = {
-  keys: { rect: { x: 1832, y: 380, width: 72, height: 160 }, visible: true },
-  hitError: { rect: { x: 760, y: 1018, width: 400, height: 44 }, visible: true },
-  judgements: { rect: { x: 1590, y: 394, width: 200, height: 132 }, visible: true },
-  score: { rect: { x: 1560, y: 14, width: 340, height: 70 }, visible: false },
-  accuracy: { rect: { x: 1700, y: 86, width: 200, height: 44 }, visible: false },
-  combo: { rect: { x: 24, y: 970, width: 220, height: 86 }, visible: false },
-};
+> = builtinDefaults(WIDGET_IDS);
 
 /** The skin's elements that are not shown unless the layout asks for them. */
-const HIDDEN_SKIN_ELEMENTS: ReadonlySet<HudElementId> = new Set(['skinKeys']);
+const HIDDEN_SKIN_ELEMENTS: ReadonlySet<string> = new Set(
+  BUILTIN_ELEMENTS.filter((element) => element.rect === null && !element.visible).map(
+    (element) => element.id,
+  ),
+);
 
 /** How the HUD is set up. */
 export interface HudOptions {

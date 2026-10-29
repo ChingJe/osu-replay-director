@@ -8,13 +8,13 @@
 // (`ORD_EXPORT_FRAMES_DIR` names another folder). A running export is cancelled, too.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRANSITION } from '@ord/core';
-import type { ExportJob, ProgramSettings } from '@ord/core';
+import { DEFAULT_TRANSITION, exportJobView } from '@ord/core';
+import type { ExportJobV1, ProgramSettings } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
-import { sampleExportJob } from '../test-support/export-job.ts';
+import { sampleExportJobV1 } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
@@ -43,7 +43,7 @@ const framesDir = exportFramesDir('render-export');
 let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
-let job: ExportJob;
+let job: ExportJobV1;
 let videos: string;
 
 /** A player card, two segments joined by a crossfade, and the results. */
@@ -100,7 +100,7 @@ beforeAll(async () => {
   await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
   videos = path.join(launched.tempDir, 'out');
-  job = sampleExportJob();
+  job = sampleExportJobV1();
   if (job.source.kind !== 'auto') throw new Error('The sample job plays Auto');
   job.source = { ...job.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
   job.look.skinId = 'builtin:clean';
@@ -114,7 +114,7 @@ afterAll(async () => {
 });
 
 /** The job with `change` made to a copy. */
-function variant(change: (copy: ExportJob) => void): ExportJob {
+function variant(change: (copy: ExportJobV1) => void): ExportJobV1 {
   const copy = structuredClone(job);
   change(copy);
   return copy;
@@ -370,13 +370,16 @@ describeWithFfmpeg('Exporting real videos', () => {
     const item = await exportEnd(page, queued.id);
     expect(item.error).toBeNull();
 
-    const [segment] = item.job.program.segments;
-    expect(item.job.program.segments).toHaveLength(1);
+    // The queue holds the job migrated to the current format; its version 1 view is what the
+    // player's settings were.
+    const queuedView = exportJobView(item.job);
+    const [segment] = queuedView.program.segments;
+    expect(queuedView.program.segments).toHaveLength(1);
     expect(segment!.start).toBeGreaterThan(1300);
     expect(segment!.end).toBeLessThan(4700);
-    expect(item.job.program.hudContinuity).toBe('hide');
-    expect(item.job.look.elements.combo).toEqual({ visible: false });
-    expect(item.job.look.elements.pp).toEqual({ visible: false });
+    expect(queuedView.program.hudContinuity).toBe('hide');
+    expect(queuedView.look.elements.combo).toMatchObject({ visible: false });
+    expect(queuedView.look.elements.pp).toMatchObject({ visible: false });
     // The video is the segment alone (no cards, a single part), to within a frame.
     const probed = probe(videoFile(videos, item));
     const frames = item.progress?.frames ?? 0;

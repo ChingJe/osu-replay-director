@@ -1,0 +1,192 @@
+/**
+ * The component theme: how the video's own graphics look (the widgets, the scene cards, the
+ * failure card, the default text of thumbnails), as the viewers see it. It belongs to the video
+ * and to style profiles, not to the application: the interface theme the user picks for the
+ * program itself never changes a video.
+ *
+ * Colours are `#rrggbb` in lower case. Options of styles that take a colour store a
+ * {@link ColourValue}: a fixed colour, or a role of the theme, so that changing the theme's
+ * accent recolours every element that follows it.
+ */
+
+import {
+  type Fields,
+  HEX_COLOUR,
+  boolean,
+  hexColour,
+  number,
+  object,
+  oneOf,
+  pattern,
+} from '../field-checks.ts';
+
+/** The fonts shipped with the application (SIL Open Font License); no others can be chosen. */
+export const FONT_IDS = ['inter', 'outfit', 'saira-semi-condensed'] as const;
+export type FontId = (typeof FONT_IDS)[number];
+
+/**
+ * The fonts of a theme by role: `display` for titles, `body` for labels and text, `numbers`
+ * for scores and counters.
+ */
+export const FONT_ROLES = ['display', 'body', 'numbers'] as const;
+export type FontRole = (typeof FONT_ROLES)[number];
+
+/** The colours of a theme that options can follow. */
+export const COLOUR_ROLES = ['accent', 'text', 'muted'] as const;
+export type ColourRole = (typeof COLOUR_ROLES)[number];
+
+/** A colour option's value: a role of the theme, or a fixed `#rrggbb`. */
+export type ColourValue = ColourRole | `#${string}`;
+
+/** How things enter: the curve of their movement and fade. */
+export const EASINGS = ['linear', 'out-cubic', 'out-back', 'out-elastic'] as const;
+export type Easing = (typeof EASINGS)[number];
+
+/** A plate (the box behind a widget or card): filled, only outlined, or none. */
+export const PLATES = ['solid', 'outline', 'none'] as const;
+export type Plate = (typeof PLATES)[number];
+
+export interface ComponentTheme {
+  /**
+   * The built-in theme it started from (`classic` and those that come with later styles); the
+   * other fields are the complete values, so that a theme stays as it was when a built-in theme
+   * changes.
+   */
+  baseId: string;
+  /** Shared by the widgets, the scenes and the thumbnail. */
+  accent: string;
+  colours: {
+    text: string;
+    muted: string;
+    /** The plates of widgets and cards, and their opacity (0–1). */
+    surface: string;
+    surfaceAlpha: number;
+    border: string;
+    borderAlpha: number;
+    /** The colours of the judgements. */
+    judgement: { great: string; ok: string; meh: string; miss: string };
+  };
+  fonts: Record<FontRole, FontId>;
+  /** The plate behind widgets. */
+  plate: Plate;
+  card: {
+    /** Corner radius, reference pixels (0–64). */
+    radius: number;
+    plate: Plate;
+    /** Strength of the cards' shadow, 0–1. */
+    shadow: number;
+  };
+  text: {
+    /** Strength of the text's shadow, 0–1. */
+    shadow: number;
+    /** Extra space between letters of labels, in ems (-0.1–0.5). */
+    letterSpacing: number;
+    uppercaseLabels: boolean;
+  };
+  motion: {
+    /** How long an element takes to enter, ms (0–3,000). */
+    enterMs: number;
+    /** Multiplies the delays between elements of a scene (0–2; 0: all at once). */
+    stagger: number;
+    easing: Easing;
+  };
+}
+
+/**
+ * The look the application had before themes: the accent of the widgets and cards (Sky), the
+ * cards' dark glass, the design system's judgement colours, Outfit for titles and Inter for the
+ * rest.
+ */
+export const CLASSIC_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'classic',
+  accent: '#7cc4ff',
+  colours: Object.freeze({
+    text: '#f3f5f9',
+    muted: '#a9b1c2',
+    surface: '#14171f',
+    surfaceAlpha: 0.62,
+    border: '#ffffff',
+    borderAlpha: 0.1,
+    judgement: Object.freeze({ great: '#62b8ff', ok: '#7fdc8a', meh: '#efc659', miss: '#ff6b78' }),
+  }),
+  fonts: Object.freeze({ display: 'outfit', body: 'inter', numbers: 'inter' }),
+  plate: 'solid',
+  card: Object.freeze({ radius: 32, plate: 'solid', shadow: 0.35 }),
+  text: Object.freeze({ shadow: 0.35, letterSpacing: 0, uppercaseLabels: false }),
+  motion: Object.freeze({ enterMs: 450, stagger: 1, easing: 'out-cubic' }),
+}) as Readonly<ComponentTheme>;
+
+/**
+ * The built-in themes by id.
+ *
+ * @internal The theme picker and presets come with the studio; only tests read it so far.
+ */
+export const BUILTIN_THEMES: Readonly<Record<string, Readonly<ComponentTheme>>> = Object.freeze({
+  classic: CLASSIC_THEME,
+});
+
+/** Whether `value` is a colour option's value: a theme role or `#rrggbb` in lower case. */
+export function isColourValue(value: unknown): value is ColourValue {
+  return (
+    typeof value === 'string' &&
+    ((COLOUR_ROLES as readonly string[]).includes(value) || HEX_COLOUR.test(value))
+  );
+}
+
+/** Throws `Invalid` at the first field of `value` that is not a valid {@link ComponentTheme}. */
+export function checkComponentTheme(value: unknown, path: string): void {
+  const fields = object(value, path, [
+    'baseId',
+    'accent',
+    'colours',
+    'fonts',
+    'plate',
+    'card',
+    'text',
+    'motion',
+  ]);
+  pattern(fields.baseId, `${path}.baseId`, /^[a-z0-9][a-z0-9-]{0,63}$/, 'a theme id');
+  hexColour(fields.accent, `${path}.accent`);
+  const colours = object(fields.colours, `${path}.colours`, [
+    'text',
+    'muted',
+    'surface',
+    'surfaceAlpha',
+    'border',
+    'borderAlpha',
+    'judgement',
+  ]);
+  for (const key of ['text', 'muted', 'surface', 'border'] as const) {
+    hexColour(colours[key], `${path}.colours.${key}`);
+  }
+  number(colours.surfaceAlpha, `${path}.colours.surfaceAlpha`, 0, 1);
+  number(colours.borderAlpha, `${path}.colours.borderAlpha`, 0, 1);
+  const judgement: Fields = object(colours.judgement, `${path}.colours.judgement`, [
+    'great',
+    'ok',
+    'meh',
+    'miss',
+  ]);
+  for (const key of ['great', 'ok', 'meh', 'miss'] as const) {
+    hexColour(judgement[key], `${path}.colours.judgement.${key}`);
+  }
+  const fonts = object(fields.fonts, `${path}.fonts`, FONT_ROLES);
+  for (const role of FONT_ROLES) oneOf(fonts[role], `${path}.fonts.${role}`, FONT_IDS);
+  oneOf(fields.plate, `${path}.plate`, PLATES);
+  const card = object(fields.card, `${path}.card`, ['radius', 'plate', 'shadow']);
+  number(card.radius, `${path}.card.radius`, 0, 64);
+  oneOf(card.plate, `${path}.card.plate`, PLATES);
+  number(card.shadow, `${path}.card.shadow`, 0, 1);
+  const textStyle = object(fields.text, `${path}.text`, [
+    'shadow',
+    'letterSpacing',
+    'uppercaseLabels',
+  ]);
+  number(textStyle.shadow, `${path}.text.shadow`, 0, 1);
+  number(textStyle.letterSpacing, `${path}.text.letterSpacing`, -0.1, 0.5);
+  boolean(textStyle.uppercaseLabels, `${path}.text.uppercaseLabels`);
+  const motion = object(fields.motion, `${path}.motion`, ['enterMs', 'stagger', 'easing']);
+  number(motion.enterMs, `${path}.motion.enterMs`, 0, 3000);
+  number(motion.stagger, `${path}.motion.stagger`, 0, 2);
+  oneOf(motion.easing, `${path}.motion.easing`, EASINGS);
+}

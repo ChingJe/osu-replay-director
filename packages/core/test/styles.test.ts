@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest';
+import { firstProblem } from '../src/field-checks.ts';
+import { SCENE_KINDS } from '../src/scene-kinds.ts';
+import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { ELEMENT_TYPES, ELEMENT_TYPE_INFO, isElementType } from '../src/styles/element-types.ts';
+import {
+  acceptsValue,
+  checkOptionShape,
+  checkOptionValues,
+  defaultOptions,
+  resolveOptions,
+  schemaProblem,
+} from '../src/styles/option-schema.ts';
+import type { OptionSchema, OptionSpec } from '../src/styles/option-schema.ts';
+import {
+  createStyleRegistry,
+  defaultStyleId,
+  resolveStyle,
+  styleIdType,
+} from '../src/styles/registry.ts';
+
+const SCHEMA: OptionSchema = [
+  { key: 'speed', kind: 'number', label: 'Speed', default: 600, min: 100, max: 1500, step: 50 },
+  { key: 'colour', kind: 'colour', label: 'Colour', default: 'accent' },
+  {
+    key: 'sort',
+    kind: 'enum',
+    label: 'Sort',
+    default: 'pp',
+    choices: [
+      { value: 'pp', label: 'pp' },
+      { value: 'score', label: 'Score' },
+    ],
+  },
+  { key: 'counts', kind: 'boolean', label: 'Counts', default: true },
+  { key: 'footer', kind: 'text', label: 'Footer', default: 'Sorted by pp', maxLength: 40 },
+  { key: 'font', kind: 'font', label: 'Font', default: 'numbers' },
+  {
+    key: 'left',
+    kind: 'template',
+    label: 'Left',
+    default: '{stars} stars',
+    maxLength: 200,
+    purpose: 'scene',
+  },
+];
+
+describe('option values', () => {
+  it('accepts each kind of value in range and on the step', () => {
+    const [speed, colour, sort, counts, footer, font] = SCHEMA as OptionSpec[];
+    expect(acceptsValue(speed!, 650)).toBe(true);
+    expect(acceptsValue(speed!, 640)).toBe(false);
+    expect(acceptsValue(speed!, 1550)).toBe(false);
+    expect(acceptsValue(speed!, Number.POSITIVE_INFINITY)).toBe(false);
+    expect(acceptsValue(colour!, '#a0b1c2')).toBe(true);
+    expect(acceptsValue(colour!, 'muted')).toBe(true);
+    expect(acceptsValue(colour!, 'blue')).toBe(false);
+    expect(acceptsValue(sort!, 'score')).toBe(true);
+    expect(acceptsValue(sort!, 'combo')).toBe(false);
+    expect(acceptsValue(counts!, 'true')).toBe(false);
+    expect(acceptsValue(footer!, 'x'.repeat(40))).toBe(true);
+    expect(acceptsValue(footer!, 'x'.repeat(41))).toBe(false);
+    expect(acceptsValue(footer!, 'a\0b')).toBe(false);
+    expect(acceptsValue(font!, 'outfit')).toBe(true);
+    expect(acceptsValue(font!, 'display')).toBe(true);
+    expect(acceptsValue(font!, 'Arial')).toBe(false);
+  });
+
+  it('fills in defaults and reports what was not used', () => {
+    expect(resolveOptions(SCHEMA, { speed: 700, sort: 'combo', glow: true })).toEqual({
+      values: { ...defaultOptions(SCHEMA), speed: 700 },
+      issues: [
+        { key: 'sort', problem: 'invalid' },
+        { key: 'glow', problem: 'unknown' },
+      ],
+    });
+    expect(resolveOptions(SCHEMA, null)).toEqual({ values: defaultOptions(SCHEMA), issues: [] });
+    expect(resolveOptions(SCHEMA, [1, 2])).toEqual({ values: defaultOptions(SCHEMA), issues: [] });
+  });
+
+  it('checks values strictly against a schema', () => {
+    const check = (value: unknown) =>
+      firstProblem(() => checkOptionValues(SCHEMA, value, 'options'));
+    expect(check({})).toBeNull();
+    expect(check({ speed: 650, counts: false })).toBeNull();
+    expect(check({ glow: true })).toBe('options.glow must be an option of the style');
+    expect(check({ speed: 640 })).toBe('options.speed must be a valid number option');
+    expect(check(JSON.parse('{"__proto__": 1}'))).toBe('options must be keyed by option keys');
+  });
+
+  it('checks the shape of values of styles it does not know', () => {
+    const check = (value: unknown) => firstProblem(() => checkOptionShape(value, 'options'));
+    expect(check({ any: 'text', n: 1, b: false })).toBeNull();
+    expect(check({ nested: { a: 1 } })).toBe(
+      'options.nested must be a number, true, false or a text',
+    );
+    expect(check({ 'bad key': 1 })).toBe('options must be keyed by option keys');
+    expect(check(Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`k${i}`, i])))).toBe(
+      'options must be an object of at most 32 options',
+    );
+    expect(check({ big: 'x'.repeat(10_001) })).not.toBeNull();
+    expect(check({ nan: Number.NaN })).not.toBeNull();
+  });
+
+  it('finds unsound schemas', () => {
+    expect(schemaProblem(SCHEMA)).toBeNull();
+    expect(schemaProblem([SCHEMA[0]!, SCHEMA[0]!])).toBe('option speed is listed twice');
+    expect(
+      schemaProblem([
+        { key: 'n', kind: 'number', label: 'N', default: 5, min: 10, max: 1, step: 1 },
+      ]),
+    ).toBe('option n has no range');
+    expect(
+      schemaProblem([{ key: 'b', kind: 'boolean', label: 'B', default: 'yes' as never }]),
+    ).toBe('option b has an invalid default');
+    expect(schemaProblem([{ key: 'Bad', kind: 'boolean', label: 'B', default: true }])).toMatch(
+      /key form/,
+    );
+  });
+});
+
+describe('the style registry', () => {
+  it('lists sound built-in styles, each with its type in its id', () => {
+    for (const style of BUILTIN_STYLES.styles) {
+      expect(style.id.startsWith('builtin:')).toBe(true);
+      expect(styleIdType(style.id)).toBe(style.type);
+      expect(schemaProblem(style.options)).toBeNull();
+    }
+  });
+
+  it('has a default style for every type that has a style, and for every scene', () => {
+    for (const type of [...ELEMENT_TYPES, ...SCENE_KINDS]) {
+      const styles = BUILTIN_STYLES.stylesOf(type);
+      if (styles.length > 0) expect(BUILTIN_STYLES.defaultOf(type)?.id).toBe(defaultStyleId(type));
+    }
+    for (const kind of SCENE_KINDS) expect(BUILTIN_STYLES.defaultOf(kind)).not.toBeNull();
+    // Types whose first style comes later have none yet.
+    for (const type of ['mapInfo', 'text', 'image', 'video', 'logo'] as const) {
+      expect(BUILTIN_STYLES.defaultOf(type)).toBeNull();
+      expect(ELEMENT_TYPE_INFO[type].defaultStyle).toMatch(/^builtin:/);
+    }
+    expect(isElementType('playerCard')).toBe(false);
+  });
+
+  it('keeps the ids of the built-in styles (stored layouts name them)', () => {
+    expect(BUILTIN_STYLES.styles.map((style) => style.id)).toMatchSnapshot();
+  });
+
+  it('falls back to the type default for unknown and mistyped ids', () => {
+    expect(resolveStyle(BUILTIN_STYLES, 'pp', 'builtin:pp.classic')).toEqual({
+      style: BUILTIN_STYLES.get('builtin:pp.classic'),
+      warning: null,
+    });
+    expect(resolveStyle(BUILTIN_STYLES, 'keys', 'builtin:keys.trail')).toEqual({
+      style: BUILTIN_STYLES.get('builtin:keys.classic'),
+      warning: {
+        problem: 'unknown',
+        styleId: 'builtin:keys.trail',
+        type: 'keys',
+        fallback: 'builtin:keys.classic',
+      },
+    });
+    expect(resolveStyle(BUILTIN_STYLES, 'combo', 'builtin:pp.classic').warning?.problem).toBe(
+      'wrongType',
+    );
+    expect(resolveStyle(BUILTIN_STYLES, 'mapInfo', 'builtin:mapInfo.broadcast')).toEqual({
+      style: null,
+      warning: {
+        problem: 'unknown',
+        styleId: 'builtin:mapInfo.broadcast',
+        type: 'mapInfo',
+        fallback: null,
+      },
+    });
+    expect(resolveStyle(BUILTIN_STYLES, 'pp', 'pack:pp.neon').warning?.fallback).toBe(
+      'builtin:pp.classic',
+    );
+  });
+
+  it('refuses malformed definitions', () => {
+    const pp = BUILTIN_STYLES.get('builtin:pp.classic')!;
+    expect(() => createStyleRegistry([pp, pp])).toThrow(/twice/);
+    expect(() => createStyleRegistry([{ ...pp, type: 'combo' }])).toThrow(/not an id/);
+    expect(() => createStyleRegistry([{ ...pp, id: 'pp.classic' }])).toThrow(/not an id/);
+    expect(styleIdType('builtin:pp')).toBeNull();
+  });
+});

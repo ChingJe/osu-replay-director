@@ -1,10 +1,11 @@
 /**
  * Request checks of the export channels (`ExportChannels` in `@ord/core`): the queue, ffmpeg,
- * storage and the render window's `exportWorker.*` channels. A job must pass `checkExportJob`
- * and, when it names an output folder, that folder must be absolute on this system.
+ * storage and the render window's `exportWorker.*` channels. A job must pass `parseExportJob`
+ * (a version 1 job is migrated) and, when it names an output folder, that folder must be
+ * absolute on this system.
  */
 import path from 'node:path';
-import { FRAME_RATES, checkExportJob } from '@ord/core';
+import { FRAME_RATES, parseExportJob } from '@ord/core';
 import type { ExportChannels, ExportJob } from '@ord/core';
 import {
   hasExactKeys,
@@ -43,14 +44,22 @@ function isIdRequest(value: unknown): boolean {
 }
 
 /**
- * What is wrong with `value` as a job for this system's queue: `checkExportJob`'s problem, or an
- * output folder that is not absolute here; null when nothing is.
+ * `value` as a job for this system's queue, migrated to the current format: or what is wrong
+ * with it (`parseExportJob`'s problem, or an output folder that is not absolute here).
  */
+export function readQueueableJob(value: unknown): { job: ExportJob } | { error: string } {
+  const parsed = parseExportJob(value);
+  if (!('job' in parsed)) return parsed;
+  const { folder } = parsed.job.output;
+  return folder === null || path.isAbsolute(folder)
+    ? parsed
+    : { error: 'output.folder must be absolute.' };
+}
+
+/** What is wrong with `value` as a job for this system's queue; null when nothing is. */
 export function checkQueueableJob(value: unknown): string | null {
-  const problem = checkExportJob(value);
-  if (problem !== null) return problem;
-  const { folder } = (value as ExportJob).output;
-  return folder === null || path.isAbsolute(folder) ? null : 'output.folder must be absolute.';
+  const read = readQueueableJob(value);
+  return 'error' in read ? read.error : null;
 }
 
 /** `{ job }`: a valid job whose output folder, if any, is absolute. */

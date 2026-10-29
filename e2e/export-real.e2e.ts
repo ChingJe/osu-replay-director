@@ -8,10 +8,10 @@ import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_TRANSITION } from '@ord/core';
-import type { ExportJob, ExportQueueItem } from '@ord/core';
+import type { ExportJobV1, ExportQueueItem } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { sampleExportJob } from '../test-support/export-job.ts';
+import { sampleExportJobV1 } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import {
@@ -44,7 +44,7 @@ describeWithLocalData(
     let launched: LaunchedApp;
     let page: Page;
     let render: { log: string[]; errors: string[] };
-    let job: ExportJob;
+    let job: ExportJobV1;
     let videos: string;
 
     beforeAll(async () => {
@@ -65,7 +65,7 @@ describeWithLocalData(
       ]);
       const { beatmap, replay } = imported!;
       videos = path.join(launched.tempDir, 'out');
-      job = sampleExportJob();
+      job = sampleExportJobV1();
       job.source = { kind: 'replay', replayId: replay.id, beatmap };
       job.look.skinId = 'builtin:clean';
       // 12 s of the play, from 20 s in, between a player card and the results.
@@ -87,7 +87,7 @@ describeWithLocalData(
       await launched?.close();
     });
 
-    function variant(change: (copy: ExportJob) => void): ExportJob {
+    function variant(change: (copy: ExportJobV1) => void): ExportJobV1 {
       const copy = structuredClone(job);
       change(copy);
       return copy;

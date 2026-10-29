@@ -1,12 +1,14 @@
 /**
- * A video export job: what is played (a replay or Auto), how it looks, which parts of the play
- * make the video (see `program.ts`), and how the video and its audio are encoded and named.
+ * A video export job: what is played (a replay or Auto), how it looks (the layout, theme and
+ * scenes), its time line (which parts of the play make the video and what comes between them,
+ * see `timeline.ts`), and how the video and its audio are encoded and named.
  *
  * A job is plain data. The page builds it from what the player shows (the skin, the volumes,
  * the segments the user kept), so the video is what the preview showed; it travels over IPC
  * (`export.enqueue`), is kept in the export queue across restarts, and is the format of the job
- * files the command line accepts. `checkExportJob` (see `validate.ts`) is the one check every
- * entry point applies.
+ * files the command line accepts. Every entry point reads a job with `parseExportJob`
+ * (`migrate-job.ts`): a version 1 job is migrated, then `checkExportJob` (`validate.ts`) checks
+ * it.
  *
  * Units: times in milliseconds, sizes in pixels of the output frame, volumes in percent (0–100,
  * as the player's sliders), bitrates in bits per second.
@@ -15,10 +17,18 @@
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
-import type { ProgramSettings } from './program.ts';
+import type { AssetRef } from '../layout/assets.ts';
+import type { VideoLayout } from '../layout/layout.ts';
+import type { SceneKind } from '../scene-kinds.ts';
+import type { SceneLook } from '../scenes/scene-styles.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
+import type { Timeline } from './timeline.ts';
 
-/** The version of the job format; a job of another version is rejected, not migrated. */
-export const EXPORT_JOB_VERSION = 1;
+/**
+ * The version of the job format. A version 1 job is migrated (`migrateExportJob`); other
+ * versions are rejected.
+ */
+export const EXPORT_JOB_VERSION = 2;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -51,87 +61,46 @@ export type ExportSource =
 // ---------------------------------------------------------------------------
 
 /**
- * Where one HUD element or widget is and whether it shows, in the pixels of a 1920x1080 frame
- * (the frame the layout editor shows; other sizes scale with the frame's height, see the
- * renderer's `widgetX`). The rectangle is optional: absent, the element keeps its default place.
+ * How the gameplay looks: the player's settings when the job was made, every one given.
+ * - `backgroundDim`: 0 (none) to 1 (black).
+ * - `cursorSize`: 1 being the skin's; 0.5–2.
+ * - `automaticCursorSize`: osu!'s automatic cursor size: the cursor size is also scaled by the
+ *   beatmap's circle size (`automaticCursorScale`).
+ * - `hideHit300`: whether 300 judgements are left out.
+ * - `skipIntro`: "Skip intro automatically": the gameplay starts where skipping the intro lands
+ *   (the skip target, when the beatmap has an intro to skip) instead of the player's start; the
+ *   intro cards still come first.
+ * - `ignoreBeatmapHitsounds`: osu!'s "ignore beatmap hitsounds": every hit sound is the skin's
+ *   (the beatmap folder's samples are left out).
+ * - `ignoreBeatmapColours`: osu!'s "ignore beatmap colours": the skin's combo and slider colours
+ *   instead of the beatmap's `[Colours]`.
  */
-export interface ElementPlacement {
-  visible: boolean;
-  rect?: { x: number; y: number; width: number; height: number };
+export interface GameplayLook {
+  backgroundDim: number;
+  cursorSize: number;
+  automaticCursorSize: boolean;
+  hideHit300: boolean;
+  skipIntro: boolean;
+  ignoreBeatmapHitsounds: boolean;
+  ignoreBeatmapColours: boolean;
 }
 
-/** The style every scene of a video shares. */
-export interface SceneStyle {
-  /** Accent colour of the cards, `#rrggbb` (lower case). */
-  accent: string;
-  /** How the intro cards are laid out. */
-  align: 'center' | 'left';
-}
-
-export const DEFAULT_SCENE_STYLE: Readonly<SceneStyle> = Object.freeze({
-  accent: '#7cc4ff',
-  align: 'center',
-});
-
-/** How the gameplay looks: the player's settings when the job was made. */
+/**
+ * How the video looks, complete in itself: a job does not refer to a style profile or preset
+ * (it carries what they resolved to), so a queued job renders the same whatever changes later;
+ * only files are referred to, by their content hash.
+ */
 export interface ExportLook {
   /** Library id of the skin. */
   skinId: string;
-  /** Background dim, 0 (none) to 1 (black). */
-  backgroundDim: number;
-  /** Cursor size, 1 being the skin's; 0.5–2. */
-  cursorSize: number;
-  /**
-   * osu!'s automatic cursor size: the cursor size is also scaled by the beatmap's circle size
-   * (`automaticCursorScale`). Off when absent (jobs made before the option).
-   */
-  automaticCursorSize?: boolean;
-  /** Whether 300 judgements are left out. */
-  hideHit300: boolean;
-  /**
-   * "Skip intro automatically": the gameplay starts where skipping the intro lands (the skip
-   * target, when the beatmap has an intro to skip) instead of the player's start; the intro
-   * cards still come first. On when absent, as the option is by default.
-   */
-  skipIntro?: boolean;
-  /**
-   * osu!'s "ignore beatmap hitsounds": every hit sound is the skin's (the beatmap folder's
-   * samples are left out). Off when absent (jobs made before the option).
-   */
-  ignoreBeatmapHitsounds?: boolean;
-  /**
-   * osu!'s "ignore beatmap colours": the skin's combo and slider colours instead of the
-   * beatmap's `[Colours]`. Off when absent.
-   */
-  ignoreBeatmapColours?: boolean;
-  /**
-   * Placement of HUD elements and widgets by their id (the renderer's `HudElementId`s and the
-   * widget ids of `INFO_WIDGET_IDS`); an element not listed keeps its default. Ids the renderer
-   * does not know are ignored, so a job stays valid when elements are renamed or removed.
-   */
-  elements: Record<string, ElementPlacement>;
-  scenes: SceneStyle;
-}
-
-/** The switches of {@link ExportLook} that older jobs leave out. */
-type LookSwitch =
-  'automaticCursorSize' | 'skipIntro' | 'ignoreBeatmapHitsounds' | 'ignoreBeatmapColours';
-
-/** An {@link ExportLook} with every switch given. */
-export type ResolvedLook = ExportLook & Required<Pick<ExportLook, LookSwitch>>;
-
-/**
- * `look` with the switches it leaves out at their values when absent: the automatic cursor
- * size and both "ignore beatmap" options off, skipping the intro on.
- */
-export function resolvedLook(look: ExportLook): ResolvedLook {
-  return {
-    ...look,
-    automaticCursorSize: look.automaticCursorSize ?? false,
-    skipIntro: look.skipIntro ?? true,
-    ignoreBeatmapHitsounds: look.ignoreBeatmapHitsounds ?? false,
-    ignoreBeatmapColours: look.ignoreBeatmapColours ?? false,
-  };
+  gameplay: GameplayLook;
+  /** Every style registered (`BUILTIN_STYLES`), every option valid (see `resolveLayout`). */
+  layout: VideoLayout;
+  theme: ComponentTheme;
+  /** Each scene's style and the template it draws. */
+  scenes: Record<SceneKind, SceneLook>;
+  /** The files the look uses (pictures and videos of added elements), each once. */
+  assets: AssetRef[];
 }
 
 // ---------------------------------------------------------------------------
@@ -349,7 +318,7 @@ export interface ExportJob {
   version: typeof EXPORT_JOB_VERSION;
   source: ExportSource;
   look: ExportLook;
-  program: ProgramSettings;
+  timeline: Timeline;
   video: VideoSettings;
   audio: AudioSettings;
   output: OutputSettings;

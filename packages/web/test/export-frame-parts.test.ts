@@ -3,13 +3,13 @@
  * across a cut, and whether an export asks for pp at all.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROGRAM_SETTINGS, buildProgram } from '@ord/core';
-import type { ProgramTimeline } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, buildProgram, resolvedLook } from '@ord/core';
+import type { ExportJobView, ProgramTimeline } from '@ord/core';
 import { exportNeedsPerformance } from '../src/export/export-load.ts';
 import { carryHud, hudNumbers } from '../src/export/hud-carry.ts';
 import { ProgressMeter } from '../src/export/progress-meter.ts';
 import type { HudState } from '../src/render/types.ts';
-import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { sampleExportJobV1 } from '../../../test-support/export-job.ts';
 
 describe('ProgressMeter', () => {
   it('reports at most 4 times a second, and at once on a new phase', () => {
@@ -144,7 +144,8 @@ describe('exportNeedsPerformance', () => {
     );
 
   it('asks for pp while a pp widget shows or a scene does', () => {
-    const job = sampleExportJob();
+    const v1 = sampleExportJobV1();
+    const job: ExportJobView = { ...v1, look: resolvedLook(v1.look) };
     // The pp widget shows by default.
     job.look.elements = {};
     expect(exportNeedsPerformance(job, timeline(false))).toBe(true);

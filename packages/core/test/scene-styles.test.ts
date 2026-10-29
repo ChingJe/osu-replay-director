@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { firstProblem } from '../src/field-checks.ts';
+import { SCENE_KINDS } from '../src/scene-kinds.ts';
+import { builtinSceneTemplate } from '../src/scenes/scene-data.ts';
+import type { SceneTemplate } from '../src/scenes/scene-data.ts';
+import { checkSceneTemplate } from '../src/scenes/check-template.ts';
+import { builtinSceneLook, sceneStyleTemplate } from '../src/scenes/scene-styles.ts';
+import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+
+const check = (value: unknown) => firstProblem(() => checkSceneTemplate(value, 'template'));
+
+describe('scene styles', () => {
+  it('give every built-in scene style its built-in template, which passes the check', () => {
+    for (const kind of SCENE_KINDS) {
+      const styles = BUILTIN_STYLES.stylesOf(kind);
+      expect(styles.length).toBeGreaterThan(0);
+      for (const style of styles) {
+        const template = sceneStyleTemplate(style.id);
+        expect(template?.kind).toBe(kind);
+        expect(check(template)).toBeNull();
+        expect(builtinSceneLook(kind, style.id)).toEqual({
+          styleId: style.id,
+          options: {},
+          template,
+        });
+      }
+    }
+    expect(sceneStyleTemplate('builtin:results.poster')).toBeNull();
+    expect(() => builtinSceneLook('results', 'builtin:playerCard.left')).toThrow(RangeError);
+  });
+
+  it('stand for the templates the scenes have always drawn', () => {
+    expect(sceneStyleTemplate('builtin:playerCard.left')).toEqual(
+      builtinSceneTemplate('playerCard', { align: 'left' }),
+    );
+    expect(sceneStyleTemplate('builtin:beatmapCard.centred')).toEqual(
+      builtinSceneTemplate('beatmapCard', { align: 'center' }),
+    );
+    expect(sceneStyleTemplate('builtin:failCard.failed')).toEqual(
+      builtinSceneTemplate('failCard', { failureStyle: 'classic', align: 'center' }),
+    );
+    expect(sceneStyleTemplate('builtin:failCard.partial')).toEqual(
+      builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' }),
+    );
+  });
+});
+
+describe('checkSceneTemplate', () => {
+  const template = (): SceneTemplate & Record<string, unknown> =>
+    sceneStyleTemplate('builtin:results.classic') as SceneTemplate & Record<string, unknown>;
+
+  it('names the first wrong field', () => {
+    const cases: [string, (t: SceneTemplate & Record<string, unknown>) => void][] = [
+      ['template.background.colour must be a colour', (t) => (t.background.colour = 'red')],
+      ['template.kind must be one of', (t) => Object.assign(t, { kind: 'credits' })],
+      ['template must be an object with the fields', (t) => (t.extra = 1)],
+      [
+        'template.elements[1].id must be different from the other elements',
+        (t) => (t.elements[1]!.id = t.elements[0]!.id),
+      ],
+      [
+        'template.elements[0].style.weight must be one of',
+        (t) => Object.assign(t.elements[0]!.style, { weight: 900 }),
+      ],
+      [
+        'template.elements[0].enter.delayMs must be a number',
+        (t) => (t.elements[0]!.enter.delayMs = -1),
+      ],
+      [
+        'template.elements[0].requires must be different requirements',
+        (t) => (t.elements[0]!.requires = ['online', 'online']),
+      ],
+      ['template.elements[0].text must be a text', (t) => (t.elements[0]!.text = 'x'.repeat(2001))],
+    ];
+    for (const [message, edit] of cases) {
+      const value = template();
+      edit(value);
+      expect(check(value)).toContain(message);
+    }
+  });
+});

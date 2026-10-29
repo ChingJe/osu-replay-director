@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checkExportJob,
   findListed,
   formatFileName,
   frameCount,
@@ -13,26 +12,29 @@ import {
   subframeTimes,
   videoBitrate,
 } from '../src/index.ts';
-import type { BeatmapSetInfo, ExportJob, FileNameValues, ReplayInfo } from '../src/index.ts';
+import { checkExportJobV1 } from '../src/export/validate-v1.ts';
+import type { BeatmapSetInfo, ExportJobV1, FileNameValues, ReplayInfo } from '../src/index.ts';
 import {
   SAMPLE_BEATMAP,
   sampleExportJob,
+  sampleExportJobV1,
   sampleReplayJob,
+  sampleReplayJobV1,
 } from '../../../test-support/export-job.ts';
 
-/** `sampleExportJob()` changed by `edit`. */
-function edited(edit: (job: ExportJob & Record<string, unknown>) => void): unknown {
-  const job = sampleExportJob() as ExportJob & Record<string, unknown>;
+/** `sampleExportJobV1()` changed by `edit`. */
+function edited(edit: (job: ExportJobV1 & Record<string, unknown>) => void): unknown {
+  const job = sampleExportJobV1() as ExportJobV1 & Record<string, unknown>;
   edit(job);
   return job;
 }
 
-describe('checkExportJob', () => {
+describe('checkExportJobV1', () => {
   it('accepts complete jobs', () => {
-    expect(checkExportJob(sampleExportJob())).toBeNull();
-    expect(checkExportJob(sampleReplayJob())).toBeNull();
+    expect(checkExportJobV1(sampleExportJobV1())).toBeNull();
+    expect(checkExportJobV1(sampleReplayJobV1())).toBeNull();
     expect(
-      checkExportJob(
+      checkExportJobV1(
         edited((job) => {
           job.output.folder = '/home/someone/Videos';
         }),
@@ -42,18 +44,18 @@ describe('checkExportJob', () => {
 
   it('accepts a job made before the automatic cursor size, which then has it off', () => {
     const job = edited((job) => Reflect.deleteProperty(job.look, 'automaticCursorSize'));
-    expect(checkExportJob(job)).toBeNull();
-    expect((job as ExportJob).look.automaticCursorSize).toBeUndefined();
+    expect(checkExportJobV1(job)).toBeNull();
+    expect((job as ExportJobV1).look.automaticCursorSize).toBeUndefined();
   });
 
   it('accepts a job made before the intro skip', () => {
     const job = edited((job) => Reflect.deleteProperty(job.look, 'skipIntro'));
-    expect(checkExportJob(job)).toBeNull();
+    expect(checkExportJobV1(job)).toBeNull();
   });
 
   it('accepts the beatmap overrides, and a job made before them', () => {
     expect(
-      checkExportJob(
+      checkExportJobV1(
         edited((job) =>
           Object.assign(job.look, { ignoreBeatmapHitsounds: true, ignoreBeatmapColours: false }),
         ),
@@ -63,7 +65,7 @@ describe('checkExportJob', () => {
       Reflect.deleteProperty(job.look, 'ignoreBeatmapHitsounds');
       Reflect.deleteProperty(job.look, 'ignoreBeatmapColours');
     });
-    expect(checkExportJob(job)).toBeNull();
+    expect(checkExportJobV1(job)).toBeNull();
   });
 
   it('names the first field that is wrong', () => {
@@ -120,8 +122,8 @@ describe('checkExportJob', () => {
         'program.segments[1] must be after the segment before it',
         edited((job) => {
           job.program.segments = [
-            { ...sampleReplayJob().program.segments[0]!, start: 0, end: 5000 },
-            { ...sampleReplayJob().program.segments[0]!, start: 4000, end: 9000 },
+            { ...sampleReplayJobV1().program.segments[0]!, start: 0, end: 5000 },
+            { ...sampleReplayJobV1().program.segments[0]!, start: 4000, end: 9000 },
           ];
         }),
       ],
@@ -129,7 +131,7 @@ describe('checkExportJob', () => {
         'program.segments[0] must be at least 500 ms long',
         edited((job) => {
           job.program.segments = [
-            { ...sampleReplayJob().program.segments[0]!, start: 0, end: 400 },
+            { ...sampleReplayJobV1().program.segments[0]!, start: 0, end: 400 },
           ];
         }),
       ],
@@ -167,7 +169,7 @@ describe('checkExportJob', () => {
       ],
     ];
     for (const [message, job] of cases) {
-      expect(checkExportJob(job), message).toContain(message);
+      expect(checkExportJobV1(job), message).toContain(message);
     }
   });
 });
@@ -308,7 +310,7 @@ describe('job library entries', () => {
 
 describe('resolvedLook', () => {
   it('gives the switches older jobs leave out their defaults, and keeps those given', () => {
-    const look = sampleExportJob().look;
+    const look = sampleExportJobV1().look;
     const {
       automaticCursorSize: _a,
       skipIntro: _s,

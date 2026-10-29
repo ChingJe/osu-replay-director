@@ -11,7 +11,11 @@ import type {
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
-import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import {
+  sampleExportJob,
+  sampleExportJobV1,
+  sampleReplayJob,
+} from '../../../test-support/export-job.ts';
 
 const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/someone/Videos';
 const bytes = new ArrayBuffer(16);
@@ -23,6 +27,8 @@ const VALID: Record<string, unknown[]> = {
   'export.enqueue': [
     { job: sampleExportJob() },
     { job: sampleReplayJob() },
+    // A version 1 job is migrated by the handler.
+    { job: sampleExportJobV1() },
     { job: { ...sampleExportJob(), output: { folder: absolute, fileNameTemplate: '{title}' } } },
   ],
   'export.queue': [{}],
@@ -78,7 +84,7 @@ const INVALID: Record<string, unknown[]> = {
   'export.enqueue': [
     {},
     { job: {} },
-    { job: { ...sampleExportJob(), version: 2 } },
+    { job: { ...sampleExportJob(), version: 3 } },
     { job: { ...sampleExportJob(), output: { folder: 'Videos', fileNameTemplate: '{title}' } } },
     { job: sampleExportJob(), extra: 1 },
   ],

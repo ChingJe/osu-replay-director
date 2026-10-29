@@ -4,8 +4,14 @@
  * shows scenes or a failure effect.
  */
 
-import { frameCount } from '@ord/core';
-import type { ExportJob, ProgramTimeline, SceneData, WidgetSources } from '@ord/core';
+import { exportJobView, frameCount } from '@ord/core';
+import type {
+  ExportJob,
+  ExportJobView,
+  ProgramTimeline,
+  SceneData,
+  WidgetSources,
+} from '@ord/core';
 import { call } from '../ipc.ts';
 import { loadWidgetSources } from '../playback/widget-sources.ts';
 import { DEFAULT_INFO_WIDGETS } from '../render/hud/info-widgets.ts';
@@ -16,7 +22,11 @@ import { playSceneInput } from './scene-play.ts';
 
 /** Everything loaded for one export (the beatmap, skin, replay frames, pp, scene data). */
 export interface LoadedExport {
-  readonly job: ExportJob;
+  /**
+   * The job as the renderer reads it: its version 1 view (`exportJobView`), until the renderer
+   * draws layouts and time lines itself.
+   */
+  readonly job: ExportJobView;
   readonly timeline: ProgramTimeline;
   /** Frames of the video (`frameCount(timeline.durationMs, fps)`). */
   readonly frameCount: number;
@@ -41,7 +51,7 @@ const PP_WIDGETS = ['pp', 'stars', 'strainGraph', 'leaderboard'] as const;
  * that shows, or a scene (the cards show the stars and the pp). Without it the export does not
  * ask for pp at all.
  */
-export function exportNeedsPerformance(job: ExportJob, timeline: ProgramTimeline): boolean {
+export function exportNeedsPerformance(job: ExportJobView, timeline: ProgramTimeline): boolean {
   const shown = (id: (typeof PP_WIDGETS)[number]) =>
     job.look.elements[id]?.visible ?? DEFAULT_INFO_WIDGETS[id].visible;
   return PP_WIDGETS.some(shown) || timeline.clips.some((clip) => clip.kind === 'scene');
@@ -66,7 +76,8 @@ async function loadAvatar(widgets: WidgetSources): Promise<string | null> {
 }
 
 /** Loads the job's replay or Auto, beatmap, skin, pp and scene data, and builds its time line. */
-export async function loadExport(job: ExportJob): Promise<LoadedExport> {
+export async function loadExport(queued: ExportJob): Promise<LoadedExport> {
+  const job = exportJobView(queued);
   const play = await loadExportPlay(job);
   const { timeline, replayInfo, events } = play;
   const { data, rules, replay, startTime } = play.play;
