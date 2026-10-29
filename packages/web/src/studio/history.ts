@@ -1,0 +1,44 @@
+/** How a list of states is undone and redone; each state has the label of the action that made it. */
+export class EditHistory<T> {
+  private readonly entries: { state: T; label: string }[];
+  private index = 0;
+
+  constructor(initial: T, label = 'Start') {
+    this.entries = [{ state: initial, label }];
+  }
+
+  get current(): T {
+    return this.entries[this.index]!.state;
+  }
+
+  /** The label of the action an undo would take back; null when there is none. */
+  get undoLabel(): string | null {
+    return this.index > 0 ? this.entries[this.index]!.label : null;
+  }
+
+  /** The label of the action a redo would do again; null when there is none. */
+  get redoLabel(): string | null {
+    return this.entries[this.index + 1]?.label ?? null;
+  }
+
+  /** Records `state`, made by `label`; whatever was undone before is gone. */
+  push(state: T, label: string): void {
+    this.entries.splice(this.index + 1);
+    this.entries.push({ state, label });
+    this.index = this.entries.length - 1;
+  }
+
+  /** Steps back; returns the label of the action undone, or null. */
+  undo(): string | null {
+    const label = this.undoLabel;
+    if (label !== null) this.index--;
+    return label;
+  }
+
+  /** Steps on again; returns the label of the action redone, or null. */
+  redo(): string | null {
+    const label = this.redoLabel;
+    if (label !== null) this.index++;
+    return label;
+  }
+}

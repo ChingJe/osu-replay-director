@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, buildProgram } from '@ord/core';
 import type { Segment, Transition } from '@ord/core';
+import { EditHistory } from '../src/studio/history.ts';
 import {
-  EditHistory,
   SegmentEditorState,
   formatLength,
   formatSeconds,
