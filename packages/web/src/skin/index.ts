@@ -30,10 +30,11 @@ import {
   fileIndexKey,
   findSkinAnimationFiles,
   findSkinImageFile,
+  lookupFile,
 } from '@ord/core';
 import type { BeatmapSetManifest, FileIndex, SkinFileRules, SkinManifest } from '@ord/core';
 import { call } from '../ipc.ts';
-import { beatmapSetFileUrl, lookupFile, skinFileUrl } from '../library/files.ts';
+import { beatmapSetFileUrl, skinFileUrl } from '../library/files.ts';
 import type { SkinImage, SkinImageSource, SkinResolver } from './types.ts';
 
 /** Sample extensions in lookup order. */

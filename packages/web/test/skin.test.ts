@@ -1,12 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultSkinIni, fileIndexKey, parseSkinIni } from '@ord/core';
+import { defaultSkinIni, fileIndexKey, lookupFile, parseSkinIni } from '@ord/core';
 import type { BeatmapSetManifest, FileIndex, SkinManifest } from '@ord/core';
-import {
-  beatmapSetFileUrl,
-  beatmapSetFileUrlByName,
-  lookupFile,
-  skinFileUrl,
-} from '../src/library/files.ts';
+import { beatmapSetFileUrl, beatmapSetFileUrlByName, skinFileUrl } from '../src/library/files.ts';
 import { fontGlyphImages } from '../src/render/skin-textures.ts';
 import { createSkinResolver, loadSkin } from '../src/skin/index.ts';
 

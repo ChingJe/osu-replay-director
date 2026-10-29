@@ -3,14 +3,14 @@
  * against the beatmap set's manifest and the skin; nothing is fetched here.
  */
 
-import { HitSoundFlags, SampleSet } from '@ord/core';
+import { HitSoundFlags, SampleSet, lookupFile } from '@ord/core';
 import type {
   BeatmapSetManifest,
   HitSoundInfo,
   ProcessedBeatmap,
   ResolvedSampleSet,
 } from '@ord/core';
-import { beatmapSetFileUrl, lookupFile } from '../library/files.ts';
+import { beatmapSetFileUrl } from '../library/files.ts';
 import { SAMPLE_EXTENSIONS } from '../skin/index.ts';
 import type { SkinResolver } from '../skin/types.ts';
 

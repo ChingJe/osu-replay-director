@@ -17,7 +17,7 @@
  *   separators).
  */
 
-import { fileIndexKey } from '../file-names.ts';
+import { fileIndexKey, lookupFile } from '../file-names.ts';
 
 /** A folder's file index (`FileIndex`): each file by its `fileIndexKey`. */
 type Files = Readonly<Record<string, string>>;
@@ -44,11 +44,6 @@ export const SKIN_FOLDER_RULES: SkinFileRules = Object.freeze({ highResolution: 
 /** The rules of a beatmap set's folder. */
 export const BEATMAP_FOLDER_RULES: SkinFileRules = Object.freeze({ highResolution: false });
 
-function lookup(files: Files, name: string): string | null {
-  // Own properties only: names such as "constructor" must not hit the prototype.
-  return Object.hasOwn(files, name) ? (files[name] ?? null) : null;
-}
-
 /** The file serving the image `name` (without extension), or null when the folder has none. */
 export function findSkinImageFile(
   files: Files,
@@ -65,7 +60,7 @@ export function findSkinImageFile(
     : ([['', 1]] as const);
   for (const [suffix, scale] of resolutions) {
     for (const extension of extensions) {
-      const path = lookup(files, `${key}${suffix}${extension}`);
+      const path = lookupFile(files, `${key}${suffix}${extension}`);
       if (path !== null) return { path, scale };
     }
   }

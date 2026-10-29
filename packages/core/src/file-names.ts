@@ -23,3 +23,14 @@ export function foldName(name: string): string {
 export function fileIndexKey(name: string): string {
   return foldName(name.replaceAll('\\', '/').replace(/^(?:\.\/+)+/, ''));
 }
+
+/**
+ * Looks a file reference up in a file index (`FileIndex`: each file's actual relative path by
+ * its {@link fileIndexKey}), in any case and with either separator. Returns the actual path,
+ * or null when there is no such file. Only the index's own keys count, so names such as
+ * `constructor` never hit the prototype.
+ */
+export function lookupFile(files: Readonly<Record<string, string>>, name: string): string | null {
+  const key = fileIndexKey(name);
+  return Object.hasOwn(files, key) ? (files[key] ?? null) : null;
+}
