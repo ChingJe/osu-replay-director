@@ -27,7 +27,10 @@ video.
 > FFmpeg, optionally with motion blur, including the transitions and the
 > scenes. The same export runs from the command line
 > (`osu-replay-director --export [options] <input>...`, `--help` lists the
-> options). The layout editor is not there yet.
+> options). A look can be saved as a style profile, shared as an
+> `.ordprofile` file and imported elsewhere (with a preview of what it holds
+> first); `--profile` exports a batch of replays in one. The layout editor
+> is not there yet.
 
 ## Auto's natural cursor
 
@@ -58,7 +61,6 @@ off the main thread, and the settings are remembered.
 
 - A layout editor for every element, including intro, outro, and skin HUD
   elements.
-- Exportable style profiles, so a channel can keep a consistent look.
 
 ## Development
 
