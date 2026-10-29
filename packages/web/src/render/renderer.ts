@@ -44,7 +44,8 @@ import {
   type Texture,
   WebGLRenderer,
 } from 'pixi.js';
-import type { HitObject, StyleWarning } from '@ord/core';
+import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, referenceScale } from '@ord/core';
+import type { HitObject, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
@@ -102,17 +103,20 @@ export class GameRenderer {
   private readonly playfield = new Container();
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
-  private readonly hud: Hud;
+  private hud: Hud;
+  private readonly skinIni: SkinIni;
+  private readonly hitWindows: Readonly<HitWindows>;
   /** The cursor and the shakes of each shot (see `drawTo`). */
   private readonly shots: RendererShots;
   private dimAmount: number;
   /** The circle size the play is drawn with, for the automatic cursor size. */
   private readonly circleSize: number;
-  /** Size of the output frame, and the layout of its contents: fixed for the renderer's lifetime. */
+  /** Size of the output frame: fixed for the renderer's lifetime. */
   private readonly frame: FrameSize;
   /** The canvas is the frame's size at resolution 1 (`RendererConfig.fixedSize`). */
   private readonly fixed: boolean;
-  private readonly layout: Layout;
+  /** The layout of the frame's contents; the video's layout places the playfield. */
+  private layout: Layout;
   /** How the frame is shown in the container, from the last `resize`. */
 
   private readonly objectWindows: LifetimeWindows;
@@ -210,13 +214,9 @@ export class GameRenderer {
     this.frame = config.frame ?? OUTPUT_FRAME;
     this.fixed = config.fixedSize === true;
     const video: VideoLook = config.video ?? defaultVideoLook();
-    const playfield = video.layout.elements.find((element) => element.type === 'playfield');
-    this.layout = computeLayout(
-      this.frame.width,
-      this.frame.height,
-      playfield?.rect ?? null,
-      playfield?.anchor,
-    );
+    this.layout = this.layoutOf(video);
+    this.skinIni = skin.ini;
+    this.hitWindows = config.hitWindows;
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
 
     this.canvas = renderer.canvas as HTMLCanvasElement;
@@ -296,6 +296,53 @@ export class GameRenderer {
     this.canvas.addEventListener('webglcontextlost', this.onContextLost);
 
     this.resize();
+  }
+
+  /** The layout of the frame for `video`, whose playfield element places the playfield. */
+  private layoutOf(video: Readonly<VideoLook>): Layout {
+    const playfield = video.layout.elements.find((element) => element.type === 'playfield');
+    return computeLayout(
+      this.frame.width,
+      this.frame.height,
+      playfield?.rect ?? null,
+      playfield?.anchor,
+    );
+  }
+
+  /**
+   * Draws `video` from the next frame on (the studio's edits): the playfield where its layout
+   * puts it, and the HUD made again, or only placed again when nothing but the elements' places,
+   * turns and opacity changed.
+   */
+  setVideo(video: Readonly<VideoLook>): void {
+    if (this.destroyed || this.lost) return;
+    this.layout = this.layoutOf(video);
+    if (!this.hud.retarget(video)) {
+      const old = this.hud;
+      const hud = new Hud(this.textures, this.skinIni, this.hitWindows, video);
+      hud.setShown(old.container.visible);
+      this.stage.addChildAt(hud.below, this.stage.getChildIndex(old.below));
+      this.stage.addChildAt(hud.container, this.stage.getChildIndex(old.container));
+      old.destroy();
+      this.hud = hud;
+    }
+    this.resize();
+  }
+
+  /**
+   * Each drawn element's box in the 1920x1080 reference frame before it is turned, by element id
+   * (see `Hud.boxes`), and the playfield's: what the studio selects and moves.
+   */
+  elementBoxes(playfieldId: string): Map<string, LayoutRect> {
+    const boxes = this.hud.boxes(this.layout);
+    const scale = referenceScale(this.layout.height);
+    boxes.set(playfieldId, {
+      x: this.layout.playfieldX / scale,
+      y: this.layout.playfieldY / scale,
+      width: (PLAYFIELD_WIDTH * this.layout.scale) / scale,
+      height: (PLAYFIELD_HEIGHT * this.layout.scale) / scale,
+    });
+    return boxes;
   }
 
   /** Call after the container element changed size. */

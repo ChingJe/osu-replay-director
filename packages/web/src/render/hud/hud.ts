@@ -16,7 +16,8 @@
 
 import { Container } from 'pixi.js';
 import { CLASSIC_THEME, ELEMENT_TYPE_INFO, defaultLayout, referenceScale } from '@ord/core';
-import type { HitWindows, PlacedElement, SkinIni, StyleWarning } from '@ord/core';
+import type { HitWindows, LayoutRect, PlacedElement, SkinIni, StyleWarning } from '@ord/core';
+import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
@@ -44,13 +45,30 @@ const SKIN_HEALTH_STYLE = 'builtin:health.skin';
 
 /** An element of the layout as the HUD draws it. */
 interface PlacedPart {
-  readonly element: Readonly<PlacedElement>;
+  /** Replaced by `retarget` when only the placement changed. */
+  element: Readonly<PlacedElement>;
   readonly part: HudElement;
   readonly style: HudStyle;
   /** What holds the part's display (and its underlay); the placement is theirs. */
   readonly holders: readonly Container[];
   /** When it shows by its spans; null: throughout. */
   readonly spans: SpanShowing | null;
+}
+
+/**
+ * What decides which parts the HUD makes and how they are stacked: everything of the look but
+ * the elements' places, turns and opacity, which `layout` applies to the parts as they are.
+ */
+function structureOf(look: Readonly<VideoLook>): string {
+  const elements = look.layout.elements.map((element) => [
+    element.id,
+    element.type,
+    element.styleId,
+    element.options,
+    element.visible,
+    element.scenes.includes('gameplay'),
+  ]);
+  return JSON.stringify([elements, look.spans?.clips ?? null, look.spans?.spans ?? null]);
 }
 
 /** A front waiting for the next skin health bar, and the holder it follows without one. */
@@ -68,6 +86,7 @@ export class Hud {
   /** The elements drawn in another style than their own, or not drawn at all. */
   readonly warnings: readonly StyleWarning[];
   private readonly parts: readonly PlacedPart[];
+  private readonly structure: string;
 
   constructor(
     textures: SkinTextures,
@@ -75,6 +94,7 @@ export class Hud {
     hitWindows: Readonly<HitWindows>,
     look: Readonly<VideoLook> = defaultVideoLook(),
   ) {
+    this.structure = structureOf(look);
     const context = { skin: { textures, ini }, hitWindows, colours: widgetColours(look.theme) };
     const spans = look.spans === undefined ? new Map() : gameplaySpans(look.spans);
     const warnings: StyleWarning[] = [];
@@ -124,6 +144,60 @@ export class Hud {
     for (const warning of warnings) console.warn(describeStyleWarning(warning));
     this.warnings = warnings;
     this.parts = parts;
+  }
+
+  /**
+   * Takes the places, turns and opacity of `look`'s elements when it differs from the HUD's own
+   * look in nothing else (an element moved, resized or turned in the editor), so that the parts
+   * are kept; returns whether it did. `layout` then applies them. The theme is not compared: a
+   * caller changing it makes a new HUD.
+   */
+  retarget(look: Readonly<VideoLook>): boolean {
+    if (structureOf(look) !== this.structure) return false;
+    const byId = new Map(look.layout.elements.map((element) => [element.id, element]));
+    for (const placed of this.parts) placed.element = byId.get(placed.element.id)!;
+    return true;
+  }
+
+  /**
+   * The box of each element drawn, in reference pixels before it is turned: its rectangle, or
+   * for one without, where its style draws it (a widget's default box, the skin's place). A skin
+   * element's box is the one it draws in, whose width follows the skin.
+   */
+  boxes(frame: Layout): Map<string, LayoutRect> {
+    const boxes = new Map<string, LayoutRect>();
+    const perReference = referenceScale(frame.height);
+    for (const { element, part, style } of this.parts) {
+      if (style.placement === 'box') {
+        const rect = element.rect ?? style.defaultBox;
+        boxes.set(element.id, { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        continue;
+      }
+      const box = part.naturalBox!(frame);
+      const perSkinPixel = frame.skinScale / perReference;
+      const natural = {
+        x: box.x * perSkinPixel,
+        y: box.y * perSkinPixel,
+        width: box.width * perSkinPixel,
+        height: box.height * perSkinPixel,
+      };
+      const rect = element.rect;
+      if (rect === null) {
+        boxes.set(element.id, natural);
+        continue;
+      }
+      // The part keeps its proportions: its height is the rectangle's, its width follows, and the
+      // point it is aligned by stays at the same point of the rectangle.
+      const ratio = natural.height > 0 ? rect.height / natural.height : 1;
+      const width = natural.width * ratio;
+      boxes.set(element.id, {
+        x: rect.x + box.alignX * (rect.width - width),
+        y: rect.y,
+        width,
+        height: rect.height,
+      });
+    }
+    return boxes;
   }
 
   /** Places every element in the output frame. */

@@ -352,4 +352,32 @@ describe('the HUD from a layout', () => {
     expect(texts(holderOf(hud, 'pp')).map((text) => text.text)).toEqual(['', 'PP', '']);
     expect(() => holderOf(hud, 'map-info')).toThrow('map-info is not drawn');
   });
+
+  it('takes new places without making the parts again, and only when nothing else changed', () => {
+    const layout = defaultLayout();
+    const hud = hudOf(layout);
+    const holder = holderOf(hud, 'pp');
+    const moved = layoutWith({ pp: { rect: { x: 100, y: 100, width: 380, height: 80 } } });
+    expect(hud.retarget({ layout: moved, theme: CLASSIC_THEME })).toBe(true);
+    hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
+    expect(holderOf(hud, 'pp')).toBe(holder);
+    expect(holder.position.x).toBeCloseTo(100);
+    expect(holder.scale.x).toBeCloseTo(2);
+    const restyled = layoutWith({ pp: { options: { showFc: false } } });
+    expect(hud.retarget({ layout: restyled, theme: CLASSIC_THEME })).toBe(false);
+  });
+
+  it('gives each element’s box in reference pixels, the skin’s by where the skin draws it', () => {
+    const frame = computeLayout(1280, 720);
+    const hud = hudOf(
+      layoutWith({ skinScore: { rect: { x: 1500, y: 0, width: 999, height: 60 } } }),
+    );
+    const boxes = hud.boxes(frame);
+    expect(boxes.get('pp')).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
+    const score = boxes.get('skinScore')!;
+    // Its height is the rectangle's, its width the skin's (none here: no digits are loaded), and
+    // it stays aligned by its right edge.
+    expect(score.height).toBe(60);
+    expect(score.x + score.width).toBeCloseTo(1500 + 999);
+  });
 });
