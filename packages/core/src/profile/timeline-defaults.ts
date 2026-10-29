@@ -1,14 +1,29 @@
 /**
- * The time line part of a style profile and a video's time line: a time line with what a profile
- * keeps of one (the cards' switches and lengths, the failure screen, the HUD across cuts, the
- * music of the intro and outro) taken from a profile. The clips that belong to
+ * The time line part of a style profile and a video's time line: what of a time line a profile
+ * keeps (the cards' switches and lengths, the failure screen, the HUD across cuts, the music of
+ * the intro and outro), and a time line with those taken from a profile. The clips that belong to
  * one video (the gameplay clips, the transitions between them, the element spans) stay as they
  * are.
  */
 
+import { DEFAULT_TRANSITION } from '../export/program.ts';
+import type { Transition } from '../export/program.ts';
+import { programFromTimeline } from '../export/timeline.ts';
 import { copyData } from '../field-checks.ts';
 import type { ElementSpan, Timeline, TimelineClip } from '../export/timeline.ts';
 import type { TimelineDefaults } from './profile.ts';
+
+/**
+ * The time line part of `timeline`. A time line has no transition of its own for new cuts:
+ * `transition` (the default one unless given) is kept with it.
+ */
+export function timelineDefaults(
+  timeline: Readonly<Timeline>,
+  transition: Readonly<Transition> = DEFAULT_TRANSITION,
+): TimelineDefaults {
+  const { intro, outro, failure, hudContinuity } = programFromTimeline(timeline);
+  return copyData({ intro, outro, failure, hudContinuity, transition });
+}
 
 /**
  * `timeline` with the cards, the failure screen, the HUD across cuts and the music of

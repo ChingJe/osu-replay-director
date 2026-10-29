@@ -1,0 +1,469 @@
+/**
+ * The Presets tab of the studio's library: whole looks in one click. The built-in presets come
+ * first, then the user's style profiles (kept in the library, each with a thumbnail of its
+ * layout, its name, when it was saved and by whom, and a menu to rename, duplicate, export or
+ * delete it). The look can be saved as a new profile, and `.ordprofile` files imported (picked,
+ * or dropped on the library), with a preview before anything is written.
+ *
+ * A project made with a profile shows "edited" once its look differs from the profile, and the
+ * line "Modified from <profile>" lists what changed, to save it to the profile, save it as a new
+ * one, or go back to the profile.
+ */
+
+import { BUILTIN_PRESETS, PROFILE_FILE_EXTENSION, profileChanges } from '@ord/core';
+import type {
+  ProfileChange,
+  ProfileImportPreview,
+  ProfileParts,
+  SkinInfo,
+  StoredProfile,
+} from '@ord/core';
+import { el } from '../dom.ts';
+import { call } from '../ipc.ts';
+import { describeError } from '../messages.ts';
+import { formatReplayDate } from '../library/replay-model.ts';
+import type { Prefs } from '../prefs.ts';
+import { openImportDialog } from '../profiles-ui/import-dialog.ts';
+import type { ImportChoice } from '../profiles-ui/import-dialog.ts';
+import {
+  askProfileName,
+  confirmProfileDelete,
+  openExportDialog,
+} from '../profiles-ui/profile-dialogs.ts';
+import { profilePresetId } from '../profiles-ui/profile-library.ts';
+import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
+import {
+  currentParts,
+  newProfile,
+  prefsFromParts,
+  projectFromParts,
+} from '../profiles-ui/profile-look.ts';
+import { attachDropdown } from '../ui/dropdown.ts';
+import { icon } from '../ui/icons.ts';
+import type { ToastKind } from '../ui/toast.ts';
+import { presetFallbacks, presetLook } from './project.ts';
+import type { StudioState } from './studio-state.ts';
+import { layoutThumb } from './thumbs.ts';
+
+/** Most changes the "Modified from" line lists; the rest are counted. */
+const MAX_LISTED_CHANGES = 6;
+
+export interface PresetsTabConfig {
+  readonly state: StudioState;
+  readonly profiles: ProfileLibrary;
+  /** The player's settings now. */
+  prefs(): Prefs;
+  /** Applies settings a profile gives (the playback loads again when the skin or look change). */
+  applyPrefs(next: Prefs): void;
+  toast(message: string, kind?: ToastKind): void;
+  /** The tab's content is stale (the profiles or the skins were read again). */
+  changed(): void;
+}
+
+export class PresetsTab {
+  private readonly config: PresetsTabConfig;
+  private skins: readonly SkinInfo[] = [];
+  private appVersion = '0.0.0';
+
+  constructor(config: PresetsTabConfig) {
+    this.config = config;
+    config.profiles.subscribe(() => config.changed());
+    void this.readSkins();
+    call('app.info', {}).then(
+      (info) => (this.appVersion = info.version),
+      () => {},
+    );
+  }
+
+  private async readSkins(): Promise<void> {
+    try {
+      this.skins = await call('library.listSkins', {});
+      this.config.changed();
+    } catch {
+      // Without the list, the look is saved without its skin until it can be read.
+    }
+  }
+
+  /** The parts of the look as it is now; `base` gives what the application keeps no setting of. */
+  private nowParts(base?: ProfileParts): ProfileParts {
+    const prefs = this.config.prefs();
+    const skin = this.skins.find((entry) => entry.id === prefs.skinId);
+    return currentParts(
+      { project: this.config.state.project, prefs, skinName: skin?.name ?? null },
+      base,
+    );
+  }
+
+  /** The profile the project was made with, and what changed since; null when none. */
+  private applied(): { stored: StoredProfile; changes: ProfileChange[] } | null {
+    const stored = this.config.profiles.find(this.config.state.project.presetId);
+    if (stored === null) return null;
+    const saved = stored.profile.parts;
+    return { stored, changes: profileChanges(saved, this.nowParts(saved)) };
+  }
+
+  /** The name of the preset or profile the look started from, and whether it changed since. */
+  status(): { name: string | null; edited: boolean } {
+    const { presetId, edited } = this.config.state.project;
+    const applied = this.applied();
+    if (applied !== null) {
+      return { name: applied.stored.profile.manifest.name, edited: applied.changes.length > 0 };
+    }
+    const builtin = BUILTIN_PRESETS.find((entry) => entry.id === presetId);
+    return { name: builtin?.name ?? null, edited };
+  }
+
+  render(): HTMLElement[] {
+    const { state, profiles } = this.config;
+    const { presetId } = state.project;
+    const applied = this.applied();
+    const { edited } = this.status();
+    const row = (
+      id: string,
+      name: string,
+      description: string,
+      thumb: HTMLElement,
+      apply: () => void,
+      menu?: HTMLButtonElement,
+    ): HTMLElement => {
+      const current = id === presetId;
+      const button = el(
+        'button',
+        {
+          class: 'studio-preset',
+          attrs: { type: 'button', 'aria-pressed': String(current), 'data-preset': id },
+        },
+        [
+          thumb,
+          el('span', { class: 'studio-preset__text' }, [
+            el('span', { class: 'studio-preset__name' }, [
+              name,
+              current && edited ? el('span', { class: 'studio-edited', text: 'edited' }) : null,
+            ]),
+            el('span', { class: 'studio-preset__desc', text: description }),
+          ]),
+        ],
+      );
+      button.addEventListener('click', apply);
+      if (menu === undefined) return button;
+      return el('div', { class: 'studio-preset-row' }, [button, menu]);
+    };
+    const builtins = BUILTIN_PRESETS.map((preset) =>
+      row(
+        preset.id,
+        preset.name,
+        preset.description,
+        layoutThumb(presetLook(preset.id, [])!.layout),
+        () => this.applyBuiltin(preset.id, preset.name),
+      ),
+    );
+    const mine = profiles.profiles.map((stored) => {
+      const { manifest } = stored.profile;
+      const by = manifest.author === '' ? '' : ` · by ${manifest.author}`;
+      return row(
+        profilePresetId(stored.id),
+        manifest.name,
+        // Non-breaking hyphens keep the date on one line.
+        `Saved ${formatReplayDate(stored.modifiedAt).replaceAll('-', '\u2011')}${by}`,
+        layoutThumb(stored.profile.parts.layout ?? { elements: [] }),
+        () => void this.applyProfile(stored),
+        this.menu(stored),
+      );
+    });
+    const save = el('button', {
+      class: 'btn btn--ghost btn--sm studio-add',
+      text: 'Save current as profile…',
+      attrs: { type: 'button', 'data-studio': 'save-profile' },
+    });
+    save.prepend(icon('download', 'sm'));
+    save.addEventListener('click', () => void this.saveAsNew());
+    const importButton = el('button', {
+      class: 'btn btn--ghost btn--sm studio-add',
+      text: 'Import style profile…',
+      attrs: { type: 'button', 'data-studio': 'import-profile' },
+    });
+    importButton.prepend(icon('upload', 'sm'));
+    importButton.addEventListener('click', () => void this.pickFile());
+    const empty =
+      profiles.problem !== null
+        ? el('p', {
+            class: 'studio-empty',
+            text: `Your style profiles cannot be read: ${profiles.problem}`,
+          })
+        : mine.length === 0
+          ? el('p', {
+              class: 'studio-empty',
+              text: 'Save the look as a style profile, or import an .ordprofile file (drop it here).',
+            })
+          : null;
+    return [
+      ...(applied !== null && applied.changes.length > 0 ? [this.changesBox(applied)] : []),
+      el('div', { class: 'studio-sec', text: 'Built-in' }),
+      ...builtins,
+      el('div', { class: 'studio-sec', text: 'Mine' }),
+      ...mine,
+      ...(empty === null ? [] : [empty]),
+      save,
+      importButton,
+    ];
+  }
+
+  /** "Modified from <profile>": what changed, and saving or reverting it. */
+  private changesBox(applied: { stored: StoredProfile; changes: ProfileChange[] }): HTMLElement {
+    const { stored, changes } = applied;
+    const action = (label: string, name: string, run: () => void, primary = false) => {
+      const button = el('button', {
+        class: primary ? 'btn btn--primary btn--sm' : 'btn btn--ghost btn--sm',
+        text: label,
+        attrs: { type: 'button', 'data-studio': name },
+      });
+      button.addEventListener('click', run);
+      return button;
+    };
+    const listed = changes
+      .slice(0, MAX_LISTED_CHANGES)
+      .map((change) =>
+        el('li', {}, [`${change.label}: `, el('s', { text: change.from }), ` → ${change.to}`]),
+      );
+    const more = changes.length - listed.length;
+    return el('div', { class: 'studio-modified', attrs: { 'data-studio': 'modified' } }, [
+      el('div', { class: 'studio-modified__head' }, [
+        el('b', { text: 'Modified' }),
+        ` from “${stored.profile.manifest.name}” · ${changes.length} change${changes.length === 1 ? '' : 's'}`,
+      ]),
+      el('ul', { class: 'studio-modified__list' }, [
+        ...listed,
+        ...(more > 0 ? [el('li', { class: 'faint', text: `and ${more} more` })] : []),
+      ]),
+      el('div', { class: 'studio-modified__actions' }, [
+        action('Save to profile', 'save-to-profile', () => void this.saveTo(stored), true),
+        action('Save as new…', 'save-as-new', () => void this.saveAsNew()),
+        action('Revert', 'revert-profile', () => void this.applyProfile(stored)),
+      ]),
+    ]);
+  }
+
+  private menu(stored: StoredProfile): HTMLButtonElement {
+    const button = el(
+      'button',
+      {
+        class: 'icon-btn icon-btn--sm studio-preset-menu',
+        attrs: { type: 'button', 'aria-label': 'Profile actions', 'data-profile-menu': stored.id },
+      },
+      [icon('ellipsis')],
+    );
+    attachDropdown(
+      button,
+      [
+        { label: 'Rename…', icon: 'pencil', name: 'rename', run: () => void this.rename(stored) },
+        {
+          label: 'Duplicate',
+          icon: 'copy',
+          name: 'duplicate',
+          run: () => void this.duplicate(stored),
+        },
+        { label: 'Export…', icon: 'download', name: 'export', run: () => this.exportFile(stored) },
+        {
+          label: 'Delete',
+          icon: 'trash-2',
+          name: 'delete',
+          danger: true,
+          run: () => void this.remove(stored),
+        },
+      ],
+      `profile:${stored.id}`,
+    );
+    return button;
+  }
+
+  private fail(error: unknown): void {
+    console.error(error);
+    this.config.toast(describeError(error), 'error');
+  }
+
+  private applyBuiltin(id: string, name: string): void {
+    const look = presetLook(id, []);
+    if (look === null) return;
+    this.config.state.commit({ ...look, presetId: id, edited: false }, `Apply ${name}`);
+    // Elements in styles this version does not draw yet are said so, not hidden.
+    const fallbacks = presetFallbacks(id);
+    this.config.toast(
+      fallbacks === 0
+        ? `Applied ${name}`
+        : `Applied ${name} · ${fallbacks} element${fallbacks === 1 ? '' : 's'} in a style that comes later, shown in the default style for now`,
+    );
+  }
+
+  /**
+   * Applies the parts of `parts`: those of the project as one step of its history, those of the
+   * settings to the player. Returns the skin the library lacks, if any.
+   */
+  private applyParts(parts: ProfileParts, presetId: string | null, label: string): string | null {
+    const { state } = this.config;
+    const prefs = this.config.prefs();
+    const project = projectFromParts(parts, state.project, prefs);
+    state.commit(presetId === null ? project : { ...project, presetId, edited: false }, label);
+    const { prefs: next, missingSkin } = prefsFromParts(parts, prefs, this.skins);
+    if (next !== prefs) this.config.applyPrefs(next);
+    return missingSkin;
+  }
+
+  private async applyProfile(stored: StoredProfile): Promise<void> {
+    if (this.skins.length === 0) await this.readSkins();
+    const name = stored.profile.manifest.name;
+    const missing = this.applyParts(
+      stored.profile.parts,
+      profilePresetId(stored.id),
+      `Apply ${name}`,
+    );
+    this.config.toast(
+      missing === null
+        ? `Applied ${name}`
+        : `Applied ${name} · the skin “${missing}” is not in the library: the default skin is used`,
+      missing === null ? 'info' : 'warning',
+    );
+  }
+
+  /** The preset the look started from, for a new profile's manifest. */
+  private basePreset(): string | null {
+    const { presetId } = this.config.state.project;
+    if (presetId?.startsWith('builtin:') === true) return presetId;
+    return this.config.profiles.find(presetId)?.profile.manifest.basePreset ?? null;
+  }
+
+  private async saveAsNew(): Promise<void> {
+    const name = await askProfileName({
+      title: 'Save as style profile',
+      value: '',
+      action: 'Save',
+    });
+    if (name === null) return;
+    try {
+      const base = this.config.profiles.find(this.config.state.project.presetId)?.profile.parts;
+      const profile = newProfile(name, this.nowParts(base), this.appVersion, this.basePreset());
+      const stored = await call('profiles.save', { id: null, profile });
+      await this.config.profiles.refresh();
+      this.config.state.commit(
+        { presetId: profilePresetId(stored.id), edited: false },
+        `Save profile ${name}`,
+        false,
+      );
+      this.config.toast(`Saved style profile ${name}`, 'success');
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  /** Saves the look in place of the parts `stored` has. */
+  private async saveTo(stored: StoredProfile): Promise<void> {
+    const saved = stored.profile.parts;
+    const now = this.nowParts(saved);
+    const parts: ProfileParts = {};
+    for (const part of Object.keys(saved) as (keyof ProfileParts)[]) {
+      if (now[part] !== undefined) (parts as Record<string, unknown>)[part] = now[part];
+    }
+    try {
+      await call('profiles.save', { id: stored.id, profile: { ...stored.profile, parts } });
+      await this.config.profiles.refresh();
+      this.config.toast(`Saved to ${stored.profile.manifest.name}`, 'success');
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  private async rename(stored: StoredProfile): Promise<void> {
+    const name = await askProfileName({
+      title: 'Rename style profile',
+      value: stored.profile.manifest.name,
+      action: 'Rename',
+    });
+    if (name === null || name === stored.profile.manifest.name) return;
+    await call('profiles.rename', { id: stored.id, name }).then(
+      () => this.config.profiles.refresh(),
+      (error: unknown) => this.fail(error),
+    );
+  }
+
+  private async duplicate(stored: StoredProfile): Promise<void> {
+    await call('profiles.duplicate', { id: stored.id }).then(
+      () => this.config.profiles.refresh(),
+      (error: unknown) => this.fail(error),
+    );
+  }
+
+  private exportFile(stored: StoredProfile): void {
+    openExportDialog(
+      stored,
+      (parts, author) => call('profiles.exportFile', { id: stored.id, parts, author }),
+      (fileName) => this.config.toast(`Saved ${fileName}`, 'success'),
+      (error) => this.fail(error),
+    );
+  }
+
+  private async remove(stored: StoredProfile): Promise<void> {
+    if (!(await confirmProfileDelete(stored.profile.manifest.name))) return;
+    try {
+      await call('profiles.delete', { id: stored.id });
+      await this.config.profiles.refresh();
+      this.config.toast(`Deleted ${stored.profile.manifest.name}`);
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  private async pickFile(): Promise<void> {
+    try {
+      const file = await call('profiles.pickFile', {});
+      if (file !== null) await this.importFile(file);
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  /** Whether `name` is a style profile's file, by its extension. */
+  static isProfileFile(name: string): boolean {
+    return name.toLowerCase().endsWith(PROFILE_FILE_EXTENSION);
+  }
+
+  /** Shows what the `.ordprofile` file `file` holds, and imports what the user chooses. */
+  async importFile(file: string): Promise<void> {
+    let preview: ProfileImportPreview;
+    try {
+      preview = await call('profiles.previewImport', { path: file });
+    } catch (error) {
+      this.fail(error);
+      return;
+    }
+    if (this.skins.length === 0) await this.readSkins();
+    openImportDialog(preview, (choice) => this.runImport(file, choice));
+  }
+
+  private async runImport(file: string, choice: ImportChoice): Promise<void> {
+    try {
+      const { profile, stored } = await call('profiles.import', {
+        path: file,
+        parts: choice.parts,
+        name: choice.name,
+      });
+      await this.config.profiles.refresh();
+      if (stored === null) {
+        const missing = this.applyParts(
+          profile.parts,
+          null,
+          `Apply parts of ${profile.manifest.name}`,
+        );
+        this.config.toast(
+          `Applied ${choice.parts.length} part${choice.parts.length === 1 ? '' : 's'} of ${profile.manifest.name}` +
+            (missing === null ? '' : ` · the skin “${missing}” is not in the library`),
+          missing === null ? 'success' : 'warning',
+        );
+        return;
+      }
+      if (choice.apply) await this.applyProfile(stored);
+      else this.config.toast(`Imported ${stored.profile.manifest.name}`, 'success');
+    } catch (error) {
+      this.fail(error);
+      throw error;
+    }
+  }
+}

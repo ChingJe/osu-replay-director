@@ -1,18 +1,17 @@
 /**
  * The studio's library, beside the monitor, in three tabs:
- * - **Presets**: the built-in presets and the user's, each a whole look in one click; the one
- *   applied is marked, with "edited" once the look is changed; the look can be saved as a preset
- *   of the user's. (Style profile files come later; their entry is shown, off.)
+ * - **Presets**: the built-in presets and the user's style profiles, each a whole look in one
+ *   click (see `presets-tab.ts`).
  * - **Elements**: the built-in elements the video does not show (hidden, or left out by a
  *   preset), to add.
  * - **Layers**: every element, top first, grouped by kind: shown or hidden, locked or not,
  *   renamed in place (double-click), and dragged up or down to change the order.
  */
 
-import { BUILTIN_ELEMENTS, BUILTIN_PRESETS, ELEMENT_TYPE_INFO } from '@ord/core';
+import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO } from '@ord/core';
 import type { ElementType, PlacedElement } from '@ord/core';
 import { el } from '../dom.ts';
-import { openDialog } from '../ui/dialog.ts';
+import { bridge } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
 import {
   addBuiltin,
@@ -25,10 +24,10 @@ import {
   renameElement,
   updateElement,
 } from './layout-edit.ts';
-import { loadUserPresets, presetFallbacks, presetLook, saveUserPreset } from './project.ts';
-import type { UserPreset } from './project.ts';
+import { PresetsTab } from './presets-tab.ts';
+import type { PresetsTabConfig } from './presets-tab.ts';
 import type { StudioState } from './studio-state.ts';
-import { layoutThumb, styleThumb } from './thumbs.ts';
+import { styleThumb } from './thumbs.ts';
 
 type Tab = 'presets' | 'elements' | 'layers';
 
@@ -45,11 +44,10 @@ const GROUPS: readonly { readonly group: string; readonly label: string }[] = [
   { group: 'gameplay', label: 'Gameplay' },
 ];
 
-export interface LibraryConfig {
+export interface LibraryConfig extends Omit<PresetsTabConfig, 'changed'> {
   readonly state: StudioState;
   /** The style name of an element, for the layers. */
   styleName(element: Readonly<PlacedElement>): string;
-  toast(message: string): void;
 }
 
 export class LibraryPanel {
@@ -58,7 +56,8 @@ export class LibraryPanel {
   private readonly tabs: HTMLElement;
   private readonly body: HTMLElement;
   private tab: Tab = 'layers';
-  private userPresets: readonly UserPreset[] = loadUserPresets();
+  /** The Presets tab (its content, and what it does). */
+  readonly presets: PresetsTab;
   /** The element being dragged in the layers; null otherwise. */
   private dragged: string | null = null;
 
@@ -67,6 +66,22 @@ export class LibraryPanel {
     this.tabs = el('div', { class: 'studio-panel__head studio-tabs', attrs: { role: 'tablist' } });
     this.body = el('div', { class: 'studio-panel__body', attrs: { 'data-studio': 'library' } });
     this.element = el('section', { class: 'studio-panel studio-lib' }, [this.tabs, this.body]);
+    this.presets = new PresetsTab({ ...config, changed: () => this.update() });
+    // A style profile's file dropped on the library is imported (with its preview first).
+    this.element.addEventListener('dragover', (event) => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    });
+    this.element.addEventListener('drop', (event) => {
+      const file = [...(event.dataTransfer?.files ?? [])].find((entry) =>
+        PresetsTab.isProfileFile(entry.name),
+      );
+      if (file === undefined) return;
+      event.preventDefault();
+      const path = bridge().pathForFile(file);
+      if (path === '') return;
+      this.show('presets');
+      void this.presets.importFile(path);
+    });
   }
 
   /** Shows the tab `tab`. */
@@ -94,122 +109,9 @@ export class LibraryPanel {
         return button;
       }),
     );
-    if (this.tab === 'presets') this.body.replaceChildren(...this.presets());
+    if (this.tab === 'presets') this.body.replaceChildren(...this.presets.render());
     else if (this.tab === 'elements') this.body.replaceChildren(...this.elements());
     else this.body.replaceChildren(...this.layers());
-  }
-
-  private presets(): HTMLElement[] {
-    const { state } = this.config;
-    const { presetId, edited } = state.project;
-    const row = (
-      id: string,
-      name: string,
-      description: string,
-      thumb: HTMLElement,
-    ): HTMLElement => {
-      const current = id === presetId;
-      const button = el(
-        'button',
-        {
-          class: 'studio-preset',
-          attrs: { type: 'button', 'aria-pressed': String(current), 'data-preset': id },
-        },
-        [
-          thumb,
-          el('span', { class: 'studio-preset__text' }, [
-            el('span', { class: 'studio-preset__name' }, [
-              name,
-              current && edited ? el('span', { class: 'studio-edited', text: 'edited' }) : null,
-            ]),
-            el('span', { class: 'studio-preset__desc', text: description }),
-          ]),
-        ],
-      );
-      button.addEventListener('click', () => this.apply(id, name));
-      return button;
-    };
-    const builtins = BUILTIN_PRESETS.map((preset) =>
-      row(
-        preset.id,
-        preset.name,
-        preset.description,
-        layoutThumb(presetLook(preset.id, [])!.layout),
-      ),
-    );
-    const mine = this.userPresets.map((preset) =>
-      row(preset.id, preset.name, 'Saved from the studio', layoutThumb(preset.layout)),
-    );
-    const save = el('button', {
-      class: 'btn btn--ghost btn--sm studio-add',
-      text: 'Save current as preset…',
-      attrs: { type: 'button', 'data-studio': 'save-preset' },
-    });
-    save.prepend(icon('download', 'sm'));
-    save.addEventListener('click', () => this.savePreset());
-    const importProfile = el('button', {
-      class: 'btn btn--ghost btn--sm studio-add',
-      text: 'Import style profile…',
-      attrs: { type: 'button', disabled: '', 'data-tip': 'Style profiles come in a later version' },
-    });
-    importProfile.prepend(icon('upload', 'sm'));
-    return [
-      el('div', { class: 'studio-sec', text: 'Built-in' }),
-      ...builtins,
-      el('div', { class: 'studio-sec', text: 'Mine' }),
-      ...mine,
-      save,
-      importProfile,
-    ];
-  }
-
-  private apply(id: string, name: string): void {
-    const look = presetLook(id, this.userPresets);
-    if (look === null) return;
-    this.config.state.commit({ ...look, presetId: id, edited: false }, `Apply ${name}`);
-    // Elements in styles this version does not draw yet are said so, not hidden.
-    const fallbacks = presetFallbacks(id);
-    this.config.toast(
-      fallbacks === 0
-        ? `Applied ${name}`
-        : `Applied ${name} · ${fallbacks} element${fallbacks === 1 ? '' : 's'} in a style that comes later, shown in the default style for now`,
-    );
-  }
-
-  private savePreset(): void {
-    const input = el('input', {
-      attrs: {
-        type: 'text',
-        maxlength: '80',
-        'aria-label': 'Preset name',
-        'data-field': 'preset-name',
-      },
-    });
-    const dialog = openDialog({ title: 'Save as preset', name: 'save-preset', size: 'sm' });
-    dialog.body.append(el('label', { class: 'input' }, [input]));
-    const cancel = el('button', { class: 'btn', text: 'Cancel', attrs: { type: 'button' } });
-    const ok = el('button', { class: 'btn btn--primary', text: 'Save', attrs: { type: 'button' } });
-    cancel.addEventListener('click', () => dialog.close());
-    const save = (): void => {
-      const name = input.value.trim();
-      if (name === '') return;
-      const { layout, theme, scenes } = this.config.state.project;
-      const id = saveUserPreset(name, { layout, theme, scenes });
-      dialog.close();
-      if (id === null) {
-        this.config.toast('The preset could not be saved: delete one of yours first.');
-        return;
-      }
-      this.userPresets = loadUserPresets();
-      this.config.state.commit({ presetId: id, edited: false }, `Save preset ${name}`);
-      this.config.toast(`Saved preset ${name}`);
-    };
-    ok.addEventListener('click', save);
-    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') save();
-    });
-    dialog.footer.append(cancel, ok);
-    input.focus();
   }
 
   private elements(): HTMLElement[] {

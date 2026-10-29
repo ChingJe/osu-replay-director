@@ -21,7 +21,8 @@ import { openExportDialog } from '../export-ui/export-dialog.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { loadPrefs } from '../prefs.ts';
-import type { AutoSettings } from '../prefs.ts';
+import type { AutoSettings, Prefs } from '../prefs.ts';
+import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { describeError } from '../messages.ts';
 import { modsWithSpeed, playerLabel } from '../library/replay-model.ts';
@@ -79,6 +80,13 @@ export interface PlaybackOptions {
   onAutoChange(settings: AutoSettings): void;
   /** Another skin was chosen in the player (to remember it); the playback reloads with it. */
   onSkinChange(skinId: string): void;
+  /**
+   * A style profile set the settings (the skin, the gameplay look, Auto's cursor, the export
+   * settings and volumes): to remember them. The playback loads again when what it shows changed.
+   */
+  onPrefsChange(prefs: Prefs): void;
+  /** The user's style profiles. */
+  readonly profiles: ProfileLibrary;
   onExit(): void;
 }
 
@@ -167,9 +175,28 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     options.onSkinChange(skinId);
     mounted.dispose();
     latest = { ...latest, target: { ...latest.target, skinId } };
-    mounted = mountOnce(root, tracked(), resume, reload, studio);
+    mounted = mountOnce(root, tracked(), resume, reload, studio, applyPrefs);
   };
-  let mounted = mountOnce(root, tracked(), null, reload, studio);
+  /** Settings a style profile gives: kept, and shown (loading again when the look changed). */
+  const applyPrefs = (next: Prefs, resume: () => Resume): void => {
+    options.onPrefsChange(next);
+    const before = latest;
+    latest = {
+      ...latest,
+      auto: next.auto,
+      showHit300: next.showHit300,
+      playback: next.playback,
+      volume: next.volume,
+    };
+    const reloads =
+      next.skinId !== before.target.skinId ||
+      next.showHit300 !== before.showHit300 ||
+      JSON.stringify(next.playback) !== JSON.stringify(before.playback) ||
+      JSON.stringify(next.auto.cursor) !== JSON.stringify(before.auto.cursor);
+    if (reloads) reload(next.skinId, resume());
+    else mounted.setPrefs(next.playback, next.volume);
+  };
+  let mounted = mountOnce(root, tracked(), null, reload, studio, applyPrefs);
   return {
     dispose: () => mounted.dispose(),
     setPrefs(playback, volume) {
@@ -186,6 +213,7 @@ function mountOnce(
   resume: Resume | null,
   reload: (skinId: string, resume: Resume) => void,
   project: StudioState,
+  applyPrefs: (next: Prefs, resume: () => Resume) => void,
 ): MountedPlayback {
   const { output, master } = options;
   const audio = output.context;
@@ -516,6 +544,9 @@ function mountOnce(
         markers: playMarkers(setup),
         skipIntro: look.skipIntro,
         videoPrefs: () => videoPrefs,
+        prefs: () => ({ ...loadPrefs(), skinId: options.target.skinId, volume }),
+        applyPrefs: (next) => applyPrefs(next, here),
+        profiles: options.profiles,
         setMuted(next) {
           if (next === muted) return;
           muted = next;

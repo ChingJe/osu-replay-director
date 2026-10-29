@@ -19,11 +19,13 @@ import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './studio/project.ts';
+import { ProfileLibrary } from './profiles-ui/profile-library.ts';
 import './studio/program-preview.css';
 import './play/natural-panel.css';
 import './studio/studio.css';
 import './studio/studio-monitor.css';
 import './studio/studio-timeline.css';
+import './profiles-ui/profiles.css';
 import './export-ui/export.css';
 import './help/help.css';
 import './settings/settings.css';
@@ -57,6 +59,9 @@ let prefs = loadPrefs();
 applyAppearance(document.documentElement, prefs.appearance);
 // The key handling and the shortcut lists follow the keys the user rebound.
 setShortcutOverrides(prefs.shortcuts);
+/** The user's style profiles (the old presets of the page's storage move there first). */
+const profiles = new ProfileLibrary({ accent: () => prefs.export.scenes.accent });
+void profiles.refresh();
 /** Where the user was in the library, given back when they return to it from a playback. */
 let libraryPosition: LibraryPosition | null = null;
 
@@ -146,6 +151,12 @@ function showPlayback(
       prefs = { ...prefs, skinId };
       savePrefs(prefs);
     },
+    onPrefsChange(next) {
+      prefs = next;
+      playerAuto = next.auto;
+      savePrefs(prefs);
+    },
+    profiles,
     onExit: showLibrary,
   });
   screen = { kind: 'playback', view };

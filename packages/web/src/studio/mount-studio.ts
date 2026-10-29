@@ -15,6 +15,7 @@ import { playExtent, playbackStart } from '../playback/start-time.ts';
 import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
+import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import { loadProject, projectKey, saveProject } from './project.ts';
 import type { SceneDefaults } from './project.ts';
 import { SceneMonitor, loadPlayScenes } from './scene-monitor.ts';
@@ -60,6 +61,12 @@ export interface StudioHost {
   readonly skipIntro: boolean;
   /** The settings the video's look reads now (the scenes' accent). */
   videoPrefs(): Pick<Prefs, 'export'>;
+  /** The player's settings now. */
+  prefs(): Prefs;
+  /** Applies settings a style profile gives; the playback loads again when the look changed. */
+  applyPrefs(next: Prefs): void;
+  /** The user's style profiles. */
+  readonly profiles: ProfileLibrary;
   /** The difficulty played (the scenes look the website's data up by it). */
   readonly target: PlayTarget;
   setMuted(muted: boolean): void;
@@ -134,6 +141,9 @@ export function mountStudio(host: StudioHost): Studio {
     ensureAudio: () => host.ensureAudio(),
     toast: (message, kind) => host.toast(message, kind),
     isFullScreen: () => host.isFullScreen(),
+    profiles: host.profiles,
+    prefs: () => host.prefs(),
+    applyPrefs: (next) => host.applyPrefs(next),
     onToggle(open) {
       // Open, its button ("Player view") is in the top bar; closed, in the transport row,
       // which has room for it on any window.

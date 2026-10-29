@@ -1,0 +1,192 @@
+/**
+ * A style profile and what the application has: the parts of the look as it is now (the
+ * studio's project, and the player's settings for what a project does not keep), and the look a
+ * profile's parts give.
+ *
+ * A project keeps the layout, the theme, the scenes and the time line; the skin and how the
+ * gameplay looks, Auto's cursor and the export settings with the music and effect volumes are the
+ * player's settings, so applying a profile sets those there, as the player's own menus do. A
+ * profile's part the application has no place for yet (the YouTube text, the default
+ * transition) is kept with the profile when the look is saved back to it.
+ */
+
+import {
+  BUILTIN_STYLES,
+  DEFAULT_SKIN_ID,
+  PROFILE_FORMAT,
+  PROFILE_FORMAT_VERSION,
+  PROFILE_PARTS,
+  builtinSceneLooks,
+  classicThemeWithAccent,
+  resolveLayout,
+  resolveSceneLooks,
+  sameData,
+  sceneChoices,
+  skinByName,
+  timelineDefaults,
+  withTimelineDefaults,
+} from '@ord/core';
+import type { Profile, ProfileParts, SkinInfo, Timeline } from '@ord/core';
+import { gameplayLook } from '../export/build-job.ts';
+import { projectScenes, projectTheme } from '../playback/video-look.ts';
+import type { ProjectScenes } from '../playback/video-look.ts';
+import type { Prefs } from '../prefs.ts';
+import type { StudioProject } from '../studio/project.ts';
+
+/** What of the application makes the look: the project, the settings and the skin's name. */
+export interface LookSources {
+  readonly project: Pick<StudioProject, 'layout' | 'theme' | 'scenes' | 'timeline'>;
+  readonly prefs: Pick<Prefs, 'playback' | 'showHit300' | 'auto' | 'export' | 'volume'>;
+  /** The name of the skin the video is drawn with; null when it is not known (yet). */
+  readonly skinName: string | null;
+}
+
+/**
+ * Every part of the look as it is now (the skin only when its name is known). `base`, the
+ * profile the look is saved to, gives what the application keeps no setting of: the default
+ * transition and the YouTube text.
+ */
+export function currentParts(sources: LookSources, base: ProfileParts = {}): ProfileParts {
+  const { project, prefs, skinName } = sources;
+  const parts: ProfileParts = structuredClone({
+    layout: project.layout,
+    theme: projectTheme(project, prefs),
+    scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
+    timeline: timelineDefaults(project.timeline, base.timeline?.transition),
+    cursor: { auto: prefs.auto.cursor },
+    export: {
+      video: prefs.export.video,
+      audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...prefs.export.audio },
+      fileNameTemplate: prefs.export.output.fileNameTemplate,
+    },
+  });
+  if (skinName !== null) parts.skin = { name: skinName, gameplay: gameplayLook(prefs) };
+  if (base.youtube !== undefined) parts.youtube = { ...base.youtube };
+  // In the order of the parts, as a profile lists them.
+  return Object.fromEntries(
+    PROFILE_PARTS.filter((part) => Object.hasOwn(parts, part)).map((part) => [part, parts[part]]),
+  ) as ProfileParts;
+}
+
+/**
+ * The scenes of a project from a profile's: each one's style and options; the failure card is
+ * left to follow the failure effect when it is that effect's own card (as a project keeps it).
+ */
+function projectScenesOf(
+  scenes: NonNullable<ProfileParts['scenes']>,
+  timeline: Readonly<Timeline>,
+): ProjectScenes {
+  const choices = sceneChoices(resolveSceneLooks(sceneChoices(scenes), BUILTIN_STYLES).scenes);
+  const fail = timeline.clips.find((clip) => clip.kind === 'fail');
+  const effectCard = builtinSceneLooks(
+    { align: 'center' },
+    fail?.kind === 'fail' ? fail.style : 'freeze',
+  ).failCard;
+  const follows =
+    choices.failCard.styleId === effectCard.styleId &&
+    sameData(choices.failCard.options, effectCard.options);
+  return { ...choices, failCard: follows ? null : choices.failCard };
+}
+
+/**
+ * What applying the parts of `parts` changes of `project`: the layout and its spans, the theme
+ * (none of its own when it is the classic theme with the settings' accent), the scenes and the
+ * time line's cards, failure screen, HUD across cuts and music.
+ */
+export function projectFromParts(
+  parts: Readonly<ProfileParts>,
+  project: Pick<StudioProject, 'timeline'>,
+  prefs: Pick<Prefs, 'export'>,
+): Partial<StudioProject> {
+  const change: Partial<StudioProject> = {};
+  if (parts.layout !== undefined) {
+    change.layout = resolveLayout(structuredClone(parts.layout), BUILTIN_STYLES).layout;
+  }
+  if (parts.theme !== undefined) {
+    const classic = classicThemeWithAccent(prefs.export.scenes.accent);
+    change.theme = sameData(parts.theme, classic) ? null : structuredClone(parts.theme);
+  }
+  const timeline =
+    parts.timeline === undefined
+      ? project.timeline
+      : withTimelineDefaults(project.timeline, parts.timeline);
+  if (parts.timeline !== undefined) change.timeline = timeline;
+  if (parts.scenes !== undefined) change.scenes = projectScenesOf(parts.scenes, timeline);
+  return change;
+}
+
+/**
+ * The settings with the parts of `parts` the settings keep: the skin (the library's of the
+ * profile's skin name; the default skin when the library has none, then named by
+ * `missingSkin`) and the gameplay look, Auto's cursor, and the export settings with the music
+ * and effect volumes.
+ */
+export function prefsFromParts(
+  parts: Readonly<ProfileParts>,
+  prefs: Prefs,
+  skins: readonly SkinInfo[],
+): { prefs: Prefs; missingSkin: string | null } {
+  let next = prefs;
+  let missingSkin: string | null = null;
+  if (parts.skin !== undefined) {
+    const skin = skinByName(skins, parts.skin.name);
+    if (skin === null) missingSkin = parts.skin.name;
+    const look = parts.skin.gameplay;
+    next = {
+      ...next,
+      skinId: skin?.id ?? DEFAULT_SKIN_ID,
+      showHit300: !look.hideHit300,
+      playback: {
+        ...next.playback,
+        backgroundDim: look.backgroundDim * 100,
+        cursorSize: look.cursorSize,
+        automaticCursorSize: look.automaticCursorSize,
+        skipIntro: look.skipIntro,
+        ignoreBeatmapHitsounds: look.ignoreBeatmapHitsounds,
+        ignoreBeatmapColours: look.ignoreBeatmapColours,
+        ignoreBeatmapSkin: look.ignoreBeatmapSkin,
+      },
+    };
+  }
+  if (parts.cursor !== undefined) {
+    next = { ...next, auto: { ...next.auto, cursor: structuredClone(parts.cursor.auto) } };
+  }
+  if (parts.export !== undefined) {
+    const { music, effects, ...mix } = parts.export.audio;
+    next = {
+      ...next,
+      volume: { ...next.volume, music, effects },
+      export: {
+        ...next.export,
+        video: structuredClone(parts.export.video),
+        audio: mix,
+        output: { ...next.export.output, fileNameTemplate: parts.export.fileNameTemplate },
+      },
+    };
+  }
+  return { prefs: next, missingSkin };
+}
+
+/** A new profile called `name` of `parts`, made by this version (`appVersion`) now. */
+export function newProfile(
+  name: string,
+  parts: ProfileParts,
+  appVersion: string,
+  basePreset: string | null,
+  now: Date = new Date(),
+): Profile {
+  return {
+    format: PROFILE_FORMAT,
+    version: PROFILE_FORMAT_VERSION,
+    manifest: {
+      name,
+      author: '',
+      createdAt: now.toISOString(),
+      appVersion,
+      description: null,
+      basePreset,
+    },
+    parts,
+    assets: [],
+  };
+}

@@ -9,7 +9,7 @@
  */
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
-import type { ExportJob, ExportSource } from '@ord/core';
+import type { ExportJob, ExportSource, GameplayLook } from '@ord/core';
 import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
@@ -23,6 +23,20 @@ export interface ExportJobInput {
   hudHidden?: boolean;
 }
 
+/** How the gameplay of a video looks by the player's settings. */
+export function gameplayLook(prefs: Pick<Prefs, 'playback' | 'showHit300'>): GameplayLook {
+  return {
+    backgroundDim: prefs.playback.backgroundDim / 100,
+    cursorSize: prefs.playback.cursorSize,
+    automaticCursorSize: prefs.playback.automaticCursorSize,
+    hideHit300: !prefs.showHit300,
+    skipIntro: prefs.playback.skipIntro,
+    ignoreBeatmapHitsounds: prefs.playback.ignoreBeatmapHitsounds,
+    ignoreBeatmapColours: prefs.playback.ignoreBeatmapColours,
+    ignoreBeatmapSkin: prefs.playback.ignoreBeatmapSkin,
+  };
+}
+
 /** The job; it always passes `checkExportJob`. */
 export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
@@ -34,16 +48,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     source: input.source,
     look: {
       skinId: prefs.skinId,
-      gameplay: {
-        backgroundDim: prefs.playback.backgroundDim / 100,
-        cursorSize: prefs.playback.cursorSize,
-        automaticCursorSize: prefs.playback.automaticCursorSize,
-        hideHit300: !prefs.showHit300,
-        skipIntro: prefs.playback.skipIntro,
-        ignoreBeatmapHitsounds: prefs.playback.ignoreBeatmapHitsounds,
-        ignoreBeatmapColours: prefs.playback.ignoreBeatmapColours,
-        ignoreBeatmapSkin: prefs.playback.ignoreBeatmapSkin,
-      },
+      gameplay: gameplayLook(prefs),
       layout: shownLayout(project.layout, input.hudHidden === true),
       theme: projectTheme(project, prefs),
       scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,

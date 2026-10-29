@@ -63,7 +63,7 @@ export type ProjectLook = Pick<
   'layout' | 'theme' | 'scenes' | 'presetId' | 'edited'
 >;
 
-/** A preset the user saved from the studio. */
+/** A preset the user saved from the studio before presets were style profiles of the library. */
 export interface UserPreset {
   id: string;
   name: string;
@@ -83,8 +83,8 @@ function copyScenes(scenes: Readonly<ProjectScenes>): ProjectScenes {
 
 /** Most projects kept; the least recently edited go first. */
 export const MAX_PROJECTS = 50;
-/** Most presets the user can save. */
-export const MAX_USER_PRESETS = 50;
+/** Most presets the user could save. */
+const MAX_USER_PRESETS = 50;
 
 const PROJECTS_KEY = 'ord.projects';
 const PRESETS_KEY = 'ord.presets';
@@ -354,8 +354,9 @@ export const projectKey = {
 let readPresets: { readonly text: string; readonly presets: readonly UserPreset[] } | null = null;
 
 /**
- * The presets the user saved, oldest first; those that no longer pass are left out. Checking
- * them is not cheap: they are read again only when what is stored changed.
+ * The presets the user saved before presets were style profiles, oldest first; those that no
+ * longer pass are left out. Checking them is not cheap: they are read again only when what is
+ * stored changed.
  */
 export function loadUserPresets(
   store: ProjectStorage | null = pageStorage(),
@@ -397,40 +398,36 @@ function parseUserPresets(text: string): UserPreset[] {
   return presets;
 }
 
-/**
- * Saves the look of `project` as the user's preset `name` (in place of one of the same name);
- * returns its id, or null when the user already has as many presets as are kept.
- */
-export function saveUserPreset(
-  name: string,
-  look: Pick<StudioProject, 'layout' | 'theme' | 'scenes'>,
-  store: ProjectStorage | null = pageStorage(),
-): string | null {
-  const presets = loadUserPresets(store);
-  const existing = presets.find((preset) => preset.name === name);
-  if (existing === undefined && presets.length >= MAX_USER_PRESETS) return null;
-  let n = presets.length + 1;
-  while (presets.some((preset) => preset.id === `user:${n}`)) n++;
-  const id = existing?.id ?? `user:${n}`;
-  const preset: UserPreset = {
-    id,
-    name,
-    layout: structuredClone(look.layout),
-    theme: look.theme,
-    scenes: copyScenes(look.scenes),
-  };
-  const next =
-    existing === undefined
-      ? [...presets, preset]
-      : presets.map((entry) => (entry.id === id ? preset : entry));
-  // A preset without scenes is kept without the key, as it was first saved.
-  const stored = next.map(({ scenes, ...rest }) => (scenes === null ? rest : { ...rest, scenes }));
+/** Forgets the presets kept in the page's storage (once they are profiles of the library). */
+export function clearUserPresets(store: ProjectStorage | null = pageStorage()): void {
   try {
-    store?.setItem(PRESETS_KEY, JSON.stringify(stored));
+    store?.setItem(PRESETS_KEY, '[]');
   } catch {
-    return null;
+    // Storage may be full or disabled: the presets are moved again next time, as new profiles.
   }
-  return id;
+}
+
+/**
+ * Makes the projects kept (and the look a new project starts from) that name a preset of `ids`
+ * name what it maps to instead.
+ */
+export function replacePresetIds(
+  ids: ReadonlyMap<string, string>,
+  store: ProjectStorage | null = pageStorage(),
+): void {
+  const stored = readStore(store);
+  const replace = (value: unknown): unknown => {
+    if (typeof value !== 'object' || value === null) return value;
+    const presetId = (value as { presetId?: unknown }).presetId;
+    const next = typeof presetId === 'string' ? ids.get(presetId) : undefined;
+    return next === undefined ? value : { ...value, presetId: next };
+  };
+  const projects = stored.projects.map(([key, value]): [string, unknown] => [key, replace(value)]);
+  try {
+    store?.setItem(PROJECTS_KEY, JSON.stringify({ projects, last: replace(stored.last) }));
+  } catch {
+    // Storage may be full or disabled: the projects keep naming the presets, as unknown ones.
+  }
 }
 
 /**

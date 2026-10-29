@@ -154,8 +154,13 @@ export {
 } from './theme/theme.ts';
 export { applyPreset } from './profile/presets.ts';
 export { BUILTIN_PRESETS } from './profile/builtin-presets.ts';
-export { PROFILE_LIMITS, PROFILE_PARTS } from './profile/profile.ts';
-export type { Profile, ProfilePart } from './profile/profile.ts';
+export {
+  PROFILE_FORMAT,
+  PROFILE_FORMAT_VERSION,
+  PROFILE_LIMITS,
+  PROFILE_PARTS,
+} from './profile/profile.ts';
+export type { Profile, ProfilePart, ProfileParts } from './profile/profile.ts';
 export { checkProfile } from './profile/check-profile.ts';
 export { readProfileJson } from './profile/migrate-profile.ts';
 export {
@@ -168,6 +173,9 @@ export {
 } from './profile/archive.ts';
 export type { ArchiveEntry } from './profile/archive.ts';
 export { applyProfileToJob, profileWithParts, skinByName } from './profile/profile-parts.ts';
+export { timelineDefaults, withTimelineDefaults } from './profile/timeline-defaults.ts';
+export { profileChanges, sameData } from './profile/profile-changes.ts';
+export type { ProfileChange } from './profile/profile-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export type { AssetRef } from './asset-refs.ts';

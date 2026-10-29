@@ -9,7 +9,7 @@
  * and is kept with the project.
  */
 
-import { BUILTIN_PRESETS, BUILTIN_STYLES, buildProgram, programFromTimeline } from '@ord/core';
+import { BUILTIN_STYLES, buildProgram, programFromTimeline } from '@ord/core';
 import type {
   ComponentTheme,
   LayoutRect,
@@ -26,6 +26,8 @@ import { icon } from '../ui/icons.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { Select } from '../ui/select.ts';
 import type { ToastKind } from '../ui/toast.ts';
+import type { Prefs } from '../prefs.ts';
+import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import type { ControlledSession, FrameOverride } from '../play/playback-controller.ts';
 import { ProgramPreview } from './program-preview.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
@@ -50,7 +52,6 @@ import {
   trimClip,
 } from './timeline-edit.ts';
 import type { PlaySpan } from './timeline-edit.ts';
-import { loadUserPresets } from './project.ts';
 
 /** How long after the last arrow key its moves become one step of the history, ms. */
 const NUDGE_IDLE_MS = 500;
@@ -99,6 +100,12 @@ export interface StudioConfig {
   isFullScreen(): boolean;
   /** The studio opened or closed (the picture's area changed). */
   onToggle(open: boolean): void;
+  /** The user's style profiles. */
+  readonly profiles: ProfileLibrary;
+  /** The player's settings now. */
+  prefs(): Prefs;
+  /** Applies settings a style profile gives (the skin, the gameplay look, Auto, the export). */
+  applyPrefs(next: Prefs): void;
 }
 
 /** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
@@ -197,7 +204,10 @@ export class Studio {
     this.library = new LibraryPanel({
       state,
       styleName,
-      toast: (message) => config.toast(message),
+      profiles: config.profiles,
+      prefs: () => config.prefs(),
+      applyPrefs: (next) => config.applyPrefs(next),
+      toast: (message, kind) => config.toast(message, kind),
     });
 
     const tool = (
@@ -421,13 +431,7 @@ export class Studio {
 
   private updateStatus(): void {
     const { state } = this.config;
-    const { presetId, edited } = state.project;
-    const preset =
-      presetId === null
-        ? null
-        : (BUILTIN_PRESETS.find((entry) => entry.id === presetId)?.name ??
-          loadUserPresets().find((entry) => entry.id === presetId)?.name ??
-          null);
+    const { name: preset, edited } = this.library.presets.status();
     this.status.replaceChildren(
       el('span', { text: 'Preset ' }),
       el('b', { text: preset ?? 'Default' }),

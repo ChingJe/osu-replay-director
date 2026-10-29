@@ -41,7 +41,6 @@ import {
   presetLook,
   settingsScenes,
   saveProject,
-  saveUserPreset,
 } from '../src/studio/project.ts';
 
 const BOX = { x: 100, y: 200, width: 200, height: 100 };
@@ -393,13 +392,17 @@ describe('projects and presets kept', () => {
     );
   });
 
-  it('saves user presets by name, replacing one of the same name', () => {
+  it('reads the presets the user saved before presets were style profiles', () => {
     const store = memory();
     const look = { layout: defaultLayout(), theme: null, scenes: SCENES };
-    const id = saveUserPreset('Mine', look, store);
-    expect(id).toBe('user:1');
-    expect(saveUserPreset('Mine', look, store)).toBe('user:1');
-    expect(saveUserPreset('Other', look, store)).toBe('user:2');
+    store.setItem(
+      'ord.presets',
+      JSON.stringify([
+        { id: 'user:1', name: 'Mine', ...look },
+        { id: 'user:2', name: 'Other', ...look },
+        { id: 3, name: 'Broken', ...look },
+      ]),
+    );
     const presets = loadUserPresets(store);
     expect(presets.map((preset) => preset.name)).toEqual(['Mine', 'Other']);
     expect(presetLook('user:2', presets)!.layout).toEqual(defaultLayout());

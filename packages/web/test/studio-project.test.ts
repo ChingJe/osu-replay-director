@@ -11,7 +11,6 @@ import {
   loadUserPresets,
   presetLook,
   saveProject,
-  saveUserPreset,
   settingsScenes,
 } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
@@ -224,8 +223,13 @@ describe('presets and scenes', () => {
   it("keep a user preset's scenes, and leave them for one saved without", () => {
     const store = memory();
     const scenes = { ...CENTRED, failCard: { styleId: 'builtin:failCard.failed', options: {} } };
-    const id = saveUserPreset('Mine', { layout: defaultLayout(), theme: null, scenes }, store)!;
-    expect(presetLook(id, loadUserPresets(store))!.scenes).toEqual(scenes);
+    store.setItem(
+      'ord.presets',
+      JSON.stringify([
+        { id: 'user:1', name: 'Mine', layout: defaultLayout(), theme: null, scenes },
+      ]),
+    );
+    expect(presetLook('user:1', loadUserPresets(store))!.scenes).toEqual(scenes);
     const old = memory();
     old.setItem(
       'ord.presets',
@@ -238,28 +242,21 @@ describe('presets and scenes', () => {
     expect(look.layout).toEqual(defaultLayout());
   });
 
-  it('keep the presets saved before presets had scenes when another is saved', () => {
+  it('read presets saved before presets had scenes, and with null scenes', () => {
     const store = memory();
     store.setItem(
       'ord.presets',
-      JSON.stringify([{ id: 'user:1', name: 'Old', layout: defaultLayout(), theme: null }]),
-    );
-    saveUserPreset('New', { layout: defaultLayout(), theme: null, scenes: CENTRED }, store);
-    saveUserPreset('Newer', { layout: defaultLayout(), theme: null, scenes: CENTRED }, store);
-    const presets = loadUserPresets(store);
-    expect(presets.map((preset) => preset.name)).toEqual(['Old', 'New', 'Newer']);
-    expect(presets[0]!.scenes).toBeNull();
-    expect(presets[1]!.scenes).toEqual(CENTRED);
-    // Kept without the key, as it was saved.
-    expect(JSON.parse(store.getItem('ord.presets')!)[0]).not.toHaveProperty('scenes');
-    // One stored with null scenes (as this version once wrote them) is read too.
-    store.setItem(
-      'ord.presets',
       JSON.stringify([
-        { id: 'user:1', name: 'Old', layout: defaultLayout(), theme: null, scenes: null },
+        { id: 'user:1', name: 'Old', layout: defaultLayout(), theme: null },
+        { id: 'user:2', name: 'New', layout: defaultLayout(), theme: null, scenes: CENTRED },
+        { id: 'user:3', name: 'Nulls', layout: defaultLayout(), theme: null, scenes: null },
       ]),
     );
-    expect(loadUserPresets(store).map((preset) => preset.name)).toEqual(['Old']);
+    const presets = loadUserPresets(store);
+    expect(presets.map((preset) => preset.name)).toEqual(['Old', 'New', 'Nulls']);
+    expect(presets[0]!.scenes).toBeNull();
+    expect(presets[1]!.scenes).toEqual(CENTRED);
+    expect(presets[2]!.scenes).toBeNull();
   });
 
   it('mark the look edited when a scene changes, and keep no step for a drag that changed nothing', () => {
