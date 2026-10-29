@@ -258,6 +258,14 @@ export async function readProfileArchive(file: string, target?: AssetTarget): Pr
   }
 }
 
+/** The SHA-256 of the whole file `file`, streamed; NOT_FOUND when there is no such file. */
+export async function fileSha256(file: string): Promise<string> {
+  await existingFile(file);
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(file) as AsyncIterable<Buffer>) hash.update(chunk);
+  return hash.digest('hex');
+}
+
 /** The DOS date of 1980-01-01 00:00: every entry gets it, so the bytes never depend on the clock. */
 const DOS_DATE_TIME = 0x00210000;
 /** Version 2.0 (deflate); "made by" Unix, so that the attributes below are read as a file mode. */

@@ -18,7 +18,7 @@ export type * from './api-export.ts';
 export type * from './api-osu.ts';
 export type * from './api-window.ts';
 export type * from './api-profiles.ts';
-export { MAX_PROFILES, PROFILE_ID } from './api-profiles.ts';
+export { MAX_PROFILES, PROFILE_FILE_TOKEN, PROFILE_ID } from './api-profiles.ts';
 export { MAX_EXPORT_WARNINGS, rawFrameBytes } from './api-export.ts';
 export {
   OSU_API_DOWNLOAD_INTERVAL_MS,

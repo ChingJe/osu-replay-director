@@ -130,6 +130,7 @@ function rejectingServiceHandlers() {
     'profiles.delete': reject,
     'profiles.exportFile': reject,
     'profiles.pickFile': reject,
+    'profiles.dropFile': reject,
     'profiles.previewImport': reject,
     'profiles.import': reject,
   };

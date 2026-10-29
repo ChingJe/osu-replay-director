@@ -80,7 +80,7 @@ export class LibraryPanel {
       const path = bridge().pathForFile(file);
       if (path === '') return;
       this.show('presets');
-      void this.presets.importFile(path);
+      void this.presets.importDropped(path);
     });
   }
 

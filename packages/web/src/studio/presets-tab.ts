@@ -433,8 +433,8 @@ export class PresetsTab {
 
   private async pickFile(): Promise<void> {
     try {
-      const file = await call('profiles.pickFile', {});
-      if (file !== null) await this.importFile(file);
+      const token = await call('profiles.pickFile', {});
+      if (token !== null) await this.importFile(token);
     } catch (error) {
       this.fail(error);
     }
@@ -445,23 +445,36 @@ export class PresetsTab {
     return name.toLowerCase().endsWith(PROFILE_FILE_EXTENSION);
   }
 
-  /** Shows what the `.ordprofile` file `file` holds, and imports what the user chooses. */
-  async importFile(file: string): Promise<void> {
+  /** Imports the `.ordprofile` file dropped at `path` (see {@link importFile}). */
+  async importDropped(path: string): Promise<void> {
+    try {
+      await this.importFile(await call('profiles.dropFile', { path }));
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
+  /**
+   * Shows what the `.ordprofile` file `token` names holds (a token of `profiles.pickFile` or
+   * `profiles.dropFile`), and imports what the user chooses.
+   */
+  private async importFile(token: string): Promise<void> {
     let preview: ProfileImportPreview;
     try {
-      preview = await call('profiles.previewImport', { path: file });
+      preview = await call('profiles.previewImport', { token });
     } catch (error) {
       this.fail(error);
       return;
     }
     if (this.skins.length === 0) await this.readSkins();
-    openImportDialog(preview, (choice) => this.runImport(file, choice));
+    openImportDialog(preview, (choice) => this.runImport(token, preview.sha256, choice));
   }
 
-  private async runImport(file: string, choice: ImportChoice): Promise<void> {
+  private async runImport(token: string, sha256: string, choice: ImportChoice): Promise<void> {
     try {
       const { profile, stored } = await call('profiles.import', {
-        path: file,
+        token,
+        sha256,
         parts: choice.parts,
         name: choice.name,
       });

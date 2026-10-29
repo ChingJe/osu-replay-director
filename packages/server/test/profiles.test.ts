@@ -33,6 +33,11 @@ async function libraryFiles(): Promise<string[]> {
   return (await readdir(library, { recursive: true })).sort();
 }
 
+/** The SHA-256 of `file`, as a preview gives it. */
+async function fileHash(file: string): Promise<string> {
+  return sha256Hex(await readFile(file));
+}
+
 async function writeArchive(name: string, bytes: Uint8Array): Promise<string> {
   const file = path.join(root, name);
   await writeFile(file, bytes);
@@ -132,7 +137,7 @@ describe('.ordprofile files', () => {
     for (const part of PROFILE_PARTS) {
       const preview = await profiles.previewImport(file);
       expect(preview.profile.parts[part]).toEqual(profile.parts[part]);
-      const result = await profiles.import(file, [part], `Only ${part}`);
+      const result = await profiles.import(file, await fileHash(file), [part], `Only ${part}`);
       expect(result.stored!.profile.parts).toEqual({ [part]: profile.parts[part] });
       expect(checkProfile(result.stored!.profile)).toBeNull();
     }
@@ -145,7 +150,12 @@ describe('.ordprofile files', () => {
       'in.ordprofile',
       profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
     );
-    const { stored } = await profiles.import(source, [...PROFILE_PARTS], 'Mine');
+    const { stored } = await profiles.import(
+      source,
+      await fileHash(source),
+      [...PROFILE_PARTS],
+      'Mine',
+    );
     const out = path.join(root, 'out.ordprofile');
     await profiles.exportFile(stored!.id, ['theme', 'skin'], ' Me ', out);
     const themeOnly = await readProfileArchive(out);
@@ -185,6 +195,7 @@ describe('.ordprofile files', () => {
       unknownStyles: ['future:image.logo'],
     });
     expect(preview.bytes).toBe((await readFile(file)).length);
+    expect(preview.sha256).toBe(await fileHash(file));
     expect(preview.profile).toEqual(profile);
     expect(await libraryFiles()).toEqual([]);
     expect(changes).toBe(0);
@@ -198,7 +209,7 @@ describe('.ordprofile files', () => {
       profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
     );
     const parts: ProfilePart[] = ['theme', 'timeline', 'export'];
-    const { stored } = await profiles.import(file, parts, 'Some parts');
+    const { stored } = await profiles.import(file, await fileHash(file), parts, 'Some parts');
     expect(stored!.profile).toEqual({
       ...profileWithParts(profile, parts),
       manifest: { ...profile.manifest, name: 'Some parts' },
@@ -206,11 +217,33 @@ describe('.ordprofile files', () => {
     // Without the layout, the file it packs is not copied.
     expect(await libraryFiles()).toEqual(['profiles', path.join('profiles', `${stored!.id}.json`)]);
     // Applied only: the files the parts use are kept, no profile is written.
-    const applied = await profiles.import(file, ['layout'], null);
+    const applied = await profiles.import(file, await fileHash(file), ['layout'], null);
     expect(applied.stored).toBeNull();
     expect(applied.profile.parts).toEqual({ layout: profile.parts.layout });
     expect(await libraryFiles()).toContain(path.join('assets', `${profile.assets[0]!.sha256}.png`));
     expect(await profiles.list()).toHaveLength(1);
+  });
+
+  it('refuse a file that changed after its preview, writing nothing', async () => {
+    const profiles = service();
+    const profile = profileWithAsset();
+    const file = await writeArchive(
+      'in.ordprofile',
+      profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
+    );
+    const { sha256 } = await profiles.previewImport(file);
+    // Another valid profile in its place (with the same packed file): not the file previewed.
+    const swapped = { ...profile, manifest: { ...profile.manifest, name: 'Swapped' } };
+    await writeFile(
+      file,
+      profileArchive(swapped, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
+    );
+    await expect(profiles.import(file, sha256, [...PROFILE_PARTS], 'Mine')).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: expect.stringMatching(/changed after it was previewed/),
+    });
+    expect(await libraryFiles()).toEqual([]);
+    expect(changes).toBe(0);
   });
 
   it('migrate a file of an older format version', async () => {
@@ -226,7 +259,12 @@ describe('.ordprofile files', () => {
       ...v1.parts.skin!.gameplay,
       ignoreBeatmapSkin: false,
     });
-    const { stored } = await profiles.import(file, [...PROFILE_PARTS], 'Old one');
+    const { stored } = await profiles.import(
+      file,
+      await fileHash(file),
+      [...PROFILE_PARTS],
+      'Old one',
+    );
     expect(stored!.profile.parts.layout).toEqual(v1.parts.layout);
   });
 });
@@ -474,7 +512,9 @@ describe('a malicious or broken .ordprofile', () => {
         code: 'INVALID_ARCHIVE',
         message: expect.stringMatching(message),
       });
-      await expect(profiles.import(file, [...PROFILE_PARTS], 'Bad')).rejects.toMatchObject({
+      await expect(
+        profiles.import(file, await fileHash(file), [...PROFILE_PARTS], 'Bad'),
+      ).rejects.toMatchObject({
         code: 'INVALID_ARCHIVE',
       });
       expect(await libraryFiles()).toEqual([]);
@@ -535,10 +575,15 @@ describe('a large .ordprofile', () => {
       bounded,
     );
     const profiles = service();
-    expect(await measured(() => profiles.previewImport(file))).toBeLessThan(bounded);
-    expect(await measured(() => profiles.import(file, [...PROFILE_PARTS], 'Big'))).toBeLessThan(
-      bounded,
-    );
+    let previewed = '';
+    expect(
+      await measured(async () => {
+        previewed = (await profiles.previewImport(file)).sha256;
+      }),
+    ).toBeLessThan(bounded);
+    expect(
+      await measured(() => profiles.import(file, previewed, [...PROFILE_PARTS], 'Big')),
+    ).toBeLessThan(bounded);
     expect((await libraryFiles()).filter((name) => name.startsWith('assets'))).toEqual([
       'assets',
       path.join('assets', `${sha256}.png`),

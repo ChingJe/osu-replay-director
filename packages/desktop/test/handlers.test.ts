@@ -399,8 +399,13 @@ describe('library files', () => {
       'profiles.duplicate': { id: 'a1' },
       'profiles.delete': { id: 'a1' },
       'profiles.exportFile': { id: 'a1', parts: ['theme'], author: '' },
-      'profiles.previewImport': { path: path.resolve('/a.ordprofile') },
-      'profiles.import': { path: path.resolve('/a.ordprofile'), parts: ['theme'], name: null },
+      'profiles.previewImport': { token: 'a'.repeat(32) },
+      'profiles.import': {
+        token: 'a'.repeat(32),
+        sha256: 'b'.repeat(64),
+        parts: ['theme'],
+        name: null,
+      },
     };
     for (const channel of REFUSED_WHILE_MOVING) {
       const request = requests[channel];

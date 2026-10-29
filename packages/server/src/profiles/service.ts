@@ -28,7 +28,7 @@ import type {
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../library/delete-items.ts';
-import { readProfileArchive, writeProfileArchive } from './archive.ts';
+import { fileSha256, readProfileArchive, writeProfileArchive } from './archive.ts';
 import type { ReadProfile } from './archive.ts';
 import { AssetFiles } from './asset-files.ts';
 import { ProfileStore } from './store.ts';
@@ -159,6 +159,8 @@ export class ProfileService {
       bytes: (await stat(file)).size,
       profile,
       fileVersion: read.fileVersion,
+      // Taken after the read, so that it is the hash of what was read.
+      sha256: await fileSha256(file),
       missingSkin,
       ffmpegReady: await this.#options.ffmpegReady(),
       unknownStyles: unknownStyles(profile),
@@ -167,17 +169,22 @@ export class ProfileService {
 
   /**
    * Reads and checks `file` again, then writes the files the chosen `parts` use and, unless
-   * `name` is null, a new profile of those parts called `name`.
+   * `name` is null, a new profile of those parts called `name`. BAD_REQUEST, writing nothing,
+   * when the file's SHA-256 is no longer `sha256` (the one its preview gave).
    */
   async import(
     file: string,
+    sha256: string,
     parts: readonly ProfilePart[],
     name: string | null,
   ): Promise<ProfileImportResult> {
     const newName = name === null ? null : profileName(name);
     // Only the files the parts chosen use are added.
-    const read = await this.#readAdding(file, (asset, profile) =>
-      profileWithParts(profile, parts).assets.some((used) => used.sha256 === asset.sha256),
+    const read = await this.#readAdding(
+      file,
+      (asset, profile) =>
+        profileWithParts(profile, parts).assets.some((used) => used.sha256 === asset.sha256),
+      sha256,
     );
     const chosen = profileWithParts(read.profile, parts);
     if (newName !== null) chosen.manifest.name = newName;
@@ -189,17 +196,25 @@ export class ProfileService {
 
   /**
    * Reads and checks `file`, streaming the packed files `wanted` takes into the asset folder,
-   * where they take their place only once the whole file passed.
+   * where they take their place only once the whole file passed (and, when `sha256` is given,
+   * the file still has that hash: it was read as it is now).
    */
   async #readAdding(
     file: string,
     wanted: (asset: ProfileAsset, profile: Profile) => boolean,
+    sha256: string | null = null,
   ): Promise<ReadProfile> {
     const adding = await this.#assets.begin();
     try {
       const read = await readProfileArchive(file, (asset, profile) =>
         wanted(asset, profile) ? adding.target(asset) : null,
       );
+      if (sha256 !== null && (await fileSha256(file)) !== sha256) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          'That style profile file changed after it was previewed; import it again.',
+        );
+      }
       await adding.keep();
       return read;
     } catch (error) {

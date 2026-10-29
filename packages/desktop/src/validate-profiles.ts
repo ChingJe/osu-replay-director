@@ -1,10 +1,16 @@
 /**
  * Request checks of the style profile channels (`ProfileChannels` in `@ord/core`): ids of the
- * profile form, paths, names within a profile's limits, lists of distinct parts, and a profile
+ * profile form, tokens of files offered for import, local paths of dropped files, names within a profile's limits, lists of distinct parts, and a profile
  * to save that passes the same strict check as one read from a file.
  */
 import path from 'node:path';
-import { PROFILE_ID, PROFILE_LIMITS, PROFILE_PARTS, checkProfile } from '@ord/core';
+import {
+  PROFILE_FILE_TOKEN,
+  PROFILE_ID,
+  PROFILE_LIMITS,
+  PROFILE_PARTS,
+  checkProfile,
+} from '@ord/core';
 import type { ProfileChannels } from '@ord/core';
 import { hasExactKeys, isEmptyRequest, isPath, isText } from './request-shapes.ts';
 
@@ -31,9 +37,20 @@ function isParts(value: unknown): boolean {
   );
 }
 
-/** An absolute path to a file. */
-function isFile(value: unknown): boolean {
-  return isPath(value) && path.isAbsolute(value);
+/**
+ * An absolute path to a file on this computer: not relative, and not on a network share
+ * (`\\host\share` or `//host/share`, which Windows would reach over the network).
+ */
+function isLocalFile(value: unknown): boolean {
+  return isPath(value) && path.isAbsolute(value) && !/^[\\/]{2}/.test(value);
+}
+
+function isToken(value: unknown): boolean {
+  return typeof value === 'string' && PROFILE_FILE_TOKEN.test(value);
+}
+
+function isSha256(value: unknown): boolean {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 }
 
 export const PROFILE_VALIDATORS: {
@@ -56,10 +73,12 @@ export const PROFILE_VALIDATORS: {
     typeof value.author === 'string' &&
     value.author.length <= PROFILE_LIMITS.author,
   'profiles.pickFile': isEmptyRequest,
-  'profiles.previewImport': (value) => hasExactKeys(value, ['path']) && isFile(value.path),
+  'profiles.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalFile(value.path),
+  'profiles.previewImport': (value) => hasExactKeys(value, ['token']) && isToken(value.token),
   'profiles.import': (value) =>
-    hasExactKeys(value, ['path', 'parts', 'name']) &&
-    isFile(value.path) &&
+    hasExactKeys(value, ['token', 'sha256', 'parts', 'name']) &&
+    isToken(value.token) &&
+    isSha256(value.sha256) &&
     isParts(value.parts) &&
     (value.name === null || isName(value.name)),
 };

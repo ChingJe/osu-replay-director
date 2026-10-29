@@ -139,11 +139,14 @@ describeWithFfmpeg('A style profile imported into another installation', () => {
     const second = await installation();
     const { page } = second.launched;
     expect(await invoke(page, 'profiles.list', {})).toEqual([]);
-    const preview = await invoke(page, 'profiles.previewImport', { path: copy });
+    // As a file dropped on the page: the main process gives a token for its path.
+    const token = await invoke(page, 'profiles.dropFile', { path: copy });
+    const preview = await invoke(page, 'profiles.previewImport', { token });
     expect(preview.missingSkin).toBeNull();
     expect(preview.unknownStyles.filter((id) => BUILTIN_STYLES.get(id) === undefined)).toEqual([]);
     const { stored } = await invoke(page, 'profiles.import', {
-      path: copy,
+      token,
+      sha256: preview.sha256,
       parts: [...PROFILE_PARTS],
       name: 'Channel look',
     });
