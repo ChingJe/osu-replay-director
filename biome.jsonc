@@ -53,9 +53,9 @@
   // the IPC bridge; builtin-skin imports no other package.
   //
   // Inside core the folders are layered: the leaf modules (types.ts, mods.ts,
-  // math.ts, text.ts, file-names.ts, safe-names.ts), beatmap and skin come
-  // first, then objects, rules, game and replay, and auto, hud and assist on
-  // top. Each layer may not import the ones above it, and none of them up to
+  // math.ts, text.ts, file-names.ts, safe-names.ts, scene-kinds.ts,
+  // field-checks.ts), beatmap and skin come first, then objects, rules, game
+  // and replay, and auto, hud and assist on top. Each layer may not import the ones above it, and none of them up to
   // replay may import the rest of core that builds on them (the IPC contract
   // in api*.ts, grades.ts, export, scenes and widgets).
   //
@@ -119,6 +119,8 @@
         "packages/core/src/text.ts",
         "packages/core/src/file-names.ts",
         "packages/core/src/safe-names.ts",
+        "packages/core/src/scene-kinds.ts",
+        "packages/core/src/field-checks.ts",
       ],
       "linter": {
         "rules": {

@@ -5,9 +5,19 @@
  * clamped, so a job that is accepted renders exactly as written.
  */
 
-import { isPlainObject } from '../api.ts';
 import { parseLibraryId } from '../api-library.ts';
 import { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES } from '../auto/auto-cursor.ts';
+import {
+  boolean,
+  fail,
+  firstProblem,
+  integer,
+  isPlainObject,
+  number,
+  object,
+  oneOf,
+  text,
+} from '../field-checks.ts';
 import { isSettingValue } from '../mods.ts';
 import {
   AAC_BITRATES,
@@ -44,58 +54,6 @@ const MAX_MODS = 32;
 const MAX_MOD_SETTINGS = 16;
 const MAX_TUNING_FIELDS = 64;
 const SEED_MAX = 2 ** 31 - 1;
-
-/** Thrown inside the check; carries the path of the first field that is wrong. */
-class Invalid extends Error {}
-
-type Fields = Record<string, unknown>;
-
-function fail(path: string, expected: string): never {
-  throw new Invalid(`${path} must be ${expected}`);
-}
-
-/** `value` as an object with exactly `keys` (and `optional` ones if present). */
-function object(value: unknown, path: string, keys: string[], optional: string[] = []): Fields {
-  if (!isPlainObject(value)) fail(path, 'an object');
-  const own = Reflect.ownKeys(value);
-  for (const key of own) {
-    if (typeof key !== 'string' || (!keys.includes(key) && !optional.includes(key))) {
-      fail(path, `an object with the fields ${keys.join(', ')}`);
-    }
-  }
-  for (const key of keys) if (!Object.hasOwn(value, key)) fail(`${path}.${key}`, 'present');
-  return value;
-}
-
-function number(value: unknown, path: string, min: number, max: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
-    fail(path, `a number from ${min} to ${max}`);
-  }
-  return value;
-}
-
-function integer(value: unknown, path: string, min: number, max: number): number {
-  if (!Number.isInteger(number(value, path, min, max))) fail(path, 'a whole number');
-  return value as number;
-}
-
-function boolean(value: unknown, path: string): boolean {
-  if (typeof value !== 'boolean') fail(path, 'true or false');
-  return value;
-}
-
-function oneOf<T>(value: unknown, path: string, options: readonly T[]): T {
-  if (!options.includes(value as T)) fail(path, `one of ${options.join(', ')}`);
-  return value as T;
-}
-
-function text(value: unknown, path: string, maxLength: number): string {
-  if (typeof value !== 'string' || value.length === 0 || value.length > maxLength) {
-    fail(path, `a text of 1 to ${maxLength} characters`);
-  }
-  if (value.includes('\0')) fail(path, 'a text without NUL characters');
-  return value;
-}
 
 function libraryId(value: unknown, path: string): void {
   if (parseLibraryId(text(value, path, MAX_ID_LENGTH)) === null) fail(path, 'a library id');
@@ -339,7 +297,7 @@ function output(value: unknown, path: string): void {
  * absolute path of its platform, which this platform-neutral check cannot tell.
  */
 export function checkExportJob(value: unknown): string | null {
-  try {
+  return firstProblem(() => {
     const fields = object(value, 'job', [
       'version',
       'source',
@@ -356,9 +314,5 @@ export function checkExportJob(value: unknown): string | null {
     video(fields.video, 'video');
     audio(fields.audio, 'audio');
     output(fields.output, 'output');
-    return null;
-  } catch (error) {
-    if (error instanceof Invalid) return error.message;
-    throw error;
-  }
+  });
 }

@@ -12,7 +12,8 @@
  * within `idealMs` so that a scene of the ideal length shows everything for a while.
  */
 
-import type { FailureStyle, SceneKind } from '../export/program.ts';
+import type { FailureStyle } from '../export/program.ts';
+import type { SceneKind } from '../scene-kinds.ts';
 import type {
   SceneElement,
   SceneElementType,

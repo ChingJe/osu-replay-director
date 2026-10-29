@@ -24,6 +24,7 @@ export {
 } from './api-osu.ts';
 export * from './export/job.ts';
 export * from './export/program.ts';
+export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
 export * from './export/file-name.ts';
 export { playFileNameValues } from './export/play-file-name.ts';

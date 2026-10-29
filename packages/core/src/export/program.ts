@@ -11,6 +11,7 @@
  * (1.5 with DT): the play's real speed, never the player's preview speed.
  */
 
+import type { SceneKind } from '../scene-kinds.ts';
 import { gameplayTime } from './frame-clock.ts';
 
 /** The transitions between two kept segments. */
@@ -194,10 +195,6 @@ export interface PlayExtent {
   /** Beatmap ms per video ms (DT 1.5, HT 0.75, and custom speeds). */
   clockRate: number;
 }
-
-/** The scenes of a video. `failCard` is the card after a failure effect. */
-export const SCENE_KINDS = ['playerCard', 'beatmapCard', 'results', 'failCard'] as const;
-export type SceneKind = (typeof SCENE_KINDS)[number];
 
 /**
  * One clip of the time line; `start` and `duration` are video ms, clips follow each other
