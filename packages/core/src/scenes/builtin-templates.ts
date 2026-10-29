@@ -14,24 +14,10 @@
 
 import type { FailureStyle } from '../export/program.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type {
-  SceneElement,
-  SceneElementType,
-  SceneField,
-  SceneMotion,
-  SceneRect,
-  SceneRequirement,
-  SceneTemplate,
-  SceneTextStyle,
-} from './scene-data.ts';
+import type { SceneField, SceneRequirement, SceneTemplate } from './scene-data.ts';
+import { CARD_IN_MS, CARD_OUT_MS, element, motion, rect } from './template-parts.ts';
 
 type Align = 'center' | 'left';
-
-/** How long an element takes to appear, unless it says otherwise. */
-const APPEAR_MS = 480;
-
-const CARD_IN_MS = 500;
-const CARD_OUT_MS = 400;
 
 /** The intro cards' background: the beatmap's, blurred and dimmed (a dark blue without one). */
 const CARD_BACKGROUND: SceneTemplate['background'] = {
@@ -40,57 +26,6 @@ const CARD_BACKGROUND: SceneTemplate['background'] = {
   dim: 0.7,
   colour: '#0c1220',
 };
-
-const BODY: SceneTextStyle = {
-  size: 22,
-  weight: 400,
-  colour: 'muted',
-  align: 'left',
-  font: 'body',
-};
-
-function style(overrides: Partial<SceneTextStyle>): SceneTextStyle {
-  return { ...BODY, ...overrides };
-}
-
-function motion(
-  effect: SceneMotion['effect'],
-  delayMs: number,
-  extra: Partial<SceneMotion> = {},
-): SceneMotion {
-  return { delayMs, durationMs: APPEAR_MS, effect, ...extra };
-}
-
-interface ElementOptions {
-  text?: string;
-  fields?: { label: string; field: SceneField }[];
-  style?: Partial<SceneTextStyle>;
-  enter: SceneMotion;
-  requires?: SceneRequirement[];
-}
-
-function element(
-  id: string,
-  type: SceneElementType,
-  rect: SceneRect,
-  options: ElementOptions,
-): SceneElement {
-  const result: SceneElement = {
-    id,
-    type,
-    rect,
-    style: style(options.style ?? {}),
-    enter: options.enter,
-    requires: options.requires ?? [],
-  };
-  if (options.text !== undefined) result.text = options.text;
-  if (options.fields !== undefined) result.fields = options.fields;
-  return result;
-}
-
-function rect(x: number, y: number, width: number, height: number): SceneRect {
-  return { x, y, width, height };
-}
 
 // ---------------------------------------------------------------------------
 // Player card
