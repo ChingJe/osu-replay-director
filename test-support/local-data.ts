@@ -203,6 +203,19 @@ export const LOCAL_FILES = {
     false,
     'api-test',
   ),
+  /**
+   * Real answers of the osu! API recorded once (`api-fixtures/manifest.json`): `requests[]`
+   * names each saved answer (`file`, relative to the manifest) with the request it answers,
+   * `calls[]` the client calls made with what each maps to, and `downloads[]` each downloaded
+   * replay's header beside its score. The players' names and ids stay out of this repository.
+   */
+  apiFixturesManifest: localFile(
+    '.json',
+    'manifest',
+    'The recorded osu! API answers (api-fixtures/manifest.json)',
+    false,
+    'api-fixtures',
+  ),
   /** The stable replay `stableSample` of the API sample manifest. */
   apiStableOsr: manifestReplay('api-test', 'stableSample'),
   /** The lazer replay `lazerSample` of the API sample manifest, on the same beatmap. */
