@@ -66,7 +66,9 @@ export function readProfileJson(
   json: string,
   registry: StyleRegistry = BUILTIN_STYLES,
 ): { profile: Profile } | { error: string } {
-  if (utf8Length(json) > PROFILE_LIMITS.jsonBytes) {
+  // A UTF-8 character takes at least as many bytes as UTF-16 code units, so a text longer than
+  // the limit in code units is too large without counting.
+  if (json.length > PROFILE_LIMITS.jsonBytes || utf8Length(json) > PROFILE_LIMITS.jsonBytes) {
     return { error: `profile.json must be at most ${PROFILE_LIMITS.jsonBytes} bytes` };
   }
   let value: unknown;

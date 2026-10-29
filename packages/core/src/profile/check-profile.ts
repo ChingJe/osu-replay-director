@@ -96,9 +96,11 @@ function checkTimelineDefaults(value: unknown, path: string): void {
 
 /**
  * The files the layout's elements name: by asset options of styles `registry` has (`known`,
- * with the kinds of file each accepts), and by option values of other styles that have the form
- * of a hash (`possible`: such a style's options are dropped when it falls back, but the file
- * stays packed with the profile).
+ * with the kinds of file every option naming it accepts: a file named by several options must
+ * suit all of them, whatever the order of the elements), and by option values in the form of a
+ * hash under keys no known style has (`possible`: options of a style this version does not
+ * have, or added to a style by a newer version; they are dropped when the profile is applied,
+ * but the file stays packed with it).
  */
 function assetReferences(
   layout: VideoLayout | undefined,
@@ -110,9 +112,16 @@ function assetReferences(
     const style = registry.get(element.styleId);
     for (const [key, value] of Object.entries(element.options)) {
       if (typeof value !== 'string' || value === '') continue;
-      const spec = style?.type === element.type ? style.options.find((o) => o.key === key) : null;
-      if (spec?.kind === 'asset') known.set(value, spec.types);
-      else if (style === undefined && SHA256_HEX.test(value)) possible.add(value);
+      const spec = style?.options.find((option) => option.key === key);
+      if (spec?.kind === 'asset') {
+        const before = known.get(value);
+        known.set(
+          value,
+          before === undefined ? spec.types : before.filter((t) => spec.types.includes(t as never)),
+        );
+      } else if (spec === undefined && SHA256_HEX.test(value)) {
+        possible.add(value);
+      }
     }
   }
   return { known, possible };

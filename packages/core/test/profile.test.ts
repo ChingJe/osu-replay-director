@@ -278,6 +278,48 @@ describe('checkProfile', () => {
     for (const [message, value] of cases) expect(check(value), message).toContain(message);
   });
 
+  it('counts a hash under an option a known style does not have as a file it may use', () => {
+    // A newer version added a file option to a style this one has.
+    const profile = edited((p) => {
+      const pp = p.parts.layout!.elements.find((element) => element.id === 'pp')!;
+      pp.options = { ...pp.options, badge: HASH_B };
+      p.assets.push({ sha256: HASH_B, type: 'png', name: 'badge.png', bytes: 10 });
+    });
+    expect(check(profile)).toBeNull();
+  });
+
+  it('requires a file named by several options to suit all of them, in any order', () => {
+    const narrow = createStyleRegistry([
+      ...REGISTRY.styles,
+      {
+        id: 'builtin:logo.picture',
+        type: 'logo',
+        name: 'Picture logo',
+        needs: [],
+        options: [{ key: 'asset', kind: 'asset', label: 'File', default: '', types: ['webp'] }],
+      },
+    ]);
+    for (const order of ['logo first', 'image first']) {
+      const profile = edited((p) => {
+        const image = p.parts.layout!.elements.at(-1)!;
+        const logo = {
+          ...image,
+          id: 'custom-2',
+          type: 'logo' as const,
+          styleId: 'builtin:logo.picture',
+        };
+        if (order === 'logo first') p.parts.layout!.elements.splice(1, 0, logo);
+        else p.parts.layout!.elements.push(logo);
+      });
+      // The image takes png and webp, the logo webp only: png suits one, webp both.
+      expect(checkProfile(profile, narrow), order).toBe(
+        'assets[0].type must be a kind of file its option takes',
+      );
+      (profile as Profile).assets[0]!.type = 'webp';
+      expect(checkProfile(profile, narrow), order).toBeNull();
+    }
+  });
+
   it('counts a hash among the options of an unknown style as a file it may use', () => {
     const profile = edited((p) => {
       p.parts.layout!.elements.at(-1)!.styleId = 'pack:image.framed';
@@ -298,6 +340,10 @@ describe('reading profile JSON', () => {
       error: 'This is not an osu-replay-director profile.',
     });
     expect(readProfileJson('{', REGISTRY)).toEqual({ error: 'profile.json is not valid JSON' });
+    // Longer than the limit in UTF-16 code units: refused without counting its bytes.
+    expect(readProfileJson(' '.repeat(4 * 1024 * 1024 + 1), REGISTRY)).toEqual({
+      error: 'profile.json must be at most 4194304 bytes',
+    });
     // 4 MB counted in UTF-8: two million two-byte characters plus a little more.
     const big = JSON.stringify({ ...sampleProfile(), padding: 'é'.repeat(2_100_000) });
     expect(readProfileJson(big, REGISTRY)).toEqual({
@@ -389,6 +435,11 @@ describe('the .ordprofile archive', () => {
         [json, { ...logo, size: 10_000_000, packedSize: 1000 }],
       ],
       ['the file has more than 101 entries', Array.from({ length: 102 }, () => json)],
+      [
+        `${logo.name} has no packed size`,
+        [json, { ...logo, size: 10_000_000, packedSize: Number.NaN }],
+      ],
+      [`${logo.name} has no packed size`, [json, { ...logo, packedSize: -1 }]],
     ];
     for (const [message, entries] of cases) expect(archiveProblem(entries)).toBe(message);
   });

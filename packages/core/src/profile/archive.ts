@@ -72,6 +72,9 @@ export function archiveProblem(entries: readonly ArchiveEntry[]): string | null 
     if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > limit) {
       return `${entry.name} is larger than ${limit} bytes`;
     }
+    if (!Number.isSafeInteger(entry.packedSize) || entry.packedSize < 0) {
+      return `${entry.name} has no packed size`;
+    }
     if (entry.size > MAX_COMPRESSION_RATIO * Math.max(1, entry.packedSize)) {
       return `${entry.name} unpacks to more than ${MAX_COMPRESSION_RATIO} times its size`;
     }
