@@ -1,5 +1,17 @@
 /** URL of the app's own page when it is served by the main process. */
-export const PRODUCTION_APP_URL = 'ord://app/index.html';
+const PRODUCTION_APP_URL = 'ord://app/index.html';
+
+/** The page of each window: the main window's, and the hidden render window's (the exports). */
+export interface AppPages {
+  main: string;
+  render: string;
+}
+
+/** The pages, served by the main process or, in development, by the dev server. */
+export function appPages(devServer: URL | null): AppPages {
+  const main = devServer ? devServer.href : PRODUCTION_APP_URL;
+  return { main, render: new URL('export.html', main).href };
+}
 
 /**
  * Validates the dev server URL given through the environment: only an

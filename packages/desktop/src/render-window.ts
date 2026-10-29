@@ -2,31 +2,30 @@
  * The render window: a hidden window of the application that renders exports, so that the main
  * window stays free and the command line can export without showing anything.
  *
- * It loads the application's page with `#export` (the page then starts its export mode instead
- * of the library: it asks `exportWorker.next` for work, renders, and waits for
- * `exportWorker.wake`). Same preload and security settings as the main window, never shown,
- * `backgroundThrottling: false` (a hidden page's timers must not be slowed), a 320x180 size (the
- * export draws on its own canvas at the video's size). Only this window may call the
- * `exportWorker.*` channels, and it may call nothing else but `app.info`, `library.*` reads,
- * `pp.*` and `osuApi.*` reads that the export needs (see `window-access.ts`).
+ * It loads the application's export page (`export.html`, built without any of the interface: it
+ * asks `exportWorker.next` for work, renders, and waits for `exportWorker.wake`). Same preload
+ * and security settings as the main window, never shown, `backgroundThrottling: false` (a hidden
+ * page's timers must not be slowed), a 320x180 size (the export draws on its own canvas at the
+ * video's size). Only this window may call the `exportWorker.*` channels, and it may call
+ * nothing else but `app.info`, `library.*` reads, `pp.*` and `osuApi.*` reads that the export
+ * needs (see `window-access.ts`).
  *
  * It is created when the queue has work and closed after the queue has been idle for a minute
  * (`RenderWindowKeeper`); on the command line it goes when the application exits, once its jobs
  * are done.
  */
 import { BrowserWindow } from 'electron';
-import { EXPORT_MODE_HASH } from '@ord/core';
 import type { ExportPageApi } from '@ord/core';
 import { secureWebPreferences } from './window-access.ts';
 
 export interface RenderWindowOptions {
   /** The preload script (the main window's). */
   preload: string;
-  /** The application's page URL (production or the dev server); `#export` is added. */
+  /** The export page's URL (production or the dev server; see `appPages`). */
   pageUrl: string;
 }
 
-/** Creates the hidden render window and loads the page in export mode. */
+/** Creates the hidden render window and loads the export page. */
 export function createRenderWindow(options: RenderWindowOptions): BrowserWindow {
   const window = new BrowserWindow({
     width: 320,
@@ -38,9 +37,7 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
   // It never goes anywhere else and opens nothing.
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  const url = new URL(options.pageUrl);
-  url.hash = EXPORT_MODE_HASH;
-  void window.loadURL(url.href);
+  void window.loadURL(options.pageUrl);
   return window;
 }
 

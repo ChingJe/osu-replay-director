@@ -1,5 +1,5 @@
 /**
- * The page's export mode, in the hidden render window (`#export`): instead of the library it
+ * The export mode of the hidden render window's page (`export.html`): it shows nothing, and
  * takes jobs from the main process (`exportWorker.next`, again on `exportWorker.wake`) and runs
  * each: load (`loadExport`), check the encoder, mix the audio (`exportAudio`: `planMix`, `mix`,
  * `measureLoudness`, `normalizationGain`), encode it, draw and encode every frame, then

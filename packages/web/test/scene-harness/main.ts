@@ -7,7 +7,7 @@ import { DEFAULT_SCENE_STYLE, builtinSceneTemplate } from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
 import { createSceneView } from '../../src/scenes/scene-view.ts';
-import '../../src/ui/fonts.css';
+import '../../src/fonts.css';
 import { sampleSceneData } from '../../../../test-support/scene-data.ts';
 
 export interface SceneShot {

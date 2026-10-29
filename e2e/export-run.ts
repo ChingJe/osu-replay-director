@@ -118,7 +118,7 @@ export function watchRenderWindow(launched: LaunchedApp): { log: string[]; error
   const errors: string[] = [];
   launched.app.on('window', (window) => {
     window.on('console', (message) => {
-      if (!window.url().includes('#export')) return;
+      if (!window.url().includes('/export.html')) return;
       log.push(message.text());
       if (message.type() === 'error') errors.push(message.text());
     });

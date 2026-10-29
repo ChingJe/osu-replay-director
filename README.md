@@ -126,11 +126,14 @@ blocks that must not import anything built on them: the screens (`play/`, `shell
 playback engine (`playback/`), the video export (`export/`) or the scenes
 (`scenes/`). The playback engine, the video export and the scenes also run in
 the hidden render window, without any interface, so they must not import the
-screens, the interface components or `help/`. The lint checks only direct
-imports, so the shared modules at the top of `packages/web/src` that these
-folders use (the prefs, `ipc.ts`, `messages.ts` and the like) keep to the same
-rule at run time; type-only imports, which leave nothing in the build, are
-fine.
+screens, the interface components or `help/`. The render window loads a page
+of its own (`packages/web/export.html`, entry `src/export-main.ts`) rather than
+the main window's (`index.html`, entry `src/main.ts`). The lint checks only
+direct imports; the build checks the rest: it fails when the export page
+bundles any module of `play/`, `shell/`, `settings/`, `ui/`, `export-ui/` or
+`help/`, however indirectly (through the shared modules at the top of
+`packages/web/src`, such as the prefs, `ipc.ts` and `messages.ts`, too).
+Type-only imports, which leave nothing in the build, are fine.
 `biome.jsonc` explains these layers in its comments. An override's
 `noRestrictedImports` replaces the options of any earlier override that
 matches the same file instead of adding to them, so each of these folder rules

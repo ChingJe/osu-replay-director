@@ -16,7 +16,7 @@ export type * from './api-performance.ts';
 export type * from './api-export.ts';
 export type * from './api-osu.ts';
 export type * from './api-window.ts';
-export { EXPORT_MODE_HASH, rawFrameBytes } from './api-export.ts';
+export { rawFrameBytes } from './api-export.ts';
 export {
   OSU_API_DOWNLOAD_INTERVAL_MS,
   OSU_API_REQUESTS_PER_MINUTE,

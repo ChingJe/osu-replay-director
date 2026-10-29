@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 
@@ -66,8 +67,68 @@ function cspPlugin(): Plugin {
   };
 }
 
+/** The pages: the main window's, and the hidden render window's (it renders the exports). */
+const pages = {
+  main: fileURLToPath(new URL('index.html', import.meta.url)),
+  export: fileURLToPath(new URL('export.html', import.meta.url)),
+};
+
+/** The folders of the interface, which the render window's page must not contain. */
+const INTERFACE_FOLDERS = ['play', 'shell', 'settings', 'ui', 'export-ui', 'help'];
+
+/**
+ * Fails the build when the render window's page contains a module of the interface. The lint
+ * checks only direct imports between the folders; this sees everything the page bundles,
+ * through the shared modules at the top of `src` too.
+ */
+function exportPageLayeringPlugin(): Plugin {
+  const src = fileURLToPath(new URL('src/', import.meta.url)).replaceAll('\\', '/');
+  const forbidden = INTERFACE_FOLDERS.map((folder) => `${src}${folder}/`);
+  return {
+    name: 'ord-export-page-layering',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const chunks = new Map<
+        string,
+        { imports: string[]; dynamicImports: string[]; moduleIds: string[] }
+      >();
+      let entry: string | null = null;
+      for (const [fileName, output] of Object.entries(bundle)) {
+        if (output.type !== 'chunk') continue;
+        chunks.set(fileName, output);
+        if (
+          output.isEntry &&
+          output.facadeModuleId?.replaceAll('\\', '/').endsWith('/export.html')
+        ) {
+          entry = fileName;
+        }
+      }
+      if (entry === null) this.error("The render window's page (export.html) was not built.");
+      const seen = new Set<string>();
+      const offending = new Set<string>();
+      const visit = (fileName: string): void => {
+        const chunk = chunks.get(fileName);
+        if (chunk === undefined || seen.has(fileName)) return;
+        seen.add(fileName);
+        for (const id of chunk.moduleIds) {
+          const file = id.replaceAll('\\', '/');
+          if (forbidden.some((folder) => file.startsWith(folder)))
+            offending.add(file.slice(src.length));
+        }
+        for (const next of [...chunk.imports, ...chunk.dynamicImports]) visit(next);
+      };
+      visit(entry);
+      if (offending.size > 0) {
+        this.error(
+          `The render window's page must not contain the interface, but it bundles: ${[...offending].join(', ')}`,
+        );
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [cspPlugin()],
+  plugins: [cspPlugin(), exportPageLayeringPlugin()],
   define: {
     // The read-only test hook of the playback (`src/play/test-hook.ts`) is
     // only built in when asked for; the end-to-end tests build with it.
@@ -88,5 +149,6 @@ export default defineConfig({
     emptyOutDir: true,
     // PixiJS alone is larger than the default warning threshold.
     chunkSizeWarningLimit: 2000,
+    rolldownOptions: { input: pages },
   },
 });

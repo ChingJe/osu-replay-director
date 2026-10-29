@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from '../src/app-url.ts';
+import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from '../src/app-url.ts';
+
+describe('appPages', () => {
+  it('serves both pages from the app in production', () => {
+    expect(appPages(null)).toEqual({
+      main: 'ord://app/index.html',
+      render: 'ord://app/export.html',
+    });
+  });
+
+  it('serves both pages from the dev server in development', () => {
+    const dev = new URL('http://127.0.0.1:5173/');
+    expect(appPages(dev)).toEqual({
+      main: 'http://127.0.0.1:5173/',
+      render: 'http://127.0.0.1:5173/export.html',
+    });
+    for (const page of Object.values(appPages(null))) expect(isAppUrl(page, null)).toBe(true);
+    for (const page of Object.values(appPages(dev))) expect(isAppUrl(page, dev)).toBe(true);
+  });
+});
 
 describe('isAppUrl', () => {
   it('accepts only ord://app in production', () => {

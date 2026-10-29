@@ -458,7 +458,7 @@ describeWithLocalData(
     async function snapshotOf(item: ExportQueueItem): Promise<ExportSnapshot> {
       const renderWindow = launched.app
         .windows()
-        .find((candidate) => candidate.url().includes('#export'));
+        .find((candidate) => candidate.url().includes('/export.html'));
       if (!renderWindow) throw new Error('The render window is gone');
       const snapshot: ExportSnapshot | undefined = await renderWindow.evaluate(
         (id) => window.__ordTestExports?.exports[id],

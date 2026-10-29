@@ -263,7 +263,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     });
     let renderPage: Page | undefined;
     for (let i = 0; i < 300 && !renderPage; i++) {
-      renderPage = launched.app.windows().find((window) => window.url().includes('#export'));
+      renderPage = launched.app.windows().find((window) => window.url().includes('/export.html'));
       if (!renderPage) await new Promise((resolve) => setTimeout(resolve, 100));
     }
     if (!renderPage) throw new Error('No render window opened');

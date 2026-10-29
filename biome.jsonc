@@ -62,7 +62,9 @@
   // Inside web, render, audio, skin, library and keys are building blocks that
   // may not import anything built on them. playback, export and scenes also run in
   // the hidden render window, without any interface, so they may not import
-  // the screens, the interface components or the help.
+  // the screens, the interface components or the help; nor may that window's
+  // entry (export-main.ts). The build checks everything its page bundles
+  // (packages/web/vite.config.ts).
   //
   // An override's noRestrictedImports replaces the options of any earlier
   // override that matches the same file instead of adding to them, so each
@@ -696,6 +698,7 @@
         "packages/web/src/playback/**",
         "packages/web/src/export/**",
         "packages/web/src/scenes/**",
+        "packages/web/src/export-main.ts",
       ],
       "linter": {
         "rules": {

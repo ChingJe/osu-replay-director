@@ -1,7 +1,7 @@
-// The renderer's entry point: the library screen and the Auto playback, or in the hidden
-// render window (`#export`) the export mode.
+// The entry point of the main window: the library screen and the Auto playback. The hidden
+// render window has a page of its own (`export.html`, `export-main.ts`).
 import './ui/tokens.css';
-import './ui/fonts.css';
+import './fonts.css';
 import './ui/themes.css';
 import './ui/base.css';
 import './ui/controls.css';
@@ -27,9 +27,7 @@ import './settings/settings.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
-import { EXPORT_MODE_HASH } from '@ord/core';
 import { AudioOutput } from './audio/output.ts';
-import { startExportMode } from './export/export-mode.ts';
 import { setShortcutOverrides } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
@@ -176,12 +174,5 @@ setSettingsHost({
   },
 });
 
-if (window.location.hash === EXPORT_MODE_HASH) {
-  // The hidden render window: it renders exports, and shows nothing.
-  void startExportMode().catch((error: unknown) => {
-    console.error('The export mode could not start:', error);
-  });
-} else {
-  installTooltips();
-  showLibrary();
-}
+installTooltips();
+showLibrary();

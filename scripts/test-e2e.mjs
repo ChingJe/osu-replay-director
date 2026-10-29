@@ -11,10 +11,16 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { root, resolveFrom, run, runNpm, webDir } from './lib.mjs';
 
-/** The global the test hook is exposed as; a normal build must not contain it. */
+/**
+ * The prefix of the globals the test hooks are exposed as (`__ordTest`, `__ordTestExports`);
+ * a normal build must not contain it.
+ */
 const TEST_HOOK_NAME = '__ordTest';
 
-/** Builds the renderer without the test hook and checks that none of it is left. */
+/** The renderer's pages: the main window's and the hidden render window's. */
+const PAGES = ['index.html', 'export.html'];
+
+/** Builds the renderer without the test hook and checks that none of it is left, in every page. */
 async function rebuildWithoutHook() {
   const env = { ...process.env };
   delete env.ORD_TEST_HOOKS;
@@ -22,10 +28,18 @@ async function rebuildWithoutHook() {
   if (code !== 0) return code;
   const dist = path.join(webDir, 'dist');
   const leaks = [];
+  const files = [];
   for (const entry of await readdir(dist, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !/\.(?:js|html)$/.test(entry.name)) continue;
     const file = path.join(entry.parentPath, entry.name);
+    files.push(path.relative(dist, file));
     if ((await readFile(file, 'utf8')).includes(TEST_HOOK_NAME)) leaks.push(file);
+  }
+  // Every page's scripts are under `dist`, so the scan above covers them all.
+  const missing = PAGES.filter((page) => !files.includes(page));
+  if (missing.length > 0) {
+    console.error('The normal build lacks pages:', missing);
+    return 1;
   }
   if (leaks.length > 0) {
     console.error(`The normal build contains the test hook (${TEST_HOOK_NAME}):`, leaks);

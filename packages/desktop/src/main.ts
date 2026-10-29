@@ -32,12 +32,7 @@ import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } fr
 import type { AppServices, Encryption } from '@ord/server';
 import { APP_USER_MODEL_ID, applicationMenuTemplate, windowKeyAction } from './app-menu.ts';
 import { isPackagedBuild, resolveAppPaths } from './app-paths.ts';
-import {
-  PRODUCTION_APP_URL,
-  isAppUrl,
-  isExternalLinkAllowed,
-  parseDevServerUrl,
-} from './app-url.ts';
+import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
 import { CliExport, interruptListener } from './cli-export.ts';
 import { createDispatcher } from './dispatcher.ts';
@@ -142,8 +137,8 @@ let services: AppServices | null = null;
 let cliExport: CliExport | null = null;
 /** The render window while the export queue has work; null when tests stand in for it. */
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
-/** The page the windows load. */
-const pageUrl = devServer ? devServer.href : PRODUCTION_APP_URL;
+/** The pages the windows load. */
+const pages = appPages(devServer);
 
 /** `<Videos>/osu-replay-director`; `ORD_VIDEO_DIR` names another folder (for tests). */
 function defaultVideoFolder(): string {
@@ -259,7 +254,7 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' };
   });
 
-  void window.loadURL(pageUrl);
+  void window.loadURL(pages.main);
   window.on('closed', () => {
     mainWindow = null;
     // The hidden render window must not keep the application running.
@@ -425,7 +420,7 @@ app
     const testWorker = !packaged && process.env.ORD_TEST_EXPORT_WORKER === '1';
     if (!testWorker) {
       renderWindows = new RenderWindowKeeper({
-        create: () => createRenderWindow({ preload, pageUrl }),
+        create: () => createRenderWindow({ preload, pageUrl: pages.render }),
         lost: () => {
           for (const item of started.exports.state().items) {
             if (item.state !== 'running' && item.state !== 'cancelling') continue;
