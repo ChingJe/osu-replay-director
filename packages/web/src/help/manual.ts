@@ -12,7 +12,7 @@
  */
 
 import { el } from '../dom.ts';
-import { controlUsesKey } from '../ui/control-keys.ts';
+import { controlUsesKey } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { highlightPieces, queryWords, searchTopics } from './search.ts';
 import { joinKeys, toggleShortcutSheet } from './shortcut-sheet.ts';
@@ -22,8 +22,8 @@ import {
   rowLabels,
   shortcutGroups,
   shortcutLabel,
-} from './shortcuts.ts';
-import type { HelpScreen, ShortcutOverrides } from './shortcuts.ts';
+} from '../keys/shortcuts.ts';
+import type { HelpScreen, ShortcutOverrides } from '../keys/shortcuts.ts';
 import { HELP_CHAPTERS, HELP_TOPICS, SHORTCUTS_TOPIC } from './topics.ts';
 import type { HelpTopic } from './topics.ts';
 

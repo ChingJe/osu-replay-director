@@ -120,8 +120,8 @@ each lower layer from importing the ones above it. The rest of `core` (the IPC
 contract in `api*.ts`, `grades.ts`, `export/`, `scenes/` and `widgets/`) builds
 on any of these layers, and the lint keeps the layers up to `replay/` from
 importing it.
-Inside `web`, `render/`, `audio/`, `skin/` and `library/` are building blocks
-that must not import anything built on them: the screens (`play/`, `shell/`,
+Inside `web`, `render/`, `audio/`, `skin/`, `library/` and `keys/` are building
+blocks that must not import anything built on them: the screens (`play/`, `shell/`,
 `settings/`), the interface components (`ui/`, `export-ui/`), `help/`, the
 playback engine (`playback/`), the video export (`export/`) or the scenes
 (`scenes/`). The playback engine, the video export and the scenes also run in

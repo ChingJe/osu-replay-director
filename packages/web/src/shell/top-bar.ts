@@ -7,7 +7,7 @@
 
 import { el } from '../dom.ts';
 import { openManual } from '../help/manual.ts';
-import { shortcutLabel } from '../help/shortcuts.ts';
+import { shortcutLabel } from '../keys/shortcuts.ts';
 import type { LibraryTab } from '../library/filter.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { helpButton } from '../help/help-button.ts';

@@ -8,7 +8,7 @@ import {
   scanText,
   showsOnboarding,
   statusText,
-} from '../src/shell/source-model.ts';
+} from '../src/library/source-model.ts';
 
 function set(id: string, alsoIn?: string[]): BeatmapSetInfo {
   return {

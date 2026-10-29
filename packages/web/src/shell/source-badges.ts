@@ -8,8 +8,8 @@
 import type { BeatmapSetInfo, LibrarySource, ReplayInfo } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
-import { SOURCE_LABELS, isReadOnlySource, itemSources } from './source-model.ts';
-import type { FilterSource } from './source-model.ts';
+import { SOURCE_LABELS, isReadOnlySource, itemSources } from '../library/source-model.ts';
+import type { FilterSource } from '../library/source-model.ts';
 
 /** The label of one source; `faint` for a source that also holds the item. */
 export function sourceBadge(source: LibrarySource, faint = false): HTMLElement | null {

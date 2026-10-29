@@ -18,7 +18,7 @@ import type { LibraryLocation, LocalSourceStatus } from '@ord/core';
 import { el } from '../dom.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { openSettings } from '../settings/settings-screen.ts';
-import type { LibraryAction } from '../help/shortcuts.ts';
+import type { LibraryAction } from '../keys/shortcuts.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import { activeConditions } from '../library/filter.ts';
 import { call, onEvent, onLibraryChanged } from '../ipc.ts';
@@ -61,7 +61,7 @@ import { onboarding } from './onboarding.ts';
 import { PreviewPlayer } from './preview-audio.ts';
 import { ReplaysTab } from './replays-tab.ts';
 import { SetList, difficultyBackgroundUrl } from './set-list.ts';
-import { showsOnboarding } from './source-model.ts';
+import { showsOnboarding } from '../library/source-model.ts';
 import { SourcesBar } from './sources-bar.ts';
 
 interface PlayRequest {

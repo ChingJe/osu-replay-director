@@ -59,8 +59,8 @@
   // replay may import the rest of core that builds on them (the IPC contract
   // in api*.ts, grades.ts, export, scenes and widgets).
   //
-  // Inside web, render, audio, skin and library are building blocks that may
-  // not import anything built on them. playback, export and scenes also run in
+  // Inside web, render, audio, skin, library and keys are building blocks that
+  // may not import anything built on them. playback, export and scenes also run in
   // the hidden render window, without any interface, so they may not import
   // the screens, the interface components or the help.
   //
@@ -641,6 +641,7 @@
         "packages/web/src/audio/**",
         "packages/web/src/skin/**",
         "packages/web/src/library/**",
+        "packages/web/src/keys/**",
       ],
       "linter": {
         "rules": {
@@ -669,7 +670,7 @@
                   },
                   {
                     "group": ["**/play/**", "**/shell/**", "**/ui/**"],
-                    "message": "render, audio, skin and library are building blocks: they must not import the screens (play, shell) or the interface components (ui).",
+                    "message": "render, audio, skin, library and keys are building blocks: they must not import the screens (play, shell) or the interface components (ui).",
                   },
                   {
                     "group": [
@@ -680,7 +681,7 @@
                       "**/export-ui/**",
                       "**/help/**",
                     ],
-                    "message": "render, audio, skin and library are building blocks: they must not import the playback engine, the export, the scenes, the settings screen, the export interface or the help.",
+                    "message": "render, audio, skin, library and keys are building blocks: they must not import the playback engine, the export, the scenes, the settings screen, the export interface or the help.",
                   },
                 ],
               },

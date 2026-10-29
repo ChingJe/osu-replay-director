@@ -9,7 +9,7 @@ import {
   modsWithSpeed,
   playerLabel,
   shownMods,
-} from '../src/shell/replay-model.ts';
+} from '../src/library/replay-model.ts';
 
 const MD5_A = 'a'.repeat(32);
 const _MD5_B = 'b'.repeat(32);

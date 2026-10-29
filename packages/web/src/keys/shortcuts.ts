@@ -14,7 +14,7 @@
  * so the key handling and the list both follow the user's keys.
  */
 
-import { controlUsesKey } from '../ui/control-keys.ts';
+import { controlUsesKey } from './control-keys.ts';
 
 /**
  * Which screen a shortcut or a help topic belongs to; `common` is everywhere. The settings

@@ -10,7 +10,7 @@ import { attachDropdown } from '../ui/dropdown.ts';
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { failedTag, formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
-import { formatReplayDate, playerLabel } from './replay-model.ts';
+import { formatReplayDate, playerLabel } from '../library/replay-model.ts';
 import { replayBadges } from './source-badges.ts';
 
 export interface ReplayActions {

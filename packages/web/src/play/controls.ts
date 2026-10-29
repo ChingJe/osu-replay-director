@@ -4,8 +4,8 @@
  * Kept apart from the DOM so that they can be tested.
  */
 
-import { PLAYER_SHORTCUTS, matchShortcut } from '../help/shortcuts.ts';
-import type { KeyPress, PlayerAction } from '../help/shortcuts.ts';
+import { PLAYER_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
+import type { KeyPress, PlayerAction } from '../keys/shortcuts.ts';
 import { clampToTimeline } from '../playback/timeline-range.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 

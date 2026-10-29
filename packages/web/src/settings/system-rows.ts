@@ -14,9 +14,8 @@ import type {
 } from '@ord/core';
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
-import { openMoveDialog } from '../shell/library-dialogs.ts';
 import { MOVE_PROBLEM_TEXTS, describeError, formatBytes } from '../messages.ts';
-import { statusText } from '../shell/source-model.ts';
+import { statusText } from '../library/source-model.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
@@ -196,17 +195,12 @@ export function lastingMoveProblem(error: unknown): SettingsData['moveProblem'] 
 
 /** Opens the move dialog (to `target`, or back to the default folder with `reset`). */
 function moveLibrary(ctx: SettingsContext, start: { target: string } | { reset: true }): void {
-  openMoveDialog({
-    ...start,
-    prepare: () => ctx.host.prepareLibraryMove(),
-    onFinished: (location, error) => {
-      if (location !== null) ctx.data.location = location;
-      ctx.data.moveProblem = lastingMoveProblem(error);
-      ctx.host.libraryMoved(location);
-      ctx.refreshRow('library-location');
-      ctx.refreshRow('data-folder');
-      refreshUsage(ctx);
-    },
+  ctx.host.moveLibrary(start, (location, error) => {
+    if (location !== null) ctx.data.location = location;
+    ctx.data.moveProblem = lastingMoveProblem(error);
+    ctx.refreshRow('library-location');
+    ctx.refreshRow('data-folder');
+    refreshUsage(ctx);
   });
 }
 

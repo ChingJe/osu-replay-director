@@ -19,7 +19,7 @@ import { DEFAULT_AUTO_SETTINGS } from '../prefs.ts';
 import type { AutoSettings, NaturalPart } from '../prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
-import { controlUsesKey } from '../ui/control-keys.ts';
+import { controlUsesKey } from '../keys/control-keys.ts';
 import { Select } from '../ui/select.ts';
 import {
   ADVANCED_GROUPS,

@@ -8,7 +8,7 @@
 import { FAST_FORWARD_SPEEDS, MIN_FAST_FORWARD_MS, TRANSITION_LIMITS } from '@ord/core';
 import type { FastForwardSpeed, Transition, TransitionKind } from '@ord/core';
 import { el } from '../dom.ts';
-import { controlUsesKey } from '../ui/control-keys.ts';
+import { controlUsesKey } from '../keys/control-keys.ts';
 import { closeWhenLeft } from '../ui/dismiss.ts';
 import { formatLength, formatTenths, segmentLetter } from './segment-edit.ts';
 import type { EditResult, SegmentEditorState } from './segment-edit.ts';

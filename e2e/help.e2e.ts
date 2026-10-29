@@ -6,7 +6,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { rowLabels, shortcutGroups } from '../packages/web/src/help/shortcuts.ts';
+import { rowLabels, shortcutGroups } from '../packages/web/src/keys/shortcuts.ts';
 import { HELP_TOPICS } from '../packages/web/src/help/topics.ts';
 import { makePlayableStable } from './fake-osu.ts';
 import { launchApp, screenshotDir } from './launch.ts';

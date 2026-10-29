@@ -9,7 +9,7 @@
  */
 
 import { el } from '../dom.ts';
-import { shortcutLabel } from '../help/shortcuts.ts';
+import { shortcutLabel } from '../keys/shortcuts.ts';
 
 /** A tooltip's key: as written, or the current key of a shortcut row (by its id). */
 export type TipKey = string | { readonly shortcut: string };

@@ -7,8 +7,8 @@
 
 import { el } from '../dom.ts';
 import { openDialog } from '../ui/dialog.ts';
-import { COMMON_SHORTCUTS, matchShortcut, rowLabels, shortcutGroups } from './shortcuts.ts';
-import type { HelpScreen, ShortcutTable } from './shortcuts.ts';
+import { COMMON_SHORTCUTS, matchShortcut, rowLabels, shortcutGroups } from '../keys/shortcuts.ts';
+import type { HelpScreen, ShortcutTable } from '../keys/shortcuts.ts';
 
 /** Closes the list while it is open. */
 let closeOpenSheet: (() => void) | null = null;

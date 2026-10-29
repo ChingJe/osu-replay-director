@@ -9,7 +9,7 @@
  * key with or without Shift, as in the tables.
  */
 
-import type { KeyChord } from './help/shortcuts.ts';
+import type { KeyChord } from './keys/shortcuts.ts';
 
 /** Rebound keys by row id; a row not listed keeps its default key. */
 export type ShortcutPrefs = Readonly<Record<string, KeyChord>>;

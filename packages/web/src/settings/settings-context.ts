@@ -15,7 +15,7 @@ import type {
   StorageUsage,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import type { KeyChord } from '../help/shortcuts.ts';
+import type { KeyChord } from '../keys/shortcuts.ts';
 import type { Prefs } from '../prefs.ts';
 
 /** What the page gives the settings (`setSettingsHost`). */
@@ -25,12 +25,15 @@ export interface SettingsHost {
   /** The settings changed the prefs: remember them and apply them to the screen behind. */
   setPrefs(prefs: Prefs): void;
   /**
-   * The library is about to move: the screen behind stops reading library files (a playback
-   * is left for the library).
+   * Opens the dialog that moves the library to `start.target`, or back to the default folder
+   * with `start.reset`. The screen behind stops reading library files while it moves (a
+   * playback is left for the library) and lists the library again after. `onFinished` hears
+   * the outcome: the new location, or null with what went wrong in `error`.
    */
-  prepareLibraryMove(): void;
-  /** The move ended; `location` is the new one, null when it failed. */
-  libraryMoved(location: LibraryLocation | null): void;
+  moveLibrary(
+    start: { target: string } | { reset: true },
+    onFinished: (location: LibraryLocation | null, error?: unknown) => void,
+  ): void;
   /** The settings opened over the screen; the function returned is called when they close. */
   opened(): () => void;
 }

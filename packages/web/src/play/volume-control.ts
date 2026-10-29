@@ -8,7 +8,7 @@
 import type { VolumeChannel, VolumeSettings } from '../audio/volume.ts';
 import { VOLUME_CHANNELS } from '../audio/volume.ts';
 import { el } from '../dom.ts';
-import { controlUsesKey } from '../ui/control-keys.ts';
+import { controlUsesKey } from '../keys/control-keys.ts';
 import { closeWhenLeft } from '../ui/dismiss.ts';
 import { icon } from '../ui/icons.ts';
 

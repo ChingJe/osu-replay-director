@@ -30,13 +30,14 @@ import 'pixi.js/unsafe-eval';
 import { EXPORT_MODE_HASH } from '@ord/core';
 import { AudioOutput } from './audio/output.ts';
 import { startExportMode } from './export/export-mode.ts';
-import { setShortcutOverrides } from './help/shortcuts.ts';
+import { setShortcutOverrides } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
 import { loadPrefs, mergeAutoChange, savePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import type { ReplayInfo } from '@ord/core';
 import { setSettingsHost } from './settings/settings-screen.ts';
+import { openMoveDialog } from './shell/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/library-view.ts';
 import { applyAppearance } from './ui/appearance.ts';
@@ -156,13 +157,19 @@ setSettingsHost({
     if (screen?.kind === 'library') screen.view.setPrefs(prefs);
     else screen?.view.setPrefs(prefs.playback, prefs.volume);
   },
-  prepareLibraryMove() {
-    // Playback reads library files: the library is shown (under the settings) instead.
-    if (screen?.kind !== 'library') showLibrary();
-    if (screen?.kind === 'library') screen.view.prepareMove();
-  },
-  libraryMoved(location) {
-    if (screen?.kind === 'library') screen.view.moved(location);
+  moveLibrary(start, onFinished) {
+    openMoveDialog({
+      ...start,
+      prepare() {
+        // Playback reads library files: the library is shown (under the settings) instead.
+        if (screen?.kind !== 'library') showLibrary();
+        if (screen?.kind === 'library') screen.view.prepareMove();
+      },
+      onFinished(location, error) {
+        onFinished(location, error);
+        if (screen?.kind === 'library') screen.view.moved(location);
+      },
+    });
   },
   opened() {
     return screen?.kind === 'playback' ? screen.view.hold() : () => {};

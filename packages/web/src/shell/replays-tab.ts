@@ -25,7 +25,7 @@ import {
   starBadge,
 } from './library-parts.ts';
 import { formatLength } from './library-model.ts';
-import { formatReplayDate, playerLabel } from './replay-model.ts';
+import { formatReplayDate, playerLabel } from '../library/replay-model.ts';
 import { replayMenuButton } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
 import { compactReplayBadges, replayBadges } from './source-badges.ts';

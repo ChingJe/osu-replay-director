@@ -10,7 +10,7 @@ import { el } from '../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { icon } from '../ui/icons.ts';
 import { starColor, starTextColor } from '../render/star-colors.ts';
-import { shownMods } from './replay-model.ts';
+import { shownMods } from '../library/replay-model.ts';
 
 /** Shown for a value that is not known. */
 export const UNKNOWN = '—';

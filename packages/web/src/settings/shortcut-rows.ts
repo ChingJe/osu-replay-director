@@ -17,10 +17,10 @@ import {
   resetShortcut,
   sameChord,
   shortcutEntries,
-} from '../help/shortcut-overrides.ts';
-import type { ShortcutEntry } from '../help/shortcut-overrides.ts';
-import { chordLabel, shortcutKeyRefusal } from '../help/shortcuts.ts';
-import type { KeyChord } from '../help/shortcuts.ts';
+} from '../keys/shortcut-overrides.ts';
+import type { ShortcutEntry } from '../keys/shortcut-overrides.ts';
+import { chordLabel, shortcutKeyRefusal } from '../keys/shortcuts.ts';
+import type { KeyChord } from '../keys/shortcuts.ts';
 import { foldName } from '@ord/core';
 import { icon } from '../ui/icons.ts';
 import { actionButton, note } from './settings-context.ts';

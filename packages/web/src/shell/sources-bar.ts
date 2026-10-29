@@ -13,7 +13,7 @@ import { call, onEvent } from '../ipc.ts';
 import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { newProblemNotices, scanFraction, scanSummary, scanText } from './source-model.ts';
+import { newProblemNotices, scanFraction, scanSummary, scanText } from '../library/source-model.ts';
 
 /**
  * The problem last noticed per installation, kept for the whole window rather

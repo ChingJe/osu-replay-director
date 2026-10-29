@@ -14,10 +14,10 @@ import {
   setShortcutOverrides,
   shortcutGroups,
   shortcutLabel,
-} from '../src/help/shortcuts.ts';
-import type { KeyChord, KeyPress } from '../src/help/shortcuts.ts';
+} from '../src/keys/shortcuts.ts';
+import type { KeyChord, KeyPress } from '../src/keys/shortcuts.ts';
 import { parseShortcutPrefs } from '../src/shortcut-prefs.ts';
-import { currentConflicts, shortcutEntries } from '../src/help/shortcut-overrides.ts';
+import { currentConflicts, shortcutEntries } from '../src/keys/shortcut-overrides.ts';
 
 const press = (code: string, shiftKey = false): KeyPress => ({
   code,

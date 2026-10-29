@@ -23,7 +23,7 @@ import { apiSetupNote } from './api-access.ts';
 import type { ApiAccess } from './api-access.ts';
 import { formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
 import { describeError } from '../messages.ts';
-import { formatReplayDate } from './replay-model.ts';
+import { formatReplayDate } from '../library/replay-model.ts';
 
 /** How many scores the tab shows. */
 export const LEADERBOARD_SIZE = 50;

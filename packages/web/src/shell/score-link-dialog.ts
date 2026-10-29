@@ -21,7 +21,7 @@ import type { ApiAccess } from './api-access.ts';
 import { statusText, websiteLink } from './leaderboard-tab.ts';
 import { formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
 import { describeError } from '../messages.ts';
-import { formatReplayDate } from './replay-model.ts';
+import { formatReplayDate } from '../library/replay-model.ts';
 
 export interface ScoreLinkDialogOptions {
   readonly api: ApiAccess;

@@ -9,8 +9,8 @@ import {
   timelineFraction,
 } from '../src/play/controls.ts';
 import { clampToTimeline } from '../src/playback/timeline-range.ts';
-import { PLAYBACK_SPEEDS } from '../src/help/shortcuts.ts';
-import type { KeyPress } from '../src/help/shortcuts.ts';
+import { PLAYBACK_SPEEDS } from '../src/keys/shortcuts.ts';
+import type { KeyPress } from '../src/keys/shortcuts.ts';
 import { breakSpans, objectDensity } from '../src/play/timeline-data.ts';
 import { makeMap } from './play-helpers.ts';
 

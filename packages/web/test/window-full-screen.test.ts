@@ -1,7 +1,7 @@
 /** The window's full screen as the page follows it: asked once, then kept by the main process's events. */
 import { describe, expect, it, vi } from 'vitest';
 import type { IpcResult, OrdBridge } from '@ord/core';
-import { WindowFullScreen } from '../src/shell/window-full-screen.ts';
+import { WindowFullScreen } from '../src/window-full-screen.ts';
 
 type Bridge = Pick<OrdBridge, 'invoke' | 'on'>;
 

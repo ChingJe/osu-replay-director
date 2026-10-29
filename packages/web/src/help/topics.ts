@@ -9,7 +9,7 @@
  */
 
 import { SETTINGS_TOPICS } from './settings-topics.ts';
-import type { HelpScreen } from './shortcuts.ts';
+import type { HelpScreen } from '../keys/shortcuts.ts';
 
 export interface HelpTopic {
   /** Stable name: the "?" buttons' `data-help` and the manual's anchor. */

@@ -3,8 +3,8 @@
  * own so that the shortcut list shows them) and undo and redo, which use Ctrl (or ⌘).
  */
 
-import { SEGMENT_SHORTCUTS, matchShortcut } from '../help/shortcuts.ts';
-import type { KeyPress, SegmentAction } from '../help/shortcuts.ts';
+import { SEGMENT_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
+import type { KeyPress, SegmentAction } from '../keys/shortcuts.ts';
 
 /**
  * The segments mode's action of a key press, null for none: the table's keys, and Ctrl + Z

@@ -5,10 +5,10 @@
  */
 
 import { openShortcuts } from '../help/manual.ts';
-import { LIBRARY_SHORTCUTS, matchCommonShortcut, matchShortcut } from '../help/shortcuts.ts';
-import type { LibraryAction } from '../help/shortcuts.ts';
+import { LIBRARY_SHORTCUTS, matchCommonShortcut, matchShortcut } from '../keys/shortcuts.ts';
+import type { LibraryAction } from '../keys/shortcuts.ts';
 import { bridge } from '../ipc.ts';
-import { controlUsesKey } from '../ui/control-keys.ts';
+import { controlUsesKey } from '../keys/control-keys.ts';
 
 /** Elements that handle Enter themselves; elsewhere Enter plays. */
 const ENTER_HANDLED_BY =

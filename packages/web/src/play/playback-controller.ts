@@ -13,7 +13,7 @@ import type { ToastKind } from '../ui/toast.ts';
 import { stepTarget } from './controls.ts';
 import { playbackStart } from '../playback/start-time.ts';
 import { clampToTimeline } from '../playback/timeline-range.ts';
-import type { PlayerAction } from '../help/shortcuts.ts';
+import type { PlayerAction } from '../keys/shortcuts.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlayerPanel } from './player-panel.ts';
 import type { PlaybackSession, SessionRenderer } from '../playback/session.ts';

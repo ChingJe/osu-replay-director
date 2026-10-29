@@ -10,7 +10,7 @@ import {
   isBindableChord,
   rebindShortcut,
   resetShortcut,
-} from '../src/help/shortcut-overrides.ts';
+} from '../src/keys/shortcut-overrides.ts';
 import {
   COMMON_SHORTCUTS,
   PLAYER_SHORTCUTS,
@@ -20,8 +20,8 @@ import {
   matchShortcut,
   setShortcutOverrides,
   shortcutKeyRefusal,
-} from '../src/help/shortcuts.ts';
-import type { KeyChord, KeyPress } from '../src/help/shortcuts.ts';
+} from '../src/keys/shortcuts.ts';
+import type { KeyChord, KeyPress } from '../src/keys/shortcuts.ts';
 
 const press = (code: string, shiftKey = false): KeyPress => ({
   code,

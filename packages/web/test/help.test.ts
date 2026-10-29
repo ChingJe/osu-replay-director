@@ -13,8 +13,8 @@ import {
   matchShortcut,
   rowLabels,
   shortcutGroups,
-} from '../src/help/shortcuts.ts';
-import type { KeyPress, ShortcutTable } from '../src/help/shortcuts.ts';
+} from '../src/keys/shortcuts.ts';
+import type { KeyPress, ShortcutTable } from '../src/keys/shortcuts.ts';
 import {
   HELP_CHAPTERS,
   HELP_TOPICS,

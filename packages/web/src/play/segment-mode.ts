@@ -19,8 +19,8 @@ import type {
   Segment,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import type { SegmentAction } from '../help/shortcuts.ts';
-import { controlUsesKey } from '../ui/control-keys.ts';
+import type { SegmentAction } from '../keys/shortcuts.ts';
+import { controlUsesKey } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { tipKeyAttrs } from '../ui/tooltip.ts';
