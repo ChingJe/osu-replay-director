@@ -573,6 +573,47 @@ describe('skin fonts', () => {
     );
   });
 
+  /** A beatmap set's folder holding some glyphs, as the server indexes it. */
+  const beatmapFolder = (names: string[]): BeatmapSetManifest => ({
+    id: 'stable:set',
+    files: Object.fromEntries(names.map((name) => [fileIndexKey(name), name])),
+  });
+  const fromBeatmap = (name: string): string => `ord://stable/songs/set/${name}`;
+
+  it("takes a beatmap's glyphs under the user skin's prefix before the skin's own", () => {
+    const selected = manifest(
+      'mine',
+      [...range(10).map((i) => `nums/c-${i}.png`), ...range(10).map((i) => `default-${i}.png`)],
+      fontsIni('ComboPrefix: nums/c'),
+    );
+    const beatmap = beatmapFolder(['nums/c-3.png', 'score-5.png', 'default-1.png']);
+    const resolver = createSkinResolver(selected, builtin, beatmap);
+    const combo = fontGlyphImages(resolver, 'combo');
+    expect(combo.get('3')?.url).toBe(fromBeatmap('nums/c-3.png'));
+    expect(combo.get('4')?.url).toBe('ord://imported/skins/mine/nums/c-4.png');
+    // Under another prefix the beatmap's glyphs are not the font's.
+    expect(combo.get('5')?.url).toBe('ord://imported/skins/mine/nums/c-5.png');
+    const hitCircle = fontGlyphImages(resolver, 'hitCircle');
+    expect(hitCircle.get('1')?.url).toBe(fromBeatmap('default-1.png'));
+    expect(hitCircle.get('2')?.url).toBe('ord://imported/skins/mine/default-2.png');
+  });
+
+  it("falls back to the beatmap's default glyphs, then the built-in ones, without the skin's font", () => {
+    const selected = manifest(
+      'mine',
+      // No glyph 0 under its prefix: the skin has no such font, and its default glyphs are
+      // passed over with it.
+      ['nums/c-1.png', 'default-1.png', 'default-2.png'],
+      fontsIni('HitCirclePrefix: nums/c'),
+    );
+    const beatmap = beatmapFolder(['default-1.png', 'default-7.png']);
+    const glyphs = fontGlyphImages(createSkinResolver(selected, builtin, beatmap), 'hitCircle');
+    expect(glyphs.get('1')?.url).toBe(fromBeatmap('default-1.png'));
+    expect(glyphs.get('7')?.url).toBe(fromBeatmap('default-7.png'));
+    expect(glyphs.get('2')?.url).toBe(`${DEFAULT_URL}/default-2.png`);
+    expect(glyphs.get('0')?.url).toBe(`${DEFAULT_URL}/default-0.png`);
+  });
+
   it('leaves out single glyphs a skin lacks when it has the font', () => {
     const selected = manifest(
       'mine',
