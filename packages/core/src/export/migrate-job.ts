@@ -16,45 +16,19 @@
 
 import { copyData, isPlainObject } from '../field-checks.ts';
 import { layoutFromLegacy, legacyFromLayout } from '../layout/legacy-elements.ts';
-import { builtinSceneLook } from '../scenes/scene-styles.ts';
-import { CLASSIC_THEME } from '../theme/theme.ts';
-import type { ComponentTheme } from '../theme/theme.ts';
+import { LEFT_PLAYER_CARD, builtinSceneLooks } from '../scenes/scene-styles.ts';
+import { classicThemeWithAccent } from '../theme/theme.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
-import type { ExportJob, ExportLook } from './job.ts';
+import type { ExportJob } from './job.ts';
 import { EXPORT_JOB_V1_VERSION, resolvedLook } from './job-v1.ts';
 import type { ExportJobV1, ExportJobView } from './job-v1.ts';
 import { programFromTimeline, timelineFromProgram } from './timeline.ts';
 import { checkExportJob } from './validate.ts';
 import { checkExportJobV1 } from './validate-v1.ts';
 
-/** The scene style of the intro cards laid out to the left; centred otherwise. */
-const LEFT_PLAYER_CARD = 'builtin:playerCard.left';
-
-function themeWithAccent(accent: string): ComponentTheme {
-  return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
-}
-
 /** The version 2 job a valid version 1 job stands for (it passes `checkExportJob`). */
 export function migrateExportJob(job: ExportJobV1): ExportJob {
   const look = resolvedLook(job.look);
-  const left = look.scenes.align === 'left';
-  const scenes: ExportLook['scenes'] = {
-    playerCard: builtinSceneLook(
-      'playerCard',
-      left ? LEFT_PLAYER_CARD : 'builtin:playerCard.centred',
-    ),
-    beatmapCard: builtinSceneLook(
-      'beatmapCard',
-      left ? 'builtin:beatmapCard.left' : 'builtin:beatmapCard.centred',
-    ),
-    results: builtinSceneLook('results', 'builtin:results.classic'),
-    failCard: builtinSceneLook(
-      'failCard',
-      job.program.failure.style === 'classic'
-        ? 'builtin:failCard.failed'
-        : 'builtin:failCard.partial',
-    ),
-  };
   return {
     version: EXPORT_JOB_VERSION,
     source: copyData(job.source),
@@ -70,8 +44,8 @@ export function migrateExportJob(job: ExportJobV1): ExportJob {
         ignoreBeatmapColours: look.ignoreBeatmapColours,
       },
       layout: layoutFromLegacy(look.elements),
-      theme: themeWithAccent(look.scenes.accent),
-      scenes,
+      theme: classicThemeWithAccent(look.scenes.accent),
+      scenes: builtinSceneLooks(look.scenes, job.program.failure.style),
       assets: [],
     },
     timeline: timelineFromProgram(job.program),

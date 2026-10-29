@@ -6,6 +6,8 @@
  * video already made.
  */
 
+import type { FailureStyle } from '../export/program.ts';
+import type { SceneStyle } from '../export/job-v1.ts';
 import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
@@ -51,4 +53,34 @@ export function builtinSceneLook(kind: SceneKind, styleId: string): SceneLook {
     throw new RangeError(`${styleId} is not a built-in style of the ${kind} scene`);
   }
   return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)?.options ?? []), template };
+}
+
+/** The style of the intro cards laid out to the left. */
+export const LEFT_PLAYER_CARD = 'builtin:playerCard.left';
+
+/**
+ * The scenes of the settings the player has (one scene style for every card, and a failure
+ * style): the intro cards centred or to the left, the classic results, and the failure card of
+ * the failure style.
+ */
+export function builtinSceneLooks(
+  style: Pick<SceneStyle, 'align'>,
+  failureStyle: FailureStyle,
+): Record<SceneKind, SceneLook> {
+  const left = style.align === 'left';
+  return {
+    playerCard: builtinSceneLook(
+      'playerCard',
+      left ? LEFT_PLAYER_CARD : 'builtin:playerCard.centred',
+    ),
+    beatmapCard: builtinSceneLook(
+      'beatmapCard',
+      left ? 'builtin:beatmapCard.left' : 'builtin:beatmapCard.centred',
+    ),
+    results: builtinSceneLook('results', 'builtin:results.classic'),
+    failCard: builtinSceneLook(
+      'failCard',
+      failureStyle === 'classic' ? 'builtin:failCard.failed' : 'builtin:failCard.partial',
+    ),
+  };
 }

@@ -13,6 +13,7 @@ import {
   type Fields,
   HEX_COLOUR,
   boolean,
+  copyData,
   hexColour,
   number,
   object,
@@ -115,6 +116,11 @@ export const CLASSIC_THEME: Readonly<ComponentTheme> = Object.freeze({
   text: Object.freeze({ shadow: 0.35, letterSpacing: 0, uppercaseLabels: false }),
   motion: Object.freeze({ enterMs: 450, stagger: 1, easing: 'out-cubic' }),
 }) as Readonly<ComponentTheme>;
+
+/** The classic theme with another accent (a copy that shares nothing with it). */
+export function classicThemeWithAccent(accent: string): ComponentTheme {
+  return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
+}
 
 /**
  * The built-in themes by id.

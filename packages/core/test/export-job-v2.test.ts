@@ -7,6 +7,7 @@ import {
 } from '../../../test-support/export-job.ts';
 import {
   DEFAULT_TRANSITION,
+  builtinSceneTemplate,
   checkExportJob,
   exportJobView,
   migrateExportJob,
@@ -14,6 +15,7 @@ import {
   resolvedLook,
 } from '../src/index.ts';
 import type { ExportJob, ExportJobV1, ExportJobView } from '../src/index.ts';
+import { builtinSceneLooks } from '../src/scenes/scene-styles.ts';
 
 /** What the renderer read of a version 1 job before migration existed. */
 function asRendered(job: ExportJobV1): ExportJobView {
@@ -92,6 +94,17 @@ describe('migrateExportJob', () => {
     expect(job.look.layout.elements.some((element) => element.id === 'removedWidget')).toBe(false);
     const sample = migrateExportJob(sampleExportJobV1());
     expect(sample.look.scenes.failCard.styleId).toBe('builtin:failCard.partial');
+  });
+
+  it('carries the templates the renderer drew for the scene style and failure style', () => {
+    for (const align of ['center', 'left'] as const) {
+      for (const failureStyle of ['classic', 'freeze'] as const) {
+        const looks = builtinSceneLooks({ align }, failureStyle);
+        for (const kind of ['playerCard', 'beatmapCard', 'results', 'failCard'] as const) {
+          expect(looks[kind].template).toEqual(builtinSceneTemplate(kind, { failureStyle, align }));
+        }
+      }
+    }
   });
 
   it('shares nothing with the version 1 job', () => {
