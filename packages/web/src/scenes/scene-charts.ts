@@ -20,10 +20,10 @@ import {
   drawModBadges,
   drawTile,
   fitWidth,
-  gradeColour,
   labelOptions,
   sceneLabel,
 } from './scene-style.ts';
+import { gradeColour } from '../render/grade-colors.ts';
 import type { ElementContext, ElementView } from './scene-style.ts';
 import { clampUnit, easeOut } from './scene-timing.ts';
 

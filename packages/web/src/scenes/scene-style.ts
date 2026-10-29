@@ -5,7 +5,7 @@
 
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TextStyleFontWeight, Texture } from 'pixi.js';
-import type { ReplayRank, SceneData, SceneTextStyle } from '@ord/core';
+import type { SceneData, SceneTextStyle } from '@ord/core';
 import { HUD_FONT_FAMILY } from '../render/hud/font.ts';
 import { JUDGEMENT_COLOURS } from '../render/hud/widget.ts';
 import { starColor } from '../render/star-colors.ts';
@@ -161,23 +161,6 @@ export function drawTile(width: number, height: number, radius = 18): Graphics {
   return new Graphics()
     .roundRect(0, 0, width, height, radius)
     .fill({ color: 0xffffff, alpha: SCENE_COLOURS.tileAlpha });
-}
-
-/** The grades' colours: gold SS and S, silver with HD or FL, then A to D, and F in red. */
-const GRADE_COLOURS: Readonly<Record<ReplayRank, number>> = {
-  XH: 0xd5dbe6,
-  X: 0xffe08a,
-  SH: 0xd5dbe6,
-  S: 0xf2c94c,
-  A: 0x5fd38a,
-  B: 0x5aa9f2,
-  C: 0xb783f5,
-  D: 0xef5f6f,
-  F: SCENE_COLOURS.failed,
-};
-
-export function gradeColour(grade: ReplayRank): number {
-  return GRADE_COLOURS[grade];
 }
 
 /** The mod badges' colours by kind. */
