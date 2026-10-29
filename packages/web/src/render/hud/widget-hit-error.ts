@@ -9,6 +9,7 @@ import { Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import type { HitWindows } from '@ord/core';
 import type { HudState } from '../types.ts';
+import { MAX_HIT_ERROR_MARKS, placeMarks, windowBands } from './hit-error-scale.ts';
 import { Widget, setText, widgetText } from './widget.ts';
 import type { WidgetColours } from './widget.ts';
 
@@ -16,9 +17,6 @@ export interface HitErrorBarOptions {
   /** Whether the unstable rate shows above the bar. */
   readonly ur: boolean;
 }
-
-/** The most marks shown at once. */
-export const MAX_HIT_ERROR_MARKS = 20;
 
 /** How long a mark takes to fade out, in real ms. */
 export const HIT_ERROR_FADE_MS = 8000;
@@ -34,6 +32,8 @@ const BAR = {
   lineWidth: 3,
   markInset: 1,
 } as const;
+/** The scale of timing errors: the bar's width. */
+const SCALE = { left: 0, halfWidth: BAR.width / 2 } as const;
 /** The marks' opacity when new. */
 const MARK_ALPHA = 0.95;
 
@@ -57,21 +57,16 @@ export class HitErrorBar extends Widget {
     this.text?.position.set(BAR.width / 2, BAR.textY);
 
     const bands = new Graphics();
-    const band = (window: number, color: number, alpha: number) => {
-      const width = BAR.width * Math.min(1, window / windows.hit50);
+    const fills = {
+      50: { color: colours.judgement[50], alpha: 0.55 },
+      100: { color: colours.judgement[100], alpha: 0.65 },
+      300: { color: colours.accent, alpha: 0.9 },
+    } as const;
+    windowBands(windows, SCALE, (x, width, window) => {
       bands
-        .roundRect(
-          (BAR.width - width) / 2,
-          BAR.top + BAR.bandTop,
-          width,
-          BAR.bandHeight,
-          BAR.bandHeight / 2,
-        )
-        .fill({ color, alpha });
-    };
-    band(windows.hit50, colours.judgement[50], 0.55);
-    band(windows.hit100, colours.judgement[100], 0.65);
-    band(windows.hit300, colours.accent, 0.9);
+        .roundRect(x, BAR.top + BAR.bandTop, width, BAR.bandHeight, BAR.bandHeight / 2)
+        .fill(fills[window]);
+    });
     bands.rect((BAR.width - BAR.lineWidth) / 2, BAR.top, BAR.lineWidth, BAR.height).fill(0xffffff);
     this.root.addChild(bands);
 
@@ -95,17 +90,9 @@ export class HitErrorBar extends Widget {
   update(state: Readonly<HudState>): void {
     const { unstableRate, marks } = state.hitError;
     if (this.text !== null) setText(this.text, formatUnstableRate(unstableRate));
-    // The oldest are drawn first, under the newer ones.
-    const shown = Math.min(marks.length, this.marks.length);
-    for (let index = 0; index < this.marks.length; index++) {
-      const view = this.marks[index]!;
-      const mark = index < shown ? marks[shown - 1 - index]! : undefined;
-      view.visible = mark !== undefined;
-      if (mark === undefined) continue;
-      const position = Math.max(-1, Math.min(1, mark.offset / this.halfWindow));
-      view.x = (BAR.width / 2) * (1 + position);
+    placeMarks(this.marks, marks, this.halfWindow, SCALE, (view, mark) => {
       view.tint = this.colours.judgement[mark.result];
       view.alpha = (1 - mark.fade) * MARK_ALPHA;
-    }
+    });
   }
 }

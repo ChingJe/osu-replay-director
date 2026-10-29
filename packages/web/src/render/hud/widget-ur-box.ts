@@ -12,7 +12,8 @@ import type { HudState } from '../types.ts';
 import { boxOf, drawPlate, labelText, numberText, panelLook } from './panel.ts';
 import { Widget, setText } from './widget.ts';
 import type { WidgetSize } from './widget.ts';
-import { MAX_HIT_ERROR_MARKS } from './widget-hit-error.ts';
+import { MAX_HIT_ERROR_MARKS, placeMarks, windowBands } from './hit-error-scale.ts';
+import type { ErrorScale } from './hit-error-scale.ts';
 
 /** The layout in pixels: the cells' spacing and texts, and the bar from the bottom edge. */
 const CELLS = { spacing: 92, labelY: 18, valueY: 44, label: 11, ur: 30, count: 24 } as const;
@@ -29,6 +30,7 @@ export class UrBox extends Widget {
   private readonly hundreds: Text | null;
   private readonly marks: Graphics[] = [];
   private readonly middle: number;
+  private readonly scale: ErrorScale;
   private readonly halfWindow: number;
 
   constructor(
@@ -40,6 +42,7 @@ export class UrBox extends Widget {
     const look = panelLook(theme);
     super(look.colours);
     this.middle = size.width / 2;
+    this.scale = { left: this.middle - BAR.halfWidth, halfWidth: BAR.halfWidth };
     this.halfWindow = windows.hit50;
     this.root.addChild(drawPlate(new Graphics(), boxOf(size), look));
     const cell = (label: string, x: number, valueSize: number, fill: number): Text => {
@@ -59,13 +62,9 @@ export class UrBox extends Widget {
 
     const barY = size.height - BAR.bottom - BAR.height;
     const bands = new Graphics();
-    const band = (window: number, colour: number) => {
-      const half = BAR.halfWidth * Math.min(1, window / windows.hit50);
-      bands.rect(this.middle - half, barY, half * 2, BAR.height).fill(colour);
-    };
-    band(windows.hit50, look.colours.judgement[50]);
-    band(windows.hit100, look.colours.judgement[100]);
-    band(windows.hit300, look.colours.judgement[300]);
+    windowBands(windows, this.scale, (x, width, window) => {
+      bands.rect(x, barY, width, BAR.height).fill(look.colours.judgement[window]);
+    });
     bands.rect(this.middle - 1, barY + BAR.height / 2 - BAR.tick / 2, 2, BAR.tick).fill(look.muted);
     this.root.addChild(bands);
     for (let index = 0; index < MAX_HIT_ERROR_MARKS; index++) {
@@ -83,16 +82,8 @@ export class UrBox extends Widget {
     setText(this.ur, formatUrValue(unstableRate));
     if (this.misses !== null) setText(this.misses, String(state.judgements.countMiss));
     if (this.hundreds !== null) setText(this.hundreds, String(state.judgements.count100));
-    // The oldest first, under the newer ones.
-    const shown = Math.min(marks.length, this.marks.length);
-    for (let index = 0; index < this.marks.length; index++) {
-      const view = this.marks[index]!;
-      const mark = index < shown ? marks[shown - 1 - index]! : undefined;
-      view.visible = mark !== undefined;
-      if (mark === undefined) continue;
-      const position = Math.max(-1, Math.min(1, mark.offset / this.halfWindow));
-      view.x = this.middle + BAR.halfWidth * position;
+    placeMarks(this.marks, marks, this.halfWindow, this.scale, (view, mark) => {
       view.alpha = 1 - mark.fade;
-    }
+    });
   }
 }

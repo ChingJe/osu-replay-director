@@ -6,7 +6,8 @@
 
 import { countsAt, keyStateAt, recentHits, unstableRate } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
-import { HIT_ERROR_FADE_MS, MAX_HIT_ERROR_MARKS } from '../render/hud/widget-hit-error.ts';
+import { MAX_HIT_ERROR_MARKS } from '../render/hud/hit-error-scale.ts';
+import { HIT_ERROR_FADE_MS } from '../render/hud/widget-hit-error.ts';
 import type { HitErrorMark, HudState } from '../render/types.ts';
 
 export interface HudRecords {
