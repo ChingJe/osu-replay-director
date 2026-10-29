@@ -176,6 +176,12 @@ describe('.ordprofile files', () => {
     });
     expect(await readFile(out)).toEqual(before);
     expect((await readdir(root)).filter((name) => name.includes('.ord-tmp-'))).toEqual([]);
+    // An author the profile check refuses: no file is written that could not be imported.
+    const refused = path.join(root, 'refused.ordprofile');
+    await expect(profiles.exportFile(stored!.id, ['theme'], 'a\0b', refused)).rejects.toMatchObject(
+      { code: 'BAD_REQUEST', message: expect.stringMatching(/cannot be exported/) },
+    );
+    expect((await readdir(root)).filter((name) => name.startsWith('refused'))).toEqual([]);
   });
 
   it('preview what a file holds without writing anything', async () => {

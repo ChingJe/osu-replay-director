@@ -45,6 +45,18 @@ function isLocalFile(value: unknown): boolean {
   return isPath(value) && path.isAbsolute(value) && !/^[\\/]{2}/.test(value);
 }
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: refusing control characters is the point.
+const CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/;
+
+/** An author's name for an exported file: at most 80 characters, none of them control ones. */
+function isAuthor(value: unknown): boolean {
+  return (
+    typeof value === 'string' &&
+    value.length <= PROFILE_LIMITS.author &&
+    !CONTROL_CHARACTER.test(value)
+  );
+}
+
 function isToken(value: unknown): boolean {
   return typeof value === 'string' && PROFILE_FILE_TOKEN.test(value);
 }
@@ -70,8 +82,7 @@ export const PROFILE_VALIDATORS: {
     hasExactKeys(value, ['id', 'parts', 'author']) &&
     isProfileId(value.id) &&
     isParts(value.parts) &&
-    typeof value.author === 'string' &&
-    value.author.length <= PROFILE_LIMITS.author,
+    isAuthor(value.author),
   'profiles.pickFile': isEmptyRequest,
   'profiles.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalFile(value.path),
   'profiles.previewImport': (value) => hasExactKeys(value, ['token']) && isToken(value.token),

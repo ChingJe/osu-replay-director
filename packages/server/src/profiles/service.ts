@@ -142,6 +142,11 @@ export class ProfileService {
     const { profile } = await this.#store.get(id);
     const chosen = profileWithParts(profile, parts);
     chosen.manifest.author = author.trim().slice(0, PROFILE_LIMITS.author);
+    // Only a file that can be imported again is written.
+    const problem = checkProfile(chosen);
+    if (problem !== null) {
+      throw new OrdError('BAD_REQUEST', `That style profile cannot be exported: ${problem}`);
+    }
     await writeProfileArchive(file, chosen, (asset) => this.#assets.file(asset));
   }
 
