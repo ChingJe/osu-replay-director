@@ -11,7 +11,13 @@
  * those gives the whole play back.
  */
 
-import { DEFAULT_TRANSITION, MAX_SEGMENTS, MIN_SEGMENT_MS, SCENE_DURATION_LIMITS } from '@ord/core';
+import {
+  DEFAULT_TRANSITION,
+  MAX_SEGMENTS,
+  MIN_SEGMENT_MS,
+  SCENE_DURATION_LIMITS,
+  clipsOfElement,
+} from '@ord/core';
 import type {
   ElementSpan,
   HudContinuity,
@@ -269,19 +275,6 @@ export function setHudContinuity(
   return { ...timeline, hudContinuity };
 }
 
-/** The clips an element shows in by its scenes (gameplay clips, scene clips, the fail clip). */
-export function clipsOfElement(
-  timeline: Readonly<Timeline>,
-  element: Pick<PlacedElement, 'scenes'>,
-): TimelineClip[] {
-  return timeline.clips.filter((clip) => {
-    if (clip.kind === 'gameplay') return element.scenes.includes('gameplay');
-    if (clip.kind === 'scene') return element.scenes.includes(clip.scene);
-    if (clip.kind === 'fail') return element.scenes.includes('failCard');
-    return false;
-  });
-}
-
 /**
  * The windows of the gameplay clip `clipId` in which the element `elementId` shows, in beatmap
  * ms: its spans there, or the whole clip when the element has no spans at all; empty when it has
@@ -359,23 +352,6 @@ export function setElementSpan(
 /** `timeline` without any span of the element `elementId` (it shows throughout again). */
 export function clearElementSpans(timeline: Readonly<Timeline>, elementId: string): Timeline {
   return { ...timeline, spans: timeline.spans.filter((span) => span.elementId !== elementId) };
-}
-
-/**
- * `timeline` with the spans of elements no longer in the layout (or of scenes they left) taken
- * out, so that it stays valid with the layout it goes with.
- */
-export function pruneSpans(
-  timeline: Readonly<Timeline>,
-  elements: readonly Pick<PlacedElement, 'id' | 'scenes'>[],
-): Timeline {
-  const byId = new Map(elements.map((element) => [element.id, element]));
-  const spans = timeline.spans.filter((span) => {
-    const element = byId.get(span.elementId);
-    if (element === undefined) return false;
-    return clipsOfElement(timeline, element).some((clip) => clip.id === span.clipId);
-  });
-  return spans.length === timeline.spans.length ? { ...timeline } : { ...timeline, spans };
 }
 
 /**

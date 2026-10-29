@@ -24,6 +24,7 @@ import {
   checkTimeline,
   checkVideoLayout,
   defaultLayout,
+  pruneSpans,
   resolveLayout,
   resolveSceneLooks,
   sceneChoices,
@@ -39,7 +40,6 @@ import type {
 } from '@ord/core';
 import type { ExportPrefs } from '../export-prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
-import { pruneSpans } from './timeline-edit.ts';
 
 export interface StudioProject {
   layout: VideoLayout;

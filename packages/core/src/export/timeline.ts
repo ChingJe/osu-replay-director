@@ -13,6 +13,7 @@
  * the results. Scene clips can be switched off and keep their length.
  */
 
+import type { PlacedElement } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { DEFAULT_TRANSITION } from './program.ts';
 import type {
@@ -159,4 +160,34 @@ export function programFromTimeline(timeline: Readonly<Timeline>): ProgramSettin
     outro: { results: scene('results'), music: timeline.music.outro },
     failure,
   };
+}
+
+/** The clips an element shows in by its scenes (gameplay clips, scene clips, the fail clip). */
+export function clipsOfElement(
+  timeline: Readonly<Timeline>,
+  element: Pick<PlacedElement, 'scenes'>,
+): TimelineClip[] {
+  return timeline.clips.filter((clip) => {
+    if (clip.kind === 'gameplay') return element.scenes.includes('gameplay');
+    if (clip.kind === 'scene') return element.scenes.includes(clip.scene);
+    if (clip.kind === 'fail') return element.scenes.includes('failCard');
+    return false;
+  });
+}
+
+/**
+ * `timeline` with the spans of elements no longer in the layout (or of scenes they left) taken
+ * out, so that it stays valid with the layout it goes with.
+ */
+export function pruneSpans(
+  timeline: Readonly<Timeline>,
+  elements: readonly Pick<PlacedElement, 'id' | 'scenes'>[],
+): Timeline {
+  const byId = new Map(elements.map((element) => [element.id, element]));
+  const spans = timeline.spans.filter((span) => {
+    const element = byId.get(span.elementId);
+    if (element === undefined) return false;
+    return clipsOfElement(timeline, element).some((clip) => clip.id === span.clipId);
+  });
+  return spans.length === timeline.spans.length ? { ...timeline } : { ...timeline, spans };
 }

@@ -6,10 +6,10 @@
  * and the views are told.
  */
 
+import { pruneSpans } from '@ord/core';
 import type { Timeline, VideoLayout } from '@ord/core';
 import { EditHistory } from './history.ts';
 import type { StudioProject } from './project.ts';
-import { pruneSpans } from './timeline-edit.ts';
 
 /** What the views are told: the project changed (`project`) or only the selection did. */
 export type StudioChange = 'project' | 'selection';

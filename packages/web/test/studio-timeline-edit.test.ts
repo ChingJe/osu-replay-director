@@ -11,6 +11,7 @@ import {
   buildProgram,
   checkTimeline,
   programFromTimeline,
+  pruneSpans,
   timelineFromProgram,
 } from '@ord/core';
 import type { Timeline } from '@ord/core';
@@ -21,7 +22,6 @@ import {
   fitToPlay,
   elementWindows,
   gameplayClips,
-  pruneSpans,
   setElementSpan,
   setSceneClip,
   setTransition,
