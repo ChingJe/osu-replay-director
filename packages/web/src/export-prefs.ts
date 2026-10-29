@@ -69,6 +69,11 @@ export interface PlaybackPrefs {
    */
   readonly ignoreBeatmapColours: boolean;
   /**
+   * Draws only the skin's images, leaving out the skin elements in the beatmap's folder, as
+   * osu!'s "ignore beatmap skin". Off by default (the beatmap's elements are drawn).
+   */
+  readonly ignoreBeatmapSkin: boolean;
+  /**
    * Skips the intro at the start of a playback, as pressing skip at once would (where the
    * beatmap has an intro to skip). Exports start their gameplay at the same point. On by
    * default.
@@ -83,6 +88,7 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   audioOffsetMs: 0,
   ignoreBeatmapHitsounds: false,
   ignoreBeatmapColours: false,
+  ignoreBeatmapSkin: false,
   skipIntro: true,
 });
 
@@ -139,6 +145,7 @@ export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
     audioOffsetMs: inRange(source.audioOffsetMs, -100, 100, fallback.audioOffsetMs),
     ignoreBeatmapHitsounds: flag(source.ignoreBeatmapHitsounds, fallback.ignoreBeatmapHitsounds),
     ignoreBeatmapColours: flag(source.ignoreBeatmapColours, fallback.ignoreBeatmapColours),
+    ignoreBeatmapSkin: flag(source.ignoreBeatmapSkin, fallback.ignoreBeatmapSkin),
     skipIntro: flag(source.skipIntro, fallback.skipIntro),
   };
 }

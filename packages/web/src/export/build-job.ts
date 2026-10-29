@@ -42,6 +42,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
         skipIntro: prefs.playback.skipIntro,
         ignoreBeatmapHitsounds: prefs.playback.ignoreBeatmapHitsounds,
         ignoreBeatmapColours: prefs.playback.ignoreBeatmapColours,
+        ignoreBeatmapSkin: prefs.playback.ignoreBeatmapSkin,
       },
       layout: shownLayout(project.layout, input.hudHidden === true),
       theme: projectTheme(project, prefs),

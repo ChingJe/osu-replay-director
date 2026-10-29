@@ -1,7 +1,10 @@
 /**
  * Reading export jobs of any version.
  *
- * A version 1 job becomes the version 2 job of the same settings: its element switches and
+ * A version 2 job becomes the version 3 job that uses the beatmap's skin elements, as every
+ * video did before the switch to ignore them (`GameplayLook.ignoreBeatmapSkin`) existed.
+ *
+ * A version 1 job becomes the current job of the same settings: its element switches and
  * boxes become the built-in elements of the layout (`layoutFromLegacy`), its scene style becomes
  * the classic theme with its accent and the built-in scene styles of its alignment (the failure
  * card of its failure style), and its program becomes the time line (`timelineFromProgram`).
@@ -24,8 +27,11 @@ import { timelineFromProgram } from './timeline.ts';
 import { checkExportJob } from './validate.ts';
 import { checkExportJobV1 } from './validate-v1.ts';
 
+/** The version of the format before `GameplayLook.ignoreBeatmapSkin`. */
+const EXPORT_JOB_V2_VERSION = 2;
+
 /**
- * The version 2 job a valid version 1 job stands for (it passes `checkExportJob`). Entry points
+ * The current job a valid version 1 job stands for (it passes `checkExportJob`). Entry points
  * read jobs with `parseExportJob`, which migrates.
  */
 export function migrateExportJob(job: ExportJobV1): ExportJob {
@@ -43,6 +49,7 @@ export function migrateExportJob(job: ExportJobV1): ExportJob {
         skipIntro: look.skipIntro,
         ignoreBeatmapHitsounds: look.ignoreBeatmapHitsounds,
         ignoreBeatmapColours: look.ignoreBeatmapColours,
+        ignoreBeatmapSkin: false,
       },
       layout: layoutFromLegacy(look.elements),
       theme: classicThemeWithAccent(look.scenes.accent),
@@ -57,11 +64,36 @@ export function migrateExportJob(job: ExportJobV1): ExportJob {
 }
 
 /**
- * `value` as a job of the current version: a valid version 1 job migrated, or a valid current
- * one as it is. Otherwise what is wrong with it, as `checkExportJob` says (for a version 1 job,
- * as `checkExportJobV1` does).
+ * A version 2 job as the current version, unchecked: the same fields, with the beatmap's skin
+ * elements used. Fields that are not what version 2 had are left for the check to report, but
+ * for `ignoreBeatmapSkin`, which version 2 did not have.
+ */
+function fromVersion2(
+  job: Record<string, unknown>,
+): { job: Record<string, unknown> } | { error: string } {
+  const look = job.look;
+  if (!isPlainObject(look) || !isPlainObject(look.gameplay)) {
+    return { job: { ...job, version: EXPORT_JOB_VERSION } };
+  }
+  if (Object.hasOwn(look.gameplay, 'ignoreBeatmapSkin')) {
+    return { error: 'look.gameplay.ignoreBeatmapSkin is not a field of a version 2 job' };
+  }
+  const gameplay = { ...look.gameplay, ignoreBeatmapSkin: false };
+  return { job: { ...job, version: EXPORT_JOB_VERSION, look: { ...look, gameplay } } };
+}
+
+/**
+ * `value` as a job of the current version: a valid job of an earlier version migrated, or a
+ * valid current one as it is. Otherwise what is wrong with it, as `checkExportJob` says (for a
+ * version 1 job, as `checkExportJobV1` does).
  */
 export function parseExportJob(value: unknown): { job: ExportJob } | { error: string } {
+  if (isPlainObject(value) && value.version === EXPORT_JOB_V2_VERSION) {
+    const migrated = fromVersion2(value);
+    if ('error' in migrated) return migrated;
+    const problem = checkExportJob(migrated.job);
+    return problem === null ? { job: migrated.job as unknown as ExportJob } : { error: problem };
+  }
   if (isPlainObject(value) && value.version === EXPORT_JOB_V1_VERSION) {
     const problem = checkExportJobV1(value);
     if (problem !== null) return { error: problem };

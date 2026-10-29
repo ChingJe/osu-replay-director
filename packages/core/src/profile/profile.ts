@@ -31,9 +31,10 @@ import type { ComponentTheme } from '../theme/theme.ts';
 export const PROFILE_FORMAT = 'osu-replay-director/profile';
 /**
  * The version of the profile format (not of the application). Older versions are migrated
- * (`migrateProfile`); newer ones are refused.
+ * (`migrateProfile`); newer ones are refused. Version 2 added `ignoreBeatmapSkin` to the skin
+ * part's gameplay look.
  */
-export const PROFILE_FORMAT_VERSION = 1;
+export const PROFILE_FORMAT_VERSION = 2;
 
 /**
  * The parts a profile can have:

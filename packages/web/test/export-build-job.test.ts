@@ -62,6 +62,7 @@ describe('buildExportJob', () => {
         skipIntro: false,
         ignoreBeatmapHitsounds: true,
         ignoreBeatmapColours: false,
+        ignoreBeatmapSkin: true,
       },
       export: {
         ...DEFAULT_PREFS.export,
@@ -95,6 +96,7 @@ describe('buildExportJob', () => {
       skipIntro: false,
       ignoreBeatmapHitsounds: true,
       ignoreBeatmapColours: false,
+      ignoreBeatmapSkin: true,
     });
     expect(job.look.layout).toEqual(layout);
     expect(job.look.theme).toEqual({ ...CLASSIC_THEME, accent: '#ff0000' });

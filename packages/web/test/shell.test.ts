@@ -357,6 +357,7 @@ describe('remembered choices', () => {
         audioOffsetMs: -12,
         ignoreBeatmapHitsounds: true,
         ignoreBeatmapColours: true,
+        ignoreBeatmapSkin: true,
         skipIntro: false,
       },
       export: {

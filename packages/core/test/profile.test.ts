@@ -74,6 +74,7 @@ function sampleProfile(): Profile {
           skipIntro: true,
           ignoreBeatmapHitsounds: false,
           ignoreBeatmapColours: false,
+          ignoreBeatmapSkin: true,
         },
       },
       cursor: { auto: structuredClone(AUTO_CURSOR_DEFAULTS) },
@@ -150,7 +151,7 @@ describe('checkProfile', () => {
       ['profile must be an object', [sampleProfile()]],
       ['profile must be an object with the fields', edited((p) => (p.extra = 1))],
       ['profile.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['profile.version must be 1', edited((p) => Object.assign(p, { version: 2 }))],
+      ['profile.version must be 2', edited((p) => Object.assign(p, { version: 3 }))],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),
@@ -330,7 +331,7 @@ describe('checkProfile', () => {
 
 describe('reading profile JSON', () => {
   it('refuses newer versions, other files and oversized JSON before checking them', () => {
-    expect(migrateProfile({ ...sampleProfile(), version: 2 })).toEqual({
+    expect(migrateProfile({ ...sampleProfile(), version: 3 })).toEqual({
       error: 'This profile was made by a newer version of osu-replay-director.',
     });
     expect(migrateProfile({ ...sampleProfile(), version: 0 })).toEqual({
@@ -375,7 +376,32 @@ describe('reading profile JSON', () => {
       },
       assets: [],
     };
-    expect(readProfileJson(JSON.stringify(sample))).toEqual({ profile: sample });
+    expect(readProfileJson(JSON.stringify(sample))).toEqual({
+      profile: { ...sample, version: 2 },
+    });
+  });
+
+  it("migrates a version 1 skin part to the beatmap's skin elements used", () => {
+    const current = sampleProfile();
+    const { ignoreBeatmapSkin: _added, ...gameplay } = current.parts.skin!.gameplay;
+    const v1 = {
+      ...current,
+      version: 1,
+      parts: { skin: { name: 'Some Skin', gameplay } },
+      assets: [],
+    };
+    const read = readProfileJson(JSON.stringify(v1), REGISTRY);
+    expect(read).toEqual({
+      profile: {
+        ...v1,
+        version: 2,
+        parts: { skin: { name: 'Some Skin', gameplay: { ...gameplay, ignoreBeatmapSkin: false } } },
+      },
+    });
+    // The version 2 field is required from version 2 on.
+    expect(readProfileJson(JSON.stringify({ ...v1, version: 2 }), REGISTRY)).toMatchObject({
+      error: 'parts.skin.gameplay.ignoreBeatmapSkin must be present',
+    });
   });
 });
 

@@ -334,6 +334,7 @@ describe('the settings screen', () => {
       audioOffsetMs: 20,
       ignoreBeatmapHitsounds: true,
       ignoreBeatmapColours: true,
+      ignoreBeatmapSkin: false,
       skipIntro: false,
     });
     expect((prefs.volume as { master: number }).master).toBe(70);

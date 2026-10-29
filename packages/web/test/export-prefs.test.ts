@@ -33,6 +33,7 @@ describe('prefs saved before the settings screen', () => {
       audioOffsetMs: 0,
       ignoreBeatmapHitsounds: false,
       ignoreBeatmapColours: false,
+      ignoreBeatmapSkin: false,
       skipIntro: true,
     });
     expect(DEFAULT_PREFS.export.video).toEqual({
@@ -129,15 +130,22 @@ describe('reading stored settings', () => {
       automaticCursorSize: false,
       ignoreBeatmapHitsounds: false,
       ignoreBeatmapColours: false,
+      ignoreBeatmapSkin: false,
       skipIntro: true,
     });
     expect(
-      parsePlaybackPrefs({ ...saved, ignoreBeatmapHitsounds: true, ignoreBeatmapColours: 'yes' }),
+      parsePlaybackPrefs({
+        ...saved,
+        ignoreBeatmapHitsounds: true,
+        ignoreBeatmapColours: 'yes',
+        ignoreBeatmapSkin: true,
+      }),
     ).toEqual({
       ...saved,
       automaticCursorSize: false,
       ignoreBeatmapHitsounds: true,
       ignoreBeatmapColours: false,
+      ignoreBeatmapSkin: true,
       skipIntro: true,
     });
   });

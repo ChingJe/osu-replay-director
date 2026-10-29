@@ -3,6 +3,7 @@ import { completeLegacy } from '../../../test-support/legacy-layout.ts';
 import {
   sampleExportJob,
   sampleExportJobV1,
+  sampleReplayJob,
   sampleReplayJobV1,
 } from '../../../test-support/export-job.ts';
 import {
@@ -27,12 +28,14 @@ type ExportJobView = ExportJobV1 & { look: ResolvedLook };
  * version 1 job and taking this back must give the job that was migrated.
  */
 function exportJobView(job: ExportJob): ExportJobView {
+  // Version 1 had no such switch: its jobs use the beatmap's skin elements.
+  const { ignoreBeatmapSkin: _version3, ...gameplay } = job.look.gameplay;
   return {
     version: 1,
     source: structuredClone(job.source),
     look: {
       skinId: job.look.skinId,
-      ...job.look.gameplay,
+      ...gameplay,
       elements: legacyFromLayout(job.look.layout),
       scenes: {
         accent: job.look.theme.accent,
@@ -92,6 +95,7 @@ describe('migrateExportJob', () => {
     for (const v1 of v1Jobs()) {
       const job = migrateExportJob(v1);
       expect(checkExportJob(job)).toBeNull();
+      expect(job.look.gameplay.ignoreBeatmapSkin).toBe(false);
       expect(exportJobView(job)).toEqual(asRendered(v1));
       // The view of a view's job is the same view.
       expect(exportJobView(migrateExportJob(exportJobView(job)))).toEqual(exportJobView(job));
@@ -160,10 +164,39 @@ describe('parseExportJob', () => {
     const v1 = sampleExportJobV1();
     v1.look.cursorSize = 9;
     expect(parseExportJob(v1)).toEqual({ error: 'look.cursorSize must be a number from 0.5 to 2' });
-    expect(parseExportJob({ ...sampleExportJob(), version: 3 })).toEqual({
-      error: 'job.version must be 2',
+    expect(parseExportJob({ ...sampleExportJob(), version: 4 })).toEqual({
+      error: 'job.version must be 3',
     });
     expect(parseExportJob(null)).toEqual({ error: 'job must be an object' });
+  });
+
+  /** A job of version 2: the current one without the beatmap skin switch. */
+  function version2Job(): Record<string, unknown> {
+    const job = sampleReplayJob();
+    const { ignoreBeatmapSkin: _version3, ...gameplay } = job.look.gameplay;
+    return { ...job, version: 2, look: { ...job.look, gameplay } };
+  }
+
+  it("migrates a version 2 job to the beatmap's skin elements used", () => {
+    const expected = sampleReplayJob();
+    expected.look.gameplay.ignoreBeatmapSkin = false;
+    expect(parseExportJob(version2Job())).toEqual({ job: expected });
+  });
+
+  it("reports a version 2 job's problems, and the switch it did not have", () => {
+    const job = version2Job();
+    (job.look as { skinId: unknown }).skinId = 7;
+    expect(parseExportJob(job)).toEqual({
+      error: 'look.skinId must be a text of 1 to 512 characters',
+    });
+    const named = version2Job();
+    (named.look as { gameplay: Record<string, unknown> }).gameplay.ignoreBeatmapSkin = true;
+    expect(parseExportJob(named)).toEqual({
+      error: 'look.gameplay.ignoreBeatmapSkin is not a field of a version 2 job',
+    });
+    expect(parseExportJob({ ...version2Job(), look: null })).toEqual({
+      error: 'look must be an object',
+    });
   });
 });
 

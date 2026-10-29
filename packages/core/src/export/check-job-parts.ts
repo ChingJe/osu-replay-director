@@ -178,6 +178,7 @@ export function checkGameplayLook(value: unknown, path: string): void {
     'skipIntro',
     'ignoreBeatmapHitsounds',
     'ignoreBeatmapColours',
+    'ignoreBeatmapSkin',
   ]);
   number(fields.backgroundDim, `${path}.backgroundDim`, 0, 1);
   number(fields.cursorSize, `${path}.cursorSize`, 0.5, 2);
@@ -187,6 +188,7 @@ export function checkGameplayLook(value: unknown, path: string): void {
     'skipIntro',
     'ignoreBeatmapHitsounds',
     'ignoreBeatmapColours',
+    'ignoreBeatmapSkin',
   ] as const) {
     boolean(fields[key], `${path}.${key}`);
   }

@@ -7,8 +7,8 @@
  * the segments the user kept), so the video is what the preview showed; it travels over IPC
  * (`export.enqueue`), is kept in the export queue across restarts, and is the format of the job
  * files the command line accepts. Every entry point reads a job with `parseExportJob`
- * (`migrate-job.ts`): a version 1 job is migrated, then `checkExportJob` (`validate.ts`) checks
- * it.
+ * (`migrate-job.ts`): a job of an earlier version is migrated, then `checkExportJob`
+ * (`validate.ts`) checks it.
  *
  * Units: times in milliseconds, sizes in pixels of the output frame, volumes in percent (0–100,
  * as the player's sliders), bitrates in bits per second.
@@ -25,10 +25,10 @@ import type { ComponentTheme } from '../theme/theme.ts';
 import type { Timeline } from './timeline.ts';
 
 /**
- * The version of the job format. A version 1 job is migrated (`migrateExportJob`); other
- * versions are rejected.
+ * The version of the job format. Jobs of versions 1 and 2 are migrated (`parseExportJob`);
+ * other versions are rejected. Version 3 added `GameplayLook.ignoreBeatmapSkin`.
  */
-export const EXPORT_JOB_VERSION = 2;
+export const EXPORT_JOB_VERSION = 3;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -74,6 +74,8 @@ export type ExportSource =
  *   (the beatmap folder's samples are left out).
  * - `ignoreBeatmapColours`: osu!'s "ignore beatmap colours": the skin's combo and slider colours
  *   instead of the beatmap's `[Colours]`.
+ * - `ignoreBeatmapSkin`: osu!'s "ignore beatmap skin": every image is the skin's (the skin
+ *   elements in the beatmap's folder are left out).
  */
 export interface GameplayLook {
   backgroundDim: number;
@@ -83,6 +85,7 @@ export interface GameplayLook {
   skipIntro: boolean;
   ignoreBeatmapHitsounds: boolean;
   ignoreBeatmapColours: boolean;
+  ignoreBeatmapSkin: boolean;
 }
 
 /**

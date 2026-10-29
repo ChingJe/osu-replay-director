@@ -13,13 +13,28 @@ import { PROFILE_FORMAT, PROFILE_FORMAT_VERSION, PROFILE_LIMITS } from './profil
 import type { Profile } from './profile.ts';
 
 /**
+ * Version 1 to 2: the skin part's gameplay look uses the beatmap's skin elements, as every
+ * video did before the switch to ignore them existed. A gameplay look that is not an object, or
+ * already has the switch, is left as it is (`checkProfile` then judges it as version 2).
+ */
+function addIgnoreBeatmapSkin(profile: Record<string, unknown>): Record<string, unknown> {
+  const parts = profile.parts;
+  if (!isPlainObject(parts) || !isPlainObject(parts.skin)) return { ...profile, version: 2 };
+  const gameplay = parts.skin.gameplay;
+  if (!isPlainObject(gameplay) || Object.hasOwn(gameplay, 'ignoreBeatmapSkin')) {
+    return { ...profile, version: 2 };
+  }
+  const skin = { ...parts.skin, gameplay: { ...gameplay, ignoreBeatmapSkin: false } };
+  return { ...profile, version: 2, parts: { ...parts, skin } };
+}
+
+/**
  * The migrations, by the version they read: `MIGRATIONS[n]` turns a profile of version `n` into
- * one of version `n + 1`. Each reads only its own version; none exist while the format is at
- * its first version.
+ * one of version `n + 1`. Each reads only its own version.
  */
 const MIGRATIONS: Readonly<
   Record<number, (profile: Record<string, unknown>) => Record<string, unknown>>
-> = {};
+> = { 1: addIgnoreBeatmapSkin };
 
 /**
  * `value` brought to the current format version, or why it cannot be: not a profile, made by a
