@@ -2,13 +2,13 @@
  * The export job of what the player shows: the playback's source (the replay, or Auto with its
  * mods and cursor), the player's look (skin, background dim, cursor size, hidden 300s, whether
  * the beatmap's hit sounds and colours are ignored), the studio's project (its layout as shown,
- * its theme and its time line: the gameplay clips, the intro and outro, the transitions and the
- * elements' spans), the music and effects volumes, and the export defaults (`Prefs.export`) as
- * the export dialog left them. The dialog shows the result's file name (`formatFileName`) and
+ * its theme, its scenes' styles and options, and its time line: the gameplay clips, the intro
+ * and outro, the transitions and the elements' spans), the music and effects volumes, and the
+ * export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's file name (`formatFileName`) and
  * length (`buildProgram`) before it is queued.
  */
 
-import { EXPORT_JOB_VERSION, builtinSceneLooks } from '@ord/core';
+import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
 import type { ExportJob, ExportSource } from '@ord/core';
 import { projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
@@ -45,7 +45,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       },
       layout: shownLayout(project.layout, input.hudHidden === true),
       theme: projectTheme(project, prefs),
-      scenes: builtinSceneLooks(defaults.scenes, defaults.program.failure.style),
+      scenes: resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes,
       assets: [],
     },
     timeline: project.timeline,

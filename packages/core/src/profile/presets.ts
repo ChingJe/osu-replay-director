@@ -13,13 +13,9 @@
 import type { VideoLayout } from '../layout/layout.ts';
 import { resolveLayout } from '../layout/resolve-layout.ts';
 import type { ElementWarning } from '../layout/resolve-layout.ts';
-import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { builtinSceneLook } from '../scenes/scene-styles.ts';
-import type { SceneLook } from '../scenes/scene-styles.ts';
-import type { OptionValues } from '../styles/option-schema.ts';
-import { resolveOptions } from '../styles/option-schema.ts';
-import { resolveStyle } from '../styles/registry.ts';
+import { resolveSceneLooks } from '../scenes/scene-styles.ts';
+import type { SceneChoice, SceneLook } from '../scenes/scene-styles.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { copyData } from '../field-checks.ts';
@@ -32,7 +28,7 @@ export interface Preset {
   description: string;
   layout: VideoLayout;
   /** Each scene's style and its option values (the card is the style's template). */
-  scenes: Record<SceneKind, { styleId: string; options: OptionValues }>;
+  scenes: Record<SceneKind, SceneChoice>;
   theme: ComponentTheme;
 }
 
@@ -57,17 +53,7 @@ export function applyPreset(
   warnings: PresetWarnings;
 } {
   const { layout, warnings: elements } = resolveLayout(copyData(preset.layout), registry);
-  const sceneWarnings: PresetWarnings['scenes'] = [];
-  const scenes = {} as Record<SceneKind, SceneLook>;
-  for (const kind of SCENE_KINDS) {
-    const given = preset.scenes[kind];
-    const { style, warning } = resolveStyle(registry, kind, given.styleId);
-    if (warning !== null) sceneWarnings.push({ scene: kind, style: warning });
-    // Every scene has a built-in style, so `style` is never null.
-    const look = builtinSceneLook(kind, style!.id);
-    const options = resolveOptions(style!.options, warning === null ? given.options : {}).values;
-    scenes[kind] = { ...look, options };
-  }
+  const { scenes, warnings: sceneWarnings } = resolveSceneLooks(preset.scenes, registry);
   return {
     layout,
     scenes,

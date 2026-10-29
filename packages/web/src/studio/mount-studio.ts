@@ -15,23 +15,26 @@ import { projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { loadProject, projectKey, saveProject } from './project.ts';
+import type { SceneDefaults } from './project.ts';
 import { Studio } from './studio.ts';
 import { StudioState } from './studio-state.ts';
 
 /**
  * The project of the replay `replayId` (null: Auto on the difficulty `target`), kept in the
- * page's storage after every change. A new one has the time line of `program`.
+ * page's storage after every change. A new one has the time line of `program`, and one without
+ * scenes of its own (new, or kept before projects had them) the scenes `scenes`.
  */
 export function openProject(
   target: { readonly setId: string; readonly filename: string },
   replayId: string | null,
   program: Omit<ProgramSettings, 'segments'>,
+  scenes: SceneDefaults,
 ): StudioState {
   const key =
     replayId === null
       ? projectKey.auto(target.setId, target.filename)
       : projectKey.replay(replayId);
-  const state = new StudioState(loadProject(key, { ...program, segments: [] }));
+  const state = new StudioState(loadProject(key, { ...program, segments: [] }, scenes));
   state.subscribe((change) => {
     if (change === 'project' && !state.dragging) saveProject(key, state.committed);
   });

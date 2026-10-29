@@ -12,6 +12,7 @@ import { buildExportJob } from '../src/export/build-job.ts';
 import { projectVideoLook, shownLayout } from '../src/playback/video-look.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
+import { settingsScenes } from '../src/studio/project.ts';
 import type { Prefs } from '../src/prefs.ts';
 
 const beatmap = { setId: 'imported:Some Set', md5: 'ab'.repeat(16) };
@@ -32,6 +33,7 @@ function project(
   return {
     layout,
     theme: null,
+    scenes: settingsScenes(DEFAULT_PREFS.export),
     timeline: timelineFromProgram({ ...DEFAULT_PREFS.export.program, hudContinuity, segments }),
   };
 }
@@ -80,7 +82,9 @@ describe('buildExportJob', () => {
       width: 3,
       height: 4,
     };
-    const job = buildExportJob({ source: auto, prefs, project: project(segments, layout) });
+    // A project made with these settings has their scenes.
+    const made = { ...project(segments, layout), scenes: settingsScenes(prefs.export) };
+    const job = buildExportJob({ source: auto, prefs, project: made });
     expect(checkExportJob(job)).toBeNull();
     expect(job.look.skinId).toBe('imported:mine');
     expect(job.look.gameplay).toEqual({
@@ -104,6 +108,26 @@ describe('buildExportJob', () => {
     // The last segment's transition is never played; the time line keeps none after it.
     expect(program.segments).toEqual(segments);
     expect(program.failure).toEqual(DEFAULT_PREFS.export.program.failure);
+  });
+
+  it("takes the scenes' styles and options from the project, whatever the settings say", () => {
+    const prefs: Prefs = {
+      ...DEFAULT_PREFS,
+      export: { ...DEFAULT_PREFS.export, scenes: { accent: '#ff0000', align: 'left' } },
+    };
+    const scenes = {
+      ...settingsScenes(DEFAULT_PREFS.export),
+      failCard: { styleId: 'builtin:failCard.failed', options: {} },
+      // A style this version does not have: the scene's default, with its options.
+      results: { styleId: 'builtin:results.poster', options: { anything: true } },
+    };
+    const job = buildExportJob({ source: replay, prefs, project: { ...project(), scenes } });
+    expect(checkExportJob(job)).toBeNull();
+    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.centred');
+    expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.failed');
+    expect(job.look.scenes.failCard.template.failureStyle).toBe('classic');
+    expect(job.look.scenes.results.styleId).toBe('builtin:results.classic');
+    expect(job.look.scenes.results.options).toEqual({});
   });
 
   it('shares nothing with its input', () => {

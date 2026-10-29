@@ -2,11 +2,11 @@
  * How a project's video looks, as the preview draws it and an export of it renders it: the
  * project's layout (with the HUD hidden while the player hides it, so that the video shows what
  * the preview does), its theme (the classic theme with the export settings' accent when it has
- * none of its own) and its time line's element spans.
+ * none of its own), its scenes and its time line's element spans.
  */
 
 import { classicThemeWithAccent } from '@ord/core';
-import type { ComponentTheme, Timeline, VideoLayout } from '@ord/core';
+import type { ComponentTheme, SceneChoice, SceneKind, Timeline, VideoLayout } from '@ord/core';
 import type { Prefs } from '../prefs.ts';
 import type { VideoLook } from '../render/types.ts';
 
@@ -14,6 +14,8 @@ import type { VideoLook } from '../render/types.ts';
 export interface ProjectVideo {
   readonly layout: VideoLayout;
   readonly theme: ComponentTheme | null;
+  /** Each scene's style and options. */
+  readonly scenes: Readonly<Record<SceneKind, SceneChoice>>;
   readonly timeline: Timeline;
 }
 

@@ -18,6 +18,7 @@ import './shell/replays-tab.css';
 import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';
+import { settingsScenes } from './studio/project.ts';
 import './studio/program-preview.css';
 import './play/natural-panel.css';
 import './studio/studio.css';
@@ -133,6 +134,7 @@ function showPlayback(
     showHit300: prefs.showHit300,
     playback: prefs.playback,
     program: prefs.export.program,
+    scenes: settingsScenes(prefs.export),
     output,
     master,
     volume: prefs.volume,

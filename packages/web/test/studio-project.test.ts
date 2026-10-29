@@ -1,0 +1,178 @@
+/**
+ * The scenes of a studio project: a new project takes those of the export settings, one kept
+ * before projects had scenes takes them once and keeps them, presets set them (a user preset saved
+ * without them leaves them), stored styles this version does not have fall back, and changing a
+ * scene marks the look edited.
+ */
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_SCENE_STYLE, defaultLayout } from '@ord/core';
+import {
+  loadProject,
+  loadUserPresets,
+  presetLook,
+  saveProject,
+  saveUserPreset,
+  settingsScenes,
+} from '../src/studio/project.ts';
+import type { StudioProject } from '../src/studio/project.ts';
+import { StudioState } from '../src/studio/studio-state.ts';
+
+/** A storage in memory. */
+function memory(): Storage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+  } as Storage;
+}
+
+const CENTRED = settingsScenes({ scenes: DEFAULT_SCENE_STYLE, program: DEFAULT_PROGRAM_SETTINGS });
+const LEFT_CLASSIC = settingsScenes({
+  scenes: { ...DEFAULT_SCENE_STYLE, align: 'left' },
+  program: {
+    ...DEFAULT_PROGRAM_SETTINGS,
+    failure: { ...DEFAULT_PROGRAM_SETTINGS.failure, style: 'classic' },
+  },
+});
+
+/** What a project kept by a version before projects had scenes looks like. */
+function storedWithoutScenes(project: StudioProject): unknown {
+  const { scenes: _scenes, ...rest } = project;
+  return rest;
+}
+
+describe('the scenes of a project', () => {
+  it('come from the export settings for a new project', () => {
+    expect(CENTRED.playerCard).toEqual({ styleId: 'builtin:playerCard.centred', options: {} });
+    expect(LEFT_CLASSIC.playerCard.styleId).toBe('builtin:playerCard.left');
+    expect(LEFT_CLASSIC.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
+    expect(LEFT_CLASSIC.failCard.styleId).toBe('builtin:failCard.failed');
+    expect(CENTRED.failCard.styleId).toBe('builtin:failCard.partial');
+    const fresh = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, memory());
+    expect(fresh.scenes).toEqual(LEFT_CLASSIC);
+    // A copy: changing the project leaves the defaults.
+    fresh.scenes.results.styleId = 'x';
+    expect(LEFT_CLASSIC.results.styleId).toBe('builtin:results.classic');
+  });
+
+  it('are taken from the settings once by a project kept without them, and kept', () => {
+    const store = memory();
+    const old = storedWithoutScenes({
+      ...loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory()),
+      edited: true,
+    });
+    store.setItem(
+      'ord.projects',
+      JSON.stringify({ projects: [['replay:1', old]], last: { notALook: true } }),
+    );
+    const first = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, store);
+    expect(first.scenes).toEqual(LEFT_CLASSIC);
+    expect(first.edited).toBe(true);
+    // Kept with them: other settings later do not change them, and the last look stays.
+    const again = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    expect(again.scenes).toEqual(LEFT_CLASSIC);
+    expect(JSON.parse(store.getItem('ord.projects')!).last).toEqual({ notALook: true });
+  });
+
+  it('come from the settings for a new project when the last look has none', () => {
+    const store = memory();
+    const kept = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    store.setItem(
+      'ord.projects',
+      JSON.stringify({ projects: [], last: storedWithoutScenes(kept) }),
+    );
+    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, store).scenes).toEqual(
+      LEFT_CLASSIC,
+    );
+  });
+
+  it('are kept with the project and given to the next new one', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const scenes = {
+      ...project.scenes,
+      failCard: { styleId: 'builtin:failCard.failed', options: {} },
+    };
+    saveProject('replay:1', { ...project, scenes }, store);
+    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes).toEqual(
+      scenes,
+    );
+    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes).toEqual(
+      scenes,
+    );
+  });
+
+  it('fall back to the scene’s default for a style this version does not have', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const scenes = {
+      ...project.scenes,
+      results: { styleId: 'builtin:results.poster', options: { big: true } },
+    };
+    saveProject('replay:1', { ...project, scenes }, store);
+    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    expect(read.scenes.results).toEqual({ styleId: 'builtin:results.classic', options: {} });
+    expect(read.layout).toEqual(defaultLayout());
+  });
+
+  it('drop a stored project whose scenes are not scenes', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    store.setItem(
+      'ord.projects',
+      JSON.stringify({
+        projects: [['replay:1', { ...project, edited: true, scenes: { results: 5 } }]],
+        last: null,
+      }),
+    );
+    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).edited).toBe(false);
+  });
+});
+
+describe('presets and scenes', () => {
+  it('apply the scenes a built-in preset names', () => {
+    for (const id of ['builtin:stable-plus', 'builtin:showcase', 'builtin:minimal']) {
+      const look = presetLook(id, [])!;
+      expect(Object.keys(look.scenes!).sort(), id).toEqual(
+        ['beatmapCard', 'failCard', 'playerCard', 'results'].sort(),
+      );
+    }
+  });
+
+  it("keep a user preset's scenes, and leave them for one saved without", () => {
+    const store = memory();
+    const scenes = { ...CENTRED, failCard: { styleId: 'builtin:failCard.failed', options: {} } };
+    const id = saveUserPreset('Mine', { layout: defaultLayout(), theme: null, scenes }, store)!;
+    expect(presetLook(id, loadUserPresets(store))!.scenes).toEqual(scenes);
+    const old = memory();
+    old.setItem(
+      'ord.presets',
+      JSON.stringify([{ id: 'user:1', name: 'Old', layout: defaultLayout(), theme: null }]),
+    );
+    const presets = loadUserPresets(old);
+    expect(presets[0]!.scenes).toBeNull();
+    const look = presetLook('user:1', presets)!;
+    expect(look.scenes).toBeUndefined();
+    expect(look.layout).toEqual(defaultLayout());
+  });
+
+  it('mark the look edited when a scene changes, and keep no step for a drag that changed nothing', () => {
+    const base = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory());
+    const state = new StudioState({ ...base, presetId: 'builtin:stable-plus' });
+    state.commit(
+      {
+        scenes: {
+          ...state.project.scenes,
+          failCard: { styleId: 'builtin:failCard.failed', options: {} },
+        },
+      },
+      'Style of Failure card',
+    );
+    expect(state.project.edited).toBe(true);
+    expect(state.undo()).toBe('Style of Failure card');
+    expect(state.project.scenes.failCard.styleId).toBe('builtin:failCard.partial');
+    state.preview({ scenes: structuredClone(state.committed.scenes) });
+    state.finish('Nothing');
+    expect(state.undoLabel).toBeNull();
+  });
+});

@@ -38,6 +38,7 @@ import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
 import { mountStudio, openProject } from '../studio/mount-studio.ts';
+import type { SceneDefaults } from '../studio/project.ts';
 import type { Studio } from '../studio/studio.ts';
 import type { StudioState } from '../studio/studio-state.ts';
 import { SkinMenu } from './skin-menu.ts';
@@ -65,6 +66,8 @@ export interface PlaybackOptions {
   readonly playback: PlaybackPrefs;
   /** The program's choices besides the segments (the intro, outro, failure screen, HUD): a new project's time line. */
   readonly program: Omit<ProgramSettings, 'segments'>;
+  /** The scenes of the export settings: those of a project that has none of its own yet. */
+  readonly scenes: SceneDefaults;
   /** The audio graph of the page: the context's output and the node everything plays through. */
   readonly output: AudioOutput<AudioContext>;
   readonly master: GainNode;
@@ -154,7 +157,12 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   });
   // The studio's project lives as long as the screen, through reloads (and its undo history with
   // it), and is kept in the page's storage after every change.
-  const studio = openProject(options.target, options.replay?.id ?? null, options.program);
+  const studio = openProject(
+    options.target,
+    options.replay?.id ?? null,
+    options.program,
+    options.scenes,
+  );
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
     mounted.dispose();

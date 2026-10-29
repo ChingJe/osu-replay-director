@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_PRESETS,
+  DEFAULT_SCENE_STYLE,
   defaultLayout,
   timelineFromProgram,
   DEFAULT_PROGRAM_SETTINGS,
@@ -38,6 +39,7 @@ import {
   loadProject,
   loadUserPresets,
   presetLook,
+  settingsScenes,
   saveProject,
   saveUserPreset,
 } from '../src/studio/project.ts';
@@ -261,10 +263,14 @@ describe('layout edits', () => {
   });
 });
 
+/** The scenes of the default export settings. */
+const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE, program: DEFAULT_PROGRAM_SETTINGS });
+
 function project(): StudioProject {
   return {
     layout: defaultLayout(),
     theme: null,
+    scenes: SCENES,
     timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
     presetId: 'builtin:stable-plus',
     edited: false,
@@ -359,14 +365,15 @@ function memory(): Storage {
 describe('projects and presets kept', () => {
   it('keeps a project per replay, and starts a new one from the last look', () => {
     const store = memory();
-    const fresh = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, store);
+    const fresh = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store);
     expect(fresh.layout).toEqual(defaultLayout());
     const edited = { ...fresh, layout: updateElement(fresh.layout, 'pp', { rotation: 12 }) };
     saveProject('replay:1', edited, store);
     expect(
-      elementOf(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, store).layout, 'pp').rotation,
+      elementOf(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).layout, 'pp')
+        .rotation,
     ).toBe(12);
-    const next = loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, store);
+    const next = loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, SCENES, store);
     expect(elementOf(next.layout, 'pp').rotation).toBe(12);
     expect(next.timeline.spans).toEqual([]);
   });
@@ -377,18 +384,18 @@ describe('projects and presets kept', () => {
       'ord.projects',
       JSON.stringify({ projects: [['replay:1', { layout: 5 }]], last: 'x' }),
     );
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, store).layout).toEqual(
+    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).layout).toEqual(
       defaultLayout(),
     );
     store.setItem('ord.projects', '{nope');
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, store).layout).toEqual(
+    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).layout).toEqual(
       defaultLayout(),
     );
   });
 
   it('saves user presets by name, replacing one of the same name', () => {
     const store = memory();
-    const look = { layout: defaultLayout(), theme: null };
+    const look = { layout: defaultLayout(), theme: null, scenes: SCENES };
     const id = saveUserPreset('Mine', look, store);
     expect(id).toBe('user:1');
     expect(saveUserPreset('Mine', look, store)).toBe('user:1');

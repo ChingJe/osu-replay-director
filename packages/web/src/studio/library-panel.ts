@@ -193,8 +193,8 @@ export class LibraryPanel {
     const save = (): void => {
       const name = input.value.trim();
       if (name === '') return;
-      const { layout, theme } = this.config.state.project;
-      const id = saveUserPreset(name, { layout, theme });
+      const { layout, theme, scenes } = this.config.state.project;
+      const id = saveUserPreset(name, { layout, theme, scenes });
       dialog.close();
       if (id === null) {
         this.config.toast('The preset could not be saved: delete one of yours first.');

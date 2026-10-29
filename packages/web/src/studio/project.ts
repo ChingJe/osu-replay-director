@@ -1,33 +1,50 @@
 /**
  * The project the studio edits for one replay (or one difficulty played by Auto): the video's
- * layout, its component theme, its time line and which preset it started from. The preview draws
- * it and an export of it renders it, so that what the studio shows is the video.
+ * layout, its component theme, the look of its scenes, its time line and which preset it started
+ * from. The preview draws it and an export of it renders it, so that what the studio shows is the
+ * video.
  *
  * Projects are kept in the page's storage, one per replay or difficulty (the most recently
  * edited {@link MAX_PROJECTS}), together with the look of the project edited last, which a new
  * project starts from. What was stored is checked again when read; a project that no longer
- * passes (made by another version, edited by hand) is dropped and the project starts afresh.
+ * passes (made by another version, edited by hand) is dropped and the project starts afresh. A
+ * project kept before projects had scenes of their own takes the scenes the export settings gave
+ * it then, once, and is kept with them.
  */
 
 import {
   BUILTIN_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
+  SCENE_KINDS,
   applyPreset,
+  builtinSceneLooks,
   checkComponentTheme,
   checkTimeline,
   checkVideoLayout,
   defaultLayout,
   resolveLayout,
+  resolveSceneLooks,
+  sceneChoices,
   timelineFromProgram,
 } from '@ord/core';
-import type { ComponentTheme, ProgramSettings, Timeline, VideoLayout } from '@ord/core';
+import type {
+  ComponentTheme,
+  ProgramSettings,
+  SceneChoice,
+  SceneKind,
+  Timeline,
+  VideoLayout,
+} from '@ord/core';
+import type { ExportPrefs } from '../export-prefs.ts';
 import { pruneSpans } from './timeline-edit.ts';
 
 export interface StudioProject {
   layout: VideoLayout;
   /** The component theme; null for the classic theme with the export settings' accent. */
   theme: ComponentTheme | null;
+  /** Each scene's style and options (its card is the style's template). */
+  scenes: Record<SceneKind, SceneChoice>;
   timeline: Timeline;
   /** The preset the look started from (`builtin:…`, or a user preset's id); null for none. */
   presetId: string | null;
@@ -36,7 +53,10 @@ export interface StudioProject {
 }
 
 /** The look a project carries from one replay to the next (not its time line, which is the play's). */
-export type ProjectLook = Pick<StudioProject, 'layout' | 'theme' | 'presetId' | 'edited'>;
+export type ProjectLook = Pick<
+  StudioProject,
+  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited'
+>;
 
 /** A preset the user saved from the studio. */
 export interface UserPreset {
@@ -44,7 +64,12 @@ export interface UserPreset {
   name: string;
   layout: VideoLayout;
   theme: ComponentTheme | null;
+  /** Null for a preset saved before presets kept the scenes: applying it leaves them as they are. */
+  scenes: Record<SceneKind, SceneChoice> | null;
 }
+
+/** What a new project, or one kept without scenes, takes its scenes from. */
+export type SceneDefaults = Readonly<Record<SceneKind, SceneChoice>>;
 
 /** Most projects kept; the least recently edited go first. */
 export const MAX_PROJECTS = 50;
@@ -75,6 +100,25 @@ function readLayout(value: unknown): VideoLayout | null {
   }
 }
 
+/**
+ * The scenes stored as `value`, resolved against the application's styles (a style it does not
+ * have falls back to the scene's default); null when there are none (stored before projects had
+ * scenes) or they are not scenes.
+ */
+function readScenes(value: unknown): Record<SceneKind, SceneChoice> | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const source = value as Record<string, unknown>;
+  const choices = {} as Record<SceneKind, SceneChoice>;
+  for (const kind of SCENE_KINDS) {
+    const entry = source[kind];
+    if (typeof entry !== 'object' || entry === null) return null;
+    const { styleId, options } = entry as Record<string, unknown>;
+    if (typeof styleId !== 'string') return null;
+    choices[kind] = { styleId, options: (options ?? {}) as SceneChoice['options'] };
+  }
+  return sceneChoices(resolveSceneLooks(choices, BUILTIN_STYLES).scenes);
+}
+
 function readTheme(value: unknown): ComponentTheme | null | undefined {
   if (value === null) return null;
   try {
@@ -85,19 +129,32 @@ function readTheme(value: unknown): ComponentTheme | null | undefined {
   }
 }
 
+/** A look as stored: without scenes when it was kept before projects had them. */
+type StoredLook = Omit<ProjectLook, 'scenes'> & {
+  scenes: Record<SceneKind, SceneChoice> | null;
+};
+
 /** The look stored as `value`, or null when it does not pass. */
-function readLook(value: unknown): ProjectLook | null {
+function readLook(value: unknown): StoredLook | null {
   if (typeof value !== 'object' || value === null) return null;
   const source = value as Record<string, unknown>;
   const layout = readLayout(source.layout);
   const theme = readTheme(source.theme);
   if (layout === null || theme === undefined) return null;
   const presetId = typeof source.presetId === 'string' ? source.presetId : null;
-  return { layout, theme, presetId, edited: source.edited === true };
+  const scenes = Object.hasOwn(source, 'scenes') ? readScenes(source.scenes) : null;
+  if (scenes === null && Object.hasOwn(source, 'scenes')) return null;
+  return { layout, theme, scenes, presetId, edited: source.edited === true };
+}
+
+/** `look` with `scenes` when it has none of its own. */
+function withScenes(look: StoredLook, scenes: SceneDefaults): ProjectLook {
+  const { layout, theme, presetId, edited } = look;
+  return { layout, theme, scenes: look.scenes ?? sceneChoices(scenes), presetId, edited };
 }
 
 /** The project stored as `value`, or null when it does not pass. */
-function readProject(value: unknown): StudioProject | null {
+function readProject(value: unknown): (StoredLook & { timeline: Timeline }) | null {
   const look = readLook(value);
   if (look === null) return null;
   const timeline = (value as Record<string, unknown>).timeline;
@@ -134,27 +191,71 @@ function readStore(store: ProjectStorage | null): StoredProjects {
   }
 }
 
-/** The look of a project nobody has edited: the default layout in the classic theme. */
-export function defaultLook(): ProjectLook {
-  return { layout: defaultLayout(), theme: null, presetId: null, edited: false };
+/**
+ * The scenes the export settings give: the intro cards centred or to the left, the classic
+ * results, and the failure card of the failure style.
+ */
+export function settingsScenes(
+  settings: Pick<ExportPrefs, 'scenes' | 'program'>,
+): Record<SceneKind, SceneChoice> {
+  return sceneChoices(builtinSceneLooks(settings.scenes, settings.program.failure.style));
+}
+
+/**
+ * The look of a project nobody has edited: the default layout in the classic theme, with
+ * `scenes`.
+ */
+export function defaultLook(scenes: SceneDefaults): ProjectLook {
+  return {
+    layout: defaultLayout(),
+    theme: null,
+    scenes: sceneChoices(scenes),
+    presetId: null,
+    edited: false,
+  };
 }
 
 /**
  * The project stored under `key`; else a new one with the look of the project edited last and
- * the time line of `program` (the export settings' intro, outro and failure, no cuts).
+ * the time line of `program` (the export settings' intro, outro and failure, no cuts). A project
+ * or a last look kept without scenes takes `scenes` (the export settings'), and a project is kept
+ * again with them, so that it keeps them from then on.
  */
 export function loadProject(
   key: string,
   program: Readonly<ProgramSettings>,
+  scenes: SceneDefaults,
   store: ProjectStorage | null = pageStorage(),
 ): StudioProject {
   const stored = readStore(store);
   const found = stored.projects.find(([entry]) => entry === key);
-  const project = found === undefined ? null : readProject(found[1]);
-  if (project !== null) return project;
-  const look = readLook(stored.last) ?? defaultLook();
+  const read = found === undefined ? null : readProject(found[1]);
+  if (read !== null) {
+    const project = { ...withScenes(read, scenes), timeline: read.timeline };
+    if (read.scenes === null) replaceStored(store, stored, key, project);
+    return project;
+  }
+  const last = readLook(stored.last);
+  const look = last === null ? defaultLook(scenes) : withScenes(last, scenes);
   const timeline = timelineFromProgram({ ...program, segments: [] });
   return { ...look, timeline: pruneSpans(timeline, look.layout.elements) };
+}
+
+/** Keeps `project` in place of what is stored under `key`, leaving the order and the last look. */
+function replaceStored(
+  store: ProjectStorage | null,
+  stored: StoredProjects,
+  key: string,
+  project: StudioProject,
+): void {
+  const projects = stored.projects.map(([entry, value]): [string, unknown] =>
+    entry === key ? [entry, project] : [entry, value],
+  );
+  try {
+    store?.setItem(PROJECTS_KEY, JSON.stringify({ projects, last: stored.last }));
+  } catch {
+    // Storage may be full or disabled: it is read the same way next time.
+  }
 }
 
 /** Keeps `project` under `key`, and its look for the next new project. */
@@ -166,13 +267,13 @@ export function saveProject(
   const stored = readStore(store);
   const projects = stored.projects.filter(([entry]) => entry !== key);
   projects.push([key, project]);
-  const { layout, theme, presetId, edited } = project;
+  const { layout, theme, scenes, presetId, edited } = project;
   try {
     store?.setItem(
       PROJECTS_KEY,
       JSON.stringify({
         projects: projects.slice(-MAX_PROJECTS),
-        last: { layout, theme, presetId, edited },
+        last: { layout, theme, scenes, presetId, edited },
       }),
     );
   } catch {
@@ -222,7 +323,13 @@ function parseUserPresets(text: string): UserPreset[] {
     const { id, name } = entry as Record<string, unknown>;
     const look = readLook(entry);
     if (typeof id !== 'string' || typeof name !== 'string' || look === null) continue;
-    presets.push({ id, name: name.slice(0, 80), layout: look.layout, theme: look.theme });
+    presets.push({
+      id,
+      name: name.slice(0, 80),
+      layout: look.layout,
+      theme: look.theme,
+      scenes: look.scenes,
+    });
   }
   return presets;
 }
@@ -233,7 +340,7 @@ function parseUserPresets(text: string): UserPreset[] {
  */
 export function saveUserPreset(
   name: string,
-  look: Pick<StudioProject, 'layout' | 'theme'>,
+  look: Pick<StudioProject, 'layout' | 'theme' | 'scenes'>,
   store: ProjectStorage | null = pageStorage(),
 ): string | null {
   const presets = loadUserPresets(store);
@@ -242,7 +349,13 @@ export function saveUserPreset(
   let n = presets.length + 1;
   while (presets.some((preset) => preset.id === `user:${n}`)) n++;
   const id = existing?.id ?? `user:${n}`;
-  const preset: UserPreset = { id, name, layout: structuredClone(look.layout), theme: look.theme };
+  const preset: UserPreset = {
+    id,
+    name,
+    layout: structuredClone(look.layout),
+    theme: look.theme,
+    scenes: structuredClone(look.scenes),
+  };
   const next =
     existing === undefined
       ? [...presets, preset]
@@ -256,29 +369,42 @@ export function saveUserPreset(
 }
 
 /**
- * How many of the elements of the built-in preset `presetId` are not drawn in the style it names
- * (styles that come in later versions): they show in their type's default style, or not at all.
+ * How many of the elements and scenes of the built-in preset `presetId` are not drawn in the
+ * style it names (styles that come in later versions): they show in their type's default style,
+ * or not at all.
  */
 export function presetFallbacks(presetId: string): number {
   const builtin = BUILTIN_PRESETS.find((preset) => preset.id === presetId);
   if (builtin === undefined) return 0;
-  return applyPreset(builtin, BUILTIN_STYLES).warnings.elements.filter(
-    (warning) => warning.style !== null || warning.dropped,
-  ).length;
+  const { warnings } = applyPreset(builtin, BUILTIN_STYLES);
+  return (
+    warnings.elements.filter((warning) => warning.style !== null || warning.dropped).length +
+    warnings.scenes.length
+  );
 }
 
-/** The look `presetId` gives (a built-in preset, or one of `userPresets`), or null when unknown. */
+/**
+ * The look `presetId` gives (a built-in preset, or one of `userPresets`), or null when unknown:
+ * its layout, theme and scenes (a user preset saved without scenes gives none: the project keeps
+ * its own).
+ */
 export function presetLook(
   presetId: string,
   userPresets: readonly UserPreset[],
-): Pick<StudioProject, 'layout' | 'theme'> | null {
+): (Pick<StudioProject, 'layout' | 'theme'> & Partial<Pick<StudioProject, 'scenes'>>) | null {
   const builtin = BUILTIN_PRESETS.find((preset) => preset.id === presetId);
   if (builtin !== undefined) {
     const applied = applyPreset(builtin, BUILTIN_STYLES);
     // The classic theme follows the export settings' accent, as the default look does.
     const classic = JSON.stringify(applied.theme) === JSON.stringify(CLASSIC_THEME);
-    return { layout: applied.layout, theme: classic ? null : applied.theme };
+    return {
+      layout: applied.layout,
+      theme: classic ? null : applied.theme,
+      scenes: sceneChoices(applied.scenes),
+    };
   }
   const user = userPresets.find((preset) => preset.id === presetId);
-  return user === undefined ? null : { layout: structuredClone(user.layout), theme: user.theme };
+  if (user === undefined) return null;
+  const look = { layout: structuredClone(user.layout), theme: user.theme };
+  return user.scenes === null ? look : { ...look, scenes: structuredClone(user.scenes) };
 }

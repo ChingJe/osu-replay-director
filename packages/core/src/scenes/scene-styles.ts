@@ -10,8 +10,12 @@ import type { FailureStyle } from '../export/program.ts';
 import type { SceneStyle } from '../export/job-v1.ts';
 import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
+import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
-import { defaultOptions } from '../styles/option-schema.ts';
+import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
+import type { OptionValues } from '../styles/option-schema.ts';
+import { resolveStyle } from '../styles/registry.ts';
+import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import { builtinTemplate } from './builtin-templates.ts';
 import type { SceneTemplate } from './scene-data.ts';
 
@@ -25,6 +29,15 @@ const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
   'builtin:failCard.failed': () => builtinTemplate('failCard', 'classic', 'center'),
   'builtin:failCard.partial': () => builtinTemplate('failCard', 'freeze', 'center'),
 };
+
+/**
+ * The choice of a scene's look that a project or a preset keeps: the style and its option values
+ * (the card is the style's template).
+ */
+export interface SceneChoice {
+  styleId: string;
+  options: OptionValues;
+}
 
 /** A scene of a video: its style, the style's option values, and the template it draws. */
 export interface SceneLook {
@@ -53,6 +66,40 @@ export function builtinSceneLook(kind: SceneKind, styleId: string): SceneLook {
     throw new RangeError(`${styleId} is not a built-in style of the ${kind} scene`);
   }
   return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)?.options ?? []), template };
+}
+
+/**
+ * The looks of `choices`, resolved against `registry`: each scene in a style it has (a style it
+ * does not have falls back to the scene's default, and its options to their defaults), every
+ * option complete, with the style's template. The warnings name the scenes that fell back.
+ */
+export function resolveSceneLooks(
+  choices: Readonly<Record<SceneKind, Readonly<SceneChoice>>>,
+  registry: StyleRegistry,
+): { scenes: Record<SceneKind, SceneLook>; warnings: { scene: SceneKind; style: StyleWarning }[] } {
+  const warnings: { scene: SceneKind; style: StyleWarning }[] = [];
+  const scenes = {} as Record<SceneKind, SceneLook>;
+  for (const kind of SCENE_KINDS) {
+    const given = choices[kind];
+    const { style, warning } = resolveStyle(registry, kind, given.styleId);
+    if (warning !== null) warnings.push({ scene: kind, style: warning });
+    // Every scene has a built-in style, so `style` is never null.
+    const look = builtinSceneLook(kind, style!.id);
+    const options = resolveOptions(style!.options, warning === null ? given.options : {}).values;
+    scenes[kind] = { ...look, options };
+  }
+  return { scenes, warnings };
+}
+
+/** The choices of `scenes`: each one's style and option values (copies). */
+export function sceneChoices(
+  scenes: Readonly<Record<SceneKind, Pick<SceneLook, 'styleId' | 'options'>>>,
+): Record<SceneKind, SceneChoice> {
+  const choices = {} as Record<SceneKind, SceneChoice>;
+  for (const kind of SCENE_KINDS) {
+    choices[kind] = { styleId: scenes[kind].styleId, options: { ...scenes[kind].options } };
+  }
+  return choices;
 }
 
 /** The style of the intro cards laid out to the left. */

@@ -18,7 +18,7 @@ import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { loadPrefs } from '../prefs.ts';
 import { buildExportJob } from './build-job.ts';
-import { loadProject, projectKey } from '../studio/project.ts';
+import { loadProject, projectKey, settingsScenes } from '../studio/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
@@ -148,10 +148,11 @@ export async function startExportMode(): Promise<void> {
     replayJob: ({ replayId, beatmap }) => {
       const prefs = loadPrefs();
       // The studio's project of the replay, as the player would export it.
-      const project = loadProject(projectKey.replay(replayId), {
-        ...prefs.export.program,
-        segments: [],
-      });
+      const project = loadProject(
+        projectKey.replay(replayId),
+        { ...prefs.export.program, segments: [] },
+        settingsScenes(prefs.export),
+      );
       return buildExportJob({ source: { kind: 'replay', replayId, beatmap }, prefs, project });
     },
   };

@@ -4,7 +4,13 @@ import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { builtinSceneTemplate } from '../src/scenes/scene-data.ts';
 import type { SceneTemplate } from '../src/scenes/scene-data.ts';
 import { checkSceneTemplate } from '../src/scenes/check-template.ts';
-import { builtinSceneLook, sceneStyleTemplate } from '../src/scenes/scene-styles.ts';
+import {
+  builtinSceneLook,
+  builtinSceneLooks,
+  resolveSceneLooks,
+  sceneChoices,
+  sceneStyleTemplate,
+} from '../src/scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
 
 const check = (value: unknown) => firstProblem(() => checkSceneTemplate(value, 'template'));
@@ -42,6 +48,30 @@ describe('scene styles', () => {
     expect(sceneStyleTemplate('builtin:failCard.partial')).toEqual(
       builtinSceneTemplate('failCard', { failureStyle: 'freeze', align: 'center' }),
     );
+  });
+});
+
+describe('resolveSceneLooks', () => {
+  it('gives each scene its style, options and template, falling back where it must', () => {
+    const choices = sceneChoices(builtinSceneLooks({ align: 'left' }, 'classic'));
+    expect(choices.playerCard).toEqual({ styleId: 'builtin:playerCard.left', options: {} });
+    const { scenes, warnings } = resolveSceneLooks(
+      {
+        ...choices,
+        results: { styleId: 'builtin:results.poster', options: { big: true } },
+        // A style of another scene.
+        beatmapCard: { styleId: 'builtin:playerCard.left', options: {} },
+      },
+      BUILTIN_STYLES,
+    );
+    expect(scenes.playerCard).toEqual(builtinSceneLook('playerCard', 'builtin:playerCard.left'));
+    expect(scenes.failCard.styleId).toBe('builtin:failCard.failed');
+    expect(scenes.results).toEqual(builtinSceneLook('results', 'builtin:results.classic'));
+    expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.centred');
+    expect(warnings.map((warning) => [warning.scene, warning.style.problem])).toEqual([
+      ['beatmapCard', 'wrongType'],
+      ['results', 'unknown'],
+    ]);
   });
 });
 

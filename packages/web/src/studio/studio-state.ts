@@ -150,7 +150,7 @@ export class StudioState {
     this.draft = null;
     // What the video is made of: the edited flag alone is no change.
     const made = (project: StudioProject): string =>
-      JSON.stringify([project.layout, project.theme, project.timeline]);
+      JSON.stringify([project.layout, project.theme, project.scenes, project.timeline]);
     if (made(draft) === made(this.history.current)) {
       this.notify('project');
       return;
