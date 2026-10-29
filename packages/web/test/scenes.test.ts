@@ -244,7 +244,7 @@ describe('scene text and data', () => {
     });
     expect(palette.fonts.numbers[0]).toBe('Saira Semi Condensed');
     expect(palette.fonts.display[0]).toBe('Saira Semi Condensed');
-    expect(palette.fonts.body).toEqual(['Inter', 'sans-serif']);
+    expect(palette.fonts.body[0]).toBe('Saira Semi Condensed');
     // The secondary tones lie between the text and the muted colour, and below it.
     expect(palette.soft).not.toBe(palette.text);
     expect(palette.faint).not.toBe(palette.muted);

@@ -119,8 +119,8 @@ export const CLASSIC_THEME: Readonly<ComponentTheme> = Object.freeze({
 
 /**
  * A flat, dense look for showcase overlays: near-black plates with a thin grey rule, neutral grey
- * text, a periwinkle accent used sparingly, condensed Saira Semi Condensed numbers over Inter
- * labels in small capitals, and no shadows.
+ * text, a periwinkle accent used sparingly, Saira Semi Condensed for everything (titles, numbers,
+ * text and labels, which are in spaced capitals like a broadcast's), and no shadows.
  */
 export const DIRECTOR_THEME: Readonly<ComponentTheme> = Object.freeze({
   baseId: 'director',
@@ -136,7 +136,7 @@ export const DIRECTOR_THEME: Readonly<ComponentTheme> = Object.freeze({
   }),
   fonts: Object.freeze({
     display: 'saira-semi-condensed',
-    body: 'inter',
+    body: 'saira-semi-condensed',
     numbers: 'saira-semi-condensed',
   }),
   plate: 'solid',

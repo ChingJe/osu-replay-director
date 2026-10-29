@@ -147,6 +147,10 @@ describe("the overlays' theme", () => {
     expect(optionColour('#232328', look)).toBe(0x232328);
     expect(mixColour(0x000000, 0xffffff, 0.5)).toBe(0x808080);
     expect(look.numbers[0]).toBe('Saira Semi Condensed');
+    // Labels and text too: the flat theme is drawn in Saira Semi Condensed alone.
+    expect(look.body[0]).toBe('Saira Semi Condensed');
+    expect(look.uppercase).toBe(true);
+    expect(look.letterSpacing).toBeGreaterThan(0);
   });
 
   it('gives a player always the same stand-in picture', () => {
