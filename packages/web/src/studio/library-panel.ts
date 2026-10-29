@@ -16,7 +16,9 @@ import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import {
   addBuiltin,
+  addElementOfType,
   addableBuiltins,
+  addableTypes,
   canHide,
   elementName,
   moveInOrder,
@@ -233,6 +235,24 @@ export class LibraryPanel {
         return button;
       },
     );
+    for (const type of addableTypes(state.layout)) {
+      const info = ELEMENT_TYPE_INFO[type];
+      const button = el(
+        'button',
+        { class: 'studio-addable', attrs: { type: 'button', 'data-add-type': type } },
+        [
+          styleThumb(type, info.defaultStyle),
+          el('span', { text: info.name }),
+          icon('arrow-up', 'sm'),
+        ],
+      );
+      button.addEventListener('click', () => {
+        const { layout, id } = addElementOfType(state.layout, type);
+        state.commit({ layout }, `Add ${info.name}`);
+        state.selectElement(id);
+      });
+      rows.push(button);
+    }
     return [
       el('div', { class: 'studio-sec', text: 'Not in the video' }),
       ...(rows.length > 0

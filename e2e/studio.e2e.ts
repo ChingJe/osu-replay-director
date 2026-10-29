@@ -4,8 +4,10 @@
 // another style and option in the inspector; a preset is applied and marked edited after a
 // change; S splits the gameplay clip at the playhead, a clip edge is trimmed, a transition is
 // chosen, a clip deleted; Ctrl+Z / Ctrl+Shift+Z undo and redo; the whole video is previewed and
-// stopped with Esc. Every step is checked in the export job the player queues (the render window
-// is stood in for, as in export.e2e.ts), so that what the studio shows is what is exported.
+// stopped with Esc; the Showcase preset is applied with every element in its own style and its
+// key trail selected, and the map info bar, hidden, is added back from the elements. Every step
+// is checked in the export job the player queues (the render window is stood in for, as in
+// export.e2e.ts), so that what the studio shows is what is exported.
 // Screenshots of each state go to test-results/e2e (and ORD_STUDIO_SHOTS, when set).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -387,5 +389,30 @@ describe('the studio', () => {
     await page.waitForSelector('[data-segments="preview-tag"]', { state: 'hidden' });
     await waitForPlayback(page, (state) => Math.abs(state.time - 5000) < 150);
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
+  });
+
+  it('applies Showcase with every element in its own style, and offers the map info bar', async () => {
+    await page.click('[data-tab="presets"]');
+    await page.click('[data-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-preset="builtin:showcase"][aria-pressed="true"]');
+    await seek(6000);
+    await selectLayer('keys');
+    await page.waitForSelector('[data-style="builtin:keys.trail"][aria-pressed="true"]');
+    await page.waitForSelector('[data-field="option-speed"]');
+    await shot('studio-showcase-trail');
+    let job = await exportedJob();
+    const preset = (await savedProject()).layout;
+    expect(job.look.layout.elements.map((element) => element.styleId)).toEqual(
+      preset.elements.map((element) => element.styleId),
+    );
+    expect(elementOf(job.look.layout, 'mapInfo').styleId).toBe('builtin:mapInfo.broadcast');
+    // Hidden, the bar is offered by the elements and comes back where it was.
+    await page.click('[data-tab="layers"]');
+    await page.click('[data-layer="mapInfo"] [data-toggle="visible"]');
+    await page.waitForSelector('[data-layer="mapInfo"][data-hidden="true"]');
+    await page.click('[data-tab="elements"]');
+    await page.click('[data-add-type="mapInfo"]');
+    job = await exportedJob();
+    expect(elementOf(job.look.layout, 'mapInfo')).toMatchObject({ visible: true });
   });
 });

@@ -130,7 +130,7 @@ export { resolveLayout } from './layout/resolve-layout.ts';
 export { checkTimeline } from './export/check-timeline.ts';
 export { ANCHORS, REFERENCE_FRAME, referenceScale, toFrameRect } from './layout/resolution.ts';
 export type { Anchor, LayoutRect } from './layout/resolution.ts';
-export { ELEMENT_TYPE_INFO, VIDEO_SCENES } from './styles/element-types.ts';
+export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, VIDEO_SCENES } from './styles/element-types.ts';
 export type { ElementType, StyledType, VideoScene } from './styles/element-types.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';

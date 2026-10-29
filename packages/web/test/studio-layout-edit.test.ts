@@ -13,7 +13,9 @@ import {
 } from '@ord/core';
 import {
   addBuiltin,
+  addElementOfType,
   addableBuiltins,
+  addableTypes,
   canStretch,
   elementOf,
   moveInOrder,
@@ -191,6 +193,34 @@ describe('layout edits', () => {
     expect(minimal.elements.some((element) => element.id === 'leaderboard')).toBe(false);
     const added = addBuiltin(minimal, 'leaderboard');
     expect(added.elements.at(-1)).toMatchObject({ id: 'leaderboard', visible: true });
+  });
+
+  it('offers the types without a built-in element (the map info bar) until they show', () => {
+    const layout = defaultLayout();
+    expect(addableTypes(layout)).toEqual(['mapInfo']);
+    const { layout: added, id } = addElementOfType(layout, 'mapInfo');
+    expect(id).toBe('mapInfo');
+    expect(added.elements.at(-1)).toMatchObject({
+      type: 'mapInfo',
+      styleId: 'builtin:mapInfo.broadcast',
+      options: { corners: true, player: true },
+      rect: null,
+      visible: true,
+      scenes: ['gameplay'],
+    });
+    expect(addableTypes(added)).toEqual([]);
+    // Hidden, it is offered again, and shown where it was.
+    const hidden = updateElement(added, 'mapInfo', {
+      visible: false,
+      rect: { x: 1, y: 2, width: 3, height: 4 },
+    });
+    expect(addableTypes(hidden)).toEqual(['mapInfo']);
+    const shown = addElementOfType(hidden, 'mapInfo');
+    expect(shown.layout.elements).toHaveLength(added.elements.length);
+    expect(elementOf(shown.layout, 'mapInfo')).toMatchObject({ visible: true, rect: { x: 1 } });
+    // Another element already named so: the new one takes a number.
+    const named = { elements: [{ ...elementOf(defaultLayout(), 'pp'), id: 'mapInfo' }] };
+    expect(addElementOfType(named, 'mapInfo').id).toBe('mapInfo-2');
   });
 });
 

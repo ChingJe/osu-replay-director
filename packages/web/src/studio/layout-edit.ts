@@ -8,12 +8,20 @@
 import {
   BUILTIN_ELEMENTS,
   BUILTIN_STYLES,
+  ELEMENT_TYPES,
   ELEMENT_TYPE_INFO,
   MAX_ELEMENT_NAME,
   defaultOptions,
   placedBuiltin,
 } from '@ord/core';
-import type { LayoutRect, OptionValue, PlacedElement, VideoLayout, VideoScene } from '@ord/core';
+import type {
+  ElementType,
+  LayoutRect,
+  OptionValue,
+  PlacedElement,
+  VideoLayout,
+  VideoScene,
+} from '@ord/core';
 
 /** A handle of the selection box: a corner or the middle of an edge. */
 export type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -281,6 +289,56 @@ export function addableBuiltins(layout: Readonly<VideoLayout>): string[] {
     const element = layout.elements.find((candidate) => candidate.id === builtin.id);
     return element === undefined || !element.visible;
   }).map((builtin) => builtin.id);
+}
+
+/**
+ * The element types that have a style but no built-in element (the map info bar) and that
+ * `layout` does not show (hidden, or not in it at all): what the library offers to add besides
+ * the built-in elements. The custom types (text, pictures…) are added another way.
+ */
+export function addableTypes(layout: Readonly<VideoLayout>): ElementType[] {
+  return ELEMENT_TYPES.filter(
+    (type) =>
+      !ELEMENT_TYPE_INFO[type].userAdded &&
+      BUILTIN_STYLES.defaultOf(type) !== null &&
+      !BUILTIN_ELEMENTS.some((builtin) => builtin.type === type) &&
+      !layout.elements.some((element) => element.type === type && element.visible),
+  );
+}
+
+/**
+ * `layout` with an element of `type` shown: a hidden one is shown where it is; otherwise one is
+ * added on top, in the type's default style at its own place, in the gameplay, its id the type's
+ * name (with a number after it if that is taken). The element's id is returned with the layout.
+ */
+export function addElementOfType(
+  layout: Readonly<VideoLayout>,
+  type: ElementType,
+): { layout: VideoLayout; id: string } {
+  const hidden = layout.elements.find((element) => element.type === type);
+  if (hidden !== undefined) {
+    return { layout: updateElement(layout, hidden.id, { visible: true }), id: hidden.id };
+  }
+  const style = BUILTIN_STYLES.defaultOf(type);
+  if (style === null) throw new Error(`No style draws a ${type}.`);
+  const taken = new Set(layout.elements.map((element) => element.id));
+  let id: string = type;
+  for (let n = 2; taken.has(id); n++) id = `${type}-${n}`;
+  const element: PlacedElement = {
+    id,
+    type,
+    styleId: style.id,
+    options: defaultOptions(style.options),
+    rect: null,
+    anchor: 'auto',
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    name: null,
+    visible: true,
+    scenes: ['gameplay'],
+  };
+  return { layout: { elements: [...layout.elements, element] }, id };
 }
 
 /**
