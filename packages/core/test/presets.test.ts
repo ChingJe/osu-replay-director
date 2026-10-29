@@ -6,7 +6,7 @@ import { applyPreset } from '../src/profile/presets.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkSceneLooks } from '../src/scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
-import { checkComponentTheme } from '../src/theme/theme.ts';
+import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
 
 describe('the built-in presets', () => {
   it('are Stable+, Showcase and Minimal, with stored layouts that keep the playfield', () => {
@@ -37,25 +37,31 @@ describe('the built-in presets', () => {
     }
   });
 
-  it('show their styles that come later in the default style, and say so', () => {
+  it('draw every element in the style they name; only the Showcase results card comes later', () => {
     const [stablePlus, showcase, minimal] = BUILTIN_PRESETS;
+    for (const preset of BUILTIN_PRESETS) {
+      const applied = applyPreset(preset, BUILTIN_STYLES);
+      expect(applied.warnings.elements).toEqual([]);
+      expect(applied.layout.elements.map((element) => element.styleId)).toEqual(
+        preset.layout.elements.map((element) => element.styleId),
+      );
+    }
     const plus = applyPreset(stablePlus!, BUILTIN_STYLES);
-    // Everything but the pp counter's style exists today.
-    expect(plus.warnings.elements.map((warning) => warning.elementId)).toEqual(['pp']);
     expect(plus.layout.elements.find((element) => element.id === 'pp')).toMatchObject({
-      styleId: 'builtin:pp.classic',
-      options: { showFc: true },
+      styleId: 'builtin:pp.plain',
+      options: { size: 36, decimals: 0, plate: true },
       rect: { x: 1736, y: 136 },
     });
     expect(plus.warnings.scenes).toEqual([]);
+    expect(plus.theme.baseId).toBe('classic');
 
     const show = applyPreset(showcase!, BUILTIN_STYLES);
-    // The map info bar has no style yet: it is left out until it has.
-    const mapInfo = show.warnings.elements.find((warning) => warning.elementId === 'mapInfo');
-    expect(mapInfo?.dropped).toBe(true);
-    expect(show.layout.elements.some((element) => element.id === 'mapInfo')).toBe(false);
+    expect(show.layout.elements.find((element) => element.id === 'mapInfo')).toMatchObject({
+      styleId: 'builtin:mapInfo.broadcast',
+      options: { corners: true, player: true },
+    });
     expect(show.layout.elements.find((element) => element.id === 'leaderboard')).toMatchObject({
-      styleId: 'builtin:leaderboard.classic',
+      styleId: 'builtin:leaderboard.avatar',
       scenes: ['gameplay', 'results'],
     });
     expect(show.warnings.scenes).toEqual([
@@ -69,7 +75,7 @@ describe('the built-in presets', () => {
         },
       },
     ]);
-    expect(show.theme.accent).toBe('#8e9aff');
+    expect(show.theme).toEqual(BUILTIN_THEMES.director);
 
     const small = applyPreset(minimal!, BUILTIN_STYLES);
     expect(small.layout.elements.map((element) => element.id)).toEqual([
@@ -81,6 +87,7 @@ describe('the built-in presets', () => {
       'combo',
       'pp',
     ]);
+    expect(small.layout.elements.at(-1)!.options).toEqual({ size: 30, decimals: 0, plate: false });
   });
 
   it('are frozen all the way down', () => {

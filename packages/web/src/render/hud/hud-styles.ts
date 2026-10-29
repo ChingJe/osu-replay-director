@@ -14,14 +14,17 @@
 
 import {
   BUILTIN_ELEMENTS,
+  BUILTIN_PRESETS,
   BUILTIN_STYLES,
   createStyleRegistry,
   resolveOptions,
   resolveStyle,
 } from '@ord/core';
 import type {
+  ComponentTheme,
   HitWindows,
   LayoutRect,
+  OptionValue,
   OptionValues,
   PlacedElement,
   StyleDefinition,
@@ -38,6 +41,15 @@ import { ScoreCounter } from './score.ts';
 import { SkinKeyOverlay } from './skin-keys.ts';
 import { SkipButton } from './skip.ts';
 import type { WidgetColours } from './widget.ts';
+import { optionColour, panelLook } from './panel.ts';
+import { ComboBox, PpBox, PpFc, PpPlain } from './widget-boxes.ts';
+import { CardBoard } from './widget-board-cards.ts';
+import { AvatarBoard, CompactBoard } from './widget-board-rows.ts';
+import { KeyTrail } from './widget-key-trail.ts';
+import { MapInfoBar } from './widget-map-info.ts';
+import { StrainArea } from './widget-strain-area.ts';
+import { AccuracySmall, ComboSmall, ScoreSmall } from './widget-small.ts';
+import { UrBox } from './widget-ur-box.ts';
 import { WidgetAccuracy, WidgetCombo, WidgetScore } from './widget-counters.ts';
 import { HitErrorBar } from './widget-hit-error.ts';
 import { BpmWidget, HealthWidget, PpWidget, ProgressWidget, StarsWidget } from './widget-info.ts';
@@ -47,10 +59,14 @@ import { LeaderboardWidget } from './widget-leaderboard.ts';
 import { PlayerInfoWidget } from './widget-player.ts';
 import { StrainGraphWidget } from './widget-strain.ts';
 
-/** What an element is made from: the skin, the play's hit windows, the theme's colours. */
+/**
+ * What an element is made from: the skin, the play's hit windows, the theme and its colours as
+ * the first widgets take them.
+ */
 export interface HudStyleContext {
   readonly skin: HudSkin;
   readonly hitWindows: Readonly<HitWindows>;
+  readonly theme: Readonly<ComponentTheme>;
   readonly colours: WidgetColours;
 }
 
@@ -83,6 +99,19 @@ function builtinBox(styleId: string): Readonly<LayoutRect> {
   const rect = BUILTIN_ELEMENTS.find((element) => element.styleId === styleId)?.rect;
   if (rect == null) throw new Error(`${styleId} is not the style of a widget of the layout`);
   return rect;
+}
+
+/**
+ * The default box of a style no built-in element has: its box in the first built-in preset that
+ * uses it, else `fallback`.
+ */
+function presetBox(styleId: string, fallback?: LayoutRect): Readonly<LayoutRect> {
+  for (const preset of BUILTIN_PRESETS) {
+    const rect = preset.layout.elements.find((element) => element.styleId === styleId)?.rect;
+    if (rect != null) return rect;
+  }
+  if (fallback === undefined) throw new Error(`${styleId} has no default box`);
+  return fallback;
 }
 
 function inBox(styleId: string, create: CreateBoxed, defaultBox = builtinBox(styleId)): void {
@@ -121,6 +150,85 @@ inBox(
 inBox('builtin:playerInfo.classic', (c, _o, size) => new PlayerInfoWidget(size, c.colours));
 inBox('builtin:health.classic', (c, _o, size) => new HealthWidget(size, c.colours));
 inBox('builtin:progress.classic', (c, _o, size) => new ProgressWidget(size, c.colours));
+
+// The flat overlay styles, drawn from the theme.
+function overlay(styleId: string, create: CreateBoxed, fallback?: LayoutRect): void {
+  inBox(styleId, create, presetBox(styleId, fallback));
+}
+const n = (value: OptionValue | undefined): number => Number(value);
+overlay('builtin:score.small', (c, o, size) => new ScoreSmall(c.theme, size, n(o.size)));
+overlay('builtin:accuracy.small', (c, o, size) => new AccuracySmall(c.theme, size, n(o.size)));
+overlay('builtin:combo.small', (c, o, size) => new ComboSmall(c.theme, size, n(o.size)));
+overlay('builtin:combo.box', (c, o, size) => new ComboBox(c.theme, size, o.max === true));
+overlay(
+  'builtin:keys.trail',
+  (c, o, size) =>
+    new KeyTrail(c.theme, size, {
+      speed: n(o.speed),
+      colours: [optionColour(o.k1!, panelLook(c.theme)), optionColour(o.k2!, panelLook(c.theme))],
+      fade: n(o.fade),
+      counts: o.counts === true,
+    }),
+);
+overlay(
+  'builtin:hitError.ur',
+  (c, o, size) => new UrBox(c.theme, size, c.hitWindows, o.counts === true),
+);
+overlay(
+  'builtin:pp.plain',
+  (c, o, size) =>
+    new PpPlain(c.theme, size, {
+      size: n(o.size),
+      decimals: n(o.decimals),
+      plate: o.plate === true,
+    }),
+);
+overlay('builtin:pp.fc', (c, o, size) => new PpFc(c.theme, size, n(o.size), String(o.fcLabel)), {
+  x: 1680,
+  y: 130,
+  width: 220,
+  height: 72,
+});
+overlay('builtin:pp.box', (c, o, size) => new PpBox(c.theme, size, String(o.label), o.fc === true));
+overlay('builtin:strainGraph.area', (c, o, size) => {
+  const look = panelLook(c.theme);
+  return new StrainArea(c.theme, size, {
+    aim: optionColour(o.aim!, look),
+    speed: optionColour(o.speed!, look),
+    progress: o.progress === true,
+  });
+});
+overlay(
+  'builtin:leaderboard.compact',
+  (c, o, size) =>
+    new CompactBoard(c.theme, size, n(o.rows), optionColour(o.highlight!, panelLook(c.theme))),
+  { x: 24, y: 290, width: 300, height: 230 },
+);
+overlay(
+  'builtin:leaderboard.avatar',
+  (c, o, size) =>
+    new AvatarBoard(c.theme, size, {
+      rows: n(o.rows),
+      avatar: o.avatar === true,
+      stats: o.stats === true,
+      footer: o.footer === true,
+    }),
+);
+overlay(
+  'builtin:leaderboard.card',
+  (c, o, size) =>
+    new CardBoard(c.theme, size, {
+      rows: n(o.rows),
+      stagger: n(o.stagger),
+      fill: optionColour(o.fill!, panelLook(c.theme)),
+    }),
+  { x: 24, y: 290, width: 420, height: 420 },
+);
+overlay(
+  'builtin:mapInfo.broadcast',
+  (c, o, size) =>
+    new MapInfoBar(c.theme, size, { corners: o.corners === true, player: o.player === true }),
+);
 
 /** Core's styles the renderer draws: what an element's style is resolved against. */
 const DRAWN_STYLES = createStyleRegistry(
@@ -162,7 +270,16 @@ export function drawnStylesOf(type: StyledType): StyleDefinition[] {
   return DRAWN_STYLES.stylesOf(type);
 }
 
-/** How the style `styleId` is placed; null for one the renderer does not draw. */
-export function hudStylePlacement(styleId: string): HudStyle['placement'] | null {
-  return STYLES.get(styleId)?.placement ?? null;
+/**
+ * Whether an element changing from the style `from` to `to` keeps its box: both place themselves,
+ * or both are drawn in a box of the same natural size. Otherwise the drawing would be stretched to
+ * a box made for another shape (a key overlay's narrow column holding a wide trail), so the
+ * element goes back to the new style's own box.
+ */
+export function stylesShareBox(from: string, to: string): boolean {
+  const a = STYLES.get(from);
+  const b = STYLES.get(to);
+  if (a === undefined || b === undefined || a.placement !== b.placement) return false;
+  if (a.placement === 'anchored' || b.placement === 'anchored') return true;
+  return a.defaultBox.width === b.defaultBox.width && a.defaultBox.height === b.defaultBox.height;
 }

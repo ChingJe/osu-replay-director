@@ -156,11 +156,36 @@ describe('the style registry', () => {
     }
     for (const kind of SCENE_KINDS) expect(BUILTIN_STYLES.defaultOf(kind)).not.toBeNull();
     // Types whose first style comes later have none yet.
-    for (const type of ['mapInfo', 'text', 'image', 'video', 'logo'] as const) {
+    for (const type of ['text', 'image', 'video', 'logo'] as const) {
       expect(BUILTIN_STYLES.defaultOf(type)).toBeNull();
       expect(ELEMENT_TYPE_INFO[type].defaultStyle).toMatch(/^builtin:/);
     }
     expect(isElementType('playerCard')).toBe(false);
+  });
+
+  it('declares the options of the overlay styles, each value checked against its range', () => {
+    const options = (id: string) => defaultOptions(BUILTIN_STYLES.get(id)!.options);
+    expect(options('builtin:keys.trail')).toEqual({
+      speed: 600,
+      k1: 'accent',
+      k2: 'muted',
+      fade: 60,
+      counts: true,
+    });
+    expect(options('builtin:pp.plain')).toEqual({ size: 34, decimals: 0, plate: true });
+    expect(options('builtin:leaderboard.avatar')).toMatchObject({ rows: 7, order: 'pp' });
+    const trail = BUILTIN_STYLES.get('builtin:keys.trail')!.options;
+    expect(resolveOptions(trail, { speed: 2000, k1: 'pink', fade: 50 })).toEqual({
+      values: { ...options('builtin:keys.trail'), fade: 50 },
+      issues: [
+        { key: 'speed', problem: 'invalid' },
+        { key: 'k1', problem: 'invalid' },
+      ],
+    });
+    // Every leaderboard style sorts with the same option, which the playback reads.
+    for (const style of BUILTIN_STYLES.stylesOf('leaderboard')) {
+      expect(style.options.find((spec) => spec.key === 'order')?.kind).toBe('enum');
+    }
   });
 
   it('keeps the ids of the built-in styles (stored layouts name them)', () => {
@@ -172,11 +197,11 @@ describe('the style registry', () => {
       style: BUILTIN_STYLES.get('builtin:pp.classic'),
       warning: null,
     });
-    expect(resolveStyle(BUILTIN_STYLES, 'keys', 'builtin:keys.trail')).toEqual({
+    expect(resolveStyle(BUILTIN_STYLES, 'keys', 'builtin:keys.neon')).toEqual({
       style: BUILTIN_STYLES.get('builtin:keys.classic'),
       warning: {
         problem: 'unknown',
-        styleId: 'builtin:keys.trail',
+        styleId: 'builtin:keys.neon',
         type: 'keys',
         fallback: 'builtin:keys.classic',
       },
@@ -184,12 +209,12 @@ describe('the style registry', () => {
     expect(resolveStyle(BUILTIN_STYLES, 'combo', 'builtin:pp.classic').warning?.problem).toBe(
       'wrongType',
     );
-    expect(resolveStyle(BUILTIN_STYLES, 'mapInfo', 'builtin:mapInfo.broadcast')).toEqual({
+    expect(resolveStyle(BUILTIN_STYLES, 'text', 'builtin:text.plain')).toEqual({
       style: null,
       warning: {
         problem: 'unknown',
-        styleId: 'builtin:mapInfo.broadcast',
-        type: 'mapInfo',
+        styleId: 'builtin:text.plain',
+        type: 'text',
         fallback: null,
       },
     });

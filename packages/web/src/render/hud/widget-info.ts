@@ -103,7 +103,7 @@ export class PpWidget extends InfoWidget {
 }
 
 /** The points of a five-pointed star of `radius` around (0, 0), the first at the top. */
-function starPoints(radius: number): number[] {
+export function starPoints(radius: number): number[] {
   const points: number[] = [];
   for (let i = 0; i < 10; i++) {
     const r = i % 2 === 0 ? radius : radius * 0.45;

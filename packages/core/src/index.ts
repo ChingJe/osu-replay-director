@@ -146,5 +146,5 @@ export {
 } from './theme/theme.ts';
 export { applyPreset } from './profile/presets.ts';
 export { BUILTIN_PRESETS } from './profile/builtin-presets.ts';
-export type { ComponentTheme } from './theme/theme.ts';
+export type { ComponentTheme, FontId } from './theme/theme.ts';
 export { builtinSceneLooks } from './scenes/scene-styles.ts';

@@ -331,9 +331,9 @@ describe('the HUD from a layout', () => {
     const layout = layoutWith({ pp: { styleId: 'builtin:pp.neon', options: { glow: 3 } } });
     layout.elements.push({
       ...layout.elements.find((element) => element.id === 'pp')!,
-      id: 'map-info',
-      type: 'mapInfo',
-      styleId: 'builtin:mapInfo.broadcast',
+      id: 'caption',
+      type: 'text',
+      styleId: 'builtin:text.plain',
       options: {},
     });
     const hud = hudOf(layout);
@@ -344,13 +344,13 @@ describe('the HUD from a layout', () => {
         type: 'pp',
         fallback: 'builtin:pp.classic',
       },
-      { problem: 'unknown', styleId: 'builtin:mapInfo.broadcast', type: 'mapInfo', fallback: null },
+      { problem: 'unknown', styleId: 'builtin:text.plain', type: 'text', fallback: null },
     ]);
     expect(warn).toHaveBeenCalledTimes(2);
     // The pp in the classic style with its default options (the FC pp line).
     hud.update({ ...STATE, widgets: null }, 0);
     expect(texts(holderOf(hud, 'pp')).map((text) => text.text)).toEqual(['', 'PP', '']);
-    expect(() => holderOf(hud, 'map-info')).toThrow('map-info is not drawn');
+    expect(() => holderOf(hud, 'caption')).toThrow('caption is not drawn');
   });
 
   it('takes new places without making the parts again, and only when nothing else changed', () => {

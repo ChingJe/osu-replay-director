@@ -1,13 +1,13 @@
 /**
- * The application's own styles (namespace `builtin`). These are the looks the renderer draws
- * today: the skin's HUD (`*.skin`), the application's widgets (`*.classic`) and the scene cards.
- * Styles added later (a key overlay with trails, leaderboard cards, a map info bar…) are listed
- * here when their renderer is; until then layouts and presets may already name them and fall
- * back to their type's default (see `resolveStyle`).
+ * The application's own styles (namespace `builtin`): the skin's HUD (`*.skin`), the application's
+ * first widgets (`*.classic`), the flat overlay styles drawn from the component theme (small text,
+ * info boxes, the key trail, the leaderboard rows and cards, the strain area, the map info bar)
+ * and the scene cards. Layouts and profiles may name styles this version does not have (made by a
+ * newer one); those fall back to their type's default (see `resolveStyle`).
  */
 
 import type { ElementType, StyledType } from './element-types.ts';
-import type { OptionSchema } from './option-schema.ts';
+import type { OptionSchema, OptionSpec } from './option-schema.ts';
 import { createStyleRegistry } from './registry.ts';
 import type { StyleDefinition, StyleNeed } from './registry.ts';
 
@@ -26,14 +26,59 @@ function skin(type: ElementType, label: string, needs: readonly StyleNeed[] = []
   return style(type, 'skin', label, ['skin', ...needs]);
 }
 
+/** A text size option, in reference pixels. */
+function textSize(fallback: number, min = 12, max = 64): OptionSpec {
+  return {
+    key: 'size',
+    kind: 'number',
+    label: 'Text size',
+    default: fallback,
+    min,
+    max,
+    step: 1,
+    unit: 'px',
+  };
+}
+
+function toggle(key: string, label: string, fallback: boolean): OptionSpec {
+  return { key, kind: 'boolean', label, default: fallback };
+}
+
+/** How many leaderboard rows show (the live row is always one of them). */
+function rows(fallback: number, max = 10, label = 'Rows'): OptionSpec {
+  return { key: 'rows', kind: 'number', label, default: fallback, min: 3, max, step: 1 };
+}
+
+/** What the leaderboard ranks the play by; the playback reads it (`leaderboardOrder`). */
+const LEADERBOARD_ORDER: OptionSpec = {
+  key: 'order',
+  kind: 'enum',
+  label: 'Sort by',
+  default: 'pp',
+  choices: [
+    { value: 'pp', label: 'pp' },
+    { value: 'score', label: 'Score' },
+  ],
+};
+
 const DEFINITIONS: readonly StyleDefinition[] = [
   style('playfield', 'stable', 'Stable', ['skin', 'hits']),
   skin('score', 'Skin digits'),
   style('score', 'classic', 'Classic'),
+  style('score', 'small', 'Small text', [], [textSize(30)]),
   skin('accuracy', 'Skin digits'),
   style('accuracy', 'classic', 'Classic'),
+  style('accuracy', 'small', 'Small text', [], [textSize(24)]),
   skin('combo', 'Skin digits', ['hits']),
   style('combo', 'classic', 'Classic', ['hits']),
+  style('combo', 'small', 'Small text', ['hits'], [textSize(30)]),
+  style(
+    'combo',
+    'box',
+    'Info box',
+    ['hits', 'performance'],
+    [toggle('max', 'Show max combo', true)],
+  ),
   skin('progress', 'Skin pie'),
   style('progress', 'classic', 'Classic'),
   skin('health', 'Skin bar'),
@@ -46,6 +91,37 @@ const DEFINITIONS: readonly StyleDefinition[] = [
     ['keys'],
     [{ key: 'counts', kind: 'boolean', label: 'Show counts', default: true }],
   ),
+  style(
+    'keys',
+    'trail',
+    'Trail',
+    ['keys'],
+    [
+      {
+        key: 'speed',
+        kind: 'number',
+        label: 'Scroll speed',
+        default: 600,
+        min: 100,
+        max: 1500,
+        step: 10,
+        unit: 'px/s',
+      },
+      { key: 'k1', kind: 'colour', label: 'First key colour', default: 'accent' },
+      { key: 'k2', kind: 'colour', label: 'Second key colour', default: 'muted' },
+      {
+        key: 'fade',
+        kind: 'number',
+        label: 'Fade out',
+        default: 60,
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: '%',
+      },
+      toggle('counts', 'Show counts', true),
+    ],
+  ),
   skin('skip', 'Skin button'),
   style('countdown', 'classic', 'Classic'),
   style(
@@ -55,6 +131,7 @@ const DEFINITIONS: readonly StyleDefinition[] = [
     ['hits'],
     [{ key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true }],
   ),
+  style('hitError', 'ur', 'UR box', ['hits'], [toggle('counts', 'Miss and 100 counts', true)]),
   style('judgements', 'classic', 'Classic', ['hits']),
   style(
     'pp',
@@ -63,9 +140,51 @@ const DEFINITIONS: readonly StyleDefinition[] = [
     ['performance'],
     [{ key: 'showFc', kind: 'boolean', label: 'Show FC pp', default: true }],
   ),
+  style(
+    'pp',
+    'plain',
+    'Number',
+    ['performance'],
+    [
+      textSize(34, 12, 96),
+      { key: 'decimals', kind: 'number', label: 'Decimals', default: 0, min: 0, max: 2, step: 1 },
+      toggle('plate', 'Plate', true),
+    ],
+  ),
+  style(
+    'pp',
+    'fc',
+    'Number + FC',
+    ['performance'],
+    [
+      textSize(34, 12, 96),
+      { key: 'fcLabel', kind: 'text', label: 'FC label', default: 'if FC', maxLength: 24 },
+    ],
+  ),
+  style(
+    'pp',
+    'box',
+    'Info box',
+    ['performance'],
+    [
+      { key: 'label', kind: 'text', label: 'Label', default: 'PP', maxLength: 24 },
+      toggle('fc', 'Show FC pp', true),
+    ],
+  ),
   style('stars', 'classic', 'Classic', ['performance']),
   style('bpm', 'classic', 'Classic'),
   style('strainGraph', 'classic', 'Classic', ['performance']),
+  style(
+    'strainGraph',
+    'area',
+    'Area',
+    ['performance'],
+    [
+      { key: 'aim', kind: 'colour', label: 'Aim colour', default: 'accent' },
+      { key: 'speed', kind: 'colour', label: 'Speed colour', default: 'muted' },
+      toggle('progress', 'Played portion', true),
+    ],
+  ),
   style(
     'leaderboard',
     'classic',
@@ -94,7 +213,59 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       },
     ],
   ),
+  style(
+    'leaderboard',
+    'compact',
+    'Compact rows',
+    ['online', 'performance'],
+    [
+      rows(7),
+      LEADERBOARD_ORDER,
+      { key: 'highlight', kind: 'colour', label: 'Highlight', default: 'accent' },
+    ],
+  ),
+  style(
+    'leaderboard',
+    'avatar',
+    'Avatar + grade',
+    ['online', 'performance'],
+    [
+      rows(7),
+      LEADERBOARD_ORDER,
+      toggle('avatar', 'Avatars', true),
+      toggle('stats', 'Score and combo line', true),
+      toggle('footer', 'Sort order footer', true),
+    ],
+  ),
+  style(
+    'leaderboard',
+    'card',
+    'Showcase cards',
+    ['online', 'performance'],
+    [
+      rows(6, 8, 'Cards'),
+      LEADERBOARD_ORDER,
+      {
+        key: 'stagger',
+        kind: 'number',
+        label: 'Stagger',
+        default: 18,
+        min: 0,
+        max: 40,
+        step: 1,
+        unit: 'px',
+      },
+      { key: 'fill', kind: 'colour', label: 'Live card colour', default: '#232328' },
+    ],
+  ),
   style('playerInfo', 'classic', 'Classic', ['online']),
+  style(
+    'mapInfo',
+    'broadcast',
+    'Broadcast bar',
+    ['performance', 'online', 'hits'],
+    [toggle('corners', 'Frame corners', true), toggle('player', 'Player name', true)],
+  ),
   style('playerCard', 'centred', 'Centred', ['online']),
   style('playerCard', 'left', 'Left-aligned', ['online']),
   style('beatmapCard', 'centred', 'Centred', ['performance', 'online']),

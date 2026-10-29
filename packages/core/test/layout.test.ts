@@ -142,7 +142,7 @@ describe('checkVideoLayout', () => {
   });
 
   it('requires known styles and valid options only when resolved', () => {
-    const unknown = layoutWith(custom({ styleId: 'builtin:pp.box', options: { label: 'PP' } }));
+    const unknown = layoutWith(custom({ styleId: 'builtin:pp.neon', options: { label: 'PP' } }));
     expect(strict(unknown)).toBe('layout.elements[23].styleId must be a style this version has');
     expect(stored(unknown)).toBeNull();
     const badOption = layoutWith(custom({ options: { showFc: 'yes' } }));
@@ -166,12 +166,12 @@ describe('checkVideoLayout', () => {
 describe('resolveLayout', () => {
   it('falls back to default styles, drops options not used, and leaves out styleless types', () => {
     const layout = layoutWith(
-      custom({ id: 'a', styleId: 'builtin:pp.box', options: { label: 'PP' } }),
+      custom({ id: 'a', styleId: 'builtin:pp.neon', options: { label: 'PP' } }),
       custom({ id: 'b', options: { showFc: 'yes', glow: 1 } }),
       custom({
         id: 'c',
-        type: 'mapInfo',
-        styleId: 'builtin:mapInfo.broadcast',
+        type: 'text',
+        styleId: 'builtin:text.plain',
         options: {},
         scenes: ['gameplay'],
       }),
@@ -189,7 +189,7 @@ describe('resolveLayout', () => {
         elementId: 'a',
         style: {
           problem: 'unknown',
-          styleId: 'builtin:pp.box',
+          styleId: 'builtin:pp.neon',
           type: 'pp',
           fallback: 'builtin:pp.classic',
         },
@@ -209,8 +209,8 @@ describe('resolveLayout', () => {
         elementId: 'c',
         style: {
           problem: 'unknown',
-          styleId: 'builtin:mapInfo.broadcast',
-          type: 'mapInfo',
+          styleId: 'builtin:text.plain',
+          type: 'text',
           fallback: null,
         },
         options: [],

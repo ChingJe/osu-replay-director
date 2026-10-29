@@ -117,6 +117,34 @@ export const CLASSIC_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: Object.freeze({ enterMs: 450, stagger: 1, easing: 'out-cubic' }),
 }) as Readonly<ComponentTheme>;
 
+/**
+ * A flat, dense look for showcase overlays: near-black plates with a thin grey rule, neutral grey
+ * text, a periwinkle accent used sparingly, condensed Saira Semi Condensed numbers over Inter
+ * labels in small capitals, and no shadows.
+ */
+export const DIRECTOR_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'director',
+  accent: '#8e9aff',
+  colours: Object.freeze({
+    text: '#ededf0',
+    muted: '#93939d',
+    surface: '#141416',
+    surfaceAlpha: 0.86,
+    border: '#2f2f35',
+    borderAlpha: 1,
+    judgement: CLASSIC_THEME.colours.judgement,
+  }),
+  fonts: Object.freeze({
+    display: 'saira-semi-condensed',
+    body: 'inter',
+    numbers: 'saira-semi-condensed',
+  }),
+  plate: 'solid',
+  card: Object.freeze({ radius: 4, plate: 'solid', shadow: 0 }),
+  text: Object.freeze({ shadow: 0, letterSpacing: 0.08, uppercaseLabels: true }),
+  motion: CLASSIC_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
 /** The classic theme with another accent (a copy that shares nothing with it). */
 export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
@@ -129,6 +157,7 @@ export function classicThemeWithAccent(accent: string): ComponentTheme {
  */
 export const BUILTIN_THEMES: Readonly<Record<string, Readonly<ComponentTheme>>> = Object.freeze({
   classic: CLASSIC_THEME,
+  director: DIRECTOR_THEME,
 });
 
 /** Whether `value` is a colour option's value: a theme role or `#rrggbb` in lower case. */

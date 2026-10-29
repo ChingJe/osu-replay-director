@@ -96,7 +96,12 @@ export class Hud {
     look: Readonly<VideoLook> = defaultVideoLook(),
   ) {
     this.structure = structureOf(look);
-    const context = { skin: { textures, ini }, hitWindows, colours: widgetColours(look.theme) };
+    const context = {
+      skin: { textures, ini },
+      hitWindows,
+      theme: look.theme,
+      colours: widgetColours(look.theme),
+    };
     const spans = look.spans === undefined ? new Map() : gameplaySpans(look.spans);
     const warnings: StyleWarning[] = [];
     const parts: PlacedPart[] = [];

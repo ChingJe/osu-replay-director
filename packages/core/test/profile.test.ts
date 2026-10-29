@@ -198,10 +198,10 @@ describe('checkProfile', () => {
         edited((p) => (p.parts.layout!.elements[1]!.options = { x: [1] } as never)),
       ],
       [
-        'parts.layout.elements[3].options.showFc must be a valid boolean option',
+        'parts.layout.elements[3].options.fc must be a valid boolean option',
         edited((p) => {
           const pp = p.parts.layout!.elements.find((e) => e.id === 'pp')!;
-          pp.options = { showFc: 'yes' };
+          pp.options = { fc: 'yes' };
           p.parts.layout!.elements.splice(p.parts.layout!.elements.indexOf(pp), 1);
           p.parts.layout!.elements.splice(3, 0, pp);
         }),

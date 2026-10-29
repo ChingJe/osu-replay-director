@@ -12,6 +12,20 @@ export function formatPp(pp: number | null): string {
   return pp === null || !Number.isFinite(pp) ? '—' : groupDigits(pp);
 }
 
+/**
+ * pp with `decimals` decimals (0–2), thousands separated: `1,234.5`; `—` when unknown. Whole
+ * numbers round as {@link formatPp} does; decimals are cut, not rounded, so that 99.99 never
+ * reads 100.0.
+ */
+export function formatPpDecimals(pp: number | null, decimals: number): string {
+  if (pp === null || !Number.isFinite(pp)) return '—';
+  if (decimals <= 0) return groupDigits(pp);
+  const scale = 10 ** decimals;
+  const value = Math.floor(Math.max(0, pp) * scale + 1e-7) / scale;
+  const [whole, fraction] = value.toFixed(decimals).split('.');
+  return `${groupDigits(Number(whole))}.${fraction}`;
+}
+
 /** A star rating with two decimals, rounded down as osu! shows it (5.999 is 5.99). */
 export function formatStars(stars: number): string {
   // The small allowance keeps a value like 4.35 (434.999... after scaling) at 4.35.

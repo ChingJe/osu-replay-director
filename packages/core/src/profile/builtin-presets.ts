@@ -7,16 +7,17 @@
  *   unstable rate and the pp along the bottom, and a key overlay with trails.
  * - **Minimal**: only the score, accuracy, combo and pp, small, out of the way.
  *
- * All three keep the playfield, the skip button and the countdown. They name the styles they are
- * designed for, some of which come later; until then those elements show in their type's default
- * style (`applyPreset`).
+ * All three keep the playfield, the skip button and the countdown. Showcase and Minimal are drawn
+ * in the director theme (flat plates, condensed numbers); Stable+ keeps the classic one. A style a
+ * preset names that this version does not have (the Showcase results card, which comes later)
+ * shows in its type's default style (`applyPreset`).
  */
 
 import type { ElementType, VideoScene } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
-import { CLASSIC_THEME } from '../theme/theme.ts';
+import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { Preset } from './presets.ts';
 
 function element(
@@ -104,7 +105,7 @@ const SHOWCASE: Preset = {
     ],
   },
   scenes: { ...CLASSIC_SCENES, results: { styleId: 'builtin:results.showcase', options: {} } },
-  theme: { ...CLASSIC_THEME, accent: '#8e9aff' },
+  theme: DIRECTOR_THEME,
 };
 
 const MINIMAL: Preset = {
@@ -122,7 +123,7 @@ const MINIMAL: Preset = {
     ],
   },
   scenes: CLASSIC_SCENES,
-  theme: CLASSIC_THEME,
+  theme: DIRECTOR_THEME,
 };
 
 /** `value` with every object in it frozen, so that shared built-in data cannot be changed. */
