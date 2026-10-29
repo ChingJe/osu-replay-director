@@ -40,11 +40,55 @@ function lookOf(styleId: string): string {
   return styleId.slice(styleId.indexOf('.') + 1);
 }
 
+/** A part of a drawn sample: an element of `class` (`studio-thumb__<class>`) with `text`. */
+function part(name: string, text = '', children: HTMLElement[] = []): HTMLElement {
+  return el('i', { class: `studio-thumb__${name}`, text }, children);
+}
+
+/** A bar of a sample at `left` % of its row, `width` % wide. */
+function bar(left: number, width: number): HTMLElement {
+  const made = part('bar');
+  made.style.left = `${left}%`;
+  made.style.width = `${width}%`;
+  return made;
+}
+
+/**
+ * Drawings of the overlay styles, which a few characters do not show: what their element looks
+ * like in miniature (plates, lanes, rows, a curve), by style id.
+ */
+const DRAWN_SAMPLES: Readonly<Record<string, () => HTMLElement[]>> = {
+  'builtin:score.small': () => [part('num', '6,412,830')],
+  'builtin:accuracy.small': () => [part('label', 'ACC'), part('num', '98.42%')],
+  'builtin:combo.small': () => [part('num', '412x'), part('label', 'COMBO')],
+  'builtin:combo.box': () => [part('label', 'COMBO'), part('num', '412'), part('rest', '/1402x')],
+  'builtin:pp.box': () => [part('label', 'PP'), part('num', '612'), part('rest', '/655')],
+  'builtin:pp.plain': () => [part('num', '612'), part('label', 'PP')],
+  'builtin:pp.fc': () => [part('num', '612'), part('rest', 'if FC 655')],
+  'builtin:hitError.ur': () => [part('num', '84.20'), part('scale')],
+  'builtin:keys.trail': () => [
+    part('lane', '', [bar(8, 10), bar(30, 22), bar(70, 8), bar(86, 12)]),
+    part('lane', '', [bar(16, 6), bar(44, 30), bar(82, 6)]),
+  ],
+  'builtin:leaderboard.compact': () => [part('row'), part('row live'), part('row')],
+  'builtin:leaderboard.avatar': () => [
+    part('row', '', [part('pic')]),
+    part('row live', '', [part('pic')]),
+    part('row', '', [part('pic')]),
+  ],
+  'builtin:leaderboard.card': () => [part('card'), part('card live'), part('card')],
+  'builtin:strainGraph.area': () => [part('area'), part('cut')],
+  'builtin:mapInfo.broadcast': () => [part('band'), part('pic')],
+};
+
 /** A thumbnail of the style `styleId` of `type`. */
 export function styleThumb(type: ElementType, styleId: string): HTMLElement {
-  return el('div', { class: 'studio-thumb', attrs: { 'data-look': lookOf(styleId) } }, [
-    el('span', { text: SAMPLES[type] }),
-  ]);
+  const drawn = DRAWN_SAMPLES[styleId];
+  return el(
+    'div',
+    { class: 'studio-thumb', attrs: { 'data-look': lookOf(styleId) } },
+    drawn === undefined ? [el('span', { text: SAMPLES[type] })] : drawn(),
+  );
 }
 
 /**
