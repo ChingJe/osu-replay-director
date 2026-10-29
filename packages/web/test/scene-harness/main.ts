@@ -3,7 +3,12 @@
 // screenshots (`scenes.e2e.ts`). It is built with Vite and opened in Electron; the test calls
 // `window.__sceneHarness` and saves the PNGs it returns.
 import { Application, Container, Graphics, Text } from 'pixi.js';
-import { DEFAULT_SCENE_STYLE, builtinSceneTemplate, classicThemeWithAccent } from '@ord/core';
+import {
+  CLASSIC_THEME,
+  DEFAULT_SCENE_STYLE,
+  builtinSceneTemplate,
+  classicThemeWithAccent,
+} from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
 import { createSceneView } from '../../src/scenes/scene-view.ts';
@@ -184,6 +189,7 @@ window.__sceneHarness = {
     const effect = createFailureEffect(shot.style, {
       data: sampleSceneData({ online: false, failed: true }),
       showCard: shot.showCard,
+      theme: CLASSIC_THEME,
     });
     app.stage.addChild(gameplay, effect.display);
     effect.gameplayTime(14_000, shot.progress, shot.effectMs, 1);

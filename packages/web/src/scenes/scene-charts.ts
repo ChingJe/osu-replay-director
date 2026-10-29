@@ -15,7 +15,6 @@ import type {
   SceneRect,
 } from '@ord/core';
 import {
-  SCENE_COLOURS,
   barFill,
   drawModBadges,
   drawTile,
@@ -51,27 +50,31 @@ function difficultyView(
   context: ElementContext,
 ): ElementView {
   const display = new Container();
-  const { data } = context;
+  const { data, palette } = context;
   const rowHeight = size.height / DIFFICULTY_ROWS.length;
   const colour = labelOptions(element.style, context).fill;
   const bars: { graphics: Graphics; fraction: number; y: number }[] = [];
   DIFFICULTY_ROWS.forEach((row, index) => {
     const top = index * rowHeight + (rowHeight - element.style.size * 1.2 - 22) / 2;
-    const name = sceneLabel(row.name, {
-      size: 24,
-      weight: 600,
-      fill: SCENE_COLOURS.muted,
-      letterSpacing: 0.04,
-    });
+    const name = sceneLabel(
+      row.name,
+      { size: 24, weight: 600, fill: palette.muted, letterSpacing: 0.04, caption: true },
+      palette,
+    );
     name.anchor.set(0, 1);
     name.position.set(0, top + element.style.size * 1.1);
-    const value = sceneLabel(sceneText(data, row.value) ?? '', {
-      size: element.style.size,
-      weight: element.style.weight,
-      fill: SCENE_COLOURS.text,
-    });
+    const value = sceneLabel(
+      sceneText(data, row.value) ?? '',
+      {
+        size: element.style.size,
+        weight: element.style.weight,
+        fill: palette.text,
+        font: element.style.font,
+      },
+      palette,
+    );
     const extraText = row.extra ? (sceneText(data, row.extra) ?? '') : '';
-    const extra = sceneLabel(extraText, { size: 21, fill: SCENE_COLOURS.muted });
+    const extra = sceneLabel(extraText, { size: 21, fill: palette.muted }, palette);
     extra.anchor.set(1, 1);
     extra.position.set(size.width, top + element.style.size * 1.1);
     value.anchor.set(1, 1);
@@ -81,7 +84,7 @@ function difficultyView(
     );
     const barY = top + element.style.size * 1.1 + 10;
     const track = new Graphics()
-      .roundRect(0, barY, size.width, 12, 6)
+      .roundRect(0, barY, size.width, 12, Math.min(6, palette.radius))
       .fill({ color: 0xffffff, alpha: 0.1 });
     const graphics = new Graphics();
     bars.push({ graphics, fraction: clampUnit(data.beatmap[row.key] / row.max), y: barY });
@@ -94,7 +97,9 @@ function difficultyView(
         const width = size.width * bar.fraction * barFill(elapsed - index * 70);
         bar.graphics.clear();
         if (width > 0.5)
-          bar.graphics.roundRect(0, bar.y, width, 12, Math.min(6, width / 2)).fill(colour);
+          bar.graphics
+            .roundRect(0, bar.y, width, 12, Math.min(6, width / 2, palette.radius))
+            .fill(colour);
       });
     },
   };
@@ -164,18 +169,21 @@ function playCountView(
   context: ElementContext,
 ): ElementView {
   const display = new Container();
+  const { palette } = context;
   const months = context.data.player.online?.monthlyPlayCounts ?? [];
-  display.addChild(drawTile(size.width, size.height, 20));
+  display.addChild(drawTile(size.width, size.height, palette, 20));
   const font = element.style.size;
-  const header = sceneLabel('Play count per month', { size: font, fill: SCENE_COLOURS.muted });
+  const header = sceneLabel(
+    'Play count per month',
+    { size: font, fill: palette.muted, caption: true },
+    palette,
+  );
   header.position.set(20, 16);
   const year = (month: string): string => month.slice(0, 4);
   const span = sceneLabel(
     `${year(months[0]?.month ?? '')} – ${year(months[months.length - 1]?.month ?? '')}`,
-    {
-      size: font,
-      fill: SCENE_COLOURS.muted,
-    },
+    { size: font, fill: palette.muted },
+    palette,
   );
   span.anchor.set(1, 0);
   span.position.set(size.width - 20, 16);
@@ -196,7 +204,11 @@ function playCountView(
   const grid = new Graphics();
   for (let value = 0; value <= top; value += step) {
     grid.moveTo(area.left, yOf(value)).lineTo(area.right, yOf(value));
-    const tick = sceneLabel(shortNumber(value), { size: font * 0.8, fill: 0x8e96a7, glow: null });
+    const tick = sceneLabel(
+      shortNumber(value),
+      { size: font * 0.8, fill: palette.faint, glow: null },
+      palette,
+    );
     tick.anchor.set(1, 0.5);
     tick.position.set(area.left - 10, yOf(value));
     display.addChild(tick);
@@ -209,7 +221,11 @@ function playCountView(
     if (!month.month.endsWith('-01')) return;
     const position = years.indexOf(year(month.month));
     if (position % every !== 0) return;
-    const label = sceneLabel(year(month.month), { size: font * 0.8, fill: 0x8e96a7, glow: null });
+    const label = sceneLabel(
+      year(month.month),
+      { size: font * 0.8, fill: palette.faint, glow: null },
+      palette,
+    );
     label.anchor.set(0.5, 0);
     label.position.set(xOf(index), area.bottom + 8);
     display.addChild(label);
@@ -225,22 +241,18 @@ function playCountView(
     new Graphics()
       .circle(peakPoint.x, peakPoint.y, 7)
       .fill(0xffffff)
-      .stroke({ width: 3, color: context.accent }),
+      .stroke({ width: 3, color: palette.accent }),
   );
   const peakMonth = months[peakIndex]?.month ?? '';
-  const peakLabel = sceneLabel(`Peak ${sceneNumber(peak)}`, {
-    size: 18,
-    weight: 700,
-    fill: 0xffffff,
-    glow: null,
-  });
+  const peakLabel = sceneLabel(
+    `Peak ${sceneNumber(peak)}`,
+    { size: 18, weight: 700, fill: 0xffffff, glow: null },
+    palette,
+  );
   const peakDate = sceneLabel(
     `${MONTHS[Number(peakMonth.slice(5, 7)) - 1] ?? ''} ${year(peakMonth)}`,
-    {
-      size: 15,
-      fill: SCENE_COLOURS.muted,
-      glow: null,
-    },
+    { size: 15, fill: palette.muted, glow: null },
+    palette,
   );
   const onLeft = peakPoint.x > area.left + 180;
   const boxWidth = Math.max(peakLabel.width, peakDate.width) + 20;
@@ -248,7 +260,7 @@ function playCountView(
   const boxY = Math.max(area.top - 10, peakPoint.y - 20);
   marker.addChild(
     new Graphics()
-      .roundRect(boxX, boxY, boxWidth, 48, 8)
+      .roundRect(boxX, boxY, boxWidth, 48, Math.min(8, palette.radius))
       .fill({ color: 0x0e1016, alpha: 0.88 })
       .stroke({ width: 1, color: 0xffffff, alpha: 0.15 }),
   );
@@ -264,7 +276,7 @@ function playCountView(
         points,
         area.bottom,
         clampUnit((elapsed - 150) / 1100),
-        context.accent,
+        palette.accent,
         0.22,
       );
       marker.alpha = clampUnit((elapsed - 850) / 300);
@@ -312,7 +324,7 @@ function strainView(size: SceneRect, context: ElementContext): ElementView {
         points,
         size.height,
         clampUnit((elapsed - 100) / 1000),
-        context.accent,
+        context.palette.accent,
         0.35,
       );
     },
@@ -375,7 +387,7 @@ function topPlaysView(
   size: SceneRect,
   context: ElementContext,
 ): ElementView {
-  const { data } = context;
+  const { data, palette } = context;
   const online = data.online;
   const scores = online?.topPlays ?? [];
   const index = online?.topPlayIndex ?? null;
@@ -386,20 +398,20 @@ function topPlaysView(
   const display = new Container();
 
   // The heading belongs to the list, so that a panel holding the list goes with it.
-  const heading = sceneLabel(`${data.player.name} · top plays`, {
-    size: HEADING_SIZE,
-    weight: 600,
-    fill: SCENE_COLOURS.muted,
-  });
+  const heading = sceneLabel(
+    `${data.player.name} · top plays`,
+    { size: HEADING_SIZE, weight: 600, fill: palette.muted },
+    palette,
+  );
   heading.anchor.set(0, 0.5);
   heading.position.set(0, HEADING_HEIGHT / 2 - 5);
   display.addChild(heading);
   if (index !== null) {
-    const note = sceneLabel(`this play: #${index + 1}`, {
-      size: HEADING_SIZE,
-      weight: 600,
-      fill: context.accent,
-    });
+    const note = sceneLabel(
+      `this play: #${index + 1}`,
+      { size: HEADING_SIZE, weight: 600, fill: palette.accent },
+      palette,
+    );
     note.anchor.set(1, 0.5);
     note.position.set(size.width, HEADING_HEIGHT / 2 - 5);
     display.addChild(note);
@@ -428,9 +440,9 @@ function topPlaysView(
     if (highlighted)
       view.addChild(
         new Graphics()
-          .roundRect(0, 0, size.width, ROW_HEIGHT, 12)
-          .fill({ color: context.accent, alpha: 0.2 })
-          .stroke({ width: 2, color: context.accent, alignment: 1 }),
+          .roundRect(0, 0, size.width, ROW_HEIGHT, Math.min(12, palette.radius))
+          .fill({ color: palette.accent, alpha: 0.2 })
+          .stroke({ width: 2, color: palette.accent, alignment: 1 }),
       );
     const middle = ROW_HEIGHT / 2;
     const text = (
@@ -440,25 +452,23 @@ function topPlaysView(
       fill: number,
       weight: 400 | 700 = 400,
     ) => {
-      const label = sceneLabel(content, { size: font, weight, fill, glow: null });
+      const label = sceneLabel(content, { size: font, weight, fill, glow: null }, palette);
       label.anchor.set(anchor, 0.5);
       label.position.set(x, middle);
       view.addChild(label);
       return label;
     };
-    const rank = text('', 14, 0, highlighted ? context.accent : SCENE_COLOURS.muted, 700);
+    const rank = text('', 14, 0, highlighted ? palette.accent : palette.muted, 700);
     const letter = sceneText({ ...data, play: { ...data.play, grade: row.grade } }, 'play.grade');
-    const grade = sceneLabel(letter ?? row.grade, {
-      size: font * 1.1,
-      weight: 900,
-      fill: gradeColour(row.grade),
-      italic: true,
-      glow: null,
-    });
+    const grade = sceneLabel(
+      letter ?? row.grade,
+      { size: font * 1.1, weight: 900, fill: gradeColour(row.grade), italic: true, glow: null },
+      palette,
+    );
     grade.anchor.set(0.5);
     grade.position.set(100, middle);
     view.addChild(grade);
-    const badges = drawModBadges(row.mods, 28, 16);
+    const badges = drawModBadges(row.mods, 28, 16, palette);
     badges.position.set(150, middle - 14);
     view.addChild(badges);
     const right = size.width - 14;
@@ -466,12 +476,12 @@ function topPlaysView(
       row.endedAt === null ? 'this play' : agoText(row.endedAt, now),
       right,
       1,
-      highlighted ? 0xffffff : 0x8e96a7,
+      highlighted ? 0xffffff : palette.faint,
     );
-    const ppColour = highlighted ? context.accent : SCENE_COLOURS.text;
+    const ppColour = highlighted ? palette.accent : palette.text;
     text(row.pp === null ? '—' : `${sceneNumber(row.pp)}pp`, right - 140, 1, ppColour, 700);
-    text(`${formatAccuracyFloor(row.accuracy)}%`, right - 260, 1, 0xd5dae4);
-    text(`${sceneNumber(row.maxCombo)}x`, right - 390, 1, 0xd5dae4);
+    text(`${formatAccuracyFloor(row.accuracy)}%`, right - 260, 1, palette.soft);
+    text(`${sceneNumber(row.maxCombo)}x`, right - 390, 1, palette.soft);
     return { view, rank };
   };
 
@@ -522,11 +532,14 @@ function leaderboardView(
   context: ElementContext,
 ): ElementView {
   const display = new Container();
+  const { palette } = context;
   const online = context.data.online;
-  const place = sceneLabel(sceneText(context.data, 'online.leaderboardRank') ?? '', {
-    ...labelOptions(element.style, context),
-  });
-  const suffix = sceneLabel('on this map', { size: 30, weight: 600, fill: SCENE_COLOURS.text });
+  const place = sceneLabel(
+    sceneText(context.data, 'online.leaderboardRank') ?? '',
+    { ...labelOptions(element.style, context) },
+    palette,
+  );
+  const suffix = sceneLabel('on this map', { size: 30, weight: 600, fill: palette.text }, palette);
   place.position.set(0, 0);
   suffix.anchor.set(0, 1);
   suffix.position.set(place.width + 12, element.style.size * 1.1);
@@ -539,10 +552,11 @@ function leaderboardView(
     );
     const pp = first.pp === null ? '' : ` · ${sceneNumber(first.pp)}pp`;
     const accuracy = ` · ${formatAccuracyFloor(first.accuracy)}%`;
-    const note = sceneLabel(`Previous #1: ${first.user.username}${pp}${accuracy}`, {
-      size: 21,
-      fill: SCENE_COLOURS.muted,
-    });
+    const note = sceneLabel(
+      `Previous #1: ${first.user.username}${pp}${accuracy}`,
+      { size: 21, fill: palette.muted },
+      palette,
+    );
     note.position.set(0, y + 12);
     fitWidth(note, size.width);
     display.addChild(note);

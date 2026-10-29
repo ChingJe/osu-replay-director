@@ -1,71 +1,132 @@
 /**
- * The look the scenes share: the widgets' fonts and colours, the cards' glass panels, the grade
- * and mod colours (the mod badges are our own design, coloured by kind; not the official icons).
+ * The look the scenes share, taken from the video's component theme: its colours (text, muted,
+ * accent, the judgements' and the failure red), the cards' plate, corner radius and edge, its
+ * fonts by role and how labels and shadows look. The grade, mod and star colours are fixed (the
+ * mod badges are our own design, coloured by kind; not the official icons).
  */
 
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TextStyleFontWeight, Texture } from 'pixi.js';
-import type { SceneData, SceneTextStyle } from '@ord/core';
-import { HUD_FONT_FAMILY } from '../render/hud/font.ts';
-import { JUDGEMENT_COLOURS } from '../render/hud/widget.ts';
+import { CLASSIC_THEME } from '@ord/core';
+import type { ComponentTheme, SceneData, SceneTextStyle } from '@ord/core';
+import { videoFontFamily } from '../render/hud/font.ts';
+import { mixColour } from '../render/hud/panel.ts';
+import { colourOf, widgetColours } from '../render/hud/widget.ts';
 import { starColor } from '../render/star-colors.ts';
 import { clampUnit, easeOut } from './scene-timing.ts';
 
-export const SCENE_COLOURS = {
-  text: 0xf3f5f9,
-  muted: 0xa9b1c2,
-  /** The glass of the cards and its edge. */
-  panel: 0x14171f,
-  panelAlpha: 0.62,
-  edgeAlpha: 0.1,
-  /** The tiles inside a card (statistics, charts). */
-  tileAlpha: 0.05,
-  /** The failure colour (FAILED, the progress of a failed play). */
-  failed: JUDGEMENT_COLOURS.miss,
-  /** The dark text on the mod badges. */
-  badgeText: 0x141821,
-} as const;
+/** What the scenes take from a component theme, as Pixi numbers and font lists. */
+export interface ScenePalette {
+  readonly accent: number;
+  readonly text: number;
+  readonly muted: number;
+  /** Between the text and the muted colour: secondary values (the top plays' combo, accuracy). */
+  readonly soft: number;
+  /** Fainter than muted: axis ticks, the top plays' dates. */
+  readonly faint: number;
+  /** The failure colour (FAILED, the progress of a failed play): the theme's miss colour. */
+  readonly failed: number;
+  readonly judgement: {
+    readonly 300: number;
+    readonly 100: number;
+    readonly 50: number;
+    readonly miss: number;
+  };
+  /** The cards' plate, its opacity, its edge and the edge's opacity. */
+  readonly surface: number;
+  readonly surfaceAlpha: number;
+  readonly border: number;
+  readonly borderAlpha: number;
+  readonly cardPlate: ComponentTheme['card']['plate'];
+  /** The largest corner radius of cards and tiles, reference pixels. */
+  readonly radius: number;
+  /** The font list of each text font role. */
+  readonly fonts: Readonly<Record<SceneTextStyle['font'], string[]>>;
+  /** The strength (0–1) of the soft shadow under text. */
+  readonly textShadow: number;
+  /** Extra space between the letters of labels, in ems, and whether labels are in capitals. */
+  readonly letterSpacing: number;
+  readonly uppercaseLabels: boolean;
+}
 
-/** The display font for titles (falls back to Inter where it is not loaded). */
-export const SCENE_DISPLAY_FONT = 'Outfit';
+/** A theme font's list, each family once (Inter stands in for the others). */
+function fontList(id: ComponentTheme['fonts']['body']): string[] {
+  return [...new Set(videoFontFamily(id))];
+}
 
-/** The font families of each text font; `mono` is the system's (none is shipped). */
-const FAMILIES: Readonly<Record<SceneTextStyle['font'], string[]>> = {
-  display: [SCENE_DISPLAY_FONT, HUD_FONT_FAMILY, 'sans-serif'],
-  body: [HUD_FONT_FAMILY, 'sans-serif'],
-  mono: ['JetBrains Mono', 'Cascadia Mono', 'Consolas', 'monospace'],
-};
+/**
+ * The secondary tones of a theme's text and muted colours. The classic theme keeps the tones its
+ * scenes were designed with; any other mixes them from its two colours.
+ */
+function tones(theme: Readonly<ComponentTheme>): { soft: number; faint: number } {
+  const { text, muted } = theme.colours;
+  if (text === CLASSIC_THEME.colours.text && muted === CLASSIC_THEME.colours.muted) {
+    return { soft: 0xd5dae4, faint: 0x8e96a7 };
+  }
+  const mutedColour = colourOf(muted);
+  return {
+    soft: mixColour(colourOf(text), mutedColour, 0.4),
+    faint: mixColour(mutedColour, 0x000000, 0.18),
+  };
+}
+
+/** The scenes' look of `theme`. */
+export function scenePalette(theme: Readonly<ComponentTheme>): ScenePalette {
+  const { colours } = theme;
+  const judgement = widgetColours(theme).judgement;
+  return {
+    accent: colourOf(theme.accent),
+    text: colourOf(colours.text),
+    muted: colourOf(colours.muted),
+    ...tones(theme),
+    failed: judgement.miss,
+    judgement,
+    surface: colourOf(colours.surface),
+    surfaceAlpha: colours.surfaceAlpha,
+    border: colourOf(colours.border),
+    borderAlpha: colours.borderAlpha,
+    cardPlate: theme.card.plate,
+    radius: theme.card.radius,
+    fonts: {
+      display: fontList(theme.fonts.display),
+      body: fontList(theme.fonts.body),
+      numbers: fontList(theme.fonts.numbers),
+    },
+    textShadow: theme.text.shadow,
+    letterSpacing: theme.text.letterSpacing,
+    uppercaseLabels: theme.text.uppercaseLabels,
+  };
+}
 
 /** `#rrggbb` as a number; the fallback for anything else. */
 export function parseColour(hex: string, fallback: number): number {
   return /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : fallback;
 }
 
-/** What the colours of text styles depend on: the scene style's accent and the play. */
+/** What the colours of text styles depend on: the theme and the play. */
 export interface StylePalette {
-  accent: number;
-  data: SceneData;
+  readonly palette: ScenePalette;
+  readonly data: SceneData;
 }
 
 /**
- * The colour of a text style (`accent` is the scene style's, `judgement` the failure red, `stars`
- * the star rating's, or the text colour while the rating is not known).
+ * The colour of a text style (`judgement` is the failure red, `stars` the star rating's, or the
+ * text colour while the rating is not known).
  */
-export function styleColour(colour: SceneTextStyle['colour'], palette: StylePalette): number {
+export function styleColour(colour: SceneTextStyle['colour'], context: StylePalette): number {
+  const { palette } = context;
   switch (colour) {
     case 'text':
-      return SCENE_COLOURS.text;
+      return palette.text;
     case 'muted':
-      return SCENE_COLOURS.muted;
+      return palette.muted;
     case 'accent':
       return palette.accent;
     case 'judgement':
-      return SCENE_COLOURS.failed;
+      return palette.failed;
     case 'stars': {
-      const stars = palette.data.beatmap.stars;
-      return stars === null
-        ? SCENE_COLOURS.text
-        : parseColour(starColor(stars), SCENE_COLOURS.text);
+      const stars = context.data.beatmap.stars;
+      return stars === null ? palette.text : parseColour(starColor(stars), palette.text);
     }
   }
 }
@@ -80,38 +141,53 @@ export interface SceneTextOptions {
   letterSpacing?: number;
   /** A coloured glow instead of the soft shadow; none with `null`. */
   glow?: number | null;
+  /** A label (a caption of a value): in the theme's capitals and letter spacing. */
+  caption?: boolean;
 }
 
-/** A line of scene text (anchored at its top left; callers place it). */
-export function sceneLabel(content: string, options: SceneTextOptions): Text {
+/** A line of scene text in the theme's fonts (anchored at its top left; callers place it). */
+export function sceneLabel(
+  content: string,
+  options: SceneTextOptions,
+  palette: ScenePalette,
+): Text {
   const glow = options.glow;
+  const caption = options.caption === true;
+  const spacing = (options.letterSpacing ?? 0) + (caption ? palette.letterSpacing : 0);
+  const shadow = glow === undefined && palette.textShadow > 0;
   return new Text({
-    text: content,
+    text: caption && palette.uppercaseLabels ? content.toUpperCase() : content,
     style: {
-      fontFamily: FAMILIES[options.font ?? 'body'],
+      fontFamily: palette.fonts[options.font ?? 'body'],
       fontSize: options.size,
       fontWeight: String(options.weight ?? 400) as TextStyleFontWeight,
       fontStyle: options.italic ? 'italic' : 'normal',
       fill: options.fill,
-      letterSpacing: (options.letterSpacing ?? 0) * options.size,
+      letterSpacing: spacing * options.size,
       // Room around the letters for the shadow or glow, which would otherwise be cut off.
       padding: glow === null ? 0 : glow === undefined ? 12 : 48,
       dropShadow:
-        glow === null
+        glow === null || (glow === undefined && !shadow)
           ? false
           : glow === undefined
-            ? { color: 0x000000, alpha: 0.35, blur: 8, distance: 2, angle: Math.PI / 2 }
+            ? {
+                color: 0x000000,
+                alpha: palette.textShadow,
+                blur: 8,
+                distance: 2,
+                angle: Math.PI / 2,
+              }
             : { color: glow, alpha: 0.45, blur: 30, distance: 0, angle: 0 },
     },
   });
 }
 
 /** A text element's style as label options. */
-export function labelOptions(style: SceneTextStyle, palette: StylePalette): SceneTextOptions {
+export function labelOptions(style: SceneTextStyle, context: StylePalette): SceneTextOptions {
   return {
     size: style.size,
     weight: style.weight,
-    fill: styleColour(style.colour, palette),
+    fill: styleColour(style.colour, context),
     font: style.font,
   };
 }
@@ -136,32 +212,55 @@ export function fitWidth(text: Text, width: number): void {
   if (natural > width && natural > 0) text.scale.set(width / natural);
 }
 
-/** A card's glass panel (or, with `accent`, a panel tinted with it). */
+/**
+ * A card's plate in the theme's look (filled with an edge, only the edge, or nothing), or with
+ * `accent` a panel tinted with it, whatever the plate.
+ */
 export function drawPanel(
   graphics: Graphics,
   width: number,
   height: number,
   accent: number | null,
+  palette: ScenePalette,
 ): Graphics {
-  const radius = Math.min(32, height / 4);
-  graphics.clear().roundRect(0, 0, width, height, radius);
-  if (accent === null)
-    graphics
-      .fill({ color: SCENE_COLOURS.panel, alpha: SCENE_COLOURS.panelAlpha })
-      .stroke({ width: 1.5, color: 0xffffff, alpha: SCENE_COLOURS.edgeAlpha, alignment: 1 });
-  else
-    graphics
+  const radius = Math.min(palette.radius, height / 4);
+  graphics.clear();
+  if (accent !== null) {
+    return graphics
+      .roundRect(0, 0, width, height, radius)
       .fill({ color: accent, alpha: 0.14 })
       .stroke({ width: 1.5, color: accent, alpha: 0.45, alignment: 1 });
-  return graphics;
+  }
+  if (palette.cardPlate === 'none') return graphics;
+  graphics.roundRect(0, 0, width, height, radius);
+  if (palette.cardPlate === 'solid') {
+    graphics.fill({ color: palette.surface, alpha: palette.surfaceAlpha });
+  }
+  return graphics.stroke({
+    width: 1.5,
+    color: palette.border,
+    alpha: palette.borderAlpha,
+    alignment: 1,
+  });
 }
 
-/** A tile inside a card (a statistic, a chart). */
-export function drawTile(width: number, height: number, radius = 18): Graphics {
+/** How strongly the tiles inside a card (a statistic, a chart) stand out from it. */
+const TILE_ALPHA = 0.05;
+
+/** A tile inside a card, with corners no rounder than the theme's cards. */
+export function drawTile(
+  width: number,
+  height: number,
+  palette: ScenePalette,
+  radius = 18,
+): Graphics {
   return new Graphics()
-    .roundRect(0, 0, width, height, radius)
-    .fill({ color: 0xffffff, alpha: SCENE_COLOURS.tileAlpha });
+    .roundRect(0, 0, width, height, Math.min(radius, palette.radius))
+    .fill({ color: 0xffffff, alpha: TILE_ALPHA });
 }
+
+/** The dark text on the mod badges. */
+const BADGE_TEXT = 0x141821;
 
 /** The mod badges' colours by kind. */
 const MOD_COLOURS: readonly (readonly [readonly string[], number])[] = [
@@ -233,22 +332,27 @@ export function drawModBadges(
   acronyms: readonly string[],
   height: number,
   fontSize: number,
+  palette: ScenePalette,
 ): Container {
   const row = new Container();
   const gap = height * 0.25;
   let x = 0;
   for (const acronym of acronyms) {
     const none = acronym === 'NM';
-    const label = sceneLabel(acronym, {
-      size: fontSize,
-      weight: 800,
-      fill: none ? 0xb4bccb : SCENE_COLOURS.badgeText,
-      letterSpacing: 0.04,
-      glow: null,
-    });
+    const label = sceneLabel(
+      acronym,
+      {
+        size: fontSize,
+        weight: 800,
+        fill: none ? 0xb4bccb : BADGE_TEXT,
+        letterSpacing: 0.04,
+        glow: null,
+      },
+      palette,
+    );
     const width = Math.max(height * 1.7, label.width + height * 0.6);
     const badge = new Graphics()
-      .roundRect(x, 0, width, height, height * 0.25)
+      .roundRect(x, 0, width, height, Math.min(height * 0.25, palette.radius))
       .fill(modColour(acronym));
     label.anchor.set(0.5);
     label.position.set(x + width / 2, height / 2);

@@ -2,7 +2,7 @@
  * Draws a scene (`SceneTemplate` with its `SceneData`) with PixiJS at any instant of the scene,
  * for the player's preview and the export alike: a pure function of the scene time (no real-time
  * animation), laid out in the 1920x1080 frame and scaled to the output's height like the
- * widgets. Text uses the widgets' fonts (Inter, and the display font for titles); images are the
+ * widgets. Text and colours follow the video's component theme; images are the
  * beatmap's background (blurred and dimmed per the template) and the player's avatar (a blob URL
  * of `osuApi.avatar`). Elements whose data is missing are not drawn.
  *
@@ -19,7 +19,7 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
 import { arrangeScene } from './scene-layout.ts';
 import { elementShown } from './scene-rules.ts';
-import { SCENE_DISPLAY_FONT, parseColour } from './scene-style.ts';
+import { parseColour, scenePalette } from './scene-style.ts';
 import type { ElementView } from './scene-style.ts';
 import { cardLook, motionLook, motionProgress, templateTime } from './scene-timing.ts';
 
@@ -50,17 +50,12 @@ async function loadTexture(url: string | null): Promise<Texture | null> {
   }
 }
 
-/** Loads the fonts the scenes draw with; the display font is optional (Inter stands in). */
-async function loadSceneFonts(): Promise<void> {
-  await loadHudFont();
-  try {
-    await Promise.all([
-      document.fonts.load(`800 40px ${SCENE_DISPLAY_FONT}`),
-      document.fonts.load(`600 40px ${SCENE_DISPLAY_FONT}`),
-    ]);
-  } catch {
-    // Not available on this page: titles use Inter.
-  }
+/**
+ * Loads the fonts the scenes draw with: Inter, and the other shipped fonts a theme can name
+ * (where one is not available on the page, Inter stands in).
+ */
+function loadSceneFonts(): Promise<void> {
+  return loadHudFont();
 }
 
 interface PlacedElement {
@@ -104,8 +99,7 @@ class PixiSceneView implements SceneView {
     }
     this.background.addChild(new Graphics());
 
-    const accent = parseColour(theme.accent, 0x7cc4ff);
-    const context = { data, accent, avatar: images.avatar };
+    const context = { data, palette: scenePalette(theme), avatar: images.avatar };
     const shown = new Set(
       template.elements.filter((element) => elementShown(element, data)).map((e) => e.id),
     );

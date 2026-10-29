@@ -78,4 +78,12 @@ describe('checkSceneTemplate', () => {
       expect(check(value)).toContain(message);
     }
   });
+
+  it('accepts the font roles of the theme', () => {
+    const value = template();
+    value.elements[0]!.style.font = 'numbers';
+    expect(check(value)).toBeNull();
+    Object.assign(value.elements[0]!.style, { font: 'mono' });
+    expect(check(value)).toContain('template.elements[0].style.font must be one of');
+  });
 });

@@ -23,11 +23,12 @@
 import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_PROGRAM_SETTINGS, builtinSceneTemplate } from '@ord/core';
-import type { FailureStyle, SceneData, SceneElement } from '@ord/core';
+import type { ComponentTheme, FailureStyle, SceneData, SceneElement } from '@ord/core';
 import type { StageLook } from '../render/types.ts';
 import { drawStamp } from './scene-elements.ts';
 import { elementShown, fillSceneText } from './scene-rules.ts';
-import { SCENE_COLOURS, labelOptions, placeText, sceneLabel } from './scene-style.ts';
+import { labelOptions, placeText, sceneLabel, scenePalette } from './scene-style.ts';
+import type { ScenePalette } from './scene-style.ts';
 import { clampUnit, easeOut } from './scene-timing.ts';
 
 export interface FailureEffect {
@@ -48,6 +49,8 @@ export interface FailureEffectOptions {
   data: SceneData;
   /** Whether a failure card follows the effect; without one the freeze stamp is centred. */
   showCard: boolean;
+  /** The video's component theme: the stamp's colour and the line's font. */
+  theme: Readonly<ComponentTheme>;
 }
 
 /** How far the classic effect sinks the playfield (of the frame's height) and its red at most. */
@@ -193,6 +196,7 @@ class FreezeEffect extends BaseEffect {
   private readonly stampElement = freezeCardElement('stamp');
   private readonly noteElement = freezeCardElement('stamp-note');
   private readonly data: SceneData;
+  private readonly palette: ScenePalette;
   /** The line under the stamp; null when the play has no fail to tell. */
   private readonly note: string | null;
   /** How far (template pixels) the stamp moves right of the card's place: 0, or to the centre. */
@@ -203,6 +207,7 @@ class FreezeEffect extends BaseEffect {
     this.display.addChild(this.stamp);
     const { data, showCard } = options;
     this.data = data;
+    this.palette = scenePalette(options.theme);
     const text = this.noteElement.text ?? '';
     this.note = elementShown(this.noteElement, data) ? fillSceneText(text, data) : null;
     const { rect } = this.stampElement;
@@ -218,14 +223,15 @@ class FreezeEffect extends BaseEffect {
     for (const child of this.stamp.removeChildren()) child.destroy({ children: true });
     const { rect, style } = this.stampElement;
     const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    const drawn = drawStamp(style.size, rect);
+    const drawn = drawStamp(style.size, rect, this.palette);
     drawn.position.set(-rect.width / 2, -rect.height / 2);
     this.stamp.addChild(drawn);
     if (this.note !== null) {
       const note = this.noteElement;
       const label = sceneLabel(
         this.note,
-        labelOptions(note.style, { accent: SCENE_COLOURS.text, data: this.data }),
+        labelOptions(note.style, { palette: this.palette, data: this.data }),
+        this.palette,
       );
       placeText(label, note.style.align, note.rect.x - centre.x, 0, note.rect.width);
       label.anchor.y = 0.5;

@@ -8,12 +8,10 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { sceneText } from '@ord/core';
 import type { SceneElement, SceneRect } from '@ord/core';
-import { JUDGEMENT_COLOURS } from '../render/hud/widget.ts';
 import { starColor, starTextColor } from '../render/star-colors.ts';
 import { createChartView } from './scene-charts.ts';
-import { countUpText, fillSceneText, statGridValues } from './scene-rules.ts';
+import { countUpText, fillSceneText, statGridValues, textHasFields } from './scene-rules.ts';
 import {
-  SCENE_COLOURS,
   barFill,
   drawModBadges,
   drawPanel,
@@ -26,7 +24,7 @@ import {
   sceneLabel,
 } from './scene-style.ts';
 import { gradeColour } from '../render/grade-colors.ts';
-import type { ElementContext, ElementView } from './scene-style.ts';
+import type { ElementContext, ElementView, ScenePalette } from './scene-style.ts';
 import { backOut, clampUnit, easeOut } from './scene-timing.ts';
 
 /** A view that does not change while it appears. */
@@ -44,11 +42,11 @@ function textView(element: SceneElement, size: SceneRect, context: ElementContex
   // A text in the star rating's colour is drawn on a pill of it.
   const stars = context.data.beatmap.stars;
   if (style.colour === 'stars' && stars !== null) {
-    const label = sceneLabel(filled, {
-      ...options,
-      fill: parseColour(starTextColor(stars), 0),
-      glow: null,
-    });
+    const label = sceneLabel(
+      filled,
+      { ...options, fill: parseColour(starTextColor(stars), 0), glow: null },
+      context.palette,
+    );
     const width = Math.min(size.width, label.width + style.size * 1.2);
     const pill = new Graphics()
       .roundRect(0, 0, width, size.height, size.height / 2)
@@ -67,7 +65,9 @@ function textView(element: SceneElement, size: SceneRect, context: ElementContex
     return still(display);
   }
 
-  const label = sceneLabel(filled, options);
+  // A text without a field in the muted colour is a label (a heading, a caption).
+  const caption = style.colour === 'muted' && !textHasFields(source);
+  const label = sceneLabel(filled, { ...options, caption }, context.palette);
   const lineHeight = style.size * 1.25;
   const wraps = size.height >= lineHeight * 1.9;
   if (wraps) {
@@ -95,8 +95,8 @@ function textView(element: SceneElement, size: SceneRect, context: ElementContex
 }
 
 function panelView(element: SceneElement, size: SceneRect, context: ElementContext): ElementView {
-  const accent = element.style.colour === 'accent' ? context.accent : null;
-  return still(drawPanel(new Graphics(), size.width, size.height, accent));
+  const accent = element.style.colour === 'accent' ? context.palette.accent : null;
+  return still(drawPanel(new Graphics(), size.width, size.height, accent, context.palette));
 }
 
 function avatarView(size: SceneRect, context: ElementContext): ElementView {
@@ -105,9 +105,10 @@ function avatarView(size: SceneRect, context: ElementContext): ElementView {
   const ring = Math.max(3, diameter * 0.03);
   const centre = { x: size.width / 2, y: size.height / 2 };
   const inner = diameter / 2 - ring * 1.6;
-  display.addChild(new Graphics().circle(centre.x, centre.y, diameter / 2).fill(context.accent));
+  const { palette } = context;
+  display.addChild(new Graphics().circle(centre.x, centre.y, diameter / 2).fill(palette.accent));
   display.addChild(
-    new Graphics().circle(centre.x, centre.y, diameter / 2 - ring).fill(SCENE_COLOURS.panel),
+    new Graphics().circle(centre.x, centre.y, diameter / 2 - ring).fill(palette.surface),
   );
   if (context.avatar) {
     const picture = new Sprite(context.avatar);
@@ -121,12 +122,11 @@ function avatarView(size: SceneRect, context: ElementContext): ElementView {
   } else {
     const name = context.data.player.name;
     display.addChild(new Graphics().circle(centre.x, centre.y, inner).fill(nameColour(name)));
-    const initial = sceneLabel((Array.from(name)[0] ?? '?').toUpperCase(), {
-      size: inner * 0.95,
-      weight: 700,
-      fill: 0xffffff,
-      glow: null,
-    });
+    const initial = sceneLabel(
+      (Array.from(name)[0] ?? '?').toUpperCase(),
+      { size: inner * 0.95, weight: 700, fill: 0xffffff, glow: null },
+      palette,
+    );
     initial.anchor.set(0.5);
     initial.position.set(centre.x, centre.y);
     display.addChild(initial);
@@ -151,7 +151,11 @@ function countryView(element: SceneElement, size: SceneRect, context: ElementCon
       .fill(0x2f5fa8)
       .stroke({ width: 1.5, color: 0xffffff, alpha: 0.25, alignment: 1 }),
   );
-  const label = sceneLabel(code, { ...labelOptions(element.style, context), glow: null });
+  const label = sceneLabel(
+    code,
+    { ...labelOptions(element.style, context), glow: null },
+    context.palette,
+  );
   label.anchor.set(0.5);
   label.position.set(x + width / 2, height / 2);
   display.addChild(label);
@@ -176,6 +180,7 @@ function statGridView(
   const display = new Container();
   const values = statGridValues(element, context.data);
   const { style } = element;
+  const { palette } = context;
   const gap = 14;
   const { rows, columns } = gridShape(values.length, size.height, style.size);
   const tileWidth = (size.width - gap * (columns - 1)) / columns;
@@ -187,9 +192,13 @@ function statGridView(
       (index % columns) * (tileWidth + gap),
       Math.floor(index / columns) * (tileHeight + gap),
     );
-    tile.addChild(drawTile(tileWidth, tileHeight));
-    const valueText = sceneLabel(value, labelOptions(style, context));
-    const labelText = sceneLabel(label, { size: labelSize, fill: SCENE_COLOURS.muted });
+    tile.addChild(drawTile(tileWidth, tileHeight, palette));
+    const valueText = sceneLabel(value, labelOptions(style, context), palette);
+    const labelText = sceneLabel(
+      label,
+      { size: labelSize, fill: palette.muted, caption: true },
+      palette,
+    );
     const contentHeight = style.size * 1.2 + labelSize * 1.3;
     const top = (tileHeight - contentHeight) / 2;
     placeText(valueText, style.align, 18, top, tileWidth - 36);
@@ -207,7 +216,7 @@ function modBadgesView(
   context: ElementContext,
 ): ElementView {
   const acronyms = (sceneText(context.data, 'play.mods') ?? 'NM').split(' ');
-  const badges = drawModBadges(acronyms, size.height, element.style.size);
+  const badges = drawModBadges(acronyms, size.height, element.style.size, context.palette);
   const width = badges.width;
   badges.x =
     element.style.align === 'left'
@@ -224,14 +233,18 @@ function gradeView(element: SceneElement, size: SceneRect, context: ElementConte
   const display = new Container();
   const grade = context.data.play.grade;
   const colour = gradeColour(grade);
-  const letter = sceneLabel(sceneText(context.data, 'play.grade') ?? grade, {
-    size: Math.min(element.style.size, size.height * 1.05),
-    weight: 900,
-    fill: colour,
-    font: element.style.font,
-    italic: true,
-    glow: colour,
-  });
+  const letter = sceneLabel(
+    sceneText(context.data, 'play.grade') ?? grade,
+    {
+      size: Math.min(element.style.size, size.height * 1.05),
+      weight: 900,
+      fill: colour,
+      font: element.style.font,
+      italic: true,
+      glow: colour,
+    },
+    context.palette,
+  );
   letter.anchor.set(0.5);
   letter.position.set(size.width / 2, size.height / 2);
   fitWidth(letter, size.width * 1.1);
@@ -247,12 +260,12 @@ function gradeView(element: SceneElement, size: SceneRect, context: ElementConte
   };
 }
 
-/** The judgements in order, with their names and colours. */
-const JUDGEMENTS = [
-  { name: '300', key: 'count300', colour: JUDGEMENT_COLOURS[300] },
-  { name: '100', key: 'count100', colour: JUDGEMENT_COLOURS[100] },
-  { name: '50', key: 'count50', colour: JUDGEMENT_COLOURS[50] },
-  { name: 'Miss', key: 'countMiss', colour: JUDGEMENT_COLOURS.miss },
+/** The judgements in order, with their names and the keys of their counts and colours. */
+export const JUDGEMENTS = [
+  { name: '300', key: 'count300', colour: 300 },
+  { name: '100', key: 'count100', colour: 100 },
+  { name: '50', key: 'count50', colour: 50 },
+  { name: 'Miss', key: 'countMiss', colour: 'miss' },
 ] as const;
 
 function judgementsView(
@@ -261,6 +274,7 @@ function judgementsView(
   context: ElementContext,
 ): ElementView {
   const display = new Container();
+  const { palette } = context;
   const { counts } = context.data.play;
   const total = JUDGEMENTS.reduce((sum, j) => sum + counts[j.key], 0);
   const barHeight = Math.min(18, size.height * 0.2);
@@ -270,12 +284,19 @@ function judgementsView(
   const labelY = barHeight + Math.max(10, (size.height - barHeight - element.style.size * 1.2) / 2);
   JUDGEMENTS.forEach((judgement, index) => {
     const cell = new Container();
-    const swatch = new Graphics().roundRect(0, 0, 14, 14, 4).fill(judgement.colour);
-    const name = sceneLabel(judgement.name, { size: 22, fill: SCENE_COLOURS.muted });
-    const value = sceneLabel(sceneText(context.data, `play.${judgement.key}`) ?? '0', {
-      ...labelOptions(element.style, context),
-      fill: SCENE_COLOURS.text,
-    });
+    const swatch = new Graphics()
+      .roundRect(0, 0, 14, 14, 4)
+      .fill(palette.judgement[judgement.colour]);
+    const name = sceneLabel(
+      judgement.name,
+      { size: 22, fill: palette.muted, caption: true },
+      palette,
+    );
+    const value = sceneLabel(
+      sceneText(context.data, `play.${judgement.key}`) ?? '0',
+      { ...labelOptions(element.style, context), fill: palette.text },
+      palette,
+    );
     swatch.y = element.style.size * 0.6 - 7;
     name.anchor.set(0, 0.5);
     name.position.set(24, element.style.size * 0.6);
@@ -306,7 +327,7 @@ function judgementsView(
         if (width > 0.5)
           bar
             .roundRect(x, 0, width, barHeight, Math.min(barHeight / 2, width / 2))
-            .fill(judgement.colour);
+            .fill(palette.judgement[judgement.colour]);
         x += width + gap * fill;
       }
     },
@@ -331,28 +352,36 @@ function progressBarView(size: SceneRect, context: ElementContext): ElementView 
       if (width > 0.5)
         fill
           .roundRect(0, 0, width, height, Math.min(height / 2, width / 2))
-          .fill(SCENE_COLOURS.failed);
+          .fill(context.palette.failed);
       marker.x = width;
       marker.visible = width > 0.5;
     },
   };
 }
 
-function stampView(element: SceneElement, size: SceneRect): ElementView {
-  return still(drawStamp(element.style.size, size));
+function stampView(element: SceneElement, size: SceneRect, context: ElementContext): ElementView {
+  return still(drawStamp(element.style.size, size, context.palette));
 }
 
 /** The FAILED stamp: red letters in a red frame, turned slightly, centred in `size`. */
-export function drawStamp(fontSize: number, size: { width: number; height: number }): Container {
+export function drawStamp(
+  fontSize: number,
+  size: { width: number; height: number },
+  palette: ScenePalette,
+): Container {
   const stamp = new Container();
-  const label = sceneLabel('FAILED', {
-    size: fontSize,
-    weight: 900,
-    fill: SCENE_COLOURS.failed,
-    letterSpacing: 0.12,
-    font: 'display',
-    glow: SCENE_COLOURS.failed,
-  });
+  const label = sceneLabel(
+    'FAILED',
+    {
+      size: fontSize,
+      weight: 900,
+      fill: palette.failed,
+      letterSpacing: 0.12,
+      font: 'display',
+      glow: palette.failed,
+    },
+    palette,
+  );
   label.anchor.set(0.5);
   const width = label.width + fontSize * 0.5;
   const height = fontSize * 1.25;
@@ -360,7 +389,7 @@ export function drawStamp(fontSize: number, size: { width: number; height: numbe
   const frame = new Graphics()
     .roundRect(-width / 2, -height / 2, width, height, fontSize * 0.17)
     .fill({ color: 0x140408, alpha: 0.45 })
-    .stroke({ width: border, color: SCENE_COLOURS.failed, alignment: 0.5 });
+    .stroke({ width: border, color: palette.failed, alignment: 0.5 });
   label.x = fontSize * 0.06;
   stamp.addChild(frame, label);
   stamp.rotation = (-7 * Math.PI) / 180;
@@ -398,7 +427,7 @@ export function createElementView(
     case 'progressBar':
       return progressBarView(size, context);
     case 'stamp':
-      return stampView(element, size);
+      return stampView(element, size, context);
     default:
       return createChartView(element, size, context);
   }

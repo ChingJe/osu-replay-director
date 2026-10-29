@@ -202,7 +202,11 @@ class ExportFrameRenderer implements FrameRenderer {
     const fails = loaded.timeline.clips.some((clip) => clip.kind === 'failEffect');
     this.failure =
       fails && loaded.scenes !== null
-        ? createFailureEffect(failure.style, { data: loaded.scenes, showCard: failure.showCard })
+        ? createFailureEffect(failure.style, {
+            data: loaded.scenes,
+            showCard: failure.showCard,
+            theme: loaded.job.look.theme,
+          })
         : null;
     this.badge = new FastForwardBadge(this.size);
     this.card = new SkipCard(this.size);

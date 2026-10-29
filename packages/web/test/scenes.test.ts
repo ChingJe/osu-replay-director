@@ -4,7 +4,7 @@
  * The pictures themselves are checked by the end-to-end screenshots (`e2e/scenes.e2e.ts`).
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneTemplate } from '@ord/core';
+import { BUILTIN_PRESETS, CLASSIC_THEME, builtinSceneTemplate } from '@ord/core';
 import type { SceneData, SceneElement, SceneRect, SceneTemplate } from '@ord/core';
 import { arrangeScene } from '../src/scenes/scene-layout.ts';
 import {
@@ -15,13 +15,15 @@ import {
   statGridValues,
 } from '../src/scenes/scene-rules.ts';
 import { cardLook, motionLook, motionProgress, templateTime } from '../src/scenes/scene-timing.ts';
-import { SCENE_COLOURS, styleColour } from '../src/scenes/scene-style.ts';
+import { scenePalette, styleColour } from '../src/scenes/scene-style.ts';
 import { starColor } from '../src/render/star-colors.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const ONLINE = sampleSceneData({ online: true, failed: false });
 const OFFLINE = sampleSceneData({ online: false, failed: false });
 const FAILED = sampleSceneData({ online: true, failed: true });
+/** The flat theme of the showcase preset. */
+const DIRECTOR_THEME = BUILTIN_PRESETS.find((preset) => preset.id === 'builtin:showcase')!.theme;
 
 /** The ids of a template's elements that are drawn for `data`, after closing up. */
 function drawn(template: SceneTemplate, data: SceneData): Map<string, SceneRect> {
@@ -108,12 +110,73 @@ describe('scene text and data', () => {
   });
 
   it('colours a text by the star rating, or as text while it is not known', () => {
-    const palette = { accent: 0x123456, data: ONLINE };
-    expect(styleColour('stars', palette)).toBe(Number.parseInt(starColor(7.214).slice(1), 16));
+    const context = {
+      palette: scenePalette({ ...CLASSIC_THEME, accent: '#123456' }),
+      data: ONLINE,
+    };
+    expect(styleColour('stars', context)).toBe(Number.parseInt(starColor(7.214).slice(1), 16));
     const noStars = structuredClone(ONLINE);
     noStars.beatmap.stars = null;
-    expect(styleColour('stars', { ...palette, data: noStars })).toBe(SCENE_COLOURS.text);
-    expect(styleColour('accent', palette)).toBe(0x123456);
+    expect(styleColour('stars', { ...context, data: noStars })).toBe(0xf3f5f9);
+    expect(styleColour('accent', context)).toBe(0x123456);
+  });
+
+  it('takes the colours, plate and fonts of the classic theme the scenes always had', () => {
+    const palette = scenePalette(CLASSIC_THEME);
+    expect(palette).toMatchObject({
+      accent: 0x7cc4ff,
+      text: 0xf3f5f9,
+      muted: 0xa9b1c2,
+      soft: 0xd5dae4,
+      faint: 0x8e96a7,
+      failed: 0xff6b78,
+      surface: 0x14171f,
+      surfaceAlpha: 0.62,
+      border: 0xffffff,
+      borderAlpha: 0.1,
+      cardPlate: 'solid',
+      radius: 32,
+      textShadow: 0.35,
+      letterSpacing: 0,
+      uppercaseLabels: false,
+    });
+    expect(palette.fonts).toEqual({
+      display: ['Outfit', 'Inter', 'sans-serif'],
+      body: ['Inter', 'sans-serif'],
+      numbers: ['Inter', 'sans-serif'],
+    });
+    const context = { palette, data: FAILED };
+    expect(styleColour('text', context)).toBe(0xf3f5f9);
+    expect(styleColour('muted', context)).toBe(0xa9b1c2);
+    expect(styleColour('judgement', context)).toBe(0xff6b78);
+  });
+
+  it("follows another theme's colours, plate, fonts and labels", () => {
+    const palette = scenePalette(DIRECTOR_THEME);
+    expect(palette).toMatchObject({
+      accent: 0x8e9aff,
+      text: 0xededf0,
+      muted: 0x93939d,
+      surface: 0x141416,
+      surfaceAlpha: 0.86,
+      border: 0x2f2f35,
+      borderAlpha: 1,
+      radius: 4,
+      textShadow: 0,
+      letterSpacing: 0.08,
+      uppercaseLabels: true,
+    });
+    expect(palette.fonts.numbers[0]).toBe('Saira Semi Condensed');
+    expect(palette.fonts.display[0]).toBe('Saira Semi Condensed');
+    expect(palette.fonts.body).toEqual(['Inter', 'sans-serif']);
+    // The secondary tones lie between the text and the muted colour, and below it.
+    expect(palette.soft).not.toBe(palette.text);
+    expect(palette.faint).not.toBe(palette.muted);
+    const miss = { ...DIRECTOR_THEME.colours.judgement, miss: '#ff0000' };
+    expect(
+      scenePalette({ ...DIRECTOR_THEME, colours: { ...DIRECTOR_THEME.colours, judgement: miss } })
+        .failed,
+    ).toBe(0xff0000);
   });
 
   it('draws every element of every template with all the data', () => {

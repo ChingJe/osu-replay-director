@@ -405,7 +405,7 @@ export const SCENE_TEXT_WEIGHTS = [400, 500, 600, 700, 800] as const;
 export const SCENE_TEXT_COLOURS = ['text', 'muted', 'accent', 'judgement', 'stars'] as const;
 export const SCENE_TEXT_ALIGNS = ['left', 'center', 'right'] as const;
 /** The fonts of scene text (see `SceneTextStyle.font`). */
-export const SCENE_TEXT_FONTS = ['display', 'body', 'mono'] as const;
+export const SCENE_TEXT_FONTS = ['display', 'body', 'numbers'] as const;
 /** The data an element can need (see `SceneRequirement`). */
 export const SCENE_REQUIREMENTS = ['online', 'offline', 'pp', 'failed', 'passed'] as const;
 
@@ -423,16 +423,15 @@ export interface SceneTextStyle {
   size: number;
   weight: (typeof SCENE_TEXT_WEIGHTS)[number];
   /**
-   * `accent` is `SceneStyle.accent`; `judgement` the failure red; `stars` the colour of the
-   * beatmap's star rating (osu!'s difficulty spectrum). A text in `stars` is drawn on a pill of
-   * that colour, as osu! shows a star rating.
+   * `text`, `muted` and `accent` are the component theme's colours; `judgement` its miss colour
+   * (the failure red); `stars` the colour of the beatmap's star rating (osu!'s difficulty
+   * spectrum). A text in `stars` is drawn on a pill of that colour, as osu! shows a star rating.
    */
   colour: (typeof SCENE_TEXT_COLOURS)[number];
   align: (typeof SCENE_TEXT_ALIGNS)[number];
   /**
-   * `display` (Outfit) for titles and `body` (Inter) are shipped with the program. `mono` is the
-   * system's monospace font, as none is shipped, so it can look different from one machine to
-   * another; no built-in template uses it.
+   * The component theme's font of that role: `display` for titles, `body` for labels and text,
+   * `numbers` for scores and counters (all shipped with the program).
    */
   font: (typeof SCENE_TEXT_FONTS)[number];
 }
