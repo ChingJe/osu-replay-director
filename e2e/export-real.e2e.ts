@@ -1,7 +1,8 @@
 // End-to-end export of a real replay (local data): the first stable replay of the r1 set and its
 // beatmap set (read from the stable Songs folder, packed into an .osz in the test's own folder)
 // are imported, and a short segment with a player card and the results is exported at 1080p60,
-// with the built-in encoder and with ffmpeg, then once more with motion blur. The files are
+// with the built-in encoder and with ffmpeg (the two must draw the same pixels in every frame),
+// then once more with motion blur. The files are
 // checked with ffprobe, and a few frames are written as PNGs to `test-results/e2e/export-real`
 // (`ORD_EXPORT_FRAMES_DIR` names another folder) to be looked at.
 import { readFileSync } from 'node:fs';
@@ -15,6 +16,7 @@ import { sampleExportJobV1 } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import {
+  drawnFrameHashes,
   exportFramesDir,
   extractFrame,
   importRealPlays,
@@ -46,6 +48,8 @@ describeWithLocalData(
     let render: { log: string[]; errors: string[] };
     let job: ExportJobV1;
     let videos: string;
+    /** The pixels drawn by the export with the built-in encoder, frame by frame. */
+    let builtInDrawn: string[] = [];
 
     beforeAll(async () => {
       const manifestFile = localPath(LOCAL_FILES.replaySetR1Manifest);
@@ -119,6 +123,8 @@ describeWithLocalData(
             variant((copy) => (copy.output.fileNameTemplate = 'webcodecs')),
           );
           await check(item, 'webcodecs', [1, 4, 6, 9, 13]);
+          builtInDrawn = await drawnFrameHashes(page, item);
+          expect(builtInDrawn.length).toBe(item.progress?.frames);
           expect(render.errors).toEqual([]);
         },
         TIMEOUT,
@@ -135,6 +141,11 @@ describeWithLocalData(
             }),
           );
           await check(item, 'ffmpeg', [6]);
+          // The same job, another encoder: the same pictures, pixel for pixel, in every frame.
+          const drawn = await drawnFrameHashes(page, item);
+          expect(builtInDrawn.length).toBe(item.progress?.frames);
+          expect(drawn).toEqual(builtInDrawn);
+          expect(new Set(drawn).size).toBeGreaterThan(drawn.length / 2);
           expect(render.errors).toEqual([]);
         },
         TIMEOUT,

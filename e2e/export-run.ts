@@ -236,6 +236,27 @@ export function extractFrame(file: string, seconds: number, png: string): void {
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
 }
 
+/**
+ * The hashes of the pixels the render window drew for the export `item`, one per frame, read
+ * back before they were encoded (the test build's hook). Unlike `frameHashes`, they do not
+ * depend on the encoder: WebCodecs and x264 with a peak bitrate (VBV) on several threads may
+ * encode the same pictures differently from run to run.
+ */
+export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promise<string[]> {
+  const renderWindow = page
+    .context()
+    .pages()
+    .find((candidate) => candidate.url().includes('/export.html'));
+  if (!renderWindow) throw new Error('The render window is gone');
+  const hashes = await renderWindow.evaluate(
+    (id) => window.__ordTestExports?.exports[id]?.frameHashes ?? null,
+    item.id,
+  );
+  if (hashes === null)
+    throw new Error('The test hook has nothing of the export (not a test build?)');
+  return hashes;
+}
+
 /** The file a finished job wrote, in `folder`. */
 export function videoFile(folder: string, item: ExportQueueItem): string {
   return path.join(folder, item.fileName);

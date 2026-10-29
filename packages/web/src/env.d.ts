@@ -56,6 +56,11 @@ interface OrdExportSnapshot {
   readonly results: SceneData['play'] | null;
   /** `pp.play`'s final pp of the play; null when it was not computed. */
   readonly finalPp: number | null;
+  /**
+   * A hash of each drawn frame's pixels (the canvas read back before it is encoded), by frame
+   * index; filled in as the frames are drawn.
+   */
+  readonly frameHashes: string[];
 }
 
 declare global {

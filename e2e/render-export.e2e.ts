@@ -1,8 +1,9 @@
 // End-to-end check of real exports: Auto on a synthetic map is queued from the page, the hidden
 // render window draws and encodes it, and the MP4 is read back with ffprobe (length, frame
-// count, size, audio) for both the built-in encoder (WebCodecs) and ffmpeg (libx264). The same
-// short job with motion blur and transitions is then exported twice with ffmpeg, and every
-// decoded frame of the two files must be the same (`framemd5`). Last, the other transitions
+// count, size, audio) for both the built-in encoder (WebCodecs) and ffmpeg (libx264), and the
+// pixels the two drew (read back before encoding) must be the same in every frame. The same
+// short job with motion blur and transitions is then exported twice with ffmpeg, and the pixels
+// drawn must be the same in every frame. Last, the other transitions
 // (fade, fast-forward, time skip card) and a replay that fails (its failure effect and card)
 // are exported; frames of them are written as PNGs to `test-results/e2e/render-export`
 // (`ORD_EXPORT_FRAMES_DIR` names another folder). A running export is cancelled, too.
@@ -18,6 +19,7 @@ import { sampleExportJobV1 } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
+  drawnFrameHashes,
   exportEnd,
   exportFramesDir,
   extractFrame,
@@ -45,6 +47,8 @@ let page: Page;
 let render: { log: string[]; errors: string[] };
 let job: ExportJobV1;
 let videos: string;
+/** The pixels drawn by the export with the built-in encoder (`PROGRAM`), frame by frame. */
+let builtInDrawn: string[] = [];
 
 /** A player card, two segments joined by a crossfade, and the results. */
 const PROGRAM: ProgramSettings = {
@@ -135,6 +139,8 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(probed.audio).toMatchObject({ codec: 'opus', sampleRate: 48_000, channels: 2 });
     // The sound lasts as long as the pictures, to within a frame.
     expect(Math.abs(probed.audio!.durationSeconds - frames / 30)).toBeLessThanOrEqual(1 / 30);
+    builtInDrawn = await drawnFrameHashes(page, item);
+    expect(builtInDrawn.length).toBe(frames);
     expect(render.errors).toEqual([]);
   });
 
@@ -153,6 +159,12 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(probed.audio).toMatchObject({ codec: 'aac', sampleRate: 48_000, channels: 2 });
     // The sound lasts as long as the pictures, to within a frame.
     expect(Math.abs(probed.audio!.durationSeconds - frames / 30)).toBeLessThanOrEqual(1 / 30);
+    // The same job, another encoder: the cards, the crossfade and the results are drawn the same,
+    // pixel for pixel, in every frame.
+    const drawn = await drawnFrameHashes(page, item);
+    expect(builtInDrawn.length).toBe(frames);
+    expect(drawn).toEqual(builtInDrawn);
+    expect(new Set(drawn).size).toBeGreaterThan(frames / 2);
     expect(render.errors).toEqual([]);
   });
 
@@ -182,13 +194,16 @@ describeWithFfmpeg('Exporting real videos', () => {
     const first = await runExport(page, short('first'));
     const second = await runExport(page, short('second'));
     expect([first.error, second.error]).toEqual([null, null]);
-    const a = frameHashes(videoFile(videos, first));
-    const b = frameHashes(videoFile(videos, second));
-    expect(a.length).toBe(first.progress?.frames);
-    expect(a.length).toBeGreaterThan(30);
-    expect(b).toEqual(a);
+    // The pictures drawn, read back before encoding: x264 with a peak bitrate (VBV) on several
+    // threads may encode the same pictures differently from run to run.
+    const drawn = await drawnFrameHashes(page, first);
+    expect(drawn.length).toBe(first.progress?.frames);
+    expect(drawn.length).toBeGreaterThan(30);
+    expect(await drawnFrameHashes(page, second)).toEqual(drawn);
     // Not one picture over and over: the frames differ from each other.
-    expect(new Set(a).size).toBeGreaterThan(a.length / 2);
+    expect(new Set(drawn).size).toBeGreaterThan(drawn.length / 2);
+    // Every frame is in the file.
+    expect(frameHashes(videoFile(videos, first))).toHaveLength(drawn.length);
     expect(render.errors).toEqual([]);
     console.info(render.log.filter((line) => line.startsWith('Drew')).join('\n'));
   });

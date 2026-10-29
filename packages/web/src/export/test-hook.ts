@@ -17,7 +17,40 @@ export function exposeExportHook(id: string, loaded: LoadedExport): void {
     frameCount: loaded.frameCount,
     results: loaded.scenes?.play ?? null,
     finalPp: loaded.widgets.performance?.finalPp ?? null,
+    frameHashes: [],
   });
   window.__ordTestExports ??= { exports: {} };
   window.__ordTestExports.exports[id] = snapshot;
+}
+
+/** The read-back buffer of `recordFrameHash`, kept between frames. */
+let pixels: Uint8Array | null = null;
+
+/**
+ * Keeps a hash of the pixels of frame `index` of job `id`, drawn on `canvas` (its WebGL context's
+ * drawing buffer, read back before the encoder takes it): the tests compare the pictures drawn,
+ * which a lossy or hardware encoder would not show exactly. Does nothing outside test builds.
+ */
+export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasElement): void {
+  if (!__ORD_TEST_HOOKS__) return;
+  const snapshot = window.__ordTestExports?.exports[id];
+  const gl = canvas.getContext('webgl2');
+  if (!snapshot || !gl) return;
+  const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+  if (pixels?.length !== width * height * 4) pixels = new Uint8Array(width * height * 4);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  snapshot.frameHashes[index] = hashBytes(pixels);
+}
+
+/** Two 32-bit FNV-1a hashes of the bytes' 32-bit words (in two orders), as 16 hex digits. */
+function hashBytes(bytes: Uint8Array): string {
+  const words = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >>> 2);
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i]!;
+    a = Math.imul(a ^ word, 0x01000193);
+    b = Math.imul(b ^ (word + i), 0x5bd1e995) ^ (b >>> 15);
+  }
+  return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }

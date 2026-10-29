@@ -26,7 +26,7 @@ import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { ProgressMeter } from './progress-meter.ts';
-import { exposeExportHook } from './test-hook.ts';
+import { exposeExportHook, recordFrameHash } from './test-hook.ts';
 
 declare global {
   interface Window {
@@ -106,6 +106,7 @@ async function runJob(work: ExportWork): Promise<void> {
     const started = performance.now();
     for (let index = 0; index < loaded.frameCount; index++) {
       await renderer.render(index);
+      recordFrameHash(id, index, renderer.canvas);
       await encoder.addFrame(renderer.canvas, index);
       meter.drawn(index + 1, performance.now());
       await report();
