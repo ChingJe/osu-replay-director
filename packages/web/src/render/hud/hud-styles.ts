@@ -14,7 +14,6 @@
 
 import {
   BUILTIN_ELEMENTS,
-  BUILTIN_PRESETS,
   BUILTIN_STYLES,
   createStyleRegistry,
   resolveOptions,
@@ -101,19 +100,6 @@ function builtinBox(styleId: string): Readonly<LayoutRect> {
   return rect;
 }
 
-/**
- * The default box of a style no built-in element has: its box in the first built-in preset that
- * uses it, else `fallback`.
- */
-function presetBox(styleId: string, fallback?: LayoutRect): Readonly<LayoutRect> {
-  for (const preset of BUILTIN_PRESETS) {
-    const rect = preset.layout.elements.find((element) => element.styleId === styleId)?.rect;
-    if (rect != null) return rect;
-  }
-  if (fallback === undefined) throw new Error(`${styleId} has no default box`);
-  return fallback;
-}
-
 function inBox(styleId: string, create: CreateBoxed, defaultBox = builtinBox(styleId)): void {
   STYLES.set(styleId, { placement: 'box', defaultBox, create });
 }
@@ -151,83 +137,119 @@ inBox('builtin:playerInfo.classic', (c, _o, size) => new PlayerInfoWidget(size, 
 inBox('builtin:health.classic', (c, _o, size) => new HealthWidget(size, c.colours));
 inBox('builtin:progress.classic', (c, _o, size) => new ProgressWidget(size, c.colours));
 
-// The flat overlay styles, drawn from the theme.
-function overlay(styleId: string, create: CreateBoxed, fallback?: LayoutRect): void {
-  inBox(styleId, create, presetBox(styleId, fallback));
+/** A box of the reference frame. */
+function box(x: number, y: number, width: number, height: number): Readonly<LayoutRect> {
+  return Object.freeze({ x, y, width, height });
 }
-const n = (value: OptionValue | undefined): number => Number(value);
-overlay('builtin:score.small', (c, o, size) => new ScoreSmall(c.theme, size, n(o.size)));
-overlay('builtin:accuracy.small', (c, o, size) => new AccuracySmall(c.theme, size, n(o.size)));
-overlay('builtin:combo.small', (c, o, size) => new ComboSmall(c.theme, size, n(o.size)));
-overlay('builtin:combo.box', (c, o, size) => new ComboBox(c.theme, size, o.max === true));
-overlay(
+
+/** A number option's value. */
+const numberOption = (value: OptionValue | undefined): number => Number(value);
+
+/** A colour option's value in the theme of `context`. */
+const colourOption = (context: HudStyleContext, value: OptionValue | undefined): number =>
+  optionColour(value ?? 'text', panelLook(context.theme));
+
+// The flat overlay styles, drawn from the theme. Each box is the style's own: its natural size
+// (what stored layouts are scaled from, so it must not change) at the place the built-in
+// presets put it.
+inBox(
+  'builtin:score.small',
+  (c, o, size) => new ScoreSmall(c.theme, size, numberOption(o.size)),
+  box(1676, 22, 220, 34),
+);
+inBox(
+  'builtin:accuracy.small',
+  (c, o, size) => new AccuracySmall(c.theme, size, numberOption(o.size)),
+  box(1716, 62, 180, 30),
+);
+inBox(
+  'builtin:combo.small',
+  (c, o, size) => new ComboSmall(c.theme, size, numberOption(o.size)),
+  box(28, 1020, 160, 34),
+);
+inBox(
+  'builtin:combo.box',
+  (c, o, size) => new ComboBox(c.theme, size, o.max === true),
+  box(580, 996, 220, 64),
+);
+inBox(
   'builtin:keys.trail',
   (c, o, size) =>
     new KeyTrail(c.theme, size, {
-      speed: n(o.speed),
-      colours: [optionColour(o.k1!, panelLook(c.theme)), optionColour(o.k2!, panelLook(c.theme))],
-      fade: n(o.fade),
+      speed: numberOption(o.speed),
+      colours: [colourOption(c, o.k1), colourOption(c, o.k2)],
+      fade: numberOption(o.fade),
       counts: o.counts === true,
     }),
+  box(1540, 400, 360, 96),
 );
-overlay(
+inBox(
   'builtin:hitError.ur',
   (c, o, size) => new UrBox(c.theme, size, c.hitWindows, o.counts === true),
+  box(820, 972, 280, 92),
 );
-overlay(
+inBox(
   'builtin:pp.plain',
   (c, o, size) =>
     new PpPlain(c.theme, size, {
-      size: n(o.size),
-      decimals: n(o.decimals),
+      size: numberOption(o.size),
+      decimals: numberOption(o.decimals),
       plate: o.plate === true,
     }),
+  box(1736, 136, 170, 52),
 );
-overlay('builtin:pp.fc', (c, o, size) => new PpFc(c.theme, size, n(o.size), String(o.fcLabel)), {
-  x: 1680,
-  y: 130,
-  width: 220,
-  height: 72,
-});
-overlay('builtin:pp.box', (c, o, size) => new PpBox(c.theme, size, String(o.label), o.fc === true));
-overlay('builtin:strainGraph.area', (c, o, size) => {
-  const look = panelLook(c.theme);
-  return new StrainArea(c.theme, size, {
-    aim: optionColour(o.aim!, look),
-    speed: optionColour(o.speed!, look),
-    progress: o.progress === true,
-  });
-});
-overlay(
+inBox(
+  'builtin:pp.fc',
+  (c, o, size) => new PpFc(c.theme, size, numberOption(o.size), String(o.fcLabel)),
+  box(1680, 130, 220, 72),
+);
+inBox(
+  'builtin:pp.box',
+  (c, o, size) => new PpBox(c.theme, size, String(o.label), o.fc === true),
+  box(1120, 996, 220, 64),
+);
+inBox(
+  'builtin:strainGraph.area',
+  (c, o, size) =>
+    new StrainArea(c.theme, size, {
+      aim: colourOption(c, o.aim),
+      speed: colourOption(c, o.speed),
+      progress: o.progress === true,
+    }),
+  box(14, 180, 320, 200),
+);
+inBox(
   'builtin:leaderboard.compact',
   (c, o, size) =>
-    new CompactBoard(c.theme, size, n(o.rows), optionColour(o.highlight!, panelLook(c.theme))),
-  { x: 24, y: 290, width: 300, height: 230 },
+    new CompactBoard(c.theme, size, numberOption(o.rows), colourOption(c, o.highlight)),
+  box(24, 290, 300, 230),
 );
-overlay(
+inBox(
   'builtin:leaderboard.avatar',
   (c, o, size) =>
     new AvatarBoard(c.theme, size, {
-      rows: n(o.rows),
+      rows: numberOption(o.rows),
       avatar: o.avatar === true,
       stats: o.stats === true,
       footer: o.footer === true,
     }),
+  box(6, 396, 340, 440),
 );
-overlay(
+inBox(
   'builtin:leaderboard.card',
   (c, o, size) =>
     new CardBoard(c.theme, size, {
-      rows: n(o.rows),
-      stagger: n(o.stagger),
-      fill: optionColour(o.fill!, panelLook(c.theme)),
+      rows: numberOption(o.rows),
+      stagger: numberOption(o.stagger),
+      fill: colourOption(c, o.fill),
     }),
-  { x: 24, y: 290, width: 420, height: 420 },
+  box(24, 290, 420, 420),
 );
-overlay(
+inBox(
   'builtin:mapInfo.broadcast',
   (c, o, size) =>
     new MapInfoBar(c.theme, size, { corners: o.corners === true, player: o.player === true }),
+  box(460, 0, 1000, 120),
 );
 
 /** Core's styles the renderer draws: what an element's style is resolved against. */

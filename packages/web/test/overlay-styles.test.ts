@@ -285,8 +285,27 @@ describe('the overlay styles', () => {
   it('keep an element’s box only between styles drawn at the same size', () => {
     expect(stylesShareBox('builtin:keys.classic', 'builtin:keys.trail')).toBe(false);
     expect(stylesShareBox('builtin:pp.box', 'builtin:pp.box')).toBe(true);
+    // Two box styles of one type drawn at different sizes (190 x 40 and 220 x 64).
+    expect(stylesShareBox('builtin:pp.classic', 'builtin:pp.box')).toBe(false);
     expect(stylesShareBox('builtin:score.skin', 'builtin:score.small')).toBe(false);
     expect(stylesShareBox('builtin:score.skin', 'builtin:score.skin')).toBe(true);
+  });
+
+  it('have boxes of their own that the built-in presets place them in at their size', () => {
+    for (const preset of BUILTIN_PRESETS) {
+      for (const element of preset.layout.elements) {
+        if (element.rect === null) continue;
+        const resolved = resolveHudStyle(element as PlacedElement);
+        if (!('style' in resolved) || resolved.style.placement !== 'box') continue;
+        const { width, height } = resolved.style.defaultBox;
+        // Documented deviation: Stable+ draws the classic hit error bar (400 x 44) flatter.
+        if (preset.id === 'builtin:stable-plus' && element.id === 'hitError') continue;
+        expect([element.rect.width, element.rect.height], `${preset.id} ${element.id}`).toEqual([
+          width,
+          height,
+        ]);
+      }
+    }
   });
 
   it('are drawn by the HUD from a preset with no warning', () => {
