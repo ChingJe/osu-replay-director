@@ -108,6 +108,8 @@ describe('the overlay numbers', () => {
     expect(formatPpDecimals(1234.56, 1)).toBe('1,234.5');
     expect(formatPpDecimals(99.999, 2)).toBe('99.99');
     expect(formatPpDecimals(null, 2)).toBe('—');
+    expect(formatPpDecimals(-3.4, 0)).toBe('0');
+    expect(formatPpDecimals(-3.4, 1)).toBe('0.0');
     expect(formatRank(1284)).toBe('#1,284');
     expect(formatRank(null)).toBe('—');
     expect(formatRank(undefined)).toBe('—');

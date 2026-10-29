@@ -155,8 +155,9 @@ export interface AvatarBoardOptions {
 interface AvatarRow {
   readonly box: Container;
   readonly live: Graphics;
-  readonly avatar: Graphics;
-  readonly initial: Text;
+  /** The stand-in picture and its initial; null without pictures. */
+  readonly avatar: Graphics | null;
+  readonly initial: Text | null;
   readonly rank: Text;
   readonly name: Text;
   readonly grade: Text;
@@ -207,14 +208,16 @@ export class AvatarBoard extends RowBoard {
     rank.position.set(AVATAR.padding, middle);
     const side = this.options.avatar ? Math.max(0, height - 12) : 0;
     const avatarX = AVATAR.padding + AVATAR.rankWidth + AVATAR.gap;
-    const avatar = new Graphics().roundRect(0, 0, side, side, 2).fill(0xffffff);
-    avatar.position.set(avatarX, middle - side / 2);
-    avatar.visible = this.options.avatar;
-    box.addChild(avatar);
-    const initial = add(numberText(look, { size: Math.round(side * 0.4), anchorX: 0.5 }));
-    initial.position.set(avatarX + side / 2, middle);
-    initial.alpha = 0.8;
-    initial.visible = this.options.avatar;
+    let avatar: Graphics | null = null;
+    let initial: Text | null = null;
+    if (this.options.avatar) {
+      avatar = new Graphics().roundRect(0, 0, side, side, 2).fill(0xffffff);
+      avatar.position.set(avatarX, middle - side / 2);
+      box.addChild(avatar);
+      initial = add(numberText(look, { size: Math.round(side * 0.4), anchorX: 0.5 }));
+      initial.position.set(avatarX + side / 2, middle);
+      initial.alpha = 0.8;
+    }
     const nameX = avatarX + (this.options.avatar ? side + AVATAR.gap : 0);
     const stats = this.options.stats;
     const top = stats ? middle - 8 : middle;
@@ -268,8 +271,8 @@ export class AvatarBoard extends RowBoard {
   private showRow(view: AvatarRow, row: LeaderboardRow, order: LeaderboardOrder): void {
     view.live.visible = row.live;
     setText(view.rank, String(row.rank).padStart(2, '0'));
-    view.avatar.tint = placeholderTone(row.username);
-    setText(view.initial, initialOf(row.username));
+    if (view.avatar !== null) view.avatar.tint = placeholderTone(row.username);
+    if (view.initial !== null) setText(view.initial, initialOf(row.username));
     view.name.tint = row.live ? 0xffffff : this.look.text;
     setText(view.name, shortName(row.username));
     setText(view.grade, gradeLetter(row.grade));
