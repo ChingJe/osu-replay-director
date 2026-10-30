@@ -224,6 +224,11 @@ describe('parseExportJob', () => {
     expect(parseExportJob(dated)).toEqual({
       error: 'source.playedAt is not a field of a version 3 job',
     });
+    // Named against the version the job was written in.
+    const datedV2 = { ...dated, version: 2, look: { ...(v2.look as object), gameplay } };
+    expect(parseExportJob(datedV2)).toEqual({
+      error: 'source.playedAt is not a field of a version 2 job',
+    });
   });
 
   it("checks the date of a current Auto job's play", () => {

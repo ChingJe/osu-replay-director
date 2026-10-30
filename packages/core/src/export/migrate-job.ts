@@ -90,15 +90,20 @@ function fromVersion2(job: Record<string, unknown>): Migrated {
 
 /**
  * A version 3 job as the current version, unchecked: the same fields, an Auto play undated (its
- * `{date}` stays empty, as it was). As {@link fromVersion2}, but for `playedAt`.
+ * `{date}` stays empty, as it was). As {@link fromVersion2}, but for `playedAt`. `version` is the
+ * version the job was written in, which a field it should not have is reported against (a
+ * version 2 job comes here after {@link fromVersion2}).
  */
-function fromVersion3(job: Record<string, unknown>): Migrated {
+function fromVersion3(
+  job: Record<string, unknown>,
+  version: typeof EXPORT_JOB_V2_VERSION | typeof EXPORT_JOB_V3_VERSION,
+): Migrated {
   const source = job.source;
   if (!isPlainObject(source) || source.kind !== 'auto') {
     return { job: { ...job, version: EXPORT_JOB_VERSION } };
   }
   if (Object.hasOwn(source, 'playedAt')) {
-    return { error: 'source.playedAt is not a field of a version 3 job' };
+    return { error: `source.playedAt is not a field of a version ${version} job` };
   }
   return { job: { ...job, version: EXPORT_JOB_VERSION, source: { ...source, playedAt: null } } };
 }
@@ -118,10 +123,12 @@ function checked(migrated: Migrated): { job: ExportJob } | { error: string } {
 export function parseExportJob(value: unknown): { job: ExportJob } | { error: string } {
   if (isPlainObject(value) && value.version === EXPORT_JOB_V2_VERSION) {
     const migrated = fromVersion2(value);
-    return checked('error' in migrated ? migrated : fromVersion3(migrated.job));
+    return checked(
+      'error' in migrated ? migrated : fromVersion3(migrated.job, EXPORT_JOB_V2_VERSION),
+    );
   }
   if (isPlainObject(value) && value.version === EXPORT_JOB_V3_VERSION) {
-    return checked(fromVersion3(value));
+    return checked(fromVersion3(value, EXPORT_JOB_V3_VERSION));
   }
   if (isPlainObject(value) && value.version === EXPORT_JOB_V1_VERSION) {
     const problem = checkExportJobV1(value);
