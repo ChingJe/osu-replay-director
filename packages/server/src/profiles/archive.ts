@@ -7,10 +7,12 @@
  * twice, sizes and compression ratios within the limits), every entry is unpacked counting the
  * bytes it actually gives (an entry that gives more or fewer than its header claims fails),
  * `profile.json` is migrated and checked as a whole, and each packed file must be one the profile
- * lists, of the size listed, with the hash its name gives and the leading bytes of its kind. Any
- * problem refuses the whole file. Packed files are streamed, never held in memory: they are only
- * checked, or written to the places a reader gives (temporary files the importer renames into
- * place once the whole file passed).
+ * lists, of the size listed, with the hash its name gives and the leading bytes of its kind; a
+ * picture must also pass the check pictures the user adds pass (`checkImage`: its structure and
+ * the picture limits, 20 MB at most). Any problem refuses the whole file. Packed files are
+ * streamed (only a picture is held in memory, to be checked): they are only checked, or written
+ * to the places a reader gives (temporary files the importer renames into place once the whole
+ * file passed).
  *
  * Writing streams the archive (`profile.json` deflated, the packed files, which are compressed
  * already, stored, with their size and checksum after their data) to a temporary file beside the
@@ -25,6 +27,8 @@ import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {
+  IMAGE_LIMITS,
+  IMAGE_TYPES,
   MAX_ASSETS,
   PROFILE_JSON_NAME,
   PROFILE_LIMITS,
@@ -38,6 +42,7 @@ import {
 } from '@ord/core';
 import type { ArchiveEntry, Profile, ProfileAsset } from '@ord/core';
 import yauzl from 'yauzl';
+import { checkImage } from '../assets/image-check.ts';
 import { OrdError } from '../errors.ts';
 
 /** A profile read from a file, and the version it was in. */
@@ -226,13 +231,16 @@ export async function readProfileArchive(file: string, target?: AssetTarget): Pr
       const name = assetEntryName(asset);
       const place = target?.(asset, profile) ?? null;
       const sink = place === null ? null : await open(place, 'wx');
+      const picture = (IMAGE_TYPES as readonly string[]).includes(asset.type);
+      const kept: Buffer[] | null = picture ? [] : null;
       let streamed: Streamed;
       try {
         streamed = await streamEntry(
           zip,
           byName.get(name)!,
-          Math.min(PROFILE_LIMITS.assetBytes, asset.bytes),
+          Math.min(PROFILE_LIMITS.assetBytes, asset.bytes, picture ? IMAGE_LIMITS.bytes : Infinity),
           sink,
+          kept,
         );
       } finally {
         await sink?.close();
@@ -247,6 +255,14 @@ export async function readProfileArchive(file: string, target?: AssetTarget): Pr
       }
       if (assetTypeOfBytes(streamed.head) !== asset.type) {
         throw refused(`the file ${shown} is not a ${asset.type} file`);
+      }
+      if (kept !== null) {
+        try {
+          await checkImage(Buffer.concat(kept, streamed.length));
+        } catch (error) {
+          if (!(error instanceof OrdError)) throw error;
+          throw refused(`the file ${shown} cannot be used (${error.message.replace(/\.$/, '')})`);
+        }
       }
     }
     return { profile, fileVersion: claimedVersion(text) };

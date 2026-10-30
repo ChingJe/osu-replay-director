@@ -10,6 +10,7 @@ import {
   solidPng,
 } from '../../../test-support/images.ts';
 import { sha256Hex } from '../../../test-support/profile-archives.ts';
+import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/profiles.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { checkImage } from '../src/assets/image-check.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
@@ -79,6 +80,12 @@ describe('checkImage', () => {
       code: 'UNSUPPORTED_TYPE',
       message: expect.stringMatching(/do not inflate/),
     });
+  });
+
+  it('takes the tiny PNG the profile tests pack', async () => {
+    expect(TINY_PNG).toEqual(solidPng(1, 1, [32, 96, 255, 255]));
+    expect(sha256Hex(TINY_PNG)).toBe(TINY_PNG_SHA256);
+    await expect(checkImage(TINY_PNG)).resolves.toMatchObject({ width: 1, height: 1 });
   });
 
   it('refuses SVG, and anything that is no picture, by its bytes', async () => {
