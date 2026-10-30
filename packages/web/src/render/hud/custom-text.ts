@@ -5,13 +5,20 @@
  * It is drawn as Pixi text only, never as HTML, so that a profile's text cannot inject anything.
  *
  * In the gameplay the tokens take what is known at the frame's instant: the beatmap's metadata,
- * the player and the mods are fixed; the accuracy, the combo (the highest so far), the misses,
- * the pp, the stars, the grade and the leaderboard place are those so far. Tokens without a value
- * (the date, the skin, the status, the beatmap's page) write nothing.
+ * the player, the mods, the date of the play, the skin and the beatmap's page are fixed; the
+ * accuracy, the combo (the highest so far), the misses, the status (FC or the misses), the pp,
+ * the stars, the grade and the leaderboard place are those so far. In the other scenes they are
+ * the play's result. A token without a value (the pp without the calculator) writes nothing.
  */
 
 import { Text } from 'pixi.js';
-import { FONT_ROLES, formatAccuracyFloor, formatTemplate, gradeLetter } from '@ord/core';
+import {
+  FONT_ROLES,
+  formatAccuracyFloor,
+  formatTemplate,
+  gradeLetter,
+  statusToken,
+} from '@ord/core';
 import type { ComponentTheme, FontId, OptionValues, TextValues } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { videoFontFamily } from './font.ts';
@@ -26,6 +33,8 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
   values.acc = formatAccuracyFloor(state.accuracy);
   values.combo = String(state.maxCombo ?? state.combo);
   values.misses = String(state.judgements.countMiss);
+  // As the thumbnail's: FC, or the misses so far.
+  values.status = statusToken({ rank: null, topPlay: null, misses: state.judgements.countMiss });
   const maxCombo = sources?.difficulty?.maxCombo;
   if (maxCombo !== undefined) values.maxcombo = String(maxCombo);
   if (frame !== null) {

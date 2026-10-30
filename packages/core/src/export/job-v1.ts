@@ -5,7 +5,7 @@
  * saved by an earlier version) are migrated to the current format (`migrateExportJob`).
  */
 
-import type { ExportSource, AudioSettings, OutputSettings, VideoSettings } from './job.ts';
+import type { ExportSourceV3, AudioSettings, OutputSettings, VideoSettings } from './job.ts';
 import type { ProgramSettings } from './program.ts';
 
 export const EXPORT_JOB_V1_VERSION = 1;
@@ -96,7 +96,7 @@ export function resolvedLook(look: ExportLookV1): ResolvedLook {
 
 export interface ExportJobV1 {
   version: typeof EXPORT_JOB_V1_VERSION;
-  source: ExportSource;
+  source: ExportSourceV3;
   look: ExportLookV1;
   program: ProgramSettings;
   video: VideoSettings;

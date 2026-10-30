@@ -95,7 +95,7 @@ const INVALID: Record<string, unknown[]> = {
   'export.enqueue': [
     {},
     { job: {} },
-    { job: { ...sampleExportJob(), version: 4 } },
+    { job: { ...sampleExportJob(), version: 5 } },
     { job: { ...sampleExportJob(), output: { folder: 'Videos', fileNameTemplate: '{title}' } } },
     { job: { ...sampleExportJob(), output: { folder: `${absolute}\0`, fileNameTemplate: '' } } },
     { job: sampleExportJob(), extra: 1 },

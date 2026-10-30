@@ -105,6 +105,8 @@ function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Partial<WidgetSourceInp
     introStart: -500,
     events,
     playerName: 'Someone',
+    playedAt: null,
+    skinName: 'Clean',
     failTime: null,
     online: true,
   };
@@ -150,6 +152,24 @@ describe('loadWidgetSources', () => {
     expect(request('osuApi.beatmap')).toEqual({ md5: MD5 });
     expect(request('osuApi.leaderboard')).toEqual({ beatmapId: 42, mods: [], limit: 50 });
     expect(request('osuApi.user')).toEqual({ username: 'Someone' });
+  });
+
+  it('fixes the date, the skin and the beatmap page of the text the user adds', async () => {
+    const { bridge, calls } = fakeBridge({
+      'osuApi.beatmap': { ...ONLINE_BEATMAP, beatmapsetId: 7 },
+    });
+    const playedAt = new Date(2026, 9, 31, 12).getTime();
+    const sources = await loadWidgetSources(input(bridge, { playedAt, skinName: 'My Skin' }));
+    expect(sources.playText).toMatchObject({
+      player: 'Someone',
+      date: '2026-10-31',
+      skin: 'My Skin',
+      // The `.osu` names no ids: the website's beatmap, asked for once for the leaderboard too.
+      beatmap_url: 'https://osu.ppy.sh/beatmapsets/7#osu/42',
+    });
+    expect(calls.filter((call) => call.channel === 'osuApi.beatmap')).toHaveLength(1);
+    const offline = await loadWidgetSources(input(fakeBridge({}).bridge, { online: false }));
+    expect(offline.playText).toMatchObject({ date: '', skin: 'Clean', beatmap_url: '' });
   });
 
   it('ranks the leaderboard as the layout’s leaderboard asks', async () => {

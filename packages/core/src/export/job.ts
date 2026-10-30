@@ -25,10 +25,11 @@ import type { ComponentTheme } from '../theme/theme.ts';
 import type { Timeline } from './timeline.ts';
 
 /**
- * The version of the job format. Jobs of versions 1 and 2 are migrated (`parseExportJob`);
- * other versions are rejected. Version 3 added `GameplayLook.ignoreBeatmapSkin`.
+ * The version of the job format. Jobs of versions 1 to 3 are migrated (`parseExportJob`); other
+ * versions are rejected. Version 3 added `GameplayLook.ignoreBeatmapSkin`, version 4 the date of
+ * an Auto play (`playedAt` of its source).
  */
-export const EXPORT_JOB_VERSION = 3;
+export const EXPORT_JOB_VERSION = 4;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -50,11 +51,24 @@ export interface ExportBeatmap {
  *   difficulty whose MD5 the replay names (the job names the set, since one MD5 can be listed
  *   in several sets).
  * - `auto`: Auto on `beatmap` with `mods` (as `AutoSettings.mods`: normalised by the page) and
- *   `cursor` (every field filled in, as `normalizeAutoCursor` returns it).
+ *   `cursor` (every field filled in, as `normalizeAutoCursor` returns it). `playedAt` dates the
+ *   play, as a replay's date does (the video's `{date}`): when the job was made, ms since 1970;
+ *   null for a job made before jobs carried it (its `{date}` is empty).
  */
 export type ExportSource =
   | { kind: 'replay'; replayId: string; beatmap: ExportBeatmap }
-  | { kind: 'auto'; beatmap: ExportBeatmap; mods: AppliedMod[]; cursor: NormalizedAutoCursor };
+  | {
+      kind: 'auto';
+      beatmap: ExportBeatmap;
+      mods: AppliedMod[];
+      cursor: NormalizedAutoCursor;
+      playedAt: number | null;
+    };
+
+/** What a job of version 3 or before plays: the same, without the date of an Auto play. */
+export type ExportSourceV3 =
+  | Extract<ExportSource, { kind: 'replay' }>
+  | Omit<Extract<ExportSource, { kind: 'auto' }>, 'playedAt'>;
 
 // ---------------------------------------------------------------------------
 // How it looks

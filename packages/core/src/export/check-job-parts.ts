@@ -89,17 +89,28 @@ export function checkAutoCursor(value: unknown, path: string): void {
   }
 }
 
-export function checkSource(value: unknown, path: string): void {
+/** The latest date a job may give, ms since 1970 (the latest a JavaScript date can be). */
+const MAX_DATE_MS = 8.64e15;
+
+/**
+ * What a job plays (`ExportSource`); of a job of version 3 or before (`ExportSourceV3`) when not
+ * `dated`.
+ */
+export function checkSource(value: unknown, path: string, dated = true): void {
   if (!isPlainObject(value)) fail(path, 'an object');
   if (value.kind === 'replay') {
     const fields = object(value, path, ['kind', 'replayId', 'beatmap']);
     checkLibraryId(fields.replayId, `${path}.replayId`);
     beatmap(fields.beatmap, `${path}.beatmap`);
   } else if (value.kind === 'auto') {
-    const fields = object(value, path, ['kind', 'beatmap', 'mods', 'cursor']);
+    const keys = ['kind', 'beatmap', 'mods', 'cursor', ...(dated ? ['playedAt'] : [])];
+    const fields = object(value, path, keys);
     beatmap(fields.beatmap, `${path}.beatmap`);
     mods(fields.mods, `${path}.mods`);
     checkAutoCursor(fields.cursor, `${path}.cursor`);
+    if (dated && fields.playedAt !== null) {
+      integer(fields.playedAt, `${path}.playedAt`, 0, MAX_DATE_MS);
+    }
   } else {
     fail(`${path}.kind`, 'replay or auto');
   }

@@ -22,6 +22,7 @@ const auto: ExportSource = {
   beatmap,
   mods: [{ acronym: 'HD' }],
   cursor: DEFAULT_PREFS.auto.cursor,
+  playedAt: Date.UTC(2026, 9, 31),
 };
 
 /** A project with `layout` and the time line of `segments` and the export defaults' program. */

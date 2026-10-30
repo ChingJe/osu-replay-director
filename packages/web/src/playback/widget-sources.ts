@@ -11,6 +11,7 @@
 import {
   beatmapBpm,
   clockRate,
+  fixedPlayTokens,
   isMd5Hex,
   lastObjectEnd,
   modsToken,
@@ -28,6 +29,7 @@ import type {
   LeaderboardSource,
   LiveValues,
   OrdBridge,
+  OsuBeatmap,
   OsuRankStatus,
   OsuUser,
   ProcessedBeatmap,
@@ -39,6 +41,7 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { call } from '../ipc.ts';
+import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
 import { failTime } from './timeline-markers.ts';
@@ -75,6 +78,13 @@ export interface WidgetSourceInput {
   events: readonly GameEvent[];
   /** The replay's player name; "Auto" for Auto (no online lookup then). */
   playerName: string;
+  /**
+   * When the play was played, ms since 1970 (a replay's own date; Auto's, the day its video is
+   * made): the `{date}` of the text the user adds. Null when not known.
+   */
+  playedAt: number | null;
+  /** The name of the skin the video is drawn with (the `{skin}` token). */
+  skinName: string;
   failTime: number | null;
   /** Whether the osu! API is connected (`osuApi.status`); without it no online request is made. */
   online: boolean;
@@ -126,18 +136,20 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
   const known = isMd5Hex(key.md5);
   const calculate = known && input.performance !== false;
   const snapshots = calculate ? scoreSnapshots(input.events, beatmap, input.client, mods) : [];
-  const [difficulty, performance, leaderboard, player] = await Promise.all([
+  // The website's beatmap: for its leaderboard, and its page when the `.osu` does not say.
+  const website = known && input.online ? ask('osuApi.beatmap', { md5: key.md5 }) : null;
+  const [difficulty, performance, leaderboard, player, online] = await Promise.all([
     calculate ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
     calculate && snapshots.length <= MAX_SNAPSHOTS
       ? ask('pp.play', { beatmap: key, mods, snapshots })
       : Promise.resolve(null),
-    known && input.online
-      ? loadLeaderboard(ask, key.md5, input.leaderboardOrder ?? 'pp')
-      : Promise.resolve(null),
+    website?.then((beatmap) => loadLeaderboard(ask, beatmap, input.leaderboardOrder ?? 'pp')) ??
+      Promise.resolve(null),
     // Auto has no account, and a replay without a player name names nobody to look up.
     input.online && input.playerName !== AUTO_NAME && input.playerName.trim() !== ''
       ? ask('osuApi.user', { username: input.playerName })
       : Promise.resolve<OsuUser | null>(null),
+    website,
   ]);
   const objects = beatmap.hitObjects;
   return {
@@ -157,13 +169,19 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     leaderboard,
     player,
     playerName: input.playerName,
-    playText: playText(input),
+    playText: playText(input, online ?? null),
     failTime: input.failTime,
   };
 }
 
-/** The text tokens fixed for the play: the beatmap's metadata, the player and the mods. */
-function playText(input: Pick<WidgetSourceInput, 'parsed' | 'playerName' | 'mods'>): TextValues {
+/**
+ * The text tokens fixed for the play: the beatmap's metadata, the player, the mods, the date, the
+ * skin and the beatmap's page (by its `.osu`'s ids, else by `online`, the website's beatmap).
+ */
+function playText(
+  input: Pick<WidgetSourceInput, 'parsed' | 'playerName' | 'mods' | 'playedAt' | 'skinName'>,
+  online: OsuBeatmap | null,
+): TextValues {
   const { metadata } = input.parsed;
   return {
     player: input.playerName,
@@ -172,20 +190,25 @@ function playText(input: Pick<WidgetSourceInput, 'parsed' | 'playerName' | 'mods
     diff: metadata.version,
     mapper: metadata.creator,
     mods: modsToken(input.mods),
+    ...fixedPlayTokens({
+      playedAt: input.playedAt,
+      skin: input.skinName,
+      ids: metadata,
+      online,
+    }),
   };
 }
 
 /**
- * The difficulty's leaderboard on the website, to be ranked in `order`; null when it has none.
+ * The leaderboard of `online` (the difficulty on the website), to be ranked in `order`; null when it has none.
  * Ranking by score needs every score's total; a leaderboard without them is ranked by pp, with
  * a warning.
  */
 async function loadLeaderboard(
   ask: Ask,
-  md5: string,
+  online: OsuBeatmap | null,
   order: LeaderboardOrder,
 ): Promise<LeaderboardSource | null> {
-  const online = await ask('osuApi.beatmap', { md5 });
   if (online === null || !LISTED.has(online.status)) return null;
   const board = await ask('osuApi.leaderboard', {
     beatmapId: online.beatmapId,
@@ -249,12 +272,13 @@ export function feedWidgets(
   const bridge = window.ord;
   const { data, rules, replay } = play;
   void (async () => {
-    const [md5, online] = await Promise.all([
+    const [md5, online, skin] = await Promise.all([
       replay?.beatmapMd5 ?? difficultyMd5(play.target),
       call('osuApi.status', {}).then(
         (status) => status.state === 'connected',
         () => false,
       ),
+      skinName(play.target.skinId),
     ]);
     feed.sources = await loadWidgetSources({
       bridge,
@@ -267,6 +291,9 @@ export function feedWidgets(
       introStart: play.startTime,
       events,
       playerName: replay === null ? 'Auto' : (replay.playerName ?? ''),
+      // Auto's play is dated the day it is shown, as its video is the day it is made.
+      playedAt: replay === null ? Date.now() : replay.timestamp,
+      skinName: skin,
       failTime: failTime(events),
       online,
       leaderboardOrder: play.leaderboardOrder ?? 'pp',

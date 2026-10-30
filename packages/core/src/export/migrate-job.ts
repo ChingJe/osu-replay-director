@@ -1,8 +1,10 @@
 /**
  * Reading export jobs of any version.
  *
- * A version 2 job becomes the version 3 job that uses the beatmap's skin elements, as every
- * video did before the switch to ignore them (`GameplayLook.ignoreBeatmapSkin`) existed.
+ * A version 3 job becomes the current job with its Auto play undated (`playedAt` null: its
+ * `{date}` is empty, as it was). A version 2 job becomes the version 3 job that uses the
+ * beatmap's skin elements, as every video did before the switch to ignore them
+ * (`GameplayLook.ignoreBeatmapSkin`) existed, and then the current one.
  *
  * A version 1 job becomes the current job of the same settings: its element switches and
  * boxes become the built-in elements of the layout (`layoutFromLegacy`), its scene style becomes
@@ -29,6 +31,8 @@ import { checkExportJobV1 } from './validate-v1.ts';
 
 /** The version of the format before `GameplayLook.ignoreBeatmapSkin`. */
 const EXPORT_JOB_V2_VERSION = 2;
+/** The version of the format before the date of an Auto play. */
+const EXPORT_JOB_V3_VERSION = 3;
 
 /**
  * The current job a valid version 1 job stands for (it passes `checkExportJob`). Entry points
@@ -36,9 +40,10 @@ const EXPORT_JOB_V2_VERSION = 2;
  */
 export function migrateExportJob(job: ExportJobV1): ExportJob {
   const look = resolvedLook(job.look);
+  const source = copyData(job.source);
   return {
     version: EXPORT_JOB_VERSION,
-    source: copyData(job.source),
+    source: source.kind === 'auto' ? { ...source, playedAt: null } : source,
     look: {
       skinId: look.skinId,
       gameplay: {
@@ -63,23 +68,46 @@ export function migrateExportJob(job: ExportJobV1): ExportJob {
   };
 }
 
+/** A migration step's result: the job of the next version (unchecked), or what is wrong. */
+type Migrated = { job: Record<string, unknown> } | { error: string };
+
 /**
- * A version 2 job as the current version, unchecked: the same fields, with the beatmap's skin
- * elements used. Fields that are not what version 2 had are left for the check to report, but
- * for `ignoreBeatmapSkin`, which version 2 did not have.
+ * A version 2 job as version 3, unchecked: the same fields, with the beatmap's skin elements
+ * used. Fields that are not what version 2 had are left for the check to report, but for
+ * `ignoreBeatmapSkin`, which version 2 did not have.
  */
-function fromVersion2(
-  job: Record<string, unknown>,
-): { job: Record<string, unknown> } | { error: string } {
+function fromVersion2(job: Record<string, unknown>): Migrated {
   const look = job.look;
   if (!isPlainObject(look) || !isPlainObject(look.gameplay)) {
-    return { job: { ...job, version: EXPORT_JOB_VERSION } };
+    return { job: { ...job, version: EXPORT_JOB_V3_VERSION } };
   }
   if (Object.hasOwn(look.gameplay, 'ignoreBeatmapSkin')) {
     return { error: 'look.gameplay.ignoreBeatmapSkin is not a field of a version 2 job' };
   }
   const gameplay = { ...look.gameplay, ignoreBeatmapSkin: false };
-  return { job: { ...job, version: EXPORT_JOB_VERSION, look: { ...look, gameplay } } };
+  return { job: { ...job, version: EXPORT_JOB_V3_VERSION, look: { ...look, gameplay } } };
+}
+
+/**
+ * A version 3 job as the current version, unchecked: the same fields, an Auto play undated (its
+ * `{date}` stays empty, as it was). As {@link fromVersion2}, but for `playedAt`.
+ */
+function fromVersion3(job: Record<string, unknown>): Migrated {
+  const source = job.source;
+  if (!isPlainObject(source) || source.kind !== 'auto') {
+    return { job: { ...job, version: EXPORT_JOB_VERSION } };
+  }
+  if (Object.hasOwn(source, 'playedAt')) {
+    return { error: 'source.playedAt is not a field of a version 3 job' };
+  }
+  return { job: { ...job, version: EXPORT_JOB_VERSION, source: { ...source, playedAt: null } } };
+}
+
+/** `migrated` checked as a job of the current version. */
+function checked(migrated: Migrated): { job: ExportJob } | { error: string } {
+  if ('error' in migrated) return migrated;
+  const problem = checkExportJob(migrated.job);
+  return problem === null ? { job: migrated.job as unknown as ExportJob } : { error: problem };
 }
 
 /**
@@ -90,9 +118,10 @@ function fromVersion2(
 export function parseExportJob(value: unknown): { job: ExportJob } | { error: string } {
   if (isPlainObject(value) && value.version === EXPORT_JOB_V2_VERSION) {
     const migrated = fromVersion2(value);
-    if ('error' in migrated) return migrated;
-    const problem = checkExportJob(migrated.job);
-    return problem === null ? { job: migrated.job as unknown as ExportJob } : { error: problem };
+    return checked('error' in migrated ? migrated : fromVersion3(migrated.job));
+  }
+  if (isPlainObject(value) && value.version === EXPORT_JOB_V3_VERSION) {
+    return checked(fromVersion3(value));
   }
   if (isPlainObject(value) && value.version === EXPORT_JOB_V1_VERSION) {
     const problem = checkExportJobV1(value);

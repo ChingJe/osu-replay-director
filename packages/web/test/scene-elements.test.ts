@@ -64,7 +64,7 @@ function look(spans: ElementSpan[] = []): VideoLook {
   const layout = defaultLayout();
   layout.elements.unshift(
     // Before the playfield in the order: behind it in the gameplay, over the card in a scene.
-    element('custom-1', 'text', 'builtin:text.plain', ['results'], { text: '{acc}% {misses}' }),
+    element('custom-1', 'text', 'builtin:text.plain', ['results'], { text: '{acc}% {status}' }),
   );
   layout.elements.push(
     // (A picture: the widgets measure their text, which needs a canvas these tests do not have.)
@@ -115,7 +115,7 @@ describe('the elements of a scene', () => {
     const hud = hudOf(look(), 'results');
     const state = resultHud(RESULT, null, 90_000);
     hud.update({ ...state, videoTime: 0 }, 90_000, null, 0);
-    expect(texts(hud.container)).toContain('97.50% 2');
+    expect(texts(hud.container)).toContain('97.50% 2 MISSES');
     hud.destroy();
   });
 

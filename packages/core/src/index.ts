@@ -227,9 +227,11 @@ export type { AddableThumbnailType } from './thumbnail/edit.ts';
 export {
   badgeText,
   beatmapFacts,
+  fixedPlayTokens,
   replayFacts,
   sceneFacts,
   statusKind,
+  statusToken,
   thumbnailData,
 } from './thumbnail/thumbnail-data.ts';
 export type {

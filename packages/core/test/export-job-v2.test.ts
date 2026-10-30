@@ -30,9 +30,12 @@ type ExportJobView = ExportJobV1 & { look: ResolvedLook };
 function exportJobView(job: ExportJob): ExportJobView {
   // Version 1 had no such switch: its jobs use the beatmap's skin elements.
   const { ignoreBeatmapSkin: _version3, ...gameplay } = job.look.gameplay;
+  // Nor did it date Auto's play.
+  const source = structuredClone(job.source);
+  if (source.kind === 'auto') delete (source as { playedAt?: unknown }).playedAt;
   return {
     version: 1,
-    source: structuredClone(job.source),
+    source,
     look: {
       skinId: job.look.skinId,
       ...gameplay,
@@ -164,8 +167,8 @@ describe('parseExportJob', () => {
     const v1 = sampleExportJobV1();
     v1.look.cursorSize = 9;
     expect(parseExportJob(v1)).toEqual({ error: 'look.cursorSize must be a number from 0.5 to 2' });
-    expect(parseExportJob({ ...sampleExportJob(), version: 4 })).toEqual({
-      error: 'job.version must be 3',
+    expect(parseExportJob({ ...sampleExportJob(), version: 5 })).toEqual({
+      error: 'job.version must be 4',
     });
     expect(parseExportJob(null)).toEqual({ error: 'job must be an object' });
   });
@@ -197,6 +200,42 @@ describe('parseExportJob', () => {
     expect(parseExportJob({ ...version2Job(), look: null })).toEqual({
       error: 'look must be an object',
     });
+  });
+
+  /** A job of version 3: the current one without the date of Auto's play. */
+  function version3Job(): Record<string, unknown> {
+    const job = sampleExportJob();
+    if (job.source.kind !== 'auto') throw new Error('the sample job is Auto');
+    const { playedAt: _version4, ...source } = job.source;
+    return { ...job, version: 3, source };
+  }
+
+  it('migrates a version 3 Auto job undated, and a replay job as it is', () => {
+    expect(parseExportJob(version3Job())).toEqual({ job: sampleExportJob() });
+    const replay = sampleReplayJob();
+    expect(parseExportJob({ ...replay, version: 3 })).toEqual({ job: replay });
+    // A version 2 Auto job goes through both steps.
+    const { ignoreBeatmapSkin: _version3, ...gameplay } = sampleExportJob().look.gameplay;
+    const v2 = version3Job();
+    expect(
+      parseExportJob({ ...v2, version: 2, look: { ...(v2.look as object), gameplay } }),
+    ).toEqual({ job: sampleExportJob() });
+    const dated = { ...version3Job(), source: { ...sampleExportJob().source, playedAt: 1 } };
+    expect(parseExportJob(dated)).toEqual({
+      error: 'source.playedAt is not a field of a version 3 job',
+    });
+  });
+
+  it("checks the date of a current Auto job's play", () => {
+    const job = sampleExportJob() as ExportJob & { source: { playedAt: unknown } };
+    job.source.playedAt = Date.UTC(2026, 9, 31);
+    expect(checkExportJob(job)).toBeNull();
+    for (const wrong of [-1, 1.5, '2026-10-31', Number.NaN]) {
+      job.source.playedAt = wrong;
+      expect(checkExportJob(job)).toMatch(/^source\.playedAt must be/);
+    }
+    delete (job.source as { playedAt?: unknown }).playedAt;
+    expect(checkExportJob(job)).toBe('source.playedAt must be present');
   });
 });
 

@@ -357,7 +357,14 @@ function mountOnce(
     const beatmap = { setId: target.setId, md5 };
     if (replay) return { kind: 'replay', replayId: replay.id, beatmap };
     const { auto } = loadPrefs();
-    return { kind: 'auto', beatmap, mods: [...auto.mods], cursor: auto.cursor };
+    // Auto's play is dated when its video is made, as a replay is by its own date.
+    return {
+      kind: 'auto',
+      beatmap,
+      mods: [...auto.mods],
+      cursor: auto.cursor,
+      playedAt: Date.now(),
+    };
   }
 
   let exporting = false;

@@ -298,9 +298,14 @@ describe('the text the user adds', () => {
       pp: '124',
       grade: 'S',
       rank: '#7',
+      // FC or the misses so far, as the thumbnail's.
+      status: '2 MISSES',
     });
+    expect(
+      liveTextValues({ ...state, judgements: { ...state.judgements, countMiss: 0 } }).status,
+    ).toBe('FC');
     const text = new CustomText(CLASSIC_THEME, {
-      text: '{player} | {acc}% {{pp}} {unknown} {date}',
+      text: '{player} | {acc}% {{pp}} {unknown} {date}{beatmap_url}',
       size: 40,
       colour: 'accent',
       weight: 'bold',

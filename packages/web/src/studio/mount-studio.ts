@@ -6,8 +6,8 @@
 
 import { beatmapEndTime, beatmapFacts, clockRate, sceneFacts, skipTargetTime } from '@ord/core';
 import type { LayoutRect, ProgramSettings } from '@ord/core';
-import { call } from '../ipc.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
+import { skinName } from '../library/skin-name.ts';
 import type { PlaybackController } from '../play/playback-controller.ts';
 import type { PlayerPanel } from '../play/player-panel.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
@@ -87,18 +87,10 @@ export interface StudioHost {
  * say.
  */
 function thumbnailHost(host: StudioHost, scenes: SceneMonitor): ThumbnailHost {
-  const skinName = async (): Promise<string> => {
-    try {
-      const skins = await call('library.listSkins', {});
-      return skins.find((skin) => skin.id === host.target.skinId)?.name ?? '';
-    } catch {
-      return '';
-    }
-  };
   return {
-    skinName,
+    skinName: () => skinName(host.target.skinId),
     async projectData() {
-      const [played, skin] = await Promise.all([scenes.playScenes(), skinName()]);
+      const [played, skin] = await Promise.all([scenes.playScenes(), skinName(host.target.skinId)]);
       const { data, replay } = host.setup;
       const { metadata } = data.parsed;
       const map = `${metadata.artist} - ${metadata.title} [${metadata.version}]`;

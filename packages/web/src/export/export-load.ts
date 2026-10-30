@@ -7,6 +7,7 @@
 import { BUILTIN_STYLES, frameCount } from '@ord/core';
 import type { ExportJob, ProgramTimeline, SceneData, VideoLayout, WidgetSources } from '@ord/core';
 import { call } from '../ipc.ts';
+import { skinName } from '../library/skin-name.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
@@ -108,6 +109,10 @@ async function loadExportParts(job: ExportJob): Promise<Omit<LoadedExport, 'rele
     introStart: startTime,
     events,
     playerName: replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? ''),
+    // The job's own date of an Auto play, so that every export of it writes the same `{date}`.
+    playedAt:
+      replay !== null ? replay.timestamp : job.source.kind === 'auto' ? job.source.playedAt : null,
+    skinName: await skinName(job.look.skinId),
     failTime: play.extent.failTime,
     online,
     performance: exportNeedsPerformance(job.look.layout, timeline),

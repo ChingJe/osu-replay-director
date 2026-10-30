@@ -5,10 +5,12 @@ import {
   badgeText,
   beatmapFacts,
   beatmapPageUrl,
+  fixedPlayTokens,
   modsOf,
   replayFacts,
   sceneFacts,
   statusKind,
+  statusToken,
   statusTokens,
   thumbnailData,
 } from '../src/thumbnail/thumbnail-data.ts';
@@ -184,6 +186,36 @@ describe('the data of the library', () => {
     expect(formatTemplate('{player}|{title}', data.values, { purpose: 'thumbnail' }).text).toBe(
       '|Velvet Horizon',
     );
+  });
+});
+
+describe('the tokens a play keeps as it goes', () => {
+  it('are its own date, the skin and the page by the `.osu` ids, else the website’s', () => {
+    const ids = { beatmapSetId: 12, beatmapId: 34 };
+    const online = { beatmapsetId: 56, beatmapId: 78 };
+    expect(fixedPlayTokens({ playedAt: NOW, skin: 'Clean', ids, online })).toEqual({
+      date: '2026-10-30',
+      skin: 'Clean',
+      beatmap_url: 'https://osu.ppy.sh/beatmapsets/12#osu/34',
+    });
+    expect(
+      fixedPlayTokens({
+        playedAt: null,
+        skin: '',
+        ids: { beatmapSetId: null, beatmapId: null },
+        online,
+      }),
+    ).toEqual({ date: '', skin: '', beatmap_url: 'https://osu.ppy.sh/beatmapsets/56#osu/78' });
+    expect(fixedPlayTokens({ playedAt: null, skin: '', ids: null, online: null }).beatmap_url).toBe(
+      '',
+    );
+  });
+
+  it('give the short status the last fact of the status', () => {
+    expect(statusToken({ rank: 1, topPlay: true, misses: 0 })).toBe('FC');
+    expect(statusToken({ rank: null, topPlay: null, misses: 2 })).toBe('2 MISSES');
+    expect(statusToken({ rank: 1, topPlay: null, misses: null })).toBe('#1');
+    expect(statusToken({ rank: null, topPlay: null, misses: null })).toBe('');
   });
 });
 

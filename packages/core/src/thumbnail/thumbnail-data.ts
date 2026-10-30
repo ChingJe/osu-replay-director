@@ -57,6 +57,11 @@ export function statusTokens(facts: Readonly<StatusFacts>): string[] {
   return tokens;
 }
 
+/** The `{status}` of a play: the last, least notable of its facts (FC or its misses, mostly). */
+export function statusToken(facts: Readonly<StatusFacts>): string {
+  return statusTokens(facts).at(-1) ?? '';
+}
+
 /** The kinds of status a badge is coloured by. */
 export type StatusKind = 'first' | 'topPlay' | 'fc' | 'miss';
 
@@ -154,17 +159,34 @@ export function beatmapPageUrl(ids: Readonly<BeatmapIds> | null | undefined): st
     : `https://osu.ppy.sh/beatmapsets/${set}#osu/${id}`;
 }
 
-/** The `{beatmap_url}` of a play: by the ids its `.osu` gives, else by the website's beatmap. */
-function playBeatmapUrl(
-  ids: Readonly<BeatmapIds> | null,
-  online: SceneData['beatmap']['online'],
-): string {
-  return (
-    beatmapPageUrl(ids) ||
-    beatmapPageUrl(
-      online === null ? null : { beatmapSetId: online.beatmapsetId, beatmapId: online.beatmapId },
-    )
-  );
+/** A difficulty's ids as the website gives them. */
+export interface OnlineBeatmapIds {
+  readonly beatmapsetId: number;
+  readonly beatmapId: number;
+}
+
+/**
+ * The tokens of a play that stay the same as it goes, for the thumbnail and the video alike: its
+ * date (`playedAt`, ms since 1970: a replay's own date, not the day it is shown; empty when not
+ * known), the name of the skin, and the beatmap's page (by the ids its `.osu` gives, else by
+ * the website's beatmap).
+ */
+export function fixedPlayTokens(play: {
+  readonly playedAt: number | null;
+  readonly skin: string;
+  readonly ids: Readonly<BeatmapIds> | null;
+  readonly online: Readonly<OnlineBeatmapIds> | null;
+}): Pick<TextValues, 'date' | 'skin' | 'beatmap_url'> {
+  const { online } = play;
+  return {
+    skin: play.skin,
+    date: play.playedAt === null ? '' : localDateToken(play.playedAt),
+    beatmap_url:
+      beatmapPageUrl(play.ids) ||
+      beatmapPageUrl(
+        online === null ? null : { beatmapSetId: online.beatmapsetId, beatmapId: online.beatmapId },
+      ),
+  };
 }
 
 /**
@@ -195,9 +217,7 @@ export function sceneFacts(
       misses: String(misses),
       rank: online?.leaderboardRank == null ? '' : String(online.leaderboardRank),
       grade: gradeLetter(play.grade),
-      skin,
-      date: localDateToken(player.playedAt ?? now),
-      beatmap_url: playBeatmapUrl(ids, beatmap.online),
+      ...fixedPlayTokens({ playedAt: player.playedAt ?? now, skin, ids, online: beatmap.online }),
     },
     status: {
       rank: online?.leaderboardRank ?? null,

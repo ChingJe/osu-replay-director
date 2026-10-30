@@ -125,7 +125,7 @@ export function checkExportJobV1(value: unknown): string | null {
     ]);
     if (fields.version !== EXPORT_JOB_V1_VERSION)
       fail('job.version', String(EXPORT_JOB_V1_VERSION));
-    checkSource(fields.source, 'source');
+    checkSource(fields.source, 'source', false);
     look(fields.look, 'look');
     program(fields.program, 'program');
     checkVideo(fields.video, 'video');
