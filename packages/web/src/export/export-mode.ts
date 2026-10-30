@@ -29,7 +29,7 @@ import { createFrameRenderer } from './frame-renderer.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { ProgressMeter } from './progress-meter.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
-import { exposeExportHook, recordFrameHash } from './test-hook.ts';
+import { exposeExportHook, recordAudioHash, recordFrameHash } from './test-hook.ts';
 
 declare global {
   interface Window {
@@ -102,6 +102,7 @@ async function runJob(work: ExportWork): Promise<void> {
         void report().catch(() => {});
       },
     });
+    recordAudioHash(id, pcm.channels);
     renderer = await createFrameRenderer(loaded);
     await encoder.writeAudio(pcm);
     meter.enter('video');

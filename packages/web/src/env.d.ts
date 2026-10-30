@@ -61,6 +61,8 @@ interface OrdExportSnapshot {
    * index; filled in as the frames are drawn.
    */
   readonly frameHashes: string[];
+  /** A hash of the mixed audio (48 kHz float PCM, before it is encoded); null until it is mixed. */
+  audioHash: string | null;
 }
 
 declare global {

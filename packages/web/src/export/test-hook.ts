@@ -18,6 +18,7 @@ export function exposeExportHook(id: string, loaded: LoadedExport): void {
     results: loaded.scenes?.play ?? null,
     finalPp: loaded.widgets.performance?.finalPp ?? null,
     frameHashes: [],
+    audioHash: null,
   });
   window.__ordTestExports ??= { exports: {} };
   window.__ordTestExports.exports[id] = snapshot;
@@ -40,6 +41,22 @@ export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasEle
   if (pixels?.length !== width * height * 4) pixels = new Uint8Array(width * height * 4);
   gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   snapshot.frameHashes[index] = hashBytes(pixels);
+}
+
+/**
+ * Keeps a hash of the mixed audio of job `id` (every channel's samples, before they are encoded):
+ * the tests compare the sound mixed, which a lossy encoder would not show exactly. Does nothing
+ * outside test builds.
+ */
+export function recordAudioHash(id: string, channels: readonly Float32Array[]): void {
+  if (!__ORD_TEST_HOOKS__) return;
+  const snapshot = window.__ordTestExports?.exports[id];
+  if (!snapshot) return;
+  snapshot.audioHash = channels
+    .map((channel) =>
+      hashBytes(new Uint8Array(channel.buffer, channel.byteOffset, channel.byteLength)),
+    )
+    .join('');
 }
 
 /** Two 32-bit FNV-1a hashes of the bytes' 32-bit words (in two orders), as 16 hex digits. */

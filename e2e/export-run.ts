@@ -282,6 +282,25 @@ export function extractFrame(file: string, seconds: number, png: string): void {
 }
 
 /**
+ * A hash of the audio the render window mixed for the export `item` (its float PCM, before it was
+ * encoded; the test build's hook): the same mix gives the same hash, whatever the encoder does.
+ */
+export async function mixedAudioHash(page: Page, item: ExportQueueItem): Promise<string> {
+  const renderWindow = page
+    .context()
+    .pages()
+    .find((candidate) => candidate.url().includes('/export.html'));
+  if (!renderWindow) throw new Error('The render window is gone');
+  const hash = await renderWindow.evaluate(
+    (id) => window.__ordTestExports?.exports[id]?.audioHash ?? null,
+    item.id,
+  );
+  if (hash === null)
+    throw new Error('The test hook has no audio of the export (not a test build?)');
+  return hash;
+}
+
+/**
  * The hashes of the pixels the render window drew for the export `item`, one per frame, read
  * back before they were encoded (the test build's hook). Unlike `frameHashes`, they do not
  * depend on the encoder: WebCodecs and x264 with a peak bitrate (VBV) on several threads may
