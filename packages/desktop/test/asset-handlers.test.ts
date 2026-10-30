@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetLibrary } from '@ord/server';
 import { solidPng } from '../../../test-support/images.ts';
+import { makeWebm } from '../../../test-support/videos.ts';
 import { assetDialogOptions, createAssetHandlers } from '../src/asset-handlers.ts';
 import { isValidRequest } from '../src/dispatcher.ts';
 
@@ -49,17 +50,32 @@ describe('asset handlers', () => {
     expect(await handlers['dialog.pickAsset']({ types: ['png'] })).toBeNull();
   });
 
-  it('list both extensions of JPEG', () => {
-    expect(assetDialogOptions(['jpeg']).filters[0]!.extensions).toEqual(['jpg', 'jpeg']);
+  it('add the video chosen, from a dialog that lists videos', async () => {
+    const file = path.join(root, 'clip.webm');
+    await writeFile(file, makeWebm({ frames: [{ time: 0, key: true, size: 8 }] }));
+    const { handlers, showOpenDialog } = setup([file]);
+    const added = await handlers['dialog.pickAsset']({ types: ['mp4', 'webm'] });
+    expect(added).toMatchObject({ type: 'webm', name: 'clip.webm' });
+    expect(showOpenDialog).toHaveBeenCalledWith({
+      title: 'Choose a video',
+      properties: ['openFile'],
+      filters: [{ name: 'Videos', extensions: ['mp4', 'm4v', 'webm'] }],
+    });
   });
 
-  it('take only pictures of known kinds and lists of hashes', () => {
+  it('list both extensions of JPEG', () => {
+    expect(assetDialogOptions(['jpeg']).filters[0]!.extensions).toEqual(['jpg', 'jpeg']);
+    expect(assetDialogOptions(['png', 'mp4']).title).toBe('Choose a file');
+  });
+
+  it('take only files of known kinds and lists of hashes', () => {
     const hash = 'a'.repeat(64);
     expect(isValidRequest('dialog.pickAsset', { types: ['png', 'webp'] })).toBe(true);
+    expect(isValidRequest('dialog.pickAsset', { types: ['mp4', 'webm'] })).toBe(true);
     for (const bad of [
       { types: [] },
       { types: ['svg'] },
-      { types: ['mp4'] },
+      { types: ['mov'] },
       { types: ['png', 'png'] },
       {},
     ]) {

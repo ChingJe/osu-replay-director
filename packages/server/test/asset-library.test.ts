@@ -1,7 +1,7 @@
-import { chmod, mkdir, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, open, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IMAGE_LIMITS, PROFILE_LIMITS } from '@ord/core';
+import { IMAGE_LIMITS, PROFILE_LIMITS, VIDEO_LIMITS } from '@ord/core';
 import {
   SVG_FILE,
   makeGif,
@@ -10,6 +10,7 @@ import {
   solidPng,
 } from '../../../test-support/images.ts';
 import { sha256Hex } from '../../../test-support/profile-archives.ts';
+import { makeMp4, makeWebm } from '../../../test-support/videos.ts';
 import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/profiles.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { checkImage } from '../src/assets/image-check.ts';
@@ -25,6 +26,7 @@ let later: number;
 const MINUTE = 60 * 1000;
 
 const PICTURES = ['png', 'jpeg', 'webp', 'gif'] as const;
+const VIDEOS = ['mp4', 'webm'] as const;
 const PALETTE = [
   [0, 0, 0, 255],
   [255, 0, 0, 255],
@@ -170,6 +172,71 @@ describe('the asset library', () => {
       { code: 'NOT_FOUND' },
     );
     expect(await library().list()).toEqual([]);
+  });
+
+  it('adds MP4 and WebM videos once their container passed, leaving no temporary file', async () => {
+    const mp4 = makeMp4({ samples: [{ size: 20, duration: 40, key: true }] });
+    const webm = makeWebm({ frames: [{ time: 0, key: true, size: 20 }] });
+    const assets = library();
+    const added = await assets.addFile(await file('clip.mp4', mp4), VIDEOS);
+    expect(added).toEqual({
+      sha256: sha256Hex(mp4),
+      type: 'mp4',
+      name: 'clip.mp4',
+      bytes: mp4.length,
+    });
+    expect(new Uint8Array(await readFile(path.join(folder, `${sha256Hex(mp4)}.mp4`)))).toEqual(mp4);
+    // A WebM named as an MP4 is a WebM; the same file again is kept once.
+    await expect(assets.addFile(await file('other.mp4', webm), VIDEOS)).resolves.toMatchObject({
+      type: 'webm',
+    });
+    await expect(assets.addFile(await file('again.mp4', mp4), VIDEOS)).resolves.toEqual(added);
+    expect((await readdir(folder)).sort()).toEqual(
+      [`${sha256Hex(mp4)}.mp4`, `${sha256Hex(webm)}.webm`, 'names.json'].sort(),
+    );
+  });
+
+  it('refuses videos that are damaged, of other codecs, beyond the limits or not asked for', async () => {
+    const assets = library();
+    const refusal = (
+      name: string,
+      bytes: Uint8Array,
+      types: readonly ('mp4' | 'webm' | 'png')[] = VIDEOS,
+    ) => file(name, bytes).then((target) => assets.addFile(target, types));
+    const sample = [{ size: 20, duration: 40, key: true }];
+    await expect(
+      refusal('h265.mp4', makeMp4({ codec: 'hvc1', samples: sample })),
+    ).rejects.toMatchObject({
+      code: 'UNSUPPORTED_TYPE',
+      message: expect.stringMatching(/codec \(hvc1\) is not supported/),
+    });
+    const cut = makeMp4({ samples: sample });
+    await expect(refusal('cut.mp4', cut.subarray(0, cut.length - 5))).rejects.toMatchObject({
+      message: expect.stringMatching(/damaged/),
+    });
+    await expect(
+      refusal('wide.mp4', makeMp4({ samples: sample, width: 4000 })),
+    ).rejects.toMatchObject({
+      message: expect.stringMatching(/larger than 3840 pixels/),
+    });
+    await expect(refusal('clip.mp4', makeMp4({ samples: sample }), ['png'])).rejects.toMatchObject({
+      message: 'A MP4 file cannot be used here.',
+    });
+    await expect(refusal('notes.mp4', new TextEncoder().encode('just text'))).rejects.toMatchObject(
+      {
+        message: expect.stringMatching(/nor an MP4 or WebM video/),
+      },
+    );
+    // Larger than a video may be: refused by its size alone (the file is sparse).
+    const big = path.join(root, 'big.mp4');
+    await writeFile(big, makeMp4({ samples: sample }));
+    const handle = await open(big, 'r+');
+    await handle.truncate(VIDEO_LIMITS.bytes + 1);
+    await handle.close();
+    await expect(assets.addFile(big, VIDEOS)).rejects.toMatchObject({
+      message: expect.stringMatching(/larger than 300 MB/),
+    });
+    expect((await readdir(folder)).filter((name) => !name.endsWith('.json'))).toEqual([]);
   });
 
   it('removes only the files nothing uses: kept by the caller, a profile or the queue', async () => {

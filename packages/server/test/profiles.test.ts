@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MAX_ASSETS, PROFILE_PARTS, checkProfile, profileWithParts } from '@ord/core';
 import type { Profile, ProfilePart, SkinInfo } from '@ord/core';
 import { SVG_FILE, makePng } from '../../../test-support/images.ts';
+import { makeMp4, mp4Head } from '../../../test-support/videos.ts';
 import { profileArchive, sha256Hex } from '../../../test-support/profile-archives.ts';
 import { TINY_PNG, profileWithAsset, sampleProfile } from '../../../test-support/profiles.ts';
 import { readProfileArchive, writeProfileArchive } from '../src/profiles/archive.ts';
@@ -418,6 +419,29 @@ describe('a malicious or broken .ordprofile', () => {
       /logo\.png cannot be used \(The picture file is damaged \(pixels are missing\)\)/,
     ],
     [
+      'a video whose container is damaged',
+      () => {
+        // An MP4 of the right kind and hash whose frames are not where its table says.
+        const video = makeMp4({ samples: [{ size: 30, duration: 40, key: true }] });
+        const broken = video.subarray(0, video.length - 10);
+        const profile = profileWithAsset(broken, sha256Hex(broken));
+        profile.assets[0]!.type = 'mp4';
+        profile.assets[0]!.name = 'clip.mp4';
+        return profileArchive(profile, new Map([[profile.assets[0]!.sha256, broken]]));
+      },
+      /clip\.mp4 cannot be used \(The video file is damaged \(the box "mdat" does not fit\)\)/,
+    ],
+    [
+      'a video of a codec not taken',
+      () => {
+        const video = makeMp4({ codec: 'hvc1', samples: [{ size: 30, duration: 40, key: true }] });
+        const profile = profileWithAsset(video, sha256Hex(video));
+        profile.assets[0]!.type = 'mp4';
+        return profileArchive(profile, new Map([[profile.assets[0]!.sha256, video]]));
+      },
+      /codec \(hvc1\) is not supported/,
+    ],
+    [
       'an SVG named as a PNG',
       () => {
         const profile = profileWithAsset(SVG_FILE, sha256Hex(SVG_FILE));
@@ -596,18 +620,26 @@ describe('a malicious or broken .ordprofile', () => {
 
 describe('a large .ordprofile', () => {
   it('is read, imported and written a part at a time', { timeout: 120_000 }, async () => {
-    // A video's size (pictures are much smaller): it starts as an MP4 file does.
-    const SIZE = 128 * 1024 * 1024;
+    // A video's size (pictures are much smaller): an MP4 file of 128 frames of 1 MB.
+    const FRAME = 1024 * 1024;
+    const head = mp4Head({
+      samples: Array.from({ length: 128 }, (_, index) => ({
+        size: FRAME,
+        duration: 40,
+        key: index % 25 === 0,
+      })),
+    });
+    const SIZE = head.length + 128 * FRAME;
     const big = path.join(root, 'big.mp4');
     const hash = createHash('sha256');
     const handle = await open(big, 'w');
-    const mp4 = Buffer.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
     try {
-      const chunk = Buffer.alloc(1024 * 1024, 0x2a);
-      for (let at = 0; at < SIZE; at += chunk.length) {
-        const part = at === 0 ? Buffer.concat([mp4, chunk.subarray(mp4.length)]) : chunk;
-        hash.update(part);
-        await handle.write(part);
+      hash.update(head);
+      await handle.write(head);
+      const chunk = Buffer.alloc(FRAME, 0x2a);
+      for (let frame = 0; frame < 128; frame++) {
+        hash.update(chunk);
+        await handle.write(chunk);
       }
     } finally {
       await handle.close();

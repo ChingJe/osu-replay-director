@@ -4,8 +4,8 @@
  * the name each had when it was added (`names.json`, only for showing; a file without a name
  * there is shown by its hash).
  *
- * A file is added only once it passed the checks (`image-check.ts`): it is read whole (within the
- * limit, never more), checked, hashed and written under a temporary name that then takes its
+ * A file is added only once it passed the checks (`image-check.ts` for a picture, `video-check.ts`
+ * for a video): it is read whole (within the limit of its kind, never more), checked, hashed and written under a temporary name that then takes its
  * place, so that the folder never holds a file cut short. A file is removed only when nothing
  * uses it: no file the caller keeps (the page's projects), no style profile and no job of the
  * export queue (see {@link AssetLibraryOptions.inUse}), and only when it was not added or used
@@ -15,16 +15,27 @@
  * Temporary files left behind by a crash are removed a day later.
  */
 
-import { createHash } from 'node:crypto';
-import { mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ASSET_TYPES, IMAGE_LIMITS, SHA256_HEX, assetEntryName } from '@ord/core';
+import {
+  ASSET_TYPES,
+  IMAGE_LIMITS,
+  SHA256_HEX,
+  VIDEO_LIMITS,
+  VIDEO_TYPES,
+  assetEntryName,
+  assetTypeOfBytes,
+} from '@ord/core';
 import type { AssetInfo, AssetType, ProfileAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkImage } from './image-check.ts';
+import { checkVideoFile } from './video-check.ts';
+
+const isVideoType = (type: AssetType): boolean => (VIDEO_TYPES as readonly string[]).includes(type);
 
 /** The file of names in the asset folder. */
 const NAMES_FILE = 'names.json';
@@ -120,31 +131,69 @@ export class AssetLibrary {
   }
 
   /**
-   * Adds the picture `file` (one of `types`) to the folder once it passed the checks; a file the
-   * folder already has is kept as it was (its name too). UNSUPPORTED_TYPE when it is not a
-   * picture of those kinds, is damaged or is beyond the limits; NOT_FOUND when it cannot be read.
+   * Adds the picture or video `file` (one of `types`) to the folder once it passed the checks; a
+   * file the folder already has is kept as it was (its name too). UNSUPPORTED_TYPE when it is not
+   * a file of those kinds, is damaged or is beyond the limits; NOT_FOUND when it cannot be read.
    */
   async addFile(file: string, types: readonly AssetType[]): Promise<AssetInfo> {
-    const bytes = await readLimited(file, IMAGE_LIMITS.bytes);
-    const info = await checkImage(bytes);
-    if (!types.includes(info.type)) {
+    // The kind by the first bytes decides which check reads it (and the limits of that kind).
+    const kind = assetTypeOfBytes(await readHead(file));
+    if (kind !== null && isVideoType(kind)) return this.#addVideo(file, kind, types);
+    if (kind === null && types.some(isVideoType)) {
       throw new OrdError(
         'UNSUPPORTED_TYPE',
-        `A ${info.type.toUpperCase()} file cannot be used here.`,
+        'The file is not a PNG, JPEG, WebP or GIF picture, nor an MP4 or WebM video.',
       );
     }
+    const bytes = await readLimited(file, IMAGE_LIMITS.bytes);
+    const { type } = await checkImage(bytes);
+    refuseOther(type, types);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
-    const asset = { sha256, type: info.type };
+    const asset = { sha256, type };
     return this.exclusive(async () => {
       await mkdir(this.#options.folder(), { recursive: true });
       // A file the folder has already counts as just added, so that it is kept for a while.
       if (!(await this.files.claim(asset, bytes.length))) {
         await writeFileAtomic(this.files.file(asset), bytes);
       }
-      const name = keptName(path.basename(file));
-      await this.#addNames([{ sha256, name }]);
-      return { ...asset, name: (await this.#readNames())[sha256] ?? name, bytes: bytes.length };
+      return this.#named(asset, file, bytes.length);
     });
+  }
+
+  /**
+   * Adds a video: copied (within the limit, hashed on the way) to a temporary file of the folder,
+   * which is checked there and then takes its name, so that it is never held whole in memory.
+   */
+  async #addVideo(file: string, kind: AssetType, types: readonly AssetType[]): Promise<AssetInfo> {
+    refuseOther(kind, types);
+    const folder = this.#options.folder();
+    await mkdir(folder, { recursive: true });
+    const temporary = path.join(folder, `${TEMPORARY_PREFIX}${randomBytes(6).toString('hex')}`);
+    try {
+      const { sha256, bytes } = await copyLimited(file, temporary, VIDEO_LIMITS.bytes);
+      const { type } = checkVideoFile(temporary);
+      refuseOther(type, types);
+      const asset = { sha256, type };
+      return await this.exclusive(async () => {
+        if (!(await this.files.claim(asset, bytes))) {
+          await rename(temporary, this.files.file(asset));
+        }
+        return this.#named(asset, file, bytes);
+      });
+    } finally {
+      await rm(temporary, { force: true });
+    }
+  }
+
+  /** `asset`, added from `file`, with its name (the one it was first added with). */
+  async #named(
+    asset: { sha256: string; type: AssetType },
+    file: string,
+    bytes: number,
+  ): Promise<AssetInfo> {
+    const name = keptName(path.basename(file));
+    await this.#addNames([{ sha256: asset.sha256, name }]);
+    return { ...asset, name: (await this.#readNames())[asset.sha256] ?? name, bytes };
   }
 
   /**
@@ -272,6 +321,82 @@ export class AssetLibrary {
   }
 }
 
+/** UNSUPPORTED_TYPE unless `type` is one of `types`. */
+function refuseOther(type: AssetType, types: readonly AssetType[]): void {
+  if (!types.includes(type)) {
+    throw new OrdError('UNSUPPORTED_TYPE', `A ${type.toUpperCase()} file cannot be used here.`);
+  }
+}
+
+/** How many leading bytes tell a file's kind. */
+const HEAD_BYTES = 12;
+
+/** The first bytes of `file` (fewer for a shorter file); NOT_FOUND when it cannot be read. */
+async function readHead(file: string): Promise<Uint8Array> {
+  let handle: Awaited<ReturnType<typeof open>>;
+  try {
+    handle = await open(file, 'r');
+  } catch (error) {
+    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+  }
+  try {
+    if (!(await handle.stat()).isFile()) throw new OrdError('NOT_FOUND', 'That is not a file.');
+    const head = new Uint8Array(HEAD_BYTES);
+    const { bytesRead } = await handle.read(head, 0, HEAD_BYTES, 0);
+    return head.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
+
+/** The larger-than-the-limit refusal. */
+function tooLarge(limit: number): OrdError {
+  return new OrdError('UNSUPPORTED_TYPE', `The file is larger than ${limit / 1024 / 1024} MB.`);
+}
+
+/**
+ * Copies `file` (of at most `limit` bytes) to `target` (a new file), hashing it on the way: its
+ * SHA-256 and size.
+ */
+async function copyLimited(
+  file: string,
+  target: string,
+  limit: number,
+): Promise<{ sha256: string; bytes: number }> {
+  let source: Awaited<ReturnType<typeof open>>;
+  try {
+    source = await open(file, 'r');
+  } catch (error) {
+    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+  }
+  try {
+    const info = await source.stat();
+    if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That is not a file.');
+    if (info.size > limit) throw tooLarge(limit);
+    const sink = await open(target, 'wx');
+    try {
+      const hash = createHash('sha256');
+      const buffer = new Uint8Array(1024 * 1024);
+      let bytes = 0;
+      for (;;) {
+        const { bytesRead } = await source.read(buffer, 0, buffer.length, null);
+        if (bytesRead === 0) break;
+        bytes += bytesRead;
+        // A file that grew since is refused, not cut.
+        if (bytes > limit) throw tooLarge(limit);
+        const part = buffer.subarray(0, bytesRead);
+        hash.update(part);
+        await sink.write(part);
+      }
+      return { sha256: hash.digest('hex'), bytes };
+    } finally {
+      await sink.close();
+    }
+  } finally {
+    await source.close();
+  }
+}
+
 /** The whole file `file`, of at most `limit` bytes. */
 async function readLimited(file: string, limit: number): Promise<Uint8Array> {
   let handle: Awaited<ReturnType<typeof open>>;
@@ -283,25 +408,15 @@ async function readLimited(file: string, limit: number): Promise<Uint8Array> {
   try {
     const info = await handle.stat();
     if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That is not a file.');
-    if (info.size > limit) {
-      throw new OrdError(
-        'UNSUPPORTED_TYPE',
-        `The picture is larger than ${limit / 1024 / 1024} MB.`,
-      );
-    }
-    // Read up to one byte more than the limit: a file that grew since is refused, not cut.
-    const buffer = new Uint8Array(limit + 1);
+    if (info.size > limit) throw tooLarge(limit);
+    // Room for the size it has and one byte more: a file that grew since is refused, not cut.
+    const buffer = new Uint8Array(info.size + 1);
     let length = 0;
     for (;;) {
       const { bytesRead } = await handle.read(buffer, length, buffer.length - length, null);
       if (bytesRead === 0) break;
       length += bytesRead;
-      if (length > limit) {
-        throw new OrdError(
-          'UNSUPPORTED_TYPE',
-          `The picture is larger than ${limit / 1024 / 1024} MB.`,
-        );
-      }
+      if (length > info.size) throw tooLarge(limit);
     }
     return buffer.subarray(0, length);
   } finally {

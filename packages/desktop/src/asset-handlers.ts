@@ -29,16 +29,17 @@ const EXTENSIONS: Readonly<Record<AssetType, readonly string[]>> = {
  * decide its kind anyway).
  */
 export function assetDialogOptions(types: readonly AssetType[]): OpenDialogOptions {
-  const pictures = types.every((type) => type !== 'mp4' && type !== 'webm');
+  const videos = types.filter((type) => type === 'mp4' || type === 'webm').length;
+  const [title, name] =
+    videos === 0
+      ? ['Choose a picture', 'Pictures']
+      : videos === types.length
+        ? ['Choose a video', 'Videos']
+        : ['Choose a file', 'Supported files'];
   return {
-    title: pictures ? 'Choose a picture' : 'Choose a file',
+    title,
     properties: ['openFile'],
-    filters: [
-      {
-        name: pictures ? 'Pictures' : 'Supported files',
-        extensions: types.flatMap((type) => EXTENSIONS[type]),
-      },
-    ],
+    filters: [{ name, extensions: types.flatMap((type) => EXTENSIONS[type]) }],
   };
 }
 

@@ -1,0 +1,339 @@
+/**
+ * Small video containers made in code for the tests (no video files of anyone else's): MP4 and
+ * WebM files whose structure is right (boxes, EBML elements, sample tables, blocks) and whose
+ * frames are bytes of a chosen size, so that only readers of the container take them.
+ */
+
+const ascii = (text: string): Uint8Array => Uint8Array.from(text, (c) => c.charCodeAt(0));
+
+function concat(parts: readonly Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+}
+
+function u8(...values: number[]): Uint8Array {
+  return Uint8Array.from(values);
+}
+
+function u16(value: number): Uint8Array {
+  return u8(value >>> 8, value & 0xff);
+}
+
+function u32(value: number): Uint8Array {
+  const out = new Uint8Array(4);
+  new DataView(out.buffer).setUint32(0, value >>> 0);
+  return out;
+}
+
+function i32(value: number): Uint8Array {
+  const out = new Uint8Array(4);
+  new DataView(out.buffer).setInt32(0, value);
+  return out;
+}
+
+/** An ISO BMFF box. */
+export function box(type: string, ...parts: Uint8Array[]): Uint8Array {
+  const body = concat(parts);
+  return concat([u32(body.length + 8), ascii(type), body]);
+}
+
+/** A full box (version and flags first). */
+function fullBox(type: string, version: number, ...parts: Uint8Array[]): Uint8Array {
+  return box(type, u8(version, 0, 0, 0), ...parts);
+}
+
+export interface Mp4Sample {
+  size: number;
+  /** Decode duration, timescale units. */
+  duration: number;
+  /** Presentation offset, timescale units (0 by default). */
+  offset?: number;
+  key: boolean;
+}
+
+export interface Mp4Options {
+  /** The sample entry's type (`avc1`, `av01`, `vp09`, …). */
+  codec?: string;
+  width?: number;
+  height?: number;
+  timescale?: number;
+  samples: readonly Mp4Sample[];
+  /** A leading empty edit of this many movie ticks (timescale 1000), and the media time the track starts at. */
+  edit?: { delay?: number; start?: number };
+  /** Adds an `mvex` box (a fragmented file). */
+  fragmented?: boolean;
+  /** Adds a sound track with a sample entry of this type. */
+  audio?: string;
+  /** Writes the sample sizes as a `stz2` of 16-bit fields. */
+  compactSizes?: boolean;
+  /** Puts the samples in chunks of this many (1 by default). */
+  perChunk?: number;
+}
+
+/** The codec configuration box of a sample entry type. */
+function codecBox(codec: string): Uint8Array {
+  switch (codec) {
+    case 'avc1':
+    case 'avc3':
+      // Version 1, High profile (100), constraints 0, level 3.1, then no parameter sets.
+      return box('avcC', u8(1, 100, 0, 31, 0xff, 0xe0, 0));
+    case 'av01':
+      // Marker and version, profile 0 level 8, main tier 8-bit.
+      return box('av1C', u8(0x81, 8, 0x0c, 0));
+    case 'vp09':
+      return fullBox('vpcC', 1, u8(0, 31, 0x80, 0x01, 0, 0, 0, 0));
+    default:
+      return new Uint8Array(0);
+  }
+}
+
+function visualEntry(codec: string, width: number, height: number): Uint8Array {
+  return box(
+    codec,
+    new Uint8Array(6),
+    u16(1),
+    new Uint8Array(16),
+    u16(width),
+    u16(height),
+    u32(0x00480000),
+    u32(0x00480000),
+    u32(0),
+    u16(1),
+    new Uint8Array(32),
+    u16(24),
+    u16(0xffff),
+    codecBox(codec),
+  );
+}
+
+function track(
+  handler: string,
+  timescale: number,
+  entry: Uint8Array,
+  tables: Uint8Array[],
+  edts: Uint8Array | null,
+): Uint8Array {
+  const mdhd = fullBox('mdhd', 0, u32(0), u32(0), u32(timescale), u32(0), u32(0));
+  const hdlr = fullBox('hdlr', 0, u32(0), ascii(handler), new Uint8Array(12), u8(0));
+  const stsd = fullBox('stsd', 0, u32(1), entry);
+  const stbl = box('stbl', stsd, ...tables);
+  const mdia = box('mdia', mdhd, hdlr, box('minf', stbl));
+  return box('trak', ...(edts === null ? [] : [edts]), mdia);
+}
+
+/** An MP4 file (see {@link Mp4Options}); the samples' bytes are their index, repeated. */
+export function makeMp4(options: Mp4Options): Uint8Array {
+  const payload = concat(
+    options.samples.map((sample, index) => new Uint8Array(sample.size).fill(index & 0xff)),
+  );
+  return concat([mp4Head(options), payload]);
+}
+
+/**
+ * The start of an MP4 file (see {@link Mp4Options}) up to the samples' bytes, which follow it in
+ * order: for files too large to make in memory.
+ */
+export function mp4Head(options: Mp4Options): Uint8Array {
+  const { samples } = options;
+  const codec = options.codec ?? 'avc1';
+  const timescale = options.timescale ?? 1000;
+  const perChunk = options.perChunk ?? 1;
+  const ftyp = box('ftyp', ascii('isom'), u32(512), ascii('isomiso2avc1mp41'));
+  const payloadLength = samples.reduce((sum, sample) => sum + sample.size, 0);
+  const build = (mdatAt: number): Uint8Array => {
+    const chunks: number[] = [];
+    let at = mdatAt + 8;
+    for (let i = 0; i < samples.length; i++) {
+      if (i % perChunk === 0) chunks.push(at);
+      at += samples[i]!.size;
+    }
+    const stts = fullBox(
+      'stts',
+      0,
+      u32(samples.length),
+      concat(samples.flatMap((sample) => [u32(1), u32(sample.duration)])),
+    );
+    const ctts = fullBox(
+      'ctts',
+      1,
+      u32(samples.length),
+      concat(samples.flatMap((sample) => [u32(1), i32(sample.offset ?? 0)])),
+    );
+    const keys = samples.flatMap((sample, index) => (sample.key ? [index + 1] : []));
+    const stss = fullBox('stss', 0, u32(keys.length), concat(keys.map(u32)));
+    const sizes = options.compactSizes
+      ? fullBox(
+          'stz2',
+          0,
+          u8(0, 0, 0, 16),
+          u32(samples.length),
+          concat(samples.map((sample) => u16(sample.size))),
+        )
+      : fullBox('stsz', 0, u32(0), u32(samples.length), concat(samples.map((s) => u32(s.size))));
+    const stsc = fullBox('stsc', 0, u32(1), u32(1), u32(perChunk), u32(1));
+    const stco = fullBox('stco', 0, u32(chunks.length), concat(chunks.map(u32)));
+    const edit = options.edit;
+    const elst =
+      edit === undefined
+        ? null
+        : box(
+            'edts',
+            fullBox(
+              'elst',
+              0,
+              u32(edit.delay ? 2 : 1),
+              ...(edit.delay ? [u32(edit.delay), i32(-1), u32(0x10000)] : []),
+              u32(0),
+              i32(edit.start ?? 0),
+              u32(0x10000),
+            ),
+          );
+    const video = track(
+      'vide',
+      timescale,
+      visualEntry(codec, options.width ?? 64, options.height ?? 48),
+      [stts, ctts, stss, sizes, stsc, stco],
+      elst,
+    );
+    const audio =
+      options.audio === undefined
+        ? []
+        : [track('soun', 48000, box(options.audio, new Uint8Array(28)), [], null)];
+    const mvhd = fullBox('mvhd', 0, u32(0), u32(0), u32(1000), u32(0), new Uint8Array(80));
+    const mvex = options.fragmented ? [box('mvex', fullBox('trex', 0, new Uint8Array(20)))] : [];
+    return box('moov', mvhd, video, ...audio, ...mvex);
+  };
+  // The moov box goes first; its size does not depend on where mdat is.
+  const moovLength = build(0).length;
+  const moov = build(ftyp.length + moovLength);
+  return concat([ftyp, moov, u32(payloadLength + 8), ascii('mdat')]);
+}
+
+/** An EBML id as its bytes (the id's own length marker included). */
+function ebmlId(id: number): Uint8Array {
+  const bytes: number[] = [];
+  for (let value = id; value > 0; value = Math.floor(value / 256)) bytes.unshift(value & 0xff);
+  return Uint8Array.from(bytes);
+}
+
+/** An EBML size of 8 bytes (or the unknown size). */
+function ebmlSize(size: number | null): Uint8Array {
+  const out = new Uint8Array(8);
+  if (size === null) return out.fill(0xff, 1).fill(0x01, 0, 1);
+  let value = size;
+  for (let i = 7; i >= 1; i--) {
+    out[i] = value & 0xff;
+    value = Math.floor(value / 256);
+  }
+  out[0] = 0x01;
+  return out;
+}
+
+/** An EBML element; `size: null` writes the unknown size. */
+export function ebml(
+  id: number,
+  parts: readonly Uint8Array[],
+  size: number | null | 'known' = 'known',
+): Uint8Array {
+  const body = concat(parts);
+  return concat([ebmlId(id), ebmlSize(size === 'known' ? body.length : size), body]);
+}
+
+function ebmlUint(id: number, value: number): Uint8Array {
+  const bytes: number[] = [];
+  let left = value;
+  do {
+    bytes.unshift(left & 0xff);
+    left = Math.floor(left / 256);
+  } while (left > 0);
+  return ebml(id, [Uint8Array.from(bytes)]);
+}
+
+function ebmlFloat(id: number, value: number): Uint8Array {
+  const out = new Uint8Array(8);
+  new DataView(out.buffer).setFloat64(0, value);
+  return ebml(id, [out]);
+}
+
+export interface WebmFrame {
+  /** ms (the timestamp scale is 1 ms). */
+  time: number;
+  key: boolean;
+  size: number;
+}
+
+export interface WebmOptions {
+  codecId?: string;
+  codecPrivate?: Uint8Array;
+  width?: number;
+  height?: number;
+  frames: readonly WebmFrame[];
+  /** The duration Info declares, ms. */
+  duration?: number;
+  /** Writes the segment and the clusters with the unknown size. */
+  unknownSizes?: boolean;
+  /** Writes frames as `BlockGroup`s (non-key ones with a `ReferenceBlock`). */
+  blockGroups?: boolean;
+  /** Sets the lacing bits of the blocks. */
+  laced?: boolean;
+  /** Adds `ContentEncodings` to the video track. */
+  encoded?: boolean;
+  /** Adds a sound track with this codec id (its blocks are left out). */
+  audio?: string;
+  /** The header's DocType. */
+  docType?: string;
+  /** Frames per cluster (all in one by default). */
+  perCluster?: number;
+  /** The first frame's bytes (e.g. a VP9 key frame header); the rest are filled. */
+  firstFrame?: Uint8Array;
+}
+
+/** A WebM file (see {@link WebmOptions}); the timestamp scale is 1 ms. */
+export function makeWebm(options: WebmOptions): Uint8Array {
+  const header = ebml(0x1a45dfa3, [
+    ebmlUint(0x4286, 1),
+    ebml(0x4282, [ascii(options.docType ?? 'webm')]),
+  ]);
+  const info = ebml(0x1549a966, [
+    ebmlUint(0x2ad7b1, 1_000_000),
+    ...(options.duration === undefined ? [] : [ebmlFloat(0x4489, options.duration)]),
+  ]);
+  const videoTrack = ebml(0xae, [
+    ebmlUint(0xd7, 1),
+    ebmlUint(0x83, 1),
+    ebml(0x86, [ascii(options.codecId ?? 'V_VP9')]),
+    ...(options.codecPrivate === undefined ? [] : [ebml(0x63a2, [options.codecPrivate])]),
+    ebml(0xe0, [ebmlUint(0xb0, options.width ?? 64), ebmlUint(0xba, options.height ?? 48)]),
+    ...(options.encoded ? [ebml(0x6d80, [ebml(0x6240, [])])] : []),
+  ]);
+  const audioTrack =
+    options.audio === undefined
+      ? []
+      : [ebml(0xae, [ebmlUint(0xd7, 2), ebmlUint(0x83, 2), ebml(0x86, [ascii(options.audio)])])];
+  const tracks = ebml(0x1654ae6b, [videoTrack, ...audioTrack]);
+  const perCluster = options.perCluster ?? Math.max(1, options.frames.length);
+  const clusters: Uint8Array[] = [];
+  const size = options.unknownSizes ? null : 'known';
+  for (let first = 0; first < options.frames.length; first += perCluster) {
+    const group = options.frames.slice(first, first + perCluster);
+    const base = group[0]!.time;
+    const blocks = group.map((frame, index) => {
+      const data =
+        first + index === 0 && options.firstFrame !== undefined
+          ? options.firstFrame
+          : new Uint8Array(frame.size).fill((first + index) & 0xff);
+      const flags = (options.blockGroups ? 0 : frame.key ? 0x80 : 0) | (options.laced ? 0x02 : 0);
+      const head = concat([u8(0x81), u16((frame.time - base) & 0xffff), u8(flags)]);
+      if (!options.blockGroups) return ebml(0xa3, [head, data]);
+      return ebml(0xa0, [ebml(0xa1, [head, data]), ...(frame.key ? [] : [ebml(0xfb, [u8(0xff)])])]);
+    });
+    clusters.push(ebml(0x1f43b675, [ebmlUint(0xe7, base), ...blocks], size));
+  }
+  const segment = ebml(0x18538067, [info, tracks, ...clusters], size);
+  return concat([header, segment]);
+}

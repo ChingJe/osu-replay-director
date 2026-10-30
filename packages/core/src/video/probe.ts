@@ -1,0 +1,35 @@
+/**
+ * What a video file is, read from its bytes alone: its kind by its first bytes (never by its
+ * name), then its container by our own reader of that kind (`mp4.ts`, `webm.ts`), then the
+ * limits. Only MP4 (H.264, VP9, AV1) and WebM (VP8, VP9, AV1) are taken.
+ */
+
+import { assetTypeOfBytes } from '../asset-magic.ts';
+import { readMp4 } from './mp4.ts';
+import { VideoReader } from './reader.ts';
+import type { VideoBytes } from './reader.ts';
+import { finishTrack } from './track.ts';
+import { VIDEO_LIMITS, VideoProblem } from './video-info.ts';
+import type { VideoTrack } from './video-info.ts';
+import { readWebm } from './webm.ts';
+
+/**
+ * Reads the video `file` (its bytes, or a source of them): throws a `VideoProblem` (a sentence for the user) when they are not a
+ * video taken, are damaged, or are beyond `VIDEO_LIMITS`. Bounded in time and memory by the
+ * size of the file and the limits, whatever the file claims.
+ */
+export function readVideo(file: Uint8Array | VideoBytes): VideoTrack {
+  if (file.length > VIDEO_LIMITS.bytes) {
+    throw new VideoProblem(`The video is larger than ${VIDEO_LIMITS.bytes / 1024 / 1024} MB.`);
+  }
+  const reader = new VideoReader(file);
+  const head = reader.slice(0, Math.min(12, reader.length));
+  switch (assetTypeOfBytes(head)) {
+    case 'mp4':
+      return finishTrack(readMp4(reader), reader.length);
+    case 'webm':
+      return finishTrack(readWebm(reader), reader.length);
+    default:
+      throw new VideoProblem('The file is not an MP4 or WebM video.');
+  }
+}

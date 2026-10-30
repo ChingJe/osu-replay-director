@@ -1,5 +1,5 @@
 /**
- * The library's asset folder over IPC: the files (pictures, later videos) of the elements the
+ * The library's asset folder over IPC: the files (pictures and videos) of the elements the
  * user adds to a video, each kept once under the SHA-256 of its content and named by that hash
  * everywhere (layouts, export jobs, style profiles). The page reads a file as
  * `ord://asset/<sha256>`; it never sends or receives a path: a file is added through the main
@@ -19,11 +19,12 @@ export interface AssetChannels {
   /** Every file of the asset folder, by name. */
   'assets.list': { request: EmptyRequest; response: AssetInfo[] };
   /**
-   * Shows the open dialog for one file of the kinds `types` (pictures only for now: PNG, JPEG,
-   * WebP and GIF) and adds the file chosen to the asset folder once it passed the checks (its
-   * kind by its first bytes, its structure, the size limits); a file already there is kept as it
-   * was. The file added, or null when the dialog was cancelled. UNSUPPORTED_TYPE (with what is
-   * wrong) for a file that is not a picture of those kinds, is damaged or is beyond the limits.
+   * Shows the open dialog for one file of the kinds `types` (pictures: PNG, JPEG, WebP, GIF;
+   * videos: MP4, WebM) and adds the file chosen to the asset folder once it passed the checks (its
+   * kind by its first bytes, its structure or container, the size limits); a file already there
+   * is kept as it was. The file added, or null when the dialog was cancelled. UNSUPPORTED_TYPE
+   * (with what is wrong) for a file that is not of those kinds, is damaged (a video of a codec
+   * not taken among them) or is beyond the limits.
    */
   'dialog.pickAsset': { request: { types: AssetType[] }; response: AssetInfo | null };
   /**

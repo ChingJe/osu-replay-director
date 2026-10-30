@@ -8,11 +8,13 @@
  * bytes it actually gives (an entry that gives more or fewer than its header claims fails),
  * `profile.json` is migrated and checked as a whole, and each packed file must be one the profile
  * lists, of the size listed, with the hash its name gives and the leading bytes of its kind; a
- * picture must also pass the check pictures the user adds pass (`checkImage`: its structure and
- * the picture limits, 20 MB at most). Any problem refuses the whole file. Packed files are
- * streamed (only a picture is held in memory, to be checked): they are only checked, or written
- * to the places a reader gives (temporary files the importer renames into place once the whole
- * file passed).
+ * picture or video must also pass the check the files the user adds pass (`checkImage`: its
+ * structure and the picture limits, 20 MB at most; `checkVideoFile`: its container and the video
+ * limits, 300 MB at most). Any problem refuses the whole file. Packed files are streamed (only
+ * a picture is held in memory, to be checked; a video is checked in the file it is written to, or
+ * in a temporary file of its own when it is only checked): they are only checked, or written to
+ * the places a reader gives (temporary files the importer renames into place once the
+ * whole file passed).
  *
  * Writing streams the archive (`profile.json` deflated, the packed files, which are compressed
  * already, stored, with their size and checksum after their data) to a temporary file beside the
@@ -22,16 +24,18 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { open, rename, rm, stat } from 'node:fs/promises';
+import { mkdtemp, open, rename, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {
   IMAGE_LIMITS,
-  IMAGE_TYPES,
   MAX_ASSETS,
   PROFILE_JSON_NAME,
   PROFILE_LIMITS,
+  VIDEO_LIMITS,
+  VIDEO_TYPES,
   archiveAssetsProblem,
   archiveProblem,
   assetEntryHash,
@@ -43,6 +47,7 @@ import {
 import type { ArchiveEntry, Profile, ProfileAsset } from '@ord/core';
 import yauzl from 'yauzl';
 import { checkImage } from '../assets/image-check.ts';
+import { checkVideoFile } from '../assets/video-check.ts';
 import { OrdError } from '../errors.ts';
 
 /** A profile read from a file, and the version it was in. */
@@ -150,6 +155,15 @@ async function streamEntry(
   return { length, sha256: hash.digest('hex'), head: new Uint8Array(head) };
 }
 
+/** A file of its own in a new folder of the system's temporary folder, and its removal. */
+async function scratchFile(): Promise<{ file: string; remove: () => Promise<void> }> {
+  const folder = await mkdtemp(path.join(tmpdir(), 'ord-profile-'));
+  return {
+    file: path.join(folder, 'video'),
+    remove: () => rm(folder, { recursive: true, force: true }),
+  };
+}
+
 /** The format version `json` claims, before it is migrated (0 when it claims none). */
 function claimedVersion(json: string): number {
   try {
@@ -229,40 +243,51 @@ export async function readProfileArchive(file: string, target?: AssetTarget): Pr
     let total = json.length;
     for (const asset of profile.assets) {
       const name = assetEntryName(asset);
+      const video = (VIDEO_TYPES as readonly string[]).includes(asset.type);
+      // A video is checked in a file (the place it is written to, or one of its own that is
+      // removed after), read a part at a time; a picture in memory.
       const place = target?.(asset, profile) ?? null;
-      const sink = place === null ? null : await open(place, 'wx');
-      const picture = (IMAGE_TYPES as readonly string[]).includes(asset.type);
-      const kept: Buffer[] | null = picture ? [] : null;
-      let streamed: Streamed;
+      const scratch = video && place === null ? await scratchFile() : null;
+      const written = place ?? scratch?.file ?? null;
       try {
-        streamed = await streamEntry(
-          zip,
-          byName.get(name)!,
-          Math.min(PROFILE_LIMITS.assetBytes, asset.bytes, picture ? IMAGE_LIMITS.bytes : Infinity),
-          sink,
-          kept,
-        );
-      } finally {
-        await sink?.close();
-      }
-      const shown = shownName(asset.name);
-      total += streamed.length;
-      if (total > PROFILE_LIMITS.totalBytes) throw refused('its files are larger than they may be');
-      if (streamed.length !== asset.bytes)
-        throw refused(`the file ${shown} is not the size listed`);
-      if (streamed.sha256 !== assetEntryHash(name)) {
-        throw refused(`the file ${shown} is not the file its name says`);
-      }
-      if (assetTypeOfBytes(streamed.head) !== asset.type) {
-        throw refused(`the file ${shown} is not a ${asset.type} file`);
-      }
-      if (kept !== null) {
+        const sink = written === null ? null : await open(written, 'wx');
+        const kept: Buffer[] | null = video ? null : [];
+        const limit = video ? VIDEO_LIMITS.bytes : IMAGE_LIMITS.bytes;
+        let streamed: Streamed;
         try {
-          await checkImage(Buffer.concat(kept, streamed.length));
+          streamed = await streamEntry(
+            zip,
+            byName.get(name)!,
+            Math.min(PROFILE_LIMITS.assetBytes, asset.bytes, limit),
+            sink,
+            kept,
+          );
+        } finally {
+          await sink?.close();
+        }
+        const shown = shownName(asset.name);
+        total += streamed.length;
+        if (total > PROFILE_LIMITS.totalBytes) {
+          throw refused('its files are larger than they may be');
+        }
+        if (streamed.length !== asset.bytes) {
+          throw refused(`the file ${shown} is not the size listed`);
+        }
+        if (streamed.sha256 !== assetEntryHash(name)) {
+          throw refused(`the file ${shown} is not the file its name says`);
+        }
+        if (assetTypeOfBytes(streamed.head) !== asset.type) {
+          throw refused(`the file ${shown} is not a ${asset.type} file`);
+        }
+        try {
+          if (video) checkVideoFile(written!);
+          else await checkImage(Buffer.concat(kept!, streamed.length));
         } catch (error) {
           if (!(error instanceof OrdError)) throw error;
           throw refused(`the file ${shown} cannot be used (${error.message.replace(/\.$/, '')})`);
         }
+      } finally {
+        await scratch?.remove();
       }
     }
     return { profile, fileVersion: claimedVersion(text) };
