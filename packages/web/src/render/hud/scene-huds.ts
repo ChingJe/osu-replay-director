@@ -29,6 +29,11 @@ export interface SceneShot {
    * clock of their pictures and videos.
    */
   readonly clipTime: number;
+  /**
+   * How much of the scene's card shows at the instant (`cardAlpha`): the elements fade in and
+   * out with it, so that none shows before the card or stays after it.
+   */
+  readonly alpha: number;
 }
 
 export class SceneHuds {
@@ -68,6 +73,7 @@ export class SceneHuds {
   show(shot: SceneShot): Hud {
     const hud = this.get(shot.scene);
     hud.update({ ...shot.state, videoTime: shot.clipTime }, shot.time, null, shot.clipTime);
+    hud.container.alpha = shot.alpha;
     return hud;
   }
 

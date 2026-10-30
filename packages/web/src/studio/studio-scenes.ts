@@ -8,6 +8,7 @@
 import { BUILTIN_STYLES, resolveSceneLooks, sceneClipTime } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
 import { projectScenes } from '../playback/video-look.ts';
+import { cardAlpha } from '../scenes/scene-timing.ts';
 import type { Monitor } from './monitor.ts';
 import type { SceneInstant, SceneMonitor } from './scene-monitor.ts';
 import { sceneName, selectedScene, settledTime } from './scene-inspector.ts';
@@ -81,7 +82,12 @@ export class StudioScenes {
   /** The instant `sceneTime` ms into scene `kind` of `duration`, in the project's time line. */
   private instant(kind: SceneKind, sceneTime: number, duration: number): SceneInstant {
     const { clips } = this.config.state.timeline;
-    return { sceneTime, duration, clipTime: sceneClipTime(clips, kind, sceneTime) };
+    return {
+      sceneTime,
+      duration,
+      clipTime: sceneClipTime(clips, kind, sceneTime),
+      alpha: cardAlpha(this.lookOf(kind).template, sceneTime, duration),
+    };
   }
 
   /** Scene `kind` of the project, as the export draws it. */

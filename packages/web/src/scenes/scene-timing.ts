@@ -72,6 +72,18 @@ export function motionLook(
 }
 
 /**
+ * How much of the card shows at `sceneTime` of a scene lasting `duration` (its alpha in
+ * {@link cardLook}): the layout's elements drawn over the scene fade in and out with it.
+ */
+export function cardAlpha(
+  template: Pick<SceneTemplate, 'inMs' | 'outMs'>,
+  sceneTime: number,
+  duration: number,
+): number {
+  return cardLook(template, sceneTime, duration).alpha;
+}
+
+/**
  * The whole card at `sceneTime`: it fades in and grows from 96 % over `inMs`, and fades out over
  * the last `outMs`, growing very slightly as it goes.
  */

@@ -20,7 +20,13 @@ import {
   textHasFields,
   statGridValues,
 } from '../src/scenes/scene-rules.ts';
-import { cardLook, motionLook, motionProgress, templateTime } from '../src/scenes/scene-timing.ts';
+import {
+  cardAlpha,
+  cardLook,
+  motionLook,
+  motionProgress,
+  templateTime,
+} from '../src/scenes/scene-timing.ts';
 import { scenePalette, styleColour } from '../src/scenes/scene-style.ts';
 import { starColor } from '../src/render/star-colors.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
@@ -408,5 +414,18 @@ describe('scene timing', () => {
     expect(cardLook(template, 2000, 5000)).toEqual({ alpha: 1, scale: 1 });
     expect(cardLook(template, 4800, 5000).alpha).toBeCloseTo(0.5);
     expect(cardLook(template, 5000, 5000).alpha).toBe(0);
+  });
+
+  it('fades the layout’s elements over the scene with the card', () => {
+    const template = { inMs: 500, outMs: 400 };
+    // In: from nothing, eased; in the middle: whole; out: linear to nothing at the end.
+    expect(cardAlpha(template, 0, 5000)).toBe(0);
+    expect(cardAlpha(template, 250, 5000)).toBeCloseTo(1 - 0.5 ** 3, 9);
+    expect(cardAlpha(template, 500, 5000)).toBe(1);
+    expect(cardAlpha(template, 2500, 5000)).toBe(1);
+    expect(cardAlpha(template, 4800, 5000)).toBeCloseTo(0.5, 9);
+    expect(cardAlpha(template, 5000, 5000)).toBe(0);
+    // A card without an entrance or an exit shows whole throughout.
+    expect(cardAlpha({ inMs: 0, outMs: 0 }, 0, 5000)).toBe(1);
   });
 });

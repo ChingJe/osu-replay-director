@@ -49,9 +49,12 @@ const SCENES: PlayScenes = {
   hudTime: 90_000,
 };
 
-/** `sceneTime` ms into a scene of `duration`, its clip's time 100 ms later (as a failure card's). */
+/**
+ * `sceneTime` ms into a scene of `duration`, its clip's time 100 ms later (as a failure card's),
+ * its card three quarters in.
+ */
 function at(sceneTime: number, duration: number): SceneInstant {
-  return { sceneTime, duration, clipTime: sceneTime + 100 };
+  return { sceneTime, duration, clipTime: sceneTime + 100, alpha: 0.75 };
 }
 
 function monitor(load: (signal: AbortSignal) => Promise<PlayScenes | null>, source = () => 1) {
@@ -98,6 +101,7 @@ describe('the scene monitor', () => {
       state: SCENES.hud,
       time: 90_000,
       clipTime: 600,
+      alpha: 0.75,
     });
     // The older one, asked for again, is made again.
     createSceneView.mockResolvedValue(view('older again'));

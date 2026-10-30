@@ -5,15 +5,19 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  BUILTIN_STYLES,
   CLASSIC_THEME,
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
+  resolveSceneLooks,
   templateDesign,
   timelineFromProgram,
 } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
+import { projectScenes } from '../src/playback/video-look.ts';
+import { cardAlpha } from '../src/scenes/scene-timing.ts';
 import { settingsScenes } from '../src/studio/project.ts';
 import { addCustomElement } from '../src/studio/layout-edit.ts';
 import { selectListedElement, selectedScene, settledTime } from '../src/studio/scene-inspector.ts';
@@ -110,7 +114,8 @@ describe('the scenes on the monitor', () => {
     view.sync(true, false);
     expect(view.shown).toBe('results');
     expect(monitor.at(-1)).toBe('results:Results');
-    expect(shown.at(-1)).toMatchObject({ kind: 'results', duration: 9000 });
+    // Settled: its elements whole.
+    expect(shown.at(-1)).toMatchObject({ kind: 'results', duration: 9000, alpha: 1 });
     expect(shown.at(-1)!.look.styleId).toBe('builtin:results.classic');
     expect(shown.at(-1)!.sceneTime).toBe(9000 - shown.at(-1)!.look.template.outMs - 1);
     // A change of style shows at once.
@@ -134,6 +139,8 @@ describe('the scenes on the monitor', () => {
     view.sync(true, true);
     expect(hidden()).toBe(1);
     expect(view.showAt('failCard', 100, 2000)).toBe(true);
+    const failCard = resolveSceneLooks(projectScenes(studio.project), BUILTIN_STYLES).scenes
+      .failCard.template;
     // The failure card's elements are timed in the failure clip, after the failure effect.
     const effectMs = (
       studio.timeline.clips.find((clip) => clip.kind === 'fail') as { effectMs: number }
@@ -143,6 +150,10 @@ describe('the scenes on the monitor', () => {
       sceneTime: 100,
       duration: 2000,
       clipTime: effectMs + 100,
+      // Its elements fade in with its card.
+      alpha: cardAlpha(failCard, 100, 2000),
     });
+    expect(shown.at(-1)!.alpha).toBeGreaterThan(0);
+    expect(shown.at(-1)!.alpha).toBeLessThan(1);
   });
 });

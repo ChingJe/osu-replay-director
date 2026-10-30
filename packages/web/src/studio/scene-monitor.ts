@@ -120,6 +120,8 @@ export interface SceneInstant {
   readonly duration: number;
   /** The time in the scene's clip (`sceneClipTime`), which the layout's elements show. */
   readonly clipTime: number;
+  /** How much of the scene's card shows (`cardAlpha`), which the layout's elements fade with. */
+  readonly alpha: number;
 }
 
 interface Shown {
@@ -239,7 +241,13 @@ export class SceneMonitor {
       view,
       scenes === null
         ? null
-        : { scene: kind, state: scenes.hud, time: scenes.hudTime, clipTime: at.clipTime },
+        : {
+            scene: kind,
+            state: scenes.hud,
+            time: scenes.hudTime,
+            clipTime: at.clipTime,
+            alpha: at.alpha,
+          },
     );
     this.covered = renderer;
     this.coverView = view;

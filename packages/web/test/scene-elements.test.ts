@@ -216,8 +216,11 @@ describe('the scenes’ HUDs of a renderer', () => {
       return new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, video, scene);
     }, look());
     huds.layout(FULL_HD);
-    const shot = { state: resultHud(RESULT, null, 0), time: 0, clipTime: 0 };
+    const shot = { state: resultHud(RESULT, null, 0), time: 0, clipTime: 0, alpha: 1 };
     const first = huds.show({ ...shot, scene: 'results' });
+    // Faded with the scene's card.
+    expect(huds.show({ ...shot, scene: 'results', alpha: 0.25 }).container.alpha).toBe(0.25);
+    expect(first.container.alpha).toBe(0.25);
     expect(huds.show({ ...shot, scene: 'results' })).toBe(first);
     const moved = look();
     moved.layout.elements[0]!.rect = { x: 300, y: 300, width: 400, height: 80 };

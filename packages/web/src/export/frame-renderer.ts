@@ -42,6 +42,7 @@ import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts
 import { GameRenderer } from '../render/renderer.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
+import { cardAlpha } from '../scenes/scene-timing.ts';
 import { createSceneView } from '../scenes/scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import { gameplayClipIds, hudClipAt } from './hud-clip.ts';
@@ -484,12 +485,14 @@ class ExportFrameRenderer implements FrameRenderer {
     }
     view.update(sceneTime, duration);
     this.draw(view.display, target, true);
-    // The layout's elements of the scene, over its card.
+    // The layout's elements of the scene, over its card, fading in and out with it.
+    const { job } = this.loaded;
     const elements = this.game.sceneElements({
       scene: kind,
       state: this.result,
       time: this.loaded.timeline.play.end,
-      clipTime: sceneClipTime(this.loaded.job.timeline.clips, kind, sceneTime),
+      clipTime: sceneClipTime(job.timeline.clips, kind, sceneTime),
+      alpha: cardAlpha(job.look.scenes[kind].template, sceneTime, duration),
     });
     if (!elements.empty) this.draw(elements.container, target, false);
   }
