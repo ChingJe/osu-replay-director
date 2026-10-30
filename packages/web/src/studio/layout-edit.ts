@@ -401,14 +401,15 @@ export function roundRect(rect: Readonly<LayoutRect>): LayoutRect {
   };
 }
 
-/** The kinds of element the studio's library adds for the user (videos come later). */
-export const ADDED_TYPES = ['text', 'image', 'logo'] as const;
+/** The kinds of element the studio's library adds for the user. */
+export const ADDED_TYPES = ['text', 'image', 'video', 'logo'] as const;
 export type AddedType = (typeof ADDED_TYPES)[number];
 
 /** Where a new element of each kind goes, reference pixels: about the middle of the frame. */
 const ADDED_RECTS: Readonly<Record<AddedType, LayoutRect>> = {
   text: { x: 760, y: 480, width: 400, height: 60 },
   image: { x: 800, y: 450, width: 320, height: 180 },
+  video: { x: 800, y: 450, width: 320, height: 180 },
   logo: { x: 885, y: 465, width: 150, height: 150 },
 };
 

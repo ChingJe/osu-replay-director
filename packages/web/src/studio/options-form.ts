@@ -79,6 +79,8 @@ export interface FileChooser {
   pick(types: readonly AssetType[]): Promise<string | null>;
   /** The name shown for the file `sha256`. */
   name(sha256: string): string;
+  /** A thumbnail of the file `sha256` (a picture, or a video's first frame). */
+  thumbnail(sha256: string): HTMLElement;
 }
 
 /** Texts longer than this are written in a text area. */
@@ -92,11 +94,7 @@ function fileControl(
   onChange: (value: OptionValue) => void,
 ): HTMLElement {
   const thumb = el('div', { class: 'studio-file__thumb', attrs: { 'aria-hidden': 'true' } });
-  if (value !== '') {
-    thumb.append(
-      el('img', { attrs: { src: `ord://asset/${value}`, alt: '', draggable: 'false' } }),
-    );
-  }
+  if (value !== '' && files !== null) thumb.append(files.thumbnail(value));
   const name = el('span', {
     class: 'studio-file__name',
     text: value === '' ? 'None' : (files?.name(value) ?? value.slice(0, 12)),

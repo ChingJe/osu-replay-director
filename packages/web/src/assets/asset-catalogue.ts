@@ -6,7 +6,7 @@
  */
 
 import { BUILTIN_STYLES, drawnAssetHashes, layoutAssetHashes } from '@ord/core';
-import type { AssetInfo, AssetRef, ProfileAsset, VideoLayout } from '@ord/core';
+import type { AssetInfo, AssetRef, AssetType, ProfileAsset, VideoLayout } from '@ord/core';
 import { call } from '../ipc.ts';
 
 let known = new Map<string, AssetInfo>();
@@ -30,6 +30,11 @@ export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
 /** Adds a file the page was just given (`dialog.pickAsset`). */
 export function rememberAsset(asset: AssetInfo): void {
   known = new Map(known).set(asset.sha256, asset);
+}
+
+/** The kind of the file `sha256`; null when the page does not know it. */
+export function assetType(sha256: string): AssetType | null {
+  return known.get(sha256)?.type ?? null;
 }
 
 /** The name the page shows for the file `sha256`: its own, or the start of its hash. */

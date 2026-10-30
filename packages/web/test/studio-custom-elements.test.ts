@@ -74,6 +74,17 @@ describe('adding the elements of the user', () => {
     expect(image.id).toBe('custom-1');
   });
 
+  it('adds a video muted, looping and fitted whole, with no file yet', () => {
+    const video = addCustomElement(defaultLayout(), 'video')!;
+    expect(video.layout.elements.at(-1)).toMatchObject({
+      type: 'video',
+      styleId: 'builtin:video.plain',
+      options: { file: '', fit: 'contain', loop: true, audio: 'muted', volume: 100 },
+      rect: { x: 800, y: 450, width: 320, height: 180 },
+      scenes: ['gameplay'],
+    });
+  });
+
   it(`refuses more than ${MAX_ADDED_ELEMENTS}`, () => {
     let layout = defaultLayout();
     for (let n = 0; n < MAX_ADDED_ELEMENTS; n++) layout = addCustomElement(layout, 'text')!.layout;

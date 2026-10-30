@@ -2,8 +2,8 @@
  * The studio's library, beside the monitor, in three tabs:
  * - **Presets**: the built-in presets and the user's style profiles, each a whole look in one
  *   click (see `presets-tab.ts`).
- * - **Elements**: elements of the user's own (text, a picture, a channel logo), and the built-in
- *   elements the video does not show (hidden, or left out by a preset), to add.
+ * - **Elements**: elements of the user's own (text, a picture, a video, a channel logo), and the
+ *   built-in elements the video does not show (hidden, or left out by a preset), to add.
  * - **Layers**: every element, top first, grouped by kind: shown or hidden, locked or not,
  *   renamed in place (double-click), and dragged up or down to change the order.
  */

@@ -3,20 +3,23 @@
  * process's open dialog, which checks the file and adds it to the library.
  */
 
-import { IMAGE_TYPES } from '@ord/core';
-import type { AssetType, ImageType } from '@ord/core';
-import { assetName, rememberAsset } from '../assets/asset-catalogue.ts';
+import { VIDEO_TYPES } from '@ord/core';
+import type { AssetType } from '@ord/core';
+import { assetName, assetType, rememberAsset } from '../assets/asset-catalogue.ts';
+import { videoProblem, videoThumbnail } from '../assets/video-files.ts';
+import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { FileChooser } from './options-form.ts';
 
-const isImageType = (type: AssetType): type is ImageType =>
-  (IMAGE_TYPES as readonly string[]).includes(type);
+const isVideoType = (type: AssetType | null): boolean =>
+  type !== null && (VIDEO_TYPES as readonly string[]).includes(type);
 
 /**
  * How the studio's forms choose files: the main process's open dialog adds the file to the
- * library (`dialog.pickAsset`); a file refused is told with `toast`.
+ * library (`dialog.pickAsset`), which checks its structure; a video is then checked here too,
+ * for a codec this computer decodes. A file refused is told with `toast`.
  */
 export function libraryFileChooser(
   toast: (message: string, kind?: ToastKind) => void,
@@ -24,9 +27,16 @@ export function libraryFileChooser(
   return {
     async pick(types) {
       try {
-        const picked = await call('dialog.pickAsset', { types: types.filter(isImageType) });
+        const picked = await call('dialog.pickAsset', { types: [...types] });
         if (picked === null) return null;
         rememberAsset(picked);
+        if (isVideoType(picked.type)) {
+          const problem = await videoProblem(picked.sha256);
+          if (problem !== null) {
+            toast(problem, 'error');
+            return null;
+          }
+        }
         return picked.sha256;
       } catch (error) {
         // A picture refused or not readable: the main process says why (never with a path).
@@ -38,5 +48,9 @@ export function libraryFileChooser(
       }
     },
     name: assetName,
+    thumbnail: (sha256) =>
+      isVideoType(assetType(sha256))
+        ? videoThumbnail(sha256)
+        : el('img', { attrs: { src: `ord://asset/${sha256}`, alt: '', draggable: 'false' } }),
   };
 }
