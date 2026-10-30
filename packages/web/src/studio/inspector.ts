@@ -128,13 +128,23 @@ export class Inspector {
       clip ?? null,
       clip === undefined ? null : state.project.scenes,
     ]);
-    // A field being typed in keeps its text, unless what it shows changed (an undo, another
-    // selection).
+    // A field being typed in keeps its text: nothing is drawn while what it shows is the same,
+    // and when it is drawn again for another change (a field committed just before, drawn on
+    // the next frame), the field is given back what was typed (see `keepTyping`).
     const active = document.activeElement;
     const typing =
-      active instanceof HTMLInputElement && this.body.contains(active) && active.type !== 'range';
-    if (typing && shown === this.shown) return;
+      (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) &&
+      this.body.contains(active) &&
+      active.type !== 'range'
+        ? active
+        : null;
+    if (typing !== null && shown === this.shown) return;
     this.shown = shown;
+    this.draw(element, clip);
+    if (typing !== null) keepTyping(typing, this.body);
+  }
+
+  private draw(element: PlacedElement | undefined, clip: TimelineClip | undefined): void {
     if (element !== undefined) this.body.replaceChildren(...this.elementParts(element));
     else if (clip !== undefined) this.body.replaceChildren(...this.clipParts(clip));
     else {
@@ -152,7 +162,10 @@ export class Inspector {
     change: (layout: StudioState['layout']) => StudioState['layout'],
   ): void {
     const { state } = this.config;
-    state.commit({ layout: change(state.layout) }, label);
+    const layout = change(state.layout);
+    // A field committed twice with the same text (as it is left, and drawn over) is one step.
+    if (JSON.stringify(layout) === JSON.stringify(state.layout)) return;
+    state.commit({ layout }, label);
   }
 
   private elementParts(element: PlacedElement): HTMLElement[] {
@@ -498,6 +511,33 @@ export class Inspector {
           }),
           ...sceneLookParts(state, 'failCard'),
         ];
+    }
+  }
+}
+
+/**
+ * Gives the field that replaced `typed` (the one of `body` with its name) what was typed in
+ * `typed`, its caret and the focus, unless the value it was drawn with changed to something else
+ * (an undo, another selection): what the user is typing is never lost to a redraw for another
+ * change. Its text is committed when the user is done with it (`whenDone` in `options-form.ts`).
+ */
+function keepTyping(typed: HTMLInputElement | HTMLTextAreaElement, body: HTMLElement): void {
+  const name = typed.dataset.field;
+  if (name === undefined || typed.isConnected) return;
+  const field = body.querySelector(`[data-field="${CSS.escape(name)}"]`);
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+  if (field.type !== typed.type) return;
+  // Drawn with what was typed (it was committed, as the typed field lost the focus): it only
+  // takes the focus back.
+  const committed = field.defaultValue === typed.value;
+  if (!committed && field.defaultValue !== typed.defaultValue) return;
+  field.focus();
+  field.value = typed.value;
+  if (typed.selectionStart !== null && typed.selectionEnd !== null) {
+    try {
+      field.setSelectionRange(typed.selectionStart, typed.selectionEnd);
+    } catch {
+      // A kind of input without a caret (a number field).
     }
   }
 }

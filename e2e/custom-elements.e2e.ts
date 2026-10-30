@@ -230,6 +230,28 @@ describeWithFfmpeg('elements of the user', () => {
 
     const logo = await add('logo');
     await place(logo, 1720, 860);
+    // Typing in a field while the inspector is about to be drawn again (a change just committed
+    // from another field, drawn on the next frame) keeps what was typed, and the focus.
+    const typed = await page.evaluate(async () => {
+      const width = document.querySelector('[data-field="transform-width"]') as HTMLInputElement;
+      width.value = '160';
+      width.dispatchEvent(new Event('change'));
+      const channel = document.querySelector('[data-field="option-channel"]') as HTMLInputElement;
+      channel.focus();
+      channel.value = 'Typed before the redraw';
+      channel.dispatchEvent(new Event('input', { bubbles: true }));
+      for (let frame = 0; frame < 3; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      const now = document.querySelector('[data-field="option-channel"]') as HTMLInputElement;
+      return { value: now.value, focused: document.activeElement === now };
+    });
+    expect(typed).toEqual({ value: 'Typed before the redraw', focused: true });
+    // Committed as it would have been without the redraw.
+    await page.press('[data-field="option-channel"]', 'Enter');
+    await page.waitForFunction(() =>
+      (localStorage.getItem('ord.projects') ?? '').includes('Typed before the redraw'),
+    );
     await page.fill('[data-field="option-channel"]', 'Synthetic Channel');
     await page.press('[data-field="option-channel"]', 'Enter');
     await page.waitForFunction(() =>
@@ -250,10 +272,17 @@ describeWithFfmpeg('elements of the user', () => {
     for (const id of [text, banner, walker, logo]) {
       await page.waitForSelector(`[data-layer="${id}"]`);
     }
-    // Its name, its place (two steps) and its adding are undone, and redone.
-    for (let step = 0; step < 4; step++) await page.keyboard.press('Control+KeyZ');
-    await page.waitForSelector(`[data-layer="${logo}"]`, { state: 'detached' });
-    for (let step = 0; step < 4; step++) await page.keyboard.press('Control+Shift+KeyZ');
+    // Its names, its size, its place and its adding are undone one step at a time, and redone.
+    let undone = 0;
+    while ((await page.locator(`[data-layer="${logo}"]`).count()) > 0) {
+      expect(undone).toBeLessThan(10);
+      const before = await page.evaluate(() => localStorage.getItem('ord.projects'));
+      await page.keyboard.press('Control+KeyZ');
+      await page.waitForFunction((last) => localStorage.getItem('ord.projects') !== last, before);
+      undone++;
+    }
+    expect(undone).toBe(6);
+    for (let step = 0; step < undone; step++) await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForSelector(`[data-layer="${logo}"]`);
     await page.waitForFunction(() =>
       (localStorage.getItem('ord.projects') ?? '').includes('Synthetic Channel'),

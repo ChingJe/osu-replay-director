@@ -21,6 +21,25 @@ export function formRow(label: string, control: HTMLElement): HTMLElement {
   ]);
 }
 
+/**
+ * Calls `commit` when the user is done with `field` (it lost the focus, the browser told of a
+ * change, or the caller calls the function returned, on Enter) and its text is not the one last committed or drawn. The browser's change event alone
+ * would miss text the inspector gave back to a field drawn again while it was typed in (it does
+ * not report a value set by the page), and would leave it uncommitted.
+ */
+function whenDone(field: HTMLInputElement | HTMLTextAreaElement, commit: () => void): () => void {
+  let last = field.value;
+  const done = (): void => {
+    // A field drawn over (its text given to the field that replaced it) commits nothing.
+    if (!field.isConnected || field.value === last) return;
+    last = field.value;
+    commit();
+  };
+  field.addEventListener('change', done);
+  field.addEventListener('blur', done);
+  return done;
+}
+
 /** A number field; `onCommit` gets a finite number when the user leaves it or presses Enter. */
 export function numberField(config: {
   readonly value: number;
@@ -39,11 +58,10 @@ export function numberField(config: {
       'data-field': config.name,
     },
   });
-  const commit = (): void => {
+  whenDone(input, () => {
     const value = input.valueAsNumber;
     if (Number.isFinite(value)) config.onCommit(value);
-  };
-  input.addEventListener('change', commit);
+  });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') input.blur();
   });
@@ -231,8 +249,9 @@ function control(
             'data-field': name,
           },
         });
-        area.value = String(value);
-        area.addEventListener('change', () => onChange(area.value));
+        // As its default too: what it was drawn with (see the inspector's `keepTyping`).
+        area.defaultValue = String(value);
+        whenDone(area, () => onChange(area.value));
         // Typing stays in the text: the studio's keys are not shortcuts there.
         area.addEventListener('keydown', (event) => event.stopPropagation());
         return el('label', { class: 'input input--sm studio-area' }, [area]);
@@ -246,7 +265,10 @@ function control(
           'data-field': name,
         },
       });
-      input.addEventListener('change', () => onChange(input.value));
+      const done = whenDone(input, () => onChange(input.value));
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') done();
+      });
       return el('label', { class: 'input input--sm' }, [input]);
     }
     case 'font':
