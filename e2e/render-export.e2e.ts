@@ -1,9 +1,10 @@
 // End-to-end check of real exports: Auto on a synthetic map is queued from the page, the hidden
 // render window draws and encodes it, and the MP4 is read back with ffprobe (length, frame
 // count, size, audio) for both the built-in encoder (WebCodecs) and ffmpeg (libx264), and the
-// pixels the two drew (read back before encoding) must be the same in every frame. The same
-// short job with motion blur and transitions is then exported twice with ffmpeg, and the pixels
-// drawn must be the same in every frame. Last, the other transitions
+// pixels the two drew (read back before encoding) must be the same in every frame. A longer
+// 1080p export with ffmpeg checks that the frames do not pile up in the main process on their way
+// to ffmpeg. The same short job with motion blur and transitions is then exported twice with
+// ffmpeg, and the pixels drawn must be the same in every frame. Last, the other transitions
 // (fade, fast-forward, time skip card) and a replay that fails (its failure effect and card)
 // are exported; frames of them are written as PNGs to `test-results/e2e/render-export`
 // (`ORD_EXPORT_FRAMES_DIR` names another folder). A layout that moves, scales, turns and hides
@@ -169,6 +170,48 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(builtInDrawn.length).toBe(frames);
     expect(drawn).toEqual(builtInDrawn);
     expect(new Set(drawn).size).toBeGreaterThan(frames / 2);
+    expect(render.errors).toEqual([]);
+  });
+
+  it('keeps the main process’s memory bounded while ffmpeg encodes', async () => {
+    // Each 1080p frame (8 MB) passes through the main process on its way to ffmpeg; 300 of them
+    // are 2.4 GB, which must not pile up there.
+    const megabytes = () =>
+      launched.app.evaluate(() => Math.round(process.memoryUsage().external / 2 ** 20));
+    const baseline = await megabytes();
+    const queued = await invoke(page, 'export.enqueue', {
+      job: variant((copy) => {
+        copy.output.fileNameTemplate = 'memory';
+        copy.video = {
+          ...copy.video,
+          width: 1920,
+          height: 1080,
+          fps: 60,
+          encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
+        };
+        copy.program = {
+          ...copy.program,
+          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
+          segments: [{ start: 500, end: 5500, transition: { ...DEFAULT_TRANSITION } }],
+        };
+      }),
+    });
+    let ended = false;
+    const ending = exportEnd(page, queued.id).finally(() => {
+      ended = true;
+    });
+    let peak = baseline;
+    while (!ended) {
+      peak = Math.max(peak, await megabytes());
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    const item = await ending;
+    expect(item.error).toBeNull();
+    expect(item.progress?.frames).toBeGreaterThanOrEqual(300);
+    console.info(`Main process: ${baseline} MB outside the heap at first, ${peak} MB at most`);
+    // A few dozen frames waiting for the garbage collector, not hundreds.
+    expect(peak - baseline).toBeLessThan(400);
     expect(render.errors).toEqual([]);
   });
 
