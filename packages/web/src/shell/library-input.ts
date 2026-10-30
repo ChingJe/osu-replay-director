@@ -7,7 +7,6 @@
 import { openShortcuts } from '../help/manual.ts';
 import { LIBRARY_SHORTCUTS, matchCommonShortcut, matchShortcut } from '../keys/shortcuts.ts';
 import type { LibraryAction } from '../keys/shortcuts.ts';
-import { bridge } from '../ipc.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 
 /** Elements that handle Enter themselves; elsewhere Enter plays. */
@@ -58,12 +57,12 @@ export function listenLibraryKeys(
 }
 
 /**
- * Marks `screen` with `is-over` while files are dragged over the window, and calls `onPaths`
- * with the paths of the files dropped.
+ * Marks `screen` with `is-over` while files are dragged over the window, and calls `onFiles`
+ * with the files dropped.
  */
 export function listenFileDrops(
   screen: HTMLElement,
-  onPaths: (paths: string[]) => void,
+  onFiles: (files: File[]) => void,
   signal: AbortSignal,
 ): void {
   let depth = 0;
@@ -92,7 +91,7 @@ export function listenFileDrops(
       depth = 0;
       screen.classList.remove('is-over');
       const files = [...(event.dataTransfer?.files ?? [])];
-      onPaths(files.map((file) => bridge().pathForFile(file)).filter((path) => path !== ''));
+      if (files.length > 0) onFiles(files);
     },
     { signal },
   );

@@ -490,7 +490,6 @@ describe('loadSkin', () => {
               : { ok: false, error: { code: 'NOT_FOUND', message: 'Skin not found.' } },
           );
         },
-        pathForFile: () => '',
       },
     });
   }

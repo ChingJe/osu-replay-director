@@ -12,6 +12,7 @@ export type * from './api.ts';
 export type * from './api-library.ts';
 export type * from './api-installs.ts';
 export type * from './api-bridge.ts';
+export { DROP_CHANNELS } from './api-bridge.ts';
 export type * from './api-operations.ts';
 export type * from './api-performance.ts';
 export type * from './api-export.ts';

@@ -4,9 +4,9 @@
  * `ipcRenderer` itself, and never Electron's event objects, which would give
  * it a way to send arbitrary IPC messages.
  */
-import { isIpcEventName } from '@ord/core';
-import type { DomFile, IpcEventName, IpcEvents, OrdBridge } from '@ord/core';
-import { EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
+import { DROP_CHANNELS, isIpcEventName } from '@ord/core';
+import type { DomFile, IpcEventName, IpcEvents, IpcResult, OrdBridge } from '@ord/core';
+import { DROP_CHANNEL, EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 
 type IpcListener = (event: unknown, ...args: unknown[]) => void;
 
@@ -17,11 +17,45 @@ export interface RendererIpc {
   removeListener(channel: string, listener: IpcListener): unknown;
 }
 
+const DROP_ONLY: ReadonlySet<unknown> = new Set(DROP_CHANNELS);
+
+function badRequest(message: string): Promise<IpcResult<never>> {
+  return Promise.resolve({ ok: false, error: { code: 'BAD_REQUEST', message } });
+}
+
+/**
+ * Builds the bridge. `pathForFile` is Electron's `webUtils.getPathForFile`: the path of a `File`
+ * from the file system, an empty string for any other (it throws for what is not a `File`).
+ */
 export function createBridge(ipc: RendererIpc, pathForFile: (file: DomFile) => string): OrdBridge {
+  const pathOf = (file: DomFile): string => {
+    try {
+      return pathForFile(file);
+    } catch {
+      return '';
+    }
+  };
   return {
     invoke: (channel, request) =>
-      ipc.invoke(INVOKE_CHANNEL, channel, request) as ReturnType<OrdBridge['invoke']>,
-    pathForFile,
+      // Paths of dropped files come only from `dropFiles` and `dropProfileFile` below.
+      DROP_ONLY.has(channel)
+        ? badRequest(`${channel} is only called for dropped files.`)
+        : (ipc.invoke(INVOKE_CHANNEL, channel, request) as ReturnType<OrdBridge['invoke']>),
+    dropFiles(files) {
+      if (!Array.isArray(files)) return badRequest('The dropped files must be a list.');
+      const paths = files.map(pathOf).filter((path) => path !== '');
+      if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
+      return ipc.invoke(DROP_CHANNEL, 'library.dropFiles', { paths }) as ReturnType<
+        OrdBridge['dropFiles']
+      >;
+    },
+    dropProfileFile(file) {
+      const path = pathOf(file);
+      if (path === '') return badRequest('That file is not on this computer.');
+      return ipc.invoke(DROP_CHANNEL, 'profiles.dropFile', { path }) as ReturnType<
+        OrdBridge['dropProfileFile']
+      >;
+    },
     on<E extends IpcEventName>(event: E, listener: (payload: IpcEvents[E]) => void): () => void {
       // The page is not trusted to pass what the types say.
       if (!isIpcEventName(event)) throw new TypeError('Unknown event.');

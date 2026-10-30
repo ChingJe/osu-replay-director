@@ -22,7 +22,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { sampleProfile } from '../test-support/profiles.ts';
 import { difficultyKey, drawnFrameHashes, runExport, watchRenderWindow } from './export-run.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
-import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { answerImportDialog, dropProfileFile, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
@@ -140,7 +140,7 @@ describeWithFfmpeg('A style profile imported into another installation', () => {
     const { page } = second.launched;
     expect(await invoke(page, 'profiles.list', {})).toEqual([]);
     // As a file dropped on the page: the main process gives a token for its path.
-    const token = await invoke(page, 'profiles.dropFile', { path: copy });
+    const token = await dropProfileFile(page, copy);
     const preview = await invoke(page, 'profiles.previewImport', { token });
     expect(preview.missingSkin).toBeNull();
     expect(preview.unknownStyles.filter((id) => BUILTIN_STYLES.get(id) === undefined)).toEqual([]);

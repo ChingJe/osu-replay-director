@@ -179,7 +179,8 @@ export interface IpcContract
   'dialog.openImportFiles': { request: EmptyRequest; response: string[] };
   /**
    * Tokens for the files and folders dropped on the page (for `library.import`), by the paths
-   * the preload gave for them (`OrdBridge.pathForFile`), at most 1,000: one answer per path, in
+   * the preload read from them (only `OrdBridge.dropFiles` calls it), at most 1,000: one answer
+   * per path, in
    * order. Only absolute paths on this computer get a token; a relative path, a path on a
    * network share or one with NUL is refused on its own (BAD_REQUEST), the others still get
    * theirs.

@@ -11,7 +11,6 @@
 import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS } from '@ord/core';
 import type { ElementType, PlacedElement } from '@ord/core';
 import { el } from '../dom.ts';
-import { bridge } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
 import {
   ADDED_TYPES,
@@ -79,10 +78,8 @@ export class LibraryPanel {
       );
       if (file === undefined) return;
       event.preventDefault();
-      const path = bridge().pathForFile(file);
-      if (path === '') return;
       this.show('presets');
-      void this.presets.importDropped(path);
+      void this.presets.importDropped(file);
     });
   }
 

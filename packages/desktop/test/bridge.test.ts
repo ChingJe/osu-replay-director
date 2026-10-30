@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IpcEventName } from '@ord/core';
 import { createBridge } from '../src/bridge.ts';
 import type { RendererIpc } from '../src/bridge.ts';
-import { EVENT_CHANNEL, INVOKE_CHANNEL } from '../src/shared.ts';
+import type { DomFile } from '@ord/core';
+import { DROP_CHANNEL, EVENT_CHANNEL, INVOKE_CHANNEL } from '../src/shared.ts';
 
 type Listener = (event: unknown, ...args: unknown[]) => void;
 
@@ -84,5 +85,65 @@ describe('the preload bridge', () => {
     }
     expect(() => on('library.changed' satisfies IpcEventName, 'not a function')).toThrow(TypeError);
     expect(count(EVENT_CHANNEL)).toBe(0);
+  });
+});
+
+describe('dropped files', () => {
+  /** A file as a drop gives it; `path` is what `webUtils.getPathForFile` reads from it. */
+  const file = (name: string): DomFile & { path: string } => ({
+    name,
+    size: 1,
+    type: '',
+    lastModified: 0,
+    path: name === 'made-by-the-page' ? '' : `/in/${name}`,
+  });
+  const pathForFile = (dropped: DomFile) => {
+    if (!('path' in dropped)) throw new TypeError('Not a File.');
+    return (dropped as { path: string }).path;
+  };
+
+  it('are never reached through invoke, which cannot name their paths', async () => {
+    const { ipc } = fakeIpc();
+    const bridge = createBridge(ipc, pathForFile);
+    const invoke = bridge.invoke as (channel: string, request: unknown) => Promise<unknown>;
+    for (const [channel, request] of [
+      ['library.dropFiles', { paths: ['/etc/passwd'] }],
+      ['profiles.dropFile', { path: '/etc/passwd' }],
+    ] as const) {
+      expect(await invoke(channel, request)).toMatchObject({
+        ok: false,
+        error: { code: 'BAD_REQUEST' },
+      });
+    }
+    expect(ipc.invoke).not.toHaveBeenCalled();
+  });
+
+  it('are sent over the drop channel by the paths the preload reads from them', async () => {
+    const { ipc } = fakeIpc();
+    const bridge = createBridge(ipc, pathForFile);
+    await bridge.dropFiles([file('a.osz'), file('made-by-the-page'), file('b.osr')]);
+    expect(ipc.invoke).toHaveBeenCalledWith(DROP_CHANNEL, 'library.dropFiles', {
+      paths: ['/in/a.osz', '/in/b.osr'],
+    });
+    await bridge.dropProfileFile(file('mine.ordprofile'));
+    expect(ipc.invoke).toHaveBeenLastCalledWith(DROP_CHANNEL, 'profiles.dropFile', {
+      path: '/in/mine.ordprofile',
+    });
+    expect(ipc.invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('send nothing for files without a path, or what is not a file', async () => {
+    const { ipc } = fakeIpc();
+    const bridge = createBridge(ipc, pathForFile);
+    expect(await bridge.dropFiles([file('made-by-the-page')])).toEqual({ ok: true, value: [] });
+    const fake = { name: 'x', size: 1, type: '', lastModified: 0 };
+    expect(await bridge.dropFiles([fake])).toEqual({ ok: true, value: [] });
+    expect(await bridge.dropProfileFile(fake)).toMatchObject({
+      ok: false,
+      error: { code: 'BAD_REQUEST' },
+    });
+    const dropFiles = bridge.dropFiles as (files: unknown) => Promise<unknown>;
+    expect(await dropFiles('/etc/passwd')).toMatchObject({ ok: false });
+    expect(ipc.invoke).not.toHaveBeenCalled();
   });
 });

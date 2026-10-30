@@ -37,19 +37,58 @@ export async function invoke<C extends IpcChannel>(
   return result.value;
 }
 
+/** The hidden file input that holds the files a test drops on the page. */
+const DROPPED_FILES = 'e2e-dropped-files';
+
 /**
- * Imports files into the library from `page` as a drop on it does: the main process names the
- * dropped paths by tokens (`library.dropFiles`), which `library.import` then takes.
+ * Puts `paths` in a hidden file input of `page`: real `File`s from the file system, as a drop
+ * gives them, whose paths only the preload reads.
+ */
+async function stageFiles(page: Page, paths: string[]): Promise<void> {
+  await page.evaluate((id) => {
+    if (document.getElementById(id) !== null) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.id = id;
+    input.hidden = true;
+    document.body.append(input);
+  }, DROPPED_FILES);
+  await page.setInputFiles(`#${DROPPED_FILES}`, paths);
+}
+
+/**
+ * Imports files into the library from `page` as a drop on it does: the preload sends their paths
+ * (`OrdBridge.dropFiles`), the main process names them by tokens, which `library.import` takes.
+ * Fails when any file is refused.
  */
 export async function importFiles(page: Page, paths: string[]): Promise<IpcResult<ImportResult[]>> {
-  return page.evaluate(async (list) => {
-    const dropped = await window.ord!.invoke('library.dropFiles', { paths: list });
+  await stageFiles(page, paths);
+  return page.evaluate(async (id) => {
+    const input = document.getElementById(id) as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.remove();
+    const dropped = await window.ord!.dropFiles(files);
     if (!dropped.ok) return dropped;
     const refused = dropped.value.find((entry) => !entry.ok);
     if (refused !== undefined && !refused.ok) return { ok: false as const, error: refused.error };
     const tokens = dropped.value.flatMap((entry) => (entry.ok ? [entry.token] : []));
     return window.ord!.invoke('library.import', { tokens });
-  }, paths);
+  }, DROPPED_FILES);
+}
+
+/** A token for the `.ordprofile` file at `file`, dropped on `page` (`OrdBridge.dropProfileFile`). */
+export async function dropProfileFile(page: Page, file: string): Promise<string> {
+  await stageFiles(page, [file]);
+  const result = await page.evaluate(async (id) => {
+    const input = document.getElementById(id) as HTMLInputElement;
+    const [dropped] = [...(input.files ?? [])];
+    input.remove();
+    return window.ord!.dropProfileFile(dropped!);
+  }, DROPPED_FILES);
+  if (!result.ok)
+    throw new Error(`profiles.dropFile: ${result.error.code} ${result.error.message}`);
+  return result.value;
 }
 
 export interface LaunchedApp {

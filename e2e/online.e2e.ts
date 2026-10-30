@@ -150,6 +150,8 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
         ._invokeHandlers;
       const original = handlers.get('ord:invoke')!;
+      // The preload's own channel for the paths of dropped files.
+      const drop = handlers.get('ord:drop')!;
       const fake = {
         state: 'notConfigured',
         leaderboard: 'ok',
@@ -231,7 +233,7 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
             const file = data.files[scoreId];
             if (file === undefined) return failure('REPLAY_UNAVAILABLE', 'No replay.');
             imported.set(file.split(/[\\/]/).pop()!, scoreId);
-            const dropped = await ask(event, 'library.dropFiles', { paths: [file] });
+            const dropped = (await drop(event, 'library.dropFiles', { paths: [file] })) as Result;
             if (!dropped.ok) return dropped;
             const tokens = (dropped.value as { ok: boolean; token?: string }[]).map(
               (entry) => entry.token ?? '',

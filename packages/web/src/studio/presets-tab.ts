@@ -25,7 +25,7 @@ import type {
   StoredProfile,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import { call } from '../ipc.ts';
+import { call, dropProfileFile } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
 import type { Prefs } from '../prefs.ts';
@@ -482,10 +482,10 @@ export class PresetsTab {
     return name.toLowerCase().endsWith(PROFILE_FILE_EXTENSION);
   }
 
-  /** Imports the `.ordprofile` file dropped at `path` (see {@link importFile}). */
-  async importDropped(path: string): Promise<void> {
+  /** Imports the dropped `.ordprofile` file `file` (see {@link importFile}). */
+  async importDropped(file: File): Promise<void> {
     try {
-      await this.importFile(await call('profiles.dropFile', { path }));
+      await this.importFile(await dropProfileFile(file));
     } catch (error) {
       this.fail(error);
     }

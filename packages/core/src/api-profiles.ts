@@ -93,7 +93,8 @@ export interface ProfileChannels {
    */
   'profiles.pickFile': { request: EmptyRequest; response: string | null };
   /**
-   * A token for a file dropped on the page, by the path the preload gave for it: an absolute
+   * A token for a file dropped on the page, by the path the preload read from it (only
+   * `OrdBridge.dropProfileFile` calls it): an absolute
    * path on this computer (a relative path, a path on a network share or one with NUL is a bad
    * request).
    */

@@ -2,9 +2,11 @@
  * Who may call what over IPC, and the security settings of the app's windows. Only the app's own
  * top-level page in one of its two windows may call at all: the main window may call every
  * channel but the render window's (`exportWorker.*`), and the render window only its own and
- * what an export reads. Electron is reached only through structural types, so this is tested
+ * what an export reads. The channels that take the paths of dropped files are called only by the
+ * main window's preload, over their own IPC channel. Electron is reached only through structural types, so this is tested
  * without it.
  */
+import { DROP_CHANNELS } from '@ord/core';
 import type { IpcChannel } from '@ord/core';
 import type { WebPreferences } from 'electron';
 
@@ -36,8 +38,17 @@ export function isWorkerChannel(channel: unknown): boolean {
   return typeof channel === 'string' && channel.startsWith('exportWorker.');
 }
 
-/** Whether a call of `channel` from `from` (null: not one of the app's pages) is allowed. */
+/** Whether `channel` takes the paths of dropped files, which only the preload sends. */
+function isDropChannel(channel: unknown): boolean {
+  return (DROP_CHANNELS as readonly unknown[]).includes(channel);
+}
+
+/**
+ * Whether a call of `channel` from `from` (null: not one of the app's pages) is allowed over the
+ * channel of `window.ord.invoke`.
+ */
 export function channelAllowed(from: CallerWindow | null, channel: unknown): boolean {
+  if (isDropChannel(channel)) return false;
   if (from === 'main') return !isWorkerChannel(channel);
   if (from === 'render') {
     return (
@@ -45,6 +56,11 @@ export function channelAllowed(from: CallerWindow | null, channel: unknown): boo
     );
   }
   return false;
+}
+
+/** Whether a call of `channel` from `from` is allowed over the preload's channel of drops. */
+export function dropAllowed(from: CallerWindow | null, channel: unknown): boolean {
+  return from === 'main' && isDropChannel(channel);
 }
 
 /** What `senderWindow` reads of an IPC event (Electron's `IpcMainInvokeEvent`). */

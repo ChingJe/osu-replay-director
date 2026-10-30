@@ -2,11 +2,13 @@
 
 import type {
   ApiErrorCode,
+  DroppedFile,
   IpcChannel,
   IpcEventName,
   IpcEvents,
   IpcRequest,
   IpcResponse,
+  IpcResult,
   LibraryKind,
   OrdBridge,
 } from '@ord/core';
@@ -34,9 +36,23 @@ export async function call<C extends IpcChannel>(
   channel: C,
   request: IpcRequest<C>,
 ): Promise<IpcResponse<C>> {
-  const result = await bridge().invoke(channel, request);
+  return resultValue(await bridge().invoke(channel, request));
+}
+
+/** The value of `result`; throws an {@link IpcCallError} when the call failed. */
+function resultValue<T>(result: IpcResult<T>): T {
   if (!result.ok) throw new IpcCallError(result.error.code, result.error.message);
   return result.value;
+}
+
+/** Tokens for files dropped on the page, or why each is refused (`OrdBridge.dropFiles`). */
+export async function dropFiles(files: readonly File[]): Promise<DroppedFile[]> {
+  return resultValue(await bridge().dropFiles(files));
+}
+
+/** A token for a `.ordprofile` file dropped on the page (`OrdBridge.dropProfileFile`). */
+export async function dropProfileFile(file: File): Promise<string> {
+  return resultValue(await bridge().dropProfileFile(file));
 }
 
 /**

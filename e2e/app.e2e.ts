@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleOsuFile } from '../test-support/osu-file.ts';
 import { wavFile } from '../test-support/wav.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 const SET_ID = 'e2e set';
@@ -98,7 +98,7 @@ describe('desktop app', () => {
     expect(globals).toEqual({
       require: 'undefined',
       process: 'undefined',
-      bridge: ['invoke', 'on', 'pathForFile'],
+      bridge: ['dropFiles', 'dropProfileFile', 'invoke', 'on'],
     });
   });
 
@@ -184,7 +184,7 @@ describe('desktop app', () => {
     ]);
   });
 
-  it('takes paths from the page only as dropped files, and imports only by token', async () => {
+  it('takes no paths from the page, and imports only by token', async () => {
     const file = path.join(tempDir, 'nothing-here.osz');
     const results = await page.evaluate(async (local) => {
       const invoke = window.ord!.invoke as (channel: string, request: unknown) => Promise<unknown>;
@@ -192,10 +192,12 @@ describe('desktop app', () => {
         // A path where a token belongs.
         await invoke('library.import', { paths: [local] }),
         await invoke('library.import', { tokens: [local] }),
-        // Dropped paths must be absolute on this computer; each other one is refused.
-        await invoke('library.dropFiles', {
-          paths: ['\\\\host\\share\\a.osz', '//host/share/b.osz', 'relative.osz'],
-        }),
+        // Only the preload names dropped files by path, never the page.
+        await invoke('library.dropFiles', { paths: [local] }),
+        await invoke('profiles.dropFile', { path: local }),
+        // A file the page made has no path: nothing is sent.
+        await window.ord!.dropFiles([new File(['x'], 'made.osz')]),
+        await window.ord!.dropProfileFile(new File(['x'], 'made.ordprofile')),
         // A token the main process never gave names nothing.
         await invoke('library.import', { tokens: ['f'.repeat(32)] }),
         await invoke('library.move', { target: local }),
@@ -209,14 +211,10 @@ describe('desktop app', () => {
     expect(results).toEqual([
       bad('library.import'),
       bad('library.import'),
-      {
-        ok: true,
-        value: ['a.osz', 'b.osz', 'relative.osz'].map((name) => ({
-          ok: false,
-          name,
-          error: expect.objectContaining({ code: 'BAD_REQUEST' }),
-        })),
-      },
+      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
+      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
+      { ok: true, value: [] },
+      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
       {
         ok: true,
         value: [{ path: '', ok: false, error: expect.objectContaining({ code: 'NOT_FOUND' }) }],
@@ -338,25 +336,22 @@ describe('desktop app', () => {
       archive,
       makeZip([{ name: 'second.osu', data: sampleOsuFile({ title: 'Second Song' }) }]),
     );
-    const result = await page.evaluate(
-      async (paths) => {
-        // One listener that stays and one removed at once: only the first hears the import.
-        const heard: { kept: unknown[]; removed: unknown[] } = { kept: [], removed: [] };
-        window.ord!.on('library.changed', (payload) => heard.kept.push(payload));
-        const stop = window.ord!.on('library.changed', (payload) => heard.removed.push(payload));
-        stop();
-        const dropped = await window.ord!.invoke('library.dropFiles', { paths });
-        if (!dropped.ok) return { imported: dropped, heard };
-        const tokens = dropped.value.flatMap((entry) => (entry.ok ? [entry.token] : []));
-        const imported = await window.ord!.invoke('library.import', { tokens });
-        // The event may arrive just after the reply.
-        for (let i = 0; i < 50 && heard.kept.length === 0; i++) {
-          await new Promise((resolve) => setTimeout(resolve, 20));
-        }
-        return { imported, heard };
-      },
-      [archive],
+    type Heard = { kept: unknown[]; removed: unknown[] };
+    const heardOn = () => (window as unknown as { e2eHeard: Heard }).e2eHeard;
+    await page.evaluate(() => {
+      // One listener that stays and one removed at once: only the first hears the import.
+      const heard: Heard = { kept: [], removed: [] };
+      (window as unknown as { e2eHeard: Heard }).e2eHeard = heard;
+      window.ord!.on('library.changed', (payload) => heard.kept.push(payload));
+      const stop = window.ord!.on('library.changed', (payload) => heard.removed.push(payload));
+      stop();
+    });
+    const result = { imported: await importFiles(page, [archive]), heard: {} as Heard };
+    // The event may arrive just after the reply.
+    await page.waitForFunction(
+      () => (window as unknown as { e2eHeard: Heard }).e2eHeard.kept.length > 0,
     );
+    result.heard = await page.evaluate(heardOn);
     expect(result.imported).toMatchObject({
       ok: true,
       value: [{ ok: true, id: 'imported:Second Song' }],

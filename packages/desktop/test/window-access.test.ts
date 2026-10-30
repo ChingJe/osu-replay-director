@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   channelAllowed,
+  dropAllowed,
   isWorkerChannel,
   secureWebPreferences,
   senderWindow,
@@ -96,6 +97,20 @@ describe('channelAllowed', () => {
     }
     expect(channelAllowed('main', 'exportWorker.next')).toBe(false);
     expect(channelAllowed('main', 'exportWorker.finish')).toBe(false);
+  });
+
+  it('lets only the main window’s preload call the channels of dropped files, over their own', () => {
+    for (const channel of ['library.dropFiles', 'profiles.dropFile']) {
+      for (const from of ['main', 'render', null] as const) {
+        expect(channelAllowed(from, channel), `${from} ${channel}`).toBe(false);
+      }
+      expect(dropAllowed('main', channel)).toBe(true);
+      expect(dropAllowed('render', channel)).toBe(false);
+      expect(dropAllowed(null, channel)).toBe(false);
+    }
+    for (const channel of ['library.import', 'app.info', 'exportWorker.next', 42]) {
+      expect(dropAllowed('main', channel)).toBe(false);
+    }
   });
 
   it('lets nothing else call', () => {

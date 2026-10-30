@@ -21,7 +21,7 @@ import { openSettings } from '../settings/settings-screen.ts';
 import type { LibraryAction } from '../keys/shortcuts.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import { activeConditions } from '../library/filter.ts';
-import { call, onEvent, onLibraryChanged } from '../ipc.ts';
+import { call, dropFiles, onEvent, onLibraryChanged } from '../ipc.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
@@ -144,9 +144,8 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
    * Imports dropped files: the main process checks their paths and names them by tokens. Those
    * it refuses are told; the others are imported.
    */
-  const importDropped = async (paths: string[]): Promise<void> => {
-    if (paths.length === 0) return;
-    const dropped = await call('library.dropFiles', { paths });
+  const importDropped = async (files: File[]): Promise<void> => {
+    const dropped = await dropFiles(files);
     for (const entry of dropped) {
       if (!entry.ok) showToast(`${entry.name}: ${entry.error.message}`, 'error');
     }
@@ -646,7 +645,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   }
 
   listenLibraryKeys(searchInput, runAction, lifetime.signal);
-  listenFileDrops(screen, (paths) => importDropped(paths).catch(reportError), lifetime.signal);
+  listenFileDrops(screen, (files) => importDropped(files).catch(reportError), lifetime.signal);
 
   // ---- Start -----------------------------------------------------------------------------------
 

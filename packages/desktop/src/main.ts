@@ -30,6 +30,7 @@ import {
 import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
 import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
+import type { IpcMainInvokeEvent } from 'electron';
 import { APP_USER_MODEL_ID, applicationMenuTemplate, windowKeyAction } from './app-menu.ts';
 import { isPackagedBuild, resolveAppPaths } from './app-paths.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
@@ -41,9 +42,10 @@ import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
 import { createRenderWindow, pageReplayJob } from './render-window.ts';
 import { RenderWindowKeeper } from './render-window-keeper.ts';
-import { EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
+import { DROP_CHANNEL, EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 import {
   channelAllowed,
+  dropAllowed,
   isWorkerChannel,
   secureWebPreferences,
   senderWindow,
@@ -468,17 +470,22 @@ app
     );
     session.defaultSession.setPermissionCheckHandler(() => false);
 
-    ipcMain.handle(INVOKE_CHANNEL, (event, channel: unknown, request: unknown) => {
-      const from = senderWindow(
-        event,
-        { main: mainWindow, render: renderWindows?.current ?? null },
-        (url) => isAppUrl(url, devServer),
-      );
-      if (!channelAllowed(from, channel)) {
-        return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
-      }
-      return dispatch(channel, request);
-    });
+    const handleFrom =
+      (allowed: typeof channelAllowed) =>
+      (event: IpcMainInvokeEvent, channel: unknown, request: unknown) => {
+        const from = senderWindow(
+          event,
+          { main: mainWindow, render: renderWindows?.current ?? null },
+          (url) => isAppUrl(url, devServer),
+        );
+        if (!allowed(from, channel)) {
+          return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
+        }
+        return dispatch(channel, request);
+      };
+    ipcMain.handle(INVOKE_CHANNEL, handleFrom(channelAllowed));
+    // Only the preload calls this one, with the paths of dropped files it read itself.
+    ipcMain.handle(DROP_CHANNEL, handleFrom(dropAllowed));
 
     if (command.kind === 'export') {
       await runCommandLine(started, command);

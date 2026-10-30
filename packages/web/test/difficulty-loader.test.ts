@@ -11,7 +11,6 @@ function stubBridge(): void {
     ord: {
       invoke: () =>
         Promise.resolve({ ok: true, value: { id: SET_ID, files: { [FILE.toLowerCase()]: FILE } } }),
-      pathForFile: () => '',
     },
   });
 }

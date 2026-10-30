@@ -3,6 +3,7 @@
  * channels and events of `api.ts`.
  */
 
+import type { DroppedFile } from './api-library.ts';
 import type {
   IpcChannel,
   IpcEventName,
@@ -24,18 +25,34 @@ export interface DomFile {
   readonly lastModified: number;
 }
 
+/**
+ * The channels that take the paths of dropped files. Only the preload calls them, with the paths
+ * it reads from the `File`s itself (see `OrdBridge.dropFiles`); `invoke` refuses them, so the
+ * page cannot name any other path.
+ */
+export const DROP_CHANNELS = [
+  'library.dropFiles',
+  'profiles.dropFile',
+] as const satisfies readonly IpcChannel[];
+
 /** The object the preload script exposes to the renderer as `window.ord`. */
 export interface OrdBridge {
+  /** Calls a channel; one of {@link DROP_CHANNELS} fails with BAD_REQUEST. */
   invoke<C extends IpcChannel>(
     channel: C,
     request: IpcRequest<C>,
   ): Promise<IpcResult<IpcResponse<C>>>;
   /**
-   * Local path of a `File` dropped into the window (Electron's
-   * `webUtils.getPathForFile`); an empty string for files that do not come
-   * from the file system.
+   * `library.dropFiles` for files dropped into the window: the preload reads their paths
+   * (Electron's `webUtils.getPathForFile`) and leaves out those that do not come from the file
+   * system (a `File` the page made has none). Nothing is sent when none is left.
    */
-  pathForFile(file: DomFile): string;
+  dropFiles(files: readonly DomFile[]): Promise<IpcResult<DroppedFile[]>>;
+  /**
+   * `profiles.dropFile` for a `.ordprofile` file dropped into the window, by the path the preload
+   * reads from it; BAD_REQUEST when it does not come from the file system.
+   */
+  dropProfileFile(file: DomFile): Promise<IpcResult<string>>;
   /**
    * Calls `listener` whenever the main process sends `event`, until the
    * returned function is called. Throws for an unknown event name.
