@@ -157,7 +157,8 @@ export async function startExportMode(): Promise<void> {
         settingsScenes(prefs.export),
       );
       return buildExportJob({
-        source: { kind: 'replay', replayId, beatmap },
+        // Made and drawn on this computer: its date in this computer's zone.
+        source: { kind: 'replay', replayId, beatmap, utcOffset: null },
         prefs,
         project,
         assets: await refreshAssets(),

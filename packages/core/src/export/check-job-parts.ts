@@ -20,6 +20,7 @@ import {
   AAC_BITRATES,
   FFMPEG_VIDEO_ENCODERS,
   FRAME_RATES,
+  MAX_UTC_OFFSET,
   MOTION_BLUR_LIMITS,
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
@@ -98,12 +99,19 @@ const MAX_DATE_MS = 8.64e15;
  */
 export function checkSource(value: unknown, path: string, dated = true): void {
   if (!isPlainObject(value)) fail(path, 'an object');
+  const zone = (fields: Record<string, unknown>): void => {
+    if (dated && fields.utcOffset !== null) {
+      integer(fields.utcOffset, `${path}.utcOffset`, -MAX_UTC_OFFSET, MAX_UTC_OFFSET);
+    }
+  };
   if (value.kind === 'replay') {
-    const fields = object(value, path, ['kind', 'replayId', 'beatmap']);
+    const keys = ['kind', 'replayId', 'beatmap', ...(dated ? ['utcOffset'] : [])];
+    const fields = object(value, path, keys);
     checkLibraryId(fields.replayId, `${path}.replayId`);
     beatmap(fields.beatmap, `${path}.beatmap`);
+    zone(fields);
   } else if (value.kind === 'auto') {
-    const keys = ['kind', 'beatmap', 'mods', 'cursor', ...(dated ? ['playedAt'] : [])];
+    const keys = ['kind', 'beatmap', 'mods', 'cursor', ...(dated ? ['playedAt', 'utcOffset'] : [])];
     const fields = object(value, path, keys);
     beatmap(fields.beatmap, `${path}.beatmap`);
     mods(fields.mods, `${path}.mods`);
@@ -111,6 +119,7 @@ export function checkSource(value: unknown, path: string, dated = true): void {
     if (dated && fields.playedAt !== null) {
       integer(fields.playedAt, `${path}.playedAt`, 0, MAX_DATE_MS);
     }
+    zone(fields);
   } else {
     fail(`${path}.kind`, 'replay or auto');
   }

@@ -27,7 +27,8 @@ import type { Timeline } from './timeline.ts';
 /**
  * The version of the job format. Jobs of versions 1 to 3 are migrated (`parseExportJob`); other
  * versions are rejected. Version 3 added `GameplayLook.ignoreBeatmapSkin`, version 4 the date of
- * an Auto play (`playedAt` of its source).
+ * an Auto play (`playedAt` of its source) and the zone the play's date is written in
+ * (`utcOffset` of its source).
  */
 export const EXPORT_JOB_VERSION = 4;
 
@@ -44,6 +45,9 @@ export interface ExportBeatmap {
   md5: string;
 }
 
+/** The highest `utcOffset` there can be either way, minutes (UTC±18:00, as ISO 8601 allows). */
+export const MAX_UTC_OFFSET = 18 * 60;
+
 /**
  * What the video plays.
  *
@@ -52,23 +56,30 @@ export interface ExportBeatmap {
  *   in several sets).
  * - `auto`: Auto on `beatmap` with `mods` (as `AutoSettings.mods`: normalised by the page) and
  *   `cursor` (every field filled in, as `normalizeAutoCursor` returns it). `playedAt` dates the
- *   play, as a replay's date does (the video's `{date}`): when the job was made, ms since 1970;
- *   null for a job made before jobs carried it (its `{date}` is empty).
+ *   play, as a replay's date does (the video's `{date}`): when its playback was loaded, ms since
+ *   1970; null for a job made before jobs carried it (its `{date}` is empty).
+ *
+ * `utcOffset` is the zone the video's `{date}` is written in, minutes ahead of UTC (an integer
+ * within ±`MAX_UTC_OFFSET`): that of the computer the job was made on, at the play's date, so that
+ * the date is the one the user saw wherever the video is made. Null writes it in the zone of the
+ * computer that makes the video, as jobs made before jobs carried it did. File names are not
+ * written with it: they keep the local date.
  */
 export type ExportSource =
-  | { kind: 'replay'; replayId: string; beatmap: ExportBeatmap }
+  | { kind: 'replay'; replayId: string; beatmap: ExportBeatmap; utcOffset: number | null }
   | {
       kind: 'auto';
       beatmap: ExportBeatmap;
       mods: AppliedMod[];
       cursor: NormalizedAutoCursor;
       playedAt: number | null;
+      utcOffset: number | null;
     };
 
 /** What a job of version 3 or before plays: the same, without the date of an Auto play. */
 export type ExportSourceV3 =
-  | Extract<ExportSource, { kind: 'replay' }>
-  | Omit<Extract<ExportSource, { kind: 'auto' }>, 'playedAt'>;
+  | Omit<Extract<ExportSource, { kind: 'replay' }>, 'utcOffset'>
+  | Omit<Extract<ExportSource, { kind: 'auto' }>, 'playedAt' | 'utcOffset'>;
 
 // ---------------------------------------------------------------------------
 // How it looks

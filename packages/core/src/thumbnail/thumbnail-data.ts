@@ -7,7 +7,7 @@
 
 import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
-import { localDateToken, modsToken, playFileNameValues } from '../export/play-file-name.ts';
+import { modsToken, playFileNameValues, zonedDateToken } from '../export/play-file-name.ts';
 import { formatAccuracyFloor, gradeLetter } from '../grades.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
@@ -168,11 +168,13 @@ export interface OnlineBeatmapIds {
 /**
  * The tokens of a play that stay the same as it goes, for the thumbnail and the video alike: its
  * date (`playedAt`, ms since 1970: a replay's own date, not the day it is shown; empty when not
- * known), the name of the skin, and the beatmap's page (by the ids its `.osu` gives, else by
+ * known) in the zone `utcOffset` minutes ahead of UTC (an export job's; local time when null or
+ * not given), the name of the skin, and the beatmap's page (by the ids its `.osu` gives, else by
  * the website's beatmap).
  */
 export function fixedPlayTokens(play: {
   readonly playedAt: number | null;
+  readonly utcOffset?: number | null;
   readonly skin: string;
   readonly ids: Readonly<BeatmapIds> | null;
   readonly online: Readonly<OnlineBeatmapIds> | null;
@@ -180,7 +182,7 @@ export function fixedPlayTokens(play: {
   const { online } = play;
   return {
     skin: play.skin,
-    date: play.playedAt === null ? '' : localDateToken(play.playedAt),
+    date: play.playedAt === null ? '' : zonedDateToken(play.playedAt, play.utcOffset ?? null),
     beatmap_url:
       beatmapPageUrl(play.ids) ||
       beatmapPageUrl(

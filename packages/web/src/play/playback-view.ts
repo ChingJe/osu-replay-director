@@ -6,7 +6,7 @@
  * them.
  */
 
-import { skipTargetTime } from '@ord/core';
+import { localUtcOffset, skipTargetTime } from '@ord/core';
 import type { ExportSource, GameEvent, ProgramSettings, ReplayInfo } from '@ord/core';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
@@ -355,15 +355,19 @@ function mountOnce(
     }
     if (md5 === null) throw new Error('This difficulty is not in the library.');
     const beatmap = { setId: target.setId, md5 };
-    if (replay) return { kind: 'replay', replayId: replay.id, beatmap };
+    // The play's date (Auto's: when its playback was loaded, as its preview and thumbnail show
+    // it), written in this computer's zone wherever the video is made.
+    const playedAt = loaded?.playedAt ?? Date.now();
+    const utcOffset = localUtcOffset(playedAt);
+    if (replay) return { kind: 'replay', replayId: replay.id, beatmap, utcOffset };
     const { auto } = loadPrefs();
-    // Auto's play is dated when its video is made, as a replay is by its own date.
     return {
       kind: 'auto',
       beatmap,
       mods: [...auto.mods],
       cursor: auto.cursor,
-      playedAt: Date.now(),
+      playedAt,
+      utcOffset,
     };
   }
 
@@ -528,11 +532,12 @@ function mountOnce(
       master,
       music,
     });
-    const { data, replay, rules, notices, bank, range, audioMissing } = setup;
+    const { data, replay, playedAt, rules, notices, bank, range, audioMissing } = setup;
     const panel = createPanel(setup);
     const loaded: Loaded = {
       data,
       replay,
+      playedAt,
       rules,
       notices,
       bank,

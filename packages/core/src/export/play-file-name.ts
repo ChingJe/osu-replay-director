@@ -18,11 +18,29 @@ export function modsToken(mods: readonly AppliedMod[]): string {
   return acronyms.length > 0 ? acronyms.join('') : 'NM';
 }
 
+const pad = (value: number) => String(value).padStart(2, '0');
+
 /** `YYYY-MM-DD` in local time. */
 export function localDateToken(timestamp: number): string {
   const date = new Date(timestamp);
-  const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * `YYYY-MM-DD` in the zone `utcOffset` minutes ahead of UTC, so that it is the same on every
+ * computer; null: in local time ({@link localDateToken}).
+ */
+export function zonedDateToken(timestamp: number, utcOffset: number | null): string {
+  if (utcOffset === null) return localDateToken(timestamp);
+  const date = new Date(timestamp + utcOffset * 60_000);
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+}
+
+/** How many minutes this computer's zone is ahead of UTC at `timestamp` (its summer time too). */
+export function localUtcOffset(timestamp: number): number {
+  const offset = -new Date(timestamp).getTimezoneOffset();
+  // Not -0 for UTC.
+  return offset === 0 ? 0 : offset;
 }
 
 /**

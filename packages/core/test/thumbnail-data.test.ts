@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReplayInfo } from '../src/api-library.ts';
+import { localUtcOffset, zonedDateToken } from '../src/export/play-file-name.ts';
 import { formatTemplate } from '../src/text-template.ts';
 import {
   badgeText,
@@ -209,6 +210,32 @@ describe('the tokens a play keeps as it goes', () => {
     expect(fixedPlayTokens({ playedAt: null, skin: '', ids: null, online: null }).beatmap_url).toBe(
       '',
     );
+  });
+
+  it('write the date in the zone given, the same in any zone of this computer', () => {
+    const late = Date.UTC(2026, 9, 31, 23, 30);
+    const date = (utcOffset: number | null) =>
+      fixedPlayTokens({ playedAt: late, utcOffset, skin: '', ids: null, online: null }).date;
+    const zone = process.env.TZ;
+    try {
+      for (const here of ['Asia/Tokyo', 'America/Los_Angeles', 'UTC']) {
+        process.env.TZ = here;
+        expect([date(540), date(0), date(-480)]).toEqual([
+          '2026-11-01',
+          '2026-10-31',
+          '2026-10-31',
+        ]);
+        // Without a zone: this computer's, as the thumbnail and the player write it.
+        expect(date(null)).toBe(zonedDateToken(late, localUtcOffset(late)));
+      }
+      process.env.TZ = 'Asia/Tokyo';
+      expect(localUtcOffset(late)).toBe(540);
+      process.env.TZ = 'UTC';
+      expect(Object.is(localUtcOffset(late), 0)).toBe(true);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
   });
 
   it('give the short status the last fact of the status', () => {

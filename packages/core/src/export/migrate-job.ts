@@ -2,7 +2,8 @@
  * Reading export jobs of any version.
  *
  * A version 3 job becomes the current job with its Auto play undated (`playedAt` null: its
- * `{date}` is empty, as it was). A version 2 job becomes the version 3 job that uses the
+ * `{date}` is empty, as it was) and the date of its play written in the zone of the computer that
+ * makes the video (`utcOffset` null), as it was. A version 2 job becomes the version 3 job that uses the
  * beatmap's skin elements, as every video did before the switch to ignore them
  * (`GameplayLook.ignoreBeatmapSkin`) existed, and then the current one.
  *
@@ -43,7 +44,10 @@ export function migrateExportJob(job: ExportJobV1): ExportJob {
   const source = copyData(job.source);
   return {
     version: EXPORT_JOB_VERSION,
-    source: source.kind === 'auto' ? { ...source, playedAt: null } : source,
+    source:
+      source.kind === 'auto'
+        ? { ...source, playedAt: null, utcOffset: null }
+        : { ...source, utcOffset: null },
     look: {
       skinId: look.skinId,
       gameplay: {
@@ -90,8 +94,9 @@ function fromVersion2(job: Record<string, unknown>): Migrated {
 
 /**
  * A version 3 job as the current version, unchecked: the same fields, an Auto play undated (its
- * `{date}` stays empty, as it was). As {@link fromVersion2}, but for `playedAt`. `version` is the
- * version the job was written in, which a field it should not have is reported against (a
+ * `{date}` stays empty, as it was), the date written in the zone of the computer that makes the
+ * video (as it was). As {@link fromVersion2}, but for `playedAt` and `utcOffset`. `version` is
+ * the version the job was written in, which a field it should not have is reported against (a
  * version 2 job comes here after {@link fromVersion2}).
  */
 function fromVersion3(
@@ -99,13 +104,14 @@ function fromVersion3(
   version: typeof EXPORT_JOB_V2_VERSION | typeof EXPORT_JOB_V3_VERSION,
 ): Migrated {
   const source = job.source;
-  if (!isPlainObject(source) || source.kind !== 'auto') {
-    return { job: { ...job, version: EXPORT_JOB_VERSION } };
+  if (!isPlainObject(source)) return { job: { ...job, version: EXPORT_JOB_VERSION } };
+  const added = source.kind === 'auto' ? ['playedAt', 'utcOffset'] : ['utcOffset'];
+  const extra = added.find((key) => Object.hasOwn(source, key));
+  if (extra !== undefined) {
+    return { error: `source.${extra} is not a field of a version ${version} job` };
   }
-  if (Object.hasOwn(source, 'playedAt')) {
-    return { error: `source.playedAt is not a field of a version ${version} job` };
-  }
-  return { job: { ...job, version: EXPORT_JOB_VERSION, source: { ...source, playedAt: null } } };
+  const dated = Object.fromEntries(added.map((key) => [key, null]));
+  return { job: { ...job, version: EXPORT_JOB_VERSION, source: { ...source, ...dated } } };
 }
 
 /** `migrated` checked as a job of the current version. */

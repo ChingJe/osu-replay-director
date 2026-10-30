@@ -205,6 +205,11 @@ export interface PlaybackSetup {
   readonly data: PlayData;
   /** The replay played; null for Auto. */
   readonly replay: Replay | null;
+  /**
+   * When the play was played, ms since 1970: the replay's own date, or for Auto when its playback
+   * was loaded. One date for the playback's text, its thumbnail and its videos.
+   */
+  readonly playedAt: number;
   /** The rules the play is judged by, made for its mods. */
   readonly rules: RuleSet;
   /** What the user should know about the judgement of the replay; empty for Auto. */
@@ -227,6 +232,7 @@ export interface PlaybackSetup {
 export async function setUpPlayback(options: PlaybackSetupOptions): Promise<PlaybackSetup> {
   const { audio, master, music } = options;
   const replay = options.replay === null ? null : await loadReplay(options.replay);
+  const playedAt = replay?.timestamp ?? Date.now();
   const rules = replay === null ? autoRules(options.autoMods) : replayRules(replay);
   const look = options.renderer.look();
   const data = await loadPlayData(options.target, rules.mods, look);
@@ -283,6 +289,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         target: options.target,
         replay,
         startTime,
+        playedAt,
         leaderboardOrder: leaderboardOrder(options.renderer.video().layout),
       });
       return session;
@@ -292,6 +299,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     return {
       data,
       replay,
+      playedAt,
       rules,
       notices: replay === null ? [] : replayNotices(replay),
       renderer,

@@ -19,6 +19,14 @@ import type { ExportJob, ExportJobV1, PlacedElement, ResolvedLook } from '../src
 import { legacyFromLayout } from '../src/layout/legacy-elements.ts';
 import { LEFT_PLAYER_CARD, builtinSceneLooks } from '../src/scenes/scene-styles.ts';
 
+/** A job's source as versions 1 to 3 had it: no date of Auto's play, no zone of the date. */
+function undated(source: ExportJob['source']): Record<string, unknown> & ExportJobV1['source'] {
+  const copy = structuredClone(source) as Record<string, unknown>;
+  delete copy.playedAt;
+  delete copy.utcOffset;
+  return copy as Record<string, unknown> & ExportJobV1['source'];
+}
+
 /** A version 1 job with every switch of its look given. */
 type ExportJobView = ExportJobV1 & { look: ResolvedLook };
 
@@ -30,9 +38,8 @@ type ExportJobView = ExportJobV1 & { look: ResolvedLook };
 function exportJobView(job: ExportJob): ExportJobView {
   // Version 1 had no such switch: its jobs use the beatmap's skin elements.
   const { ignoreBeatmapSkin: _version3, ...gameplay } = job.look.gameplay;
-  // Nor did it date Auto's play.
-  const source = structuredClone(job.source);
-  if (source.kind === 'auto') delete (source as { playedAt?: unknown }).playedAt;
+  // Nor did it date Auto's play, or write the date in a zone of its own.
+  const source = undated(job.source);
   return {
     version: 1,
     source,
@@ -177,7 +184,7 @@ describe('parseExportJob', () => {
   function version2Job(): Record<string, unknown> {
     const job = sampleReplayJob();
     const { ignoreBeatmapSkin: _version3, ...gameplay } = job.look.gameplay;
-    return { ...job, version: 2, look: { ...job.look, gameplay } };
+    return { ...job, version: 2, source: undated(job.source), look: { ...job.look, gameplay } };
   }
 
   it("migrates a version 2 job to the beatmap's skin elements used", () => {
@@ -206,14 +213,15 @@ describe('parseExportJob', () => {
   function version3Job(): Record<string, unknown> {
     const job = sampleExportJob();
     if (job.source.kind !== 'auto') throw new Error('the sample job is Auto');
-    const { playedAt: _version4, ...source } = job.source;
-    return { ...job, version: 3, source };
+    return { ...job, version: 3, source: undated(job.source) };
   }
 
   it('migrates a version 3 Auto job undated, and a replay job as it is', () => {
     expect(parseExportJob(version3Job())).toEqual({ job: sampleExportJob() });
     const replay = sampleReplayJob();
-    expect(parseExportJob({ ...replay, version: 3 })).toEqual({ job: replay });
+    expect(parseExportJob({ ...replay, version: 3, source: undated(replay.source) })).toEqual({
+      job: replay,
+    });
     // A version 2 Auto job goes through both steps.
     const { ignoreBeatmapSkin: _version3, ...gameplay } = sampleExportJob().look.gameplay;
     const v2 = version3Job();
@@ -241,6 +249,31 @@ describe('parseExportJob', () => {
     }
     delete (job.source as { playedAt?: unknown }).playedAt;
     expect(checkExportJob(job)).toBe('source.playedAt must be present');
+
+    // The zone of the date, on both kinds of play.
+    for (const source of [sampleExportJob().source, sampleReplayJob().source]) {
+      const zoned = { ...sampleExportJob(), source: { ...source } as Record<string, unknown> };
+      for (const right of [null, 0, 540, -300, 18 * 60, -18 * 60]) {
+        zoned.source.utcOffset = right;
+        expect(checkExportJob(zoned)).toBeNull();
+      }
+      for (const wrong of [18 * 60 + 1, 0.5, '+09:00', Number.NaN]) {
+        zoned.source.utcOffset = wrong;
+        expect(checkExportJob(zoned)).toMatch(/^source\.utcOffset must be/);
+      }
+      delete zoned.source.utcOffset;
+      expect(checkExportJob(zoned)).toBe('source.utcOffset must be present');
+    }
+  });
+
+  it('migrates a version 3 job to the zone of the computer that makes the video', () => {
+    const replay = sampleReplayJob();
+    const migrated = parseExportJob({ ...replay, version: 3, source: undated(replay.source) });
+    expect('job' in migrated && migrated.job.source.utcOffset).toBeNull();
+    const zoned = { ...replay, version: 3, source: { ...undated(replay.source), utcOffset: 60 } };
+    expect(parseExportJob(zoned)).toEqual({
+      error: 'source.utcOffset is not a field of a version 3 job',
+    });
   });
 });
 

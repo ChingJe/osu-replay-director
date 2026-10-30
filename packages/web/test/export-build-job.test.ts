@@ -16,13 +16,14 @@ import { settingsScenes } from '../src/studio/project.ts';
 import type { Prefs } from '../src/prefs.ts';
 
 const beatmap = { setId: 'imported:Some Set', md5: 'ab'.repeat(16) };
-const replay: ExportSource = { kind: 'replay', replayId: 'stable:0123abcd', beatmap };
+const replay: ExportSource = { kind: 'replay', replayId: 'stable:0123abcd', beatmap, utcOffset: 0 };
 const auto: ExportSource = {
   kind: 'auto',
   beatmap,
   mods: [{ acronym: 'HD' }],
   cursor: DEFAULT_PREFS.auto.cursor,
   playedAt: Date.UTC(2026, 9, 31),
+  utcOffset: 540,
 };
 
 /** A project with `layout` and the time line of `segments` and the export defaults' program. */

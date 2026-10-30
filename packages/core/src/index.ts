@@ -38,7 +38,7 @@ export * from './export/element-clock.ts';
 export * from './export/file-name.ts';
 export { formatTemplate, tokensFor } from './text-template.ts';
 export type { TextToken, TextValues } from './text-template.ts';
-export { modsToken, playFileNameValues } from './export/play-file-name.ts';
+export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { MAX_SEGMENTS } from './export/check-timeline.ts';

@@ -184,7 +184,7 @@ async function harness(
 /** The job the render window's page would make of a replay. */
 function replayJob(replayId: string, beatmap: ExportBeatmap): ExportJob {
   const job = sampleExportJob();
-  job.source = { kind: 'replay', replayId, beatmap };
+  job.source = { kind: 'replay', replayId, beatmap, utcOffset: null };
   return job;
 }
 

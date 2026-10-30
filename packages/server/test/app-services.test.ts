@@ -65,7 +65,12 @@ async function importPlay(): Promise<ExportJob> {
   );
   if (!set.ok || !replay.ok) throw new Error('import failed');
   const job = sampleExportJob();
-  job.source = { kind: 'replay', replayId: replay.id, beatmap: { setId: set.id, md5 } };
+  job.source = {
+    kind: 'replay',
+    replayId: replay.id,
+    beatmap: { setId: set.id, md5 },
+    utcOffset: null,
+  };
   job.output.fileNameTemplate = '{player} {artist} {title} [{diff}] {mods} {acc}';
   return job;
 }

@@ -96,7 +96,8 @@ function thumbnailHost(host: StudioHost, scenes: SceneMonitor): ThumbnailHost {
       const map = `${metadata.artist} - ${metadata.title} [${metadata.version}]`;
       if (played !== null) {
         return {
-          facts: sceneFacts(played.data, skin, Date.now(), metadata),
+          // Auto's play is dated as its playback, its text and its videos are.
+          facts: sceneFacts(played.data, skin, host.setup.playedAt, metadata),
           backgroundUrl: played.data.beatmap.backgroundUrl,
           avatarUrl: played.avatarUrl,
           label: `${played.data.player.name} — ${map}`,

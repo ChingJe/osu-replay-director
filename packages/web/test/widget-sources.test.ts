@@ -106,6 +106,7 @@ function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Partial<WidgetSourceInp
     events,
     playerName: 'Someone',
     playedAt: null,
+    utcOffset: null,
     skinName: 'Clean',
     failTime: null,
     online: true,
@@ -170,6 +171,19 @@ describe('loadWidgetSources', () => {
     expect(calls.filter((call) => call.channel === 'osuApi.beatmap')).toHaveLength(1);
     const offline = await loadWidgetSources(input(fakeBridge({}).bridge, { online: false }));
     expect(offline.playText).toMatchObject({ date: '', skin: 'Clean', beatmap_url: '' });
+    // In the zone of an export job: 23:30 UTC is the next day nine hours ahead, whatever this
+    // computer's zone.
+    const late = Date.UTC(2026, 9, 31, 23, 30);
+    for (const [utcOffset, date] of [
+      [540, '2026-11-01'],
+      [0, '2026-10-31'],
+      [-300, '2026-10-31'],
+    ] as const) {
+      const zoned = await loadWidgetSources(
+        input(fakeBridge({}).bridge, { online: false, playedAt: late, utcOffset }),
+      );
+      expect(zoned.playText?.date).toBe(date);
+    }
   });
 
   it('ranks the leaderboard as the layout’s leaderboard asks', async () => {

@@ -79,10 +79,16 @@ export interface WidgetSourceInput {
   /** The replay's player name; "Auto" for Auto (no online lookup then). */
   playerName: string;
   /**
-   * When the play was played, ms since 1970 (a replay's own date; Auto's, the day its video is
-   * made): the `{date}` of the text the user adds. Null when not known.
+   * When the play was played, ms since 1970 (a replay's own date; Auto's, when its playback was
+   * loaded: `PlaybackSetup.playedAt`): the `{date}` of the text the user adds. Null when not
+   * known.
    */
   playedAt: number | null;
+  /**
+   * The zone that date is written in, minutes ahead of UTC (an export job's `utcOffset`); null:
+   * this computer's.
+   */
+  utcOffset: number | null;
   /** The name of the skin the video is drawn with (the `{skin}` token). */
   skinName: string;
   failTime: number | null;
@@ -179,7 +185,10 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
  * skin and the beatmap's page (by its `.osu`'s ids, else by `online`, the website's beatmap).
  */
 function playText(
-  input: Pick<WidgetSourceInput, 'parsed' | 'playerName' | 'mods' | 'playedAt' | 'skinName'>,
+  input: Pick<
+    WidgetSourceInput,
+    'parsed' | 'playerName' | 'mods' | 'playedAt' | 'utcOffset' | 'skinName'
+  >,
   online: OsuBeatmap | null,
 ): TextValues {
   const { metadata } = input.parsed;
@@ -192,6 +201,7 @@ function playText(
     mods: modsToken(input.mods),
     ...fixedPlayTokens({
       playedAt: input.playedAt,
+      utcOffset: input.utcOffset,
       skin: input.skinName,
       ids: metadata,
       online,
@@ -253,6 +263,8 @@ export interface WidgetPlay {
   readonly target: PlayTarget;
   readonly replay: Replay | null;
   readonly startTime: number;
+  /** When the play was played (`PlaybackSetup.playedAt`). */
+  readonly playedAt: number;
   /** How the leaderboard ranks the play (`leaderboardOrder`); by pp when absent. */
   readonly leaderboardOrder?: LeaderboardOrder;
 }
@@ -291,8 +303,8 @@ export function feedWidgets(
       introStart: play.startTime,
       events,
       playerName: replay === null ? 'Auto' : (replay.playerName ?? ''),
-      // Auto's play is dated the day it is shown, as its video is the day it is made.
-      playedAt: replay === null ? Date.now() : replay.timestamp,
+      playedAt: play.playedAt,
+      utcOffset: null,
       skinName: skin,
       failTime: failTime(events),
       online,

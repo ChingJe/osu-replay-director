@@ -109,9 +109,11 @@ async function loadExportParts(job: ExportJob): Promise<Omit<LoadedExport, 'rele
     introStart: startTime,
     events,
     playerName: replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? ''),
-    // The job's own date of an Auto play, so that every export of it writes the same `{date}`.
+    // The job's own date of an Auto play, so that every export of it writes the same `{date}`,
+    // in the zone of the computer the job was made on.
     playedAt:
       replay !== null ? replay.timestamp : job.source.kind === 'auto' ? job.source.playedAt : null,
+    utcOffset: job.source.utcOffset,
     skinName: await skinName(job.look.skinId),
     failTime: play.extent.failTime,
     online,
