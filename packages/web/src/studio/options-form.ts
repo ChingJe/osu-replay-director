@@ -72,6 +72,66 @@ export function numberField(config: {
   ]);
 }
 
+/** `value` within `min`–`max`, on a step of `step` from `min`. */
+function onStep(value: number, min: number, max: number, step: number): number {
+  const stepped = min + Math.round((value - min) / step) * step;
+  // Without the float's error of the step (0.15, not 0.15000000000000002).
+  return Math.min(max, Math.max(min, Math.round(stepped * 1e6) / 1e6));
+}
+
+/**
+ * A slider with its number field. The slider's value shows live (`live`) and is kept when let go
+ * (`commit`); a number typed is kept within the range, on a step. `scale` shows the value that
+ * many times in the field (100 shows 0–1 as a percent).
+ */
+export function rangeControl(config: {
+  /** The slider's accessible name. */
+  readonly label: string;
+  /** The number field's name (`data-field`). */
+  readonly name: string;
+  readonly value: number;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly unit?: string;
+  readonly scale?: number;
+  /** More attributes of the slider (for tests). */
+  readonly attrs?: Readonly<Record<string, string>>;
+  live?(value: number): void;
+  commit(value: number): void;
+}): HTMLElement {
+  const { min, max, step } = config;
+  const scale = config.scale ?? 1;
+  const slider = el('input', {
+    class: 'slider',
+    attrs: {
+      type: 'range',
+      min: String(min),
+      max: String(max),
+      step: String(step),
+      value: String(config.value),
+      'aria-label': config.label,
+      ...config.attrs,
+    },
+  });
+  const fill = (): void =>
+    slider.style.setProperty('--fill', `${((slider.valueAsNumber - min) / (max - min)) * 100}%`);
+  fill();
+  slider.addEventListener('input', () => {
+    fill();
+    config.live?.(slider.valueAsNumber);
+  });
+  slider.addEventListener('change', () => config.commit(slider.valueAsNumber));
+  const field = numberField({
+    value: config.value * scale,
+    name: config.name,
+    step: step * scale,
+    ...(config.unit === undefined ? {} : { unit: config.unit }),
+    onCommit: (next) => config.commit(onStep(next / scale, min, max, step)),
+  });
+  return el('div', { class: 'studio-slider' }, [slider, field]);
+}
+
 const COLOUR_ROLES = [
   { value: 'accent', label: 'Accent' },
   { value: 'text', label: 'Text' },
@@ -164,39 +224,17 @@ function control(
 ): HTMLElement {
   const name = `option-${spec.key}`;
   switch (spec.kind) {
-    case 'number': {
-      const slider = el('input', {
-        class: 'slider',
-        attrs: {
-          type: 'range',
-          min: String(spec.min),
-          max: String(spec.max),
-          step: String(spec.step),
-          value: String(value),
-          'aria-label': spec.label,
-        },
-      });
-      const fill = (): void =>
-        slider.style.setProperty(
-          '--fill',
-          `${((slider.valueAsNumber - spec.min) / (spec.max - spec.min)) * 100}%`,
-        );
-      fill();
-      slider.addEventListener('input', fill);
-      slider.addEventListener('change', () => onChange(slider.valueAsNumber));
-      const field = numberField({
-        value: value as number,
+    case 'number':
+      return rangeControl({
+        label: spec.label,
         name,
+        value: value as number,
+        min: spec.min,
+        max: spec.max,
         step: spec.step,
         ...(spec.unit === undefined ? {} : { unit: spec.unit }),
-        onCommit(next) {
-          // Kept within the range, on a step.
-          const steps = Math.round((next - spec.min) / spec.step);
-          onChange(Math.min(spec.max, Math.max(spec.min, spec.min + steps * spec.step)));
-        },
+        commit: onChange,
       });
-      return el('div', { class: 'studio-slider' }, [slider, field]);
-    }
     case 'colour': {
       const custom = typeof value === 'string' && value.startsWith('#');
       const picker = el('input', {
