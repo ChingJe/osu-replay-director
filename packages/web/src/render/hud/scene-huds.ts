@@ -1,11 +1,17 @@
 /**
  * The layout's elements of the scenes other than the gameplay (the intro cards, the results, the
- * failure card): one `Hud` per scene, made from the video's look the first time the scene is
- * drawn and kept while only the elements' places change (`Hud.retarget`), made again when
- * anything else of the look does. The renderer that holds them gives them its skin and lays them
- * out in its frame; whoever draws a scene draws its HUD over the scene's own card.
+ * failure card): one `Hud` per scene, kept while only the elements' places change
+ * (`Hud.retarget`), made again when anything else of the look does. The renderer that holds them
+ * gives them its skin and lays them out in its frame; whoever draws a scene draws its HUD over
+ * the scene's own card.
+ *
+ * The HUD of every scene some element shows in is made with the look, before any scene is drawn:
+ * its pictures and videos are then in use from the start, so that an export decodes their frames
+ * for the first frame of the scene as for every other (`AssetMedia.prepare` decodes the frames
+ * of what is in use), and the player starts loading them before the scene shows.
  */
 
+import { SCENE_KINDS } from '@ord/core';
 import type { SceneKind } from '@ord/core';
 import type { HudState, VideoLook } from '../types.ts';
 import type { FrameLayout } from './element.ts';
@@ -35,6 +41,15 @@ export class SceneHuds {
   constructor(make: (look: Readonly<VideoLook>, scene: SceneKind) => Hud, look: VideoLook) {
     this.make = make;
     this.look = look;
+    this.makeShown();
+  }
+
+  /** Makes the HUD of every scene some element of the look shows in. */
+  private makeShown(): void {
+    const { elements } = this.look.layout;
+    for (const scene of SCENE_KINDS) {
+      if (elements.some((element) => element.scenes.includes(scene))) this.get(scene);
+    }
   }
 
   /** The HUD of `scene`, made on first use, laid out in the last frame given. */
@@ -58,7 +73,7 @@ export class SceneHuds {
 
   /**
    * Draws `look` from now on: the HUDs that can follow it keep their parts, the others are
-   * dropped (taken out of what they were drawn in) and made again when next asked for.
+   * dropped (taken out of what they were drawn in) and made again.
    */
   setLook(look: Readonly<VideoLook>): void {
     this.look = look;
@@ -71,6 +86,7 @@ export class SceneHuds {
       hud.destroy();
       this.huds.delete(scene);
     }
+    this.makeShown();
   }
 
   /** Lays every HUD out in `frame`. */

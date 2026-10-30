@@ -193,6 +193,22 @@ describe('the HUD of the result', () => {
 });
 
 describe('the scenes’ HUDs of a renderer', () => {
+  it('are made with the look for every scene an element shows in, before any is drawn', () => {
+    const made: VideoScene[] = [];
+    const huds = new SceneHuds((video, scene) => {
+      made.push(scene);
+      return new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, video, scene);
+    }, look());
+    // Their pictures and videos are in use before an export prepares its first frame.
+    expect(made).toEqual(['playerCard', 'results', 'failCard']);
+    // A look whose elements show in the beatmap card too makes its HUD at once.
+    const more = look();
+    more.layout.elements.at(-1)!.scenes = ['beatmapCard'];
+    huds.setLook(more);
+    expect(made).toContain('beatmapCard');
+    huds.destroy();
+  });
+
   it('are made once per scene, kept while only places change, made again otherwise', () => {
     const made: VideoScene[] = [];
     const huds = new SceneHuds((video, scene) => {
@@ -216,7 +232,15 @@ describe('the scenes’ HUDs of a renderer', () => {
     // Dropped, and taken out of where it was drawn.
     expect(holder.children).toHaveLength(0);
     expect(huds.get('results')).not.toBe(first);
-    expect(made).toEqual(['results', 'results']);
+    // Every HUD is made again at once (an element's options are part of each one's structure).
+    expect(made).toEqual([
+      'playerCard',
+      'results',
+      'failCard',
+      'playerCard',
+      'results',
+      'failCard',
+    ]);
     huds.setShown(false);
     expect(huds.get('playerCard').container.visible).toBe(false);
     huds.destroy();
