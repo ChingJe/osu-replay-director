@@ -8,20 +8,25 @@
 // Screenshots go to test-results/e2e (and ORD_CUSTOM_SHOTS, when set).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportQueueItem, PlacedElement, StoredProfile } from '@ord/core';
+import type { ExportJob, ExportQueueItem, StoredProfile } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { SVG_FILE, makeGif, makePng } from '../test-support/images.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { waitForPlayback } from './player.ts';
-import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import {
+  addElement,
+  choosePicture as pickPicture,
+  openAutoStudio,
+  placeElement,
+  playerJob,
+  quickJob,
+  savedLayout,
+} from './studio-elements.ts';
 
-const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const framesDir = exportFramesDir('custom-elements');
 
 /** A 96×48 picture: a blue-to-white ramp with a red border. */
@@ -59,124 +64,15 @@ async function shot(name: string, target: Page = page): Promise<void> {
   }
 }
 
-/** Imports the synthetic map into `app`'s library and opens Auto on it in the studio, paused. */
-async function openStudio(app: LaunchedApp): Promise<void> {
-  const target = app.page;
-  await target.setViewportSize({ width: 1600, height: 900 });
-  const archive = path.join(app.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
-  await mkdir(path.dirname(archive), { recursive: true });
-  await writeFile(
-    archive,
-    makeZip([
-      { name: DIFFICULTY, data: syntheticOsuFile('click.wav') },
-      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
-    ]),
-  );
-  await answerImportDialog(app.app, [archive]);
-  await target.waitForSelector('#beatmap-sets[data-state="ready"]');
-  await target.click('#import-button');
-  await target.click('[data-item="import-files"]');
-  await target.waitForSelector('#beatmap-sets[data-count="1"]');
-  await target.click('#play-button');
-  await target.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-  await waitForPlayback(target, (now) => now.playing);
-  await target.keyboard.press('Space');
-  await waitForPlayback(target, (now) => !now.playing);
-  await target.keyboard.press('KeyE');
-  await target.waitForSelector('.playback[data-studio]');
-}
-
-/** The layout the page keeps for the play (its storage), as the studio last saved it. */
-async function savedLayout(): Promise<PlacedElement[]> {
-  return page.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-      projects: [string, { layout: { elements: PlacedElement[] } }][];
-    };
-    return stored.projects.at(-1)![1].layout.elements;
-  });
-}
-
 /** Adds an element of `type` from the Elements tab; resolves to its id. */
-async function add(type: 'text' | 'image' | 'logo'): Promise<string> {
-  const before = await page
-    .locator('.studio-insp__kind')
-    .textContent({ timeout: 100 })
-    .catch(() => null);
-  await page.click('[data-tab="elements"]');
-  await page.click(`[data-add-custom="${type}"]`);
-  const kind = await page.waitForFunction((last) => {
-    const shown = document.querySelector('.studio-insp__kind')?.textContent ?? null;
-    return shown !== null && shown !== last && shown.includes('custom-') ? shown : null;
-  }, before);
-  return (await kind.jsonValue())!.split('·')[1]!.trim();
-}
+const add = (type: 'text' | 'image' | 'logo'): Promise<string> => addElement(page, type);
 
 /** Chooses `file` for the selected element's picture, through the open dialog. */
-async function choosePicture(file: string, name: string): Promise<void> {
-  await answerImportDialog(launched.app, [file]);
-  await page.click('[data-asset-pick="file"]');
-  await page.waitForFunction(
-    (shown) => document.querySelector('[data-field="option-file-name"]')?.textContent === shown,
-    name,
-  );
-}
+const choosePicture = (file: string, name: string): Promise<void> =>
+  pickPicture(launched.app, page, file, name);
 
-/**
- * Moves the selected element `id`'s box to (`x`, `y`) with the inspector's X and Y fields, both
- * committed at once (before the panel is drawn again, as a quick typist can), then waits for the
- * project to keep that box.
- */
-async function place(id: string, x: number, y: number): Promise<void> {
-  await page.evaluate(
-    ([x, y]) => {
-      for (const [field, value] of [
-        ['transform-x', x],
-        ['transform-y', y],
-      ] as const) {
-        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
-        input.value = String(value);
-        input.dispatchEvent(new Event('change'));
-      }
-    },
-    [x, y] as const,
-  );
-  await page.waitForFunction(
-    ([id, x, y]) => {
-      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
-        projects?: [string, { layout: { elements: PlacedElement[] } }][];
-      };
-      const rect = stored.projects
-        ?.at(-1)?.[1]
-        .layout.elements.find((element) => element.id === id)?.rect;
-      return rect?.x === x && rect.y === y;
-    },
-    [id, x, y] as const,
-  );
-}
-
-/**
- * Queues an export of what the player shows through the export dialog, takes its job and
- * cancels it (the test queues its own copies).
- */
-async function playerJob(target: Page): Promise<ExportJob> {
-  await target.keyboard.press('Control+KeyE');
-  await target.waitForSelector('dialog[data-dialog="export"][open]');
-  await target.click('#export-start');
-  await target.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
-  const state = await invoke(target, 'export.queue', {});
-  const item = state.items.at(-1)!;
-  await invoke(target, 'export.cancel', { id: item.id });
-  return item.job;
-}
-
-/** `job` small and short enough to draw quickly, into `folder` as `name`. */
-function quick(job: ExportJob, folder: string, name: string): ExportJob {
-  const copy = structuredClone(job);
-  copy.video = { ...copy.video, width: 1280, height: 720, fps: 30 };
-  copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
-  copy.output = { folder, fileNameTemplate: name };
-  return copy;
-}
+/** Moves the selected element `id`'s box to (`x`, `y`) (see `placeElement`). */
+const place = (id: string, x: number, y: number): Promise<void> => placeElement(page, id, x, y);
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -188,7 +84,7 @@ beforeAll(async () => {
   await writeFile(path.join(pictures, 'walker.gif'), GIF);
   // An SVG with a script, named as a PNG.
   await writeFile(path.join(pictures, 'sneaky.png'), SVG_FILE);
-  await openStudio(launched);
+  await openAutoStudio(launched);
 });
 
 afterAll(async () => {
@@ -260,7 +156,7 @@ describeWithFfmpeg('elements of the user', () => {
     await shot('custom-logo');
 
     ids = { text, banner, walker, logo };
-    const elements = await savedLayout();
+    const elements = await savedLayout(page);
     const of = (id: string) => elements.find((element) => element.id === id)!;
     expect(of(text)).toMatchObject({ type: 'text', styleId: 'builtin:text.plain' });
     expect(of(banner).options.file).toMatch(/^[0-9a-f]{64}$/);
@@ -275,7 +171,7 @@ describeWithFfmpeg('elements of the user', () => {
     // Its names, its size, its place and its adding are undone one step at a time, and redone.
     let undone = 0;
     // Counted by the project kept (the layers are drawn on the next frame).
-    while ((await savedLayout()).some((element) => element.id === logo)) {
+    while ((await savedLayout(page)).some((element) => element.id === logo)) {
       expect(undone).toBeLessThan(10);
       const before = await page.evaluate(() => localStorage.getItem('ord.projects'));
       await page.keyboard.press('Control+KeyZ');
@@ -297,9 +193,9 @@ describeWithFfmpeg('elements of the user', () => {
     expect(job.look.assets.map((asset) => asset.name).sort()).toEqual(['Banner.png', 'walker.gif']);
     expect(job.look.assets.map((asset) => asset.type).sort()).toEqual(['gif', 'png']);
     const out = path.join(launched.tempDir, 'out');
-    const first = await runExport(page, quick(job, out, 'first'));
+    const first = await runExport(page, quickJob(job, out, 'first'));
     expect(first.error).toBeNull();
-    const second = await runExport(page, quick(job, out, 'second'));
+    const second = await runExport(page, quickJob(job, out, 'second'));
     expect(second.error).toBeNull();
     drawn = await drawnFrameHashes(page, first);
     expect(await drawnFrameHashes(page, second)).toEqual(drawn);
@@ -322,7 +218,10 @@ describeWithFfmpeg('elements of the user', () => {
     );
     plain.timeline.spans = plain.timeline.spans.filter((span) => !added.has(span.elementId));
     plain.look.assets = [];
-    const item = await runExport(page, quick(plain, path.join(launched.tempDir, 'out'), 'plain'));
+    const item = await runExport(
+      page,
+      quickJob(plain, path.join(launched.tempDir, 'out'), 'plain'),
+    );
     expect(item.error).toBeNull();
     const without = await drawnFrameHashes(page, item);
     expect(without.length).toBe(drawn.length);
@@ -344,7 +243,7 @@ describeWithFfmpeg('elements of the user', () => {
     );
     const item: ExportQueueItem = await runExport(
       page,
-      quick(gone, path.join(launched.tempDir, 'out'), 'gone'),
+      quickJob(gone, path.join(launched.tempDir, 'out'), 'gone'),
     );
     expect(item.state).toBe('failed');
     expect(item.error).toContain('"Gone.png" is not in the library');
@@ -384,7 +283,7 @@ describeWithFfmpeg('elements of the user', () => {
 
     const other = await launchApp();
     try {
-      await openStudio(other);
+      await openAutoStudio(other);
       await answerImportDialog(other.app, [file]);
       await other.page.click('[data-tab="presets"]');
       await other.page.click('[data-studio="import-profile"]');
@@ -404,7 +303,7 @@ describeWithFfmpeg('elements of the user', () => {
       expect(theirs.look.assets).toEqual(job.look.assets);
       const item = await runExport(
         other.page,
-        quick(theirs, path.join(other.tempDir, 'out'), 'first'),
+        quickJob(theirs, path.join(other.tempDir, 'out'), 'first'),
       );
       expect(item.error).toBeNull();
       expect(await drawnFrameHashes(other.page, item)).toEqual(drawn);

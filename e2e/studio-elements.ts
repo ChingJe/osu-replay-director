@@ -1,0 +1,145 @@
+// Helpers of the end-to-end tests that add elements in the studio: a synthetic map played by Auto
+// opened in the studio, elements added from the Elements tab and placed with the inspector, their
+// pictures chosen through the open dialog (answered by the test), and the export job the player
+// queues.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { ExportJob, PlacedElement } from '@ord/core';
+import type { ElectronApplication, Page } from 'playwright';
+import { makeZip } from '../test-support/archives.ts';
+import { answerImportDialog, invoke } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+
+const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
+
+/**
+ * Imports the synthetic map (its `.osu` text `osu`) into `app`'s library and opens Auto on it in
+ * the studio, paused.
+ */
+export async function openAutoStudio(
+  app: LaunchedApp,
+  osu = syntheticOsuFile('click.wav'),
+): Promise<void> {
+  const target = app.page;
+  await target.setViewportSize({ width: 1600, height: 900 });
+  const archive = path.join(app.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
+  await mkdir(path.dirname(archive), { recursive: true });
+  await writeFile(
+    archive,
+    makeZip([
+      { name: DIFFICULTY, data: osu },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  await answerImportDialog(app.app, [archive]);
+  await target.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await target.click('#import-button');
+  await target.click('[data-item="import-files"]');
+  await target.waitForSelector('#beatmap-sets[data-count="1"]');
+  await target.click('#play-button');
+  await target.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(target, (now) => now.playing);
+  await target.keyboard.press('Space');
+  await waitForPlayback(target, (now) => !now.playing);
+  await target.keyboard.press('KeyE');
+  await target.waitForSelector('.playback[data-studio]');
+}
+
+/** The layout the page keeps for the play (its storage), as the studio last saved it. */
+export async function savedLayout(page: Page): Promise<PlacedElement[]> {
+  return page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+      projects: [string, { layout: { elements: PlacedElement[] } }][];
+    };
+    return stored.projects.at(-1)![1].layout.elements;
+  });
+}
+
+/** Adds an element of `type` from the Elements tab; resolves to its id. */
+export async function addElement(page: Page, type: 'text' | 'image' | 'logo'): Promise<string> {
+  const before = await page
+    .locator('.studio-insp__kind')
+    .textContent({ timeout: 100 })
+    .catch(() => null);
+  await page.click('[data-tab="elements"]');
+  await page.click(`[data-add-custom="${type}"]`);
+  const kind = await page.waitForFunction((last) => {
+    const shown = document.querySelector('.studio-insp__kind')?.textContent ?? null;
+    return shown !== null && shown !== last && shown.includes('custom-') ? shown : null;
+  }, before);
+  return (await kind.jsonValue())!.split('·')[1]!.trim();
+}
+
+/** Chooses `file` (named `name`) for the selected element's picture, through the open dialog. */
+export async function choosePicture(
+  app: ElectronApplication,
+  page: Page,
+  file: string,
+  name: string,
+): Promise<void> {
+  await answerImportDialog(app, [file]);
+  await page.click('[data-asset-pick="file"]');
+  await page.waitForFunction(
+    (shown) => document.querySelector('[data-field="option-file-name"]')?.textContent === shown,
+    name,
+  );
+}
+
+/**
+ * Moves the selected element `id`'s box to (`x`, `y`) with the inspector's X and Y fields, both
+ * committed at once (before the panel is drawn again, as a quick typist can), then waits for the
+ * project to keep that box.
+ */
+export async function placeElement(page: Page, id: string, x: number, y: number): Promise<void> {
+  await page.evaluate(
+    ([x, y]) => {
+      for (const [field, value] of [
+        ['transform-x', x],
+        ['transform-y', y],
+      ] as const) {
+        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
+        input.value = String(value);
+        input.dispatchEvent(new Event('change'));
+      }
+    },
+    [x, y] as const,
+  );
+  await page.waitForFunction(
+    ([id, x, y]) => {
+      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+        projects?: [string, { layout: { elements: PlacedElement[] } }][];
+      };
+      const rect = stored.projects
+        ?.at(-1)?.[1]
+        .layout.elements.find((element) => element.id === id)?.rect;
+      return rect?.x === x && rect.y === y;
+    },
+    [id, x, y] as const,
+  );
+}
+
+/**
+ * Queues an export of what the player shows through the export dialog, takes its job and
+ * cancels it (the test queues its own copies).
+ */
+export async function playerJob(target: Page): Promise<ExportJob> {
+  await target.keyboard.press('Control+KeyE');
+  await target.waitForSelector('dialog[data-dialog="export"][open]');
+  await target.click('#export-start');
+  await target.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  const state = await invoke(target, 'export.queue', {});
+  const item = state.items.at(-1)!;
+  await invoke(target, 'export.cancel', { id: item.id });
+  return item.job;
+}
+
+/** `job` small and short enough to draw quickly, into `folder` as `name`. */
+export function quickJob(job: ExportJob, folder: string, name: string): ExportJob {
+  const copy = structuredClone(job);
+  copy.video = { ...copy.video, width: 1280, height: 720, fps: 30 };
+  copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
+  copy.output = { folder, fileNameTemplate: name };
+  return copy;
+}
