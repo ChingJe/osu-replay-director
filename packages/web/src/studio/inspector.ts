@@ -293,10 +293,14 @@ export class Inspector {
     const box = this.config.boxes().get(element.id) ?? element.rect ?? null;
     const rows: HTMLElement[] = [];
     if (box !== null) {
-      const setRect = (change: Partial<LayoutRect>, label: string): void =>
-        this.edit(`${label} of ${name}`, (layout) =>
-          updateElement(layout, element.id, { rect: roundRect({ ...box, ...change }) }),
-        );
+      // The box as these fields last set it: a field committed before the panel is drawn again
+      // (X, then Y at once) builds on the one before, not on the box the panel was drawn with.
+      let current = box;
+      const setRect = (change: Partial<LayoutRect>, label: string): void => {
+        current = roundRect({ ...current, ...change });
+        const rect = current;
+        this.edit(`${label} of ${name}`, (layout) => updateElement(layout, element.id, { rect }));
+      };
       const uniform =
         ELEMENT_TYPE_INFO[element.type].sizing === 'uniform' || element.styleId.endsWith('.skin');
       const field = (key: keyof LayoutRect, prefix: string): HTMLElement =>
@@ -307,9 +311,9 @@ export class Inspector {
           onCommit: (value) => {
             if ((key === 'width' || key === 'height') && value < 1) return;
             if (uniform && key === 'width') {
-              setRect({ width: value, height: (box.height * value) / box.width }, 'Size');
+              setRect({ width: value, height: (current.height * value) / current.width }, 'Size');
             } else if (uniform && key === 'height') {
-              setRect({ height: value, width: (box.width * value) / box.height }, 'Size');
+              setRect({ height: value, width: (current.width * value) / current.height }, 'Size');
             } else {
               setRect({ [key]: value }, key === 'x' || key === 'y' ? 'Position' : 'Size');
             }

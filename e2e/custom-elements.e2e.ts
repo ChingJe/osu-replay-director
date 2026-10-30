@@ -121,21 +121,37 @@ async function choosePicture(file: string, name: string): Promise<void> {
   );
 }
 
-/** Moves the selected element's box to (`x`, `y`) with the inspector's fields. */
-async function place(x: number, y: number): Promise<void> {
-  for (const [field, value] of [
-    ['transform-x', x],
-    ['transform-y', y],
-  ] as const) {
-    await page.fill(`[data-field="${field}"]`, String(value));
-    await page.press(`[data-field="${field}"]`, 'Enter');
-    await page.waitForFunction(
-      ([name, wanted]) =>
-        (document.querySelector(`[data-field="${name}"]`) as HTMLInputElement | null)?.value ===
-        String(wanted),
-      [field, value] as const,
-    );
-  }
+/**
+ * Moves the selected element `id`'s box to (`x`, `y`) with the inspector's X and Y fields, both
+ * committed at once (before the panel is drawn again, as a quick typist can), then waits for the
+ * project to keep that box.
+ */
+async function place(id: string, x: number, y: number): Promise<void> {
+  await page.evaluate(
+    ([x, y]) => {
+      for (const [field, value] of [
+        ['transform-x', x],
+        ['transform-y', y],
+      ] as const) {
+        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
+        input.value = String(value);
+        input.dispatchEvent(new Event('change'));
+      }
+    },
+    [x, y] as const,
+  );
+  await page.waitForFunction(
+    ([id, x, y]) => {
+      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+        projects?: [string, { layout: { elements: PlacedElement[] } }][];
+      };
+      const rect = stored.projects
+        ?.at(-1)?.[1]
+        .layout.elements.find((element) => element.id === id)?.rect;
+      return rect?.x === x && rect.y === y;
+    },
+    [id, x, y] as const,
+  );
 }
 
 /**
@@ -186,7 +202,7 @@ describeWithFfmpeg('elements of the user', () => {
 
   it('add a text with tokens, pictures and a logo in the studio', async () => {
     const text = await add('text');
-    await place(760, 300);
+    await place(text, 760, 300);
     await page.fill('[data-field="option-text"]', 'Played by {player} · {acc}%');
     await page.locator('[data-field="option-text"]').blur();
     await page.waitForFunction(() =>
@@ -197,13 +213,13 @@ describeWithFfmpeg('elements of the user', () => {
     const banner = await add('image');
     await choosePicture(path.join(pictures, 'Banner.png'), 'Banner.png');
     // Below the text, out of its way.
-    await place(1100, 720);
+    await place(banner, 1100, 720);
     await shot('custom-image');
 
     const walker = await add('image');
     await choosePicture(path.join(pictures, 'walker.gif'), 'walker.gif');
     // Bottom left, out of the others' way.
-    await place(300, 700);
+    await place(walker, 300, 700);
 
     // An SVG is refused, whatever its name says, and nothing changes.
     await answerImportDialog(launched.app, [path.join(pictures, 'sneaky.png')]);
@@ -213,7 +229,7 @@ describeWithFfmpeg('elements of the user', () => {
     expect(await page.textContent('[data-field="option-file-name"]')).toBe('walker.gif');
 
     const logo = await add('logo');
-    await place(1720, 860);
+    await place(logo, 1720, 860);
     await page.fill('[data-field="option-channel"]', 'Synthetic Channel');
     await page.press('[data-field="option-channel"]', 'Enter');
     await page.waitForFunction(() =>
