@@ -5,24 +5,15 @@
  * path the preload gave the page, as for any dropped file; only absolute paths on this computer
  * are taken). A profile is exported under its own name, made safe for a file name.
  */
-import { lstat } from 'node:fs/promises';
 import path from 'node:path';
-import { PROFILE_FILE_EXTENSION, isReservedDeviceName, removeForbiddenCharacters } from '@ord/core';
+import { PROFILE_FILE_EXTENSION } from '@ord/core';
 import type { ProfileChannels } from '@ord/core';
-import { OrdError } from '@ord/server';
 import type { ProfileService, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
 import { createOfferedPaths } from './offered-paths.ts';
-
-/** The parts of Electron's save dialog the handlers use. */
-export interface SaveDialogOptions {
-  title: string;
-  defaultPath: string;
-  filters: Array<{ name: string; extensions: string[] }>;
-  /** `showOverwriteConfirmation`: asks before replacing a file (Linux does not by default). */
-  properties: Array<'showOverwriteConfirmation'>;
-}
+import { offeredFileName, withExtension } from './save-files.ts';
+import type { SaveDialogOptions } from './save-files.ts';
 
 export interface ProfileHandlerContext {
   profiles: ProfileService;
@@ -44,37 +35,7 @@ export const PROFILE_OPEN_DIALOG: OpenDialogOptions = {
 
 /** The file name a profile called `name` is offered under. */
 export function profileFileName(name: string): string {
-  const safe = removeForbiddenCharacters(name)
-    .replace(/[. ]+$/, '')
-    .trim();
-  const base = safe === '' ? 'profile' : safe;
-  // `CON.ordprofile` and the like name a device on Windows.
-  return `${isReservedDeviceName(base) ? `${base}_` : base}${PROFILE_FILE_EXTENSION}`;
-}
-
-/**
- * `file` with the profile extension when it was given without one. The save dialog asked before
- * replacing the file chosen, but not this other one: BAD_REQUEST when it already exists.
- */
-async function withExtension(file: string): Promise<string> {
-  if (file.toLowerCase().endsWith(PROFILE_FILE_EXTENSION)) return file;
-  const named = `${file}${PROFILE_FILE_EXTENSION}`;
-  if (await exists(named)) {
-    throw new OrdError(
-      'BAD_REQUEST',
-      `A file named ${path.basename(named)} is already there; choose another name, or choose that file to replace it.`,
-    );
-  }
-  return named;
-}
-
-async function exists(file: string): Promise<boolean> {
-  try {
-    await lstat(file);
-    return true;
-  } catch {
-    return false;
-  }
+  return offeredFileName(name, PROFILE_FILE_EXTENSION, 'profile');
 }
 
 /** Most files offered for import whose tokens are kept; older tokens are forgotten. */
@@ -109,7 +70,7 @@ export function createProfileHandlers(
         properties: ['showOverwriteConfirmation'],
       });
       if (chosen === null) return null;
-      const file = await withExtension(chosen);
+      const file = await withExtension(chosen, PROFILE_FILE_EXTENSION);
       await profiles.exportFile(id, parts, author, file);
       return path.basename(file);
     },
