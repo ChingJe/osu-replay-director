@@ -54,6 +54,8 @@ export interface Mp4Sample {
   /** Presentation offset, timescale units (0 by default). */
   offset?: number;
   key: boolean;
+  /** For H.264: whether a key frame is an IDR picture (true by default). */
+  idr?: boolean;
 }
 
 export interface Mp4Options {
@@ -130,11 +132,24 @@ function track(
   return box('trak', ...(edts === null ? [] : [edts]), mdia);
 }
 
-/** An MP4 file (see {@link Mp4Options}); the samples' bytes are their index, repeated. */
+/**
+ * The bytes of sample `index` of an MP4 file: its index, repeated; for H.264, one NAL unit of
+ * that length, of an IDR slice for a key frame and another slice otherwise (`idr: false` makes
+ * key frames non-IDR I-frames, as in an open group of pictures).
+ */
+export function mp4Sample(codec: string, sample: Mp4Sample, index: number): Uint8Array {
+  const bytes = new Uint8Array(sample.size).fill(index & 0xff);
+  if ((codec === 'avc1' || codec === 'avc3') && sample.size >= 5) {
+    new DataView(bytes.buffer).setUint32(0, sample.size - 4);
+    bytes[4] = sample.key && sample.idr !== false ? 0x65 : 0x41;
+  }
+  return bytes;
+}
+
+/** An MP4 file (see {@link Mp4Options}); the samples' bytes are {@link mp4Sample}'s. */
 export function makeMp4(options: Mp4Options): Uint8Array {
-  const payload = concat(
-    options.samples.map((sample, index) => new Uint8Array(sample.size).fill(index & 0xff)),
-  );
+  const codec = options.codec ?? 'avc1';
+  const payload = concat(options.samples.map((sample, index) => mp4Sample(codec, sample, index)));
   if (!options.moovLast) return concat([mp4Head(options), payload]);
   const { ftyp, build } = mp4Parts(options);
   return concat([ftyp, box('mdat', payload), build(ftyp.length)]);

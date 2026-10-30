@@ -192,6 +192,7 @@ export { pngScanlines } from './images/png.ts';
 export { VIDEO_LIMITS, VIDEO_TYPES, VideoProblem, videoFrameAt } from './video/video-info.ts';
 export type { VideoInfo, VideoTrack } from './video/video-info.ts';
 export { readVideo } from './video/probe.ts';
+export { decodeStarts } from './video/h264.ts';
 export type { PngPixels } from './images/png.ts';
 export type { ComponentTheme, FontId } from './theme/theme.ts';
 export { builtinSceneLooks, resolveSceneLooks, sceneChoices } from './scenes/scene-styles.ts';

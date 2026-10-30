@@ -3,7 +3,10 @@
  * one WebCodecs `VideoDecoder` kept between requests.
  *
  * A frame depends on the frames before it back to the key frame that starts its group (decode
- * order, which with B-frames is not presentation order). The decoder is fed from that key frame;
+ * order, which with B-frames is not presentation order). For H.264 a group starts only at an IDR
+ * picture: the other I-frames an MP4 file marks as sync samples (an open group of pictures) are
+ * followed by B-frames that refer to the group before, which a run started there would decode
+ * without their references, so such I-frames are decoded within the run like any other frame. The decoder is fed from that key frame;
  * a request for a later frame of the same run goes on feeding where the last one stopped, so
  * that playing a video forward decodes each frame once. A frame earlier than what was fed, or
  * beyond a later key frame, starts a new run from its own key frame (`reset`).
@@ -20,6 +23,7 @@
  * owns them); every other frame is closed at once.
  */
 
+import { decodeStarts } from '@ord/core';
 import type { VideoTrack } from '@ord/core';
 
 /** A decoded frame (WebCodecs' `VideoFrame`, or a fake in tests). */
@@ -56,6 +60,8 @@ export class TrackDecoder {
   private readonly onFrame: (index: number, frame: DecodedFrame) => void;
   /** Presentation index of each sample (decode order). */
   private readonly presentationOf: Uint32Array;
+  /** The samples a run can start from: key frames, for H.264 only IDR pictures (`decodeStarts`). */
+  private readonly starts: Uint8Array;
   /** By sample (decode order): the key frame its group starts at, and the next group's. */
   private readonly groupStart: Uint32Array;
   private readonly groupEnd: Uint32Array;
@@ -84,7 +90,8 @@ export class TrackDecoder {
     track.order.forEach((sample, index) => {
       this.presentationOf[sample] = index;
     });
-    const { keys } = track;
+    const keys = decodeStarts(track, bytes);
+    this.starts = keys;
     const count = keys.length;
     this.groupStart = new Uint32Array(count);
     this.groupEnd = new Uint32Array(count);
@@ -136,10 +143,10 @@ export class TrackDecoder {
   }
 
   private feed(sample: number): void {
-    const { offsets, sizes, keys } = this.track;
+    const { offsets, sizes } = this.track;
     const at = offsets[sample]!;
     this.codec.decode({
-      type: keys[sample] === 1 ? 'key' : 'delta',
+      type: this.starts[sample] === 1 ? 'key' : 'delta',
       timestamp: this.presentationOf[sample]!,
       data: this.bytes.subarray(at, at + sizes[sample]!),
     });

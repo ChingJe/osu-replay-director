@@ -20,10 +20,11 @@ import {
   vp9LevelOf,
   vpcCodecString,
 } from './codecs.ts';
+import { avcLengthSize, isIdrSample } from './h264.ts';
 import { damaged } from './reader.ts';
 import type { VideoReader } from './reader.ts';
 import { VIDEO_LIMITS, VideoProblem } from './video-info.ts';
-import type { VideoCodec } from './video-info.ts';
+import type { VideoCodec, VideoTrack } from './video-info.ts';
 import type { DemuxedVideo } from './track.ts';
 
 interface Box {
@@ -321,6 +322,22 @@ function keyFrames(reader: VideoReader, stbl: Box, count: number): Uint8Array {
     if (sample >= 0 && sample < count) keys[sample] = 1;
   }
   return keys;
+}
+
+/** The most bytes of the first sample read to find its first slice. */
+const FIRST_SLICE_BYTES = 1024 * 1024;
+
+/**
+ * Throws unless the first sample of an H.264 track is an IDR picture, the only kind a decoder can
+ * start from (see `h264.ts`); other tracks pass.
+ */
+export function checkMp4Start(reader: VideoReader, track: Readonly<VideoTrack>): void {
+  if (track.info.codec !== 'h264' || track.description === null || track.sizes.length === 0) return;
+  const size = Math.min(track.sizes[0]!, FIRST_SLICE_BYTES);
+  const sample = reader.slice(track.offsets[0]!, size);
+  if (!isIdrSample(sample, avcLengthSize(track.description))) {
+    throw new VideoProblem('The video does not start with a picture its decoder can start from.');
+  }
 }
 
 /** The video track of the MP4 file of `reader` (see the module's notes). */

@@ -61,11 +61,11 @@ describe('readVideo: MP4', () => {
     expect([...track.times]).toEqual([0, 40_000, 80_000, 120_000, 160_000, 200_000]);
     expect([...track.keys]).toEqual([1, 0, 0, 0, 1, 0]);
     expect(track.description).toEqual(Uint8Array.of(1, 100, 0, 31, 0xff, 0xe0, 0));
-    // Each frame's bytes are its index.
+    // Each frame's bytes are one NAL unit of its index.
     for (let i = 0; i < 6; i++) {
       const bytes = file.subarray(track.offsets[i]!, track.offsets[i]! + track.sizes[i]!);
       expect(bytes.length).toBe(10 + i);
-      expect(bytes.every((byte) => byte === i)).toBe(true);
+      expect(bytes.subarray(5).every((byte) => byte === i)).toBe(true);
     }
   });
 
@@ -115,6 +115,13 @@ describe('readVideo: MP4', () => {
     expect(problem(makeMp4({ codec: 'mp4v', samples: samples(2) }))).toMatch(/not supported/);
     expect(problem(makeMp4({ codec: 'encv', samples: samples(2) }))).toMatch(/encrypted/);
     expect(problem(makeMp4({ samples: samples(2), fragmented: true }))).toMatch(/Fragmented/);
+  });
+
+  it('refuses H.264 that does not start with an IDR picture', () => {
+    const open = samples(4).map((sample) => ({ ...sample, idr: false }));
+    expect(problem(makeMp4({ samples: open }))).toMatch(
+      /does not start with a picture its decoder/,
+    );
   });
 
   it('refuses a file without a video track or starting with a non-key frame', () => {
@@ -302,7 +309,7 @@ describe('readVideo: limits and hostile files', () => {
 
   it('reads sample tables far apart in the file in few parts and quickly', () => {
     const many = Array.from({ length: VIDEO_LIMITS.frames }, (_, index) => ({
-      size: 1,
+      size: 5,
       duration: 1,
       key: index === 0,
     }));

@@ -434,6 +434,66 @@ describeWithFfmpeg('the video element', () => {
     expect(await coloursAt(page, vp9, out(), TIMES)).toEqual(TIMES.map(expected));
   });
 
+  it('draws an open group of pictures the same however its frames are reached', async () => {
+    // H.264 whose later I-frames are not IDR pictures, each followed by B-frames that refer to
+    // the group before: a decoder started at such an I-frame would draw them wrong.
+    const file = path.join(videos, 'Open groups.mp4');
+    ffmpeg([
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc=size=320x180:rate=25:duration=2',
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      '-g',
+      '12',
+      '-bf',
+      '3',
+      '-x264-params',
+      'open-gop=1:scenecut=0',
+      '-an',
+      file,
+    ]);
+    await answerImportDialog(launched.app, [file]);
+    const open = (await invoke(page, 'dialog.pickAsset', { types: ['mp4'] }))!;
+    const base = job.look.layout.elements.find((entry) => entry.id === id)!;
+    /** The video over the whole frame, on top of everything (so the drawn frames are its). */
+    const whole = (elementId: string, loop: boolean): PlacedElement => ({
+      ...structuredClone(base),
+      id: elementId,
+      rect: { x: 0, y: 0, width: 1920, height: 1080 },
+      options: { ...base.options, file: open.sha256, fit: 'stretch', loop, audio: 'muted' },
+    });
+    const withVideo = (elements: PlacedElement[]): ExportJob => {
+      const copy = structuredClone(job);
+      copy.look.layout.elements = [
+        ...copy.look.layout.elements.filter((entry) => entry.id !== id),
+        ...elements,
+      ];
+      copy.look.assets = [{ sha256: open.sha256, type: 'mp4', name: 'Open groups.mp4' }];
+      return copy;
+    };
+    // Played straight through (looping: once more from its start).
+    const straight = await runExport(
+      page,
+      quick(withVideo([whole('custom-90', true)]), out(), 'open'),
+    );
+    expect(straight.error).toBeNull();
+    // With an element beneath it that holds the last frame, the decoder starts again for every
+    // frame once the video has looped, reaching each frame from where it can start.
+    const seeking = await runExport(
+      page,
+      quick(withVideo([whole('custom-91', false), whole('custom-90', true)]), out(), 'open-seek'),
+    );
+    expect(seeking.error).toBeNull();
+    const drawn = await drawnFrameHashes(page, straight);
+    expect(await drawnFrameHashes(page, seeking)).toEqual(drawn);
+    // The video plays: its frames differ.
+    expect(new Set(drawn).size).toBeGreaterThan(50);
+  });
+
   it('mixes in its sound only when asked, the same in every export', async () => {
     const mixed = structuredClone(job);
     const element = mixed.look.layout.elements.find((entry) => entry.id === id)!;

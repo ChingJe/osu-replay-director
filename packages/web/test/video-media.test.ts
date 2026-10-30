@@ -95,8 +95,8 @@ function fakeCodec(track: VideoTrack, delay = 2) {
         needKey = true;
       },
       decode: (chunk) => {
-        // The chunk's bytes are those of its sample (the samples are filled with their index).
-        fed.push(chunk.data[0]!);
+        // The chunk's bytes are those of its sample: a NAL unit filled with its index.
+        fed.push(chunk.data[5]!);
         queue.push({ type: chunk.type, timestamp: chunk.timestamp });
         work();
       },
@@ -201,6 +201,26 @@ describe('TrackDecoder', () => {
       await track.decode(11, 1);
       expect([...got.keys()].sort()).toEqual([11, 3].sort());
     }
+  });
+
+  it('starts runs of H.264 only at IDR pictures, not at the I-frames of an open group', async () => {
+    // Groups of four; the second and third start with I-frames that are not IDR pictures.
+    const open = reorderedSamples(3).map((sample, index) =>
+      index >= 4 && sample.key ? { ...sample, idr: false } : sample,
+    );
+    const file = makeMp4({ samples: open, edit: { start: 40 }, width: 16, height: 8 });
+    const track = readVideo(file);
+    const codec = fakeCodec(track);
+    const got = new Map<number, DecodedFrame>();
+    const decoder = new TrackDecoder(track, file, codec.factory, (index, frame) => {
+      got.get(index)?.close();
+      got.set(index, frame);
+    });
+    await decoder.decode(10, 1);
+    // From the IDR picture at the start, through the open groups' I-frames as delta frames.
+    expect(codec.fed[0]).toBe(0);
+    expect(codec.fed).toContain(8);
+    expect(got.has(10)).toBe(true);
   });
 
   it('rejects when the decoder fails', async () => {

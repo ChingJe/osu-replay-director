@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MAX_ASSETS, PROFILE_PARTS, checkProfile, profileWithParts } from '@ord/core';
 import type { Profile, ProfilePart, SkinInfo } from '@ord/core';
 import { SVG_FILE, makePng } from '../../../test-support/images.ts';
-import { makeMp4, mp4Head } from '../../../test-support/videos.ts';
+import { makeMp4, mp4Head, mp4Sample } from '../../../test-support/videos.ts';
 import { profileArchive, sha256Hex } from '../../../test-support/profile-archives.ts';
 import { TINY_PNG, profileWithAsset, sampleProfile } from '../../../test-support/profiles.ts';
 import { readProfileArchive, writeProfileArchive } from '../src/profiles/archive.ts';
@@ -636,8 +636,8 @@ describe('a large .ordprofile', () => {
     try {
       hash.update(head);
       await handle.write(head);
-      const chunk = Buffer.alloc(FRAME, 0x2a);
       for (let frame = 0; frame < 128; frame++) {
+        const chunk = mp4Sample('avc1', { size: FRAME, duration: 40, key: frame % 25 === 0 }, 0x2a);
         hash.update(chunk);
         await handle.write(chunk);
       }

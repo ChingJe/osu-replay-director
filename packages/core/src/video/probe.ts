@@ -5,7 +5,7 @@
  */
 
 import { assetTypeOfBytes } from '../asset-magic.ts';
-import { readMp4 } from './mp4.ts';
+import { checkMp4Start, readMp4 } from './mp4.ts';
 import { VideoReader } from './reader.ts';
 import type { VideoBytes } from './reader.ts';
 import { finishTrack } from './track.ts';
@@ -25,8 +25,11 @@ export function readVideo(file: Uint8Array | VideoBytes): VideoTrack {
   const reader = new VideoReader(file);
   const head = reader.slice(0, Math.min(12, reader.length));
   switch (assetTypeOfBytes(head)) {
-    case 'mp4':
-      return finishTrack(readMp4(reader), reader.length);
+    case 'mp4': {
+      const track = finishTrack(readMp4(reader), reader.length);
+      checkMp4Start(reader, track);
+      return track;
+    }
     case 'webm':
       return finishTrack(readWebm(reader), reader.length);
     default:
