@@ -28,13 +28,16 @@ import {
   subframeTimes,
 } from '@ord/core';
 import type { HudBlend, ProgramFrame, SceneKind } from '@ord/core';
+import type { HudState } from '../render/types.ts';
 import { Container, Graphics, RenderTexture, Sprite } from 'pixi.js';
 import type { WebGLRenderer } from 'pixi.js';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
+import { resultHud } from '../playback/result-hud.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
+import { sceneClipTime } from '../render/hud/scene-huds.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
@@ -166,6 +169,8 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly clipIds: readonly string[];
   private readonly shots: Shot[] = [];
   private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
+  /** What the layout's elements of the scenes show: the play's result. */
+  private readonly result: HudState;
   private readonly failure: FailureEffect | null;
   private readonly badge: FastForwardBadge;
   private readonly card: SkipCard;
@@ -200,6 +205,7 @@ class ExportFrameRenderer implements FrameRenderer {
     this.size = { width, height };
     this.clipIds = gameplayClipIds(loaded.job.timeline);
     this.scenes = scenes;
+    this.result = resultHud(loaded.play.result, loaded.widgets, loaded.timeline.play.end);
     const { failure } = loaded.play.program;
     const fails = loaded.timeline.clips.some((clip) => clip.kind === 'failEffect');
     this.failure =
@@ -252,7 +258,7 @@ class ExportFrameRenderer implements FrameRenderer {
     const times = subframeTimes(index, fps, motionBlur);
     // The animations' frames of these times, decoded before anything is drawn.
     try {
-      await windowAssetMedia().prepare(times.map((time) => elementTimeAtVideo(timeline, time)));
+      await windowAssetMedia().prepare(times.map((time) => this.elementTime(clip, time)));
     } catch (error) {
       if (error instanceof MissingPicture) throw new ExportFailure(error.message);
       throw error;
@@ -284,6 +290,21 @@ class ExportFrameRenderer implements FrameRenderer {
     const out = new Sprite(sum);
     this.pixi.render({ container: out, clear: true });
     out.destroy();
+  }
+
+  /**
+   * The clock of the pictures and videos the user adds at video time `videoMs` of clip `index`:
+   * in a scene, the time in the scene's clip; elsewhere the gameplay's, on across cuts.
+   */
+  private elementTime(index: number, videoMs: number): number {
+    const { timeline } = this.loaded;
+    const clip = timeline.clips[index];
+    if (clip?.kind !== 'scene') return elementTimeAtVideo(timeline, videoMs);
+    return sceneClipTime(
+      clip.scene,
+      videoMs - clip.start,
+      this.loaded.play.program.failure.effectMs,
+    );
   }
 
   private floatWarned = false;
@@ -467,6 +488,14 @@ class ExportFrameRenderer implements FrameRenderer {
     }
     view.update(sceneTime, duration);
     this.draw(view.display, target, true);
+    // The layout's elements of the scene, over its card.
+    const elements = this.game.sceneElements({
+      scene: kind,
+      state: this.result,
+      time: this.loaded.timeline.play.end,
+      clipTime: sceneClipTime(kind, sceneTime, this.loaded.play.program.failure.effectMs),
+    });
+    if (!elements.empty) this.draw(elements.container, target, false);
   }
 
   /**

@@ -1,6 +1,6 @@
 /**
  * The HUD: every element of the video's layout that shows in the gameplay (but the playfield,
- * which the renderer draws), each drawn in its style (`hud-styles.ts`) and placed by the layout
+ * which the renderer draws), or in another scene of the video (see `Hud`), each drawn in its style (`hud-styles.ts`) and placed by the layout
  * (`placement.ts`): moved and scaled to its rectangle, turned, made translucent, stacked in the
  * layout's order (elements before the playfield go behind it, `below`), shown or hidden, and
  * shown only in its spans of the time line. The default layout is the HUD as it always was: the
@@ -16,12 +16,19 @@
 
 import { Container } from 'pixi.js';
 import { CLASSIC_THEME, ELEMENT_TYPE_INFO, defaultLayout, referenceScale } from '@ord/core';
-import type { HitWindows, LayoutRect, PlacedElement, SkinIni, StyleWarning } from '@ord/core';
+import type {
+  HitWindows,
+  LayoutRect,
+  PlacedElement,
+  SkinIni,
+  StyleWarning,
+  VideoScene,
+} from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { ElementClock, HudState, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
-import { gameplaySpans, spanShows } from './gameplay-spans.ts';
+import { gameplaySpans, sceneSpans, spanShows } from './gameplay-spans.ts';
 import type { SpanShowing } from './gameplay-spans.ts';
 import { windowAssetMedia } from '../media/asset-media.ts';
 import { resolveHudStyle } from './hud-styles.ts';
@@ -61,16 +68,22 @@ interface PlacedPart {
  * the look but the elements' places, turns and opacity, which `layout` applies to the parts as
  * they are, and the time line's spans, which `update` reads.
  */
-function structureOf(look: Readonly<VideoLook>): string {
+function structureOf(look: Readonly<VideoLook>, scene: VideoScene): string {
   const elements = look.layout.elements.map((element) => [
     element.id,
     element.type,
     element.styleId,
     element.options,
     element.visible,
-    element.scenes.includes('gameplay'),
+    element.scenes.includes(scene),
   ]);
   return JSON.stringify([elements, look.theme]);
+}
+
+/** When the elements of `look` with spans show in `scene`, by element id. */
+function spansOf(look: Readonly<VideoLook>, scene: VideoScene): Map<string, SpanShowing> {
+  if (look.spans === undefined) return new Map();
+  return scene === 'gameplay' ? gameplaySpans(look.spans) : sceneSpans(look.spans, scene);
 }
 
 /** A front waiting for the next skin health bar, and the holder it follows without one. */
@@ -80,8 +93,15 @@ interface WaitingFront {
   readonly stack: Container[];
 }
 
+/**
+ * The elements of the layout that show in one scene of the video: the gameplay (the HUD over and
+ * under the playfield), or another scene, whose elements are drawn over the scene's own card in
+ * the layout's order (the user's text and pictures, the results' pp and leaderboard). The other
+ * scenes take only elements drawn in a box: an element that places itself where the skin puts it
+ * belongs to the gameplay.
+ */
 export class Hud {
-  /** The elements in front of the playfield. */
+  /** The elements in front of the playfield (all of them in another scene). */
   readonly container = new Container();
   /** The elements behind the playfield (before it in the layout's order). */
   readonly below = new Container();
@@ -89,6 +109,7 @@ export class Hud {
   readonly warnings: readonly StyleWarning[];
   private readonly parts: readonly PlacedPart[];
   private readonly structure: string;
+  private readonly scene: VideoScene;
   /** The look's element clock (replaced by `retarget`); null without one. */
   private clock: ElementClock | null;
 
@@ -97,8 +118,10 @@ export class Hud {
     ini: SkinIni,
     hitWindows: Readonly<HitWindows>,
     look: Readonly<VideoLook> = defaultVideoLook(),
+    scene: VideoScene = 'gameplay',
   ) {
-    this.structure = structureOf(look);
+    this.scene = scene;
+    this.structure = structureOf(look, scene);
     this.clock = look.clock ?? null;
     const context = {
       skin: { textures, ini },
@@ -107,23 +130,25 @@ export class Hud {
       colours: widgetColours(look.theme),
       media: look.media ?? windowAssetMedia(),
     };
-    const spans = look.spans === undefined ? new Map() : gameplaySpans(look.spans);
+    const spans = spansOf(look, scene);
     const warnings: StyleWarning[] = [];
     const parts: PlacedPart[] = [];
     const below: Container[] = [];
     const front: Container[] = [];
-    let stack = below;
+    // A scene has no playfield: every element is in front of its card.
+    let stack = scene === 'gameplay' ? below : front;
     let waiting: WaitingFront[] = [];
     for (const element of look.layout.elements) {
       if (element.type === 'playfield') {
         stack = front;
         continue;
       }
-      if (!element.scenes.includes('gameplay')) continue;
+      if (!element.scenes.includes(scene)) continue;
       const resolved = resolveHudStyle(element);
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
+      if (scene !== 'gameplay' && style.placement === 'anchored') continue;
       const part =
         style.placement === 'box'
           ? style.create(context, options, style.defaultBox)
@@ -169,10 +194,10 @@ export class Hud {
    * apply from the next `update`.
    */
   retarget(look: Readonly<VideoLook>): boolean {
-    if (structureOf(look) !== this.structure) return false;
+    if (structureOf(look, this.scene) !== this.structure) return false;
     this.clock = look.clock ?? null;
     const byId = new Map(look.layout.elements.map((element) => [element.id, element]));
-    const spans = look.spans === undefined ? new Map() : gameplaySpans(look.spans);
+    const spans = spansOf(look, this.scene);
     for (const placed of this.parts) {
       placed.element = byId.get(placed.element.id)!;
       placed.spans = spans.get(placed.element.id) ?? null;
@@ -283,17 +308,28 @@ export class Hud {
   /**
    * Shows the state at beatmap time `time` of a frame of the gameplay clip `clip` (the time
    * line's id; null when the frame does not say, as in the player), which decides which elements
-   * with spans show.
+   * with spans show. Spans are read at `spanTime`: the beatmap time in the gameplay; in another
+   * scene, the time in the scene's clip (its elements show the play's result, at its own time).
    */
-  update(state: Readonly<HudState>, time: number, clip: string | null = null): void {
+  update(
+    state: Readonly<HudState>,
+    time: number,
+    clip: string | null = null,
+    spanTime = time,
+  ): void {
     const clocked = state.videoTime === undefined ? (this.clock?.(time) ?? null) : null;
     const timed = clocked === null ? state : { ...state, videoTime: clocked };
     for (const { part, holders, spans } of this.parts) {
       part.update(timed, time);
       if (spans === null) continue;
-      const shown = spanShows(spans, time, clip);
+      const shown = spanShows(spans, spanTime, clip);
       for (const holder of holders) holder.visible = shown;
     }
+  }
+
+  /** Whether it draws no element at all. */
+  get empty(): boolean {
+    return this.parts.length === 0;
   }
 
   /** Shows or hides the whole HUD (the "hide UI" toggle), leaving each element's own setting. */

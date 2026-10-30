@@ -9,7 +9,8 @@ import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
 import { projectScenes } from '../playback/video-look.ts';
 import type { Monitor } from './monitor.ts';
-import type { SceneMonitor } from './scene-monitor.ts';
+import { sceneClipTime } from '../render/hud/scene-huds.ts';
+import type { SceneInstant, SceneMonitor } from './scene-monitor.ts';
 import { sceneName, selectedScene, settledTime } from './scene-inspector.ts';
 import type { StudioState } from './studio-state.ts';
 
@@ -59,7 +60,12 @@ export class StudioScenes {
     }
     const look = this.lookOf(chosen.kind);
     const settled = settledTime(look.template, chosen.duration);
-    scenes.show(chosen.kind, look, this.config.theme(), settled, chosen.duration);
+    scenes.show(
+      chosen.kind,
+      look,
+      this.config.theme(),
+      this.instant(chosen.kind, settled, chosen.duration),
+    );
     this.config.wake();
   }
 
@@ -69,9 +75,15 @@ export class StudioScenes {
       kind,
       this.lookOf(kind),
       this.config.theme(),
-      sceneTime,
-      duration,
+      this.instant(kind, sceneTime, duration),
     );
+  }
+
+  /** The instant `sceneTime` ms into scene `kind` of `duration`, in the project's time line. */
+  private instant(kind: SceneKind, sceneTime: number, duration: number): SceneInstant {
+    const fail = this.config.state.timeline.clips.find((clip) => clip.kind === 'fail');
+    const effectMs = fail?.kind === 'fail' ? fail.effectMs : 0;
+    return { sceneTime, duration, clipTime: sceneClipTime(kind, sceneTime, effectMs) };
   }
 
   /** Scene `kind` of the project, as the export draws it. */

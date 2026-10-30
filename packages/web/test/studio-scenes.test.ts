@@ -16,7 +16,7 @@ import {
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
 import { settingsScenes } from '../src/studio/project.ts';
 import { selectedScene, settledTime } from '../src/studio/scene-inspector.ts';
-import type { SceneMonitor } from '../src/studio/scene-monitor.ts';
+import type { SceneInstant, SceneMonitor } from '../src/studio/scene-monitor.ts';
 import { StudioScenes } from '../src/studio/studio-scenes.ts';
 import { StudioState } from '../src/studio/studio-state.ts';
 
@@ -36,17 +36,11 @@ function state(): StudioState {
 
 /** A scene monitor that records what it is asked to show. */
 function fakeScenes() {
-  const shown: { kind: SceneKind; look: SceneLook; sceneTime: number; duration: number }[] = [];
+  const shown: ({ kind: SceneKind; look: SceneLook } & SceneInstant)[] = [];
   let hidden = 0;
   const scenes = {
-    show(
-      kind: SceneKind,
-      look: SceneLook,
-      _theme: ComponentTheme,
-      sceneTime: number,
-      duration: number,
-    ) {
-      shown.push({ kind, look, sceneTime, duration });
+    show(kind: SceneKind, look: SceneLook, _theme: ComponentTheme, at: SceneInstant) {
+      shown.push({ kind, look, ...at });
       return true;
     },
     hide() {
@@ -113,6 +107,15 @@ describe('the scenes on the monitor', () => {
     view.sync(true, true);
     expect(hidden()).toBe(1);
     expect(view.showAt('failCard', 100, 2000)).toBe(true);
-    expect(shown.at(-1)).toMatchObject({ kind: 'failCard', sceneTime: 100, duration: 2000 });
+    // The failure card's elements are timed in the failure clip, after the failure effect.
+    const effectMs = (
+      studio.timeline.clips.find((clip) => clip.kind === 'fail') as { effectMs: number }
+    ).effectMs;
+    expect(shown.at(-1)).toMatchObject({
+      kind: 'failCard',
+      sceneTime: 100,
+      duration: 2000,
+      clipTime: effectMs + 100,
+    });
   });
 });

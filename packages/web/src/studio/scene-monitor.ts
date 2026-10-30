@@ -16,17 +16,24 @@ import { call } from '../ipc.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { difficultyMd5 } from '../playback/widget-sources.ts';
+import { resultHud } from '../playback/result-hud.ts';
 import type { GameRenderer } from '../render/renderer.ts';
+import type { HudState } from '../render/types.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { loadSceneOnline } from '../scenes/scene-sources.ts';
 import { createSceneView } from '../scenes/scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 
-/** The play's scene data and the player's avatar (a blob URL, revoked when it is not needed). */
+/**
+ * The play's scene data, the player's avatar (a blob URL, revoked when it is not needed), and
+ * the HUD the layout's elements of the scenes show (the play's result) with its beatmap time.
+ */
 export interface PlayScenes {
   readonly data: SceneData;
   readonly avatarUrl: string | null;
+  readonly hud: Readonly<HudState>;
+  readonly hudTime: number;
 }
 
 /** How long the widgets' sources are waited for (they load with the playback), ms. */
@@ -85,7 +92,12 @@ export async function loadPlayScenes(parts: {
     if (avatarUrl !== null) URL.revokeObjectURL(avatarUrl);
     return null;
   }
-  return { data: sceneData, avatarUrl };
+  return {
+    data: sceneData,
+    avatarUrl,
+    hud: resultHud(session.result, widgets, parts.extent.end),
+    hudTime: parts.extent.end,
+  };
 }
 
 export interface SceneMonitorConfig {
@@ -102,11 +114,18 @@ export interface SceneMonitorConfig {
   redraw(): void;
 }
 
+/** An instant of a scene: ms into it, of how long it lasts, and the time in its clip. */
+export interface SceneInstant {
+  readonly sceneTime: number;
+  readonly duration: number;
+  /** The time in the scene's clip (`sceneClipTime`), which the layout's elements show. */
+  readonly clipTime: number;
+}
+
 interface Shown {
   readonly kind: SceneKind;
   readonly key: string;
-  sceneTime: number;
-  duration: number;
+  readonly at: SceneInstant;
 }
 
 export class SceneMonitor {
@@ -132,23 +151,22 @@ export class SceneMonitor {
   }
 
   /**
-   * Shows scene `kind` in `look` and `theme`, `sceneTime` ms into a scene lasting `duration` ms.
-   * Returns whether it is drawn on the next frame (false while its view is still being made; the
-   * picture is drawn again once it is).
+   * Shows scene `kind` in `look` and `theme` at the instant `at`, with the layout's elements of
+   * the scene over it. Returns whether it is drawn on the next frame (false while its view is
+   * still being made; the picture is drawn again once it is).
    */
   show(
     kind: SceneKind,
     look: SceneLook,
     theme: Readonly<ComponentTheme>,
-    sceneTime: number,
-    duration: number,
+    at: SceneInstant,
   ): boolean {
     // The template follows from the style, so the look is known by its style and options.
     const key = JSON.stringify([kind, look.styleId, look.options, theme]);
-    this.wanted = { kind, key, sceneTime, duration };
+    this.wanted = { kind, key, at };
     const view = this.ready.get(key);
     if (view !== undefined) {
-      this.cover(kind, view, sceneTime, duration);
+      this.cover(kind, view, at);
       return true;
     }
     // Another scene is not left on the picture while this one is made (an earlier look of this
@@ -181,7 +199,7 @@ export class SceneMonitor {
     }
     this.ready.set(key, made);
     this.forget(kind, key);
-    this.cover(kind, made, wanted.sceneTime, wanted.duration);
+    this.cover(kind, made, wanted.at);
     this.config.redraw();
   }
 
@@ -210,12 +228,19 @@ export class SceneMonitor {
     if (this.loaded?.avatarUrl) URL.revokeObjectURL(this.loaded.avatarUrl);
   }
 
-  private cover(kind: SceneKind, view: SceneView, sceneTime: number, duration: number): void {
+  private cover(kind: SceneKind, view: SceneView, at: SceneInstant): void {
     const renderer = this.config.renderer();
     if (renderer === null) return;
     if (this.covered !== null && this.covered !== renderer) this.covered.setCover(null);
-    view.update(sceneTime, duration);
-    renderer.setCover(view);
+    view.update(at.sceneTime, at.duration);
+    // The views are made once the play's scenes are loaded: so is what their elements show.
+    const scenes = this.loaded;
+    renderer.setCover(
+      view,
+      scenes === null
+        ? null
+        : { scene: kind, state: scenes.hud, time: scenes.hudTime, clipTime: at.clipTime },
+    );
     this.covered = renderer;
     this.coverView = view;
     this.coverKind = kind;

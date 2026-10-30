@@ -10,7 +10,8 @@ import { CLASSIC_THEME } from '@ord/core';
 import type { SceneData, SceneLook, SceneTemplate } from '@ord/core';
 import type { GameRenderer } from '../src/render/renderer.ts';
 import type { SceneView } from '../src/scenes/scene-view.ts';
-import type { PlayScenes } from '../src/studio/scene-monitor.ts';
+import type { HudState } from '../src/render/types.ts';
+import type { PlayScenes, SceneInstant } from '../src/studio/scene-monitor.ts';
 
 const createSceneView = vi.fn<(look: SceneLook) => Promise<SceneView>>();
 
@@ -44,7 +45,14 @@ function view(name: string): SceneView & { name: string } {
 const SCENES: PlayScenes = {
   data: { beatmap: { backgroundUrl: null } } as unknown as SceneData,
   avatarUrl: null,
+  hud: { score: 1234 } as HudState,
+  hudTime: 90_000,
 };
+
+/** `sceneTime` ms into a scene of `duration`, its clip's time 100 ms later (as a failure card's). */
+function at(sceneTime: number, duration: number): SceneInstant {
+  return { sceneTime, duration, clipTime: sceneTime + 100 };
+}
 
 function monitor(load: (signal: AbortSignal) => Promise<PlayScenes | null>, source = () => 1) {
   const renderer = { setCover: vi.fn() };
@@ -68,25 +76,32 @@ describe('the scene monitor', () => {
       made.styleId === 'older' ? older.promise : newer.promise,
     );
     const { scenes, renderer } = monitor(async () => SCENES);
-    expect(scenes.show('results', look('older'), CLASSIC_THEME, 0, 1000)).toBe(false);
+    expect(scenes.show('results', look('older'), CLASSIC_THEME, at(0, 1000))).toBe(false);
     await settle();
-    expect(scenes.show('results', look('newer'), CLASSIC_THEME, 0, 1000)).toBe(false);
+    expect(scenes.show('results', look('newer'), CLASSIC_THEME, at(0, 1000))).toBe(false);
     await settle();
     const newerView = view('newer');
     const olderView = view('older');
     newer.resolve(newerView);
     await settle();
-    expect(renderer.setCover).toHaveBeenLastCalledWith(newerView);
+    expect(renderer.setCover.mock.lastCall?.[0]).toBe(newerView);
     older.resolve(olderView);
     await settle();
     expect(olderView.destroy).toHaveBeenCalled();
     expect(newerView.destroy).not.toHaveBeenCalled();
-    expect(renderer.setCover).toHaveBeenLastCalledWith(newerView);
-    // The newer one is ready: shown again at once.
-    expect(scenes.show('results', look('newer'), CLASSIC_THEME, 500, 1000)).toBe(true);
+    expect(renderer.setCover.mock.lastCall?.[0]).toBe(newerView);
+    // The newer one is ready: shown again at once, with the layout's elements of the scene at
+    // the play's result and the time in the scene's clip.
+    expect(scenes.show('results', look('newer'), CLASSIC_THEME, at(500, 1000))).toBe(true);
+    expect(renderer.setCover).toHaveBeenLastCalledWith(newerView, {
+      scene: 'results',
+      state: SCENES.hud,
+      time: 90_000,
+      clipTime: 600,
+    });
     // The older one, asked for again, is made again.
     createSceneView.mockResolvedValue(view('older again'));
-    scenes.show('results', look('older'), CLASSIC_THEME, 0, 1000);
+    scenes.show('results', look('older'), CLASSIC_THEME, at(0, 1000));
     await settle();
     expect(createSceneView).toHaveBeenCalledTimes(3);
   });
@@ -96,13 +111,13 @@ describe('the scene monitor', () => {
     createSceneView.mockRejectedValueOnce(new Error('no font')).mockResolvedValueOnce(shown);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { scenes, renderer } = monitor(async () => SCENES);
-    scenes.show('playerCard', look('a'), CLASSIC_THEME, 0, 1000);
+    scenes.show('playerCard', look('a'), CLASSIC_THEME, at(0, 1000));
     await settle();
     expect(renderer.setCover).not.toHaveBeenCalled();
-    scenes.show('playerCard', look('a'), CLASSIC_THEME, 0, 1000);
+    scenes.show('playerCard', look('a'), CLASSIC_THEME, at(0, 1000));
     await settle();
     expect(createSceneView).toHaveBeenCalledTimes(2);
-    expect(renderer.setCover).toHaveBeenLastCalledWith(shown);
+    expect(renderer.setCover.mock.lastCall?.[0]).toBe(shown);
   });
 
   it('does not ask for the play’s data again until the session changes', async () => {
@@ -111,13 +126,13 @@ describe('the scene monitor', () => {
       async () => null,
       () => session,
     );
-    scenes.show('results', look('a'), CLASSIC_THEME, 0, 1000);
+    scenes.show('results', look('a'), CLASSIC_THEME, at(0, 1000));
     await settle();
-    scenes.show('results', look('b'), CLASSIC_THEME, 0, 1000);
+    scenes.show('results', look('b'), CLASSIC_THEME, at(0, 1000));
     await settle();
     expect(config.load).toHaveBeenCalledTimes(1);
     session = 2;
-    scenes.show('results', look('c'), CLASSIC_THEME, 0, 1000);
+    scenes.show('results', look('c'), CLASSIC_THEME, at(0, 1000));
     await settle();
     expect(config.load).toHaveBeenCalledTimes(2);
     expect(createSceneView).not.toHaveBeenCalled();
@@ -131,7 +146,7 @@ describe('the scene monitor', () => {
       signal = given;
       return loading.promise;
     });
-    scenes.show('playerCard', look('a'), CLASSIC_THEME, 0, 1000);
+    scenes.show('playerCard', look('a'), CLASSIC_THEME, at(0, 1000));
     scenes.destroy();
     expect(signal!.aborted).toBe(true);
     loading.resolve({ ...SCENES, avatarUrl: 'blob:avatar' });

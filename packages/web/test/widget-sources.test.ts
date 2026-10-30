@@ -189,6 +189,14 @@ describe('loadWidgetSources', () => {
     // A hidden one is not drawn: by pp.
     board.visible = false;
     expect(leaderboardOrder(layout)).toBe('pp');
+    // One of the results only, before or after the gameplay's: the gameplay's comes first.
+    const results = { ...board, id: 'results-board', visible: true, scenes: ['results' as const] };
+    layout.elements.unshift(results);
+    expect(leaderboardOrder(layout)).toBe('score');
+    board.visible = true;
+    board.options = { ...board.options, order: 'pp' };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(leaderboardOrder(layout)).toBe('pp');
   });
 
   it('goes on with nulls while the channels are not there (INTERNAL) or fail', async () => {

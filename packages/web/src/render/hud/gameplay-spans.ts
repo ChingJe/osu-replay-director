@@ -1,5 +1,6 @@
 /**
- * When the elements of the gameplay show, by the time line's element spans. A gameplay clip's
+ * When the elements of the layout show, by the time line's element spans: in the gameplay
+ * (`gameplaySpans`) and in the other scenes (`sceneSpans`). A gameplay clip's
  * span is in beatmap time, the clock the HUD is drawn by. An element without spans shows
  * throughout; one with spans shows in a frame of a gameplay clip when a span of that clip covers
  * the frame's time, and never in a clip it has no span on (one with spans only on other clips,
@@ -12,7 +13,7 @@
  * spans does.
  */
 
-import type { ElementSpan, TimelineClip } from '@ord/core';
+import type { ElementSpan, SceneKind, TimelineClip } from '@ord/core';
 
 /** Stretches of beatmap time, `[start, end)` pairs. */
 export type ShowWindows = readonly (readonly [number, number])[];
@@ -84,4 +85,42 @@ export function spanShows(showing: SpanShowing, time: number, clipId: string | n
   if (clipId === null) return inWindows(showing.anyClip, time);
   const windows = showing.byClip.get(clipId);
   return windows !== undefined && inWindows(windows, time);
+}
+
+/**
+ * The id of the clip of `clips` that shows scene `scene`: its scene clip, or for the failure card
+ * the failure clip (the card follows the failure effect in it); null when there is none.
+ */
+export function sceneClipId(clips: readonly TimelineClip[], scene: SceneKind): string | null {
+  const clip = clips.find((entry) =>
+    scene === 'failCard' ? entry.kind === 'fail' : entry.kind === 'scene' && entry.scene === scene,
+  );
+  return clip?.id ?? null;
+}
+
+/**
+ * When the elements of scene `scene` show by their spans, by element id (those without spans are
+ * not listed), in the clip's own time (ms from its start): an element with spans shows where one
+ * on the scene's clip covers the time, and never when it has none there. Every window is in
+ * `anyClip` (and under the clip's id): a scene has one clip.
+ */
+export function sceneSpans(source: SpanSource, scene: SceneKind): Map<string, SpanShowing> {
+  const clipId = sceneClipId(source.clips, scene);
+  const windows = new Map<string, [number, number][]>();
+  for (const span of source.spans) {
+    const own = windows.get(span.elementId) ?? [];
+    windows.set(span.elementId, own);
+    if (span.clipId !== clipId) continue;
+    const start = span.start ?? Number.NEGATIVE_INFINITY;
+    const end = span.end ?? Number.POSITIVE_INFINITY;
+    if (start < end) own.push([start, end]);
+  }
+  const showing = new Map<string, SpanShowing>();
+  for (const [id, own] of windows) {
+    showing.set(id, {
+      anyClip: own,
+      byClip: clipId === null ? new Map() : new Map([[clipId, own]]),
+    });
+  }
+  return showing;
 }

@@ -89,16 +89,20 @@ export interface WidgetSourceInput {
 
 /**
  * How the layout's leaderboard ranks the play: the `order` option of the first leaderboard that
- * shows in the gameplay (by pp without one). The widgets share one leaderboard, so leaderboards
- * that disagree are drawn in the first one's order, with a warning.
+ * shows in the gameplay, else of the first that shows in another scene (the results); by pp
+ * without one. The widgets share one leaderboard, so leaderboards that disagree are drawn in the
+ * first one's order, with a warning.
  */
 export function leaderboardOrder(layout: Readonly<VideoLayout>): LeaderboardOrder {
-  const orders = layout.elements
-    .filter(
-      (element) =>
-        element.type === 'leaderboard' && element.visible && element.scenes.includes('gameplay'),
-    )
-    .map((element) => (element.options.order === 'score' ? 'score' : 'pp'));
+  const shown = layout.elements.filter(
+    (element) => element.type === 'leaderboard' && element.visible,
+  );
+  const inGameplay = (element: (typeof shown)[number]): boolean =>
+    element.scenes.includes('gameplay');
+  const orders = [
+    ...shown.filter(inGameplay),
+    ...shown.filter((element) => !inGameplay(element)),
+  ].map((element) => (element.options.order === 'score' ? 'score' : 'pp'));
   const [order = 'pp'] = orders;
   if (orders.some((other) => other !== order)) {
     console.warn(`The leaderboards are sorted differently; all are sorted by ${order}.`);
