@@ -233,7 +233,10 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
             imported.set(file.split(/[\\/]/).pop()!, scoreId);
             const dropped = await ask(event, 'library.dropFiles', { paths: [file] });
             if (!dropped.ok) return dropped;
-            const result = await ask(event, 'library.import', { tokens: dropped.value });
+            const tokens = (dropped.value as { ok: boolean; token?: string }[]).map(
+              (entry) => entry.token ?? '',
+            );
+            const result = await ask(event, 'library.import', { tokens });
             if (!result.ok) return result;
             const first = (result.value as { ok: boolean; id: string }[])[0]!;
             if (first.ok) {

@@ -140,9 +140,17 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   });
   const refresh = (): Promise<void> => data.refresh();
   const importFiles = (tokens: string[]): Promise<void> => data.importFiles(tokens);
-  /** Imports dropped files: the main process checks their paths and names them by tokens. */
+  /**
+   * Imports dropped files: the main process checks their paths and names them by tokens. Those
+   * it refuses are told; the others are imported.
+   */
   const importDropped = async (paths: string[]): Promise<void> => {
-    if (paths.length > 0) await importFiles(await call('library.dropFiles', { paths }));
+    if (paths.length === 0) return;
+    const dropped = await call('library.dropFiles', { paths });
+    for (const entry of dropped) {
+      if (!entry.ok) showToast(`${entry.name}: ${entry.error.message}`, 'error');
+    }
+    await importFiles(dropped.flatMap((entry) => (entry.ok ? [entry.token] : [])));
   };
   const recompute = (strict: boolean): void => data.recompute(strict);
 

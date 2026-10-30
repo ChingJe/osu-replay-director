@@ -157,11 +157,50 @@ function setup(results: ImportResult[] = []) {
 /** A token the handlers never gave. */
 const UNKNOWN_TOKEN = 'f'.repeat(32);
 
+/** Tokens for dropped `paths`, each of which must be taken. */
+async function dropTokens(
+  handlers: ReturnType<typeof setup>['handlers'],
+  paths: string[],
+): Promise<string[]> {
+  return (await handlers['library.dropFiles']({ paths })).map((entry) => {
+    if (!entry.ok) throw new Error(`${entry.name} was refused`);
+    return entry.token;
+  });
+}
+
+describe('library.dropFiles', () => {
+  it('answers a token per local path and refuses the others on their own', async () => {
+    const { handlers, library } = setup([ok('skin', 's')]);
+    const local = process.platform === 'win32' ? 'C:\\in\\a.osk' : '/in/a.osk';
+    const answered = await handlers['library.dropFiles']({
+      paths: ['\\\\host\\share\\b.osz', local, 'relative/c.osr', '//host/share/d.osz', '/e\0.osz'],
+    });
+    expect(answered.map((entry) => (entry.ok ? 'token' : entry.name))).toEqual([
+      'b.osz',
+      'token',
+      'c.osr',
+      'd.osz',
+      'e\0.osz',
+    ]);
+    for (const entry of answered) {
+      if (!entry.ok) expect(entry.error.code).toBe('BAD_REQUEST');
+    }
+    expect(answered[0]).toMatchObject({
+      error: { message: expect.stringMatching(/network share/) },
+    });
+    expect(answered[2]).toMatchObject({ error: { message: expect.stringMatching(/not a file/) } });
+    const second = answered[1]!;
+    const token = second.ok ? second.token : '';
+    await handlers['library.import']({ tokens: [token] });
+    expect(library.importPaths).toHaveBeenCalledWith([local]);
+  });
+});
+
 describe('library.import', () => {
   it('announces library.changed with the kinds that changed, after importing', async () => {
     const results = [ok('skin', 's'), failed, ok('beatmapset', 'b')];
     const { handlers, library, events } = setup(results);
-    const tokens = await handlers['library.dropFiles']({ paths: ['/a', '/b', '/c'] });
+    const tokens = await dropTokens(handlers, ['/a', '/b', '/c']);
     expect(await handlers['library.import']({ tokens })).toEqual(results);
     expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b', '/c']);
     expect(events).toEqual([['library.changed', { kinds: ['songs', 'skins'] }]]);
@@ -169,7 +208,7 @@ describe('library.import', () => {
 
   it('announces nothing when nothing was imported', async () => {
     const { handlers, events } = setup([failed]);
-    const tokens = await handlers['library.dropFiles']({ paths: ['/in/broken.osz'] });
+    const tokens = await dropTokens(handlers, ['/in/broken.osz']);
     await handlers['library.import']({ tokens });
     expect(events).toEqual([]);
   });
@@ -186,7 +225,7 @@ describe('library.import', () => {
   it('fails a token it never gave in its place, and imports the others', async () => {
     const results = [ok('skin', 's'), ok('replay', 'r')];
     const { handlers, library } = setup(results);
-    const [a, b] = await handlers['library.dropFiles']({ paths: ['/a', '/b'] });
+    const [a, b] = await dropTokens(handlers, ['/a', '/b']);
     const answered = await handlers['library.import']({ tokens: [a!, UNKNOWN_TOKEN, b!] });
     expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b']);
     expect(answered[0]).toEqual(results[0]);

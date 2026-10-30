@@ -18,9 +18,10 @@ import { EXPORT_VALIDATORS } from './validate-export.ts';
 import { OSU_API_VALIDATORS } from './validate-osu-api.ts';
 import { ASSET_VALIDATORS } from './validate-assets.ts';
 import { PROFILE_VALIDATORS } from './validate-profiles.ts';
-import { isLocalPath, isOfferToken } from './offered-paths.ts';
+import { isOfferToken } from './offered-paths.ts';
 import {
   MAX_ID_LENGTH,
+  MAX_PATH_LENGTH,
   hasExactKeys,
   isCount,
   isEmptyRequest,
@@ -202,7 +203,10 @@ function isImportRequest(value: unknown): boolean {
   return Array.isArray(tokens) && tokens.length <= MAX_IMPORT_PATHS && tokens.every(isOfferToken);
 }
 
-/** `{ paths }` with 1 to `MAX_IMPORT_PATHS` absolute paths on this computer. */
+/**
+ * `{ paths }` with 1 to `MAX_IMPORT_PATHS` strings of an accepted length; the handler refuses
+ * each one that is not an absolute path on this computer on its own.
+ */
 function isDropRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['paths'])) return false;
   const { paths } = value;
@@ -210,7 +214,9 @@ function isDropRequest(value: unknown): boolean {
     Array.isArray(paths) &&
     paths.length > 0 &&
     paths.length <= MAX_IMPORT_PATHS &&
-    paths.every(isLocalPath)
+    paths.every(
+      (entry) => typeof entry === 'string' && entry.length > 0 && entry.length <= MAX_PATH_LENGTH,
+    )
   );
 }
 

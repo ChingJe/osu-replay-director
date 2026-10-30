@@ -372,3 +372,10 @@ export type ImportChange = 'added' | 'updated' | 'unchanged';
 export type ImportResult =
   | { path: string; ok: true; type: ImportKind; id: string; change: ImportChange }
   | { path: string; ok: false; error: IpcError };
+
+/**
+ * What `library.dropFiles` answers for one dropped path: a token for `library.import`, or why
+ * the path is refused, with the name of the file (without its folder) to tell the user.
+ */
+export type DroppedFile =
+  { ok: true; token: string } | { ok: false; name: string; error: IpcError };

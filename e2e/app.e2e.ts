@@ -192,10 +192,10 @@ describe('desktop app', () => {
         // A path where a token belongs.
         await invoke('library.import', { paths: [local] }),
         await invoke('library.import', { tokens: [local] }),
-        // Dropped paths must be absolute on this computer.
-        await invoke('library.dropFiles', { paths: ['\\\\host\\share\\a.osz'] }),
-        await invoke('library.dropFiles', { paths: ['//host/share/a.osz'] }),
-        await invoke('library.dropFiles', { paths: ['relative.osz'] }),
+        // Dropped paths must be absolute on this computer; each other one is refused.
+        await invoke('library.dropFiles', {
+          paths: ['\\\\host\\share\\a.osz', '//host/share/b.osz', 'relative.osz'],
+        }),
         // A token the main process never gave names nothing.
         await invoke('library.import', { tokens: ['f'.repeat(32)] }),
         await invoke('library.move', { target: local }),
@@ -209,9 +209,14 @@ describe('desktop app', () => {
     expect(results).toEqual([
       bad('library.import'),
       bad('library.import'),
-      bad('library.dropFiles'),
-      bad('library.dropFiles'),
-      bad('library.dropFiles'),
+      {
+        ok: true,
+        value: ['a.osz', 'b.osz', 'relative.osz'].map((name) => ({
+          ok: false,
+          name,
+          error: expect.objectContaining({ code: 'BAD_REQUEST' }),
+        })),
+      },
       {
         ok: true,
         value: [{ path: '', ok: false, error: expect.objectContaining({ code: 'NOT_FOUND' }) }],
@@ -342,7 +347,8 @@ describe('desktop app', () => {
         stop();
         const dropped = await window.ord!.invoke('library.dropFiles', { paths });
         if (!dropped.ok) return { imported: dropped, heard };
-        const imported = await window.ord!.invoke('library.import', { tokens: dropped.value });
+        const tokens = dropped.value.flatMap((entry) => (entry.ok ? [entry.token] : []));
+        const imported = await window.ord!.invoke('library.import', { tokens });
         // The event may arrive just after the reply.
         for (let i = 0; i < 50 && heard.kept.length === 0; i++) {
           await new Promise((resolve) => setTimeout(resolve, 20));

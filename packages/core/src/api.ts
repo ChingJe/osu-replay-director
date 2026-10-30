@@ -14,6 +14,7 @@
 import type {
   BeatmapSetInfo,
   BeatmapSetManifest,
+  DroppedFile,
   ImportResult,
   LibraryKind,
   ReplayInfo,
@@ -177,11 +178,13 @@ export interface IpcContract
    */
   'dialog.openImportFiles': { request: EmptyRequest; response: string[] };
   /**
-   * A token for each file or folder dropped on the page (for `library.import`), by the paths
-   * the preload gave for them (`OrdBridge.pathForFile`): at most 1,000 absolute paths on this
-   * computer; a relative path, a path on a network share or one with NUL is a bad request.
+   * Tokens for the files and folders dropped on the page (for `library.import`), by the paths
+   * the preload gave for them (`OrdBridge.pathForFile`), at most 1,000: one answer per path, in
+   * order. Only absolute paths on this computer get a token; a relative path, a path on a
+   * network share or one with NUL is refused on its own (BAD_REQUEST), the others still get
+   * theirs.
    */
-  'library.dropFiles': { request: { paths: string[] }; response: string[] };
+  'library.dropFiles': { request: { paths: string[] }; response: DroppedFile[] };
   /** The state of both local osu! installations (stable first). */
   'sources.status': { request: EmptyRequest; response: LocalSourceStatus[] };
   /**

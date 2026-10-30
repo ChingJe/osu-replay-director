@@ -45,7 +45,10 @@ export async function importFiles(page: Page, paths: string[]): Promise<IpcResul
   return page.evaluate(async (list) => {
     const dropped = await window.ord!.invoke('library.dropFiles', { paths: list });
     if (!dropped.ok) return dropped;
-    return window.ord!.invoke('library.import', { tokens: dropped.value });
+    const refused = dropped.value.find((entry) => !entry.ok);
+    if (refused !== undefined && !refused.ok) return { ok: false as const, error: refused.error };
+    const tokens = dropped.value.flatMap((entry) => (entry.ok ? [entry.token] : []));
+    return window.ord!.invoke('library.import', { tokens });
   }, paths);
 }
 

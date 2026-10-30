@@ -9,6 +9,7 @@ import type {
   AppInfo,
   DifficultyPerformance,
   DifficultyPerformanceRequest,
+  DroppedFile,
   ImportResult,
   IpcEventName,
   IpcEvents,
@@ -27,7 +28,8 @@ import type {
   TrashItem,
 } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
-import { createOfferedPaths } from './offered-paths.ts';
+import { createOfferedPaths, isLocalPath } from './offered-paths.ts';
+import type { OfferedPaths } from './offered-paths.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
 import { createAssetHandlers } from './asset-handlers.ts';
@@ -180,6 +182,25 @@ const MAX_OFFERED_FOLDERS = 32;
 const MAX_OFFERED_MOVE_TARGETS = 8;
 const MAX_OFFERED_EXECUTABLES = 8;
 
+/** The file name at the end of `file`, either platform's separators, for the user. */
+function fileName(file: string): string {
+  return (
+    file
+      .split(/[\\/]/)
+      .filter((part) => part !== '')
+      .pop() ?? file
+  );
+}
+
+/** A token for the dropped `file` from `offered`, or why it is refused. */
+function droppedFile(offered: OfferedPaths, file: string): DroppedFile {
+  if (isLocalPath(file)) return { ok: true, token: offered.offer(file) };
+  const message = /^[\\/]{2}/.test(file)
+    ? 'Files on a network share cannot be imported; copy them to this computer first.'
+    : 'This is not a file on this computer.';
+  return { ok: false, name: fileName(file), error: { code: 'BAD_REQUEST', message } };
+}
+
 /** Whether `folder` is an existing folder. */
 async function isFolder(folder: string): Promise<boolean> {
   try {
@@ -255,7 +276,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     },
     'dialog.openImportFiles': async () =>
       (await context.showOpenDialog(IMPORT_DIALOG_OPTIONS)).map((file) => imports.offer(file)),
-    'library.dropFiles': async ({ paths }) => paths.map((file) => imports.offer(file)),
+    'library.dropFiles': async ({ paths }) => paths.map((file) => droppedFile(imports, file)),
     'sources.status': () => library.sources(),
     'sources.configure': async ({ source, mode, folder, songsFolder }) => {
       if (mode !== 'manual') return library.configureSource({ source, mode });

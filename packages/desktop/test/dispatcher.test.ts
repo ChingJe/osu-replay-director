@@ -44,7 +44,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
         change: 'added' as const,
       })),
     'dialog.openImportFiles': async () => [],
-    'library.dropFiles': async ({ paths }) => paths.map(() => TOKEN),
+    'library.dropFiles': async ({ paths }) => paths.map(() => ({ ok: true, token: TOKEN })),
     'sources.status': async () => [],
     'sources.configure': async ({ source, mode }) => ({
       source,
@@ -277,19 +277,14 @@ describe('request validation', () => {
     ];
     for (const request of imports) expect(isValidRequest('library.import', request)).toBe(false);
 
-    // Dropped paths: absolute on this computer, not on a network share, without NUL.
+    // Dropped paths: 1 to 1,000 strings (the handler refuses each path that is not local).
     const drops: unknown[] = [
       {},
       { paths: [] },
       { paths: '/a.osz' },
       { paths: [1] },
       { paths: [''] },
-      { paths: ['a.osz'] },
-      { paths: ['./a.osz'] },
-      { paths: ['\\\\host\\share\\a.osz'] },
-      { paths: ['//host/share/a.osz'] },
-      { paths: ['\\\\?\\UNC\\host\\share\\a.osz'] },
-      { paths: [`${local[0]}\0b`] },
+      { paths: ['x'.repeat(40_000)] },
       { paths: [local[0]], extra: true },
       { paths: Array.from({ length: 1001 }, () => local[0]) },
     ];
