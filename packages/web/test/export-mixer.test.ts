@@ -462,6 +462,7 @@ describe('the music of a mix', () => {
         effectsGain: 1,
         master: [],
         whooshes: [],
+        media: [],
       };
       const pcm = await mix(plan, { music: song(10), samples: new Map() });
       const counted = crossings(pcm.channels[0]!, 500, 1500);
@@ -481,6 +482,7 @@ describe('the samples of a mix', () => {
       effectsGain: 0.5,
       master: [],
       whooshes: [],
+      media: [],
     };
     const pcm = await mix(plan, { music: null, samples: new Map([['hit', sample]]) });
     const [left, right] = pcm.channels;
@@ -502,6 +504,7 @@ describe('the samples of a mix', () => {
       effectsGain: 1,
       master: [],
       whooshes: [],
+      media: [],
     };
     const pcm = await mix(plan, {
       music: null,
@@ -538,5 +541,52 @@ describe('whoosh', () => {
     expect(Math.abs(a[0]!)).toBeLessThan(0.001);
     expect(Math.abs(a.at(-1)!)).toBeLessThan(0.001);
     expect(whoosh(0)).toHaveLength(0);
+  });
+});
+
+describe('the sound of video elements in a mix', () => {
+  /** A ramp: sample `i` is `i / 100000`, so that a sample tells where in the sound it is. */
+  const ramp: Pcm = {
+    sampleRate: OUT,
+    channels: [Float32Array.from({ length: 48_000 }, (_, i) => i / 100_000)],
+  };
+  const plan = (cue: Partial<MixPlan['media'][number]>): MixPlan => ({
+    durationMs: 3000,
+    music: [],
+    sounds: [],
+    musicGain: 1,
+    effectsGain: 1,
+    master: [],
+    whooshes: [],
+    media: [
+      { at: 500, duration: 2000, sample: 'video', from: 250, gain: 0.5, envelope: [], ...cue },
+    ],
+  });
+  const frame = (ms: number): number => Math.round((ms * OUT) / 1000);
+
+  it('plays from the element time, wrapping where the video loops, silent past its sound', async () => {
+    const assets = { music: null, samples: new Map([['video', ramp]]) };
+    const looping = (await mix(plan({ period: 800 }), assets)).channels[0]!;
+    expect(looping[frame(400)]).toBe(0);
+    // At video 500 the element time is 250 ms: sample 12000, at half gain.
+    expect(looping[frame(500)]).toBeCloseTo((frame(250) / 100_000) * 0.5, 6);
+    // Video 1100 is element time 850, which wraps to 50.
+    expect(looping[frame(1100)]).toBeCloseTo((frame(50) / 100_000) * 0.5, 6);
+    expect(looping[frame(2600)]).toBe(0);
+    const once = (await mix(plan({}), assets)).channels[0]!;
+    // Element time 1250 at video 1500: past the 1 s sound, silent.
+    expect(once[frame(1200)]).toBeCloseTo((frame(950) / 100_000) * 0.5, 6);
+    expect(once[frame(1500)]).toBe(0);
+  });
+
+  it('gives the same bits in blocks of any size, and nothing for a sound not decoded', async () => {
+    const assets = { music: null, samples: new Map([['video', ramp]]) };
+    const whole = new MixRenderer(plan({ period: 700 }), assets).render(Number.MAX_SAFE_INTEGER)[0];
+    const renderer = new MixRenderer(plan({ period: 700 }), assets);
+    const parts: Float32Array[] = [];
+    while (renderer.position < renderer.length) parts.push(renderer.render(1013)[0]);
+    expect(sameBits(concat(parts), whole)).toBe(true);
+    const silent = await mix(plan({}), { music: null, samples: new Map() });
+    expect(peak(silent.channels[0]!, 0, 3000)).toBe(0);
   });
 });

@@ -32,9 +32,13 @@
  *   music fades out over 500 ms and `failsound` plays.
  * - The whole video fades in over `fadeInMs` (when it starts with gameplay) and out over
  *   `fadeOutMs` at its end.
+ * - **video elements** set to mix their sound in play it from the element's time wherever the
+ *   element shows (see `media-cues.ts`): on across cuts, silent through fast-forwards and time
+ *   skip cards.
  *
  * Volumes: music × `volumeGain(music)`, effects × `volumeGain(effects)` × each sample's hit
- * sound volume (as the `HitSoundPlayer` plays it); the master volume is not applied.
+ * sound volume (as the `HitSoundPlayer` plays it), a video element's sound × its own volume; the
+ * master volume is not applied.
  */
 
 import type { ProgramClip, ProgramTimeline } from '@ord/core';
@@ -43,6 +47,8 @@ import type { TimedSound } from '../../playback/sounds.ts';
 import { volumeGain } from '../../audio/volume.ts';
 import { equalPower, gainAt, minCurve, rampDown, rampUp } from './gain-curve.ts';
 import type { LoopSpan } from './loops.ts';
+import { planMedia } from './media-cues.ts';
+import type { MediaCue, MixMedia } from './media-cues.ts';
 import type { MixSoundAction } from './samples.ts';
 
 /** Fade in and out at a cut, ms. */
@@ -105,6 +111,8 @@ export interface MixPlan {
   readonly master: GainCurve;
   /** The fast-forward whooshes: video ms and lengths. */
   readonly whooshes: readonly { readonly at: number; readonly duration: number }[];
+  /** The sound of video elements, by element. */
+  readonly media: readonly MediaCue[];
 }
 
 /** What the plan needs about the play and its audio. */
@@ -137,6 +145,8 @@ export interface MixSources {
   effectsVolume: number;
   fadeInMs: number;
   fadeOutMs: number;
+  /** The video elements whose sound is mixed in (none when absent). */
+  media?: readonly MixMedia[];
 }
 
 /** The music of the next segment fades in over the end of a time skip card, ms. */
@@ -441,5 +451,6 @@ export function planMix(sources: MixSources): MixPlan {
     effectsGain: volumeGain(sources.effectsVolume),
     master: minCurve(fadeIn, fadeOut),
     whooshes,
+    media: (sources.media ?? []).flatMap((media) => planMedia(media, timeline)),
   };
 }

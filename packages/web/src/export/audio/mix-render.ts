@@ -2,8 +2,9 @@
  * The renderer behind `mix`: produces a plan's samples block after block, in blocks of any size.
  * Every output sample is the sum of the cues over it, added in the same order whatever the blocks
  * are (music cues, then sounds, each in the order they start and in plan order among those that
- * start together, then whooshes in plan order), and every gain is a function of the sample's own
- * time, so rendering in one go or in blocks gives the same bits.
+ * start together, then the sound of video elements and the whooshes in plan order), and every
+ * gain is a function of the sample's own time, so rendering in one go or in blocks gives the same
+ * bits.
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
@@ -12,6 +13,7 @@ import type { MusicSpeed } from '../../audio/music-render.ts';
 import { TempoStretcher } from '../../audio/time-stretch.ts';
 import type { PcmSource } from '../../audio/time-stretch.ts';
 import { fillGains } from './gain-curve.ts';
+import type { MediaCue } from './media-cues.ts';
 import type { GainCurve, MixPlan, MusicCue, Pcm, SoundCue } from './mix-plan.ts';
 import type { MixAssets } from './mixer.ts';
 import { whoosh } from './whoosh.ts';
@@ -181,6 +183,14 @@ export class MixRenderer {
   private nextSound = 0;
   private soundVoices: SoundVoice[] = [];
   private readonly whooshes: { first: number; end: number; samples: Float32Array | null }[];
+  private readonly mediaCues: {
+    cue: MediaCue;
+    first: number;
+    end: number;
+    /** The frame of the (resampled) sound at `first`, and where it wraps (0: it does not). */
+    from: number;
+    period: number;
+  }[];
   private gainBuffer = new Float32Array(0);
   private scratch: Stereo = [new Float32Array(0), new Float32Array(0)];
 
@@ -216,6 +226,14 @@ export class MixRenderer {
       ...span(entry.at, entry.duration),
       samples: null,
     }));
+    this.mediaCues = plan.media
+      .map((cue) => ({
+        cue,
+        ...span(cue.at, cue.duration),
+        from: frameAt(cue.from),
+        period: cue.period === undefined ? 0 : frameAt(cue.period),
+      }))
+      .filter((entry) => entry.end > entry.first);
   }
 
   /** Frames rendered so far. */
@@ -233,6 +251,7 @@ export class MixRenderer {
     this.reserve(size);
     this.renderMusic(out, first, end);
     this.renderSounds(out, first, end);
+    this.renderMedia(out, first, end);
     this.renderWhooshes(out, first, end);
     // The master fade, over everything.
     fillGains(this.plan.master, first, MS_PER_FRAME, this.gainBuffer, size);
@@ -366,6 +385,34 @@ export class MixRenderer {
     const rates = new Float32Array(count);
     fillGains(curve, from, MS_PER_FRAME, rates, count);
     return rates;
+  }
+
+  /**
+   * The sound of video elements: frame by frame from the element's time, wrapping where a
+   * looping video does, silent past the end of the sound.
+   */
+  private renderMedia(out: Stereo, first: number, end: number): void {
+    const { gainBuffer } = this;
+    for (const entry of this.mediaCues) {
+      const from = Math.max(first, entry.first);
+      const to = Math.min(end, entry.end);
+      const count = to - from;
+      if (count <= 0) continue;
+      const sample = this.sampleOf(entry.cue.sample);
+      if (sample === null) continue;
+      const [left, right] = sample;
+      fillGains(entry.cue.envelope, from, MS_PER_FRAME, gainBuffer, count);
+      const gain = entry.cue.gain;
+      const offset = from - first;
+      for (let i = 0; i < count; i++) {
+        let at = entry.from + (from + i - entry.first);
+        if (entry.period > 0) at %= entry.period;
+        if (at >= left.length) continue;
+        const g = gainBuffer[i]! * gain;
+        out[0][offset + i]! += left[at]! * g;
+        out[1][offset + i]! += right[at]! * g;
+      }
+    }
   }
 
   private renderWhooshes(out: Stereo, first: number, end: number): void {

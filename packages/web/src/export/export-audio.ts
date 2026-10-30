@@ -1,9 +1,9 @@
 /**
  * The audio of an export: the offline mix of its program (`planMix`, `mix`), normalised to the
- * job's loudness target when asked (`measureLoudness`, `normalizationGain`). The song and the
- * samples are decoded at the export's sample rate by the page's decoder (an
- * `OfflineAudioContext` of 48 kHz decodes and resamples them); everything after that is our own,
- * deterministic, code.
+ * job's loudness target when asked (`measureLoudness`, `normalizationGain`). The song, the
+ * samples and the sound of video elements mixed in (`media-sources.ts`) are decoded at the
+ * export's sample rate by the page's decoder (an `OfflineAudioContext` of 48 kHz decodes and
+ * resamples them); everything after that is our own, deterministic, code.
  */
 
 import { EXPORT_SAMPLE_RATE, clockRate, framesWithUpdates, musicPitch } from '@ord/core';
@@ -13,6 +13,7 @@ import { playedSampleFolder } from '../playback/beatmap-overrides.ts';
 import { createPlayGame } from '../playback/playback-setup.ts';
 import { soundTimeline } from '../playback/sounds.ts';
 import { loopSpans } from './audio/loops.ts';
+import { mixMediaOf } from './audio/media-sources.ts';
 import { normalizationGain, measureLoudness } from './audio/loudness.ts';
 import { planMix } from './audio/mix-plan.ts';
 import type { MixPlan, Pcm } from './audio/mix-plan.ts';
@@ -77,6 +78,8 @@ export async function exportAudio(
   });
   const music = data.audioUrl === null ? null : await decode(data.audioUrl);
   options.signal?.throwIfAborted();
+  const mixed = await mixMediaOf(job);
+  options.signal?.throwIfAborted();
   const songLengthMs =
     music === null ? 0 : ((music.channels[0]?.length ?? 0) / music.sampleRate) * 1000;
   const plan = planMix({
@@ -94,8 +97,10 @@ export async function exportAudio(
     effectsVolume: job.audio.effects,
     fadeInMs: job.audio.fadeInMs,
     fadeOutMs: job.audio.fadeOutMs,
+    media: mixed.media,
   });
   const samples = await decodeSamples(plan);
+  for (const [key, sound] of mixed.sounds) samples.set(key, sound);
   options.signal?.throwIfAborted();
   const pcm = await mix(plan, { music, samples }, options);
   if (job.audio.normalize) {

@@ -5,6 +5,7 @@ import { gainAt } from '../src/export/audio/gain-curve.ts';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
 import { CUT_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixPlan, MixSources, MusicCue, SoundCue } from '../src/export/audio/mix-plan.ts';
+import type { MixMedia } from '../src/export/audio/media-cues.ts';
 import { mixSampleLookup } from '../src/export/audio/samples.ts';
 import type { MixSoundAction } from '../src/export/audio/samples.ts';
 import { createSampleSources } from '../src/audio/hitsounds.ts';
@@ -566,5 +567,104 @@ describe('planMix without fades', () => {
       sources(timeline([{ gameplay: [0, 5000] }]), { fadeInMs: 0, fadeOutMs: 0 }),
     );
     for (const at of [0, 2500, 5000]) expect(gainAt(plan.master, at)).toBe(1);
+  });
+});
+
+describe('planMix of video elements mixed in', () => {
+  const media = (overrides: Partial<MixMedia> = {}): MixMedia => ({
+    sample: 'video',
+    gain: 0.8,
+    loop: true,
+    durationMs: 3000,
+    windows: () => null,
+    ...overrides,
+  });
+  const plan = (specs: ClipSpec[], one: MixMedia = media(), rate = 1) =>
+    planMix(sources(timeline(specs, rate), { media: [one] })).media;
+
+  it('plays from the start of the gameplay, at its volume, fading in and out', () => {
+    expect(planMix(sources(timeline([{ gameplay: [0, 5000] }]))).media).toEqual([]);
+    const cues = plan([
+      { scene: 'playerCard', duration: 2000 },
+      { gameplay: [1000, 9000] },
+      { scene: 'results', duration: 3000 },
+    ]);
+    expect(cues).toHaveLength(1);
+    const cue = cues[0]!;
+    expect(cue).toMatchObject({
+      at: 2000,
+      duration: 8000,
+      sample: 'video',
+      from: 0,
+      period: 3000,
+      gain: 0.8,
+    });
+    expect(gainAt(cue.envelope, 2000)).toBe(0);
+    expect(gainAt(cue.envelope, 2000 + CUT_FADE_MS)).toBe(1);
+    expect(gainAt(cue.envelope, 9000)).toBe(1);
+    expect(gainAt(cue.envelope, 10_000)).toBe(0);
+  });
+
+  it('plays on across cuts and crossfades, and dips through a fade', () => {
+    const across = plan([
+      { gameplay: [0, 4000] },
+      { transition: 'crossfade', duration: 600 },
+      { gameplay: [10_000, 12_000] },
+      { transition: 'fade', duration: 1000 },
+      { gameplay: [20_000, 22_000] },
+    ]);
+    expect(across).toHaveLength(1);
+    const cue = across[0]!;
+    expect(cue).toMatchObject({ at: 0, from: 0, duration: 4000 + 600 + 2000 + 1000 + 2000 });
+    expect(gainAt(cue.envelope, 4300)).toBe(1);
+    // The fade: out over its first half and in over its second.
+    expect(gainAt(cue.envelope, 6600)).toBe(1);
+    expect(gainAt(cue.envelope, 7100)).toBe(0);
+    expect(gainAt(cue.envelope, 7600)).toBe(1);
+  });
+
+  it('is silent through a fast-forward and a time skip card, its time running on', () => {
+    for (const transition of ['fastForward', 'card'] as const) {
+      const cues = plan([
+        { gameplay: [0, 4000] },
+        { transition, duration: 1500 },
+        { gameplay: [10_000, 12_000] },
+      ]);
+      expect(cues.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([
+        [0, 4000, 0],
+        [5500, 2000, 5500],
+      ]);
+      expect(gainAt(cues[0]!.envelope, 4000)).toBe(0);
+      expect(gainAt(cues[1]!.envelope, 5500)).toBe(0);
+    }
+  });
+
+  it('stops at the end of a video that does not loop', () => {
+    const cues = plan([{ gameplay: [0, 8000] }], media({ loop: false }));
+    expect(cues).toHaveLength(1);
+    expect(cues[0]).toMatchObject({ at: 0, duration: 3000, from: 0 });
+    expect(cues[0]!.period).toBeUndefined();
+    expect(gainAt(cues[0]!.envelope, 3000)).toBe(0);
+  });
+
+  it('plays only where an element with spans shows, at the play speed', () => {
+    const spanned = media({
+      windows: (segment) => (segment === 0 ? [[2000, 5000]] : []),
+    });
+    const cues = plan(
+      [
+        { scene: 'beatmapCard', duration: 1000 },
+        { gameplay: [1000, 7000] },
+        { transition: 'crossfade', duration: 500 },
+        { gameplay: [9000, 12_000] },
+      ],
+      spanned,
+      1.5,
+    );
+    // Beatmap 2000–5000 at 1.5×, from a clip starting at video 1000 (beatmap 1000).
+    expect(cues).toHaveLength(1);
+    expect(cues[0]!.at).toBeCloseTo(1000 + 1000 / 1.5, 6);
+    expect(cues[0]!.duration).toBeCloseTo(3000 / 1.5, 6);
+    expect(cues[0]!.from).toBeCloseTo(1000 / 1.5, 6);
   });
 });
