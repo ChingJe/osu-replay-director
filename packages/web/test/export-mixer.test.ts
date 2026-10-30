@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TRANSITION } from '@ord/core';
 import type { ProgramClip, ProgramTimeline } from '@ord/core';
+import { planMedia } from '../src/export/audio/media-cues.ts';
 import { MixRenderer } from '../src/export/audio/mix-render.ts';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
 import { CUT_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
@@ -577,6 +578,49 @@ describe('the sound of video elements in a mix', () => {
     // Element time 1250 at video 1500: past the 1 s sound, silent.
     expect(once[frame(1200)]).toBeCloseTo((frame(950) / 100_000) * 0.5, 6);
     expect(once[frame(1500)]).toBe(0);
+  });
+
+  it('runs on into the results with its picture, or starts again there with it', async () => {
+    const assets = { music: null, samples: new Map([['video', ramp]]) };
+    // 1.5 s of gameplay from video 500, then 1 s of results.
+    const timeline: ProgramTimeline = {
+      clips: [
+        { kind: 'scene', scene: 'playerCard', start: 0, duration: 500 },
+        { kind: 'gameplay', start: 500, duration: 1500, from: 0, to: 1500, segment: 0 },
+        { kind: 'scene', scene: 'results', start: 2000, duration: 1000 },
+      ],
+      durationMs: 3000,
+      play: { start: 0, end: 1500, failTime: null, clockRate: 1 },
+      hudContinuity: 'continue',
+    };
+    const media = {
+      sample: 'video',
+      gain: 1,
+      loop: true,
+      durationMs: 1000,
+      windows: () => null,
+      sceneWindows: (scene: string) => (scene === 'results' ? null : []),
+      sceneStart: () => 0,
+    };
+    const played = (await mix({ ...plan({}), media: planMedia(media, timeline) }, assets))
+      .channels[0]!;
+    const value = (elementMs: number): number => frame(elementMs % 1000) / 100_000;
+    // The gameplay: its element time from the gameplay's start, looping each second.
+    expect(played[frame(400)]).toBe(0);
+    expect(played[frame(1000)]).toBeCloseTo(value(500), 6);
+    expect(played[frame(1900)]).toBeCloseTo(value(1400), 6);
+    // Faded out into the cut and in after it: no click.
+    expect(Math.abs(played[frame(2000) - 1]!)).toBeLessThan(0.002);
+    expect(Math.abs(played[frame(2000)]!)).toBeLessThan(0.002);
+    // The results: from the start of the file again, as the picture is.
+    expect(played[frame(2100)]).toBeCloseTo(value(100), 6);
+    expect(played[frame(2900)]).toBeCloseTo(value(900), 6);
+    // Shown in the results only: silent through the gameplay, from the file's start after it.
+    const resultsOnly = { ...media, windows: () => [] };
+    const after = (await mix({ ...plan({}), media: planMedia(resultsOnly, timeline) }, assets))
+      .channels[0]!;
+    expect(peak(after, 0, 2000)).toBe(0);
+    expect(after[frame(2500)]).toBeCloseTo(value(500), 6);
   });
 
   it('gives the same bits in blocks of any size, and nothing for a sound not decoded', async () => {

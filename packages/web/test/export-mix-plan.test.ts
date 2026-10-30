@@ -577,6 +577,8 @@ describe('planMix of video elements mixed in', () => {
     loop: true,
     durationMs: 3000,
     windows: () => null,
+    sceneWindows: () => [],
+    sceneStart: () => 0,
     ...overrides,
   });
   const plan = (specs: ClipSpec[], one: MixMedia = media(), rate = 1) =>
@@ -645,6 +647,69 @@ describe('planMix of video elements mixed in', () => {
     expect(cues[0]).toMatchObject({ at: 0, duration: 3000, from: 0 });
     expect(cues[0]!.period).toBeUndefined();
     expect(gainAt(cues[0]!.envelope, 3000)).toBe(0);
+  });
+
+  it('starts again with each scene it shows in, as its picture does', () => {
+    // In the gameplay and the results: one stretch in the gameplay, then from its start again.
+    const cues = plan(
+      [
+        { scene: 'playerCard', duration: 2000 },
+        { gameplay: [1000, 9000] },
+        { scene: 'results', duration: 3000 },
+      ],
+      media({ sceneWindows: (scene) => (scene === 'results' ? null : []) }),
+    );
+    expect(cues.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([
+      [2000, 8000, 0],
+      [10_000, 3000, 0],
+    ]);
+    // Each fades at the cut, so that neither clicks.
+    expect(gainAt(cues[0]!.envelope, 10_000)).toBe(0);
+    expect(gainAt(cues[1]!.envelope, 10_000)).toBe(0);
+    expect(gainAt(cues[1]!.envelope, 10_000 + CUT_FADE_MS)).toBe(1);
+    // In two scenes one after the other: each from its own start.
+    const intro = plan(
+      [
+        { scene: 'playerCard', duration: 2000 },
+        { scene: 'beatmapCard', duration: 2500 },
+        { gameplay: [1000, 9000] },
+      ],
+      media({ windows: () => [], sceneWindows: () => null, loop: false }),
+    );
+    expect(intro.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([
+      [0, 2000, 0],
+      [2000, 2500, 0],
+    ]);
+  });
+
+  it('is silent through the failure effect and plays in the failure card from its clip time', () => {
+    const cues = plan(
+      [
+        { gameplay: [0, 4000] },
+        { failEffect: 'freeze', duration: 1500 },
+        { scene: 'failCard', duration: 2000 },
+      ],
+      media({
+        windows: () => [],
+        sceneWindows: (scene) => (scene === 'failCard' ? null : []),
+        // The failure card's clip starts with the effect.
+        sceneStart: (scene) => (scene === 'failCard' ? 1500 : 0),
+      }),
+    );
+    expect(cues.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([[5500, 2000, 1500]]);
+  });
+
+  it('plays only within its spans in a scene, and stops at the end of a video that does not loop', () => {
+    const spanned = plan(
+      [{ gameplay: [0, 4000] }, { scene: 'results', duration: 5000 }],
+      media({ windows: () => [], sceneWindows: () => [[500, 1500]] }),
+    );
+    expect(spanned.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([[4500, 1000, 500]]);
+    const once = plan(
+      [{ gameplay: [0, 4000] }, { scene: 'results', duration: 5000 }],
+      media({ windows: () => [], sceneWindows: () => null, loop: false }),
+    );
+    expect(once.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([[4000, 3000, 0]]);
   });
 
   it('plays only where an element with spans shows, at the play speed', () => {

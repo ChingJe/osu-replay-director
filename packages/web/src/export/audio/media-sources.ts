@@ -1,6 +1,6 @@
 /**
  * The video elements of an export job whose sound is mixed in (`video.plain` with its sound set
- * to "Mix in", shown in the gameplay), as the mix plan takes them, with their sound decoded. The
+ * to "Mix in", in whatever scenes it shows), as the mix plan takes them, with their sound decoded. The
  * video file is fetched once for the window (`asset-bytes.ts`, shared with the video element):
  * its container is read for its duration (where a looping video wraps), and its sound decoded by
  * the page's decoder at the export's sample rate, as the song is. A video without sound,
@@ -14,11 +14,12 @@ import {
   readVideo,
   resolveOptions,
   resolveStyle,
+  sceneClip,
 } from '@ord/core';
-import type { ExportJob } from '@ord/core';
+import type { ExportJob, PlacedElement, SceneKind } from '@ord/core';
 import { volumeGain } from '../../audio/volume.ts';
 import { assetBytes } from '../../render/media/asset-bytes.ts';
-import { gameplaySpans } from '../../render/hud/gameplay-spans.ts';
+import { gameplaySpans, sceneSpans } from '../../render/hud/gameplay-spans.ts';
 import { gameplayClipIds } from '../hud-clip.ts';
 import type { MixMedia } from './media-cues.ts';
 import type { Pcm } from './mix-plan.ts';
@@ -66,9 +67,14 @@ export async function mixMediaOf(
 ): Promise<{ media: MixMedia[]; sounds: Map<string, Pcm> }> {
   const showing = gameplaySpans(job.timeline);
   const ids = gameplayClipIds(job.timeline);
-  const wanted: { file: string; gain: number; loop: boolean; id: string }[] = [];
+  const wanted: {
+    file: string;
+    gain: number;
+    loop: boolean;
+    element: Readonly<PlacedElement>;
+  }[] = [];
   for (const element of job.look.layout.elements) {
-    if (!element.visible || !element.scenes.includes('gameplay')) continue;
+    if (!element.visible) continue;
     const { style, warning } = resolveStyle(BUILTIN_STYLES, element.type, element.styleId);
     if (style?.id !== 'builtin:video.plain') continue;
     const options = resolveOptions(style.options, warning === null ? element.options : {}).values;
@@ -78,7 +84,7 @@ export async function mixMediaOf(
       file: options.file,
       gain: volumeGain(Number(options.volume)),
       loop: options.loop === true,
-      id: element.id,
+      element,
     });
   }
   const decoded = new Map<string, DecodedVideo | null>();
@@ -87,18 +93,28 @@ export async function mixMediaOf(
   }
   const sounds = new Map<string, Pcm>();
   const media: MixMedia[] = [];
-  for (const { file, gain, loop, id } of wanted) {
+  for (const { file, gain, loop, element } of wanted) {
     const video = decoded.get(file);
     if (video?.sound == null) continue;
     sounds.set(assetUrl(file), video.sound);
-    const spans = showing.get(id);
+    const spans = showing.get(element.id);
+    const inGameplay = element.scenes.includes('gameplay');
     media.push({
       sample: assetUrl(file),
       gain,
       loop,
       durationMs: video.durationMs,
       windows: (segment) =>
-        spans === undefined ? null : (spans.byClip.get(ids[segment] ?? '') ?? []),
+        !inGameplay
+          ? []
+          : spans === undefined
+            ? null
+            : (spans.byClip.get(ids[segment] ?? '') ?? []),
+      sceneWindows: (scene: SceneKind) =>
+        !element.scenes.includes(scene)
+          ? []
+          : (sceneSpans(job.timeline, scene).get(element.id)?.anyClip ?? null),
+      sceneStart: (scene) => sceneClip(job.timeline.clips, scene)?.offset ?? 0,
     });
   }
   return { media, sounds };
