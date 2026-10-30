@@ -155,10 +155,7 @@ describe('the style registry', () => {
       if (styles.length > 0) expect(BUILTIN_STYLES.defaultOf(type)?.id).toBe(defaultStyleId(type));
     }
     for (const kind of SCENE_KINDS) expect(BUILTIN_STYLES.defaultOf(kind)).not.toBeNull();
-    // The video's first style comes later.
-    expect(BUILTIN_STYLES.defaultOf('video')).toBeNull();
-    expect(ELEMENT_TYPE_INFO.video.defaultStyle).toMatch(/^builtin:/);
-    for (const type of ['text', 'image', 'logo'] as const) {
+    for (const type of ['text', 'image', 'video', 'logo'] as const) {
       expect(BUILTIN_STYLES.defaultOf(type)?.id).toBe(ELEMENT_TYPE_INFO[type].defaultStyle);
     }
     expect(isElementType('playerCard')).toBe(false);
@@ -234,7 +231,11 @@ describe('the style registry', () => {
     expect(resolveStyle(BUILTIN_STYLES, 'combo', 'builtin:pp.classic').warning?.problem).toBe(
       'wrongType',
     );
-    expect(resolveStyle(BUILTIN_STYLES, 'video', 'builtin:video.plain')).toEqual({
+    // A type none of whose styles a registry has.
+    const noVideo = createStyleRegistry(
+      BUILTIN_STYLES.styles.filter((style) => style.type !== 'video'),
+    );
+    expect(resolveStyle(noVideo, 'video', 'builtin:video.plain')).toEqual({
       style: null,
       warning: {
         problem: 'unknown',

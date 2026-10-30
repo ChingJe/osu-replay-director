@@ -19,6 +19,10 @@
 import { ImageSource, Texture } from 'pixi.js';
 import { animationFrameAt, probeImage } from '@ord/core';
 import type { AssetRef, ImageInfo } from '@ord/core';
+import { FrameCache } from './frame-cache.ts';
+import type { FrameOwner } from './frame-cache.ts';
+import { BROWSER_VIDEO_BACKEND, VideoClip } from './video-clip.ts';
+import type { VideoBackend } from './video-clip.ts';
 
 /** How a picture of the asset folder is decoded (the browser's by default; tests pass fakes). */
 export interface PictureDecoder {
@@ -95,83 +99,10 @@ const BROWSER_DECODER: PictureDecoder = {
 /** How many bytes of decoded frames a window keeps (those an export is drawing aside). */
 const FRAME_BUDGET_BYTES = 384 * 1024 * 1024;
 
-/**
- * The decoded frames of a window's animations, the least recently used first, within a budget of
- * bytes. A frame is never forgotten while it is the one its picture shows or one of the frames
- * an export is drawing (`pinned`): those may go past the budget.
- */
-class FrameCache {
-  private readonly entries = new Map<string, { picture: Picture; index: number; bytes: number }>();
-  private pinned = new Set<string>();
-  private used = 0;
-  readonly budget: number;
-
-  constructor(budget: number) {
-    this.budget = budget;
-  }
-
-  /** The bytes of the frames kept. */
-  get bytes(): number {
-    return this.used;
-  }
-
-  /** Marks the frame as just used. */
-  touch(picture: Picture, index: number): void {
-    const key = frameKey(picture, index);
-    const entry = this.entries.get(key);
-    if (entry === undefined) return;
-    this.entries.delete(key);
-    this.entries.set(key, entry);
-  }
-
-  /** Counts a frame just decoded, then forgets old frames past the budget. */
-  add(picture: Picture, index: number, bytes: number): void {
-    this.entries.set(frameKey(picture, index), { picture, index, bytes });
-    this.used += bytes;
-    this.trim();
-  }
-
-  /** Keeps exactly these frames whatever the budget, until the next call. */
-  pin(frames: readonly { picture: Picture; index: number }[]): void {
-    this.pinned = new Set(frames.map(({ picture, index }) => frameKey(picture, index)));
-  }
-
-  /** Forgets every frame of `picture` (it is closed). */
-  drop(picture: Picture): void {
-    for (const [key, entry] of this.entries) {
-      if (entry.picture !== picture) continue;
-      this.entries.delete(key);
-      this.used -= entry.bytes;
-    }
-  }
-
-  private trim(): void {
-    for (const [key, entry] of this.entries) {
-      if (this.used <= this.budget) break;
-      if (this.pinned.has(key) || entry.picture.shownFrame === entry.index) continue;
-      this.entries.delete(key);
-      this.used -= entry.bytes;
-      entry.picture.forget(entry.index);
-    }
-  }
-}
-
-const pictureIds = new WeakMap<Picture, number>();
-let nextPictureId = 0;
-
-function frameKey(picture: Picture, index: number): string {
-  let id = pictureIds.get(picture);
-  if (id === undefined) {
-    id = nextPictureId++;
-    pictureIds.set(picture, id);
-  }
-  return `${id}:${index}`;
-}
-
 export type PictureStatus = 'loading' | 'ready' | 'missing' | 'failed';
 
 /** One picture of the asset folder, loaded once for every element that shows it. */
-export class Picture {
+export class Picture implements FrameOwner {
   readonly sha256: string;
   status: PictureStatus = 'loading';
   /** Why it could not be loaded or a frame decoded; null unless `failed`. */
@@ -328,23 +259,45 @@ export class Picture {
   }
 }
 
-/** A picture an export needs is not in the library (or cannot be read). */
+/** A picture or video an export needs is not in the library (or cannot be shown). */
 export class MissingPicture extends Error {}
 
+/** What a file an export needs is, in its messages. */
+const kindOf = (asset: AssetRef): string =>
+  asset.type === 'mp4' || asset.type === 'webm' ? 'video' : 'picture';
+
+/** The status of a loaded picture or video as the reason an export cannot show it; null when it can. */
+function unusable(asset: AssetRef, media: Picture | VideoClip): string | null {
+  if (media.status === 'missing') {
+    return `The ${kindOf(asset)} "${asset.name}" is not in the library any more; add it again in the studio.`;
+  }
+  if (media.status === 'failed') {
+    return `The ${kindOf(asset)} "${asset.name}" cannot be shown: ${media.problem ?? 'it cannot be decoded'}`;
+  }
+  return null;
+}
+
 /**
- * The pictures of one window: each loaded on first use and kept while elements (or an export)
- * use it.
+ * The pictures and videos of one window: each loaded on first use and kept while elements (or an
+ * export) use it.
  */
 export class AssetMedia {
   private readonly decoder: PictureDecoder;
+  private readonly videoBackend: VideoBackend;
   private readonly pictures = new Map<string, Picture>();
+  private readonly videos = new Map<string, VideoClip>();
   private readonly listeners = new Set<() => void>();
   private readonly cache: FrameCache;
   /** The names of the files exports load, to name one that cannot be shown. */
   private readonly names = new Map<string, string>();
 
-  constructor(decoder: PictureDecoder = BROWSER_DECODER, budgetBytes = FRAME_BUDGET_BYTES) {
+  constructor(
+    decoder: PictureDecoder = BROWSER_DECODER,
+    budgetBytes = FRAME_BUDGET_BYTES,
+    videoBackend: VideoBackend = BROWSER_VIDEO_BACKEND,
+  ) {
     this.decoder = decoder;
+    this.videoBackend = videoBackend;
     this.cache = new FrameCache(budgetBytes);
   }
 
@@ -353,24 +306,21 @@ export class AssetMedia {
     return this.cache.bytes;
   }
 
-  /** Tells `listener` whenever a picture was loaded or a frame decoded; returns its removal. */
+  /** Tells `listener` whenever a file was loaded or a frame decoded; returns its removal. */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
+  private readonly changed = (): void => {
+    for (const listener of this.listeners) listener();
+  };
+
   /** The picture `sha256`, loaded on first use; `release` it when done. */
   use(sha256: string): Picture {
     let picture = this.pictures.get(sha256);
     if (picture === undefined) {
-      picture = new Picture(
-        sha256,
-        this.decoder,
-        () => {
-          for (const listener of this.listeners) listener();
-        },
-        this.cache,
-      );
+      picture = new Picture(sha256, this.decoder, this.changed, this.cache);
       this.pictures.set(sha256, picture);
     }
     picture.users++;
@@ -386,31 +336,52 @@ export class AssetMedia {
   }
 
   /**
-   * Loads every picture of `assets` for an export, failing with a {@link MissingPicture} (naming
-   * the file) when one is not in the library or cannot be decoded. Resolves to what releases
-   * them.
+   * The video `sha256`, loaded on first use, for an element that loops it or not (an export
+   * decodes the frames of both kinds of user); `releaseVideo` it when done.
+   */
+  useVideo(sha256: string, loop: boolean): VideoClip {
+    let video = this.videos.get(sha256);
+    if (video === undefined) {
+      video = new VideoClip(sha256, this.videoBackend, this.changed, this.cache);
+      this.videos.set(sha256, video);
+    }
+    video.users.set(loop, (video.users.get(loop) ?? 0) + 1);
+    return video;
+  }
+
+  /** One user of `video` (looping it or not) is done; a video nothing uses is forgotten. */
+  releaseVideo(video: VideoClip, loop: boolean): void {
+    const left = (video.users.get(loop) ?? 0) - 1;
+    if (left > 0) video.users.set(loop, left);
+    else video.users.delete(loop);
+    if (video.userCount > 0 || this.videos.get(video.sha256) !== video) return;
+    this.videos.delete(video.sha256);
+    video.close();
+  }
+
+  /**
+   * Loads every picture and video of `assets` for an export, failing with a
+   * {@link MissingPicture} (naming the file) when one is not in the library or cannot be
+   * decoded. Resolves to what releases them.
    */
   async load(assets: readonly AssetRef[]): Promise<() => void> {
-    const pictures = assets
-      .filter((asset) => asset.type in MIME)
-      .map((asset) => ({ asset, picture: this.use(asset.sha256) }));
-    for (const { asset } of pictures) this.names.set(asset.sha256, asset.name);
+    const used = assets.map((asset) =>
+      kindOf(asset) === 'video'
+        ? { asset, media: this.useVideo(asset.sha256, false) as Picture | VideoClip }
+        : { asset, media: this.use(asset.sha256) },
+    );
+    for (const { asset } of used) this.names.set(asset.sha256, asset.name);
     const release = () => {
-      for (const { picture } of pictures) this.release(picture);
+      for (const { media } of used) {
+        if (media instanceof VideoClip) this.releaseVideo(media, false);
+        else this.release(media);
+      }
     };
     try {
-      for (const { asset, picture } of pictures) {
-        await picture.loaded;
-        if (picture.status === 'missing') {
-          throw new MissingPicture(
-            `The picture "${asset.name}" of the video is not in the library any more; add it again in the studio.`,
-          );
-        }
-        if (picture.status === 'failed') {
-          throw new MissingPicture(
-            `The picture "${asset.name}" of the video cannot be shown: ${picture.problem ?? 'it cannot be decoded'}`,
-          );
-        }
+      for (const { asset, media } of used) {
+        await media.loaded;
+        const problem = unusable(asset, media);
+        if (problem !== null) throw new MissingPicture(problem);
       }
     } catch (error) {
       release();
@@ -420,25 +391,45 @@ export class AssetMedia {
   }
 
   /**
-   * Decodes the frames every animation in use shows at the elements' times `times`, and keeps
-   * them until the next call whatever the budget. Fails with a {@link MissingPicture} (naming the
-   * file) when a frame cannot be decoded.
+   * Decodes the frames every animation and video in use shows at the elements' times `times`,
+   * and keeps them until the next call whatever the budget. Fails with a {@link MissingPicture}
+   * (naming the file) when a frame cannot be decoded.
    */
   async prepare(times: readonly number[]): Promise<void> {
-    const wanted = [...this.pictures.values()].filter(
+    const pictures = [...this.pictures.values()].filter(
       (picture) => picture.status === 'ready' || picture.status === 'failed',
     );
-    this.cache.pin(
-      wanted.flatMap((picture) => times.map((time) => ({ picture, index: picture.frameAt(time) }))),
+    const videos = [...this.videos.values()].flatMap((video) =>
+      video.status === 'ready' || video.status === 'failed'
+        ? [...video.users.keys()].map((loop) => ({ video, loop }))
+        : [],
     );
-    for (const picture of wanted) {
+    this.cache.pin([
+      ...pictures.flatMap((owner) => times.map((time) => ({ owner, index: owner.frameAt(time) }))),
+      ...videos.flatMap(({ video, loop }) =>
+        times.map((time) => ({ owner: video, index: video.frameAt(time, loop) })),
+      ),
+    ]);
+    const failed = (sha256: string, kind: string, error: unknown): MissingPicture => {
+      const name = this.names.get(sha256) ?? sha256.slice(0, 12);
+      const why = error instanceof Error ? error.message : String(error);
+      return new MissingPicture(`The ${kind} "${name}" cannot be shown: ${why}`);
+    };
+    for (const picture of pictures) {
       for (const time of times) {
         try {
           await picture.prepare(time);
         } catch (error) {
-          const name = this.names.get(picture.sha256) ?? picture.sha256.slice(0, 12);
-          const why = error instanceof Error ? error.message : String(error);
-          throw new MissingPicture(`The picture "${name}" of the video cannot be shown: ${why}`);
+          throw failed(picture.sha256, 'picture', error);
+        }
+      }
+    }
+    for (const { video, loop } of videos) {
+      for (const time of times) {
+        try {
+          await video.prepare(time, loop);
+        } catch (error) {
+          throw failed(video.sha256, 'video', error);
         }
       }
     }
@@ -447,7 +438,7 @@ export class AssetMedia {
 
 let shared: AssetMedia | null = null;
 
-/** The window's pictures: the one store every element of the window draws from. */
+/** The window's pictures and videos: the one store every element of the window draws from. */
 export function windowAssetMedia(): AssetMedia {
   shared ??= new AssetMedia();
   return shared;

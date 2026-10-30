@@ -327,16 +327,9 @@ describe('the HUD from a layout', () => {
     expect(hud.container.children).toHaveLength(22);
   });
 
-  it("draws a style it does not know in its type's default, and leaves out a type it cannot draw", () => {
+  it("draws a style it does not know in its type's default", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const layout = layoutWith({ pp: { styleId: 'builtin:pp.neon', options: { glow: 3 } } });
-    layout.elements.push({
-      ...layout.elements.find((element) => element.id === 'pp')!,
-      id: 'caption',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: {},
-    });
     const hud = hudOf(layout);
     expect(hud.warnings).toEqual([
       {
@@ -345,13 +338,11 @@ describe('the HUD from a layout', () => {
         type: 'pp',
         fallback: 'builtin:pp.classic',
       },
-      { problem: 'unknown', styleId: 'builtin:video.plain', type: 'video', fallback: null },
     ]);
-    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(1);
     // The pp in the classic style with its default options (the FC pp line).
     hud.update({ ...STATE, widgets: null }, 0);
     expect(texts(holderOf(hud, 'pp')).map((text) => text.text)).toEqual(['', 'PP', '']);
-    expect(() => holderOf(hud, 'caption')).toThrow('caption is not drawn');
   });
 
   it('takes new places without making the parts again, and only when nothing else changed', () => {

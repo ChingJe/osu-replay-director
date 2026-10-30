@@ -316,7 +316,7 @@ describeWithFfmpeg('elements of the user', () => {
       quick(gone, path.join(launched.tempDir, 'out'), 'gone'),
     );
     expect(item.state).toBe('failed');
-    expect(item.error).toContain('"Gone.png" of the video is not in the library');
+    expect(item.error).toContain('"Gone.png" is not in the library');
   });
 
   it('travel with a style profile into another library and draw the same there', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { box, ebml, makeMp4, makeWebm } from '../../../test-support/videos.ts';
 import type { Mp4Sample, WebmFrame } from '../../../test-support/videos.ts';
 import { readVideo } from '../src/video/probe.ts';
-import { VIDEO_LIMITS, VideoProblem } from '../src/video/video-info.ts';
+import { VIDEO_LIMITS, VideoProblem, videoFrameAt } from '../src/video/video-info.ts';
 
 /** `count` samples of 40 ms (timescale 1000), a key frame every `gop`. */
 function samples(count: number, gop = 4): Mp4Sample[] {
@@ -304,3 +304,30 @@ function findType(bytes: Uint8Array, type: string): number {
   }
   throw new Error(`No ${type}`);
 }
+
+describe('videoFrameAt', () => {
+  // Frames at 0, 40, 80, 120 ms; 160 ms long.
+  const presented = [0, 40_000, 80_000, 120_000];
+  const at = (time: number, loop = false) => videoFrameAt(presented, 160_000, loop, time);
+
+  it('shows the last frame at or before the time', () => {
+    expect([at(0), at(39.9), at(40), at(79), at(80), at(125)]).toEqual([0, 0, 1, 1, 2, 3]);
+    // A time a hair before a frame because of rounding still shows it.
+    expect(at(40 - 1e-7)).toBe(1);
+  });
+
+  it('shows the first frame before the start', () => {
+    expect([at(-100), at(Number.NaN), videoFrameAt([20_000, 60_000], 100_000, false, 10)]).toEqual([
+      0, 0, 0,
+    ]);
+  });
+
+  it('holds the last frame after the end, or wraps when looping', () => {
+    expect([at(160), at(10_000)]).toEqual([3, 3]);
+    expect([at(160, true), at(200, true), at(330, true), at(10_000, true)]).toEqual([0, 1, 0, 2]);
+  });
+
+  it('shows nothing but frame 0 of an empty table', () => {
+    expect(videoFrameAt([], 0, true, 50)).toBe(0);
+  });
+});

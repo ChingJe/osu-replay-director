@@ -15,6 +15,7 @@ import {
   toFrameRect,
 } from '../src/layout/resolution.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { createStyleRegistry } from '../src/styles/registry.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 
 function custom(overrides: Partial<PlacedElement> = {}): PlacedElement {
@@ -176,8 +177,12 @@ describe('resolveLayout', () => {
         scenes: ['gameplay'],
       }),
     );
-    const { layout: resolved, warnings } = resolveLayout(layout, BUILTIN_STYLES);
-    expect(firstProblem(() => checkVideoLayout(resolved, 'layout', BUILTIN_STYLES))).toBeNull();
+    // A registry without the video's style: a video element has none to be drawn in.
+    const registry = createStyleRegistry(
+      BUILTIN_STYLES.styles.filter((style) => style.type !== 'video'),
+    );
+    const { layout: resolved, warnings } = resolveLayout(layout, registry);
+    expect(firstProblem(() => checkVideoLayout(resolved, 'layout', registry))).toBeNull();
     expect(resolved.elements.map((element) => element.id).slice(-2)).toEqual(['a', 'b']);
     expect(resolved.elements.at(-2)).toMatchObject({
       styleId: 'builtin:pp.classic',

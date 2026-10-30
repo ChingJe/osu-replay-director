@@ -82,3 +82,36 @@ export function checkVideoLimits(info: Readonly<VideoInfo>): void {
     throw new VideoProblem(`The video is longer than ${durationMs / 60_000} minutes.`);
   }
 }
+
+/** Times a frame may start late by and still count as at a time, µs (rounding of ms times). */
+const TIME_SLACK_US = 0.5;
+
+/**
+ * The frame (index in presentation order) a video shows `time` ms after its element began: the
+ * last frame whose presentation time is at or before that time. Looping, the time wraps by the
+ * video's duration; not looping, the last frame stays after the end. Before the start (and before
+ * the first frame's time), the first frame. A pure function of the time, so that an export shows
+ * the same frame however it got there.
+ */
+export function videoFrameAt(
+  presented: ArrayLike<number>,
+  durationUs: number,
+  loop: boolean,
+  time: number,
+): number {
+  const count = presented.length;
+  if (count === 0 || !(time > 0)) return 0;
+  let at = time * 1000;
+  if (loop && durationUs > 0 && at >= durationUs) at %= durationUs;
+  at += TIME_SLACK_US;
+  // The last frame at or before `at`.
+  let low = 0;
+  let high = count - 1;
+  if (presented[0]! > at) return 0;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (presented[middle]! <= at) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}

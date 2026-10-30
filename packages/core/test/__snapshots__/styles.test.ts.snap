@@ -49,6 +49,7 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:results.showcase",
   "builtin:text.plain",
   "builtin:image.plain",
+  "builtin:video.plain",
   "builtin:logo.ring",
   "builtin:logo.badge",
   "builtin:logo.picture",

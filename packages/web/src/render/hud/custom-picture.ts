@@ -1,16 +1,18 @@
 /**
- * Pictures the user adds: the `image.plain` style (a picture of the library fitted into its box:
- * whole and centred, `contain`; filling it and cut to it, `cover`; or stretched to it) and the
- * `logo.picture` style (the user's own logo, whole and centred). The picture is drawn from the
- * window's asset media (`asset-media.ts`); an animation shows the frame of the element's time.
+ * Pictures and videos the user adds: the `image.plain` style (a picture of the library fitted
+ * into its box: whole and centred, `contain`; filling it and cut to it, `cover`; or stretched to
+ * it), the `logo.picture` style (the user's own logo, whole and centred) and the `video.plain`
+ * style (a video of the library fitted the same ways, looping or holding its last frame). They
+ * are drawn from the window's asset media (`asset-media.ts`): an animation or a video shows the
+ * frame of the element's time.
  *
- * An element whose picture is not chosen yet, or not loaded yet, draws nothing.
+ * An element whose file is not chosen yet, or not loaded yet, draws nothing.
  */
 
 import { Graphics, Sprite } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import type { HudState } from '../types.ts';
-import type { AssetMedia, Picture } from '../media/asset-media.ts';
+import type { AssetMedia } from '../media/asset-media.ts';
 import { Widget } from './widget.ts';
 import type { WidgetColours } from './widget.ts';
 
@@ -29,21 +31,41 @@ export function elementTime(state: Readonly<HudState>, time: number): number {
 
 export type PictureFit = 'contain' | 'cover' | 'stretch';
 
-export class CustomPicture extends Widget {
-  private readonly media: AssetMedia;
-  private readonly picture: Picture | null;
+/** What a fitted element shows: a texture for each element time, and its release when done. */
+export interface FittedSource {
+  textureAt(time: number): Texture | null;
+  release(): void;
+}
+
+/** The picture `file` of `media` (none for ''). */
+export function pictureSource(media: AssetMedia, file: string): FittedSource | null {
+  if (file === '') return null;
+  const picture = media.use(file);
+  return { textureAt: (time) => picture.textureAt(time), release: () => media.release(picture) };
+}
+
+/** The video `file` of `media` (none for ''), looping or not. */
+export function videoSource(media: AssetMedia, file: string, loop: boolean): FittedSource | null {
+  if (file === '') return null;
+  const video = media.useVideo(file, loop);
+  return {
+    textureAt: (time) => video.textureAt(time, loop),
+    release: () => media.releaseVideo(video, loop),
+  };
+}
+
+export class FittedMedia extends Widget {
+  private readonly source: FittedSource | null;
   private readonly fit: PictureFit;
   private readonly sprite = new Sprite();
   private readonly mask = new Graphics();
   private width = 0;
   private height = 0;
 
-  /** `file` is the picture's hash ('' for none). */
-  constructor(colours: WidgetColours, media: AssetMedia, file: string, fit: PictureFit) {
+  constructor(colours: WidgetColours, source: FittedSource | null, fit: PictureFit) {
     super(colours);
-    this.media = media;
+    this.source = source;
     this.fit = fit;
-    this.picture = file === '' ? null : media.use(file);
     this.sprite.visible = false;
     this.root.addChild(this.sprite);
     if (fit === 'cover') {
@@ -62,7 +84,7 @@ export class CustomPicture extends Widget {
   }
 
   update(state: Readonly<HudState>, time: number): void {
-    const texture = this.picture?.textureAt(elementTime(state, time)) ?? null;
+    const texture = this.source?.textureAt(elementTime(state, time)) ?? null;
     if (texture === null) {
       this.sprite.visible = false;
       return;
@@ -93,7 +115,7 @@ export class CustomPicture extends Widget {
   }
 
   override destroy(): void {
-    if (this.picture !== null) this.media.release(this.picture);
+    this.source?.release();
     super.destroy();
   }
 }

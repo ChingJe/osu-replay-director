@@ -189,8 +189,8 @@ export { IMAGE_LIMITS, IMAGE_TYPES, ImageProblem, animationFrameAt } from './ima
 export type { ImageInfo, ImageType } from './images/image-info.ts';
 export { probeImage, readImage } from './images/probe.ts';
 export { pngScanlines } from './images/png.ts';
-export { VIDEO_LIMITS, VIDEO_TYPES, VideoProblem } from './video/video-info.ts';
-export type { VideoInfo } from './video/video-info.ts';
+export { VIDEO_LIMITS, VIDEO_TYPES, VideoProblem, videoFrameAt } from './video/video-info.ts';
+export type { VideoInfo, VideoTrack } from './video/video-info.ts';
 export { readVideo } from './video/probe.ts';
 export type { PngPixels } from './images/png.ts';
 export type { ComponentTheme, FontId } from './theme/theme.ts';

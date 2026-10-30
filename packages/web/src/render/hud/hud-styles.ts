@@ -34,7 +34,7 @@ import type { AssetMedia } from '../media/asset-media.ts';
 import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';
 import { CustomLogo } from './custom-logo.ts';
-import { CustomPicture } from './custom-picture.ts';
+import { FittedMedia, pictureSource, videoSource } from './custom-picture.ts';
 import type { PictureFit } from './custom-picture.ts';
 import { CustomText } from './custom-text.ts';
 import { Countdown } from './countdown.ts';
@@ -287,13 +287,22 @@ const pictureFit = (value: OptionValue | undefined): PictureFit =>
 filling('builtin:text.plain', (c, o) => new CustomText(c.theme, o));
 filling(
   'builtin:image.plain',
-  (c, o) => new CustomPicture(c.colours, c.media, String(o.file), pictureFit(o.fit)),
+  (c, o) => new FittedMedia(c.colours, pictureSource(c.media, String(o.file)), pictureFit(o.fit)),
 );
 filling('builtin:logo.ring', (c, o) => new CustomLogo(c.theme, o, 'ring'));
 filling('builtin:logo.badge', (c, o) => new CustomLogo(c.theme, o, 'badge'));
 filling(
   'builtin:logo.picture',
-  (c, o) => new CustomPicture(c.colours, c.media, String(o.file), 'contain'),
+  (c, o) => new FittedMedia(c.colours, pictureSource(c.media, String(o.file)), 'contain'),
+);
+filling(
+  'builtin:video.plain',
+  (c, o) =>
+    new FittedMedia(
+      c.colours,
+      videoSource(c.media, String(o.file), o.loop === true),
+      pictureFit(o.fit),
+    ),
 );
 
 /** Core's styles the renderer draws: what an element's style is resolved against. */

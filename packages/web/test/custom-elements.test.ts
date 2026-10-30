@@ -243,7 +243,7 @@ describe('the pictures of the asset folder', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(decoder.decoded.length).toBe(asked);
     await expect(media.prepare([150])).rejects.toThrow(
-      /"walk\.gif" of the video cannot be shown: frame 1 is damaged/,
+      /The picture "walk\.gif" cannot be shown: frame 1 is damaged/,
     );
     await expect(media.prepare([150])).rejects.toThrow(MissingPicture);
     media.release(picture);
@@ -262,7 +262,7 @@ describe('the pictures of the asset folder', () => {
     ).rejects.toThrow(MissingPicture);
     await expect(
       media.load([{ sha256: 'c'.repeat(64), type: 'gif', name: 'gone.gif' }]),
-    ).rejects.toThrow(/"gone\.gif" of the video is not in the library/);
+    ).rejects.toThrow(/The picture "gone\.gif" is not in the library/);
   });
 });
 

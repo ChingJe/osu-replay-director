@@ -74,6 +74,28 @@ const PICTURE: OptionSpec = {
   types: PICTURE_TYPES,
 };
 
+/** A video of the library, by its hash. */
+const VIDEO: OptionSpec = {
+  key: 'file',
+  kind: 'asset',
+  label: 'Video',
+  default: '',
+  types: ['mp4', 'webm'],
+};
+
+/** How a picture or video fills its element's box. */
+const FIT: OptionSpec = {
+  key: 'fit',
+  kind: 'enum',
+  label: 'Fit',
+  default: 'contain',
+  choices: [
+    { value: 'contain', label: 'Contain' },
+    { value: 'cover', label: 'Cover' },
+    { value: 'stretch', label: 'Stretch' },
+  ],
+};
+
 /** The longest text of a text element, characters. */
 export const MAX_TEXT_ELEMENT = 2000;
 
@@ -359,23 +381,35 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       { key: 'font', kind: 'font', label: 'Font', default: 'display' },
     ],
   ),
+  style('image', 'plain', 'Picture', [], [PICTURE, FIT]),
   style(
-    'image',
+    'video',
     'plain',
-    'Picture',
+    'Video',
     [],
     [
-      PICTURE,
+      VIDEO,
+      FIT,
+      toggle('loop', 'Loop', true),
       {
-        key: 'fit',
+        key: 'audio',
         kind: 'enum',
-        label: 'Fit',
-        default: 'contain',
+        label: 'Sound',
+        default: 'muted',
         choices: [
-          { value: 'contain', label: 'Contain' },
-          { value: 'cover', label: 'Cover' },
-          { value: 'stretch', label: 'Stretch' },
+          { value: 'muted', label: 'Muted' },
+          { value: 'mix', label: 'Mix in' },
         ],
+      },
+      {
+        key: 'volume',
+        kind: 'number',
+        label: 'Volume',
+        default: 100,
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: '%',
       },
     ],
   ),
