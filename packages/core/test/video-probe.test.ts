@@ -300,6 +300,30 @@ describe('readVideo: limits and hostile files', () => {
     }
   });
 
+  it('reads sample tables far apart in the file in few parts and quickly', () => {
+    const many = Array.from({ length: VIDEO_LIMITS.frames }, (_, index) => ({
+      size: 1,
+      duration: 1,
+      key: index === 0,
+    }));
+    const file = makeMp4({ samples: many, spreadTables: 200_000 });
+    let reads = 0;
+    let copied = 0;
+    const started = performance.now();
+    const track = readVideo({
+      length: file.length,
+      read: (at, count) => {
+        reads++;
+        copied += count;
+        return file.slice(at, at + count);
+      },
+    });
+    expect(track.info.frames).toBe(VIDEO_LIMITS.frames);
+    expect(reads).toBeLessThan(100);
+    expect(copied).toBeLessThan(4 * file.length);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   it('refuses a file of countless tiny elements', () => {
     // Void elements of no data, two bytes each.
     const voids = new Uint8Array(2 * (VIDEO_LIMITS.parts + 10));

@@ -9,7 +9,8 @@
  * Only what is needed is read. Fragmented files (`moof`, `mvex`) and encrypted tracks are
  * refused, and so is any codec but H.264 (`avc1`, `avc3`), VP9 (`vp09`) and AV1 (`av01`). Every
  * table's length is checked against its box before it is read, and the samples against the
- * frame limit before anything is kept, so that a file claiming huge tables is refused at once.
+ * frame limit before anything is kept, so that a file claiming huge tables is refused at once;
+ * each table is then read in one part and parsed in memory.
  */
 
 import {
@@ -75,6 +76,33 @@ function entriesFit(box: Box, at: number, count: number, size: number): void {
   if (count > VIDEO_LIMITS.frames) throw damaged(`the ${box.type} table is too long`);
 }
 
+/** The first `bytes` of `box`'s contents (a table's header), which must hold them. */
+function head(reader: VideoReader, box: Box, bytes: number): DataView {
+  if (box.end - box.body < bytes) throw damaged(`the ${box.type} box is too short`);
+  return view(reader.slice(box.body, bytes));
+}
+
+/**
+ * The `count` entries of `size` bytes from `at` of `box` (see {@link entriesFit}), read at once:
+ * a table is parsed in memory, so that reading one never moves the reader's window back and forth
+ * between tables far apart in the file.
+ */
+function entries(reader: VideoReader, box: Box, at: number, count: number, size: number): DataView {
+  entriesFit(box, at, count, size);
+  return view(reader.slice(at, count * size));
+}
+
+function view(bytes: Uint8Array): DataView {
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
+
+/** A 64-bit number of `table` at `at`; throws beyond what a double holds exactly. */
+function u64(table: DataView, at: number): number {
+  const value = table.getBigUint64(at);
+  if (value > BigInt(Number.MAX_SAFE_INTEGER)) throw damaged('a number too large');
+  return Number(value);
+}
+
 /** A track's timescale and the codec of its first sample entry. */
 interface TrackHead {
   timescale: number;
@@ -102,18 +130,21 @@ function trackHead(reader: VideoReader, trak: Box, movieTimescale: number): Trac
   const edts = child(reader, trak, 'edts');
   const elst = edts === null ? null : child(reader, edts, 'elst');
   if (elst !== null) {
-    const v1 = reader.u8(elst.body) === 1;
-    const count = reader.u32(elst.body + 4);
+    const fields = head(reader, elst, 8);
+    const v1 = fields.getUint8(0) === 1;
+    const count = fields.getUint32(4);
     const size = v1 ? 20 : 12;
-    entriesFit(elst, elst.body + 8, count, size);
+    const table = entries(reader, elst, elst.body + 8, count, size);
     for (let i = 0; i < count; i++) {
-      const at = elst.body + 8 + i * size;
-      const duration = v1 ? reader.u64(at) : reader.u32(at);
-      const mediaTime = v1 ? reader.i64(at + 8) : reader.i32(at + 4);
+      reader.part();
+      const at = i * size;
+      const duration = v1 ? u64(table, at) : table.getUint32(at);
+      const mediaTime = v1 ? Number(table.getBigInt64(at + 8)) : table.getInt32(at + 4);
       if (mediaTime === -1) {
         delay += movieTimescale > 0 ? duration / movieTimescale : 0;
         continue;
       }
+      if (!Number.isSafeInteger(mediaTime)) throw damaged('a number too large');
       start = mediaTime;
       break;
     }
@@ -171,33 +202,32 @@ function videoCodec(
 
 /** The number of samples of `stbl` (from `stsz` or `stz2`), checked against the limit. */
 function sampleSizes(reader: VideoReader, stbl: Box): Uint32Array {
+  const tooMany = () => new VideoProblem(`The video has more than ${VIDEO_LIMITS.frames} frames.`);
   const stsz = child(reader, stbl, 'stsz');
   if (stsz !== null) {
-    const fixed = reader.u32(stsz.body + 4);
-    const count = reader.u32(stsz.body + 8);
-    if (count > VIDEO_LIMITS.frames)
-      throw new VideoProblem(`The video has more than ${VIDEO_LIMITS.frames} frames.`);
+    const fields = head(reader, stsz, 12);
+    const fixed = fields.getUint32(4);
+    const count = fields.getUint32(8);
+    if (count > VIDEO_LIMITS.frames) throw tooMany();
     const sizes = new Uint32Array(count);
     if (fixed !== 0) return sizes.fill(fixed);
-    entriesFit(stsz, stsz.body + 12, count, 4);
-    for (let i = 0; i < count; i++) sizes[i] = reader.u32(stsz.body + 12 + i * 4);
+    const table = entries(reader, stsz, stsz.body + 12, count, 4);
+    for (let i = 0; i < count; i++) sizes[i] = table.getUint32(i * 4);
     return sizes;
   }
   const stz2 = child(reader, stbl, 'stz2');
   if (stz2 === null) throw damaged('it has no sample sizes');
-  const field = reader.u8(stz2.body + 7);
-  const count = reader.u32(stz2.body + 8);
-  if (count > VIDEO_LIMITS.frames)
-    throw new VideoProblem(`The video has more than ${VIDEO_LIMITS.frames} frames.`);
+  const fields = head(reader, stz2, 12);
+  const field = fields.getUint8(7);
+  const count = fields.getUint32(8);
+  if (count > VIDEO_LIMITS.frames) throw tooMany();
   if (field !== 4 && field !== 8 && field !== 16) throw damaged('its sample sizes cannot be read');
-  const at = stz2.body + 12;
-  if (Math.ceil((count * field) / 8) > stz2.end - at)
-    throw damaged('the stz2 table does not fit its box');
+  const table = entries(reader, stz2, stz2.body + 12, Math.ceil((count * field) / 8), 1);
   const sizes = new Uint32Array(count);
   for (let i = 0; i < count; i++) {
-    if (field === 16) sizes[i] = reader.u16(at + i * 2);
-    else if (field === 8) sizes[i] = reader.u8(at + i);
-    else sizes[i] = (reader.u8(at + (i >> 1)) >> (i & 1 ? 0 : 4)) & 0xf;
+    if (field === 16) sizes[i] = table.getUint16(i * 2);
+    else if (field === 8) sizes[i] = table.getUint8(i);
+    else sizes[i] = (table.getUint8(i >> 1) >> (i & 1 ? 0 : 4)) & 0xf;
   }
   return sizes;
 }
@@ -206,27 +236,26 @@ function sampleSizes(reader: VideoReader, stbl: Box): Uint32Array {
 function sampleOffsets(reader: VideoReader, stbl: Box, sizes: Uint32Array): Float64Array {
   const stco = child(reader, stbl, 'stco');
   const co64 = stco === null ? child(reader, stbl, 'co64') : null;
-  const table = stco ?? co64;
-  if (table === null) throw damaged('it has no chunk offsets');
-  const chunks = reader.u32(table.body + 4);
+  const box = stco ?? co64;
+  if (box === null) throw damaged('it has no chunk offsets');
+  const chunks = head(reader, box, 8).getUint32(4);
   const wide = co64 !== null;
-  entriesFit(table, table.body + 8, chunks, wide ? 8 : 4);
+  const chunkTable = entries(reader, box, box.body + 8, chunks, wide ? 8 : 4);
   const stsc = required(reader, stbl, 'stsc');
-  const runs = reader.u32(stsc.body + 4);
-  entriesFit(stsc, stsc.body + 8, runs, 12);
+  const runs = head(reader, stsc, 8).getUint32(4);
+  const runTable = entries(reader, stsc, stsc.body + 8, runs, 12);
   const offsets = new Float64Array(sizes.length);
   let sample = 0;
   for (let run = 0; run < runs && sample < sizes.length; run++) {
-    const at = stsc.body + 8 + run * 12;
-    const first = reader.u32(at) - 1;
-    const perChunk = reader.u32(at + 4);
-    const next = run + 1 < runs ? reader.u32(at + 12) - 1 : chunks;
-    if (first < 0 || next <= first || next > chunks)
+    const at = run * 12;
+    const first = runTable.getUint32(at) - 1;
+    const perChunk = runTable.getUint32(at + 4);
+    const next = run + 1 < runs ? runTable.getUint32(at + 12) - 1 : chunks;
+    if (first < 0 || next <= first || next > chunks) {
       throw damaged('its chunk table is out of order');
+    }
     for (let chunk = first; chunk < next && sample < sizes.length; chunk++) {
-      let offset = wide
-        ? reader.u64(table.body + 8 + chunk * 8)
-        : reader.u32(table.body + 8 + chunk * 4);
+      let offset = wide ? u64(chunkTable, chunk * 8) : chunkTable.getUint32(chunk * 4);
       for (let i = 0; i < perChunk && sample < sizes.length; i++) {
         offsets[sample] = offset;
         offset += sizes[sample]!;
@@ -245,15 +274,15 @@ function decodeTimes(
   count: number,
 ): { times: Float64Array; durations: Float64Array } {
   const stts = required(reader, stbl, 'stts');
-  const runs = reader.u32(stts.body + 4);
-  entriesFit(stts, stts.body + 8, runs, 8);
+  const runs = head(reader, stts, 8).getUint32(4);
+  const table = entries(reader, stts, stts.body + 8, runs, 8);
   const times = new Float64Array(count);
   const durations = new Float64Array(count);
   let sample = 0;
   let time = 0;
   for (let run = 0; run < runs && sample < count; run++) {
-    const many = reader.u32(stts.body + 8 + run * 8);
-    const delta = reader.u32(stts.body + 12 + run * 8);
+    const many = table.getUint32(run * 8);
+    const delta = table.getUint32(run * 8 + 4);
     for (let i = 0; i < many && sample < count; i++) {
       times[sample] = time;
       durations[sample] = delta;
@@ -269,13 +298,13 @@ function decodeTimes(
 function addOffsets(reader: VideoReader, stbl: Box, times: Float64Array): void {
   const ctts = child(reader, stbl, 'ctts');
   if (ctts === null) return;
-  const runs = reader.u32(ctts.body + 4);
-  entriesFit(ctts, ctts.body + 8, runs, 8);
+  const runs = head(reader, ctts, 8).getUint32(4);
+  const table = entries(reader, ctts, ctts.body + 8, runs, 8);
   let sample = 0;
   for (let run = 0; run < runs && sample < times.length; run++) {
-    const many = reader.u32(ctts.body + 8 + run * 8);
+    const many = table.getUint32(run * 8);
     // Version 1 offsets are signed; version 0 ones are too in practice whenever they would be.
-    const offset = reader.i32(ctts.body + 12 + run * 8);
+    const offset = table.getInt32(run * 8 + 4);
     for (let i = 0; i < many && sample < times.length; i++) times[sample++]! += offset;
   }
 }
@@ -285,10 +314,10 @@ function keyFrames(reader: VideoReader, stbl: Box, count: number): Uint8Array {
   const keys = new Uint8Array(count);
   const stss = child(reader, stbl, 'stss');
   if (stss === null) return keys.fill(1);
-  const many = reader.u32(stss.body + 4);
-  entriesFit(stss, stss.body + 8, many, 4);
+  const many = head(reader, stss, 8).getUint32(4);
+  const table = entries(reader, stss, stss.body + 8, many, 4);
   for (let i = 0; i < many; i++) {
-    const sample = reader.u32(stss.body + 8 + i * 4) - 1;
+    const sample = table.getUint32(i * 4) - 1;
     if (sample >= 0 && sample < count) keys[sample] = 1;
   }
   return keys;

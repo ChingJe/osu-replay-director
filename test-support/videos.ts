@@ -73,6 +73,8 @@ export interface Mp4Options {
   audio?: string;
   /** Writes the sample sizes as a `stz2` of 16-bit fields. */
   compactSizes?: boolean;
+  /** Writes one `stsc` entry per chunk, and this many bytes of `free` box before `stco`. */
+  spreadTables?: number;
   /** Puts the samples in chunks of this many (1 by default). */
   perChunk?: number;
 }
@@ -192,7 +194,17 @@ function mp4Parts(options: Mp4Options): {
           concat(samples.map((sample) => u16(sample.size))),
         )
       : fullBox('stsz', 0, u32(0), u32(samples.length), concat(samples.map((s) => u32(s.size))));
-    const stsc = fullBox('stsc', 0, u32(1), u32(1), u32(perChunk), u32(1));
+    const stsc =
+      options.spreadTables === undefined
+        ? fullBox('stsc', 0, u32(1), u32(1), u32(perChunk), u32(1))
+        : fullBox(
+            'stsc',
+            0,
+            u32(chunks.length),
+            concat(chunks.map((_, index) => concat([u32(index + 1), u32(perChunk), u32(1)]))),
+          );
+    const spacer =
+      options.spreadTables === undefined ? [] : [box('free', new Uint8Array(options.spreadTables))];
     const stco = fullBox('stco', 0, u32(chunks.length), concat(chunks.map(u32)));
     const edit = options.edit;
     const elst =
@@ -214,7 +226,7 @@ function mp4Parts(options: Mp4Options): {
       'vide',
       timescale,
       visualEntry(codec, options.width ?? 64, options.height ?? 48),
-      [stts, ctts, stss, sizes, stsc, stco],
+      [stts, ctts, stss, sizes, stsc, ...spacer, stco],
       elst,
     );
     const audio =
