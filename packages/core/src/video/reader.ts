@@ -65,7 +65,10 @@ export class VideoReader {
     this.#view = new DataView(window.buffer, window.byteOffset, window.byteLength);
   }
 
-  /** Where `count` bytes from `at` are in the window (moved there when they are not). */
+  /**
+   * Where `count` bytes from `at` are in the window (moved there when they are not). Callers
+   * take the offset before reading `#window` or `#view`, which this may replace.
+   */
   #at(at: number, count: number): number {
     this.need(at, count);
     const offset = at - this.#windowAt;
@@ -76,41 +79,49 @@ export class VideoReader {
   }
 
   u8(at: number): number {
-    return this.#window[this.#at(at, 1)]!;
+    const offset = this.#at(at, 1);
+    return this.#window[offset]!;
   }
 
   u16(at: number): number {
-    return this.#view.getUint16(this.#at(at, 2));
+    const offset = this.#at(at, 2);
+    return this.#view.getUint16(offset);
   }
 
   u32(at: number): number {
-    return this.#view.getUint32(this.#at(at, 4));
+    const offset = this.#at(at, 4);
+    return this.#view.getUint32(offset);
   }
 
   i32(at: number): number {
-    return this.#view.getInt32(this.#at(at, 4));
+    const offset = this.#at(at, 4);
+    return this.#view.getInt32(offset);
   }
 
   /** A 64-bit number; throws when it is beyond what a double holds exactly. */
   u64(at: number): number {
-    const value = this.#view.getBigUint64(this.#at(at, 8));
+    const offset = this.#at(at, 8);
+    const value = this.#view.getBigUint64(offset);
     if (value > BigInt(Number.MAX_SAFE_INTEGER)) throw damaged('a number too large');
     return Number(value);
   }
 
   i64(at: number): number {
-    const value = this.#view.getBigInt64(this.#at(at, 8));
+    const offset = this.#at(at, 8);
+    const value = this.#view.getBigInt64(offset);
     const limit = BigInt(Number.MAX_SAFE_INTEGER);
     if (value > limit || value < -limit) throw damaged('a number too large');
     return Number(value);
   }
 
   f32(at: number): number {
-    return this.#view.getFloat32(this.#at(at, 4));
+    const offset = this.#at(at, 4);
+    return this.#view.getFloat32(offset);
   }
 
   f64(at: number): number {
-    return this.#view.getFloat64(this.#at(at, 8));
+    const offset = this.#at(at, 8);
+    return this.#view.getFloat64(offset);
   }
 
   /** The four characters at `at` (a box's type). */

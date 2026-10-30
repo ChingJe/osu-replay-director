@@ -219,6 +219,47 @@ describe('readVideo from a source read a part at a time', () => {
   });
 });
 
+describe('readVideo of files larger than the reading window, a part at a time', () => {
+  /** `file` as a source read a part at a time, counting the parts read. */
+  const source = (file: Uint8Array) => {
+    const counted = {
+      reads: 0,
+      length: file.length,
+      read: (at: number, count: number) => {
+        counted.reads++;
+        return file.slice(at, at + count);
+      },
+    };
+    return counted;
+  };
+  const big = (count: number): Mp4Sample[] =>
+    Array.from({ length: count }, (_, index) => ({
+      size: 3000,
+      duration: 40,
+      key: index % 25 === 0,
+    }));
+
+  it('reads an MP4 whose moov box follows its samples as it reads it in memory', () => {
+    const file = makeMp4({ samples: big(300), moovLast: true, audio: 'mp4a' });
+    expect(file.length).toBeGreaterThan(800_000);
+    const read = source(file);
+    expect(readVideo(read)).toEqual(readVideo(file));
+  });
+
+  it('reads a WebM of many clusters as it reads it in memory', () => {
+    const many = Array.from({ length: 300 }, (_, index) => ({
+      time: index * 40,
+      key: index % 25 === 0,
+      size: 3000,
+    }));
+    for (const unknownSizes of [false, true]) {
+      const file = makeWebm({ frames: many, perCluster: 25, unknownSizes });
+      expect(file.length).toBeGreaterThan(800_000);
+      expect(readVideo(source(file))).toEqual(readVideo(file));
+    }
+  });
+});
+
 describe('readVideo: limits and hostile files', () => {
   it('refuses videos beyond the limits', () => {
     expect(problem(makeMp4({ samples: samples(2), width: VIDEO_LIMITS.side + 1 }))).toMatch(

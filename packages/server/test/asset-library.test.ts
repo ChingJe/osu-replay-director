@@ -196,6 +196,28 @@ describe('the asset library', () => {
     );
   });
 
+  it('adds videos larger than its reading window, read a part at a time', async () => {
+    const samples = Array.from({ length: 300 }, (_, index) => ({
+      size: 3000,
+      duration: 40,
+      key: index % 25 === 0,
+    }));
+    const mp4 = makeMp4({ samples, moovLast: true, audio: 'mp4a' });
+    const webm = makeWebm({
+      frames: samples.map((sample, index) => ({ time: index * 40, key: sample.key, size: 3000 })),
+      perCluster: 25,
+    });
+    const assets = library();
+    await expect(assets.addFile(await file('long.mp4', mp4), VIDEOS)).resolves.toMatchObject({
+      type: 'mp4',
+      bytes: mp4.length,
+    });
+    await expect(assets.addFile(await file('long.webm', webm), VIDEOS)).resolves.toMatchObject({
+      type: 'webm',
+      bytes: webm.length,
+    });
+  });
+
   it('refuses videos that are damaged, of other codecs, beyond the limits or not asked for', async () => {
     const assets = library();
     const refusal = (

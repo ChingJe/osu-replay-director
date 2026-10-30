@@ -51,9 +51,72 @@ function run(program: string, args: readonly string[]): string {
   return result.stdout;
 }
 
+/** A file larger than the reader's window, read a part at a time as in memory. */
+function sameReadInParts(file: string): number {
+  const bytes = new Uint8Array(readFileSync(file));
+  let reads = 0;
+  const parts = readVideo({
+    length: bytes.length,
+    read: (at, count) => {
+      reads++;
+      return bytes.slice(at, at + count);
+    },
+  });
+  expect(parts).toEqual(readVideo(bytes));
+  return reads;
+}
+
 describeWithFfmpeg('readVideo on files ffmpeg writes', () => {
   const folder = mkdtempSync(path.join(tmpdir(), 'ord-video-'));
   afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it('reads large files a part at a time as it reads them whole', () => {
+    // Noise does not compress: a few MB. ffmpeg writes the MP4's moov box after its samples.
+    const source = [
+      '-f',
+      'lavfi',
+      '-i',
+      'nullsrc=size=320x240:rate=25:duration=4,geq=random(1)*255:128:128',
+    ];
+    const mp4 = path.join(folder, 'large.mp4');
+    run(FFMPEG, [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      ...source,
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      mp4,
+    ]);
+    const webm = path.join(folder, 'large.webm');
+    run(FFMPEG, [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      ...source,
+      '-c:v',
+      'libvpx-vp9',
+      '-deadline',
+      'realtime',
+      '-b:v',
+      '4M',
+      '-cluster_size_limit',
+      '65536',
+      webm,
+    ]);
+    for (const file of [mp4, webm]) {
+      expect(readFileSync(file).length).toBeGreaterThan(400_000);
+      const reads = sameReadInParts(file);
+      expect(reads).toBeLessThan(200);
+    }
+    const bytes = readFileSync(mp4);
+    // The moov box is after the samples.
+    expect(bytes.indexOf('moov')).toBeGreaterThan(bytes.indexOf('mdat'));
+  });
 
   for (const sample of CASES) {
     it(`reads ${sample.file} as ffprobe does`, () => {
@@ -89,7 +152,12 @@ describeWithFfmpeg('readVideo on files ffmpeg writes', () => {
           file,
         ]),
       ) as { packets: { pts_time: string; flags: string; size: string }[] };
-      const track = readVideo(new Uint8Array(readFileSync(file)));
+      const bytes = new Uint8Array(readFileSync(file));
+      const track = readVideo(bytes);
+      // Read a part at a time (as the main process reads it), it is the same.
+      expect(
+        readVideo({ length: bytes.length, read: (at, count) => bytes.slice(at, at + count) }),
+      ).toEqual(track);
       expect(track.info).toMatchObject({
         codec: sample.codec,
         width: 96,

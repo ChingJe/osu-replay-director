@@ -67,6 +67,8 @@ export interface Mp4Options {
   edit?: { delay?: number; start?: number };
   /** Adds an `mvex` box (a fragmented file). */
   fragmented?: boolean;
+  /** Puts the `moov` box after the samples (`mdat`), as encoders write by default. */
+  moovLast?: boolean;
   /** Adds a sound track with a sample entry of this type. */
   audio?: string;
   /** Writes the sample sizes as a `stz2` of 16-bit fields. */
@@ -131,7 +133,9 @@ export function makeMp4(options: Mp4Options): Uint8Array {
   const payload = concat(
     options.samples.map((sample, index) => new Uint8Array(sample.size).fill(index & 0xff)),
   );
-  return concat([mp4Head(options), payload]);
+  if (!options.moovLast) return concat([mp4Head(options), payload]);
+  const { ftyp, build } = mp4Parts(options);
+  return concat([ftyp, box('mdat', payload), build(ftyp.length)]);
 }
 
 /**
@@ -139,6 +143,19 @@ export function makeMp4(options: Mp4Options): Uint8Array {
  * order: for files too large to make in memory.
  */
 export function mp4Head(options: Mp4Options): Uint8Array {
+  const { ftyp, build, payloadLength } = mp4Parts(options);
+  // The moov box goes first; its size does not depend on where mdat is.
+  const moovLength = build(0).length;
+  const moov = build(ftyp.length + moovLength);
+  return concat([ftyp, moov, u32(payloadLength + 8), ascii('mdat')]);
+}
+
+/** The `ftyp` box of an MP4 file, and its `moov` box for an `mdat` box starting at `mdatAt`. */
+function mp4Parts(options: Mp4Options): {
+  ftyp: Uint8Array;
+  build: (mdatAt: number) => Uint8Array;
+  payloadLength: number;
+} {
   const { samples } = options;
   const codec = options.codec ?? 'avc1';
   const timescale = options.timescale ?? 1000;
@@ -208,10 +225,7 @@ export function mp4Head(options: Mp4Options): Uint8Array {
     const mvex = options.fragmented ? [box('mvex', fullBox('trex', 0, new Uint8Array(20)))] : [];
     return box('moov', mvhd, video, ...audio, ...mvex);
   };
-  // The moov box goes first; its size does not depend on where mdat is.
-  const moovLength = build(0).length;
-  const moov = build(ftyp.length + moovLength);
-  return concat([ftyp, moov, u32(payloadLength + 8), ascii('mdat')]);
+  return { ftyp, build, payloadLength };
 }
 
 /** An EBML id as its bytes (the id's own length marker included). */
