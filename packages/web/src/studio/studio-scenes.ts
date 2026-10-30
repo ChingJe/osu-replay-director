@@ -5,11 +5,10 @@
  * project's scene look and theme, as the export draws them.
  */
 
-import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
+import { BUILTIN_STYLES, resolveSceneLooks, sceneClipTime } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
 import { projectScenes } from '../playback/video-look.ts';
 import type { Monitor } from './monitor.ts';
-import { sceneClipTime } from '../render/hud/scene-huds.ts';
 import type { SceneInstant, SceneMonitor } from './scene-monitor.ts';
 import { sceneName, selectedScene, settledTime } from './scene-inspector.ts';
 import type { StudioState } from './studio-state.ts';
@@ -81,9 +80,8 @@ export class StudioScenes {
 
   /** The instant `sceneTime` ms into scene `kind` of `duration`, in the project's time line. */
   private instant(kind: SceneKind, sceneTime: number, duration: number): SceneInstant {
-    const fail = this.config.state.timeline.clips.find((clip) => clip.kind === 'fail');
-    const effectMs = fail?.kind === 'fail' ? fail.effectMs : 0;
-    return { sceneTime, duration, clipTime: sceneClipTime(kind, sceneTime, effectMs) };
+    const { clips } = this.config.state.timeline;
+    return { sceneTime, duration, clipTime: sceneClipTime(clips, kind, sceneTime) };
   }
 
   /** Scene `kind` of the project, as the export draws it. */

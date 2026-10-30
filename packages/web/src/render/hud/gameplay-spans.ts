@@ -13,6 +13,7 @@
  * spans does.
  */
 
+import { sceneClip } from '@ord/core';
 import type { ElementSpan, SceneKind, TimelineClip } from '@ord/core';
 
 /** Stretches of beatmap time, `[start, end)` pairs. */
@@ -88,24 +89,13 @@ export function spanShows(showing: SpanShowing, time: number, clipId: string | n
 }
 
 /**
- * The id of the clip of `clips` that shows scene `scene`: its scene clip, or for the failure card
- * the failure clip (the card follows the failure effect in it); null when there is none.
- */
-export function sceneClipId(clips: readonly TimelineClip[], scene: SceneKind): string | null {
-  const clip = clips.find((entry) =>
-    scene === 'failCard' ? entry.kind === 'fail' : entry.kind === 'scene' && entry.scene === scene,
-  );
-  return clip?.id ?? null;
-}
-
-/**
  * When the elements of scene `scene` show by their spans, by element id (those without spans are
  * not listed), in the clip's own time (ms from its start): an element with spans shows where one
  * on the scene's clip covers the time, and never when it has none there. Every window is in
  * `anyClip` (and under the clip's id): a scene has one clip.
  */
 export function sceneSpans(source: SpanSource, scene: SceneKind): Map<string, SpanShowing> {
-  const clipId = sceneClipId(source.clips, scene);
+  const clipId = sceneClip(source.clips, scene)?.id ?? null;
   const windows = new Map<string, [number, number][]>();
   for (const span of source.spans) {
     const own = windows.get(span.elementId) ?? [];

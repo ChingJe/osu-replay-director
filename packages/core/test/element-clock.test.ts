@@ -8,6 +8,9 @@ import {
   elementTimeAtVideo,
   frameTime,
   programFrameAt,
+  sceneClip,
+  sceneClipTime,
+  timelineFromProgram,
 } from '../src/index.ts';
 import type { PlayExtent, ProgramSettings, Transition } from '../src/index.ts';
 
@@ -98,5 +101,23 @@ describe('the element clock', () => {
     const timeline = { ...buildProgram(settings([]), PLAY), clips: [] };
     expect(elementTimeAtBeatmap(timeline, 0)).toBeNull();
     expect(elementTimeAtVideo(timeline, 100)).toBe(100);
+  });
+});
+
+describe('the clock of the scenes', () => {
+  const { clips } = timelineFromProgram({
+    ...DEFAULT_PROGRAM_SETTINGS,
+    failure: { ...DEFAULT_PROGRAM_SETTINGS.failure, effectMs: 3000 },
+  });
+
+  it('is the time in the scene clip, and in the failure clip for the failure card', () => {
+    expect(sceneClip(clips, 'playerCard')).toEqual({ id: 'player-card', offset: 0 });
+    expect(sceneClip(clips, 'results')).toEqual({ id: 'results', offset: 0 });
+    // The failure card follows the effect in its clip.
+    expect(sceneClip(clips, 'failCard')).toEqual({ id: 'fail', offset: 3000 });
+    expect(sceneClipTime(clips, 'failCard', 250)).toBe(3250);
+    expect(sceneClipTime(clips, 'results', 250)).toBe(250);
+    expect(sceneClip([], 'results')).toBeNull();
+    expect(sceneClipTime([], 'results', 250)).toBe(250);
   });
 });

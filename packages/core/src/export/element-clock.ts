@@ -8,9 +8,15 @@
  * the play rather than the video: it reads it from the beatmap time it shows, through the
  * gameplay clip that shows that time (`elementTimeAtBeatmap`), which gives the export's number
  * for every frame of a gameplay clip, so that an animation shows the same frame in both.
+ *
+ * In the other scenes the clock is the time in the scene's own clip of the time line
+ * (`sceneClipTime`): it starts again at every scene, which the elements' spans in that clip are
+ * written in too.
  */
 
+import type { SceneKind } from '../scene-kinds.ts';
 import type { ProgramClip, ProgramTimeline } from './program.ts';
+import type { TimelineClip } from './timeline.ts';
 
 type GameplayClip = Extract<ProgramClip, { kind: 'gameplay' }>;
 
@@ -39,4 +45,32 @@ export function elementTimeAtBeatmap(timeline: ProgramTimeline, time: number): n
   if (clip === null) return null;
   const rate = timeline.play.clockRate > 0 ? timeline.play.clockRate : 1;
   return elementTimeAtVideo(timeline, clip.start + (time - clip.from) / rate);
+}
+
+/**
+ * The clip of the time line `clips` that shows scene `scene`, and the time in that clip where the
+ * scene starts: a scene's own clip from its start, or for the failure card the failure clip,
+ * whose effect (`effectMs`) comes before the card. Null when the time line has no such clip.
+ */
+export function sceneClip(
+  clips: readonly TimelineClip[],
+  scene: SceneKind,
+): { readonly id: string; readonly offset: number } | null {
+  for (const clip of clips) {
+    if (scene === 'failCard' && clip.kind === 'fail') return { id: clip.id, offset: clip.effectMs };
+    if (clip.kind === 'scene' && clip.scene === scene) return { id: clip.id, offset: 0 };
+  }
+  return null;
+}
+
+/**
+ * The clock of the elements of scene `scene` (and the time their spans are written in) at
+ * `sceneTime` ms into the scene: the time in the clip that shows it (see {@link sceneClip}).
+ */
+export function sceneClipTime(
+  clips: readonly TimelineClip[],
+  scene: SceneKind,
+  sceneTime: number,
+): number {
+  return (sceneClip(clips, scene)?.offset ?? 0) + sceneTime;
 }

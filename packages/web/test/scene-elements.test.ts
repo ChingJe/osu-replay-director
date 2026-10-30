@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { CLASSIC_THEME, defaultLayout, defaultSkinIni, timelineFromProgram } from '@ord/core';
 import type { ElementSpan, Game, PlacedElement, VideoScene, WidgetSources } from '@ord/core';
 import { DEFAULT_PROGRAM_SETTINGS } from '@ord/core';
-import { sceneClipId, sceneSpans } from '../src/render/hud/gameplay-spans.ts';
+import { sceneSpans } from '../src/render/hud/gameplay-spans.ts';
 import { Hud } from '../src/render/hud/hud.ts';
-import { SceneHuds, sceneClipTime } from '../src/render/hud/scene-huds.ts';
+import { SceneHuds } from '../src/render/hud/scene-huds.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { VideoLook } from '../src/render/types.ts';
@@ -140,16 +140,6 @@ describe('the elements of a scene', () => {
 
 describe('the clips of the scenes', () => {
   const { clips } = timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] });
-
-  it('are the scene clips, and the failure clip for the failure card', () => {
-    expect(sceneClipId(clips, 'playerCard')).toBe('player-card');
-    expect(sceneClipId(clips, 'results')).toBe('results');
-    expect(sceneClipId(clips, 'failCard')).toBe('fail');
-    expect(sceneClipId([], 'results')).toBeNull();
-    // The failure card follows the effect in its clip.
-    expect(sceneClipTime('failCard', 250, 3000)).toBe(3250);
-    expect(sceneClipTime('results', 250, 3000)).toBe(250);
-  });
 
   it('give the spans of their own clip only, whole ones throughout', () => {
     const spans = sceneSpans(

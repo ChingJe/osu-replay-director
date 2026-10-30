@@ -18,19 +18,11 @@ export interface SceneShot {
   readonly state: Readonly<HudState>;
   readonly time: number;
   /**
-   * The instant's time in the scene's clip, ms (for the failure card, in the failure clip, from
-   * the failure effect's start): when the elements with spans show, and the clock of their
-   * pictures and videos.
+   * The instant's time in the scene's clip, ms (`sceneClipTime`: for the failure card, in the
+   * failure clip, from the failure effect's start): when the elements with spans show, and the
+   * clock of their pictures and videos.
    */
   readonly clipTime: number;
-}
-
-/**
- * The time in the clip of `scene` of the instant `sceneTime` ms into the scene: the same but for
- * the failure card, which follows the failure effect (`effectMs` long) in the failure clip.
- */
-export function sceneClipTime(scene: SceneKind, sceneTime: number, effectMs: number): number {
-  return scene === 'failCard' ? effectMs + sceneTime : sceneTime;
 }
 
 export class SceneHuds {

@@ -25,6 +25,7 @@ import {
   hasMod,
   programFrameAt,
   resolveComboColours,
+  sceneClipTime,
   subframeTimes,
 } from '@ord/core';
 import type { HudBlend, ProgramFrame, SceneKind } from '@ord/core';
@@ -37,7 +38,6 @@ import { resultHud } from '../playback/result-hud.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
-import { sceneClipTime } from '../render/hud/scene-huds.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
@@ -297,14 +297,10 @@ class ExportFrameRenderer implements FrameRenderer {
    * in a scene, the time in the scene's clip; elsewhere the gameplay's, on across cuts.
    */
   private elementTime(index: number, videoMs: number): number {
-    const { timeline } = this.loaded;
+    const { timeline, job } = this.loaded;
     const clip = timeline.clips[index];
     if (clip?.kind !== 'scene') return elementTimeAtVideo(timeline, videoMs);
-    return sceneClipTime(
-      clip.scene,
-      videoMs - clip.start,
-      this.loaded.play.program.failure.effectMs,
-    );
+    return sceneClipTime(job.timeline.clips, clip.scene, videoMs - clip.start);
   }
 
   private floatWarned = false;
@@ -493,7 +489,7 @@ class ExportFrameRenderer implements FrameRenderer {
       scene: kind,
       state: this.result,
       time: this.loaded.timeline.play.end,
-      clipTime: sceneClipTime(kind, sceneTime, this.loaded.play.program.failure.effectMs),
+      clipTime: sceneClipTime(this.loaded.job.timeline.clips, kind, sceneTime),
     });
     if (!elements.empty) this.draw(elements.container, target, false);
   }
