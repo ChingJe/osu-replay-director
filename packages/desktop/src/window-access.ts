@@ -91,6 +91,38 @@ export function senderWindow(
   return null;
 }
 
+/** A browser permission a page asks for, as the session's permission handlers are told of it. */
+export interface PermissionAsk {
+  /** The asking page's contents (Electron's `WebContents`); null when it is not known. */
+  readonly contents: unknown;
+  readonly permission: string;
+  /** The URL (or origin) of the asking frame; undefined when it is not known. */
+  readonly url: string | undefined;
+  readonly isMainFrame: boolean;
+}
+
+/**
+ * Whether a page gets the browser permission it asks for. The app needs none (camera,
+ * notifications, fullscreen, ...) but writing text to the clipboard, which the Copy buttons of
+ * the main window do (`navigator.clipboard.writeText`); only the app's own top-level page in the
+ * main window (`mainContents`) gets it. Nothing ever reads the clipboard.
+ */
+export function permissionAllowed(
+  ask: PermissionAsk,
+  mainContents: unknown,
+  isAppUrl: (url: string) => boolean,
+): boolean {
+  return (
+    ask.permission === 'clipboard-sanitized-write' &&
+    ask.contents !== null &&
+    ask.contents !== undefined &&
+    ask.contents === mainContents &&
+    ask.isMainFrame &&
+    ask.url !== undefined &&
+    isAppUrl(ask.url)
+  );
+}
+
 /**
  * The web preferences of every window of the app (see
  * https://www.electronjs.org/docs/latest/tutorial/security): sandboxed, isolated from the

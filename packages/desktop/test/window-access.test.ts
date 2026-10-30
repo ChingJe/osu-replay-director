@@ -1,16 +1,19 @@
 /**
  * Who may call what over IPC: only the app's top-level page in one of its windows, the main
  * window everything but the render window's channels, the render window only its own and the
- * reads an export needs; and the windows' security settings.
+ * reads an export needs; the one browser permission the main window's page has; and the windows'
+ * security settings.
  */
 import { describe, expect, it } from 'vitest';
 import {
   channelAllowed,
   dropAllowed,
   isWorkerChannel,
+  permissionAllowed,
   secureWebPreferences,
   senderWindow,
 } from '../src/window-access.ts';
+import { isAppUrl as isProductionUrl } from '../src/app-url.ts';
 
 const APP_URL = 'app://osu-replay-director/index.html';
 const isAppUrl = (url: string) => url.startsWith('app://osu-replay-director/');
@@ -46,6 +49,53 @@ describe('senderWindow', () => {
     expect(senderWindow({ sender: main.webContents, senderFrame: null }, windows, isAppUrl)).toBe(
       null,
     );
+  });
+});
+
+describe('permissionAllowed', () => {
+  const page = 'ord://app/index.html';
+  const appUrl = (url: string) => isProductionUrl(url, null);
+  const main = contents(page);
+  const render = contents(page);
+  const write = {
+    contents: main as unknown,
+    permission: 'clipboard-sanitized-write',
+    url: page as string | undefined,
+    isMainFrame: true,
+  };
+  const allowed = (change: Partial<typeof write>) =>
+    permissionAllowed({ ...write, ...change }, main, appUrl);
+
+  it('lets the main window’s own page write text to the clipboard', () => {
+    expect(allowed({})).toBe(true);
+    // A check names the page by its origin.
+    expect(allowed({ url: 'ord://app' })).toBe(true);
+  });
+
+  it('refuses the render window, other pages, subframes and unknown askers', () => {
+    expect(allowed({ contents: render })).toBe(false);
+    expect(allowed({ contents: null })).toBe(false);
+    expect(allowed({ contents: undefined })).toBe(false);
+    expect(allowed({ url: 'https://example.com/' })).toBe(false);
+    expect(allowed({ url: undefined })).toBe(false);
+    expect(allowed({ isMainFrame: false })).toBe(false);
+    // Without a main window, nobody.
+    expect(permissionAllowed({ ...write, contents: undefined }, undefined, appUrl)).toBe(false);
+    expect(permissionAllowed(write, null, appUrl)).toBe(false);
+  });
+
+  it('refuses every other permission, reading the clipboard among them', () => {
+    for (const permission of [
+      'clipboard-read',
+      'deprecated-sync-clipboard-read',
+      'media',
+      'notifications',
+      'fullscreen',
+      'openExternal',
+      'unknown',
+    ]) {
+      expect(allowed({ permission }), permission).toBe(false);
+    }
   });
 });
 

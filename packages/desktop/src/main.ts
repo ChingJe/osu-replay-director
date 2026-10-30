@@ -48,6 +48,7 @@ import {
   channelAllowed,
   dropAllowed,
   isWorkerChannel,
+  permissionAllowed,
   secureWebPreferences,
   senderWindow,
 } from './window-access.ts';
@@ -465,12 +466,31 @@ app
             });
     }
 
-    // The app needs no browser permissions (camera, notifications, fullscreen, ...): full screen
-    // is the window's, which the page asks for through `window.setFullScreen`.
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
-      callback(false),
+    // Only the main window's own page may write text to the clipboard (its Copy buttons); every
+    // other permission is refused (see `permissionAllowed`).
+    const appUrl = (url: string): boolean => isAppUrl(url, devServer);
+    session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
+      callback(
+        permissionAllowed(
+          { contents, permission, url: details.requestingUrl, isMainFrame: details.isMainFrame },
+          mainWindow?.webContents,
+          appUrl,
+        ),
+      ),
     );
-    session.defaultSession.setPermissionCheckHandler(() => false);
+    session.defaultSession.setPermissionCheckHandler(
+      (contents, permission, requestingOrigin, details) =>
+        permissionAllowed(
+          {
+            contents,
+            permission,
+            url: details.requestingUrl ?? requestingOrigin,
+            isMainFrame: details.isMainFrame,
+          },
+          mainWindow?.webContents,
+          appUrl,
+        ),
+    );
 
     const handleFrom =
       (allowed: typeof channelAllowed) =>
