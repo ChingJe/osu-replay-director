@@ -1,7 +1,7 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { IMAGE_LIMITS } from '@ord/core';
+import { IMAGE_LIMITS, PROFILE_LIMITS } from '@ord/core';
 import {
   SVG_FILE,
   makeGif,
@@ -13,6 +13,7 @@ import { sha256Hex } from '../../../test-support/profile-archives.ts';
 import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/profiles.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { checkImage } from '../src/assets/image-check.ts';
+import { ProfileStore } from '../src/profiles/store.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -207,4 +208,38 @@ describe('the asset library', () => {
     const moving = { ...roots, importedUnavailable: () => true };
     expect(await resolveOrdUrl(`ord://asset/${sha256}`, moving)).toMatchObject({ status: 404 });
   });
+});
+
+describe('the hashes the style profiles use', () => {
+  const store = () =>
+    new ProfileStore(
+      () => path.join(root, 'profiles'),
+      () => {},
+    );
+  const hashA = 'a'.repeat(64);
+  const hashB = 'b'.repeat(64);
+
+  it('are read from every profile file, one larger than a profile may be included', async () => {
+    await mkdir(path.join(root, 'profiles'), { recursive: true });
+    await writeFile(path.join(root, 'profiles', 'one.json'), `{"assets":[{"sha256":"${hashA}"}]}`);
+    // Larger than a profile may be, with a hash at its end (across the pieces it is read in).
+    const padding = ' '.repeat(PROFILE_LIMITS.jsonBytes + 65_531);
+    await writeFile(path.join(root, 'profiles', 'big.json'), `{${padding}"${hashB}"}`);
+    expect([...(await store().hashes())].sort()).toEqual([hashA, hashB]);
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'throw when a profile file cannot be read, so that nothing is taken as unused',
+    async () => {
+      await mkdir(path.join(root, 'profiles'), { recursive: true });
+      const locked = path.join(root, 'profiles', 'locked.json');
+      await writeFile(locked, `"${hashA}"`);
+      await chmod(locked, 0o000);
+      try {
+        await expect(store().hashes()).rejects.toMatchObject({ code: 'EACCES' });
+      } finally {
+        await chmod(locked, 0o600);
+      }
+    },
+  );
 });

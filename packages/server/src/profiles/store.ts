@@ -6,6 +6,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_PROFILES, PROFILE_ID, PROFILE_LIMITS, readProfileJson } from '@ord/core';
@@ -87,20 +88,20 @@ export class ProfileStore {
 
   /**
    * Every SHA-256 the profiles' files hold, read as text: the files the profiles pack, those of
-   * profiles this version cannot read (made by a newer one) included.
+   * profiles this version cannot read (made by a newer one, or larger than this one takes)
+   * included. Throws when a profile's file cannot be read, so that nothing is taken as unused
+   * because of it.
    */
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
     for (const id of await this.#ids()) {
-      let text: string;
       try {
-        const file = this.#file(id);
-        if ((await stat(file)).size > PROFILE_LIMITS.jsonBytes) continue;
-        text = await readFile(file, 'utf-8');
-      } catch {
-        continue;
+        await scanHashes(this.#file(id), hashes);
+      } catch (error) {
+        // A profile deleted meanwhile uses nothing.
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        throw error;
       }
-      for (const [hash] of text.matchAll(/[0-9a-f]{64}/g)) hashes.add(hash);
     }
     return hashes;
   }
@@ -141,5 +142,20 @@ export class ProfileStore {
       throw new OrdError('NOT_FOUND', 'That style profile is not there.');
     }
     await trash(file);
+  }
+}
+
+const HASH = /[0-9a-f]{64}/g;
+
+/**
+ * Adds every SHA-256 the text of `file` holds to `hashes`, reading it in pieces (a file of any
+ * size): a hash cut between two pieces is found in the end of one joined to the next.
+ */
+async function scanHashes(file: string, hashes: Set<string>): Promise<void> {
+  let carried = '';
+  for await (const piece of createReadStream(file, { encoding: 'utf-8' })) {
+    const text = carried + (piece as string);
+    for (const [hash] of text.matchAll(HASH)) hashes.add(hash);
+    carried = text.slice(-63);
   }
 }
