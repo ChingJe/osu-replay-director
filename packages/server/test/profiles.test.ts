@@ -8,6 +8,7 @@ import { SVG_FILE, makePng } from '../../../test-support/images.ts';
 import { profileArchive, sha256Hex } from '../../../test-support/profile-archives.ts';
 import { TINY_PNG, profileWithAsset, sampleProfile } from '../../../test-support/profiles.ts';
 import { readProfileArchive, writeProfileArchive } from '../src/profiles/archive.ts';
+import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { ProfileService } from '../src/profiles/service.ts';
 import { makeTempRoot, makeZip, removeTempRoot } from './helpers.ts';
 
@@ -229,6 +230,44 @@ describe('.ordprofile files', () => {
     expect(applied.profile.parts).toEqual({ layout: profile.parts.layout });
     expect(await libraryFiles()).toContain(path.join('assets', `${profile.assets[0]!.sha256}.png`));
     expect(await profiles.list()).toHaveLength(1);
+  });
+
+  it('never lose a file to a removal of unused files that runs while it is imported', async () => {
+    let later = 60 * 60 * 1000;
+    const assets: AssetLibrary = new AssetLibrary({
+      folder: () => path.join(library, 'assets'),
+      inUse: () => profiles.assetHashes(),
+      now: () => Date.now() + later,
+    });
+    const profiles = new ProfileService({
+      assets,
+      libraryDir: () => library,
+      skins: async () => skins,
+      ffmpegReady: async () => false,
+      onChange: () => changes++,
+      warn: (message) => warnings.push(message),
+    });
+    const profile = profileWithAsset();
+    const entry = path.join('assets', `${profile.assets[0]!.sha256}.png`);
+    const file = await writeArchive(
+      'in.ordprofile',
+      profileArchive(profile, new Map([[profile.assets[0]!.sha256, TINY_PNG]])),
+    );
+    const sha256 = await fileHash(file);
+    // Removals asked for at every moment of an import that writes a profile.
+    const importing = profiles.import(file, sha256, ['layout'], 'Kept');
+    const removals = [assets.removeUnused([]), assets.removeUnused([])];
+    const { stored } = await importing;
+    expect(await Promise.all(removals)).toEqual([0, 0]);
+    expect(await libraryFiles()).toContain(entry);
+    // Applied only: the page refers to the file a moment later; it is kept meanwhile.
+    await profiles.delete(stored!.id, async (trashed) => rm(trashed));
+    later = 0;
+    await profiles.import(file, sha256, ['layout'], null);
+    expect(await assets.removeUnused([])).toBe(0);
+    expect(await libraryFiles()).toContain(entry);
+    later = 60 * 60 * 1000;
+    expect(await assets.removeUnused([])).toBe(1);
   });
 
   it('refuse a file that changed after its preview, writing nothing', async () => {

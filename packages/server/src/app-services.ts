@@ -258,6 +258,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       ...exports.state().items.flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
     ],
   });
+  // Temporary files a crash left in the asset folder.
+  void assets
+    .removeStaleTemporaries()
+    .catch((error: unknown) => log.warn('The asset folder could not be tidied.', error));
   const profiles = new ProfileService({
     assets,
     libraryDir: () => libraryLocation.path,

@@ -112,12 +112,19 @@ export class ProfileService {
   async save(id: string | null, profile: Profile): Promise<StoredProfile> {
     const problem = checkProfile(profile);
     if (problem !== null) throw new OrdError('BAD_REQUEST', `The profile is not valid: ${problem}`);
-    for (const asset of profile.assets) {
-      if (!(await this.#assets.files.has(asset, asset.bytes))) {
-        throw new OrdError('NOT_FOUND', `The file ${shownName(asset.name)} is not in the library.`);
+    // The files are checked and the profile written in one turn of the asset folder, so that
+    // no removal of unused files comes between.
+    const saved = await this.#assets.exclusive(async () => {
+      for (const asset of profile.assets) {
+        if (!(await this.#assets.files.claim(asset, asset.bytes))) {
+          throw new OrdError(
+            'NOT_FOUND',
+            `The file ${shownName(asset.name)} is not in the library.`,
+          );
+        }
       }
-    }
-    const saved = await this.#store.save(id, profile);
+      return this.#store.save(id, profile);
+    });
     this.#options.onChange();
     return saved;
   }
@@ -202,25 +209,31 @@ export class ProfileService {
     name: string | null,
   ): Promise<ProfileImportResult> {
     const newName = name === null ? null : profileName(name);
-    // Only the files the parts chosen use are added.
-    const read = await this.#readAdding(
-      file,
-      (asset, profile) =>
-        profileWithParts(profile, parts).assets.some((used) => used.sha256 === asset.sha256),
-      sha256,
-    );
-    const chosen = profileWithParts(read.profile, parts);
-    if (newName !== null) chosen.manifest.name = newName;
-    if (newName === null) return { profile: chosen, stored: null };
-    const stored = await this.#store.save(null, chosen);
-    this.#options.onChange();
-    return { profile: chosen, stored };
+    // The files are added and the profile written in one turn of the asset folder, so that no
+    // removal of unused files comes between. Files only applied (no profile written) are kept
+    // for a while after they were added, for the page to refer to them.
+    const result = await this.#assets.exclusive(async () => {
+      // Only the files the parts chosen use are added.
+      const read = await this.#readAdding(
+        file,
+        (asset, profile) =>
+          profileWithParts(profile, parts).assets.some((used) => used.sha256 === asset.sha256),
+        sha256,
+      );
+      const chosen = profileWithParts(read.profile, parts);
+      if (newName === null) return { profile: chosen, stored: null };
+      chosen.manifest.name = newName;
+      return { profile: chosen, stored: await this.#store.save(null, chosen) };
+    });
+    if (result.stored !== null) this.#options.onChange();
+    return result;
   }
 
   /**
    * Reads and checks `file`, streaming the packed files `wanted` takes into the asset folder,
    * where they take their place only once the whole file passed (and, when `sha256` is given,
-   * the file still has that hash: it was read as it is now).
+   * the file still has that hash: it was read as it is now). Called within the asset folder's
+   * `exclusive`.
    */
   async #readAdding(
     file: string,
@@ -262,7 +275,10 @@ export class ProfileService {
       const { profile } = await readProfileArchive(nameOrFile);
       const sha256 = await fileSha256(nameOrFile);
       await accept(profile);
-      return (await this.#readAdding(nameOrFile, () => true, sha256)).profile;
+      // Its files are kept for a while after they were added, for the export to draw them.
+      return this.#assets.exclusive(
+        async () => (await this.#readAdding(nameOrFile, () => true, sha256)).profile,
+      );
     }
     const profiles = await this.#store.list();
     const exact = profiles.filter((entry) => entry.profile.manifest.name === nameOrFile);

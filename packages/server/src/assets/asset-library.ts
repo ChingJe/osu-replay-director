@@ -8,7 +8,11 @@
  * limit, never more), checked, hashed and written under a temporary name that then takes its
  * place, so that the folder never holds a file cut short. A file is removed only when nothing
  * uses it: no file the caller keeps (the page's projects), no style profile and no job of the
- * export queue (see {@link AssetLibraryOptions.inUse}).
+ * export queue (see {@link AssetLibraryOptions.inUse}), and only when it was not added or used
+ * in the last minutes: what is about to refer to it (a profile being saved, an import the page
+ * applies, a command line export) is not counted yet. Adding files and removing them run one
+ * at a time ({@link AssetLibrary.exclusive}), so that a removal never sees a file half added.
+ * Temporary files left behind by a crash are removed a day later.
  */
 
 import { createHash } from 'node:crypto';
@@ -16,9 +20,9 @@ import { mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ASSET_TYPES, IMAGE_LIMITS, SHA256_HEX, assetEntryName } from '@ord/core';
 import type { AssetInfo, AssetType, ProfileAsset } from '@ord/core';
-import { writeFileAtomic } from '../atomic-write.ts';
+import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { AssetFiles } from './asset-files.ts';
+import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkImage } from './image-check.ts';
 
@@ -26,6 +30,10 @@ import { checkImage } from './image-check.ts';
 const NAMES_FILE = 'names.json';
 /** Longest name kept, characters. */
 const MAX_NAME = 255;
+/** How long after it was added or last used a file is kept even when nothing refers to it, ms. */
+const GRACE_MS = 10 * 60 * 1000;
+/** How old a temporary file must be to be taken as one a crash left behind, ms. */
+const STALE_TEMPORARY_MS = 24 * 60 * 60 * 1000;
 
 /** The kind of file each extension of the folder is. */
 const TYPE_OF_EXTENSION: ReadonlyMap<string, AssetType> = new Map(
@@ -50,8 +58,13 @@ function keptName(name: string): string {
 export interface AssetLibraryOptions {
   /** The asset folder (the library's, which can move). */
   folder(): string;
-  /** The hashes of the files the library's profiles and the export queue use. */
+  /**
+   * The hashes of the files the library's profiles and the export queue use; it throws when it
+   * cannot tell (then nothing is removed).
+   */
   inUse(): Promise<Iterable<string>>;
+  /** The time now, ms since 1970 (the system's by default; tests pass their own). */
+  now?: () => number;
 }
 
 export class AssetLibrary {
@@ -60,10 +73,23 @@ export class AssetLibrary {
   readonly #options: AssetLibraryOptions;
   /** Changes of the names file, one after another. */
   #names: Promise<unknown> = Promise.resolve();
+  /** The last of the additions and removals, which run one at a time. */
+  #turn: Promise<unknown> = Promise.resolve();
 
   constructor(options: AssetLibraryOptions) {
     this.#options = options;
     this.files = new AssetFiles(options.folder);
+  }
+
+  /**
+   * Runs `task` once every addition or removal before it ended, and before any after it starts:
+   * what adds files and then refers to them (a profile import, a save) runs in one task, so
+   * that a removal never comes between.
+   */
+  exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#turn.then(task);
+    this.#turn = run.catch(() => undefined);
+    return run;
   }
 
   /** Every file of the folder, by name. */
@@ -109,16 +135,22 @@ export class AssetLibrary {
     }
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const asset = { sha256, type: info.type };
-    await mkdir(this.#options.folder(), { recursive: true });
-    if (!(await this.files.has(asset, bytes.length))) {
-      await writeFileAtomic(this.files.file(asset), bytes);
-    }
-    const name = keptName(path.basename(file));
-    await this.#addNames([{ sha256, name }]);
-    return { ...asset, name: (await this.#readNames())[sha256] ?? name, bytes: bytes.length };
+    return this.exclusive(async () => {
+      await mkdir(this.#options.folder(), { recursive: true });
+      // A file the folder has already counts as just added, so that it is kept for a while.
+      if (!(await this.files.claim(asset, bytes.length))) {
+        await writeFileAtomic(this.files.file(asset), bytes);
+      }
+      const name = keptName(path.basename(file));
+      await this.#addNames([{ sha256, name }]);
+      return { ...asset, name: (await this.#readNames())[sha256] ?? name, bytes: bytes.length };
+    });
   }
 
-  /** Starts adding the files of a style profile (see `AssetFiles.begin`); kept files keep their names. */
+  /**
+   * Starts adding the files of a style profile (see `AssetFiles.begin`); kept files keep their
+   * names. Called within {@link exclusive}, with what then refers to the files.
+   */
   async begin(): Promise<AssetImport> {
     const adding = await this.files.begin();
     const assets: ProfileAsset[] = [];
@@ -137,24 +169,68 @@ export class AssetLibrary {
 
   /**
    * Removes every file of the folder that neither `keep` nor the library's profiles nor the export
-   * queue use (see the module's notes); how many were removed.
+   * queue use, nor was added or used in the last minutes (see the module's notes), and the
+   * temporary files a crash left behind; how many files were removed.
    */
-  async removeUnused(keep: Iterable<string>): Promise<number> {
-    const used = new Set([...keep, ...(await this.#options.inUse())]);
-    let removed = 0;
-    const gone: string[] = [];
-    for (const asset of await this.list()) {
-      if (used.has(asset.sha256)) continue;
-      await rm(this.files.file(asset), { force: true });
-      gone.push(asset.sha256);
-      removed++;
+  removeUnused(keep: Iterable<string>): Promise<number> {
+    return this.exclusive(async () => {
+      const used = new Set([...keep, ...(await this.#options.inUse())]);
+      const now = this.#now();
+      await this.#removeStaleTemporaries(now);
+      const gone: string[] = [];
+      for (const asset of await this.list()) {
+        if (used.has(asset.sha256)) continue;
+        const file = this.files.file(asset);
+        try {
+          if ((await stat(file)).mtimeMs > now - GRACE_MS) continue;
+        } catch {
+          continue;
+        }
+        await rm(file, { force: true });
+        gone.push(asset.sha256);
+      }
+      if (gone.length > 0) {
+        await this.#changeNames((names) => {
+          for (const sha256 of gone) delete names[sha256];
+        });
+      }
+      return gone.length;
+    });
+  }
+
+  /** Removes the temporary files a crash left behind (a day old), as {@link removeUnused} does. */
+  removeStaleTemporaries(): Promise<void> {
+    return this.exclusive(() => this.#removeStaleTemporaries(this.#now()));
+  }
+
+  #now(): number {
+    return this.#options.now?.() ?? Date.now();
+  }
+
+  /** Removes imports' and atomic writes' temporary files older than a day. */
+  async #removeStaleTemporaries(now: number): Promise<void> {
+    const folder = this.#options.folder();
+    let entries: string[];
+    try {
+      entries = await readdir(folder);
+    } catch {
+      return;
     }
-    if (gone.length > 0) {
-      await this.#changeNames((names) => {
-        for (const sha256 of gone) delete names[sha256];
-      });
+    for (const entry of entries) {
+      const target = atomicTemporaryTarget(entry);
+      const temporary =
+        entry.startsWith(TEMPORARY_PREFIX) ||
+        (target !== null && (target === NAMES_FILE || assetOfName(target) !== null));
+      if (!temporary) continue;
+      const file = path.join(folder, entry);
+      try {
+        const info = await stat(file);
+        if (info.isFile() && info.mtimeMs < now - STALE_TEMPORARY_MS)
+          await rm(file, { force: true });
+      } catch {
+        // Gone meanwhile.
+      }
     }
-    return removed;
   }
 
   async #readNames(): Promise<Record<string, string>> {

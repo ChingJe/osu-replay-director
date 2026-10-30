@@ -56,7 +56,12 @@ const TEMPORARY = /^(.*)\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
  * `target` in the same folder (one a crash can leave behind, or one being written right now).
  */
 export function isAtomicTemporaryOf(name: string, target: string): boolean {
-  return TEMPORARY.exec(name)?.[1] === target;
+  return atomicTemporaryTarget(name) === target;
+}
+
+/** The target the temporary file named `name` was made for by `writeFileAtomic`; null for any other file. */
+export function atomicTemporaryTarget(name: string): string | null {
+  return TEMPORARY.exec(name)?.[1] ?? null;
 }
 
 /** Options of {@link writeFileAtomic}. */

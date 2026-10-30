@@ -21,6 +21,8 @@ function setup(picked: string[]) {
   const assets = new AssetLibrary({
     folder: () => path.join(root, 'assets'),
     inUse: async () => [],
+    // Past the minutes a file just added is kept for.
+    now: () => Date.now() + 60 * 60 * 1000,
   });
   const showOpenDialog = vi.fn(async () => picked);
   return { handlers: createAssetHandlers({ assets, showOpenDialog }), showOpenDialog };

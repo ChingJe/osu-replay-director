@@ -1,4 +1,4 @@
-import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { IMAGE_LIMITS, PROFILE_LIMITS } from '@ord/core';
@@ -20,6 +20,9 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 let root: string;
 let folder: string;
 let inUse: string[];
+/** How much later than the system's time the library thinks it is, ms. */
+let later: number;
+const MINUTE = 60 * 1000;
 
 const PICTURES = ['png', 'jpeg', 'webp', 'gif'] as const;
 const PALETTE = [
@@ -30,7 +33,19 @@ const PALETTE = [
 ] as const;
 
 function library(): AssetLibrary {
-  return new AssetLibrary({ folder: () => folder, inUse: async () => inUse });
+  return new AssetLibrary({
+    folder: () => folder,
+    inUse: async () => inUse,
+    now: () => Date.now() + later,
+  });
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Makes `file` look `ms` old. */
+async function age(file: string, ms: number): Promise<void> {
+  const then = new Date(Date.now() - ms);
+  await utimes(file, then, then);
 }
 
 async function file(name: string, bytes: Uint8Array): Promise<string> {
@@ -43,6 +58,8 @@ beforeEach(async () => {
   root = await makeTempRoot();
   folder = path.join(root, 'library', 'assets');
   inUse = [];
+  // Files added in a test are past the time they are kept for anyway, unless a test says not.
+  later = 11 * MINUTE;
 });
 
 afterEach(async () => {
@@ -179,6 +196,93 @@ describe('the asset library', () => {
     expect(await library().list()).toEqual([]);
     expect(await library().removeUnused([])).toBe(0);
     expect((await readdir(folder)).length).toBe(2);
+  });
+
+  it('keeps a file added or used in the last ten minutes, even when nothing refers to it', async () => {
+    const assets = library();
+    const png = await file('a.png', solidPng(1, 1, [9, 9, 9, 255]));
+    const { sha256 } = await assets.addFile(png, PICTURES);
+    later = 9 * MINUTE;
+    expect(await assets.removeUnused([])).toBe(0);
+    // Added again long after: it counts as just added.
+    await age(path.join(folder, `${sha256}.png`), 60 * MINUTE);
+    later = 0;
+    await assets.addFile(png, PICTURES);
+    expect(await assets.removeUnused([])).toBe(0);
+    // Claimed (a profile saved with it): the same.
+    await age(path.join(folder, `${sha256}.png`), 60 * MINUTE);
+    expect(
+      await assets.files.claim({ sha256, type: 'png' }, solidPng(1, 1, [9, 9, 9, 255]).length),
+    ).toBe(true);
+    expect(await assets.removeUnused([])).toBe(0);
+    later = 11 * MINUTE;
+    expect(await assets.removeUnused([])).toBe(1);
+  });
+
+  it('removes nothing while something that adds files and refers to them is under way', async () => {
+    const assets = library();
+    const { sha256 } = await assets.addFile(
+      await file('a.png', solidPng(2, 1, [1, 1, 1, 255])),
+      PICTURES,
+    );
+    const order: string[] = [];
+    // An import: the file is in the folder, the profile referring to it written a moment later.
+    const importing = assets.exclusive(async () => {
+      await sleep(30);
+      inUse = [sha256];
+      order.push('import');
+    });
+    const removing = assets.removeUnused([]).then((removed) => {
+      order.push('removal');
+      return removed;
+    });
+    await importing;
+    expect(await removing).toBe(0);
+    expect(order).toEqual(['import', 'removal']);
+    // An addition asked for during a removal waits for it, and is not removed.
+    inUse = [];
+    const again = solidPng(3, 1, [1, 1, 1, 255]);
+    const removal = assets.removeUnused([]);
+    const added = assets.addFile(await file('b.png', again), PICTURES);
+    expect(await removal).toBe(1);
+    const { sha256: kept } = await added;
+    expect((await assets.list()).map((asset) => asset.sha256)).toEqual([kept]);
+  });
+
+  it('removes nothing when what uses the files cannot be told', async () => {
+    const failing = new AssetLibrary({
+      folder: () => folder,
+      inUse: async () => {
+        throw new Error('A profile cannot be read.');
+      },
+      now: () => Date.now() + later,
+    });
+    await failing.addFile(await file('a.png', solidPng(1, 1, [1, 2, 3, 255])), PICTURES);
+    await expect(failing.removeUnused([])).rejects.toThrow(/cannot be read/);
+    expect((await failing.list()).length).toBe(1);
+  });
+
+  it('removes the temporary files a crash left, once they are a day old', async () => {
+    await mkdir(folder, { recursive: true });
+    const hash = 'd'.repeat(64);
+    const names = {
+      importOld: `.ord-import-0123456789ab-${hash}`,
+      importNew: `.ord-import-ba9876543210-${hash}`,
+      writeOld: `${hash}.png.01234567-89ab-cdef-0123-456789abcdef.tmp`,
+      namesOld: 'names.json.01234567-89ab-cdef-0123-456789abcdef.tmp',
+      otherOld: 'notes.txt.01234567-89ab-cdef-0123-456789abcdef.tmp',
+    };
+    for (const name of Object.values(names)) await writeFile(path.join(folder, name), 'x');
+    for (const name of [names.importOld, names.writeOld, names.namesOld, names.otherOld]) {
+      await age(path.join(folder, name), 25 * 60 * MINUTE);
+    }
+    await age(path.join(folder, names.importNew), 23 * 60 * MINUTE);
+    later = 0;
+    await library().removeStaleTemporaries();
+    expect((await readdir(folder)).sort()).toEqual([names.importNew, names.otherOld].sort());
+    await age(path.join(folder, names.importNew), 25 * 60 * MINUTE);
+    expect(await library().removeUnused([])).toBe(0);
+    expect(await readdir(folder)).toEqual([names.otherOld]);
   });
 
   it('is served as ord://asset/<sha256>, by the hash alone', async () => {

@@ -8,7 +8,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { mkdir, rename, rm, rmdir, stat } from 'node:fs/promises';
+import { mkdir, rename, rm, rmdir, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { assetEntryName } from '@ord/core';
 import type { AssetRef, ProfileAsset } from '@ord/core';
@@ -16,7 +16,7 @@ import type { AssetRef, ProfileAsset } from '@ord/core';
 type AssetKey = Pick<AssetRef, 'sha256' | 'type'>;
 
 /** The prefix of the temporary files of imports in progress. */
-const TEMPORARY_PREFIX = '.ord-import-';
+export const TEMPORARY_PREFIX = '.ord-import-';
 
 /** Files being added to the folder: written to temporary files, then kept or dropped. */
 export interface AssetImport {
@@ -50,6 +50,23 @@ export class AssetFiles {
     }
   }
 
+  /**
+   * Whether the folder has `asset`, of `bytes` bytes, marking it as just used when it does: a
+   * file is never removed as unused for a while after it was last claimed (see
+   * `AssetLibrary.removeUnused`), so that a file about to be referred to is kept.
+   */
+  async claim(asset: AssetKey, bytes: number): Promise<boolean> {
+    if (!(await this.has(asset, bytes))) return false;
+    const now = new Date();
+    try {
+      await utimes(this.file(asset), now, now);
+      return true;
+    } catch {
+      // Removed meanwhile.
+      return false;
+    }
+  }
+
   /** Starts adding files (the folder is made if needed). */
   async begin(): Promise<AssetImport> {
     const folder = this.#folder();
@@ -73,7 +90,7 @@ export class AssetFiles {
       keep: async () => {
         try {
           for (const { asset, file } of written) {
-            if (await this.has(asset, asset.bytes)) await rm(file, { force: true });
+            if (await this.claim(asset, asset.bytes)) await rm(file, { force: true });
             else await rename(file, this.file(asset));
           }
           written.length = 0;
