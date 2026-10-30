@@ -3,8 +3,8 @@
  * - **Stable+**: the gameplay as osu! stable shows it (the skin's HUD and key overlay), with
  *   only what stable lacks added: a live pp counter and a hit error bar.
  * - **Showcase**: for showcase videos: a map info bar across the top, the strain graph and the
- *   leaderboard on the left (the leaderboard also on the results), boxes for the combo, the
- *   unstable rate and the pp along the bottom, and a key overlay with trails.
+ *   leaderboard on the left, boxes for the combo, the unstable rate and the pp along the bottom,
+ *   and a key overlay with trails.
  * - **No HUD**: the playfield and the cursor alone, for map showcases and edits. The beatmap's
  *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
@@ -15,7 +15,7 @@
  * (`applyPreset`).
  */
 
-import type { ElementType, VideoScene } from '../styles/element-types.ts';
+import type { ElementType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
@@ -28,7 +28,6 @@ function element(
   style: string,
   rect: LayoutRect | null,
   options: OptionValues = {},
-  scenes: VideoScene[] = ['gameplay'],
 ): PlacedElement {
   return {
     id,
@@ -42,7 +41,7 @@ function element(
     locked: false,
     name: null,
     visible: true,
-    scenes,
+    scenes: ['gameplay'],
   };
 }
 
@@ -104,10 +103,8 @@ const SHOWCASE: Preset = {
       ...GAME_PROMPTS,
       element('mapInfo', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
       element('strainGraph', 'strainGraph', 'area', box(14, 180, 320, 200)),
-      element('leaderboard', 'leaderboard', 'avatar', box(6, 396, 340, 440), {}, [
-        'gameplay',
-        'results',
-      ]),
+      // In the gameplay only: the showcase results draw their own leaderboard where it would be.
+      element('leaderboard', 'leaderboard', 'avatar', box(6, 396, 340, 440)),
       element('combo', 'combo', 'box', box(580, 996, 220, 64)),
       element('hitError', 'hitError', 'ur', box(820, 972, 280, 92)),
       element('pp', 'pp', 'box', box(1120, 996, 220, 64)),

@@ -62,7 +62,7 @@ describe('the built-in presets', () => {
     });
     expect(show.layout.elements.find((element) => element.id === 'leaderboard')).toMatchObject({
       styleId: 'builtin:leaderboard.avatar',
-      scenes: ['gameplay', 'results'],
+      scenes: ['gameplay'],
     });
     expect(show.warnings.scenes).toEqual([]);
     expect(show.scenes.results.styleId).toBe('builtin:results.showcase');
@@ -76,6 +76,18 @@ describe('the built-in presets', () => {
     expect(bare.layout.elements.map((element) => element.id)).toEqual(['playfield', 'countdown']);
     expect(bare.warnings.scenes).toEqual([]);
     expect(bare.theme.baseId).toBe('classic');
+  });
+
+  it('draw nothing over their own scenes: every element shows in the gameplay only', () => {
+    for (const preset of BUILTIN_PRESETS) {
+      for (const element of preset.layout.elements) {
+        expect([preset.id, element.id, element.scenes]).toEqual([
+          preset.id,
+          element.id,
+          ['gameplay'],
+        ]);
+      }
+    }
   });
 
   it('are frozen all the way down', () => {
