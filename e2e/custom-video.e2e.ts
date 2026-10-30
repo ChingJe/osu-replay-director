@@ -7,14 +7,13 @@
 // of the times they belong to, looping; the WebM draws the same colours. The look travels with a
 // style profile into a fresh library and draws the same there. Screenshots go to
 // test-results/e2e (and ORD_CUSTOM_SHOTS, when set).
-import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem, PlacedElement, StoredProfile } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeMp4 } from '../test-support/videos.ts';
 import {
   drawnFrameHashes,
@@ -28,18 +27,18 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import {
+  COLOURS,
+  SEGMENT_MS,
+  VIDEO_MS,
+  colourName,
+  decodeAudio,
+  ffmpeg,
+  makeVideo,
+  pixelAt,
+} from './test-videos.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
-
-/** The colours of the videos, half a second each, then again from the start when looping. */
-const COLOURS = [
-  ['red', [255, 0, 0]],
-  ['green', [0, 255, 0]],
-  ['blue', [0, 0, 255]],
-  ['white', [255, 255, 255]],
-] as const;
-const SEGMENT_MS = 500;
-const VIDEO_MS = SEGMENT_MS * COLOURS.length;
 
 /** Where the video element goes (reference pixels): the left of the frame, below the health bar. */
 const BOX = { x: 0, y: 120, width: 480, height: 270 };
@@ -49,86 +48,6 @@ const SCALE = 1280 / 1920;
 let launched: LaunchedApp;
 let page: Page;
 let videos: string;
-
-function ffmpeg(args: readonly string[]): void {
-  const result = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
-    encoding: 'utf8',
-    timeout: 120_000,
-  });
-  if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
-}
-
-/** The test video in `file`: the colours above at 10 frames a second, and a 440 Hz tone. */
-function makeVideo(file: string, video: readonly string[], audio: readonly string[]): void {
-  const inputs = COLOURS.flatMap(([name]) => [
-    '-f',
-    'lavfi',
-    '-i',
-    `color=c=${name}:s=160x90:r=10:d=${SEGMENT_MS / 1000}`,
-  ]);
-  ffmpeg([
-    ...inputs,
-    '-f',
-    'lavfi',
-    '-i',
-    `sine=frequency=440:sample_rate=48000:duration=${VIDEO_MS / 1000}`,
-    '-filter_complex',
-    `${COLOURS.map((_, i) => `[${i}:v]`).join('')}concat=n=${COLOURS.length}:v=1:a=0,format=yuv420p[v]`,
-    '-map',
-    '[v]',
-    '-map',
-    `${COLOURS.length}:a`,
-    ...video,
-    '-g',
-    '6',
-    ...audio,
-    file,
-  ]);
-}
-
-/** The colour at (`x`, `y`) of the frame of `file` at `seconds`. */
-function pixelAt(file: string, seconds: number, x: number, y: number): [number, number, number] {
-  const result = spawnSync(
-    FFMPEG,
-    [
-      '-v',
-      'error',
-      '-ss',
-      String(seconds),
-      '-i',
-      file,
-      '-frames:v',
-      '1',
-      '-f',
-      'rawvideo',
-      '-pix_fmt',
-      'rgb24',
-      '-',
-    ],
-    { maxBuffer: 64 * 1024 * 1024 },
-  );
-  if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
-  const at = (y * 1280 + x) * 3;
-  const frame = result.stdout as Buffer;
-  return [frame[at]!, frame[at + 1]!, frame[at + 2]!];
-}
-
-/** The name of the colour of `COLOURS` nearest `rgb`. */
-function colourName(rgb: readonly number[]): string {
-  let best = '';
-  let distance = Number.POSITIVE_INFINITY;
-  for (const [name, value] of COLOURS) {
-    const d = (value as readonly number[]).reduce(
-      (sum, channel, i) => sum + (channel - rgb[i]!) ** 2,
-      0,
-    );
-    if (d < distance) {
-      distance = d;
-      best = name;
-    }
-  }
-  return best;
-}
 
 async function shot(name: string, target: Page = page): Promise<void> {
   await waitForStableLayout(target, ['.playback-stage canvas', '[data-studio="library"]']);
@@ -228,18 +147,6 @@ function quick(job: ExportJob, folder: string, name: string): ExportJob {
   copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
   copy.output = { folder, fileNameTemplate: name };
   return copy;
-}
-
-/** The audio of `file`, decoded by ffmpeg to 48 kHz mono float. */
-function decodeAudio(file: string): Float32Array {
-  const run = spawnSync(
-    FFMPEG,
-    ['-v', 'error', '-i', file, '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'],
-    { maxBuffer: 1 << 30 },
-  );
-  if (run.status !== 0) throw new Error(`ffmpeg failed: ${run.stderr}`);
-  const bytes = run.stdout as Buffer;
-  return new Float32Array(new Uint8Array(bytes).buffer, 0, bytes.length / 4);
 }
 
 /** Where the first gameplay clip of export `item` starts, video ms (the render window's hook). */

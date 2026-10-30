@@ -1,0 +1,113 @@
+// Videos made by ffmpeg at test time for the tests of the video element (no video files of
+// anyone else's), and what the tests read back of exported files: a pixel of a frame, the
+// decoded sound.
+import { spawnSync } from 'node:child_process';
+import { FFMPEG } from '../test-support/ffmpeg.ts';
+
+/** The colours of the videos, half a second each, then again from the start when looping. */
+export const COLOURS = [
+  ['red', [255, 0, 0]],
+  ['green', [0, 255, 0]],
+  ['blue', [0, 0, 255]],
+  ['white', [255, 255, 255]],
+] as const;
+export const SEGMENT_MS = 500;
+export const VIDEO_MS = SEGMENT_MS * COLOURS.length;
+
+/** Runs ffmpeg with `args`, quietly, overwriting; throws when it fails. */
+export function ffmpeg(args: readonly string[]): void {
+  const result = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
+    encoding: 'utf8',
+    timeout: 120_000,
+  });
+  if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
+}
+
+/** The test video in `file`: the colours above at 10 frames a second, and a 440 Hz tone. */
+export function makeVideo(file: string, video: readonly string[], audio: readonly string[]): void {
+  const inputs = COLOURS.flatMap(([name]) => [
+    '-f',
+    'lavfi',
+    '-i',
+    `color=c=${name}:s=160x90:r=10:d=${SEGMENT_MS / 1000}`,
+  ]);
+  ffmpeg([
+    ...inputs,
+    '-f',
+    'lavfi',
+    '-i',
+    `sine=frequency=440:sample_rate=48000:duration=${VIDEO_MS / 1000}`,
+    '-filter_complex',
+    `${COLOURS.map((_, i) => `[${i}:v]`).join('')}concat=n=${COLOURS.length}:v=1:a=0,format=yuv420p[v]`,
+    '-map',
+    '[v]',
+    '-map',
+    `${COLOURS.length}:a`,
+    ...video,
+    '-g',
+    '6',
+    ...audio,
+    file,
+  ]);
+}
+
+/** The colour at (`x`, `y`) of the frame of `file` (1280 pixels wide) at `seconds`. */
+export function pixelAt(
+  file: string,
+  seconds: number,
+  x: number,
+  y: number,
+): [number, number, number] {
+  const result = spawnSync(
+    FFMPEG,
+    [
+      '-v',
+      'error',
+      '-ss',
+      String(seconds),
+      '-i',
+      file,
+      '-frames:v',
+      '1',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-',
+    ],
+    { maxBuffer: 64 * 1024 * 1024 },
+  );
+  if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
+  const at = (y * 1280 + x) * 3;
+  const frame = result.stdout as Buffer;
+  return [frame[at]!, frame[at + 1]!, frame[at + 2]!];
+}
+
+/** The name of the colour of `COLOURS` nearest `rgb`. */
+export function colourName(rgb: readonly number[]): string {
+  let best = '';
+  let distance = Number.POSITIVE_INFINITY;
+  for (const [name, value] of COLOURS) {
+    const d = (value as readonly number[]).reduce(
+      (sum, channel, i) => sum + (channel - rgb[i]!) ** 2,
+      0,
+    );
+    if (d < distance) {
+      distance = d;
+      best = name;
+    }
+  }
+  return best;
+}
+
+/** The audio of `file`, decoded by ffmpeg to 48 kHz mono float. */
+export function decodeAudio(file: string): Float32Array {
+  const run = spawnSync(
+    FFMPEG,
+    ['-v', 'error', '-i', file, '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'],
+    { maxBuffer: 1 << 30 },
+  );
+  if (run.status !== 0) throw new Error(`ffmpeg failed: ${run.stderr}`);
+  const bytes = run.stdout as Buffer;
+  return new Float32Array(new Uint8Array(bytes).buffer, 0, bytes.length / 4);
+}
