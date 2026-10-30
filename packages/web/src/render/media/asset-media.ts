@@ -384,6 +384,8 @@ export class AssetMedia {
     });
     for (const { asset } of used) this.names.set(asset.sha256, asset.name);
     const release = () => {
+      // The frames the export drew are no longer kept whatever the budget.
+      this.cache.pin([]);
       for (const { media } of used) {
         if (media instanceof VideoClip) {
           media.holds--;

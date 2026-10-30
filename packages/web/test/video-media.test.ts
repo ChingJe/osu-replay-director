@@ -275,6 +275,22 @@ describe('videos in the asset media', () => {
     expect(media.frameBytes).toBe(0);
   });
 
+  it('let go of the frames an export pinned once the export is done', async () => {
+    const frame = 16 * 8 * 4;
+    const media = new AssetMedia(NO_PICTURES, frame * 2, fakeBackend().backend);
+    const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
+    const video = media.useVideo(HASH, false);
+    await media.prepare([0, 40, 80, 120]);
+    expect(media.frameBytes).toBeGreaterThanOrEqual(frame * 4);
+    release();
+    // The player goes on: the budget holds again.
+    for (const time of [200, 240, 280, 320]) {
+      await expect.poll(() => label(video.textureAt(time, false))).toBe(`frame ${time / 40}`);
+    }
+    expect(media.frameBytes).toBeLessThanOrEqual(frame * 2);
+    media.releaseVideo(video, false);
+  });
+
   it('show the last frame in the player until the one asked for is decoded', async () => {
     const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
     let changes = 0;
