@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+import { deflateSync } from 'node:zlib';
+import { IMAGE_LIMITS, animationFrameAt, frameDuration } from '../src/images/image-info.ts';
+import { pngScanlines } from '../src/images/png.ts';
+import { probeImage, readImage } from '../src/images/probe.ts';
+import {
+  SVG_FILE,
+  makeGif,
+  makePng,
+  makeWebpContainer,
+  pngChunk,
+  solidPng,
+} from '../../../test-support/images.ts';
+
+const RED = [255, 0, 0, 255] as const;
+const PALETTE = [
+  [0, 0, 0, 255],
+  [255, 0, 0, 255],
+  [0, 255, 0, 255],
+  [0, 0, 255, 255],
+] as const;
+
+function problem(bytes: Uint8Array): string {
+  const probe = probeImage(bytes);
+  if (probe.ok) throw new Error('The picture was taken.');
+  return probe.problem;
+}
+
+/** A minimal JPEG structure: SOI, a frame header, a scan with some data, EOI. */
+function jpeg(width: number, height: number, end = true): Uint8Array {
+  const sof = [
+    0xff,
+    0xc0,
+    0,
+    11,
+    8,
+    height >> 8,
+    height & 0xff,
+    width >> 8,
+    width & 0xff,
+    1,
+    1,
+    0x11,
+    0,
+  ];
+  const sos = [0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0];
+  const data = [0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56];
+  return Uint8Array.from([0xff, 0xd8, ...sof, ...sos, ...data, ...(end ? [0xff, 0xd9] : [])]);
+}
+
+describe('probeImage', () => {
+  it('reads a PNG', () => {
+    expect(probeImage(solidPng(7, 5, RED))).toEqual({
+      ok: true,
+      info: { type: 'png', width: 7, height: 5, frames: 1, durations: [], plays: 1 },
+    });
+  });
+
+  it('refuses a PNG whose chunk checksum is wrong, or that is cut short', () => {
+    const png = solidPng(4, 4, RED);
+    const broken = png.slice();
+    broken[20] = (broken[20]! + 1) & 0xff;
+    expect(problem(broken)).toMatch(/checksum/);
+    expect(problem(png.subarray(0, png.length - 8))).toMatch(/cut short/);
+  });
+
+  it('refuses a PNG without pixels or with an unknown pixel format', () => {
+    const header = new Uint8Array(13);
+    new DataView(header.buffer).setUint32(0, 4);
+    new DataView(header.buffer).setUint32(4, 4);
+    header.set([8, 6], 8);
+    const signature = solidPng(1, 1, RED).subarray(0, 8);
+    const noData = Uint8Array.from([
+      ...signature,
+      ...pngChunk('IHDR', header),
+      ...pngChunk('IEND', new Uint8Array()),
+    ]);
+    expect(problem(noData)).toMatch(/no pixels/);
+    header[9] = 5;
+    const badFormat = Uint8Array.from([...signature, ...pngChunk('IHDR', header)]);
+    expect(problem(badFormat)).toMatch(/pixel format/);
+  });
+
+  it('gives the rows a PNG must inflate to, interlaced or not', () => {
+    const read = readImage(solidPng(10, 3, RED));
+    expect(pngScanlines(read.png!)).toEqual([41, 41, 41]);
+    // Adam7 of a 3×3 RGBA picture: passes 1 and 4 (a pixel each), 5, 6 (two rows) and 7.
+    const interlaced = { ...read.png!, width: 3, height: 3, interlaced: true };
+    expect(pngScanlines(interlaced)).toEqual([5, 5, 9, 5, 5, 13]);
+  });
+
+  it('reads a JPEG and refuses one cut short', () => {
+    expect(probeImage(jpeg(640, 360))).toMatchObject({
+      ok: true,
+      info: { type: 'jpeg', width: 640, height: 360 },
+    });
+    expect(problem(jpeg(640, 360, false))).toMatch(/cut short/);
+    expect(problem(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]))).toMatch(/no pixels/);
+  });
+
+  it('reads a GIF animation with its delays and loop count', () => {
+    const frames = [10, 50, 0, 120].map((delayMs, n) => ({ pixels: () => n % 4, delayMs }));
+    const info = { type: 'gif', width: 3, height: 2, frames: 4, durations: [100, 50, 100, 120] };
+    expect(probeImage(makeGif(3, 2, PALETTE, frames, 0))).toEqual({
+      ok: true,
+      info: { ...info, plays: 0 },
+    });
+    expect(probeImage(makeGif(3, 2, PALETTE, frames, 2))).toMatchObject({ info: { plays: 3 } });
+    expect(probeImage(makeGif(3, 2, PALETTE, frames, null))).toMatchObject({ info: { plays: 1 } });
+  });
+
+  it('reads a GIF of one frame as a still picture', () => {
+    const gif = makeGif(4, 4, PALETTE, [{ pixels: (x) => x % 4, delayMs: 70 }]);
+    expect(probeImage(gif)).toMatchObject({
+      ok: true,
+      info: { frames: 1, durations: [], plays: 1 },
+    });
+  });
+
+  it('refuses a GIF whose LZW codes cannot be decoded', () => {
+    const gif = makeGif(4, 1, PALETTE, [{ pixels: () => 1, delayMs: 0 }]);
+    // The image data's first code (after the code size and block length) becomes 7: not yet in
+    // the table.
+    const at = gif.indexOf(0x2c, 25) + 10;
+    const broken = gif.slice();
+    broken[at + 2] = 0x3f;
+    expect(problem(broken)).toMatch(/LZW/);
+    expect(problem(gif.subarray(0, gif.length - 4))).toMatch(/cut short/);
+  });
+
+  it('reads WebP containers, still and animated', () => {
+    expect(probeImage(makeWebpContainer(30, 20))).toMatchObject({
+      ok: true,
+      info: { type: 'webp', width: 30, height: 20, frames: 1, plays: 1 },
+    });
+    expect(probeImage(makeWebpContainer(30, 20, [40, 5, 200], 3))).toEqual({
+      ok: true,
+      info: { type: 'webp', width: 30, height: 20, frames: 3, durations: [40, 100, 200], plays: 3 },
+    });
+  });
+
+  it('refuses SVG and files whose first bytes are of no picture, whatever their name', () => {
+    expect(problem(SVG_FILE)).toMatch(/not a PNG, JPEG, WebP or GIF/);
+    expect(problem(new TextEncoder().encode('GIF8 not really'))).toMatch(/not a PNG/);
+    // A video is no picture.
+    expect(problem(Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0, 0, 0, 0]))).toMatch(
+      /not a PNG/,
+    );
+  });
+
+  it('refuses pictures beyond the limits', () => {
+    const wide = makePng(IMAGE_LIMITS.side + 1, 1, () => RED, {
+      raw: new Uint8Array(0),
+    });
+    expect(problem(wide)).toMatch(/8192 pixels a side/);
+    const many = makePng(8000, 6000, () => RED, { raw: new Uint8Array(0) });
+    expect(problem(many)).toMatch(/40 million pixels/);
+    const frames = Array.from({ length: IMAGE_LIMITS.frames + 1 }, () => ({
+      pixels: () => 0,
+      delayMs: 20,
+    }));
+    expect(problem(makeGif(1, 1, PALETTE, frames))).toMatch(/1000 frames/);
+    const big = new Uint8Array(IMAGE_LIMITS.bytes + 1);
+    big.set(solidPng(1, 1, RED));
+    expect(problem(big)).toMatch(/larger than 20 MB/);
+  });
+
+  it('answers every cut-short or garbled file with a refusal, never an exception', () => {
+    const files = [
+      solidPng(3, 3, RED),
+      jpeg(8, 8),
+      makeGif(3, 3, PALETTE, [
+        { pixels: (x) => x, delayMs: 20 },
+        { pixels: () => 2, delayMs: 30 },
+      ]),
+      makeWebpContainer(5, 5, [30, 40]),
+    ];
+    for (const file of files) {
+      for (let length = 0; length < file.length; length++) {
+        expect(() => probeImage(file.subarray(0, length))).not.toThrow();
+      }
+      for (let at = 0; at < file.length; at++) {
+        const garbled = file.slice();
+        garbled[at] = garbled[at]! ^ 0xa5;
+        expect(() => probeImage(garbled)).not.toThrow();
+      }
+    }
+  });
+
+  it('never inflates anything itself (a PNG of wrong data still reads)', () => {
+    const png = makePng(2, 2, () => RED, { raw: deflateSync(new Uint8Array(3)) });
+    expect(probeImage(png).ok).toBe(true);
+  });
+});
+
+describe('animationFrameAt', () => {
+  const durations = [100, 50, 250];
+
+  it('shows each frame for its duration, looping for ever', () => {
+    const at = (time: number) => animationFrameAt(durations, 0, time);
+    expect([0, 99.9, 100, 149, 150, 399, 400, 500, 4000 + 160].map(at)).toEqual([
+      0, 0, 1, 1, 2, 2, 0, 1, 2,
+    ]);
+  });
+
+  it('stops on the last frame after its plays, and starts on the first', () => {
+    expect(animationFrameAt(durations, 2, 799)).toBe(2);
+    expect(animationFrameAt(durations, 2, 800)).toBe(2);
+    expect(animationFrameAt(durations, 2, 10_000)).toBe(2);
+    expect(animationFrameAt(durations, 2, 450)).toBe(0);
+    expect(animationFrameAt(durations, 0, -50)).toBe(0);
+    expect(animationFrameAt([], 0, 500)).toBe(0);
+  });
+
+  it('depends on the time only, not on the order times are asked in', () => {
+    const times = Array.from({ length: 200 }, (_, i) => (i * 37.3) % 2000);
+    const forward = times.map((time) => animationFrameAt(durations, 0, time));
+    const backward = [...times].reverse().map((time) => animationFrameAt(durations, 0, time));
+    expect(backward.reverse()).toEqual(forward);
+  });
+
+  it('shows frames of 10 ms or less for 100 ms, as browsers do', () => {
+    expect([0, 10, 11, 70].map(frameDuration)).toEqual([100, 100, 11, 70]);
+  });
+});
