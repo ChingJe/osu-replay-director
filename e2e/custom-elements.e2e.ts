@@ -274,7 +274,8 @@ describeWithFfmpeg('elements of the user', () => {
     }
     // Its names, its size, its place and its adding are undone one step at a time, and redone.
     let undone = 0;
-    while ((await page.locator(`[data-layer="${logo}"]`).count()) > 0) {
+    // Counted by the project kept (the layers are drawn on the next frame).
+    while ((await savedLayout()).some((element) => element.id === logo)) {
       expect(undone).toBeLessThan(10);
       const before = await page.evaluate(() => localStorage.getItem('ord.projects'));
       await page.keyboard.press('Control+KeyZ');
@@ -282,6 +283,7 @@ describeWithFfmpeg('elements of the user', () => {
       undone++;
     }
     expect(undone).toBe(6);
+    await page.waitForSelector(`[data-layer="${logo}"]`, { state: 'detached' });
     for (let step = 0; step < undone; step++) await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForSelector(`[data-layer="${logo}"]`);
     await page.waitForFunction(() =>
