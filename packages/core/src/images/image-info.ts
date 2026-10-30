@@ -68,8 +68,6 @@ export function checkImageLimits(info: Readonly<ImageInfo>): void {
  * duration, over and over (`plays` times in all, then the last frame stays; for ever when
  * `plays` is 0). Before it starts, and for a still picture, the first frame. A pure function of
  * the time, so that an export shows the same frame however it got there.
- *
- * @internal Not yet drawn by the renderer.
  */
 export function animationFrameAt(
   durations: readonly number[],

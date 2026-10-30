@@ -170,8 +170,8 @@ describe('resolveLayout', () => {
       custom({ id: 'b', options: { showFc: 'yes', glow: 1 } }),
       custom({
         id: 'c',
-        type: 'text',
-        styleId: 'builtin:text.plain',
+        type: 'video',
+        styleId: 'builtin:video.plain',
         options: {},
         scenes: ['gameplay'],
       }),
@@ -209,8 +209,8 @@ describe('resolveLayout', () => {
         elementId: 'c',
         style: {
           problem: 'unknown',
-          styleId: 'builtin:text.plain',
-          type: 'text',
+          styleId: 'builtin:video.plain',
+          type: 'video',
           fallback: null,
         },
         options: [],

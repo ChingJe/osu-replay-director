@@ -13,7 +13,7 @@ import type { FileNameValues } from './file-name.ts';
  * The mods as file names show them: acronyms run together, `NM` for none. Classic (`CL`) is
  * left out: it only marks a stable replay.
  */
-function modsToken(mods: readonly AppliedMod[]): string {
+export function modsToken(mods: readonly AppliedMod[]): string {
   const acronyms = mods.map((mod) => mod.acronym).filter((acronym) => acronym !== 'CL');
   return acronyms.length > 0 ? acronyms.join('') : 'NM';
 }

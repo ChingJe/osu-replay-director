@@ -30,8 +30,13 @@ import type {
   StyledType,
   StyleWarning,
 } from '@ord/core';
+import type { AssetMedia } from '../media/asset-media.ts';
 import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';
+import { CustomLogo } from './custom-logo.ts';
+import { CustomPicture } from './custom-picture.ts';
+import type { PictureFit } from './custom-picture.ts';
+import { CustomText } from './custom-text.ts';
 import { Countdown } from './countdown.ts';
 import type { HudElement, HudSkin } from './element.ts';
 import { HealthBar } from './health.ts';
@@ -60,13 +65,20 @@ import { StrainGraphWidget } from './widget-strain.ts';
 
 /**
  * What an element is made from: the skin, the play's hit windows, the theme and its colours as
- * the first widgets take them.
+ * the first widgets take them, and the pictures of the library.
  */
 export interface HudStyleContext {
   readonly skin: HudSkin;
   readonly hitWindows: Readonly<HitWindows>;
   readonly theme: Readonly<ComponentTheme>;
   readonly colours: WidgetColours;
+  readonly media: AssetMedia;
+}
+
+/** An element that draws itself into its box at the box's size (see `HudStyle`). */
+export interface FillingElement extends HudElement {
+  /** Lays it out in a box of `width`×`height` reference pixels. */
+  resize(width: number, height: number): void;
 }
 
 /** Makes an element of a style, with the style's option values (all given and valid). */
@@ -81,13 +93,20 @@ type CreateBoxed = (
 
 /**
  * How a style is drawn: `box`, at its natural size scaled to the element's rectangle, which is
- * `defaultBox` when the element has none; `anchored`, where it places itself.
+ * `defaultBox` when the element has none; `fill`, into the rectangle at its size (the text and
+ * pictures the user adds, which must not be stretched with their box); `anchored`, where it
+ * places itself.
  */
 export type HudStyle =
   | {
       readonly placement: 'box';
       readonly defaultBox: Readonly<LayoutRect>;
       readonly create: CreateBoxed;
+    }
+  | {
+      readonly placement: 'fill';
+      readonly defaultBox: Readonly<LayoutRect>;
+      readonly create: (context: HudStyleContext, options: OptionValues) => FillingElement;
     }
   | { readonly placement: 'anchored'; readonly create: CreateElement };
 
@@ -252,6 +271,31 @@ inBox(
   box(460, 0, 1000, 120),
 );
 
+/** Where an element the user adds goes when it is added, and when its rectangle is lost. */
+export const ADDED_ELEMENT_BOX: Readonly<LayoutRect> = box(760, 440, 400, 200);
+
+function filling(
+  styleId: string,
+  create: (context: HudStyleContext, options: OptionValues) => FillingElement,
+): void {
+  STYLES.set(styleId, { placement: 'fill', defaultBox: ADDED_ELEMENT_BOX, create });
+}
+
+const pictureFit = (value: OptionValue | undefined): PictureFit =>
+  value === 'cover' || value === 'stretch' ? value : 'contain';
+
+filling('builtin:text.plain', (c, o) => new CustomText(c.theme, o));
+filling(
+  'builtin:image.plain',
+  (c, o) => new CustomPicture(c.colours, c.media, String(o.file), pictureFit(o.fit)),
+);
+filling('builtin:logo.ring', (c, o) => new CustomLogo(c.theme, o, 'ring'));
+filling('builtin:logo.badge', (c, o) => new CustomLogo(c.theme, o, 'badge'));
+filling(
+  'builtin:logo.picture',
+  (c, o) => new CustomPicture(c.colours, c.media, String(o.file), 'contain'),
+);
+
 /** Core's styles the renderer draws: what an element's style is resolved against. */
 const DRAWN_STYLES = createStyleRegistry(
   BUILTIN_STYLES.styles.filter((style) => STYLES.has(style.id)),
@@ -294,7 +338,8 @@ export function drawnStylesOf(type: StyledType): StyleDefinition[] {
 
 /**
  * What an element's box becomes when its style changes from `from` to `to`:
- * - `keep`: both place themselves, or both are drawn in a box of the same natural size;
+ * - `keep`: both place themselves, both fill their box, or both are drawn in a box of the same
+ *   natural size;
  * - the new style's natural size, when both are drawn in boxes of different sizes (a key
  *   overlay's narrow column would squash a wide trail), the element staying where it is;
  * - `own`: the new style's own place, between a style that places itself and one in a box.
@@ -306,7 +351,7 @@ export function boxOnStyleChange(
   const a = STYLES.get(from);
   const b = STYLES.get(to);
   if (a === undefined || b === undefined || a.placement !== b.placement) return 'own';
-  if (a.placement === 'anchored' || b.placement === 'anchored') return 'keep';
+  if (a.placement !== 'box' || b.placement !== 'box') return 'keep';
   const { width, height } = b.defaultBox;
   return a.defaultBox.width === width && a.defaultBox.height === height
     ? 'keep'

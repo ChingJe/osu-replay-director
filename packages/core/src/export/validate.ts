@@ -8,7 +8,10 @@
 
 import { fail, firstProblem, object } from '../field-checks.ts';
 import { checkAssetRefs } from '../asset-refs.ts';
+import type { AssetRef } from '../asset-refs.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
+import type { VideoLayout } from '../layout/layout.ts';
+import { assetReferences } from '../layout/layout-assets.ts';
 import { checkSceneLooks } from '../scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
@@ -31,6 +34,21 @@ function checkLook(value: unknown, path: string): Set<string> {
   checkComponentTheme(fields.theme, `${path}.theme`);
   checkSceneLooks(fields.scenes, `${path}.scenes`, BUILTIN_STYLES);
   checkAssetRefs(fields.assets, `${path}.assets`);
+  // Exactly the files the layout names, each of a kind its options take: the render window
+  // loads them by these entries.
+  const { known } = assetReferences(fields.layout as VideoLayout, BUILTIN_STYLES);
+  for (const [index, asset] of (fields.assets as AssetRef[]).entries()) {
+    const accepted = known.get(asset.sha256);
+    if (accepted === undefined) fail(`${path}.assets[${index}]`, 'a file the layout uses');
+    if (!accepted.includes(asset.type)) {
+      fail(`${path}.assets[${index}].type`, 'a kind of file its option takes');
+    }
+    known.delete(asset.sha256);
+  }
+  const [missing] = known.keys();
+  if (missing !== undefined) {
+    fail(`${path}.assets`, `a list with every file the layout uses (${missing} is missing)`);
+  }
   const { elements } = fields.layout as { elements: { id: string }[] };
   return new Set(elements.map((element) => element.id));
 }

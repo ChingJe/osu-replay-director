@@ -16,6 +16,7 @@ import {
 } from '@ord/core';
 import type { LeaderboardRow, OptionValues, OsuUser, WidgetFrame, WidgetSources } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
+import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import {
   colourNumber,
@@ -155,6 +156,7 @@ function widget(id: (typeof INFO_IDS)[number], options: OptionValues = {}) {
     hitWindows: WINDOWS,
     theme: CLASSIC_THEME,
     colours: widgetColours(CLASSIC_THEME),
+    media: new AssetMedia(),
   };
   const made = resolved.style.create(context, resolved.options, resolved.style.defaultBox);
   made.layout(FULL_HD);

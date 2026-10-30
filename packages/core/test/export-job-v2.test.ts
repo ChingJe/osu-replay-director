@@ -15,7 +15,7 @@ import {
   programFromTimeline,
   resolvedLook,
 } from '../src/index.ts';
-import type { ExportJob, ExportJobV1, ResolvedLook } from '../src/index.ts';
+import type { ExportJob, ExportJobV1, PlacedElement, ResolvedLook } from '../src/index.ts';
 import { legacyFromLayout } from '../src/layout/legacy-elements.ts';
 import { LEFT_PLAYER_CARD, builtinSceneLooks } from '../src/scenes/scene-styles.ts';
 
@@ -200,6 +200,24 @@ describe('parseExportJob', () => {
   });
 });
 
+/** An image element of `file` (no file when empty). */
+function pictureElement(file: string): PlacedElement {
+  return {
+    id: 'picture',
+    type: 'image',
+    styleId: 'builtin:image.plain',
+    options: { file, fit: 'contain' },
+    rect: { x: 0, y: 0, width: 100, height: 100 },
+    anchor: 'auto',
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    name: null,
+    visible: true,
+    scenes: ['gameplay'],
+  };
+}
+
 describe('checkExportJob', () => {
   function edited(edit: (job: ExportJob & Record<string, unknown>) => void): unknown {
     const job = sampleExportJob() as ExportJob & Record<string, unknown>;
@@ -247,6 +265,31 @@ describe('checkExportJob', () => {
         }),
       ],
       [
+        'look.assets[0] must be a file the layout uses',
+        edited((job) => {
+          job.look.assets = [{ sha256: 'a'.repeat(64), type: 'png', name: 'logo.png' }];
+        }),
+      ],
+      [
+        'look.assets must be a list with every file the layout uses',
+        edited((job) => job.look.layout.elements.push(pictureElement('c'.repeat(64)))),
+      ],
+      [
+        'look.assets[0].type must be a kind of file its option takes',
+        edited((job) => {
+          job.look.layout.elements.push(pictureElement('c'.repeat(64)));
+          job.look.assets = [{ sha256: 'c'.repeat(64), type: 'webm', name: 'x.webm' }];
+        }),
+      ],
+      [
+        'look.layout.elements must be a list with at most 100 added elements',
+        edited((job) => {
+          for (let n = 0; n < 101; n++) {
+            job.look.layout.elements.push({ ...pictureElement(''), id: `custom-${n}` });
+          }
+        }),
+      ],
+      [
         'timeline.spans[0].elementId must be an element of the layout',
         edited((job) =>
           job.timeline.spans.push({ elementId: 'nowhere', clipId: 'results', start: 0, end: null }),
@@ -272,7 +315,15 @@ describe('checkExportJob', () => {
         opacity: 0.4,
       });
       job.timeline.spans.push({ elementId: 'custom-1', clipId: 'results', start: 1000, end: 4000 });
-      job.look.assets = [{ sha256: 'b'.repeat(64), type: 'webm', name: 'clip.webm' }];
+      job.look.layout.elements.push({
+        ...job.look.layout.elements[15]!,
+        id: 'custom-2',
+        type: 'image',
+        styleId: 'builtin:image.plain',
+        options: { file: 'b'.repeat(64), fit: 'cover' },
+        rect: { x: 10, y: 10, width: 300, height: 200 },
+      });
+      job.look.assets = [{ sha256: 'b'.repeat(64), type: 'gif', name: 'clip.gif' }];
     });
     expect(checkExportJob(job)).toBeNull();
     // The view keeps what version 1 can show: the built-in elements.

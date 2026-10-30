@@ -559,6 +559,7 @@ export class PlaybackSession {
     frame.time = now;
     hud.score = engine.score;
     hud.combo = engine.combo;
+    hud.maxCombo = engine.maxCombo;
     hud.accuracy = engine.accuracy;
     hud.health = engine.health;
     hud.showSkip = this.current !== 'completed' && engine.canSkip(now);

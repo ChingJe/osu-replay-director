@@ -1,8 +1,9 @@
 /**
  * The application's own styles (namespace `builtin`): the skin's HUD (`*.skin`), the application's
  * first widgets (`*.classic`), the flat overlay styles drawn from the component theme (small text,
- * info boxes, the key trail, the leaderboard rows and cards, the strain area, the map info bar)
- * and the scene cards. Layouts and profiles may name styles this version does not have (made by a
+ * info boxes, the key trail, the leaderboard rows and cards, the strain area, the map info bar),
+ * the elements the user adds (text, a picture, a channel logo drawn from its name or a picture of
+ * the user's) and the scene cards. Layouts and profiles may name styles this version does not have (made by a
  * newer one); those fall back to their type's default (see `resolveStyle`).
  */
 
@@ -60,6 +61,27 @@ const LEADERBOARD_ORDER: OptionSpec = {
     { value: 'score', label: 'Score' },
   ],
 };
+
+/** The kinds of picture an image or logo element can show. */
+const PICTURE_TYPES = ['png', 'jpeg', 'webp', 'gif'] as const;
+
+/** A picture of the library, by its hash. */
+const PICTURE: OptionSpec = {
+  key: 'file',
+  kind: 'asset',
+  label: 'Picture',
+  default: '',
+  types: PICTURE_TYPES,
+};
+
+/** The longest text of a text element, characters. */
+export const MAX_TEXT_ELEMENT = 2000;
+
+/** The options of a generated channel logo: its name (the initials come from it) and colour. */
+const LOGO_OPTIONS: OptionSchema = [
+  { key: 'channel', kind: 'text', label: 'Channel', default: 'My Channel', maxLength: 40 },
+  { key: 'colour', kind: 'colour', label: 'Colour', default: 'accent' },
+];
 
 const DEFINITIONS: readonly StyleDefinition[] = [
   style('playfield', 'stable', 'Stable', ['skin', 'hits']),
@@ -297,6 +319,69 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       toggle('ppSource', 'pp source', true),
     ],
   ),
+  style(
+    'text',
+    'plain',
+    'Text',
+    [],
+    [
+      {
+        key: 'text',
+        kind: 'template',
+        label: 'Text',
+        default: 'New text',
+        maxLength: MAX_TEXT_ELEMENT,
+        purpose: 'scene',
+      },
+      textSize(40, 8, 200),
+      { key: 'colour', kind: 'colour', label: 'Colour', default: 'text' },
+      {
+        key: 'weight',
+        kind: 'enum',
+        label: 'Weight',
+        default: 'bold',
+        choices: [
+          { value: 'regular', label: 'Regular' },
+          { value: 'bold', label: 'Bold' },
+        ],
+      },
+      {
+        key: 'align',
+        kind: 'enum',
+        label: 'Align',
+        default: 'center',
+        choices: [
+          { value: 'left', label: 'Left' },
+          { value: 'center', label: 'Centre' },
+          { value: 'right', label: 'Right' },
+        ],
+      },
+      { key: 'font', kind: 'font', label: 'Font', default: 'display' },
+    ],
+  ),
+  style(
+    'image',
+    'plain',
+    'Picture',
+    [],
+    [
+      PICTURE,
+      {
+        key: 'fit',
+        kind: 'enum',
+        label: 'Fit',
+        default: 'contain',
+        choices: [
+          { value: 'contain', label: 'Contain' },
+          { value: 'cover', label: 'Cover' },
+          { value: 'stretch', label: 'Stretch' },
+        ],
+      },
+    ],
+  ),
+  style('logo', 'ring', 'Ring', [], LOGO_OPTIONS),
+  style('logo', 'badge', 'Badge', [], LOGO_OPTIONS),
+  style('logo', 'picture', 'Own picture', [], [PICTURE]),
   style('failCard', 'failed', 'FAILED card'),
   style('failCard', 'partial', 'Partial result', ['performance']),
   style('failCard', 'compact', 'Compact', [], [toggle('judgements', 'Judgements', true)]),

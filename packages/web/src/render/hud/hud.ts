@@ -23,8 +23,9 @@ import type { HudState, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { gameplaySpans, spanShows } from './gameplay-spans.ts';
 import type { SpanShowing } from './gameplay-spans.ts';
+import { windowAssetMedia } from '../media/asset-media.ts';
 import { resolveHudStyle } from './hud-styles.ts';
-import type { HudStyle } from './hud-styles.ts';
+import type { FillingElement, HudStyle } from './hud-styles.ts';
 import { IDENTITY_PLACEMENT, placeAnchored, placeInBox } from './placement.ts';
 import type { Placement } from './placement.ts';
 import { widgetColours } from './widget.ts';
@@ -101,6 +102,7 @@ export class Hud {
       hitWindows,
       theme: look.theme,
       colours: widgetColours(look.theme),
+      media: look.media ?? windowAssetMedia(),
     };
     const spans = look.spans === undefined ? new Map() : gameplaySpans(look.spans);
     const warnings: StyleWarning[] = [];
@@ -123,6 +125,10 @@ export class Hud {
         style.placement === 'box'
           ? style.create(context, options, style.defaultBox)
           : style.create(context, options);
+      if (style.placement === 'fill') {
+        const rect = element.rect ?? style.defaultBox;
+        (part as FillingElement).resize(rect.width, rect.height);
+      }
       part.setVisible(element.visible);
       const holder = new Container();
       holder.addChild(part.display);
@@ -180,7 +186,7 @@ export class Hud {
     const boxes = new Map<string, LayoutRect>();
     const perReference = referenceScale(frame.height);
     for (const { element, part, style } of this.parts) {
-      if (style.placement === 'box') {
+      if (style.placement !== 'anchored') {
         const rect = element.rect ?? style.defaultBox;
         boxes.set(element.id, { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
         continue;
@@ -215,6 +221,10 @@ export class Hud {
   /** Places every element in the output frame. */
   layout(frame: FrameLayout): void {
     for (const placed of this.parts) {
+      if (placed.style.placement === 'fill') {
+        const rect = placed.element.rect ?? placed.style.defaultBox;
+        (placed.part as FillingElement).resize(rect.width, rect.height);
+      }
       const placement = this.placement(placed, frame);
       placed.part.layout({
         frame: frame.frame,
@@ -238,6 +248,11 @@ export class Hud {
       const uniform = ELEMENT_TYPE_INFO[element.type].sizing === 'uniform';
       const input = { frameWidth, frameHeight, rect, anchor, rotation };
       return placeInBox(input, style.defaultBox, uniform);
+    }
+    if (style.placement === 'fill') {
+      // Drawn at the rectangle's own size: placed as a box at its natural size.
+      const rect = element.rect ?? style.defaultBox;
+      return placeInBox({ frameWidth, frameHeight, rect, anchor, rotation }, rect, false);
     }
     if (element.rect === null && rotation === 0) return IDENTITY_PLACEMENT;
     const box = part.naturalBox!(frame);

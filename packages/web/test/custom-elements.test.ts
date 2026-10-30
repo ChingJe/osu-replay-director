@@ -1,0 +1,308 @@
+/**
+ * The elements the user adds: their text with tokens, their pictures (still and animated, the
+ * frame chosen by the element's time whatever the order frames are drawn in), the generated
+ * logos, and how the HUD lays them out in their boxes.
+ */
+import { Sprite, Text, Texture } from 'pixi.js';
+import type { Container } from 'pixi.js';
+import { describe, expect, it } from 'vitest';
+import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
+import type { ImageInfo, PlacedElement } from '@ord/core';
+import { makeGif, solidPng } from '../../../test-support/images.ts';
+import { channelInitials } from '../src/render/hud/custom-logo.ts';
+import { elementTime } from '../src/render/hud/custom-picture.ts';
+import { CustomText, liveTextValues } from '../src/render/hud/custom-text.ts';
+import { Hud } from '../src/render/hud/hud.ts';
+import { computeLayout } from '../src/render/layout.ts';
+import { AssetMedia, MissingPicture } from '../src/render/media/asset-media.ts';
+import type { PictureDecoder } from '../src/render/media/asset-media.ts';
+import type { SkinTextures } from '../src/render/skin-textures.ts';
+import type { HudState } from '../src/render/types.ts';
+
+const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 120.5 };
+const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
+const NO_TEXTURES = {
+  image: () => null,
+  animation: () => [],
+  frameDuration: () => 1000,
+  font: () => new Map(),
+} as unknown as SkinTextures;
+const PALETTE = [
+  [0, 0, 0, 255],
+  [255, 0, 0, 255],
+  [0, 255, 0, 255],
+  [0, 0, 255, 255],
+] as const;
+
+const STILL = solidPng(40, 20, [255, 255, 255, 255]);
+/** Three frames of 100, 50 and 250 ms, for ever. */
+const ANIMATION = makeGif(8, 8, PALETTE, [
+  { pixels: () => 1, delayMs: 100 },
+  { pixels: () => 2, delayMs: 50 },
+  { pixels: () => 3, delayMs: 250 },
+]);
+const STILL_HASH = 'a'.repeat(64);
+const ANIMATION_HASH = 'b'.repeat(64);
+
+/** A decoder of the two pictures above whose textures are labelled with what they are. */
+function fakeDecoder(): PictureDecoder & { decoded: string[] } {
+  const decoded: string[] = [];
+  const texture = (label: string, width: number, height: number) => {
+    const made = new Texture();
+    Object.defineProperty(made, 'label', { value: label });
+    Object.defineProperty(made, 'width', { value: width });
+    Object.defineProperty(made, 'height', { value: height });
+    return made;
+  };
+  return {
+    decoded,
+    fetch: async (sha256) =>
+      sha256 === STILL_HASH ? STILL : sha256 === ANIMATION_HASH ? ANIMATION : null,
+    still: async (_bytes, info: Readonly<ImageInfo>) => texture('still', info.width, info.height),
+    animation: async (_bytes, info) => ({
+      count: info.frames,
+      frame: async (index) => {
+        decoded.push(`frame ${index}`);
+        return texture(`frame ${index}`, info.width, info.height);
+      },
+      close: () => {},
+    }),
+  };
+}
+
+const STATE: HudState = {
+  score: 123456,
+  combo: 12,
+  maxCombo: 345,
+  accuracy: 0.98765,
+  health: 1,
+  showSkip: false,
+  countdown: null,
+  songProgress: null,
+  keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+  hitError: { unstableRate: null, marks: [] },
+  judgements: { count300: 40, count100: 3, count50: 1, countMiss: 2 },
+};
+
+function added(
+  id: string,
+  type: PlacedElement['type'],
+  styleId: string,
+  options: PlacedElement['options'],
+  rect = { x: 100, y: 200, width: 400, height: 100 },
+): PlacedElement {
+  return {
+    id,
+    type,
+    styleId,
+    options,
+    rect,
+    anchor: 'auto',
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    name: null,
+    visible: true,
+    scenes: ['gameplay'],
+  };
+}
+
+function sprites(container: Container): Sprite[] {
+  const found: Sprite[] = [];
+  const walk = (node: Container) => {
+    if (node instanceof Sprite && !(node instanceof Text)) found.push(node);
+    for (const child of node.children) walk(child);
+  };
+  walk(container);
+  return found;
+}
+
+function texts(container: Container): Text[] {
+  const found: Text[] = [];
+  const walk = (node: Container) => {
+    if (node instanceof Text) found.push(node);
+    for (const child of node.children) walk(child);
+  };
+  walk(container);
+  return found;
+}
+
+const label = (sprite: Sprite) => (sprite.texture as Texture & { label?: string }).label;
+
+describe('the pictures of the asset folder', () => {
+  it('load a still picture once for every element that shows it, and forget it after them', async () => {
+    const media = new AssetMedia(fakeDecoder());
+    const a = media.use(STILL_HASH);
+    const b = media.use(STILL_HASH);
+    expect(b).toBe(a);
+    await a.loaded;
+    expect(a.status).toBe('ready');
+    expect((a.textureAt(1234) as Texture & { label: string }).label).toBe('still');
+    media.release(a);
+    expect(media.use(STILL_HASH)).toBe(a);
+    media.release(a);
+    media.release(a);
+    expect(media.use(STILL_HASH)).not.toBe(a);
+  });
+
+  it('show the frame of the time, whatever the order the times come in', async () => {
+    const times = [0, 99, 100, 149, 150, 399, 400, 520, 10_000, 175.5];
+    const expected = [0, 0, 1, 1, 2, 2, 0, 1, 0, 2];
+    for (const order of [times, [...times].reverse(), [...times].sort(() => 0.5 - Math.random())]) {
+      const media = new AssetMedia(fakeDecoder());
+      const picture = media.use(ANIMATION_HASH);
+      await picture.loaded;
+      for (const time of order) {
+        await media.prepare([time]);
+        const texture = picture.textureAt(time) as Texture & { label: string };
+        expect(texture.label, `${time}`).toBe(`frame ${expected[times.indexOf(time)]}`);
+      }
+    }
+  });
+
+  it('show the frame shown last while the frame of the time is decoded (the player)', async () => {
+    const decoder = fakeDecoder();
+    const media = new AssetMedia(decoder);
+    let changes = 0;
+    media.subscribe(() => changes++);
+    const picture = media.use(ANIMATION_HASH);
+    await picture.loaded;
+    expect(picture.textureAt(0)).toBeNull();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect((picture.textureAt(0) as Texture & { label: string }).label).toBe('frame 0');
+    expect((picture.textureAt(120) as Texture & { label: string }).label).toBe('frame 0');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect((picture.textureAt(120) as Texture & { label: string }).label).toBe('frame 1');
+    expect(changes).toBeGreaterThanOrEqual(3);
+  });
+
+  it('fail an export clearly, naming the file, when a picture is not in the library', async () => {
+    const media = new AssetMedia(fakeDecoder());
+    const release = await media.load([{ sha256: STILL_HASH, type: 'png', name: 'logo.png' }]);
+    release();
+    await expect(
+      media.load([
+        { sha256: STILL_HASH, type: 'png', name: 'logo.png' },
+        { sha256: 'c'.repeat(64), type: 'gif', name: 'gone.gif' },
+      ]),
+    ).rejects.toThrow(MissingPicture);
+    await expect(
+      media.load([{ sha256: 'c'.repeat(64), type: 'gif', name: 'gone.gif' }]),
+    ).rejects.toThrow(/"gone\.gif" of the video is not in the library/);
+  });
+});
+
+describe('the time of an element', () => {
+  it("is the export's video time, or the beatmap time since the start at the play's speed", () => {
+    expect(elementTime({ ...STATE, videoTime: 1500 }, 99_999)).toBe(1500);
+    const sources = { introStart: 1000, clockRate: 1.5 } as HudState['widgetSources'];
+    expect(elementTime({ ...STATE, widgetSources: sources } as HudState, 4000)).toBe(2000);
+    expect(elementTime(STATE, -300)).toBe(0);
+  });
+});
+
+describe('the text the user adds', () => {
+  it('fills in the tokens of the play as it goes', () => {
+    const sources = {
+      playText: { player: 'Someone', artist: 'Artist', title: 'Song', diff: 'Hard', mods: 'HD' },
+      difficulty: { maxCombo: 900 },
+    } as unknown as HudState['widgetSources'];
+    const widgets = {
+      stars: 5.4321,
+      pp: { current: 123.6, fc: null, ss: null },
+      grade: 'SH',
+      leaderboard: { rows: [], liveRank: 7 },
+    } as unknown as HudState['widgets'];
+    const state = { ...STATE, widgetSources: sources, widgets } as HudState;
+    expect(liveTextValues(state)).toMatchObject({
+      player: 'Someone',
+      acc: '98.76',
+      combo: '345',
+      maxcombo: '900',
+      misses: '2',
+      stars: '5.43',
+      pp: '124',
+      grade: 'S',
+      rank: '#7',
+    });
+    const text = new CustomText(CLASSIC_THEME, {
+      text: '{player} | {acc}% {{pp}} {unknown} {date}',
+      size: 40,
+      colour: 'accent',
+      weight: 'bold',
+      align: 'right',
+      font: 'display',
+    });
+    text.resize(500, 80);
+    text.update(state);
+    const [node] = texts(text.display);
+    expect(node!.text).toBe('Someone | 98.76% {pp} {unknown} ');
+    expect(node!.anchor.x).toBe(1);
+    expect(node!.position.x).toBe(500);
+    expect(node!.style.wordWrapWidth).toBe(500);
+    expect(node!.style.fontWeight).toBe('700');
+  });
+});
+
+describe('the generated logo', () => {
+  it("shows the channel's initials", () => {
+    expect(channelInitials('kiseki replays tv')).toBe('KR');
+    expect(channelInitials('  Ödön ')).toBe('Ö');
+    expect(channelInitials('')).toBe('');
+  });
+});
+
+describe('the HUD with added elements', () => {
+  const layout = () => {
+    const base = defaultLayout();
+    base.elements.push(
+      added('custom-1', 'text', 'builtin:text.plain', { text: 'Hello {player}' }),
+      added('custom-2', 'image', 'builtin:image.plain', { file: STILL_HASH, fit: 'contain' }),
+      added(
+        'custom-3',
+        'logo',
+        'builtin:logo.badge',
+        { channel: 'Some Channel' },
+        {
+          x: 1700,
+          y: 900,
+          width: 150,
+          height: 150,
+        },
+      ),
+      added('custom-4', 'image', 'builtin:image.plain', { file: '' }),
+    );
+    return base;
+  };
+
+  it('draws each into its box at its size, the picture fitted whole', async () => {
+    const media = new AssetMedia(fakeDecoder());
+    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, {
+      layout: layout(),
+      theme: CLASSIC_THEME,
+      media,
+    });
+    expect(hud.warnings).toEqual([]);
+    const boxes = hud.boxes(FULL_HD.frame);
+    expect(boxes.get('custom-1')).toEqual({ x: 100, y: 200, width: 400, height: 100 });
+    expect(boxes.get('custom-3')).toEqual({ x: 1700, y: 900, width: 150, height: 150 });
+    hud.layout(FULL_HD);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    hud.update(STATE, 0);
+    const holders = hud.container.children.slice(-4);
+    // Drawn at the box's size: a placement without any scaling at 1080p.
+    for (const holder of holders) expect(holder.scale.x).toBeCloseTo(1, 9);
+    expect(holders[0]!.position.x).toBeCloseTo(100, 9);
+    // The 40×20 picture in a 400×100 box: 200×100, centred.
+    const [picture] = sprites(holders[1]!);
+    expect(label(picture!)).toBe('still');
+    expect(picture!.visible).toBe(true);
+    expect(picture!.scale.x).toBeCloseTo(5, 9);
+    expect(picture!.position.x).toBeCloseTo(100, 9);
+    expect(texts(holders[2]!).map((text) => text.text)).toEqual(['SC', 'SOME CHANNEL']);
+    // No picture chosen: nothing.
+    expect(sprites(holders[3]!).every((sprite) => !sprite.visible)).toBe(true);
+    hud.destroy();
+  });
+});

@@ -5,8 +5,6 @@
  * take them).
  */
 
-import { deflateSync } from 'node:zlib';
-
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -34,6 +32,29 @@ function concat(parts: readonly Uint8Array[]): Uint8Array {
 }
 
 const ascii = (text: string): Uint8Array => Uint8Array.from(text, (c) => c.charCodeAt(0));
+
+/**
+ * `data` as a zlib stream of stored (uncompressed) blocks: what PNG files hold, made without a
+ * compressor so that the pages' tests can use it too.
+ */
+export function zlibStored(data: Uint8Array): Uint8Array {
+  const parts: Uint8Array[] = [Uint8Array.of(0x78, 0x01)];
+  for (let at = 0; at === 0 || at < data.length; at += 0xffff) {
+    const block = data.subarray(at, at + 0xffff);
+    const final = at + 0xffff >= data.length ? 1 : 0;
+    const n = block.length;
+    parts.push(Uint8Array.of(final, n & 0xff, n >> 8, ~n & 0xff, (~n >> 8) & 0xff), block);
+  }
+  let a = 1;
+  let b = 0;
+  for (const byte of data) {
+    a = (a + byte) % 65521;
+    b = (b + a) % 65521;
+  }
+  const adler = ((b << 16) | a) >>> 0;
+  parts.push(Uint8Array.of(adler >>> 24, (adler >> 16) & 0xff, (adler >> 8) & 0xff, adler & 0xff));
+  return concat(parts);
+}
 
 /** A PNG chunk with its length and CRC. */
 export function pngChunk(type: string, body: Uint8Array): Uint8Array {
@@ -80,7 +101,7 @@ export function makePng(
   return concat([
     Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
     pngChunk('IHDR', header),
-    pngChunk('IDAT', options.idat ?? deflateSync(raw)),
+    pngChunk('IDAT', options.idat ?? zlibStored(raw)),
     pngChunk('IEND', new Uint8Array()),
   ]);
 }

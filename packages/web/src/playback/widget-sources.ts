@@ -13,6 +13,7 @@ import {
   clockRate,
   isMd5Hex,
   lastObjectEnd,
+  modsToken,
   scoreSnapshots,
   widgetFrameAt,
 } from '@ord/core';
@@ -33,6 +34,7 @@ import type {
   Replay,
   RuleSet,
   RulesClient,
+  TextValues,
   VideoLayout,
   WidgetSources,
 } from '@ord/core';
@@ -151,7 +153,21 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     leaderboard,
     player,
     playerName: input.playerName,
+    playText: playText(input),
     failTime: input.failTime,
+  };
+}
+
+/** The text tokens fixed for the play: the beatmap's metadata, the player and the mods. */
+function playText(input: Pick<WidgetSourceInput, 'parsed' | 'playerName' | 'mods'>): TextValues {
+  const { metadata } = input.parsed;
+  return {
+    player: input.playerName,
+    artist: metadata.artist,
+    title: metadata.title,
+    diff: metadata.version,
+    mapper: metadata.creator,
+    mods: modsToken(input.mods),
   };
 }
 

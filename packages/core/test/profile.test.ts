@@ -22,9 +22,9 @@ import { createStyleRegistry } from '../src/styles/registry.ts';
 const HASH_A = 'a'.repeat(64);
 const HASH_B = 'b'.repeat(64);
 
-/** A registry with an image style whose file is an option (as added elements will have). */
+/** A registry whose image style's file is an option of PNG and WebP files only. */
 const REGISTRY = createStyleRegistry([
-  ...BUILTIN_STYLES.styles,
+  ...BUILTIN_STYLES.styles.filter((style) => style.id !== 'builtin:image.plain'),
   {
     id: 'builtin:image.plain',
     type: 'image',
@@ -291,7 +291,7 @@ describe('checkProfile', () => {
 
   it('requires a file named by several options to suit all of them, in any order', () => {
     const narrow = createStyleRegistry([
-      ...REGISTRY.styles,
+      ...REGISTRY.styles.filter((style) => style.id !== 'builtin:logo.picture'),
       {
         id: 'builtin:logo.picture',
         type: 'logo',

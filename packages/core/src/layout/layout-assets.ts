@@ -1,0 +1,57 @@
+/**
+ * The files a layout's elements name by the hash of their content: the pictures (and later
+ * videos) of the elements the user adds, by their `asset` options. Style profiles and export jobs
+ * list exactly these files (see `Profile.assets`, `ExportLook.assets`).
+ */
+
+import { SHA256_HEX } from '../asset-refs.ts';
+import type { AssetType } from '../asset-refs.ts';
+import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
+import type { VideoLayout } from './layout.ts';
+
+/**
+ * The files the layout's elements name: by asset options of styles `registry` has (`known`,
+ * with the kinds of file every option naming it accepts: a file named by several options must
+ * suit all of them, whatever the order of the elements), and by option values in the form of a
+ * hash under keys no known style has (`possible`: options of a style this version does not
+ * have, or added to a style by a newer version; they are dropped when the profile is applied,
+ * but the file stays packed with it).
+ */
+export function assetReferences(
+  layout: VideoLayout | undefined,
+  registry: StyleRegistry,
+): { known: Map<string, readonly AssetType[]>; possible: Set<string> } {
+  const known = new Map<string, readonly AssetType[]>();
+  const possible = new Set<string>();
+  for (const element of layout?.elements ?? []) {
+    const style = registry.get(element.styleId);
+    for (const [key, value] of Object.entries(element.options)) {
+      if (typeof value !== 'string' || value === '') continue;
+      const spec = style?.options.find((option) => option.key === key);
+      if (spec?.kind === 'asset') {
+        const before = known.get(value);
+        known.set(
+          value,
+          before === undefined ? spec.types : before.filter((type) => spec.types.includes(type)),
+        );
+      } else if (spec === undefined && SHA256_HEX.test(value)) {
+        possible.add(value);
+      }
+    }
+  }
+  return { known, possible };
+}
+
+/**
+ * The hashes of the files `layout` names (by asset options of styles `registry` has, and by
+ * option values in the form of a hash under keys no known style has): the files a profile with
+ * this layout must pack, and may pack.
+ */
+export function layoutAssetHashes(
+  layout: VideoLayout | undefined,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): Set<string> {
+  const { known, possible } = assetReferences(layout, registry);
+  return new Set([...known.keys(), ...possible]);
+}

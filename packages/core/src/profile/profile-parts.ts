@@ -12,7 +12,7 @@ import { resolveSceneLooks, sceneChoices } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { pruneSpans } from '../export/timeline.ts';
-import { layoutAssetHashes } from './check-profile.ts';
+import { layoutAssetHashes } from '../layout/layout-assets.ts';
 import { PROFILE_PARTS } from './profile.ts';
 import type { Profile, ProfilePart, ProfileParts } from './profile.ts';
 import { withTimelineDefaults } from './timeline-defaults.ts';

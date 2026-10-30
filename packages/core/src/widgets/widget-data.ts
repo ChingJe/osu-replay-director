@@ -23,6 +23,7 @@ import type { ReplayRank } from '../api-library.ts';
 import { rankOfGrade } from '../grades.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { Grade } from '../rules/types.ts';
+import type { TextValues } from '../text-template.ts';
 import type { RulesClient } from '../types.ts';
 import { liveLeaderboard } from './leaderboard.ts';
 import { lastAtOrBefore } from './timed.ts';
@@ -78,6 +79,12 @@ export interface WidgetSources {
   player: OsuUser | null;
   /** The player's name as the replay names it ("Auto" for Auto). */
   playerName: string;
+  /**
+   * The values of the text tokens fixed for the play (the song's artist and title, the
+   * difficulty, its creator, the player, the mods), for the text the user adds; absent when not
+   * known.
+   */
+  playText?: TextValues;
   /** When the play failed; null when it did not. */
   failTime: number | null;
 }

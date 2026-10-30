@@ -155,10 +155,11 @@ describe('the style registry', () => {
       if (styles.length > 0) expect(BUILTIN_STYLES.defaultOf(type)?.id).toBe(defaultStyleId(type));
     }
     for (const kind of SCENE_KINDS) expect(BUILTIN_STYLES.defaultOf(kind)).not.toBeNull();
-    // Types whose first style comes later have none yet.
-    for (const type of ['text', 'image', 'video', 'logo'] as const) {
-      expect(BUILTIN_STYLES.defaultOf(type)).toBeNull();
-      expect(ELEMENT_TYPE_INFO[type].defaultStyle).toMatch(/^builtin:/);
+    // The video's first style comes later.
+    expect(BUILTIN_STYLES.defaultOf('video')).toBeNull();
+    expect(ELEMENT_TYPE_INFO.video.defaultStyle).toMatch(/^builtin:/);
+    for (const type of ['text', 'image', 'logo'] as const) {
+      expect(BUILTIN_STYLES.defaultOf(type)?.id).toBe(ELEMENT_TYPE_INFO[type].defaultStyle);
     }
     expect(isElementType('playerCard')).toBe(false);
   });
@@ -188,6 +189,30 @@ describe('the style registry', () => {
     }
   });
 
+  it('declares the options of the elements the user adds', () => {
+    const options = (id: string) => defaultOptions(BUILTIN_STYLES.get(id)!.options);
+    expect(options('builtin:text.plain')).toEqual({
+      text: 'New text',
+      size: 40,
+      colour: 'text',
+      weight: 'bold',
+      align: 'center',
+      font: 'display',
+    });
+    const text = BUILTIN_STYLES.get('builtin:text.plain')!.options[0]!;
+    expect(acceptsValue(text, 'x'.repeat(2000))).toBe(true);
+    expect(acceptsValue(text, 'x'.repeat(2001))).toBe(false);
+    expect(options('builtin:image.plain')).toEqual({ file: '', fit: 'contain' });
+    expect(options('builtin:logo.ring')).toEqual({ channel: 'My Channel', colour: 'accent' });
+    expect(options('builtin:logo.picture')).toEqual({ file: '' });
+    for (const id of ['builtin:image.plain', 'builtin:logo.picture']) {
+      const file = BUILTIN_STYLES.get(id)!.options[0]!;
+      expect(file).toMatchObject({ kind: 'asset', types: ['png', 'jpeg', 'webp', 'gif'] });
+      expect(acceptsValue(file, 'a'.repeat(64))).toBe(true);
+      expect(acceptsValue(file, '../x.png')).toBe(false);
+    }
+  });
+
   it('keeps the ids of the built-in styles (stored layouts name them)', () => {
     expect(BUILTIN_STYLES.styles.map((style) => style.id)).toMatchSnapshot();
   });
@@ -209,12 +234,12 @@ describe('the style registry', () => {
     expect(resolveStyle(BUILTIN_STYLES, 'combo', 'builtin:pp.classic').warning?.problem).toBe(
       'wrongType',
     );
-    expect(resolveStyle(BUILTIN_STYLES, 'text', 'builtin:text.plain')).toEqual({
+    expect(resolveStyle(BUILTIN_STYLES, 'video', 'builtin:video.plain')).toEqual({
       style: null,
       warning: {
         problem: 'unknown',
-        styleId: 'builtin:text.plain',
-        type: 'text',
+        styleId: 'builtin:video.plain',
+        type: 'video',
         fallback: null,
       },
     });

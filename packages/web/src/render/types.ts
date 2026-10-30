@@ -27,6 +27,7 @@ import type { Filter } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
 import type { SpanSource } from './hud/gameplay-spans.ts';
 import type { FrameSize } from './layout.ts';
+import type { AssetMedia } from './media/asset-media.ts';
 
 /**
  * What happened to a slider's scoring point or a circle-like piece, the way
@@ -105,6 +106,14 @@ export interface HudState {
   score: number;
   /** The player's current combo. */
   combo: number;
+  /** The highest combo so far (the `{combo}` of the text the user adds); absent when not known. */
+  maxCombo?: number;
+  /**
+   * Video ms since the gameplay began: the clock of the pictures the user adds (which frame of
+   * an animation shows). An export gives its program's time, across cuts; absent in the player,
+   * which works it out from the beatmap time (see `elementTime`).
+   */
+  videoTime?: number;
   /** 0-1; shown as a percentage with two decimals. */
   accuracy: number;
   /** 0-1. */
@@ -317,6 +326,8 @@ export interface VideoLook {
   readonly layout: Readonly<VideoLayout>;
   readonly theme: Readonly<ComponentTheme>;
   readonly spans?: SpanSource;
+  /** Where the pictures of the elements the user adds come from; the window's by default. */
+  readonly media?: AssetMedia;
 }
 
 /**

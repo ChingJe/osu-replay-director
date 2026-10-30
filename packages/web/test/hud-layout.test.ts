@@ -333,8 +333,8 @@ describe('the HUD from a layout', () => {
     layout.elements.push({
       ...layout.elements.find((element) => element.id === 'pp')!,
       id: 'caption',
-      type: 'text',
-      styleId: 'builtin:text.plain',
+      type: 'video',
+      styleId: 'builtin:video.plain',
       options: {},
     });
     const hud = hudOf(layout);
@@ -345,7 +345,7 @@ describe('the HUD from a layout', () => {
         type: 'pp',
         fallback: 'builtin:pp.classic',
       },
-      { problem: 'unknown', styleId: 'builtin:text.plain', type: 'text', fallback: null },
+      { problem: 'unknown', styleId: 'builtin:video.plain', type: 'video', fallback: null },
     ]);
     expect(warn).toHaveBeenCalledTimes(2);
     // The pp in the classic style with its default options (the FC pp line).

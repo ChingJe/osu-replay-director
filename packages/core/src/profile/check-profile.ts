@@ -33,6 +33,7 @@ import {
 } from '../field-checks.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
+import { assetReferences } from '../layout/layout-assets.ts';
 import { checkSceneLooks } from '../scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { acceptsValue } from '../styles/option-schema.ts';
@@ -92,52 +93,6 @@ function checkTimelineDefaults(value: unknown, path: string): void {
   checkFailureFields(failure, `${path}.failure`);
   oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
   checkTransition(fields.transition, `${path}.transition`);
-}
-
-/**
- * The files the layout's elements name: by asset options of styles `registry` has (`known`,
- * with the kinds of file every option naming it accepts: a file named by several options must
- * suit all of them, whatever the order of the elements), and by option values in the form of a
- * hash under keys no known style has (`possible`: options of a style this version does not
- * have, or added to a style by a newer version; they are dropped when the profile is applied,
- * but the file stays packed with it).
- */
-function assetReferences(
-  layout: VideoLayout | undefined,
-  registry: StyleRegistry,
-): { known: Map<string, readonly string[]>; possible: Set<string> } {
-  const known = new Map<string, readonly string[]>();
-  const possible = new Set<string>();
-  for (const element of layout?.elements ?? []) {
-    const style = registry.get(element.styleId);
-    for (const [key, value] of Object.entries(element.options)) {
-      if (typeof value !== 'string' || value === '') continue;
-      const spec = style?.options.find((option) => option.key === key);
-      if (spec?.kind === 'asset') {
-        const before = known.get(value);
-        known.set(
-          value,
-          before === undefined ? spec.types : before.filter((t) => spec.types.includes(t as never)),
-        );
-      } else if (spec === undefined && SHA256_HEX.test(value)) {
-        possible.add(value);
-      }
-    }
-  }
-  return { known, possible };
-}
-
-/**
- * The hashes of the files `layout` names (by asset options of styles `registry` has, and by
- * option values in the form of a hash under keys no known style has): the files a profile with
- * this layout must pack, and may pack.
- */
-export function layoutAssetHashes(
-  layout: VideoLayout | undefined,
-  registry: StyleRegistry = BUILTIN_STYLES,
-): Set<string> {
-  const { known, possible } = assetReferences(layout, registry);
-  return new Set([...known.keys(), ...possible]);
 }
 
 function checkParts(

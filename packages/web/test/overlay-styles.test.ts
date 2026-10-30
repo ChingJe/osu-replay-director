@@ -26,6 +26,7 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
+import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { formatPpDecimals } from '../src/render/hud/info-format.ts';
 import { MIN_BAR_WIDTH, trailBarsAt, trailPixelsPerMs } from '../src/render/hud/key-trail.ts';
@@ -226,6 +227,7 @@ function made(element: PlacedElement, theme: ComponentTheme = CLASSIC_THEME) {
       hitWindows: WINDOWS,
       theme,
       colours: { accent: 0, judgement: { 300: 0, 100: 0, 50: 0, miss: 0 } },
+      media: new AssetMedia(),
     },
     resolved.options,
     resolved.style.defaultBox,

@@ -16,7 +16,13 @@ import type { ElementType } from '../styles/element-types.ts';
 import { checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { ELEMENT_ID, LAYOUT_RECT_LIMITS, MAX_ELEMENT_NAME, MAX_LAYOUT_ELEMENTS } from './layout.ts';
+import {
+  ELEMENT_ID,
+  LAYOUT_RECT_LIMITS,
+  MAX_ADDED_ELEMENTS,
+  MAX_ELEMENT_NAME,
+  MAX_LAYOUT_ELEMENTS,
+} from './layout.ts';
 import { ANCHORS } from './resolution.ts';
 
 /** Throws `Invalid` at the first field of `value` that is not a valid rectangle. */
@@ -77,8 +83,9 @@ function checkElement(
 
 /**
  * Throws `Invalid` at the first field of `value` that is not a valid {@link VideoLayout}: at most
- * `MAX_LAYOUT_ELEMENTS` elements of different ids, exactly one of them the playfield (which
- * cannot be hidden), each checked as resolved when `registry` is given, else as stored.
+ * `MAX_LAYOUT_ELEMENTS` elements of different ids (at most `MAX_ADDED_ELEMENTS` of them of the
+ * kinds the user adds), exactly one of them the playfield (which cannot be hidden), each checked
+ * as resolved when `registry` is given, else as stored.
  */
 export function checkVideoLayout(
   value: unknown,
@@ -89,12 +96,16 @@ export function checkVideoLayout(
   const elements = list(fields.elements, `${path}.elements`, MAX_LAYOUT_ELEMENTS);
   const ids = new Set<string>();
   let playfields = 0;
+  let added = 0;
   elements.forEach((element, index) => {
     const at = `${path}.elements[${index}]`;
     const { id, type } = checkElement(element, at, registry);
     if (ids.has(id)) fail(`${at}.id`, 'different from the other elements');
     ids.add(id);
     if (type === 'playfield') playfields += 1;
+    if (ELEMENT_TYPE_INFO[type].userAdded && ++added > MAX_ADDED_ELEMENTS) {
+      fail(`${path}.elements`, `a list with at most ${MAX_ADDED_ELEMENTS} added elements`);
+    }
   });
   if (playfields !== 1) fail(`${path}.elements`, 'a list with exactly one playfield');
 }

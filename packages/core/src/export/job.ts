@@ -102,7 +102,11 @@ export interface ExportLook {
   theme: ComponentTheme;
   /** Each scene's style and the template it draws. */
   scenes: Record<SceneKind, SceneLook>;
-  /** The files the look uses (pictures and videos of added elements), each once. */
+  /**
+   * The files the layout's elements name (pictures and videos of added elements), each once and
+   * no others; the export reads them from the library by their hashes and fails when one is not
+   * there.
+   */
   assets: AssetRef[];
 }
 
