@@ -1,18 +1,13 @@
 /**
  * Request checks of the style profile channels (`ProfileChannels` in `@ord/core`): ids of the
- * profile form, tokens of files offered for import, local paths of dropped files, names within a profile's limits, lists of distinct parts, and a profile
- * to save that passes the same strict check as one read from a file.
+ * profile form, tokens of files offered for import, local paths of dropped files, names within a
+ * profile's limits, lists of distinct parts, and a profile to save that passes the same strict
+ * check as one read from a file.
  */
-import path from 'node:path';
-import {
-  PROFILE_FILE_TOKEN,
-  PROFILE_ID,
-  PROFILE_LIMITS,
-  PROFILE_PARTS,
-  checkProfile,
-} from '@ord/core';
+import { PROFILE_ID, PROFILE_LIMITS, PROFILE_PARTS, checkProfile } from '@ord/core';
 import type { ProfileChannels } from '@ord/core';
-import { hasExactKeys, isEmptyRequest, isPath, isText } from './request-shapes.ts';
+import { isLocalPath, isOfferToken } from './offered-paths.ts';
+import { hasExactKeys, isEmptyRequest, isText } from './request-shapes.ts';
 
 function isProfileId(value: unknown): value is string {
   return typeof value === 'string' && PROFILE_ID.test(value);
@@ -37,14 +32,6 @@ function isParts(value: unknown): boolean {
   );
 }
 
-/**
- * An absolute path to a file on this computer: not relative, and not on a network share
- * (`\\host\share` or `//host/share`, which Windows would reach over the network).
- */
-function isLocalFile(value: unknown): boolean {
-  return isPath(value) && path.isAbsolute(value) && !/^[\\/]{2}/.test(value);
-}
-
 // biome-ignore lint/suspicious/noControlCharactersInRegex: refusing control characters is the point.
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/;
 
@@ -55,10 +42,6 @@ function isAuthor(value: unknown): boolean {
     value.length <= PROFILE_LIMITS.author &&
     !CONTROL_CHARACTER.test(value)
   );
-}
-
-function isToken(value: unknown): boolean {
-  return typeof value === 'string' && PROFILE_FILE_TOKEN.test(value);
 }
 
 function isSha256(value: unknown): boolean {
@@ -84,11 +67,11 @@ export const PROFILE_VALIDATORS: {
     isParts(value.parts) &&
     isAuthor(value.author),
   'profiles.pickFile': isEmptyRequest,
-  'profiles.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalFile(value.path),
-  'profiles.previewImport': (value) => hasExactKeys(value, ['token']) && isToken(value.token),
+  'profiles.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalPath(value.path),
+  'profiles.previewImport': (value) => hasExactKeys(value, ['token']) && isOfferToken(value.token),
   'profiles.import': (value) =>
     hasExactKeys(value, ['token', 'sha256', 'parts', 'name']) &&
-    isToken(value.token) &&
+    isOfferToken(value.token) &&
     isSha256(value.sha256) &&
     isParts(value.parts) &&
     (value.name === null || isName(value.name)),

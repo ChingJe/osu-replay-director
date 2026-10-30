@@ -5,7 +5,6 @@
  * path the preload gave the page, as for any dropped file; only absolute paths on this computer
  * are taken). A profile is exported under its own name, made safe for a file name.
  */
-import { randomBytes } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { PROFILE_FILE_EXTENSION, isReservedDeviceName, removeForbiddenCharacters } from '@ord/core';
@@ -14,6 +13,7 @@ import { OrdError } from '@ord/server';
 import type { ProfileService, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
+import { createOfferedPaths } from './offered-paths.ts';
 
 /** The parts of Electron's save dialog the handlers use. */
 export interface SaveDialogOptions {
@@ -80,36 +80,14 @@ async function exists(file: string): Promise<boolean> {
 /** Most files offered for import whose tokens are kept; older tokens are forgotten. */
 const MAX_OFFERED_FILES = 32;
 
-/** The files offered for import, each by a random token the page names it with. */
-function offeredFiles() {
-  const files = new Map<string, string>();
-  return {
-    /** A new token for `file`. */
-    offer(file: string): string {
-      const token = randomBytes(16).toString('hex');
-      files.set(token, file);
-      if (files.size > MAX_OFFERED_FILES) files.delete(files.keys().next().value!);
-      return token;
-    },
-    /** The file `token` names; NOT_FOUND when it names none. */
-    file(token: string): string {
-      const file = files.get(token);
-      if (file === undefined) {
-        throw new OrdError(
-          'NOT_FOUND',
-          'That style profile file is no longer at hand; choose it again.',
-        );
-      }
-      return file;
-    },
-  };
-}
-
 export function createProfileHandlers(
   context: ProfileHandlerContext,
 ): Pick<IpcHandlers, keyof ProfileChannels> {
   const { profiles } = context;
-  const offered = offeredFiles();
+  const offered = createOfferedPaths(
+    MAX_OFFERED_FILES,
+    'That style profile file is no longer at hand; choose it again.',
+  );
   return {
     'profiles.list': () => profiles.list(),
     'profiles.get': ({ id }) => profiles.get(id),
@@ -140,8 +118,8 @@ export function createProfileHandlers(
       return file === undefined ? null : offered.offer(file);
     },
     'profiles.dropFile': async ({ path: file }) => offered.offer(file),
-    'profiles.previewImport': async ({ token }) => profiles.previewImport(offered.file(token)),
+    'profiles.previewImport': async ({ token }) => profiles.previewImport(offered.path(token)),
     'profiles.import': async ({ token, sha256, parts, name }) =>
-      profiles.import(offered.file(token), sha256, parts, name),
+      profiles.import(offered.path(token), sha256, parts, name),
   };
 }

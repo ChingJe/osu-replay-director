@@ -18,9 +18,6 @@ import type { Profile, ProfilePart } from './profile/profile.ts';
 /** A profile's id in the library: lower-case letters, digits and dashes. */
 export const PROFILE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-/** A token that names a file offered for import: 32 lower-case hex digits. */
-export const PROFILE_FILE_TOKEN = /^[0-9a-f]{32}$/;
-
 /** Most profiles the library keeps. */
 export const MAX_PROFILES = 200;
 
@@ -91,13 +88,14 @@ export interface ProfileChannels {
     response: string | null;
   };
   /**
-   * Shows the open dialog for one `.ordprofile` file; a token that names the file chosen (see
-   * {@link PROFILE_FILE_TOKEN}), or null when cancelled.
+   * Shows the open dialog for one `.ordprofile` file; a token that names the file chosen, or
+   * null when cancelled.
    */
   'profiles.pickFile': { request: EmptyRequest; response: string | null };
   /**
    * A token for a file dropped on the page, by the path the preload gave for it: an absolute
-   * path on this computer (paths of network shares are refused).
+   * path on this computer (a relative path, a path on a network share or one with NUL is a bad
+   * request).
    */
   'profiles.dropFile': { request: { path: string }; response: string };
   /**
