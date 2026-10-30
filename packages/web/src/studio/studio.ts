@@ -52,6 +52,7 @@ import type { SceneMonitor } from './scene-monitor.ts';
 import { sceneName } from './scene-inspector.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
+import { Nudge } from './nudge.ts';
 import { StudioTimeline } from './studio-timeline.ts';
 import {
   clipBounds,
@@ -63,9 +64,6 @@ import {
   trimClip,
 } from './timeline-edit.ts';
 import type { PlaySpan } from './timeline-edit.ts';
-
-/** How long after the last arrow key its moves become one step of the history, ms. */
-const NUDGE_IDLE_MS = 500;
 
 /** What the studio uses of the playback controller. */
 export interface StudioController {
@@ -158,13 +156,7 @@ export class Studio {
   private readonly resizeObserver: ResizeObserver;
   private readonly play: PlaySpan;
   /** Arrow keys held down: their moves show live and become one step when they stop. */
-  private nudging: {
-    readonly id: string;
-    readonly box: LayoutRect;
-    timer: number;
-    dx: number;
-    dy: number;
-  } | null = null;
+  private readonly nudging: Nudge<LayoutRect>;
   private open = false;
   private snap = true;
   private frame = 0;
@@ -172,6 +164,19 @@ export class Studio {
   constructor(config: StudioConfig) {
     this.config = config;
     const { state } = config;
+    this.nudging = new Nudge<LayoutRect>({
+      show: (id, box, dx, dy) =>
+        state.preview({
+          layout: updateElement(state.committed.layout, id, {
+            rect: roundRect(moveRect(box, dx, dy)),
+          }),
+        }),
+      finish: (id) => {
+        const element = state.committed.layout.elements.find((entry) => entry.id === id);
+        state.finish(`Nudge ${element === undefined ? 'element' : elementName(element)}`);
+      },
+      cancel: () => state.cancel(),
+    });
     // What the time line can keep: the play as it starts (with the intro skipped or not) and
     // ends (where it fails), within the timeline's range.
     this.play = { start: config.play.start, end: Math.min(config.range.end, config.play.end) };
@@ -619,35 +624,17 @@ export class Studio {
   private nudge(dx: number, dy: number): void {
     const { state } = this.config;
     const id = state.element;
-    if (this.nudging !== null && this.nudging.id !== id) this.endNudge();
-    const element = state.layout.elements.find((entry) => entry.id === id);
-    if (element === undefined || element.locked) return;
+    if (id === null) return;
     // The box the moves start from: the one drawn before the first of them.
-    const box = this.nudging?.box ?? this.config.boxes().get(element.id);
-    if (box === undefined) return;
-    const nudging = this.nudging ?? { id: element.id, box, timer: 0, dx: 0, dy: 0 };
-    this.nudging = nudging;
-    nudging.dx += dx;
-    nudging.dy += dy;
-    window.clearTimeout(nudging.timer);
-    nudging.timer = window.setTimeout(() => this.endNudge(), NUDGE_IDLE_MS);
-    state.preview({
-      layout: updateElement(state.committed.layout, element.id, {
-        rect: roundRect(moveRect(box, nudging.dx, nudging.dy)),
-      }),
+    this.nudging.move(id, dx, dy, () => {
+      const element = state.layout.elements.find((entry) => entry.id === id);
+      return element === undefined || element.locked ? undefined : this.config.boxes().get(id);
     });
   }
 
   /** Makes the moves of the arrow keys one step of the history. */
   private endNudge(): void {
-    const nudging = this.nudging;
-    if (nudging === null) return;
-    this.nudging = null;
-    window.clearTimeout(nudging.timer);
-    const element = this.config.state.committed.layout.elements.find(
-      (entry) => entry.id === nudging.id,
-    );
-    this.config.state.finish(`Nudge ${element === undefined ? 'element' : elementName(element)}`);
+    this.nudging.end();
   }
 
   private previewWhole(): void {
@@ -693,7 +680,7 @@ export class Studio {
     if (action.type !== 'toggle' && !this.open) return;
     // The arrows move an element only when one is selected; else they are the player's jumps.
     if (action.type === 'nudge' && this.config.state.element === null) return;
-    if (action.type === 'nudge' && this.nudging !== null) {
+    if (action.type === 'nudge' && this.nudging.active) {
       event.preventDefault();
       event.stopPropagation();
       this.act(action);
@@ -723,12 +710,7 @@ export class Studio {
    * fullscreen. Returns whether the key is taken from the player.
    */
   private escape(): boolean {
-    if (this.nudging !== null) {
-      window.clearTimeout(this.nudging.timer);
-      this.nudging = null;
-      this.config.state.cancel();
-      return true;
-    }
+    if (this.nudging.cancel()) return true;
     if (this.monitor.cancel() || this.timeline.cancel()) return true;
     if (this.preview.running) {
       this.config.controller.endOverride();
@@ -745,7 +727,7 @@ export class Studio {
   }
 
   destroy(): void {
-    if (this.nudging !== null) window.clearTimeout(this.nudging.timer);
+    this.nudging.dispose();
     // The state outlives the studio (a playback reloaded with another skin makes a new one).
     this.unsubscribe();
     this.resizeObserver.disconnect();
