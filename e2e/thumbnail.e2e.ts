@@ -198,7 +198,8 @@ describe('the thumbnail workspace', () => {
     await page.fill('[data-thumb="inline"]', 'Typed {pp}pp');
     await page.keyboard.press('Enter');
     await page.waitForSelector('[data-thumb="inline"]', { state: 'detached' });
-    expect(await fieldValue('[data-thumb-field="text"]')).toBe('Typed {pp}pp');
+    // The panel is drawn again on the next frame.
+    await expect.poll(() => fieldValue('[data-thumb-field="text"]')).toBe('Typed {pp}pp');
 
     const x = Number(await fieldValue('[data-thumb="panel"] [data-field="x"]'));
     const box = (await page.locator('[data-thumb="selection"]').boundingBox())!;
@@ -500,9 +501,10 @@ describe('the thumbnail workspace', () => {
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
     await page.evaluate(() => document.querySelector<HTMLElement>('[data-thumb="undo"]')!.click());
     await page.waitForSelector('.toast >> text=Undid: YouTube description');
-    expect(await fieldValue(DESCRIPTION)).toBe(
-      `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
-    );
+    // The fields are drawn again on the next frame.
+    await expect
+      .poll(() => fieldValue(DESCRIPTION))
+      .toBe(`${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`);
     expect(await fieldValue(TITLE)).toBe('Two!Line one line two unsaved');
     expect(
       await page.evaluate(() => {
