@@ -127,6 +127,7 @@ function setup(results: ImportResult[] = []) {
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
     pickFolder: vi.fn(async () => '/picked'),
+    outputFolders: { add: async () => {}, has: async () => false },
     isFullScreen: vi.fn(() => true),
     setFullScreen: vi.fn(),
     ffmpeg: {

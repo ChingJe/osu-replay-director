@@ -42,6 +42,7 @@ import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
 import { createRenderWindow, pageReplayJob } from './render-window.ts';
 import { RenderWindowKeeper } from './render-window-keeper.ts';
+import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './output-folders.ts';
 import { DROP_CHANNEL, EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 import {
   channelAllowed,
@@ -416,6 +417,7 @@ app
         return result.canceled ? null : (result.filePaths[0] ?? null);
       },
       showInFolder: (file) => shell.showItemInFolder(file),
+      outputFolders: createOutputFolders(path.join(app.getPath('userData'), OUTPUT_FOLDERS_FILE)),
       isFullScreen: () => mainWindow?.isFullScreen() ?? false,
       setFullScreen: (on) => mainWindow?.setFullScreen(on),
       // A changed library also starts computing the new items' pp.

@@ -13,9 +13,10 @@ import {
   isCount,
   isEmptyRequest,
   isIntegerIn,
+  isPath,
   isText,
 } from './request-shapes.ts';
-import { isLocalPath, isOfferToken } from './offered-paths.ts';
+import { isOfferToken } from './offered-paths.ts';
 
 /** Longest queue item id; the queue's ids are far shorter. */
 const MAX_JOB_ID_LENGTH = 64;
@@ -57,16 +58,23 @@ export function readQueueableJob(value: unknown): { job: ExportJob } | { error: 
 }
 
 /**
- * `{ job }`: a valid job whose output folder, if any, is an absolute path on this computer. The
- * page keeps the folder in its settings, so it sends the path; one on a network share is refused
- * (the command line, whose user wrote the job, may still use one).
+ * `{ job }`: a valid job whose output folder, if any, is absolute and without NUL. Whether a
+ * folder on a network share may be used is the handler's to tell (see `output-folders.ts`).
  */
 function isEnqueueRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['job'])) return false;
   const read = readQueueableJob(value.job);
   if ('error' in read) return false;
   const { folder } = read.job.output;
-  return folder === null || isLocalPath(folder);
+  return folder === null || isPath(folder);
+}
+
+function isTitleRequest(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['title']) &&
+    typeof value.title === 'string' &&
+    value.title.length <= MAX_TITLE_LENGTH
+  );
 }
 
 function isNullOrNonNegative(value: unknown): boolean {
@@ -113,6 +121,8 @@ export const EXPORT_VALIDATORS: {
   readonly [C in keyof ExportChannels]: (request: unknown) => boolean;
 } = {
   'export.enqueue': isEnqueueRequest,
+  'dialog.pickOutputFolder': isTitleRequest,
+  'export.checkOutputFolder': (value) => hasExactKeys(value, ['folder']) && isPath(value.folder),
   'export.queue': isEmptyRequest,
   'export.cancel': isIdRequest,
   'export.remove': (value) =>
@@ -130,10 +140,7 @@ export const EXPORT_VALIDATORS: {
   'ffmpeg.configure': (value) =>
     hasExactKeys(value, ['token']) && (value.token === null || isOfferToken(value.token)),
   'ffmpeg.testEncoders': isEmptyRequest,
-  'dialog.pickExecutable': (value) =>
-    hasExactKeys(value, ['title']) &&
-    typeof value.title === 'string' &&
-    value.title.length <= MAX_TITLE_LENGTH,
+  'dialog.pickExecutable': isTitleRequest,
   'storage.usage': isEmptyRequest,
   'storage.clear': (value) =>
     hasExactKeys(value, ['kind']) && (value.kind === 'apiCache' || value.kind === 'exportTemp'),

@@ -98,6 +98,8 @@ function rejectingServiceHandlers() {
   };
   return {
     'export.enqueue': reject,
+    'dialog.pickOutputFolder': reject,
+    'export.checkOutputFolder': reject,
     'export.queue': reject,
     'export.cancel': reject,
     'export.remove': reject,

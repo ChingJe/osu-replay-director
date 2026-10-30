@@ -22,6 +22,8 @@ let page: Page;
 interface FakeState {
   api: 'ok' | 'unauthorized' | 'unreachable';
   ffmpeg: 'missing' | 'found';
+  /** What `export.checkOutputFolder` answers: false as for a network share chosen elsewhere. */
+  folderChosen: boolean;
 }
 
 /**
@@ -34,7 +36,13 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
     const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
       ._invokeHandlers;
     const original = handlers.get('ord:invoke')!;
-    const state = { api: 'ok', ffmpeg: 'missing', clientId: null as number | null, tested: false };
+    const state = {
+      api: 'ok',
+      ffmpeg: 'missing',
+      clientId: null as number | null,
+      tested: false,
+      folderChosen: true,
+    };
     (globalThis as Record<string, unknown>).__settingsFake = state;
     const status = () => ({
       state: state.clientId === null ? 'notConfigured' : 'connected',
@@ -101,11 +109,10 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
           return { ok: true, value: ffmpeg(chosen) };
         case 'dialog.pickExecutable':
           return { ok: true, value: 'e'.repeat(32) };
-        case 'dialog.pickFolder':
-          return {
-            ok: true,
-            value: { token: 'd'.repeat(32), path: '/home/someone/Videos/replays' },
-          };
+        case 'dialog.pickOutputFolder':
+          return { ok: true, value: '/home/someone/Videos/replays' };
+        case 'export.checkOutputFolder':
+          return { ok: true, value: state.folderChosen };
         default:
           return undefined;
       }
@@ -472,6 +479,15 @@ describe('the settings screen', () => {
         document.querySelector('[data-setting="output-folder"] [data-field="path"]')
           ?.textContent === '/home/someone/Videos/replays',
     );
+    // A folder export.enqueue would not take (on a network share, kept by an earlier version)
+    // is flagged until it is chosen again.
+    const unchosen = '[data-setting="output-folder"] [data-field="output-folder-unchosen"]';
+    await setFake({ folderChosen: false });
+    await page.click('[data-action="output-folder"]');
+    await page.waitForSelector(unchosen);
+    await setFake({ folderChosen: true });
+    await page.click('[data-action="output-folder"]');
+    await page.waitForSelector(unchosen, { state: 'detached' });
 
     await page.fill('[data-field="file-name"]', '{title}: {bogus} ');
     await page.click('[data-token="mods"]');

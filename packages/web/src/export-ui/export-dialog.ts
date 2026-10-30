@@ -265,10 +265,10 @@ export function openExportDialog(job: ExportJob): Promise<void> {
       attrs: { type: 'button' },
     });
     browse.addEventListener('click', () => {
-      call('dialog.pickFolder', { title: 'Folder for the video' })
+      call('dialog.pickOutputFolder', { title: 'Folder for the video' })
         .then((folder) => {
           if (folder === null) return;
-          draft.output.folder = folder.path;
+          draft.output.folder = folder;
           update();
         })
         .catch((error: unknown) => showToast(describeError(error), 'error'));

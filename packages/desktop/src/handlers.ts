@@ -78,8 +78,6 @@ export interface HandlerContext
   warn(message: string, error: unknown): void;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
-  /** Shows a folder picker; resolves to the chosen folder, null when cancelled. */
-  pickFolder(title: string): Promise<string | null>;
   /** The user's ffmpeg: where it is and which of its encoders work. */
   ffmpeg: FfmpegService;
   emit: EmitEvent;

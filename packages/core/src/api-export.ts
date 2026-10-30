@@ -181,11 +181,23 @@ export interface StorageUsage {
 export interface ExportChannels {
   /**
    * Adds a job at the end of the queue; a version 1 job is migrated first (the queue holds
-   * current jobs). BAD_REQUEST when `parseExportJob` rejects it or its folder is not absolute;
-   * NOT_FOUND when its replay, beatmap or skin is not in the library; FFMPEG_UNAVAILABLE when it
+   * current jobs). BAD_REQUEST when `parseExportJob` rejects it or its folder is not absolute, or
+   * when its folder is not on this computer (on a network share) and was not chosen with
+   * `dialog.pickOutputFolder` (see `export.checkOutputFolder`); NOT_FOUND when its replay, beatmap or skin is not in the library; FFMPEG_UNAVAILABLE when it
    * asks for ffmpeg and none works. Sends `export.changed`.
    */
   'export.enqueue': { request: { job: ExportJob | ExportJobV1 }; response: ExportQueueItem };
+  /**
+   * Shows a folder picker for the folder of videos; the folder chosen, which `export.enqueue`
+   * then takes wherever it is, or null when cancelled.
+   */
+  'dialog.pickOutputFolder': { request: { title: string }; response: string | null };
+  /**
+   * Whether `export.enqueue` takes `folder` as a job's folder: an absolute path on this computer,
+   * or one chosen with `dialog.pickOutputFolder`. False for a folder on a network share chosen
+   * otherwise (by an earlier version), which the user should choose again.
+   */
+  'export.checkOutputFolder': { request: { folder: string }; response: boolean };
   'export.queue': { request: EmptyRequest; response: ExportQueueState };
   /**
    * Cancels a queued job (it becomes `cancelled`) or a running one (`cancelling`, then
@@ -267,6 +279,8 @@ export interface ExportChannels {
 /** The names of {@link ExportChannels}; `IPC_CHANNELS` includes them. */
 export const EXPORT_IPC_CHANNELS = [
   'export.enqueue',
+  'dialog.pickOutputFolder',
+  'export.checkOutputFolder',
   'export.queue',
   'export.cancel',
   'export.remove',

@@ -6,6 +6,8 @@
 import type { ExportQueue, StorageService } from '@ord/server';
 import { OrdError } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
+import { isLocalPath } from './offered-paths.ts';
+import type { OutputFolders } from './output-folders.ts';
 import { readQueueableJob } from './validate-export.ts';
 
 /** A job the dispatcher accepted, in the current format (a version 1 job migrated). */
@@ -20,6 +22,10 @@ export interface ExportHandlerContext {
   storage: StorageService;
   /** Shows a file in the system's file manager. */
   showInFolder(file: string): void;
+  /** Shows a folder picker; resolves to the chosen folder, null when cancelled. */
+  pickFolder(title: string): Promise<string | null>;
+  /** The folders the user chose for videos (`dialog.pickOutputFolder`). */
+  outputFolders: OutputFolders;
   /**
    * Whether the render window may be handed the next queued job (`exportWorker.next`); the
    * command line keeps the jobs the user left queued for the application. Always when absent.
@@ -27,7 +33,8 @@ export interface ExportHandlerContext {
   allowsNextJob?(): boolean;
 }
 
-type ExportHandlerChannel = `export.${string}` | `exportWorker.${string}` | `storage.${string}`;
+type ExportHandlerChannel =
+  `export.${string}` | `exportWorker.${string}` | `storage.${string}` | 'dialog.pickOutputFolder';
 
 export type ExportHandlers = {
   [C in Extract<keyof IpcHandlers, ExportHandlerChannel>]: IpcHandlers[C];
@@ -39,10 +46,29 @@ function bytesOf(data: ArrayBuffer | Uint8Array): Uint8Array {
 }
 
 export function createExportHandlers(context: ExportHandlerContext): ExportHandlers {
-  const { exports, storage } = context;
+  const { exports, storage, outputFolders } = context;
+  /** Whether a job may write to `folder`: on this computer, or chosen by the user. */
+  const usableFolder = async (folder: string) =>
+    isLocalPath(folder) || (await outputFolders.has(folder));
   return {
     // The dispatcher has checked the job; a version 1 job is migrated here.
-    'export.enqueue': ({ job }) => exports.enqueue(queueableJob(job)),
+    'export.enqueue': async ({ job }) => {
+      const queueable = queueableJob(job);
+      const { folder } = queueable.output;
+      if (folder !== null && !(await usableFolder(folder))) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          'The folder for videos is on a network share and was not chosen in this version of the app; choose it again (Change… in the video settings, or Browse… here).',
+        );
+      }
+      return exports.enqueue(queueable);
+    },
+    'dialog.pickOutputFolder': async ({ title }) => {
+      const folder = await context.pickFolder(title);
+      if (folder !== null) await outputFolders.add(folder);
+      return folder;
+    },
+    'export.checkOutputFolder': ({ folder }) => usableFolder(folder),
     'export.queue': async () => exports.state(),
     'export.cancel': ({ id }) => exports.cancel(id),
     'export.remove': ({ ids }) => exports.remove(ids),

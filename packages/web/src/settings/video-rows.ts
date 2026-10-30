@@ -377,10 +377,10 @@ function setOutput(ctx: SettingsContext, patch: Partial<ExportPrefs['output']>):
 export function outputFolderControl(ctx: SettingsContext): HTMLElement {
   const { folder } = exportPrefs(ctx).output;
   const change = actionButton('Change…', 'output-folder', () => {
-    call('dialog.pickFolder', { title: 'Choose the folder for videos' })
+    call('dialog.pickOutputFolder', { title: 'Choose the folder for videos' })
       .then((picked) => {
         if (picked === null) return;
-        setOutput(ctx, { folder: picked.path });
+        setOutput(ctx, { folder: picked });
         ctx.refreshRow('output-folder');
       })
       .catch((error: unknown) => ctx.report(error));
@@ -399,7 +399,20 @@ export function outputFolderControl(ctx: SettingsContext): HTMLElement {
       ),
     );
   }
-  return el('div', { class: 'setting-path-row' }, parts);
+  const control = el('div', {}, [el('div', { class: 'setting-path-row' }, parts)]);
+  if (folder === null) return control;
+  // A folder on a network share kept by an earlier version must be chosen again.
+  call('export.checkOutputFolder', { folder })
+    .then((usable) => {
+      if (usable) return;
+      const warning = note('warning', [
+        'This folder is on a network share and has to be chosen again before videos can be saved there: use Change….',
+      ]);
+      warning.setAttribute('data-field', 'output-folder-unchosen');
+      control.append(warning);
+    })
+    .catch((error: unknown) => ctx.report(error));
+  return control;
 }
 
 export function fileNameControl(ctx: SettingsContext): HTMLElement {

@@ -33,6 +33,8 @@ const VALID: Record<string, unknown[]> = {
     { job: sampleExportJobV1() },
     { job: { ...sampleExportJob(), output: { folder: absolute, fileNameTemplate: '{title}' } } },
   ],
+  'dialog.pickOutputFolder': [{ title: 'Folder for videos' }],
+  'export.checkOutputFolder': [{ folder: absolute }],
   'export.queue': [{}],
   'export.cancel': [{ id: 'job-1' }],
   'export.remove': [{ ids: ['a', 'b_2'] }],
@@ -95,12 +97,11 @@ const INVALID: Record<string, unknown[]> = {
     { job: {} },
     { job: { ...sampleExportJob(), version: 4 } },
     { job: { ...sampleExportJob(), output: { folder: 'Videos', fileNameTemplate: '{title}' } } },
-    // A folder on a network share.
-    ...['\\\\host\\videos', '//host/videos'].map((folder) => ({
-      job: { ...sampleExportJob(), output: { folder, fileNameTemplate: '{title}' } },
-    })),
+    { job: { ...sampleExportJob(), output: { folder: `${absolute}\0`, fileNameTemplate: '' } } },
     { job: sampleExportJob(), extra: 1 },
   ],
+  'dialog.pickOutputFolder': [{}, { title: 'x'.repeat(201) }],
+  'export.checkOutputFolder': [{}, { folder: '' }, { folder: `${absolute}\0` }, { folder: 1 }],
   'export.queue': [{ a: 1 }],
   'export.cancel': [{}, { id: '' }, { id: '../x' }, { id: 'a'.repeat(65) }, { id: 1 }],
   'export.remove': [{ ids: [] }, { ids: ['a b'] }, { ids: 'a' }],
@@ -194,6 +195,8 @@ const ANSWERS: Record<string, unknown> = {
   'ffmpeg.configure': NO_FFMPEG,
   'ffmpeg.testEncoders': NO_FFMPEG,
   'dialog.pickExecutable': null,
+  'dialog.pickOutputFolder': null,
+  'export.checkOutputFolder': true,
 };
 
 /**
@@ -230,6 +233,7 @@ function setup() {
     showOpenDialog: async () => [],
     warn: () => {},
     pickFolder: async () => null,
+    outputFolders: { add: async () => {}, has: async () => false },
     isFullScreen: () => false,
     setFullScreen: () => {},
     ffmpeg,

@@ -14,6 +14,7 @@ import type {
 } from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
+import { createOutputFolders } from '../src/output-folders.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
 import { sampleExportJob, sampleExportJobV1 } from '../../../test-support/export-job.ts';
 
@@ -32,7 +33,7 @@ let root: string;
 let changes: ExportQueueState[];
 let shown: string[];
 
-async function setup(extra: Pick<HandlerContext, 'allowsNextJob'> = {}) {
+async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pickFolder'>> = {}) {
   const exports = await ExportQueue.open({
     file: path.join(root, 'queue.json'),
     defaultFolder: path.join(root, 'videos'),
@@ -65,6 +66,7 @@ async function setup(extra: Pick<HandlerContext, 'allowsNextJob'> = {}) {
     showOpenDialog: async () => [],
     warn: () => {},
     pickFolder: async () => null,
+    outputFolders: createOutputFolders(path.join(root, 'settings', 'output-folders.json')),
     isFullScreen: () => false,
     setFullScreen: () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
@@ -84,6 +86,62 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
+});
+
+describe('the folder of videos', () => {
+  /** A folder on a network share, as this system writes one. */
+  const share = process.platform === 'win32' ? '\\\\host\\videos' : '//host/videos';
+  const local = process.platform === 'win32' ? 'C:\\Videos' : '/home/me/Videos';
+  const job = (folder: string | null) => ({
+    job: { ...sampleExportJob(), output: { folder, fileNameTemplate: '{title}' } },
+  });
+
+  it('takes the default, or a folder on this computer', async () => {
+    const { dispatch } = await setup();
+    expect((await dispatch('export.enqueue', job(null))).ok).toBe(true);
+    expect((await dispatch('export.enqueue', job(local))).ok).toBe(true);
+    expect(await dispatch('export.checkOutputFolder', { folder: local })).toEqual({
+      ok: true,
+      value: true,
+    });
+  });
+
+  it('refuses one on a network share the user did not choose, asking to choose it again', async () => {
+    const { dispatch } = await setup();
+    const refused = await dispatch('export.enqueue', job(share));
+    expect(refused).toMatchObject({
+      ok: false,
+      error: { code: 'BAD_REQUEST', message: expect.stringMatching(/choose it again/) },
+    });
+    expect(await dispatch('export.checkOutputFolder', { folder: share })).toEqual({
+      ok: true,
+      value: false,
+    });
+    expect(changes).toEqual([]);
+  });
+
+  it('takes one on a network share the user chose in the picker, after a restart too', async () => {
+    const picked = vi.fn(async () => share);
+    const { dispatch } = await setup({ pickFolder: picked });
+    expect(await dispatch('dialog.pickOutputFolder', { title: 'Videos' })).toEqual({
+      ok: true,
+      value: share,
+    });
+    expect(picked).toHaveBeenCalledWith('Videos');
+    expect((await dispatch('export.enqueue', job(share))).ok).toBe(true);
+    // The choice is kept in the settings file.
+    const again = await setup();
+    expect(await again.dispatch('export.checkOutputFolder', { folder: share })).toEqual({
+      ok: true,
+      value: true,
+    });
+    // A cancelled picker remembers nothing.
+    const cancelled = await setup({ pickFolder: async () => null });
+    expect(await cancelled.dispatch('dialog.pickOutputFolder', { title: 'Videos' })).toEqual({
+      ok: true,
+      value: null,
+    });
+  });
 });
 
 describe('export handlers', () => {
