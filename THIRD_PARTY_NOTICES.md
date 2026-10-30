@@ -219,14 +219,29 @@ Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fo
 ### Saira Semi Condensed
 
 - Source: <https://github.com/Omnibus-Type/Saira>, as subset by Fontsource
-  (`@fontsource/saira-semi-condensed` 5.3.0, Latin and Latin Extended, weights 600 and 700)
+  (`@fontsource/saira-semi-condensed` 5.3.0, Latin and Latin Extended, weights 400, 600, 700,
+  800 and 900)
 - License: SIL Open Font License 1.1 (the same text as Inter's above), with the Reserved Font
   Name "Saira"
-- Used in: `packages/web/src/assets/fonts/SairaSemiCondensed-*.woff2` (titles in theme C); the
-  license text is also next to the font, in `SairaSemiCondensed-LICENSE.txt`
+- Used in: `packages/web/src/assets/fonts/SairaSemiCondensed-*.woff2` (titles in theme C, and the
+  condensed text of thumbnails); the license text is also next to the font, in
+  `SairaSemiCondensed-LICENSE.txt`
 
 ```
 Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
+```
+
+### Nunito
+
+- Source: <https://github.com/googlefonts/nunito>, as subset by Fontsource
+  (`@fontsource-variable/nunito` 5.3.0, Latin and Latin Extended, variable weight)
+- License: SIL Open Font License 1.1 (the same text as Inter's above)
+- Used in: `packages/web/src/assets/fonts/Nunito-latin.woff2`, `Nunito-latin-ext.woff2` (the
+  rounded text of thumbnails); the license text is also next to the font, in
+  `Nunito-LICENSE.txt`
+
+```
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 ```
 
 ## Icons
