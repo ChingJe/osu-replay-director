@@ -11,13 +11,16 @@ export type ImageType = (typeof IMAGE_TYPES)[number];
 
 /**
  * The largest picture taken: a file of 20 MB, 8,192 pixels a side and 40 million pixels in all
- * (a full frame of a 4K video still fits), and an animation of 1,000 frames.
+ * (a full frame of a 4K video still fits), and an animation of 1,000 frames of 1,000 million
+ * pixels in all (480 frames of 1080p, or 1,000 of 1,000×1,000), which bounds the work of
+ * decoding every frame of it.
  */
 export const IMAGE_LIMITS = Object.freeze({
   bytes: 20 * 1024 * 1024,
   side: 8192,
   pixels: 40_000_000,
   frames: 1000,
+  animationPixels: 1_000_000_000,
 });
 
 /** What reading a picture told about it. */
@@ -60,6 +63,11 @@ export function checkImageLimits(info: Readonly<ImageInfo>): void {
   }
   if (info.frames > frames) {
     throw new ImageProblem(`The animation has more than ${frames} frames.`);
+  }
+  if (info.frames > 1 && info.frames * info.width * info.height > IMAGE_LIMITS.animationPixels) {
+    throw new ImageProblem(
+      `The animation is too large: its frames have more than ${IMAGE_LIMITS.animationPixels / 1_000_000} million pixels in all.`,
+    );
   }
 }
 

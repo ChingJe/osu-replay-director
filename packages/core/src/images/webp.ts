@@ -8,7 +8,7 @@
  */
 
 import { ByteReader, damaged } from './bytes.ts';
-import { frameDuration } from './image-info.ts';
+import { IMAGE_LIMITS, ImageProblem, frameDuration } from './image-info.ts';
 import type { ImageInfo } from './image-info.ts';
 
 interface Chunk {
@@ -17,10 +17,20 @@ interface Chunk {
   readonly size: number;
 }
 
+/**
+ * A file's chunks beyond its frames, at most: its header, colour profile, animation header,
+ * metadata and a few unknown ones.
+ */
+const OTHER_CHUNKS = 16;
+
 /** The chunks from `at` to `end`, each padded to an even length. */
 function chunks(reader: ByteReader, at: number, end: number): Chunk[] {
   const list: Chunk[] = [];
   while (at < end) {
+    // Refused as soon as there are too many, before listing the rest of a file of many chunks.
+    if (list.length >= IMAGE_LIMITS.frames + OTHER_CHUNKS) {
+      throw new ImageProblem(`The animation has more than ${IMAGE_LIMITS.frames} frames.`);
+    }
     const type = reader.fourCC(at);
     const size = reader.u32le(at + 4);
     if (at + 8 + size > end)
@@ -95,6 +105,10 @@ export function readWebp(bytes: Uint8Array): ImageInfo {
   const loops = reader.u16le(anim.at + 4);
   const durations: number[] = [];
   for (const frame of list.filter((chunk) => chunk.type === 'ANMF')) {
+    // Refused as soon as there are too many, before reading the rest of a file of many frames.
+    if (durations.length >= IMAGE_LIMITS.frames) {
+      throw new ImageProblem(`The animation has more than ${IMAGE_LIMITS.frames} frames.`);
+    }
     if (frame.size < 16) throw damaged('a short animation frame');
     const x = reader.u24le(frame.at) * 2;
     const y = reader.u24le(frame.at + 3) * 2;

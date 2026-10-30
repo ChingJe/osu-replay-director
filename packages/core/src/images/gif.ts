@@ -7,7 +7,7 @@
  */
 
 import { ByteReader, damaged } from './bytes.ts';
-import { frameDuration } from './image-info.ts';
+import { IMAGE_LIMITS, ImageProblem, frameDuration } from './image-info.ts';
 import type { ImageInfo } from './image-info.ts';
 
 const EXTENSION = 0x21;
@@ -31,14 +31,19 @@ function subBlocks(reader: ByteReader, at: number): { data: Uint8Array[]; end: n
 
 /**
  * Decodes one image's LZW codes (`minimum` bits per colour) and returns how many pixels they
- * give; throws on a code that cannot be (one not yet in the table, a stream without codes).
+ * give; throws on a code that cannot be (one not yet in the table, a stream without codes) and
+ * as soon as they give more than the image's `area`. `lengths` is the table to count in (one for
+ * every image, so that a file of many images does not make as many tables).
  */
-function lzwPixelCount(blocks: readonly Uint8Array[], minimum: number): number {
+function lzwPixelCount(
+  blocks: readonly Uint8Array[],
+  minimum: number,
+  area: number,
+  lengths: Uint32Array,
+): number {
   if (minimum < 2 || minimum > 8) throw damaged('a wrong LZW code size');
   const clear = 1 << minimum;
   const end = clear + 1;
-  // The length of each table entry's string; that is all counting needs.
-  const lengths = new Uint32Array(1 << MAX_CODE_BITS);
   let size = clear + 2;
   let bits = minimum + 1;
   let previous = -1;
@@ -66,6 +71,7 @@ function lzwPixelCount(blocks: readonly Uint8Array[], minimum: number): number {
         else if (code === size && previous !== -1) length = lengths[previous]! + 1;
         else throw damaged('a wrong LZW code');
         pixels += length;
+        if (pixels > area) throw damaged('an image with more pixels than its size');
         if (previous !== -1 && size < 1 << MAX_CODE_BITS) {
           lengths[size] = (previous < clear ? 1 : lengths[previous]!) + 1;
           size++;
@@ -94,6 +100,8 @@ export function readGif(bytes: Uint8Array): ImageInfo {
   const height = reader.u16le(8);
   let at = 13 + colourTable(reader.u8(10));
   const durations: number[] = [];
+  // The length of each LZW table entry's string; that is all counting needs.
+  const lengths = new Uint32Array(1 << MAX_CODE_BITS);
   let delay = 0;
   let loops: number | null = null;
   for (;;) {
@@ -117,11 +125,25 @@ export function readGif(bytes: Uint8Array): ImageInfo {
       continue;
     }
     if (block !== IMAGE) throw damaged('an unknown block');
+    // Refused as soon as there are too many, before reading the rest of a file of many frames.
+    if (durations.length >= IMAGE_LIMITS.frames) {
+      throw new ImageProblem(`The animation has more than ${IMAGE_LIMITS.frames} frames.`);
+    }
+    // Each image is a rectangle of the logical screen: one outside it would make a decoder
+    // draw (and allocate) a larger picture than the file says it is.
+    const left = reader.u16le(at + 1);
+    const top = reader.u16le(at + 3);
+    const imageWidth = reader.u16le(at + 5);
+    const imageHeight = reader.u16le(at + 7);
+    if (imageWidth === 0 || imageHeight === 0) throw damaged('an image without pixels');
+    if (left + imageWidth > width || top + imageHeight > height) {
+      throw damaged('an image outside the screen');
+    }
     const packed = reader.u8(at + 9);
     at += 10 + colourTable(packed);
     const minimum = reader.u8(at);
     const { data, end } = subBlocks(reader, at + 1);
-    lzwPixelCount(data, minimum);
+    lzwPixelCount(data, minimum, imageWidth * imageHeight, lengths);
     durations.push(frameDuration(delay));
     delay = 0;
     at = end;

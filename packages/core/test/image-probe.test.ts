@@ -128,6 +128,76 @@ describe('probeImage', () => {
     expect(problem(gif.subarray(0, gif.length - 4))).toMatch(/cut short/);
   });
 
+  /** `gif` with its logical screen set to `width`×`height`. */
+  function withScreen(gif: Uint8Array, width: number, height: number): Uint8Array {
+    const changed = gif.slice();
+    const view = new DataView(changed.buffer);
+    view.setUint16(6, width, true);
+    view.setUint16(8, height, true);
+    return changed;
+  }
+
+  /** `gif` with its first image's rectangle set to `left`, `top`, `width`×`height`. */
+  function withImage(
+    gif: Uint8Array,
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+  ): Uint8Array {
+    const changed = gif.slice();
+    const at = changed.indexOf(0x2c, 13 + 12);
+    const view = new DataView(changed.buffer);
+    view.setUint16(at + 1, left, true);
+    view.setUint16(at + 3, top, true);
+    view.setUint16(at + 5, width, true);
+    view.setUint16(at + 7, height, true);
+    return changed;
+  }
+
+  it('refuses a GIF whose image does not fit its screen, or gives more pixels than its size', () => {
+    const gif = makeGif(4, 2, PALETTE, [{ pixels: () => 1, delayMs: 0 }]);
+    expect(probeImage(gif).ok).toBe(true);
+    // A tiny screen with a huge image: a decoder would allocate the image's size.
+    expect(problem(withImage(withScreen(gif, 1, 1), 0, 0, 65535, 65535))).toMatch(
+      /outside the screen/,
+    );
+    expect(problem(withImage(gif, 1, 0, 4, 2))).toMatch(/outside the screen/);
+    expect(problem(withImage(gif, 0, 1, 4, 2))).toMatch(/outside the screen/);
+    expect(problem(withImage(gif, 0, 0, 0, 2))).toMatch(/without pixels/);
+    // The codes give 8 pixels for an image of 2×2.
+    expect(problem(withImage(gif, 0, 0, 2, 2))).toMatch(/more pixels than its size/);
+    // Fewer pixels than its size (codes stopping early) is read, as browsers do.
+    expect(probeImage(withImage(withScreen(gif, 4, 3), 0, 0, 4, 3)).ok).toBe(true);
+  });
+
+  it('refuses a GIF or WebP of too many frames without reading them all', () => {
+    const frame = { pixels: () => 0, delayMs: 20 };
+    const gif = makeGif(
+      1,
+      1,
+      PALETTE,
+      Array.from({ length: 100_000 }, () => frame),
+    );
+    expect(problem(gif)).toMatch(/more than 1000 frames/);
+    const webp = makeWebpContainer(
+      2,
+      2,
+      Array.from({ length: IMAGE_LIMITS.frames + 1 }, () => 50),
+    );
+    expect(problem(webp)).toMatch(/more than 1000 frames/);
+  });
+
+  it('refuses an animation of more pixels in all its frames than the limit', () => {
+    const frames = Array.from({ length: 501 }, () => ({ pixels: () => 0, delayMs: 20 }));
+    // 501 frames of 2000×1000: a little more than 1,000 million pixels.
+    const gif = withScreen(makeGif(1, 1, PALETTE, frames), 2000, 1000);
+    expect(problem(gif)).toMatch(/1000 million pixels in all/);
+    expect(probeImage(withScreen(makeGif(1, 1, PALETTE, frames.slice(1)), 2000, 1000)).ok).toBe(
+      true,
+    );
+  });
+
   it('reads WebP containers, still and animated', () => {
     expect(probeImage(makeWebpContainer(30, 20))).toMatchObject({
       ok: true,
