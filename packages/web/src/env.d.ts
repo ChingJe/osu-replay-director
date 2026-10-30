@@ -1,4 +1,11 @@
-import type { OrdBridge, PlayExtent, ProgramClip, SceneData, WidgetFrame } from '@ord/core';
+import type {
+  OrdBridge,
+  PlayExtent,
+  ProgramClip,
+  SceneData,
+  TextValues,
+  WidgetFrame,
+} from '@ord/core';
 
 /** State of the playback on screen, as the test build's hook reports it (see `play/test-hook.ts`). */
 interface OrdPlaybackSnapshot {
@@ -45,6 +52,8 @@ interface OrdPlaybackSnapshot {
   };
   /** What the information widgets show (`HudState.widgets`); null until their sources load. */
   readonly widgets: WidgetFrame | null;
+  /** What the tokens of the text elements write as of the last drawn frame (`{date}`, `{skin}`…). */
+  readonly text: TextValues;
 }
 
 /** What an export loaded, as the test build's hook reports it (see `export/test-hook.ts`). */

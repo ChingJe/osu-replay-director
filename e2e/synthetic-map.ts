@@ -26,8 +26,16 @@ export const SYNTHETIC_TIMES = {
   spinnerMiddle: 5600,
 } as const;
 
-/** `hp`: the HP drain rate (4 by default; 10 fails a play that misses a few circles). */
-export function syntheticOsuFile(audio: string, version = 'Auto Test', hp = 4): string {
+/**
+ * `hp`: the HP drain rate (4 by default; 10 fails a play that misses a few circles); `ids`: the
+ * `BeatmapID` and `BeatmapSetID` the file gives (none by default, as a map never submitted).
+ */
+export function syntheticOsuFile(
+  audio: string,
+  version = 'Auto Test',
+  hp = 4,
+  ids: { BeatmapID: number; BeatmapSetID: number } | null = null,
+): string {
   return osuFile({
     general: { AudioFilename: audio, AudioLeadIn: 0, Mode: 0, StackLeniency: undefined },
     metadata: {
@@ -35,6 +43,7 @@ export function syntheticOsuFile(audio: string, version = 'Auto Test', hp = 4): 
       Artist: 'Synthetic Artist',
       Creator: 'Test Mapper',
       Version: version,
+      ...ids,
     },
     // 140 osu! pixels per beat: the 280-pixel slider lasts two beats.
     difficulty: { HPDrainRate: hp, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },

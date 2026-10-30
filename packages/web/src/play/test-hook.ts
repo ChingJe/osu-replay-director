@@ -8,6 +8,7 @@
 import type { GameFrame, ProcessedBeatmap } from '@ord/core';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from '../playback/session.ts';
+import { liveTextValues } from '../render/hud/custom-text.ts';
 
 declare const __ORD_TEST_HOOKS__: boolean;
 
@@ -69,6 +70,7 @@ export function exposePlaybackHook(
           },
         },
         widgets: current.hud.widgets ? structuredClone(current.hud.widgets) : null,
+        text: liveTextValues(current.hud),
       };
     },
   };

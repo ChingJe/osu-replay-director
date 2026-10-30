@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
-import type { ExportJob, ExportJobV1, ExportQueueItem, ReplayInfo } from '@ord/core';
+import type { ExportJob, ExportJobV1, ExportQueueItem, ProgramClip, ReplayInfo } from '@ord/core';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
@@ -281,16 +281,22 @@ export function extractFrame(file: string, seconds: number, png: string): void {
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
 }
 
-/**
- * A hash of the audio the render window mixed for the export `item` (its float PCM, before it was
- * encoded; the test build's hook): the same mix gives the same hash, whatever the encoder does.
- */
-export async function mixedAudioHash(page: Page, item: ExportQueueItem): Promise<string> {
+/** The hidden render window that draws the exports of `page`'s app. */
+function renderWindowOf(page: Page): Page {
   const renderWindow = page
     .context()
     .pages()
     .find((candidate) => candidate.url().includes('/export.html'));
   if (!renderWindow) throw new Error('The render window is gone');
+  return renderWindow;
+}
+
+/**
+ * A hash of the audio the render window mixed for the export `item` (its float PCM, before it was
+ * encoded; the test build's hook): the same mix gives the same hash, whatever the encoder does.
+ */
+export async function mixedAudioHash(page: Page, item: ExportQueueItem): Promise<string> {
+  const renderWindow = renderWindowOf(page);
   const hash = await renderWindow.evaluate(
     (id) => window.__ordTestExports?.exports[id]?.audioHash ?? null,
     item.id,
@@ -307,11 +313,7 @@ export async function mixedAudioHash(page: Page, item: ExportQueueItem): Promise
  * encode the same pictures differently from run to run.
  */
 export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promise<string[]> {
-  const renderWindow = page
-    .context()
-    .pages()
-    .find((candidate) => candidate.url().includes('/export.html'));
-  if (!renderWindow) throw new Error('The render window is gone');
+  const renderWindow = renderWindowOf(page);
   const hashes = await renderWindow.evaluate(
     (id) => window.__ordTestExports?.exports[id]?.frameHashes ?? null,
     item.id,
@@ -319,6 +321,18 @@ export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promi
   if (hashes === null)
     throw new Error('The test hook has nothing of the export (not a test build?)');
   return hashes;
+}
+
+/** The clips of the program the render window drew for the export `item` (the test build's hook). */
+export async function exportedClips(page: Page, item: ExportQueueItem): Promise<ProgramClip[]> {
+  const renderWindow = renderWindowOf(page);
+  const clips = await renderWindow.evaluate(
+    (id) => window.__ordTestExports?.exports[id]?.timeline.clips ?? null,
+    item.id,
+  );
+  if (clips === null)
+    throw new Error('The test hook has nothing of the export (not a test build?)');
+  return [...clips];
 }
 
 /**
