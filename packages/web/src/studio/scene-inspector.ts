@@ -110,13 +110,34 @@ export function sceneLookParts(state: StudioState, kind: SceneKind): HTMLElement
   return parts;
 }
 
-/** The scene of the clip selected last, and how long it lasts; null when that is no scene. */
+/**
+ * The scene of the clip selected, and how long it lasts; null when that is no scene, or when the
+ * element selected after it does not show in that scene (the monitor shows the gameplay for
+ * it). An element of the scene selected after its clip keeps the scene shown, so that it is
+ * moved and resized where it shows.
+ */
 export function selectedScene(state: StudioState): { kind: SceneKind; duration: number } | null {
-  if (state.lastSelected !== 'clip') return null;
   const clip = state.timeline.clips.find((entry) => entry.id === state.clip);
-  if (clip?.kind === 'scene') return { kind: clip.scene, duration: clip.durationMs };
-  if (clip?.kind === 'fail') return { kind: 'failCard', duration: clip.cardMs };
-  return null;
+  const scene =
+    clip?.kind === 'scene'
+      ? { kind: clip.scene, duration: clip.durationMs }
+      : clip?.kind === 'fail'
+        ? { kind: 'failCard' as const, duration: clip.cardMs }
+        : null;
+  if (scene === null || state.lastSelected === 'clip') return scene;
+  const element = state.layout.elements.find((entry) => entry.id === state.element);
+  return element === undefined || element.scenes.includes(scene.kind) ? scene : null;
+}
+
+/**
+ * Selects the element `id` from a list (the layers): the scene shown stays when the element
+ * shows in it, else the monitor goes back to the gameplay.
+ */
+export function selectListedElement(state: StudioState, id: string): void {
+  const shown = selectedScene(state);
+  const element = state.layout.elements.find((entry) => entry.id === id);
+  if (shown === null || !element?.scenes.includes(shown.kind)) state.selectClip(null);
+  state.selectElement(id);
 }
 
 /**

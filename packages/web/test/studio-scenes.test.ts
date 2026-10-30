@@ -15,7 +15,8 @@ import {
 } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
 import { settingsScenes } from '../src/studio/project.ts';
-import { selectedScene, settledTime } from '../src/studio/scene-inspector.ts';
+import { addCustomElement } from '../src/studio/layout-edit.ts';
+import { selectListedElement, selectedScene, settledTime } from '../src/studio/scene-inspector.ts';
 import type { SceneInstant, SceneMonitor } from '../src/studio/scene-monitor.ts';
 import { StudioScenes } from '../src/studio/studio-scenes.ts';
 import { StudioState } from '../src/studio/studio-state.ts';
@@ -66,6 +67,30 @@ describe('the scenes on the monitor', () => {
     expect(selectedScene(studio)).toBeNull();
     expect(settledTime({ outMs: 400 }, 5000)).toBe(4599);
     expect(settledTime({ outMs: 400 }, 300)).toBe(0);
+  });
+
+  it('stay on the scene while an element of it is selected after its clip', () => {
+    const studio = state();
+    const added = addCustomElement(studio.layout, 'text', 'results')!;
+    studio.commit({ layout: added.layout }, 'Add');
+    studio.selectClip('results');
+    studio.selectElement(added.id);
+    expect(selectedScene(studio)?.kind).toBe('results');
+    // Nothing selected on the scene (a click beside its elements): the scene stays.
+    studio.selectElement(null);
+    expect(selectedScene(studio)?.kind).toBe('results');
+    // From the layers: an element of the scene keeps it, any other goes back to the gameplay.
+    selectListedElement(studio, added.id);
+    expect(selectedScene(studio)?.kind).toBe('results');
+    expect(studio.clip).toBe('results');
+    selectListedElement(studio, 'pp');
+    expect(selectedScene(studio)).toBeNull();
+    expect(studio.clip).toBeNull();
+    expect(studio.element).toBe('pp');
+    // A scene the element does not show in.
+    studio.selectClip('player-card');
+    studio.selectElement(added.id);
+    expect(selectedScene(studio)).toBeNull();
   });
 
   it('show the scene of the clip selected in the project look, else the gameplay', () => {

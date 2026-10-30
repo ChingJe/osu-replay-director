@@ -28,6 +28,7 @@ import {
   updateElement,
 } from './layout-edit.ts';
 import { PresetsTab } from './presets-tab.ts';
+import { selectListedElement } from './scene-inspector.ts';
 import type { PresetsTabConfig } from './presets-tab.ts';
 import type { StudioState } from './studio-state.ts';
 import { styleThumb } from './thumbs.ts';
@@ -225,10 +226,7 @@ export class LibraryPanel {
       locked: element.locked,
       canHide: canHide(element),
       drag: this.drag,
-      select: () => {
-        state.selectClip(null);
-        state.selectElement(element.id);
-      },
+      select: () => selectListedElement(state, element.id),
       toggle: (kind, label) =>
         state.commit(
           { layout: updateElement(state.layout, element.id, { [kind]: !element[kind] }) },
