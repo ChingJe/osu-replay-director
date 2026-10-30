@@ -3,12 +3,11 @@
  * studio's project, and the player's settings for what a project does not keep), and the look a
  * profile's parts give.
  *
- * A project keeps the layout, the theme, the scenes, the time line and the thumbnail; the skin
- * and how the gameplay looks, Auto's cursor and the export settings with the music and effect
- * volumes are the player's settings, so applying a profile sets those there, as the player's own
- * menus do. A
- * profile's part the application has no place for yet (the YouTube text, the default
- * transition) is kept with the profile when the look is saved back to it.
+ * A project keeps the layout, the theme, the scenes, the time line, the thumbnail and the YouTube
+ * text; the skin and how the gameplay looks, Auto's cursor and the export settings with the music
+ * and effect volumes are the player's settings, so applying a profile sets those there, as the
+ * player's own menus do. What of a profile's part the application has no place for yet (the
+ * default transition) is kept with the profile when the look is saved back to it.
  */
 
 import {
@@ -37,7 +36,10 @@ import type { StudioProject } from '../studio/project.ts';
 
 /** What of the application makes the look: the project, the settings and the skin's name. */
 export interface LookSources {
-  readonly project: Pick<StudioProject, 'layout' | 'theme' | 'scenes' | 'timeline' | 'thumbnail'>;
+  readonly project: Pick<
+    StudioProject,
+    'layout' | 'theme' | 'scenes' | 'timeline' | 'thumbnail' | 'youtube'
+  >;
   readonly prefs: Pick<Prefs, 'playback' | 'showHit300' | 'auto' | 'export' | 'volume'>;
   /** The name of the skin the video is drawn with; null when it is not known (yet). */
   readonly skinName: string | null;
@@ -46,7 +48,7 @@ export interface LookSources {
 /**
  * Every part of the look as it is now (the skin only when its name is known). `base`, the
  * profile the look is saved to, gives what the application keeps no setting of: the default
- * transition and the YouTube text.
+ * transition.
  */
 export function currentParts(sources: LookSources, base: ProfileParts = {}): ProfileParts {
   const { project, prefs, skinName } = sources;
@@ -62,9 +64,9 @@ export function currentParts(sources: LookSources, base: ProfileParts = {}): Pro
       fileNameTemplate: prefs.export.output.fileNameTemplate,
     },
     thumb: project.thumbnail,
+    youtube: project.youtube,
   });
   if (skinName !== null) parts.skin = { name: skinName, gameplay: gameplayLook(prefs) };
-  if (base.youtube !== undefined) parts.youtube = { ...base.youtube };
   // In the order of the parts, as a profile lists them.
   return Object.fromEntries(
     PROFILE_PARTS.filter((part) => Object.hasOwn(parts, part)).map((part) => [part, parts[part]]),
@@ -94,8 +96,8 @@ function projectScenesOf(
 /**
  * What applying the parts of `parts` changes of `project`: the layout and its spans, the theme
  * (none of its own when it is the classic theme with the settings' accent), the scenes, the
- * time line's cards, failure screen, HUD across cuts and music, and the thumbnail (whose data it
- * shows stays the project's).
+ * time line's cards, failure screen, HUD across cuts and music, the thumbnail (whose data it
+ * shows stays the project's) and the YouTube text.
  */
 export function projectFromParts(
   parts: Readonly<ProfileParts>,
@@ -117,6 +119,7 @@ export function projectFromParts(
   if (parts.timeline !== undefined) change.timeline = timeline;
   if (parts.scenes !== undefined) change.scenes = projectScenesOf(parts.scenes, timeline);
   if (parts.thumb !== undefined) change.thumbnail = structuredClone(parts.thumb);
+  if (parts.youtube !== undefined) change.youtube = { ...parts.youtube };
   return change;
 }
 

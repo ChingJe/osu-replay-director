@@ -8,7 +8,7 @@
 // Screenshots go to test-results/e2e (and ORD_PROFILE_SHOTS, when set).
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { defaultLayout } from '@ord/core';
+import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout } from '@ord/core';
 import type { ExportJob, ExportWork, IpcResult, StoredProfile } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -177,8 +177,10 @@ describe('style profiles', () => {
       'cursor',
       'export',
       'thumb',
+      'youtube',
     ]);
     expect(saved.profile.parts.skin!.name).toBe('Clean');
+    expect(saved.profile.parts.youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
     await page.waitForSelector(`[data-preset="profile:${saved.id}"][aria-pressed="true"]`);
     expect(await page.textContent('[data-studio="status"]')).toContain('Channel look');
   });

@@ -1,12 +1,14 @@
 /**
  * "Save as thumbnail style": the thumbnail's design (its layout, styling and the values typed for
- * its tokens; never whose play it shows) becomes the thumbnail part of a style profile, either
- * the profile the project was made with or a new profile of that part alone. The pictures it
- * shows are packed with the profile. The accent stays the profile's (its theme part).
+ * its tokens; never whose play it shows) becomes the thumbnail part of a style profile, and the
+ * YouTube title and description templates its YouTube part unless the user leaves them out;
+ * either into the profile the project was made with or as a new profile of those parts alone.
+ * The pictures it shows are packed with the profile. The accent stays the profile's (its theme
+ * part).
  */
 
 import { PROFILE_LIMITS, PROFILE_PARTS, THUMBNAIL_TEMPLATES, profileWithParts } from '@ord/core';
-import type { StoredProfile, ThumbnailDesign } from '@ord/core';
+import type { ProfileParts, StoredProfile, ThumbnailDesign, YoutubeTemplates } from '@ord/core';
 import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
@@ -15,9 +17,12 @@ import { newProfile } from '../profiles-ui/profile-look.ts';
 import { openDialog } from '../ui/dialog.ts';
 
 /** Where the style is saved: into a profile of the library, or as a new one called `name`. */
-type Target = { kind: 'profile'; stored: StoredProfile } | { kind: 'new'; name: string };
+type Target = ({ kind: 'profile'; stored: StoredProfile } | { kind: 'new'; name: string }) & {
+  /** Whether the YouTube templates are saved too. */
+  youtube: boolean;
+};
 
-/** Asks where to save; resolves to it, or null when the dialog is closed. */
+/** Asks where to save, and whether with the YouTube text; resolves to it, or null when closed. */
 function askTarget(applied: StoredProfile | null, suggested: string): Promise<Target | null> {
   return new Promise((resolve) => {
     let target: Target | null = null;
@@ -49,6 +54,9 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
         'data-field': 'style-name',
       },
     });
+    const youtube = el('input', {
+      attrs: { type: 'checkbox', checked: '', 'data-field': 'style-youtube' },
+    });
     const sync = (): void => {
       name.disabled = !asNew.checked;
     };
@@ -67,6 +75,10 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
       ]),
       el('label', { class: 'thumb-choice' }, [asNew, 'As a new style profile named']),
       el('label', { class: 'input' }, [name]),
+      el('label', { class: 'thumb-choice' }, [
+        youtube,
+        'Include the YouTube title / description templates',
+      ]),
       el('ul', { class: 'thumb-notes' }, [
         el('li', { text: 'The accent colour stays the profile’s (shared with the video).' }),
         el('li', {
@@ -83,11 +95,11 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
     });
     save.addEventListener('click', () => {
       if (intoProfile.checked && applied !== null) {
-        target = { kind: 'profile', stored: applied };
+        target = { kind: 'profile', stored: applied, youtube: youtube.checked };
       } else {
         const chosen = name.value.trim();
         if (chosen === '') return;
-        target = { kind: 'new', name: chosen };
+        target = { kind: 'new', name: chosen, youtube: youtube.checked };
       }
       dialog.close();
     });
@@ -97,11 +109,12 @@ function askTarget(applied: StoredProfile | null, suggested: string): Promise<Ta
 }
 
 /**
- * Saves `design` as a thumbnail style (see the module's notes), asking where; resolves to what
- * was told the user, or null when nothing was saved.
+ * Saves `design` (with `youtube`, unless left out) as a thumbnail style (see the module's notes),
+ * asking where; resolves to what was told the user, or null when nothing was saved.
  */
 export async function saveThumbnailStyle(
   design: Readonly<ThumbnailDesign>,
+  youtube: Readonly<YoutubeTemplates>,
   profiles: ProfileLibrary,
   presetId: string | null,
 ): Promise<string | null> {
@@ -113,6 +126,8 @@ export async function saveThumbnailStyle(
   if (files === null) {
     throw new Error('A picture of the thumbnail is not in the library any more; choose it again.');
   }
+  const parts: ProfileParts = { thumb: structuredClone(design) };
+  if (target.youtube) parts.youtube = { ...youtube };
   if (target.kind === 'profile') {
     const { stored } = target;
     const listed = new Map(stored.profile.assets.map((asset) => [asset.sha256, asset]));
@@ -120,7 +135,7 @@ export async function saveThumbnailStyle(
     const profile = profileWithParts(
       {
         ...stored.profile,
-        parts: { ...stored.profile.parts, thumb: structuredClone(design) },
+        parts: { ...stored.profile.parts, ...parts },
         assets: [...listed.values()],
       },
       PROFILE_PARTS,
@@ -130,7 +145,7 @@ export async function saveThumbnailStyle(
     return `Saved the thumbnail style to ${stored.profile.manifest.name}`;
   }
   const { version } = await call('app.info', {});
-  const profile = newProfile(target.name, { thumb: structuredClone(design) }, version, null, files);
+  const profile = newProfile(target.name, parts, version, null, files);
   await call('profiles.save', { id: null, profile });
   await profiles.refresh();
   return `Saved the thumbnail style as the style profile ${target.name}`;

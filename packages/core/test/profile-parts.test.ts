@@ -184,7 +184,7 @@ describe('profileChanges', () => {
         to: '7 elements changed, 5 elements added, 2 elements taken out, order changed',
       },
       { part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' },
-      { part: 'youtube', label: 'YouTube text', from: '', to: 'changed' },
+      { part: 'youtube', label: 'YouTube title', from: '', to: 'changed' },
     ]);
   });
 

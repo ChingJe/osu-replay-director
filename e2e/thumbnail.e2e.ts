@@ -306,7 +306,7 @@ describe('the thumbnail workspace', () => {
         return stored !== undefined;
       })
       .toBe(true);
-    expect(Object.keys(stored!.profile.parts)).toEqual(['thumb']);
+    expect(Object.keys(stored!.profile.parts)).toEqual(['thumb', 'youtube']);
     const thumb = stored!.profile.parts.thumb!;
     expect(thumb.templateId).toBe('bold');
     expect(thumb.fields.player).toEqual({ kind: 'manual', value: 'Hand Typed' });

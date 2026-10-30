@@ -241,8 +241,12 @@ export function profileChanges(
     }
   }
   if (saved.youtube !== undefined && now.youtube !== undefined) {
-    if (!sameData(saved.youtube, now.youtube)) {
-      changes.push({ part: 'youtube', label: 'YouTube text', from: '', to: 'changed' });
+    // Templates are long texts: told changed, not quoted.
+    if (saved.youtube.title !== now.youtube.title) {
+      changes.push({ part: 'youtube', label: 'YouTube title', from: '', to: 'changed' });
+    }
+    if (saved.youtube.description !== now.youtube.description) {
+      changes.push({ part: 'youtube', label: 'YouTube description', from: '', to: 'changed' });
     }
   }
   return changes;

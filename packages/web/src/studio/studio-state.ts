@@ -162,6 +162,7 @@ export class StudioState {
         project.timeline,
         project.thumbnail,
         project.thumbnailSource,
+        project.youtube,
       ]);
     if (made(draft) === made(this.history.current)) {
       this.notify('project');

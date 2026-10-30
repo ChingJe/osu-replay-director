@@ -80,7 +80,7 @@ describe('a profile applied, and the look saved again', () => {
       const { project: next, prefs } = applied(only, base);
       const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
       for (const other of PROFILE_PARTS) {
-        if (other === part || other === 'youtube') continue;
+        if (other === part) continue;
         // The skin's name follows the skin applied; only the skin part changes it.
         if (other === 'skin') {
           expect(now.skin!.gameplay, `${part} → skin`).toEqual(before.skin!.gameplay);

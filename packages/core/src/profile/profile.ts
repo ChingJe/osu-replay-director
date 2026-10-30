@@ -27,6 +27,8 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneLook } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
+import { YOUTUBE_TEMPLATE_LIMITS } from '../thumbnail/youtube-text.ts';
+import type { YoutubeTemplates } from '../thumbnail/youtube-text.ts';
 
 /** What every profile's `format` says. */
 export const PROFILE_FORMAT = 'osu-replay-director/profile';
@@ -104,7 +106,7 @@ export interface ProfileParts {
   cursor?: { auto: NormalizedAutoCursor };
   export?: { video: VideoSettings; audio: AudioSettings; fileNameTemplate: string };
   thumb?: ThumbnailDesign;
-  youtube?: { title: string; description: string };
+  youtube?: YoutubeTemplates;
 }
 
 /** A file a profile packs: by its hash, with its kind, name and size. */
@@ -134,8 +136,8 @@ export const PROFILE_LIMITS = Object.freeze({
   description: 2000,
   appVersion: 32,
   /** The YouTube templates: a title of 100 characters and a description of 5,000, filled in. */
-  youtubeTitle: 500,
-  youtubeDescription: 10_000,
+  youtubeTitle: YOUTUBE_TEMPLATE_LIMITS.title,
+  youtubeDescription: YOUTUBE_TEMPLATE_LIMITS.description,
   /** `profile.json`, bytes. */
   jsonBytes: 4 * 1024 * 1024,
   /** One packed file, and all of them, bytes. */

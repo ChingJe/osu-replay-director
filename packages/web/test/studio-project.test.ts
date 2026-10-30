@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
+  DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   templateDesign,
 } from '@ord/core';
@@ -301,5 +302,54 @@ describe('the thumbnail of a project', () => {
     const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
     expect(read.thumbnail).toEqual(thumbnail);
     expect(read.thumbnail.templateId).toBe('minimal');
+  });
+});
+
+describe('the YouTube text of a project', () => {
+  it('starts as the default templates, and carries to the next replay', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    expect(project.youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
+    const youtube = { title: '{player} {pp}pp', description: 'Mine' };
+    saveProject('replay:1', { ...project, youtube }, store);
+    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).youtube).toEqual(
+      youtube,
+    );
+    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).youtube).toEqual(
+      youtube,
+    );
+  });
+
+  it('takes the default templates for stored ones that do not pass, or none', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory());
+    const { youtube: _youtube, ...before } = project;
+    store.setItem(
+      'ord.projects',
+      JSON.stringify({
+        projects: [
+          ['replay:1', { ...project, youtube: { title: 'x'.repeat(501), description: '' } }],
+          ['replay:2', before],
+          ['replay:3', { ...project, youtube: { title: 'Two\nlines', description: '' } }],
+        ],
+        last: null,
+      }),
+    );
+    for (const key of ['replay:1', 'replay:2', 'replay:3']) {
+      const read = loadProject(key, DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+      expect(read.youtube, key).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
+      expect(read.layout, key).toEqual(project.layout);
+    }
+  });
+
+  it('is undone as one step of the history', () => {
+    const state = new StudioState(
+      loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory()),
+    );
+    state.commit({ youtube: { ...state.project.youtube, title: 'New' } }, 'YouTube title', false);
+    expect(state.project.youtube.title).toBe('New');
+    expect(state.project.edited).toBe(false);
+    expect(state.undo()).toBe('YouTube title');
+    expect(state.project.youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
   });
 });

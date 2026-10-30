@@ -8,6 +8,7 @@ import {
   CLASSIC_THEME,
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
+  DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   templateDesign,
   timelineFromProgram,
@@ -29,6 +30,7 @@ function state(): StudioState {
     edited: false,
     thumbnail: templateDesign(),
     thumbnailSource: { kind: 'project' },
+    youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
   });
 }
 

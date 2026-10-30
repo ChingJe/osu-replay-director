@@ -9,6 +9,7 @@ import {
   BUILTIN_PRESETS,
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
+  DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   templateDesign,
   timelineFromProgram,
@@ -276,6 +277,7 @@ function project(): StudioProject {
     edited: false,
     thumbnail: templateDesign(),
     thumbnailSource: { kind: 'project' },
+    youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
   };
 }
 

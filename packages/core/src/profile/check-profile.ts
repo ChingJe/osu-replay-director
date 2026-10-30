@@ -42,6 +42,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import { checkThumbnailDesign, thumbnailAssetTypes } from '../thumbnail/check-design.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
+import { checkYoutubeTemplates } from '../thumbnail/youtube-text.ts';
 import {
   PROFILE_FORMAT,
   PROFILE_FORMAT_VERSION,
@@ -139,11 +140,7 @@ function checkParts(value: unknown, path: string, registry: StyleRegistry): File
     checkAudio(settings.audio, `${path}.export.audio`);
     text(settings.fileNameTemplate, `${path}.export.fileNameTemplate`, MAX_TEMPLATE_LENGTH);
   }
-  if (Object.hasOwn(parts, 'youtube')) {
-    const youtube = object(parts.youtube, `${path}.youtube`, ['title', 'description']);
-    text(youtube.title, `${path}.youtube.title`, PROFILE_LIMITS.youtubeTitle, 0);
-    text(youtube.description, `${path}.youtube.description`, PROFILE_LIMITS.youtubeDescription, 0);
-  }
+  if (Object.hasOwn(parts, 'youtube')) checkYoutubeTemplates(parts.youtube, `${path}.youtube`);
   if (Object.hasOwn(parts, 'thumb')) checkThumbnailDesign(parts.thumb, `${path}.thumb`);
   return {
     layout: parts.layout as VideoLayout | undefined,

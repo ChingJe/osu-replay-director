@@ -1,8 +1,9 @@
 /**
  * The project the studio edits for one replay (or one difficulty played by Auto): the video's
  * layout, its component theme, the look of its scenes, its time line and which preset it started
- * from, and the video's thumbnail with whose data it shows. The preview draws it and an export of
- * it renders it, so that what the studio shows is the video.
+ * from, and the video's thumbnail with whose data it shows and its YouTube title and description
+ * templates. The preview draws it and an export of it renders it, so that what the studio shows
+ * is the video.
  *
  * Projects are kept in the page's storage, one per replay or difficulty (the most recently
  * edited {@link MAX_PROJECTS}), together with the look of the project edited last, which a new
@@ -17,6 +18,7 @@ import {
   BUILTIN_STYLES,
   CLASSIC_THEME,
   DEFAULT_SCENE_STYLE,
+  DEFAULT_YOUTUBE_TEMPLATES,
   SCENE_KINDS,
   applyPreset,
   builtinSceneLooks,
@@ -24,6 +26,7 @@ import {
   checkThumbnailSource,
   checkTimeline,
   checkVideoLayout,
+  checkYoutubeTemplates,
   defaultLayout,
   keptThumbnailDesign,
   pruneSpans,
@@ -42,6 +45,7 @@ import type {
   ThumbnailSource,
   Timeline,
   VideoLayout,
+  YoutubeTemplates,
 } from '@ord/core';
 import type { ExportPrefs } from '../export-prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -64,6 +68,8 @@ export interface StudioProject {
   thumbnail: ThumbnailDesign;
   /** Whose data the thumbnail shows. */
   thumbnailSource: ThumbnailSource;
+  /** The YouTube title and description, filled in with the thumbnail's data. */
+  youtube: YoutubeTemplates;
 }
 
 /**
@@ -72,7 +78,7 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited' | 'thumbnail'
+  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited' | 'thumbnail' | 'youtube'
 >;
 
 /** A preset the user saved from the studio before presets were style profiles of the library. */
@@ -181,6 +187,20 @@ function readThumbnail(value: unknown): ThumbnailDesign {
   return kept.design;
 }
 
+/**
+ * The YouTube templates stored as `value`: the default ones when there are none (a project kept
+ * before them) or they do not pass.
+ */
+function readYoutube(value: unknown): YoutubeTemplates {
+  if (value === undefined) return { ...DEFAULT_YOUTUBE_TEMPLATES };
+  try {
+    return checkYoutubeTemplates(value, 'youtube');
+  } catch {
+    console.warn('The YouTube text kept with this project could not be read; it starts again.');
+    return { ...DEFAULT_YOUTUBE_TEMPLATES };
+  }
+}
+
 /** The thumbnail's source stored as `value`; the project's own play when it is none. */
 function readThumbnailSource(value: unknown): ThumbnailSource {
   try {
@@ -243,13 +263,15 @@ function readLook(
     presetId,
     edited: gone || source.edited === true,
     thumbnail: readThumbnail(source.thumbnail),
+    youtube: readYoutube(source.youtube),
   };
 }
 
 /** `look` with `scenes` when it has none of its own. */
 function withScenes(look: StoredLook, scenes: SceneDefaults): ProjectLook {
-  const { layout, theme, presetId, edited, thumbnail } = look;
-  return { layout, theme, scenes: look.scenes ?? copyScenes(scenes), presetId, edited, thumbnail };
+  const { layout, theme, presetId, edited, thumbnail, youtube } = look;
+  const own = look.scenes ?? copyScenes(scenes);
+  return { layout, theme, scenes: own, presetId, edited, thumbnail, youtube };
 }
 
 /** The project stored as `value`, or null when it does not pass. */
@@ -331,6 +353,7 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
     presetId: null,
     edited: false,
     thumbnail: templateDesign(),
+    youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
   };
 }
 
@@ -413,13 +436,13 @@ export function saveProject(
   const stored = readStore(store);
   const projects = stored.projects.filter(([entry]) => entry !== key);
   projects.push([key, project]);
-  const { layout, theme, scenes, presetId, edited, thumbnail } = project;
+  const { layout, theme, scenes, presetId, edited, thumbnail, youtube } = project;
   try {
     store?.setItem(
       PROJECTS_KEY,
       JSON.stringify({
         projects: projects.slice(-MAX_PROJECTS),
-        last: { layout, theme, scenes, presetId, edited, thumbnail },
+        last: { layout, theme, scenes, presetId, edited, thumbnail, youtube },
       }),
     );
   } catch {

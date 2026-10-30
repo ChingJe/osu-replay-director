@@ -8,6 +8,7 @@ import {
   checkProfile,
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
+  DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   MAX_ADDED_ELEMENTS,
   templateDesign,
@@ -48,6 +49,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     edited: false,
     thumbnail: templateDesign(),
     thumbnailSource: { kind: 'project' },
+    youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
   };
 }
 

@@ -558,6 +558,7 @@ export class ThumbnailWorkspace {
     try {
       const told = await saveThumbnailStyle(
         state.committed.thumbnail,
+        state.committed.youtube,
         profiles,
         state.project.presetId,
       );
