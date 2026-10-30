@@ -170,8 +170,23 @@ export function sliderTickUrl(info: HitSoundInfo, sources: SampleSources): strin
   return sampleUrl(`${sampleSetName(info.normalSet)}-slidertick`, info.index, sources);
 }
 
-/** A skin sound that is not a hit sound; never taken from the beatmap folder. */
+/** The skin sounds a beatmap folder can replace (see {@link skinSoundUrl}). */
+const BEATMAP_SKIN_SOUNDS: ReadonlySet<SkinSoundName> = new Set(['combobreak', 'failsound']);
+
+/**
+ * URL of a skin sound that is not a hit sound. `combobreak` and `failsound` come from the
+ * beatmap folder first when it has them (any case, any supported extension) and its samples
+ * are used, then from the skin; the others from the skin only. This follows osu!lazer (MIT):
+ * these sounds are looked up as `Gameplay/combobreak` and `Gameplay/failsound` through the skin
+ * chain, whose beatmap skin answers sample lookups only while "beatmap hitsounds" is on
+ * (`BeatmapSkinProvidingContainer.AllowSampleLookup`). With the beatmap's samples ignored,
+ * `sources.beatmap` is null and the skin's play.
+ */
 export function skinSoundUrl(name: SkinSoundName, sources: SampleSources): string | null {
+  if (sources.beatmap !== null && BEATMAP_SKIN_SOUNDS.has(name)) {
+    const url = findInBeatmap(sources.beatmap, name);
+    if (url !== null) return url;
+  }
   return sources.skin.sample(name);
 }
 

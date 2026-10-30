@@ -75,8 +75,11 @@ const BEATMAP: BeatmapSetManifest = {
     'soft-slidertick5.wav',
     'Custom Hit.wav',
     'sfx/boom.ogg',
-    // Skin-only sounds placed in a beatmap folder are ignored.
-    'combobreak.wav',
+    // The beatmap's own combo break and fail sounds replace the skin's (any case).
+    'ComboBreak.ogg',
+    'failsound.mp3',
+    // Other skin sounds placed in a beatmap folder are ignored.
+    'spinnerbonus.wav',
   ]),
 };
 
@@ -334,11 +337,20 @@ describe('slider and skin sounds', () => {
     expect(sliderTickUrl(info(), sources())).toBeNull();
   });
 
-  it('takes plain skin sounds from the skin only', () => {
-    expect(skinSoundUrl('combobreak', sources())).toBe(`${S}/combobreak.wav`);
+  it('takes combobreak and failsound from the beatmap folder first', () => {
+    expect(skinSoundUrl('combobreak', sources())).toBe(`${B}/ComboBreak.ogg`);
+    expect(skinSoundUrl('failsound', sources())).toBe(`${B}/failsound.mp3`);
+    // The other skin sounds are the skin's, even when the beatmap folder has them.
     expect(skinSoundUrl('spinnerbonus', sources())).toBe(`${S}/spinnerbonus.wav`);
-    expect(skinSoundUrl('failsound', sources())).toBe(`${S}/FailSound.wav`);
     expect(skinSoundUrl('spinnerspin', sources())).toBeNull();
+  });
+
+  it('takes skin sounds from the skin when the beatmap folder lacks them or is ignored', () => {
+    expect(skinSoundUrl('combobreak', sources(true, null))).toBe(`${S}/combobreak.wav`);
+    expect(skinSoundUrl('failsound', sources(true, null))).toBe(`${S}/FailSound.wav`);
+    const plain: BeatmapSetManifest = { id: BEATMAP.id, files: index(['audio.mp3']) };
+    expect(skinSoundUrl('combobreak', sources(true, plain))).toBe(`${S}/combobreak.wav`);
+    expect(skinSoundUrl('failsound', sources(true, plain))).toBe(`${S}/FailSound.wav`);
   });
 });
 
@@ -462,10 +474,10 @@ describe('beatmapSampleUrls', () => {
         `${S}/normal-slidertick.wav`,
         // Spinner.
         `${S}/drum-hitnormal.wav`,
-        // Skin sounds (the skin has no spinnerspin).
-        `${S}/combobreak.wav`,
+        // Skin sounds (the skin has no spinnerspin; the beatmap replaces two of them).
+        `${B}/ComboBreak.ogg`,
         `${S}/spinnerbonus.wav`,
-        `${S}/FailSound.wav`,
+        `${B}/failsound.mp3`,
       ].sort(),
     );
   });
@@ -760,7 +772,8 @@ describe('HitSoundPlayer', () => {
     player.playSkinSound('spinnerspin');
     expect(played().map(({ url, volume }) => ({ url, volume }))).toEqual([
       { url: `${S}/normal-slidertick.wav`, volume: 0.5 },
-      { url: `${S}/combobreak.wav`, volume: 1 },
+      // The beatmap folder's own combo break sound.
+      { url: `${B}/ComboBreak.ogg`, volume: 1 },
       { url: `${S}/spinnerbonus.wav`, volume: 1 },
     ]);
   });
