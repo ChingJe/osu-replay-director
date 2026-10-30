@@ -10,7 +10,7 @@
  */
 
 import { REFERENCE_FRAME } from '@ord/core';
-import type { LayoutRect, PlacedElement } from '@ord/core';
+import type { LayoutRect, PlacedElement, SceneKind, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import {
   HANDLES,
@@ -92,6 +92,8 @@ export class Monitor {
   private readonly hover: HTMLElement;
   private drag: Drag | null = null;
   private safeShown = false;
+  /** The scene shown, whose elements are selected and moved on it. */
+  private scene: VideoScene = 'gameplay';
   /** CSS pixels per reference pixel, and where the frame is in the view. */
   private fit = { scale: 1, x: 0, y: 0, width: 0, height: 0 };
   private readonly lifetime = new AbortController();
@@ -160,12 +162,13 @@ export class Monitor {
   }
 
   /**
-   * The monitor shows a scene (`name`) in place of the gameplay, or the gameplay again (null):
-   * the gameplay's elements are then neither shown selected nor picked on it.
+   * The monitor shows a scene (`kind`, named `name`) in place of the gameplay, or the gameplay
+   * again (null): the elements of the scene shown are the ones selected and moved on it.
    */
-  setScene(name: string | null): void {
-    if (name === null) delete this.frame.dataset.scene;
-    else this.frame.dataset.scene = name;
+  setScene(shown: { readonly kind: SceneKind; readonly name: string } | null): void {
+    if (shown === null) delete this.frame.dataset.scene;
+    else this.frame.dataset.scene = shown.name;
+    this.scene = shown?.kind ?? 'gameplay';
     this.draw();
   }
 
@@ -203,7 +206,7 @@ export class Monitor {
     const element =
       id === null ? undefined : state.layout.elements.find((entry) => entry.id === id);
     const box = id === null ? undefined : this.config.boxes().get(id);
-    if (element === undefined || box === undefined || this.frame.dataset.scene !== undefined) {
+    if (element === undefined || box === undefined || !element.scenes.includes(this.scene)) {
       this.selection.hidden = true;
       return;
     }
@@ -237,7 +240,7 @@ export class Monitor {
     const elements = this.config.state.layout.elements;
     for (let index = elements.length - 1; index >= 0; index--) {
       const element = elements[index]!;
-      if (!element.visible || element.locked || !element.scenes.includes('gameplay')) continue;
+      if (!element.visible || element.locked || !element.scenes.includes(this.scene)) continue;
       const box = boxes.get(element.id);
       if (box === undefined) continue;
       const local = turn(point, centreOf(box), -element.rotation);
@@ -254,7 +257,7 @@ export class Monitor {
   }
 
   private down(event: PointerEvent): void {
-    if (event.button !== 0 || this.frame.dataset.scene !== undefined) return;
+    if (event.button !== 0) return;
     const { state } = this.config;
     const point = this.point(event);
     const handle = (event.target as HTMLElement).dataset.handle as Drag['kind'] | undefined;
@@ -303,7 +306,7 @@ export class Monitor {
     const snapping = !event.altKey;
     const others = snapping
       ? [...this.config.boxes()]
-          .filter(([id]) => id !== drag.id && this.visibleInGameplay(id))
+          .filter(([id]) => id !== drag.id && this.visibleHere(id))
           .map(([, box]) => box)
       : [];
     const lines = snapLines(others);
@@ -335,9 +338,10 @@ export class Monitor {
     state.preview({ layout: updateElement(layout, drag.id, change) });
   }
 
-  private visibleInGameplay(id: string): boolean {
+  /** Whether the element `id` shows in the scene shown. */
+  private visibleHere(id: string): boolean {
     const element = this.config.state.layout.elements.find((entry) => entry.id === id);
-    return element?.visible === true && element.scenes.includes('gameplay');
+    return element?.visible === true && element.scenes.includes(this.scene);
   }
 
   private up(event: PointerEvent): void {
@@ -362,7 +366,7 @@ export class Monitor {
   }
 
   private showHover(point: { x: number; y: number }): void {
-    const element = this.frame.dataset.scene === undefined ? this.hit(point) : null;
+    const element = this.hit(point);
     const box = element === null ? undefined : this.config.boxes().get(element.id);
     if (element === null || box === undefined || element.id === this.config.state.element) {
       this.hover.hidden = true;

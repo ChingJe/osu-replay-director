@@ -19,6 +19,7 @@ import { newProfile, profileSavedTo } from '../src/profiles-ui/profile-look.ts';
 import { profileAssets } from '../src/assets/asset-catalogue.ts';
 import {
   addCustomElement,
+  toggleScene,
   canDelete,
   deleteElement,
   elementOf,
@@ -77,6 +78,23 @@ describe('adding the elements of the user', () => {
     // A freed id is taken again.
     const image = addCustomElement(deleteElement(logo.layout, 'custom-1'), 'image')!;
     expect(image.id).toBe('custom-1');
+  });
+
+  it('adds one to the scene the monitor shows, which it can then show in any scene', () => {
+    const { layout, id } = addCustomElement(defaultLayout(), 'text', 'results')!;
+    expect(elementOf(layout, id).scenes).toEqual(['results']);
+    // Every scene, in the time line's order.
+    const all = (['failCard', 'playerCard', 'gameplay', 'beatmapCard'] as const).reduce(
+      (next, scene) => toggleScene(next, id, scene),
+      layout,
+    );
+    expect(elementOf(all, id).scenes).toEqual([
+      'gameplay',
+      'playerCard',
+      'beatmapCard',
+      'results',
+      'failCard',
+    ]);
   });
 
   it('adds a video muted, looping and fitted whole, with no file yet', () => {

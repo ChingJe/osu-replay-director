@@ -9,7 +9,7 @@
  */
 
 import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS } from '@ord/core';
-import type { ElementType, PlacedElement } from '@ord/core';
+import type { ElementType, PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { layerRow } from './layer-row.ts';
@@ -49,6 +49,8 @@ const GROUPS: readonly { readonly group: string; readonly label: string }[] = [
 
 export interface LibraryConfig extends Omit<PresetsTabConfig, 'changed'> {
   readonly state: StudioState;
+  /** The scene the monitor shows: elements the user adds go into it. */
+  scene(): VideoScene;
   /** The style name of an element, for the layers. */
   styleName(element: Readonly<PlacedElement>): string;
 }
@@ -130,7 +132,7 @@ export class LibraryPanel {
         ],
       );
       button.addEventListener('click', () => {
-        const added = addCustomElement(state.layout, type);
+        const added = addCustomElement(state.layout, type, this.config.scene());
         if (added === null) {
           this.config.toast(
             `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`,

@@ -76,13 +76,15 @@ describe('the scenes on the monitor', () => {
       state: studio,
       scenes,
       theme: () => CLASSIC_THEME,
-      monitor: { setScene: (name) => monitor.push(name) },
+      monitor: {
+        setScene: (shown) => monitor.push(shown === null ? null : `${shown.kind}:${shown.name}`),
+      },
       wake: () => {},
     });
     studio.selectClip('results');
     view.sync(true, false);
     expect(view.shown).toBe('results');
-    expect(monitor.at(-1)).toBe('Results');
+    expect(monitor.at(-1)).toBe('results:Results');
     expect(shown.at(-1)).toMatchObject({ kind: 'results', duration: 9000 });
     expect(shown.at(-1)!.look.styleId).toBe('builtin:results.classic');
     expect(shown.at(-1)!.sceneTime).toBe(9000 - shown.at(-1)!.look.template.outMs - 1);

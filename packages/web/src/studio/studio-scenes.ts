@@ -53,7 +53,7 @@ export class StudioScenes {
     const { state, scenes, monitor } = this.config;
     const chosen = open && !previewing ? selectedScene(state) : null;
     this.selected = chosen?.kind ?? null;
-    monitor.setScene(chosen === null ? null : sceneName(chosen.kind));
+    monitor.setScene(chosen === null ? null : { kind: chosen.kind, name: sceneName(chosen.kind) });
     if (chosen === null) {
       if (!previewing) scenes.hide();
       return;

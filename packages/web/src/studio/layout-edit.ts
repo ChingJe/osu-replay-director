@@ -420,13 +420,14 @@ export function canDelete(element: Readonly<PlacedElement>): boolean {
 
 /**
  * `layout` with a new element of `type` on top of the others, in the type's default style and
- * options, about the middle of the frame, shown in the gameplay; its id (`custom-<n>`, the
- * smallest number free) is returned with it. Null when the layout already has
+ * options, about the middle of the frame, shown in `scene` (the one the monitor shows); its id
+ * (`custom-<n>`, the smallest number free) is returned with it. Null when the layout already has
  * `MAX_ADDED_ELEMENTS` elements of the kinds the user adds.
  */
 export function addCustomElement(
   layout: Readonly<VideoLayout>,
   type: AddedType,
+  scene: VideoScene = 'gameplay',
 ): { layout: VideoLayout; id: string } | null {
   if (layout.elements.filter(canDelete).length >= MAX_ADDED_ELEMENTS) return null;
   const style = BUILTIN_STYLES.defaultOf(type);
@@ -447,7 +448,7 @@ export function addCustomElement(
     locked: false,
     name: null,
     visible: true,
-    scenes: ['gameplay'],
+    scenes: [scene],
   };
   return { layout: { elements: [...layout.elements, element] }, id };
 }

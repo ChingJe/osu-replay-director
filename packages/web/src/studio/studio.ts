@@ -243,6 +243,7 @@ export class Studio {
     this.library = new LibraryPanel({
       state,
       styleName,
+      scene: () => this.scenes.shown ?? 'gameplay',
       profiles: config.profiles,
       prefs: () => config.prefs(),
       applyPrefs: (next) => config.applyPrefs(next),

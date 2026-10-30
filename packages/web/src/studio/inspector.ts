@@ -223,9 +223,7 @@ export class Inspector {
       );
     }
     parts.push(section('Transform'), ...this.transformRows(element, name));
-    // The elements the user adds show in the gameplay only for now: the scenes do not draw the
-    // layout's elements yet.
-    const scenes = info.userAdded ? ['gameplay'] : info.scenes;
+    const scenes = info.scenes;
     if (scenes.length > 1) {
       parts.push(section('Visible in'));
       parts.push(
