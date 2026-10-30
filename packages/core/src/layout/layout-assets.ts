@@ -16,15 +16,18 @@ import type { VideoLayout } from './layout.ts';
  * suit all of them, whatever the order of the elements), and by option values in the form of a
  * hash under keys no known style has (`possible`: options of a style this version does not
  * have, or added to a style by a newer version; they are dropped when the profile is applied,
- * but the file stays packed with it).
+ * but the file stays packed with it). With `drawnOnly`, only the elements a video draws: hidden
+ * ones name no file.
  */
 export function assetReferences(
   layout: VideoLayout | undefined,
   registry: StyleRegistry,
+  { drawnOnly = false }: { drawnOnly?: boolean } = {},
 ): { known: Map<string, readonly AssetType[]>; possible: Set<string> } {
   const known = new Map<string, readonly AssetType[]>();
   const possible = new Set<string>();
   for (const element of layout?.elements ?? []) {
+    if (drawnOnly && !element.visible) continue;
     const style = registry.get(element.styleId);
     for (const [key, value] of Object.entries(element.options)) {
       if (typeof value !== 'string' || value === '') continue;
@@ -54,4 +57,16 @@ export function layoutAssetHashes(
 ): Set<string> {
   const { known, possible } = assetReferences(layout, registry);
   return new Set([...known.keys(), ...possible]);
+}
+
+/**
+ * The hashes of the files the elements a video of `layout` draws name (by asset options of
+ * styles `registry` has): the files an export job lists, and needs. A hidden element's file is
+ * not needed: a video never draws it.
+ */
+export function drawnAssetHashes(
+  layout: VideoLayout,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): Set<string> {
+  return new Set(assetReferences(layout, registry, { drawnOnly: true }).known.keys());
 }

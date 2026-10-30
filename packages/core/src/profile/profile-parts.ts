@@ -12,7 +12,7 @@ import { resolveSceneLooks, sceneChoices } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { pruneSpans } from '../export/timeline.ts';
-import { layoutAssetHashes } from '../layout/layout-assets.ts';
+import { drawnAssetHashes, layoutAssetHashes } from '../layout/layout-assets.ts';
 import { PROFILE_PARTS } from './profile.ts';
 import type { Profile, ProfilePart, ProfileParts } from './profile.ts';
 import { withTimelineDefaults } from './timeline-defaults.ts';
@@ -60,7 +60,8 @@ export function applyProfileToJob(
   const { parts } = profile;
   if (parts.layout !== undefined) {
     result.look.layout = resolveLayout(copyData(parts.layout), BUILTIN_STYLES).layout;
-    const used = layoutAssetHashes(result.look.layout);
+    // The job lists only the files the video draws (see `ExportLook.assets`).
+    const used = drawnAssetHashes(result.look.layout);
     result.look.assets = profile.assets
       .filter((asset) => used.has(asset.sha256))
       .map(({ sha256, type, name }) => ({ sha256, type, name }));

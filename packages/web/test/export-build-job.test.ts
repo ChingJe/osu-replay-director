@@ -235,6 +235,16 @@ describe('buildExportJob', () => {
     expect(
       buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).look.assets,
     ).toEqual([]);
+    // A hidden element's file is not needed: the video never draws it.
+    layout.elements.at(-1)!.visible = false;
+    const hidden = buildExportJob({
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      project: project([], layout),
+      assets,
+    });
+    expect(hidden.look.assets).toEqual([]);
+    expect(checkExportJob(hidden)).toBeNull();
   });
 });
 

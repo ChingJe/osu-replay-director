@@ -103,9 +103,9 @@ export interface ExportLook {
   /** Each scene's style and the template it draws. */
   scenes: Record<SceneKind, SceneLook>;
   /**
-   * The files the layout's elements name (pictures and videos of added elements), each once and
-   * no others; the export reads them from the library by their hashes and fails when one is not
-   * there.
+   * The files the layout's drawn elements name (pictures and videos of added elements; a hidden
+   * element's are not needed), each once and no others; the export reads them from the library
+   * by their hashes and fails when one is not there.
    */
   assets: AssetRef[];
 }

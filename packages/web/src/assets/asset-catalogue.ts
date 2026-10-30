@@ -5,7 +5,7 @@
  * added or removed.
  */
 
-import { BUILTIN_STYLES, layoutAssetHashes } from '@ord/core';
+import { BUILTIN_STYLES, drawnAssetHashes, layoutAssetHashes } from '@ord/core';
 import type { AssetInfo, AssetRef, ProfileAsset, VideoLayout } from '@ord/core';
 import { call } from '../ipc.ts';
 
@@ -38,7 +38,8 @@ export function assetName(sha256: string): string {
 }
 
 /**
- * The files `layout` names, as an export job lists them: each by its hash, kind and name. A file
+ * The files the elements a video of `layout` draws name (a hidden element's file is not needed),
+ * as an export job lists them: each by its hash, kind and name. A file
  * the page does not know (removed from the library meanwhile) is still listed, as a PNG named by
  * its hash, so that the export finds it missing and says so.
  */
@@ -46,7 +47,7 @@ export function layoutAssets(
   layout: Readonly<VideoLayout>,
   assets: ReadonlyMap<string, AssetInfo> = known,
 ): AssetRef[] {
-  return [...layoutAssetHashes(layout, BUILTIN_STYLES)].sort().map((sha256) => {
+  return [...drawnAssetHashes(layout, BUILTIN_STYLES)].sort().map((sha256) => {
     const asset = assets.get(sha256);
     return asset === undefined
       ? { sha256, type: 'png', name: assetName(sha256) }

@@ -34,9 +34,11 @@ function checkLook(value: unknown, path: string): Set<string> {
   checkComponentTheme(fields.theme, `${path}.theme`);
   checkSceneLooks(fields.scenes, `${path}.scenes`, BUILTIN_STYLES);
   checkAssetRefs(fields.assets, `${path}.assets`);
-  // Exactly the files the layout names, each of a kind its options take: the render window
-  // loads them by these entries.
-  const { known } = assetReferences(fields.layout as VideoLayout, BUILTIN_STYLES);
+  // Exactly the files the elements drawn name (a hidden element's file is not needed), each of
+  // a kind its options take: the render window loads them by these entries.
+  const { known } = assetReferences(fields.layout as VideoLayout, BUILTIN_STYLES, {
+    drawnOnly: true,
+  });
   for (const [index, asset] of (fields.assets as AssetRef[]).entries()) {
     const accepted = known.get(asset.sha256);
     if (accepted === undefined) fail(`${path}.assets[${index}]`, 'a file the layout uses');

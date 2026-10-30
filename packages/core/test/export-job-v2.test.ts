@@ -304,6 +304,19 @@ describe('checkExportJob', () => {
     for (const [message, job] of cases) expect(checkExportJob(job)).toContain(message);
   });
 
+  it('lists no file of a hidden element, which the video never draws', () => {
+    const hidden = { ...pictureElement('c'.repeat(64)), visible: false };
+    expect(checkExportJob(edited((job) => job.look.layout.elements.push(hidden)))).toBeNull();
+    expect(
+      checkExportJob(
+        edited((job) => {
+          job.look.layout.elements.push(hidden);
+          job.look.assets = [{ sha256: 'c'.repeat(64), type: 'png', name: 'x.png' }];
+        }),
+      ),
+    ).toContain('look.assets[0] must be a file the layout uses');
+  });
+
   it('accepts added elements, spans and files', () => {
     const job = edited((job) => {
       job.look.layout.elements.push({
