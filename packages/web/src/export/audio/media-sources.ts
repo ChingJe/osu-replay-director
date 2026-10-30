@@ -1,8 +1,9 @@
 /**
  * The video elements of an export job whose sound is mixed in (`video.plain` with its sound set
  * to "Mix in", shown in the gameplay), as the mix plan takes them, with their sound decoded. The
- * video file is read once: its container for its duration (where a looping video wraps), and its
- * sound by the page's decoder at the export's sample rate, as the song is. A video without sound,
+ * video file is fetched once for the window (`asset-bytes.ts`, shared with the video element):
+ * its container is read for its duration (where a looping video wraps), and its sound decoded by
+ * the page's decoder at the export's sample rate, as the song is. A video without sound,
  * or whose sound cannot be decoded, is left out (silent), with a warning in the console.
  */
 
@@ -16,7 +17,7 @@ import {
 } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import { volumeGain } from '../../audio/volume.ts';
-import { fetchBytes } from '../../fetch.ts';
+import { assetBytes } from '../../render/media/asset-bytes.ts';
 import { gameplaySpans } from '../../render/hud/gameplay-spans.ts';
 import { gameplayClipIds } from '../hud-clip.ts';
 import type { MixMedia } from './media-cues.ts';
@@ -31,25 +32,28 @@ interface DecodedVideo {
   sound: Pcm | null;
 }
 
-/** Reads the video at `url`: its duration and its sound at the export's sample rate. */
-async function decodeVideo(url: string): Promise<DecodedVideo | null> {
-  let bytes: ArrayBuffer;
+/** Reads the video `sha256`: its duration and its sound at the export's sample rate. */
+async function decodeVideo(sha256: string): Promise<DecodedVideo | null> {
+  let bytes: Uint8Array | null;
   let durationMs: number;
   try {
-    bytes = await fetchBytes(url);
-    durationMs = readVideo(new Uint8Array(bytes)).durationUs / 1000;
+    bytes = await assetBytes(sha256);
+    if (bytes === null) return null;
+    durationMs = readVideo(bytes).durationUs / 1000;
   } catch (error) {
-    if (!(error instanceof VideoProblem)) console.warn(`Could not read ${url}:`, error);
+    if (!(error instanceof VideoProblem))
+      console.warn(`Could not read the video ${sha256}:`, error);
     return null;
   }
   try {
     const context = new OfflineAudioContext(2, 1, EXPORT_SAMPLE_RATE);
-    const buffer = await context.decodeAudioData(bytes);
+    // The decoder takes the buffer it is given: a copy, so the shared bytes stay.
+    const buffer = await context.decodeAudioData(bytes.slice().buffer);
     const channels: Float32Array[] = [];
     for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
     return { durationMs, sound: { sampleRate: buffer.sampleRate, channels } };
   } catch (error) {
-    console.warn(`The video ${url} has no sound that can be decoded:`, error);
+    console.warn(`The video ${sha256} has no sound that can be decoded:`, error);
     return { durationMs, sound: null };
   }
 }
@@ -79,7 +83,7 @@ export async function mixMediaOf(
   }
   const decoded = new Map<string, DecodedVideo | null>();
   for (const { file } of wanted) {
-    if (!decoded.has(file)) decoded.set(file, await decodeVideo(assetUrl(file)));
+    if (!decoded.has(file)) decoded.set(file, await decodeVideo(file));
   }
   const sounds = new Map<string, Pcm>();
   const media: MixMedia[] = [];

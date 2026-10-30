@@ -18,6 +18,7 @@ import { ImageSource, Texture } from 'pixi.js';
 import { VideoProblem, readVideo, videoFrameAt } from '@ord/core';
 import type { VideoTrack } from '@ord/core';
 import type { FrameCache, FrameOwner } from './frame-cache.ts';
+import { assetBytes } from './asset-bytes.ts';
 import { TrackDecoder } from './track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from './track-decoder.ts';
 
@@ -55,12 +56,7 @@ const CODEC_NAMES: Readonly<Record<VideoTrack['info']['codec'], string>> = {
 
 /** The browser's WebCodecs, reading the asset folder through `ord://asset/`. */
 export const BROWSER_VIDEO_BACKEND: VideoBackend = {
-  async fetch(sha256) {
-    const response = await fetch(`ord://asset/${sha256}`);
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`HTTP ${response.status} for a video of the library`);
-    return new Uint8Array(await response.arrayBuffer());
-  },
+  fetch: assetBytes,
   async unsupported(track) {
     const name = `${CODEC_NAMES[track.info.codec]} (${track.info.codecString})`;
     if (typeof VideoDecoder === 'undefined') return 'Videos cannot be decoded here.';

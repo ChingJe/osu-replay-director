@@ -1,0 +1,29 @@
+/**
+ * The bytes of the files of the asset folder (`ord://asset/<sha256>`), shared within a window: a
+ * video is up to 300 MB, and the video element, its thumbnail and its sound in an export each need
+ * the whole file. One fetch serves those asking at once, and the bytes are kept for whoever asks
+ * next for as long as something still holds them (weakly referred to, so never kept for nothing).
+ * Files of the folder never change: their name is the hash of their content.
+ */
+
+const kept = new Map<string, WeakRef<Uint8Array>>();
+const fetching = new Map<string, Promise<Uint8Array | null>>();
+
+/** The bytes of the file `sha256` of the asset folder; null when the folder does not have it. */
+export function assetBytes(sha256: string): Promise<Uint8Array | null> {
+  const known = kept.get(sha256)?.deref();
+  if (known !== undefined) return Promise.resolve(known);
+  let pending = fetching.get(sha256);
+  if (pending === undefined) {
+    pending = (async () => {
+      const response = await fetch(`ord://asset/${sha256}`);
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`HTTP ${response.status} for a file of the library`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      kept.set(sha256, new WeakRef(bytes));
+      return bytes;
+    })().finally(() => fetching.delete(sha256));
+    fetching.set(sha256, pending);
+  }
+  return pending;
+}
