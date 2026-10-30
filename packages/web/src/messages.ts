@@ -102,7 +102,12 @@ export function importSummary(
   }
   for (const result of results) {
     if (!result.ok) {
-      messages.push({ text: `${baseName(result.path)}: ${result.error.message}`, kind: 'error' });
+      // A file the main process no longer knew has no path.
+      const text =
+        result.path === ''
+          ? result.error.message
+          : `${baseName(result.path)}: ${result.error.message}`;
+      messages.push({ text, kind: 'error' });
     }
   }
   return messages;

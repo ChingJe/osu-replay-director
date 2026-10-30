@@ -144,8 +144,8 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
   const busy = ctx.data.ffmpegBusy;
   const browse = actionButton('Browse…', 'ffmpeg-browse', () => {
     call('dialog.pickExecutable', { title: 'Choose ffmpeg' })
-      .then((path) => {
-        if (path !== null) findFfmpeg(ctx, () => call('ffmpeg.configure', { path }));
+      .then((token) => {
+        if (token !== null) findFfmpeg(ctx, () => call('ffmpeg.configure', { token }));
       })
       .catch((error: unknown) => ctx.report(error));
   });
@@ -166,7 +166,7 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
             actionButton(
               'Find automatically',
               'ffmpeg-auto',
-              () => findFfmpeg(ctx, () => call('ffmpeg.configure', { path: null })),
+              () => findFfmpeg(ctx, () => call('ffmpeg.configure', { token: null })),
               'btn--ghost',
             ),
           ]
@@ -380,7 +380,7 @@ export function outputFolderControl(ctx: SettingsContext): HTMLElement {
     call('dialog.pickFolder', { title: 'Choose the folder for videos' })
       .then((picked) => {
         if (picked === null) return;
-        setOutput(ctx, { folder: picked });
+        setOutput(ctx, { folder: picked.path });
         ctx.refreshRow('output-folder');
       })
       .catch((error: unknown) => ctx.report(error));

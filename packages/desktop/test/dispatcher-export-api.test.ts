@@ -40,7 +40,8 @@ const VALID: Record<string, unknown[]> = {
   'export.setPaused': [{ paused: true }],
   'export.showFile': [{ id: 'a' }],
   'ffmpeg.status': [{}],
-  'ffmpeg.configure': [{ path: null }, { path: absolute }],
+  // A token of a picked program is covered with the dialog in handlers.test.ts.
+  'ffmpeg.configure': [{ token: null }],
   'ffmpeg.testEncoders': [{}],
   'dialog.pickExecutable': [{ title: 'Choose ffmpeg' }],
   'storage.usage': [{}],
@@ -94,6 +95,10 @@ const INVALID: Record<string, unknown[]> = {
     { job: {} },
     { job: { ...sampleExportJob(), version: 4 } },
     { job: { ...sampleExportJob(), output: { folder: 'Videos', fileNameTemplate: '{title}' } } },
+    // A folder on a network share.
+    ...['\\\\host\\videos', '//host/videos'].map((folder) => ({
+      job: { ...sampleExportJob(), output: { folder, fileNameTemplate: '{title}' } },
+    })),
     { job: sampleExportJob(), extra: 1 },
   ],
   'export.queue': [{ a: 1 }],
@@ -101,7 +106,16 @@ const INVALID: Record<string, unknown[]> = {
   'export.remove': [{ ids: [] }, { ids: ['a b'] }, { ids: 'a' }],
   'export.move': [{ id: 'a', index: -1 }, { id: 'a', index: 1.5 }, { id: 'a' }],
   'export.setPaused': [{ paused: 'yes' }, {}],
-  'ffmpeg.configure': [{}, { path: 'ffmpeg' }, { path: '' }, { path: `${absolute}\0` }],
+  // The program is named by the token of the file picked, never by path.
+  'ffmpeg.configure': [
+    {},
+    { path: absolute },
+    { path: null },
+    { token: absolute },
+    { token: 'ffmpeg' },
+    { token: '' },
+    { token: 'A'.repeat(32) },
+  ],
   'dialog.pickExecutable': [{ title: 'x'.repeat(201) }, {}],
   'storage.clear': [{ kind: 'library' }, {}],
   'exportWorker.progress': [

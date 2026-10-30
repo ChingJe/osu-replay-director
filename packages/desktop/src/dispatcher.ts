@@ -4,7 +4,6 @@
  * must have exactly the expected shape, otherwise the call fails with
  * `BAD_REQUEST` without reaching any handler.
  */
-import path from 'node:path';
 import {
   OPENABLE_FOLDERS,
   isIpcChannel,
@@ -19,6 +18,7 @@ import { EXPORT_VALIDATORS } from './validate-export.ts';
 import { OSU_API_VALIDATORS } from './validate-osu-api.ts';
 import { ASSET_VALIDATORS } from './validate-assets.ts';
 import { PROFILE_VALIDATORS } from './validate-profiles.ts';
+import { isLocalPath, isOfferToken } from './offered-paths.ts';
 import {
   MAX_ID_LENGTH,
   hasExactKeys,
@@ -26,14 +26,13 @@ import {
   isEmptyRequest,
   isLibraryId,
   isMod,
-  isPath,
 } from './request-shapes.ts';
 
 export type IpcHandlers = {
   [C in IpcChannel]: (request: IpcRequest<C>) => Promise<IpcResponse<C>>;
 };
 
-/** Most paths accepted in one import request. */
+/** Most files accepted in one import or drop request. */
 const MAX_IMPORT_PATHS = 1000;
 /** Longest title accepted for a dialog. */
 const MAX_TITLE_LENGTH = 200;
@@ -75,23 +74,23 @@ function isListReplaysRequest(value: unknown): boolean {
 }
 
 /**
- * `{ source, mode, path?, songsPath? }`: a manual mode needs an absolute
- * `path`; the others take no folders; only stable has a Songs folder.
+ * `{ source, mode, folder?, songsFolder? }`: only a manual mode takes folders (as tokens of
+ * picked folders); only stable has a Songs folder.
  */
 function isConfigureRequest(value: unknown): boolean {
   if (!isPlainObject(value)) return false;
   const keys = Reflect.ownKeys(value);
-  const allowed = ['source', 'mode', 'path', 'songsPath'];
+  const allowed = ['source', 'mode', 'folder', 'songsFolder'];
   if (!keys.every((key) => typeof key === 'string' && allowed.includes(key))) return false;
-  const { source, mode, songsPath } = value;
+  const { source, mode, songsFolder } = value;
   if (!isLocalSource(source)) return false;
   if (mode === 'auto' || mode === 'off') {
-    return !Object.hasOwn(value, 'path') && !Object.hasOwn(value, 'songsPath');
+    return !Object.hasOwn(value, 'folder') && !Object.hasOwn(value, 'songsFolder');
   }
   if (mode !== 'manual') return false;
-  if (!isPath(value.path) || !path.isAbsolute(value.path)) return false;
-  if (!Object.hasOwn(value, 'songsPath') || songsPath === null) return true;
-  return source === 'stable' && isPath(songsPath) && path.isAbsolute(songsPath);
+  if (Object.hasOwn(value, 'folder') && !isOfferToken(value.folder)) return false;
+  if (!Object.hasOwn(value, 'songsFolder') || songsFolder === null) return true;
+  return source === 'stable' && isOfferToken(songsFolder);
 }
 
 /** `{}` or `{ sources }` with distinct local sources. */
@@ -135,9 +134,9 @@ function isDeleteRequest(value: unknown): boolean {
   return items.length > 0 && items.length <= MAX_DELETE_ITEMS && items.every(isItemKey);
 }
 
-/** `{ target }` with an absolute path. */
-function isTargetRequest(value: unknown): boolean {
-  return hasExactKeys(value, ['target']) && isPath(value.target) && path.isAbsolute(value.target);
+/** `{ <key> }` with a token. */
+function isTokenRequest(key: string): (value: unknown) => boolean {
+  return (value) => hasExactKeys(value, [key]) && isOfferToken(value[key]);
 }
 
 const SNAPSHOT_KEYS = ['time', 'objects', 'maxCombo', 'statistics'];
@@ -196,10 +195,23 @@ function isFullScreenRequest(value: unknown): boolean {
   return hasExactKeys(value, ['on']) && typeof value.on === 'boolean';
 }
 
-function isPathsRequest(value: unknown): boolean {
+/** `{ tokens }` with at most `MAX_IMPORT_PATHS` tokens. */
+function isImportRequest(value: unknown): boolean {
+  if (!hasExactKeys(value, ['tokens'])) return false;
+  const { tokens } = value;
+  return Array.isArray(tokens) && tokens.length <= MAX_IMPORT_PATHS && tokens.every(isOfferToken);
+}
+
+/** `{ paths }` with 1 to `MAX_IMPORT_PATHS` absolute paths on this computer. */
+function isDropRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['paths'])) return false;
   const { paths } = value;
-  return Array.isArray(paths) && paths.length <= MAX_IMPORT_PATHS && paths.every(isPath);
+  return (
+    Array.isArray(paths) &&
+    paths.length > 0 &&
+    paths.length <= MAX_IMPORT_PATHS &&
+    paths.every(isLocalPath)
+  );
 }
 
 const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } = {
@@ -209,7 +221,8 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'library.beatmapSetManifest': isIdRequest,
   'library.skinManifest': isIdRequest,
   'library.listReplays': isListReplaysRequest,
-  'library.import': isPathsRequest,
+  'library.import': isImportRequest,
+  'library.dropFiles': isDropRequest,
   'dialog.openImportFiles': isEmptyRequest,
   'sources.status': isEmptyRequest,
   'sources.configure': isConfigureRequest,
@@ -221,8 +234,8 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   'shell.openLibraryFolder': isEmptyRequest,
   'shell.openFolder': isOpenFolderRequest,
   'library.location': isEmptyRequest,
-  'library.checkMove': isTargetRequest,
-  'library.move': isTargetRequest,
+  'library.checkMove': isTokenRequest('folder'),
+  'library.move': isTokenRequest('token'),
   'library.resetLocation': isEmptyRequest,
   'pp.difficulty': isDifficultyPerformanceRequest,
   'pp.play': isPlayPerformanceRequest,

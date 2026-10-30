@@ -4,7 +4,7 @@
  * progress of the move; opened from the settings' Library category).
  */
 
-import type { LibraryLocation, MoveCheck } from '@ord/core';
+import type { LibraryLocation, OfferedMoveCheck, PickedFolder } from '@ord/core';
 import { el } from '../dom.ts';
 import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { openDialog } from '../ui/dialog.ts';
@@ -78,7 +78,7 @@ export interface MoveDialogOptions {
    */
   onFinished(location: LibraryLocation | null, error?: unknown): void;
   /** A folder already chosen (the settings' Change…): it is checked at once. */
-  readonly target?: string;
+  readonly target?: PickedFolder;
   /** Moves the library back to the default folder at once (the settings' Reset). */
   readonly reset?: boolean;
 }
@@ -117,17 +117,17 @@ export function openMoveDialog(options: MoveDialogOptions): void {
       text: 'Playback and importing stop while the library moves.',
     }),
   );
-  let target: MoveCheck | null = null;
+  let target: OfferedMoveCheck | null = null;
   /** The folder the user picked; `target.target` may be a new folder inside it (`goesInside`). */
-  let picked: string | null = options.target ?? null;
+  let picked: string | null = options.target?.path ?? null;
   let location: LibraryLocation | null = null;
 
   const change = button(['Change…'], 'btn', 'change', () => {
     void call('dialog.pickFolder', { title: 'Choose the new library folder' })
       .then(async (folder) => {
         if (folder === null) return;
-        picked = folder;
-        target = await call('library.checkMove', { target: folder });
+        picked = folder.path;
+        target = await call('library.checkMove', { folder: folder.token });
         render();
       })
       .catch(report);
@@ -140,8 +140,8 @@ export function openMoveDialog(options: MoveDialogOptions): void {
   });
   const move = button(['Move library'], 'btn btn--primary', 'move', () => {
     if (target !== null && target.problem === null) {
-      const folder = target.target;
-      void run(() => call('library.move', { target: folder }));
+      const { token } = target;
+      void run(() => call('library.move', { token }));
     }
   });
   const done = button(['Close'], 'btn', 'close', close);
@@ -261,7 +261,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
       where.replaceChildren(el('p', { class: 'move-check__problem', text: describeError(error) }));
     });
   if (options.target !== undefined) {
-    call('library.checkMove', { target: options.target })
+    call('library.checkMove', { folder: options.target.token })
       .then((checked) => {
         target = checked;
         render();

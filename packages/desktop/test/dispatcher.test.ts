@@ -22,6 +22,11 @@ const difficulty: DifficultyPerformance = {
   calculatorVersion: 'test',
 };
 
+/** A token of the form the main process gives for a path. */
+const TOKEN = '0123456789abcdef'.repeat(2);
+/** Absolute paths on this computer. */
+const local = process.platform === 'win32' ? ['C:\\a.osz', 'D:\\b'] : ['/a.osz', '/b'];
+
 function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
   return {
     'app.info': async () => ({ version: '1.0.0', platform: 'linux', dataDir: '/data' }),
@@ -30,15 +35,16 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.beatmapSetManifest': async ({ id }) => ({ id, files: {} }),
     'library.skinManifest': async ({ id }) => ({ id, files: {}, ini: defaultSkinIni() }),
     'library.listReplays': async () => [],
-    'library.import': async ({ paths }) =>
-      paths.map((path) => ({
-        path,
+    'library.import': async ({ tokens }) =>
+      tokens.map((token) => ({
+        path: token,
         ok: true as const,
         type: 'skin' as const,
         id: 'x',
         change: 'added' as const,
       })),
     'dialog.openImportFiles': async () => [],
+    'library.dropFiles': async ({ paths }) => paths.map(() => TOKEN),
     'sources.status': async () => [],
     'sources.configure': async ({ source, mode }) => ({
       source,
@@ -56,14 +62,15 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'shell.openLibraryFolder': async () => null,
     'shell.openFolder': async () => null,
     'library.location': async () => location,
-    'library.checkMove': async ({ target }) => ({
-      target,
+    'library.checkMove': async ({ folder }) => ({
+      target: folder,
+      token: folder,
       problem: null,
       files: 0,
       bytes: 0,
       freeBytes: null,
     }),
-    'library.move': async ({ target }) => ({ ...location, path: target, isDefault: false }),
+    'library.move': async ({ token }) => ({ ...location, path: token, isDefault: false }),
     'library.resetLocation': async () => location,
     'pp.difficulty': async () => difficulty,
     'pp.play': async ({ snapshots }) => ({
@@ -209,14 +216,15 @@ describe('request validation', () => {
       expect(isValidRequest('library.skinManifest', { id })).toBe(true);
       expect(isValidRequest('library.beatmapSetManifest', { id })).toBe(true);
     }
-    expect(isValidRequest('library.import', { paths: [] })).toBe(true);
+    expect(isValidRequest('library.import', { tokens: [] })).toBe(true);
     expect(isValidRequest('library.listReplays', {})).toBe(true);
     expect(
       isValidRequest('library.listReplays', { beatmapMd5: '0123456789abcdef'.repeat(2) }),
     ).toBe(true);
-    expect(isValidRequest('library.import', { paths: ['/a.osz', 'C:\\b.osk'] })).toBe(true);
+    expect(isValidRequest('library.import', { tokens: [TOKEN, TOKEN] })).toBe(true);
+    expect(isValidRequest('library.dropFiles', { paths: local })).toBe(true);
     expect(
-      isValidRequest('library.import', { paths: [] }) &&
+      isValidRequest('library.import', { tokens: [] }) &&
         isValidRequest('dialog.openImportFiles', Object.create(null)),
     ).toBe(true);
   });
@@ -254,16 +262,40 @@ describe('request validation', () => {
       expect(isValidRequest('library.skinManifest', request)).toBe(false);
     }
 
+    // The page names files to import by tokens only, never by path.
     const imports: unknown[] = [
       {},
+      { paths: ['/a.osz'] },
+      { tokens: ['/a.osz'] },
+      { tokens: ['C:\\a.osz'] },
+      { tokens: [TOKEN.toUpperCase()] },
+      { tokens: [`${TOKEN}0`] },
+      { tokens: TOKEN },
+      { tokens: [1] },
+      { tokens: [TOKEN], extra: true },
+      { tokens: Array.from({ length: 1001 }, () => TOKEN) },
+    ];
+    for (const request of imports) expect(isValidRequest('library.import', request)).toBe(false);
+
+    // Dropped paths: absolute on this computer, not on a network share, without NUL.
+    const drops: unknown[] = [
+      {},
+      { paths: [] },
       { paths: '/a.osz' },
       { paths: [1] },
       { paths: [''] },
-      { paths: ['/a\0b'] },
-      { paths: ['/a'], extra: true },
-      { paths: Array.from({ length: 1001 }, () => '/a') },
+      { paths: ['a.osz'] },
+      { paths: ['./a.osz'] },
+      { paths: ['\\\\host\\share\\a.osz'] },
+      { paths: ['//host/share/a.osz'] },
+      { paths: ['\\\\?\\UNC\\host\\share\\a.osz'] },
+      { paths: [`${local[0]}\0b`] },
+      { paths: [local[0]], extra: true },
+      { paths: Array.from({ length: 1001 }, () => local[0]) },
     ];
-    for (const request of imports) expect(isValidRequest('library.import', request)).toBe(false);
+    for (const request of drops) {
+      expect(isValidRequest('library.dropFiles', request), JSON.stringify(request)).toBe(false);
+    }
 
     const replayLists: unknown[] = [
       { beatmapMd5: undefined },
@@ -301,9 +333,11 @@ describe('local source channels', () => {
     for (const request of [
       { source: 'stable', mode: 'auto' },
       { source: 'lazer', mode: 'off' },
-      { source: 'lazer', mode: 'manual', path: absolute },
-      { source: 'stable', mode: 'manual', path: absolute, songsPath: songs },
-      { source: 'stable', mode: 'manual', path: absolute, songsPath: null },
+      { source: 'lazer', mode: 'manual', folder: TOKEN },
+      { source: 'lazer', mode: 'manual' },
+      { source: 'stable', mode: 'manual', folder: TOKEN, songsFolder: TOKEN },
+      { source: 'stable', mode: 'manual', songsFolder: TOKEN },
+      { source: 'stable', mode: 'manual', folder: TOKEN, songsFolder: null },
     ]) {
       expect(isValidRequest('sources.configure', request), JSON.stringify(request)).toBe(true);
     }
@@ -320,13 +354,16 @@ describe('local source channels', () => {
       {},
       { source: 'imported', mode: 'auto' },
       { source: 'stable', mode: 'sometimes' },
-      { source: 'stable', mode: 'manual' },
-      { source: 'stable', mode: 'manual', path: 'relative/osu' },
-      { source: 'stable', mode: 'manual', path: `${absolute}\0` },
-      { source: 'stable', mode: 'auto', path: absolute },
-      { source: 'lazer', mode: 'manual', path: absolute, songsPath: songs },
-      { source: 'stable', mode: 'manual', path: absolute, songsPath: 'Songs' },
-      { source: 'stable', mode: 'manual', path: absolute, extra: 1 },
+      // Folders come as tokens of picked folders, never as paths.
+      { source: 'stable', mode: 'manual', path: absolute },
+      { source: 'stable', mode: 'manual', folder: absolute },
+      { source: 'stable', mode: 'manual', folder: TOKEN, songsPath: songs },
+      { source: 'stable', mode: 'manual', folder: TOKEN, songsFolder: songs },
+      { source: 'stable', mode: 'manual', folder: null },
+      { source: 'stable', mode: 'auto', folder: TOKEN },
+      { source: 'stable', mode: 'off', songsFolder: TOKEN },
+      { source: 'lazer', mode: 'manual', folder: TOKEN, songsFolder: TOKEN },
+      { source: 'stable', mode: 'manual', folder: TOKEN, extra: 1 },
     ]) {
       expect(isValidRequest('sources.configure', request), JSON.stringify(request)).toBe(false);
     }
@@ -368,8 +405,8 @@ describe('library operation and pp channels', () => {
     ['shell.openFolder', { folder: 'stable' }],
     ['shell.openFolder', { folder: 'lazer' }],
     ['library.location', {}],
-    ['library.checkMove', { target }],
-    ['library.move', { target }],
+    ['library.checkMove', { folder: TOKEN }],
+    ['library.move', { token: TOKEN }],
     ['library.resetLocation', {}],
     ['pp.difficulty', { beatmap, mods: [] }],
     [
@@ -393,16 +430,21 @@ describe('library operation and pp channels', () => {
       const result = await dispatch(channel, request);
       expect(result.ok, `${channel} ${JSON.stringify(request)}`).toBe(true);
     }
-    expect(await dispatch('library.move', { target })).toEqual({
+    expect(await dispatch('library.move', { token: TOKEN })).toEqual({
       ok: true,
-      value: { ...location, path: target, isDefault: false },
+      value: { ...location, path: TOKEN, isDefault: false },
     });
   });
 
   it('reject malformed requests before any handler runs', async () => {
     const spy = vi.fn();
     const dispatch = createDispatcher(
-      handlers({ 'library.delete': spy, 'pp.play': spy, 'library.move': spy }),
+      handlers({
+        'library.delete': spy,
+        'pp.play': spy,
+        'library.move': spy,
+        'library.checkMove': spy,
+      }),
     );
     for (const [channel, request] of [
       ['library.delete', { items: [] }],
@@ -413,9 +455,13 @@ describe('library operation and pp channels', () => {
         'library.delete',
         { items: Array.from({ length: 1001 }, () => ({ kind: 'songs', id: 'imported:a' })) },
       ],
-      ['library.move', { target: 'relative/folder' }],
-      ['library.move', { target: `${target}\0` }],
+      // Only a token the main process gave names the folder, never a path.
+      ['library.move', { target }],
+      ['library.move', { token: target }],
+      ['library.move', { token: `${TOKEN}\0` }],
       ['library.move', {}],
+      ['library.checkMove', { target }],
+      ['library.checkMove', { folder: target }],
       ['pp.play', { beatmap, mods: [], snapshots: [snapshot(5), snapshot(4)] }],
       ['pp.play', { beatmap, mods: [], snapshots: [{ ...snapshot(0), objects: -1 }] }],
       ['pp.play', { beatmap, mods: [], snapshots: [{ ...snapshot(0), time: Number.NaN }] }],

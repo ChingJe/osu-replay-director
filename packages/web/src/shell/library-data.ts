@@ -76,10 +76,11 @@ export class LibraryData {
     this.host.onListed(firstShow);
   }
 
-  async importPaths(paths: string[]): Promise<void> {
-    if (paths.length === 0 || this.moving) return;
+  /** Imports the files `tokens` name (from the import dialog or `library.dropFiles`). */
+  async importFiles(tokens: string[]): Promise<void> {
+    if (tokens.length === 0 || this.moving) return;
     const refreshesBefore = this.refreshesStarted;
-    const results: ImportResult[] = await call('library.import', { paths });
+    const results: ImportResult[] = await call('library.import', { tokens });
     if (this.disposed) return;
     this.host.onImported(results);
     // The main process announces the change, and the refresh that follows selects the new

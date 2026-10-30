@@ -66,8 +66,15 @@ describe('channelAllowed', () => {
     }
     for (const channel of [
       'library.import',
+      'library.dropFiles',
+      'dialog.openImportFiles',
       'library.delete',
+      'library.checkMove',
       'library.move',
+      'sources.configure',
+      'ffmpeg.configure',
+      'dialog.pickExecutable',
+      'profiles.dropFile',
       'export.enqueue',
       'export.cancel',
       'osuApi.connect',

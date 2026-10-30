@@ -13,11 +13,12 @@ import type {
   IpcEventName,
   IpcEvents,
   LibraryKind,
+  LocalSource,
   OpenableFolder,
   PlayPerformance,
   PlayPerformanceRequest,
 } from '@ord/core';
-import { OrdError } from '@ord/server';
+import { OrdError, toIpcError } from '@ord/server';
 import type {
   FfmpegService,
   LibraryLocationService,
@@ -26,6 +27,7 @@ import type {
   TrashItem,
 } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
+import { createOfferedPaths } from './offered-paths.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
 import { createAssetHandlers } from './asset-handlers.ts';
@@ -168,6 +170,12 @@ function refuseWhileMoving(handlers: IpcHandlers, moving: () => boolean): IpcHan
   return guarded;
 }
 
+/** Most files and folders offered for import whose tokens are kept (a drop sends up to 1,000). */
+const MAX_OFFERED_IMPORTS = 4000;
+/** Most picked folders, and executables, whose tokens are kept; older tokens are forgotten. */
+const MAX_OFFERED_FOLDERS = 32;
+const MAX_OFFERED_EXECUTABLES = 8;
+
 /** Whether `folder` is an existing folder. */
 async function isFolder(folder: string): Promise<boolean> {
   try {
@@ -184,8 +192,30 @@ async function knownFolder(context: HandlerContext, name: OpenableFolder): Promi
   return status?.path ?? null;
 }
 
+/** The folder the installation `source` reads now; BAD_REQUEST when it reads none. */
+async function currentFolder(context: HandlerContext, source: LocalSource): Promise<string> {
+  const known = (await context.library.sources()).find((entry) => entry.source === source);
+  if (known?.path == null) {
+    throw new OrdError('BAD_REQUEST', `Choose the folder of osu! ${source} first.`);
+  }
+  return known.path;
+}
+
 export function createHandlers(context: HandlerContext): IpcHandlers {
   const { library, libraryLocation } = context;
+  // The page names the files, folders and programs the user chose or dropped by tokens.
+  const imports = createOfferedPaths(
+    MAX_OFFERED_IMPORTS,
+    'That file is no longer at hand; choose it again.',
+  );
+  const folders = createOfferedPaths(
+    MAX_OFFERED_FOLDERS,
+    'That folder is no longer at hand; choose it again.',
+  );
+  const executables = createOfferedPaths(
+    MAX_OFFERED_EXECUTABLES,
+    'That program is no longer at hand; choose it again.',
+  );
   const handlers: IpcHandlers = {
     'app.info': async () => ({ ...context.appInfo, dataDir: libraryLocation.path }),
     'library.listBeatmapSets': () => library.listBeatmapSets(),
@@ -193,17 +223,44 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),
     'library.skinManifest': ({ id }) => library.skinManifest(id),
     'library.listReplays': ({ beatmapMd5 }) => library.listReplays(beatmapMd5),
-    'library.import': async ({ paths }) => {
-      const results = await library.importPaths(paths);
+    'library.import': async ({ tokens }) => {
+      const known = tokens.map((token) => {
+        try {
+          return imports.path(token);
+        } catch (error) {
+          return toIpcError(error);
+        }
+      });
+      const paths = known.filter((entry) => typeof entry === 'string');
+      const imported = await library.importPaths(paths);
+      // One result per token, in order: those the store no longer knows fail on their own.
+      let next = 0;
+      const results = known.map((entry): ImportResult =>
+        typeof entry === 'string' ? imported[next++]! : { path: '', ok: false, error: entry },
+      );
       const kinds = changedKinds(results);
       // Sent once the library already holds the new items, so a page that
       // refreshes on the event lists them.
       if (kinds.length > 0) context.emit('library.changed', { kinds });
       return results;
     },
-    'dialog.openImportFiles': () => context.showOpenDialog(IMPORT_DIALOG_OPTIONS),
+    'dialog.openImportFiles': async () =>
+      (await context.showOpenDialog(IMPORT_DIALOG_OPTIONS)).map((file) => imports.offer(file)),
+    'library.dropFiles': async ({ paths }) => paths.map((file) => imports.offer(file)),
     'sources.status': () => library.sources(),
-    'sources.configure': (request) => library.configureSource(request),
+    'sources.configure': async ({ source, mode, folder, songsFolder }) => {
+      if (mode !== 'manual') return library.configureSource({ source, mode });
+      const root =
+        folder === undefined ? await currentFolder(context, source) : folders.path(folder);
+      return library.configureSource({
+        source,
+        mode,
+        path: root,
+        ...(songsFolder === undefined
+          ? {}
+          : { songsPath: songsFolder === null ? null : folders.path(songsFolder) }),
+      });
+    },
     'sources.rescan': ({ sources }) => {
       // Rescanning everything reads the library's own folder again too, on its own: the
       // channel answers at once, and a failure there never stops the installations' rescan.
@@ -218,7 +275,10 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return library.rescan(sources);
     },
     'sources.check': () => library.checkSources(),
-    'dialog.pickFolder': ({ title }) => context.pickFolder(title),
+    'dialog.pickFolder': async ({ title }) => {
+      const folder = await context.pickFolder(title);
+      return folder === null ? null : { token: folders.offer(folder), path: folder };
+    },
     'library.delete': async ({ items }) => {
       const results = await library.deleteItems(items, context.trashItem);
       const deleted = new Set(results.filter((result) => result.ok).map((result) => result.kind));
@@ -243,8 +303,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return null;
     },
     'library.location': () => libraryLocation.location(),
-    'library.checkMove': ({ target }) => libraryLocation.checkMove(target),
-    'library.move': ({ target }) => libraryLocation.move(target),
+    'library.checkMove': async ({ folder }) => {
+      const check = await libraryLocation.checkMove(folders.path(folder));
+      return { ...check, token: folders.offer(check.target) };
+    },
+    'library.move': ({ token }) => libraryLocation.move(folders.path(token)),
     'library.resetLocation': () => libraryLocation.resetLocation(),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
@@ -257,11 +320,12 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createExportHandlers(context),
     // ffmpeg.
     'ffmpeg.status': () => context.ffmpeg.status(),
-    'ffmpeg.configure': ({ path }) => context.ffmpeg.configure(path),
+    'ffmpeg.configure': ({ token }) =>
+      context.ffmpeg.configure(token === null ? null : executables.path(token)),
     'ffmpeg.testEncoders': () => context.ffmpeg.testEncoders(),
     'dialog.pickExecutable': async ({ title }) => {
       const [file] = await context.showOpenDialog(executableDialogOptions(title));
-      return file ?? null;
+      return file === undefined ? null : executables.offer(file);
     },
     // The osu! API (OsuApiChannels).
     ...createOsuApiHandlers(context),

@@ -154,19 +154,52 @@ function setup(results: ImportResult[] = []) {
   };
 }
 
+/** A token the handlers never gave. */
+const UNKNOWN_TOKEN = 'f'.repeat(32);
+
 describe('library.import', () => {
   it('announces library.changed with the kinds that changed, after importing', async () => {
     const results = [ok('skin', 's'), failed, ok('beatmapset', 'b')];
     const { handlers, library, events } = setup(results);
-    expect(await handlers['library.import']({ paths: ['/a', '/b', '/c'] })).toEqual(results);
+    const tokens = await handlers['library.dropFiles']({ paths: ['/a', '/b', '/c'] });
+    expect(await handlers['library.import']({ tokens })).toEqual(results);
     expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b', '/c']);
     expect(events).toEqual([['library.changed', { kinds: ['songs', 'skins'] }]]);
   });
 
   it('announces nothing when nothing was imported', async () => {
     const { handlers, events } = setup([failed]);
-    await handlers['library.import']({ paths: ['/in/broken.osz'] });
+    const tokens = await handlers['library.dropFiles']({ paths: ['/in/broken.osz'] });
+    await handlers['library.import']({ tokens });
     expect(events).toEqual([]);
+  });
+
+  it('imports the files picked in the dialog by the tokens it answered', async () => {
+    const { handlers, library } = setup([ok('beatmapset', 'b')]);
+    const tokens = await handlers['dialog.openImportFiles']({});
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]).toMatch(/^[0-9a-f]{32}$/);
+    await handlers['library.import']({ tokens });
+    expect(library.importPaths).toHaveBeenCalledWith(['/picked.osz']);
+  });
+
+  it('fails a token it never gave in its place, and imports the others', async () => {
+    const results = [ok('skin', 's'), ok('replay', 'r')];
+    const { handlers, library } = setup(results);
+    const [a, b] = await handlers['library.dropFiles']({ paths: ['/a', '/b'] });
+    const answered = await handlers['library.import']({ tokens: [a!, UNKNOWN_TOKEN, b!] });
+    expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b']);
+    expect(answered[0]).toEqual(results[0]);
+    expect(answered[1]).toMatchObject({ path: '', ok: false, error: { code: 'NOT_FOUND' } });
+    expect(answered[2]).toEqual(results[1]);
+  });
+
+  it('never takes a token of another kind of path', async () => {
+    const { handlers, library } = setup();
+    const folder = await handlers['dialog.pickFolder']({ title: 'Pick' });
+    const [result] = await handlers['library.import']({ tokens: [folder!.token] });
+    expect(result).toMatchObject({ ok: false, error: { code: 'NOT_FOUND' } });
+    expect(library.importPaths).toHaveBeenCalledWith([]);
   });
 });
 
@@ -203,8 +236,10 @@ describe('other channels', () => {
       platform: 'linux',
       dataDir: '/data',
     });
-    expect(await handlers['dialog.openImportFiles']({})).toEqual(['/picked.osz']);
+    expect(await handlers['dialog.openImportFiles']({})).toHaveLength(1);
     expect(context.showOpenDialog).toHaveBeenCalledWith(IMPORT_DIALOG_OPTIONS);
+    vi.mocked(context.showOpenDialog).mockResolvedValueOnce([]);
+    expect(await handlers['dialog.openImportFiles']({})).toEqual([]);
     expect(IMPORT_DIALOG_OPTIONS.filters[0]?.extensions).toEqual(['osz', 'osk', 'osr']);
     expect(events).toEqual([]);
   });
@@ -223,17 +258,20 @@ describe('local source channels', () => {
   it('pass the requests on to the library and the folder picker', async () => {
     const { handlers, library, context, events } = setup();
     await handlers['sources.status']({});
-    await handlers['sources.configure']({ source: 'lazer', mode: 'manual', path: '/l' });
+    const picked = await handlers['dialog.pickFolder']({ title: 'Pick' });
+    expect(picked).toEqual({ token: expect.stringMatching(/^[0-9a-f]{32}$/), path: '/picked' });
+    await handlers['sources.configure']({ source: 'lazer', mode: 'manual', folder: picked!.token });
+    await handlers['sources.configure']({ source: 'stable', mode: 'auto' });
     await handlers['sources.rescan']({});
     await handlers['sources.rescan']({ sources: ['stable'] });
     await handlers['sources.check']({});
-    expect(await handlers['dialog.pickFolder']({ title: 'Pick' })).toBe('/picked');
     expect(library.sources).toHaveBeenCalledTimes(1);
-    expect(library.configureSource).toHaveBeenCalledWith({
+    expect(library.configureSource).toHaveBeenNthCalledWith(1, {
       source: 'lazer',
       mode: 'manual',
-      path: '/l',
+      path: '/picked',
     });
+    expect(library.configureSource).toHaveBeenNthCalledWith(2, { source: 'stable', mode: 'auto' });
     expect(library.rescan).toHaveBeenNthCalledWith(1, undefined);
     expect(library.rescan).toHaveBeenNthCalledWith(2, ['stable']);
     // Rescanning everything reads the library's own folder again too, and tells what changed.
@@ -242,6 +280,54 @@ describe('local source channels', () => {
     expect(context.pickFolder).toHaveBeenCalledWith('Pick');
     // The reread is not waited for; it tells what changed when it is done.
     await vi.waitFor(() => expect(events).toEqual([['library.changed', { kinds: ['songs'] }]]));
+  });
+
+  it('keep the folder read now when only the Songs folder is picked', async () => {
+    const { handlers, library, context } = setup();
+    vi.mocked(library.sources).mockResolvedValue([
+      {
+        source: 'stable',
+        mode: 'auto',
+        path: '/osu',
+        state: 'ready',
+        scannedAt: null,
+        counts: { beatmapSets: 0, skins: 0, replays: 0 },
+      },
+    ]);
+    vi.mocked(context.pickFolder).mockResolvedValueOnce('/songs');
+    const songs = await handlers['dialog.pickFolder']({ title: 'Songs' });
+    await handlers['sources.configure']({
+      source: 'stable',
+      mode: 'manual',
+      songsFolder: songs!.token,
+    });
+    await handlers['sources.configure']({ source: 'stable', mode: 'manual', songsFolder: null });
+    expect(library.configureSource).toHaveBeenNthCalledWith(1, {
+      source: 'stable',
+      mode: 'manual',
+      path: '/osu',
+      songsPath: '/songs',
+    });
+    expect(library.configureSource).toHaveBeenNthCalledWith(2, {
+      source: 'stable',
+      mode: 'manual',
+      path: '/osu',
+      songsPath: null,
+    });
+  });
+
+  it('refuse a folder token they never gave, and a manual mode without any folder', async () => {
+    const { handlers, library } = setup();
+    const dispatch = createDispatcher(handlers, () => {});
+    const unknown = await dispatch('sources.configure', {
+      source: 'lazer',
+      mode: 'manual',
+      folder: UNKNOWN_TOKEN,
+    });
+    expect(unknown.ok ? 'ok' : unknown.error.code).toBe('NOT_FOUND');
+    const none = await dispatch('sources.configure', { source: 'lazer', mode: 'manual' });
+    expect(none.ok ? 'ok' : none.error.code).toBe('BAD_REQUEST');
+    expect(library.configureSource).not.toHaveBeenCalled();
   });
 
   it('answer a rescan at once, whether reading the library folder again is slow or fails', async () => {
@@ -268,11 +354,13 @@ describe('local source channels', () => {
 });
 
 describe('ffmpeg channels', () => {
-  it('pass the requests on to the ffmpeg service', async () => {
+  it('pass the requests on to the ffmpeg service, the program by its token', async () => {
     const { handlers, context } = setup();
     expect(await handlers['ffmpeg.status']({})).toEqual(FFMPEG_INFO);
-    expect((await handlers['ffmpeg.configure']({ path: '/opt/ffmpeg' })).userChosen).toBe(true);
-    await handlers['ffmpeg.configure']({ path: null });
+    vi.mocked(context.showOpenDialog).mockResolvedValueOnce(['/opt/ffmpeg']);
+    const token = await handlers['dialog.pickExecutable']({ title: 'Choose ffmpeg' });
+    expect((await handlers['ffmpeg.configure']({ token })).userChosen).toBe(true);
+    await handlers['ffmpeg.configure']({ token: null });
     expect(await handlers['ffmpeg.testEncoders']({})).toEqual(FFMPEG_INFO);
     expect(context.ffmpeg.configure).toHaveBeenNthCalledWith(1, '/opt/ffmpeg');
     expect(context.ffmpeg.configure).toHaveBeenNthCalledWith(2, null);
@@ -281,10 +369,23 @@ describe('ffmpeg channels', () => {
 
   it('pick one executable file, or null when cancelled', async () => {
     const { handlers, context } = setup();
-    expect(await handlers['dialog.pickExecutable']({ title: 'Choose ffmpeg' })).toBe('/picked.osz');
+    expect(await handlers['dialog.pickExecutable']({ title: 'Choose ffmpeg' })).toMatch(
+      /^[0-9a-f]{32}$/,
+    );
     expect(context.showOpenDialog).toHaveBeenCalledWith(executableDialogOptions('Choose ffmpeg'));
     vi.mocked(context.showOpenDialog).mockResolvedValueOnce([]);
     expect(await handlers['dialog.pickExecutable']({ title: 'Choose ffmpeg' })).toBeNull();
+  });
+
+  it('refuse a program token they never gave, or one of a file picked to import', async () => {
+    const { handlers, context } = setup();
+    const dispatch = createDispatcher(handlers, () => {});
+    const [file] = await handlers['dialog.openImportFiles']({});
+    for (const token of [UNKNOWN_TOKEN, file!]) {
+      const result = await dispatch('ffmpeg.configure', { token });
+      expect(result.ok ? 'ok' : result.error.code).toBe('NOT_FOUND');
+    }
+    expect(context.ffmpeg.configure).not.toHaveBeenCalled();
   });
 
   it('offer programs first on Windows', () => {
@@ -364,10 +465,14 @@ describe('library files', () => {
   });
 
   it('answers the location channels from the library location, and app.info follows it', async () => {
-    const { handlers, libraryLocation } = setup();
+    const { handlers, libraryLocation, context } = setup();
     expect((await handlers['library.location']({})).path).toBe('/data');
-    expect((await handlers['library.checkMove']({ target: '/new' })).target).toBe('/new');
-    expect((await handlers['library.move']({ target: '/new' })).path).toBe('/new');
+    vi.mocked(context.pickFolder).mockResolvedValueOnce('/new');
+    const picked = await handlers['dialog.pickFolder']({ title: 'Move' });
+    const check = await handlers['library.checkMove']({ folder: picked!.token });
+    expect(check.target).toBe('/new');
+    expect(libraryLocation.checkMove).toHaveBeenCalledWith('/new');
+    expect((await handlers['library.move']({ token: check.token })).path).toBe('/new');
     expect(libraryLocation.move).toHaveBeenCalledWith('/new');
     await handlers['library.resetLocation']({});
     expect(libraryLocation.resetLocation).toHaveBeenCalled();
@@ -386,11 +491,11 @@ describe('library files', () => {
       'library.beatmapSetManifest': { id: 'imported:a' },
       'library.skinManifest': { id: 'imported:a' },
       'library.listReplays': {},
-      'library.import': { paths: ['/a.osz'] },
+      'library.import': { tokens: [UNKNOWN_TOKEN] },
       'library.delete': { items: [{ kind: 'songs', id: 'imported:a' }] },
       'shell.showItem': { kind: 'songs', id: 'imported:a' },
       'shell.openLibraryFolder': {},
-      'library.move': { target: '/new' },
+      'library.move': { token: UNKNOWN_TOKEN },
       'library.resetLocation': {},
       'pp.difficulty': { beatmap, mods: [] },
       'pp.play': { beatmap, mods: [], snapshots: [] },
@@ -422,7 +527,8 @@ describe('library files', () => {
     for (const channel of ['app.info', 'sources.status', 'library.location'] as const) {
       expect((await dispatch(channel, {})).ok, channel).toBe(true);
     }
-    expect((await dispatch('library.checkMove', { target: '/new' })).ok).toBe(true);
+    const picked = await handlers['dialog.pickFolder']({ title: 'Move' });
+    expect((await dispatch('library.checkMove', { folder: picked!.token })).ok).toBe(true);
   });
 });
 

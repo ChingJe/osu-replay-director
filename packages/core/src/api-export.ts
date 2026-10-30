@@ -205,11 +205,14 @@ export interface ExportChannels {
    * encoders; the result is kept until `ffmpeg.configure`. Does not test the encoders.
    */
   'ffmpeg.status': { request: EmptyRequest; response: FfmpegInfo };
-  /** Uses the ffmpeg at `path` (absolute), or finds one again when null; then as `ffmpeg.status`. */
-  'ffmpeg.configure': { request: { path: string | null }; response: FfmpegInfo };
+  /**
+   * Uses the ffmpeg `token` names (from `dialog.pickExecutable`; NOT_FOUND for a token the main
+   * process does not know), or finds one again when null; then as `ffmpeg.status`.
+   */
+  'ffmpeg.configure': { request: { token: string | null }; response: FfmpegInfo };
   /** Tries every listed encoder with a one-frame encode (a few seconds each at most). */
   'ffmpeg.testEncoders': { request: EmptyRequest; response: FfmpegInfo };
-  /** Shows a file picker for an executable; the chosen path, or null when cancelled. */
+  /** Shows a file picker for an executable; a token for the file chosen, or null when cancelled. */
   'dialog.pickExecutable': { request: { title: string }; response: string | null };
   'storage.usage': { request: EmptyRequest; response: StorageUsage };
   /** Deletes the API cache or the leftover export files (not those of a running job). */

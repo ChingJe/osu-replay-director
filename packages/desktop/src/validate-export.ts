@@ -13,9 +13,9 @@ import {
   isCount,
   isEmptyRequest,
   isIntegerIn,
-  isPath,
   isText,
 } from './request-shapes.ts';
+import { isLocalPath, isOfferToken } from './offered-paths.ts';
 
 /** Longest queue item id; the queue's ids are far shorter. */
 const MAX_JOB_ID_LENGTH = 64;
@@ -56,15 +56,17 @@ export function readQueueableJob(value: unknown): { job: ExportJob } | { error: 
     : { error: 'output.folder must be absolute.' };
 }
 
-/** What is wrong with `value` as a job for this system's queue; null when nothing is. */
-export function checkQueueableJob(value: unknown): string | null {
-  const read = readQueueableJob(value);
-  return 'error' in read ? read.error : null;
-}
-
-/** `{ job }`: a valid job whose output folder, if any, is absolute. */
+/**
+ * `{ job }`: a valid job whose output folder, if any, is an absolute path on this computer. The
+ * page keeps the folder in its settings, so it sends the path; one on a network share is refused
+ * (the command line, whose user wrote the job, may still use one).
+ */
 function isEnqueueRequest(value: unknown): boolean {
-  return hasExactKeys(value, ['job']) && checkQueueableJob(value.job) === null;
+  if (!hasExactKeys(value, ['job'])) return false;
+  const read = readQueueableJob(value.job);
+  if ('error' in read) return false;
+  const { folder } = read.job.output;
+  return folder === null || isLocalPath(folder);
 }
 
 function isNullOrNonNegative(value: unknown): boolean {
@@ -126,8 +128,7 @@ export const EXPORT_VALIDATORS: {
   'export.showFile': isIdRequest,
   'ffmpeg.status': isEmptyRequest,
   'ffmpeg.configure': (value) =>
-    hasExactKeys(value, ['path']) &&
-    (value.path === null || (isPath(value.path) && path.isAbsolute(value.path))),
+    hasExactKeys(value, ['token']) && (value.token === null || isOfferToken(value.token)),
   'ffmpeg.testEncoders': isEmptyRequest,
   'dialog.pickExecutable': (value) =>
     hasExactKeys(value, ['title']) &&

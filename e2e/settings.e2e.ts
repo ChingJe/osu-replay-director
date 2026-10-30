@@ -94,15 +94,18 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
         case 'ffmpeg.status':
           return { ok: true, value: ffmpeg(chosen) };
         case 'ffmpeg.configure':
-          chosen = request.path !== null;
+          chosen = request.token !== null;
           return { ok: true, value: ffmpeg(chosen) };
         case 'ffmpeg.testEncoders':
           state.tested = true;
           return { ok: true, value: ffmpeg(chosen) };
         case 'dialog.pickExecutable':
-          return { ok: true, value: '/opt/fake/my-ffmpeg' };
+          return { ok: true, value: 'e'.repeat(32) };
         case 'dialog.pickFolder':
-          return { ok: true, value: '/home/someone/Videos/replays' };
+          return {
+            ok: true,
+            value: { token: 'd'.repeat(32), path: '/home/someone/Videos/replays' },
+          };
         default:
           return undefined;
       }

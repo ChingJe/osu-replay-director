@@ -11,6 +11,7 @@ import type {
   LibraryLocation,
   LocalSourceStatus,
   OsuApiStatus,
+  PickedFolder,
   SkinInfo,
   StorageUsage,
 } from '@ord/core';
@@ -31,7 +32,7 @@ export interface SettingsHost {
    * the outcome: the new location, or null with what went wrong in `error`.
    */
   moveLibrary(
-    start: { target: string } | { reset: true },
+    start: { target: PickedFolder } | { reset: true },
     onFinished: (location: LibraryLocation | null, error?: unknown) => void,
   ): void;
   /** The settings opened over the screen; the function returned is called when they close. */

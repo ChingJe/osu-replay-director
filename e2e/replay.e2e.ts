@@ -13,7 +13,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { SYNTHETIC_TIMES, clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -225,9 +225,7 @@ describe('replays', () => {
         { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
       ]),
     );
-    const importFiles = (paths: string[]) =>
-      page.evaluate((list) => window.ord!.invoke('library.import', { paths: list }), paths);
-    expect((await importFiles([replay])).ok).toBe(true);
+    expect((await importFiles(page, [replay])).ok).toBe(true);
     await page.click('[data-tab="replays"]');
     await page.waitForSelector('#replay-table[data-count="6"]');
     // The replay's row, marked to tell whether the same element is filled in again.
@@ -236,7 +234,7 @@ describe('replays', () => {
       (item as HTMLElement).dataset.marked = '';
     });
     expect(await page.textContent(row)).toContain('(Unknown beatmap)');
-    expect((await importFiles([set])).ok).toBe(true);
+    expect((await importFiles(page, [set])).ok).toBe(true);
     await page.waitForFunction(
       (selector) => document.querySelector(selector)?.textContent?.includes('Later Song'),
       row,

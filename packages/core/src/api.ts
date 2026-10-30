@@ -31,8 +31,9 @@ import type {
   DeleteResult,
   LibraryItemKey,
   LibraryLocation,
-  MoveCheck,
   MoveProgress,
+  OfferedMoveCheck,
+  PickedFolder,
 } from './api-operations.ts';
 import { isPlainObject } from './field-checks.ts';
 import { EXPORT_IPC_CHANNELS } from './api-export.ts';
@@ -164,24 +165,38 @@ export interface IpcContract
    * (lower-case hex) is given.
    */
   'library.listReplays': { request: { beatmapMd5?: string }; response: ReplayInfo[] };
-  /** One result per given path, in the same order. */
-  'library.import': { request: { paths: string[] }; response: ImportResult[] };
-  /** The paths the user picked; an empty array when the dialog was cancelled. */
+  /**
+   * Imports the files and folders the tokens name (from `dialog.openImportFiles` or
+   * `library.dropFiles`): one result per token, in the same order. A token the main process
+   * does not know (any more) gives a NOT_FOUND result; the page never sends a path here.
+   */
+  'library.import': { request: { tokens: string[] }; response: ImportResult[] };
+  /**
+   * Shows the open dialog for files to import; a token for each file the user picked (for
+   * `library.import`), an empty array when the dialog was cancelled.
+   */
   'dialog.openImportFiles': { request: EmptyRequest; response: string[] };
+  /**
+   * A token for each file or folder dropped on the page (for `library.import`), by the paths
+   * the preload gave for them (`OrdBridge.pathForFile`): at most 1,000 absolute paths on this
+   * computer; a relative path, a path on a network share or one with NUL is a bad request.
+   */
+  'library.dropFiles': { request: { paths: string[] }; response: string[] };
   /** The state of both local osu! installations (stable first). */
   'sources.status': { request: EmptyRequest; response: LocalSourceStatus[] };
   /**
    * Changes the settings of one local installation, then scans it again
-   * (cancelling a scan in progress). `path` and `songsPath` are only used,
-   * and `path` is required, when `mode` is `manual`; both must be absolute.
-   * `songsPath` is for stable only.
+   * (cancelling a scan in progress). `folder` and `songsFolder` are tokens of folders picked
+   * with `dialog.pickFolder`, only used when `mode` is `manual`: the installation's folder (when
+   * absent, the folder it reads now; BAD_REQUEST when there is none), and stable's Songs folder
+   * (null: `<folder>/Songs`; stable only). NOT_FOUND for a token the main process does not know.
    */
   'sources.configure': {
     request: {
       source: LocalSource;
       mode: LocalSourceMode;
-      path?: string;
-      songsPath?: string | null;
+      folder?: string;
+      songsFolder?: string | null;
     };
     response: LocalSourceStatus;
   };
@@ -200,8 +215,11 @@ export interface IpcContract
    * and every minute while it is shown.
    */
   'sources.check': { request: EmptyRequest; response: LocalSourceStatus[] };
-  /** Shows a folder picker; resolves to the chosen folder, or null when cancelled. */
-  'dialog.pickFolder': { request: { title: string }; response: string | null };
+  /**
+   * Shows a folder picker; resolves to the chosen folder (a token for the channels that use
+   * it, and its path to show), or null when cancelled.
+   */
+  'dialog.pickFolder': { request: { title: string }; response: PickedFolder | null };
   /**
    * Deletes imported items (at most 1,000): beatmap sets and skins with their folders, replays
    * with their files, moved to the system's trash. One result per item, in the same order; the
@@ -227,10 +245,15 @@ export interface IpcContract
   'shell.openFolder': { request: { folder: OpenableFolder }; response: null };
   /** Where the library is stored, and how much it holds. */
   'library.location': { request: EmptyRequest; response: LibraryLocation };
-  /** Checks where (see `MoveCheck.target`) and whether the library can move; changes nothing. */
-  'library.checkMove': { request: { target: string }; response: MoveCheck };
   /**
-   * Moves the library to `target` (`MoveCheck.target`, used as it is): copies and
+   * Checks where (see `MoveCheck.target`) and whether the library can move to the folder
+   * `folder` names (a `dialog.pickFolder` token); changes nothing. The answer's `token` names
+   * its `target`, for `library.move`.
+   */
+  'library.checkMove': { request: { folder: string }; response: OfferedMoveCheck };
+  /**
+   * Moves the library to the folder `token` names (`OfferedMoveCheck.token`: the checked
+   * `target`, used as it is; NOT_FOUND for a token the main process does not know): copies and
    * verifies every file, switches to the new folder, then removes the old files. On any failure
    * the copy is removed and the library stays where it was. Answers when done; progress comes as
    * `library.moveProgress` events. The cache folder is separate and does not move.
@@ -250,7 +273,7 @@ export interface IpcContract
    * for imported files fail. The others (`app.info`, `dialog.*`, `sources.*`,
    * `library.location`, `library.checkMove`) answer as usual.
    */
-  'library.move': { request: { target: string }; response: LibraryLocation };
+  'library.move': { request: { token: string }; response: LibraryLocation };
   /** Moves the library back to the default folder, like `library.move`; nothing when it is there. */
   'library.resetLocation': { request: EmptyRequest; response: LibraryLocation };
   /**
@@ -275,6 +298,7 @@ export const IPC_CHANNELS = [
   'library.skinManifest',
   'library.listReplays',
   'library.import',
+  'library.dropFiles',
   'dialog.openImportFiles',
   'sources.status',
   'sources.configure',

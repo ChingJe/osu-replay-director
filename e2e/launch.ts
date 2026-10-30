@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
-import type { IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
+import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,6 +35,18 @@ export async function invoke<C extends IpcChannel>(
   const result = await invokeResult(page, channel, request);
   if (!result.ok) throw new Error(`${channel}: ${result.error.code} ${result.error.message}`);
   return result.value;
+}
+
+/**
+ * Imports files into the library from `page` as a drop on it does: the main process names the
+ * dropped paths by tokens (`library.dropFiles`), which `library.import` then takes.
+ */
+export async function importFiles(page: Page, paths: string[]): Promise<IpcResult<ImportResult[]>> {
+  return page.evaluate(async (list) => {
+    const dropped = await window.ord!.invoke('library.dropFiles', { paths: list });
+    if (!dropped.ok) return dropped;
+    return window.ord!.invoke('library.import', { tokens: dropped.value });
+  }, paths);
 }
 
 export interface LaunchedApp {

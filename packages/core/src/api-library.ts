@@ -365,7 +365,10 @@ export function replayUrl(libraryId: string): string {
  */
 export type ImportChange = 'added' | 'updated' | 'unchanged';
 
-/** Outcome of importing one path given to `library.import`; `id` is the new item's library id. */
+/**
+ * Outcome of importing one file named in `library.import`; `path` is the file's path (empty for
+ * a token the main process did not know) and `id` the new item's library id.
+ */
 export type ImportResult =
   | { path: string; ok: true; type: ImportKind; id: string; change: ImportChange }
   | { path: string; ok: false; error: IpcError };

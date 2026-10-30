@@ -10,6 +10,7 @@ import type {
   LocalSource,
   LocalSourceStatus,
   OpenableFolder,
+  PickedFolder,
   StorageUsage,
 } from '@ord/core';
 import { el } from '../dom.ts';
@@ -95,7 +96,11 @@ function configure(ctx: SettingsContext, request: IpcRequest<'sources.configure'
     .catch((error: unknown) => ctx.report(error));
 }
 
-function pickFolder(ctx: SettingsContext, title: string, then: (folder: string) => void): void {
+function pickFolder(
+  ctx: SettingsContext,
+  title: string,
+  then: (folder: PickedFolder) => void,
+): void {
   call('dialog.pickFolder', { title })
     .then((folder) => {
       if (folder !== null) then(folder);
@@ -110,8 +115,8 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
     return el('div', { class: 'setting-card' }, [statusBadge('busy', 'Looking…')]);
   }
   const browse = actionButton('Browse…', 'browse', () =>
-    pickFolder(ctx, `Choose the osu! ${source} folder`, (path) =>
-      configure(ctx, { source, mode: 'manual', path }),
+    pickFolder(ctx, `Choose the osu! ${source} folder`, (folder) =>
+      configure(ctx, { source, mode: 'manual', folder: folder.token }),
     ),
   );
   const rescan = actionButton([icon('refresh-cw'), 'Rescan'], 'rescan', () => {
@@ -161,10 +166,10 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
   ]);
   if (source === 'stable' && (status.problem === 'songsMissing' || status.songsPath)) {
     const songs = actionButton('Choose…', 'change-songs', () => {
-      const root = status.path;
-      if (root === null) return;
+      if (status.path === null) return;
+      // Without a folder, the installation's folder stays the one it reads now.
       pickFolder(ctx, 'Choose the Songs folder of osu! stable', (folder) =>
-        configure(ctx, { source: 'stable', mode: 'manual', path: root, songsPath: folder }),
+        configure(ctx, { source: 'stable', mode: 'manual', songsFolder: folder.token }),
       );
     });
     songs.disabled = status.path === null;
@@ -194,7 +199,10 @@ export function lastingMoveProblem(error: unknown): SettingsData['moveProblem'] 
 }
 
 /** Opens the move dialog (to `target`, or back to the default folder with `reset`). */
-function moveLibrary(ctx: SettingsContext, start: { target: string } | { reset: true }): void {
+function moveLibrary(
+  ctx: SettingsContext,
+  start: { target: PickedFolder } | { reset: true },
+): void {
   ctx.host.moveLibrary(start, (location, error) => {
     if (location !== null) ctx.data.location = location;
     ctx.data.moveProblem = lastingMoveProblem(error);

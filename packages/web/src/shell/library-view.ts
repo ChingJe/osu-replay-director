@@ -139,7 +139,11 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
     selectSet: (setId) => selectSet(setId),
   });
   const refresh = (): Promise<void> => data.refresh();
-  const importPaths = (paths: string[]): Promise<void> => data.importPaths(paths);
+  const importFiles = (tokens: string[]): Promise<void> => data.importFiles(tokens);
+  /** Imports dropped files: the main process checks their paths and names them by tokens. */
+  const importDropped = async (paths: string[]): Promise<void> => {
+    if (paths.length > 0) await importFiles(await call('library.dropFiles', { paths }));
+  };
   const recompute = (strict: boolean): void => data.recompute(strict);
 
   const savePrefs = (): void => {
@@ -270,7 +274,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   });
 
   const pickFiles = (): void => {
-    void (async () => importPaths(await call('dialog.openImportFiles', {})))().catch(reportError);
+    void (async () => importFiles(await call('dialog.openImportFiles', {})))().catch(reportError);
   };
   const queuePanel = createQueuePanel();
   const topBar = new TopBar({
@@ -634,7 +638,7 @@ export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): Mo
   }
 
   listenLibraryKeys(searchInput, runAction, lifetime.signal);
-  listenFileDrops(screen, (paths) => importPaths(paths).catch(reportError), lifetime.signal);
+  listenFileDrops(screen, (paths) => importDropped(paths).catch(reportError), lifetime.signal);
 
   // ---- Start -----------------------------------------------------------------------------------
 

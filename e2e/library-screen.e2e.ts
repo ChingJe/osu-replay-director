@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STABLE_FOLDER, makePlayableStable } from './fake-osu.ts';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { importFiles, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 
@@ -120,10 +120,7 @@ describe('the library screen', () => {
   it('lists the imported sets and the stable one', async () => {
     await page.waitForSelector(`[data-set-id="${STABLE_SET}"]`, { timeout: 60_000 });
     const paths = [...library.sets.map((set) => set.archive), ...library.replays];
-    const result = await page.evaluate(
-      (list) => window.ord!.invoke('library.import', { paths: list }),
-      paths,
-    );
+    const result = await importFiles(page, paths);
     expect(result.ok).toBe(true);
     await page.waitForSelector(`#beatmap-sets[data-count="${ALL_SETS}"]`, { timeout: 60_000 });
     expect(await page.textContent('#set-count')).toBe(

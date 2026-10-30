@@ -82,7 +82,7 @@ export type MoveProblem =
 export interface MoveCheck {
   /**
    * The folder the library would move to (absolute, normalised): the one chosen, or the
-   * `osu-replay-director` folder inside it (see {@link MoveProblem}). Pass it to `library.move`.
+   * `osu-replay-director` folder inside it (see {@link MoveProblem}).
    */
   target: string;
   /** Null when the move can start. */
@@ -92,6 +92,20 @@ export interface MoveCheck {
   bytes: number;
   /** Free space on the target's drive, bytes; null when it cannot be told. */
   freeBytes: number | null;
+}
+
+/** The answer of `library.checkMove` over IPC: the check, and a token for `library.move`. */
+export interface OfferedMoveCheck extends MoveCheck {
+  /** Names `target` for `library.move`. */
+  token: string;
+}
+
+/** A folder chosen in `dialog.pickFolder`. */
+export interface PickedFolder {
+  /** Names the folder for the channels that use it. */
+  token: string;
+  /** The folder's path, to show the user. */
+  path: string;
 }
 
 /**

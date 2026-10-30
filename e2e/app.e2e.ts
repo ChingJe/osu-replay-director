@@ -184,6 +184,43 @@ describe('desktop app', () => {
     ]);
   });
 
+  it('takes paths from the page only as dropped files, and imports only by token', async () => {
+    const file = path.join(tempDir, 'nothing-here.osz');
+    const results = await page.evaluate(async (local) => {
+      const invoke = window.ord!.invoke as (channel: string, request: unknown) => Promise<unknown>;
+      return [
+        // A path where a token belongs.
+        await invoke('library.import', { paths: [local] }),
+        await invoke('library.import', { tokens: [local] }),
+        // Dropped paths must be absolute on this computer.
+        await invoke('library.dropFiles', { paths: ['\\\\host\\share\\a.osz'] }),
+        await invoke('library.dropFiles', { paths: ['//host/share/a.osz'] }),
+        await invoke('library.dropFiles', { paths: ['relative.osz'] }),
+        // A token the main process never gave names nothing.
+        await invoke('library.import', { tokens: ['f'.repeat(32)] }),
+        await invoke('library.move', { target: local }),
+        await invoke('ffmpeg.configure', { path: local }),
+      ];
+    }, file);
+    const bad = (channel: string) => ({
+      ok: false,
+      error: { code: 'BAD_REQUEST', message: `Invalid request for ${channel}.` },
+    });
+    expect(results).toEqual([
+      bad('library.import'),
+      bad('library.import'),
+      bad('library.dropFiles'),
+      bad('library.dropFiles'),
+      bad('library.dropFiles'),
+      {
+        ok: true,
+        value: [{ path: '', ok: false, error: expect.objectContaining({ code: 'NOT_FOUND' }) }],
+      },
+      bad('library.move'),
+      bad('ffmpeg.configure'),
+    ]);
+  });
+
   it('imports the files picked in the import dialog', async () => {
     // Synthetic archives made at test time: a one-difficulty set with silent audio, and a tiny skin.
     const wav = wavFile(5000);
@@ -303,7 +340,9 @@ describe('desktop app', () => {
         window.ord!.on('library.changed', (payload) => heard.kept.push(payload));
         const stop = window.ord!.on('library.changed', (payload) => heard.removed.push(payload));
         stop();
-        const imported = await window.ord!.invoke('library.import', { paths });
+        const dropped = await window.ord!.invoke('library.dropFiles', { paths });
+        if (!dropped.ok) return { imported: dropped, heard };
+        const imported = await window.ord!.invoke('library.import', { tokens: dropped.value });
         // The event may arrive just after the reply.
         for (let i = 0; i < 50 && heard.kept.length === 0; i++) {
           await new Promise((resolve) => setTimeout(resolve, 20));

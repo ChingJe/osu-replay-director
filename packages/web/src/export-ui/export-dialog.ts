@@ -268,7 +268,7 @@ export function openExportDialog(job: ExportJob): Promise<void> {
       call('dialog.pickFolder', { title: 'Folder for the video' })
         .then((folder) => {
           if (folder === null) return;
-          draft.output.folder = folder;
+          draft.output.folder = folder.path;
           update();
         })
         .catch((error: unknown) => showToast(describeError(error), 'error'));

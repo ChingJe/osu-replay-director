@@ -11,7 +11,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 const SET_COUNT = 4;
@@ -97,10 +97,7 @@ beforeAll(async () => {
   page = launched.page;
   await page.setViewportSize({ width: 1440, height: 900 });
   const paths = [...library.sets.map((set) => set.archive), ...library.replays];
-  const result = await page.evaluate(
-    (list) => window.ord!.invoke('library.import', { paths: list }),
-    paths,
-  );
+  const result = await importFiles(page, paths);
   expect(result.ok).toBe(true);
   await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT}"]`, { timeout: 60_000 });
 });
