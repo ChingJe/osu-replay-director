@@ -326,9 +326,13 @@ describeWithFfmpeg('elements of the user', () => {
     await page.fill('[data-field="profile-name"]', 'With pictures');
     await page.click('dialog[data-dialog="profile-name"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="profile-name"]', { state: 'detached' });
-    const stored = (await invoke(page, 'profiles.list', {})).find(
-      (entry: StoredProfile) => entry.profile.manifest.name === 'With pictures',
-    )!;
+    // The profile is saved once the dialog has closed (after the files it packs are listed).
+    const named = async (): Promise<StoredProfile | undefined> =>
+      (await invoke(page, 'profiles.list', {})).find(
+        (entry: StoredProfile) => entry.profile.manifest.name === 'With pictures',
+      );
+    await expect.poll(named, { timeout: 10_000 }).toBeDefined();
+    const stored = (await named())!;
     expect(stored.profile.assets.map((asset) => asset.name).sort()).toEqual([
       'Banner.png',
       'walker.gif',
