@@ -682,12 +682,14 @@ export class GameRenderer {
   }
 
   /**
-   * Shows or hides the whole HUD from the next frame on (the "hide UI"
-   * toggle); each element keeps its own setting.
+   * Shows or hides the HUD from the next frame on (the "hide UI" toggle); each element keeps its
+   * own setting. `scenes` shows or hides the elements of the scenes apart from the gameplay's (a
+   * preview of the video hides the gameplay's HUD where the video has none, never the scenes'
+   * own); the same as `shown` by default.
    */
-  setHudShown(shown: boolean): void {
+  setHudShown(shown: boolean, scenes = shown): void {
     this.hud.setShown(shown);
-    this.sceneHuds.setShown(shown);
+    this.sceneHuds.setShown(scenes);
   }
 
   /**

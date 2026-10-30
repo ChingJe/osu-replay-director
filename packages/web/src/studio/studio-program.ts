@@ -4,7 +4,7 @@
  * element clock), null while it makes no video.
  */
 
-import { buildProgram, programFromTimeline } from '@ord/core';
+import { buildProgram, elementTimeAtBeatmap, programFromTimeline } from '@ord/core';
 import type { PlayExtent, ProgramTimeline, Timeline } from '@ord/core';
 
 export class StudioProgram {
@@ -34,5 +34,14 @@ export class StudioProgram {
     }
     this.built = { timeline, program };
     return program;
+  }
+
+  /**
+   * The element clock where the video shows beatmap time `time` (the export's at that frame, see
+   * `elementTimeAtBeatmap`); null when the time line makes no video.
+   */
+  elementTimeAt(time: number): number | null {
+    const program = this.get();
+    return program === null ? null : elementTimeAtBeatmap(program, time);
   }
 }

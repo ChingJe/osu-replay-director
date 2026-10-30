@@ -9,7 +9,7 @@
  * and is kept with the project.
  */
 
-import { BUILTIN_STYLES, elementTimeAtBeatmap } from '@ord/core';
+import { BUILTIN_STYLES } from '@ord/core';
 import type {
   ComponentTheme,
   LayoutRect,
@@ -75,7 +75,7 @@ import type { PlaySpan } from './timeline-edit.ts';
 export interface StudioController {
   readonly current: {
     readonly session: ControlledSession;
-    readonly renderer: { setHudShown(shown: boolean): void };
+    readonly renderer: { setHudShown(shown: boolean, scenes?: boolean): void };
   } | null;
   readonly hudHidden: boolean;
   readonly speed: number;
@@ -383,8 +383,8 @@ export class Studio {
     this.preview = new ProgramPreview(
       {
         stage: config.stage,
-        setHudShown: (shown) =>
-          config.controller.current?.renderer.setHudShown(shown && !config.controller.hudHidden),
+        // The scenes' elements follow the user's "hide UI" alone.
+        setHudShown: (shown) => this.showHud(shown),
         setMuted: (muted) => config.setMuted(muted),
         ensureAudio: () => config.ensureAudio(),
         playbackSpeed: () => config.controller.speed,
@@ -513,15 +513,15 @@ export class Studio {
     this.lengthText.dataset.problem = String(program === null);
   }
 
-  /**
-   * The element clock at beatmap time `time`: while the program is previewed, the preview's
-   * (the export's at the frame it shows); otherwise the export's at the frame of the video that
-   * shows `time`. Null when the time line makes no video.
-   */
+  /** The element clock at beatmap time `time`: the preview's while it runs, else the export's. */
   elementTime(time: number): number | null {
-    if (this.preview.running) return this.preview.elementTime;
-    const program = this.program.get();
-    return program === null ? null : elementTimeAtBeatmap(program, time);
+    return this.preview.running ? this.preview.elementTime : this.program.elementTimeAt(time);
+  }
+
+  /** The preview's HUD: the gameplay's as its frame has it; the scenes' as the user's toggle. */
+  private showHud(shown: boolean): void {
+    const hidden = this.config.controller.hudHidden;
+    this.config.controller.current?.renderer.setHudShown(shown && !hidden, !hidden);
   }
 
   /** Why the project cannot be exported now; null when it can. */

@@ -21,7 +21,10 @@ import { formatLength, formatSeconds, formatTenths } from './clip-names.ts';
 export interface PreviewHost {
   /** The element the renderer's canvas is in; the overlays go in it too. */
   readonly stage: HTMLElement;
-  /** Shows or hides the HUD (as far as the user's "hide UI" lets it show). */
+  /**
+   * Shows or hides the gameplay's HUD (as far as the user's "hide UI" lets it show); the
+   * elements of the scenes stay as that toggle has them, as the export draws them.
+   */
   setHudShown(shown: boolean): void;
   setMuted(muted: boolean): void;
   /** Starts the audio output (the session's clock runs on it). */
