@@ -89,8 +89,8 @@ const TIME_SLACK_US = 0.5;
 /**
  * The frame (index in presentation order) a video shows `time` ms after its element began: the
  * last frame whose presentation time is at or before that time. Looping, the time wraps by the
- * video's duration; not looping, the last frame stays after the end. Before the start (and before
- * the first frame's time), the first frame. A pure function of the time, so that an export shows
+ * video's duration; not looping, the last frame stays after the end. Before the start, the frame
+ * of the start; before the first frame's time, the first frame. A pure function of the time, so that an export shows
  * the same frame however it got there.
  */
 export function videoFrameAt(
@@ -100,8 +100,9 @@ export function videoFrameAt(
   time: number,
 ): number {
   const count = presented.length;
-  if (count === 0 || !(time > 0)) return 0;
-  let at = time * 1000;
+  if (count === 0) return 0;
+  // Before the start, the time of the start (frames trimmed by an edit list come before it).
+  let at = time > 0 ? time * 1000 : 0;
   if (loop && durationUs > 0 && at >= durationUs) at %= durationUs;
   at += TIME_SLACK_US;
   // The last frame at or before `at`.

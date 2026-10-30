@@ -399,6 +399,16 @@ describe('videoFrameAt', () => {
     expect([at(160, true), at(200, true), at(330, true), at(10_000, true)]).toEqual([0, 1, 0, 2]);
   });
 
+  it('shows the frame of the start before it, frames trimmed before it included', () => {
+    // Two frames before the start, as an edit list that trims the start of a track leaves them.
+    const trimmed = [-80_000, -40_000, 0, 40_000];
+    for (const time of [0, -5, Number.NaN]) {
+      expect(videoFrameAt(trimmed, 80_000, true, time)).toBe(2);
+    }
+    expect(videoFrameAt(trimmed, 80_000, true, 20)).toBe(2);
+    expect(videoFrameAt([-10_000, 30_000], 60_000, false, 0)).toBe(0);
+  });
+
   it('shows nothing but frame 0 of an empty table', () => {
     expect(videoFrameAt([], 0, true, 50)).toBe(0);
   });
