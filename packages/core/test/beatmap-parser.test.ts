@@ -272,6 +272,16 @@ describe('parseBeatmap: synthetic input', () => {
     expect(beatmap.metadata.version).toBe('A:B');
   });
 
+  it('keeps the website ids of the metadata, none for unsubmitted ones', () => {
+    const beatmap = parseBeatmap(minimal('[Metadata]\nBeatmapID:2345\nBeatmapSetID: 678\n'));
+    expect(beatmap.metadata.beatmapId).toBe(2345);
+    expect(beatmap.metadata.beatmapSetId).toBe(678);
+    const unsubmitted = parseBeatmap(minimal('[Metadata]\nBeatmapID:0\nBeatmapSetID:-1\n'));
+    expect(unsubmitted.metadata.beatmapId).toBeNull();
+    expect(unsubmitted.metadata.beatmapSetId).toBeNull();
+    expect(parseBeatmap(minimal('')).metadata.beatmapSetId).toBeNull();
+  });
+
   it('parses events, ignoring videos and storyboard lines', () => {
     const beatmap = parseBeatmap(
       minimal(

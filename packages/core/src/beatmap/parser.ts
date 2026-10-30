@@ -64,6 +64,8 @@ function createEmptyBeatmap(formatVersion: number): Beatmap {
       artistUnicode: '',
       creator: '',
       version: '',
+      beatmapId: null,
+      beatmapSetId: null,
     },
     difficulty: {
       hpDrainRate: 5,
@@ -200,6 +202,12 @@ function parseGeneralLine(beatmap: Beatmap, line: string): void {
   }
 }
 
+/** An id on the osu! website as a `.osu` file gives it; null for none (-1, 0, not a number). */
+function onlineId(value: string): number | null {
+  const id = Number(value.trim());
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 function parseMetadataLine(beatmap: Beatmap, line: string): void {
   const pair = parseKeyValue(line);
   if (!pair) return;
@@ -223,6 +231,12 @@ function parseMetadataLine(beatmap: Beatmap, line: string): void {
       break;
     case 'Version':
       metadata.version = value;
+      break;
+    case 'BeatmapID':
+      metadata.beatmapId = onlineId(value);
+      break;
+    case 'BeatmapSetID':
+      metadata.beatmapSetId = onlineId(value);
       break;
     default:
       break;

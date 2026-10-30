@@ -32,6 +32,13 @@ export interface BeatmapMetadata {
   creator: string;
   /** Difficulty name. */
   version: string;
+  /**
+   * The difficulty's and its set's ids on the osu! website (`BeatmapID`, `BeatmapSetID`); null
+   * when the file gives none (an unsubmitted beatmap gives -1 or 0). Absent where the metadata
+   * does not come from a parsed `.osu` file.
+   */
+  beatmapId?: number | null;
+  beatmapSetId?: number | null;
 }
 
 export interface BeatmapDifficulty {
