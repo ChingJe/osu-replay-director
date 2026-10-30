@@ -34,7 +34,7 @@ import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
-import { windowAssetMedia } from '../render/media/asset-media.ts';
+import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
@@ -256,7 +256,12 @@ class ExportFrameRenderer implements FrameRenderer {
     const clip = clipIndexAt(timeline, frameTime(index, fps));
     const times = subframeTimes(index, fps, motionBlur);
     // The animations' frames of these times, decoded before anything is drawn.
-    await windowAssetMedia().prepare(times.map((time) => time - this.gameplayStart));
+    try {
+      await windowAssetMedia().prepare(times.map((time) => time - this.gameplayStart));
+    } catch (error) {
+      if (error instanceof MissingPicture) throw new ExportFailure(error.message);
+      throw error;
+    }
     if (times.length === 1) {
       const time = times[0]!;
       this.compose(programFrameAt(timeline, time, clip), clip, time, null);

@@ -44,8 +44,22 @@ const ANIMATION = makeGif(8, 8, PALETTE, [
 const STILL_HASH = 'a'.repeat(64);
 const ANIMATION_HASH = 'b'.repeat(64);
 
-/** A decoder of the two pictures above whose textures are labelled with what they are. */
-function fakeDecoder(): PictureDecoder & { decoded: string[] } {
+/** Six frames of 100 ms, for ever. */
+const LONG_ANIMATION = makeGif(
+  8,
+  8,
+  PALETTE,
+  Array.from({ length: 6 }, (_, n) => ({ pixels: () => n % 4, delayMs: 100 })),
+);
+const LONG_HASH = 'd'.repeat(64);
+/** The bytes of one decoded 8×8 frame. */
+const FRAME_BYTES = 8 * 8 * 4;
+
+/**
+ * A decoder of the pictures above whose textures are labelled with what they are; the frames
+ * `broken` cannot be decoded.
+ */
+function fakeDecoder(broken: readonly number[] = []): PictureDecoder & { decoded: string[] } {
   const decoded: string[] = [];
   const texture = (label: string, width: number, height: number) => {
     const made = new Texture();
@@ -57,12 +71,19 @@ function fakeDecoder(): PictureDecoder & { decoded: string[] } {
   return {
     decoded,
     fetch: async (sha256) =>
-      sha256 === STILL_HASH ? STILL : sha256 === ANIMATION_HASH ? ANIMATION : null,
+      sha256 === STILL_HASH
+        ? STILL
+        : sha256 === ANIMATION_HASH
+          ? ANIMATION
+          : sha256 === LONG_HASH
+            ? LONG_ANIMATION
+            : null,
     still: async (_bytes, info: Readonly<ImageInfo>) => texture('still', info.width, info.height),
     animation: async (_bytes, info) => ({
       count: info.frames,
       frame: async (index) => {
         decoded.push(`frame ${index}`);
+        if (broken.includes(index)) throw new Error(`frame ${index} is damaged`);
         return texture(`frame ${index}`, info.width, info.height);
       },
       close: () => {},
@@ -175,6 +196,58 @@ describe('the pictures of the asset folder', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect((picture.textureAt(120) as Texture & { label: string }).label).toBe('frame 1');
     expect(changes).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keep decoded frames within their budget, but every frame an export draws', async () => {
+    const media = new AssetMedia(fakeDecoder(), FRAME_BYTES * 2.5);
+    const picture = media.use(LONG_HASH);
+    await picture.loaded;
+    // One frame after another, as the player asks: never more than the budget.
+    for (let time = 0; time < 1200; time += 100) {
+      await media.prepare([]);
+      picture.textureAt(time);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(media.frameBytes).toBeLessThanOrEqual(FRAME_BYTES * 2.5);
+    }
+    // An export drawing four subframes of four frames keeps all four, past the budget.
+    const times = [0, 100, 200, 300];
+    await media.prepare(times);
+    expect(media.frameBytes).toBe(FRAME_BYTES * 4);
+    expect(times.map((time) => label(new Sprite(picture.textureAt(time)!)))).toEqual([
+      'frame 0',
+      'frame 1',
+      'frame 2',
+      'frame 3',
+    ]);
+    // The next frame's frames take their place.
+    await media.prepare([400]);
+    expect(media.frameBytes).toBeLessThanOrEqual(FRAME_BYTES * 2.5);
+    expect(label(new Sprite(picture.textureAt(400)!))).toBe('frame 4');
+    media.release(picture);
+    expect(media.frameBytes).toBe(0);
+  });
+
+  it('stop asking for a frame that cannot be decoded, and fail an export naming the file', async () => {
+    const decoder = fakeDecoder([1]);
+    const media = new AssetMedia(decoder);
+    const release = await media.load([{ sha256: LONG_HASH, type: 'gif', name: 'walk.gif' }]);
+    const picture = media.use(LONG_HASH);
+    await media.prepare([0]);
+    picture.textureAt(0);
+    // The frame shown last stays while frame 1 is asked for.
+    expect(label(new Sprite(picture.textureAt(150)!))).toBe('frame 0');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(picture.status).toBe('failed');
+    const asked = decoder.decoded.length;
+    for (let n = 0; n < 5; n++) picture.textureAt(150);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(decoder.decoded.length).toBe(asked);
+    await expect(media.prepare([150])).rejects.toThrow(
+      /"walk\.gif" of the video cannot be shown: frame 1 is damaged/,
+    );
+    await expect(media.prepare([150])).rejects.toThrow(MissingPicture);
+    media.release(picture);
+    release();
   });
 
   it('fail an export clearly, naming the file, when a picture is not in the library', async () => {
