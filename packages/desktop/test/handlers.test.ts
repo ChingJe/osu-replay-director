@@ -574,6 +574,7 @@ describe('library files', () => {
       'assets.list': {},
       'dialog.pickAsset': { types: ['png'] },
       'assets.removeUnused': { keep: [] },
+      'assets.unusedSize': { keep: [] },
     };
     for (const channel of REFUSED_WHILE_MOVING) {
       const request = requests[channel];

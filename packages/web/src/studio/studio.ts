@@ -34,6 +34,7 @@ import type { TimelineRange } from '../playback/timeline-range.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import type { ElementClock } from '../render/types.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
+import { keepWhileOpen } from '../assets/asset-keep.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
 import { formatTenths } from './clip-names.ts';
 import { Inspector } from './inspector.ts';
@@ -402,6 +403,11 @@ export class Studio {
       this.timeline.element,
     );
     this.unsubscribe = state.subscribe((change) => this.changed(change));
+    // An undo can bring back a file the project as saved no longer names: it is not removed.
+    this.lifetime.signal.addEventListener(
+      'abort',
+      keepWhileOpen(() => state.projects),
+    );
     // On the document as the key bubbles up: after a popover or dialog has taken its keys, and
     // before the player's own shortcuts on the window.
     document.addEventListener('keydown', (event) => this.key(event), {

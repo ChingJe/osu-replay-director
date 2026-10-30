@@ -223,19 +223,12 @@ export class AssetLibrary {
    */
   removeUnused(keep: Iterable<string>): Promise<number> {
     return this.exclusive(async () => {
-      const used = new Set([...keep, ...(await this.#options.inUse())]);
       const now = this.#now();
+      const unused = await this.#unused(keep, now);
       await this.#removeStaleTemporaries(now);
       const gone: string[] = [];
-      for (const asset of await this.list()) {
-        if (used.has(asset.sha256)) continue;
-        const file = this.files.file(asset);
-        try {
-          if ((await stat(file)).mtimeMs > now - GRACE_MS) continue;
-        } catch {
-          continue;
-        }
-        await rm(file, { force: true });
+      for (const asset of unused) {
+        await rm(this.files.file(asset), { force: true });
         gone.push(asset.sha256);
       }
       if (gone.length > 0) {
@@ -245,6 +238,36 @@ export class AssetLibrary {
       }
       return gone.length;
     });
+  }
+
+  /**
+   * How many files {@link removeUnused} would remove now with `keep`, and their bytes (without
+   * the temporary files it removes too).
+   */
+  unusedSize(keep: Iterable<string>): Promise<{ files: number; bytes: number }> {
+    return this.exclusive(async () => {
+      const unused = await this.#unused(keep, this.#now());
+      return { files: unused.length, bytes: unused.reduce((sum, asset) => sum + asset.bytes, 0) };
+    });
+  }
+
+  /**
+   * The files of the folder that neither `keep` nor the profiles nor the export queue use, and
+   * that were not added or used in the last minutes before `now`.
+   */
+  async #unused(keep: Iterable<string>, now: number): Promise<AssetInfo[]> {
+    const used = new Set([...keep, ...(await this.#options.inUse())]);
+    const unused: AssetInfo[] = [];
+    for (const asset of await this.list()) {
+      if (used.has(asset.sha256)) continue;
+      try {
+        if ((await stat(this.files.file(asset))).mtimeMs > now - GRACE_MS) continue;
+      } catch {
+        continue;
+      }
+      unused.push(asset);
+    }
+    return unused;
   }
 
   /** Removes the temporary files a crash left behind (a day old), as {@link removeUnused} does. */

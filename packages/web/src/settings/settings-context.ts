@@ -52,6 +52,8 @@ export interface SettingsData {
    */
   moveProblem: { code: 'RESTART_REQUIRED' | 'OLD_LIBRARY_LEFT'; text: string } | null;
   usage: StorageUsage | null;
+  /** The files of the elements the user adds that nothing uses; null until read. */
+  unusedFiles: { files: number; bytes: number } | null;
   api: OsuApiStatus | null;
   ffmpeg: FfmpegInfo | null;
   /** Whether ffmpeg is being looked for or tested. */

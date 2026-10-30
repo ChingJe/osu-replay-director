@@ -25,20 +25,12 @@ import {
   elementOf,
   setOption,
 } from '../src/studio/layout-edit.ts';
-import { saveProject, settingsScenes, storedAssetHashes } from '../src/studio/project.ts';
+import { settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { StudioState } from '../src/studio/studio-state.ts';
 
 const PICTURE: AssetInfo = { sha256: 'a'.repeat(64), type: 'gif', name: 'wave.gif', bytes: 1234 };
 const LIBRARY = new Map([[PICTURE.sha256, PICTURE]]);
-
-function memory() {
-  const data = new Map<string, string>();
-  return {
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => void data.set(key, value),
-  };
-}
 
 function project(layout: VideoLayout = defaultLayout()): StudioProject {
   return {
@@ -161,12 +153,5 @@ describe('the files of a layout', () => {
     const saved = profileSavedTo(profile, { layout: defaultLayout() }, []);
     expect(saved.assets).toEqual([]);
     expect(profileSavedTo(profile, { layout }, assets).assets).toEqual([PICTURE]);
-  });
-
-  it('are kept while a kept project names them', () => {
-    const store = memory();
-    expect(storedAssetHashes(store)).toEqual(new Set());
-    saveProject('replay:1', project(withPicture()), store);
-    expect(storedAssetHashes(store)).toEqual(new Set([PICTURE.sha256]));
   });
 });

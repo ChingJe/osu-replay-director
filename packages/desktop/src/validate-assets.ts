@@ -33,4 +33,5 @@ export const ASSET_VALIDATORS: {
   'assets.list': isEmptyRequest,
   'dialog.pickAsset': (value) => hasExactKeys(value, ['types']) && isAssetTypes(value.types),
   'assets.removeUnused': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
+  'assets.unusedSize': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
 };

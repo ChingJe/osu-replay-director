@@ -54,5 +54,6 @@ export function createAssetHandlers(
       return file === undefined ? null : assets.addFile(file, types);
     },
     'assets.removeUnused': async ({ keep }) => ({ removed: await assets.removeUnused(keep) }),
+    'assets.unusedSize': ({ keep }) => assets.unusedSize(keep),
   };
 }

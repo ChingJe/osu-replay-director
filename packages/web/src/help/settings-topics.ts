@@ -38,8 +38,9 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     [
       'How much space the app’s own files take: imported beatmap sets, skins and replays, the cached answers of the osu! API, and temporary files of exports that did not finish. Your osu! folders are not counted.',
       '“Clear temporary files” deletes what unfinished exports left behind (never the files of a running export). “Clear API cache” deletes the cached answers; they are fetched again when needed.',
+      '“Remove unused files” deletes the pictures and videos you added to videos that nothing uses any more: no style profile, project (with its undo history while it is open), thumbnail or queued export. It says how many there are and asks first. Files added in the last ten minutes are always kept.',
     ],
-    ['disk', 'space', 'size', 'storage', 'cache', 'temporary', 'clear'],
+    ['disk', 'space', 'size', 'storage', 'cache', 'temporary', 'clear', 'unused', 'pictures'],
   ),
   topic(
     'settings-api',

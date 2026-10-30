@@ -268,7 +268,12 @@ describe('the asset library', () => {
         .sha256;
     const [kept, profiled, unused] = [await add(1), await add(2), await add(3)];
     inUse = [profiled];
+    // What would be removed is told first, by the same rule.
+    const size = (await assets.list()).find((asset) => asset.sha256 === unused)!.bytes;
+    expect(await assets.unusedSize([kept])).toEqual({ files: 1, bytes: size });
+    expect(await assets.unusedSize([kept, unused])).toEqual({ files: 0, bytes: 0 });
     expect(await assets.removeUnused([kept])).toBe(1);
+    expect(await assets.unusedSize([kept])).toEqual({ files: 0, bytes: 0 });
     expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
       [kept, profiled].sort(),
     );
@@ -292,6 +297,7 @@ describe('the asset library', () => {
     const png = await file('a.png', solidPng(1, 1, [9, 9, 9, 255]));
     const { sha256 } = await assets.addFile(png, PICTURES);
     later = 9 * MINUTE;
+    expect(await assets.unusedSize([])).toEqual({ files: 0, bytes: 0 });
     expect(await assets.removeUnused([])).toBe(0);
     // Added again long after: it counts as just added.
     await age(path.join(folder, `${sha256}.png`), 60 * MINUTE);

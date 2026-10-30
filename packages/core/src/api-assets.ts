@@ -33,6 +33,11 @@ export interface AssetChannels {
    * were removed.
    */
   'assets.removeUnused': { request: { keep: string[] }; response: { removed: number } };
+  /**
+   * How many files `assets.removeUnused` would remove now with the same `keep`, and their bytes:
+   * what the settings tell before the user removes them.
+   */
+  'assets.unusedSize': { request: { keep: string[] }; response: { files: number; bytes: number } };
 }
 
 /** The names of {@link AssetChannels}; `IPC_CHANNELS` includes them. */
@@ -40,4 +45,5 @@ export const ASSET_IPC_CHANNELS = [
   'assets.list',
   'dialog.pickAsset',
   'assets.removeUnused',
+  'assets.unusedSize',
 ] as const satisfies readonly (keyof AssetChannels)[];

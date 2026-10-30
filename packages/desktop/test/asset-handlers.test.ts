@@ -42,6 +42,10 @@ describe('asset handlers', () => {
       filters: [{ name: 'Pictures', extensions: ['png', 'gif'] }],
     });
     expect(await handlers['assets.list']({})).toEqual([added]);
+    expect(await handlers['assets.unusedSize']({ keep: [] })).toEqual({
+      files: 1,
+      bytes: added!.bytes,
+    });
     expect(await handlers['assets.removeUnused']({ keep: [] })).toEqual({ removed: 1 });
   });
 
@@ -81,9 +85,11 @@ describe('asset handlers', () => {
     ]) {
       expect(isValidRequest('dialog.pickAsset', bad), JSON.stringify(bad)).toBe(false);
     }
-    expect(isValidRequest('assets.removeUnused', { keep: [hash] })).toBe(true);
-    for (const bad of [{ keep: ['../x'] }, { keep: [hash.toUpperCase()] }, { keep: hash }]) {
-      expect(isValidRequest('assets.removeUnused', bad), JSON.stringify(bad)).toBe(false);
+    for (const channel of ['assets.removeUnused', 'assets.unusedSize'] as const) {
+      expect(isValidRequest(channel, { keep: [hash] })).toBe(true);
+      for (const bad of [{ keep: ['../x'] }, { keep: [hash.toUpperCase()] }, { keep: hash }]) {
+        expect(isValidRequest(channel, bad), JSON.stringify(bad)).toBe(false);
+      }
     }
     expect(isValidRequest('assets.list', {})).toBe(true);
     expect(isValidRequest('assets.list', { path: '/x' })).toBe(false);

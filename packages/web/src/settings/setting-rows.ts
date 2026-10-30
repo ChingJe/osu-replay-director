@@ -148,6 +148,16 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-disk-usage',
     wide: true,
   },
+  {
+    id: 'unused-files',
+    category: 'library',
+    group: 'Disk usage',
+    label: 'Unused files of your elements',
+    description:
+      'Pictures and videos you added to videos that no style profile, project, thumbnail or queued export uses any more.',
+    keywords: 'remove delete clean unused files pictures images videos logo custom elements assets',
+    help: 'settings-disk-usage',
+  },
   // ---- osu! API
   {
     id: 'api',

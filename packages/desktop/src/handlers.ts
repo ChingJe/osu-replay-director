@@ -152,6 +152,7 @@ export const REFUSED_WHILE_MOVING = [
   'assets.list',
   'dialog.pickAsset',
   'assets.removeUnused',
+  'assets.unusedSize',
 ] as const satisfies readonly (keyof IpcHandlers)[];
 
 /** `handlers` with the channels of {@link REFUSED_WHILE_MOVING} refused while `moving()`. */

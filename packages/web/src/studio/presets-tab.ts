@@ -10,12 +10,7 @@
  * one, or go back to the profile.
  */
 
-import {
-  BUILTIN_PRESETS,
-  PROFILE_FILE_EXTENSION,
-  partsAssetHashes,
-  profileChanges,
-} from '@ord/core';
+import { BUILTIN_PRESETS, PROFILE_FILE_EXTENSION, profileChanges } from '@ord/core';
 import type {
   ProfileAsset,
   ProfileChange,
@@ -49,7 +44,8 @@ import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
-import { presetFallbacks, presetLook, storedAssetHashes } from './project.ts';
+import { removeUnusedAssets } from '../assets/asset-keep.ts';
+import { presetFallbacks, presetLook } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
@@ -456,15 +452,8 @@ export class PresetsTab {
       await call('profiles.delete', { id: stored.id });
       await this.config.profiles.refresh();
       this.config.toast(`Deleted ${stored.profile.manifest.name}`);
-      // The pictures only it used go with it: those of no other profile, kept project or job.
-      const keep = new Set(storedAssetHashes());
-      for (const project of this.config.state.projects) {
-        for (const hash of partsAssetHashes({ layout: project.layout, thumb: project.thumbnail })) {
-          keep.add(hash);
-        }
-      }
-      await call('assets.removeUnused', { keep: [...keep] });
-      await refreshAssets();
+      // The pictures only it used go with it: those of no other profile, project or job.
+      await removeUnusedAssets();
     } catch (error) {
       this.fail(error);
     }

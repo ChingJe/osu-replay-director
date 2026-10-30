@@ -12,6 +12,7 @@
  */
 
 import type { IpcEventName, IpcEvents } from '@ord/core';
+import { refreshUnusedFiles, unusedFilesControl } from './asset-rows.ts';
 import { el } from '../dom.ts';
 import { openShortcuts } from '../help/manual.ts';
 import { highlightPieces, queryWords } from '../help/search.ts';
@@ -108,6 +109,7 @@ const BUILDERS: Readonly<
   },
   'library-location': { build: locationControl },
   'disk-usage': { build: usageControl },
+  'unused-files': { build: unusedFilesControl },
   api: { build: apiControl },
   theme: { build: themeControl },
   'list-style': { build: listStyleControl },
@@ -184,6 +186,7 @@ function mountSettings(
     locationError: null,
     moveProblem: null,
     usage: null,
+    unusedFiles: null,
     api: null,
     ffmpeg: null,
     ffmpegBusy: false,
@@ -496,10 +499,12 @@ function mountSettings(
           }),
       );
     }
-    if (next === 'library')
+    if (next === 'library') {
       once('usage', () =>
         fetch(call('storage.usage', {}), (usage) => (data.usage = usage), ['disk-usage']),
       );
+      once('unused-files', () => refreshUnusedFiles(ctx));
+    }
     if (next === 'folders')
       once('sources', () =>
         fetch(call('sources.status', {}), (statuses) => (data.statuses = statuses), [
