@@ -1,5 +1,7 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import type { RawFrameFormat } from '@ord/core';
 import { rawFrameBytes } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,6 +10,12 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 const FRAME: RawFrameFormat = { width: 64, height: 36, fps: 30, pixelFormat: 'rgba' };
 const FRAME_BYTES = rawFrameBytes(FRAME);
+
+/** Runs a full garbage collection (V8's `gc`, made available for this). */
+function collectGarbage(): void {
+  setFlagsFromString('--expose-gc');
+  (runInNewContext('gc') as () => void)();
+}
 
 interface FakeBehaviour {
   /** Never reads standard input (a stuck encoder). */
@@ -122,6 +130,28 @@ describe('FfmpegEncoder', () => {
     // The first block, the last one, and at most one per 250 ms in between.
     expect(progress.length).toBeLessThanOrEqual(2 + Math.ceil(seconds * 4));
     expect(progress.at(-1)).toBe(50);
+  });
+
+  it('keeps no written frame while ffmpeg runs', async () => {
+    // A long export passes gigabytes through `write`: each frame must be garbage once the pipe
+    // has taken it, not held until ffmpeg exits.
+    const encoder = await start({});
+    // The frames are made in a function of their own, which holds none of them once it returns.
+    const writeFrames = async (count: number) => {
+      const refs: WeakRef<Uint8Array>[] = [];
+      for (let k = 0; k < count; k++) {
+        const frame = new Uint8Array(FRAME_BYTES);
+        refs.push(new WeakRef(frame));
+        await encoder.write(frame);
+      }
+      return refs;
+    };
+    const written = await writeFrames(20);
+    // A WeakRef keeps its target until the current job ends.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    collectGarbage();
+    expect(written.flatMap((ref, k) => (ref.deref() === undefined ? [] : [k]))).toEqual([]);
+    await encoder.finish();
   });
 
   it('rejects writes that are not whole frames', async () => {

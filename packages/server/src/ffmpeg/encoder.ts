@@ -62,6 +62,14 @@ export class FfmpegEncoder {
   #cancelled: Promise<void> | null = null;
   /** Set once ffmpeg failed: what every later call rejects with. */
   #failure: OrdError | null = null;
+  /** Whether the process has ended (its `close` event came). */
+  #exited = false;
+  /**
+   * Settles the writes waiting for the pipe with `false` when ffmpeg ends first. Each is removed
+   * once its write settles, so that nothing that lives as long as the process holds a frame: a
+   * reaction on `#closed` per write would keep every frame written until ffmpeg exits.
+   */
+  readonly #stopWaiting = new Set<() => void>();
 
   private constructor(child: FfmpegProcess, options: FfmpegEncoderOptions) {
     this.#child = child;
@@ -75,6 +83,8 @@ export class FfmpegEncoder {
     child.on('error', () => {});
     this.#closed = new Promise((resolve) => {
       child.on('close', (code) => {
+        this.#exited = true;
+        for (const stop of this.#stopWaiting) stop();
         this.#readStderr('\n');
         if (this.#cancelled !== null || (this.#finishing && code === 0)) {
           resolve(code);
@@ -122,10 +132,17 @@ export class FfmpegEncoder {
     this.#checkOpen();
     const stdin = this.#child.stdin;
     // The callback runs once the bytes are in the pipe, so a slow ffmpeg holds the next frame back.
-    const written = new Promise<boolean>((resolve) => {
+    let stop = () => {};
+    const ok = await new Promise<boolean>((resolve) => {
+      if (this.#exited) {
+        resolve(false);
+        return;
+      }
+      stop = () => resolve(false);
+      this.#stopWaiting.add(stop);
       stdin.write(frames, (error) => resolve(!error));
     });
-    const ok = await Promise.race([written, this.#closed.then(() => false)]);
+    this.#stopWaiting.delete(stop);
     if (!ok) {
       await this.#closed;
       this.#checkOpen();
