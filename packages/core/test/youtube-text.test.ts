@@ -4,20 +4,119 @@ import { Invalid } from '../src/field-checks.ts';
 import { checkProfile } from '../src/profile/check-profile.ts';
 import { profileChanges } from '../src/profile/profile-changes.ts';
 import { PROFILE_LIMITS } from '../src/profile/profile.ts';
-import { DEFAULT_YOUTUBE_TEMPLATES, checkYoutubeTemplates } from '../src/thumbnail/youtube-text.ts';
+import type { TextValues } from '../src/text-template.ts';
+import {
+  DEFAULT_YOUTUBE_TEMPLATES,
+  checkYoutubeTemplates,
+  youtubeText,
+} from '../src/thumbnail/youtube-text.ts';
+
+const values: TextValues = {
+  player: 'Sample Player',
+  artist: 'Lumen Drift',
+  title: 'Velvet Horizon',
+  diff: 'Insane',
+  mapper: 'Some Mapper',
+  stars: '6.84',
+  mods: 'HDDT',
+  acc: '98.71',
+  pp: '412',
+  combo: '1203',
+  maxcombo: '1210',
+  misses: '0',
+  rank: '12',
+  status: 'FC',
+  skin: 'Clean',
+  beatmap_url: 'https://osu.ppy.sh/beatmapsets/1#osu/2',
+};
 
 describe('the default templates', () => {
-  it('pass the check, and end by telling how the video was made', () => {
+  it('fill in a title and a description with every value', () => {
+    const filled = youtubeText(DEFAULT_YOUTUBE_TEMPLATES, values);
+    expect(filled.title.text).toBe(
+      'Sample Player | Lumen Drift - Velvet Horizon [Insane] +HDDT 98.71% 412pp FC',
+    );
+    expect(filled.description.text.split('\n')).toEqual([
+      'Sample Player plays Lumen Drift - Velvet Horizon [Insane] (6.84★) +HDDT',
+      '98.71% · 412pp · 1203/1210x · 0 miss',
+      '',
+      'Beatmap: https://osu.ppy.sh/beatmapsets/1#osu/2',
+      'Mapped by Some Mapper',
+      'Skin: Clean',
+      '',
+      'Rendered locally with osu-replay-director.',
+    ]);
+    expect(filled.title.unknownTokens).toEqual([]);
+    expect(filled.description.unknownTokens).toEqual([]);
+    expect(filled.angleBrackets).toBe(false);
+    expect(filled.title).toMatchObject({ limit: 100, over: false });
+    expect(filled.description).toMatchObject({ limit: 5000, over: false });
+  });
+
+  it('pass the check, and write nothing for values a source does not have', () => {
     expect(checkYoutubeTemplates(DEFAULT_YOUTUBE_TEMPLATES, 'youtube')).toEqual(
       DEFAULT_YOUTUBE_TEMPLATES,
     );
     expect(DEFAULT_YOUTUBE_TEMPLATES.description.split('\n').at(-1)).toBe(
       'Rendered locally with osu-replay-director.',
     );
+    expect(youtubeText(DEFAULT_YOUTUBE_TEMPLATES, {}).title.text).toBe(' |  -  [] + % pp ');
     // Nothing of the default needs the osu! API (the leaderboard place would print "#" alone).
     expect(
       `${DEFAULT_YOUTUBE_TEMPLATES.title}${DEFAULT_YOUTUBE_TEMPLATES.description}`,
     ).not.toMatch(/\{rank\}/);
+  });
+});
+
+describe('the length of the filled-in text', () => {
+  const title = (text: string) => youtubeText({ title: text, description: '' }, values).title;
+
+  it('counts code points: an emoji and a CJK character are one each', () => {
+    expect(title('🎵').length).toBe(1);
+    expect('🎵'.length).toBe(2);
+    expect(title('東方').length).toBe(2);
+    expect(title('é').length).toBe(1);
+    // A sequence joined by ZWJ is several code points, as YouTube counts it.
+    expect(title('👩‍💻').length).toBe(3);
+    expect(title('{player}').length).toBe(13);
+  });
+
+  it('is over YouTube’s limit past 100 characters in a title', () => {
+    expect(title('🎵'.repeat(100))).toMatchObject({ length: 100, over: false });
+    expect(title('🎵'.repeat(101))).toMatchObject({ length: 101, over: true });
+    expect(title('東'.repeat(101)).over).toBe(true);
+  });
+
+  it('is over YouTube’s limit past 5,000 characters in a description', () => {
+    const description = (text: string) =>
+      youtubeText({ title: '', description: text }, values).description;
+    expect(description('x'.repeat(5000))).toMatchObject({ length: 5000, over: false });
+    expect(description('x'.repeat(5001))).toMatchObject({ length: 5001, over: true });
+    // A token counts as its value, not as written.
+    expect(description(`${'x'.repeat(4990)}{player}`).over).toBe(true);
+  });
+});
+
+describe('what YouTube refuses', () => {
+  it('finds < and > in the text filled in, from the template or a value', () => {
+    const filled = (title: string, description: string, with_: TextValues = values) =>
+      youtubeText({ title, description }, with_).angleBrackets;
+    expect(filled('{player}', '')).toBe(false);
+    expect(filled('I <3 this map', '')).toBe(true);
+    expect(filled('', 'a -> b')).toBe(true);
+    expect(filled('{title}', '', { title: 'Song <Extended>' })).toBe(true);
+  });
+
+  it('reports the groups that are not tokens, and reads {{ }} as braces', () => {
+    const filled = youtubeText(
+      { title: '{player} {plaeyr} {{player}}', description: '{play.accuracy} {acc}%' },
+      values,
+    );
+    expect(filled.title.text).toBe('Sample Player {plaeyr} {player}');
+    expect(filled.title.unknownTokens).toEqual(['{plaeyr}']);
+    // Field tokens are for the video's scenes.
+    expect(filled.description.unknownTokens).toEqual(['{play.accuracy}']);
+    expect(filled.description.text).toBe('{play.accuracy} 98.71%');
   });
 });
 

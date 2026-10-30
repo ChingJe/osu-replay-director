@@ -1,10 +1,10 @@
 /**
  * The studio's thumbnail workspace (its "Thumbnail" switch): the video's thumbnail on a still
  * 1280×720 canvas in place of the monitor, with the templates, the elements to add and the
- * layers at the left, the selected element's properties and the data source at the right, and
- * in the top bar undo and redo, "Save as thumbnail style" and the PNG export. The thumbnail is
- * part of the project: every edit is a step of the project's history (undone as the video's
- * edits are), and its accent is the video's.
+ * layers at the left, the selected element's properties, the data source and the YouTube title
+ * and description at the right, and in the top bar undo and redo, "Save as thumbnail style" and
+ * the PNG export. The thumbnail is part of the project: every edit is a step of the project's
+ * history (undone as the video's edits are), and its accent is the video's.
  */
 
 import {
@@ -55,6 +55,7 @@ import type { ThumbnailScene } from './render.ts';
 import { saveThumbnailStyle } from './save-style.ts';
 import type { SourceData } from './source-data.ts';
 import { ThumbnailSources } from './thumbnail-sources.ts';
+import { YoutubePanel } from './youtube-panel.ts';
 
 /** The kinds of picture a thumbnail shows. */
 const PICTURE_TYPES = ['png', 'jpeg', 'webp'] as const;
@@ -80,7 +81,7 @@ export interface ThumbnailWorkspaceConfig {
   toast(message: string, kind?: ToastKind): void;
 }
 
-type Tab = 'properties' | 'data';
+type Tab = 'properties' | 'data' | 'youtube';
 
 export class ThumbnailWorkspace {
   /** The workspace's panels (the studio puts it over its own). */
@@ -102,6 +103,7 @@ export class ThumbnailWorkspace {
   private readonly area: HTMLElement;
   private readonly resize: ResizeObserver;
   private readonly nudging: Nudge<{ x: number; y: number }>;
+  private readonly youtube: YoutubePanel;
   private tab: Tab = 'properties';
   private selected: string | null = null;
   private snap = true;
@@ -167,6 +169,20 @@ export class ThumbnailWorkspace {
           'Rename',
         ),
       reorder: (moved, onto) => this.reorder(moved, onto),
+    });
+
+    this.youtube = new YoutubePanel({
+      templates: () => state.project.youtube,
+      values: () => this.scene().data.values,
+      data: () =>
+        this.sources.data !== null ? 'ready' : this.sources.failed ? 'failed' : 'reading',
+      commit: (field, text) =>
+        state.commit(
+          { youtube: { ...state.committed.youtube, [field]: text } },
+          field === 'title' ? 'YouTube title' : 'YouTube description',
+          false,
+        ),
+      toast: (message, kind) => config.toast(message, kind),
     });
 
     this.accentPicker = el('input', {
@@ -358,18 +374,7 @@ export class ThumbnailWorkspace {
     this.commit(moveInOrder(design, moved, from < to ? target + 1 : target), 'Change the order');
   }
 
-  private drawPanel(): void {
-    // Not while a field of it is being typed in, or a slider dragged (it is drawn after).
-    const active = document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      this.body.contains(active) &&
-      active.matches('input:not([type="checkbox"]):not([type="radio"]), textarea')
-    ) {
-      this.panelStale = true;
-      return;
-    }
-    this.panelStale = false;
+  private drawTabs(): void {
     const tab = (value: Tab, label: string): HTMLButtonElement => {
       const button = el('button', {
         class: 'studio-tab',
@@ -387,7 +392,36 @@ export class ThumbnailWorkspace {
       });
       return button;
     };
-    this.tabs.replaceChildren(tab('properties', 'Properties'), tab('data', 'Data'));
+    this.tabs.replaceChildren(
+      tab('properties', 'Properties'),
+      tab('data', 'Data'),
+      tab('youtube', 'YouTube'),
+    );
+  }
+
+  private drawPanel(): void {
+    if (this.tab === 'youtube') {
+      // Built once and updated in place: a field being typed in keeps its text and caret.
+      this.drawTabs();
+      if (this.body.firstElementChild !== this.youtube.element) {
+        this.body.replaceChildren(this.youtube.element);
+      }
+      this.youtube.update();
+      this.panelStale = false;
+      return;
+    }
+    // Not while a field of it is being typed in, or a slider dragged (it is drawn after).
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      this.body.contains(active) &&
+      active.matches('input:not([type="checkbox"]):not([type="radio"]), textarea')
+    ) {
+      this.panelStale = true;
+      return;
+    }
+    this.panelStale = false;
+    this.drawTabs();
     const { state } = this.config;
     if (this.tab === 'data') {
       this.body.replaceChildren(

@@ -342,6 +342,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     screen: 'player',
   },
+  {
+    id: 'youtube-text',
+    title: 'YouTube title and description',
+    body: [
+      'The YouTube tab of the studio’s Thumbnail workspace writes the video’s title and description from templates. Tokens in braces, such as {player}, {title}, {acc} and {pp}, are filled in with the same data as the thumbnail; click a token to insert it where the caret was in the field you typed in last.',
+      'The counters show YouTube’s limits: 100 characters in a title and 5,000 in a description. YouTube does not accept < or > in either. Nothing is uploaded: use “Copy title” and “Copy description”, then paste them into YouTube Studio.',
+      'The templates are kept with each video, carried to the next one, and saved with the thumbnail style in a style profile.',
+    ],
+    keywords: ['youtube', 'title', 'description', 'upload', 'copy', 'tokens', 'thumbnail'],
+    screen: 'player',
+  },
   // Player topics still to come: the skin menu in the top bar.
   {
     id: 'natural-cursor',

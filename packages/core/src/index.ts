@@ -237,7 +237,11 @@ export type {
   ThumbnailData,
   ThumbnailFacts,
 } from './thumbnail/thumbnail-data.ts';
-export { DEFAULT_YOUTUBE_TEMPLATES, checkYoutubeTemplates } from './thumbnail/youtube-text.ts';
-export type { YoutubeTemplates } from './thumbnail/youtube-text.ts';
+export {
+  DEFAULT_YOUTUBE_TEMPLATES,
+  checkYoutubeTemplates,
+  youtubeText,
+} from './thumbnail/youtube-text.ts';
+export type { YoutubeTemplates, YoutubeText } from './thumbnail/youtube-text.ts';
 export { builtinSceneLooks, resolveSceneLooks, sceneChoices } from './scenes/scene-styles.ts';
 export type { SceneChoice, SceneLook } from './scenes/scene-styles.ts';
