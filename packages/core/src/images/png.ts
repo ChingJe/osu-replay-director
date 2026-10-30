@@ -86,6 +86,8 @@ export function readPng(bytes: Uint8Array): { info: ImageInfo; pixels: PngPixels
   let header: Omit<PngPixels, 'data'> | null = null;
   const data: Uint8Array[] = [];
   let ended = false;
+  let paletted = false;
+  let palette = false;
   while (!ended) {
     const length = reader.u32be(at);
     const type = reader.fourCC(at + 4);
@@ -107,13 +109,18 @@ export function readPng(bytes: Uint8Array): { info: ImageInfo; pixels: PngPixels
       if (reader.u8(body + 10) !== 0 || reader.u8(body + 11) !== 0 || interlace > 1) {
         throw damaged('an unknown compression, filter or interlace method');
       }
+      paletted = reader.u8(body + 9) === 3;
       header = {
         width: reader.u32be(body),
         height: reader.u32be(body + 4),
         bitsPerPixel: colourType.channels * depth,
         interlaced: interlace === 1,
       };
+    } else if (type === 'PLTE') {
+      palette = true;
     } else if (type === 'IDAT') {
+      // A picture of palette indices (colour type 3) cannot be drawn without its palette.
+      if (paletted && !palette) throw damaged('no palette');
       data.push(bytes.subarray(body, body + length));
     } else if (type === 'IEND') {
       ended = true;

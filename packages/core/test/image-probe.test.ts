@@ -81,6 +81,30 @@ describe('probeImage', () => {
     expect(problem(badFormat)).toMatch(/pixel format/);
   });
 
+  it('refuses a PNG of palette indices without its palette', () => {
+    const header = new Uint8Array(13);
+    new DataView(header.buffer).setUint32(0, 2);
+    new DataView(header.buffer).setUint32(4, 1);
+    header.set([8, 3, 0, 0, 0], 8);
+    const png = (...chunks: Uint8Array[]) =>
+      Uint8Array.from([
+        0x89,
+        0x50,
+        0x4e,
+        0x47,
+        0x0d,
+        0x0a,
+        0x1a,
+        0x0a,
+        ...pngChunk('IHDR', header),
+        ...chunks.flatMap((chunk) => [...chunk]),
+        ...pngChunk('IEND', new Uint8Array()),
+      ]);
+    const idat = pngChunk('IDAT', deflateSync(Uint8Array.of(0, 0, 0)));
+    expect(problem(png(idat))).toMatch(/no palette/);
+    expect(probeImage(png(pngChunk('PLTE', Uint8Array.of(255, 0, 0)), idat)).ok).toBe(true);
+  });
+
   it('gives the rows a PNG must inflate to, interlaced or not', () => {
     const read = readImage(solidPng(10, 3, RED));
     expect(pngScanlines(read.png!)).toEqual([41, 41, 41]);
