@@ -13,9 +13,24 @@ import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { pruneSpans } from '../export/timeline.ts';
 import { drawnAssetHashes, layoutAssetHashes } from '../layout/layout-assets.ts';
+import { thumbnailAssetHashes } from '../thumbnail/check-design.ts';
 import { PROFILE_PARTS } from './profile.ts';
 import type { Profile, ProfilePart, ProfileParts } from './profile.ts';
 import { withTimelineDefaults } from './timeline-defaults.ts';
+
+/**
+ * The hashes of the files `parts` name: those the layout's elements name (see
+ * `layoutAssetHashes`) and the pictures of the thumbnail.
+ */
+export function partsAssetHashes(
+  parts: Readonly<ProfileParts>,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): Set<string> {
+  return new Set([
+    ...layoutAssetHashes(parts.layout, registry),
+    ...thumbnailAssetHashes(parts.thumb),
+  ]);
+}
 
 /**
  * `profile` with only those of `parts` it has, and only the files they still use (a copy that
@@ -32,7 +47,7 @@ export function profileWithParts(
       (kept as Record<string, unknown>)[part] = copyData(profile.parts[part]);
     }
   }
-  const used = layoutAssetHashes(kept.layout, registry);
+  const used = partsAssetHashes(kept, registry);
   return {
     format: profile.format,
     version: profile.version,

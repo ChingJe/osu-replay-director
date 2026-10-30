@@ -59,7 +59,7 @@ export const TEXT_TOKENS = [
   { name: 'misses', description: 'Number of misses', purposes: NOT_FILE_NAMES },
   {
     name: 'rank',
-    description: "Place on the beatmap's leaderboard, as #12; empty without the osu! API",
+    description: "Place on the beatmap's leaderboard, without # (12); empty without the osu! API",
     purposes: NOT_FILE_NAMES,
   },
   {

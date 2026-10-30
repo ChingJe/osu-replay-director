@@ -5,8 +5,15 @@
  * added or removed.
  */
 
-import { BUILTIN_STYLES, drawnAssetHashes, layoutAssetHashes } from '@ord/core';
-import type { AssetInfo, AssetRef, AssetType, ProfileAsset, VideoLayout } from '@ord/core';
+import { BUILTIN_STYLES, drawnAssetHashes, partsAssetHashes } from '@ord/core';
+import type {
+  AssetInfo,
+  AssetRef,
+  AssetType,
+  ProfileAsset,
+  ProfileParts,
+  VideoLayout,
+} from '@ord/core';
 import { call } from '../ipc.ts';
 
 let known = new Map<string, AssetInfo>();
@@ -61,15 +68,15 @@ export function layoutAssets(
 }
 
 /**
- * The files `layout` names, as a style profile packs them (with their sizes); null when one is
- * not in the library (the profile cannot be saved then).
+ * The files `parts` name (the layout's and the thumbnail's), as a style profile packs them (with
+ * their sizes); null when one is not in the library (the profile cannot be saved then).
  */
 export function profileAssets(
-  layout: Readonly<VideoLayout> | undefined,
+  parts: Readonly<ProfileParts>,
   assets: ReadonlyMap<string, AssetInfo> = known,
 ): ProfileAsset[] | null {
   const listed: ProfileAsset[] = [];
-  for (const sha256 of [...layoutAssetHashes(layout, BUILTIN_STYLES)].sort()) {
+  for (const sha256 of [...partsAssetHashes(parts, BUILTIN_STYLES)].sort()) {
     const asset = assets.get(sha256);
     if (asset === undefined) return null;
     listed.push({ sha256, type: asset.type, name: asset.name, bytes: asset.bytes });

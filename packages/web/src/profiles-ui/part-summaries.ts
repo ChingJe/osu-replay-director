@@ -3,7 +3,7 @@
  * profile has in it, for the import preview and the export dialog.
  */
 
-import { BUILTIN_STYLES, SCENE_KINDS } from '@ord/core';
+import { BUILTIN_STYLES, SCENE_KINDS, THUMBNAIL_TEMPLATES } from '@ord/core';
 import type { Profile, ProfilePart, SceneSlot } from '@ord/core';
 
 export const PART_TITLES: Readonly<Record<ProfilePart, string>> = {
@@ -14,6 +14,7 @@ export const PART_TITLES: Readonly<Record<ProfilePart, string>> = {
   skin: 'Skin & gameplay look',
   cursor: 'Auto cursor',
   export: 'Video export settings',
+  thumb: 'Thumbnail style',
   youtube: 'YouTube title & description',
 };
 
@@ -89,6 +90,14 @@ export function partSummary(profile: Readonly<Profile>, part: ProfilePart): stri
           : `FFmpeg ${video.encoder.encoder}`;
       const blur = video.motionBlur.enabled ? `blur ${video.motionBlur.frames}` : 'no blur';
       return `${video.width}×${video.height} · ${video.fps} fps · ${encoder} · ${blur}`;
+    }
+    case 'thumb': {
+      const thumb = parts.thumb;
+      if (thumb === undefined) return '';
+      const shown = thumb.elements.filter((element) => !element.hidden).length;
+      const template = THUMBNAIL_TEMPLATES.find((entry) => entry.id === thumb.templateId);
+      const from = template?.name ?? thumb.templateId;
+      return `${shown} element${shown === 1 ? '' : 's'} shown · from ${from}`;
     }
     case 'youtube':
       return parts.youtube === undefined ? '' : 'Title and description templates';

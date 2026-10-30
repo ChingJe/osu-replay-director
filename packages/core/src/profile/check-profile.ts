@@ -12,6 +12,7 @@
  */
 
 import { ASSET_TYPES, MAX_ASSETS, SHA256_HEX } from '../asset-refs.ts';
+import type { AssetType } from '../asset-refs.ts';
 import {
   checkAudio,
   checkAutoCursor,
@@ -39,6 +40,8 @@ import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { acceptsValue } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
+import { checkThumbnailDesign, thumbnailAssetTypes } from '../thumbnail/check-design.ts';
+import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import {
   PROFILE_FORMAT,
   PROFILE_FORMAT_VERSION,
@@ -95,11 +98,13 @@ function checkTimelineDefaults(value: unknown, path: string): void {
   checkTransition(fields.transition, `${path}.transition`);
 }
 
-function checkParts(
-  value: unknown,
-  path: string,
-  registry: StyleRegistry,
-): VideoLayout | undefined {
+/** The parts that name files of the asset folder. */
+interface FileParts {
+  layout: VideoLayout | undefined;
+  thumb: ThumbnailDesign | undefined;
+}
+
+function checkParts(value: unknown, path: string, registry: StyleRegistry): FileParts {
   const parts = object(value, path, [], PROFILE_PARTS);
   if (Object.hasOwn(parts, 'layout')) {
     checkVideoLayout(parts.layout, `${path}.layout`, null);
@@ -139,17 +144,39 @@ function checkParts(
     text(youtube.title, `${path}.youtube.title`, PROFILE_LIMITS.youtubeTitle, 0);
     text(youtube.description, `${path}.youtube.description`, PROFILE_LIMITS.youtubeDescription, 0);
   }
-  return parts.layout as VideoLayout | undefined;
+  if (Object.hasOwn(parts, 'thumb')) checkThumbnailDesign(parts.thumb, `${path}.thumb`);
+  return {
+    layout: parts.layout as VideoLayout | undefined,
+    thumb: parts.thumb as ThumbnailDesign | undefined,
+  };
+}
+
+/**
+ * The files `parts` name: by kinds of file each accepts (`known`; a file named in several
+ * places must suit all of them), and those that may be named by options this version does not
+ * know (`possible`).
+ */
+function fileReferences(
+  parts: FileParts,
+  registry: StyleRegistry,
+): { known: Map<string, readonly AssetType[]>; possible: Set<string> } {
+  const { known, possible } = assetReferences(parts.layout, registry);
+  const all = new Map(known);
+  for (const [hash, types] of thumbnailAssetTypes(parts.thumb)) {
+    const before = all.get(hash);
+    all.set(hash, before === undefined ? types : before.filter((type) => types.includes(type)));
+  }
+  return { known: all, possible };
 }
 
 function checkAssets(
   value: unknown,
   path: string,
-  layout: VideoLayout | undefined,
+  parts: FileParts,
   registry: StyleRegistry,
 ): void {
   const assets = list(value, path, MAX_ASSETS);
-  const { known, possible } = assetReferences(layout, registry);
+  const { known, possible } = fileReferences(parts, registry);
   const listed = new Set<string>();
   let total = 0;
   for (const [index, asset] of assets.entries()) {
@@ -164,13 +191,12 @@ function checkAssets(
     if (total > PROFILE_LIMITS.totalBytes)
       fail(path, `files of at most ${PROFILE_LIMITS.totalBytes} bytes in all`);
     const accepted = known.get(hash);
-    if (accepted === undefined && !possible.has(hash)) fail(at, 'a file the layout uses');
+    if (accepted === undefined && !possible.has(hash)) fail(at, 'a file the parts use');
     if (accepted !== undefined && !accepted.includes(type))
       fail(`${at}.type`, 'a kind of file its option takes');
   }
   for (const hash of known.keys()) {
-    if (!listed.has(hash))
-      fail(path, `a list with every file the layout uses (${hash} is missing)`);
+    if (!listed.has(hash)) fail(path, `a list with every file the parts use (${hash} is missing)`);
   }
 }
 
@@ -189,7 +215,7 @@ export function checkProfile(
     if (fields.version !== PROFILE_FORMAT_VERSION)
       fail('profile.version', String(PROFILE_FORMAT_VERSION));
     checkManifest(fields.manifest, 'manifest');
-    const layout = checkParts(fields.parts, 'parts', registry);
-    checkAssets(fields.assets, 'assets', layout, registry);
+    const parts = checkParts(fields.parts, 'parts', registry);
+    checkAssets(fields.assets, 'assets', parts, registry);
   });
 }

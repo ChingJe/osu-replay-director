@@ -5,7 +5,12 @@
  * scene marks the look edited.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_SCENE_STYLE, defaultLayout } from '@ord/core';
+import {
+  DEFAULT_PROGRAM_SETTINGS,
+  DEFAULT_SCENE_STYLE,
+  defaultLayout,
+  templateDesign,
+} from '@ord/core';
 import {
   loadProject,
   loadUserPresets,
@@ -277,5 +282,24 @@ describe('presets and scenes', () => {
     state.preview({ scenes: structuredClone(state.committed.scenes) });
     state.finish('Nothing');
     expect(state.undoLabel).toBeNull();
+  });
+});
+
+describe('the thumbnail of a project', () => {
+  it('keeps what can be read of a stored thumbnail that does not pass', () => {
+    const store = memory();
+    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory());
+    const thumbnail = templateDesign('minimal');
+    const broken = {
+      ...thumbnail,
+      elements: [...thumbnail.elements, { ...thumbnail.elements[1], id: 'user-1', rotation: 720 }],
+    };
+    store.setItem(
+      'ord.projects',
+      JSON.stringify({ projects: [['replay:1', { ...project, thumbnail: broken }]], last: null }),
+    );
+    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    expect(read.thumbnail).toEqual(thumbnail);
+    expect(read.thumbnail.templateId).toBe('minimal');
   });
 });

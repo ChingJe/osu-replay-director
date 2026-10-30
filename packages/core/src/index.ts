@@ -36,7 +36,7 @@ export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
 export * from './export/file-name.ts';
 export { formatTemplate, tokensFor } from './text-template.ts';
-export type { TextValues } from './text-template.ts';
+export type { TextToken, TextValues } from './text-template.ts';
 export { modsToken, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
@@ -179,12 +179,17 @@ export {
   shownName,
 } from './profile/archive.ts';
 export type { ArchiveEntry } from './profile/archive.ts';
-export { applyProfileToJob, profileWithParts, skinByName } from './profile/profile-parts.ts';
+export {
+  applyProfileToJob,
+  partsAssetHashes,
+  profileWithParts,
+  skinByName,
+} from './profile/profile-parts.ts';
 export { timelineDefaults, withTimelineDefaults } from './profile/timeline-defaults.ts';
 export { profileChanges, sameData } from './profile/profile-changes.ts';
 export type { ProfileChange } from './profile/profile-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
-export { drawnAssetHashes, layoutAssetHashes } from './layout/layout-assets.ts';
+export { drawnAssetHashes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export { ASSET_TYPES, SHA256_HEX } from './asset-refs.ts';
 export type { AssetRef, AssetType } from './asset-refs.ts';
@@ -203,5 +208,34 @@ export { readVideo } from './video/probe.ts';
 export { decodeStarts } from './video/h264.ts';
 export type { PngPixels } from './images/png.ts';
 export type { ComponentTheme, FontId } from './theme/theme.ts';
+export type * from './thumbnail/design.ts';
+export { keptThumbnailDesign, thumbnailAssetHashes } from './thumbnail/check-design.ts';
+export { fitElement } from './thumbnail/ranges.ts';
+export { checkThumbnailSource } from './thumbnail/check-source.ts';
+export { THUMBNAIL_TEMPLATES, templateDesign } from './thumbnail/templates.ts';
+export { THUMBNAIL_FRAME, THUMBNAIL_LIMITS } from './thumbnail/design.ts';
+export {
+  THUMBNAIL_TYPE_NAMES,
+  applyTemplate,
+  isUserElement,
+  newElement,
+  newElementId,
+  resetElement,
+} from './thumbnail/edit.ts';
+export type { AddableThumbnailType } from './thumbnail/edit.ts';
+export {
+  badgeText,
+  beatmapFacts,
+  replayFacts,
+  sceneFacts,
+  statusKind,
+  thumbnailData,
+} from './thumbnail/thumbnail-data.ts';
+export type {
+  BeatmapIds,
+  StatusKind,
+  ThumbnailData,
+  ThumbnailFacts,
+} from './thumbnail/thumbnail-data.ts';
 export { builtinSceneLooks, resolveSceneLooks, sceneChoices } from './scenes/scene-styles.ts';
 export type { SceneChoice, SceneLook } from './scenes/scene-styles.ts';

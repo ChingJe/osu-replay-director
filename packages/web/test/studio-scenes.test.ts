@@ -9,6 +9,7 @@ import {
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   defaultLayout,
+  templateDesign,
   timelineFromProgram,
 } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
@@ -26,6 +27,8 @@ function state(): StudioState {
     timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
     presetId: null,
     edited: false,
+    thumbnail: templateDesign(),
+    thumbnailSource: { kind: 'project' },
   });
 }
 

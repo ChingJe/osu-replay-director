@@ -65,11 +65,9 @@ export class StudioState {
     return this.history.current;
   }
 
-  /** Every layout an undo or redo can bring back (and the one shown). */
-  get layouts(): VideoLayout[] {
-    return [...this.history.states, ...(this.draft === null ? [] : [this.draft])].map(
-      (project) => project.layout,
-    );
+  /** Every project an undo or redo can bring back (and the one shown). */
+  get projects(): StudioProject[] {
+    return [...this.history.states, ...(this.draft === null ? [] : [this.draft])];
   }
 
   get dragging(): boolean {
@@ -155,9 +153,16 @@ export class StudioState {
     const draft = this.draft;
     if (draft === null) return;
     this.draft = null;
-    // What the video is made of: the edited flag alone is no change.
+    // What the video and its thumbnail are made of: the edited flag alone is no change.
     const made = (project: StudioProject): string =>
-      JSON.stringify([project.layout, project.theme, project.scenes, project.timeline]);
+      JSON.stringify([
+        project.layout,
+        project.theme,
+        project.scenes,
+        project.timeline,
+        project.thumbnail,
+        project.thumbnailSource,
+      ]);
     if (made(draft) === made(this.history.current)) {
       this.notify('project');
       return;

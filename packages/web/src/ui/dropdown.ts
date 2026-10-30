@@ -24,6 +24,94 @@ export interface DropdownItem {
   danger?: boolean;
 }
 
+/** A menu shown, and how it is closed. */
+interface OpenMenu {
+  readonly menu: HTMLElement;
+  readonly entries: readonly HTMLButtonElement[];
+  close(): void;
+}
+
+/**
+ * Shows a menu of `items` in the body, placed by `place`: the keys move between its items, Esc
+ * closes it (and gives the keyboard to `focusBack`), as do a press outside it and `owner`, and
+ * leaving the window. `closed` runs once, however it closes.
+ */
+function showMenu(
+  items: readonly DropdownItem[],
+  options: {
+    place(menu: HTMLElement): void;
+    owner?: HTMLElement;
+    focusBack?: HTMLElement;
+    closed(): void;
+  },
+): OpenMenu {
+  let open = true;
+  const lifetime = new AbortController();
+  const entries = items.map((item) => {
+    const entry = el(
+      'button',
+      {
+        class: item.danger ? 'menu__item menu__item--danger' : 'menu__item',
+        attrs: { type: 'button', role: 'menuitem', 'data-item': item.name },
+      },
+      [
+        icon(item.icon),
+        item.label,
+        item.note ? el('span', { class: 'shortcut', text: item.note }) : null,
+      ],
+    );
+    if (item.disabled) entry.setAttribute('aria-disabled', 'true');
+    entry.addEventListener('click', () => {
+      if (item.disabled) return;
+      close();
+      item.run();
+    });
+    return entry;
+  });
+  const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, entries);
+  const close = (): void => {
+    if (!open) return;
+    open = false;
+    lifetime.abort();
+    menu.remove();
+    options.closed();
+  };
+  document.body.append(menu);
+  options.place(menu);
+  const { owner, focusBack } = options;
+  closeWhenLeft(
+    (target) => menu.contains(target) || owner?.contains(target) === true,
+    (cause) => {
+      // Leaving the window gives the keyboard back; a press elsewhere moves the focus by itself.
+      const returnFocus = cause === 'blur' && menu.contains(document.activeElement);
+      close();
+      if (returnFocus) focusBack?.focus();
+    },
+    lifetime.signal,
+  );
+  menu.addEventListener(
+    'keydown',
+    (event) => {
+      const index = entries.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        focusBack?.focus();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        focusItem(menu, entries[(index + step + entries.length) % entries.length]);
+      } else if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        focusItem(menu, entries[event.key === 'Home' ? 0 : entries.length - 1]);
+      }
+    },
+    { signal: lifetime.signal },
+  );
+  focusItem(menu, entries[0]);
+  return { menu, entries, close };
+}
+
 /**
  * Makes `button` open a menu of `items` below it (above when there is more room there),
  * right-aligned. `key` names what the menu is
@@ -37,85 +125,53 @@ export function attachDropdown(
   if (key !== undefined) button.dataset.menuKey = key;
   button.setAttribute('aria-haspopup', 'menu');
   button.setAttribute('aria-expanded', 'false');
-  let close: (() => void) | null = null;
+  let shown: OpenMenu | null = null;
   button.addEventListener('click', () => {
-    if (close) {
-      close();
+    if (shown) {
+      shown.close();
       return;
     }
-    const entries = items.map((item) => {
-      const entry = el(
-        'button',
-        {
-          class: item.danger ? 'menu__item menu__item--danger' : 'menu__item',
-          attrs: { type: 'button', role: 'menuitem', 'data-item': item.name },
-        },
-        [
-          icon(item.icon),
-          item.label,
-          item.note ? el('span', { class: 'shortcut', text: item.note }) : null,
-        ],
-      );
-      if (item.disabled) entry.setAttribute('aria-disabled', 'true');
-      entry.addEventListener('click', () => {
-        if (item.disabled) return;
-        close?.();
-        item.run();
-      });
-      return entry;
-    });
-    const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, entries);
-    document.body.append(menu);
-    const rect = button.getBoundingClientRect();
-    placeVertically(menu, rect);
-    menu.style.left = `${Math.max(8, rect.right - menu.offsetWidth)}px`;
-    const lifetime = new AbortController();
-    const listen = { signal: lifetime.signal };
     // The menu lives in the body: it closes when its button is taken off the page (the view
     // re-rendered or went away), or it would stay open with nothing to belong to.
     const removal = new MutationObserver(() => {
-      if (!button.isConnected) close?.();
+      if (!button.isConnected) shown?.close();
+    });
+    shown = showMenu(items, {
+      owner: button,
+      focusBack: button,
+      place: (menu) => {
+        const rect = button.getBoundingClientRect();
+        placeVertically(menu, rect);
+        menu.style.left = `${Math.max(8, rect.right - menu.offsetWidth)}px`;
+      },
+      closed: () => {
+        removal.disconnect();
+        button.setAttribute('aria-expanded', 'false');
+        shown = null;
+      },
     });
     removal.observe(document.body, { childList: true, subtree: true });
-    close = () => {
-      lifetime.abort();
-      removal.disconnect();
-      menu.remove();
-      button.setAttribute('aria-expanded', 'false');
-      close = null;
-    };
-    closeWhenLeft(
-      (target) => menu.contains(target) || button.contains(target),
-      (cause) => {
-        // Leaving the window gives the keyboard back to the button; a press elsewhere moves
-        // the focus by itself.
-        const returnFocus = cause === 'blur' && menu.contains(document.activeElement);
-        close?.();
-        if (returnFocus) button.focus();
-      },
-      lifetime.signal,
-    );
-    menu.addEventListener(
-      'keydown',
-      (event) => {
-        const index = entries.indexOf(document.activeElement as HTMLButtonElement);
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          close?.();
-          button.focus();
-        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault();
-          const step = event.key === 'ArrowDown' ? 1 : -1;
-          focusItem(menu, entries[(index + step + entries.length) % entries.length]);
-        } else if (event.key === 'Home' || event.key === 'End') {
-          event.preventDefault();
-          focusItem(menu, entries[event.key === 'Home' ? 0 : entries.length - 1]);
-        }
-      },
-      listen,
-    );
     button.setAttribute('aria-expanded', 'true');
-    focusItem(menu, entries[0]);
+  });
+}
+
+/**
+ * Opens a menu of `items` at the point `x`, `y` (a right-click's, in the window), kept inside
+ * the window; the keyboard goes back to `focusBack` when it closes by a key.
+ */
+export function openContextMenu(
+  items: readonly DropdownItem[],
+  x: number,
+  y: number,
+  focusBack?: HTMLElement,
+): void {
+  showMenu(items, {
+    ...(focusBack === undefined ? {} : { focusBack }),
+    place: (menu) => {
+      menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8))}px`;
+      menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8))}px`;
+    },
+    closed: () => {},
   });
 }
 

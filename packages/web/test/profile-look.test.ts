@@ -288,6 +288,7 @@ describe('the parts in words', () => {
       ['Skin & gameplay look', 'Some Skin · dim 80%'],
       ['Auto cursor', 'natural cursor'],
       ['Video export settings', '1920×1080 · 30 fps · built-in H264 · no blur'],
+      ['Thumbnail style', '8 elements shown · from Minimal'],
       ['YouTube title & description', 'Title and description templates'],
     ]);
     expect(partSummary(profileWithParts(profile, ['theme']), 'layout')).toBe('');

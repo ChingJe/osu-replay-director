@@ -18,9 +18,21 @@ import { PROFILE_FORMAT, PROFILE_FORMAT_VERSION, PROFILE_PARTS } from '../src/pr
 import type { Profile, ProfilePart } from '../src/profile/profile.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
+import { templateDesign } from '../src/thumbnail/templates.ts';
+import type { ImageElement } from '../src/thumbnail/design.ts';
 
 const HASH_A = 'a'.repeat(64);
 const HASH_B = 'b'.repeat(64);
+const HASH_E = 'e'.repeat(64);
+
+/** The Stats panel thumbnail with its avatar replaced by a picture of the asset folder. */
+function sampleThumb() {
+  const design = templateDesign('stats-panel');
+  const avatar = design.elements.find((element) => element.id === 'avatar') as ImageElement;
+  avatar.source = { sha256: HASH_E, type: 'webp', name: 'face.webp' };
+  design.fields = { player: { kind: 'manual', value: 'Someone' }, rank: { kind: 'source' } };
+  return design;
+}
 
 /** A registry whose image style's file is an option of PNG and WebP files only. */
 const REGISTRY = createStyleRegistry([
@@ -83,9 +95,13 @@ function sampleProfile(): Profile {
         audio: { music: 70, effects: 60, ...DEFAULT_AUDIO_MIX },
         fileNameTemplate: '{player} - {title}',
       },
+      thumb: sampleThumb(),
       youtube: { title: '{player} | {title} {acc}%', description: 'Rendered locally.' },
     },
-    assets: [{ sha256: HASH_A, type: 'png', name: 'logo.png', bytes: 1234 }],
+    assets: [
+      { sha256: HASH_A, type: 'png', name: 'logo.png', bytes: 1234 },
+      { sha256: HASH_E, type: 'webp', name: 'face.webp', bytes: 99 },
+    ],
   };
 }
 
@@ -126,7 +142,12 @@ describe('checkProfile', () => {
       const only = {
         ...full,
         parts: { [part]: full.parts[part] },
-        assets: part === 'layout' ? full.assets : [],
+        assets:
+          part === 'layout'
+            ? full.assets.slice(0, 1)
+            : part === 'thumb'
+              ? full.assets.slice(1)
+              : [],
       };
       expect(check(only), part).toBeNull();
     }
@@ -151,7 +172,7 @@ describe('checkProfile', () => {
       ['profile must be an object', [sampleProfile()]],
       ['profile must be an object with the fields', edited((p) => (p.extra = 1))],
       ['profile.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['profile.version must be 2', edited((p) => Object.assign(p, { version: 3 }))],
+      ['profile.version must be 3', edited((p) => Object.assign(p, { version: 4 }))],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),
@@ -244,21 +265,45 @@ describe('checkProfile', () => {
         edited((p) => (p.assets[0]!.type = 'mp4')),
       ],
       [
-        'assets[1] must be a file the layout uses',
+        'assets[2] must be a file the parts use',
         edited((p) => p.assets.push({ sha256: HASH_B, type: 'png', name: 'unused.png', bytes: 1 })),
       ],
       [
-        `assets must be a list with every file the layout uses (${HASH_A} is missing)`,
+        `assets must be a list with every file the parts use (${HASH_A} is missing)`,
         edited((p) => (p.assets = [])),
       ],
       [
-        'assets[1].sha256 must be a file not listed before',
+        `assets must be a list with every file the parts use (${HASH_E} is missing)`,
+        edited((p) => p.assets.pop()),
+      ],
+      [
+        'assets[1].type must be a kind of file its option takes',
+        edited((p) => (p.assets[1]!.type = 'png')),
+      ],
+      [
+        'parts.thumb.elements[3].source.type must be one of png, jpeg, webp',
+        edited((p) => {
+          (p.parts.thumb!.elements[3] as ImageElement).source = {
+            sha256: HASH_E,
+            type: 'mp4',
+            name: 'face.mp4',
+          };
+          p.assets[1]!.type = 'mp4';
+        }),
+      ],
+      [
+        'parts.thumb.elements[1].alpha must be a number from 0 to 1',
+        edited((p) => Object.assign(p.parts.thumb!.elements[1]!, { alpha: 2 })),
+      ],
+      [
+        'assets[2].sha256 must be a file not listed before',
         edited((p) => p.assets.push({ ...p.assets[0]! })),
       ],
       [
         'assets must be files of at most',
         edited((p) => {
           // Four files of 300 MB each, all used.
+          delete p.parts.thumb;
           p.assets = [HASH_A, HASH_B, 'c'.repeat(64), 'd'.repeat(64)].map((sha256, i) => ({
             sha256,
             type: 'png' as const,
@@ -331,7 +376,7 @@ describe('checkProfile', () => {
 
 describe('reading profile JSON', () => {
   it('refuses newer versions, other files and oversized JSON before checking them', () => {
-    expect(migrateProfile({ ...sampleProfile(), version: 3 })).toEqual({
+    expect(migrateProfile({ ...sampleProfile(), version: 4 })).toEqual({
       error: 'This profile was made by a newer version of osu-replay-director.',
     });
     expect(migrateProfile({ ...sampleProfile(), version: 0 })).toEqual({
@@ -377,7 +422,24 @@ describe('reading profile JSON', () => {
       assets: [],
     };
     expect(readProfileJson(JSON.stringify(sample))).toEqual({
-      profile: { ...sample, version: 2 },
+      profile: { ...sample, version: PROFILE_FORMAT_VERSION },
+    });
+  });
+
+  it('reads a version 2 profile, which has no thumbnail part', () => {
+    const { thumb: _thumb, ...parts } = sampleProfile().parts;
+    const v2 = {
+      ...sampleProfile(),
+      version: 2,
+      parts,
+      assets: sampleProfile().assets.slice(0, 1),
+    };
+    expect(readProfileJson(JSON.stringify(v2), REGISTRY)).toEqual({
+      profile: { ...v2, version: 3 },
+    });
+    // A version 2 profile cannot have the version 3 part.
+    expect(migrateProfile({ ...sampleProfile(), version: 2 })).toEqual({
+      error: 'parts.thumb is not a part of a version 2 profile',
     });
   });
 
@@ -394,7 +456,7 @@ describe('reading profile JSON', () => {
     expect(read).toEqual({
       profile: {
         ...v1,
-        version: 2,
+        version: 3,
         parts: { skin: { name: 'Some Skin', gameplay: { ...gameplay, ignoreBeatmapSkin: false } } },
       },
     });
@@ -407,7 +469,7 @@ describe('reading profile JSON', () => {
     // A version 1 profile without a skin part is only renumbered.
     const { skin: _skin, ...noSkin } = v1.parts;
     expect(migrateProfile({ ...v1, parts: noSkin })).toEqual({
-      profile: { ...v1, parts: noSkin, version: 2 },
+      profile: { ...v1, parts: noSkin, version: 3 },
     });
     // The version 2 field is required from version 2 on.
     expect(readProfileJson(JSON.stringify({ ...v1, version: 2 }), REGISTRY)).toMatchObject({
@@ -470,7 +532,8 @@ describe('the .ordprofile archive', () => {
   });
 
   it('matches the packed files to the profile', () => {
-    const profile = sampleProfile();
+    const { thumb: _thumb, ...parts } = sampleProfile().parts;
+    const profile = { ...sampleProfile(), parts, assets: sampleProfile().assets.slice(0, 1) };
     expect(archiveAssetsProblem(profile, [json, logo])).toBeNull();
     expect(archiveAssetsProblem(profile, [json])).toBe('the file logo.png is missing');
     expect(archiveAssetsProblem(profile, [json, { ...logo, size: 1 }])).toBe(

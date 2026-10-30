@@ -19,7 +19,7 @@ export function modsToken(mods: readonly AppliedMod[]): string {
 }
 
 /** `YYYY-MM-DD` in local time. */
-function dateToken(timestamp: number): string {
+export function localDateToken(timestamp: number): string {
   const date = new Date(timestamp);
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -36,7 +36,14 @@ export function playFileNameValues(
   const beatmap = { artist: difficulty.artist, title: difficulty.title, diff: difficulty.version };
   if (!('replay' in play)) {
     const mods = modsToken(play.autoMods);
-    return { player: 'Auto', ...beatmap, mods, acc: '100.00', pp: '', date: dateToken(play.now) };
+    return {
+      player: 'Auto',
+      ...beatmap,
+      mods,
+      acc: '100.00',
+      pp: '',
+      date: localDateToken(play.now),
+    };
   }
   const { replay } = play;
   return {
@@ -45,6 +52,6 @@ export function playFileNameValues(
     mods: modsToken(replay.mods),
     acc: formatAccuracyFloor(replayAccuracy(replay)),
     pp: typeof replay.pp === 'number' ? String(Math.round(replay.pp)) : '',
-    date: dateToken(replay.timestamp),
+    date: localDateToken(replay.timestamp),
   };
 }

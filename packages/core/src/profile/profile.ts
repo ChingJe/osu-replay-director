@@ -26,15 +26,16 @@ import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneLook } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import type { ThumbnailDesign } from '../thumbnail/design.ts';
 
 /** What every profile's `format` says. */
 export const PROFILE_FORMAT = 'osu-replay-director/profile';
 /**
  * The version of the profile format (not of the application). Older versions are migrated
  * (`migrateProfile`); newer ones are refused. Version 2 added `ignoreBeatmapSkin` to the skin
- * part's gameplay look.
+ * part's gameplay look; version 3 added the thumbnail part (`thumb`).
  */
-export const PROFILE_FORMAT_VERSION = 2;
+export const PROFILE_FORMAT_VERSION = 3;
 
 /**
  * The parts a profile can have:
@@ -47,6 +48,8 @@ export const PROFILE_FORMAT_VERSION = 2;
  * - `cursor`: Auto's cursor.
  * - `export`: the video and audio settings (with the music and effect volumes) and the file name
  *   template.
+ * - `thumb`: the thumbnail's design (with the values typed for its tokens, never whose play it
+ *   shows).
  * - `youtube`: the title and description templates.
  */
 export const PROFILE_PARTS = [
@@ -57,6 +60,7 @@ export const PROFILE_PARTS = [
   'skin',
   'cursor',
   'export',
+  'thumb',
   'youtube',
 ] as const;
 export type ProfilePart = (typeof PROFILE_PARTS)[number];
@@ -99,6 +103,7 @@ export interface ProfileParts {
   };
   cursor?: { auto: NormalizedAutoCursor };
   export?: { video: VideoSettings; audio: AudioSettings; fileNameTemplate: string };
+  thumb?: ThumbnailDesign;
   youtube?: { title: string; description: string };
 }
 
@@ -115,7 +120,10 @@ export interface Profile {
   version: typeof PROFILE_FORMAT_VERSION;
   manifest: ProfileManifest;
   parts: ProfileParts;
-  /** The files the parts name (asset options of the layout), each once; packed alongside. */
+  /**
+   * The files the parts name (asset options of the layout, pictures of the thumbnail), each once;
+   * packed alongside.
+   */
   assets: ProfileAsset[];
 }
 

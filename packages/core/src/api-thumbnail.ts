@@ -10,6 +10,7 @@ export const THUMBNAIL_SIZES = Object.freeze([
   { width: 1920, height: 1080 },
   { width: 3840, height: 2160 },
 ] as const);
+export type ThumbnailSize = (typeof THUMBNAIL_SIZES)[number];
 
 /** The largest thumbnail file accepted, bytes (a 4K PNG of noise is about 33 MB). */
 export const MAX_THUMBNAIL_BYTES = 64 * 1024 * 1024;

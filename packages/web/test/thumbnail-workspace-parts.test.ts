@@ -1,0 +1,145 @@
+/**
+ * The parts of the thumbnail workspace that hold state: the edits kept within a design's
+ * limits, the pictures let go of once not shown, the data read again after it failed and
+ * waited for by an export, the long texts laid out within a bound, and the studio drawing the
+ * video again only for a change of the video.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { THUMBNAIL_LIMITS, keptThumbnailDesign, newElement, templateDesign } from '@ord/core';
+import type { TextElement, ThumbnailDesign } from '@ord/core';
+import { addElement, duplicateElement, updateElement } from '../src/thumbnail/design-edit.ts';
+import { PictureCache } from '../src/thumbnail/pictures.ts';
+import { layoutText } from '../src/thumbnail/render-text.ts';
+import { ThumbnailSources } from '../src/thumbnail/thumbnail-sources.ts';
+import type { SourceData } from '../src/thumbnail/source-data.ts';
+import { sameVideo } from '../src/playback/video-look.ts';
+
+function full(): ThumbnailDesign {
+  const design = templateDesign('bold');
+  let index = 1;
+  while (design.elements.length < THUMBNAIL_LIMITS.elements) {
+    design.elements.push(newElement('rect', `user-${index}`, `Box ${index++}`));
+  }
+  return design;
+}
+
+describe('edits of a thumbnail', () => {
+  it('stay within what the design check takes', () => {
+    const design = templateDesign('bold');
+    const edited = updateElement(design, 'title', {
+      x: 99_999,
+      w: -5,
+      rotation: 720 + 30,
+      style: { ...(design.elements[3] as TextElement).style, size: 5000 },
+    } as Partial<TextElement>);
+    const title = edited.elements.find((element) => element.id === 'title') as TextElement;
+    expect(title).toMatchObject({ x: 4096, w: 0, rotation: 30 });
+    expect(title.style.size).toBe(400);
+    // What the check takes is kept whole.
+    expect(keptThumbnailDesign(edited)).toEqual({ design: edited, dropped: 0 });
+  });
+
+  it('add and duplicate nothing past the limit of elements', () => {
+    const design = full();
+    expect(addElement(design, 'text', 'One more')).toBeNull();
+    expect(duplicateElement(design, 'title')).toBeNull();
+    design.elements.pop();
+    expect(addElement(design, 'text', 'One more')?.design.elements).toHaveLength(
+      THUMBNAIL_LIMITS.elements,
+    );
+  });
+});
+
+describe('the pictures of a workspace', () => {
+  it('are decoded once, and closed once no longer shown', async () => {
+    const closed: string[] = [];
+    const read = vi.fn(async (url: string) => ({ close: () => closed.push(url) }) as never);
+    const cache = new PictureCache(read);
+    const a = await cache.get('ord://a');
+    expect(await cache.get('ord://a')).toBe(a);
+    await cache.get('ord://b');
+    expect(read).toHaveBeenCalledTimes(2);
+    cache.keepOnly(new Set(['ord://b']));
+    await Promise.resolve();
+    expect(closed).toEqual(['ord://a']);
+    expect(cache.urls()).toEqual(['ord://b']);
+    cache.dispose();
+    await Promise.resolve();
+    expect(closed).toEqual(['ord://a', 'ord://b']);
+  });
+
+  it('let go of one being read when it is no longer wanted', async () => {
+    const closed: string[] = [];
+    let finish!: () => void;
+    const read = (url: string) =>
+      new Promise<ImageBitmap>((resolve) => {
+        finish = () => resolve({ close: () => closed.push(url) } as never);
+      });
+    const cache = new PictureCache(read);
+    const loading = cache.get('ord://a');
+    cache.keepOnly(new Set());
+    finish();
+    expect(await loading).toBeNull();
+    expect(closed).toEqual(['ord://a']);
+  });
+});
+
+describe('the data of a workspace', () => {
+  const DATA: SourceData = {
+    facts: { values: { player: 'P' }, status: { rank: null, topPlay: null, misses: null } },
+    backgroundUrl: null,
+    avatarUrl: null,
+    label: 'P — Song',
+  };
+
+  it('is read again after it failed, and waited for', async () => {
+    const projectData = vi
+      .fn<() => Promise<SourceData>>()
+      .mockRejectedValueOnce(new Error('not yet'))
+      .mockResolvedValue(DATA);
+    const changed = vi.fn();
+    const sources = new ThumbnailSources({
+      projectData,
+      skinName: async () => 'Clean',
+      toast: () => {},
+      changed,
+    });
+    const design = templateDesign('bold');
+    sources.follow({ kind: 'project' }, design);
+    expect(sources.label).toBe('Reading the data…');
+    await sources.ready();
+    expect(sources.failed).toBe(true);
+    expect(sources.label).toBe('The data could not be read');
+    // Followed again without asking: not read again.
+    sources.follow({ kind: 'project' }, design);
+    await sources.ready();
+    expect(projectData).toHaveBeenCalledTimes(1);
+    sources.retry();
+    sources.follow({ kind: 'project' }, design);
+    await sources.ready();
+    expect(sources.data).toBe(DATA);
+    expect(sources.label).toBe('P — Song');
+    expect(changed).toHaveBeenCalled();
+    sources.dispose();
+  });
+});
+
+describe('long texts', () => {
+  it('are laid out within a bound of words', () => {
+    const measure = vi.fn((text: string, size: number) => text.length * size * 0.5);
+    const text = Array.from({ length: 1000 }, () => 'w').join(' ');
+    const layout = layoutText(text, { size: 40, uppercase: false, fit: false }, 100, measure);
+    expect(measure.mock.calls.length).toBeLessThan(700);
+    expect(layout.lines.join(' ').split(' ').length).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('the video drawn again', () => {
+  it('only for a change of the video, not of the thumbnail alone', () => {
+    const video = { layout: {}, theme: null, scenes: {}, timeline: {} } as never as Parameters<
+      typeof sameVideo
+    >[0];
+    expect(sameVideo(video, { ...video })).toBe(true);
+    expect(sameVideo(video, { ...video, layout: { ...video.layout } })).toBe(false);
+  });
+});

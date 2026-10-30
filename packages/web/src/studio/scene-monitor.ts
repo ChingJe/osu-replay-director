@@ -233,8 +233,11 @@ export class SceneMonitor {
     }
   }
 
-  /** The play's scene data: made once; null when it cannot be (now, or from this source). */
-  private playScenes(): Promise<PlayScenes | null> {
+  /**
+   * The play's scene data and the player's avatar, as the scenes show them (the thumbnail shows
+   * them too): made once; null when they cannot be (now, or from this source).
+   */
+  playScenes(): Promise<PlayScenes | null> {
     if (this.scenes !== null) return this.scenes;
     const source = this.config.source();
     if (this.failed !== null && this.failed.source === source) return Promise.resolve(null);

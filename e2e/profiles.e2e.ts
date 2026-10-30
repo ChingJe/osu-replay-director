@@ -176,6 +176,7 @@ describe('style profiles', () => {
       'skin',
       'cursor',
       'export',
+      'thumb',
     ]);
     expect(saved.profile.parts.skin!.name).toBe('Clean');
     await page.waitForSelector(`[data-preset="profile:${saved.id}"][aria-pressed="true"]`);

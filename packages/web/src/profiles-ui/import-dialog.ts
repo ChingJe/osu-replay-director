@@ -7,7 +7,7 @@
  * applied to the current project only.
  */
 
-import { PROFILE_FORMAT_VERSION, PROFILE_LIMITS, PROFILE_PARTS } from '@ord/core';
+import { PROFILE_FORMAT_VERSION, PROFILE_LIMITS, PROFILE_PARTS, profileWithParts } from '@ord/core';
 import type { ProfileImportPreview, ProfilePart } from '@ord/core';
 import { el } from '../dom.ts';
 import { openDialog } from '../ui/dialog.ts';
@@ -176,7 +176,8 @@ export function openImportDialog(
     rows.filter((entry) => entry.box.checked).map((entry) => entry.box.dataset.part as ProfilePart);
   const update = (): void => {
     const parts = chosen();
-    const files = parts.includes('layout') ? profile.assets : [];
+    // The files the chosen parts use: those the import copies.
+    const files = profileWithParts(profile, parts).assets;
     const bytes = files.reduce((sum, asset) => sum + asset.bytes, 0);
     count.textContent =
       `${parts.length} of ${rows.length} parts` +

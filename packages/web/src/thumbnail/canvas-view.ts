@@ -1,0 +1,504 @@
+/**
+ * The thumbnail editor's canvas: the design drawn at the size the panel leaves (sharp at the
+ * screen's pixel ratio), with the editing layer over it as on the studio's monitor: the selected
+ * element's box with its handles and name, the snapping guides, YouTube's overlay zones on
+ * request, and the text typed in place. A press selects the front-most element under it; a drag
+ * moves it (snapping to the canvas's edges, centre and margins and to the other elements, unless
+ * Alt is held) or, on a handle, resizes it. A double-click (or Enter) edits a text or a badge in
+ * place: Enter keeps it, Shift+Enter starts a new line, Esc takes it back.
+ */
+
+import { THUMBNAIL_FRAME, THUMBNAIL_LIMITS } from '@ord/core';
+import type { BadgeElement, TextElement, ThumbnailElement } from '@ord/core';
+import { el } from '../dom.ts';
+import type { Handle } from '../studio/layout-edit.ts';
+import { snapMove } from '../studio/snapping.ts';
+import type { Guide, SnapLines } from '../studio/snapping.ts';
+import { ELEMENT_HANDLES, findElement, moveBox, resizeElement } from './design-edit.ts';
+import { thumbnailFamily } from './fonts.ts';
+import type { Box } from './paint.ts';
+import { renderThumbnail, shownText } from './render.ts';
+import type { ThumbnailScene } from './render.ts';
+
+const { width: W, height: H } = THUMBNAIL_FRAME;
+
+/** The margins elements snap to besides the edges, reference pixels. */
+const MARGIN_X = 48;
+const MARGIN_Y = 40;
+/** How near an edge comes to a line to snap to it, reference pixels. */
+const SNAP_DISTANCE = 6;
+/** How far (CSS pixels) the pointer moves before a press becomes a drag. */
+const DRAG_THRESHOLD = 3;
+
+/**
+ * Where YouTube draws over a thumbnail: the video's length, the watch progress and the buttons
+ * shown on hover, reference pixels.
+ */
+const YOUTUBE_ZONES: readonly (Box & { readonly name: string })[] = [
+  { name: 'Video length', x: 1160, y: 676, w: 108, h: 34 },
+  { name: 'Watch progress', x: 0, y: 714, w: 1280, h: 6 },
+  { name: 'Buttons on hover', x: 1180, y: 8, w: 92, h: 40 },
+];
+
+export interface CanvasConfig {
+  /** What to draw: the design as it is now (with an edit in progress), its data and pictures. */
+  scene(): ThumbnailScene;
+  /** The element selected; null for none. */
+  selected(): string | null;
+  select(id: string | null): void;
+  /** Shows `change` of the element `id` as an edit in progress (from the design as committed). */
+  preview(id: string, change: Partial<ThumbnailElement>): void;
+  /** Ends the edit in progress as one step called `label`. */
+  finish(label: string): void;
+  /** Takes back the edit in progress. */
+  cancel(): void;
+  /** Keeps `change` of the element `id` as one step called `label`. */
+  commit(id: string, change: Partial<ThumbnailElement>, label: string): void;
+  /** The element as committed (where a drag starts from). */
+  committed(id: string): ThumbnailElement | undefined;
+  /** Whether elements snap (the toolbar's switch). */
+  snapping(): boolean;
+  /** The menu of an element, at a right-click. */
+  menu(id: string, x: number, y: number): void;
+}
+
+interface Drag {
+  readonly id: string;
+  readonly kind: 'move' | Handle;
+  readonly pointerId: number;
+  /** Where the pointer went down, reference pixels. */
+  readonly from: { x: number; y: number };
+  /** The element's box as drawn when it went down. */
+  readonly box: Box;
+  readonly label: string;
+  /** Where the pointer went down, CSS pixels; null once it moved far enough to drag. */
+  still: { readonly x: number; readonly y: number } | null;
+}
+
+/** A point turned by `degrees` about `centre`. */
+function turn(point: { x: number; y: number }, centre: { x: number; y: number }, degrees: number) {
+  const angle = (degrees * Math.PI) / 180;
+  const dx = point.x - centre.x;
+  const dy = point.y - centre.y;
+  return {
+    x: centre.x + Math.cos(angle) * dx - Math.sin(angle) * dy,
+    y: centre.y + Math.sin(angle) * dx + Math.cos(angle) * dy,
+  };
+}
+
+const toLayout = (box: Box) => ({ x: box.x, y: box.y, width: box.w, height: box.h });
+
+export class ThumbnailCanvas {
+  /** The canvas with its layer, sized to fit the panel it is in. */
+  readonly element: HTMLElement;
+  private readonly config: CanvasConfig;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly layer: HTMLElement;
+  private readonly selection: HTMLElement;
+  private readonly tag: HTMLElement;
+  private readonly guides: HTMLElement;
+  private readonly zones: HTMLElement;
+  private boxes = new Map<string, Box>();
+  /** CSS pixels per reference pixel. */
+  private scale = 0.5;
+  private drag: Drag | null = null;
+  /** The element whose text is typed in place, with the field; null otherwise. */
+  /** The text being typed in place, and what it was (as written, with its tokens). */
+  private typing: {
+    readonly id: string;
+    readonly field: HTMLTextAreaElement;
+    readonly initial: string;
+  } | null = null;
+  private frame = 0;
+  private readonly lifetime = new AbortController();
+
+  constructor(config: CanvasConfig) {
+    this.config = config;
+    this.canvas = el('canvas', { class: 'thumb-canvas', attrs: { 'aria-label': 'Thumbnail' } });
+    this.tag = el('span', { class: 'studio-sel__tag' });
+    this.selection = el('div', { class: 'studio-sel', attrs: { 'data-thumb': 'selection' } }, [
+      this.tag,
+    ]);
+    this.selection.hidden = true;
+    this.guides = el('div', { class: 'studio-guides' });
+    this.zones = el(
+      'div',
+      { class: 'thumb-zones' },
+      YOUTUBE_ZONES.map((zone) => {
+        const node = el('div', { class: 'thumb-zone', attrs: { title: zone.name } });
+        node.style.left = `${(zone.x / W) * 100}%`;
+        node.style.top = `${(zone.y / H) * 100}%`;
+        node.style.width = `${(zone.w / W) * 100}%`;
+        node.style.height = `${(zone.h / H) * 100}%`;
+        return node;
+      }),
+    );
+    this.zones.hidden = true;
+    this.layer = el(
+      'div',
+      { class: 'thumb-layer', attrs: { tabindex: '0', 'data-thumb': 'canvas' } },
+      [this.zones, this.guides, this.selection],
+    );
+    this.element = el('div', { class: 'thumb-stage' }, [this.canvas, this.layer]);
+    const listen = { signal: this.lifetime.signal };
+    this.layer.addEventListener('pointerdown', (event) => this.down(event), listen);
+    this.layer.addEventListener('pointermove', (event) => this.move(event), listen);
+    this.layer.addEventListener('pointerup', (event) => this.up(event), listen);
+    this.layer.addEventListener('pointercancel', () => this.cancel(), listen);
+    this.layer.addEventListener('dblclick', (event) => this.doubleClick(event), listen);
+    this.layer.addEventListener('contextmenu', (event) => this.contextMenu(event), listen);
+  }
+
+  /** Fits the canvas in `width` × `height` CSS pixels (never larger than the reference size). */
+  fit(width: number, height: number): void {
+    const scale = Math.max(0.1, Math.min(width / W, height / H, 1));
+    if (scale === this.scale && this.canvas.width !== 0) return;
+    this.scale = scale;
+    this.element.style.width = `${W * scale}px`;
+    this.element.style.height = `${H * scale}px`;
+    this.draw();
+  }
+
+  /** The canvas's size on screen, as a share of the reference size. */
+  get zoom(): number {
+    return this.scale;
+  }
+
+  setZones(shown: boolean): void {
+    this.zones.hidden = !shown;
+  }
+
+  /** Draws the canvas again on the next frame (however many times it is asked). */
+  draw(): void {
+    if (this.frame !== 0) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.paint();
+    });
+  }
+
+  /** The box of the element `id` as last drawn, reference pixels. */
+  box(id: string): Box | undefined {
+    return this.boxes.get(id);
+  }
+
+  private paint(): void {
+    const ratio = window.devicePixelRatio || 1;
+    const scale = this.scale * ratio;
+    const width = Math.round(W * scale);
+    const height = Math.round(H * scale);
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
+    const context = this.canvas.getContext('2d');
+    if (context === null) return;
+    this.boxes = renderThumbnail(context, this.config.scene(), scale, this.typing?.id ?? null);
+    this.showSelection();
+  }
+
+  private showSelection(): void {
+    const { design } = this.config.scene();
+    const element = findElement(design, this.config.selected());
+    const box = element === undefined ? undefined : this.boxes.get(element.id);
+    if (element === undefined || box === undefined || element.hidden || this.typing !== null) {
+      this.selection.hidden = true;
+      return;
+    }
+    const { scale } = this;
+    this.selection.hidden = false;
+    this.selection.style.left = `${box.x * scale}px`;
+    this.selection.style.top = `${box.y * scale}px`;
+    this.selection.style.width = `${box.w * scale}px`;
+    this.selection.style.height = `${box.h * scale}px`;
+    this.selection.style.transform =
+      element.rotation === 0 || element.type === 'bg' ? '' : `rotate(${element.rotation}deg)`;
+    this.selection.dataset.locked = String(element.locked || element.type === 'bg');
+    this.selection.dataset.kind = element.type;
+    this.tag.textContent = element.name;
+    const handles = element.locked ? [] : ELEMENT_HANDLES[element.type];
+    this.selection.replaceChildren(
+      this.tag,
+      ...handles.map((handle) =>
+        el('i', {
+          class: `studio-sel__handle studio-sel__handle--${handle}`,
+          attrs: { 'data-handle': handle },
+        }),
+      ),
+    );
+  }
+
+  private point(event: MouseEvent): { x: number; y: number } {
+    const rect = this.layer.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) / this.scale,
+      y: (event.clientY - rect.top) / this.scale,
+    };
+  }
+
+  /** The front-most shown element under `point` (the background last of all). */
+  private hit(point: { x: number; y: number }): ThumbnailElement | null {
+    const { elements } = this.config.scene().design;
+    for (let index = elements.length - 1; index >= 0; index--) {
+      const element = elements[index]!;
+      const box = this.boxes.get(element.id);
+      if (element.hidden || box === undefined) continue;
+      const centre = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+      const local = element.type === 'bg' ? point : turn(point, centre, -element.rotation);
+      if (
+        local.x >= box.x &&
+        local.x <= box.x + box.w &&
+        local.y >= box.y &&
+        local.y <= box.y + box.h
+      ) {
+        return element;
+      }
+    }
+    return null;
+  }
+
+  private down(event: PointerEvent): void {
+    if (event.button !== 0 || event.target === this.typing?.field) return;
+    if (this.typing !== null) this.endTyping(true);
+    this.layer.focus({ preventScroll: true });
+    const point = this.point(event);
+    const handle = (event.target as HTMLElement).dataset.handle as Handle | undefined;
+    const selected = findElement(this.config.scene().design, this.config.selected());
+    let element: ThumbnailElement | null;
+    if (handle !== undefined && selected !== undefined) {
+      element = selected;
+    } else {
+      element = this.hit(point);
+      this.config.select(element?.id ?? null);
+    }
+    if (element === null || element.locked || element.type === 'bg') return;
+    const box = this.boxes.get(element.id);
+    if (box === undefined) return;
+    event.preventDefault();
+    this.layer.setPointerCapture(event.pointerId);
+    const kind = handle ?? 'move';
+    this.drag = {
+      id: element.id,
+      kind,
+      pointerId: event.pointerId,
+      from: point,
+      box: { ...box },
+      label: `${kind === 'move' ? 'Move' : 'Resize'} ${element.name}`,
+      still: { x: event.clientX, y: event.clientY },
+    };
+  }
+
+  /** The lines a box snaps to: the canvas's edges, centre and margins, the other elements'. */
+  private snapLines(id: string): SnapLines {
+    const x = [0, MARGIN_X, W / 2, W - MARGIN_X, W];
+    const y = [0, MARGIN_Y, H / 2, H - MARGIN_Y, H];
+    for (const element of this.config.scene().design.elements) {
+      const box = this.boxes.get(element.id);
+      if (element.id === id || element.hidden || element.type === 'bg' || box === undefined)
+        continue;
+      x.push(box.x, box.x + box.w / 2, box.x + box.w);
+      y.push(box.y, box.y + box.h / 2, box.y + box.h);
+    }
+    return { x, y };
+  }
+
+  private move(event: PointerEvent): void {
+    const drag = this.drag;
+    if (drag === null || event.pointerId !== drag.pointerId) return;
+    if (drag.still !== null) {
+      if (Math.hypot(event.clientX - drag.still.x, event.clientY - drag.still.y) < DRAG_THRESHOLD) {
+        return;
+      }
+      drag.still = null;
+    }
+    const element = this.config.committed(drag.id);
+    if (element === undefined) return;
+    const point = this.point(event);
+    let guides: Guide[] = [];
+    if (drag.kind === 'move') {
+      let box = moveBox(drag.box, point.x - drag.from.x, point.y - drag.from.y);
+      if (this.config.snapping() && !event.altKey && element.rotation === 0) {
+        const snapped = snapMove(toLayout(box), this.snapLines(drag.id), SNAP_DISTANCE);
+        box = moveBox(box, snapped.rect.x - box.x, snapped.rect.y - box.y);
+        guides = snapped.guides;
+      }
+      // The element's own corner moves as its drawn box does (mods sit inside their box).
+      this.config.preview(drag.id, {
+        x: element.x + box.x - drag.box.x,
+        y: element.y + box.y - drag.box.y,
+      });
+    } else {
+      const delta = turn(
+        { x: point.x - drag.from.x, y: point.y - drag.from.y },
+        { x: 0, y: 0 },
+        -element.rotation,
+      );
+      const keepShape = event.shiftKey || (element.type === 'image' && element.source === 'avatar');
+      this.config.preview(
+        drag.id,
+        resizeElement(element, drag.box, drag.kind, delta.x, delta.y, keepShape),
+      );
+    }
+    this.showGuides(guides);
+  }
+
+  private up(event: PointerEvent): void {
+    const drag = this.drag;
+    if (drag === null || event.pointerId !== drag.pointerId) return;
+    this.drag = null;
+    this.showGuides([]);
+    if (drag.still === null) this.config.finish(drag.label);
+  }
+
+  /** Takes back a drag or the text being typed (Esc); returns whether there was one. */
+  cancel(): boolean {
+    if (this.typing !== null) {
+      this.endTyping(false);
+      return true;
+    }
+    const drag = this.drag;
+    if (drag === null) return false;
+    this.drag = null;
+    this.showGuides([]);
+    if (this.layer.hasPointerCapture(drag.pointerId))
+      this.layer.releasePointerCapture(drag.pointerId);
+    this.config.cancel();
+    return true;
+  }
+
+  get dragging(): boolean {
+    return this.drag !== null;
+  }
+
+  private showGuides(guides: readonly Guide[]): void {
+    const { scale } = this;
+    this.guides.replaceChildren(
+      ...guides.map((guide) => {
+        const line = el('i', { class: `studio-guide studio-guide--${guide.axis}` });
+        if (guide.axis === 'x') line.style.left = `${guide.at * scale}px`;
+        else line.style.top = `${guide.at * scale}px`;
+        return line;
+      }),
+    );
+  }
+
+  private doubleClick(event: MouseEvent): void {
+    const element = this.hit(this.point(event));
+    if (element !== null && (element.type === 'text' || element.type === 'badge')) {
+      this.editText(element.id);
+    }
+  }
+
+  private contextMenu(event: MouseEvent): void {
+    event.preventDefault();
+    const element = this.hit(this.point(event));
+    if (element === null) return;
+    this.config.select(element.id);
+    this.config.menu(element.id, event.clientX, event.clientY);
+  }
+
+  /** Types the text of the text or badge element `id` in place. */
+  editText(id: string): void {
+    const { design, data } = this.config.scene();
+    const element = findElement(design, id);
+    const box = this.boxes.get(id);
+    if (element === undefined || box === undefined || element.locked) return;
+    if (element.type !== 'text' && element.type !== 'badge') return;
+    if (this.typing !== null) this.endTyping(true);
+    this.config.select(id);
+    const field = el('textarea', {
+      class: 'thumb-inline',
+      attrs: { 'data-thumb': 'inline', spellcheck: 'false', 'aria-label': 'Text' },
+    });
+    field.maxLength = element.type === 'text' ? THUMBNAIL_LIMITS.text : THUMBNAIL_LIMITS.badgeText;
+    // A text, or a badge saying what the user wrote, is typed with its tokens; a badge saying a
+    // status is typed from what it shows.
+    field.value =
+      element.type === 'text' || element.source === 'custom'
+        ? element.text
+        : (shownText(element, data) ?? '');
+    const { scale } = this;
+    const style = field.style;
+    style.left = `${box.x * scale}px`;
+    style.top = `${box.y * scale}px`;
+    style.width = `${Math.max(box.w, 120) * scale}px`;
+    style.height = `${Math.max(box.h, 30) * scale + 4}px`;
+    if (element.type === 'text') {
+      const text = element.style;
+      style.fontFamily = thumbnailFamily(text.font);
+      style.fontSize = `${text.size * scale}px`;
+      style.fontWeight = String(text.weight);
+      style.fontStyle = text.italic ? 'italic' : 'normal';
+      style.textAlign = text.align;
+      style.letterSpacing = `${text.tracking * scale}px`;
+      style.textTransform = text.uppercase ? 'uppercase' : 'none';
+    } else {
+      style.fontFamily = thumbnailFamily(element.font);
+      style.fontSize = `${element.h * 0.52 * scale}px`;
+      style.fontWeight = '900';
+      style.textAlign = 'center';
+    }
+    const hint = el('div', {
+      class: 'thumb-inline-hint',
+      text: 'Enter keeps it · Shift+Enter new line · Esc cancels · tokens like {pp} stay live',
+    });
+    hint.style.left = `${box.x * scale}px`;
+    hint.style.top = `${Math.max(0, box.y * scale - 26)}px`;
+    field.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        this.endTyping(true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        this.endTyping(false);
+      }
+    });
+    field.addEventListener('blur', () => {
+      if (this.typing?.field === field) this.endTyping(true);
+    });
+    this.typing = { id, field, initial: field.value };
+    this.layer.append(field, hint);
+    this.paint();
+    field.focus();
+    field.select();
+  }
+
+  /** Whether a text is being typed in place. */
+  get editing(): boolean {
+    return this.typing !== null;
+  }
+
+  private endTyping(keep: boolean): void {
+    const typing = this.typing;
+    if (typing === null) return;
+    this.typing = null;
+    typing.field.nextElementSibling?.remove();
+    typing.field.remove();
+    const element = this.config.committed(typing.id);
+    if (keep && element !== undefined) {
+      const value = typing.field.value;
+      const changed = value !== typing.initial;
+      if (changed && element.type === 'text') {
+        this.config.commit(
+          element.id,
+          { text: value } as Partial<TextElement>,
+          `Edit ${element.name}`,
+        );
+      } else if (changed && element.type === 'badge') {
+        this.config.commit(
+          element.id,
+          { source: 'custom', text: value } as Partial<BadgeElement>,
+          `Edit ${element.name}`,
+        );
+      }
+    }
+    this.layer.focus({ preventScroll: true });
+    this.paint();
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.frame);
+    this.lifetime.abort();
+  }
+}

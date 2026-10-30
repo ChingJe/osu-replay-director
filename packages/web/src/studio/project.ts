@@ -1,8 +1,8 @@
 /**
  * The project the studio edits for one replay (or one difficulty played by Auto): the video's
  * layout, its component theme, the look of its scenes, its time line and which preset it started
- * from. The preview draws it and an export of it renders it, so that what the studio shows is the
- * video.
+ * from, and the video's thumbnail with whose data it shows. The preview draws it and an export of
+ * it renders it, so that what the studio shows is the video.
  *
  * Projects are kept in the page's storage, one per replay or difficulty (the most recently
  * edited {@link MAX_PROJECTS}), together with the look of the project edited last, which a new
@@ -21,13 +21,16 @@ import {
   applyPreset,
   builtinSceneLooks,
   checkComponentTheme,
+  checkThumbnailSource,
   checkTimeline,
   checkVideoLayout,
   defaultLayout,
+  keptThumbnailDesign,
   pruneSpans,
   resolveLayout,
   resolveSceneLooks,
   sceneChoices,
+  templateDesign,
   timelineFromProgram,
 } from '@ord/core';
 import type {
@@ -35,6 +38,8 @@ import type {
   ProgramSettings,
   SceneChoice,
   SceneKind,
+  ThumbnailDesign,
+  ThumbnailSource,
   Timeline,
   VideoLayout,
 } from '@ord/core';
@@ -55,12 +60,19 @@ export interface StudioProject {
   presetId: string | null;
   /** Whether the look was changed since the preset (or the default look) was applied. */
   edited: boolean;
+  /** The video's thumbnail. */
+  thumbnail: ThumbnailDesign;
+  /** Whose data the thumbnail shows. */
+  thumbnailSource: ThumbnailSource;
 }
 
-/** The look a project carries from one replay to the next (not its time line, which is the play's). */
+/**
+ * The look a project carries from one replay to the next (not its time line, which is the
+ * play's, nor its thumbnail's source).
+ */
 export type ProjectLook = Pick<
   StudioProject,
-  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited'
+  'layout' | 'theme' | 'scenes' | 'presetId' | 'edited' | 'thumbnail'
 >;
 
 /** A preset the user saved from the studio before presets were style profiles of the library. */
@@ -150,6 +162,35 @@ function readScenes(
   return { scenes: { ...resolved, failCard }, complete };
 }
 
+/**
+ * The thumbnail stored as `value`: the default template's when there is none (a project kept
+ * before thumbnails); one that does not pass keeps what does (its other elements and values).
+ */
+function readThumbnail(value: unknown): ThumbnailDesign {
+  if (value === undefined) return templateDesign();
+  const kept = keptThumbnailDesign(value);
+  if (kept === null) {
+    console.warn('The thumbnail kept with this project could not be read; it starts again.');
+    return templateDesign();
+  }
+  if (kept.dropped > 0) {
+    console.warn(
+      `The thumbnail kept with this project had ${kept.dropped} elements or values that could not be read; the rest is kept.`,
+    );
+  }
+  return kept.design;
+}
+
+/** The thumbnail's source stored as `value`; the project's own play when it is none. */
+function readThumbnailSource(value: unknown): ThumbnailSource {
+  try {
+    checkThumbnailSource(value, 'thumbnailSource');
+    return value as ThumbnailSource;
+  } catch {
+    return { kind: 'project' };
+  }
+}
+
 function readTheme(value: unknown): ComponentTheme | null | undefined {
   if (value === null) return null;
   try {
@@ -201,13 +242,14 @@ function readLook(
     complete: read?.complete ?? false,
     presetId,
     edited: gone || source.edited === true,
+    thumbnail: readThumbnail(source.thumbnail),
   };
 }
 
 /** `look` with `scenes` when it has none of its own. */
 function withScenes(look: StoredLook, scenes: SceneDefaults): ProjectLook {
-  const { layout, theme, presetId, edited } = look;
-  return { layout, theme, scenes: look.scenes ?? copyScenes(scenes), presetId, edited };
+  const { layout, theme, presetId, edited, thumbnail } = look;
+  return { layout, theme, scenes: look.scenes ?? copyScenes(scenes), presetId, edited, thumbnail };
 }
 
 /** The project stored as `value`, or null when it does not pass. */
@@ -215,16 +257,20 @@ function readProject(
   value: unknown,
   defaults: SceneDefaults,
   moved: Readonly<Record<string, string>>,
-): (StoredLook & { timeline: Timeline }) | null {
+): (StoredLook & Pick<StudioProject, 'timeline' | 'thumbnailSource'>) | null {
   const look = readLook(value, defaults, moved);
   if (look === null) return null;
-  const timeline = (value as Record<string, unknown>).timeline;
+  const { timeline, thumbnailSource } = value as Record<string, unknown>;
   try {
     checkTimeline(timeline, 'timeline', new Set(look.layout.elements.map((element) => element.id)));
   } catch {
     return null;
   }
-  return { ...look, timeline: timeline as Timeline };
+  return {
+    ...look,
+    timeline: timeline as Timeline,
+    thumbnailSource: readThumbnailSource(thumbnailSource),
+  };
 }
 
 interface StoredProjects {
@@ -284,6 +330,7 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
     scenes: copyScenes(scenes),
     presetId: null,
     edited: false,
+    thumbnail: templateDesign(),
   };
 }
 
@@ -304,14 +351,22 @@ export function loadProject(
   const found = stored.projects.find(([entry]) => entry === key);
   const read = found === undefined ? null : readProject(found[1], scenes, moved);
   if (read !== null) {
-    const project = { ...withScenes(read, scenes), timeline: read.timeline };
+    const project = {
+      ...withScenes(read, scenes),
+      timeline: read.timeline,
+      thumbnailSource: read.thumbnailSource,
+    };
     if (read.scenes === null || !read.complete) replaceStored(store, stored, key, project);
     return project;
   }
   const last = readLook(stored.last, scenes, moved);
   const look = last === null ? defaultLook(scenes) : withScenes(last, scenes);
   const timeline = timelineFromProgram({ ...program, segments: [] });
-  return { ...look, timeline: pruneSpans(timeline, look.layout.elements) };
+  return {
+    ...look,
+    timeline: pruneSpans(timeline, look.layout.elements),
+    thumbnailSource: { kind: 'project' },
+  };
 }
 
 /**
@@ -358,13 +413,13 @@ export function saveProject(
   const stored = readStore(store);
   const projects = stored.projects.filter(([entry]) => entry !== key);
   projects.push([key, project]);
-  const { layout, theme, scenes, presetId, edited } = project;
+  const { layout, theme, scenes, presetId, edited, thumbnail } = project;
   try {
     store?.setItem(
       PROJECTS_KEY,
       JSON.stringify({
         projects: projects.slice(-MAX_PROJECTS),
-        last: { layout, theme, scenes, presetId, edited },
+        last: { layout, theme, scenes, presetId, edited, thumbnail },
       }),
     );
   } catch {

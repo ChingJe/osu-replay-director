@@ -5,11 +5,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  checkProfile,
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
-  MAX_ADDED_ELEMENTS,
-  checkProfile,
   defaultLayout,
+  MAX_ADDED_ELEMENTS,
+  templateDesign,
   timelineFromProgram,
 } from '@ord/core';
 import type { AssetInfo, VideoLayout } from '@ord/core';
@@ -45,6 +46,8 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
     presetId: null,
     edited: false,
+    thumbnail: templateDesign(),
+    thumbnailSource: { kind: 'project' },
   };
 }
 
@@ -121,19 +124,19 @@ describe('adding the elements of the user', () => {
     expect(state.layout.elements.some((element) => element.id === id)).toBe(false);
     state.redo();
     expect(state.layout.elements.at(-1)!.id).toBe(id);
-    // Every layout of the history, for the files to keep.
-    expect(state.layouts.length).toBe(4);
+    // Every project of the history, for the files to keep.
+    expect(state.projects.length).toBe(4);
   });
 });
 
 describe('the files of a layout', () => {
   it('are packed by a style profile, which cannot be saved without one of them', () => {
     const layout = withPicture();
-    const assets = profileAssets(layout, LIBRARY)!;
+    const assets = profileAssets({ layout }, LIBRARY)!;
     expect(assets).toEqual([PICTURE]);
     const profile = newProfile('Mine', { layout }, '0.1.0', null, assets);
     expect(checkProfile(profile)).toBeNull();
-    expect(profileAssets(layout, new Map())).toBeNull();
+    expect(profileAssets({ layout }, new Map())).toBeNull();
     // Saved again without the picture, the profile no longer packs it.
     const saved = profileSavedTo(profile, { layout: defaultLayout() }, []);
     expect(saved.assets).toEqual([]);

@@ -29,6 +29,20 @@ export interface ProjectVideo {
 }
 
 /**
+ * Whether `before` and `after` draw the same video: the same parts (as the studio's history keeps
+ * them, a part not changed is the same object). A change of the thumbnail alone draws nothing
+ * of the video again.
+ */
+export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
+  return (
+    before.layout === after.layout &&
+    before.theme === after.theme &&
+    before.scenes === after.scenes &&
+    before.timeline === after.timeline
+  );
+}
+
+/**
  * The scenes `project` draws: its own, with the failure card of its time line's failure effect
  * when the card follows the effect.
  */

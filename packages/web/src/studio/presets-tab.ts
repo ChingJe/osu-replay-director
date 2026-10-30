@@ -13,7 +13,7 @@
 import {
   BUILTIN_PRESETS,
   PROFILE_FILE_EXTENSION,
-  layoutAssetHashes,
+  partsAssetHashes,
   profileChanges,
 } from '@ord/core';
 import type {
@@ -395,14 +395,14 @@ export class PresetsTab {
   }
 
   /**
-   * The files the layout of `parts` uses, as a profile packs them; fails when one is not in the
-   * library any more.
+   * The files `parts` use (the layout's and the thumbnail's), as a profile packs them; fails when
+   * one is not in the library any more.
    */
   private async packedFiles(parts: ProfileParts): Promise<ProfileAsset[]> {
-    const files = profileAssets(parts.layout, await refreshAssets());
+    const files = profileAssets(parts, await refreshAssets());
     if (files === null) {
       throw new Error(
-        'A picture of the layout is not in the library any more; choose it again, or remove it.',
+        'A picture of the look is not in the library any more; choose it again, or remove it.',
       );
     }
     return files;
@@ -458,8 +458,10 @@ export class PresetsTab {
       this.config.toast(`Deleted ${stored.profile.manifest.name}`);
       // The pictures only it used go with it: those of no other profile, kept project or job.
       const keep = new Set(storedAssetHashes());
-      for (const layout of this.config.state.layouts) {
-        for (const hash of layoutAssetHashes(layout)) keep.add(hash);
+      for (const project of this.config.state.projects) {
+        for (const hash of partsAssetHashes({ layout: project.layout, thumb: project.thumbnail })) {
+          keep.add(hash);
+        }
       }
       await call('assets.removeUnused', { keep: [...keep] });
       await refreshAssets();

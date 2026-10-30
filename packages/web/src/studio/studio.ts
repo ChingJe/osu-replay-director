@@ -52,7 +52,11 @@ import type { SceneMonitor } from './scene-monitor.ts';
 import { sceneName } from './scene-inspector.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
+import { StudioWorkspaces } from './studio-workspaces.ts';
 import { Nudge } from './nudge.ts';
+import { sameVideo } from '../playback/video-look.ts';
+import type { ProjectVideo } from '../playback/video-look.ts';
+import type { ThumbnailHost } from './studio-workspaces.ts';
 import { StudioTimeline } from './studio-timeline.ts';
 import {
   clipBounds,
@@ -79,6 +83,7 @@ export interface StudioController {
   setOverride(override: FrameOverride<ControlledSession> | null): void;
   endOverride(): void;
   wake(): void;
+  pause(): void;
 }
 
 export interface StudioConfig {
@@ -115,6 +120,8 @@ export interface StudioConfig {
   prefs(): Prefs;
   /** Applies settings a style profile gives (the skin, the gameplay look, Auto, the export). */
   applyPrefs(next: Prefs): void;
+  /** Where the thumbnail's data comes from. */
+  readonly thumbnail: ThumbnailHost;
 }
 
 /** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
@@ -137,6 +144,8 @@ export class Studio {
   readonly button: HTMLButtonElement;
   /** The top bar's project and preset status. */
   readonly status: HTMLElement;
+  /** The video's and the thumbnail's workspaces, and the top bar's switch between them. */
+  readonly workspaces: StudioWorkspaces;
   private readonly config: StudioConfig;
   private readonly monitor: Monitor;
   private readonly inspector: Inspector;
@@ -159,6 +168,8 @@ export class Studio {
   private readonly nudging: Nudge<LayoutRect>;
   private open = false;
   private snap = true;
+  /** The project the video was last drawn from. */
+  private drawn: ProjectVideo | null = null;
   private frame = 0;
 
   constructor(config: StudioConfig) {
@@ -344,6 +355,16 @@ export class Studio {
       this.safeButton,
     ]);
 
+    this.workspaces = new StudioWorkspaces({
+      screen: config.screen,
+      state,
+      thumbnail: config.thumbnail,
+      profiles: config.profiles,
+      theme: () => config.theme(),
+      pause: () => config.controller.pause(),
+      toast: (message, kind) => config.toast(message, kind),
+      changed: () => this.changed('selection'),
+    });
     this.scenes = new StudioScenes({
       state,
       scenes: config.scenes,
@@ -407,6 +428,7 @@ export class Studio {
     this.button.setAttribute('aria-pressed', String(this.open));
     this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Studio';
     if (!this.open) {
+      this.workspaces.show('video');
       this.endNudge();
       this.monitor.cancel();
       this.timeline.cancel();
@@ -432,7 +454,8 @@ export class Studio {
 
   private changed(change: 'project' | 'selection'): void {
     const { state } = this.config;
-    if (change === 'project') {
+    if (change === 'project' && (this.drawn === null || !sameVideo(this.drawn, state.project))) {
+      this.drawn = state.project;
       this.config.redraw();
       this.config.controller.wake();
     }
@@ -444,6 +467,10 @@ export class Studio {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.updateStatus();
+      if (this.workspaces.thumbnail) {
+        this.workspaces.update();
+        return;
+      }
       this.inspector.update();
       this.library.update();
       this.timeline.update();
@@ -669,15 +696,26 @@ export class Studio {
   private key(event: KeyboardEvent): void {
     const target = event.target as Element | null;
     if (target?.closest?.('dialog') || document.querySelector('dialog[open]')) return;
-    if (target?.closest?.('select, .menu') || controlUsesKey(target, event.key)) return;
+    if (target?.closest?.('select, .menu') || controlUsesKey(target, event.key)) {
+      // The control acts on the key itself. Over the thumbnail, the player's own shortcuts on
+      // the window must not act on it too: the playback under the workspace is paused and
+      // hidden (Space on a button would start it, an arrow on a checkbox seek it).
+      if (this.open && this.workspaces.thumbnail) event.stopPropagation();
+      return;
+    }
     if (event.code === 'Escape' && this.escape()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (this.open && this.workspaces.key(event)) {
       event.preventDefault();
       event.stopPropagation();
       return;
     }
     const action = studioKey(event);
     if (action === null) return;
-    if (action.type !== 'toggle' && !this.open) return;
+    if (action.type !== 'toggle' && (!this.open || this.workspaces.thumbnail)) return;
     // The arrows move an element only when one is selected; else they are the player's jumps.
     if (action.type === 'nudge' && this.config.state.element === null) return;
     if (action.type === 'nudge' && this.nudging.active) {
@@ -710,6 +748,9 @@ export class Studio {
    * fullscreen. Returns whether the key is taken from the player.
    */
   private escape(): boolean {
+    if (this.open && this.workspaces.thumbnail) {
+      return this.workspaces.escape() || !this.config.isFullScreen();
+    }
     if (this.nudging.cancel()) return true;
     if (this.monitor.cancel() || this.timeline.cancel()) return true;
     if (this.preview.running) {
@@ -734,6 +775,7 @@ export class Studio {
     this.lifetime.abort();
     cancelAnimationFrame(this.frame);
     this.preview.destroy();
+    this.workspaces.destroy();
     this.config.scenes.destroy();
     this.monitor.dispose();
     for (const part of [

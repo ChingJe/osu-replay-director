@@ -177,7 +177,7 @@ describe('profile requests', () => {
     ['profiles.rename', { id: 'abc', name: 'x'.repeat(81) }],
     ['profiles.exportFile', { id: 'abc', parts: [], author: '' }],
     ['profiles.exportFile', { id: 'abc', parts: ['theme', 'theme'], author: '' }],
-    ['profiles.exportFile', { id: 'abc', parts: ['thumb'], author: '' }],
+    ['profiles.exportFile', { id: 'abc', parts: ['yt'], author: '' }],
     ['profiles.exportFile', { id: 'abc', parts: ['theme'], author: 'x'.repeat(81) }],
     ['profiles.exportFile', { id: 'abc', parts: ['theme'], author: 'a\0b' }],
     ['profiles.exportFile', { id: 'abc', parts: ['theme'], author: 'a\nb' }],

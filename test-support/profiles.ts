@@ -16,6 +16,7 @@ import {
 } from '../packages/core/src/index.ts';
 import type { Profile } from '../packages/core/src/index.ts';
 import { PROFILE_FORMAT, PROFILE_FORMAT_VERSION } from '../packages/core/src/profile/profile.ts';
+import { templateDesign } from '../packages/core/src/thumbnail/templates.ts';
 
 /** A complete profile of every part (no files), in the Showcase preset's look. */
 export function sampleProfile(name = 'Sample look'): Profile {
@@ -65,6 +66,7 @@ export function sampleProfile(name = 'Sample look'): Profile {
         audio: { music: 70, effects: 60, ...DEFAULT_AUDIO_MIX },
         fileNameTemplate: '{player} - {title}',
       },
+      thumb: { ...templateDesign('minimal'), fields: { rank: { kind: 'manual', value: '1' } } },
       youtube: { title: '{player} | {title}', description: 'Rendered locally.' },
     },
     assets: [],

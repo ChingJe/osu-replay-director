@@ -4,8 +4,10 @@
  * loaded playback, wired to its controller, its renderer and the player's bars.
  */
 
-import { beatmapEndTime, clockRate, skipTargetTime } from '@ord/core';
+import { beatmapEndTime, beatmapFacts, clockRate, sceneFacts, skipTargetTime } from '@ord/core';
 import type { LayoutRect, ProgramSettings } from '@ord/core';
+import { call } from '../ipc.ts';
+import { beatmapSetFileUrlByName } from '../library/files.ts';
 import type { PlaybackController } from '../play/playback-controller.ts';
 import type { PlayerPanel } from '../play/player-panel.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
@@ -21,6 +23,7 @@ import type { SceneDefaults } from './project.ts';
 import { SceneMonitor, loadPlayScenes } from './scene-monitor.ts';
 import { Studio } from './studio.ts';
 import { StudioState } from './studio-state.ts';
+import type { ThumbnailHost } from './studio-workspaces.ts';
 
 /**
  * The project of the replay `replayId` (null: Auto on the difficulty `target`), kept in the
@@ -77,6 +80,49 @@ export interface StudioHost {
   wake(): void;
 }
 
+/**
+ * Where the thumbnail of the play `host` plays takes its data: the play's scene data (as its
+ * scenes show it); without it (it could not be made), what the beatmap and the replay's header
+ * say.
+ */
+function thumbnailHost(host: StudioHost, scenes: SceneMonitor): ThumbnailHost {
+  const skinName = async (): Promise<string> => {
+    try {
+      const skins = await call('library.listSkins', {});
+      return skins.find((skin) => skin.id === host.target.skinId)?.name ?? '';
+    } catch {
+      return '';
+    }
+  };
+  return {
+    skinName,
+    async projectData() {
+      const [played, skin] = await Promise.all([scenes.playScenes(), skinName()]);
+      const { data, replay } = host.setup;
+      const { metadata } = data.parsed;
+      const map = `${metadata.artist} - ${metadata.title} [${metadata.version}]`;
+      if (played !== null) {
+        return {
+          facts: sceneFacts(played.data, skin, Date.now(), metadata),
+          backgroundUrl: played.data.beatmap.backgroundUrl,
+          avatarUrl: played.avatarUrl,
+          label: `${played.data.player.name} — ${map}`,
+        };
+      }
+      const player = replay === null ? 'Auto' : (replay.playerName ?? '');
+      const facts = beatmapFacts({ ...metadata, starRating: null }, skin, metadata);
+      const background = data.parsed.events.background;
+      return {
+        facts: { ...facts, values: { ...facts.values, player } },
+        backgroundUrl:
+          background === null ? null : beatmapSetFileUrlByName(data.manifest, background.filename),
+        avatarUrl: null,
+        label: `${player} — ${map}`,
+      };
+    },
+  };
+}
+
 /** The studio of a loaded playback. */
 export function mountStudio(host: StudioHost): Studio {
   const { controller, project, setup, panel, top, exportButton } = host;
@@ -121,7 +167,9 @@ export function mountStudio(host: StudioHost): Studio {
       setOverride: (override) => controller.setOverride(override),
       endOverride: () => controller.endOverride(),
       wake: () => controller.wake(),
+      pause: () => controller.pause(),
     },
+    thumbnail: thumbnailHost(host, scenes),
     redraw: () =>
       controller.current?.renderer.setVideo(projectVideoLook(project.project, host.videoPrefs())),
     boxes: (): ReadonlyMap<string, LayoutRect> => {
@@ -153,6 +201,7 @@ export function mountStudio(host: StudioHost): Studio {
     },
   });
   panel.onTime((time) => studio.setTime(time));
+  top.insertBefore(studio.workspaces.element, exportButton);
   top.insertBefore(studio.status, exportButton);
   panel.insertControl(studio.button);
   return studio;

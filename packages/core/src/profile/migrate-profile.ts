@@ -36,11 +36,24 @@ function addIgnoreBeatmapSkin(profile: Record<string, unknown>): Migrated {
 }
 
 /**
+ * Version 2 to 3: a profile of version 2 has no thumbnail part, so it is only renumbered; one
+ * that has the part is not of version 2 and is refused.
+ */
+function allowThumbnail(profile: Record<string, unknown>): Migrated {
+  const parts = profile.parts;
+  if (isPlainObject(parts) && Object.hasOwn(parts, 'thumb')) {
+    return { error: 'parts.thumb is not a part of a version 2 profile' };
+  }
+  return { profile: { ...profile, version: 3 } };
+}
+
+/**
  * The migrations, by the version they read: `MIGRATIONS[n]` turns a profile of version `n` into
  * one of version `n + 1`, or says why it cannot. Each reads only its own version.
  */
 const MIGRATIONS: Readonly<Record<number, (profile: Record<string, unknown>) => Migrated>> = {
   1: addIgnoreBeatmapSkin,
+  2: allowThumbnail,
 };
 
 /**

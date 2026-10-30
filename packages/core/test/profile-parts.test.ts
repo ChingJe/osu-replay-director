@@ -11,11 +11,12 @@ import { applyProfileToJob, profileWithParts, skinByName } from '../src/profile/
 import { PROFILE_PARTS } from '../src/profile/profile.ts';
 import { timelineDefaults, withTimelineDefaults } from '../src/profile/timeline-defaults.ts';
 import { sceneChoices } from '../src/scenes/scene-styles.ts';
+import { applyTemplate, newElement } from '../src/thumbnail/edit.ts';
 
 describe('profileWithParts', () => {
   it('keeps the parts chosen, and the files only with the layout', () => {
     const profile = profileWithAsset();
-    const some = profileWithParts(profile, ['theme', 'export', 'thumb' as never]);
+    const some = profileWithParts(profile, ['theme', 'export', 'thumbnail' as never]);
     expect(Object.keys(some.parts)).toEqual(['theme', 'export']);
     expect(some.assets).toEqual([]);
     expect(some.manifest).toEqual(profile.manifest);
@@ -25,6 +26,20 @@ describe('profileWithParts', () => {
     // Nothing is shared.
     all.parts.theme!.accent = '#000000';
     expect(profile.parts.theme!.accent).toBe('#ff5fa2');
+  });
+});
+
+describe('the thumbnail part', () => {
+  it('packs the pictures its elements show, and only with the part', () => {
+    const profile = sampleProfile();
+    const hash = 'f'.repeat(64);
+    const avatar = profile.parts.thumb!.elements.find((element) => element.id === 'avatar')!;
+    Object.assign(avatar, { source: { sha256: hash, type: 'png', name: 'me.png' } });
+    profile.assets = [{ sha256: hash, type: 'png', name: 'me.png', bytes: 10 }];
+    expect(checkProfile(profile)).toBeNull();
+    expect(profileWithParts(profile, ['thumb']).assets).toEqual(profile.assets);
+    expect(profileWithParts(profile, ['layout', 'youtube']).assets).toEqual([]);
+    expect(checkProfile(profileWithParts(profile, ['layout']))).toBeNull();
   });
 });
 
@@ -140,6 +155,9 @@ describe('profileChanges', () => {
     now.cursor = { auto: { ...now.cursor!.auto, style: 'dancer' } };
     now.export!.video.fps = 60;
     now.export!.audio.music = 40;
+    now.thumb = applyTemplate(now.thumb!, 'bold');
+    now.thumb.elements.push(newElement('text', 'user-1', 'Note'));
+    now.thumb.fields = {};
     now.youtube!.title = 'x';
     expect(profileChanges(saved, now)).toEqual([
       {
@@ -158,6 +176,14 @@ describe('profileChanges', () => {
       { part: 'cursor', label: 'Auto cursor', from: 'natural', to: 'dancer' },
       { part: 'export', label: 'Frame rate', from: '30', to: '60' },
       { part: 'export', label: 'Music volume', from: '70', to: '40' },
+      { part: 'thumb', label: 'Thumbnail template', from: 'minimal', to: 'bold' },
+      {
+        part: 'thumb',
+        label: 'Thumbnail',
+        from: '',
+        to: '7 elements changed, 5 elements added, 2 elements taken out, order changed',
+      },
+      { part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' },
       { part: 'youtube', label: 'YouTube text', from: '', to: 'changed' },
     ]);
   });

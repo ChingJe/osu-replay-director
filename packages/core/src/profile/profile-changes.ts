@@ -6,7 +6,6 @@
  */
 
 import type { SceneSlot } from '../export/program.ts';
-import type { PlacedElement } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
@@ -76,10 +75,15 @@ function slot(value: Readonly<SceneSlot>): string {
   return value.enabled ? `${value.durationMs / 1000} s` : 'off';
 }
 
-/** The changes of the elements: how many were added, taken out and changed. */
-function layoutChange(
-  before: readonly PlacedElement[],
-  after: readonly PlacedElement[],
+/**
+ * The changes of the elements of a part's list (`label`): how many were added, taken out and
+ * changed, and whether their order changed.
+ */
+function elementsChange(
+  part: ProfilePart,
+  label: string,
+  before: readonly { readonly id: string }[],
+  after: readonly { readonly id: string }[],
 ): ProfileChange | null {
   const old = new Map(before.map((element) => [element.id, element]));
   const ids = new Set(after.map((element) => element.id));
@@ -89,7 +93,7 @@ function layoutChange(
     const was = old.get(element.id);
     return was !== undefined && !sameData(was, element);
   }).length;
-  const order = (list: readonly PlacedElement[]) =>
+  const order = (list: readonly { readonly id: string }[]) =>
     list.filter((element) => old.has(element.id) && ids.has(element.id)).map((e) => e.id);
   const reordered = !sameData(order(before), order(after));
   if (added + removed + changed === 0 && !reordered) return null;
@@ -100,7 +104,7 @@ function layoutChange(
     removed > 0 ? `${elements(removed)} taken out` : null,
     reordered ? 'order changed' : null,
   ].filter((part) => part !== null);
-  return { part: 'layout', label: 'Layout', from: '', to: told.join(', ') };
+  return { part, label, from: '', to: told.join(', ') };
 }
 
 /**
@@ -118,7 +122,7 @@ export function profileChanges(
   };
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
   if (saved.layout !== undefined && now.layout !== undefined) {
-    const change = layoutChange(saved.layout.elements, now.layout.elements);
+    const change = elementsChange('layout', 'Layout', saved.layout.elements, now.layout.elements);
     if (change !== null) changes.push(change);
   }
   if (saved.theme !== undefined && now.theme !== undefined) {
@@ -225,6 +229,16 @@ export function profileChanges(
       push('export', label, read(before.audio), read(after.audio));
     }
     push('export', 'File name', before.fileNameTemplate, after.fileNameTemplate);
+  }
+  if (saved.thumb !== undefined && now.thumb !== undefined) {
+    const before = saved.thumb;
+    const after = now.thumb;
+    push('thumb', 'Thumbnail template', before.templateId, after.templateId);
+    const change = elementsChange('thumb', 'Thumbnail', before.elements, after.elements);
+    if (change !== null) changes.push(change);
+    if (!sameData(before.fields, after.fields)) {
+      changes.push({ part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' });
+    }
   }
   if (saved.youtube !== undefined && now.youtube !== undefined) {
     if (!sameData(saved.youtube, now.youtube)) {

@@ -7,10 +7,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_PRESETS,
+  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   defaultLayout,
+  templateDesign,
   timelineFromProgram,
-  DEFAULT_PROGRAM_SETTINGS,
 } from '@ord/core';
 import {
   addBuiltin,
@@ -273,6 +274,8 @@ function project(): StudioProject {
     timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
     presetId: 'builtin:stable-plus',
     edited: false,
+    thumbnail: templateDesign(),
+    thumbnailSource: { kind: 'project' },
   };
 }
 

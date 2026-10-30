@@ -1,0 +1,57 @@
+/**
+ * A thumbnail as a PNG file: drawn again at the size chosen (not scaled from the editor's
+ * canvas) on an offscreen canvas kept in memory (no graphics card), so that the same design,
+ * data and pictures give the same bytes each time.
+ */
+
+import { THUMBNAIL_FRAME } from '@ord/core';
+import type { ThumbnailSize } from '@ord/core';
+import { call } from '../ipc.ts';
+import { renderThumbnail } from './render.ts';
+import type { ThumbnailScene } from './render.ts';
+
+/** The largest thumbnail file YouTube accepts, bytes. */
+const YOUTUBE_THUMBNAIL_BYTES = 2 * 1024 * 1024;
+
+async function thumbnailPng(
+  scene: ThumbnailScene,
+  size: ThumbnailSize,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const canvas = new OffscreenCanvas(size.width, size.height);
+  // Read back often: the browser keeps it in memory rather than on the graphics card.
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (context === null) throw new Error('The thumbnail cannot be drawn here.');
+  renderThumbnail(context, scene, size.width / THUMBNAIL_FRAME.width);
+  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/**
+ * Draws `scene` at `size` and saves it where the user chooses (the main process's save dialog);
+ * resolves to what to tell the user, or null when the dialog was cancelled.
+ */
+export async function exportThumbnail(
+  scene: ThumbnailScene,
+  size: ThumbnailSize,
+): Promise<{ told: string; kind: 'success' | 'warning' } | null> {
+  const png = await thumbnailPng(scene, size);
+  const { player, title, diff } = scene.data.values;
+  const name = `${player || 'Thumbnail'} - ${title ?? ''} [${diff ?? ''}] thumbnail ${size.width}x${size.height}`;
+  const saved = await call('thumbnail.save', { png: png.buffer, name });
+  if (saved === null) return null;
+  const over = saved.bytes > YOUTUBE_THUMBNAIL_BYTES;
+  return {
+    told:
+      `Saved ${saved.fileName} · ${formatFileSize(saved.bytes)}` +
+      (over ? ' — over YouTube’s 2 MB limit for thumbnails; export 1280 × 720 to upload it' : ''),
+    kind: over ? 'warning' : 'success',
+  };
+}
+
+/** `1.4 MB`, `640 KB`. */
+function formatFileSize(bytes: number): string {
+  const megabytes = bytes / (1024 * 1024);
+  return megabytes >= 1
+    ? `${megabytes.toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}

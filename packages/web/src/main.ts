@@ -25,6 +25,7 @@ import './play/natural-panel.css';
 import './studio/studio.css';
 import './studio/studio-monitor.css';
 import './studio/studio-timeline.css';
+import './thumbnail/thumbnail.css';
 import './profiles-ui/profiles.css';
 import './export-ui/export.css';
 import './help/help.css';
