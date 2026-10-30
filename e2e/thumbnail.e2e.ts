@@ -4,11 +4,15 @@
 // title is typed in place on the canvas; an element is dragged, and the drag undone; changes of
 // a text's style made one after another all stay; a token is typed in by hand in the Data tab;
 // the PNG export (through the save dialog, answered by the test) writes a 1280×720 PNG, the same
-// bytes twice, also when it starts before another source's data is read; and the design saved
-// as a thumbnail style comes back when that profile is applied.
+// bytes twice, also when it starts before another source's data is read; the YouTube tab fills
+// in its templates with the thumbnail's data as they are typed (keys typed never reaching the
+// player, a redraw never losing what is typed), inserts tokens at the caret, counts and warns,
+// copies the text filled in and undoes typing as one step; and the design and the YouTube
+// templates saved as a thumbnail style come back when that profile is applied.
 // Screenshots go to test-results/e2e (and ORD_THUMBNAIL_SHOTS, when set).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
 import type { StoredProfile } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -92,6 +96,19 @@ async function expectStill(still: PlaybackSnapshot, why: string): Promise<void> 
     time: still.time,
     speed: still.speed,
   });
+}
+
+const TITLE = '[data-yt="title"]';
+const DESCRIPTION = '[data-yt="description"]';
+
+/** The text a YouTube preview (`title` or `description`) shows. */
+async function preview(field: 'title' | 'description'): Promise<string> {
+  return (await page.textContent(`[data-yt-preview="${field}"]`)) ?? '';
+}
+
+/** The text on the clipboard of the system (the main process's). */
+async function clipboardText(): Promise<string> {
+  return launched.app.evaluate(({ clipboard }) => clipboard.readText());
 }
 
 /** Exports the thumbnail to `file` (the save dialog answered), waiting for it to be saved. */
@@ -271,12 +288,33 @@ describe('the thumbnail workspace', () => {
     await page.click('[data-select="thumbnail-source"] .select__btn');
     await page.click('[data-select="thumbnail-source"] [role="option"][data-value="beatmap"]');
     await page.waitForSelector('dialog[data-dialog="thumbnail-source"] [data-thumb-pick-item]');
-    await page.click('dialog[data-dialog="thumbnail-source"] [data-thumb-pick-item]');
+    // Chosen, and the YouTube tab shown as soon as the data starts being read (it is read over
+    // IPC, never within the task that starts it): its text cannot be copied until it is read.
+    const reading = await page.evaluate(async () => {
+      const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+      find('dialog[data-dialog="thumbnail-source"] [data-thumb-pick-item]').click();
+      // The source is set once the dialog has closed.
+      for (let i = 0; i < 500; i++) {
+        if (find('[data-thumb="data-strip"]').textContent?.includes('Reading')) break;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      find('.thumb-insp [data-tab="youtube"]').click();
+      const status = find('[data-yt="status"]');
+      return {
+        status: status.hidden ? null : status.textContent,
+        copy: (find('[data-yt-copy="title"]') as HTMLButtonElement).disabled,
+      };
+    });
+    expect(reading).toEqual({ status: 'Reading the thumbnail’s data…', copy: true });
     // At once, while the beatmap's data is read.
     const early = await exportTo(path.join(folder, 'early.png'));
     await page.waitForFunction(() =>
       document.querySelector('[data-thumb="data-strip"]')?.textContent?.startsWith('Synthetic'),
     );
+    await page.waitForSelector('[data-yt="status"]', { state: 'hidden' });
+    expect(await page.isEnabled('[data-yt-copy="title"]')).toBe(true);
+    expect(await preview('title')).toContain('Synthetic Artist - Thumbnail Song [Short]');
+    await page.click('.thumb-insp [data-tab="data"]');
     const later = await exportTo(path.join(folder, 'later.png'));
     expect(early.equals(later)).toBe(true);
     // Another of the same kind is chosen with the button beside the list.
@@ -290,6 +328,195 @@ describe('the thumbnail workspace', () => {
     await page.waitForFunction(() =>
       document.querySelector('[data-thumb="data-strip"]')?.textContent?.startsWith('Auto'),
     );
+  });
+
+  it('fills in the YouTube text with the thumbnail’s data as it is typed', async () => {
+    await page.click('.thumb-insp [data-tab="youtube"]');
+    await page.waitForSelector(TITLE);
+    expect(await fieldValue(TITLE)).toBe(DEFAULT_YOUTUBE_TEMPLATES.title);
+    expect(await fieldValue(DESCRIPTION)).toBe(DEFAULT_YOUTUBE_TEMPLATES.description);
+    // The thumbnail's values, with the player typed in the Data tab.
+    expect(await preview('title')).toMatch(
+      /^Hand Typed \| Synthetic Artist - Thumbnail Song \[Short\] \+\S+ [\d.]+% \d*pp FC$/,
+    );
+    expect((await preview('description')).split('\n').at(-1)).toBe(
+      'Rendered locally with osu-replay-director.',
+    );
+    await page.waitForSelector('[data-yt="brackets"]', { state: 'hidden' });
+    await shot('thumbnail-youtube');
+
+    // Keys typed in the fields are theirs: the playback stays paused, the studio open.
+    const still = await settled();
+    for (const field of [TITLE, DESCRIPTION]) {
+      await page.focus(field);
+      for (const key of ['Space', 'KeyE', 'KeyH', 'Digit2', 'ArrowLeft', 'ArrowRight', 'Comma']) {
+        await page.keyboard.press(key);
+      }
+      await expectStill(still, `keys in ${field}`);
+    }
+    await page.waitForSelector('.playback[data-workspace="thumbnail"][data-studio]');
+    expect(await fieldValue(TITLE)).toContain(' eh2,');
+    expect(await fieldValue(DESCRIPTION)).toContain(' eh2,');
+    await page.keyboard.press('Control+A');
+    await page.keyboard.press('Delete');
+    expect(await fieldValue(DESCRIPTION)).toBe('');
+    // Ctrl+Z in a field is the field's own undo, not the studio's (which would take back the
+    // title kept when its field was left).
+    await page.keyboard.press('Control+Z');
+    expect(await fieldValue(DESCRIPTION)).toContain(' eh2,');
+    expect(await fieldValue(TITLE)).toContain(' eh2,');
+    await page.fill(DESCRIPTION, DEFAULT_YOUTUBE_TEMPLATES.description);
+
+    // The preview follows the typing before the field is left.
+    await page.fill(TITLE, 'My {title}');
+    expect(await preview('title')).toBe('My Thumbnail Song');
+    // A token goes in at the caret; the field keeps the focus, and what is typed next follows
+    // it (the redraw of the token kept left the field as it was).
+    await page.click('[data-yt-token="pp"]');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-yt'))).toBe(
+      'title',
+    );
+    await page.keyboard.type(' pp');
+    expect(await fieldValue(TITLE)).toBe('My {title}{pp} pp');
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.click('[data-yt-token="mods"]');
+    expect(await fieldValue(TITLE)).toBe('My{mods} {title}{pp} pp');
+    expect(await preview('title')).not.toContain('{');
+    // Typed in the description meanwhile: both are kept.
+    await page.click('[data-yt-token="player"]');
+    await page.focus(DESCRIPTION);
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('\nMore');
+    await page.click('[data-yt-token="skin"]');
+    await page.focus(TITLE);
+    expect(await fieldValue(DESCRIPTION)).toBe(
+      `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
+    );
+    expect(await fieldValue(TITLE)).toBe('My{mods}{player} {title}{pp} pp');
+    await page.press(TITLE, 'Tab');
+    await page.click('.thumb-insp [data-tab="properties"]');
+    await page.click('.thumb-insp [data-tab="youtube"]');
+    expect(await fieldValue(TITLE)).toBe('My{mods}{player} {title}{pp} pp');
+    expect(await fieldValue(DESCRIPTION)).toBe(
+      `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
+    );
+    await shot('thumbnail-youtube-edited');
+  });
+
+  it('counts YouTube’s limits in characters, and warns of what YouTube refuses', async () => {
+    const counter = '[data-yt-count="title"]';
+    await page.fill(TITLE, '🎵'.repeat(100));
+    expect(await page.textContent(counter)).toBe('100 / 100 characters');
+    await page.waitForSelector('[data-yt-over="title"]', { state: 'hidden' });
+    await page.fill(TITLE, '🎵'.repeat(100) + '東');
+    expect(await page.textContent(counter)).toBe('101 / 100 characters');
+    await page.waitForSelector('[data-yt-over="title"]:visible');
+    expect(await page.textContent('[data-yt-over="title"]')).toContain('100-character limit');
+    // A token counts as its value.
+    await page.fill(TITLE, `${'x'.repeat(90)}{title}`);
+    await page.waitForSelector('[data-yt-over="title"]:visible');
+    await page.fill(TITLE, 'I <3 {title} {plaeyr}');
+    await page.waitForSelector('[data-yt="brackets"]:visible');
+    expect(await page.textContent('[data-yt-unknown="title"]')).toBe(
+      'Unknown token {plaeyr}: left as written.',
+    );
+    await page.fill(TITLE, `I <3 {title} {plaeyr} ${'x'.repeat(90)}`);
+    await shot('thumbnail-youtube-warnings');
+    await page.fill(TITLE, 'Fine');
+    await page.waitForSelector('[data-yt="brackets"]', { state: 'hidden' });
+    await page.waitForSelector('[data-yt-unknown="title"]', { state: 'hidden' });
+    await page.press(TITLE, 'Tab');
+  });
+
+  it('copies the text filled in, and undoes typing as one step', async () => {
+    await page.fill(TITLE, 'Copy {title} {acc}%');
+    await page.click('[data-yt-copy="title"]');
+    await page.waitForSelector('.toast >> text=Title copied');
+    const title = await clipboardText();
+    expect(title).toMatch(/^Copy Thumbnail Song [\d.]+%$/);
+    expect(title).toBe(await preview('title'));
+    await page.click('[data-yt-copy="description"]');
+    await page.waitForSelector('.toast >> text=Description copied');
+    expect(await clipboardText()).toBe(await preview('description'));
+    expect(await clipboardText()).toContain('Rendered locally with osu-replay-director.');
+
+    // Characters typed one by one are one step of the history.
+    await page.focus(TITLE);
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed');
+    await page.press(TITLE, 'Tab');
+    expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
+    await page.click('[data-thumb="undo"]');
+    await expect.poll(() => fieldValue(TITLE)).toBe('Copy {title} {acc}%');
+    await page.click('[data-thumb="undo"]');
+    await expect.poll(() => fieldValue(TITLE)).toBe('Fine');
+    await page.click('[data-thumb="redo"]');
+    await page.click('[data-thumb="redo"]');
+    await expect.poll(() => fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
+  });
+
+  it('keeps every edit of a field, and what is typed while the project changes', async () => {
+    // Typed after a token was inserted (which kept the field), then taken back to what the
+    // field had when it was focused: leaving the field keeps that too.
+    await page.fill(TITLE, 'Two');
+    await page.press(TITLE, 'Tab');
+    await page.focus(TITLE);
+    await page.keyboard.press('End');
+    await page.keyboard.type('X');
+    await page.click('[data-yt-token="pp"]');
+    expect(await fieldValue(TITLE)).toBe('TwoX{pp}');
+    for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
+    expect(await fieldValue(TITLE)).toBe('Two');
+    await page.keyboard.press('Tab');
+    await page.click('.thumb-insp [data-tab="properties"]');
+    await page.click('.thumb-insp [data-tab="youtube"]');
+    expect(await fieldValue(TITLE)).toBe('Two');
+    // Enter keeps a title without leaving it.
+    await page.focus(TITLE);
+    await page.keyboard.type('!');
+    await page.keyboard.press('Enter');
+    await page.click('[data-thumb="undo"]');
+    await expect.poll(() => fieldValue(TITLE)).toBe('Two');
+    await page.click('[data-thumb="redo"]');
+    await expect.poll(() => fieldValue(TITLE)).toBe('Two!');
+
+    // A line break pasted into the title becomes a space: a title is one line.
+    await launched.app.evaluate(({ clipboard }) => clipboard.writeText('Line one\nline two'));
+    await page.focus(TITLE);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Control+V');
+    expect(await fieldValue(TITLE)).toBe('Two!Line one line two');
+    await page.press(TITLE, 'Tab');
+
+    // The project changes under a field being typed in (an undo, here from a click that leaves
+    // the focus where it is): the field keeps its text and caret, the other shows the change.
+    await page.fill(DESCRIPTION, 'Short description');
+    await page.press(DESCRIPTION, 'Tab');
+    await page.focus(TITLE);
+    await page.keyboard.press('End');
+    await page.keyboard.type(' unsaved');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+    await page.evaluate(() => document.querySelector<HTMLElement>('[data-thumb="undo"]')!.click());
+    await page.waitForSelector('.toast >> text=Undid: YouTube description');
+    expect(await fieldValue(DESCRIPTION)).toBe(
+      `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
+    );
+    expect(await fieldValue(TITLE)).toBe('Two!Line one line two unsaved');
+    expect(
+      await page.evaluate(() => {
+        const field = document.querySelector<HTMLInputElement>('[data-yt="title"]')!;
+        return { focused: document.activeElement === field, caret: field.selectionStart };
+      }),
+    ).toEqual({ focused: true, caret: 'Two!Line one line two unsaved'.length - 3 });
+    await page.keyboard.type('X');
+    expect(await fieldValue(TITLE)).toBe('Two!Line one line two unsaXved');
+    await page.press(TITLE, 'Tab');
+
+    // Back to the text the next steps expect.
+    await page.fill(TITLE, 'Copy {title} {acc}% typed');
+    await page.press(TITLE, 'Tab');
   });
 
   it('saves the design as a thumbnail style, and the profile brings it back', async () => {
@@ -307,6 +534,10 @@ describe('the thumbnail workspace', () => {
       })
       .toBe(true);
     expect(Object.keys(stored!.profile.parts)).toEqual(['thumb', 'youtube']);
+    expect(stored!.profile.parts.youtube).toEqual({
+      title: 'Copy {title} {acc}% typed',
+      description: `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
+    });
     const thumb = stored!.profile.parts.thumb!;
     expect(thumb.templateId).toBe('bold');
     expect(thumb.fields.player).toEqual({ kind: 'manual', value: 'Hand Typed' });
@@ -314,9 +545,12 @@ describe('the thumbnail workspace', () => {
       text: 'Typed {pp}pp',
     });
 
-    // Another design meanwhile; the profile, applied, brings the saved one back.
+    // Another design and title meanwhile; the profile, applied, brings the saved ones back.
     await page.click('[data-thumb-template="stats-panel"]');
     await page.waitForSelector('[data-thumb-template="stats-panel"][aria-pressed="true"]');
+    await page.click('.thumb-insp [data-tab="youtube"]');
+    await page.fill(TITLE, 'Another title');
+    await page.press(TITLE, 'Tab');
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector('.playback[data-workspace="video"]');
     await page.click('[data-tab="presets"]');
@@ -326,5 +560,22 @@ describe('the thumbnail workspace', () => {
     await page.waitForSelector('[data-thumb-template="bold"][aria-pressed="true"]');
     await page.click('[data-thumb="layers"] [data-layer="title"]');
     expect(await fieldValue('[data-thumb-field="text"]')).toBe('Typed {pp}pp');
+    await page.click('.thumb-insp [data-tab="youtube"]');
+    expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
+
+    // A title changed from the profile's makes the look "edited"; applied again, it is back.
+    await page.fill(TITLE, 'Changed again');
+    await page.press(TITLE, 'Tab');
+    await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+    await page.waitForSelector(
+      `[data-preset="profile:${stored!.id}"][aria-pressed="true"] .studio-edited`,
+    );
+    await page.click(`[data-preset="profile:${stored!.id}"]`);
+    await page.waitForSelector(`[data-preset="profile:${stored!.id}"] .studio-edited`, {
+      state: 'detached',
+    });
+    await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
+    await page.click('.thumb-insp [data-tab="youtube"]');
+    expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
   });
 });
