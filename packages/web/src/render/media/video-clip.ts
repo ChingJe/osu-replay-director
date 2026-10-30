@@ -122,8 +122,10 @@ export class VideoClip implements FrameOwner {
   track: VideoTrack | null = null;
   /** Settles when the video is loaded (or could not be). */
   readonly loaded: Promise<void>;
-  /** The elements using it, by whether they loop. */
+  /** The elements using it, by whether they loop (an export draws the frames of each kind). */
   readonly users = new Map<boolean, number>();
+  /** Holds on it that draw nothing (an export's, keeping it loaded). */
+  holds = 0;
   private decoder: TrackDecoder | null = null;
   private readonly frames = new Map<number, Texture>();
   private readonly converting = new Map<number, Promise<Texture>>();
@@ -150,9 +152,9 @@ export class VideoClip implements FrameOwner {
     return this.shown;
   }
 
-  /** How many users it has in all. */
+  /** How many users and holds it has in all. */
   get userCount(): number {
-    let count = 0;
+    let count = this.holds;
     for (const users of this.users.values()) count += users;
     return count;
   }

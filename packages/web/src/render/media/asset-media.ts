@@ -335,16 +335,22 @@ export class AssetMedia {
     picture.close();
   }
 
-  /**
-   * The video `sha256`, loaded on first use, for an element that loops it or not (an export
-   * decodes the frames of both kinds of user); `releaseVideo` it when done.
-   */
-  useVideo(sha256: string, loop: boolean): VideoClip {
+  /** The video `sha256`, loaded on first use. */
+  private video(sha256: string): VideoClip {
     let video = this.videos.get(sha256);
     if (video === undefined) {
       video = new VideoClip(sha256, this.videoBackend, this.changed, this.cache);
       this.videos.set(sha256, video);
     }
+    return video;
+  }
+
+  /**
+   * The video `sha256`, loaded on first use, for an element that loops it or not (an export
+   * decodes the frames each kind of element shows); `releaseVideo` it when done.
+   */
+  useVideo(sha256: string, loop: boolean): VideoClip {
+    const video = this.video(sha256);
     video.users.set(loop, (video.users.get(loop) ?? 0) + 1);
     return video;
   }
@@ -354,6 +360,10 @@ export class AssetMedia {
     const left = (video.users.get(loop) ?? 0) - 1;
     if (left > 0) video.users.set(loop, left);
     else video.users.delete(loop);
+    this.forgetUnused(video);
+  }
+
+  private forgetUnused(video: VideoClip): void {
     if (video.userCount > 0 || this.videos.get(video.sha256) !== video) return;
     this.videos.delete(video.sha256);
     video.close();
@@ -365,16 +375,22 @@ export class AssetMedia {
    * decoded. Resolves to what releases them.
    */
   async load(assets: readonly AssetRef[]): Promise<() => void> {
-    const used = assets.map((asset) =>
-      kindOf(asset) === 'video'
-        ? { asset, media: this.useVideo(asset.sha256, false) as Picture | VideoClip }
-        : { asset, media: this.use(asset.sha256) },
-    );
+    // A video is held loaded; the frames drawn are those its elements show.
+    const used = assets.map((asset): { asset: AssetRef; media: Picture | VideoClip } => {
+      if (kindOf(asset) !== 'video') return { asset, media: this.use(asset.sha256) };
+      const video = this.video(asset.sha256);
+      video.holds++;
+      return { asset, media: video };
+    });
     for (const { asset } of used) this.names.set(asset.sha256, asset.name);
     const release = () => {
       for (const { media } of used) {
-        if (media instanceof VideoClip) this.releaseVideo(media, false);
-        else this.release(media);
+        if (media instanceof VideoClip) {
+          media.holds--;
+          this.forgetUnused(media);
+        } else {
+          this.release(media);
+        }
       }
     };
     try {
