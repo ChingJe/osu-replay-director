@@ -58,7 +58,10 @@ export async function savedLayout(page: Page): Promise<PlacedElement[]> {
 }
 
 /** Adds an element of `type` from the Elements tab; resolves to its id. */
-export async function addElement(page: Page, type: 'text' | 'image' | 'logo'): Promise<string> {
+export async function addElement(
+  page: Page,
+  type: 'text' | 'image' | 'logo' | 'video',
+): Promise<string> {
   const before = await page
     .locator('.studio-insp__kind')
     .textContent({ timeout: 100 })
@@ -72,7 +75,7 @@ export async function addElement(page: Page, type: 'text' | 'image' | 'logo'): P
   return (await kind.jsonValue())!.split('·')[1]!.trim();
 }
 
-/** Chooses `file` (named `name`) for the selected element's picture, through the open dialog. */
+/** Chooses `file` (named `name`) for the selected element's picture or video, through the open dialog. */
 export async function choosePicture(
   app: ElectronApplication,
   page: Page,

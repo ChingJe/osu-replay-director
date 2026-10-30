@@ -5,24 +5,43 @@
 //   the scene's clip is shown: the monitor draws them over the scene (the pixels under a picture
 //   change when it moves away), they are selected, moved and resized there, and the inspector
 //   lists the scenes they show in.
+// - The preview of the whole video draws them over its scenes, as the export does.
 // - The job the player queues draws them the same in two exports, frame by frame, and only in
-//   their scenes: without them, the gameplay and the beatmap card draw the same pixels.
+//   their scenes: without them, the gameplay and the beatmap card draw the same pixels. In their
+//   scenes they fade in and out with the scene's card: a picture's pixels are those of the frame
+//   without it blended with the picture by the card's opacity, frame by frame.
+// - A video shown in the results only shows the frames of its time in the results' clip, and its
+//   sound, mixed in, is heard there and not in the gameplay.
 // - The tokens of the date, the skin, the status and the beatmap's page have values in the
-//   gameplay, those the thumbnail writes.
+//   gameplay, those the thumbnail writes, and the export job carries the same date of the play.
 // - Removing the unused files in the settings keeps the files a style profile, a project and a
 //   thumbnail use, each on its own, and removes the file nothing uses.
+// - A replay that fails draws the elements of the beatmap card and of the failure card in those
+//   scenes, and nothing of them in the failure effect or the gameplay.
 //
 // Screenshots go to test-results/e2e (and ORD_SCENE_ELEMENT_SHOTS, when set).
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { frameTime } from '@ord/core';
-import type { ExportJob, ExportQueueItem, ProgramClip, StoredProfile } from '@ord/core';
+import type {
+  ExportJob,
+  ExportQueueItem,
+  PlacedElement,
+  ProgramClip,
+  SceneKind,
+  StoredProfile,
+} from '@ord/core';
+import { cardAlpha } from '../packages/web/src/scenes/scene-timing.ts';
+import { zonedDateToken } from '../packages/core/src/export/play-file-name.ts';
+import { makeZip } from '../test-support/archives.ts';
+import { osrFile } from '../test-support/osr.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makePng } from '../test-support/images.ts';
 import {
+  difficultyKey,
   drawnFrameHashes,
   exportFramesDir,
   exportedClips,
@@ -42,7 +61,17 @@ import {
   quickJob,
   savedLayout,
 } from './studio-elements.ts';
-import { syntheticOsuFile } from './synthetic-map.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
+import {
+  COLOURS,
+  SEGMENT_MS,
+  VIDEO_MS,
+  colourName,
+  decodeAudio,
+  makeVideo,
+  pixelAt,
+} from './test-videos.ts';
 
 const CANVAS = '.playback-stage canvas.game-canvas';
 const MONITOR = '[data-studio="monitor"]';
@@ -67,6 +96,30 @@ const PICTURES: Record<string, Uint8Array> = {
   'Loose.png': picture(50, 50, [90, 90, 90]),
 };
 
+/** The colours of the pictures' middles. */
+const RESULTS_RGB = [220, 40, 60] as const;
+const INTRO_RGB = [40, 200, 90] as const;
+
+/** Exports are 1280×720: two thirds of the reference frame. */
+const SCALE = 1280 / 1920;
+const FPS = 30;
+
+/**
+ * The time to read frame `n` of an export at: ffmpeg seeks to the first frame at or after it, so
+ * a little before the frame's own time (which the file may round).
+ */
+function frameSeconds(n: number): number {
+  return Math.max(0, (n - 0.4) / FPS);
+}
+
+/** The pixel of an export at the middle of the box `rect` (reference pixels). */
+function middleOf(rect: { x: number; y: number; width: number; height: number }): [number, number] {
+  return [
+    Math.round((rect.x + rect.width / 2) * SCALE),
+    Math.round((rect.y + rect.height / 2) * SCALE),
+  ];
+}
+
 /** The hash the library names a picture of the test by. */
 function hashOf(name: string): string {
   return createHash('sha256').update(PICTURES[name]!).digest('hex');
@@ -75,6 +128,9 @@ function hashOf(name: string): string {
 let launched: LaunchedApp;
 let page: Page;
 let pictures: string;
+/** The elements added to the scenes, and the job the player queues with them. */
+const added: string[] = [];
+let job: ExportJob;
 
 /** A screenshot named `name`, once the parts `ready` (the studio's by default) are laid out. */
 async function shot(name: string, ready = [CANVAS, '[data-studio="library"]']): Promise<void> {
@@ -209,10 +265,117 @@ async function addPicture(name: string, x: number, y: number): Promise<string> {
   return id;
 }
 
-/** Which clip of `clips` frame `n` of `fps` shows. */
-function clipOfFrame(clips: readonly ProgramClip[], n: number, fps: number): ProgramClip | null {
-  const time = frameTime(n, fps);
+/** Which clip of `clips` frame `n` shows. */
+function clipOfFrame(clips: readonly ProgramClip[], n: number): ProgramClip | null {
+  const time = frameTime(n, FPS);
   return clips.find((clip) => clip.start <= time && time < clip.start + clip.duration) ?? null;
+}
+
+/** The name of a clip in the tallies below: its scene, or its kind. */
+function clipName(clip: ProgramClip | null): string {
+  return clip === null ? 'none' : clip.kind === 'scene' ? clip.scene : clip.kind;
+}
+
+/**
+ * How many frames of each clip (by `clipName`) the drawn hashes `drawn` have, and how many of them
+ * differ from `plain`'s.
+ */
+function tally(
+  clips: readonly ProgramClip[],
+  drawn: readonly string[],
+  plain: readonly string[],
+): (name: string) => { frames: number; differing: number } {
+  const counts = new Map<string, { frames: number; differing: number }>();
+  for (const [n, hash] of drawn.entries()) {
+    const name = clipName(clipOfFrame(clips, n));
+    const count = counts.get(name) ?? { frames: 0, differing: 0 };
+    count.frames++;
+    if (hash !== plain[n]) count.differing++;
+    counts.set(name, count);
+  }
+  return (name) => counts.get(name) ?? { frames: 0, differing: 0 };
+}
+
+/** The frames of scene `scene` in `clips`, each with its time in the scene and its card's opacity. */
+function sceneFrames(
+  clips: readonly ProgramClip[],
+  job: ExportJob,
+  scene: SceneKind,
+): { n: number; sceneTime: number; alpha: number }[] {
+  const clip = clips.find((entry) => entry.kind === 'scene' && entry.scene === scene)!;
+  const template = job.look.scenes[scene].template;
+  const frames: { n: number; sceneTime: number; alpha: number }[] = [];
+  for (let n = Math.ceil((clip.start * FPS) / 1000) - 1; ; n++) {
+    const time = frameTime(n, FPS);
+    if (time < clip.start) continue;
+    if (time >= clip.start + clip.duration) break;
+    const sceneTime = time - clip.start;
+    frames.push({ n, sceneTime, alpha: cardAlpha(template, sceneTime, clip.duration) });
+  }
+  return frames;
+}
+
+/**
+ * Checks that in the frames of `scene` the elements fade with the card: a frame where the card is
+ * not there at all is the frame without them; one where it is, is not; and at the middle of the
+ * picture `rect` of colour `rgb`, the pixels are those without it blended with it by the card's
+ * opacity, at the first frames, half way in, in the middle and half way out.
+ */
+function expectFadingWithCard(parts: {
+  clips: readonly ProgramClip[];
+  job: ExportJob;
+  scene: SceneKind;
+  drawn: readonly string[];
+  plain: readonly string[];
+  files: { readonly with: string; readonly without: string };
+  rect: { x: number; y: number; width: number; height: number };
+  rgb: readonly number[];
+}): void {
+  const frames = sceneFrames(parts.clips, parts.job, parts.scene);
+  expect(frames.length).toBeGreaterThan(FPS);
+  for (const { n, alpha } of frames) {
+    if (alpha === 0) expect(parts.drawn[n]).toBe(parts.plain[n]);
+    else if (alpha > 0.05) expect(parts.drawn[n]).not.toBe(parts.plain[n]);
+  }
+  const template = parts.job.look.scenes[parts.scene].template;
+  const nearest = (sceneTime: number) =>
+    frames.reduce((best, frame) =>
+      Math.abs(frame.sceneTime - sceneTime) < Math.abs(best.sceneTime - sceneTime) ? frame : best,
+    );
+  const last = frames.at(-1)!.sceneTime;
+  const picked = [
+    frames[0]!,
+    frames[1]!,
+    nearest(template.inMs / 2),
+    nearest(last / 2),
+    nearest(last - template.outMs / 2),
+  ];
+  const [x, y] = middleOf(parts.rect);
+  for (const { n, alpha } of picked) {
+    const seconds = frameSeconds(n);
+    const under = pixelAt(parts.files.without, seconds, x, y);
+    const shown = pixelAt(parts.files.with, seconds, x, y);
+    const expected = under.map((value, i) => value * (1 - alpha) + parts.rgb[i]! * alpha);
+    for (let i = 0; i < 3; i++) {
+      expect(
+        Math.abs(shown[i]! - expected[i]!),
+        `${parts.scene} frame ${n} at ${alpha}`,
+      ).toBeLessThan(20);
+    }
+  }
+}
+
+/** How far apart two colours are (the largest difference of a channel). */
+const distance = (a: readonly number[], b: readonly number[]): number =>
+  Math.max(...[0, 1, 2].map((i) => Math.abs(a[i]! - b[i]!)));
+
+/** The root mean square of the samples `a` minus `b` from `from` to `to` (ms, 48 kHz). */
+function addedSound(a: Float32Array, b: Float32Array, from: number, to: number): number {
+  const first = Math.round((from / 1000) * 48_000);
+  const last = Math.round((to / 1000) * 48_000);
+  let sum = 0;
+  for (let i = first; i < last; i++) sum += ((a[i] ?? 0) - (b[i] ?? 0)) ** 2;
+  return Math.sqrt(sum / (last - first));
 }
 
 beforeAll(async () => {
@@ -232,9 +395,10 @@ afterAll(async () => {
 });
 
 describeWithFfmpeg('the elements of the scenes', () => {
-  /** The elements added to the scenes. */
-  const added: string[] = [];
-  let job: ExportJob;
+  /** Where the player card's picture is (reference pixels), and the card without it there. */
+  const INTRO_BOX = { x: 120, y: 820, width: 320, height: 180 };
+  const introMiddle = { x: 260, y: 900, width: 40, height: 20 };
+  let introScene: Buffer;
 
   it('are added, drawn, moved and resized on the results while its clip shows', async () => {
     await showScene('results', 'Results');
@@ -299,7 +463,8 @@ describeWithFfmpeg('the elements of the scenes', () => {
   it('are added to the player card while its clip shows', async () => {
     await showScene('player-card', 'Player card');
     const text = await addText('Now playing {title} [{diff}]', 560, 60);
-    const intro = await addPicture('Intro.png', 120, 820);
+    introScene = await stablePixels(introMiddle);
+    const intro = await addPicture('Intro.png', INTRO_BOX.x, INTRO_BOX.y);
     added.push(text, intro);
     const elements = await savedLayout(page);
     for (const id of [text, intro]) {
@@ -309,6 +474,25 @@ describeWithFfmpeg('the elements of the scenes', () => {
       '[data-studio="inspector"] .studio-scene[data-scene="playerCard"][aria-pressed="true"]',
     );
     await shot('scene-elements-player-card');
+    expect(launched.consoleErrors).toEqual([]);
+  });
+
+  it('are drawn over the scenes in the preview of the whole video', async () => {
+    // The gameplay again, nothing selected, then the whole video from its start: the player card.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(`${CANVAS}[data-covered="false"]`);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('KeyP');
+    await page.waitForSelector('[data-segments="preview-tag"]:not([hidden])');
+    await page.waitForSelector(`${CANVAS}[data-covered="true"]`);
+    // The picture shows over the card (the preview hides the gameplay's HUD there, not this).
+    await expect
+      .poll(async () => (await pixelsUnder(introMiddle)).equals(introScene), { timeout: 4000 })
+      .toBe(false);
+    await shot('scene-elements-preview-player-card');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-segments="preview-tag"]', { state: 'hidden' });
+    await page.waitForSelector(`${CANVAS}[data-covered="false"]`);
     expect(launched.consoleErrors).toEqual([]);
   });
 
@@ -334,26 +518,41 @@ describeWithFfmpeg('the elements of the scenes', () => {
     expect(plainDrawn.length).toBe(drawn.length);
 
     const clips = await exportedClips(page, first);
-    const tally = new Map<string, { frames: number; differing: number }>();
-    for (const [n, hash] of drawn.entries()) {
-      const clip = clipOfFrame(clips, n, 30);
-      const name = clip === null ? 'none' : clip.kind === 'scene' ? clip.scene : clip.kind;
-      const counts = tally.get(name) ?? { frames: 0, differing: 0 };
-      counts.frames++;
-      if (hash !== plainDrawn[n]) counts.differing++;
-      tally.set(name, counts);
-    }
-    const of = (name: string) => tally.get(name) ?? { frames: 0, differing: 0 };
-    // Drawn over every frame of their scenes…
-    for (const scene of ['playerCard', 'results']) {
-      expect(of(scene).frames).toBeGreaterThan(30);
-      expect(of(scene).differing).toBeGreaterThan(of(scene).frames * 0.9);
-    }
-    // …and nowhere else.
+    // Nothing of them outside their scenes…
+    const of = tally(clips, drawn, plainDrawn);
     for (const name of ['beatmapCard', 'gameplay']) {
-      expect(of(name).frames).toBeGreaterThan(30);
+      expect(of(name).frames).toBeGreaterThan(FPS);
       expect(of(name).differing).toBe(0);
     }
+    // …and in them, faded in and out with the card.
+    const files = {
+      with: path.join(out, first.fileName),
+      without: path.join(out, without.fileName),
+    };
+    const results = (await savedLayout(page)).find(
+      (element) =>
+        added.includes(element.id) && element.type === 'image' && element.scenes[0] === 'results',
+    )!.rect!;
+    expectFadingWithCard({
+      clips,
+      job,
+      scene: 'results',
+      drawn,
+      plain: plainDrawn,
+      files,
+      rect: results,
+      rgb: RESULTS_RGB,
+    });
+    expectFadingWithCard({
+      clips,
+      job,
+      scene: 'playerCard',
+      drawn,
+      plain: plainDrawn,
+      files,
+      rect: INTRO_BOX,
+      rgb: INTRO_RGB,
+    });
 
     // A frame of each scene, for the eye.
     await mkdir(framesDir, { recursive: true });
@@ -364,6 +563,76 @@ describeWithFfmpeg('the elements of the scenes', () => {
       extractFrame(path.join(out, first.fileName), (clip.start + clip.duration / 2) / 1000, png);
       if (extra) await copyFile(png, path.join(extra, `export-${scene}.png`));
     }
+  });
+
+  it('show a video of the results at its time there from the first frame, with its sound', async () => {
+    const file = path.join(pictures, 'Colours.mp4');
+    makeVideo(file, ['-c:v', 'libx264', '-bf', '2', '-pix_fmt', 'yuv420p'], ['-c:a', 'aac']);
+    await showScene('results', 'Results');
+    const id = await addElement(page, 'video');
+    await choosePicture(launched.app, page, file, 'Colours.mp4');
+    await placeElement(page, id, 40, 300);
+    const rect = (await savedLayout(page)).find((element) => element.id === id)!.rect!;
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const shown = await playerJob(page);
+    const element = shown.look.layout.elements.find((entry) => entry.id === id)!;
+    expect(element.scenes).toEqual(['results']);
+    element.options = { ...element.options, audio: 'mix', volume: 100 };
+    // No fade in: the results' first frame shows the video at full opacity.
+    const results = shown.look.scenes.results;
+    results.template = { ...results.template, inMs: 0 };
+    const plain = structuredClone(shown);
+    plain.look.layout.elements = plain.look.layout.elements.filter((entry) => entry.id !== id);
+    plain.look.assets = plain.look.assets.filter((asset) => asset.name !== 'Colours.mp4');
+
+    const out = path.join(launched.tempDir, 'out');
+    const withVideo = await runExport(page, quickJob(shown, out, 'video'));
+    expect(withVideo.error).toBeNull();
+    const without = await runExport(page, quickJob(plain, out, 'no-video'));
+    expect(without.error).toBeNull();
+    const clips = await exportedClips(page, withVideo);
+    const of = tally(
+      clips,
+      await drawnFrameHashes(page, withVideo),
+      await drawnFrameHashes(page, without),
+    );
+    for (const name of ['playerCard', 'beatmapCard', 'gameplay']) {
+      expect(of(name).frames).toBeGreaterThan(FPS);
+      expect(of(name).differing).toBe(0);
+    }
+    expect(of('results').differing).toBe(of('results').frames);
+
+    // The video's time is the time in the results: from its first frame, and not near the edges
+    // of its colours (whose frames last 100 ms).
+    const frames = sceneFrames(clips, shown, 'results');
+    const picked = [
+      frames[0]!,
+      ...frames.filter((frame) => {
+        const into = frame.sceneTime % SEGMENT_MS;
+        return frame.sceneTime < VIDEO_MS * 1.5 && into > 150 && into < 350;
+      }),
+    ].filter((_, index) => index % 3 === 0);
+    expect(picked.length).toBeGreaterThan(4);
+    const [x, y] = middleOf(rect);
+    for (const { n, sceneTime, alpha } of picked) {
+      expect(alpha).toBe(1);
+      const colour = COLOURS[Math.floor((sceneTime % VIDEO_MS) / SEGMENT_MS)]![0];
+      const rgb = pixelAt(path.join(out, withVideo.fileName), frameSeconds(n), x, y);
+      const under = pixelAt(path.join(out, without.fileName), frameSeconds(n), x, y);
+      const what = `results frame ${n} at ${Math.round(sceneTime)} ms: ${rgb.join(',')}`;
+      expect(colourName(rgb), what).toBe(colour);
+      // The video itself, not the scene under it.
+      expect(distance(rgb, under), what).toBeGreaterThan(60);
+    }
+
+    // Its tone is heard in the results, from their start, and nowhere before them.
+    const sound = decodeAudio(path.join(out, withVideo.fileName));
+    const silent = decodeAudio(path.join(out, without.fileName));
+    const clip = clips.find((entry) => entry.kind === 'scene' && entry.scene === 'results')!;
+    expect(addedSound(sound, silent, clip.start + 20, clip.start + 400)).toBeGreaterThan(0.05);
+    expect(addedSound(sound, silent, clip.start, clip.start + clip.duration)).toBeGreaterThan(0.05);
+    expect(addedSound(sound, silent, 0, clip.start - 20)).toBeLessThan(0.005);
+    expect(launched.consoleErrors).toEqual([]);
   });
 });
 
@@ -385,6 +654,15 @@ describe('the tokens of the text in the gameplay', () => {
       'gameplay',
     ]);
     await shot('scene-elements-gameplay-tokens');
+
+    // Every export of the play is dated the same, with the date shown, wherever it is rendered.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const again = (await playerJob(page)).source;
+    if (again.kind !== 'auto' || job.source.kind !== 'auto') throw new Error('Auto plays here');
+    expect(again.playedAt).not.toBeNull();
+    expect(again.playedAt).toBe(job.source.playedAt);
+    expect(again.utcOffset).toBe(job.source.utcOffset);
+    expect(zonedDateToken(again.playedAt!, again.utcOffset)).toBe(values.date);
 
     // The thumbnail's YouTube title writes the same values.
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
@@ -475,7 +753,8 @@ describe('removing the unused files', () => {
     await page.waitForSelector('dialog[data-dialog="confirm-remove-unused"]', {
       state: 'detached',
     });
-    expect(await invoke(page, 'assets.list', {})).toHaveLength(Object.keys(PICTURES).length);
+    // (The project also keeps the results' video.)
+    expect(await invoke(page, 'assets.list', {})).toHaveLength(Object.keys(PICTURES).length + 1);
     // Confirmed, the unused one goes.
     await page.click('[data-action="remove-unused-files"]');
     await page.click('dialog[data-dialog="confirm-remove-unused"] [data-action="confirm"]');
@@ -483,10 +762,117 @@ describe('removing the unused files', () => {
     expect(await page.isDisabled('[data-action="remove-unused-files"]')).toBe(true);
     const left = (await invoke(page, 'assets.list', {})).map((file) => file.name).sort();
     expect(left).toEqual(
-      Object.keys(PICTURES)
-        .filter((name) => name !== 'Loose.png')
-        .sort(),
+      [...Object.keys(PICTURES), 'Colours.mp4'].filter((name) => name !== 'Loose.png').sort(),
     );
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
+
+describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
+  it('are drawn in the beatmap card and the failure card, faded with them, and nowhere else', async () => {
+    // The map with the highest HP drain, and a replay that never clicks: it fails.
+    const hard = syntheticOsuFile('click.wav', 'Drain', 10);
+    const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Drain Song.osz');
+    await mkdir(path.dirname(archive), { recursive: true });
+    await writeFile(
+      archive,
+      makeZip([
+        { name: 'Synthetic Artist - Synthetic Song (Test Mapper) [Drain].osu', data: hard },
+        { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+      ]),
+    );
+    const replay = path.join(launched.tempDir, 'picked', 'fails.osr');
+    await writeFile(
+      replay,
+      osrFile({
+        beatmapMd5: syntheticBeatmapMd5(hard),
+        playerName: 'Synthetic Player',
+        counts: { miss: 3 },
+        frames: Array.from({ length: 300 }, (_, i) => ({ time: i * 25, x: 40, y: 40, buttons: 0 })),
+        stableStartFrames: true,
+      }),
+    );
+    await answerImportDialog(launched.app, [archive, replay]);
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
+    const failing = async () =>
+      (await invoke(page, 'library.listReplays', {})).find(
+        (entry) => entry.playerName === 'Synthetic Player',
+      );
+    await expect.poll(failing, { timeout: 20_000 }).toBeDefined();
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    const beatmap = await difficultyKey(
+      page,
+      'Synthetic Artist - Synthetic Song (Test Mapper) [Drain].osu',
+    );
+
+    // The player card's picture, shown in the beatmap card and the failure card instead.
+    const intro = job.look.layout.elements.find(
+      (element) =>
+        added.includes(element.id) &&
+        element.type === 'image' &&
+        element.scenes[0] === 'playerCard',
+    )!;
+    const plain = structuredClone(job);
+    plain.source = { kind: 'replay', replayId: (await failing())!.id, beatmap, utcOffset: 0 };
+    plain.look.layout.elements = plain.look.layout.elements.filter(
+      (element) => !added.includes(element.id),
+    );
+    plain.look.assets = [];
+    for (const clip of plain.timeline.clips) {
+      if (clip.kind === 'fail') clip.showCard = true;
+    }
+    const shown = structuredClone(plain);
+    const copy: PlacedElement = {
+      ...structuredClone(intro),
+      id: 'custom-90',
+      scenes: ['beatmapCard', 'failCard'],
+    };
+    shown.look.layout.elements.push(copy);
+    shown.look.assets = job.look.assets.filter((asset) => asset.name === 'Intro.png');
+
+    const out = path.join(launched.tempDir, 'out');
+    const first = await runExport(page, quickJob(shown, out, 'failed'));
+    expect(first.error).toBeNull();
+    const without = await runExport(page, quickJob(plain, out, 'failed-plain'));
+    expect(without.error).toBeNull();
+    const drawn = await drawnFrameHashes(page, first);
+    const plainDrawn = await drawnFrameHashes(page, without);
+    expect(plainDrawn.length).toBe(drawn.length);
+    const clips = await exportedClips(page, first);
+    expect(clips.map(clipName)).toContain('failEffect');
+    const of = tally(clips, drawn, plainDrawn);
+    for (const name of ['playerCard', 'gameplay', 'failEffect']) {
+      expect(of(name).frames).toBeGreaterThan(FPS / 2);
+      expect(of(name).differing).toBe(0);
+    }
+    const files = {
+      with: path.join(out, first.fileName),
+      without: path.join(out, without.fileName),
+    };
+    for (const scene of ['beatmapCard', 'failCard'] as const) {
+      expectFadingWithCard({
+        clips,
+        job: shown,
+        scene,
+        drawn,
+        plain: plainDrawn,
+        files,
+        rect: copy.rect!,
+        rgb: INTRO_RGB,
+      });
+    }
+    await mkdir(framesDir, { recursive: true });
+    const extra = process.env.ORD_SCENE_ELEMENT_SHOTS;
+    for (const scene of ['beatmapCard', 'failCard'] as const) {
+      const clip = clips.find((entry) => entry.kind === 'scene' && entry.scene === scene)!;
+      const png = path.join(framesDir, `export-failed-${scene}.png`);
+      extractFrame(files.with, (clip.start + clip.duration / 2) / 1000, png);
+      if (extra) await copyFile(png, path.join(extra, `export-failed-${scene}.png`));
+    }
     expect(launched.consoleErrors).toEqual([]);
   });
 });
