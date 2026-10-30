@@ -28,6 +28,7 @@ import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { ProgressMeter } from './progress-meter.ts';
+import { refreshAssets } from '../studio/asset-catalogue.ts';
 import { exposeExportHook, recordFrameHash } from './test-hook.ts';
 
 declare global {
@@ -136,6 +137,7 @@ async function runJob(work: ExportWork): Promise<void> {
     );
   } finally {
     renderer?.dispose();
+    loaded?.releasePictures();
     if (loaded?.avatarUrl) URL.revokeObjectURL(loaded.avatarUrl);
   }
 }
@@ -145,7 +147,7 @@ export async function startExportMode(): Promise<void> {
   // Without the bridge (a plain browser) the export mode cannot start.
   const ord = bridge();
   window.ordExportPage = {
-    replayJob: ({ replayId, beatmap }) => {
+    replayJob: async ({ replayId, beatmap }) => {
       const prefs = loadPrefs();
       // The studio's project of the replay, as the player would export it.
       const project = loadProject(
@@ -153,7 +155,12 @@ export async function startExportMode(): Promise<void> {
         { ...prefs.export.program, segments: [] },
         settingsScenes(prefs.export),
       );
-      return buildExportJob({ source: { kind: 'replay', replayId, beatmap }, prefs, project });
+      return buildExportJob({
+        source: { kind: 'replay', replayId, beatmap },
+        prefs,
+        project,
+        assets: await refreshAssets(),
+      });
     },
   };
   let running = false;

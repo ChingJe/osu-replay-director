@@ -27,6 +27,8 @@ export const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   'osuApi.user',
   'osuApi.userBest',
   'osuApi.avatar',
+  // The names of the pictures a job made in the render window lists.
+  'assets.list',
 ]);
 
 /** Whether `channel` is one of the render window's own (`exportWorker.*`), which only it may call. */

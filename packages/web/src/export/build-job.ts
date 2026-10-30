@@ -3,13 +3,15 @@
  * mods and cursor), the player's look (skin, background dim, cursor size, hidden 300s, whether
  * the beatmap's hit sounds and colours are ignored), the studio's project (its layout as shown,
  * its theme, its scenes' styles and options, and its time line: the gameplay clips, the intro
- * and outro, the transitions and the elements' spans), the music and effects volumes, and the
- * export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's file name (`formatFileName`) and
- * length (`buildProgram`) before it is queued.
+ * and outro, the transitions and the elements' spans), the files of its pictures, the music and
+ * effects volumes, and the export defaults (`Prefs.export`) as the export dialog left them. The
+ * dialog shows the result's file name (`formatFileName`) and length (`buildProgram`) before it
+ * is queued.
  */
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
-import type { ExportJob, ExportSource, GameplayLook } from '@ord/core';
+import type { AssetInfo, ExportJob, ExportSource, GameplayLook } from '@ord/core';
+import { layoutAssets } from '../studio/asset-catalogue.ts';
 import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
@@ -21,6 +23,8 @@ export interface ExportJobInput {
   project: ProjectVideo;
   /** Whether the player hides the HUD (H): the video then shows the playfield only. */
   hudHidden?: boolean;
+  /** The files of the library by hash (`assets.list`), which name the layout's pictures. */
+  assets?: ReadonlyMap<string, AssetInfo>;
 }
 
 /** How the gameplay of a video looks by the player's settings. */
@@ -41,6 +45,7 @@ export function gameplayLook(prefs: Pick<Prefs, 'playback' | 'showHit300'>): Gam
 export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
   const defaults = prefs.export;
+  const layout = shownLayout(project.layout, input.hudHidden === true);
   // A copy: the job travels and is kept, and must not share objects with the prefs or the
   // project.
   return structuredClone({
@@ -49,10 +54,10 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     look: {
       skinId: prefs.skinId,
       gameplay: gameplayLook(prefs),
-      layout: shownLayout(project.layout, input.hudHidden === true),
+      layout,
       theme: projectTheme(project, prefs),
       scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
-      assets: [],
+      assets: layoutAssets(layout, input.assets ?? new Map()),
     },
     timeline: project.timeline,
     video: defaults.video,

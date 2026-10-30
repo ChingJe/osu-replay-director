@@ -180,6 +180,7 @@ export { timelineDefaults, withTimelineDefaults } from './profile/timeline-defau
 export { profileChanges, sameData } from './profile/profile-changes.ts';
 export type { ProfileChange } from './profile/profile-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
+export { layoutAssetHashes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export { ASSET_TYPES, SHA256_HEX } from './asset-refs.ts';
 export type { AssetRef, AssetType } from './asset-refs.ts';

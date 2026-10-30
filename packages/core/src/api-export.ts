@@ -125,7 +125,7 @@ export interface FfmpegInfo {
  */
 export interface ExportPageApi {
   /** The job of a library replay with the user's settings, as the player's export dialog does. */
-  replayJob(request: { replayId: string; beatmap: ExportBeatmap }): ExportJob;
+  replayJob(request: { replayId: string; beatmap: ExportBeatmap }): Promise<ExportJob>;
 }
 
 /** A job handed to the render window. */

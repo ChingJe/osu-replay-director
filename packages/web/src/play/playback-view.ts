@@ -15,6 +15,7 @@ import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
 import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
+import { refreshAssets } from '../studio/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import { openExportDialog } from '../export-ui/export-dialog.ts';
@@ -380,6 +381,7 @@ function mountOnce(
         prefs,
         project: project.committed,
         hudHidden: controller.hudHidden,
+        assets: await refreshAssets(),
       });
       await openExportDialog(job);
     } catch (error) {

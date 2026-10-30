@@ -60,6 +60,7 @@ describe('channelAllowed', () => {
       'pp.play',
       'osuApi.user',
       'osuApi.avatar',
+      'assets.list',
     ]) {
       expect(channelAllowed('render', channel)).toBe(true);
     }
@@ -72,6 +73,8 @@ describe('channelAllowed', () => {
       'osuApi.connect',
       'osuApi.downloadReplay',
       'dialog.pickFolder',
+      'dialog.pickAsset',
+      'assets.removeUnused',
       'shell.openFolder',
       'window.setFullScreen',
       42,

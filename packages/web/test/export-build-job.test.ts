@@ -201,6 +201,41 @@ describe('buildExportJob', () => {
       job.look.layout.elements.filter((element) => element.visible).map((element) => element.id),
     ).toEqual(['playfield']);
   });
+
+  it("lists the files of the layout's pictures, by their kind and name", () => {
+    const sha256 = 'a'.repeat(64);
+    const layout = defaultLayout();
+    layout.elements.push({
+      ...layout.elements.find((element) => element.id === 'pp')!,
+      id: 'custom-1',
+      type: 'image',
+      styleId: 'builtin:image.plain',
+      options: { file: sha256, fit: 'cover' },
+      rect: { x: 10, y: 10, width: 200, height: 100 },
+    });
+    const assets = new Map([
+      [sha256, { sha256, type: 'gif' as const, name: 'wave.gif', bytes: 9 }],
+    ]);
+    const job = buildExportJob({
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      project: project([], layout),
+      assets,
+    });
+    expect(job.look.assets).toEqual([{ sha256, type: 'gif', name: 'wave.gif' }]);
+    expect(checkExportJob(job)).toBeNull();
+    // A file the library no longer has is still listed (by its hash), for the export to say so.
+    const gone = buildExportJob({
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      project: project([], layout),
+    });
+    expect(gone.look.assets).toEqual([{ sha256, type: 'png', name: 'aaaaaaaaaaaa…' }]);
+    expect(checkExportJob(gone)).toBeNull();
+    expect(
+      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).look.assets,
+    ).toEqual([]);
+  });
 });
 
 describe('a project’s look', () => {

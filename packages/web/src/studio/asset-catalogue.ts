@@ -1,0 +1,50 @@
+/**
+ * The files of the library's asset folder as the page knows them (`assets.list`): their names
+ * and kinds by hash, for the inspector's picture fields, the export job's list of files and the
+ * style profiles' (which name each file). Kept once per page and read again when a file is
+ * added or removed.
+ */
+
+import { BUILTIN_STYLES, layoutAssetHashes } from '@ord/core';
+import type { AssetInfo, AssetRef, VideoLayout } from '@ord/core';
+import { call } from '../ipc.ts';
+
+let known = new Map<string, AssetInfo>();
+let loading: Promise<void> | null = null;
+
+/** Reads the asset folder again (once at a time); keeps what was known when it cannot. */
+export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
+  loading ??= call('assets.list', {})
+    .then(
+      (assets) => {
+        known = new Map(assets.map((asset) => [asset.sha256, asset]));
+      },
+      (error: unknown) => console.warn('The files of the library could not be listed.', error),
+    )
+    .finally(() => {
+      loading = null;
+    });
+  return loading.then(() => known);
+}
+
+/** The name the page shows for the file `sha256`: its own, or the start of its hash. */
+export function assetName(sha256: string): string {
+  return known.get(sha256)?.name ?? `${sha256.slice(0, 12)}…`;
+}
+
+/**
+ * The files `layout` names, as an export job lists them: each by its hash, kind and name. A file
+ * the page does not know (removed from the library meanwhile) is still listed, as a PNG named by
+ * its hash, so that the export finds it missing and says so.
+ */
+export function layoutAssets(
+  layout: Readonly<VideoLayout>,
+  assets: ReadonlyMap<string, AssetInfo> = known,
+): AssetRef[] {
+  return [...layoutAssetHashes(layout, BUILTIN_STYLES)].sort().map((sha256) => {
+    const asset = assets.get(sha256);
+    return asset === undefined
+      ? { sha256, type: 'png', name: assetName(sha256) }
+      : { sha256, type: asset.type, name: asset.name };
+  });
+}

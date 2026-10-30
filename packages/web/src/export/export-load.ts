@@ -7,9 +7,11 @@
 import { BUILTIN_STYLES, frameCount } from '@ord/core';
 import type { ExportJob, ProgramTimeline, SceneData, VideoLayout, WidgetSources } from '@ord/core';
 import { call } from '../ipc.ts';
+import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { loadSceneOnline } from '../scenes/scene-sources.ts';
+import { ExportFailure } from './export-failure.ts';
 import { loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
 import { playSceneInput } from './scene-play.ts';
@@ -31,6 +33,11 @@ export interface LoadedExport {
    * export revokes it when the export ends, however it ends.
    */
   readonly avatarUrl: string | null;
+  /**
+   * Lets go of the pictures of the job's elements (loaded into the window's asset media, where
+   * the HUD draws them from); whoever loaded the export calls it when the export ends.
+   */
+  readonly releasePictures: () => void;
 }
 
 /**
@@ -54,8 +61,35 @@ function needsScenes(timeline: ProgramTimeline): boolean {
   return timeline.clips.some((clip) => clip.kind === 'scene' || clip.kind === 'failEffect');
 }
 
-/** Loads the job's replay or Auto, beatmap, skin, pp and scene data, and builds its time line. */
+/**
+ * Loads the pictures of the job's elements; fails with what the user can do when one is not in
+ * the library any more.
+ */
+async function loadPictures(job: ExportJob): Promise<() => void> {
+  try {
+    return await windowAssetMedia().load(job.look.assets);
+  } catch (error) {
+    if (error instanceof MissingPicture) throw new ExportFailure(error.message);
+    throw error;
+  }
+}
+
+/**
+ * Loads the job's pictures, replay or Auto, beatmap, skin, pp and scene data, and builds its
+ * time line.
+ */
 export async function loadExport(job: ExportJob): Promise<LoadedExport> {
+  // First: a picture that is gone fails the job before anything long is done.
+  const releasePictures = await loadPictures(job);
+  try {
+    return { ...(await loadExportParts(job)), releasePictures };
+  } catch (error) {
+    releasePictures();
+    throw error;
+  }
+}
+
+async function loadExportParts(job: ExportJob): Promise<Omit<LoadedExport, 'releasePictures'>> {
   const play = await loadExportPlay(job);
   const { timeline, replayInfo, events } = play;
   const { data, rules, replay, startTime } = play.play;
