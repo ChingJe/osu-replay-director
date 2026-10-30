@@ -160,6 +160,8 @@ describe('style profiles', () => {
     await page.waitForSelector('[data-preset="builtin:showcase"][aria-pressed="true"]');
     await page.click('[data-studio="save-profile"]');
     await nameDialog('Channel look');
+    // The profile is saved once the dialog has closed (after the files it packs are listed).
+    await page.waitForSelector('[data-preset^="profile:"][aria-pressed="true"]');
     const found = (await profiles()).find(
       (entry) => entry.profile.manifest.name === 'Channel look',
     );
