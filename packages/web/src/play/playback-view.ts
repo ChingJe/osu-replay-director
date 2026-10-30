@@ -456,7 +456,7 @@ function mountOnce(
     stage,
     showHit300: options.showHit300,
     look: () => look,
-    video: () => projectVideoLook(project.project, videoPrefs),
+    video: () => projectVideoLook(project.project, videoPrefs, loaded?.studio.clock),
     hudHidden: () => controller.hudHidden,
   };
 
@@ -695,7 +695,9 @@ function mountOnce(
     dispose,
     setPrefs(next, nextVolume) {
       videoPrefs = loadPrefs();
-      controller.current?.renderer.setVideo(projectVideoLook(project.project, videoPrefs));
+      controller.current?.renderer.setVideo(
+        projectVideoLook(project.project, videoPrefs, loaded?.studio.clock),
+      );
       // The beatmap's skin elements, hit sounds and colours, and the play's extent in the
       // studio (which the intro skip changes), are set when a playback loads: it loads again,
       // where it was.

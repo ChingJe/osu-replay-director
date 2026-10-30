@@ -328,7 +328,17 @@ export interface VideoLook {
   readonly spans?: SpanSource;
   /** Where the pictures of the elements the user adds come from; the window's by default. */
   readonly media?: AssetMedia;
+  /**
+   * The preview's element clock (`HudState.videoTime`) at beatmap time `time`: as the export
+   * reads it for the frame of the video that shows that time (core's `elementTimeAtBeatmap`);
+   * null, or no clock, where it is worked out from the playback's start (see `elementTime`).
+   * Frames that carry their own `videoTime` (an export's) keep it.
+   */
+  readonly clock?: ElementClock;
 }
+
+/** See `VideoLook.clock`. */
+export type ElementClock = (time: number) => number | null;
 
 /**
  * What an effect over the whole gameplay picture may change of it (`GameRenderer.stageLook`):

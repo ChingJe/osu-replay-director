@@ -20,6 +20,7 @@
 
 import {
   clipIndexAt,
+  elementTimeAtVideo,
   frameTime,
   hasMod,
   programFrameAt,
@@ -163,11 +164,6 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly size: { readonly width: number; readonly height: number };
   /** The job's gameplay clips, by segment (`gameplayClipIds`). */
   private readonly clipIds: readonly string[];
-  /**
-   * When the gameplay begins, video ms: the clock of the pictures the user adds runs from it,
-   * across cuts (`HudState.videoTime`).
-   */
-  private readonly gameplayStart: number;
   private readonly shots: Shot[] = [];
   private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
   private readonly failure: FailureEffect | null;
@@ -203,7 +199,6 @@ class ExportFrameRenderer implements FrameRenderer {
     const { width, height } = loaded.job.video;
     this.size = { width, height };
     this.clipIds = gameplayClipIds(loaded.job.timeline);
-    this.gameplayStart = loaded.timeline.clips.find((clip) => clip.kind === 'gameplay')?.start ?? 0;
     this.scenes = scenes;
     const { failure } = loaded.play.program;
     const fails = loaded.timeline.clips.some((clip) => clip.kind === 'failEffect');
@@ -257,7 +252,7 @@ class ExportFrameRenderer implements FrameRenderer {
     const times = subframeTimes(index, fps, motionBlur);
     // The animations' frames of these times, decoded before anything is drawn.
     try {
-      await windowAssetMedia().prepare(times.map((time) => time - this.gameplayStart));
+      await windowAssetMedia().prepare(times.map((time) => elementTimeAtVideo(timeline, time)));
     } catch (error) {
       if (error instanceof MissingPicture) throw new ExportFailure(error.message);
       throw error;
@@ -381,7 +376,8 @@ class ExportFrameRenderer implements FrameRenderer {
       this.game.resetShot(draw.slot);
     }
     const frame = capturedFrame(shot.captured, draw.videoMs);
-    frame.hud.videoTime = draw.videoMs - this.gameplayStart;
+    // The clock of the pictures the user adds: on across cuts.
+    frame.hud.videoTime = elementTimeAtVideo(this.loaded.timeline, draw.videoMs);
     const { hud } = draw;
     if (hud !== null) {
       if (hud.carry !== null) {

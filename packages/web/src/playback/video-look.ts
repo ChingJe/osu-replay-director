@@ -9,7 +9,7 @@
 import { DEFAULT_PROGRAM_SETTINGS, builtinSceneLooks, classicThemeWithAccent } from '@ord/core';
 import type { ComponentTheme, SceneChoice, SceneKind, Timeline, VideoLayout } from '@ord/core';
 import type { Prefs } from '../prefs.ts';
-import type { VideoLook } from '../render/types.ts';
+import type { ElementClock, VideoLook } from '../render/types.ts';
 
 /**
  * Each scene's style and options; the failure card's is null while it follows the failure
@@ -76,15 +76,19 @@ export function projectTheme(
   return project.theme ?? classicThemeWithAccent(prefs.export.scenes.accent);
 }
 
-/** The look the preview draws for `project`. */
+/**
+ * The look the preview draws for `project`, its pictures and videos on `clock` when given (see
+ * `VideoLook.clock`).
+ */
 export function projectVideoLook(
   project: ProjectVideo,
   prefs: Pick<Prefs, 'export'>,
-  hudHidden = false,
+  clock?: ElementClock,
 ): VideoLook {
   return {
-    layout: shownLayout(project.layout, hudHidden),
+    layout: project.layout,
     theme: projectTheme(project, prefs),
     spans: project.timeline,
+    ...(clock === undefined ? {} : { clock }),
   };
 }

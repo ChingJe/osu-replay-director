@@ -19,7 +19,7 @@ import { CLASSIC_THEME, ELEMENT_TYPE_INFO, defaultLayout, referenceScale } from 
 import type { HitWindows, LayoutRect, PlacedElement, SkinIni, StyleWarning } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
-import type { HudState, VideoLook } from '../types.ts';
+import type { ElementClock, HudState, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { gameplaySpans, spanShows } from './gameplay-spans.ts';
 import type { SpanShowing } from './gameplay-spans.ts';
@@ -89,6 +89,8 @@ export class Hud {
   readonly warnings: readonly StyleWarning[];
   private readonly parts: readonly PlacedPart[];
   private readonly structure: string;
+  /** The look's element clock (replaced by `retarget`); null without one. */
+  private clock: ElementClock | null;
 
   constructor(
     textures: SkinTextures,
@@ -97,6 +99,7 @@ export class Hud {
     look: Readonly<VideoLook> = defaultVideoLook(),
   ) {
     this.structure = structureOf(look);
+    this.clock = look.clock ?? null;
     const context = {
       skin: { textures, ini },
       hitWindows,
@@ -159,13 +162,15 @@ export class Hud {
   }
 
   /**
-   * Takes the places, turns and opacity of `look`'s elements when it differs from the HUD's own
-   * look in nothing else (an element moved, resized or turned in the editor, a clip trimmed), so
+   * Takes the places, turns and opacity of `look`'s elements (and its clock) when it differs from
+   * the HUD's own look in nothing else (an element moved, resized or turned in the editor, a clip
+   * trimmed), so
    * that the parts are kept; returns whether it did. `layout` then applies the places; the spans
    * apply from the next `update`.
    */
   retarget(look: Readonly<VideoLook>): boolean {
     if (structureOf(look) !== this.structure) return false;
+    this.clock = look.clock ?? null;
     const byId = new Map(look.layout.elements.map((element) => [element.id, element]));
     const spans = look.spans === undefined ? new Map() : gameplaySpans(look.spans);
     for (const placed of this.parts) {
@@ -281,8 +286,10 @@ export class Hud {
    * with spans show.
    */
   update(state: Readonly<HudState>, time: number, clip: string | null = null): void {
+    const clocked = state.videoTime === undefined ? (this.clock?.(time) ?? null) : null;
+    const timed = clocked === null ? state : { ...state, videoTime: clocked };
     for (const { part, holders, spans } of this.parts) {
-      part.update(state, time);
+      part.update(timed, time);
       if (spans === null) continue;
       const shown = spanShows(spans, time, clip);
       for (const holder of holders) holder.visible = shown;

@@ -11,7 +11,7 @@
  * The music and hit sounds play only in gameplay at 1×; the export mixes the real audio.
  */
 
-import { clipIndexAt, programFrameAt } from '@ord/core';
+import { clipIndexAt, elementTimeAtVideo, programFrameAt } from '@ord/core';
 import type { ProgramClip, ProgramFrame, ProgramTimeline, SceneKind } from '@ord/core';
 import { el } from '../dom.ts';
 import type { ControlledSession } from '../play/playback-controller.ts';
@@ -172,6 +172,14 @@ export class ProgramPreview {
 
   get running(): boolean {
     return this.run !== null;
+  }
+
+  /**
+   * The element clock at the frame shown (as the export reads it from the frame's video time,
+   * across cuts and through transitions); null while no preview runs.
+   */
+  get elementTime(): number | null {
+    return this.run === null ? null : elementTimeAtVideo(this.run.timeline, this.videoMs);
   }
 
   start(run: PreviewRun): void {

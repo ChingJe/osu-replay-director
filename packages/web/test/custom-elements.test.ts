@@ -379,3 +379,40 @@ describe('the HUD with added elements', () => {
     hud.destroy();
   });
 });
+
+describe('the clock of the pictures in the preview', () => {
+  it("shows the frame of the look's clock, and an export's own video time first", async () => {
+    const media = new AssetMedia(fakeDecoder());
+    const base = defaultLayout();
+    base.elements.push(
+      added('custom-1', 'image', 'builtin:image.plain', { file: ANIMATION_HASH, fit: 'stretch' }),
+    );
+    // A clock as across a cut: beatmap time 10,000 is element time 120 (the second frame).
+    const clock = (time: number): number | null => (time >= 10_000 ? time - 9_880 : null);
+    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, {
+      layout: base,
+      theme: CLASSIC_THEME,
+      media,
+      clock,
+    });
+    hud.layout(FULL_HD);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    /** The frame shown at beatmap time `time`, the frame of element time `at` decoded first. */
+    const shownAt = async (state: HudState, time: number, at: number): Promise<string> => {
+      await media.prepare([at]);
+      hud.update(state, time);
+      const [sprite] = sprites(hud.container.children.at(-1) as Container);
+      return label(sprite!) ?? '';
+    };
+    expect(await shownAt(STATE, 10_000, 120)).toBe('frame 1');
+    expect(await shownAt(STATE, 10_100, 220)).toBe('frame 2');
+    // Where the clock has no time, from the playback's start.
+    expect(await shownAt(STATE, 50, 50)).toBe('frame 0');
+    // An export's frame carries its own.
+    expect(await shownAt({ ...STATE, videoTime: 420 }, 10_000, 420)).toBe('frame 0');
+    // A look without a clock (the retargeted one) falls back again: 10,000 is a whole loop.
+    expect(hud.retarget({ layout: base, theme: CLASSIC_THEME, media })).toBe(true);
+    expect(await shownAt(STATE, 10_000, 10_000)).toBe('frame 0');
+    hud.destroy();
+  });
+});

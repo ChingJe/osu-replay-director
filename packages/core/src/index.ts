@@ -34,6 +34,7 @@ export * from './export/job-v1.ts';
 export * from './export/program.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
+export * from './export/element-clock.ts';
 export * from './export/file-name.ts';
 export { formatTemplate, tokensFor } from './text-template.ts';
 export type { TextToken, TextValues } from './text-template.ts';

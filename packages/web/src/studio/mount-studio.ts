@@ -13,6 +13,7 @@ import type { PlayerPanel } from '../play/player-panel.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
+import type { ElementClock } from '../render/types.ts';
 import { playExtent, playbackStart } from '../playback/start-time.ts';
 import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
@@ -146,7 +147,10 @@ export function mountStudio(host: StudioHost): Studio {
     renderer: () => controller.current?.renderer ?? null,
     redraw: () => controller.wake(),
   });
-  const studio = new Studio({
+  // The studio's element clock, once there is a studio (it draws the video while it is made).
+  let made: Studio | null = null;
+  const clock: ElementClock = (time) => made?.elementTime(time) ?? null;
+  const studio: Studio = new Studio({
     screen: host.screen,
     view: host.view,
     stage: host.stage,
@@ -171,7 +175,9 @@ export function mountStudio(host: StudioHost): Studio {
     },
     thumbnail: thumbnailHost(host, scenes),
     redraw: () =>
-      controller.current?.renderer.setVideo(projectVideoLook(project.project, host.videoPrefs())),
+      controller.current?.renderer.setVideo(
+        projectVideoLook(project.project, host.videoPrefs(), clock),
+      ),
     boxes: (): ReadonlyMap<string, LayoutRect> => {
       const playfield = project.layout.elements.find((element) => element.type === 'playfield');
       return controller.current?.renderer.elementBoxes(playfield?.id ?? 'playfield') ?? new Map();
@@ -200,6 +206,7 @@ export function mountStudio(host: StudioHost): Studio {
       host.wake();
     },
   });
+  made = studio;
   panel.onTime((time) => studio.setTime(time));
   top.insertBefore(studio.workspaces.element, exportButton);
   top.insertBefore(studio.status, exportButton);

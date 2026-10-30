@@ -9,13 +9,12 @@
  * and is kept with the project.
  */
 
-import { BUILTIN_STYLES, buildProgram, programFromTimeline } from '@ord/core';
+import { BUILTIN_STYLES, elementTimeAtBeatmap } from '@ord/core';
 import type {
   ComponentTheme,
   LayoutRect,
   PlacedElement,
   PlayExtent,
-  ProgramTimeline,
   TimelineClip,
 } from '@ord/core';
 import { el } from '../dom.ts';
@@ -33,6 +32,7 @@ import { ProgramPreview } from './program-preview.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
+import type { ElementClock } from '../render/types.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
 import { formatTenths } from './clip-names.ts';
@@ -50,6 +50,7 @@ import { LibraryPanel } from './library-panel.ts';
 import { Monitor } from './monitor.ts';
 import type { SceneMonitor } from './scene-monitor.ts';
 import { sceneName } from './scene-inspector.ts';
+import { StudioProgram } from './studio-program.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
@@ -168,6 +169,10 @@ export class Studio {
   private readonly nudging: Nudge<LayoutRect>;
   private open = false;
   private snap = true;
+  /** The program the time line makes. */
+  private readonly program: StudioProgram;
+  /** The element clock of the preview (`VideoLook.clock`): see {@link elementTime}. */
+  readonly clock: ElementClock = (time) => this.elementTime(time);
   /** The project the video was last drawn from. */
   private drawn: ProjectVideo | null = null;
   private frame = 0;
@@ -191,6 +196,7 @@ export class Studio {
     // What the time line can keep: the play as it starts (with the intro skipped or not) and
     // ends (where it fails), within the timeline's range.
     this.play = { start: config.play.start, end: Math.min(config.range.end, config.play.end) };
+    this.program = new StudioProgram(() => state.timeline, config.play);
     // A project kept from a longer play, or before the intro was skipped, may have clips outside
     // this one, of which no video can be made: it is fitted to it, and the user told.
     const fitted = fitToPlay(state.committed.timeline, this.play);
@@ -494,28 +500,26 @@ export class Studio {
       state.undoLabel === null ? 'Nothing to undo' : `Undo: ${state.undoLabel}`;
     this.redoButton.dataset.tip =
       state.redoLabel === null ? 'Nothing to redo' : `Redo: ${state.redoLabel}`;
-    const program = this.program();
+    const program = this.program.get();
     this.lengthText.textContent =
       program === null ? 'No video' : `Video ${formatTenths(program.durationMs)}`;
     this.lengthText.dataset.problem = String(program === null);
   }
 
   /**
-   * The program the time line makes, as the export builds it; null when none can be made (the
-   * fitting when the studio opens prevents it; this keeps a slip from breaking the screen).
+   * The element clock at beatmap time `time`: while the program is previewed, the preview's
+   * (the export's at the frame it shows); otherwise the export's at the frame of the video that
+   * shows `time`. Null when the time line makes no video.
    */
-  private program(): ProgramTimeline | null {
-    try {
-      return buildProgram(programFromTimeline(this.config.state.timeline), this.config.play);
-    } catch (error) {
-      console.error('The timeline makes no video:', error);
-      return null;
-    }
+  elementTime(time: number): number | null {
+    if (this.preview.running) return this.preview.elementTime;
+    const program = this.program.get();
+    return program === null ? null : elementTimeAtBeatmap(program, time);
   }
 
   /** Why the project cannot be exported now; null when it can. */
   exportProblem(): string | null {
-    return this.program() === null
+    return this.program.get() === null
       ? 'The timeline keeps nothing of the play: fix it in the studio before exporting.'
       : null;
   }
@@ -665,7 +669,7 @@ export class Studio {
   }
 
   private previewWhole(): void {
-    const program = this.program();
+    const program = this.program.get();
     if (program === null) {
       this.config.toast(this.exportProblem()!, 'error');
       return;
