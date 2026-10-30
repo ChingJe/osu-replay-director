@@ -12,6 +12,8 @@ import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS } from '@ord/co
 import type { ElementType, PlacedElement } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
+import { layerRow } from './layer-row.ts';
+import type { LayerDrag } from './layer-row.ts';
 import {
   ADDED_TYPES,
   addBuiltin,
@@ -59,8 +61,8 @@ export class LibraryPanel {
   private tab: Tab = 'layers';
   /** The Presets tab (its content, and what it does). */
   readonly presets: PresetsTab;
-  /** The element being dragged in the layers; null otherwise. */
-  private dragged: string | null = null;
+  /** The element being dragged in the layers. */
+  private readonly drag: LayerDrag = { id: null };
 
   constructor(config: LibraryConfig) {
     this.config = config;
@@ -212,120 +214,41 @@ export class LibraryPanel {
   private layerRow(element: PlacedElement): HTMLElement {
     const { state } = this.config;
     const name = elementName(element);
-    const toggle = (
-      kind: 'visible' | 'locked',
-      on: boolean,
-      iconName: 'eye' | 'eye-off' | 'lock',
-      label: string,
-      disabled: boolean,
-    ): HTMLButtonElement => {
-      const button = el(
-        'button',
-        {
-          class: 'icon-btn icon-btn--sm studio-layer__toggle',
-          attrs: {
-            type: 'button',
-            'aria-label': label,
-            'aria-pressed': String(on),
-            'data-toggle': kind,
-            ...(disabled ? { disabled: '' } : {}),
-          },
-        },
-        [icon(iconName, 'sm')],
-      );
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
+    return layerRow({
+      id: element.id,
+      name,
+      detail: this.config.styleName(element),
+      selected: state.element === element.id,
+      visible: element.visible,
+      locked: element.locked,
+      canHide: canHide(element),
+      drag: this.drag,
+      select: () => {
+        state.selectClip(null);
+        state.selectElement(element.id);
+      },
+      toggle: (kind, label) =>
         state.commit(
           { layout: updateElement(state.layout, element.id, { [kind]: !element[kind] }) },
           `${label} ${name}`,
-        );
-      });
-      return button;
-    };
-    const title = el('span', { class: 'studio-layer__name', text: name });
-    const row = el(
-      'div',
-      {
-        class: 'studio-layer',
-        attrs: {
-          draggable: 'true',
-          'aria-selected': String(state.element === element.id),
-          'data-layer': element.id,
-          'data-hidden': String(!element.visible),
-        },
-      },
-      [
-        toggle(
-          'visible',
-          element.visible,
-          element.visible ? 'eye' : 'eye-off',
-          element.visible ? 'Hide' : 'Show',
-          !canHide(element),
         ),
-        toggle('locked', element.locked, 'lock', element.locked ? 'Unlock' : 'Lock', false),
-        title,
-        el('span', { class: 'studio-layer__style', text: this.config.styleName(element) }),
-      ],
-    );
-    row.addEventListener('click', () => {
-      state.selectClip(null);
-      state.selectElement(element.id);
+      rename: (value) =>
+        state.commit({ layout: renameElement(state.layout, element.id, value) }, 'Rename'),
+      redraw: () => this.update(),
+      drop: (moved) => {
+        // Dropped on a row, the moved element takes its place: in front of it when it came from
+        // behind (from below in the list, which is top first), else behind it.
+        const elements = state.layout.elements;
+        const from = elements.findIndex((entry) => entry.id === moved);
+        const to = elements.findIndex((entry) => entry.id === element.id);
+        const target = elements
+          .filter((entry) => entry.id !== moved)
+          .findIndex((entry) => entry.id === element.id);
+        state.commit(
+          { layout: moveInOrder(state.layout, moved, from < to ? target + 1 : target) },
+          'Change the order',
+        );
+      },
     });
-    title.addEventListener('dblclick', () => this.rename(element, title));
-    row.addEventListener('dragstart', (event) => {
-      this.dragged = element.id;
-      event.dataTransfer?.setData('text/plain', element.id);
-    });
-    row.addEventListener('dragover', (event) => {
-      if (this.dragged !== null && this.dragged !== element.id) event.preventDefault();
-    });
-    row.addEventListener('drop', (event) => {
-      event.preventDefault();
-      const moved = this.dragged;
-      this.dragged = null;
-      if (moved === null || moved === element.id) return;
-      // Dropped on a row, the moved element takes its place: in front of it when it came from
-      // behind (from below in the list, which is top first), else behind it.
-      const elements = state.layout.elements;
-      const from = elements.findIndex((entry) => entry.id === moved);
-      const to = elements.findIndex((entry) => entry.id === element.id);
-      const target = elements
-        .filter((entry) => entry.id !== moved)
-        .findIndex((entry) => entry.id === element.id);
-      state.commit(
-        { layout: moveInOrder(state.layout, moved, from < to ? target + 1 : target) },
-        'Change the order',
-      );
-    });
-    row.addEventListener('dragend', () => (this.dragged = null));
-    return row;
-  }
-
-  private rename(element: PlacedElement, title: HTMLElement): void {
-    const { state } = this.config;
-    const input = el('input', {
-      class: 'studio-layer__input',
-      attrs: { type: 'text', value: elementName(element), maxlength: '80', 'aria-label': 'Name' },
-    });
-    let done = false;
-    const finish = (save: boolean): void => {
-      if (done) return;
-      done = true;
-      input.blur();
-      if (save && input.value.trim() !== elementName(element)) {
-        state.commit({ layout: renameElement(state.layout, element.id, input.value) }, 'Rename');
-      } else {
-        this.update();
-      }
-    };
-    input.addEventListener('keydown', (event) => {
-      event.stopPropagation();
-      if (event.key === 'Enter') finish(true);
-      if (event.key === 'Escape') finish(false);
-    });
-    input.addEventListener('blur', () => finish(true));
-    title.replaceWith(input);
-    input.focus();
-    input.select();
   }
 }
