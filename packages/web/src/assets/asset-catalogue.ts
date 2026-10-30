@@ -5,19 +5,9 @@
  * added or removed.
  */
 
-import { BUILTIN_STYLES, IMAGE_TYPES, layoutAssetHashes } from '@ord/core';
-import type {
-  AssetInfo,
-  AssetRef,
-  AssetType,
-  ImageType,
-  ProfileAsset,
-  VideoLayout,
-} from '@ord/core';
-import { IpcCallError, call } from '../ipc.ts';
-import { describeError } from '../messages.ts';
-import type { ToastKind } from '../ui/toast.ts';
-import type { FileChooser } from './options-form.ts';
+import { BUILTIN_STYLES, layoutAssetHashes } from '@ord/core';
+import type { AssetInfo, AssetRef, ProfileAsset, VideoLayout } from '@ord/core';
+import { call } from '../ipc.ts';
 
 let known = new Map<string, AssetInfo>();
 let loading: Promise<void> | null = null;
@@ -79,34 +69,4 @@ export function profileAssets(
     listed.push({ sha256, type: asset.type, name: asset.name, bytes: asset.bytes });
   }
   return listed;
-}
-
-const isImageType = (type: AssetType): type is ImageType =>
-  (IMAGE_TYPES as readonly string[]).includes(type);
-
-/**
- * How the studio's forms choose files: the main process's open dialog adds the file to the
- * library (`dialog.pickAsset`); a file refused is told with `toast`.
- */
-export function libraryFileChooser(
-  toast: (message: string, kind?: ToastKind) => void,
-): FileChooser {
-  return {
-    async pick(types) {
-      try {
-        const picked = await call('dialog.pickAsset', { types: types.filter(isImageType) });
-        if (picked === null) return null;
-        rememberAsset(picked);
-        return picked.sha256;
-      } catch (error) {
-        // A picture refused or not readable: the main process says why (never with a path).
-        const told =
-          error instanceof IpcCallError &&
-          (error.code === 'UNSUPPORTED_TYPE' || error.code === 'NOT_FOUND');
-        toast(told ? error.message : describeError(error), 'error');
-        return null;
-      }
-    },
-    name: assetName,
-  };
 }

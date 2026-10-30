@@ -33,7 +33,8 @@ import { ProgramPreview } from './program-preview.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
-import { libraryFileChooser, refreshAssets } from './asset-catalogue.ts';
+import { refreshAssets } from '../assets/asset-catalogue.ts';
+import { libraryFileChooser } from './asset-chooser.ts';
 import { formatTenths } from './clip-names.ts';
 import { Inspector } from './inspector.ts';
 import {

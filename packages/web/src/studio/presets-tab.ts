@@ -48,7 +48,7 @@ import {
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import { profileAssets, refreshAssets } from './asset-catalogue.ts';
+import { profileAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { presetFallbacks, presetLook, storedAssetHashes } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';

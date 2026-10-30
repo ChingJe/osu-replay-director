@@ -28,7 +28,7 @@ import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { ProgressMeter } from './progress-meter.ts';
-import { refreshAssets } from '../studio/asset-catalogue.ts';
+import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { exposeExportHook, recordFrameHash } from './test-hook.ts';
 
 declare global {

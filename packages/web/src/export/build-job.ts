@@ -11,7 +11,7 @@
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
 import type { AssetInfo, ExportJob, ExportSource, GameplayLook } from '@ord/core';
-import { layoutAssets } from '../studio/asset-catalogue.ts';
+import { layoutAssets } from '../assets/asset-catalogue.ts';
 import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';

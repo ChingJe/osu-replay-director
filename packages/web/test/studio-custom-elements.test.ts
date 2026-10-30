@@ -14,7 +14,7 @@ import {
 } from '@ord/core';
 import type { AssetInfo, VideoLayout } from '@ord/core';
 import { newProfile, profileSavedTo } from '../src/profiles-ui/profile-look.ts';
-import { profileAssets } from '../src/studio/asset-catalogue.ts';
+import { profileAssets } from '../src/assets/asset-catalogue.ts';
 import {
   addCustomElement,
   canDelete,
