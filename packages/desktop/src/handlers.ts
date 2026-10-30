@@ -172,8 +172,12 @@ function refuseWhileMoving(handlers: IpcHandlers, moving: () => boolean): IpcHan
 
 /** Most files and folders offered for import whose tokens are kept (a drop sends up to 1,000). */
 const MAX_OFFERED_IMPORTS = 4000;
-/** Most picked folders, and executables, whose tokens are kept; older tokens are forgotten. */
+/**
+ * Most picked folders, checked move targets and executables whose tokens are kept; older tokens
+ * are forgotten.
+ */
 const MAX_OFFERED_FOLDERS = 32;
+const MAX_OFFERED_MOVE_TARGETS = 8;
 const MAX_OFFERED_EXECUTABLES = 8;
 
 /** Whether `folder` is an existing folder. */
@@ -210,6 +214,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
   );
   const folders = createOfferedPaths(
     MAX_OFFERED_FOLDERS,
+    'That folder is no longer at hand; choose it again.',
+  );
+  // Only a target `library.checkMove` answered may be moved to.
+  const moveTargets = createOfferedPaths(
+    MAX_OFFERED_MOVE_TARGETS,
     'That folder is no longer at hand; choose it again.',
   );
   const executables = createOfferedPaths(
@@ -305,9 +314,9 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'library.location': () => libraryLocation.location(),
     'library.checkMove': async ({ folder }) => {
       const check = await libraryLocation.checkMove(folders.path(folder));
-      return { ...check, token: folders.offer(check.target) };
+      return { ...check, token: moveTargets.offer(check.target) };
     },
-    'library.move': ({ token }) => libraryLocation.move(folders.path(token)),
+    'library.move': ({ token }) => libraryLocation.move(moveTargets.path(token)),
     'library.resetLocation': () => libraryLocation.resetLocation(),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),

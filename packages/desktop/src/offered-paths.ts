@@ -24,6 +24,9 @@ export function isOfferToken(value: unknown): value is string {
  * An absolute path on this computer: of an accepted length, without NUL, not relative, and not
  * on a network share (`\\host\share` or `//host/share`, which Windows would reach over the
  * network; also `\\?\UNC\...` and `\\.\...` device paths, which start the same way).
+ *
+ * A network drive mapped to a letter (`Z:\...` on Windows) or mounted into the file system
+ * looks like any local path and cannot be told apart here.
  */
 export function isLocalPath(value: unknown): value is string {
   return isPath(value) && path.isAbsolute(value) && !/^[\\/]{2}/.test(value);

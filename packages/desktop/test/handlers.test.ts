@@ -480,6 +480,24 @@ describe('library files', () => {
     expect((await handlers['app.info']({})).dataDir).toBe('/new');
   });
 
+  it('moves only to a target library.checkMove answered, never to a picked folder as is', async () => {
+    const { handlers, libraryLocation, library } = setup();
+    const dispatch = createDispatcher(handlers, () => {});
+    const picked = await handlers['dialog.pickFolder']({ title: 'Move' });
+    const skipped = await dispatch('library.move', { token: picked!.token });
+    expect(skipped.ok ? 'ok' : skipped.error.code).toBe('NOT_FOUND');
+    expect(libraryLocation.move).not.toHaveBeenCalled();
+    // Nor is a checked target a folder for the installations.
+    const check = await handlers['library.checkMove']({ folder: picked!.token });
+    const configured = await dispatch('sources.configure', {
+      source: 'lazer',
+      mode: 'manual',
+      folder: check.token,
+    });
+    expect(configured.ok ? 'ok' : configured.error.code).toBe('NOT_FOUND');
+    expect(library.configureSource).not.toHaveBeenCalled();
+  });
+
   it('refuses the channels that list or change the library while it moves', async () => {
     const { handlers, libraryLocation, library } = setup();
     const dispatch = createDispatcher(handlers, () => {});
