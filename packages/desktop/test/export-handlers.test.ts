@@ -8,6 +8,7 @@ import type {
   FfmpegService,
   LibraryService,
   OsuApiService,
+  AssetLibrary,
   ProfileService,
   StorageService,
 } from '@ord/server';
@@ -68,6 +69,7 @@ async function setup(extra: Pick<HandlerContext, 'allowsNextJob'> = {}) {
     setFullScreen: () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     profiles: {} as ProfileService,
+    assets: {} as AssetLibrary,
     showSaveDialog: async () => null,
     ...extra,
   });

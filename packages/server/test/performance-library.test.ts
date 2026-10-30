@@ -35,7 +35,13 @@ async function openWith(
     helper,
     cacheFile: path.join(root, 'cache', 'performance.json'),
     resolveFile: async (url) => {
-      const roots = { ...paths, builtinSkins: path.join(root, 'none'), app: null, local: null };
+      const roots = {
+        ...paths,
+        assets: path.join(root, 'assets'),
+        builtinSkins: path.join(root, 'none'),
+        app: null,
+        local: null,
+      };
       const resolution = await resolveOrdUrl(url, roots, listings);
       return resolution.ok ? resolution.filePath : null;
     },

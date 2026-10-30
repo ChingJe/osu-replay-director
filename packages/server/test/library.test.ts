@@ -128,7 +128,15 @@ describe('built-in skins', () => {
     });
 
     // Every file in a manifest can be fetched through ord://builtin/skins/<folder>/.
-    const roots = { songs: '', skins: '', replays: '', builtinSkins, app: null, local: null };
+    const roots = {
+      songs: '',
+      skins: '',
+      replays: '',
+      assets: '',
+      builtinSkins,
+      app: null,
+      local: null,
+    };
     for (const actual of Object.values(clean.files)) {
       const resolved = await resolveOrdUrl(ordUrl('skins', clean.id, actual), roots);
       expect(resolved).toMatchObject({ ok: true });

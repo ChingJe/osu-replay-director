@@ -19,6 +19,7 @@ import type {
   FfmpegService,
   LibraryService,
   OsuApiService,
+  AssetLibrary,
   ProfileService,
   StorageService,
 } from '@ord/server';
@@ -139,6 +140,7 @@ function setup(results: ImportResult[] = []) {
     },
     osuApi: {} as OsuApiService,
     profiles: {} as ProfileService,
+    assets: {} as AssetLibrary,
     showSaveDialog: vi.fn(async () => null),
   };
   return {
@@ -406,6 +408,9 @@ describe('library files', () => {
         parts: ['theme'],
         name: null,
       },
+      'assets.list': {},
+      'dialog.pickAsset': { types: ['png'] },
+      'assets.removeUnused': { keep: [] },
     };
     for (const channel of REFUSED_WHILE_MOVING) {
       const request = requests[channel];

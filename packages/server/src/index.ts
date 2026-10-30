@@ -24,3 +24,4 @@ export { ExportQueue } from './export/queue.ts';
 export type { StorageService } from './storage-usage.ts';
 /** The style profiles of the library; the desktop tests make one of their own. */
 export { ProfileService } from './profiles/service.ts';
+export { AssetLibrary } from './assets/asset-library.ts';

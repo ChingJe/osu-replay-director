@@ -6,6 +6,7 @@ import type {
   FfmpegService,
   LibraryService,
   OsuApiService,
+  AssetLibrary,
   ProfileService,
   StorageService,
 } from '@ord/server';
@@ -221,6 +222,7 @@ function setup() {
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,
     profiles: {} as ProfileService,
+    assets: {} as AssetLibrary,
     showSaveDialog: async () => null,
   };
   return createDispatcher(createHandlers(context));

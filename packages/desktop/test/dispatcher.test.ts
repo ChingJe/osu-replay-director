@@ -133,6 +133,9 @@ function rejectingServiceHandlers() {
     'profiles.dropFile': reject,
     'profiles.previewImport': reject,
     'profiles.import': reject,
+    'assets.list': reject,
+    'dialog.pickAsset': reject,
+    'assets.removeUnused': reject,
   };
 }
 

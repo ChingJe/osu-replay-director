@@ -51,13 +51,14 @@ export type Rgba = readonly [number, number, number, number];
 
 /**
  * A PNG file (8-bit RGBA, not interlaced) of `width`×`height` whose pixel at (x, y) is
- * `pixel(x, y)`. `options.raw` replaces the inflated pixel data (to make wrong files).
+ * `pixel(x, y)`. `options.raw` replaces the inflated pixel data, `options.idat` the compressed
+ * data (to make wrong files).
  */
 export function makePng(
   width: number,
   height: number,
   pixel: (x: number, y: number) => Rgba,
-  options: { raw?: Uint8Array } = {},
+  options: { raw?: Uint8Array; idat?: Uint8Array } = {},
 ): Uint8Array {
   const header = new Uint8Array(13);
   const view = new DataView(header.buffer);
@@ -79,7 +80,7 @@ export function makePng(
   return concat([
     Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
     pngChunk('IHDR', header),
-    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IDAT', options.idat ?? deflateSync(raw)),
     pngChunk('IEND', new Uint8Array()),
   ]);
 }

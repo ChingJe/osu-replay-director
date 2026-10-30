@@ -28,6 +28,8 @@ import type {
 import type { IpcHandlers } from './dispatcher.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
+import { createAssetHandlers } from './asset-handlers.ts';
+import type { AssetHandlerContext } from './asset-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
 import { createProfileHandlers } from './profile-handlers.ts';
 import type { ProfileHandlerContext } from './profile-handlers.ts';
@@ -51,7 +53,8 @@ export interface PerformanceRequests {
   play(request: PlayPerformanceRequest): Promise<PlayPerformance>;
 }
 
-export interface HandlerContext extends ExportHandlerContext, ProfileHandlerContext {
+export interface HandlerContext
+  extends ExportHandlerContext, ProfileHandlerContext, AssetHandlerContext {
   library: LibraryService;
   /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
@@ -142,6 +145,10 @@ export const REFUSED_WHILE_MOVING = [
   'profiles.exportFile',
   'profiles.previewImport',
   'profiles.import',
+  // So are the files of the elements the user adds.
+  'assets.list',
+  'dialog.pickAsset',
+  'assets.removeUnused',
 ] as const satisfies readonly (keyof IpcHandlers)[];
 
 /** `handlers` with the channels of {@link REFUSED_WHILE_MOVING} refused while `moving()`. */
@@ -260,6 +267,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createOsuApiHandlers(context),
     // Style profiles (ProfileChannels).
     ...createProfileHandlers(context),
+    // The library's asset folder (AssetChannels).
+    ...createAssetHandlers(context),
   };
   return refuseWhileMoving(handlers, () => libraryLocation.moving);
 }

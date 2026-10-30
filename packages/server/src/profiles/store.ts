@@ -85,6 +85,26 @@ export class ProfileStore {
     return read.filter((entry) => entry !== null).sort(byName);
   }
 
+  /**
+   * Every SHA-256 the profiles' files hold, read as text: the files the profiles pack, those of
+   * profiles this version cannot read (made by a newer one) included.
+   */
+  async hashes(): Promise<Set<string>> {
+    const hashes = new Set<string>();
+    for (const id of await this.#ids()) {
+      let text: string;
+      try {
+        const file = this.#file(id);
+        if ((await stat(file)).size > PROFILE_LIMITS.jsonBytes) continue;
+        text = await readFile(file, 'utf-8');
+      } catch {
+        continue;
+      }
+      for (const [hash] of text.matchAll(/[0-9a-f]{64}/g)) hashes.add(hash);
+    }
+    return hashes;
+  }
+
   /** The profile `id`; NOT_FOUND when there is no readable one. */
   async get(id: string): Promise<StoredProfile> {
     const found = await this.#read(id);

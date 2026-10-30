@@ -392,6 +392,7 @@ app
       exports: started.exports,
       storage: started.storage,
       profiles: started.profiles,
+      assets: started.assets,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
       showOpenDialog: async (options) => {
         const result = mainWindow

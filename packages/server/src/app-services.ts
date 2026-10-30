@@ -32,6 +32,7 @@ import { EncryptedFileCredentialStore } from './osu-api/credentials.ts';
 import type { Encryption } from './osu-api/credentials.ts';
 import { RateLimiter } from './osu-api/rate-limit.ts';
 import { PerformanceService, performanceCacheFile } from './performance/service.ts';
+import { AssetLibrary } from './assets/asset-library.ts';
 import { ProfileService } from './profiles/service.ts';
 import { apiCacheDir, createStorageService } from './storage-usage.ts';
 import type { StorageService } from './storage-usage.ts';
@@ -91,6 +92,8 @@ export interface AppServices {
   storage: StorageService;
   /** The style profiles of the library (`profiles.*`). */
   profiles: ProfileService;
+  /** The files of the elements the user adds (`assets.*`). */
+  assets: AssetLibrary;
   /**
    * Sends an event to the page, as `options.emit`; a changed library also starts computing what
    * its new items need (the handlers send their events through it).
@@ -170,6 +173,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     songs: paths.songs,
     skins: paths.skins,
     replays: paths.replays,
+    assets: path.join(paths.root, 'assets'),
     builtinSkins: options.builtinSkins,
     app: options.webDist ?? null,
     local,
@@ -202,7 +206,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     cacheDir,
     osuFolders: () => local.folders(),
     onSwitch: (moved) => {
-      Object.assign(roots, { songs: moved.songs, skins: moved.skins, replays: moved.replays });
+      Object.assign(roots, {
+        songs: moved.songs,
+        skins: moved.skins,
+        replays: moved.replays,
+        assets: path.join(moved.root, 'assets'),
+      });
       listings.clear();
     },
     onProgress: (progress) => emit('library.moveProgress', progress),
@@ -241,7 +250,16 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     warn: (message, error) => log.warn(message, error),
   });
   const storage = createStorageService({ paths: roots, apiCache, exports });
+  // The files of the elements the user adds: kept while a profile or a queued job uses them.
+  const assets = new AssetLibrary({
+    folder: () => roots.assets,
+    inUse: async () => [
+      ...(await profiles.assetHashes()),
+      ...exports.state().items.flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
+    ],
+  });
   const profiles = new ProfileService({
+    assets,
     libraryDir: () => libraryLocation.path,
     skins: () => library.listSkins(),
     ffmpegReady: async () => (await ffmpeg.status()).found,
@@ -263,6 +281,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     apiCache,
     storage,
     profiles,
+    assets,
     emit,
     start(startOptions) {
       libraryPerformance = startOptions?.libraryPerformance ?? true;

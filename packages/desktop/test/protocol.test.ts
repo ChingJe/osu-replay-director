@@ -19,6 +19,7 @@ beforeAll(async () => {
     songs: path.join(base, 'library', 'songs'),
     skins: path.join(base, 'library', 'skins'),
     replays: path.join(base, 'library', 'replays'),
+    assets: path.join(base, 'library', 'assets'),
     builtinSkins: path.join(base, 'builtin'),
     app: null,
     local: null,

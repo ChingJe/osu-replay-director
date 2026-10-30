@@ -30,7 +30,7 @@ import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { fileSha256, readProfileArchive, writeProfileArchive } from './archive.ts';
 import type { ReadProfile } from './archive.ts';
-import { AssetFiles } from './asset-files.ts';
+import { AssetLibrary } from '../assets/asset-library.ts';
 import { ProfileStore } from './store.ts';
 
 export interface ProfileServiceOptions {
@@ -43,6 +43,11 @@ export interface ProfileServiceOptions {
   /** A profile was saved, renamed, added or deleted. */
   onChange(): void;
   warn(message: string, error?: unknown): void;
+  /**
+   * The library's asset folder, where the files profiles pack are kept; by default the folder
+   * `assets` of the library, whose files only the profiles use.
+   */
+  assets?: AssetLibrary;
 }
 
 /** The styles `profile` names that `BUILTIN_STYLES` does not have, each once. */
@@ -71,7 +76,7 @@ function profileName(name: string): string {
 export class ProfileService {
   readonly #options: ProfileServiceOptions;
   readonly #store: ProfileStore;
-  readonly #assets: AssetFiles;
+  readonly #assets: AssetLibrary;
 
   constructor(options: ProfileServiceOptions) {
     this.#options = options;
@@ -79,7 +84,12 @@ export class ProfileService {
       () => path.join(options.libraryDir(), 'profiles'),
       (message, error) => options.warn(message, error),
     );
-    this.#assets = new AssetFiles(() => path.join(options.libraryDir(), 'assets'));
+    this.#assets =
+      options.assets ??
+      new AssetLibrary({
+        folder: () => path.join(options.libraryDir(), 'assets'),
+        inUse: () => this.assetHashes(),
+      });
   }
 
   list(): Promise<StoredProfile[]> {
@@ -90,12 +100,20 @@ export class ProfileService {
     return this.#store.get(id);
   }
 
+  /**
+   * The hashes of the files the library's profiles may use (every hash their files hold, those
+   * this version cannot read included).
+   */
+  assetHashes(): Promise<Set<string>> {
+    return this.#store.hashes();
+  }
+
   /** Saves `profile` under `id` (a new profile when null); every file it packs must be here. */
   async save(id: string | null, profile: Profile): Promise<StoredProfile> {
     const problem = checkProfile(profile);
     if (problem !== null) throw new OrdError('BAD_REQUEST', `The profile is not valid: ${problem}`);
     for (const asset of profile.assets) {
-      if (!(await this.#assets.has(asset, asset.bytes))) {
+      if (!(await this.#assets.files.has(asset, asset.bytes))) {
         throw new OrdError('NOT_FOUND', `The file ${shownName(asset.name)} is not in the library.`);
       }
     }
@@ -147,7 +165,7 @@ export class ProfileService {
     if (problem !== null) {
       throw new OrdError('BAD_REQUEST', `That style profile cannot be exported: ${problem}`);
     }
-    await writeProfileArchive(file, chosen, (asset) => this.#assets.file(asset));
+    await writeProfileArchive(file, chosen, (asset) => this.#assets.files.file(asset));
   }
 
   /** What the `.ordprofile` file `file` holds; writes nothing. */

@@ -60,7 +60,11 @@ export function readImage(bytes: Uint8Array): ImageRead {
   return read;
 }
 
-/** {@link readImage} as a result instead of an exception. */
+/**
+ * {@link readImage} as a result instead of an exception.
+ *
+ * @internal Not yet used by the renderer.
+ */
 export function probeImage(bytes: Uint8Array): ImageProbe {
   try {
     return { ok: true, info: readImage(bytes).info };

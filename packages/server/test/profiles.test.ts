@@ -593,6 +593,7 @@ describe('a large .ordprofile', () => {
     expect((await libraryFiles()).filter((name) => name.startsWith('assets'))).toEqual([
       'assets',
       path.join('assets', `${sha256}.png`),
+      path.join('assets', 'names.json'),
     ]);
   });
 });

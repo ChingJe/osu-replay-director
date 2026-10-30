@@ -8,6 +8,7 @@
  * | `ord://imported/replays/<id>.osr`        | `<replays>/<id>.osr`                  |
  * | `ord://builtin/skins/<name>/<path>`      | `<builtinSkins>/<name>/<path>`        |
  * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
+ * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
  *
  * | `ord://stable/<kind>/<id>/<path>`        | a local osu! stable installation      |
  * | `ord://lazer/<kind>/<id>/<path>`         | a local osu!lazer installation        |
@@ -26,7 +27,7 @@
  * the area's root folder.
  */
 
-import { isLocalSource, isSafeSegment } from '@ord/core';
+import { ASSET_TYPES, SHA256_HEX, assetEntryName, isLocalSource, isSafeSegment } from '@ord/core';
 import type { LibraryKind } from '@ord/core';
 import { DirectoryListings } from './directory-listings.ts';
 import { fail, resolveBelow } from './file-resolution.ts';
@@ -57,13 +58,18 @@ export interface OrdRoots {
   replays: string;
   /** Folder containing one sub-folder per built-in skin. */
   builtinSkins: string;
+  /**
+   * The library's asset folder: the files of the elements the user adds, each named by its
+   * SHA-256 (`<sha256>.<ext>`), served by the hash alone under `ord://asset/`.
+   */
+  assets: string;
   /** Built renderer files served under `ord://app/`; null when not served. */
   app: string | null;
   /** The local osu! installations; null when they are not served. */
   local: LocalFileResolver | null;
   /**
-   * Whether the imported items are not served now (the library folder is being moved); absent
-   * means they always are.
+   * Whether the imported items and the asset folder are not served now (the library folder is
+   * being moved); absent means they always are.
    */
   importedUnavailable?: () => boolean;
 }
@@ -129,13 +135,14 @@ export async function resolveOrdUrl(
   const segments = decoded;
 
   const host = parsed.hostname.toLowerCase();
-  if (host === 'imported' && roots.importedUnavailable?.()) {
+  if ((host === 'imported' || host === 'asset') && roots.importedUnavailable?.()) {
     return fail(404, 'the library is being moved');
   }
   if (host === 'app') {
     if (roots.app === null) return fail(404, 'app files are not served');
     return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
   }
+  if (host === 'asset') return resolveAsset(segments, roots);
   if (host === 'imported' && segments[0] === 'replays') {
     // A replay is a single file directly in its folder, never a folder.
     const name = segments[1];
@@ -161,6 +168,25 @@ export async function resolveOrdUrl(
   // The item id and at least one path segment must follow the kind.
   if (root === null || segments.length < 3) return fail(404, 'unknown library path');
   return resolveBelow(root, segments.slice(1), listings);
+}
+
+/**
+ * The file of the asset folder whose hash is the one segment of `segments`, whatever its kind
+ * (only names the folder can have are looked up: the hash and each kind's extension). Looked up
+ * afresh, not through the cached listings, since files are added at any time.
+ */
+async function resolveAsset(segments: readonly string[], roots: OrdRoots): Promise<OrdResolution> {
+  const [sha256] = segments;
+  if (segments.length !== 1 || sha256 === undefined || !SHA256_HEX.test(sha256)) {
+    return fail(404, 'unknown asset path');
+  }
+  const listings = new DirectoryListings();
+  for (const type of ASSET_TYPES) {
+    const name = assetEntryName({ sha256, type }).slice('assets/'.length);
+    const resolution = await resolveBelow(roots.assets, [name], listings);
+    if (resolution.ok || resolution.status !== 404) return resolution;
+  }
+  return fail(404, 'not found');
 }
 
 /** The folder holding the items of `kind` from `source`; null when that combination is not served. */

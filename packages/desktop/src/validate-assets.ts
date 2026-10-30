@@ -1,0 +1,36 @@
+/**
+ * Request checks of the asset channels (`AssetChannels` in `@ord/core`): the kinds of picture a
+ * file may be (distinct, at least one) and lists of hashes.
+ */
+import { IMAGE_TYPES, SHA256_HEX } from '@ord/core';
+import type { AssetChannels } from '@ord/core';
+import { hasExactKeys, isEmptyRequest } from './request-shapes.ts';
+
+/** Most hashes one request may keep (the page's projects' files). */
+const MAX_KEPT = 10_000;
+
+/** Distinct kinds of picture, at least one (videos come later). */
+function isPictureTypes(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((type) => (IMAGE_TYPES as readonly unknown[]).includes(type)) &&
+    new Set(value).size === value.length
+  );
+}
+
+function isHashes(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length <= MAX_KEPT &&
+    value.every((hash) => typeof hash === 'string' && SHA256_HEX.test(hash))
+  );
+}
+
+export const ASSET_VALIDATORS: {
+  readonly [C in keyof AssetChannels]: (request: unknown) => boolean;
+} = {
+  'assets.list': isEmptyRequest,
+  'dialog.pickAsset': (value) => hasExactKeys(value, ['types']) && isPictureTypes(value.types),
+  'assets.removeUnused': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),
+};

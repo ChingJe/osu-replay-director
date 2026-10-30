@@ -423,6 +423,7 @@ describe('serving replays', () => {
       songs: paths.songs,
       skins: paths.skins,
       replays: paths.replays,
+      assets: path.join(tempRoot, 'assets'),
       builtinSkins: path.join(tempRoot, 'none'),
       app: null,
       local: null,
