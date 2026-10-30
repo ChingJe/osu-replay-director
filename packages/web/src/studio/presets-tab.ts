@@ -10,8 +10,14 @@
  * one, or go back to the profile.
  */
 
-import { BUILTIN_PRESETS, PROFILE_FILE_EXTENSION, profileChanges } from '@ord/core';
+import {
+  BUILTIN_PRESETS,
+  PROFILE_FILE_EXTENSION,
+  layoutAssetHashes,
+  profileChanges,
+} from '@ord/core';
 import type {
+  ProfileAsset,
   ProfileChange,
   ProfileImportPreview,
   ProfileParts,
@@ -42,7 +48,8 @@ import {
 import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../ui/toast.ts';
-import { presetFallbacks, presetLook } from './project.ts';
+import { profileAssets, refreshAssets } from './asset-catalogue.ts';
+import { presetFallbacks, presetLook, storedAssetHashes } from './project.ts';
 import type { StudioState } from './studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
@@ -366,7 +373,14 @@ export class PresetsTab {
     if (name === null) return;
     try {
       const base = this.config.profiles.find(this.config.state.project.presetId)?.profile.parts;
-      const profile = newProfile(name, this.nowParts(base), this.appVersion, this.basePreset());
+      const parts = this.nowParts(base);
+      const profile = newProfile(
+        name,
+        parts,
+        this.appVersion,
+        this.basePreset(),
+        await this.packedFiles(parts),
+      );
       const stored = await call('profiles.save', { id: null, profile });
       await this.config.profiles.refresh();
       this.config.state.commit(
@@ -380,10 +394,25 @@ export class PresetsTab {
     }
   }
 
+  /**
+   * The files the layout of `parts` uses, as a profile packs them; fails when one is not in the
+   * library any more.
+   */
+  private async packedFiles(parts: ProfileParts): Promise<ProfileAsset[]> {
+    const files = profileAssets(parts.layout, await refreshAssets());
+    if (files === null) {
+      throw new Error(
+        'A picture of the layout is not in the library any more; choose it again, or remove it.',
+      );
+    }
+    return files;
+  }
+
   /** Saves the look in place of the parts `stored` has. */
   private async saveTo(stored: StoredProfile): Promise<void> {
-    const profile = profileSavedTo(stored.profile, this.nowParts(stored.profile.parts));
     try {
+      const now = this.nowParts(stored.profile.parts);
+      const profile = profileSavedTo(stored.profile, now, await this.packedFiles(now));
       await call('profiles.save', { id: stored.id, profile });
       await this.config.profiles.refresh();
       this.config.toast(`Saved to ${stored.profile.manifest.name}`, 'success');
@@ -427,6 +456,13 @@ export class PresetsTab {
       await call('profiles.delete', { id: stored.id });
       await this.config.profiles.refresh();
       this.config.toast(`Deleted ${stored.profile.manifest.name}`);
+      // The pictures only it used go with it: those of no other profile, kept project or job.
+      const keep = new Set(storedAssetHashes());
+      for (const layout of this.config.state.layouts) {
+        for (const hash of layoutAssetHashes(layout)) keep.add(hash);
+      }
+      await call('assets.removeUnused', { keep: [...keep] });
+      await refreshAssets();
     } catch (error) {
       this.fail(error);
     }

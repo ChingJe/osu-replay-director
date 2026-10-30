@@ -23,8 +23,10 @@ import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { TRANSITION_INFO, played, transitionLabel } from './transition-labels.ts';
 import {
+  canDelete,
   canHide,
   canRotate,
+  deleteElement,
   elementName,
   normalizeDegrees,
   resetElement,
@@ -35,6 +37,7 @@ import {
   updateElement,
 } from './layout-edit.ts';
 import { formRow, numberField, optionRows } from './options-form.ts';
+import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { sceneLookParts } from './scene-inspector.ts';
 import { styleThumb } from './thumbs.ts';
@@ -73,6 +76,8 @@ export interface InspectorConfig {
   /** What the time line can keep of the play, and the play's clock rate. */
   readonly play: PlaySpan;
   readonly clockRate: number;
+  /** How pictures are chosen for the elements the user adds. */
+  readonly files: FileChooser;
 }
 
 /** A section heading. */
@@ -96,6 +101,12 @@ export class Inspector {
       ]),
       this.body,
     ]);
+  }
+
+  /** Draws it again even when what it shows did not change (the files' names became known). */
+  redraw(): void {
+    this.shown = '';
+    this.update();
   }
 
   /** Draws it again for the state as it is (not while one of its fields is being typed in). */
@@ -189,19 +200,26 @@ export class Inspector {
     if (style !== undefined && style.options.length > 0) {
       parts.push(section(`${style.name} options`));
       parts.push(
-        ...optionRows(style.options, element.options, (key, value) =>
-          this.edit(`Option of ${name}`, (layout) => setOption(layout, element.id, key, value)),
+        ...optionRows(
+          style.options,
+          element.options,
+          (key, value) =>
+            this.edit(`Option of ${name}`, (layout) => setOption(layout, element.id, key, value)),
+          this.config.files,
         ),
       );
     }
     parts.push(section('Transform'), ...this.transformRows(element, name));
-    if (info.scenes.length > 1) {
+    // The elements the user adds show in the gameplay only for now: the scenes do not draw the
+    // layout's elements yet.
+    const scenes = info.userAdded ? ['gameplay'] : info.scenes;
+    if (scenes.length > 1) {
       parts.push(section('Visible in'));
       parts.push(
         el(
           'div',
           { class: 'studio-scenes' },
-          VIDEO_SCENES.filter((scene) => info.scenes.includes(scene)).map((scene) => {
+          VIDEO_SCENES.filter((scene) => scenes.includes(scene)).map((scene) => {
             const button = el('button', {
               class: 'btn btn--sm studio-scene',
               text: SCENE_LABELS[scene],
@@ -241,6 +259,17 @@ export class Inspector {
         ),
       );
       actions.append(throughout);
+    }
+    if (canDelete(element)) {
+      const remove = el('button', {
+        class: 'btn btn--sm btn--ghost',
+        text: 'Delete',
+        attrs: { type: 'button', 'data-studio': 'delete-element' },
+      });
+      remove.addEventListener('click', () =>
+        this.edit(`Delete ${name}`, (layout) => deleteElement(layout, element.id)),
+      );
+      actions.append(remove);
     }
     if (canHide(element)) {
       const hide = el('button', {

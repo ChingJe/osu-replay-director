@@ -11,6 +11,11 @@ export class EditHistory<T> {
     return this.entries[this.index]!.state;
   }
 
+  /** Every state it holds, undone or not. */
+  get states(): T[] {
+    return this.entries.map((entry) => entry.state);
+  }
+
   /** The label of the action an undo would take back; null when there is none. */
   get undoLabel(): string | null {
     return this.index > 0 ? this.entries[this.index]!.label : null;

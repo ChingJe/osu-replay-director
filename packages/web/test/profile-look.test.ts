@@ -130,7 +130,7 @@ describe('a profile applied, and the look saved again', () => {
 
   it('makes a valid profile of the look', () => {
     const parts = currentParts({ project: project(), prefs: DEFAULT_PREFS, skinName: 'Clean' });
-    const profile = newProfile('Mine', parts, '0.1.0', 'builtin:showcase', new Date(0));
+    const profile = newProfile('Mine', parts, '0.1.0', 'builtin:showcase', [], new Date(0));
     expect(checkProfile(profile)).toBeNull();
     expect(profile.manifest.createdAt).toBe('1970-01-01T00:00:00.000Z');
   });

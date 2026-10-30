@@ -2,12 +2,13 @@
  * The inspector's form of a style's options, made from the style's option schema (core's
  * `OptionSpec`): a number is a slider with a field, a colour a theme role or a colour of its own,
  * a choice a select, a switch a switch, a text or a template a text field, a font a select of the
- * theme's roles and the shipped fonts. A file of the library (`asset`) cannot be chosen yet.
- * A new style needs no code here.
+ * theme's roles and the shipped fonts, a file of the library (`asset`) a picker: a thumbnail,
+ * the file's name, "Choose…" (the main process's open dialog) and "Remove". A long text (the text
+ * the user adds) is a text area. A new style needs no code here.
  */
 
 import { FONT_IDS, FONT_ROLES } from '@ord/core';
-import type { OptionSpec, OptionValue, OptionValues } from '@ord/core';
+import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
 import { el } from '../dom.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
@@ -69,10 +70,80 @@ const FONT_LABELS: Readonly<Record<string, string>> = {
   'saira-semi-condensed': 'Saira Semi Condensed',
 };
 
+/** How the form chooses files of the library (`asset` options). */
+export interface FileChooser {
+  /**
+   * Shows the open dialog for a file of `types` and adds it to the library: its hash, or null
+   * when the dialog was cancelled or the file refused (the user was told why).
+   */
+  pick(types: readonly AssetType[]): Promise<string | null>;
+  /** The name shown for the file `sha256`. */
+  name(sha256: string): string;
+}
+
+/** Texts longer than this are written in a text area. */
+const SHORT_TEXT = 200;
+
+/** The picker of a file of the library (see the module's notes). */
+function fileControl(
+  spec: Extract<OptionSpec, { kind: 'asset' }>,
+  value: string,
+  files: FileChooser | null,
+  onChange: (value: OptionValue) => void,
+): HTMLElement {
+  const thumb = el('div', { class: 'studio-file__thumb', attrs: { 'aria-hidden': 'true' } });
+  if (value !== '') {
+    thumb.append(
+      el('img', { attrs: { src: `ord://asset/${value}`, alt: '', draggable: 'false' } }),
+    );
+  }
+  const name = el('span', {
+    class: 'studio-file__name',
+    text: value === '' ? 'None' : (files?.name(value) ?? value.slice(0, 12)),
+    attrs: { 'data-field': `option-${spec.key}-name` },
+  });
+  const choose = el('button', {
+    class: 'btn btn--sm',
+    text: 'Choose…',
+    attrs: { type: 'button', 'data-asset-pick': spec.key, ...(files ? {} : { disabled: '' }) },
+  });
+  choose.addEventListener('click', () => {
+    if (files === null) return;
+    choose.disabled = true;
+    // `pick` tells the user of its own failures and never rejects.
+    void files
+      .pick(spec.types)
+      .then((picked) => {
+        if (picked !== null && picked !== value) onChange(picked);
+      })
+      .finally(() => {
+        choose.disabled = false;
+      });
+  });
+  const remove = el('button', {
+    class: 'btn btn--sm btn--ghost',
+    text: 'Remove',
+    attrs: {
+      type: 'button',
+      'data-asset-remove': spec.key,
+      ...(value === '' ? { disabled: '' } : {}),
+    },
+  });
+  remove.addEventListener('click', () => onChange(''));
+  return el('div', { class: 'studio-file' }, [
+    thumb,
+    el('div', { class: 'studio-file__body' }, [
+      name,
+      el('div', { class: 'studio-file__actions' }, [choose, remove]),
+    ]),
+  ]);
+}
+
 /** The control of one option. */
 function control(
   spec: OptionSpec,
   value: OptionValue,
+  files: FileChooser | null,
   onChange: (value: OptionValue) => void,
 ): HTMLElement {
   const name = `option-${spec.key}`;
@@ -152,6 +223,22 @@ function control(
       return createSwitch({ label: spec.label, name, checked: value === true, onChange });
     case 'text':
     case 'template': {
+      if (spec.maxLength > SHORT_TEXT) {
+        const area = el('textarea', {
+          class: 'studio-textarea',
+          attrs: {
+            rows: '3',
+            maxlength: String(spec.maxLength),
+            'aria-label': spec.label,
+            'data-field': name,
+          },
+        });
+        area.value = String(value);
+        area.addEventListener('change', () => onChange(area.value));
+        // Typing stays in the text: the studio's keys are not shortcuts there.
+        area.addEventListener('keydown', (event) => event.stopPropagation());
+        return el('label', { class: 'input input--sm studio-area' }, [area]);
+      }
       const input = el('input', {
         attrs: {
           type: 'text',
@@ -176,27 +263,25 @@ function control(
         value: value as string,
         onChange,
       }).element;
-    case 'asset': {
-      const button = el('button', {
-        class: 'btn btn--sm',
-        text: 'Choose a file…',
-        attrs: { type: 'button', disabled: '', 'data-tip': 'Files come with custom elements' },
-      });
-      return button;
-    }
+    case 'asset':
+      return fileControl(spec, String(value), files, onChange);
   }
 }
 
-/** The rows of the options of `schema` with `values`; `onChange` gets each change. */
+/**
+ * The rows of the options of `schema` with `values`; `onChange` gets each change. Files are
+ * chosen with `files` (none can be without it).
+ */
 export function optionRows(
   schema: readonly OptionSpec[],
   values: OptionValues,
   onChange: (key: string, value: OptionValue) => void,
+  files: FileChooser | null = null,
 ): HTMLElement[] {
   return schema.map((spec) =>
     formRow(
       spec.label,
-      control(spec, values[spec.key] ?? spec.default, (value) => onChange(spec.key, value)),
+      control(spec, values[spec.key] ?? spec.default, files, (value) => onChange(spec.key, value)),
     ),
   );
 }

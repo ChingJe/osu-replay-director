@@ -27,7 +27,7 @@ import {
   timelineDefaults,
   withTimelineDefaults,
 } from '@ord/core';
-import type { Profile, ProfileParts, SkinInfo, Timeline } from '@ord/core';
+import type { Profile, ProfileAsset, ProfileParts, SkinInfo, Timeline } from '@ord/core';
 import { gameplayLook } from '../export/build-job.ts';
 import { projectScenes, projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -174,7 +174,11 @@ export function prefsFromParts(
  * them) stays as it was. Only the files its layout still uses stay listed (applying a profile
  * drops the options of styles this version does not have, and the files they named with them).
  */
-export function profileSavedTo(profile: Readonly<Profile>, now: Readonly<ProfileParts>): Profile {
+export function profileSavedTo(
+  profile: Readonly<Profile>,
+  now: Readonly<ProfileParts>,
+  assets: readonly ProfileAsset[] = [],
+): Profile {
   const parts: ProfileParts = {};
   for (const part of PROFILE_PARTS) {
     const value = now[part] ?? profile.parts[part];
@@ -182,15 +186,22 @@ export function profileSavedTo(profile: Readonly<Profile>, now: Readonly<Profile
       (parts as Record<string, unknown>)[part] = value;
     }
   }
-  return profileWithParts({ ...profile, parts }, PROFILE_PARTS);
+  // The files the look uses now, and those the profile had (for options this version drops).
+  const listed = new Map(profile.assets.map((asset) => [asset.sha256, asset]));
+  for (const asset of assets) listed.set(asset.sha256, asset);
+  return profileWithParts({ ...profile, parts, assets: [...listed.values()] }, PROFILE_PARTS);
 }
 
-/** A new profile called `name` of `parts`, made by this version (`appVersion`) now. */
+/**
+ * A new profile called `name` of `parts` packing `assets` (the files its layout uses), made by
+ * this version (`appVersion`) now.
+ */
 export function newProfile(
   name: string,
   parts: ProfileParts,
   appVersion: string,
   basePreset: string | null,
+  assets: readonly ProfileAsset[] = [],
   now: Date = new Date(),
 ): Profile {
   return {
@@ -205,6 +216,6 @@ export function newProfile(
       basePreset,
     },
     parts,
-    assets: [],
+    assets: assets.map((asset) => ({ ...asset })),
   };
 }

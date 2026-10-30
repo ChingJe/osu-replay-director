@@ -32,9 +32,19 @@ import type { ControlledSession, FrameOverride } from '../play/playback-controll
 import { ProgramPreview } from './program-preview.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
+import { windowAssetMedia } from '../render/media/asset-media.ts';
+import { libraryFileChooser, refreshAssets } from './asset-catalogue.ts';
 import { formatTenths } from './clip-names.ts';
 import { Inspector } from './inspector.ts';
-import { elementName, updateElement, canHide, moveRect, roundRect } from './layout-edit.ts';
+import {
+  canDelete,
+  canHide,
+  deleteElement,
+  elementName,
+  moveRect,
+  roundRect,
+  updateElement,
+} from './layout-edit.ts';
 import { LibraryPanel } from './library-panel.ts';
 import { Monitor } from './monitor.ts';
 import type { SceneMonitor } from './scene-monitor.ts';
@@ -200,7 +210,13 @@ export class Studio {
       boxes: () => config.boxes(),
       play,
       clockRate: config.play.clockRate,
+      files: libraryFileChooser((message, kind) => config.toast(message, kind)),
     });
+    // The names of the pictures, once the library's files are read; a picture loaded or an
+    // animation's frame decoded shows on the next frame, even while paused.
+    void refreshAssets().then(() => this.inspector.redraw());
+    const stop = windowAssetMedia().subscribe(() => config.controller.wake());
+    this.lifetime.signal.addEventListener('abort', stop);
     this.library = new LibraryPanel({
       state,
       styleName,
@@ -558,6 +574,14 @@ export class Studio {
         }
         if (state.lastSelected !== 'element') return;
         const element = state.layout.elements.find((entry) => entry.id === state.element);
+        // An element of the user's own is deleted; a built-in one is hidden.
+        if (element !== undefined && canDelete(element)) {
+          state.commit(
+            { layout: deleteElement(state.layout, element.id) },
+            `Delete ${elementName(element)}`,
+          );
+          return;
+        }
         if (element !== undefined && canHide(element) && element.visible) {
           state.commit(
             { layout: updateElement(state.layout, element.id, { visible: false }) },

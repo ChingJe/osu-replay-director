@@ -2,19 +2,21 @@
  * The studio's library, beside the monitor, in three tabs:
  * - **Presets**: the built-in presets and the user's style profiles, each a whole look in one
  *   click (see `presets-tab.ts`).
- * - **Elements**: the built-in elements the video does not show (hidden, or left out by a
- *   preset), to add.
+ * - **Elements**: elements of the user's own (text, a picture, a channel logo), and the built-in
+ *   elements the video does not show (hidden, or left out by a preset), to add.
  * - **Layers**: every element, top first, grouped by kind: shown or hidden, locked or not,
  *   renamed in place (double-click), and dragged up or down to change the order.
  */
 
-import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO } from '@ord/core';
+import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS } from '@ord/core';
 import type { ElementType, PlacedElement } from '@ord/core';
 import { el } from '../dom.ts';
 import { bridge } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
 import {
+  ADDED_TYPES,
   addBuiltin,
+  addCustomElement,
   addElementOfType,
   addableBuiltins,
   addableTypes,
@@ -114,6 +116,36 @@ export class LibraryPanel {
     else this.body.replaceChildren(...this.layers());
   }
 
+  /** The kinds of element the user adds, each added about the middle of the frame. */
+  private customs(): HTMLElement[] {
+    const { state } = this.config;
+    return ADDED_TYPES.map((type) => {
+      const info = ELEMENT_TYPE_INFO[type];
+      const button = el(
+        'button',
+        { class: 'studio-addable', attrs: { type: 'button', 'data-add-custom': type } },
+        [
+          styleThumb(type, info.defaultStyle),
+          el('span', { text: info.name }),
+          icon('arrow-up', 'sm'),
+        ],
+      );
+      button.addEventListener('click', () => {
+        const added = addCustomElement(state.layout, type);
+        if (added === null) {
+          this.config.toast(
+            `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`,
+            'error',
+          );
+          return;
+        }
+        state.commit({ layout: added.layout }, `Add ${info.name}`);
+        state.selectElement(added.id);
+      });
+      return button;
+    });
+  }
+
   private elements(): HTMLElement[] {
     const { state } = this.config;
     const addable = addableBuiltins(state.layout);
@@ -156,6 +188,8 @@ export class LibraryPanel {
       rows.push(button);
     }
     return [
+      el('div', { class: 'studio-sec', text: 'Your own' }),
+      ...this.customs(),
       el('div', { class: 'studio-sec', text: 'Not in the video' }),
       ...(rows.length > 0
         ? rows

@@ -314,6 +314,24 @@ export function loadProject(
   return { ...look, timeline: pruneSpans(timeline, look.layout.elements) };
 }
 
+/**
+ * Every SHA-256 the kept projects and presets hold (the pictures of their elements), read as
+ * text so that nothing that may name a file of the library is missed, whatever its shape.
+ */
+export function storedAssetHashes(store: ProjectStorage | null = pageStorage()): Set<string> {
+  const hashes = new Set<string>();
+  for (const key of [PROJECTS_KEY, PRESETS_KEY]) {
+    let text: string | null = null;
+    try {
+      text = store?.getItem(key) ?? null;
+    } catch {
+      // Storage may be disabled: it holds nothing then.
+    }
+    for (const [hash] of (text ?? '').matchAll(/[0-9a-f]{64}/g)) hashes.add(hash);
+  }
+  return hashes;
+}
+
 /** Keeps `project` in place of what is stored under `key`, leaving the order and the last look. */
 function replaceStored(
   store: ProjectStorage | null,

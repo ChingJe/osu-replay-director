@@ -130,6 +130,7 @@ export * from './widgets/widget-data.ts';
 export * from './scenes/scene-data.ts';
 export {
   BUILTIN_ELEMENTS,
+  MAX_ADDED_ELEMENTS,
   MAX_ELEMENT_NAME,
   defaultLayout,
   placedBuiltin,
@@ -185,7 +186,7 @@ export { MAX_ASSETS } from './asset-refs.ts';
 export { ASSET_TYPES, SHA256_HEX } from './asset-refs.ts';
 export type { AssetRef, AssetType } from './asset-refs.ts';
 export { IMAGE_LIMITS, IMAGE_TYPES, ImageProblem, animationFrameAt } from './images/image-info.ts';
-export type { ImageInfo } from './images/image-info.ts';
+export type { ImageInfo, ImageType } from './images/image-info.ts';
 export { probeImage, readImage } from './images/probe.ts';
 export { pngScanlines } from './images/png.ts';
 export type { PngPixels } from './images/png.ts';

@@ -10,6 +10,7 @@ import {
   BUILTIN_STYLES,
   ELEMENT_TYPES,
   ELEMENT_TYPE_INFO,
+  MAX_ADDED_ELEMENTS,
   MAX_ELEMENT_NAME,
   REFERENCE_FRAME,
   defaultOptions,
@@ -398,4 +399,60 @@ export function roundRect(rect: Readonly<LayoutRect>): LayoutRect {
     width: round(rect.width),
     height: round(rect.height),
   };
+}
+
+/** The kinds of element the studio's library adds for the user (videos come later). */
+export const ADDED_TYPES = ['text', 'image', 'logo'] as const;
+export type AddedType = (typeof ADDED_TYPES)[number];
+
+/** Where a new element of each kind goes, reference pixels: about the middle of the frame. */
+const ADDED_RECTS: Readonly<Record<AddedType, LayoutRect>> = {
+  text: { x: 760, y: 480, width: 400, height: 60 },
+  image: { x: 800, y: 450, width: 320, height: 180 },
+  logo: { x: 885, y: 465, width: 150, height: 150 },
+};
+
+/** Whether the user can delete `element` (one of the kinds the user adds); others are hidden. */
+export function canDelete(element: Readonly<PlacedElement>): boolean {
+  return ELEMENT_TYPE_INFO[element.type].userAdded;
+}
+
+/**
+ * `layout` with a new element of `type` on top of the others, in the type's default style and
+ * options, about the middle of the frame, shown in the gameplay; its id (`custom-<n>`, the
+ * smallest number free) is returned with it. Null when the layout already has
+ * `MAX_ADDED_ELEMENTS` elements of the kinds the user adds.
+ */
+export function addCustomElement(
+  layout: Readonly<VideoLayout>,
+  type: AddedType,
+): { layout: VideoLayout; id: string } | null {
+  if (layout.elements.filter(canDelete).length >= MAX_ADDED_ELEMENTS) return null;
+  const style = BUILTIN_STYLES.defaultOf(type);
+  if (style === null) throw new Error(`No style draws a ${type}.`);
+  const taken = new Set(layout.elements.map((element) => element.id));
+  let n = 1;
+  while (taken.has(`custom-${n}`)) n++;
+  const id = `custom-${n}`;
+  const element: PlacedElement = {
+    id,
+    type,
+    styleId: style.id,
+    options: defaultOptions(style.options),
+    rect: { ...ADDED_RECTS[type] },
+    anchor: 'auto',
+    rotation: 0,
+    opacity: 1,
+    locked: false,
+    name: null,
+    visible: true,
+    scenes: ['gameplay'],
+  };
+  return { layout: { elements: [...layout.elements, element] }, id };
+}
+
+/** `layout` without the element `id`, which must be one the user added (see `canDelete`). */
+export function deleteElement(layout: Readonly<VideoLayout>, id: string): VideoLayout {
+  if (!canDelete(elementOf(layout, id))) throw new Error(`"${id}" is built in: hide it instead.`);
+  return { elements: layout.elements.filter((element) => element.id !== id) };
 }

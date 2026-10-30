@@ -65,6 +65,13 @@ export class StudioState {
     return this.history.current;
   }
 
+  /** Every layout an undo or redo can bring back (and the one shown). */
+  get layouts(): VideoLayout[] {
+    return [...this.history.states, ...(this.draft === null ? [] : [this.draft])].map(
+      (project) => project.layout,
+    );
+  }
+
   get dragging(): boolean {
     return this.draft !== null;
   }
