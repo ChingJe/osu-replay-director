@@ -78,7 +78,12 @@ export function pngScanlines(pixels: Readonly<PngPixels>): number[] {
 }
 
 /** Reads a PNG file's structure; throws an `ImageProblem` when it is not a sound one. */
-export function readPng(bytes: Uint8Array): { info: ImageInfo; pixels: PngPixels } {
+export function readPng(bytes: Uint8Array): {
+  info: ImageInfo;
+  pixels: PngPixels;
+  /** Where the file's `IEND` chunk ends (bytes after it are not the picture's). */
+  end: number;
+} {
   const reader = new ByteReader(bytes);
   reader.need(0, SIGNATURE.length);
   if (!SIGNATURE.every((byte, index) => bytes[index] === byte)) throw damaged('no PNG signature');
@@ -138,5 +143,6 @@ export function readPng(bytes: Uint8Array): { info: ImageInfo; pixels: PngPixels
       plays: 1,
     },
     pixels: { ...header, data },
+    end: at,
   };
 }

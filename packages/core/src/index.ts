@@ -20,6 +20,8 @@ export type * from './api-osu.ts';
 export type * from './api-window.ts';
 export type * from './api-profiles.ts';
 export type * from './api-assets.ts';
+export type * from './api-thumbnail.ts';
+export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-thumbnail.ts';
 export { MAX_PROFILES, PROFILE_ID } from './api-profiles.ts';
 export { MAX_EXPORT_WARNINGS, rawFrameBytes } from './api-export.ts';
 export {
@@ -186,10 +188,15 @@ export { drawnAssetHashes, layoutAssetHashes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export { ASSET_TYPES, SHA256_HEX } from './asset-refs.ts';
 export type { AssetRef, AssetType } from './asset-refs.ts';
-export { IMAGE_LIMITS, ImageProblem, animationFrameAt } from './images/image-info.ts';
+export {
+  IMAGE_LIMITS,
+  ImageProblem,
+  animationFrameAt,
+  checkImageLimits,
+} from './images/image-info.ts';
 export type { ImageInfo } from './images/image-info.ts';
 export { probeImage, readImage } from './images/probe.ts';
-export { pngScanlines } from './images/png.ts';
+export { pngScanlines, readPng } from './images/png.ts';
 export { VIDEO_LIMITS, VIDEO_TYPES, VideoProblem, videoFrameAt } from './video/video-info.ts';
 export type { VideoInfo, VideoTrack } from './video/video-info.ts';
 export { readVideo } from './video/probe.ts';

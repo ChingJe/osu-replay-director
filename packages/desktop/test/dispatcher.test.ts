@@ -145,6 +145,7 @@ function rejectingServiceHandlers() {
     'assets.list': reject,
     'dialog.pickAsset': reject,
     'assets.removeUnused': reject,
+    'thumbnail.save': reject,
   };
 }
 

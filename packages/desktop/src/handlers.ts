@@ -37,6 +37,7 @@ import type { AssetHandlerContext } from './asset-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
 import { createProfileHandlers } from './profile-handlers.ts';
 import type { ProfileHandlerContext } from './profile-handlers.ts';
+import { createThumbnailHandlers } from './thumbnail-handlers.ts';
 
 /** Sends an event to the app's page (if it is open); never throws. */
 export type EmitEvent = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => void;
@@ -361,6 +362,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createProfileHandlers(context),
     // The library's asset folder (AssetChannels).
     ...createAssetHandlers(context),
+    // Thumbnails (ThumbnailChannels).
+    ...createThumbnailHandlers(context),
   };
   return refuseWhileMoving(handlers, () => libraryLocation.moving);
 }
