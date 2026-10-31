@@ -3,8 +3,8 @@
  *
  * - `leaderboard.compact`: thin rows of rank, name and pp (or score); the live row tinted with
  *   the `highlight` colour and marked by a bar on its left.
- * - `leaderboard.avatar`: taller rows of rank, a stand-in profile picture with the player's
- *   initial (option `avatar`), the name and grade, (option `stats`) the combo and mods, the pp
+ * - `leaderboard.avatar`: taller rows of rank, the player's profile picture (option `avatar`; a
+ *   stand-in with their initial while there is none, see `avatar-picture.ts`), the name and grade, (option `stats`) the combo and mods, the pp
  *   (or score) and the accuracy; the live row lighter and framed by corner marks; (option
  *   `footer`) what the board is sorted by underneath.
  *
@@ -17,8 +17,10 @@ import { Container, Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import { formatAccuracyFloor, gradeLetter } from '@ord/core';
 import type { ComponentTheme, LeaderboardOrder, LeaderboardRow, WidgetFrame } from '@ord/core';
+import type { AssetMedia } from '../media/asset-media.ts';
 import type { HudState } from '../types.ts';
 import { gradeColour } from '../grade-colors.ts';
+import { AvatarPictures, AvatarSprite } from './avatar-picture.ts';
 import { showBoardValue } from './board-value.ts';
 import { groupDigits } from './info-format.ts';
 import {
@@ -147,7 +149,8 @@ export interface AvatarBoardOptions {
 interface AvatarRow {
   readonly box: Container;
   readonly live: Graphics;
-  /** The stand-in picture and its initial; null without pictures. */
+  /** The player's picture, and the stand-in with their initial; null without pictures. */
+  readonly picture: AvatarSprite | null;
   readonly avatar: Graphics | null;
   readonly initial: Text | null;
   readonly rank: Text;
@@ -166,10 +169,17 @@ export class AvatarBoard extends RowBoard {
   private readonly rowHeight: number;
   private readonly footer: Text | null;
   private readonly options: AvatarBoardOptions;
+  private readonly pictures: AvatarPictures;
 
-  constructor(theme: Readonly<ComponentTheme>, size: WidgetSize, options: AvatarBoardOptions) {
+  constructor(
+    theme: Readonly<ComponentTheme>,
+    size: WidgetSize,
+    options: AvatarBoardOptions,
+    media: AssetMedia,
+  ) {
     super(theme, size);
     this.options = options;
+    this.pictures = new AvatarPictures(media);
     const footerHeight = options.footer ? AVATAR.footer : 0;
     this.rowHeight = Math.min(
       AVATAR.height,
@@ -202,6 +212,7 @@ export class AvatarBoard extends RowBoard {
     const avatarX = AVATAR.padding + AVATAR.rankWidth + AVATAR.gap;
     let avatar: Graphics | null = null;
     let initial: Text | null = null;
+    let picture: AvatarSprite | null = null;
     if (this.options.avatar) {
       avatar = new Graphics().roundRect(0, 0, side, side, 2).fill(0xffffff);
       avatar.position.set(avatarX, middle - side / 2);
@@ -209,6 +220,9 @@ export class AvatarBoard extends RowBoard {
       initial = add(numberText(look, { size: Math.round(side * 0.4), anchorX: 0.5 }));
       initial.position.set(avatarX + side / 2, middle);
       initial.alpha = 0.8;
+      picture = new AvatarSprite(side, { radius: 2 });
+      picture.display.position.set(avatarX, middle - side / 2);
+      box.addChild(picture.display);
     }
     const nameX = avatarX + (this.options.avatar ? side + AVATAR.gap : 0);
     const stats = this.options.stats;
@@ -230,6 +244,7 @@ export class AvatarBoard extends RowBoard {
     return {
       box,
       live,
+      picture,
       avatar,
       initial,
       rank,
@@ -242,7 +257,7 @@ export class AvatarBoard extends RowBoard {
     };
   }
 
-  protected show(values: WidgetFrame, state: Readonly<HudState>): boolean {
+  protected show(values: WidgetFrame, state: Readonly<HudState>, time: number): boolean {
     const board = boardRows(values, state, this.views.length);
     if (board === null) return false;
     const rowsHeight = board.rows.length * this.rowHeight;
@@ -255,9 +270,19 @@ export class AvatarBoard extends RowBoard {
     this.views.forEach((view, index) => {
       const row = board.rows[index];
       view.box.visible = row !== undefined;
-      if (row !== undefined) this.showRow(view, row, board.order);
+      if (row === undefined) return;
+      this.showRow(view, row, board.order);
+      // The picture in place of the stand-in, when the player has one.
+      const shown = view.picture?.show(this.pictures.textureOf(state, row.userId, time)) ?? false;
+      if (view.avatar !== null) view.avatar.visible = !shown;
+      if (view.initial !== null) view.initial.visible = !shown;
     });
     return true;
+  }
+
+  override destroy(): void {
+    this.pictures.release();
+    super.destroy();
   }
 
   private showRow(view: AvatarRow, row: LeaderboardRow, order: LeaderboardOrder): void {

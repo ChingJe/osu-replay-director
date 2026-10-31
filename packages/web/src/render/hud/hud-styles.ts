@@ -152,7 +152,10 @@ inBox(
   'builtin:leaderboard.classic',
   (c, o, size) => new LeaderboardWidget(size, c.colours, Number(o.rows)),
 );
-inBox('builtin:playerInfo.classic', (c, _o, size) => new PlayerInfoWidget(size, c.colours));
+inBox(
+  'builtin:playerInfo.classic',
+  (c, _o, size) => new PlayerInfoWidget(size, c.colours, c.media),
+);
 inBox('builtin:health.classic', (c, _o, size) => new HealthWidget(size, c.colours));
 inBox('builtin:progress.classic', (c, _o, size) => new ProgressWidget(size, c.colours));
 
@@ -246,12 +249,17 @@ inBox(
 inBox(
   'builtin:leaderboard.avatar',
   (c, o, size) =>
-    new AvatarBoard(c.theme, size, {
-      rows: numberOption(o.rows),
-      avatar: o.avatar === true,
-      stats: o.stats === true,
-      footer: o.footer === true,
-    }),
+    new AvatarBoard(
+      c.theme,
+      size,
+      {
+        rows: numberOption(o.rows),
+        avatar: o.avatar === true,
+        stats: o.stats === true,
+        footer: o.footer === true,
+      },
+      c.media,
+    ),
   box(6, 396, 340, 440),
 );
 inBox(
@@ -267,7 +275,12 @@ inBox(
 inBox(
   'builtin:mapInfo.broadcast',
   (c, o, size) =>
-    new MapInfoBar(c.theme, size, { corners: o.corners === true, player: o.player === true }),
+    new MapInfoBar(
+      c.theme,
+      size,
+      { corners: o.corners === true, player: o.player === true },
+      c.media,
+    ),
   box(460, 0, 1000, 120),
 );
 

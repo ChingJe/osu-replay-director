@@ -1,13 +1,16 @@
 /**
- * The player info: a round badge with the player's initial, the player's name, and below it
- * their country (as its code: osu!'s flags are not ours to use), global rank and the play's
- * mods. Without the osu! API only the name and the mods show.
+ * The player info: a round badge with the player's profile picture (with the osu! API; their
+ * initial while there is none, see `avatar-picture.ts`), the player's name, and below it their
+ * country (as its code: osu!'s flags are not ours to use), global rank and the play's mods.
+ * Without the osu! API only the initial, the name and the mods show.
  */
 
 import { Container, Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import type { WidgetFrame } from '@ord/core';
+import type { AssetMedia } from '../media/asset-media.ts';
 import type { HudState } from '../types.ts';
+import { AvatarPictures, AvatarSprite } from './avatar-picture.ts';
 import { groupDigits } from './info-format.ts';
 import { MUTED_TEXT_COLOUR, setText, widgetText } from './widget.ts';
 import type { WidgetColours, WidgetSize } from './widget.ts';
@@ -46,22 +49,29 @@ interface TagView {
 }
 
 export class PlayerInfoWidget extends InfoWidget {
+  private readonly picture: AvatarSprite;
+  private readonly pictures: AvatarPictures;
   private readonly initial: Text;
   private readonly name: Text;
   private readonly country: TagView;
   private readonly rank: Text;
   private readonly mods: readonly TagView[];
 
-  constructor(size: WidgetSize, colours: WidgetColours) {
+  constructor(size: WidgetSize, colours: WidgetColours, media: AssetMedia) {
     super(colours);
     const radius = AVATAR.size / 2;
     const centreY = size.height / 2;
-    const avatar = new Graphics()
-      .circle(radius, centreY, radius)
-      .fill(colours.accent)
-      .circle(radius, centreY, radius - AVATAR.ring / 2)
-      .stroke({ color: 0xffffff, alpha: 0.85, width: AVATAR.ring });
-    this.root.addChild(avatar);
+    this.pictures = new AvatarPictures(media);
+    this.picture = new AvatarSprite(AVATAR.size, 'circle');
+    this.picture.display.position.set(0, centreY - radius);
+    // The badge, the picture over it, and the ring around both.
+    this.root.addChild(
+      new Graphics().circle(radius, centreY, radius).fill(colours.accent),
+      this.picture.display,
+      new Graphics()
+        .circle(radius, centreY, radius - AVATAR.ring / 2)
+        .stroke({ color: 0xffffff, alpha: 0.85, width: AVATAR.ring }),
+    );
     this.initial = this.addText(
       widgetText({
         size: 24,
@@ -109,12 +119,14 @@ export class PlayerInfoWidget extends InfoWidget {
     return { box, text };
   }
 
-  protected show(_values: WidgetFrame, state: Readonly<HudState>): boolean {
+  protected show(_values: WidgetFrame, state: Readonly<HudState>, time: number): boolean {
     const sources = state.widgetSources ?? null;
     if (sources === null) return false;
     const player = sources.player;
     const name = player?.username ?? sources.playerName;
     setText(this.initial, initialOf(name));
+    const texture = this.pictures.textureOf(state, player?.userId ?? null, time);
+    this.initial.visible = !this.picture.show(texture);
     setText(this.name, name);
     // The second line, left to right: country, mods, rank.
     let x = TEXT_X;
@@ -140,5 +152,10 @@ export class PlayerInfoWidget extends InfoWidget {
       this.rank.x = x;
     }
     return true;
+  }
+
+  override destroy(): void {
+    this.pictures.release();
+    super.destroy();
   }
 }

@@ -14,7 +14,7 @@
  *   sections), the played part tinted with the accent up to `strainPosition`.
  * - `leaderboard`: up to `rows` rows (5 by default) around the live row: rank, name, pp (or
  *   score), the live row highlighted; a row moving up slides over 300 ms.
- * - `playerInfo`: a badge with the initial (no profile picture yet), name, country, global rank,
+ * - `playerInfo`: a badge with the profile picture (or the initial), name, country, global rank,
  *   the play's mods.
  * - `health`: a bar of the engine's health (the skin's health bar is a separate element).
  * - `progress`: elapsed / total time and a bar (the skin's pie is separate).

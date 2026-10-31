@@ -3,8 +3,9 @@
  * shows it. On a band of the theme's plate, left of the middle the star rating so far (with a
  * star in its colour) and the BPM, then the player's global rank; right of the middle the play's
  * place on the beatmap's leaderboard, then the score, the accuracy and the grade. In the middle,
- * over the band, a square with the player's initial (a stand-in profile picture), framed by
- * corner marks in the accent (option `corners`), and (option `player`) the name under it.
+ * over the band, a square with the player's profile picture (their initial while there is none,
+ * see `avatar-picture.ts`), framed by corner marks in the accent (option `corners`), and (option
+ * `player`) the name under it.
  *
  * What is not known shows as `—`: the stars and the BPM without the pp calculator or timing
  * points, the ranks without the osu! API (or for Auto, or an unranked beatmap).
@@ -14,7 +15,9 @@ import { Container, Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import { formatAccuracyFloor, gradeLetter } from '@ord/core';
 import type { ComponentTheme, WidgetFrame } from '@ord/core';
+import type { AssetMedia } from '../media/asset-media.ts';
 import type { HudState } from '../types.ts';
+import { AvatarPictures, AvatarSprite } from './avatar-picture.ts';
 import { gradeColour } from '../grade-colors.ts';
 import { starColor } from '../star-colors.ts';
 import { colourNumber, formatStars, groupDigits } from './info-format.ts';
@@ -72,13 +75,21 @@ export class MapInfoBar extends InfoWidget {
   private readonly accuracy: Item;
   private readonly grade: Text;
   private readonly picture = new Graphics();
+  private readonly avatar = new AvatarSprite(BAR.picture, { radius: 2 });
+  private readonly pictures: AvatarPictures;
   private readonly initial: Text;
   private readonly name: Text | null;
 
-  constructor(theme: Readonly<ComponentTheme>, size: WidgetSize, options: MapInfoOptions) {
+  constructor(
+    theme: Readonly<ComponentTheme>,
+    size: WidgetSize,
+    options: MapInfoOptions,
+    media: AssetMedia,
+  ) {
     const look = panelLook(theme);
     super(look.colours);
     this.look = look;
+    this.pictures = new AvatarPictures(media);
     const { width } = size;
     const middle = width / 2;
     this.root.addChild(drawPlate(new Graphics(), { x: 0, y: 0, width, height: BAR.band }, look));
@@ -109,7 +120,7 @@ export class MapInfoBar extends InfoWidget {
         look.accent,
       );
     }
-    picture.addChild(this.picture, frame);
+    picture.addChild(this.picture, this.avatar.display, frame);
     this.root.addChild(picture);
     this.initial = this.addText(numberText(look, { size: 40, anchorX: 0.5 }), picture);
     this.initial.position.set(BAR.picture / 2, BAR.picture / 2);
@@ -129,7 +140,7 @@ export class MapInfoBar extends InfoWidget {
     return { value };
   }
 
-  protected show(values: WidgetFrame, state: Readonly<HudState>): boolean {
+  protected show(values: WidgetFrame, state: Readonly<HudState>, time: number): boolean {
     const sources = state.widgetSources ?? null;
     if (values.stars === null) {
       setText(this.stars.value, '—');
@@ -150,7 +161,14 @@ export class MapInfoBar extends InfoWidget {
     const name = sources?.playerName ?? '';
     this.picture.tint = placeholderTone(name);
     setText(this.initial, initialOf(name));
+    const texture = this.pictures.textureOf(state, sources?.player?.userId ?? null, time);
+    this.initial.visible = !this.avatar.show(texture);
     if (this.name !== null) setText(this.name, name);
     return true;
+  }
+
+  override destroy(): void {
+    this.pictures.release();
+    super.destroy();
   }
 }
