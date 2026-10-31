@@ -10,12 +10,8 @@
  * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
 
+import { LEADERBOARD_SIZE, TOP_PLAYS_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuScore, OsuUser, SceneData } from '@ord/core';
-
-/** How many of the beatmap's best scores the leaderboard is loaded with. */
-export const LEADERBOARD_SIZE = 50;
-/** How many best scores the website counts for a player's total pp. */
-export const TOP_PLAYS_SIZE = 100;
 /** The weight of each further best score. */
 const WEIGHT = 0.95;
 

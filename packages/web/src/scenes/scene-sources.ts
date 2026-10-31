@@ -6,6 +6,7 @@
  * it.
  */
 
+import { TOP_PLAYS_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuScore, WidgetSources } from '@ord/core';
 import { call } from '../ipc.ts';
 import { avatarOf, avatarPictureUrl } from '../render/media/avatars.ts';
@@ -30,7 +31,7 @@ export async function loadSceneOnline(
   const [onlineBeatmap, topPlays] = await Promise.all([
     online ? call('osuApi.beatmap', { md5 }).catch(() => null) : Promise.resolve(null),
     online && userId !== undefined
-      ? call('osuApi.userBest', { userId, limit: 100 }).catch(() => null)
+      ? call('osuApi.userBest', { userId, limit: TOP_PLAYS_SIZE }).catch(() => null)
       : Promise.resolve(null),
   ]);
   const avatar = avatarOf(widgets, userId);

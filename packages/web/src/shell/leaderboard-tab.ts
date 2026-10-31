@@ -12,6 +12,7 @@
  * keys does not spend the API's requests; a refusal for too many requests is kept only briefly.
  */
 
+import { LEADERBOARD_SIZE } from '@ord/core';
 import type { ImportResult, OsuBeatmap, OsuLeaderboard, OsuRankStatus, OsuScore } from '@ord/core';
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
@@ -24,9 +25,6 @@ import type { ApiAccess } from './api-access.ts';
 import { formatAccuracy, formatPp, gradeBadge, modBadges } from './library-parts.ts';
 import { describeError } from '../messages.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
-
-/** How many scores the tab shows. */
-export const LEADERBOARD_SIZE = 50;
 
 /** The website's states whose beatmaps have a global leaderboard. */
 const WITH_LEADERBOARD: readonly OsuRankStatus[] = ['ranked', 'approved', 'qualified', 'loved'];

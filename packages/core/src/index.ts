@@ -25,7 +25,9 @@ export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-
 export { MAX_PROFILES, PROFILE_ID } from './api-profiles.ts';
 export { MAX_EXPORT_WARNINGS, rawFrameBytes } from './api-export.ts';
 export {
+  LEADERBOARD_SIZE,
   MAX_AVATARS_PER_REQUEST,
+  TOP_PLAYS_SIZE,
   OSU_API_DOWNLOAD_INTERVAL_MS,
   OSU_API_REQUESTS_PER_MINUTE,
   isAvatarUrl,

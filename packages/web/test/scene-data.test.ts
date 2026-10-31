@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { WidgetSources } from '@ord/core';
 import { buildSceneData } from '../src/scenes/build-scene-data.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
-import { LEADERBOARD_SIZE, sceneOnline, weightedPp } from '../src/scenes/scene-online.ts';
+import { LEADERBOARD_SIZE } from '@ord/core';
+import { sceneOnline, weightedPp } from '../src/scenes/scene-online.ts';
 import type { SceneOnlineInput } from '../src/scenes/scene-online.ts';
 import {
   SAMPLE_PLAYED_AT,

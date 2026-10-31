@@ -1,13 +1,13 @@
 /**
  * What the osu! website has of a play, through the application's osu! API client (which keeps
  * its answers and limits its requests): the difficulty's page (`osuApi.beatmap` by its MD5), its
- * leaderboard when it has one (`osuApi.leaderboard`, top {@link LEADERBOARD_LIMIT}), the player's
+ * leaderboard when it has one (`osuApi.leaderboard`, top {@link LEADERBOARD_SIZE}), the player's
  * profile (`osuApi.user` by name) and the profile pictures of them all (`osuApi.avatars`, which
  * downloads them from the website's image host: no API request). Each part is null (the pictures
  * empty) when it cannot be had: no API, offline, Auto, a beatmap the website does not have.
  */
 
-import { MAX_AVATARS_PER_REQUEST, isMd5Hex } from '@ord/core';
+import { LEADERBOARD_SIZE, MAX_AVATARS_PER_REQUEST, isMd5Hex } from '@ord/core';
 import type {
   AvatarRef,
   IpcChannel,
@@ -20,9 +20,6 @@ import type {
   OsuRankStatus,
   OsuUser,
 } from '@ord/core';
-
-/** Scores asked of the website's leaderboard. */
-const LEADERBOARD_LIMIT = 50;
 
 /** The website's states whose difficulties have a leaderboard. */
 const LISTED: ReadonlySet<OsuRankStatus> = new Set(['ranked', 'approved', 'qualified', 'loved']);
@@ -101,7 +98,7 @@ async function loadLeaderboard(
   const board = await ask('osuApi.leaderboard', {
     beatmapId: online.beatmapId,
     mods: [],
-    limit: LEADERBOARD_LIMIT,
+    limit: LEADERBOARD_SIZE,
   });
   if (board === null) return null;
   if (order === 'score' && !board.scores.every((score) => Number.isFinite(score.totalScore))) {

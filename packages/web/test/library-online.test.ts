@@ -4,11 +4,11 @@
  * what a beatmap the website does not rank gives, and the website's links. Beatmaps are
  * made up. Also the bounded wait for a downloaded replay to be listed.
  */
+import { LEADERBOARD_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuLeaderboard } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isApiUsable } from '../src/shell/api-access.ts';
 import {
-  LEADERBOARD_SIZE,
   LeaderboardLoads,
   RATE_LIMITED_KEEP_MS,
   SETTLE_MS,

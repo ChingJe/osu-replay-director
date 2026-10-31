@@ -163,6 +163,20 @@ export interface OsuUser extends OsuUserSummary {
   fetchedAt: number;
 }
 
+/**
+ * How many scores the application asks of a difficulty's leaderboard (`osuApi.leaderboard`),
+ * wherever it asks (the widgets, the library's tab, the thumbnail): one size, so that they all
+ * share the one cached answer.
+ */
+export const LEADERBOARD_SIZE = 50;
+
+/**
+ * How many of a player's best scores the application asks for (`osuApi.userBest`): the ones the
+ * website counts for the player's total pp, and one size, so that every caller shares the one
+ * cached answer.
+ */
+export const TOP_PLAYS_SIZE = 100;
+
 /** Most pictures one `osuApi.avatars` request asks for: as many as a play shows. */
 export const MAX_AVATARS_PER_REQUEST = MAX_AVATARS;
 
