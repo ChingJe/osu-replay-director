@@ -151,6 +151,39 @@ async function pixelsUnder(rect: { x: number; y: number; width: number; height: 
   }
 }
 
+/** The pixels under `rect` once they stay the same for a while (the canvas drawn). */
+async function stablePixels(rect: { x: number; y: number; width: number; height: number }) {
+  let last = await pixelsUnder(rect);
+  for (let tries = 0; tries < 50; tries++) {
+    await page.waitForTimeout(200);
+    const now = await pixelsUnder(rect);
+    if (now.equals(last)) return now;
+    last = now;
+  }
+  throw new Error('The canvas keeps changing');
+}
+
+/**
+ * Makes the page's pictures and videos of the library arrive `ms` late from now on (0: on time
+ * again), so that a picture is loaded only after the monitor has drawn its scene.
+ */
+async function delayLibraryFiles(ms: number): Promise<void> {
+  await page.evaluate((ms) => {
+    const page = window as typeof window & { __onTimeFetch?: typeof fetch };
+    page.__onTimeFetch ??= window.fetch;
+    const onTime = page.__onTimeFetch;
+    window.fetch =
+      ms === 0
+        ? onTime
+        : async (input, init) => {
+            const url =
+              typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+            if (url.startsWith('ord://asset/')) await new Promise((wait) => setTimeout(wait, ms));
+            return onTime.call(window, input, init);
+          };
+  }, ms);
+}
+
 /** Selects the element `id` from the Layers tab. */
 async function selectLayer(id: string): Promise<void> {
   await page.click('[data-tab="layers"]');
@@ -206,6 +239,12 @@ describeWithFfmpeg('the elements of the scenes', () => {
   it('are added, drawn, moved and resized on the results while its clip shows', async () => {
     await showScene('results', 'Results');
     const text = await addText('Results of {player} · {acc}% · {status}', 640, 40);
+    // The middle of where the picture goes (its box is 320×180), before it is added.
+    const middle = { x: 1640, y: 890, width: 40, height: 20 };
+    const scene = await stablePixels(middle);
+    // The picture arrives after the scene is drawn with it (as it may on a busy computer): it is
+    // drawn once it is loaded, though nothing else changes.
+    await delayLibraryFiles(1500);
     const banner = await addPicture('Results.png', 1500, 820);
     added.push(text, banner);
     const elements = await savedLayout(page);
@@ -223,12 +262,19 @@ describeWithFfmpeg('the elements of the scenes', () => {
     ).toBe(true);
     await shot('scene-elements-results');
 
-    // The monitor draws the picture: the pixels under it change when it moves away.
-    const rect = (await savedLayout(page)).find((element) => element.id === banner)!.rect!;
-    const drawn = await pixelsUnder(rect);
+    // The monitor draws the picture over the scene where it is, and the scene again where it was.
+    expect((await savedLayout(page)).find((element) => element.id === banner)!.rect).toEqual({
+      x: 1500,
+      y: 820,
+      width: 320,
+      height: 180,
+    });
+    const sceneShows = async () => (await pixelsUnder(middle)).equals(scene);
+    await expect.poll(sceneShows, { timeout: 10_000 }).toBe(false);
+    await delayLibraryFiles(0);
     await selectLayer(banner);
     await placeElement(page, banner, 1500, 600);
-    expect((await pixelsUnder(rect)).equals(drawn)).toBe(false);
+    await expect.poll(sceneShows, { timeout: 10_000 }).toBe(true);
 
     // Selected and dragged on the monitor (without snapping), and resized in the inspector.
     await selectLayer(text);
