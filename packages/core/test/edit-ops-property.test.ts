@@ -1,10 +1,14 @@
 // Random sequences of edits, from two starting time lines: whatever is accepted is a valid time
 // line; whatever is refused leaves the input as it was; edits without Alt keep every link's offset;
 // a single clip's ripple moves only its own track and the partners of what it moved; joins exist
-// exactly where gameplay clips touch; the tracks of a group stay together; no edit throws.
+// exactly where gameplay clips touch; the tracks of a group stay together; clips on locked tracks
+// never change; a split keeps the time a track covers; a move keeps lengths; a trim changes only
+// the edge it names (and what it pushes); clips an edit does not name, pair with or push stay put;
+// no edit throws.
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from '../src/edit/clips.ts';
+import { isLocked } from '../src/edit/ops/draft.ts';
 import type { AnyClip } from '../src/edit/ops/draft.ts';
 import type { EditTimeline, Transition } from '../src/edit/edit-timeline.ts';
 import { unitEdgeMembers, unitsOf } from '../src/edit/groups.ts';
@@ -12,7 +16,7 @@ import { linkOffset } from '../src/edit/links.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
-import { FACTS } from './edit-fixtures.ts';
+import { audioTrack, FACTS, song, videoGroup } from './edit-fixtures.ts';
 import { CTX, LAYOUT, problemOf, scenario } from './edit-ops-fixtures.ts';
 
 /** A small seeded generator (mulberry32). */
@@ -327,17 +331,19 @@ function run(
     accepted.set(edit.op, (accepted.get(edit.op) ?? 0) + 1);
     checkInvariants(result.timeline);
     const alone = 'alone' in edit && edit.alone;
-    // A trim that pushes grows a clip at its front: against a partner it does not drag along,
-    // that is one of the ways to get out of sync.
+    // A trim that pushes grows a clip at its front: against a partner it does not drag along
+    // (one that did not cover the same span), that is one of the ways to get out of sync.
     const pushes = result.label.includes('pushes');
-    if (KEEPS_OFFSETS.has(edit.op) && !alone && !pushes) {
+    if (KEEPS_OFFSETS.has(edit.op) && !alone) {
+      const left = pushes && edit.op === 'trim' ? notTogether(timeline, edit.clips) : new Set();
       const was = offsets(timeline);
       const now = offsets(result.timeline);
       for (const [id, offset] of now) {
-        if (was.has(id))
+        if (was.has(id) && !left.has(id))
           expect(offset, `${id} after ${JSON.stringify(edit)}`).toBeCloseTo(was.get(id)!, 6);
       }
     }
+    checkEdit(edit, timeline, result.timeline, pushes);
     if (
       (edit.op === 'rippleDelete' && edit.clips.length === 1 && !alone) ||
       edit.op === 'closeGap'
@@ -345,6 +351,129 @@ function run(
       checkRippleReach(timeline, result.timeline, edit);
     }
     timeline = result.timeline;
+  }
+}
+
+/** The ids of the links of `clips` whose pair did not cover the same span in sync (a trim leaves such a partner out). */
+function notTogether(timeline: EditTimeline, clips: readonly string[]): Set<string> {
+  const entries = new Map(clipsOf(timeline).map((entry) => [entry.clip.id, entry.clip]));
+  const rate = timeline.clockRate;
+  const left = new Set<string>();
+  for (const link of timeline.links) {
+    if (!clips.includes(link.video) && !clips.includes(link.audio)) continue;
+    const video = entries.get(link.video)!;
+    const audio = entries.get(link.audio)!;
+    const together =
+      Math.abs(linkOffset(timeline, link.id)) < CTX.frameMs / 2 &&
+      Math.abs(video.start - audio.start) <= TIME_EPSILON &&
+      Math.abs(clipEnd(video, rate) - clipEnd(audio, rate)) <= TIME_EPSILON;
+    if (!together) left.add(link.id);
+  }
+  return left;
+}
+
+const lengthOf = (clip: AnyClip, rate: number): number => clipEnd(clip, rate) - clip.start;
+
+/** The clips an edit lists, those linked to them, and (a push) everything on the pushed track. */
+function reach(
+  edit: TimelineEdit,
+  before: EditTimeline,
+  entries: ReturnType<typeof clipsOf>,
+  pushes: boolean,
+): Set<string> {
+  const listed = 'clips' in edit ? edit.clips : [];
+  const alone = 'alone' in edit && edit.alone;
+  const allowed = new Set(listed);
+  // A push moves the later clips of the track and their partners, `alone` or not.
+  const pushed = new Set<string>();
+  if (pushes) {
+    const track = entries.find((entry) => entry.clip.id === listed[0])?.track;
+    for (const entry of entries) if (entry.track === track) pushed.add(entry.clip.id);
+  }
+  const leading = alone ? pushed : new Set([...allowed, ...pushed]);
+  for (const id of pushed) allowed.add(id);
+  for (const link of before.links) {
+    if (leading.has(link.video)) allowed.add(link.audio);
+    if (leading.has(link.audio)) allowed.add(link.video);
+  }
+  return allowed;
+}
+
+/** What an accepted edit keeps whatever the clips: locked tracks, covered time, lengths, edges, places. */
+function checkEdit(
+  edit: TimelineEdit,
+  before: EditTimeline,
+  after: EditTimeline,
+  pushes: boolean,
+): void {
+  const rate = before.clockRate;
+  const where = JSON.stringify(edit);
+  // Clips on a track that was locked and is still locked do not change at all.
+  const tracksAfter = new Map([...after.video, ...after.audio].map((track) => [track.id, track]));
+  for (const track of [...before.video, ...before.audio]) {
+    const next = tracksAfter.get(track.id);
+    if (next === undefined || !isLocked(before, track) || !isLocked(after, next)) continue;
+    expect(JSON.stringify(next.clips), `locked ${track.id} after ${where}`).toBe(
+      JSON.stringify(track.clips),
+    );
+  }
+  const was = new Map(clipsOf(before).map((entry) => [entry.clip.id, entry.clip]));
+  const now = new Map(clipsOf(after).map((entry) => [entry.clip.id, entry.clip]));
+  if (edit.op === 'split') {
+    const covered = (timeline: EditTimeline): Map<string, number> =>
+      new Map(
+        [...timeline.video, ...timeline.audio].map((track) => [
+          track.id,
+          track.clips.reduce((sum, clip) => sum + lengthOf(clip, rate), 0),
+        ]),
+      );
+    const had = covered(before);
+    for (const [id, time] of covered(after)) {
+      expect(time, `${id} covers the same time after ${where}`).toBeCloseTo(had.get(id)!, 6);
+    }
+  }
+  if (['move', 'nudge', 'rippleDelete', 'closeGap', 'setEnabled', 'delete'].includes(edit.op)) {
+    for (const [id, clip] of now) {
+      if (was.has(id)) {
+        expect(lengthOf(clip, rate), `${id} keeps its length after ${where}`).toBeCloseTo(
+          lengthOf(was.get(id)!, rate),
+          6,
+        );
+      }
+    }
+  }
+  if (edit.op === 'trim') {
+    const to = Math.round(edit.to / CTX.frameMs) * CTX.frameMs;
+    for (const id of edit.clips) {
+      const [first, then] = [was.get(id)!, now.get(id)!];
+      const [end, endNow] = [clipEnd(first, rate), clipEnd(then, rate)];
+      if (pushes) {
+        // The clip stays where it starts and grows at the far end.
+        expect(then.start, `${id} start after ${where}`).toBeCloseTo(first.start, 6);
+      } else if (edit.edge === 'start') {
+        expect(endNow, `${id} end after ${where}`).toBeCloseTo(end, 6);
+        expect(then.start, `${id} start after ${where}`).toBeCloseTo(to, 6);
+      } else {
+        expect(then.start, `${id} start after ${where}`).toBeCloseTo(first.start, 6);
+        expect(endNow, `${id} end after ${where}`).toBeCloseTo(to, 6);
+      }
+    }
+  }
+  if (
+    'clips' in edit &&
+    ['move', 'nudge', 'trim', 'split', 'delete', 'setEnabled'].includes(edit.op)
+  ) {
+    const named = reach(edit, before, clipsOf(before), pushes);
+    for (const [id, clip] of was) {
+      if (named.has(id) || !now.has(id)) continue;
+      expect(now.get(id)!.start, `${id} stays after ${where}`).toBeCloseTo(clip.start, 6);
+      if (edit.op === 'trim') {
+        expect(clipEnd(now.get(id)!, rate), `${id} keeps its end after ${where}`).toBeCloseTo(
+          clipEnd(clip, rate),
+          6,
+        );
+      }
+    }
   }
 }
 
@@ -372,6 +501,21 @@ function checkRippleReach(before: EditTimeline, after: EditTimeline, edit: Timel
   }
 }
 
+/** The scenario with a group (V2, V3), a locked track (the video's sound) and a card linked to a song. */
+function crowded(): EditTimeline {
+  const base = scenario();
+  base.groups = [videoGroup('cam-group', { name: 'Cam' })];
+  base.video[1]!.group = 'cam-group';
+  base.video[2]!.group = 'cam-group';
+  base.audio[1]!.locked = true;
+  // A locked picture track whose clips follow the main one: deleting that track must refuse.
+  base.video[1]!.locked = true;
+  for (const clip of base.video[1]!.clips) (clip as { follows: string | null }).follows = 'main';
+  base.audio.push(audioTrack('music', [song('s1', 40_000, 0, 5000)]));
+  base.links.unshift({ id: 'link-card', video: 'card', audio: 's1', sync: 0 });
+  return base;
+}
+
 const REAL = () =>
   buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, layout: LAYOUT, tracks: null, facts: FACTS });
 
@@ -383,6 +527,10 @@ describe('random sequences of edits', () => {
 
   it(`keep the time line valid, refuse without changing it, and keep the links in sync (${SEEDS} sequences)`, () => {
     for (let seed = 1; seed <= SEEDS; seed++) run(seed, scenario, 60, accepted);
+  });
+
+  it('do the same from a time line with a group, a locked track and a card linked to a song', () => {
+    for (let seed = 2001; seed <= 2000 + SEEDS; seed++) run(seed, crowded, 60, accepted);
   });
 
   it('do the same from a time line built for a play', () => {

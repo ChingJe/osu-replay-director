@@ -120,6 +120,19 @@ describe('trim', () => {
     expect(result.label).toContain('pushes 1.00 s');
   });
 
+  it('pushing a start edge keeps the offset of a synced partner and changes that of an unsynced one', () => {
+    const synced = ok(scenario(), trim('g2', 'start', 19_000));
+    expect(linkOffset(synced.timeline, 'link-g2')).toBeCloseTo(0, 6);
+    // The clip keeps its start and shows earlier content: its origin moves by the growth. A
+    // partner that was out of sync is not trimmed with it, so the pair's offset changes (as the
+    // time line's rules say it may when a clip is pushed against).
+    const slipped = ok(scenario(), { op: 'move', clips: ['pa2'], delta: 20, alone: true }).timeline;
+    const before = linkOffset(slipped, 'link-g2');
+    const result = ok(slipped, trim('g2', 'start', 19_000));
+    expect(clipOf(result.timeline, 'pa2')!.start).toBe(20_020);
+    expect(Math.abs(linkOffset(result.timeline, 'link-g2') - before)).toBeCloseTo(1000, 6);
+  });
+
   it('fills a gap without pushing when nothing touches the edge', () => {
     const result = ok(scenario(), trim('card', 'end', 47_000));
     expect((clipOf(result.timeline, 'card') as SceneClip).duration).toBe(7000);
