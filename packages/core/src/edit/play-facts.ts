@@ -35,8 +35,6 @@ export interface PlayExtent {
 /**
  * The play facts of a time line: the play's extent and rate, and the song's preview point and
  * length (the intro cards' music starts at the preview point).
- *
- * @internal Only the edit time line (not yet used by the application) reads it so far.
  */
 export interface PlayFacts {
   play: PlayExtent;
@@ -48,8 +46,6 @@ export interface PlayFacts {
 
 /**
  * The last beatmap time of the play that can be shown: its end, or the fail when sooner.
- *
- * @internal Only the edit time line (not yet used by the application) calls it so far.
  */
 export function playEnd(play: Readonly<PlayExtent>): number {
   return play.failTime === null ? play.end : Math.min(play.end, play.failTime);

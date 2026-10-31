@@ -140,6 +140,8 @@ export type Layer =
  * frame's, which picks each track's clip, so that no frame's subframes straddle a cut.
  *
  * Not written yet: it throws.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function framePlanAt(
   input: Readonly<PlanInput>,
@@ -157,6 +159,8 @@ export function framePlanAt(
  * caller that needs only the HUD (the preview's overlay) does not build a whole plan.
  *
  * Not written yet: it throws.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function hudBlendAt(
   timeline: Readonly<EditTimeline>,

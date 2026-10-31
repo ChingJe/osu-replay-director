@@ -36,6 +36,7 @@ export interface TimelineRules {
   transition: Transition;
 }
 
+/** @internal Not used by the application yet (only the edit time line and its tests call it). */
 export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
   intro: Object.freeze({
     playerCard: Object.freeze({ enabled: true, duration: 5000 }),
@@ -62,7 +63,11 @@ function checkCard(value: unknown, path: string): void {
   number(fields.duration, `${path}.duration`, SCENE_CLIP_LIMITS.min, SCENE_CLIP_LIMITS.max);
 }
 
-/** Throws `Invalid` at the first field of `value` that is not valid `TimelineRules`. */
+/**
+ * Throws `Invalid` at the first field of `value` that is not valid `TimelineRules`.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
+ */
 export function checkTimelineRules(value: unknown, path: string): void {
   const fields = object(value, path, ['intro', 'outro', 'failure', 'hudContinuity', 'transition']);
   const intro = object(fields.intro, `${path}.intro`, ['playerCard', 'beatmapCard', 'music']);

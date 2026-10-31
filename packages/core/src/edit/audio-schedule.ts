@@ -77,6 +77,8 @@ export interface AudioSchedule {
  * The schedule of `timeline` for `facts`.
  *
  * Not written yet: it throws.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function audioSchedule(
   timeline: Readonly<EditTimeline>,

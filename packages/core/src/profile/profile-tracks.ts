@@ -85,6 +85,8 @@ export interface TimelineStructure {
 /**
  * The structure of `timeline` around its main track `mainTrackId` (disabled clips count: they keep
  * their place). Without that track, there is no structure but the video's start.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function timelineStructure(
   timeline: Readonly<EditTimeline>,
@@ -146,6 +148,8 @@ function spans(structure: Readonly<TimelineStructure>) {
  * (the start of the video when none is). Its end is anchored to the end of that same structure
  * when within a frame (`frameMs`) of it (a HUD over the whole play, an element over a whole card),
  * else kept as a length.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function anchorsOf(
   structure: Readonly<TimelineStructure>,
@@ -204,6 +208,8 @@ function anchorTime(
  * structure it is anchored to is missing (the time line has no such card, say). The end can come
  * out before the start, or the start before 0, when the structure is shorter: placing it is the
  * caller's.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function resolveAnchors(
   structure: Readonly<TimelineStructure>,

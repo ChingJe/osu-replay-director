@@ -38,6 +38,8 @@ export function clipOrigin(clip: Readonly<VideoClip | AudioClip>, clockRate: num
  * Whether a video clip and an audio clip are a natural pair of one source, linked with `sync` 0:
  * a gameplay clip and gameplay audio of the play, a failure effect and the failure's audio, a
  * clip of a video element and the sound of that same element.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function isNaturalPair(video: Readonly<VideoClip>, audio: Readonly<AudioClip>): boolean {
   switch (video.kind) {
@@ -70,6 +72,8 @@ export function pairOffset(
  * How far the link `linkId` is out of sync, ms (`origin(video) − origin(audio) − sync`): positive
  * when the video's content is late against the sound's. Less than half a frame either way is in
  * sync. Throws a `RangeError` when there is no such link or it names a missing clip.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function linkOffset(timeline: Readonly<EditTimeline>, linkId: string): number {
   const link = timeline.links.find((candidate) => candidate.id === linkId);
@@ -98,6 +102,8 @@ function linkedClips(
  * and `outPoint` (within `TIME_EPSILON`). Such a pair is mixed across the gameplay clip's
  * transitions (crossfades, fast-forward silence…); audio without one plays as a clip of its own.
  * Null for any other audio clip, or one that does not belong.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function gameplayAudioPair(
   timeline: Readonly<EditTimeline>,

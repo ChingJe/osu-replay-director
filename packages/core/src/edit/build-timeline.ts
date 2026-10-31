@@ -255,6 +255,8 @@ function gameplayAudio(
  *
  * Throws a `RangeError` for play facts that cannot make a time line (no play to show) and for
  * profile tracks (not applied yet).
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function buildEditTimeline(input: BuildInput): EditTimeline {
   const { rules, layout, facts } = input;

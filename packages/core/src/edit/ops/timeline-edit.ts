@@ -187,6 +187,8 @@ export type EditResult =
  * Applies `edit` to `timeline`; never changes its arguments.
  *
  * Not written yet: it refuses every edit.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function applyEdit(
   timeline: Readonly<EditTimeline>,

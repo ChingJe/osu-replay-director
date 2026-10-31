@@ -86,18 +86,30 @@ function valueAt<T>(animated: Readonly<Animated<T>>, at: number, mix: Mix<T>): T
   return mix(from.value, to.value, bezierProgress(from.curve, (at - from.at) / (to.at - from.at)));
 }
 
-/** A number property (scale, rotation, opacity, volume) at `at`. */
+/**
+ * A number property (scale, rotation, opacity, volume) at `at`.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
+ */
 export function numberAt(animated: Readonly<Animated<number>>, at: number): number {
   return valueAt(animated, at, mixNumber);
 }
 
-/** A position at `at`, each component on its own. */
+/**
+ * A position at `at`, each component on its own.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
+ */
 export function vec2At(animated: Readonly<Animated<Vec2>>, at: number): Vec2 {
   const value = valueAt(animated, at, mixVec2);
   return [value[0], value[1]];
 }
 
-/** A crop at `at`, each side on its own. */
+/**
+ * A crop at `at`, each side on its own.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
+ */
 export function cropAt(animated: Readonly<Animated<Crop>>, at: number): Crop {
   const value = valueAt(animated, at, mixCrop);
   return [value[0], value[1], value[2], value[3]];
