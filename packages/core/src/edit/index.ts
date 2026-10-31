@@ -3,6 +3,7 @@
 // root entry. Names are exported when a consumer outside core needs them.
 export type * from './edit-timeline.ts';
 export type * from './play-facts.ts';
+export type * from './profile-tracks.ts';
 export type * from './frame-plan.ts';
 export type * from './audio-schedule.ts';
 export type * from './rules.ts';

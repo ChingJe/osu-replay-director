@@ -31,7 +31,7 @@ import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
-import type { ProfileTracks } from '../profile/profile-tracks.ts';
+import type { ProfileTracks } from './profile-tracks.ts';
 
 /** The ids of the structure every new time line has. */
 export const STRUCTURE_IDS = Object.freeze({

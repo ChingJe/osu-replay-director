@@ -7,8 +7,8 @@ import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { checkProfileTracks } from '../src/profile/check-profile-tracks.ts';
-import { anchorsOf, resolveAnchors, timelineStructure } from '../src/profile/profile-tracks.ts';
-import type { ProfileTracks } from '../src/profile/profile-tracks.ts';
+import { anchorsOf, resolveAnchors, timelineStructure } from '../src/edit/profile-tracks.ts';
+import type { ProfileTracks } from '../src/edit/profile-tracks.ts';
 import { facts, layoutWithMedia, transform } from './edit-fixtures.ts';
 import type { Damaged } from './edit-fixtures.ts';
 

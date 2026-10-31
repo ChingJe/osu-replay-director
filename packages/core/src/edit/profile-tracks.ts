@@ -6,7 +6,8 @@
  * (the play, a card, the video's start or end) plus an offset, found again on another play.
  */
 
-import { clipEnd } from '../edit/clips.ts';
+import type { SceneKind } from '../scene-kinds.ts';
+import { clipEnd } from './clips.ts';
 import type {
   AudioTrack,
   EditTimeline,
@@ -15,8 +16,7 @@ import type {
   Link,
   MediaAudioClip,
   VideoTrack,
-} from '../edit/edit-timeline.ts';
-import type { SceneKind } from '../scene-kinds.ts';
+} from './edit-timeline.ts';
 
 /** A point of the time line: a point of its structure plus `offset` ms (either way). */
 export type ClipAnchor =
