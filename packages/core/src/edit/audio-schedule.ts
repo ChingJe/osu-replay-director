@@ -7,6 +7,7 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
+import type { ElementType } from '../styles/element-types.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -20,6 +21,12 @@ export interface AudioScheduleOptions {
   range: { start: number; end: number } | null;
   /** The hashes of missing files: their clips are left out (silent). */
   offline: ReadonlySet<string>;
+  /**
+   * The elements of the layout (element id → type and file), for a sound clip whose source is an
+   * element (`source.kind: 'element'`): the schedule needs the element's video file (`media.asset`)
+   * and its type, which the time line does not hold. `asset` is null for an element without a file.
+   */
+  elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null }>;
   /** The project's frame length, ms (a transition under two frames is a cut). */
   frameMs: number;
 }

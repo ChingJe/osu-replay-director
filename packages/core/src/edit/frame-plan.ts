@@ -6,8 +6,10 @@
  * This module fixes the plan's shape; `framePlanAt` itself is not written yet.
  */
 
+import type { AssetRef } from '../asset-refs.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
 import type { SceneKind } from '../scene-kinds.ts';
+import type { ElementType } from '../styles/element-types.ts';
 import type { Crop, EditTimeline, Vec2 } from './edit-timeline.ts';
 import type { FailureStyle, HudBlend, PlayFacts } from './play-facts.ts';
 
@@ -23,6 +25,14 @@ export interface PlanInput {
    * the export: the check before the job starts); the plan itself never touches files.
    */
   offline: ReadonlyMap<string, string>;
+  /**
+   * The elements of the layout that element clips refer to (element id → its type and file),
+   * given by the caller from `look.layout` and the look's files. The plan needs the type to know
+   * which clips have a file clock (`clock` is null for the other types) and the file to look up
+   * `offline` by its hash; the time line itself holds only the element's id. `asset` is null for
+   * an element without a file.
+   */
+  elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null }>;
   /**
    * The boxes actually drawn of clips whose `rect` is null (element id → box; gameplay clips under
    * `playfield`; cards and failure effects always fill the frame), worked out once by the caller
@@ -138,5 +148,23 @@ export function framePlanAt(
 ): FramePlan {
   throw new Error(
     `framePlanAt is not implemented yet (${input.timeline.video.length} tracks, ${time}, ${frameTime})`,
+  );
+}
+
+/**
+ * How the HUD shows on video track `track` at video time `t`: its opacity and the numbers' carry
+ * from the previous clip. The plan's element layers use it (`data.hud`); it is separate so that a
+ * caller that needs only the HUD (the preview's overlay) does not build a whole plan.
+ *
+ * Not written yet: it throws.
+ */
+export function hudBlendAt(
+  timeline: Readonly<EditTimeline>,
+  track: number,
+  t: number,
+  context: Readonly<{ facts: PlayFacts; frameMs: number }>,
+): HudBlend {
+  throw new Error(
+    `hudBlendAt is not implemented yet (${timeline.video.length} tracks, ${track}, ${t}, ${context.frameMs})`,
   );
 }
