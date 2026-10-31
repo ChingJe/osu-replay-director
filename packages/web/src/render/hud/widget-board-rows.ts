@@ -259,7 +259,11 @@ export class AvatarBoard extends RowBoard {
 
   protected show(values: WidgetFrame, state: Readonly<HudState>, time: number): boolean {
     const board = boardRows(values, state, this.views.length);
-    if (board === null) return false;
+    if (board === null) {
+      // No leaderboard to draw (another play without one): its pictures are not held.
+      this.pictures.release();
+      return false;
+    }
     const rowsHeight = board.rows.length * this.rowHeight;
     const footerHeight = this.footer === null ? 0 : AVATAR.footer;
     this.fitPlate(board.rows.length, rowsHeight + footerHeight + 2 * INSET);

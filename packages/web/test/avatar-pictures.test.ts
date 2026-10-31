@@ -202,6 +202,22 @@ describe('the profile pictures of the widgets', () => {
     board.destroy();
   });
 
+  it('are let go of when the next play has no leaderboard', async () => {
+    const { media, fetched } = fakeMedia();
+    const board = made('builtin:leaderboard.avatar', media);
+    board.update(STATE, 500);
+    await loaded();
+    board.update(STATE, 500);
+    expect(pictures(board.display)).toHaveLength(2);
+    const before = fetched.length;
+    const noBoard = { ...STATE, widgets: { ...FRAME, leaderboard: null } };
+    board.update({ ...noBoard, widgetSources: { ...SOURCES, leaderboard: null } }, 500);
+    // Forgotten by the media: asked for again, each is read again.
+    media.release(media.use(avatarPictureKey(PLAYER_PICTURE)));
+    expect(fetched.length).toBe(before + 1);
+    board.destroy();
+  });
+
   it('show the player’s picture in the player info and the map info bar', async () => {
     const { media } = fakeMedia();
     for (const styleId of ['builtin:playerInfo.classic', 'builtin:mapInfo.broadcast']) {
