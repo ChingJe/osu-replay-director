@@ -81,7 +81,7 @@ function metaFromJson(value: unknown): BeatmapSetMeta | null {
   if (typeof title !== 'string' || typeof artist !== 'string' || typeof creator !== 'string') {
     return null;
   }
-  if (dateAdded !== undefined && dateAdded !== null && !isFiniteNumber(dateAdded)) return null;
+  if (dateAdded !== null && !isFiniteNumber(dateAdded)) return null;
   if (!Array.isArray(difficulties) || difficulties.length === 0) return null;
   const checked: DifficultyInfo[] = [];
   for (const entry of difficulties) {
@@ -89,9 +89,7 @@ function metaFromJson(value: unknown): BeatmapSetMeta | null {
     if (difficulty === null) return null;
     checked.push(difficulty);
   }
-  const meta: BeatmapSetMeta = { title, artist, creator, difficulties: checked };
-  if (dateAdded !== undefined) meta.dateAdded = dateAdded as number | null;
-  return meta;
+  return { title, artist, creator, difficulties: checked, dateAdded: dateAdded as number | null };
 }
 
 function setFromJson(value: unknown): StableSet | null {

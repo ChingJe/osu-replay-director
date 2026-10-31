@@ -49,6 +49,7 @@ export function beatmapSet(
     artist,
     creator: 'Mapper',
     difficulties: difficulties.map((fields) => difficulty({ title, artist, ...fields })),
+    dateAdded: null,
     ...overrides,
   };
 }

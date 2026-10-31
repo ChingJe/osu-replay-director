@@ -17,6 +17,7 @@ function set(id: string, alsoIn?: string[]): BeatmapSetInfo {
     artist: '',
     creator: '',
     difficulties: [],
+    dateAdded: null,
     ...(alsoIn ? { alsoIn } : {}),
   };
 }

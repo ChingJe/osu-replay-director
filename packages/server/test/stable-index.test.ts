@@ -78,6 +78,7 @@ describe('scanStable', () => {
         background: null,
         md5: install.md5.alpha,
         bpm: 120,
+        starRating: null,
       },
     ]);
     expect(beta!.difficulties.map((d) => d.md5)).toEqual([install.md5.betaEasy]);

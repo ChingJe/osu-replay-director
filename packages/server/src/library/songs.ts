@@ -36,10 +36,6 @@ export const META_VERSION = 3;
 /** Scan result of one beatmap set folder; the set id is the folder name and is not stored. */
 export type BeatmapSetMeta = Omit<BeatmapSetInfo, 'id'>;
 
-interface MetaFile extends BeatmapSetMeta {
-  metaVersion: number;
-}
-
 /** Everything kept in memory about one stored beatmap set. */
 export interface StoredBeatmapSet {
   meta: BeatmapSetMeta;
@@ -112,6 +108,8 @@ function describeDifficulty(
       : null,
     md5: createHash('md5').update(content).digest('hex'),
     bpm: beatmapBpm(beatmap),
+    // Computed in the background and added when the list is made.
+    starRating: null,
   };
 }
 
@@ -139,7 +137,14 @@ export async function scanBeatmapSet(
   const first = difficulties[0];
   if (!first) return null;
   return {
-    meta: { title: first.title, artist: first.artist, creator: first.creator, difficulties },
+    meta: {
+      title: first.title,
+      artist: first.artist,
+      creator: first.creator,
+      difficulties,
+      // The caller records when the set was added.
+      dateAdded: null,
+    },
     files,
   };
 }
@@ -149,7 +154,9 @@ export async function scanBeatmapSet(
  * (after an update of the stored format) never leaves a damaged file.
  */
 export async function writeMeta(dir: string, meta: BeatmapSetMeta): Promise<void> {
-  const file: MetaFile = { metaVersion: META_VERSION, ...meta };
+  // The star rating is computed apart and added when the list is made, so it is not stored.
+  const difficulties = meta.difficulties.map(({ starRating: _stars, ...rest }) => rest);
+  const file = { metaVersion: META_VERSION, ...meta, difficulties };
   await writeFileAtomic(path.join(dir, META_FILENAME), JSON.stringify(file));
 }
 
@@ -198,8 +205,8 @@ export function difficultyFromJson(
   if (!isIndexedPathOrNull(audio, actualPaths) || !isIndexedPathOrNull(background, actualPaths))
     return null;
   if (!isMd5Hex(md5)) return null;
-  if (bpm !== undefined && bpm !== null && !isFiniteNumber(bpm)) return null;
-  const difficulty: DifficultyInfo = {
+  if (bpm !== null && !isFiniteNumber(bpm)) return null;
+  return {
     filename,
     version: version as string,
     title: title as string,
@@ -215,9 +222,10 @@ export function difficultyFromJson(
     previewTime: previewTime as number,
     background,
     md5,
+    bpm,
+    // Not stored: the star rating is computed apart and added when the list is made.
+    starRating: null,
   };
-  if (bpm !== undefined) difficulty.bpm = bpm as number | null;
-  return difficulty;
 }
 
 /**

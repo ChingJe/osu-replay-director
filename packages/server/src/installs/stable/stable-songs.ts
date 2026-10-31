@@ -54,6 +54,8 @@ export function setsFromOsuDb(beatmaps: readonly OsuDbBeatmap[]): StableSet[] {
       background: null,
       md5: beatmap.md5,
       bpm: beatmap.bpm,
+      // Computed in the background and added when the list is made.
+      starRating: null,
     });
   }
   return [...byFolder]
@@ -70,6 +72,8 @@ export function setsFromOsuDb(beatmaps: readonly OsuDbBeatmap[]): StableSet[] {
           artist: first.artist,
           creator: first.creator,
           difficulties: sorted,
+          // Found from the folders' times by `addFolderDates`.
+          dateAdded: null,
         },
       };
     });
@@ -168,10 +172,9 @@ function mergeSets(first: BeatmapSetMeta, second: BeatmapSetMeta): BeatmapSetMet
     artist: head.artist,
     creator: head.creator,
     difficulties,
+    // One folder on disk, so one date (from the first, the one found first).
+    dateAdded: first.dateAdded ?? second.dateAdded,
   };
-  // One folder on disk, so one date (from the first, the one found first).
-  const dateAdded = first.dateAdded ?? second.dateAdded;
-  if (dateAdded !== undefined) merged.dateAdded = dateAdded;
   return merged;
 }
 

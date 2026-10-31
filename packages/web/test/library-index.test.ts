@@ -44,12 +44,14 @@ describe('indexing sets', () => {
     });
   });
 
-  it('reads optional fields as unknown when absent', () => {
-    const info: DifficultyInfo = { ...beatmapSet().difficulties[0]!, lengthMs: 89_600 };
-    delete info.starRating;
-    delete info.bpm;
-    const set = { ...beatmapSet(), difficulties: [info] };
-    delete set.dateAdded;
+  it('reads unknown fields as null', () => {
+    const info: DifficultyInfo = {
+      ...beatmapSet().difficulties[0]!,
+      lengthMs: 89_600,
+      starRating: null,
+      bpm: null,
+    };
+    const set = { ...beatmapSet({ dateAdded: null }), difficulties: [info] };
     const indexed = buildIndex([set], []).sets[0]!;
     expect(indexed.dateAdded).toBeNull();
     expect(indexed.difficulties[0]).toMatchObject({

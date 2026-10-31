@@ -78,18 +78,17 @@ export interface DifficultyInfo {
    * Star rating with no mods, computed by the application with osu!'s own calculator (see
    * `pp.difficulty`), never the value osu! stored. Null until it is computed (it is computed in
    * the background after a scan or import, see the `library.ppProgress` event; the list then
-   * changes) and when it cannot be (the `.osu` file is missing or unreadable). Absent from
-   * older versions: treat absent like null.
+   * changes) and when it cannot be (the `.osu` file is missing or unreadable).
    */
-  starRating?: number | null;
+  starRating: number | null;
   /**
    * The main BPM with no mods: the tempo whose beat length lasts longest up to the end of the
    * last hit object (osu!lazer's `GetMostCommonBeatLength`, which counts the first red line from
    * time 0), rounded to 2 decimals. For
    * filtering and sorting; the detail panel shows the range from the parsed `.osu`. Null when
-   * unknown (no uninherited timing point); absent like null.
+   * unknown (no uninherited timing point).
    */
-  bpm?: number | null;
+  bpm: number | null;
 }
 
 export interface BeatmapSetInfo {
@@ -111,11 +110,10 @@ export interface BeatmapSetInfo {
    * When the set was added, in milliseconds since 1970-01-01 UTC: osu!lazer's `DateAdded`; for
    * stable, the modification time of the set's folder in Songs (stable records no date added,
    * and the folder's time also changes when the set is edited); for an imported set, when it
-   * was imported (the folder's modification time for sets imported by older versions). For a
-   * set listed in several sources (`alsoIn`), the earliest of their dates. Null when unknown;
-   * absent like null.
+   * was imported. For a set listed in several sources (`alsoIn`), the earliest of their dates.
+   * Null when unknown.
    */
-  dateAdded?: number | null;
+  dateAdded: number | null;
 }
 
 export interface SkinInfo {

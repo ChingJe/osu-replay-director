@@ -130,6 +130,8 @@ function difficultyOf(value: unknown, files: NamedFiles): DifficultyInfo | null 
     background: actualName(files, value.backgroundFile),
     md5,
     bpm: bpmOf(value.bpm),
+    // Computed in the background and added when the list is made.
+    starRating: null,
   };
 }
 

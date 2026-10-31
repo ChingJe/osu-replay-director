@@ -19,11 +19,20 @@ function difficulty(md5: string): DifficultyInfo {
     previewTime: -1,
     background: null,
     md5: md5.padEnd(32, '0'),
+    starRating: null,
+    bpm: null,
   };
 }
 
 function set(id: string, ...md5s: string[]): BeatmapSetInfo {
-  return { id, title: id, artist: 'A', creator: 'C', difficulties: md5s.map(difficulty) };
+  return {
+    id,
+    title: id,
+    artist: 'A',
+    creator: 'C',
+    difficulties: md5s.map(difficulty),
+    dateAdded: null,
+  };
 }
 
 function replay(id: string, timestamp: number): ReplayInfo {

@@ -91,6 +91,7 @@ describe('import with synthetic archives', () => {
         background: null,
         md5: expect.stringMatching(/^[0-9a-f]{32}$/),
         bpm: 120,
+        starRating: null,
       },
     ]);
     // When it was imported.

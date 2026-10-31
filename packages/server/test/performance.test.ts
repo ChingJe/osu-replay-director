@@ -48,6 +48,8 @@ function difficulty(n: number, objectCount = 10): DifficultyInfo {
     previewTime: -1,
     background: null,
     md5: md5(n),
+    starRating: null,
+    bpm: null,
   };
 }
 
@@ -58,6 +60,7 @@ function set(id: string, difficulties: DifficultyInfo[], alsoIn?: string[]): Bea
     artist: 'Artist',
     creator: 'Mapper',
     difficulties,
+    dateAdded: null,
     ...(alsoIn && { alsoIn }),
   };
 }
@@ -242,7 +245,7 @@ describe('PerformanceService', () => {
       [null, null],
     ]);
     // The inputs are left unchanged.
-    expect(lists.sets[0]!.difficulties[0]).not.toHaveProperty('starRating');
+    expect(lists.sets[0]!.difficulties[0]!.starRating).toBeNull();
   });
 
   it('sends a stable replay as its header and total score, without ScoreV2', async () => {

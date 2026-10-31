@@ -316,7 +316,12 @@ describe('meta.json', () => {
       'with a BPM stored as a string',
       (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], bpm: '120' }] }),
     ],
+    [
+      'without the BPM of a difficulty',
+      (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], bpm: undefined }] }),
+    ],
     ['with a date added that is not a number', (meta) => ({ ...meta, dateAdded: 'today' })],
+    ['without a date added', (meta) => ({ ...meta, dateAdded: undefined })],
     [
       'naming an audio file that does not exist',
       (meta) => ({ ...meta, difficulties: [{ ...meta.difficulties[0], audio: '../../secret' }] }),
