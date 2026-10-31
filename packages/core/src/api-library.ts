@@ -207,7 +207,8 @@ export interface ReplayInfo {
   /**
    * Star rating of the beatmap under the replay's mods, computed like
    * `DifficultyInfo.starRating`. Null until computed and when the beatmap is not in the
-   * library; absent like null. Filled in when listing, not stored with the replay.
+   * library. Absent only on a replay not yet listed: listing always fills it in (it is not stored
+   * with the replay).
    */
   starRating?: number | null;
   /**

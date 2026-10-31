@@ -4,8 +4,7 @@
  * whether 300 judgements show, the volume, the library screen's tab, filter, sorts and
  * selection, the interface's theme and layout, the player's look (background dim, cursor size,
  * audio offset), the export defaults and the rebound shortcut keys. Stored in `localStorage`;
- * anything missing or malformed falls back to the default, so prefs saved by older versions
- * still load.
+ * anything missing or malformed falls back to the default.
  */
 
 import {

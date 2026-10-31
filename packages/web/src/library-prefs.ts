@@ -137,8 +137,7 @@ function parseSelection(value: unknown): LibraryPrefs['selection'] {
 }
 
 /**
- * The library's prefs from stored data (`Prefs.library`); absent in prefs saved before it
- * existed. Each field that is missing or malformed takes its default.
+ * The library's prefs from stored data (`Prefs.library`). Each field that is missing or malformed takes its default.
  */
 export function parseLibraryPrefs(value: unknown): LibraryPrefs {
   const source = record(value);

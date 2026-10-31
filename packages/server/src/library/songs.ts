@@ -259,8 +259,8 @@ async function readMeta(dir: string, files: FileIndex): Promise<BeatmapSetMeta |
 
 /**
  * When the set in `dir` was imported, for a set whose `meta.json` is rescanned: the date an
- * older `meta.json` of any version recorded, else the folder's modification time (the import
- * moved the folder into place just after writing it). Read before anything is written there.
+ * `meta.json` recorded (even one of another `metaVersion`, which is why it is rescanned), else
+ * the folder's modification time (the import moved the folder into place just after writing it). Read before anything is written there.
  */
 async function importDate(dir: string): Promise<number | null> {
   try {

@@ -86,8 +86,7 @@ function level(value: unknown, limits: { min: number; max: number }, fallback: n
 }
 
 /**
- * The appearance from stored data (`Prefs.appearance`); absent in prefs saved before themes
- * existed. Each field that is missing or malformed takes its default; blur and dim are
+ * The appearance from stored data (`Prefs.appearance`). Each field that is missing or malformed takes its default; blur and dim are
  * rounded and clamped to {@link BACKDROP_LIMITS}.
  */
 export function parseAppearance(value: unknown): AppearanceSettings {
