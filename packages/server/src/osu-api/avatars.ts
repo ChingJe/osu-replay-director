@@ -16,11 +16,13 @@
  * A picture is kept in `folder` by the SHA-256 of its bytes (`<sha256>.<ext>`, served as
  * `ord://avatar/<sha256>`), which is what an export job refers to it by, so that a video drawn
  * later draws the very picture the preview showed. The address it came from is remembered in
- * the API cache (kind `avatar`), and so is an address the host does not have (404).
+ * the API cache (kind `avatar`), and so is an address the host does not have (404). Pictures
+ * no play has asked for in two months are deleted when the application starts (`prune`), but
+ * those an export job still draws.
  */
 
 import { createHash } from 'node:crypto';
-import { access, mkdir } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { assetEntryName, isAvatarUrl } from '@ord/core';
 import type { ImageType } from '@ord/core';
@@ -44,6 +46,12 @@ const PICTURE_LIMITS: AnswerLimits = {
 
 /** Downloads under way at once, all requests together. */
 const CONCURRENT_DOWNLOADS = 4;
+
+/** How long a picture no play has asked for is kept. */
+export const UNUSED_AVATAR_DAYS = 60;
+
+/** A kept picture's file name: its SHA-256 and its kind's extension. */
+const PICTURE_FILE = /^([0-9a-f]{64})\.[a-z0-9]+$/;
 
 /** Redirects followed, each within the image host. */
 const MAX_REDIRECTS = 2;
@@ -90,6 +98,8 @@ export class AvatarStore {
   private readonly pending = new Map<string, Promise<string | null>>();
   private active = 0;
   private readonly waiting: (() => void)[] = [];
+  /** Settles once no pruning is under way. */
+  private pruning: Promise<void> = Promise.resolve();
 
   constructor(options: AvatarStoreOptions) {
     this.folder = options.folder;
@@ -103,9 +113,48 @@ export class AvatarStore {
    * downloaded; null for an address not on the image host, one the host has no picture at, or
    * one that failed (not remembered: asked again next time).
    */
-  download(urls: readonly string[]): Promise<(string | null)[]> {
+  async download(urls: readonly string[]): Promise<(string | null)[]> {
+    // Never while pictures are being pruned: one found kept could be deleted after.
+    await this.pruning;
     const batch: Batch = { unreachable: false };
     return Promise.all(urls.map((url) => this.picture(url, batch)));
+  }
+
+  /**
+   * Deletes the pictures no play has asked for in {@link UNUSED_AVATAR_DAYS} days (each use
+   * renews a picture's date), but those `inUse` names (the export jobs' pictures, by hash: a
+   * queued or running job draws them later); downloads wait until it is done. Resolves to how
+   * many were deleted.
+   */
+  prune(inUse: () => Promise<Iterable<string>>, now = Date.now()): Promise<number> {
+    const done = this.pruning.then(() => this.removeUnused(inUse, now));
+    this.pruning = done.then(
+      () => {},
+      () => {},
+    );
+    return done;
+  }
+
+  private async removeUnused(inUse: () => Promise<Iterable<string>>, now: number): Promise<number> {
+    let names: string[];
+    try {
+      names = await readdir(this.folder);
+    } catch {
+      return 0;
+    }
+    const kept = new Set(await inUse());
+    const before = now - UNUSED_AVATAR_DAYS * 24 * 3600_000;
+    let removed = 0;
+    for (const name of names) {
+      const sha256 = PICTURE_FILE.exec(name)?.[1];
+      if (sha256 === undefined || kept.has(sha256)) continue;
+      const file = path.join(this.folder, name);
+      const info = await stat(file).catch(() => null);
+      if (info === null || !info.isFile() || info.mtimeMs >= before) continue;
+      await rm(file, { force: true });
+      removed++;
+    }
+    return removed;
   }
 
   private picture(url: string, batch: Batch): Promise<string | null> {
@@ -160,9 +209,11 @@ export class AvatarStore {
     }
   }
 
+  /** Whether `picture` is kept; when it is, it counts as used now (see `prune`). */
   private async has(picture: KeptPicture): Promise<boolean> {
     try {
-      await access(path.join(this.folder, avatarFileName(picture)));
+      const now = new Date();
+      await utimes(path.join(this.folder, avatarFileName(picture)), now, now);
       return true;
     } catch {
       return false;

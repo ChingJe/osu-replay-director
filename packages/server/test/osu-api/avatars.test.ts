@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, rm } from 'node:fs/promises';
+import { readFile, readdir, rm, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SVG_FILE, solidPng } from '../../../../test-support/images.ts';
@@ -230,6 +230,33 @@ describe('AvatarStore', () => {
     website.offline = null;
     website.on(`GET ${addresses[0]}`, picture());
     expect(await store().download([addresses[0]!])).toEqual([SHA256]);
+  });
+
+  it('deletes pictures unused for 60 days, but those a job draws, before downloading', async () => {
+    const other = 'https://a.ppy.sh/6000002?1700000001.png';
+    const second = solidPng(3, 3, [1, 2, 3, 255]);
+    const secondSha = createHash('sha256').update(second).digest('hex');
+    website.on(`GET ${ADDRESS}`, picture());
+    website.on(`GET ${other}`, picture(second));
+    const pictures = store();
+    await pictures.download([ADDRESS, other]);
+    const day = 24 * 3600_000;
+    // A picture asked for again counts as used then: the first is renewed, the second not.
+    const old = new Date(Date.now() - 61 * day);
+    await utimes(path.join(folder, `${SHA256}.png`), old, old);
+    await utimes(path.join(folder, `${secondSha}.png`), old, old);
+    expect(await pictures.download([ADDRESS])).toEqual([SHA256]);
+    // Kept while a job draws it.
+    expect(await pictures.prune(async () => [secondSha])).toBe(0);
+    expect(await pictures.prune(async () => [])).toBe(1);
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+    // A download asked for while pruning waits for it, and finds the picture gone: fetched again.
+    await utimes(path.join(folder, `${SHA256}.png`), old, old);
+    const pruned = pictures.prune(async () => []);
+    const again = pictures.download([ADDRESS]);
+    expect(await pruned).toBe(1);
+    expect(await again).toEqual([SHA256]);
+    expect(pictureRequests().filter((url) => url === ADDRESS)).toHaveLength(2);
   });
 
   it('serves a kept picture as ord://avatar/<sha256>, by the hash alone', async () => {
