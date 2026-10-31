@@ -11,8 +11,11 @@ import { bakeGroupAdjust, isDefaultAdjust } from './bake.ts';
 import {
   findGroup,
   findTrack,
+  isLocked,
   moved,
   newId,
+  placeOf,
+  quoted,
   refuse,
   removeClips,
   touchTrack,
@@ -88,16 +91,27 @@ export function removeTracks(draft: Draft, ids: readonly string[]): void {
     touchTrack(draft, track);
     for (const clip of track.clips) clips.add(clip.id);
   }
-  removeClips(draft, clips);
   const gone = new Set(ids);
-  draft.tl.video = draft.tl.video.filter((track) => !gone.has(track.id));
-  draft.tl.audio = draft.tl.audio.filter((track) => !gone.has(track.id));
-  for (const track of draft.tl.video) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.follows !== null && gone.has(clip.follows))
-        clip.follows = null;
+  // Clips that followed a removed track follow none from now on; a locked track keeps its clips as they are.
+  const followers = draft.tl.video.flatMap((track) =>
+    gone.has(track.id)
+      ? []
+      : track.clips.flatMap((clip) =>
+          clip.kind === 'element' && clip.follows !== null && gone.has(clip.follows) ? [clip] : [],
+        ),
+  );
+  for (const clip of followers) {
+    const { track } = placeOf(draft, clip.id);
+    if (isLocked(draft.tl, track)) {
+      refuse(
+        `${trackLabel(draft.tl, track)} is locked, and ${quoted(draft, clip)} on it follows a track that would be deleted. Unlock it first.`,
+      );
     }
   }
+  removeClips(draft, clips);
+  draft.tl.video = draft.tl.video.filter((track) => !gone.has(track.id));
+  draft.tl.audio = draft.tl.audio.filter((track) => !gone.has(track.id));
+  for (const clip of followers) clip.follows = null;
   dropEmptyGroups(draft);
   moved(draft);
 }

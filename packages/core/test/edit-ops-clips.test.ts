@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { linkOffset } from '../src/edit/links.ts';
 import type { EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
-import { element, gameplay, media, videoGroup } from './edit-fixtures.ts';
+import { EDIT_LIMITS } from '../src/edit/limits.ts';
+import { audioTrack, element, gameplay, media, videoGroup } from './edit-fixtures.ts';
 import { clipOf, CTX, idsOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 function locked(timeline: EditTimeline, trackId: string): EditTimeline {
@@ -181,6 +182,9 @@ describe('move', () => {
     expect(refused(scenario(), { op: 'move', clips: ['e1'], delta: 4, alone: false })).toBe(
       'Nothing to move',
     );
+    expect(
+      refused(scenario(), { op: 'move', clips: ['e1'], delta: 0, toTrack: 'over', alone: false }),
+    ).toBe('Nothing to move');
     expect(refused(scenario(), { op: 'move', clips: [], delta: 100, alone: false })).toContain(
       'Select a clip',
     );
@@ -327,6 +331,23 @@ describe('add a clip', () => {
     const link = result.timeline.links.find((candidate) => candidate.audio === added.id)!;
     expect(link.sync).toBe(0);
     expect(linkOffset(result.timeline, link.id)).toBe(0);
+  });
+
+  it('gives the sound of a disabled video clip the same state', () => {
+    const { id: _v, ...video } = element('x', 'custom-video', 50_000, 4000, { disabled: true });
+    const result = ok(scenario(), { op: 'addClip', track: 'cam', clip: video });
+    expect(result.timeline.audio[2]!.clips[0]!.disabled).toBe(true);
+  });
+
+  it('refuses a video with sound when there is no room for its audio track', () => {
+    const base = scenario();
+    while (base.audio.length < EDIT_LIMITS.audioTracks) {
+      base.audio.push(audioTrack(`extra-${base.audio.length}`, []));
+    }
+    const { id: _v, ...video } = element('x', 'custom-video', 50_000, 4000);
+    expect(refused(base, { op: 'addClip', track: 'cam', clip: video })).toContain(
+      `at most ${EDIT_LIMITS.audioTracks} audio tracks`,
+    );
   });
 
   it('refuses an overlap, a locked track, a clip of the wrong kind and an invalid clip', () => {

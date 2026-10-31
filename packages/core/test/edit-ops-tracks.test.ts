@@ -236,6 +236,15 @@ describe('delete a group or a track', () => {
     expect(result.label).toBe('Delete V1');
   });
 
+  it('refuses when a clip on a locked track follows the deleted track, naming that track', () => {
+    const base = scenario();
+    (base.video[1]!.clips[0] as ElementClip).follows = 'main';
+    base.video[1]!.locked = true;
+    const reason = refused(base, { op: 'removeTrack', track: 'main' });
+    expect(reason).toContain('V2 is locked');
+    expect(reason).toContain('follows a track that would be deleted');
+  });
+
   it('deletes the group with its last track, and keeps one with a single track', () => {
     const base = scenario();
     base.groups = [videoGroup('solo')];

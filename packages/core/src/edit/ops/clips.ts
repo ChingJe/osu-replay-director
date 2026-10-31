@@ -58,7 +58,8 @@ export function moveClips(
   if (toTrack !== undefined && own.length !== 1) {
     refuse('Only one clip at a time can move to another track');
   }
-  if (delta === 0 && toTrack === undefined) refuse('Nothing to move');
+  const sameTrack = toTrack === undefined || placeOf(draft, own[0]!).track.id === toTrack;
+  if (delta === 0 && sameTrack) refuse('Nothing to move');
   const moving = new Set([...own, ...partners]);
   const label = describe(draft, own);
   let folders = '';
@@ -170,12 +171,16 @@ function addElementSound(
 ): void {
   const element = draft.layout.elements.find((e) => e.id === clip.elementId);
   if (element?.type !== 'video' || element.options.audio !== 'mix') return;
-  if (draft.tl.audio.length >= EDIT_LIMITS.audioTracks) return;
+  if (draft.tl.audio.length >= EDIT_LIMITS.audioTracks) {
+    refuse(
+      `A time line holds at most ${EDIT_LIMITS.audioTracks} audio tracks, and this video's sound needs one; delete an audio track first`,
+    );
+  }
   const sound: AudioClip = {
     id: newId(draft, `${clip.id}-sound`, taken),
     kind: 'media',
     start: clip.start,
-    disabled: false,
+    disabled: clip.disabled,
     name: null,
     gainDb: 0,
     fadeInMs: 0,
