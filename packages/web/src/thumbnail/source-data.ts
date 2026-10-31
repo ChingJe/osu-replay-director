@@ -1,7 +1,8 @@
 /**
  * Whose data a thumbnail shows: the project's own play (its scene data, made as the scenes'),
- * another replay of the library (the stats the library lists for it, with no run of the play),
- * or a beatmap of the library alone (the play's tokens are then empty until typed in).
+ * another replay of the library (the stats the library lists for it, with no run of the play,
+ * and what the website tells of it: `replay-online.ts`), or a beatmap of the library alone (the
+ * play's tokens are then empty until typed in).
  */
 
 import { beatmapFacts, gradeLetter, replayFacts } from '@ord/core';
@@ -10,6 +11,7 @@ import { call } from '../ipc.ts';
 import { buildIndex, difficultyKey } from '../library/library-index.ts';
 import type { IndexedDifficulty, IndexedReplay, LibraryIndex } from '../library/library-index.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
+import type { ReplayOnline } from './replay-online.ts';
 
 /** A source's data, and the pictures it shows. */
 export interface SourceData {
@@ -62,25 +64,40 @@ export function sourceDifficulty(
   return index.difficulties.get(difficultyKey(source.beatmap.setId, source.beatmap.md5));
 }
 
+/** The replay of the library `source` names; undefined when the library has not it. */
+export function sourceReplay(
+  index: LibraryIndex,
+  source: Extract<ThumbnailSource, { kind: 'replay' }>,
+): IndexedReplay | undefined {
+  return index.replays.find((entry) => entry.id === source.replayId);
+}
+
 /**
  * The data of `source` (a replay or a beatmap) as `index` lists it, with `skin` as the skin's
- * name and `ids` as the difficulty's `.osu` gives them; null when the library no longer has it.
+ * name and `ids` as the difficulty's `.osu` gives them, and for a replay what the website tells
+ * of it (`online`; null when nothing); null when the library no longer has it.
  */
 export function librarySourceData(
   index: LibraryIndex,
   source: Exclude<ThumbnailSource, { kind: 'project' }>,
   skin: string,
   ids: BeatmapIds | null,
+  online: ReplayOnline | null = null,
 ): SourceData | null {
   if (source.kind === 'replay') {
-    const replay = index.replays.find((entry) => entry.id === source.replayId);
+    const replay = sourceReplay(index, source);
     if (replay === undefined) return null;
     const { difficulty } = replay;
     const grade = gradeLetter(replay.grade);
+    const facts = replayFacts(replay.info, difficulty?.info ?? null, grade, skin, ids);
+    const rank = online?.rank ?? null;
     return {
-      facts: replayFacts(replay.info, difficulty?.info ?? null, grade, skin, ids),
+      facts: {
+        values: { ...facts.values, rank: rank === null ? '' : String(rank) },
+        status: { ...facts.status, rank, topPlay: online?.topPlay ?? null },
+      },
       backgroundUrl: backgroundOf(difficulty),
-      avatarUrl: null,
+      avatarUrl: online?.avatarUrl ?? null,
       label: replayLabel(replay),
     };
   }

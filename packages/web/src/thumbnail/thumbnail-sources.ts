@@ -1,7 +1,8 @@
 /**
  * What a thumbnail workspace reads for its canvas: the data of the thumbnail's source (the
  * project's own play, or a replay or beatmap of the library with the website ids its `.osu`
- * gives) and the pictures it shows (the background, the avatar, the files of the asset folder).
+ * gives, and for a replay what the website tells of it) and the pictures it shows (the
+ * background, the avatar, the files of the asset folder).
  * Each is read once and again only when it changes, or after it failed when asked to; the
  * pictures the thumbnail no longer shows are let go of. An export waits for all of it, so that
  * it draws what a later one would.
@@ -15,7 +16,8 @@ import { DifficultyLoader } from '../shell/difficulty-loader.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import { PictureCache, assetPictureUrl } from './pictures.ts';
 import type { ThumbnailPictures } from './render.ts';
-import { librarySourceData, readLibrary, sourceDifficulty } from './source-data.ts';
+import { loadReplayOnline } from './replay-online.ts';
+import { librarySourceData, readLibrary, sourceDifficulty, sourceReplay } from './source-data.ts';
 import type { SourceData } from './source-data.ts';
 
 export interface SourcesConfig {
@@ -106,7 +108,14 @@ export class ThumbnailSources {
     const [index, skin] = await Promise.all([this.readIndex(), this.config.skinName()]);
     const difficulty = sourceDifficulty(index, source);
     const ids = difficulty == null ? null : await this.idsOf(difficulty.setId, difficulty.info);
-    const data = librarySourceData(index, source, skin, ids);
+    // Asked of the website once the replay is chosen (this runs when the source changes).
+    const replay = source.kind === 'replay' ? sourceReplay(index, source) : undefined;
+    const md5 = replay?.info.beatmapMd5 ?? null;
+    const online =
+      replay === undefined || md5 === null
+        ? null
+        : await loadReplayOnline(replay.info, md5, ids?.beatmapId ?? null);
+    const data = librarySourceData(index, source, skin, ids, online);
     if (data !== null) return data;
     this.config.toast(
       'That replay or beatmap is no longer in the library: this project’s replay is shown.',
