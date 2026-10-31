@@ -9,7 +9,7 @@ import { checkStems } from '../check-clips.ts';
 import { clipDuration } from '../clips.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
-import { findTrack, placeOf, quoted, refuse, touch } from './draft.ts';
+import { findTrack, quoted, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import { fitFades } from './geometry.ts';
 import { slip } from './links.ts';
@@ -109,6 +109,5 @@ export function setClip(
         refuse(`A clip has no ${field} to set`);
     }
   }
-  void placeOf;
   return { label, select: [edit.clip] };
 }

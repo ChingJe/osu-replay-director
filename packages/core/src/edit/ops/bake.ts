@@ -44,10 +44,9 @@ export function bakeGroupAdjust(
   draft: Draft,
   group: Group,
   leaving: readonly string[],
-  remaining: readonly string[],
+  _remaining: readonly string[],
 ): void {
   if (isDefaultAdjust(group)) return;
-  void remaining;
   if (group.kind === 'audio') bakeVolume(draft, group, leaving);
   else bakeVideo(draft, group, leaving);
 }
