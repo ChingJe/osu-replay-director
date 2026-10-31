@@ -1,0 +1,131 @@
+/**
+ * `applyEdit`: the one entry to the edits of a time line. It works on a copy, runs the edit,
+ * keeps the tracks sorted and the joins right, and checks the result, so what it returns is
+ * always a valid time line.
+ */
+
+import type { AssetRef } from '../../asset-refs.ts';
+import type { VideoLayout } from '../../layout/layout.ts';
+import { editTimelineProblem } from '../check-edit-timeline.ts';
+import type { EditTimeline } from '../edit-timeline.ts';
+import { addClip, deleteClips, moveClips, setEnabled } from './clips.ts';
+import { newDraft, refuse, Refusal, verifyTracks } from './draft.ts';
+import type { Draft } from './draft.ts';
+import { groupTracks, removeGroup, ungroup } from './groups.ts';
+import { groupKeyframe, keyframe, setGroupProperty, setProperty, volumePoint } from './keys.ts';
+import { linkClips, moveIntoSync, setTransition, unlinkClip } from './links.ts';
+import { monitorDrag } from './monitor-drag.ts';
+import type { Outcome } from './outcome.ts';
+import { closeGap, rippleDelete } from './ripple.ts';
+import { setClip } from './set-clip.ts';
+import { settleJoins } from './settle.ts';
+import { splitClips } from './split.ts';
+import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
+import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
+import { trimClips } from './trim.ts';
+
+/** The files a time line's sound clips name: what the check needs to accept them. */
+function assetsOf(timeline: Readonly<EditTimeline>): AssetRef[] {
+  const assets = new Map<string, AssetRef>();
+  for (const track of timeline.audio) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'media' && clip.source.kind === 'asset')
+        assets.set(clip.source.asset.sha256, clip.source.asset);
+    }
+  }
+  return [...assets.values()];
+}
+
+/** Runs one edit on the draft. */
+function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
+  switch (edit.op) {
+    case 'move':
+    case 'nudge':
+      return moveClips(draft, edit);
+    case 'trim':
+      return trimClips(draft, edit);
+    case 'split':
+      return splitClips(draft, edit);
+    case 'delete':
+      return deleteClips(draft, edit.clips, edit.alone);
+    case 'rippleDelete':
+      return rippleDelete(draft, edit.clips, edit.alone);
+    case 'closeGap':
+      return closeGap(draft, edit.track, edit.at);
+    case 'setEnabled':
+      return setEnabled(draft, edit.clips, edit.enabled, edit.alone);
+    case 'link':
+      return linkClips(draft, edit.video, edit.audio);
+    case 'unlink':
+      return unlinkClip(draft, edit.clip);
+    case 'moveIntoSync':
+      return moveIntoSync(draft, edit.clips);
+    case 'setTransition':
+      return setTransition(draft, edit.clip, edit.transition);
+    case 'addTrack':
+      return addTrack(draft, edit);
+    case 'removeTrack':
+      return removeTrack(draft, edit.track);
+    case 'moveTracks':
+      return moveTracks(draft, edit);
+    case 'group':
+      return groupTracks(draft, edit.tracks, edit.name);
+    case 'ungroup':
+      return ungroup(draft, edit.group);
+    case 'removeGroup':
+      return removeGroup(draft, edit.group);
+    case 'setTrack':
+      return setTrack(draft, edit);
+    case 'setGroup':
+      return setGroup(draft, edit);
+    case 'setGroupProperty':
+      return setGroupProperty(draft, edit);
+    case 'groupKeyframe':
+      return groupKeyframe(draft, edit);
+    case 'addClip':
+      return addClip(draft, edit.track, edit.clip);
+    case 'setClip':
+      return setClip(draft, edit);
+    case 'setProperty':
+      return setProperty(draft, edit);
+    case 'keyframe':
+      return keyframe(draft, edit);
+    case 'volumePoint':
+      return volumePoint(draft, edit);
+    case 'monitorDrag':
+      return monitorDrag(draft, edit);
+  }
+}
+
+/**
+ * Applies `edit` to `timeline`; never changes its arguments. The new time line passes
+ * `checkEditTimeline`; an edit that would break it (overlaps, a locked track, a limit, a source's
+ * bounds) is refused with the reason, naming the clip in the way.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
+ */
+export function applyEdit(
+  timeline: Readonly<EditTimeline>,
+  layout: Readonly<VideoLayout>,
+  edit: Readonly<TimelineEdit>,
+  context: Readonly<EditContext>,
+): EditResult {
+  const draft = newDraft(timeline, layout, context);
+  try {
+    const outcome = run(draft, edit);
+    verifyTracks(draft);
+    settleJoins(draft);
+    const problem = editTimelineProblem(draft.tl, { layout, assets: assetsOf(draft.tl) });
+    if (problem !== null) refuse(`That would make the time line invalid: ${problem}`);
+    return {
+      ok: true,
+      timeline: draft.tl,
+      label: outcome.label,
+      ...(outcome.select === undefined ? {} : { select: outcome.select }),
+      history: outcome.history ?? true,
+    };
+  } catch (error) {
+    if (error instanceof Refusal) return { ok: false, reason: error.message };
+    throw error;
+  }
+}

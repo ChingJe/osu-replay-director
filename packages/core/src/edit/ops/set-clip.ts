@@ -1,0 +1,114 @@
+/**
+ * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, the
+ * track an element follows, the in-point (a slip), an audio clip's gain, fades and stems, a
+ * sound's loop, a failure effect's style.
+ */
+
+import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
+import { checkStems } from '../check-clips.ts';
+import { clipDuration } from '../clips.ts';
+import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
+import { FAILURE_STYLES } from '../play-facts.ts';
+import { findTrack, placeOf, quoted, refuse, touch } from './draft.ts';
+import type { Draft } from './draft.ts';
+import { fitFades } from './geometry.ts';
+import { slip } from './links.ts';
+import type { Outcome } from './outcome.ts';
+import type { ClipPatch } from './timeline-edit.ts';
+
+/** Runs a field's check; a failure refuses with the problem. */
+function valid<T>(field: string, check: () => T): T {
+  let value!: T;
+  const problem = firstProblem(() => {
+    value = check();
+  });
+  if (problem !== null) refuse(`Not a valid ${field}: ${problem}`);
+  return value;
+}
+
+export function setClip(
+  draft: Draft,
+  edit: { clip: string; patch: ClipPatch; alone: boolean },
+): Outcome {
+  const fields = Object.entries(edit.patch).filter(([, value]) => value !== undefined);
+  if (fields.length === 0) refuse('Nothing to change');
+  const { clip } = touch(draft, edit.clip, 'own');
+  const before = quoted(draft, clip);
+  const only = (kind: string, ok: boolean, field: string): void => {
+    if (!ok) refuse(`${before} is not ${kind}, so it has no ${field}`);
+  };
+  let label = `Set ${fields.map(([field]) => field).join(', ')} of ${before}`;
+  for (const [field, value] of fields) {
+    switch (field) {
+      case 'name':
+        clip.name =
+          value === null ? null : valid('name', () => text(value, 'name', NAME_LIMITS.clip, 0));
+        label = `Rename ${before}`;
+        break;
+      case 'follows': {
+        only('an element clip', clip.kind === 'element', 'track to follow');
+        if (clip.kind !== 'element') break;
+        if (value !== null) {
+          const track = findTrack(
+            draft,
+            valid('follows', () => text(value, 'follows', 32)),
+          );
+          if (track.kind !== 'video' || track.clips.some((c) => c.id === clip.id)) {
+            refuse('An element follows another video track');
+          }
+        }
+        clip.follows = value as string | null;
+        label = `Set the track ${before} follows`;
+        break;
+      }
+      case 'inPoint':
+        label = slip(
+          draft,
+          edit.clip,
+          valid('inPoint', () => number(value, 'inPoint', -Number.MAX_VALUE, Number.MAX_VALUE)),
+          edit.alone,
+        );
+        break;
+      case 'gainDb':
+        only('an audio clip', 'gainDb' in clip, 'gain');
+        if ('gainDb' in clip) {
+          clip.gainDb = valid('gainDb', () =>
+            number(value, 'gainDb', VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max),
+          );
+        }
+        break;
+      case 'fadeInMs':
+      case 'fadeOutMs':
+        only('an audio clip', 'fadeInMs' in clip, 'fades');
+        if ('fadeInMs' in clip) {
+          const length = clipDuration(clip, draft.tl.clockRate);
+          const ms = valid(field, () => number(value, field, 0, length));
+          const other = field === 'fadeInMs' ? clip.fadeOutMs : clip.fadeInMs;
+          if (ms + other > length) refuse('The two fades together cannot be longer than the clip');
+          clip[field] = ms;
+          fitFades(clip, length);
+        }
+        break;
+      case 'stems':
+        only('game audio', clip.kind === 'gameplayAudio', 'stems');
+        if (clip.kind === 'gameplayAudio') {
+          valid('stems', () => checkStems(value, 'stems'));
+          clip.stems = { ...(value as typeof clip.stems) };
+        }
+        break;
+      case 'loop':
+        only('a sound file', clip.kind === 'media', 'loop');
+        if (clip.kind === 'media') clip.loop = valid('loop', () => boolean(value, 'loop'));
+        break;
+      case 'style':
+        only('a failure effect', clip.kind === 'fail', 'style');
+        if (clip.kind === 'fail')
+          clip.style = valid('style', () => oneOf(value, 'style', FAILURE_STYLES));
+        break;
+      default:
+        refuse(`A clip has no ${field} to set`);
+    }
+  }
+  void placeOf;
+  return { label, select: [edit.clip] };
+}

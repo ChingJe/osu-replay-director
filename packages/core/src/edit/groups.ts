@@ -47,6 +47,8 @@ export interface Unit {
  * latest end; the units of a group do not overlap. In time order, each unit's clips by start (then
  * by track, then by place on the track). Computed, never stored. Throws a `RangeError` for an
  * unknown group.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function unitsOf(timeline: Readonly<EditTimeline>, groupId: string): Unit[] {
   const group = findGroup(timeline, groupId);
@@ -74,6 +76,8 @@ export function unitsOf(timeline: Readonly<EditTimeline>, groupId: string): Unit
 /**
  * The clips of `unit` whose `edge` is level with the unit's (within half a frame of `frameMs`):
  * what trimming that edge of the unit on the group row trims. In the unit's order.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function unitEdgeMembers(
   timeline: Readonly<EditTimeline>,
@@ -105,6 +109,8 @@ export function unitEdgeMembers(
  * negative one behind them, whatever the positions; a group's priority moves its members together
  * (they are adjacent, so they stay together), and a member's own priority takes it out of the
  * group's place alone. Plain integer comparisons, independent of anything but the time line.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function drawOrder(timeline: Readonly<EditTimeline>): number[] {
   const groupPriority = new Map<string, number | null>();
@@ -134,7 +140,10 @@ const FRAME_CENTRE: Readonly<Vec2> = Object.freeze([
 ]) as Readonly<Vec2>;
 
 /** A clip's box before its own transform: its `rect`, or the one drawn when that is null. */
-function staticBox(clip: Readonly<VideoClip>, resolvedRects: ReadonlyMap<string, LayoutRect>) {
+export function staticBox(
+  clip: Readonly<VideoClip>,
+  resolvedRects: ReadonlyMap<string, LayoutRect>,
+) {
   if (clip.transform.rect !== null) return clip.transform.rect;
   if (clip.kind === 'scene' || clip.kind === 'fail') return FULL_FRAME;
   const key = clip.kind === 'gameplay' ? 'playfield' : clip.elementId;
@@ -160,6 +169,8 @@ function staticBox(clip: Readonly<VideoClip>, resolvedRects: ReadonlyMap<string,
  *
  * `frameMs` is the project's frame length (a transition under two frames is a cut). Throws a
  * `RangeError` when the group is unknown or not a video group, or a member's box is not resolved.
+ *
+ * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function groupPivot(
   timeline: Readonly<EditTimeline>,

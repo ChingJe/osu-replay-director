@@ -79,7 +79,7 @@ export function checkOpacity(value: unknown, path: string): void {
   number(value, path, 0, 1);
 }
 
-function checkCrop(value: unknown, path: string): void {
+export function checkCrop(value: unknown, path: string): void {
   const sides = list(value, path, 4);
   if (sides.length !== 4) fail(path, 'four numbers: left, top, right, bottom');
   const [left, top, right, bottom] = sides.map((side, index) =>
@@ -89,7 +89,7 @@ function checkCrop(value: unknown, path: string): void {
   if (!(top + bottom < 1)) fail(path, 'a crop whose top and bottom leave part of the box');
 }
 
-function checkCurve(value: unknown, path: string): void {
+export function checkCurve(value: unknown, path: string): void {
   if (value === 'hold') return;
   const numbers = list(value, path, 4);
   if (numbers.length !== 4) fail(path, "'hold' or four numbers x1, y1, x2, y2");

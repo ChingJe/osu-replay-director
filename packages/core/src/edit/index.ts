@@ -9,6 +9,8 @@ export type * from './audio-schedule.ts';
 export type * from './rules.ts';
 export type * from './ops/timeline-edit.ts';
 /** @internal Not used by the application yet (only a test imports it). */
+export { applyEdit } from './ops/apply-edit.ts';
+/** @internal Not used by the application yet (only a test imports it). */
 export { buildEditTimeline } from './build-timeline.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { BuildInput } from './build-timeline.ts';

@@ -38,8 +38,6 @@ export function clipOrigin(clip: Readonly<VideoClip | AudioClip>, clockRate: num
  * Whether a video clip and an audio clip are a natural pair of one source, linked with `sync` 0:
  * a gameplay clip and gameplay audio of the play, a failure effect and the failure's audio, a
  * clip of a video element and the sound of that same element.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function isNaturalPair(video: Readonly<VideoClip>, audio: Readonly<AudioClip>): boolean {
   switch (video.kind) {

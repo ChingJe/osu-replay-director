@@ -88,8 +88,6 @@ function valueAt<T>(animated: Readonly<Animated<T>>, at: number, mix: Mix<T>): T
 
 /**
  * A number property (scale, rotation, opacity, volume) at `at`.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function numberAt(animated: Readonly<Animated<number>>, at: number): number {
   return valueAt(animated, at, mixNumber);
@@ -97,8 +95,6 @@ export function numberAt(animated: Readonly<Animated<number>>, at: number): numb
 
 /**
  * A position at `at`, each component on its own.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function vec2At(animated: Readonly<Animated<Vec2>>, at: number): Vec2 {
   const value = valueAt(animated, at, mixVec2);
@@ -107,8 +103,6 @@ export function vec2At(animated: Readonly<Animated<Vec2>>, at: number): Vec2 {
 
 /**
  * A crop at `at`, each side on its own.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function cropAt(animated: Readonly<Animated<Crop>>, at: number): Crop {
   const value = valueAt(animated, at, mixCrop);

@@ -6,7 +6,7 @@ import type { AudioSchedule } from '../src/edit/audio-schedule.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { framePlanAt, hudBlendAt } from '../src/edit/frame-plan.ts';
 import type { FramePlan } from '../src/edit/frame-plan.ts';
-import { applyEdit } from '../src/edit/ops/timeline-edit.ts';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { EDIT_EXPORT_JOB_VERSION } from '../src/export/edit-job.ts';
@@ -84,7 +84,7 @@ describe('the shells of later steps', () => {
     expect(JSON.parse(JSON.stringify(schedule))).toStrictEqual(schedule);
   });
 
-  it('fix the edits’ shape; editing itself refuses until it is written', () => {
+  it('fix the edits’ shape; an edit never changes the time line it is given', () => {
     const context: EditContext = {
       facts: FACTS,
       frameMs: 1000 / 60,
@@ -121,7 +121,7 @@ describe('the shells of later steps', () => {
     const value = timeline();
     for (const edit of edits) {
       const result = applyEdit(value, layoutWithMedia(), edit, context);
-      expect(result.ok).toBe(false);
+      expect(typeof result.ok).toBe('boolean');
     }
     expect(value).toStrictEqual(timeline());
   });

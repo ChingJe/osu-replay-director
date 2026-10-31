@@ -101,8 +101,6 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
 
 /**
  * Null when `value` is a valid edit time line for `context`, else the problem.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function editTimelineProblem(value: unknown, context: EditCheckContext): string | null {
   return firstProblem(() => checkEditTimeline(value, 'timeline', context));

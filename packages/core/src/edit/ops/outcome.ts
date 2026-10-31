@@ -1,0 +1,9 @@
+/** What an operation of the edit gives back, besides the changes it made to the draft. */
+export interface Outcome {
+  /** The undo step's label. */
+  label: string;
+  /** What to select afterwards (ids of clips, tracks or groups). */
+  select?: string[];
+  /** False when the edit is no step of the undo history (only a group's `collapsed` changed). */
+  history?: boolean;
+}

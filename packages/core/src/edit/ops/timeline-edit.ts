@@ -1,15 +1,13 @@
 /**
- * The edits of a time line, as data (`TimelineEdit`), and the pure function that applies one
- * (`applyEdit`): the interface only drags and selects, every rule of editing is here.
+ * The edits of a time line, as data (`TimelineEdit`), what an edit needs (`EditContext`) and what it
+ * gives back (`EditResult`); `applyEdit` (apply-edit.ts) is the pure function that applies one: the
+ * interface only drags and selects, every rule of editing is in the edits.
  *
  * Common rules of the edits that take a list of clips: each clip listed brings its linked partner
  * along, unless `alone` (the interface's Alt). A group row's unit is only a list of clips the
  * interface works out with `unitsOf`: the edits do not read `collapsed` and have no unit mode.
- *
- * This module fixes the edits' shape; `applyEdit` itself is not written yet.
  */
 
-import type { VideoLayout } from '../../layout/layout.ts';
 import type { LayoutRect } from '../../layout/resolution.ts';
 import type {
   AudioClip,
@@ -172,6 +170,8 @@ export interface EditContext {
   mediaLengths: ReadonlyMap<string, number>;
   /** The boxes drawn of clips whose `rect` is null (as `PlanInput.resolvedRects`). */
   resolvedRects: ReadonlyMap<string, LayoutRect>;
+  /** The transition a new join between touching gameplay clips starts with; a cut when left out. */
+  defaultTransition?: Transition;
 }
 
 /**
@@ -182,20 +182,3 @@ export interface EditContext {
 export type EditResult =
   | { ok: true; timeline: EditTimeline; label: string; select?: string[]; history: boolean }
   | { ok: false; reason: string };
-
-/**
- * Applies `edit` to `timeline`; never changes its arguments.
- *
- * Not written yet: it refuses every edit.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
- */
-export function applyEdit(
-  timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
-  edit: Readonly<TimelineEdit>,
-  context: Readonly<EditContext>,
-): EditResult {
-  const scope = `${timeline.video.length} tracks, ${layout.elements.length} elements, ${context.frameMs} ms frames`;
-  return { ok: false, reason: `Editing (${edit.op}) is not implemented yet (${scope})` };
-}

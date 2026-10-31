@@ -1,0 +1,211 @@
+/**
+ * The edits of whole clips: move (and nudge), enable and disable, delete, and add. Each takes
+ * its partners along (the clip linked to a listed one) unless `alone`, and keeps every refusal
+ * that names the clip in the way.
+ */
+
+import { TIME_EPSILON } from '../clips.ts';
+import { checkAudioClip, checkVideoClip } from '../check-clips.ts';
+import type { AudioClip, AudioTrack, Link, VideoClip, VideoTrack } from '../edit-timeline.ts';
+import { firstProblem, copyData } from '../../field-checks.ts';
+import { EDIT_LIMITS } from '../limits.ts';
+import {
+  allIds,
+  clipName,
+  clipsOf,
+  endOf,
+  findGroup,
+  findTrack,
+  isLocked,
+  moved,
+  newId,
+  placeOf,
+  quoted,
+  refuse,
+  snap,
+  sortLinks,
+  touch,
+  touchTrack,
+  trackLabel,
+  withPartners,
+} from './draft.ts';
+import type { AnyClip, Draft } from './draft.ts';
+import { refuseClip } from './geometry.ts';
+import { removeClips } from './ripple.ts';
+import type { Outcome } from './outcome.ts';
+import type { NewClip, TimelineEdit } from './timeline-edit.ts';
+
+/** `‘A’`, or `3 clips` for a label. */
+function describe(draft: Draft, ids: readonly string[]): string {
+  return ids.length === 1 ? quoted(draft, placeOf(draft, ids[0]!).clip) : `${ids.length} clips`;
+}
+
+/** Where a move leaves a clip's group: said in the label when a clip changes folders. */
+function folderNote(draft: Draft, from: string | null, to: string | null): string {
+  if (from === to) return '';
+  const what = to === null ? 'outside any group' : `in the group ‘${findGroup(draft, to).name}’`;
+  return ` (now ${what}: that track's group adjustments apply to it)`;
+}
+
+/** Moves the clips by `delta` ms, and the one clip of a single-clip move to `toTrack`. */
+export function moveClips(
+  draft: Draft,
+  edit: Extract<TimelineEdit, { op: 'move' | 'nudge' }>,
+): Outcome {
+  const frame = draft.ctx.frameMs;
+  const delta = edit.op === 'move' ? snap(draft, edit.delta) : edit.frames * frame;
+  const toTrack = edit.op === 'move' ? edit.toTrack : undefined;
+  const { own, partners } = withPartners(draft, edit.clips, edit.alone);
+  if (toTrack !== undefined && own.length !== 1) {
+    refuse('Only one clip at a time can move to another track');
+  }
+  if (delta === 0 && toTrack === undefined) refuse('Nothing to move');
+  const moving = new Set([...own, ...partners]);
+  const label = describe(draft, own);
+  let folders = '';
+  let destination: VideoTrack | AudioTrack | null = null;
+  for (const id of moving) {
+    const role = partners.includes(id) ? 'partner' : 'own';
+    const { clip, track } = touch(draft, id, role);
+    const target = id === own[0] && toTrack !== undefined ? findTrack(draft, toTrack) : track;
+    if (target.kind !== track.kind) refuse('A clip can only move to a track of its own kind');
+    const start = clip.start + delta;
+    if (start < -TIME_EPSILON) {
+      refuseClip(draft, clip, role, 'would start before the beginning of the video');
+    }
+    if (target !== track) {
+      touchTrack(draft, target);
+      destination = target;
+      folders = folderNote(draft, track.group, target.group);
+      continue;
+    }
+    const from = Math.min(clip.start, start);
+    const to = Math.max(endOf(draft, clip), start + endOf(draft, clip) - clip.start);
+    const blocker = clipsOf(track).find(
+      (other) =>
+        !moving.has(other.id) &&
+        other.start < to - TIME_EPSILON &&
+        endOf(draft, other) > from + TIME_EPSILON,
+    );
+    if (blocker !== undefined) {
+      const onTrack = trackLabel(draft.tl, track);
+      refuseClip(
+        draft,
+        clip,
+        role,
+        `would run into ${quoted(draft, blocker)}${role === 'own' ? ` (on ${onTrack})` : ''}`,
+      );
+    }
+  }
+  for (const id of moving) placeOf(draft, id).clip.start += delta;
+  if (destination !== null) {
+    const { clip, track } = placeOf(draft, own[0]!);
+    const list = clipsOf(track);
+    list.splice(list.indexOf(clip), 1);
+    clipsOf(destination).push(clip);
+    draft.tracks.add(destination.id);
+    moved(draft);
+  }
+  const verb = edit.op === 'nudge' ? 'Nudge' : 'Move';
+  const where = destination === null ? '' : ` to ${trackLabel(draft.tl, destination)}`;
+  return { label: `${verb} ${label}${where}${folders}`, select: own };
+}
+
+/** Enables or disables the clips (and their partners). */
+export function setEnabled(
+  draft: Draft,
+  ids: readonly string[],
+  enabled: boolean,
+  alone: boolean,
+): Outcome {
+  const { own, partners } = withPartners(draft, ids, alone);
+  for (const id of [...own, ...partners]) {
+    touch(draft, id, partners.includes(id) ? 'partner' : 'own').clip.disabled = !enabled;
+  }
+  return { label: `${enabled ? 'Enable' : 'Disable'} ${describe(draft, own)}`, select: own };
+}
+
+/** Deletes the clips (and their partners); `alone` leaves the partners, unlinked. */
+export function deleteClips(draft: Draft, ids: readonly string[], alone: boolean): Outcome {
+  const { own, partners } = withPartners(draft, ids, alone);
+  const label = describe(draft, own);
+  for (const id of [...own, ...partners])
+    touch(draft, id, partners.includes(id) ? 'partner' : 'own');
+  removeClips(draft, new Set([...own, ...partners]));
+  return { label: `Delete ${label}`, select: [] };
+}
+
+const VIDEO_KINDS = ['gameplay', 'scene', 'fail', 'element'];
+const AUDIO_KINDS = ['gameplayAudio', 'song', 'media'];
+
+/** Adds a clip to a track; a video element with sound also gets its sound, on a new audio track, linked. */
+export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome {
+  const track = findTrack(draft, trackId);
+  if (isLocked(draft.tl, track)) refuse(`${trackLabel(draft.tl, track)} is locked`);
+  const kinds = track.kind === 'video' ? VIDEO_KINDS : AUDIO_KINDS;
+  if (!kinds.includes(input.kind))
+    refuse(`A ${input.kind} clip does not go on ${trackLabel(draft.tl, track)}`);
+  const total = [...draft.tl.video, ...draft.tl.audio].reduce((sum, t) => sum + t.clips.length, 0);
+  if (total >= EDIT_LIMITS.clips) refuse(`A time line holds at most ${EDIT_LIMITS.clips} clips`);
+  const taken = allIds(draft);
+  const id = newId(draft, input.kind, taken);
+  const clip = { ...copyData(input), id } as AnyClip;
+  const problem = firstProblem(() => {
+    if (track.kind === 'video') checkVideoClip(clip, 'clip', { keys: 0 });
+    else checkAudioClip(clip, 'clip', draft.tl.clockRate);
+  });
+  if (problem !== null) refuse(`That clip is not valid: ${problem}`);
+  touchTrack(draft, track);
+  clipsOf(track).push(clip);
+  draft.touched.add(id);
+  moved(draft);
+  if (clip.kind === 'element') addElementSound(draft, clip, taken);
+  return { label: `Add ${clipName(draft, clip)}`, select: [id] };
+}
+
+/** The sound of a video element's clip: a media sound clip of the element on a new audio track, linked (sync 0). */
+function addElementSound(
+  draft: Draft,
+  clip: VideoClip & { kind: 'element' },
+  taken: Set<string>,
+): void {
+  const element = draft.layout.elements.find((e) => e.id === clip.elementId);
+  if (element?.type !== 'video' || element.options.audio !== 'mix') return;
+  if (draft.tl.audio.length >= EDIT_LIMITS.audioTracks) return;
+  const sound: AudioClip = {
+    id: newId(draft, `${clip.id}-sound`, taken),
+    kind: 'media',
+    start: clip.start,
+    disabled: false,
+    name: null,
+    gainDb: 0,
+    fadeInMs: 0,
+    fadeOutMs: 0,
+    volume: [],
+    source: { kind: 'element', elementId: clip.elementId },
+    inPoint: clip.media.inPoint,
+    duration: clip.duration,
+    loop: false,
+  };
+  const audio: AudioTrack = {
+    id: newId(draft, 'audio', taken),
+    kind: 'audio',
+    name: '',
+    group: null,
+    locked: false,
+    muted: false,
+    volumeDb: 0,
+    clips: [sound],
+  };
+  draft.tl.audio.push(audio);
+  const link: Link = {
+    id: newId(draft, `link-${clip.id}`, taken),
+    video: clip.id,
+    audio: sound.id,
+    sync: 0,
+  };
+  draft.tl.links.push(link);
+  sortLinks(draft);
+  draft.touched.add(sound.id);
+  moved(draft);
+}
