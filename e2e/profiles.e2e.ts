@@ -8,7 +8,7 @@
 // Screenshots go to test-results/e2e (and ORD_PROFILE_SHOTS, when set).
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout } from '@ord/core';
+import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
 import type { ExportJob, ExportWork, IpcResult, StoredProfile } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -107,16 +107,6 @@ beforeAll(async () => {
   page = launched.page;
   await page.setViewportSize({ width: 1600, height: 900 });
   await mkdir(screenshotDir, { recursive: true });
-  // A preset the studio kept in the page's storage before presets were profiles.
-  await page.evaluate(
-    (layout) =>
-      localStorage.setItem(
-        'ord.presets',
-        JSON.stringify([{ id: 'user:1', name: 'Old preset', layout, theme: null }]),
-      ),
-    defaultLayout(),
-  );
-  await page.reload();
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Profile Song.osz');
   await mkdir(path.dirname(archive), { recursive: true });
   await writeFile(
@@ -146,13 +136,6 @@ afterAll(async () => {
 });
 
 describe('style profiles', () => {
-  it('take over the presets the page kept', async () => {
-    const listed = await profiles();
-    expect(listed.map((entry) => entry.profile.manifest.name)).toContain('Old preset');
-    expect(await page.evaluate(() => localStorage.getItem('ord.presets'))).toBe('[]');
-    await page.waitForSelector(`[data-preset="profile:${listed[0]!.id}"]`);
-  });
-
   let saved: StoredProfile;
 
   it('save the look as a profile, listed in the Presets tab', async () => {

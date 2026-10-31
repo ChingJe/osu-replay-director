@@ -5,8 +5,7 @@
  * more rather than less:
  *
  * - every SHA-256 written anywhere in the page's storage, read as text whatever its shape (the
- *   kept projects with their layouts and thumbnails, the presets kept before style profiles, the
- *   settings), so that a reference of a shape this version does not know is kept too;
+ *   kept projects with their layouts and thumbnails, the settings), so that a reference of a shape this version does not know is kept too;
  * - every one held by what is open (`keepWhileOpen`): a studio's undo history, which can bring
  *   back an element whose file is no longer in the project as saved.
  */

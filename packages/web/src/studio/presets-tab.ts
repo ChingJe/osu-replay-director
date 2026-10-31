@@ -182,7 +182,7 @@ export class PresetsTab {
         preset.id,
         preset.name,
         preset.description,
-        layoutThumb(presetLook(preset.id, [])!.layout),
+        layoutThumb(presetLook(preset.id)!.layout),
         () => this.applyBuiltin(preset.id, preset.name),
       ),
     );
@@ -311,7 +311,7 @@ export class PresetsTab {
   }
 
   private applyBuiltin(id: string, name: string): void {
-    const look = presetLook(id, []);
+    const look = presetLook(id);
     if (look === null) return;
     this.config.state.commit({ ...look, presetId: id, edited: false }, `Apply ${name}`);
     // Elements in styles this version does not draw yet are said so, not hidden.

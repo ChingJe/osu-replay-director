@@ -27,12 +27,14 @@ function _difficulty(overrides: Partial<DifficultyInfo>): DifficultyInfo {
     previewTime: -1,
     background: null,
     md5: '0123456789abcdef0123456789abcdef',
+    starRating: null,
+    bpm: null,
     ...overrides,
   };
 }
 
 function _set(id: string, artist: string, title: string): BeatmapSetInfo {
-  return { id, artist, title, creator: 'Mapper', difficulties: [] };
+  return { id, artist, title, creator: 'Mapper', difficulties: [], dateAdded: null };
 }
 
 describe('the library list', () => {
@@ -139,24 +141,13 @@ describe('remembered choices', () => {
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
   });
 
-  // Auto's settings are kept as one value, `auto`; prefs saved before that had flat fields
-  // (autoCursorStyle, autoKeys, autoSeed, naturalPreset, naturalTuning), which are migrated.
-  // Both forms are parsed alike, so each case below is checked in both.
-  const flat = (cursor: Record<string, unknown>, naturalPreset?: unknown) => ({
-    autoCursorStyle: cursor.style,
-    autoKeys: cursor.keys,
-    autoSeed: cursor.seed,
-    naturalTuning: cursor.tuning,
-    naturalPreset,
-  });
+  // Auto's settings are kept as one value, `auto`.
   const nested = (cursor: Record<string, unknown>, naturalPreset?: unknown) => ({
     auto: { cursor, naturalPreset },
   });
 
-  it.each([
-    ['flat', flat],
-    ['nested', nested],
-  ])('keep each valid field and default the rest (%s)', (_form, auto) => {
+  it('keep each valid field and default the rest', () => {
+    const auto = nested;
     expect(
       parsePrefs(
         JSON.stringify({
@@ -179,10 +170,8 @@ describe('remembered choices', () => {
     ).toEqual(DEFAULT_PREFS);
   });
 
-  it.each([
-    ['flat', flat],
-    ['nested', nested],
-  ])("keep the natural cursor's seed, preset and options, clamped (%s)", (_form, auto) => {
+  it("keep the natural cursor's seed, preset and options, clamped", () => {
+    const auto = nested;
     const parsed = parsePrefs(
       JSON.stringify(
         auto({ seed: 3.4, tuning: { scatter: 99, jumpArc: 'x', kindBias: [2] } }, 'snappy'),
@@ -201,89 +190,22 @@ describe('remembered choices', () => {
     expect(fallback.cursor.tuning).toEqual(NATURAL_TUNING_DEFAULTS);
   });
 
-  it("migrate Auto's flat fields to one value, saved without the old fields", () => {
-    const store = new Map<string, string>([
-      [
-        'ord.prefs',
-        JSON.stringify({
-          skinId: 'builtin:neon',
-          autoCursorStyle: 'lazer',
-          autoKeys: 'alternate',
-          autoSeed: 42,
-          naturalPreset: 'loose',
-          naturalTuning: { ...NATURAL_PRESETS.loose, jumpArc: 0.5 },
-          showHit300: true,
-        }),
-      ],
-    ]);
-    const storage = {
-      getItem: (name: string) => store.get(name) ?? null,
-      setItem: (name: string, value: string) => void store.set(name, value),
-    };
-    const migrated = loadPrefs(storage);
-    expect(migrated).toEqual({
-      skinId: 'builtin:neon',
-      auto: {
-        cursor: {
-          style: 'lazer',
-          keys: 'alternate',
-          seed: 42,
-          tuning: { ...NATURAL_PRESETS.loose, jumpArc: 0.5 },
-        },
-        naturalPreset: 'loose',
-        mods: [],
-      },
-      showHit300: true,
-      volume: DEFAULT_PREFS.volume,
-      library: DEFAULT_PREFS.library,
-      appearance: DEFAULT_PREFS.appearance,
-      playback: DEFAULT_PREFS.playback,
-      export: DEFAULT_PREFS.export,
-      shortcuts: DEFAULT_PREFS.shortcuts,
-    });
-    savePrefs(migrated, storage);
-    expect(Object.keys(JSON.parse(store.get('ord.prefs')!)).sort()).toEqual([
-      'appearance',
-      'auto',
-      'export',
-      'library',
-      'playback',
-      'shortcuts',
-      'showHit300',
-      'skinId',
-      'volume',
-    ]);
-    expect(loadPrefs(storage)).toEqual(migrated);
-    // An `auto` that is not an object is passed over for the flat fields.
-    for (const auto of [null, 'natural', 3, ['lazer']]) {
-      expect(
-        parsePrefs(JSON.stringify({ auto, autoCursorStyle: 'dancer' })).auto.cursor.style,
-      ).toBe('dancer');
+  it('default Auto when `auto` is missing or not an object, whatever else is stored', () => {
+    for (const auto of [undefined, null, 'natural', 3, ['lazer']]) {
+      const parsed = parsePrefs(JSON.stringify({ auto, autoCursorStyle: 'dancer' }));
+      expect(parsed.auto).toEqual(DEFAULT_PREFS.auto);
     }
-    // Once `auto` is stored, flat fields left beside it are ignored.
-    expect(
-      parsePrefs(JSON.stringify({ ...nested({ style: 'dancer' }), autoCursorStyle: 'lazer' })).auto
-        .cursor.style,
-    ).toBe('dancer');
   });
 
-  it('migrate skin ids saved before ids had a source', () => {
+  it('keep a skin id of any source, and default anything that is not a library id', () => {
     const skinOf = (skinId: unknown): string => parsePrefs(JSON.stringify({ skinId })).skinId;
-    // An imported skin was saved by its bare folder name.
-    expect(skinOf('My Skin [v2]')).toBe('imported:My Skin [v2]');
-    // Built-in ids already had their current form; ids of every source stay.
     expect(skinOf('builtin:neon')).toBe('builtin:neon');
+    expect(skinOf('imported:My Skin [v2]')).toBe('imported:My Skin [v2]');
     expect(skinOf('lazer:abc')).toBe('lazer:abc');
-    // Anything else that is not a library id goes back to the default.
-    for (const value of ['unknown:x', 'builtin:', ':x', 42, null]) {
+    // A bare folder name is not a library id either.
+    for (const value of ['My Skin', 'unknown:x', 'builtin:', ':x', '', 42, null]) {
       expect(skinOf(value)).toBe(DEFAULT_PREFS.skinId);
     }
-    // Through storage as well.
-    const storage = {
-      getItem: () => JSON.stringify({ skinId: 'old', autoCursorStyle: 'lazer' }),
-      setItem: () => {},
-    };
-    expect(loadPrefs(storage).skinId).toBe('imported:old');
   });
 
   it("take the natural panel's part without its style", () => {

@@ -1,29 +1,24 @@
 /**
  * Style profiles and the studio: the look as it is now as a profile's parts, the look a
- * profile's parts give (the project's parts and the player's settings), the old presets of the
- * page's storage moved into the library, and the parts in words.
+ * profile's parts give (the project's parts and the player's settings), the profile a project
+ * names, and the parts in words.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_PRESETS,
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   PROFILE_PARTS,
   checkProfile,
-  defaultLayout,
   profileChanges,
   profileWithParts,
 } from '@ord/core';
-import type { Profile, SkinInfo, StoredProfile } from '@ord/core';
+import type { Profile, SkinInfo } from '@ord/core';
 import { profileWithAsset, sampleProfile } from '../../../test-support/profiles.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/profiles-ui/part-summaries.ts';
-import {
-  migrateUserPresets,
-  profileIdOf,
-  profilePresetId,
-} from '../src/profiles-ui/profile-library.ts';
+import { profileIdOf, profilePresetId } from '../src/profiles-ui/profile-library.ts';
 import {
   currentParts,
   newProfile,
@@ -183,94 +178,14 @@ describe('the difference from a profile', () => {
   });
 });
 
-describe('the old presets', () => {
-  it('become profiles of the library, and projects name them', async () => {
+describe('the profile a project names', () => {
+  it('is kept with the project, and only profile ids name a profile', () => {
     const store = memory();
-    const look = { layout: defaultLayout(), theme: null };
-    store.setItem(
-      'ord.presets',
-      JSON.stringify([
-        { id: 'user:1', name: 'One', ...look, scenes: SCENES },
-        { id: 'user:2', name: 'Two', ...look },
-      ]),
-    );
-    saveProject('replay:1', { ...project(), presetId: 'user:2' }, store);
-    const saved: Profile[] = [];
-    const save = vi.fn(async (profile: Profile): Promise<StoredProfile> => {
-      saved.push(profile);
-      return { id: `p${saved.length}`, modifiedAt: 0, profile };
-    });
-    const count = await migrateUserPresets({ store, save, appVersion: '0.1.0', accent: '#123456' });
-    expect(count).toBe(2);
-    expect(saved.map((profile) => checkProfile(profile))).toEqual([null, null]);
-    expect(saved.map((profile) => profile.manifest.name)).toEqual(['One', 'Two']);
-    expect(saved[0]!.parts.theme!.accent).toBe('#123456');
-    expect(Object.keys(saved[0]!.parts)).toEqual(['layout', 'theme', 'scenes']);
-    expect(Object.keys(saved[1]!.parts)).toEqual(['layout', 'theme']);
-    expect(store.getItem('ord.presets')).toBe('[]');
+    saveProject('replay:1', { ...project(), presetId: profilePresetId('p2') }, store);
     const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store);
-    expect(read.presetId).toBe(profilePresetId('p2'));
     expect(profileIdOf(read.presetId)).toBe('p2');
     expect(profileIdOf('builtin:showcase')).toBeNull();
-    // Nothing is left to move.
-    expect(await migrateUserPresets({ store, save, appVersion: '0.1.0', accent: '#123456' })).toBe(
-      0,
-    );
-  });
-
-  it('move only the rest after a failure, none twice and none lost', async () => {
-    const store = memory();
-    const look = { layout: defaultLayout(), theme: null };
-    store.setItem(
-      'ord.presets',
-      JSON.stringify(
-        ['One', 'Two', 'Three'].map((name, i) => ({ id: `user:${i + 1}`, name, ...look })),
-      ),
-    );
-    saveProject('replay:1', { ...project(), presetId: 'user:3' }, store);
-    const library: string[] = [];
-    let failAt = 'Two';
-    const save = async (profile: Profile): Promise<StoredProfile> => {
-      if (profile.manifest.name === failAt) throw new Error('no library');
-      library.push(profile.manifest.name);
-      return { id: `p${library.length}`, modifiedAt: 0, profile };
-    };
-    const migrate = () =>
-      migrateUserPresets({ store, save, appVersion: '0.1.0', accent: '#123456' });
-    await expect(migrate()).rejects.toThrow('no library');
-    expect(library).toEqual(['One']);
-    // The next start moves the rest.
-    failAt = '';
-    expect(await migrate()).toBe(2);
-    expect(library).toEqual(['One', 'Two', 'Three']);
-    expect(await migrate()).toBe(0);
-    expect(JSON.parse(store.getItem('ord.presets')!)).toEqual([]);
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).presetId).toBe(
-      profilePresetId('p3'),
-    );
-  });
-
-  it('let a project saved with an old id meanwhile name the new profile', async () => {
-    const store = memory();
-    store.setItem(
-      'ord.presets',
-      JSON.stringify([{ id: 'user:1', name: 'One', layout: defaultLayout(), theme: null }]),
-    );
-    const save = async (profile: Profile): Promise<StoredProfile> => ({
-      id: 'p1',
-      modifiedAt: 0,
-      profile,
-    });
-    await migrateUserPresets({ store, save, appVersion: '0.1.0', accent: '#123456' });
-    // A studio opened before the move saves its project with the old id afterwards.
-    saveProject('replay:2', { ...project(), presetId: 'user:1' }, store);
-    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, SCENES, store).presetId).toBe(
-      profilePresetId('p1'),
-    );
-    // A new project from that look too.
-    expect(loadProject('replay:3', DEFAULT_PROGRAM_SETTINGS, SCENES, store).presetId).toBe(
-      profilePresetId('p1'),
-    );
+    expect(profileIdOf(null)).toBeNull();
   });
 });
 

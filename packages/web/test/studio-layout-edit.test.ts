@@ -37,13 +37,7 @@ import { SAFE_AREAS, safeRect, snapLines, snapMove, snapResize } from '../src/st
 import { StudioState } from '../src/studio/studio-state.ts';
 import { setHudContinuity } from '../src/studio/timeline-edit.ts';
 import type { StudioProject } from '../src/studio/project.ts';
-import {
-  loadProject,
-  loadUserPresets,
-  presetLook,
-  settingsScenes,
-  saveProject,
-} from '../src/studio/project.ts';
+import { loadProject, presetLook, settingsScenes, saveProject } from '../src/studio/project.ts';
 
 const BOX = { x: 100, y: 200, width: 200, height: 100 };
 
@@ -222,7 +216,7 @@ describe('layout edits', () => {
     expect(addableBuiltins(layout)).toContain('stars');
     expect(addableBuiltins(layout)).not.toContain('pp');
     expect(elementOf(addBuiltin(layout, 'stars'), 'stars').visible).toBe(true);
-    const bare = presetLook(BUILTIN_PRESETS[2]!.id, [])!.layout;
+    const bare = presetLook(BUILTIN_PRESETS[2]!.id)!.layout;
     expect(bare.elements.some((element) => element.id === 'leaderboard')).toBe(false);
     const added = addBuiltin(bare, 'leaderboard');
     expect(added.elements.at(-1)).toMatchObject({ id: 'leaderboard', visible: true });
@@ -350,7 +344,7 @@ describe('the studio’s state', () => {
     const state = new StudioState(project());
     state.commit({ layout: addBuiltin(state.layout, 'stars') }, 'Add');
     state.selectElement('stars');
-    const noHud = presetLook('builtin:no-hud', [])!;
+    const noHud = presetLook('builtin:no-hud')!;
     state.commit({ ...noHud, presetId: 'builtin:no-hud', edited: false }, 'Apply No HUD');
     expect(state.element).toBeNull();
     expect(state.project.edited).toBe(false);
@@ -395,22 +389,5 @@ describe('projects and presets kept', () => {
     expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).layout).toEqual(
       defaultLayout(),
     );
-  });
-
-  it('reads the presets the user saved before presets were style profiles', () => {
-    const store = memory();
-    const look = { layout: defaultLayout(), theme: null, scenes: SCENES };
-    store.setItem(
-      'ord.presets',
-      JSON.stringify([
-        { id: 'user:1', name: 'Mine', ...look },
-        { id: 'user:2', name: 'Other', ...look },
-        { id: 3, name: 'Broken', ...look },
-      ]),
-    );
-    const presets = loadUserPresets(store);
-    expect(presets.map((preset) => preset.name)).toEqual(['Mine', 'Other']);
-    expect(presetLook('user:2', presets)!.layout).toEqual(defaultLayout());
-    expect(presetLook('user:9', presets)).toBeNull();
   });
 });

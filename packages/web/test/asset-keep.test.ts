@@ -1,8 +1,7 @@
 /**
  * The files the page keeps from removal (`pageAssetKeep`): a missed reference would take a
  * user's picture away, so every place that refers to files is covered: the kept projects' layouts
- * and thumbnails, the presets kept before style profiles, anything else in the page's storage,
- * and what an open studio holds (its undo history). The style profiles and the export queue are
+ * and thumbnails, anything else in the page's storage, and what an open studio holds (its undo history). The style profiles and the export queue are
  * kept by the main process (see the server's asset library tests).
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -100,13 +99,12 @@ describe('the files the page keeps', () => {
     expect(pageAssetKeep(store)).toEqual(new Set([hash('c')]));
   });
 
-  it('are those of the presets kept before style profiles, and of anything else stored', () => {
+  it('are those of anything else stored, whatever its shape', () => {
     const store = memory({
-      'ord.presets': JSON.stringify([{ id: 'p', look: { layout: withPicture(hash('d')) } }]),
       // A shape this version does not know still keeps its files.
       'ord.someday': `{"files":{"x":"${hash('e')}"}}`,
     });
-    expect(pageAssetKeep(store)).toEqual(new Set([hash('d'), hash('e')]));
+    expect(pageAssetKeep(store)).toEqual(new Set([hash('e')]));
   });
 
   it('are those an open studio can bring back with an undo, until it closes', () => {

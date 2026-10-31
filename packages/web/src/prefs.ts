@@ -13,7 +13,6 @@ import {
   DEFAULT_SKIN_ID,
   NATURAL_PRESET_IDS,
   NATURAL_TUNING_DEFAULTS,
-  formatLibraryId,
   normalizeAutoCursor,
   parseLibraryId,
 } from '@ord/core';
@@ -144,43 +143,18 @@ function storage(): PrefsStorage | null {
   }
 }
 
-/**
- * The stored skin id in its current form. Versions before library ids had
- * sources saved an imported skin by its bare folder name (it could not
- * contain `:`); that becomes `imported:<name>`. Anything else that is not a
- * library id falls back to the default skin.
- */
-function migrateSkinId(value: unknown): string {
-  if (typeof value !== 'string' || value === '') return DEFAULT_PREFS.skinId;
-  if (parseLibraryId(value) !== null) return value;
-  if (!value.includes(':')) return formatLibraryId({ source: 'imported', id: value });
-  return DEFAULT_PREFS.skinId;
+/** The stored skin id; anything that is not a library id falls back to the default skin. */
+function parseSkinId(value: unknown): string {
+  return typeof value === 'string' && parseLibraryId(value) !== null ? value : DEFAULT_PREFS.skinId;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
 
-/**
- * Auto's settings from stored prefs: `auto`, or in prefs saved before it existed the flat
- * fields `autoCursorStyle`, `autoKeys`, `autoSeed`, `naturalPreset` and `naturalTuning`
- * (also when `auto` is there but not an object). Each part that is missing or not valid falls
- * back to the default.
- */
+/** Auto's settings from stored prefs: each part that is missing or not valid falls back to the default. */
 function parseAutoSettings(source: Record<string, unknown>): AutoSettings {
-  const nested = source.auto;
-  const stored =
-    typeof nested !== 'object' || nested === null || Array.isArray(nested)
-      ? {
-          cursor: {
-            style: source.autoCursorStyle,
-            keys: source.autoKeys,
-            seed: source.autoSeed,
-            tuning: source.naturalTuning,
-          },
-          naturalPreset: source.naturalPreset,
-        }
-      : (nested as Record<string, unknown>);
+  const stored = Array.isArray(source.auto) ? {} : asRecord(source.auto);
   const rawCursor = asRecord(stored.cursor);
   const cursor = normalizeAutoCursor(rawCursor);
   const preset = stored.naturalPreset;
@@ -205,7 +179,7 @@ function parseVolume(value: unknown): VolumeSettings {
   return volume;
 }
 
-/** Reads stored prefs, keeping each valid field (migrated to its current form) and defaulting the rest. */
+/** Reads stored prefs, keeping each valid field and defaulting the rest. */
 export function parsePrefs(text: string | null): Prefs {
   let raw: unknown = null;
   try {
@@ -215,7 +189,7 @@ export function parsePrefs(text: string | null): Prefs {
   }
   const source = asRecord(raw);
   return {
-    skinId: migrateSkinId(source.skinId),
+    skinId: parseSkinId(source.skinId),
     auto: parseAutoSettings(source),
     showHit300:
       typeof source.showHit300 === 'boolean' ? source.showHit300 : DEFAULT_PREFS.showHit300,

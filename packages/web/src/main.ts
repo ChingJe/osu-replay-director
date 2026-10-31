@@ -60,8 +60,8 @@ let prefs = loadPrefs();
 applyAppearance(document.documentElement, prefs.appearance);
 // The key handling and the shortcut lists follow the keys the user rebound.
 setShortcutOverrides(prefs.shortcuts);
-/** The user's style profiles (the old presets of the page's storage move there first). */
-const profiles = new ProfileLibrary({ accent: () => prefs.export.scenes.accent });
+/** The user's style profiles. */
+const profiles = new ProfileLibrary();
 void profiles.refresh();
 /** Where the user was in the library, given back when they return to it from a playback. */
 let libraryPosition: LibraryPosition | null = null;

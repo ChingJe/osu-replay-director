@@ -28,8 +28,8 @@ import type { ThumbnailHost } from './studio-workspaces.ts';
 
 /**
  * The project of the replay `replayId` (null: Auto on the difficulty `target`), kept in the
- * page's storage after every change. A new one has the time line of `program`, and one without
- * scenes of its own (new, or kept before projects had them) the scenes `scenes`.
+ * page's storage after every change. A new one has the time line of `program` and, when there
+ * is no look to follow, the scenes `scenes`.
  */
 export function openProject(
   target: { readonly setId: string; readonly filename: string },
