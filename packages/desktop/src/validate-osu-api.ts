@@ -54,7 +54,10 @@ export const OSU_API_VALIDATORS: {
     isSecret(value.clientSecret),
   'osuApi.test': isEmptyRequest,
   'osuApi.disconnect': isEmptyRequest,
-  'osuApi.beatmap': (value) => hasExactKeys(value, ['md5']) && isMd5Hex(value.md5),
+  'osuApi.beatmap': (value) =>
+    (hasExactKeys(value, ['md5']) ||
+      (hasExactKeys(value, ['md5', 'cachedOnly']) && typeof value.cachedOnly === 'boolean')) &&
+    isMd5Hex(value.md5),
   'osuApi.leaderboard': (value) => {
     if (!hasExactKeys(value, ['beatmapId', 'mods', 'limit'])) return false;
     const { beatmapId, mods, limit } = value;

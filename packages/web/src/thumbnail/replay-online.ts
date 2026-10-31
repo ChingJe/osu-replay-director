@@ -5,8 +5,9 @@
  * user has chosen the replay as the thumbnail's source (never for the list's rows), and with as
  * few API requests as can be, each one an answer the API client keeps and other parts share:
  *
- * - the difficulty by the id its `.osu` gives (`BeatmapID`); looked up by its MD5 only without
- *   one (`osuApi.beatmap`);
+ * - the difficulty as an earlier lookup by its MD5 kept it (a playback of it looks it up), which
+ *   tells whether it has a leaderboard at all; else by the id its `.osu` gives (`BeatmapID`),
+ *   and looked up by its MD5 (`osuApi.beatmap`) only without one;
  * - its leaderboard (`osuApi.leaderboard`, of the size the playback's widgets ask for), where the
  *   replay's player is found by name: their row gives their place, their id and their picture;
  * - only for a player who is not on it, their profile by name (`osuApi.user`, as the playback of
@@ -21,7 +22,7 @@
 import { LEADERBOARD_SIZE, TOP_PLAYS_SIZE } from '@ord/core';
 import type { OsuScore, OsuUserSummary, ReplayInfo } from '@ord/core';
 import { call } from '../ipc.ts';
-import { AUTO_NAME } from '../playback/online-play.ts';
+import { AUTO_NAME, hasLeaderboard } from '../playback/online-play.ts';
 import { avatarPictureUrl } from '../render/media/avatars.ts';
 
 /** What the website tells of the replay; null where it does not tell. */
@@ -92,14 +93,22 @@ export async function loadReplayOnline(
   try {
     const status = await call('osuApi.status', {});
     if (status.state !== 'connected') return NOTHING;
-    const id = beatmapId ?? (await call('osuApi.beatmap', { md5 }))?.beatmapId ?? null;
+    // The difficulty as a playback of it kept it (no request); looked up only without the id.
+    const website =
+      (await call('osuApi.beatmap', { md5, cachedOnly: true })) ??
+      (beatmapId === null ? await call('osuApi.beatmap', { md5 }) : null);
+    const id = website?.beatmapId ?? beatmapId;
     if (id === null) return NOTHING;
-    // A difficulty without a leaderboard (not ranked) still has the player's picture and best.
-    const board = await call('osuApi.leaderboard', {
-      beatmapId: id,
-      mods: [],
-      limit: LEADERBOARD_SIZE,
-    }).catch(() => null);
+    // A difficulty without a leaderboard (not ranked) still has the player's picture and best;
+    // one whose state is not known is asked by the id its `.osu` gives.
+    const listed = website === null || hasLeaderboard(website.status);
+    const board = listed
+      ? await call('osuApi.leaderboard', {
+          beatmapId: id,
+          mods: [],
+          limit: LEADERBOARD_SIZE,
+        }).catch(() => null)
+      : null;
     const found = board === null ? null : playerOnBoard(board.scores, replay);
     const rank = found !== null && isReplayScore(found.score, replay) ? found.rank : null;
     const player: OsuUserSummary | null =

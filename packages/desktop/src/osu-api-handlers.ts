@@ -23,7 +23,7 @@ export function createOsuApiHandlers(
     'osuApi.connect': (credentials) => osuApi.connect(credentials),
     'osuApi.test': () => osuApi.test(),
     'osuApi.disconnect': () => osuApi.disconnect(),
-    'osuApi.beatmap': ({ md5 }) => osuApi.beatmap(md5),
+    'osuApi.beatmap': ({ md5, cachedOnly }) => osuApi.beatmap(md5, cachedOnly === true),
     'osuApi.leaderboard': ({ beatmapId, mods, limit }) =>
       osuApi.leaderboard(beatmapId, mods, limit),
     'osuApi.user': (who) => osuApi.user(who),

@@ -62,7 +62,8 @@ export interface OsuApiService {
   connect(credentials: OsuApiCredentials): Promise<OsuApiStatus>;
   test(): Promise<OsuApiStatus>;
   disconnect(): Promise<OsuApiStatus>;
-  beatmap(md5: string): Promise<OsuBeatmap | null>;
+  /** With `cachedOnly`, only a kept answer (null without one): nothing is sent. */
+  beatmap(md5: string, cachedOnly?: boolean): Promise<OsuBeatmap | null>;
   leaderboard(beatmapId: number, mods: readonly string[], limit: number): Promise<OsuLeaderboard>;
   /** By id or by name (`GET /users/{name}/osu?key=username`). */
   user(who: { userId: number } | { username: string }): Promise<OsuUser>;
@@ -269,8 +270,13 @@ export class OsuApiClient implements OsuApiService {
     return this.snapshot();
   }
 
-  beatmap(md5: string): Promise<OsuBeatmap | null> {
+  async beatmap(md5: string, cachedOnly = false): Promise<OsuBeatmap | null> {
     const checksum = md5.toLowerCase();
+    if (cachedOnly) {
+      await this.requireCredentials();
+      const kept = await this.cache.get<OsuBeatmap | null>('beatmap', `md5:${checksum}`);
+      return kept?.value ?? null;
+    }
     return this.cached('beatmap', `md5:${checksum}`, async () => {
       const response = await this.get('/beatmaps/lookup', { checksum });
       return response === null ? null : mapBeatmap(readJson(response, 'beatmap lookup'));

@@ -245,8 +245,14 @@ export interface OsuApiChannels {
   'osuApi.test': { request: EmptyRequest; response: OsuApiStatus };
   /** Forgets the credentials and the token. Cached answers and downloaded replays stay. */
   'osuApi.disconnect': { request: EmptyRequest; response: OsuApiStatus };
-  /** The difficulty with this `.osu` MD5 on the website; null when the website has none. */
-  'osuApi.beatmap': { request: { md5: string }; response: OsuBeatmap | null };
+  /**
+   * The difficulty with this `.osu` MD5 on the website; null when the website has none. With
+   * `cachedOnly`, only what an earlier lookup kept: null when there is none (no request is sent).
+   */
+  'osuApi.beatmap': {
+    request: { md5: string; cachedOnly?: boolean };
+    response: OsuBeatmap | null;
+  };
   /**
    * The global leaderboard of a difficulty, best first, at most `limit` (1–100) scores; only
    * scores with exactly these mods when `mods` (acronyms) is not empty. NOT_FOUND for an unknown

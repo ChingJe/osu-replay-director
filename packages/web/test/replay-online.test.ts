@@ -52,12 +52,17 @@ function rival(index: number): OsuScore {
 
 type Answers = Partial<Record<IpcChannel, unknown>>;
 
-/** Answers `call` from `answers` (an Error is thrown); returns the questions asked. */
+/**
+ * Answers `call` from `answers` (an Error is thrown; a function answers by the request); a
+ * lookup of the beatmap kept answers nothing unless given. Returns the questions asked.
+ */
 function answer(answers: Answers): { channel: IpcChannel; request: unknown }[] {
   const asked: { channel: IpcChannel; request: unknown }[] = [];
   vi.mocked(call).mockImplementation((async (channel: IpcChannel, request: unknown) => {
     asked.push({ channel, request });
-    const value = answers[channel];
+    const given = answers[channel];
+    if (channel === 'osuApi.beatmap' && given === undefined) return null;
+    const value = typeof given === 'function' ? given(request) : given;
     if (value === undefined || value instanceof Error) throw value ?? new Error(channel);
     return value;
   }) as typeof call);
@@ -102,9 +107,11 @@ describe('a library replay on the website', () => {
       topPlay: true,
       avatarUrl: `ord://avatar/${PICTURE}`,
     });
-    // No lookup by MD5 nor by name: the `.osu` gave the id, and the row gave the player.
+    // No lookup by MD5 (but of what was kept) nor by name: the `.osu` gave the id, and the row
+    // gave the player.
     expect(asked).toEqual([
       { channel: 'osuApi.status', request: {} },
+      { channel: 'osuApi.beatmap', request: { md5: MD5, cachedOnly: true } },
       {
         channel: 'osuApi.leaderboard',
         request: { beatmapId: BEATMAP_ID, mods: [], limit: LEADERBOARD_SIZE },
@@ -117,19 +124,47 @@ describe('a library replay on the website', () => {
   it('asks for no best scores when first on the beatmap, which the status says', async () => {
     const asked = answer({
       'osuApi.status': CONNECTED,
-      'osuApi.beatmap': { beatmapId: BEATMAP_ID },
+      'osuApi.beatmap': (request: { cachedOnly?: boolean }) =>
+        request.cachedOnly === true ? null : { beatmapId: BEATMAP_ID, status: 'ranked' },
       'osuApi.leaderboard': { scores: [ownScore(), rival(1)] },
       'osuApi.avatars': [PICTURE],
     });
     expect(await loadReplayOnline(REPLAY, MD5, null)).toMatchObject({ rank: 1, topPlay: null });
-    // Without an id in the `.osu`, the difficulty is looked up by its MD5.
+    // Without an id in the `.osu` nor a kept lookup, the difficulty is looked up by its MD5.
     expect(asked.map((question) => question.channel)).toEqual([
       'osuApi.status',
+      'osuApi.beatmap',
       'osuApi.beatmap',
       'osuApi.leaderboard',
       'osuApi.avatars',
     ]);
-    expect(asked[1]!.request).toEqual({ md5: MD5 });
+    expect(asked[2]!.request).toEqual({ md5: MD5 });
+  });
+
+  it('asks no leaderboard of a difficulty a kept lookup says has none', async () => {
+    const asked = answer({
+      'osuApi.status': CONNECTED,
+      'osuApi.beatmap': { beatmapId: BEATMAP_ID + 1, status: 'graveyard' },
+      'osuApi.user': { ...ownScore().user },
+      'osuApi.userBest': [],
+      'osuApi.avatars': [PICTURE],
+    });
+    expect(await loadReplayOnline(REPLAY, MD5, BEATMAP_ID)).toMatchObject({ rank: null });
+    const channels = asked.map((question) => question.channel);
+    expect(channels).not.toContain('osuApi.leaderboard');
+    // Only the kept lookup: nothing sent for it.
+    expect(asked.filter((question) => question.channel === 'osuApi.beatmap')).toEqual([
+      { channel: 'osuApi.beatmap', request: { md5: MD5, cachedOnly: true } },
+    ]);
+    // A ranked one kept: its leaderboard, by the kept id.
+    const ranked = answer({
+      'osuApi.status': CONNECTED,
+      'osuApi.beatmap': { beatmapId: BEATMAP_ID, status: 'ranked' },
+      'osuApi.leaderboard': { scores: [ownScore()] },
+      'osuApi.avatars': [PICTURE],
+    });
+    expect(await loadReplayOnline(REPLAY, MD5, null)).toMatchObject({ rank: 1 });
+    expect(ranked.filter((question) => question.channel === 'osuApi.beatmap')).toHaveLength(1);
   });
 
   it('has no place when the player’s listed score is another play of theirs', async () => {
@@ -182,7 +217,13 @@ describe('a library replay on the website', () => {
   });
 
   it('is nothing when a question fails', async () => {
-    answer({ 'osuApi.status': CONNECTED, 'osuApi.beatmap': new Error('offline') });
+    answer({
+      'osuApi.status': CONNECTED,
+      'osuApi.beatmap': (request: { cachedOnly?: boolean }) => {
+        if (request.cachedOnly === true) return null;
+        throw new Error('offline');
+      },
+    });
     expect(await loadReplayOnline(REPLAY, MD5, null)).toEqual({
       rank: null,
       topPlay: null,

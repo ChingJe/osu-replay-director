@@ -75,7 +75,7 @@ const VALID: Record<string, unknown[]> = {
   'osuApi.connect': [{ clientId: 38214, clientSecret: 'test-secret-not-real-0000000000000000000' }],
   'osuApi.test': [{}],
   'osuApi.disconnect': [{}],
-  'osuApi.beatmap': [{ md5: 'a'.repeat(32) }],
+  'osuApi.beatmap': [{ md5: 'a'.repeat(32) }, { md5: 'a'.repeat(32), cachedOnly: true }],
   'osuApi.leaderboard': [
     { beatmapId: 1, mods: [], limit: 50 },
     { beatmapId: 1, mods: ['HD', 'DT'], limit: 100 },
@@ -156,7 +156,12 @@ const INVALID: Record<string, unknown[]> = {
     { clientId: 1, clientSecret: 'x'.repeat(201) },
     { clientId: 1 },
   ],
-  'osuApi.beatmap': [{ md5: 'A'.repeat(32) }, { md5: 'a' }],
+  'osuApi.beatmap': [
+    { md5: 'A'.repeat(32) },
+    { md5: 'a' },
+    { md5: 'a'.repeat(32), cachedOnly: 'yes' },
+    { md5: 'a'.repeat(32), cached: true },
+  ],
   'osuApi.leaderboard': [
     { beatmapId: 1, mods: [], limit: 0 },
     { beatmapId: 1, mods: [], limit: 101 },

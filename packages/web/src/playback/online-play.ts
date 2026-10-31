@@ -24,6 +24,11 @@ import type {
 /** The website's states whose difficulties have a leaderboard. */
 const LISTED: ReadonlySet<OsuRankStatus> = new Set(['ranked', 'approved', 'qualified', 'loved']);
 
+/** Whether a difficulty in the website's state `status` has a leaderboard. */
+export function hasLeaderboard(status: OsuRankStatus): boolean {
+  return LISTED.has(status);
+}
+
 /** The name a play of Auto gives its player. */
 export const AUTO_NAME = 'Auto';
 
@@ -94,7 +99,7 @@ async function loadLeaderboard(
   online: OsuBeatmap | null,
   order: LeaderboardOrder,
 ): Promise<LeaderboardSource | null> {
-  if (online === null || !LISTED.has(online.status)) return null;
+  if (online === null || !hasLeaderboard(online.status)) return null;
   const board = await ask('osuApi.leaderboard', {
     beatmapId: online.beatmapId,
     mods: [],

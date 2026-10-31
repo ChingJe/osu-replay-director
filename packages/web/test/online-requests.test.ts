@@ -148,6 +148,8 @@ describe('the API requests of a typical play', () => {
       calls
         .filter((call) => call.channel !== 'osuApi.status' && call.channel !== 'osuApi.avatars')
         .filter((call) => call.channel.startsWith('osuApi.'))
+        // What was kept, read without a request.
+        .filter((call) => (call.request as { cachedOnly?: boolean }).cachedOnly !== true)
         .map((call) => [JSON.stringify([call.channel, call.request]), call]),
     );
     expect([...questions.keys()].sort()).toEqual(

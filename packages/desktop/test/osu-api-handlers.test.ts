@@ -242,6 +242,7 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.test']({});
     await handlers['osuApi.disconnect']({});
     await handlers['osuApi.beatmap']({ md5: MD5 });
+    await handlers['osuApi.beatmap']({ md5: MD5, cachedOnly: true });
     await handlers['osuApi.leaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
     await handlers['osuApi.user']({ userId: 3 });
     await handlers['osuApi.user']({ username: 'Fixture Player' });
@@ -254,7 +255,8 @@ describe('the other osuApi channels', () => {
       ['connect', credentials],
       ['test'],
       ['disconnect'],
-      ['beatmap', MD5],
+      ['beatmap', MD5, false],
+      ['beatmap', MD5, true],
       ['leaderboard', 2, ['HD'], 50],
       ['user', { userId: 3 }],
       ['user', { username: 'Fixture Player' }],

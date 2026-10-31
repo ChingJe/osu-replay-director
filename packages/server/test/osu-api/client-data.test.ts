@@ -131,6 +131,17 @@ describe('beatmaps', () => {
     expect(website.apiRequests()).toHaveLength(4);
   });
 
+  it('answers only what was kept when asked so, sending nothing', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
+    expect(await client.beatmap(MD5, true)).toBeNull();
+    expect(website.sent).toEqual([]);
+    await client.beatmap(MD5);
+    const sent = website.sent.length;
+    expect(await client.beatmap(MD5, true)).toEqual(BEATMAP);
+    expect(website.sent).toHaveLength(sent);
+  });
+
   it('sends one request for the same question asked at the same time', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
