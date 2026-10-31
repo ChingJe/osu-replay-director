@@ -37,6 +37,7 @@ import type {
 } from './edit-timeline.ts';
 import {
   EDIT_LIMITS,
+  CLOCK_RATE_LIMITS,
   MAX_SIMULTANEOUS_PLAYS,
   MAX_VIDEO_MS,
   NAME_LIMITS,
@@ -78,8 +79,8 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
   const clockRate = number(
     fields.clockRate,
     `${path}.clockRate`,
-    Number.MIN_VALUE,
-    Number.MAX_VALUE,
+    CLOCK_RATE_LIMITS.min,
+    CLOCK_RATE_LIMITS.max,
   );
   oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
   const unique = uniqueIds();

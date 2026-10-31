@@ -3,6 +3,8 @@
  * the edit operations refuse an edit that would go beyond them.
  */
 
+import { MIN_FAST_FORWARD_MS } from './play-facts.ts';
+
 /** How many of each a time line holds at most. */
 export const EDIT_LIMITS = Object.freeze({
   videoTracks: 64,
@@ -48,7 +50,13 @@ export const TRANSITION_LIMITS = Object.freeze({
   timeJump: { min: 500, max: 5000 },
 });
 /** A fast-forward's length, ms, before the clips around it shorten it. */
-export const FAST_FORWARD_LIMITS = Object.freeze({ min: 400, max: 3000 });
+export const FAST_FORWARD_LIMITS = Object.freeze({ min: MIN_FAST_FORWARD_MS, max: 3000 });
+
+/**
+ * The play's clock rate (DT 1.5, HT 0.75, custom speeds): beatmap ms per video ms. Bounded so that
+ * a clip's length (its beatmap range over the rate) stays finite and meaningful.
+ */
+export const CLOCK_RATE_LIMITS = Object.freeze({ min: 0.1, max: 10 });
 
 /** Names: a group's 1–40 characters, a track's 0–40, a clip's 0–80. */
 export const NAME_LIMITS = Object.freeze({ group: 40, track: 40, clip: 80 });

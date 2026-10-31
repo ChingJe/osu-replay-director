@@ -121,6 +121,10 @@ describe('checkEditTimeline', () => {
     expect(problem((v) => (v.clockRate = 0))).toMatch(/clockRate must be a number/);
     expect(problem((v) => (v.clockRate = -1))).toMatch(/clockRate/);
     expect(problem((v) => (v.clockRate = '1'))).toMatch(/clockRate/);
+    // The rate is bounded to 0.1–10, both ends allowed.
+    expect(problem((v) => (v.clockRate = 0.09))).toMatch(/clockRate must be a number/);
+    expect(problem((v) => (v.clockRate = 10.5))).toMatch(/clockRate must be a number/);
+    expect(problem((v) => (v.clockRate = 1e300))).toMatch(/clockRate/);
     const nan = valid() as Damaged;
     nan.video[0].clips[0].start = Number.NaN;
     expect(editTimelineProblem(nan, CONTEXT)).toMatch(/clips\[0\]\.start must be a number/);

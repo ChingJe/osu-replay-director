@@ -173,5 +173,8 @@ describe('fitTimelineToPlay', () => {
   it('refuses facts without a play to show', () => {
     expect(() => fitTimelineToPlay(built(), facts({ end: 1100 }))).toThrow(RangeError);
     expect(() => fitTimelineToPlay(built(), facts({ clockRate: 0 }))).toThrow(RangeError);
+    // Outside the bounds a time line may have (0.1–10).
+    expect(() => fitTimelineToPlay(built(), facts({ clockRate: 0.05 }))).toThrow(RangeError);
+    expect(() => fitTimelineToPlay(built(), facts({ clockRate: 11 }))).toThrow(RangeError);
   });
 });

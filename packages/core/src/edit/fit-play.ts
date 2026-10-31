@@ -7,7 +7,7 @@
 import { copyData } from '../field-checks.ts';
 import { clipDuration, clipEnd, clipPlaces, TIME_EPSILON } from './clips.ts';
 import type { AudioClip, EditTimeline, GameplayClip, VideoClip } from './edit-timeline.ts';
-import { MIN_CLIP_MS } from './limits.ts';
+import { CLOCK_RATE_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { isNaturalPair, pairOffset } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -65,7 +65,9 @@ function refitRange(clip: Readonly<GameplayClip>, facts: Readonly<PlayFacts>) {
  * - Each gameplay clip's beatmap range: an edge that follows the play moves to the play's start
  *   or end (its end or fail); any other edge is kept, within the play. A clip left shorter than
  *   `MIN_SEGMENT_MS` keeps that length at the nearest place inside the play and is disabled (with
- *   its gameplay audio).
+ *   its gameplay audio). Disabling is one-way: when a later fit gives the clip room again it stays
+ *   disabled, and the user enables it. The user may have disabled or re-enabled it by hand since,
+ *   and the fit cannot tell a clip it disabled from one the user did.
  * - The clock rate becomes the facts', so gameplay clips last their range over the new rate. On
  *   a track with gameplay clips, every later clip moves by how much the gameplay clips before it
  *   grew or shrank (a ripple: touching clips stay touching, so the joins stay).
@@ -86,8 +88,11 @@ export function fitTimelineToPlay(
   facts: Readonly<PlayFacts>,
 ): EditTimeline {
   const rate = facts.play.clockRate;
-  if (!(rate > 0) || !Number.isFinite(rate))
-    throw new RangeError('The clock rate must be positive');
+  if (!(rate >= CLOCK_RATE_LIMITS.min && rate <= CLOCK_RATE_LIMITS.max)) {
+    throw new RangeError(
+      `The clock rate must be from ${CLOCK_RATE_LIMITS.min} to ${CLOCK_RATE_LIMITS.max}`,
+    );
+  }
   if (!(playEnd(facts.play) - facts.play.start >= MIN_SEGMENT_MS)) {
     throw new RangeError(`The play must last at least ${MIN_SEGMENT_MS} ms`);
   }
