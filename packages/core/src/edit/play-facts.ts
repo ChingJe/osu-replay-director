@@ -33,6 +33,29 @@ export interface PlayExtent {
 }
 
 /**
+ * The play facts of a time line: the play's extent and rate, and the song's preview point and
+ * length (the intro cards' music starts at the preview point).
+ *
+ * @internal Only the edit time line (not yet used by the application) reads it so far.
+ */
+export interface PlayFacts {
+  play: PlayExtent;
+  /** The beatmap's preview point, ms of the song; null when it has none (40 % of `songLength` is used). */
+  previewTime: number | null;
+  /** The length of the song, ms (> 0). */
+  songLength: number;
+}
+
+/**
+ * The last beatmap time of the play that can be shown: its end, or the fail when sooner.
+ *
+ * @internal Only the edit time line (not yet used by the application) calls it so far.
+ */
+export function playEnd(play: Readonly<PlayExtent>): number {
+  return play.failTime === null ? play.end : Math.min(play.end, play.failTime);
+}
+
+/**
  * What the HUD does across a transition: `continue` keeps it and its numbers run to their new
  * values (450 ms after a cut, over the transition otherwise); `hide` fades it out for the
  * transition and back in (300 ms) after.

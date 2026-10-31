@@ -1,0 +1,56 @@
+/**
+ * Small readers of an edit time line shared by its checks, its pure functions and the edit
+ * operations: a clip's length and end, and where a clip is.
+ */
+
+import type {
+  AudioClip,
+  AudioTrack,
+  EditTimeline,
+  VideoClip,
+  VideoTrack,
+} from './edit-timeline.ts';
+
+/**
+ * Two times closer than this (ms) are the same instant: clips touch, a join exists, an edge is
+ * aligned. Edits keep times on the project's frame grid, so real differences are far larger.
+ */
+export const TIME_EPSILON = 1e-6;
+
+/** A clip's length, video ms. */
+export function clipDuration(clip: Readonly<VideoClip | AudioClip>, clockRate: number): number {
+  switch (clip.kind) {
+    case 'gameplay':
+      return (clip.outPoint - clip.inPoint) / clockRate;
+    case 'gameplayAudio':
+      return clip.part === 'play' ? (clip.outPoint - clip.inPoint) / clockRate : clip.duration;
+    default:
+      return clip.duration;
+  }
+}
+
+/** Where a clip ends, video ms. */
+export function clipEnd(clip: Readonly<VideoClip | AudioClip>, clockRate: number): number {
+  return clip.start + clipDuration(clip, clockRate);
+}
+
+/** Where a clip is: its track and the track's index in `video` or `audio`. */
+export type ClipPlace =
+  | { kind: 'video'; clip: VideoClip; track: VideoTrack; trackIndex: number }
+  | { kind: 'audio'; clip: AudioClip; track: AudioTrack; trackIndex: number };
+
+/** Every clip of the time line by id (the first, if a malformed time line repeats an id). */
+export function clipPlaces(timeline: Readonly<EditTimeline>): Map<string, ClipPlace> {
+  const places = new Map<string, ClipPlace>();
+  timeline.video.forEach((track, trackIndex) => {
+    for (const clip of track.clips) {
+      if (!places.has(clip.id)) places.set(clip.id, { kind: 'video', clip, track, trackIndex });
+    }
+  });
+  timeline.audio.forEach((track, trackIndex) => {
+    for (const clip of track.clips) {
+      if (!places.has(clip.id)) places.set(clip.id, { kind: 'audio', clip, track, trackIndex });
+    }
+  });
+  return places;
+}
