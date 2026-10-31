@@ -648,7 +648,10 @@ export class OsuApiClient implements OsuApiService {
   /**
    * The cached answer of `key`, else the one `load` fetches (then cached, unless `load` called
    * `dontStore` for an answer that is only good for now; a cache that cannot be written only
-   * costs a request later). API_NOT_CONFIGURED without credentials, cached or not.
+   * costs a request later). API_NOT_CONFIGURED without credentials, cached or not. A question
+   * asked again while it is being answered waits for that answer, from the reading of the cache
+   * on: one that read the cache before the first answer was written, and looked for it being
+   * fetched only after it was, would fetch it again.
    */
   private async cached<T>(
     kind: CacheKind,
@@ -656,12 +659,12 @@ export class OsuApiClient implements OsuApiService {
     load: (dontStore: () => void) => Promise<T>,
   ): Promise<T> {
     await this.requireCredentials();
-    const entry = await this.cache.get<T>(kind, key).catch(() => null);
-    if (entry !== null) return entry.value;
     const id = `${kind}:${key}`;
     const running = this.pending.get(id);
     if (running !== undefined) return running as Promise<T>;
     const promise = (async () => {
+      const entry = await this.cache.get<T>(kind, key).catch(() => null);
+      if (entry !== null) return entry.value;
       let store = true;
       const value = await load(() => {
         store = false;
