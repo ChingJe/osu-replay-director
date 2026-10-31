@@ -22,6 +22,7 @@ import {
   checkLinks,
   checkMembership,
   checkSoundRefs,
+  groupHasKeys,
   referable,
   uniqueIds,
 } from '../edit/check-edit-timeline.ts';
@@ -193,6 +194,13 @@ export function checkProfileTracks(value: unknown, path: string, context: EditCh
     keys: ['keysFrom'],
     check: (group, at) => {
       if (group.keysFrom !== null) checkAnchor(group.keysFrom, `${at}.keysFrom`);
+      // Keys are ms from `keysFrom`: without an anchor they have no meaning, and an anchor
+      // without keys would be dead data.
+      const keyed = groupHasKeys(group.adjust);
+      if (keyed && group.keysFrom === null)
+        fail(`${at}.keysFrom`, 'an anchor: the group has keyframes');
+      if (!keyed && group.keysFrom !== null)
+        fail(`${at}.keysFrom`, 'null: the group has no keyframes');
     },
   });
   const saved: SavedTracks = { sides: new Map(), elementClips: [], sounds: [] };

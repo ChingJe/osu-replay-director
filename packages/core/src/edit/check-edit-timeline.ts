@@ -157,7 +157,6 @@ export function checkGroups(
       kind === 'video'
         ? object(group, at, [...shared, 'hidden', 'disabled', 'priority'])
         : object(group, at, [...shared, 'muted']);
-    extra?.check(fields, at);
     const id = unique(fields.id, `${at}.id`);
     text(fields.name, `${at}.name`, NAME_LIMITS.group);
     boolean(fields.collapsed, `${at}.collapsed`);
@@ -172,9 +171,24 @@ export function checkGroups(
       const adjust = object(fields.adjust, `${at}.adjust`, ['volumeDb']);
       checkAnimated(adjust.volumeDb, `${at}.adjust.volumeDb`, checkTrackVolume, counts, keyTimes);
     }
+    // After the adjustment, so that `extra.check` can read its keys.
+    extra?.check(fields, at);
     kinds.set(id, kind);
   });
   return kinds;
+}
+
+/**
+ * Whether a checked group's adjustment has any keyframes.
+ *
+ * @internal Not used by the application yet (only the saved tracks' check calls it).
+ */
+export function groupHasKeys(adjust: unknown): boolean {
+  const properties = Object.values(adjust as Record<string, unknown>);
+  return properties.some((property) => {
+    const keys = (property as { keys?: unknown } | null)?.keys;
+    return Array.isArray(keys) && keys.length > 0;
+  });
 }
 
 function checkVideoAdjust(

@@ -324,4 +324,22 @@ describe('checkProfileTracks', () => {
     expect(problem((v) => (v.groups[0].priority = 0))).toMatch(/groups\[0\]\.priority/);
     expect(problem((v) => (v.groups[0].adjust.scale.value = 0))).toMatch(/adjust\.scale\.value/);
   });
+
+  it('requires an anchor exactly for a group that has keyframes', () => {
+    // A group with keyframes needs its anchor…
+    expect(problem((v) => (v.groups[0].keysFrom = null))).toMatch(
+      /groups\[0\]\.keysFrom must be an anchor/,
+    );
+    // …and one without any must not have one.
+    const unkeyed = (v: Damaged) => {
+      v.groups[0].adjust.opacity.keys = [];
+    };
+    expect(problem(unkeyed)).toMatch(/groups\[0\]\.keysFrom must be null/);
+    expect(
+      problem((v) => {
+        unkeyed(v);
+        v.groups[0].keysFrom = null;
+      }),
+    ).toBe(null);
+  });
 });
