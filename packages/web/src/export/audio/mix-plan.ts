@@ -41,11 +41,11 @@
  * master volume is not applied.
  */
 
-import type { ProgramClip, ProgramTimeline } from '@ord/core';
+import { equalPower, gainAt, minCurve, rampDown, rampUp } from '@ord/core';
+import type { GainCurve, ProgramClip, ProgramTimeline } from '@ord/core';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import type { TimedSound } from '../../playback/sounds.ts';
 import { volumeGain } from '../../audio/volume.ts';
-import { equalPower, gainAt, minCurve, rampDown, rampUp } from './gain-curve.ts';
 import type { LoopSpan } from './loops.ts';
 import { planMedia } from './media-cues.ts';
 import type { MediaCue, MixMedia } from './media-cues.ts';
@@ -59,9 +59,6 @@ export interface Pcm {
   readonly sampleRate: number;
   readonly channels: readonly Float32Array[];
 }
-
-/** A gain over time: straight lines between the points (video ms); before the first and after the last, their gains. */
-export type GainCurve = readonly { readonly at: number; readonly gain: number }[];
 
 /** A stretch of the song in the video. */
 export interface MusicCue {

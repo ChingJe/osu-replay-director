@@ -3,7 +3,8 @@
  * outside them. An empty curve is a constant 1.
  */
 
-import type { GainCurve } from './mix-plan.ts';
+/** A gain over time: straight lines between the points (video ms); before the first and after the last, their gains. */
+export type GainCurve = readonly { readonly at: number; readonly gain: number }[];
 
 type Point = GainCurve[number];
 

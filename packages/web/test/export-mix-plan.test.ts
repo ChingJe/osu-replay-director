@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TRANSITION, HitSoundFlags, defaultSkinIni } from '@ord/core';
+import { DEFAULT_TRANSITION, HitSoundFlags, defaultSkinIni, gainAt } from '@ord/core';
 import type { HitSoundInfo, ProgramClip, ProgramTimeline, TransitionKind } from '@ord/core';
-import { gainAt } from '../src/export/audio/gain-curve.ts';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
 import { CUT_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixPlan, MixSources, MusicCue, SoundCue } from '../src/export/audio/mix-plan.ts';

@@ -7,14 +7,14 @@
  * bits.
  */
 
-import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import { EXPORT_SAMPLE_RATE, fillGains } from '@ord/core';
+import type { GainCurve } from '@ord/core';
 import { MusicRenderer, needsStretch } from '../../audio/music-render.ts';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import { TempoStretcher } from '../../audio/time-stretch.ts';
 import type { PcmSource } from '../../audio/time-stretch.ts';
-import { fillGains } from './gain-curve.ts';
 import type { MediaCue } from './media-cues.ts';
-import type { GainCurve, MixPlan, MusicCue, Pcm, SoundCue } from './mix-plan.ts';
+import type { MixPlan, MusicCue, Pcm, SoundCue } from './mix-plan.ts';
 import type { MixAssets } from './mixer.ts';
 import { whoosh } from './whoosh.ts';
 

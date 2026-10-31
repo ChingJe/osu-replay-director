@@ -35,6 +35,8 @@ export {
 } from './api-osu.ts';
 export * from './export/job.ts';
 export * from './export/program.ts';
+export { equalPower, fillGains, gainAt, minCurve, rampDown, rampUp } from './edit/gain-curve.ts';
+export type { GainCurve } from './edit/gain-curve.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
 export * from './export/element-clock.ts';

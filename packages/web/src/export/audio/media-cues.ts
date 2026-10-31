@@ -22,10 +22,9 @@
  *   once and is silent after its end.
  */
 
-import type { ProgramClip, ProgramTimeline, SceneKind } from '@ord/core';
+import { minCurve, rampDown, rampUp } from '@ord/core';
+import type { GainCurve, ProgramClip, ProgramTimeline, SceneKind } from '@ord/core';
 import type { ShowWindows } from '../../render/hud/gameplay-spans.ts';
-import { minCurve, rampDown, rampUp } from './gain-curve.ts';
-import type { GainCurve } from './mix-plan.ts';
 
 /** Fade at a start or stop of a video's sound, ms (the mix plan's cut fade). */
 const MEDIA_FADE_MS = 40;
