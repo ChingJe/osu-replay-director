@@ -71,6 +71,7 @@ export function exposePlaybackHook(
         },
         widgets: current.hud.widgets ? structuredClone(current.hud.widgets) : null,
         text: liveTextValues(current.hud),
+        avatars: current.widgetSources?.avatars.map((avatar) => ({ ...avatar })) ?? null,
       };
     },
   };

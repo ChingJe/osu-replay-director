@@ -1,4 +1,5 @@
 import type {
+  AvatarRef,
   OrdBridge,
   PlayExtent,
   ProgramClip,
@@ -54,6 +55,8 @@ interface OrdPlaybackSnapshot {
   readonly widgets: WidgetFrame | null;
   /** What the tokens of the text elements write as of the last drawn frame (`{date}`, `{skin}`…). */
   readonly text: TextValues;
+  /** The players' profile pictures the widgets draw (`WidgetSources.avatars`); null until loaded. */
+  readonly avatars: AvatarRef[] | null;
 }
 
 /** What an export loaded, as the test build's hook reports it (see `export/test-hook.ts`). */

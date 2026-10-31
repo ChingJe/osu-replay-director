@@ -16,13 +16,28 @@ export const LEADERBOARD = [
 /** The made-up pp of the play after `objects` judged objects (and the star rating). */
 export const PP_PER_OBJECT = 20;
 
+/** The made-up player's id (the leaderboard's players are 1, 2, 3… best first). */
+export const PLAYER_ID = 99;
+
+/** Where the made-up player `userId`'s profile picture is, on the image host. */
+export function avatarAddress(userId: number): string {
+  return `https://a.ppy.sh/${userId}?1700000000.png`;
+}
+
 /**
  * Answers the pp channels and the osu! API in the main process with made-up data, and every
- * other channel as before. The pp of the play grows by `PP_PER_OBJECT` per judged object.
+ * other channel as before. The pp of the play grows by `PP_PER_OBJECT` per judged object. With
+ * `avatars`, every player has a profile picture on the image host (`avatarAddress`), which
+ * `osuApi.avatars` downloads as it does (see `fakeImageHost`); without, none has.
  */
-export async function fakeOnlineAnswers(launchedApp: LaunchedApp): Promise<void> {
+export async function fakeOnlineAnswers(
+  launchedApp: LaunchedApp,
+  options: { avatars?: boolean } = {},
+): Promise<void> {
+  const avatar = (userId: number) => (options.avatars ? avatarAddress(userId) : null);
+  const avatars = [...LEADERBOARD.map((_, index) => avatar(index + 1)), avatar(PLAYER_ID)];
   await launchedApp.app.evaluate(
-    ({ ipcMain }, { leaderboard, perObject }) => {
+    ({ ipcMain }, { leaderboard, perObject, avatars, playerId }) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
         ._invokeHandlers;
@@ -88,7 +103,7 @@ export async function fakeOnlineAnswers(launchedApp: LaunchedApp): Promise<void>
               scores: leaderboard.map(([username, pp], index) => ({
                 scoreId: index + 1,
                 legacyScoreId: null,
-                user: { userId: index + 1, username, countryCode: 'NZ', avatarUrl: null },
+                user: { userId: index + 1, username, countryCode: 'NZ', avatarUrl: avatars[index] },
                 beatmapId: 1,
                 mods: [],
                 statistics,
@@ -105,7 +120,7 @@ export async function fakeOnlineAnswers(launchedApp: LaunchedApp): Promise<void>
             };
           case 'osuApi.user':
             return {
-              userId: 99,
+              userId: playerId,
               username: request.username,
               countryCode: 'TW',
               globalRank: 1284,
@@ -117,7 +132,7 @@ export async function fakeOnlineAnswers(launchedApp: LaunchedApp): Promise<void>
               level: 100,
               badges: 0,
               monthlyPlayCounts: [],
-              avatarUrl: null,
+              avatarUrl: avatars.at(-1),
               fetchedAt: 0,
             };
           default:
@@ -129,6 +144,39 @@ export async function fakeOnlineAnswers(launchedApp: LaunchedApp): Promise<void>
         return value === undefined ? original(event, channel, request) : { ok: true, value };
       });
     },
-    { leaderboard: LEADERBOARD, perObject: PP_PER_OBJECT },
+    { leaderboard: LEADERBOARD, perObject: PP_PER_OBJECT, avatars, playerId: PLAYER_ID },
   );
+}
+
+/**
+ * Stands in for the website's image host in the main process: its downloads of `https://a.ppy.sh/`
+ * get the pictures of `pictures` (by address; a 404 for others), and nothing else changes.
+ * Resolves to a function listing the addresses asked for, in order.
+ */
+export async function fakeImageHost(
+  launchedApp: LaunchedApp,
+  pictures: Readonly<Record<string, Uint8Array>>,
+): Promise<() => Promise<string[]>> {
+  const bytes = Object.fromEntries(
+    Object.entries(pictures).map(([address, picture]) => [address, [...picture]]),
+  );
+  await launchedApp.app.evaluate(({ net }, bytes) => {
+    const asked: string[] = [];
+    (globalThis as { __ordImageRequests?: string[] }).__ordImageRequests = asked;
+    const original = net.fetch.bind(net);
+    const fake: typeof net.fetch = async (input, init) => {
+      const address = typeof input === 'string' ? input : input.url;
+      if (!address.startsWith('https://a.ppy.sh/')) return original(input, init);
+      asked.push(address);
+      const picture = bytes[address];
+      return picture === undefined
+        ? new Response(null, { status: 404 })
+        : new Response(new Uint8Array(picture), { headers: { 'Content-Type': 'image/png' } });
+    };
+    Object.defineProperty(net, 'fetch', { value: fake, configurable: true, writable: true });
+  }, bytes);
+  return () =>
+    launchedApp.app.evaluate(() => [
+      ...((globalThis as { __ordImageRequests?: string[] }).__ordImageRequests ?? []),
+    ]);
 }
