@@ -182,8 +182,18 @@ describe('buildEditTimeline', () => {
   });
 
   it('starts the preview 40 % into the song when the beatmap has no preview point', () => {
-    const value = build(defaultLayout(), { facts: facts({}, { previewTime: null }) });
-    expect(audioTrack(value, 'card-music').clips[0]).toMatchObject({ inPoint: 48_000 });
+    // null, and -1 as osu! files write it.
+    for (const previewTime of [null, -1, -500]) {
+      const value = build(defaultLayout(), { facts: facts({}, { previewTime }) });
+      expect(audioTrack(value, 'card-music').clips[0], String(previewTime)).toMatchObject({
+        inPoint: 48_000,
+      });
+    }
+  });
+
+  it('keeps a preview point at 0', () => {
+    const value = build(defaultLayout(), { facts: facts({}, { previewTime: 0 }) });
+    expect(audioTrack(value, 'card-music').clips[0]).toMatchObject({ inPoint: 0 });
   });
 
   it('has no card music when the rules have none', () => {

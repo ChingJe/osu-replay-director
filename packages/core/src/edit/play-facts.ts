@@ -38,7 +38,7 @@ export interface PlayExtent {
  */
 export interface PlayFacts {
   play: PlayExtent;
-  /** The beatmap's preview point, ms of the song; null when it has none (40 % of `songLength` is used). */
+  /** The beatmap's preview point, ms of the song; null or negative (osu! files write -1) when it has none: 40 % of `songLength` is used. */
   previewTime: number | null;
   /** The length of the song, ms (> 0). */
   songLength: number;

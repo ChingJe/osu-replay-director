@@ -309,7 +309,11 @@ export function buildEditTimeline(input: BuildInput): EditTimeline {
   const { tracks: over, groups } = foldered(above);
   const gameplaySounds: AudioClip[] = [];
   const music: SongClip[] = [];
-  let preview = Math.max(0, facts.previewTime ?? 0.4 * facts.songLength);
+  // osu! files write -1 (any negative) for "no preview point", as `null` does.
+  let preview =
+    facts.previewTime !== null && facts.previewTime >= 0
+      ? facts.previewTime
+      : 0.4 * facts.songLength;
   let stoppedAt = play.start;
   for (const clip of main) {
     if (clip.kind === 'gameplay') {
