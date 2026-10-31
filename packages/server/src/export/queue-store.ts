@@ -87,7 +87,7 @@ function readItem(value: unknown): ExportQueueItem | null {
     startedAt,
     finishedAt,
     bytes,
-    // Queues saved before warnings were kept have none.
+    // A damaged file may lack them or hold something else.
     warnings: readWarnings(value.warnings),
   };
 }

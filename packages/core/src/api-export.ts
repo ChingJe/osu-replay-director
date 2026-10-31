@@ -193,7 +193,7 @@ export interface ExportChannels {
   /**
    * Whether `export.enqueue` takes `folder` as a job's folder: an absolute path on this computer,
    * or one chosen with `dialog.pickOutputFolder`. False for a folder on a network share chosen
-   * otherwise (by an earlier version), which the user should choose again.
+   * otherwise (a remembered folder, not picked this time), which the user should choose again.
    */
   'export.checkOutputFolder': { request: { folder: string }; response: boolean };
   'export.queue': { request: EmptyRequest; response: ExportQueueState };

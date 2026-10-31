@@ -401,7 +401,8 @@ export function outputFolderControl(ctx: SettingsContext): HTMLElement {
   }
   const control = el('div', {}, [el('div', { class: 'setting-path-row' }, parts)]);
   if (folder === null) return control;
-  // A folder on a network share kept by an earlier version must be chosen again.
+  // A folder on a network share that was remembered without being chosen with the picker must
+  // be chosen again.
   call('export.checkOutputFolder', { folder })
     .then((usable) => {
       if (usable) return;
