@@ -354,18 +354,21 @@ describe('errors', () => {
   });
 
   it('keeps no text of a malformed answer in the error', async () => {
-    const response = {
+    const answer = {
       status: 200,
       headers: { get: () => null },
-      json: async () => {
-        throw new SyntaxError(`Unexpected token in JSON: {"access_token":"${TOKEN}"`);
-      },
-      arrayBuffer: async () => new ArrayBuffer(0),
+      body: new TextEncoder().encode(`{"access_token":"${TOKEN}"`),
     };
-    const error = await readJson(response, 'POST /oauth/token').catch((e: unknown) => e);
+    let error: unknown = null;
+    try {
+      readJson(answer, 'POST /oauth/token');
+    } catch (thrown) {
+      error = thrown;
+    }
     expect(error).toMatchObject({ code: 'API_ERROR' });
-    const { cause } = error as Error;
+    const { cause, message } = error as Error;
     expect(cause).toEqual({ label: 'POST /oauth/token', error: 'SyntaxError' });
+    expect(message).not.toContain(TOKEN);
   });
 
   it('counts every request sent in the last minute', async () => {

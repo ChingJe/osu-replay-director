@@ -41,14 +41,14 @@ import { OrdError } from '../errors.ts';
 import type { ApiCache, CacheKind } from './cache.ts';
 import type { CredentialStore } from './credentials.ts';
 import {
+  JSON_LIMITS,
   httpError,
   rateLimitedError,
-  readBytes,
   readJson,
   retryAfter,
   sendRequest,
 } from './http.ts';
-import type { FetchResponse } from './http.ts';
+import type { AnswerLimits, Answer } from './http.ts';
 import { isStandardScore, mapBeatmap, mapScore, mapUser, unexpectedAnswer } from './mapping.ts';
 import type { RateLimiter, ThrottledKind } from './rate-limit.ts';
 
@@ -92,8 +92,8 @@ export type FetchLike = (
 ) => Promise<{
   status: number;
   headers: { get(name: string): string | null };
-  json(): Promise<unknown>;
-  arrayBuffer(): Promise<ArrayBuffer>;
+  /** The body as it arrives (read up to a limit, see `http.ts`); null for none. */
+  body: ReadableStream<Uint8Array> | null;
 }>;
 
 export interface OsuApiClientOptions {
@@ -121,8 +121,15 @@ const DOWNLOAD: ThrottledKind = {
 /** Redirects of an API request followed (within the website only) before giving up. */
 const MAX_REDIRECTS = 3;
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
-/** As the library's import limit: no real replay comes near it. */
-const MAX_REPLAY_BYTES = 32 * 1024 * 1024;
+/**
+ * A replay download: at most the library's import limit (no real replay comes near it), and
+ * longer to come than an API answer.
+ */
+const REPLAY_LIMITS: AnswerLimits = {
+  maxBytes: 32 * 1024 * 1024,
+  tooLarge: 'The replay is larger than 32 MB.',
+  timeoutMs: 120_000,
+};
 
 interface Token {
   value: string;
@@ -266,7 +273,7 @@ export class OsuApiClient implements OsuApiService {
     const checksum = md5.toLowerCase();
     return this.cached('beatmap', `md5:${checksum}`, async () => {
       const response = await this.get('/beatmaps/lookup', { checksum });
-      return response === null ? null : mapBeatmap(await readJson(response, 'beatmap lookup'));
+      return response === null ? null : mapBeatmap(readJson(response, 'beatmap lookup'));
     });
   }
 
@@ -283,7 +290,7 @@ export class OsuApiClient implements OsuApiService {
       if (response === null) {
         throw new OrdError('NOT_FOUND', 'The osu! website has no such beatmap.');
       }
-      const json = await readJson(response, path);
+      const json = readJson(response, path);
       const scores = (json as { scores?: unknown } | null)?.scores;
       if (!Array.isArray(scores)) throw unexpectedAnswer('leaderboard without scores');
       return {
@@ -305,7 +312,7 @@ export class OsuApiClient implements OsuApiService {
       const response = await this.get(path, { key: byId ? 'id' : 'username' });
       if (response === null)
         throw new OrdError('NOT_FOUND', 'The osu! website has no such player.');
-      const user = mapUser(await readJson(response, 'user'), this.now());
+      const user = mapUser(readJson(response, 'user'), this.now());
       if (!byId) await this.cache.set('user', `id:${user.userId}`, user).catch(() => {});
       return user;
     });
@@ -317,7 +324,7 @@ export class OsuApiClient implements OsuApiService {
       const response = await this.get(path, { mode: 'osu', limit });
       if (response === null)
         throw new OrdError('NOT_FOUND', 'The osu! website has no such player.');
-      const json = await readJson(response, path);
+      const json = readJson(response, path);
       if (!Array.isArray(json)) throw unexpectedAnswer('best scores are not a list');
       return json.filter(isStandardScore).map(mapScore).slice(0, limit);
     });
@@ -329,7 +336,7 @@ export class OsuApiClient implements OsuApiService {
       const notFound = new OrdError('NOT_FOUND', 'The osu! website has no such osu! score.');
       const response = await this.get(path, {});
       if (response === null) throw notFound;
-      const json = await readJson(response, 'score');
+      const json = readJson(response, 'score');
       if (!isStandardScore(json)) throw notFound;
       const score = mapScore(json);
       const { beatmap, beatmapset } = json as { beatmap?: unknown; beatmapset?: unknown };
@@ -361,7 +368,7 @@ export class OsuApiClient implements OsuApiService {
       if (beatmapResponse === null) {
         throw new OrdError('NOT_FOUND', 'The beatmap of this score is not on the osu! website.');
       }
-      return { score, beatmap: mapBeatmap(await readJson(beatmapResponse, beatmapPath)) };
+      return { score, beatmap: mapBeatmap(readJson(beatmapResponse, beatmapPath)) };
     });
   }
 
@@ -383,11 +390,14 @@ export class OsuApiClient implements OsuApiService {
     const response = await this.get(
       `/scores/${score.scoreId}/download`,
       {},
-      { kind: DOWNLOAD, accept: 'application/x-osu-replay, application/octet-stream' },
+      {
+        kind: DOWNLOAD,
+        accept: 'application/x-osu-replay, application/octet-stream',
+        limits: REPLAY_LIMITS,
+      },
     );
     if (response === null) throw replayUnavailable();
-    const data = await readBytes(response, MAX_REPLAY_BYTES, 'The replay is larger than 32 MB.');
-    return { score, data: new Uint8Array(data) };
+    return { score, data: response.body };
   }
 
   onStatus(listener: (status: OsuApiStatus) => void): () => void {
@@ -484,7 +494,7 @@ export class OsuApiClient implements OsuApiService {
       throw unauthorized();
     }
     this.check(response, label);
-    const json = await readJson(response, label);
+    const json = readJson(response, label);
     const { access_token: value, expires_in: expiresIn } = (json ?? {}) as Record<string, unknown>;
     if (typeof value !== 'string' || value.length === 0) throw unexpectedAnswer('token');
     if (typeof expiresIn !== 'number' || !(expiresIn > 0)) throw unexpectedAnswer('expires_in');
@@ -547,8 +557,8 @@ export class OsuApiClient implements OsuApiService {
   private async get(
     path: string,
     query: Query,
-    options: { kind?: ThrottledKind; accept?: string } = {},
-  ): Promise<FetchResponse | null> {
+    options: { kind?: ThrottledKind; accept?: string; limits?: AnswerLimits } = {},
+  ): Promise<Answer | null> {
     const label = `GET ${path}`;
     const url = this.apiUrl(path, query);
     for (let attempt = 0; ; attempt++) {
@@ -559,7 +569,7 @@ export class OsuApiClient implements OsuApiService {
         Authorization: `Bearer ${token}`,
         'x-api-version': API_VERSION,
       };
-      const response = await this.sendWithToken(url, headers, label);
+      const response = await this.sendWithToken(url, headers, label, options.limits);
       if (response.status === 401) {
         if (this.token?.value === token) this.token = null;
         if (attempt === 0) continue;
@@ -583,13 +593,15 @@ export class OsuApiClient implements OsuApiService {
     url: string,
     headers: Record<string, string>,
     label: string,
-  ): Promise<FetchResponse> {
+    limits: AnswerLimits = JSON_LIMITS,
+  ): Promise<Answer> {
     let target = url;
     for (let hops = 0; ; hops++) {
       const response = await this.send(
         target,
         { method: 'GET', headers, redirect: 'manual' },
         label,
+        limits,
       );
       if (!REDIRECT_STATUSES.has(response.status)) return response;
       const next = sameOrigin(response.headers.get('location'), target);
@@ -619,12 +631,15 @@ export class OsuApiClient implements OsuApiService {
     url: string,
     init: Omit<Parameters<FetchLike>[1], 'signal'>,
     label: string,
-  ): Promise<FetchResponse> {
-    let response: FetchResponse;
+    limits: AnswerLimits,
+  ): Promise<Answer> {
+    let response: Answer;
     try {
-      response = await sendRequest(this.fetch, url, init, label, this.log);
+      response = await sendRequest(this.fetch, url, init, label, this.log, limits);
     } catch (error) {
-      if (this.credentials !== null) this.setContact('unreachable');
+      // An answer too large says nothing of whether the website can be reached.
+      const unreachable = !(error instanceof OrdError) || error.code === 'API_UNREACHABLE';
+      if (unreachable && this.credentials !== null) this.setContact('unreachable');
       throw error;
     }
     if (this.contact === 'unreachable') this.setContact('connected');
@@ -632,7 +647,7 @@ export class OsuApiClient implements OsuApiService {
   }
 
   /** Fails for anything but a success: a 429 also holds every request as the website asks. */
-  private check(response: FetchResponse, label: string): void {
+  private check(response: Answer, label: string): void {
     if (response.status >= 200 && response.status < 300) return;
     if (response.status === 429) {
       const now = this.now();

@@ -7,9 +7,11 @@
  *
  * An address is fetched only when it is on the image host (`isAvatarUrl`), and so is every
  * redirect followed (at most {@link MAX_REDIRECTS}), so that an answer cannot make the
- * application fetch other addresses. What comes back is never trusted: at most
- * {@link MAX_AVATAR_BYTES}, and a picture by the library's own checks (`checkImage`: its kind by
- * its bytes, its structure, the size limits), whatever its address or `Content-Type` say.
+ * application fetch other addresses. What comes back is never trusted: at most 2 MB, all of it
+ * (redirects too) within the time of an API answer ({@link PICTURE_LIMITS}), so that a host that
+ * stops answering part way holds no download for longer, and a picture by the library's own
+ * checks (`checkImage`: its kind by its bytes, its structure, the size limits), whatever its
+ * address or `Content-Type` say.
  *
  * A picture is kept in `folder` by the SHA-256 of its bytes (`<sha256>.<ext>`, served as
  * `ord://avatar/<sha256>`), which is what an export job refers to it by, so that a video drawn
@@ -27,10 +29,18 @@ import { writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import type { ApiCache } from './cache.ts';
 import type { FetchLike } from './client.ts';
-import { httpError, readBytes, sendRequest } from './http.ts';
+import { REQUEST_TIMEOUT_MS, httpError, sendRequest } from './http.ts';
+import type { AnswerLimits } from './http.ts';
 
-/** The largest picture taken (the website's are a few hundred kilobytes at most). */
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+/**
+ * What one picture's request may cost: at most 2 MB (the website's are a few hundred kilobytes
+ * at most), in the time of an API answer.
+ */
+const PICTURE_LIMITS: AnswerLimits = {
+  maxBytes: 2 * 1024 * 1024,
+  tooLarge: 'The profile picture is larger than 2 MB.',
+  timeoutMs: REQUEST_TIMEOUT_MS,
+};
 
 /** Downloads under way at once, all requests together. */
 const CONCURRENT_DOWNLOADS = 4;
@@ -154,14 +164,18 @@ export class AvatarStore {
 
   /** Downloads, checks and keeps the picture at `url`; null when the host has none there. */
   private async fetchPicture(url: string): Promise<KeptPicture | null> {
+    // One time limit for the picture, whatever redirects lead to it.
+    const deadline = Date.now() + PICTURE_LIMITS.timeoutMs;
     let target = url;
     for (let hops = 0; ; hops++) {
+      const timeoutMs = Math.max(0, deadline - Date.now());
       const response = await sendRequest(
         this.fetch,
         target,
         { method: 'GET', headers: { Accept: 'image/*' }, redirect: 'manual' },
         LABEL,
         this.log,
+        { ...PICTURE_LIMITS, timeoutMs },
       );
       if (REDIRECT_STATUSES.has(response.status)) {
         const next = redirectTarget(response.headers.get('location'), target);
@@ -174,9 +188,7 @@ export class AvatarStore {
       }
       if (response.status === 404) return null;
       if (response.status < 200 || response.status >= 300) throw httpError(response.status);
-      const bytes = new Uint8Array(
-        await readBytes(response, MAX_AVATAR_BYTES, 'The profile picture is larger than 2 MB.'),
-      );
+      const bytes = response.body;
       const { type } = await checkImage(bytes);
       const picture = { sha256: createHash('sha256').update(bytes).digest('hex'), type };
       if (!(await this.has(picture))) {

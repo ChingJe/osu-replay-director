@@ -34,6 +34,8 @@ export interface Answer {
   status?: number;
   json?: unknown;
   bytes?: Uint8Array;
+  /** The body as it comes, in place of `json` or `bytes` (one that stalls, one that is endless). */
+  stream?: ReadableStream<Uint8Array>;
   headers?: Record<string, string>;
 }
 
@@ -99,16 +101,26 @@ export class FakeWebsite {
     return {
       status: answer.status ?? 200,
       headers: { get: (name) => headers.get(name.toLowerCase()) ?? null },
-      json: async () => {
-        if (answer.json === undefined) throw new SyntaxError('not JSON');
-        return structuredClone(answer.json);
-      },
-      arrayBuffer: async () => {
-        const bytes = answer.bytes ?? new TextEncoder().encode(JSON.stringify(answer.json ?? null));
-        return new Uint8Array(bytes).buffer;
-      },
+      body: answer.stream ?? bodyOf(answer),
     };
   };
+}
+
+/** A body of `answer`'s bytes or JSON (none without either), in two chunks. */
+function bodyOf(answer: Answer): ReadableStream<Uint8Array> {
+  const bytes =
+    answer.bytes ??
+    (answer.json === undefined
+      ? new Uint8Array(0)
+      : new TextEncoder().encode(JSON.stringify(answer.json)));
+  const half = Math.floor(bytes.length / 2);
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, half));
+      controller.enqueue(bytes.slice(half));
+      controller.close();
+    },
+  });
 }
 
 /** Credentials kept in memory. */
