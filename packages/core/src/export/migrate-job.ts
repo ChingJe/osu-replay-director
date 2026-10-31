@@ -1,6 +1,10 @@
 /**
  * Reading export jobs of any version.
  *
+ * A version 4 job becomes the current job without profile pictures (`ExportLook.avatars`
+ * empty): its players are drawn with their initials. (Version 4 fetched the scenes' picture of
+ * the player when the video was made, which a video made later or offline could not rely on.)
+ *
  * A version 3 job becomes the current job with its Auto play undated (`playedAt` null: its
  * `{date}` is empty, as it was) and the date of its play written in the zone of the computer that
  * makes the video (`utcOffset` null), as it was. A version 2 job becomes the version 3 job that uses the
@@ -34,6 +38,8 @@ import { checkExportJobV1 } from './validate-v1.ts';
 const EXPORT_JOB_V2_VERSION = 2;
 /** The version of the format before the date of an Auto play. */
 const EXPORT_JOB_V3_VERSION = 3;
+/** The version of the format before the profile pictures. */
+const EXPORT_JOB_V4_VERSION = 4;
 
 /**
  * The current job a valid version 1 job stands for (it passes `checkExportJob`). Entry points
@@ -64,6 +70,7 @@ export function migrateExportJob(job: ExportJobV1): ExportJob {
       theme: classicThemeWithAccent(look.scenes.accent),
       scenes: builtinSceneLooks(look.scenes, job.program.failure.style),
       assets: [],
+      avatars: [],
     },
     timeline: timelineFromProgram(job.program),
     video: copyData(job.video),
@@ -93,25 +100,40 @@ function fromVersion2(job: Record<string, unknown>): Migrated {
 }
 
 /**
- * A version 3 job as the current version, unchecked: the same fields, an Auto play undated (its
- * `{date}` stays empty, as it was), the date written in the zone of the computer that makes the
- * video (as it was). As {@link fromVersion2}, but for `playedAt` and `utcOffset`. `version` is
- * the version the job was written in, which a field it should not have is reported against (a
- * version 2 job comes here after {@link fromVersion2}).
+ * A version 3 job as version 4, unchecked: the same fields, an Auto play undated (its `{date}`
+ * stays empty, as it was), the date written in the zone of the computer that makes the video (as
+ * it was). As {@link fromVersion2}, but for `playedAt` and `utcOffset`. `version` is the version
+ * the job was written in, which a field it should not have is reported against (a version 2 job
+ * comes here after {@link fromVersion2}).
  */
-function fromVersion3(
-  job: Record<string, unknown>,
-  version: typeof EXPORT_JOB_V2_VERSION | typeof EXPORT_JOB_V3_VERSION,
-): Migrated {
+function fromVersion3(job: Record<string, unknown>, version: number): Migrated {
   const source = job.source;
-  if (!isPlainObject(source)) return { job: { ...job, version: EXPORT_JOB_VERSION } };
+  if (!isPlainObject(source)) return { job: { ...job, version: EXPORT_JOB_V4_VERSION } };
   const added = source.kind === 'auto' ? ['playedAt', 'utcOffset'] : ['utcOffset'];
   const extra = added.find((key) => Object.hasOwn(source, key));
   if (extra !== undefined) {
     return { error: `source.${extra} is not a field of a version ${version} job` };
   }
   const dated = Object.fromEntries(added.map((key) => [key, null]));
-  return { job: { ...job, version: EXPORT_JOB_VERSION, source: { ...source, ...dated } } };
+  return { job: { ...job, version: EXPORT_JOB_V4_VERSION, source: { ...source, ...dated } } };
+}
+
+/**
+ * A version 4 job as the current version, unchecked: the same fields, without profile pictures.
+ * As {@link fromVersion3}, but for `look.avatars`.
+ */
+function fromVersion4(job: Record<string, unknown>, version: number): Migrated {
+  const look = job.look;
+  if (!isPlainObject(look)) return { job: { ...job, version: EXPORT_JOB_VERSION } };
+  if (Object.hasOwn(look, 'avatars')) {
+    return { error: `look.avatars is not a field of a version ${version} job` };
+  }
+  return { job: { ...job, version: EXPORT_JOB_VERSION, look: { ...look, avatars: [] } } };
+}
+
+/** `migrated`, when it is a job, as the next version by `step`; else what was wrong with it. */
+function then(migrated: Migrated, step: (job: Record<string, unknown>) => Migrated): Migrated {
+  return 'error' in migrated ? migrated : step(migrated.job);
 }
 
 /** `migrated` checked as a job of the current version. */
@@ -128,13 +150,18 @@ function checked(migrated: Migrated): { job: ExportJob } | { error: string } {
  */
 export function parseExportJob(value: unknown): { job: ExportJob } | { error: string } {
   if (isPlainObject(value) && value.version === EXPORT_JOB_V2_VERSION) {
-    const migrated = fromVersion2(value);
-    return checked(
-      'error' in migrated ? migrated : fromVersion3(migrated.job, EXPORT_JOB_V2_VERSION),
-    );
+    const version = EXPORT_JOB_V2_VERSION;
+    const v3 = fromVersion2(value);
+    const v4 = then(v3, (job) => fromVersion3(job, version));
+    return checked(then(v4, (job) => fromVersion4(job, version)));
   }
   if (isPlainObject(value) && value.version === EXPORT_JOB_V3_VERSION) {
-    return checked(fromVersion3(value, EXPORT_JOB_V3_VERSION));
+    const version = EXPORT_JOB_V3_VERSION;
+    const v4 = fromVersion3(value, version);
+    return checked(then(v4, (job) => fromVersion4(job, version)));
+  }
+  if (isPlainObject(value) && value.version === EXPORT_JOB_V4_VERSION) {
+    return checked(fromVersion4(value, EXPORT_JOB_V4_VERSION));
   }
   if (isPlainObject(value) && value.version === EXPORT_JOB_V1_VERSION) {
     const problem = checkExportJobV1(value);

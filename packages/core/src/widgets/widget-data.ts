@@ -20,6 +20,7 @@ import type { TimingPoint } from '../beatmap/types.ts';
 import type { GameEvent } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import type { ReplayRank } from '../api-library.ts';
+import type { AvatarRef } from '../asset-refs.ts';
 import { rankOfGrade } from '../grades.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { Grade } from '../rules/types.ts';
@@ -79,6 +80,12 @@ export interface WidgetSources {
   player: OsuUser | null;
   /** The player's name as the replay names it ("Auto" for Auto). */
   playerName: string;
+  /**
+   * The profile pictures of the leaderboard's players and the player, each player once
+   * (`osuApi.avatars`; an export's are its job's, `ExportLook.avatars`). A player not listed has
+   * none: the widgets draw their initial. Empty without the API.
+   */
+  avatars: AvatarRef[];
   /**
    * The values of the text tokens fixed for the play (the song's artist and title, the
    * difficulty, its creator, the player, the mods), for the text the user adds; absent when not

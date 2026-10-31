@@ -1,6 +1,7 @@
 /**
  * The pictures of the library's asset folder as the renderer draws them (the image and logo
- * elements): each loaded once per window from `ord://asset/<sha256>`, read again by core's
+ * elements), and the players' profile pictures (the leaderboard, the player info): each loaded
+ * once per window from `ord://asset/<sha256>` (`ord://avatar/<sha256>`), read again by core's
  * `probeImage` (its kind, size, frame durations and loop count) and decoded by the browser: a
  * still picture with `createImageBitmap`, an animation (a GIF or WebP of several frames) frame
  * by frame with WebCodecs' `ImageDecoder`, which gives every frame whole (the earlier frames it
@@ -18,16 +19,20 @@
 
 import { ImageSource, Texture } from 'pixi.js';
 import { animationFrameAt, probeImage } from '@ord/core';
-import type { AssetRef, ImageInfo } from '@ord/core';
+import type { AssetRef, AvatarRef, ImageInfo } from '@ord/core';
+import { avatarPictureKey, mediaPictureUrl } from './avatars.ts';
 import { FrameCache } from './frame-cache.ts';
 import type { FrameOwner } from './frame-cache.ts';
 import { BROWSER_VIDEO_BACKEND, VideoClip } from './video-clip.ts';
 import type { VideoBackend } from './video-clip.ts';
 
-/** How a picture of the asset folder is decoded (the browser's by default; tests pass fakes). */
+/** How a picture of the window is decoded (the browser's by default; tests pass fakes). */
 export interface PictureDecoder {
-  /** The bytes of the picture `sha256`; null when the asset folder does not have it. */
-  fetch(sha256: string): Promise<Uint8Array | null>;
+  /**
+   * The bytes of the picture `key` (a file's SHA-256 in the asset folder, or a profile picture's
+   * `avatarPictureKey`); null when there is no such picture.
+   */
+  fetch(key: string): Promise<Uint8Array | null>;
   /** A still picture (an animation's first frame). */
   still(bytes: Uint8Array, info: Readonly<ImageInfo>): Promise<Texture>;
   /** An animation, whose frames are decoded one at a time. */
@@ -60,10 +65,10 @@ function bitmapTexture(bitmap: ImageBitmap): Texture {
   });
 }
 
-/** The browser's decoders, reading the asset folder through `ord://asset/`. */
+/** The browser's decoders, reading the pictures through `ord://asset/` and `ord://avatar/`. */
 const BROWSER_DECODER: PictureDecoder = {
-  async fetch(sha256) {
-    const response = await fetch(`ord://asset/${sha256}`);
+  async fetch(key) {
+    const response = await fetch(mediaPictureUrl(key));
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status} for a picture of the library`);
     return new Uint8Array(await response.arrayBuffer());
@@ -101,9 +106,10 @@ const FRAME_BUDGET_BYTES = 384 * 1024 * 1024;
 
 export type PictureStatus = 'loading' | 'ready' | 'missing' | 'failed';
 
-/** One picture of the asset folder, loaded once for every element that shows it. */
+/** One picture, loaded once for every element that shows it. */
 export class Picture implements FrameOwner {
-  readonly sha256: string;
+  /** What the window's media keeps it under (see `PictureDecoder.fetch`). */
+  readonly key: string;
   status: PictureStatus = 'loading';
   /** Why it could not be loaded or a frame decoded; null unless `failed`. */
   problem: string | null = null;
@@ -123,8 +129,8 @@ export class Picture implements FrameOwner {
   private readonly changed: () => void;
   private readonly cache: FrameCache;
 
-  constructor(sha256: string, decoder: PictureDecoder, changed: () => void, cache: FrameCache) {
-    this.sha256 = sha256;
+  constructor(key: string, decoder: PictureDecoder, changed: () => void, cache: FrameCache) {
+    this.key = key;
     this.changed = changed;
     this.cache = cache;
     this.loaded = this.load(decoder);
@@ -137,7 +143,7 @@ export class Picture implements FrameOwner {
 
   private async load(decoder: PictureDecoder): Promise<void> {
     try {
-      const bytes = await decoder.fetch(this.sha256);
+      const bytes = await decoder.fetch(this.key);
       if (bytes === null) {
         this.status = 'missing';
         return;
@@ -316,12 +322,15 @@ export class AssetMedia {
     for (const listener of this.listeners) listener();
   };
 
-  /** The picture `sha256`, loaded on first use; `release` it when done. */
-  use(sha256: string): Picture {
-    let picture = this.pictures.get(sha256);
+  /**
+   * The picture `key` (a file's SHA-256, or a profile picture's `avatarPictureKey`), loaded on
+   * first use; `release` it when done.
+   */
+  use(key: string): Picture {
+    let picture = this.pictures.get(key);
     if (picture === undefined) {
-      picture = new Picture(sha256, this.decoder, this.changed, this.cache);
-      this.pictures.set(sha256, picture);
+      picture = new Picture(key, this.decoder, this.changed, this.cache);
+      this.pictures.set(key, picture);
     }
     picture.users++;
     return picture;
@@ -330,8 +339,8 @@ export class AssetMedia {
   /** One user of `picture` is done; a picture nothing uses is forgotten. */
   release(picture: Picture): void {
     picture.users--;
-    if (picture.users > 0 || this.pictures.get(picture.sha256) !== picture) return;
-    this.pictures.delete(picture.sha256);
+    if (picture.users > 0 || this.pictures.get(picture.key) !== picture) return;
+    this.pictures.delete(picture.key);
     picture.close();
   }
 
@@ -409,6 +418,38 @@ export class AssetMedia {
   }
 
   /**
+   * Loads the players' profile pictures of `avatars` for an export, failing with a
+   * {@link MissingPicture} when one is no longer kept (the API cache was cleared) or cannot be
+   * decoded. Resolves to what releases them.
+   */
+  async loadAvatars(avatars: readonly AvatarRef[]): Promise<() => void> {
+    const used = avatars.map((avatar) => this.use(avatarPictureKey(avatar.sha256)));
+    for (const picture of used) this.names.set(picture.key, 'profile picture');
+    const release = () => {
+      for (const picture of used) this.release(picture);
+    };
+    try {
+      for (const picture of used) {
+        await picture.loaded;
+        if (picture.status === 'missing') {
+          throw new MissingPicture(
+            'A profile picture of the video is no longer kept (the osu! API cache was cleared): export the play again from the player.',
+          );
+        }
+        if (picture.status === 'failed') {
+          throw new MissingPicture(
+            `A profile picture of the video cannot be shown: ${picture.problem ?? 'it cannot be decoded'}`,
+          );
+        }
+      }
+    } catch (error) {
+      release();
+      throw error;
+    }
+    return release;
+  }
+
+  /**
    * Decodes the frames every animation and video in use shows at the elements' times `times`,
    * and keeps them until the next call whatever the budget. Fails with a {@link MissingPicture}
    * (naming the file) when a frame cannot be decoded.
@@ -438,7 +479,7 @@ export class AssetMedia {
         try {
           await picture.prepare(time);
         } catch (error) {
-          throw failed(picture.sha256, 'picture', error);
+          throw failed(picture.key, 'picture', error);
         }
       }
     }

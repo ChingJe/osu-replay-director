@@ -780,6 +780,7 @@ describe('the information widgets of a session', () => {
     leaderboard: null,
     player: null,
     playerName: 'Auto',
+    avatars: [],
     failTime: null,
   });
 

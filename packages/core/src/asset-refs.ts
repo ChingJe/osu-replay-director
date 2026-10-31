@@ -4,7 +4,7 @@
  * profile packs the files it refers to.
  */
 
-import { fail, list, object, oneOf, pattern, text } from './field-checks.ts';
+import { fail, integer, list, object, oneOf, pattern, text } from './field-checks.ts';
 
 export const ASSET_TYPES = ['png', 'jpeg', 'webp', 'gif', 'mp4', 'webm'] as const;
 export type AssetType = (typeof ASSET_TYPES)[number];
@@ -19,6 +19,32 @@ export interface AssetRef {
   type: AssetType;
   /** The file's name when it was added, only for showing (at most 255 characters). */
   name: string;
+}
+
+/**
+ * A player's profile picture as the application keeps it (downloaded from the osu! website by
+ * `osuApi.avatars`): by the player's id on the website and the SHA-256 of the picture.
+ */
+export interface AvatarRef {
+  userId: number;
+  sha256: string;
+}
+
+/** Most profile pictures one play shows: its leaderboard's 50 players, its own, and room to spare. */
+export const MAX_AVATARS = 101;
+
+/** Throws `Invalid` at the first entry of `value` that is not an `AvatarRef`, or a player listed twice. */
+export function checkAvatarRefs(value: unknown, path: string): void {
+  const avatars = list(value, path, MAX_AVATARS);
+  const players = new Set<number>();
+  for (const [index, avatar] of avatars.entries()) {
+    const at = `${path}[${index}]`;
+    const fields = object(avatar, at, ['userId', 'sha256']);
+    const userId = integer(fields.userId, `${at}.userId`, 1, Number.MAX_SAFE_INTEGER);
+    if (players.has(userId)) fail(`${at}.userId`, 'a player not listed before');
+    players.add(userId);
+    pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
+  }
 }
 
 /** Throws `Invalid` at the first entry of `value` that is not an `AssetRef`, or a hash listed twice. */

@@ -9,13 +9,15 @@
  *
  * The page also builds the job of a replay with the user's own settings for the command line
  * (`window.ordExportPage.replayJob`, called by the main process): the settings are kept by the
- * page, where only it can read them.
+ * page, where only it can read them. Its profile pictures are those a playback of the replay
+ * would show.
  */
 
 import { MAX_EXPORT_WARNINGS } from '@ord/core';
-import type { ExportPageApi, ExportWork } from '@ord/core';
+import type { AvatarRef, ExportPageApi, ExportWork } from '@ord/core';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
+import { playAvatars } from '../playback/online-play.ts';
 import { loadPrefs } from '../prefs.ts';
 import { buildExportJob } from './build-job.ts';
 import { loadProject, projectKey, settingsScenes } from '../studio/project.ts';
@@ -142,6 +144,19 @@ async function runJob(work: ExportWork): Promise<void> {
   }
 }
 
+/**
+ * The profile pictures a playback of the replay `replayId` on the difficulty `md5` would show;
+ * none without the API (or when its player cannot be told).
+ */
+async function replayAvatars(replayId: string, md5: string): Promise<AvatarRef[]> {
+  const [replays, status] = await Promise.all([
+    call('library.listReplays', {}),
+    call('osuApi.status', {}).catch(() => null),
+  ]);
+  const playerName = replays.find((replay) => replay.id === replayId)?.playerName ?? '';
+  return playAvatars(bridge(), { md5, playerName, online: status?.state === 'connected' });
+}
+
 /** Starts the export mode; resolves when the page is ready for jobs. */
 export async function startExportMode(): Promise<void> {
   // Without the bridge (a plain browser) the export mode cannot start.
@@ -155,12 +170,17 @@ export async function startExportMode(): Promise<void> {
         { ...prefs.export.program, segments: [] },
         settingsScenes(prefs.export),
       );
+      const [assets, avatars] = await Promise.all([
+        refreshAssets(),
+        replayAvatars(replayId, beatmap.md5),
+      ]);
       return buildExportJob({
         // Made and drawn on this computer: its date in this computer's zone.
         source: { kind: 'replay', replayId, beatmap, utcOffset: null },
         prefs,
         project,
-        assets: await refreshAssets(),
+        assets,
+        avatars,
       });
     },
   };

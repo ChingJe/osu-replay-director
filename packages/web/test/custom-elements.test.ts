@@ -16,6 +16,7 @@ import { Hud } from '../src/render/hud/hud.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { AssetMedia, MissingPicture } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
+import { avatarPictureKey, mediaPictureUrl } from '../src/render/media/avatars.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 
@@ -263,6 +264,28 @@ describe('the pictures of the asset folder', () => {
     await expect(
       media.load([{ sha256: 'c'.repeat(64), type: 'gif', name: 'gone.gif' }]),
     ).rejects.toThrow(/The picture "gone\.gif" is not in the library/);
+  });
+
+  it('load an export’s profile pictures apart from the asset folder’s, failing when one is gone', async () => {
+    const decoder = fakeDecoder();
+    const asked: string[] = [];
+    const fetchAsset = decoder.fetch;
+    // The profile pictures come under keys of their own; the asset folder's under their hash.
+    decoder.fetch = async (key) => {
+      asked.push(key);
+      return key === avatarPictureKey(STILL_HASH) ? STILL : fetchAsset(key);
+    };
+    const media = new AssetMedia(decoder);
+    const release = await media.loadAvatars([{ userId: 2, sha256: STILL_HASH }]);
+    expect(asked).toEqual([avatarPictureKey(STILL_HASH)]);
+    expect(media.use(avatarPictureKey(STILL_HASH)).status).toBe('ready');
+    expect(media.use(STILL_HASH)).not.toBe(media.use(avatarPictureKey(STILL_HASH)));
+    release();
+    await expect(media.loadAvatars([{ userId: 3, sha256: 'c'.repeat(64) }])).rejects.toThrow(
+      /profile picture of the video is no longer kept/,
+    );
+    expect(mediaPictureUrl(avatarPictureKey(STILL_HASH))).toBe(`ord://avatar/${STILL_HASH}`);
+    expect(mediaPictureUrl(STILL_HASH)).toBe(`ord://asset/${STILL_HASH}`);
   });
 });
 

@@ -2,10 +2,12 @@
  * Loads what the information widgets need about a play (`WidgetSources`): the pp of the play
  * (`pp.difficulty` and `pp.play` with `scoreSnapshots` of one run of the whole play), the
  * beatmap's tempo, and with the osu! API the beatmap's leaderboard (`osuApi.beatmap` then
- * `osuApi.leaderboard`, top 50) and the player's profile (`osuApi.user` by name). Every part is
- * optional: one that fails or is unavailable (no helper, no API, offline) stays null and the
- * playback goes on. The player calls it when a playback is loaded; the export calls it once per
- * job, so both show the same.
+ * `osuApi.leaderboard`, top 50), the player's profile (`osuApi.user` by name) and the profile
+ * pictures of them all (`osuApi.avatars`: downloaded from the website's image host, no API
+ * request). Every part is optional: one that fails or is unavailable (no helper, no API,
+ * offline) stays null (no pictures: empty) and the playback goes on. The player calls it when a
+ * playback is loaded; the export calls it once per job, with the pictures its job lists, so both
+ * show the same.
  */
 
 import {
@@ -20,18 +22,13 @@ import {
 } from '@ord/core';
 import type {
   AppliedMod,
+  AvatarRef,
   Beatmap,
   GameEvent,
-  IpcChannel,
-  IpcRequest,
-  IpcResponse,
   LeaderboardOrder,
-  LeaderboardSource,
   LiveValues,
   OrdBridge,
   OsuBeatmap,
-  OsuRankStatus,
-  OsuUser,
   ProcessedBeatmap,
   Replay,
   RuleSet,
@@ -41,6 +38,7 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { call } from '../ipc.ts';
+import { askOnlinePlay, askThrough, loadAvatars } from './online-play.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
@@ -48,21 +46,6 @@ import { failTime } from './timeline-markers.ts';
 
 /** Most snapshots `pp.play` takes in one request. */
 const MAX_SNAPSHOTS = 100_000;
-
-/** Scores asked of the website's leaderboard. */
-const LEADERBOARD_LIMIT = 50;
-
-/** The website's states whose difficulties have a leaderboard. */
-const LISTED: ReadonlySet<OsuRankStatus> = new Set(['ranked', 'approved', 'qualified', 'loved']);
-
-/** A channel's answer; null when the call fails, whatever the reason. */
-type Ask = <C extends IpcChannel>(
-  channel: C,
-  request: IpcRequest<C>,
-) => Promise<IpcResponse<C> | null>;
-
-/** The name `WidgetSourceInput.playerName` gives Auto. */
-const AUTO_NAME = 'Auto';
 
 export interface WidgetSourceInput {
   bridge: Pick<OrdBridge, 'invoke'>;
@@ -101,6 +84,11 @@ export interface WidgetSourceInput {
   performance?: boolean;
   /** How the leaderboard ranks the play (`leaderboardOrder`); by pp when absent. */
   leaderboardOrder?: LeaderboardOrder;
+  /**
+   * The profile pictures to show (an export job's, `ExportLook.avatars`): nothing is downloaded
+   * then. When absent, those of the leaderboard's players and the player are downloaded.
+   */
+  avatars?: readonly AvatarRef[];
 }
 
 /**
@@ -127,35 +115,38 @@ export function leaderboardOrder(layout: Readonly<VideoLayout>): LeaderboardOrde
 }
 
 export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
-  const { beatmap, bridge } = input;
-  const ask: Ask = async (channel, request) => {
-    try {
-      const result = await bridge.invoke(channel, request);
-      return result.ok ? result.value : null;
-    } catch {
-      return null;
-    }
-  };
+  const { beatmap } = input;
+  const ask = askThrough(input.bridge);
   const mods = [...input.mods];
   const key = { setId: input.beatmapKey.setId, md5: input.beatmapKey.md5 };
   // Without the difficulty's MD5 nothing can be asked about it.
   const known = isMd5Hex(key.md5);
   const calculate = known && input.performance !== false;
   const snapshots = calculate ? scoreSnapshots(input.events, beatmap, input.client, mods) : [];
-  // The website's beatmap: for its leaderboard, and its page when the `.osu` does not say.
-  const website = known && input.online ? ask('osuApi.beatmap', { md5: key.md5 }) : null;
-  const [difficulty, performance, leaderboard, player, online] = await Promise.all([
+  // The website's beatmap (for its leaderboard, and its page when the `.osu` does not say), the
+  // leaderboard and the player's profile.
+  const play = askOnlinePlay(ask, {
+    md5: key.md5,
+    playerName: input.playerName,
+    online: input.online,
+    leaderboardOrder: input.leaderboardOrder ?? 'pp',
+  });
+  const given = input.avatars;
+  const pictures =
+    given === undefined
+      ? Promise.all([play.leaderboard, play.player]).then(([board, user]) =>
+          loadAvatars(ask, board, user),
+        )
+      : Promise.resolve(given.map((avatar) => ({ ...avatar })));
+  const [difficulty, performance, leaderboard, player, online, avatars] = await Promise.all([
     calculate ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
     calculate && snapshots.length <= MAX_SNAPSHOTS
       ? ask('pp.play', { beatmap: key, mods, snapshots })
       : Promise.resolve(null),
-    website?.then((beatmap) => loadLeaderboard(ask, beatmap, input.leaderboardOrder ?? 'pp')) ??
-      Promise.resolve(null),
-    // Auto has no account, and a replay without a player name names nobody to look up.
-    input.online && input.playerName !== AUTO_NAME && input.playerName.trim() !== ''
-      ? ask('osuApi.user', { username: input.playerName })
-      : Promise.resolve<OsuUser | null>(null),
-    website,
+    play.leaderboard,
+    play.player,
+    play.website,
+    pictures,
   ]);
   const objects = beatmap.hitObjects;
   return {
@@ -175,6 +166,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     leaderboard,
     player,
     playerName: input.playerName,
+    avatars,
     playText: playText(input, online ?? null),
     failTime: input.failTime,
   };
@@ -207,30 +199,6 @@ function playText(
       online,
     }),
   };
-}
-
-/**
- * The leaderboard of `online` (the difficulty on the website), to be ranked in `order`; null when it has none.
- * Ranking by score needs every score's total; a leaderboard without them is ranked by pp, with
- * a warning.
- */
-async function loadLeaderboard(
-  ask: Ask,
-  online: OsuBeatmap | null,
-  order: LeaderboardOrder,
-): Promise<LeaderboardSource | null> {
-  if (online === null || !LISTED.has(online.status)) return null;
-  const board = await ask('osuApi.leaderboard', {
-    beatmapId: online.beatmapId,
-    mods: [],
-    limit: LEADERBOARD_LIMIT,
-  });
-  if (board === null) return null;
-  if (order === 'score' && !board.scores.every((score) => Number.isFinite(score.totalScore))) {
-    console.warn('The leaderboard has scores without a total: it is ranked by pp.');
-    return { scores: board.scores, order: 'pp' };
-  }
-  return { scores: board.scores, order };
 }
 
 /**

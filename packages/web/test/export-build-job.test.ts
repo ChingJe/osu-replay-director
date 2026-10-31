@@ -248,6 +248,26 @@ describe('buildExportJob', () => {
     expect(hidden.look.assets).toEqual([]);
     expect(checkExportJob(hidden)).toBeNull();
   });
+
+  it('lists the profile pictures the preview has, a copy of them, and none without', () => {
+    const avatars = [
+      { userId: 7, sha256: 'a'.repeat(64) },
+      { userId: 8, sha256: 'b'.repeat(64) },
+    ];
+    const job = buildExportJob({
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      project: project(),
+      avatars,
+    });
+    expect(job.look.avatars).toEqual(avatars);
+    expect(checkExportJob(job)).toBeNull();
+    job.look.avatars[0]!.sha256 = 'c'.repeat(64);
+    expect(avatars[0]!.sha256).toBe('a'.repeat(64));
+    expect(
+      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).look.avatars,
+    ).toEqual([]);
+  });
 });
 
 describe('a project’s look', () => {

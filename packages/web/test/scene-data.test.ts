@@ -169,6 +169,7 @@ function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
     },
     player: SAMPLE_USER,
     playerName: 'Sample Player',
+    avatars: [],
     failTime: null,
     ...overrides,
   };

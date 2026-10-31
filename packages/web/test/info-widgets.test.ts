@@ -95,6 +95,7 @@ const SOURCES: WidgetSources = {
   leaderboard: { scores: [], order: 'pp' },
   player: null,
   playerName: 'Player',
+  avatars: [],
   failTime: null,
 };
 

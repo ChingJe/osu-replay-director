@@ -1,7 +1,8 @@
 /**
- * Loads what an export draws (`loadExport`): the job's play and its program's time line, what
- * the information widgets show, and the scene data and the player's avatar when the program
- * shows scenes or a failure effect.
+ * Loads what an export draws (`loadExport`): the job's pictures (the files of its elements and
+ * the players' profile pictures it lists), the job's play and its program's time line, what the
+ * information widgets show, and the scene data and the player's avatar when the program shows
+ * scenes or a failure effect.
  */
 
 import { BUILTIN_STYLES, frameCount } from '@ord/core';
@@ -32,8 +33,9 @@ export interface LoadedExport {
   /** Where the player's avatar is (`ord://avatar/…`), for the scenes; null without one. */
   readonly avatarUrl: string | null;
   /**
-   * Lets go of the pictures of the job's elements (loaded into the window's asset media, where
-   * the HUD draws them from); whoever loaded the export calls it when the export ends.
+   * Lets go of the pictures of the job's elements and its profile pictures (loaded into the
+   * window's asset media, where the HUD draws them from); whoever loaded the export calls it
+   * when the export ends.
    */
   readonly releasePictures: () => void;
 }
@@ -60,13 +62,21 @@ function needsScenes(timeline: ProgramTimeline): boolean {
 }
 
 /**
- * Loads the pictures of the job's elements; fails with what the user can do when one is not in
- * the library any more.
+ * Loads the pictures of the job's elements and its profile pictures, so that every frame draws
+ * them; fails with what the user can do when one is not in the library (the cache) any more.
  */
 async function loadPictures(job: ExportJob): Promise<() => void> {
+  const media = windowAssetMedia();
+  const releases: (() => void)[] = [];
+  const release = () => {
+    for (const done of releases) done();
+  };
   try {
-    return await windowAssetMedia().load(job.look.assets);
+    releases.push(await media.load(job.look.assets));
+    releases.push(await media.loadAvatars(job.look.avatars));
+    return release;
   } catch (error) {
+    release();
     if (error instanceof MissingPicture) throw new ExportFailure(error.message);
     throw error;
   }
@@ -116,6 +126,8 @@ async function loadExportParts(job: ExportJob): Promise<Omit<LoadedExport, 'rele
     online,
     performance: exportNeedsPerformance(job.look.layout, timeline),
     leaderboardOrder: leaderboardOrder(job.look.layout),
+    // What the preview showed, whatever the website has now.
+    avatars: job.look.avatars,
   });
   let scenes: SceneData | null = null;
   let avatarUrl: string | null = null;

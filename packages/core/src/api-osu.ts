@@ -16,6 +16,7 @@ import type { EmptyRequest } from './api.ts';
 import type { ImportResult, ReplayRank } from './api-library.ts';
 import type { ScoreStatistics } from './api-performance.ts';
 import type { AppliedMod } from './mods.ts';
+import { MAX_AVATARS } from './asset-refs.ts';
 
 /**
  * Most requests the application sends in any 60 seconds, all kinds together: half of the 60 the
@@ -162,8 +163,8 @@ export interface OsuUser extends OsuUserSummary {
   fetchedAt: number;
 }
 
-/** Most pictures one `osuApi.avatars` request asks for (a leaderboard and its player). */
-export const MAX_AVATARS_PER_REQUEST = 101;
+/** Most pictures one `osuApi.avatars` request asks for: as many as a play shows. */
+export const MAX_AVATARS_PER_REQUEST = MAX_AVATARS;
 
 /**
  * The website's profile pictures: `https://a.ppy.sh/` and then printable characters only. The

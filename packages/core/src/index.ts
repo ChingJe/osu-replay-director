@@ -195,7 +195,7 @@ export { assetTypeOfBytes } from './asset-magic.ts';
 export { drawnAssetHashes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export { ASSET_TYPES, SHA256_HEX } from './asset-refs.ts';
-export type { AssetRef, AssetType } from './asset-refs.ts';
+export type { AssetRef, AssetType, AvatarRef } from './asset-refs.ts';
 export {
   IMAGE_LIMITS,
   IMAGE_TYPES,

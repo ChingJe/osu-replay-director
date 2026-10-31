@@ -75,6 +75,7 @@ function sources(overrides: Partial<WidgetSources> = {}): WidgetSources {
     leaderboard: null,
     player: null,
     playerName: 'Player',
+    avatars: [],
     failTime: null,
     ...overrides,
   };

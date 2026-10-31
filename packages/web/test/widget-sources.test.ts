@@ -1,8 +1,8 @@
 /**
  * Loading the information widgets' sources of a play: what is asked of the main process (the
- * pp channels and, with the osu! API, the beatmap, its leaderboard and the player), and that
- * any part that fails or is not there yet (the channels answer INTERNAL before they are built)
- * stays null without stopping the rest.
+ * pp channels and, with the osu! API, the beatmap, its leaderboard, the player and their
+ * profile pictures), and that any part that fails or is not there yet (the channels answer
+ * INTERNAL before they are built) stays null without stopping the rest.
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -274,6 +274,91 @@ describe('loadWidgetSources', () => {
     );
     expect(channels()).toEqual(['osuApi.user']);
     expect(sources.difficulty).toBeNull();
+  });
+});
+
+describe('the profile pictures of the widgets’ sources', () => {
+  const hash = (n: number) => String(n).repeat(64).slice(0, 64);
+  const picture = (userId: number) => `https://a.ppy.sh/${userId}?1700000000.png`;
+  /** A leaderboard of `count` players, each with a picture but every third. */
+  function board(count: number): OsuLeaderboard {
+    const scores = Array.from({ length: count }, (_, index) => ({
+      user: {
+        userId: 100 + index,
+        username: `Fake Rival ${index}`,
+        countryCode: null,
+        avatarUrl: index % 3 === 2 ? null : picture(100 + index),
+      },
+      pp: 500 - index,
+      totalScore: 1000,
+    }));
+    return { ...LEADERBOARD, scores } as unknown as OsuLeaderboard;
+  }
+
+  it('asks once for the pictures of the player and the leaderboard, without any API request', async () => {
+    const user = { ...USER, avatarUrl: picture(7) };
+    const { bridge, calls } = fakeBridge({
+      'osuApi.beatmap': ONLINE_BEATMAP,
+      'osuApi.leaderboard': board(50),
+      'osuApi.user': user,
+      'osuApi.avatars': null,
+    });
+    // The store answers a hash for each address but the second one's.
+    const answer = (urls: string[]) =>
+      urls.map((_url, index) => (index === 1 ? null : hash(index % 10)));
+    const invoke = bridge.invoke;
+    bridge.invoke = (async (channel: IpcChannel, request: never) => {
+      if (channel !== 'osuApi.avatars') return invoke(channel, request);
+      calls.push({ channel, request });
+      return { ok: true, value: answer((request as { urls: string[] }).urls) };
+    }) as typeof bridge.invoke;
+    const sources = await loadWidgetSources(input(bridge));
+    const asked = calls.filter((call) => call.channel === 'osuApi.avatars');
+    expect(asked).toHaveLength(1);
+    const { urls } = asked[0]!.request as { urls: string[] };
+    // The player first, then each player of the leaderboard with a picture, once.
+    const rivals = board(50).scores.filter((score) => score.user.avatarUrl !== null);
+    expect(urls).toEqual([picture(7), ...rivals.map((score) => score.user.avatarUrl)]);
+    expect(sources.avatars).toEqual(
+      [7, ...rivals.map((score) => score.user.userId)].flatMap((userId, index) =>
+        index === 1 ? [] : [{ userId, sha256: hash(index % 10) }],
+      ),
+    );
+    // The leaderboard's pictures cost no request of the API: one request of each.
+    const api = calls.map((call) => call.channel).filter((channel) => channel !== 'osuApi.avatars');
+    expect(api.filter((channel) => channel.startsWith('osuApi.')).sort()).toEqual([
+      'osuApi.beatmap',
+      'osuApi.leaderboard',
+      'osuApi.user',
+    ]);
+  });
+
+  it('takes the pictures it is given (an export job’s) and downloads none', async () => {
+    const given = [{ userId: 100, sha256: hash(1) }];
+    const { bridge, channels } = fakeBridge({
+      'osuApi.beatmap': ONLINE_BEATMAP,
+      'osuApi.leaderboard': board(3),
+      'osuApi.user': { ...USER, avatarUrl: picture(7) },
+    });
+    const sources = await loadWidgetSources(input(bridge, { avatars: given }));
+    expect(sources.avatars).toEqual(given);
+    expect(sources.avatars).not.toBe(given);
+    expect(channels()).not.toContain('osuApi.avatars');
+    // Offline too: an export made later shows what the preview did.
+    const offline = fakeBridge({});
+    const later = await loadWidgetSources(input(offline.bridge, { online: false, avatars: given }));
+    expect(later.avatars).toEqual(given);
+  });
+
+  it('has none without the API, without pictures, or when they cannot be had', async () => {
+    const offline = fakeBridge({});
+    expect((await loadWidgetSources(input(offline.bridge, { online: false }))).avatars).toEqual([]);
+    const none = fakeBridge({ 'osuApi.user': { ...USER, avatarUrl: null } });
+    expect((await loadWidgetSources(input(none.bridge))).avatars).toEqual([]);
+    expect(none.channels()).not.toContain('osuApi.avatars');
+    const failing = fakeBridge({ 'osuApi.user': { ...USER, avatarUrl: picture(7) } });
+    expect((await loadWidgetSources(input(failing.bridge))).avatars).toEqual([]);
+    expect(failing.channels()).toContain('osuApi.avatars');
   });
 });
 

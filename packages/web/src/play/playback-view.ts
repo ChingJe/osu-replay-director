@@ -393,6 +393,8 @@ function mountOnce(
         project: project.committed,
         hudHidden: controller.hudHidden,
         assets: await refreshAssets(),
+        // The pictures the preview's widgets draw (Auto's session is the current one too).
+        avatars: controller.current?.session.widgetSources?.avatars ?? [],
       });
       await openExportDialog(job);
     } catch (error) {

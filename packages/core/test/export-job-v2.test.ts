@@ -27,6 +27,12 @@ function undated(source: ExportJob['source']): Record<string, unknown> & ExportJ
   return copy as Record<string, unknown> & ExportJobV1['source'];
 }
 
+/** A job's look as versions 1 to 4 had it: no profile pictures. */
+function withoutAvatars(look: ExportJob['look']): Record<string, unknown> {
+  const { avatars: _version5, ...rest } = structuredClone(look);
+  return rest;
+}
+
 /** A version 1 job with every switch of its look given. */
 type ExportJobView = ExportJobV1 & { look: ResolvedLook };
 
@@ -174,8 +180,8 @@ describe('parseExportJob', () => {
     const v1 = sampleExportJobV1();
     v1.look.cursorSize = 9;
     expect(parseExportJob(v1)).toEqual({ error: 'look.cursorSize must be a number from 0.5 to 2' });
-    expect(parseExportJob({ ...sampleExportJob(), version: 5 })).toEqual({
-      error: 'job.version must be 4',
+    expect(parseExportJob({ ...sampleExportJob(), version: 6 })).toEqual({
+      error: 'job.version must be 5',
     });
     expect(parseExportJob(null)).toEqual({ error: 'job must be an object' });
   });
@@ -184,7 +190,8 @@ describe('parseExportJob', () => {
   function version2Job(): Record<string, unknown> {
     const job = sampleReplayJob();
     const { ignoreBeatmapSkin: _version3, ...gameplay } = job.look.gameplay;
-    return { ...job, version: 2, source: undated(job.source), look: { ...job.look, gameplay } };
+    const look = { ...withoutAvatars(job.look), gameplay };
+    return { ...job, version: 2, source: undated(job.source), look };
   }
 
   it("migrates a version 2 job to the beatmap's skin elements used", () => {
@@ -213,15 +220,19 @@ describe('parseExportJob', () => {
   function version3Job(): Record<string, unknown> {
     const job = sampleExportJob();
     if (job.source.kind !== 'auto') throw new Error('the sample job is Auto');
-    return { ...job, version: 3, source: undated(job.source) };
+    return { ...job, version: 3, source: undated(job.source), look: withoutAvatars(job.look) };
   }
 
   it('migrates a version 3 Auto job undated, and a replay job as it is', () => {
     expect(parseExportJob(version3Job())).toEqual({ job: sampleExportJob() });
     const replay = sampleReplayJob();
-    expect(parseExportJob({ ...replay, version: 3, source: undated(replay.source) })).toEqual({
-      job: replay,
-    });
+    const replayV3 = {
+      ...replay,
+      version: 3,
+      source: undated(replay.source),
+      look: withoutAvatars(replay.look),
+    };
+    expect(parseExportJob(replayV3)).toEqual({ job: replay });
     // A version 2 Auto job goes through both steps.
     const { ignoreBeatmapSkin: _version3, ...gameplay } = sampleExportJob().look.gameplay;
     const v2 = version3Job();
@@ -268,12 +279,82 @@ describe('parseExportJob', () => {
 
   it('migrates a version 3 job to the zone of the computer that makes the video', () => {
     const replay = sampleReplayJob();
-    const migrated = parseExportJob({ ...replay, version: 3, source: undated(replay.source) });
+    const look = withoutAvatars(replay.look);
+    const migrated = parseExportJob({
+      ...replay,
+      version: 3,
+      source: undated(replay.source),
+      look,
+    });
     expect('job' in migrated && migrated.job.source.utcOffset).toBeNull();
-    const zoned = { ...replay, version: 3, source: { ...undated(replay.source), utcOffset: 60 } };
+    const zoned = {
+      ...replay,
+      version: 3,
+      source: { ...undated(replay.source), utcOffset: 60 },
+      look,
+    };
     expect(parseExportJob(zoned)).toEqual({
       error: 'source.utcOffset is not a field of a version 3 job',
     });
+  });
+});
+
+describe('the profile pictures of a job', () => {
+  const PICTURE = 'a'.repeat(64);
+
+  it('migrates a version 4 job without pictures, and refuses one that lists them', () => {
+    for (const job of [sampleExportJob(), sampleReplayJob()]) {
+      const v4 = { ...job, version: 4, look: withoutAvatars(job.look) };
+      expect(parseExportJob(v4)).toEqual({ job });
+    }
+    const listed = { ...sampleReplayJob(), version: 4 };
+    expect(parseExportJob(listed)).toEqual({
+      error: 'look.avatars is not a field of a version 4 job',
+    });
+    // Older jobs go through every step.
+    expect(parseExportJob(sampleExportJobV1())).toEqual({ job: sampleExportJob() });
+  });
+
+  it('takes each player once, by a picture hash', () => {
+    const job = sampleReplayJob();
+    job.look.avatars = [
+      { userId: 2, sha256: PICTURE },
+      { userId: 3, sha256: PICTURE },
+    ];
+    expect(parseExportJob(job)).toEqual({ job });
+    const wrong: [unknown, string][] = [
+      [
+        [
+          { userId: 2, sha256: PICTURE },
+          { userId: 2, sha256: 'b'.repeat(64) },
+        ],
+        'look.avatars[1].userId must be a player not listed before',
+      ],
+      [
+        [{ userId: 0, sha256: PICTURE }],
+        'look.avatars[0].userId must be a number from 1 to 9007199254740991',
+      ],
+      [[{ userId: 1.5, sha256: PICTURE }], 'look.avatars[0].userId must be a whole number'],
+      [
+        [{ userId: 2, sha256: PICTURE.toUpperCase() }],
+        'look.avatars[0].sha256 must be a SHA-256 in lower-case hex',
+      ],
+      [[{ userId: 2 }], 'look.avatars[0].sha256 must be present'],
+      [
+        [{ userId: 2, sha256: PICTURE, url: 'https://a.ppy.sh/2' }],
+        'look.avatars[0] must be an object with the fields userId, sha256',
+      ],
+      [
+        Array.from({ length: 102 }, (_, index) => ({ userId: index + 1, sha256: PICTURE })),
+        'look.avatars must be a list of at most 101 entries',
+      ],
+      [null, 'look.avatars must be a list of at most 101 entries'],
+    ];
+    for (const [avatars, error] of wrong) {
+      const bad = sampleReplayJob() as unknown as { look: { avatars: unknown } };
+      bad.look.avatars = avatars;
+      expect(parseExportJob(bad), error).toEqual({ error });
+    }
   });
 });
 

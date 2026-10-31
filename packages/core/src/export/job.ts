@@ -17,7 +17,7 @@
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
-import type { AssetRef } from '../asset-refs.ts';
+import type { AssetRef, AvatarRef } from '../asset-refs.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneLook } from '../scenes/scene-styles.ts';
@@ -25,12 +25,12 @@ import type { ComponentTheme } from '../theme/theme.ts';
 import type { Timeline } from './timeline.ts';
 
 /**
- * The version of the job format. Jobs of versions 1 to 3 are migrated (`parseExportJob`); other
+ * The version of the job format. Jobs of versions 1 to 4 are migrated (`parseExportJob`); other
  * versions are rejected. Version 3 added `GameplayLook.ignoreBeatmapSkin`, version 4 the date of
  * an Auto play (`playedAt` of its source) and the zone the play's date is written in
- * (`utcOffset` of its source).
+ * (`utcOffset` of its source), version 5 the players' profile pictures (`ExportLook.avatars`).
  */
-export const EXPORT_JOB_VERSION = 4;
+export const EXPORT_JOB_VERSION = 5;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -133,6 +133,14 @@ export interface ExportLook {
    * by their hashes and fails when one is not there.
    */
   assets: AssetRef[];
+  /**
+   * The players' profile pictures the preview had (`WidgetSources.avatars`: the leaderboard's
+   * players and the player), by the hashes the application keeps them under: the video draws
+   * these and no others (a player not listed gets their initial), so that it draws what the
+   * preview did however much later, or offline, it is made. The export fails when one is no
+   * longer kept (the API cache was cleared). Empty without the API.
+   */
+  avatars: AvatarRef[];
 }
 
 // ---------------------------------------------------------------------------
