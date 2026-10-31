@@ -27,7 +27,8 @@ export interface EffectiveTransition {
   /**
    * The length asked for, video ms: the one set, or for a fast-forward the one its speed gives
    * (within `FAST_FORWARD_LIMITS`); 0 when it plays as a cut for its own reasons (a cut, a
-   * fast-forward over too short a gap).
+   * fast-forward over too short a gap, a length set under two frames). A transition that only the
+   * clips around it shortened below two frames keeps its `requested` and is `shortened`.
    */
   requested: number;
   /** Whether the clips around the cut made it shorter than `requested` (the label says so). */
@@ -120,6 +121,8 @@ function joinOf(
     default:
       requested = transition.durationMs;
   }
+  // A length set under two frames is a cut by its own reasons; `requested` stays 0 then.
+  if (requested < 2 * frameMs || !(requested > 0)) return join;
   const leftRoom = clipDuration(left, clockRate) - usedByLeft;
   const rightRoom = clipDuration(right, clockRate);
   const duration = Math.min(requested, 2 * leftRoom, 2 * rightRoom);

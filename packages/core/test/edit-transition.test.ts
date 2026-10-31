@@ -103,6 +103,23 @@ describe('effectiveTransition', () => {
     expect(effectiveTransition(value, 'c2', AT)).toMatchObject({ duration: 400, shortened: true });
   });
 
+  it('plays a length set under two frames as a cut that asked for nothing', () => {
+    const value = cuts(
+      [
+        [0, 2000],
+        [5000, 9000],
+      ],
+      [{ kind: 'fade', durationMs: 200 }],
+    );
+    // At 150 ms per frame, 200 ms is under two frames.
+    expect(effectiveTransition(value, 'c1', { facts: PLAY, frameMs: 150 })).toMatchObject({
+      kind: 'cut',
+      duration: 0,
+      requested: 0,
+      shortened: false,
+    });
+  });
+
   it('plays a transition shortened below two frames as a cut', () => {
     const crossfade: Transition = { kind: 'crossfade', durationMs: 1990 };
     const value = cuts(
