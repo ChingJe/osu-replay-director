@@ -55,16 +55,21 @@ export function shiftWithPartners(
   }
 }
 
-/** Ripple delete: deletes the clips (and partners) and pulls the later clips of each of their tracks back. */
+/**
+ * Ripple delete: deletes the clips (and partners) and pulls the later clips of the listed clips'
+ * tracks back, with their partners.
+ */
 export function rippleDelete(draft: Draft, ids: readonly string[], alone: boolean): Outcome {
   const { own, partners } = withPartners(draft, ids, alone);
   const doomed = new Set([...own, ...partners]);
   const lengths = new Map<string, { start: number; length: number }[]>();
-  for (const id of doomed) {
-    const place = touch(draft, id, partners.includes(id) ? 'partner' : 'own');
-    const entry = lengths.get(place.track.id) ?? [];
-    entry.push({ start: place.clip.start, length: endOf(draft, place.clip) - place.clip.start });
-    lengths.set(place.track.id, entry);
+  for (const id of doomed) touch(draft, id, partners.includes(id) ? 'partner' : 'own');
+  // Only the tracks of the listed clips are pulled back; a deleted partner leaves a gap on its own.
+  for (const id of own) {
+    const { clip, track } = placeOf(draft, id);
+    const entry = lengths.get(track.id) ?? [];
+    entry.push({ start: clip.start, length: endOf(draft, clip) - clip.start });
+    lengths.set(track.id, entry);
   }
   const shifts = new Map<string, number>();
   for (const [trackId, gone] of lengths) {

@@ -138,7 +138,7 @@ const GROUP_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
 
 /** Checks a patch against the fields its target has; the values to write, or a refusal. */
 function checkedPatch(
-  patch: Readonly<Record<string, unknown>>,
+  patch: Readonly<object>,
   rules: PatchRules,
   what: string,
 ): [string, unknown][] {

@@ -11,16 +11,12 @@
 import type { LayoutRect } from '../../layout/resolution.ts';
 import type {
   AudioClip,
-  AudioGroup,
-  AudioTrack,
   Curve,
   EditTimeline,
   FailClip,
   Transition,
   Vec2,
   VideoClip,
-  VideoGroup,
-  VideoTrack,
 } from '../edit-timeline.ts';
 import type { PlayFacts } from '../play-facts.ts';
 
@@ -70,6 +66,32 @@ export interface ClipPatch {
   style?: FailClip['style'];
 }
 
+/**
+ * The fields of a track an edit can set: the ones a video track has (`hidden`, `disabled`,
+ * `priority`) and the ones an audio track has (`muted`, `volumeDb`); a field the track's kind
+ * does not have is refused. A `priority` of 0 is stored as null.
+ */
+export interface TrackPatch {
+  name?: string;
+  locked?: boolean;
+  hidden?: boolean;
+  disabled?: boolean;
+  muted?: boolean;
+  volumeDb?: number;
+  priority?: number | null;
+}
+
+/** The fields of a group an edit can set (see {@link TrackPatch}); `collapsed` is no step of the history. */
+export interface GroupPatch {
+  name?: string;
+  collapsed?: boolean;
+  locked?: boolean;
+  hidden?: boolean;
+  disabled?: boolean;
+  muted?: boolean;
+  priority?: number | null;
+}
+
 export type TimelineEdit =
   /** Move clips by `delta` ms; `toTrack` (one clip only) moves it to another track of its kind. */
   | { op: 'move'; clips: string[]; delta: number; toTrack?: string; alone: boolean }
@@ -107,26 +129,8 @@ export type TimelineEdit =
   | { op: 'group'; tracks: string[]; name: string }
   | { op: 'ungroup'; group: string }
   | { op: 'removeGroup'; group: string }
-  | {
-      op: 'setTrack';
-      track: string;
-      patch: Partial<
-        Pick<
-          VideoTrack & AudioTrack,
-          'name' | 'locked' | 'hidden' | 'disabled' | 'muted' | 'volumeDb' | 'priority'
-        >
-      >;
-    }
-  | {
-      op: 'setGroup';
-      group: string;
-      patch: Partial<
-        Pick<
-          VideoGroup & AudioGroup,
-          'name' | 'collapsed' | 'locked' | 'hidden' | 'disabled' | 'muted' | 'priority'
-        >
-      >;
-    }
+  | { op: 'setTrack'; track: string; patch: TrackPatch }
+  | { op: 'setGroup'; group: string; patch: GroupPatch }
   /** Set a group property at video time `at` (keyed when it has keys) or, `at` null, its value. */
   | {
       op: 'setGroupProperty';
