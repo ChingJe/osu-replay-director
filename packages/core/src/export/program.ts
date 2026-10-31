@@ -12,7 +12,37 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
+import {
+  FAILURE_STYLES,
+  FAST_FORWARD_SPEEDS,
+  HUD_CONTINUITY,
+  MIN_FAST_FORWARD_GAP_MS,
+  MIN_FAST_FORWARD_MS,
+  MIN_SEGMENT_MS,
+} from '../edit/play-facts.ts';
+import type {
+  FailureStyle,
+  FastForwardSpeed,
+  HudBlend,
+  HudContinuity,
+  PlayExtent,
+} from '../edit/play-facts.ts';
 import { gameplayTime } from './frame-clock.ts';
+
+export {
+  FAILURE_STYLES,
+  FAST_FORWARD_SPEEDS,
+  HUD_CONTINUITY,
+  MIN_SEGMENT_MS,
+  PLAY_TAIL_MS,
+} from '../edit/play-facts.ts';
+export type {
+  FailureStyle,
+  FastForwardSpeed,
+  HudBlend,
+  HudContinuity,
+  PlayExtent,
+} from '../edit/play-facts.ts';
 
 /** The transitions between two kept segments. */
 export const TRANSITION_KINDS = ['cut', 'fade', 'crossfade', 'fastForward', 'card'] as const;
@@ -27,9 +57,6 @@ export const TRANSITION_KINDS = ['cut', 'fade', 'crossfade', 'fastForward', 'car
  *   `cardMs`.
  */
 export type TransitionKind = (typeof TRANSITION_KINDS)[number];
-
-export const FAST_FORWARD_SPEEDS = [8, 16, 32] as const;
-export type FastForwardSpeed = (typeof FAST_FORWARD_SPEEDS)[number];
 
 /**
  * A transition. Every kind's length is kept, so that switching kinds back and forth keeps what
@@ -60,14 +87,6 @@ export const TRANSITION_LIMITS = Object.freeze({
   cardMs: { min: 500, max: 5000 },
 });
 
-/** A gap shorter than this (video ms) is cut instead of fast-forwarded. */
-export const MIN_FAST_FORWARD_GAP_MS = 1000;
-/** The shortest fast-forward, video ms. */
-export const MIN_FAST_FORWARD_MS = 400;
-
-/** The shortest segment, beatmap ms. */
-export const MIN_SEGMENT_MS = 500;
-
 /**
  * A kept part of the play, in beatmap time (`start < end`), and the transition into the next
  * segment (ignored on the last). Segments are in time order and do not overlap; they may touch.
@@ -77,14 +96,6 @@ export interface Segment {
   end: number;
   transition: Transition;
 }
-
-/**
- * What the HUD does across a transition: `continue` keeps it and its numbers run to their new
- * values (450 ms after a cut, over the transition otherwise); `hide` fades it out for the
- * transition and back in (300 ms) after.
- */
-export const HUD_CONTINUITY = ['continue', 'hide'] as const;
-export type HudContinuity = (typeof HUD_CONTINUITY)[number];
 
 /** An intro or outro scene: on or off, and how long it shows. */
 export interface SceneSlot {
@@ -110,14 +121,6 @@ export interface OutroSettings {
   /** `continue`: the song plays on from where the last segment ended (silence once it ends). */
   music: 'continue' | 'none';
 }
-
-/**
- * The failure screen of a failed play: `classic`, as the
- * game: it slows down, the playfield sinks and fades with a red tint, the music winds down; or
- * `freeze`: the frame freezes and loses its colour, a FAILED stamp lands, the music fades out.
- */
-export const FAILURE_STYLES = ['classic', 'freeze'] as const;
-export type FailureStyle = (typeof FAILURE_STYLES)[number];
 
 export interface FailureSettings {
   style: FailureStyle;
@@ -176,27 +179,6 @@ export const DEFAULT_PROGRAM_SETTINGS: Readonly<ProgramSettings> = Object.freeze
 // ---------------------------------------------------------------------------
 
 /**
- * Gameplay after the end of the last object that the whole play keeps, beatmap ms at rate 1
- * (scaled by the clock rate), so that the last judgements and the music's next bars are seen.
- */
-export const PLAY_TAIL_MS = 2000;
-
-/** The facts of the play the program is built on. */
-export interface PlayExtent {
-  /** Where the whole play starts, beatmap ms: the player's start (`introStart`). */
-  start: number;
-  /**
-   * Where the whole play ends, beatmap ms: the end of the last object plus
-   * `PLAY_TAIL_MS × clockRate`; for a failed play, the fail.
-   */
-  end: number;
-  /** When the play failed, beatmap ms; null when it did not. */
-  failTime: number | null;
-  /** Beatmap ms per video ms (DT 1.5, HT 0.75, and custom speeds). */
-  clockRate: number;
-}
-
-/**
  * One clip of the time line; `start` and `duration` are video ms, clips follow each other
  * without gaps or overlaps (each starts where the previous ends).
  *
@@ -238,16 +220,6 @@ export interface ProgramTimeline {
   /** The extent it was built for. */
   play: PlayExtent;
   hudContinuity: HudContinuity;
-}
-
-/**
- * How the HUD shows on a frame: its opacity (0–1), and, while its numbers run to new values
- * after a transition, the beatmap time whose values they come from and how far they are
- * (0 = those values, 1 = the frame's own).
- */
-export interface HudBlend {
-  opacity: number;
-  carry: { from: number; amount: number } | null;
 }
 
 /**
