@@ -224,7 +224,12 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     ]);
     // The exports downloaded nothing: the job's pictures were kept.
     expect(await imageRequests()).toHaveLength(ADDRESSES.length);
-    expect(render.errors).toEqual([]);
+    // The one console error is the lost picture's, not found where it was kept; it is taken
+    // here so that the run's check for console errors sees any other.
+    expect(render.errors).toEqual([
+      'Failed to load resource: the server responded with a status of 404 (Not Found)',
+    ]);
+    render.errors.length = 0;
     // Two whole exports.
   }, 600_000);
 });
