@@ -34,7 +34,12 @@ export const CTX: EditContext = {
 
 /** The time line problems of `timeline` for the test layout (null: valid). */
 export function problemOf(timeline: EditTimeline): string | null {
-  return editTimelineProblem(timeline, { layout: LAYOUT, assets: [] });
+  const assets = timeline.audio.flatMap((track) =>
+    track.clips.flatMap((clip) =>
+      clip.kind === 'media' && clip.source.kind === 'asset' ? [clip.source.asset] : [],
+    ),
+  );
+  return editTimelineProblem(timeline, { layout: LAYOUT, assets });
 }
 
 /** Applies an edit that must succeed: the input stays as it was and the result is valid. */
