@@ -26,8 +26,8 @@ import type { SceneView } from '../scenes/scene-view.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 
 /**
- * The play's scene data, the player's avatar (a blob URL, revoked when it is not needed), and
- * the HUD the layout's elements of the scenes show (the play's result) with its beatmap time.
+ * The play's scene data, where the player's avatar is (`ord://avatar/…`), and the HUD the
+ * layout's elements of the scenes show (the play's result) with its beatmap time.
  */
 export interface PlayScenes {
   readonly data: SceneData;
@@ -74,10 +74,7 @@ export async function loadPlayScenes(parts: {
     md5 ?? '',
     online && md5 !== null,
   );
-  if (signal.aborted) {
-    if (avatarUrl !== null) URL.revokeObjectURL(avatarUrl);
-    return null;
-  }
+  if (signal.aborted) return null;
   const sceneData = await buildSceneData({
     widgets,
     ...playSceneInput({
@@ -88,10 +85,7 @@ export async function loadPlayScenes(parts: {
     onlineBeatmap,
     topPlays,
   });
-  if (signal.aborted) {
-    if (avatarUrl !== null) URL.revokeObjectURL(avatarUrl);
-    return null;
-  }
+  if (signal.aborted) return null;
   return {
     data: sceneData,
     avatarUrl,
@@ -227,7 +221,6 @@ export class SceneMonitor {
     for (const view of this.ready.values()) view.destroy();
     this.ready.clear();
     this.views.clear();
-    if (this.loaded?.avatarUrl) URL.revokeObjectURL(this.loaded.avatarUrl);
   }
 
   private cover(kind: SceneKind, view: SceneView, at: SceneInstant): void {
@@ -281,10 +274,7 @@ export class SceneMonitor {
     };
     this.scenes = this.config.load(this.abort.signal).then(
       (scenes) => {
-        if (this.destroyed) {
-          if (scenes?.avatarUrl) URL.revokeObjectURL(scenes.avatarUrl);
-          return null;
-        }
+        if (this.destroyed) return null;
         if (scenes === null) return failed();
         this.loaded = scenes;
         return scenes;

@@ -25,7 +25,12 @@
   "passed": true,
   "has_replay": true,
   "type": "solo_score",
-  "user": { "id": 6000001, "username": "Fixture Player", "country_code": "zz" },
+  "user": {
+    "id": 6000001,
+    "username": "Fixture Player",
+    "country_code": "zz",
+    "avatar_url": "https://a.ppy.sh/6000001?1700000000.png"
+  },
   "beatmap": {
     "id": 9000001,
     "beatmapset_id": 8000001,

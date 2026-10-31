@@ -1,4 +1,4 @@
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ApiCache, CACHE_LIFETIMES } from '../../src/osu-api/cache.ts';
@@ -41,7 +41,7 @@ describe('ApiCache', () => {
       leaderboard: 3600_000,
       user: 3600_000,
       userBest: 3600_000,
-      avatar: 7 * DAY,
+      avatar: 30 * DAY,
       score: DAY,
     });
     const start = time;
@@ -79,18 +79,17 @@ describe('ApiCache', () => {
     expect(await cache.get('user', 'k')).toBeNull();
   });
 
-  it('stores images as bytes, with their other fields', async () => {
-    const data = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0a, 0x00, 0xff]).buffer;
-    await cache.set('avatar', '2', { mime: 'image/png', data });
-    const entry = await cache.get<{ mime: string; data: ArrayBuffer }>('avatar', '2');
-    expect(entry?.value.mime).toBe('image/png');
-    expect(entry?.value.data).toBeInstanceOf(ArrayBuffer);
-    expect([...new Uint8Array(entry?.value.data ?? new ArrayBuffer(0))]).toEqual([
-      0x89, 0x50, 0x4e, 0x47, 0x0a, 0x00, 0xff,
-    ]);
-    await cache.set('avatar', 'bare', new Uint8Array([1, 2]).buffer);
-    const bare = await cache.get<ArrayBuffer>('avatar', 'bare');
-    expect([...new Uint8Array(bare?.value ?? new ArrayBuffer(0))]).toEqual([1, 2]);
+  it('reads the files of an earlier format of a kind as missing, and only of that kind', async () => {
+    await cache.set('beatmap', 'b', { status: 'pending' });
+    await cache.set('user', 'u', { name: 'x' });
+    // As the files of version 1 were: scores and profiles had no picture address then.
+    for (const name of await readdir(folder)) {
+      const file = path.join(folder, name);
+      const entry = JSON.parse(await readFile(file, 'utf-8'));
+      await writeFile(file, JSON.stringify({ ...entry, version: 1 }));
+    }
+    expect(await cache.get('beatmap', 'b')).not.toBeNull();
+    expect(await cache.get('user', 'u')).toBeNull();
   });
 
   it('names files by the SHA-256 of the key and writes the documented JSON', async () => {
@@ -99,7 +98,7 @@ describe('ApiCache', () => {
     expect(names).toHaveLength(1);
     expect(names[0]).toMatch(/^[0-9a-f]{64}$/);
     const json = JSON.parse(await readFile(path.join(folder, names[0] as string), 'utf-8'));
-    expect(json).toEqual({ version: 1, key: 'score:score:5', storedAt: time, value: { ok: true } });
+    expect(json).toEqual({ version: 2, key: 'score:score:5', storedAt: time, value: { ok: true } });
   });
 
   it('counts a damaged or foreign file as missing', async () => {
@@ -108,13 +107,13 @@ describe('ApiCache', () => {
     const file = path.join(folder, name as string);
     for (const contents of [
       '',
-      '{"version":1,',
+      '{"version":2,',
       'null',
-      JSON.stringify({ version: 2, key: 'user:k', storedAt: time, value: 1 }),
-      JSON.stringify({ version: 1, key: 'user:other', storedAt: time, value: 1 }),
-      JSON.stringify({ version: 1, key: 'user:k', storedAt: 'now', value: 1 }),
-      JSON.stringify({ version: 1, key: 'user:k', storedAt: time }),
-      `${JSON.stringify({ version: 1, key: 'user:k', storedAt: time })}\nbytes`,
+      JSON.stringify({ version: 3, key: 'user:k', storedAt: time, value: 1 }),
+      JSON.stringify({ version: 2, key: 'user:other', storedAt: time, value: 1 }),
+      JSON.stringify({ version: 2, key: 'user:k', storedAt: 'now', value: 1 }),
+      JSON.stringify({ version: 2, key: 'user:k', storedAt: time }),
+      `${JSON.stringify({ version: 2, key: 'user:k', storedAt: time, value: 1 })}\nbytes`,
     ]) {
       await writeFile(file, contents);
       expect(await cache.get('user', 'k'), contents).toBeNull();
@@ -124,10 +123,11 @@ describe('ApiCache', () => {
     expect((await cache.get('user', 'k'))?.value).toEqual({ ok: 2 });
   });
 
-  it('reports its size and clears everything', async () => {
+  it('reports its size, the pictures kept in it included, and clears everything', async () => {
     expect(await cache.size()).toBe(0);
     await cache.set('user', 'a', { name: 'x'.repeat(100) });
-    await cache.set('avatar', 'b', new ArrayBuffer(1000));
+    await mkdir(path.join(folder, 'avatars'));
+    await writeFile(path.join(folder, 'avatars', `${'a'.repeat(64)}.png`), new Uint8Array(1000));
     const size = await cache.size();
     expect(size).toBeGreaterThan(1100);
     await cache.clear();

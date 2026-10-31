@@ -7,22 +7,22 @@
 
 import type { OsuBeatmap, OsuScore, WidgetSources } from '@ord/core';
 import { call } from '../ipc.ts';
+import { avatarPictureUrl } from '../render/media/avatars.ts';
 
 export interface SceneOnline {
   readonly onlineBeatmap: OsuBeatmap | null;
   readonly topPlays: readonly OsuScore[] | null;
-  /** The avatar as a blob URL, which the caller revokes when it is done with it. */
+  /** Where the player's avatar is (`ord://avatar/…`); null without one. */
   readonly avatarUrl: string | null;
 }
 
-/** The player's avatar as a blob URL, when the API is connected and knows the player. */
+/** Where the player's avatar is, when the API is connected and knows the player and a picture. */
 async function loadAvatar(widgets: WidgetSources): Promise<string | null> {
-  const user = widgets.player;
-  if (!user?.hasAvatar) return null;
+  const url = widgets.player?.avatarUrl ?? null;
+  if (url === null) return null;
   try {
-    const image = await call('osuApi.avatar', { userId: user.userId });
-    if (image === null) return null;
-    return URL.createObjectURL(new Blob([image.data], { type: image.mime }));
+    const [sha256 = null] = await call('osuApi.avatars', { urls: [url] });
+    return sha256 === null ? null : avatarPictureUrl(sha256);
   } catch {
     return null;
   }

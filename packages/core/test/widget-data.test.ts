@@ -201,7 +201,7 @@ function websiteScore(
   return {
     scoreId: totalScore,
     legacyScoreId: null,
-    user: { userId: totalScore % 1000, username: name, countryCode: 'NZ' },
+    user: { userId: totalScore % 1000, username: name, countryCode: 'NZ', avatarUrl: null },
     beatmapId: 1,
     mods: [{ acronym: 'HR' }],
     statistics: {

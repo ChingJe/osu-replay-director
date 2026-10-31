@@ -5,6 +5,7 @@
  * the downloaded replays are checked against their scores as the website reports them.
  */
 import { readFileSync } from 'node:fs';
+import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
 import type { OsuBeatmap, OsuScore, OsuUser, ScoreLink } from '@ord/core';
@@ -15,6 +16,7 @@ import {
   localPath,
 } from '../../../../test-support/local-data.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
+import { AvatarStore } from '../../src/osu-api/avatars.ts';
 import type { ClientSetup } from './fake-website.ts';
 import { setupClient } from './fake-website.ts';
 
@@ -86,8 +88,10 @@ type ExpectedBeatmap = Pick<
   | 'maxCombo'
 > & { rankedDate?: number | null };
 
-type ExpectedUser = Omit<OsuUser, 'monthlyPlayCounts' | 'fetchedAt'> & {
+/** `hasAvatar`: whether the profile names a picture (`avatarUrl` is not null). */
+type ExpectedUser = Omit<OsuUser, 'monthlyPlayCounts' | 'fetchedAt' | 'avatarUrl'> & {
   monthlyPlayCounts: number;
+  hasAvatar: boolean;
 };
 
 interface Download {
@@ -143,7 +147,10 @@ function sameFields<T extends object>(actual: T, expected: object): Partial<T> {
 }
 
 function userFields(user: OsuUser, expected: ExpectedUser): object {
-  return { ...sameFields(user, expected), monthlyPlayCounts: user.monthlyPlayCounts.length };
+  return {
+    ...sameFields({ ...user, hasAvatar: user.avatarUrl !== null }, expected),
+    monthlyPlayCounts: user.monthlyPlayCounts.length,
+  };
 }
 
 describeWithLocalData(
@@ -171,6 +178,8 @@ describeWithLocalData(
 
     let root: string;
     let setup: ClientSetup;
+    let avatarFolder: string;
+    let avatars: AvatarStore;
 
     beforeAll(() => {
       // Read here, not while collecting: a skipped suite must not need the file.
@@ -182,6 +191,13 @@ describeWithLocalData(
     beforeEach(async () => {
       root = await makeTempRoot();
       setup = setupClient(root);
+      avatarFolder = path.join(root, 'avatars');
+      avatars = new AvatarStore({
+        folder: avatarFolder,
+        cache: setup.cache,
+        fetch: setup.website.fetch,
+        log: (message) => setup.logs.push(message),
+      });
       const byPath = new Map<string, RecordedRequest[]>();
       for (const request of manifest.requests) {
         if (request.url !== undefined) {
@@ -272,10 +288,20 @@ describeWithLocalData(
             break;
           }
           case 'avatar': {
-            const image = await client.avatar(entry.args.userId);
-            expect(image, what).not.toBeNull();
-            expect(image?.mime, what).toBe(entry.expected.mime);
-            expect(image?.data.byteLength, what).toBe(entry.expected.bytes);
+            // The picture's address comes with the profile (cached by now); the picture from the
+            // image host, checked by its bytes whatever its address says.
+            const { avatarUrl } = await client.user({ userId: entry.args.userId });
+            expect(avatarUrl, what).not.toBeNull();
+            const [sha256] = await avatars.download([avatarUrl!]);
+            expect(sha256, what).toMatch(/^[0-9a-f]{64}$/);
+            const [file = ''] = await readdir(avatarFolder);
+            expect(file.startsWith(sha256!), what).toBe(true);
+            expect((await stat(path.join(avatarFolder, file))).size, what).toBe(
+              entry.expected.bytes,
+            );
+            // Named by what its bytes are: the recorded `Content-Type` (the manifest's `mime`)
+            // need not say the same.
+            expect(path.extname(file), what).toMatch(/^\.(png|jpg|gif|webp)$/);
             break;
           }
         }

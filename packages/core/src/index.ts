@@ -25,8 +25,10 @@ export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-
 export { MAX_PROFILES, PROFILE_ID } from './api-profiles.ts';
 export { MAX_EXPORT_WARNINGS, rawFrameBytes } from './api-export.ts';
 export {
+  MAX_AVATARS_PER_REQUEST,
   OSU_API_DOWNLOAD_INTERVAL_MS,
   OSU_API_REQUESTS_PER_MINUTE,
+  isAvatarUrl,
   parseScoreLink,
 } from './api-osu.ts';
 export * from './export/job.ts';
@@ -196,11 +198,12 @@ export { ASSET_TYPES, SHA256_HEX } from './asset-refs.ts';
 export type { AssetRef, AssetType } from './asset-refs.ts';
 export {
   IMAGE_LIMITS,
+  IMAGE_TYPES,
   ImageProblem,
   animationFrameAt,
   checkImageLimits,
 } from './images/image-info.ts';
-export type { ImageInfo } from './images/image-info.ts';
+export type { ImageInfo, ImageType } from './images/image-info.ts';
 export { probeImage, readImage } from './images/probe.ts';
 export { pngScanlines, readPng } from './images/png.ts';
 export { VIDEO_LIMITS, VIDEO_TYPES, VideoProblem, videoFrameAt } from './video/video-info.ts';

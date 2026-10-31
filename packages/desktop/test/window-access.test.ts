@@ -110,7 +110,7 @@ describe('channelAllowed', () => {
       'library.listReplays',
       'pp.play',
       'osuApi.user',
-      'osuApi.avatar',
+      'osuApi.avatars',
       'assets.list',
     ]) {
       expect(channelAllowed('render', channel)).toBe(true);

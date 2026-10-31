@@ -128,7 +128,7 @@ function rejectingServiceHandlers() {
     'osuApi.leaderboard': reject,
     'osuApi.user': reject,
     'osuApi.userBest': reject,
-    'osuApi.avatar': reject,
+    'osuApi.avatars': reject,
     'osuApi.scoreLink': reject,
     'osuApi.downloadReplay': reject,
     'profiles.list': reject,

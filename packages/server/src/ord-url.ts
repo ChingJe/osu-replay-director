@@ -9,6 +9,7 @@
  * | `ord://builtin/skins/<name>/<path>`      | `<builtinSkins>/<name>/<path>`        |
  * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
  * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
+ * | `ord://avatar/<sha256>`                  | `<avatars>/<sha256>.<ext>` (pictures) |
  *
  * | `ord://stable/<kind>/<id>/<path>`        | a local osu! stable installation      |
  * | `ord://lazer/<kind>/<id>/<path>`         | a local osu!lazer installation        |
@@ -27,8 +28,15 @@
  * the area's root folder.
  */
 
-import { ASSET_TYPES, SHA256_HEX, assetEntryName, isLocalSource, isSafeSegment } from '@ord/core';
-import type { LibraryKind } from '@ord/core';
+import {
+  ASSET_TYPES,
+  IMAGE_TYPES,
+  SHA256_HEX,
+  assetEntryName,
+  isLocalSource,
+  isSafeSegment,
+} from '@ord/core';
+import type { AssetType, LibraryKind } from '@ord/core';
 import { DirectoryListings } from './directory-listings.ts';
 import { fail, resolveBelow } from './file-resolution.ts';
 import type { OrdResolution } from './file-resolution.ts';
@@ -63,6 +71,11 @@ export interface OrdRoots {
    * SHA-256 (`<sha256>.<ext>`), served by the hash alone under `ord://asset/`.
    */
   assets: string;
+  /**
+   * The players' profile pictures downloaded from the osu! website (`AvatarStore`), each named
+   * by its SHA-256, served by the hash alone under `ord://avatar/`.
+   */
+  avatars: string;
   /** Built renderer files served under `ord://app/`; null when not served. */
   app: string | null;
   /** The local osu! installations; null when they are not served. */
@@ -142,7 +155,8 @@ export async function resolveOrdUrl(
     if (roots.app === null) return fail(404, 'app files are not served');
     return resolveBelow(roots.app, segments.length === 0 ? ['index.html'] : segments, listings);
   }
-  if (host === 'asset') return resolveAsset(segments, roots);
+  if (host === 'asset') return resolveByHash(segments, roots.assets, ASSET_TYPES);
+  if (host === 'avatar') return resolveByHash(segments, roots.avatars, IMAGE_TYPES);
   if (host === 'imported' && segments[0] === 'replays') {
     // A replay is a single file directly in its folder, never a folder.
     const name = segments[1];
@@ -171,19 +185,24 @@ export async function resolveOrdUrl(
 }
 
 /**
- * The file of the asset folder whose hash is the one segment of `segments`, whatever its kind
- * (only names the folder can have are looked up: the hash and each kind's extension). Looked up
- * afresh, not through the cached listings, since files are added at any time.
+ * The file of `folder` (the asset folder, or the profile pictures') whose hash is the one segment
+ * of `segments`, whatever its kind of `types` (only names the folder can have are looked up: the
+ * hash and each kind's extension). Looked up afresh, not through the cached listings, since files
+ * are added at any time.
  */
-async function resolveAsset(segments: readonly string[], roots: OrdRoots): Promise<OrdResolution> {
+async function resolveByHash(
+  segments: readonly string[],
+  folder: string,
+  types: readonly AssetType[],
+): Promise<OrdResolution> {
   const [sha256] = segments;
   if (segments.length !== 1 || sha256 === undefined || !SHA256_HEX.test(sha256)) {
     return fail(404, 'unknown asset path');
   }
   const listings = new DirectoryListings();
-  for (const type of ASSET_TYPES) {
+  for (const type of types) {
     const name = assetEntryName({ sha256, type }).slice('assets/'.length);
-    const resolution = await resolveBelow(roots.assets, [name], listings);
+    const resolution = await resolveBelow(folder, [name], listings);
     if (resolution.ok || resolution.status !== 404) return resolution;
   }
   return fail(404, 'not found');

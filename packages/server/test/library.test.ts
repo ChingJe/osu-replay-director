@@ -133,6 +133,7 @@ describe('built-in skins', () => {
       skins: '',
       replays: '',
       assets: '',
+      avatars: '',
       builtinSkins,
       app: null,
       local: null,

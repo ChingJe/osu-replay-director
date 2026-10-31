@@ -99,6 +99,11 @@ export interface OsuUserSummary {
   username: string;
   /** ISO 3166-1 alpha-2, upper case; null when unknown. */
   countryCode: string | null;
+  /**
+   * Where the player's profile picture is, on the website's image host (`isAvatarUrl`); null
+   * when they have none (the website's stand-in picture) or the website named another host.
+   */
+  avatarUrl: string | null;
 }
 
 /** A score on the website (osu!standard only). */
@@ -154,17 +159,24 @@ export interface OsuUser extends OsuUserSummary {
   badges: number;
   /** Plays per month, oldest first; `month` is `YYYY-MM`. */
   monthlyPlayCounts: { month: string; count: number }[];
-  /** Whether a profile picture can be fetched (`osuApi.avatar`). */
-  hasAvatar: boolean;
   fetchedAt: number;
 }
 
-/** An image fetched for the renderer (it cannot load web addresses itself). */
-export interface FetchedImage {
-  /** `image/png`, `image/jpeg`, `image/gif` or `image/webp`. */
-  mime: string;
-  /** At most 2 MB. */
-  data: ArrayBuffer;
+/** Most pictures one `osuApi.avatars` request asks for (a leaderboard and its player). */
+export const MAX_AVATARS_PER_REQUEST = 101;
+
+/**
+ * The website's profile pictures: `https://a.ppy.sh/` and then printable characters only. The
+ * host is then exactly the image host (no user name, password or port can come before the
+ * path), and no white space or control character can make the address read otherwise. Pictures
+ * are downloaded from that host alone (`osuApi.avatars`): an address elsewhere in an answer is
+ * never fetched.
+ */
+const AVATAR_URL = /^https:\/\/a\.ppy\.sh\/[\x21-\x7e]{0,2000}$/;
+
+/** Whether `url` is the address of a profile picture on the website's image host. */
+export function isAvatarUrl(url: string): boolean {
+  return AVATAR_URL.test(url);
 }
 
 /**
@@ -236,8 +248,15 @@ export interface OsuApiChannels {
   'osuApi.user': { request: { userId: number } | { username: string }; response: OsuUser };
   /** A player's best scores (pp order), at most `limit` (1–100). */
   'osuApi.userBest': { request: { userId: number; limit: number }; response: OsuScore[] };
-  /** A player's profile picture; null when they have none. */
-  'osuApi.avatar': { request: { userId: number }; response: FetchedImage | null };
+  /**
+   * Downloads profile pictures (`OsuUserSummary.avatarUrl`, at most
+   * {@link MAX_AVATARS_PER_REQUEST}) from the image host, a few at a time, and keeps them in the
+   * cache folder: for each address in order, the SHA-256 of the picture (lower-case hex), which
+   * the page reads at `ord://avatar/<sha256>`; null for one that is not on the image host, could
+   * not be downloaded or is not a picture taken. The downloads are not API requests: they need no
+   * token and do not count towards the limit. Pictures already kept are not downloaded again.
+   */
+  'osuApi.avatars': { request: { urls: string[] }; response: (string | null)[] };
   /**
    * What a pasted link names. BAD_REQUEST when `link` is not a score link (`parseScoreLink`),
    * NOT_FOUND for a score the website does not have (or not an osu!standard one).
@@ -261,7 +280,7 @@ export const OSU_API_IPC_CHANNELS = [
   'osuApi.leaderboard',
   'osuApi.user',
   'osuApi.userBest',
-  'osuApi.avatar',
+  'osuApi.avatars',
   'osuApi.scoreLink',
   'osuApi.downloadReplay',
 ] as const satisfies readonly (keyof OsuApiChannels)[];

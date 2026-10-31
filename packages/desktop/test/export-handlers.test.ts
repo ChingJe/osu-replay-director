@@ -55,6 +55,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     performance: {} as PerformanceRequests,
     ffmpeg: {} as FfmpegService,
     osuApi: {} as OsuApiService,
+    avatars: { download: async () => [] },
     exports,
     storage,
     libraryLocation: { path: root, moving: false } as HandlerContext['libraryLocation'],

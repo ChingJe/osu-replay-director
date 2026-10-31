@@ -1,0 +1,224 @@
+import { createHash } from 'node:crypto';
+import { readFile, readdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SVG_FILE, solidPng } from '../../../../test-support/images.ts';
+import { resolveOrdUrl } from '../../src/ord-url.ts';
+import { AvatarStore } from '../../src/osu-api/avatars.ts';
+import { ApiCache } from '../../src/osu-api/cache.ts';
+import { makeTempRoot, removeTempRoot } from '../helpers.ts';
+import { FakeClock } from './fake-clock.ts';
+import { FakeWebsite } from './fake-website.ts';
+import type { Answer } from './fake-website.ts';
+
+const PICTURE = solidPng(4, 4, [200, 40, 40, 255]);
+const SHA256 = createHash('sha256').update(PICTURE).digest('hex');
+const ADDRESS = 'https://a.ppy.sh/6000001?1700000000.png';
+
+let root: string;
+let folder: string;
+let website: FakeWebsite;
+let clock: FakeClock;
+let cache: ApiCache;
+let logs: string[];
+
+function store(): AvatarStore {
+  return new AvatarStore({
+    folder,
+    cache,
+    fetch: website.fetch,
+    log: (message) => logs.push(message),
+  });
+}
+
+/** A picture's answer (its `Content-Type` says nothing of what it is: the bytes do). */
+function picture(bytes: Uint8Array = PICTURE, headers: Record<string, string> = {}): Answer {
+  return { bytes, headers: { 'Content-Type': 'image/jpeg', ...headers } };
+}
+
+/** The picture requests sent, by address. */
+function pictureRequests(): string[] {
+  return website.sent.map((sent) => sent.url.href);
+}
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  folder = path.join(root, 'osu-api', 'avatars');
+  website = new FakeWebsite();
+  clock = new FakeClock();
+  cache = new ApiCache({ folder: path.join(root, 'osu-api'), now: clock.now });
+  logs = [];
+});
+
+afterEach(() => removeTempRoot(root));
+
+describe('AvatarStore', () => {
+  it('downloads a picture without a token, keeps it by its hash and never again', async () => {
+    website.on(`GET ${ADDRESS}`, picture());
+    const pictures = store();
+    expect(await pictures.download([ADDRESS])).toEqual([SHA256]);
+    const [request] = website.sent;
+    expect(request?.headers.Authorization).toBeUndefined();
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+    expect(new Uint8Array(await readFile(path.join(folder, `${SHA256}.png`)))).toEqual(PICTURE);
+    // Kept: asked again (by another store too: the address is remembered on disk), not fetched.
+    expect(await pictures.download([ADDRESS, ADDRESS])).toEqual([SHA256, SHA256]);
+    expect(await store().download([ADDRESS])).toEqual([SHA256]);
+    expect(pictureRequests()).toEqual([ADDRESS]);
+    expect(logs).toEqual([]);
+  });
+
+  it('downloads a picture its file went from again', async () => {
+    website.on(`GET ${ADDRESS}`, picture());
+    await store().download([ADDRESS]);
+    await rm(folder, { recursive: true });
+    expect(await store().download([ADDRESS])).toEqual([SHA256]);
+    expect(pictureRequests()).toEqual([ADDRESS, ADDRESS]);
+  });
+
+  it('keeps the same picture of two addresses once', async () => {
+    const other = 'https://a.ppy.sh/6000002?1700000001.jpeg';
+    website.on(`GET ${ADDRESS}`, picture());
+    website.on(`GET ${other}`, picture());
+    expect(await store().download([ADDRESS, other])).toEqual([SHA256, SHA256]);
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+
+  it('asks again after 30 days', async () => {
+    website.on(`GET ${ADDRESS}`, picture());
+    await store().download([ADDRESS]);
+    await clock.advance(30 * 24 * 3600_000);
+    await store().download([ADDRESS]);
+    expect(pictureRequests()).toEqual([ADDRESS, ADDRESS]);
+  });
+
+  it('fetches nothing but the image host, nor follows redirects elsewhere', async () => {
+    const elsewhere = [
+      'https://elsewhere.example/a.png',
+      'http://a.ppy.sh/1.png',
+      'https://a.ppy.sh.example/1.png',
+      'https://user@a.ppy.sh/1.png',
+      'https://a.ppy.sh:8443/1.png',
+      'https://a.ppy.sh/ 1.png',
+      'ord://avatar/1',
+    ];
+    expect(await store().download(elsewhere)).toEqual(elsewhere.map(() => null));
+    website.on(`GET ${ADDRESS}`, {
+      status: 302,
+      headers: { Location: 'https://elsewhere.example/a.png' },
+    });
+    expect(await store().download([ADDRESS])).toEqual([null]);
+    expect(pictureRequests()).toEqual([ADDRESS]);
+  });
+
+  it('follows redirects within the image host, a few at most', async () => {
+    const moved = 'https://a.ppy.sh/6000001.png';
+    website.on(`GET ${ADDRESS}`, { status: 301, headers: { Location: '/6000001.png' } });
+    website.on(`GET ${moved}`, picture());
+    expect(await store().download([ADDRESS])).toEqual([SHA256]);
+    const loop = 'https://a.ppy.sh/loop';
+    website.on(`GET ${loop}`, { status: 302, headers: { Location: loop } });
+    expect(await store().download([loop])).toEqual([null]);
+    expect(pictureRequests().filter((url) => url === loop)).toHaveLength(3);
+  });
+
+  it('refuses what is no picture taken, whatever its type says, and large answers', async () => {
+    const cases: Answer[] = [
+      picture(SVG_FILE, { 'Content-Type': 'image/png' }),
+      picture(new TextEncoder().encode('<html></html>')),
+      picture(PICTURE.subarray(0, 40)),
+      picture(new Uint8Array(2 * 1024 * 1024 + 1)),
+      picture(PICTURE, { 'Content-Length': String(3 * 1024 * 1024) }),
+      { status: 500 },
+    ];
+    for (const [index, answer] of cases.entries()) {
+      const address = `https://a.ppy.sh/${index}.png`;
+      website.on(`GET ${address}`, answer);
+      expect(await store().download([address]), String(index)).toEqual([null]);
+    }
+    // Nothing is kept, and failures are tried again next time.
+    await expect(readdir(folder)).rejects.toThrow();
+    website.on('GET https://a.ppy.sh/5.png', picture());
+    expect(await store().download(['https://a.ppy.sh/5.png'])).toEqual([SHA256]);
+    expect(logs.length).toBe(cases.length);
+  });
+
+  it('remembers an address the host has no picture at', async () => {
+    website.on(`GET ${ADDRESS}`, { status: 404 });
+    expect(await store().download([ADDRESS])).toEqual([null]);
+    expect(await store().download([ADDRESS])).toEqual([null]);
+    expect(pictureRequests()).toEqual([ADDRESS]);
+  });
+
+  it('downloads four at a time, each address once however often asked', async () => {
+    let running = 0;
+    let most = 0;
+    const releases: (() => void)[] = [];
+    const addresses = Array.from({ length: 10 }, (_, index) => `https://a.ppy.sh/${index}.png`);
+    for (const address of addresses) {
+      website.on(`GET ${address}`, async () => {
+        running++;
+        most = Math.max(most, running);
+        await new Promise<void>((resolve) => releases.push(resolve));
+        running--;
+        return picture();
+      });
+    }
+    const pictures = store();
+    const first = pictures.download(addresses);
+    const second = pictures.download(addresses.slice(0, 3));
+    // Each time as many as may are under way (or all were asked for), they are let finish.
+    for (let turn = 0; turn < 5000; turn++) {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      const all = pictureRequests().length === addresses.length;
+      if (all && running === 0) break;
+      if (running === 4 || all) for (const release of releases.splice(0)) release();
+    }
+    expect(await first).toEqual(addresses.map(() => SHA256));
+    expect(await second).toEqual([SHA256, SHA256, SHA256]);
+    expect(most).toBe(4);
+    expect(pictureRequests()).toHaveLength(addresses.length);
+  });
+
+  it('gives up the downloads of a request once the host cannot be reached', async () => {
+    const addresses = Array.from({ length: 12 }, (_, index) => `https://a.ppy.sh/${index}.png`);
+    website.offline = new TypeError('fetch failed');
+    expect(await store().download(addresses)).toEqual(addresses.map(() => null));
+    // At most the four under way when the first failed; none of the others was tried.
+    expect(pictureRequests().length).toBeGreaterThanOrEqual(1);
+    expect(pictureRequests().length).toBeLessThanOrEqual(4);
+    website.offline = null;
+    website.on(`GET ${addresses[0]}`, picture());
+    expect(await store().download([addresses[0]!])).toEqual([SHA256]);
+  });
+
+  it('serves a kept picture as ord://avatar/<sha256>, by the hash alone', async () => {
+    website.on(`GET ${ADDRESS}`, picture());
+    await store().download([ADDRESS]);
+    const roots = {
+      songs: root,
+      skins: root,
+      replays: root,
+      assets: path.join(root, 'assets'),
+      avatars: folder,
+      builtinSkins: root,
+      app: null,
+      local: null,
+      // The pictures are the cache's, not the library's: served while the library moves.
+      importedUnavailable: () => true,
+    };
+    expect(await resolveOrdUrl(`ord://avatar/${SHA256}`, roots)).toEqual({
+      ok: true,
+      filePath: expect.stringMatching(new RegExp(`${SHA256}\\.png$`)),
+    });
+    for (const url of [
+      `ord://avatar/${SHA256}.png`,
+      `ord://avatar/${SHA256.toUpperCase()}`,
+      `ord://avatar/${'b'.repeat(64)}`,
+      `ord://avatar/x/${SHA256}`,
+      'ord://avatar/..%2F..%2Fsecret',
+    ]) {
+      expect((await resolveOrdUrl(url, roots)).ok, url).toBe(false);
+    }
+  });
+});

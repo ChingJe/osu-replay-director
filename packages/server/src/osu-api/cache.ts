@@ -1,30 +1,36 @@
 /**
  * The osu! API's answers kept on disk, in the cache folder (`<cacheDir>/osu-api/`), so that the
  * same question is not asked twice within its lifetime and a video exported again shows the
- * same online data. One file per answer, named by the SHA-256 of its key; JSON answers as
- * `{ version: 1, key, storedAt, value }`, images as the bytes beside a small JSON header. Files
- * are written atomically; a damaged file counts as missing. Nothing in it is secret (tokens are
- * never cached).
+ * same online data. One JSON file per answer, named by the SHA-256 of its key, as
+ * `{ version, key, storedAt, value }` (`version`: the format of its kind's values). Files are
+ * written atomically; a damaged file counts as missing. Nothing in it is secret (tokens are
+ * never cached). The profile pictures downloaded (`avatars.ts`) are kept in a folder within
+ * it, so that its size and clearing count them too.
  *
  * Lifetimes ({@link CACHE_LIFETIMES}): long for what rarely changes, short for rankings.
  */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { writeFileAtomic } from '../atomic-write.ts';
 import { isFiniteNumber, isRecord } from '../json-guards.ts';
+import { folderSize } from '../storage-usage.ts';
 
 /** The kinds of cached answers. */
 export type CacheKind = 'beatmap' | 'leaderboard' | 'user' | 'userBest' | 'avatar' | 'score';
 
-/** How long each kind stays fresh, ms. A beatmap that is ranked, loved or approved is kept 30 days. */
+/**
+ * How long each kind stays fresh, ms. A beatmap that is ranked, loved or approved is kept 30
+ * days. A picture's address changes whenever the player changes their picture (the website adds
+ * its date), so what was downloaded from one address stays right; it is kept 30 days too.
+ */
 export const CACHE_LIFETIMES: Readonly<Record<CacheKind, number>> = Object.freeze({
   beatmap: 7 * 24 * 3600_000,
   leaderboard: 3600_000,
   user: 3600_000,
   userBest: 3600_000,
-  avatar: 7 * 24 * 3600_000,
+  avatar: 30 * 24 * 3600_000,
   score: 24 * 3600_000,
 });
 
@@ -33,8 +39,21 @@ export interface CacheEntry<T> {
   storedAt: number;
 }
 
-/** Bump when the files' format changes: files of another version count as missing. */
-const CACHE_VERSION = 1;
+/**
+ * The format of each kind's files: bumped when the file layout or the shape of a kind's values
+ * changes, so that files of another version count as missing (only the kinds that changed are
+ * asked for again). Version 2: scores and profiles carry the player's picture address
+ * (`OsuUserSummary.avatarUrl`), and `avatar` keeps where a downloaded picture is (`avatars.ts`)
+ * rather than its bytes.
+ */
+const CACHE_VERSIONS: Readonly<Record<CacheKind, number>> = Object.freeze({
+  beatmap: 1,
+  leaderboard: 2,
+  user: 2,
+  userBest: 2,
+  avatar: 2,
+  score: 2,
+});
 
 /** Beatmap states whose difficulties no longer change. */
 const SETTLED_STATES: ReadonlySet<unknown> = new Set(['ranked', 'loved', 'approved']);
@@ -46,32 +65,6 @@ function lifetimeOf(kind: CacheKind, value: unknown): number {
     return SETTLED_BEATMAP_LIFETIME;
   }
   return CACHE_LIFETIMES[kind];
-}
-
-/**
- * The first line of every file. For JSON answers it is the whole file; for images
- * (`bytes: true`) the bytes follow the line, and `fields` holds the value's other properties
- * (an image's `mime`), or is absent when the value is a bare `ArrayBuffer`.
- */
-interface Header {
-  version: number;
-  key: string;
-  storedAt: number;
-  value?: unknown;
-  bytes?: true;
-  fields?: Record<string, unknown>;
-}
-
-const NEWLINE = 0x0a;
-
-/** A value with an `ArrayBuffer` in it, split into the bytes and the rest. */
-function splitBytes(
-  value: unknown,
-): { data: ArrayBuffer; fields?: Record<string, unknown> } | null {
-  if (value instanceof ArrayBuffer) return { data: value };
-  if (!isRecord(value) || !(value.data instanceof ArrayBuffer)) return null;
-  const { data, ...fields } = value;
-  return { data, fields };
 }
 
 export class ApiCache {
@@ -87,74 +80,31 @@ export class ApiCache {
   /** The fresh entry of `key`, or null (missing, expired, or unreadable). */
   async get<T>(kind: CacheKind, key: string): Promise<CacheEntry<T> | null> {
     const fullKey = `${kind}:${key}`;
-    let contents: Buffer;
+    let entry: unknown;
     try {
-      contents = await readFile(this.fileOf(fullKey));
+      entry = JSON.parse(await readFile(this.fileOf(fullKey), 'utf-8'));
     } catch {
       return null;
     }
-    const end = contents.indexOf(NEWLINE);
-    let header: Header;
-    try {
-      const parsed: unknown = JSON.parse(contents.toString('utf-8', 0, end < 0 ? undefined : end));
-      if (!isHeader(parsed)) return null;
-      header = parsed;
-    } catch {
+    if (!isEntry(entry) || entry.version !== CACHE_VERSIONS[kind] || entry.key !== fullKey) {
       return null;
     }
-    if (header.version !== CACHE_VERSION || header.key !== fullKey) return null;
-    let value: unknown;
-    if (header.bytes) {
-      if (end < 0) return null;
-      const data = new Uint8Array(contents.subarray(end + 1)).buffer;
-      value = header.fields === undefined ? data : { ...header.fields, data };
-    } else {
-      if (end >= 0 || !('value' in header)) return null;
-      value = header.value;
-    }
-    const age = this.now() - header.storedAt;
-    if (age < 0 || age >= lifetimeOf(kind, value)) return null;
-    return { value: value as T, storedAt: header.storedAt };
+    const age = this.now() - entry.storedAt;
+    if (age < 0 || age >= lifetimeOf(kind, entry.value)) return null;
+    return { value: entry.value as T, storedAt: entry.storedAt };
   }
 
-  /** Stores `value` under `key` (JSON-serialisable; `ArrayBuffer` for images). */
+  /** Stores `value` (JSON-serialisable) under `key`. */
   async set(kind: CacheKind, key: string, value: unknown): Promise<void> {
     const fullKey = `${kind}:${key}`;
-    const base = { version: CACHE_VERSION, key: fullKey, storedAt: this.now() };
-    const bytes = splitBytes(value);
-    let contents: string | Uint8Array;
-    if (bytes === null) {
-      contents = JSON.stringify({ ...base, value });
-    } else {
-      const header: Header = { ...base, bytes: true };
-      if (bytes.fields !== undefined) header.fields = bytes.fields;
-      contents = Buffer.concat([
-        Buffer.from(`${JSON.stringify(header)}\n`, 'utf-8'),
-        new Uint8Array(bytes.data),
-      ]);
-    }
+    const entry = { version: CACHE_VERSIONS[kind], key: fullKey, storedAt: this.now(), value };
     await mkdir(this.folder, { recursive: true });
-    await writeFileAtomic(this.fileOf(fullKey), contents);
+    await writeFileAtomic(this.fileOf(fullKey), JSON.stringify(entry));
   }
 
-  /** Total size of the cache, bytes (`StorageUsage.apiCache`). */
-  async size(): Promise<number> {
-    let names: string[];
-    try {
-      names = await readdir(this.folder);
-    } catch {
-      return 0;
-    }
-    let total = 0;
-    for (const name of names) {
-      try {
-        const info = await stat(path.join(this.folder, name));
-        if (info.isFile()) total += info.size;
-      } catch {
-        // Removed meanwhile.
-      }
-    }
-    return total;
+  /** Total size of the cache, bytes, the pictures in it included (`StorageUsage.apiCache`). */
+  size(): Promise<number> {
+    return folderSize(this.folder);
   }
 
   /** Deletes every entry. */
@@ -167,13 +117,20 @@ export class ApiCache {
   }
 }
 
-function isHeader(value: unknown): value is Header {
+/** What every file holds. */
+interface Entry {
+  version: number;
+  key: string;
+  storedAt: number;
+  value: unknown;
+}
+
+function isEntry(value: unknown): value is Entry {
   return (
     isRecord(value) &&
     isFiniteNumber(value.version) &&
     typeof value.key === 'string' &&
     isFiniteNumber(value.storedAt) &&
-    (value.bytes === undefined || value.bytes === true) &&
-    (value.fields === undefined || isRecord(value.fields))
+    'value' in value
   );
 }

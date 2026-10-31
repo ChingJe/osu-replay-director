@@ -36,6 +36,7 @@ export function sampleScore(
       userId: options.userId ?? 4242,
       username: options.username ?? 'Sample Player',
       countryCode: 'FI',
+      avatarUrl: null,
     },
     beatmapId: options.beatmapId ?? 7000 + Math.round(pp),
     mods: [{ acronym: 'HD' }, { acronym: 'DT' }],
@@ -68,7 +69,7 @@ export const SAMPLE_USER: OsuUser = {
     month: `${2018 + Math.floor((10 + i) / 12)}-${String(((10 + i) % 12) + 1).padStart(2, '0')}`,
     count: Math.round(260 + 2100 * Math.exp(-(((i / 95 - 0.4) / 0.2) ** 2)) + 500 * (i / 95)),
   })),
-  hasAvatar: true,
+  avatarUrl: 'https://a.ppy.sh/1000?1700000000.png',
   fetchedAt: SAMPLE_PLAYED_AT,
 };
 

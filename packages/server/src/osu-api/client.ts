@@ -15,18 +15,19 @@
  * Endpoints:
  * - `GET /beatmaps/lookup?checksum=<md5>` → `OsuBeatmap` (404 → null)
  * - `GET /beatmaps/{id}/scores?mode=osu&limit=<n>[&mods[]=HD…]` → `OsuLeaderboard`
- * - `GET /users/{id}/osu?key=id` and `GET /users/{name}/osu?key=username` → `OsuUser`; its
- *   `avatar_url` → `FetchedImage`
+ * - `GET /users/{id}/osu?key=id` and `GET /users/{name}/osu?key=username` → `OsuUser`
  * - `GET /users/{id}/scores/best?mode=osu&limit=<n>` → `OsuScore[]`
  * - `GET /scores/{id}` and `GET /scores/osu/{legacyId}` → `OsuScore` and its beatmap (the
  *   score's compact set has no ranked date: a dated beatmap is completed by the MD5 lookup)
  * - `GET /scores/{id}/download` and `GET /scores/osu/{legacyId}/download` → the `.osr` bytes
  *   (at most one per `OSU_API_DOWNLOAD_INTERVAL_MS`)
+ *
+ * Profile pictures are not the API's: their addresses come with the players in its answers, and
+ * `AvatarStore` (`avatars.ts`) downloads them from the image host.
  */
 
 import { OSU_API_DOWNLOAD_INTERVAL_MS, OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
 import type {
-  FetchedImage,
   OsuApiState,
   OsuApiCredentials,
   OsuApiStatus,
@@ -51,7 +52,10 @@ import type { FetchResponse } from './http.ts';
 import { isStandardScore, mapBeatmap, mapScore, mapUser, unexpectedAnswer } from './mapping.ts';
 import type { RateLimiter, ThrottledKind } from './rate-limit.ts';
 
-/** What the IPC handlers use of the API (the `osuApi.*` channels but the link and download ones). */
+/**
+ * What the IPC handlers use of the API (the `osuApi.*` channels but the link, download and
+ * picture ones).
+ */
 export interface OsuApiService {
   status(): Promise<OsuApiStatus>;
   /** See `osuApi.connect`: tests first, stores only on success. */
@@ -63,7 +67,6 @@ export interface OsuApiService {
   /** By id or by name (`GET /users/{name}/osu?key=username`). */
   user(who: { userId: number } | { username: string }): Promise<OsuUser>;
   userBest(userId: number, limit: number): Promise<OsuScore[]>;
-  avatar(userId: number): Promise<FetchedImage | null>;
   /** The score a link names, with its beatmap. */
   score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }>;
   /**
@@ -118,25 +121,12 @@ const DOWNLOAD: ThrottledKind = {
 /** Redirects of an API request followed (within the website only) before giving up. */
 const MAX_REDIRECTS = 3;
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 /** As the library's import limit: no real replay comes near it. */
 const MAX_REPLAY_BYTES = 32 * 1024 * 1024;
-const AVATAR_TYPES: ReadonlySet<string> = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/gif',
-  'image/webp',
-]);
 
 interface Token {
   value: string;
   expiresAt: number;
-}
-
-/** What is cached of a player: the profile, and where its picture is (for `avatar`). */
-interface CachedUser {
-  user: OsuUser;
-  avatarUrl: string | null;
 }
 
 /** The query of an API request; a list is sent as repeated `name` parameters. */
@@ -158,16 +148,6 @@ function notConfigured(): OrdError {
 
 function replayUnavailable(): OrdError {
   return new OrdError('REPLAY_UNAVAILABLE', 'The osu! website keeps no replay of this score.');
-}
-
-/** Only pictures from the website itself are fetched. */
-function isWebsiteImage(url: string): boolean {
-  try {
-    const { protocol, hostname } = new URL(url);
-    return protocol === 'https:' && (hostname === 'ppy.sh' || hostname.endsWith('.ppy.sh'));
-  } catch {
-    return false;
-  }
 }
 
 /** Where a redirect from `from` leads, if that is on the same origin (scheme, host, port). */
@@ -316,8 +296,19 @@ export class OsuApiClient implements OsuApiService {
     return { ...board, mods: filter };
   }
 
-  async user(who: { userId: number } | { username: string }): Promise<OsuUser> {
-    return (await this.userWithAvatar(who)).user;
+  user(who: { userId: number } | { username: string }): Promise<OsuUser> {
+    const byId = 'userId' in who;
+    const key = byId ? `id:${who.userId}` : `name:${who.username.toLowerCase()}`;
+    return this.cached('user', key, async () => {
+      const name = byId ? String(who.userId) : who.username;
+      const path = `/users/${encodeURIComponent(name)}/osu`;
+      const response = await this.get(path, { key: byId ? 'id' : 'username' });
+      if (response === null)
+        throw new OrdError('NOT_FOUND', 'The osu! website has no such player.');
+      const user = mapUser(await readJson(response, 'user'), this.now());
+      if (!byId) await this.cache.set('user', `id:${user.userId}`, user).catch(() => {});
+      return user;
+    });
   }
 
   userBest(userId: number, limit: number): Promise<OsuScore[]> {
@@ -329,43 +320,6 @@ export class OsuApiClient implements OsuApiService {
       const json = await readJson(response, path);
       if (!Array.isArray(json)) throw unexpectedAnswer('best scores are not a list');
       return json.filter(isStandardScore).map(mapScore).slice(0, limit);
-    });
-  }
-
-  avatar(userId: number): Promise<FetchedImage | null> {
-    return this.cached('avatar', String(userId), async (): Promise<FetchedImage | null> => {
-      const { avatarUrl } = await this.userWithAvatar({ userId });
-      if (avatarUrl === null) return null;
-      if (!isWebsiteImage(avatarUrl)) {
-        this.log('osu! API: a profile picture outside the osu! website was not fetched.');
-        return null;
-      }
-      // Counted in the limit like any request, but the pictures come from another host: what it
-      // answers says nothing of the API, so neither the status nor the limiter's pause changes.
-      const label = 'GET profile picture';
-      await this.limiter.acquire();
-      const response = await sendRequest(
-        this.fetch,
-        avatarUrl,
-        { method: 'GET', headers: { Accept: 'image/*' } },
-        label,
-        this.log,
-      );
-      if (response.status === 404) return null;
-      if (response.status < 200 || response.status >= 300) {
-        this.log(`osu! API: ${label} failed (HTTP ${response.status}).`);
-        throw response.status === 429
-          ? rateLimitedError(retryAfter(response, this.now()) - this.now())
-          : httpError(response.status);
-      }
-      const mime = (response.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? '';
-      if (!AVATAR_TYPES.has(mime.toLowerCase())) throw unexpectedAnswer(`picture of type ${mime}`);
-      const data = await readBytes(
-        response,
-        MAX_AVATAR_BYTES,
-        'The profile picture is larger than 2 MB.',
-      );
-      return { mime: mime.toLowerCase(), data };
     });
   }
 
@@ -720,22 +674,5 @@ export class OsuApiClient implements OsuApiService {
     })().finally(() => this.pending.delete(id));
     this.pending.set(id, promise);
     return promise;
-  }
-
-  private userWithAvatar(who: { userId: number } | { username: string }): Promise<CachedUser> {
-    const byId = 'userId' in who;
-    const key = byId ? `id:${who.userId}` : `name:${who.username.toLowerCase()}`;
-    return this.cached('user', key, async () => {
-      const name = byId ? String(who.userId) : who.username;
-      const path = `/users/${encodeURIComponent(name)}/osu`;
-      const response = await this.get(path, { key: byId ? 'id' : 'username' });
-      if (response === null)
-        throw new OrdError('NOT_FOUND', 'The osu! website has no such player.');
-      const result = mapUser(await readJson(response, 'user'), this.now());
-      if (!byId) {
-        await this.cache.set('user', `id:${result.user.userId}`, result).catch(() => {});
-      }
-      return result;
-    });
   }
 }

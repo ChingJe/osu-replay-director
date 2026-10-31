@@ -88,7 +88,7 @@ export async function fakeOnlineAnswers(launchedApp: LaunchedApp): Promise<void>
               scores: leaderboard.map(([username, pp], index) => ({
                 scoreId: index + 1,
                 legacyScoreId: null,
-                user: { userId: index + 1, username, countryCode: 'NZ' },
+                user: { userId: index + 1, username, countryCode: 'NZ', avatarUrl: null },
                 beatmapId: 1,
                 mods: [],
                 statistics,
@@ -117,7 +117,7 @@ export async function fakeOnlineAnswers(launchedApp: LaunchedApp): Promise<void>
               level: 100,
               badges: 0,
               monthlyPlayCounts: [],
-              hasAvatar: false,
+              avatarUrl: null,
               fetchedAt: 0,
             };
           default:

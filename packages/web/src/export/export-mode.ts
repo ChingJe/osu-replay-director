@@ -139,7 +139,6 @@ async function runJob(work: ExportWork): Promise<void> {
   } finally {
     renderer?.dispose();
     loaded?.releasePictures();
-    if (loaded?.avatarUrl) URL.revokeObjectURL(loaded.avatarUrl);
   }
 }
 

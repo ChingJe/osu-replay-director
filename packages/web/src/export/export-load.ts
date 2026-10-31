@@ -29,10 +29,7 @@ export interface LoadedExport {
   readonly widgets: WidgetSources;
   /** What the scenes and the failure effect show; null when the program has neither. */
   readonly scenes: SceneData | null;
-  /**
-   * The player's avatar (a blob URL), for the scenes; null without one. Whoever loaded the
-   * export revokes it when the export ends, however it ends.
-   */
+  /** Where the player's avatar is (`ord://avatar/…`), for the scenes; null without one. */
   readonly avatarUrl: string | null;
   /**
    * Lets go of the pictures of the job's elements (loaded into the window's asset media, where
@@ -129,12 +126,7 @@ async function loadExportParts(job: ExportJob): Promise<Omit<LoadedExport, 'rele
       online,
     );
     avatarUrl = rest.avatarUrl;
-    try {
-      scenes = await buildSceneData({ widgets, ...playSceneInput(play), onlineBeatmap, topPlays });
-    } catch (error) {
-      if (avatarUrl !== null) URL.revokeObjectURL(avatarUrl);
-      throw error;
-    }
+    scenes = await buildSceneData({ widgets, ...playSceneInput(play), onlineBeatmap, topPlays });
   }
   return {
     job,

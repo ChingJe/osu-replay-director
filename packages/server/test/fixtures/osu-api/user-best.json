@@ -43,7 +43,8 @@
     "user": {
       "id": 6000001,
       "username": "Fixture Player",
-      "country_code": "zz"
+      "country_code": "zz",
+      "avatar_url": "https://a.ppy.sh/6000001?1700000000.png"
     },
     "beatmap": {
       "id": 9000001,
@@ -87,7 +88,8 @@
     "user": {
       "id": 6000002,
       "username": "Second Fixture",
-      "country_code": null
+      "country_code": null,
+      "avatar_url": "https://osu.ppy.sh/images/layout/avatar-guest.png"
     },
     "beatmap": {
       "id": 9000001,

@@ -15,8 +15,16 @@ export function apiCacheDir(cacheDir: string): string {
   return path.join(cacheDir, 'osu-api');
 }
 
+/**
+ * The folder of the players' profile pictures (`AvatarStore`): within the API cache's, so that
+ * its size and clearing count them.
+ */
+export function avatarsDir(cacheDir: string): string {
+  return path.join(apiCacheDir(cacheDir), 'avatars');
+}
+
 /** Total size of the files under `folder`, bytes (0 when it is missing); links are not followed. */
-async function folderSize(folder: string): Promise<number> {
+export async function folderSize(folder: string): Promise<number> {
   let entries: Dirent[];
   try {
     entries = await readdir(folder, { withFileTypes: true });

@@ -1,6 +1,7 @@
 /**
- * The `osuApi.*` channels: the API service answers most of them as they are; a pasted link is
- * parsed and checked against the library, and a downloaded replay is imported into it.
+ * The `osuApi.*` channels: the API service answers most of them as they are, the picture store
+ * the profile pictures; a pasted link is parsed and checked against the library, and a
+ * downloaded replay is imported into it.
  */
 import { parseScoreLink } from '@ord/core';
 import type { OsuApiChannels, OsuScore } from '@ord/core';
@@ -14,9 +15,9 @@ export function downloadedReplayName(score: OsuScore): string {
 }
 
 export function createOsuApiHandlers(
-  context: Pick<HandlerContext, 'osuApi' | 'library' | 'emit'>,
+  context: Pick<HandlerContext, 'osuApi' | 'avatars' | 'library' | 'emit'>,
 ): Pick<IpcHandlers, keyof OsuApiChannels> {
-  const { osuApi, library } = context;
+  const { osuApi, avatars, library } = context;
   return {
     'osuApi.status': () => osuApi.status(),
     'osuApi.connect': (credentials) => osuApi.connect(credentials),
@@ -27,7 +28,7 @@ export function createOsuApiHandlers(
       osuApi.leaderboard(beatmapId, mods, limit),
     'osuApi.user': (who) => osuApi.user(who),
     'osuApi.userBest': ({ userId, limit }) => osuApi.userBest(userId, limit),
-    'osuApi.avatar': ({ userId }) => osuApi.avatar(userId),
+    'osuApi.avatars': ({ urls }) => avatars.download(urls),
     'osuApi.scoreLink': async ({ link: text }) => {
       const link = parseScoreLink(text);
       if (link === null) throw new OrdError('BAD_REQUEST', 'This is not a link to an osu! score.');

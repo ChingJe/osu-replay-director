@@ -16,6 +16,11 @@
   "ended_at": "2019-01-02T03:04:05+00:00",
   "passed": true,
   "has_replay": false,
-  "user": { "id": 6000002, "username": "Second Fixture", "country_code": null },
+  "user": {
+    "id": 6000002,
+    "username": "Second Fixture",
+    "country_code": null,
+    "avatar_url": "https://osu.ppy.sh/images/layout/avatar-guest.png"
+  },
   "beatmap": { "id": 9000001, "version": "Fixture Insane" }
 }

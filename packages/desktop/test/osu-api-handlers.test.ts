@@ -34,7 +34,7 @@ const BEATMAP: OsuBeatmap = {
 const SCORE: OsuScore = {
   scoreId: 5000000001,
   legacyScoreId: 4000000001,
-  user: { userId: 6000001, username: 'Fixture Player', countryCode: 'ZZ' },
+  user: { userId: 6000001, username: 'Fixture Player', countryCode: 'ZZ', avatarUrl: null },
   beatmapId: 9000001,
   mods: [{ acronym: 'CL' }],
   statistics: {
@@ -73,7 +73,7 @@ beforeEach(async () => {
 
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-function setup(overrides: Partial<OsuApiService> = {}) {
+function setup(overrides: Partial<OsuApiService> = {}, pictures: string[] = []) {
   const osuApi = {
     score: vi.fn(async () => ({ score: SCORE, beatmap: BEATMAP })),
     downloadReplay: vi.fn(async () => ({
@@ -85,6 +85,12 @@ function setup(overrides: Partial<OsuApiService> = {}) {
   const events: Array<[IpcEventName, unknown]> = [];
   const handlers = createOsuApiHandlers({
     osuApi,
+    avatars: {
+      download: async (urls) => {
+        pictures.push(...urls);
+        return urls.map(() => 'f'.repeat(64));
+      },
+    },
     library,
     emit: (event, payload) => {
       events.push([event, payload]);
@@ -224,19 +230,12 @@ describe('the other osuApi channels', () => {
         return name;
       };
     const service = Object.fromEntries(
-      [
-        'status',
-        'connect',
-        'test',
-        'disconnect',
-        'beatmap',
-        'leaderboard',
-        'user',
-        'userBest',
-        'avatar',
-      ].map((name) => [name, record(name)]),
+      ['status', 'connect', 'test', 'disconnect', 'beatmap', 'leaderboard', 'user', 'userBest'].map(
+        (name) => [name, record(name)],
+      ),
     );
-    const { handlers } = setup(service as Partial<OsuApiService>);
+    const pictures: string[] = [];
+    const { handlers } = setup(service as Partial<OsuApiService>, pictures);
     const credentials = { clientId: 1, clientSecret: 'fixture' };
     await handlers['osuApi.status']({});
     await handlers['osuApi.connect'](credentials);
@@ -247,7 +246,9 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.user']({ userId: 3 });
     await handlers['osuApi.user']({ username: 'Fixture Player' });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10 });
-    await handlers['osuApi.avatar']({ userId: 3 });
+    expect(await handlers['osuApi.avatars']({ urls: ['https://a.ppy.sh/3'] })).toEqual([
+      'f'.repeat(64),
+    ]);
     expect(calls).toEqual([
       ['status'],
       ['connect', credentials],
@@ -258,7 +259,8 @@ describe('the other osuApi channels', () => {
       ['user', { userId: 3 }],
       ['user', { username: 'Fixture Player' }],
       ['userBest', 3, 10],
-      ['avatar', 3],
     ]);
+    // The pictures are the store's, not the API's.
+    expect(pictures).toEqual(['https://a.ppy.sh/3']);
   });
 });

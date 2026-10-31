@@ -5,7 +5,7 @@
  * leaves out get their documented defaults (0 counts, null dates).
  */
 
-import { isReplayRank, isSettingValue } from '@ord/core';
+import { isAvatarUrl, isReplayRank, isSettingValue } from '@ord/core';
 import type {
   AppliedMod,
   ModSettingValue,
@@ -84,6 +84,18 @@ const RANK_STATUSES: readonly OsuRankStatus[] = [
 /** The country code in upper case, or null. */
 function countryCode(value: unknown): string | null {
   return typeof value === 'string' && /^[A-Za-z]{2}$/.test(value) ? value.toUpperCase() : null;
+}
+
+/** The website's picture for players who have not chosen one. */
+const GUEST_AVATAR = /\/avatar-guest(?:@2x)?\.png(?:[?#]|$)/;
+
+/**
+ * A player's `avatar_url`, when it is a picture of theirs on the image host; null for none, the
+ * stand-in picture, or an address elsewhere (never fetched).
+ */
+function avatarUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || GUEST_AVATAR.test(value)) return null;
+  return isAvatarUrl(value) ? value : null;
 }
 
 /**
@@ -174,6 +186,7 @@ export function mapScore(value: unknown): OsuScore {
       userId: integer(score.user_id ?? user.id, 'score.user_id'),
       username: text(user.username ?? '', 'score.user.username'),
       countryCode: countryCode(user.country_code),
+      avatarUrl: avatarUrl(user.avatar_url),
     },
     beatmapId: integer(beatmapId, 'score.beatmap_id'),
     mods: mapMods(score.mods ?? [], stable),
@@ -190,25 +203,18 @@ export function mapScore(value: unknown): OsuScore {
   };
 }
 
-/** The website's picture for players who have not chosen one. */
-const GUEST_AVATAR = /\/avatar-guest\.png(?:[?#]|$)/;
-
-/** A profile (`UserExtended` with its osu! `statistics`), and where its picture is. */
-export function mapUser(
-  value: unknown,
-  fetchedAt: number,
-): { user: OsuUser; avatarUrl: string | null } {
+/** A profile (`UserExtended` with its osu! `statistics`). */
+export function mapUser(value: unknown, fetchedAt: number): OsuUser {
   const json = record(value, 'user');
   const statistics = isRecord(json.statistics) ? json.statistics : {};
   const level = isRecord(statistics.level) ? statistics.level : {};
   const monthly = Array.isArray(json.monthly_playcounts) ? json.monthly_playcounts : [];
-  const avatar = json.avatar_url;
-  const avatarUrl = typeof avatar === 'string' && !GUEST_AVATAR.test(avatar) ? avatar : null;
   const rank = (name: string): number | null => optionalId(statistics[name], `statistics.${name}`);
-  const user: OsuUser = {
+  return {
     userId: integer(json.id, 'user.id'),
     username: text(json.username, 'user.username'),
     countryCode: countryCode(json.country_code),
+    avatarUrl: avatarUrl(json.avatar_url),
     globalRank: rank('global_rank'),
     countryRank: rank('country_rank'),
     pp: isFiniteNumber(statistics.pp) ? statistics.pp : 0,
@@ -227,8 +233,6 @@ export function mapUser(
         return { month: month.slice(0, 7), count: count(entry.count, 'monthly_playcounts.count') };
       })
       .sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0)),
-    hasAvatar: avatarUrl !== null,
     fetchedAt,
   };
-  return { user, avatarUrl };
 }

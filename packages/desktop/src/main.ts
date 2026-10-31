@@ -393,6 +393,7 @@ app
       performance: started.performance,
       ffmpeg: started.ffmpeg,
       osuApi: started.osuApi,
+      avatars: started.avatars,
       exports: started.exports,
       storage: started.storage,
       profiles: started.profiles,

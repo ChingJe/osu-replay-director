@@ -25,6 +25,7 @@ import { APP_SETTINGS_FILE, resolveLibraryDir } from './library/library-setting.
 import type { LibraryService } from './library/library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
 import type { OrdRoots } from './ord-url.ts';
+import { AvatarStore } from './osu-api/avatars.ts';
 import { ApiCache } from './osu-api/cache.ts';
 import { OsuApiClient } from './osu-api/client.ts';
 import type { FetchLike, OsuApiService } from './osu-api/client.ts';
@@ -34,7 +35,7 @@ import { RateLimiter } from './osu-api/rate-limit.ts';
 import { PerformanceService, performanceCacheFile } from './performance/service.ts';
 import { AssetLibrary } from './assets/asset-library.ts';
 import { ProfileService } from './profiles/service.ts';
-import { apiCacheDir, createStorageService } from './storage-usage.ts';
+import { apiCacheDir, avatarsDir, createStorageService } from './storage-usage.ts';
 import type { StorageService } from './storage-usage.ts';
 
 export interface AppServicesOptions {
@@ -84,6 +85,8 @@ export interface AppServices {
   /** Star ratings and pp, computed by the helper in the background and kept in the cache folder. */
   performance: PerformanceService;
   osuApi: OsuApiService;
+  /** The players' profile pictures, downloaded from the website's image host (`osuApi.avatars`). */
+  avatars: AvatarStore;
   ffmpeg: FfmpegService;
   exports: ExportQueue;
   /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
@@ -174,6 +177,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     skins: paths.skins,
     replays: paths.replays,
     assets: path.join(paths.root, 'assets'),
+    avatars: avatarsDir(cacheDir),
     builtinSkins: options.builtinSkins,
     app: options.webDist ?? null,
     local,
@@ -236,6 +240,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     log: (message) => log.warn(`[osu! API] ${message}`),
   });
   osuApi.onStatus((status) => emit('osuApi.changed', status));
+  const avatars = new AvatarStore({
+    folder: roots.avatars,
+    cache: apiCache,
+    fetch: options.fetch,
+    log: (message) => log.warn(`[osu! API] ${message}`),
+  });
   // The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
   const ffmpeg = createFfmpegService({ settingsFile: settingsFile('ffmpeg') });
   const exports = await ExportQueue.open({
@@ -280,6 +290,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     roots,
     performance,
     osuApi,
+    avatars,
     ffmpeg,
     exports,
     apiCache,

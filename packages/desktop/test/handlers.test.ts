@@ -140,6 +140,7 @@ function setup(results: ImportResult[] = []) {
       events.push([event, payload]);
     },
     osuApi: {} as OsuApiService,
+    avatars: { download: vi.fn(async () => []) },
     profiles: {} as ProfileService,
     assets: {} as AssetLibrary,
     showSaveDialog: vi.fn(async () => null),

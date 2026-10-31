@@ -18,6 +18,7 @@ export { helperExecutableName, helperRid } from './helper/location.ts';
 export { createAppServices } from './app-services.ts';
 export type { AppServices } from './app-services.ts';
 export type { OsuApiService } from './osu-api/client.ts';
+export type { AvatarStore } from './osu-api/avatars.ts';
 export type { Encryption } from './osu-api/credentials.ts';
 export type { FfmpegService } from './ffmpeg/detect.ts';
 export { ExportQueue } from './export/queue.ts';

@@ -26,7 +26,12 @@ const BEATMAP: OsuBeatmap = {
 const LAZER_SCORE: OsuScore = {
   scoreId: 5000000001,
   legacyScoreId: null,
-  user: { userId: 6000001, username: 'Fixture Player', countryCode: 'ZZ' },
+  user: {
+    userId: 6000001,
+    username: 'Fixture Player',
+    countryCode: 'ZZ',
+    avatarUrl: 'https://a.ppy.sh/6000001?1700000000.png',
+  },
   beatmapId: 9000001,
   mods: [{ acronym: 'HD' }, { acronym: 'DT', settings: { speed_change: 1.3 } }],
   statistics: {
@@ -54,7 +59,8 @@ const LAZER_SCORE: OsuScore = {
 const STABLE_SCORE: OsuScore = {
   scoreId: 5000000002,
   legacyScoreId: 4000000002,
-  user: { userId: 6000002, username: 'Second Fixture', countryCode: null },
+  // The website's stand-in picture is no picture of the player's.
+  user: { userId: 6000002, username: 'Second Fixture', countryCode: null, avatarUrl: null },
   beatmapId: 9000001,
   // A stable score's replay carries Classic.
   mods: [{ acronym: 'HR' }, { acronym: 'CL' }],
@@ -198,7 +204,7 @@ describe('players', () => {
         { month: '2024-01', count: 40 },
         { month: '2024-02', count: 50 },
       ],
-      hasAvatar: true,
+      avatarUrl: 'https://a.ppy.sh/6000001?1700000000.png',
       fetchedAt: clock.time,
     });
     expect(website.apiRequests()).toEqual(['GET /users/6000001/osu?key=id']);
@@ -226,9 +232,22 @@ describe('players', () => {
       level: 1,
       badges: 0,
       monthlyPlayCounts: [],
-      hasAvatar: false,
+      avatarUrl: null,
     });
-    expect(await client.avatar(6000003)).toBeNull();
+  });
+
+  it('keeps no picture address of another host than the image host', async () => {
+    const { client, website } = setupClient(root);
+    for (const [id, address] of [
+      [6000004, 'https://elsewhere.example/picture.png'],
+      [6000005, 'http://a.ppy.sh/6000005.png'],
+      [6000006, 'https://a.ppy.sh.example/6000006.png'],
+      [6000007, 'https://user@a.ppy.sh/6000007.png'],
+      [6000008, 'https://a.ppy.sh:8443/6000008.png'],
+    ] as const) {
+      website.on(`GET /users/${id}/osu`, { json: { ...fixture('user'), id, avatar_url: address } });
+      expect((await client.user({ userId: id })).avatarUrl, address).toBeNull();
+    }
   });
 
   it('fails with NOT_FOUND for an unknown or restricted player', async () => {
@@ -242,77 +261,6 @@ describe('players', () => {
     website.on('GET /users/6000001/scores/best', { json: fixture('user-best') });
     expect(await client.userBest(6000001, 100)).toEqual([LAZER_SCORE, STABLE_SCORE]);
     expect(website.apiRequests()).toEqual(['GET /users/6000001/scores/best?mode=osu&limit=100']);
-  });
-});
-
-describe('profile pictures', () => {
-  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
-
-  it('fetches the picture from the website, without the token', async () => {
-    const { client, website } = setupClient(root);
-    website.on('GET /users/6000001/osu', { json: fixture('user') });
-    website.on('GET https://a.ppy.sh/6000001?1700000000.png', {
-      bytes: PNG,
-      headers: { 'Content-Type': 'image/png' },
-    });
-    const image = await client.avatar(6000001);
-    expect(image?.mime).toBe('image/png');
-    expect([...new Uint8Array(image?.data ?? new ArrayBuffer(0))]).toEqual([...PNG]);
-    const request = website.sent.find((sent) => sent.url.hostname === 'a.ppy.sh');
-    expect(request?.headers.Authorization).toBeUndefined();
-    // Cached for a week.
-    await client.avatar(6000001);
-    expect(website.sent.filter((sent) => sent.url.hostname === 'a.ppy.sh')).toHaveLength(1);
-  });
-
-  it('refuses pictures over 2 MB and of other types', async () => {
-    const { client, website } = setupClient(root);
-    website.on('GET /users/6000001/osu', { json: fixture('user') });
-    const route = 'GET https://a.ppy.sh/6000001?1700000000.png';
-    website.on(route, {
-      bytes: new Uint8Array(2 * 1024 * 1024 + 1),
-      headers: { 'Content-Type': 'image/png' },
-    });
-    await expect(client.avatar(6000001)).rejects.toMatchObject({ code: 'API_ERROR' });
-    website.on(route, {
-      bytes: PNG,
-      headers: { 'Content-Type': 'image/png', 'Content-Length': String(3 * 1024 * 1024) },
-    });
-    await expect(client.avatar(6000001)).rejects.toMatchObject({ code: 'API_ERROR' });
-    website.on(route, { bytes: PNG, headers: { 'Content-Type': 'image/svg+xml' } });
-    await expect(client.avatar(6000001)).rejects.toMatchObject({ code: 'API_ERROR' });
-  });
-
-  it('leaves the status and the limit alone when the picture host fails', async () => {
-    const { client, website, limiter } = setupClient(root);
-    website.on('GET /users/6000001/osu', { json: fixture('user') });
-    website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
-    const route = 'GET https://a.ppy.sh/6000001?1700000000.png';
-    const states: string[] = [];
-    client.onStatus((status) => states.push(status.state));
-    website.on(route, () => {
-      throw new TypeError('fetch failed');
-    });
-    await expect(client.avatar(6000001)).rejects.toMatchObject({ code: 'API_UNREACHABLE' });
-    expect((await client.status()).state).toBe('connected');
-    website.on(route, { status: 429, headers: { 'Retry-After': '3600' } });
-    await expect(client.avatar(6000001)).rejects.toMatchObject({ code: 'API_RATE_LIMITED' });
-    // No pause: an API request goes out at once.
-    const before = limiter.sentLastMinute();
-    expect(await client.beatmap(MD5)).not.toBeNull();
-    expect(limiter.sentLastMinute()).toBe(before + 1);
-    expect(states).not.toContain('unreachable');
-    // Picture requests count towards the limit: token, profile, two pictures, beatmap.
-    expect(limiter.sentLastMinute()).toBe(5);
-  });
-
-  it('does not fetch pictures from other hosts', async () => {
-    const { client, website } = setupClient(root);
-    website.on('GET /users/6000001/osu', {
-      json: { ...fixture('user'), avatar_url: 'https://elsewhere.example/picture.png' },
-    });
-    expect(await client.avatar(6000001)).toBeNull();
-    expect(website.sent.some((sent) => sent.url.hostname === 'elsewhere.example')).toBe(false);
   });
 });
 

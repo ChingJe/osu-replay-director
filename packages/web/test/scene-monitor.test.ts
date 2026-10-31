@@ -2,8 +2,7 @@
  * The studio's scene monitor: a view that finishes after a newer look of its scene is dropped
  * (the newer one stays on the picture), a look that could not be made is made again when asked
  * for again, the play's data that could not be made is not asked for again until the playback
- * session changes, and nothing made after the monitor is destroyed is kept (the avatar's URL is
- * revoked).
+ * session changes, and nothing made after the monitor is destroyed is kept.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLASSIC_THEME } from '@ord/core';
@@ -142,8 +141,7 @@ describe('the scene monitor', () => {
     expect(createSceneView).not.toHaveBeenCalled();
   });
 
-  it('keeps nothing made after it is destroyed, revoking the avatar', async () => {
-    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  it('keeps nothing made after it is destroyed', async () => {
     const loading = deferred<PlayScenes | null>();
     let signal: AbortSignal | null = null;
     const { scenes, renderer } = monitor((given) => {
@@ -153,9 +151,8 @@ describe('the scene monitor', () => {
     scenes.show('playerCard', look('a'), CLASSIC_THEME, at(0, 1000));
     scenes.destroy();
     expect(signal!.aborted).toBe(true);
-    loading.resolve({ ...SCENES, avatarUrl: 'blob:avatar' });
+    loading.resolve({ ...SCENES, avatarUrl: `ord://avatar/${'a'.repeat(64)}` });
     await settle();
-    expect(revoke).toHaveBeenCalledWith('blob:avatar');
     expect(createSceneView).not.toHaveBeenCalled();
     expect(renderer.setCover).not.toHaveBeenCalled();
   });
