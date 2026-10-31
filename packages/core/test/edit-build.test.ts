@@ -3,6 +3,7 @@ import { buildEditTimeline, elementCategory } from '../src/edit/build-timeline.t
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
+import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { isNaturalPair, linkOffset } from '../src/edit/links.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
@@ -437,5 +438,65 @@ describe('buildEditTimeline', () => {
     const two = build(layoutWithMedia());
     expect(two).toStrictEqual(one);
     expect(JSON.parse(JSON.stringify(one))).toStrictEqual(one);
+  });
+
+  it('builds a valid, in-sync time line for every combination of rules, and keeps it valid when fitted', () => {
+    const layouts = [defaultLayout, layoutWithMedia];
+    const cards = [true, false];
+    const music = ['preview', 'none'] as const;
+    const rates = [0.75, 1, 1.5];
+    const previews = [30_000, -1, null];
+    let built = 0;
+    for (const makeLayout of layouts) {
+      for (const failed of [false, true]) {
+        for (const on of cards) {
+          for (const withMusic of music) {
+            for (const rate of rates) {
+              for (const previewTime of previews) {
+                const layout = makeLayout();
+                const play = failed
+                  ? { end: 31_000, failTime: 31_000, clockRate: rate }
+                  : { clockRate: rate };
+                const value = buildEditTimeline({
+                  rules: rules((r) => {
+                    r.intro.playerCard.enabled = on;
+                    r.intro.beatmapCard.enabled = on;
+                    r.outro.results.enabled = on;
+                    r.failure.card.enabled = on;
+                    r.failure.continueToOutro = on;
+                    r.intro.music = withMusic;
+                    r.outro.music = withMusic === 'preview' ? 'continue' : 'none';
+                  }),
+                  layout,
+                  tracks: null,
+                  facts: facts(play, { previewTime }),
+                });
+                const label = JSON.stringify({ failed, on, withMusic, rate, previewTime });
+                const context = { layout, assets: [] };
+                const check = (timeline: EditTimeline) =>
+                  firstProblem(() => checkEditTimeline(timeline, 'timeline', context));
+                expect(check(value), label).toBe(null);
+                expectLinksInSync(value);
+                // The same time line cut for another play: another rate, a later start, and
+                // the failure switched.
+                const other = facts(
+                  {
+                    start: 3000,
+                    end: failed ? 45_000 : 33_000,
+                    failTime: failed ? null : 33_000,
+                    clockRate: rate === 1 ? 1.5 : 1,
+                  },
+                  { previewTime },
+                );
+                const fitted = fitTimelineToPlay(value, other);
+                expect(check(fitted), label).toBe(null);
+                built++;
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(built).toBe(2 * 2 * 2 * 2 * 3 * 3);
   });
 });

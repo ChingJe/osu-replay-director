@@ -103,6 +103,34 @@ describe('effectiveTransition', () => {
     expect(effectiveTransition(value, 'c2', AT)).toMatchObject({ duration: 400, shortened: true });
   });
 
+  it('never takes more of a shared middle clip than it has, whatever the two joins are', () => {
+    const kinds: Record<string, Transition> = {
+      crossfade: { kind: 'crossfade', durationMs: 3000 },
+      fade: { kind: 'fade', durationMs: 3000 },
+      fast8: { kind: 'fastForward', speed: 8 },
+      fast32: { kind: 'fastForward', speed: 32 },
+    };
+    // The middle clip lasts 1,000 ms; the gaps (6,000 and 7,000 beatmap ms) are fast-forwardable.
+    const ranges: [number, number][] = [
+      [0, 4000],
+      [10_000, 11_000],
+      [18_000, 22_000],
+    ];
+    for (const [first, second] of Object.entries(kinds).flatMap((a) =>
+      Object.entries(kinds).map((b) => [a, b] as const),
+    )) {
+      const value = cuts(ranges, [first[1], second[1]]);
+      const one = effectiveTransition(value, 'c1', AT)!;
+      const two = effectiveTransition(value, 'c2', AT)!;
+      const label = `${first[0]} then ${second[0]}`;
+      // Each window takes half of its length from the middle clip: together at most all of it.
+      expect(one.duration / 2 + two.duration / 2, label).toBeLessThanOrEqual(1000 + 1e-9);
+      // An earlier cut keeps what it asked for (within its own clip), the later one gives way.
+      expect(one.duration, label).toBeLessThanOrEqual(2000 + 1e-9);
+      expect(two.duration, label).toBeLessThanOrEqual(2 * (1000 - one.duration / 2) + 1e-9);
+    }
+  });
+
   it('plays a length set under two frames as a cut that asked for nothing', () => {
     const value = cuts(
       [
