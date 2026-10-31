@@ -23,7 +23,7 @@ export type CacheKind = 'beatmap' | 'leaderboard' | 'user' | 'userBest' | 'avata
 /**
  * How long each kind stays fresh, ms. A beatmap that is ranked, loved or approved is kept 30
  * days. A picture's address changes whenever the player changes their picture (the website adds
- * its date), so what was downloaded from one address stays right; it is kept 30 days too.
+ * its date), so what was downloaded from one address stays right; it is kept 30 days too (an address with no picture, a day).
  */
 export const CACHE_LIFETIMES: Readonly<Record<CacheKind, number>> = Object.freeze({
   beatmap: 7 * 24 * 3600_000,
@@ -58,12 +58,18 @@ const CACHE_VERSIONS: Readonly<Record<CacheKind, number>> = Object.freeze({
 /** Beatmap states whose difficulties no longer change. */
 const SETTLED_STATES: ReadonlySet<unknown> = new Set(['ranked', 'loved', 'approved']);
 const SETTLED_BEATMAP_LIFETIME = 30 * 24 * 3600_000;
+/**
+ * An address the image host had no picture at: asked again a day later, since a player's new
+ * picture may not be there yet when the website first names it.
+ */
+const MISSING_AVATAR_LIFETIME = 24 * 3600_000;
 
 /** How long `value` of `kind` stays fresh. */
 function lifetimeOf(kind: CacheKind, value: unknown): number {
   if (kind === 'beatmap' && isRecord(value) && SETTLED_STATES.has(value.status)) {
     return SETTLED_BEATMAP_LIFETIME;
   }
+  if (kind === 'avatar' && value === null) return MISSING_AVATAR_LIFETIME;
   return CACHE_LIFETIMES[kind];
 }
 

@@ -148,6 +148,14 @@ describe('AvatarStore', () => {
     expect(await store().download([ADDRESS])).toEqual([null]);
     expect(await store().download([ADDRESS])).toEqual([null]);
     expect(pictureRequests()).toEqual([ADDRESS]);
+    // For a day only: then the host is asked again.
+    await clock.advance(24 * 3600_000 - 1);
+    await store().download([ADDRESS]);
+    expect(pictureRequests()).toEqual([ADDRESS]);
+    await clock.advance(1);
+    website.on(`GET ${ADDRESS}`, picture());
+    expect(await store().download([ADDRESS])).toEqual([SHA256]);
+    expect(pictureRequests()).toEqual([ADDRESS, ADDRESS]);
   });
 
   it('downloads four at a time, each address once however often asked', async () => {
