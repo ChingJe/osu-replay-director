@@ -10,14 +10,13 @@ import type { AudioClip, ClipTransform, Link } from '../edit-timeline.ts';
 import { shapeOf, splitAnimated } from './animated.ts';
 import {
   allIds,
-  clipName,
-  clipsOf,
   endOf,
   listed,
   moved,
   newId,
   partnerOf,
   placeOf,
+  quoted,
   refuse,
   snap,
   sortLinks,
@@ -188,14 +187,14 @@ export function splitClips(
   const cuts = [...targets, ...partnerCuts];
   for (const id of cuts) touch(draft, id, partnerCuts.includes(id) ? 'partner' : 'own');
   // Partners of cut clips that stay whole are linked to a half; touching them is not needed (they do not change).
-  const names = clipName(draft, placeOf(draft, targets[0]!).clip);
+  const first = quoted(draft, placeOf(draft, targets[0]!).clip);
   const rights = new Map<string, string>();
   const originals = new Map(cuts.map((id) => [id, placeOf(draft, id).clip.start]));
   const lengths = new Map(cuts.map((id) => [id, endOf(draft, placeOf(draft, id).clip)]));
   for (const id of cuts) {
     const { clip, track } = placeOf(draft, id);
     const right = splitClip(draft, clip, at, taken);
-    const list = clipsOf(track);
+    const list: AnyClip[] = track.clips;
     list.splice(list.indexOf(clip) + 1, 0, right);
     rights.set(id, right.id);
   }
@@ -206,7 +205,7 @@ export function splitClips(
   }
   assignLinks(draft, cuts, rights, originals, lengths, at, taken);
   return {
-    label: `Split ${targets.length > 1 ? `${targets.length} clips` : `‘${names}’`} at ${seconds(at)}`,
+    label: `Split ${targets.length > 1 ? `${targets.length} clips` : first} at ${seconds(at)}`,
     select: targets.map((id) => rights.get(id)!),
   };
 }

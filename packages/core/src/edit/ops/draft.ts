@@ -30,10 +30,6 @@ export function refuse(message: string): never {
 export type AnyClip = VideoClip | AudioClip;
 export type AnyTrack = VideoTrack | AudioTrack;
 
-export function clipsOf(track: AnyTrack): AnyClip[] {
-  return track.clips;
-}
-
 /** The copy an edit works on, with what the edit has changed so far. */
 export interface Draft {
   /** A deep copy of the time line: edits change it freely; a refusal throws it away. */
@@ -84,9 +80,15 @@ export function findGroup(draft: Draft, groupId: string): Group {
   return group;
 }
 
+/** The track `trackId`, or undefined when there is none (an edit may have removed it). */
+export function trackById(draft: Draft, trackId: string): AnyTrack | undefined {
+  return (
+    draft.tl.video.find((t) => t.id === trackId) ?? draft.tl.audio.find((t) => t.id === trackId)
+  );
+}
+
 export function findTrack(draft: Draft, trackId: string): AnyTrack {
-  const track =
-    draft.tl.video.find((t) => t.id === trackId) ?? draft.tl.audio.find((t) => t.id === trackId);
+  const track = trackById(draft, trackId);
   if (track === undefined) refuse(`There is no track ${trackId}`);
   return track;
 }
@@ -249,6 +251,20 @@ export function dropLinksOf(draft: Draft, clipIds: ReadonlySet<string>): void {
   );
 }
 
+/** Removes clips and the links that name them. */
+export function removeClips(draft: Draft, doomed: ReadonlySet<string>): void {
+  for (const track of [...draft.tl.video, ...draft.tl.audio]) {
+    const clips: AnyClip[] = track.clips;
+    const kept = clips.filter((clip) => !doomed.has(clip.id));
+    if (kept.length !== clips.length) {
+      clips.splice(0, clips.length, ...kept);
+      draft.tracks.add(track.id);
+    }
+  }
+  dropLinksOf(draft, doomed);
+  moved(draft);
+}
+
 /** Keeps `links` sorted by id, as the time line's check requires. */
 export function sortLinks(draft: Draft): void {
   draft.tl.links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -261,9 +277,9 @@ export function sortLinks(draft: Draft): void {
  */
 export function verifyTracks(draft: Draft): void {
   for (const trackId of draft.tracks) {
-    const track = [...draft.tl.video, ...draft.tl.audio].find((t) => t.id === trackId);
+    const track = trackById(draft, trackId);
     if (track === undefined) continue;
-    const clips = clipsOf(track);
+    const clips: AnyClip[] = track.clips;
     clips.sort((a, b) => a.start - b.start);
     const label = trackLabel(draft.tl, track);
     for (let index = 0; index < clips.length; index++) {

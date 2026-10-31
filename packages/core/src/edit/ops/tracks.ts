@@ -8,8 +8,16 @@ import { boolean, firstProblem, integer, number, text } from '../../field-checks
 import type { AudioTrack, Group, VideoTrack } from '../edit-timeline.ts';
 import { EDIT_LIMITS, NAME_LIMITS, PRIORITY_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { bakeGroupAdjust, isDefaultAdjust } from './bake.ts';
-import { removeClips } from './ripple.ts';
-import { findGroup, findTrack, moved, newId, refuse, touchTrack, trackLabel } from './draft.ts';
+import {
+  findGroup,
+  findTrack,
+  moved,
+  newId,
+  refuse,
+  removeClips,
+  touchTrack,
+  trackLabel,
+} from './draft.ts';
 import type { AnyTrack, Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';

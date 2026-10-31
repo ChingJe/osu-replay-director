@@ -10,10 +10,11 @@
 
 import { TIME_EPSILON } from '../clips.ts';
 import type { LayoutRect } from '../../layout/resolution.ts';
-import type { Animated, Group, Vec2 } from '../edit-timeline.ts';
+import type { Group, Vec2 } from '../edit-timeline.ts';
 import { staticBox } from '../groups.ts';
 import { numberAt, vec2At } from '../keyframes.ts';
 import { TRANSFORM_LIMITS } from '../limits.ts';
+import { isConstant } from './animated.ts';
 import { writeValue } from './keys.ts';
 import {
   endOf,
@@ -34,9 +35,7 @@ import type { TimelineEdit } from './timeline-edit.ts';
 function movesNothing(group: Readonly<Group>): boolean {
   if (group.kind !== 'video') return true;
   const { position, scale, rotation } = group.adjust;
-  const still = <T>(a: Animated<T>, value: T): boolean =>
-    a.keys.length === 0 && JSON.stringify(a.value) === JSON.stringify(value);
-  return still(position, [0, 0]) && still(scale, 1) && still(rotation, 0);
+  return isConstant(position, [0, 0]) && isConstant(scale, 1) && isConstant(rotation, 0);
 }
 
 export function monitorDrag(

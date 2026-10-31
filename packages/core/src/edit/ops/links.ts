@@ -1,6 +1,6 @@
 /**
  * The edits of links and of a cut's transition: link two clips, unlink, move linked clips into
- * sync, set a transition, and slip (a clip's in-point, with the partner's content following).
+ * sync, and set a transition.
  */
 
 import { checkTransition } from '../check-clips.ts';
@@ -10,7 +10,6 @@ import { clipOrigin, isNaturalPair, pairOffset } from '../links.ts';
 import { EDIT_LIMITS } from '../limits.ts';
 import { listed, newId, partnerOf, placeOf, quoted, refuse, sortLinks, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
-import { inPointOf, slipClip, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 
 /** `+0.35 s` / `-0.35 s`. */
@@ -98,25 +97,4 @@ export function setTransition(draft: Draft, clipId: string, transition: Transiti
   clip.transitionIn = copyData(transition) as Transition;
   const kind = transition.kind === 'fastForward' ? 'fast-forward' : transition.kind;
   return { label: `Set ${kind} transition on ${quoted(draft, clip)}`, select: [clipId] };
-}
-
-/**
- * Slips a clip's content to the in-point `to`: the clip stays; its partner's content moves the
- * same video time (so the pair stays in sync); `alone` leaves the partner, out of sync.
- */
-export function slip(draft: Draft, clipId: string, to: number, alone: boolean): string {
-  const { clip } = touch(draft, clipId, 'own');
-  const current = inPointOf(draft, clip);
-  if (current === undefined || !Number.isFinite(to)) {
-    refuse(`${quoted(draft, clip)} has no content to slip`);
-  }
-  const rate = draft.tl.clockRate;
-  const video = (to - current) / sourceRate(clip, rate);
-  const partner = alone ? null : partnerOf(draft, clipId);
-  if (partner !== null) {
-    const other = touch(draft, partner.clip, 'partner').clip;
-    slipClip(draft, other, video * sourceRate(other, rate), 'partner');
-  }
-  slipClip(draft, clip, to - current, 'own');
-  return `Slip ${quoted(draft, clip)}`;
 }

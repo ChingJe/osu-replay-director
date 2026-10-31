@@ -8,13 +8,13 @@
 import { TIME_EPSILON } from '../clips.ts';
 import {
   clipName,
-  dropLinksOf,
   endOf,
-  moved,
+  findTrack,
   partnerOf,
   placeOf,
   quoted,
   refuse,
+  removeClips,
   touch,
   trackLabel,
   withPartners,
@@ -73,7 +73,7 @@ export function rippleDelete(draft: Draft, ids: readonly string[], alone: boolea
   }
   const shifts = new Map<string, number>();
   for (const [trackId, gone] of lengths) {
-    const track = [...draft.tl.video, ...draft.tl.audio].find((t) => t.id === trackId)!;
+    const track = findTrack(draft, trackId);
     for (const clip of track.clips) {
       if (doomed.has(clip.id)) continue;
       const pulled = gone.reduce((sum, g) => (g.start < clip.start ? sum + g.length : sum), 0);
@@ -86,24 +86,9 @@ export function rippleDelete(draft: Draft, ids: readonly string[], alone: boolea
   return { label: `Ripple delete ${first}${own.length > 1 ? ` and ${own.length - 1} more` : ''}` };
 }
 
-/** Removes clips and the links that name them. */
-export function removeClips(draft: Draft, doomed: ReadonlySet<string>): void {
-  for (const track of [...draft.tl.video, ...draft.tl.audio]) {
-    const clips = track.clips as { id: string }[];
-    const kept = clips.filter((clip) => !doomed.has(clip.id));
-    if (kept.length !== clips.length) {
-      clips.splice(0, clips.length, ...kept);
-      draft.tracks.add(track.id);
-    }
-  }
-  dropLinksOf(draft, doomed);
-  moved(draft);
-}
-
 /** Close gap: pulls the clips after the gap of `track` at video time `at` back to where it begins. */
 export function closeGap(draft: Draft, trackId: string, at: number): Outcome {
-  const track = [...draft.tl.video, ...draft.tl.audio].find((t) => t.id === trackId);
-  if (track === undefined) refuse(`There is no track ${trackId}`);
+  const track = findTrack(draft, trackId);
   const label = trackLabel(draft.tl, track);
   let from = 0;
   let next: number | null = null;

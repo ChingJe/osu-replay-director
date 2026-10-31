@@ -11,13 +11,9 @@
 
 import type { Animated, AudioGroup, Group, Vec2, VideoGroup } from '../edit-timeline.ts';
 import { VOLUME_LIMITS } from '../limits.ts';
+import { isConstant } from './animated.ts';
 import { findTrack, refuse, touch, trackLabel } from './draft.ts';
 import type { Draft } from './draft.ts';
-
-/** Whether an animated value is the constant `value`. */
-function isConstant<T>(animated: Readonly<Animated<T>>, value: T): boolean {
-  return animated.keys.length === 0 && JSON.stringify(animated.value) === JSON.stringify(value);
-}
 
 function isStatic<T>(animated: Readonly<Animated<T>>): boolean {
   return animated.keys.length === 0;

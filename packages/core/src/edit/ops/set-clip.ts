@@ -9,10 +9,9 @@ import { checkStems } from '../check-clips.ts';
 import { clipDuration } from '../clips.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
-import { findTrack, quoted, refuse, touch } from './draft.ts';
+import { findTrack, partnerOf, quoted, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
-import { fitFades } from './geometry.ts';
-import { slip } from './links.ts';
+import { fitFades, inPointOf, slipClip, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { ClipPatch } from './timeline-edit.ts';
 
@@ -24,6 +23,27 @@ function valid<T>(field: string, check: () => T): T {
   });
   if (problem !== null) refuse(`Not a valid ${field}: ${problem}`);
   return value;
+}
+
+/**
+ * Slips a clip's content to the in-point `to`: the clip stays; its partner's content moves the
+ * same video time (so the pair stays in sync); `alone` leaves the partner, out of sync.
+ */
+function slip(draft: Draft, clipId: string, to: number, alone: boolean): string {
+  const { clip } = touch(draft, clipId, 'own');
+  const current = inPointOf(draft, clip);
+  if (current === undefined || !Number.isFinite(to)) {
+    refuse(`${quoted(draft, clip)} has no content to slip`);
+  }
+  const rate = draft.tl.clockRate;
+  const video = (to - current) / sourceRate(clip, rate);
+  const partner = alone ? null : partnerOf(draft, clipId);
+  if (partner !== null) {
+    const other = touch(draft, partner.clip, 'partner').clip;
+    slipClip(draft, other, video * sourceRate(other, rate), 'partner');
+  }
+  slipClip(draft, clip, to - current, 'own');
+  return `Slip ${quoted(draft, clip)}`;
 }
 
 export function setClip(

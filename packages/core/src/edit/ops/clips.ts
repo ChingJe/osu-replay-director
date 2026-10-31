@@ -12,7 +12,6 @@ import { EDIT_LIMITS } from '../limits.ts';
 import {
   allIds,
   clipName,
-  clipsOf,
   endOf,
   findGroup,
   findTrack,
@@ -22,6 +21,7 @@ import {
   placeOf,
   quoted,
   refuse,
+  removeClips,
   snap,
   sortLinks,
   touch,
@@ -31,7 +31,6 @@ import {
 } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { refuseClip } from './geometry.ts';
-import { removeClips } from './ripple.ts';
 import type { Outcome } from './outcome.ts';
 import type { NewClip, TimelineEdit } from './timeline-edit.ts';
 
@@ -81,7 +80,7 @@ export function moveClips(
     }
     const from = Math.min(clip.start, start);
     const to = Math.max(endOf(draft, clip), start + endOf(draft, clip) - clip.start);
-    const blocker = clipsOf(track).find(
+    const blocker = track.clips.find(
       (other) =>
         !moving.has(other.id) &&
         other.start < to - TIME_EPSILON &&
@@ -100,9 +99,9 @@ export function moveClips(
   for (const id of moving) placeOf(draft, id).clip.start += delta;
   if (destination !== null) {
     const { clip, track } = placeOf(draft, own[0]!);
-    const list = clipsOf(track);
+    const list: AnyClip[] = track.clips;
     list.splice(list.indexOf(clip), 1);
-    clipsOf(destination).push(clip);
+    (destination.clips as AnyClip[]).push(clip);
     draft.tracks.add(destination.id);
     moved(draft);
   }
@@ -156,7 +155,7 @@ export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome 
   });
   if (problem !== null) refuse(`That clip is not valid: ${problem}`);
   touchTrack(draft, track);
-  clipsOf(track).push(clip);
+  (track.clips as AnyClip[]).push(clip);
   draft.touched.add(id);
   moved(draft);
   if (clip.kind === 'element') addElementSound(draft, clip, taken);
