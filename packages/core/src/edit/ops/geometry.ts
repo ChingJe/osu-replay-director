@@ -157,8 +157,14 @@ export function trimClip(
       clip.duration = length;
       break;
     case 'element':
-      if (edge === 'start' && hasMedia(draft, clip.elementId)) {
-        if (clip.media.inPoint + dv < 0) fail('cannot start earlier: its file begins there');
+      // Every element clip keeps `media.inPoint` as its content anchor (a text clip's too), so a
+      // start trim never changes its origin and a link to a sound keeps its offset.
+      if (edge === 'start') {
+        if (clip.media.inPoint + dv < 0) {
+          fail(
+            `cannot start earlier: its ${hasMedia(draft, clip.elementId) ? 'file' : 'content'} begins there`,
+          );
+        }
         clip.media.inPoint += dv;
       }
       clip.duration = length;

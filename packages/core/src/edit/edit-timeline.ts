@@ -282,10 +282,11 @@ export interface ElementClip extends ClipBase {
   /** The video track whose picture it belongs to (its play's data, its fades); null: on its own. */
   follows: string | null;
   /**
-   * Where in its file a picture's animation or a video starts (ignored by other types, for which
-   * it stays 0). Media have no clock option: at video time t the file plays at
-   * `inPoint + (t − start)`, as a clip in a video editor. Looping and holding the last frame are
-   * the element's options.
+   * Where in its file a picture's animation or a video starts. Media have no clock option: at
+   * video time t the file plays at `inPoint + (t − start)`, as a clip in a video editor. Looping
+   * and holding the last frame are the element's options. Other types do not draw from it, but
+   * it is still the clip's content anchor: trimming the start and splitting advance it, so the
+   * clip's origin (and a link's offset) does not change.
    */
   media: { inPoint: number };
   transform: ClipTransform;

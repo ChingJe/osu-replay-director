@@ -24,7 +24,7 @@ import {
   touch,
 } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
-import { fitFades, hasMedia, lengthLimits, refuseClip, seconds, sourceRate } from './geometry.ts';
+import { fitFades, lengthLimits, refuseClip, seconds, sourceRate } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 
 const TRANSFORM_PROPERTIES = ['position', 'scale', 'rotation', 'opacity', 'crop'] as const;
@@ -117,7 +117,7 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
       const shown = right as typeof clip;
       clip.duration = rel;
       shown.duration = length - rel;
-      if (hasMedia(draft, clip.elementId)) shown.media = { inPoint: clip.media.inPoint + rel };
+      shown.media = { inPoint: clip.media.inPoint + rel };
       splitTransform(clip.transform, shown.transform, rel);
       break;
     }

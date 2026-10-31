@@ -10,8 +10,8 @@ import type { AudioClip, EditTimeline, Link, VideoClip } from './edit-timeline.t
 /**
  * A clip's **origin**: the video time its source's time 0 falls on.
  * - gameplay clips and gameplay audio of the play: `start − inPoint / clockRate`;
- * - cards, media audio and element clips: `start − inPoint` (an element's `media.inPoint`; it
- *   stays 0 for elements without media, so their origin is their start);
+ * - cards, media audio and element clips: `start − inPoint` (an element's `media.inPoint`, which
+ *   moves with trims and splits even for elements that draw nothing from a file);
  * - songs: `start − inPoint` at their own speed, `start − inPoint / clockRate` at the play's;
  * - failure effects and their audio: `start`.
  * Trimming and splitting move `start` and `inPoint` together, so they never change an origin.

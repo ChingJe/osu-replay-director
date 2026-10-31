@@ -49,7 +49,12 @@ describe('trim', () => {
     const trimmed = clipOf(result.timeline, 'e1') as ElementClip;
     expect([trimmed.start, trimmed.duration]).toEqual([6000, 2000]);
     expect(trimmed.transform.opacity.keys.map((key) => key.at)).toEqual([0, 1000]);
-    expect(trimmed.media.inPoint).toBe(0);
+    // A text clip draws nothing from a file, but its anchor advances like any clip's.
+    expect(trimmed.media.inPoint).toBe(1000);
+  });
+
+  it('refuses a start trim past the content anchor of a clip that draws no file', () => {
+    expect(refused(scenario(), trim('e1', 'start', 4000))).toMatch(/cannot start earlier/);
   });
 
   it('moves the in-point of gameplay with a start trim, and its synced partner follows', () => {

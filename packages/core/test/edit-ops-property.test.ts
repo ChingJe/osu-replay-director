@@ -260,24 +260,9 @@ function starts(timeline: EditTimeline): Map<string, number> {
   return new Map(clipsOf(timeline).map((entry) => [entry.clip.id, entry.clip.start]));
 }
 
-/** Whether a clip is an element without media: its content is not in time, so its origin is its start. */
-function isStatic(timeline: EditTimeline, id: string): boolean {
-  const clip = clipsOf(timeline).find((entry) => entry.clip.id === id)?.clip;
-  if (clip?.kind !== 'element') return false;
-  const type = LAYOUT.elements.find((element) => element.id === clip.elementId)?.type;
-  return type !== 'image' && type !== 'video' && type !== 'logo';
-}
-
-/**
- * Every link's offset by id, but not those of a static element: trimming its start or splitting
- * it moves its origin (its start), which the sound it is linked to does not follow.
- */
+/** Every link's offset by id. */
 function offsets(timeline: EditTimeline): Map<string, number> {
-  return new Map(
-    timeline.links
-      .filter((link) => !isStatic(timeline, link.video))
-      .map((link) => [link.id, linkOffset(timeline, link.id)]),
-  );
+  return new Map(timeline.links.map((link) => [link.id, linkOffset(timeline, link.id)]));
 }
 
 /** Checks what holds after every accepted edit, whatever the edit. */

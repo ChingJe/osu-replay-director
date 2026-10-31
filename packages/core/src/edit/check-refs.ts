@@ -20,7 +20,7 @@ export interface EditCheckContext {
   assets: readonly AssetRef[];
 }
 
-/** Element types whose clips can start inside their file (`media.inPoint`); others keep it 0. */
+/** Element types that draw from a file, so `media.inPoint` says where in it a clip starts. */
 export const MEDIA_ELEMENT_TYPES: readonly ElementType[] = ['image', 'video', 'logo'];
 
 /** Checks an id against the ids seen so far in the time line, and keeps it. */
@@ -86,7 +86,7 @@ export function referable(context: EditCheckContext): Referable {
 
 /**
  * An element clip on track `trackId` names an element of the layout (not the playfield), keeps
- * `media.inPoint` 0 unless its element has media, and follows another of `videoTracks` or none.
+ * and follows another of `videoTracks` or none.
  */
 export function checkElementRefs(
   clip: Pick<ElementClip, 'elementId' | 'follows' | 'media'>,
@@ -98,9 +98,6 @@ export function checkElementRefs(
   const type = refs.elements.get(clip.elementId);
   if (type === undefined || type === 'playfield') {
     fail(`${at}.elementId`, 'an element of the layout other than the playfield');
-  }
-  if (clip.media.inPoint !== 0 && !MEDIA_ELEMENT_TYPES.includes(type)) {
-    fail(`${at}.media.inPoint`, '0 for an element without media');
   }
   if (clip.follows !== null && (!videoTracks.has(clip.follows) || clip.follows === trackId)) {
     fail(`${at}.follows`, 'another video track of the time line, or null');
