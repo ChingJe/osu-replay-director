@@ -15,6 +15,6 @@ export type { BuildInput } from './build-timeline.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export { editTimelineProblem } from './check-edit-timeline.ts';
 /** @internal Not used by the application yet (only a test imports it). */
-export type { EditCheckContext } from './check-edit-timeline.ts';
+export type { EditCheckContext } from './check-refs.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';

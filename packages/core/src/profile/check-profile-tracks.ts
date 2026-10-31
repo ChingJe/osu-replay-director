@@ -16,17 +16,16 @@ import {
   checkVolumeLine,
 } from '../edit/check-clips.ts';
 import type { CheckCounts } from '../edit/check-clips.ts';
+import { checkGroups, groupHasKeys } from '../edit/check-edit-timeline.ts';
 import {
   checkElementRefs,
-  checkGroups,
   checkLinks,
   checkMembership,
   checkSoundRefs,
-  groupHasKeys,
   referable,
   uniqueIds,
-} from '../edit/check-edit-timeline.ts';
-import type { EditCheckContext, Unique } from '../edit/check-edit-timeline.ts';
+} from '../edit/check-refs.ts';
+import type { EditCheckContext, Unique } from '../edit/check-refs.ts';
 import type { ElementClip, MediaAudioClip } from '../edit/edit-timeline.ts';
 import {
   EDIT_LIMITS,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { checkEditTimeline, editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
-import type { EditCheckContext } from '../src/edit/check-edit-timeline.ts';
+import type { EditCheckContext } from '../src/edit/check-refs.ts';
 import type { EditTimeline, Keyframe, Vec2 } from '../src/edit/edit-timeline.ts';
 import { EDIT_LIMITS, MAX_KEYS_PER_PROPERTY, MAX_VOLUME_POINTS } from '../src/edit/limits.ts';
 import { firstProblem } from '../src/field-checks.ts';
