@@ -4,6 +4,7 @@
  * always a valid time line.
  */
 
+import { Invalid } from '../../field-checks.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import type { VideoLayout } from '../../layout/layout.ts';
 import { editTimelineProblem } from '../check-edit-timeline.ts';
@@ -125,7 +126,10 @@ export function applyEdit(
       history: outcome.history ?? true,
     };
   } catch (error) {
-    if (error instanceof Refusal) return { ok: false, reason: error.message };
+    // A value rejected by a field check is a refusal as well.
+    if (error instanceof Refusal || error instanceof Invalid) {
+      return { ok: false, reason: error.message };
+    }
     throw error;
   }
 }

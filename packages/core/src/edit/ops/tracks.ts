@@ -184,7 +184,7 @@ export function setTrack(draft: Draft, edit: Extract<TimelineEdit, { op: 'setTra
   const track = findTrack(draft, edit.track);
   const entries = checkedPatch(edit.patch, TRACK_RULES[track.kind], trackLabel(draft.tl, track));
   Object.assign(track, Object.fromEntries(entries));
-  return { label: changeLabel(entries, trackLabel(draft.tl, track, true)), select: [track.id] };
+  return { label: changeLabel(entries, trackLabel(draft.tl, track)), select: [track.id] };
 }
 
 export function setGroup(draft: Draft, edit: Extract<TimelineEdit, { op: 'setGroup' }>): Outcome {

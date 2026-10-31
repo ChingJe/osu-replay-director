@@ -3,7 +3,7 @@
  * and delete a group with its tracks.
  */
 
-import { text } from '../../field-checks.ts';
+import { firstProblem, text } from '../../field-checks.ts';
 import type { AudioGroup, VideoGroup } from '../edit-timeline.ts';
 import { fixed } from '../keyframes.ts';
 import { EDIT_LIMITS, NAME_LIMITS } from '../limits.ts';
@@ -31,7 +31,9 @@ export function groupTracks(draft: Draft, trackIds: readonly string[], name: str
   }
   if (draft.tl.groups.length >= EDIT_LIMITS.groups)
     refuse(`A time line holds at most ${EDIT_LIMITS.groups} groups`);
-  const checked = text(name, 'name', NAME_LIMITS.group);
+  const problem = firstProblem(() => text(name, 'name', NAME_LIMITS.group));
+  if (problem !== null) refuse(`Not a valid name: ${problem}`);
+  const checked = name;
   const id = newId(draft, 'group');
   const list = trackList(draft, kind);
   // The list runs bottom to top for video and top to bottom for audio: what is on top on screen comes
