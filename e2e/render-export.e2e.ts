@@ -12,13 +12,13 @@
 // cancelled, too.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRANSITION, migrateExportJob, programFromTimeline } from '@ord/core';
-import type { ExportJobV1, ProgramSettings } from '@ord/core';
+import { DEFAULT_TRANSITION, programFromTimeline, timelineFromProgram } from '@ord/core';
+import type { ExportJob, ProgramSettings } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
-import { sampleExportJobV1 } from '../test-support/export-job.ts';
+import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
@@ -50,7 +50,7 @@ const framesDir = exportFramesDir('render-export');
 let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
-let job: ExportJobV1;
+let job: ExportJob;
 let videos: string;
 /** The pixels drawn by the export with the built-in encoder (`PROGRAM`), frame by frame. */
 let builtInDrawn: string[] = [];
@@ -109,11 +109,11 @@ beforeAll(async () => {
   await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
   videos = path.join(launched.tempDir, 'out');
-  job = sampleExportJobV1();
+  job = sampleExportJob();
   if (job.source.kind !== 'auto') throw new Error('The sample job plays Auto');
   job.source = { ...job.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
   job.look.skinId = 'builtin:clean';
-  job.program = PROGRAM;
+  job.timeline = timelineFromProgram(PROGRAM);
   job.video = { ...job.video, width: 1280, height: 720, fps: 30 };
   job.output = { folder: videos, fileNameTemplate: 'video' };
 });
@@ -122,11 +122,15 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** The job with `change` made to a copy. */
-function variant(change: (copy: ExportJobV1) => void): ExportJobV1 {
-  const copy = structuredClone(job);
+/** A copy of the job that also holds the `program` its time line is made from. */
+type Variation = ExportJob & { program: ProgramSettings };
+
+/** The job with `change` made to a copy; its time line is made from the copy's `program`. */
+function variant(change: (copy: Variation) => void): ExportJob {
+  const copy: Variation = { ...structuredClone(job), program: structuredClone(PROGRAM) };
   change(copy);
-  return copy;
+  const { program, ...made } = copy;
+  return { ...made, timeline: timelineFromProgram(program) };
 }
 
 describeWithFfmpeg('Exporting real videos', () => {
@@ -289,6 +293,7 @@ describeWithFfmpeg('Exporting real videos', () => {
           kind: 'replay',
           replayId: fails.id,
           beatmap: { setId: copy.source.beatmap.setId, md5: syntheticBeatmapMd5(HARD_OSU) },
+          utcOffset: null,
         };
         copy.program = { ...copy.program, segments: [] };
       }),
@@ -314,22 +319,20 @@ describeWithFfmpeg('Exporting real videos', () => {
 
   it('draws the elements as the layout places them', async () => {
     // A short part of the play, no cards, near-lossless so that only what is drawn differs.
-    const plain = migrateExportJob(
-      variant((copy) => {
-        copy.output.fileNameTemplate = 'layout-default';
-        copy.video = {
-          ...copy.video,
-          quality: 'archive',
-          encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
-        };
-        copy.program = {
-          ...copy.program,
-          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
-          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
-          segments: [{ start: 2000, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
-        };
-      }),
-    );
+    const plain = variant((copy) => {
+      copy.output.fileNameTemplate = 'layout-default';
+      copy.video = {
+        ...copy.video,
+        quality: 'archive',
+        encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
+      };
+      copy.program = {
+        ...copy.program,
+        intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
+        outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
+        segments: [{ start: 2000, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
+      };
+    });
     const edited = structuredClone(plain);
     edited.output.fileNameTemplate = 'layout-edited';
     const element = (id: string) => edited.look.layout.elements.find((entry) => entry.id === id)!;
@@ -451,7 +454,7 @@ describeWithFfmpeg('Exporting real videos', () => {
       [
         { ...job.video, motionBlur: { ...job.video.motionBlur, enabled: false } },
         videos,
-        job.program.failure,
+        PROGRAM.failure,
       ] as const,
     );
     // The page keeps its prefs while it runs: it reads them again when it loads.

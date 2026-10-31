@@ -8,20 +8,21 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   BUILTIN_STYLES,
+  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_TRANSITION,
   PROFILE_PARTS,
   applyProfileToJob,
-  migrateExportJob,
   skinByName,
+  timelineFromProgram,
 } from '@ord/core';
 import type { ExportJob, Profile } from '@ord/core';
 import { afterEach, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { sampleExportJobV1 } from '../test-support/export-job.ts';
+import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { sampleProfile } from '../test-support/profiles.ts';
 import { difficultyKey, drawnFrameHashes, runExport, watchRenderWindow } from './export-run.ts';
-import { fakeOnlineAnswers } from './fake-online.ts';
+import { fakeOnlineAnswers, fakeOnlineOf } from './fake-online.ts';
 import { answerImportDialog, dropProfileFile, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -65,18 +66,20 @@ async function installation(): Promise<{ launched: LaunchedApp; base: ExportJob 
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
   const [played] = await invoke(page, 'library.listReplays', {});
   if (!played) throw new Error('The replay was not imported');
-  const job = sampleExportJobV1();
-  job.source = {
-    kind: 'replay',
-    replayId: played.id,
-    beatmap: await difficultyKey(page, DIFFICULTY),
-  };
-  job.program = {
-    ...job.program,
+  const job = sampleExportJob();
+  const beatmap = await difficultyKey(page, DIFFICULTY);
+  job.source = { kind: 'replay', replayId: played.id, beatmap, utcOffset: null };
+  job.timeline = timelineFromProgram({
+    ...DEFAULT_PROGRAM_SETTINGS,
     segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
-  };
+  });
+  job.online = await fakeOnlineOf(page, {
+    md5: beatmap.md5,
+    playerName: played.playerName ?? 'Synthetic Player',
+    topPlays: true,
+  });
   job.output = { folder: path.join(launched.tempDir, 'out'), fileNameTemplate: 'video' };
-  return { launched, base: migrateExportJob(job) };
+  return { launched, base: job };
 }
 
 /** A profile of every part, in a look of its own (short cards, a moved element, an accent). */

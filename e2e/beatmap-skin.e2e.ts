@@ -7,13 +7,13 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRANSITION, migrateExportJob } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, timelineFromProgram } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { encodePng } from '../packages/builtin-skin/src/png.ts';
 import { makeZip } from '../test-support/archives.ts';
-import { sampleExportJobV1 } from '../test-support/export-job.ts';
+import { sampleExportJob } from '../test-support/export-job.ts';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { difficultyKey, exportFramesDir, runExport, videoFile } from './export-run.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
@@ -165,22 +165,21 @@ describeWithFfmpeg("a beatmap's own skin elements", () => {
   describe('in an export', () => {
     /** Auto on the circles alone, without cards, at 1280x720 and 30 fps. */
     async function circlesJob(name: string, ignoreBeatmapSkin: boolean): Promise<ExportJob> {
-      const v1 = sampleExportJobV1();
-      if (v1.source.kind !== 'auto') throw new Error('The sample job plays Auto');
-      v1.source = { ...v1.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
-      v1.program = {
-        ...v1.program,
+      const job = sampleExportJob();
+      if (job.source.kind !== 'auto') throw new Error('The sample job plays Auto');
+      job.source = { ...job.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
+      job.timeline = timelineFromProgram({
+        ...DEFAULT_PROGRAM_SETTINGS,
         intro: {
-          ...v1.program.intro,
+          ...DEFAULT_PROGRAM_SETTINGS.intro,
           playerCard: { enabled: false, durationMs: 2000 },
           beatmapCard: { enabled: false, durationMs: 2000 },
         },
-        outro: { ...v1.program.outro, results: { enabled: false, durationMs: 2000 } },
+        outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: false, durationMs: 2000 } },
         segments: [{ start: 600, end: 1200, transition: { ...DEFAULT_TRANSITION } }],
-      };
-      v1.video = { ...v1.video, width: 1280, height: 720, fps: 30 };
-      v1.output = { folder: videos, fileNameTemplate: name };
-      const job = migrateExportJob(v1);
+      });
+      job.video = { ...job.video, width: 1280, height: 720, fps: 30 };
+      job.output = { folder: videos, fileNameTemplate: name };
       job.look.gameplay.ignoreBeatmapSkin = ignoreBeatmapSkin;
       return job;
     }

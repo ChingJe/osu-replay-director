@@ -7,7 +7,6 @@
  */
 
 import type { FailureStyle } from '../export/program.ts';
-import type { SceneStyle } from '../export/job-v1.ts';
 import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
@@ -24,6 +23,19 @@ import {
   showcaseResults,
 } from './flat-templates.ts';
 import type { SceneTemplate } from './scene-data.ts';
+
+/** The style every scene of a video shares. */
+export interface SceneStyle {
+  /** Accent colour of the cards, `#rrggbb` (lower case). */
+  accent: string;
+  /** How the intro cards are laid out. */
+  align: 'center' | 'left';
+}
+
+export const DEFAULT_SCENE_STYLE: Readonly<SceneStyle> = Object.freeze({
+  accent: '#7cc4ff',
+  align: 'center',
+});
 
 /** The built-in template each built-in scene style stands for. */
 const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {

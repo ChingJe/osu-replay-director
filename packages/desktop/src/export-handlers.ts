@@ -10,7 +10,7 @@ import { isLocalPath } from './offered-paths.ts';
 import type { OutputFolders } from './output-folders.ts';
 import { readQueueableJob } from './validate-export.ts';
 
-/** A job the dispatcher accepted, in the current format (a version 1 job migrated). */
+/** A job the dispatcher accepted. */
 function queueableJob(value: unknown) {
   const read = readQueueableJob(value);
   if ('error' in read) throw new OrdError('BAD_REQUEST', read.error);
@@ -51,7 +51,7 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
   const usableFolder = async (folder: string) =>
     isLocalPath(folder) || (await outputFolders.has(folder));
   return {
-    // The dispatcher has checked the job; a version 1 job is migrated here.
+    // The dispatcher has checked the job; it is read again here to get it as a typed job.
     'export.enqueue': async ({ job }) => {
       const queueable = queueableJob(job);
       const { folder } = queueable.output;

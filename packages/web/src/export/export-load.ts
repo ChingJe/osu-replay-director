@@ -3,24 +3,20 @@
  * the players' profile pictures it lists), the job's play and its program's time line, what the
  * information widgets show, and the scene data and the player's avatar when the program shows
  * scenes or a failure effect. What the osu! website told of the play is the job's
- * (`ExportJob.online`): the export asks the website nothing (but for a job of an earlier
- * version, which kept nothing).
+ * (`ExportJob.online`): the export asks the website nothing.
  */
 
 import { BUILTIN_STYLES, frameCount } from '@ord/core';
 import type {
   AvatarRef,
   ExportJob,
-  ExportOnline,
   ProgramTimeline,
   SceneData,
   VideoLayout,
   WidgetSources,
 } from '@ord/core';
-import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
-import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
 import { avatarOf, avatarPictureUrl } from '../render/media/avatars.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
@@ -100,7 +96,7 @@ async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
   }
   let avatars: Awaited<ReturnType<typeof media.loadAvatars>>;
   try {
-    avatars = await media.loadAvatars(job.online?.avatars ?? []);
+    avatars = await media.loadAvatars(job.online.avatars);
   } catch (error) {
     releaseAssets();
     throw error;
@@ -138,31 +134,6 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   }
 }
 
-/**
- * What the website told of the play: the job's (`job.online`, with the pictures of `avatars`,
- * those still kept), asking nothing; for a job of an earlier version, which kept nothing, asked
- * now as it was then (without pictures).
- */
-async function exportOnline(
-  job: ExportJob,
-  playerName: string,
-  timeline: ProgramTimeline,
-  avatars: AvatarRef[],
-): Promise<ExportOnline> {
-  if (job.online !== null) return { ...job.online, avatars };
-  const connected = await call('osuApi.status', {}).then(
-    (status) => status.state === 'connected',
-    () => false,
-  );
-  return loadPlayOnline(askThrough(window.ord!), {
-    md5: job.source.beatmap.md5,
-    playerName,
-    online: connected,
-    topPlays: needsScenes(timeline),
-    avatars: false,
-  });
-}
-
 async function loadExportParts(
   job: ExportJob,
   avatars: AvatarRef[],
@@ -171,7 +142,8 @@ async function loadExportParts(
   const { timeline, replayInfo, events } = play;
   const { data, rules, replay, startTime } = play.play;
   const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
-  const online = await exportOnline(job, playerName, timeline, avatars);
+  // What the website told of the play is the job's, with the pictures still kept.
+  const online = { ...job.online, avatars };
   const widgets = await loadWidgetSources({
     bridge: window.ord!,
     beatmapKey: job.source.beatmap,

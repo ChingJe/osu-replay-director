@@ -34,7 +34,6 @@ export {
   parseScoreLink,
 } from './api-osu.ts';
 export * from './export/job.ts';
-export * from './export/job-v1.ts';
 export * from './export/program.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
@@ -48,9 +47,7 @@ export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { MAX_SEGMENTS } from './export/check-timeline.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportOnline } from './export/online.ts';
-export { parseExportJob } from './export/migrate-job.ts';
-/** @internal Public for the tests, which make version 2 jobs from version 1 samples. */
-export { migrateExportJob } from './export/migrate-job.ts';
+export { parseExportJob } from './export/parse-job.ts';
 export {
   clipsOfElement,
   programFromTimeline,
@@ -174,7 +171,7 @@ export {
 } from './profile/profile.ts';
 export type { Profile, ProfileAsset, ProfilePart, ProfileParts } from './profile/profile.ts';
 export { checkProfile } from './profile/check-profile.ts';
-export { readProfileJson } from './profile/migrate-profile.ts';
+export { readProfileJson } from './profile/read-profile.ts';
 export {
   PROFILE_FILE_EXTENSION,
   PROFILE_JSON_NAME,
@@ -252,5 +249,11 @@ export {
   youtubeText,
 } from './thumbnail/youtube-text.ts';
 export type { YoutubeTemplates, YoutubeText } from './thumbnail/youtube-text.ts';
-export { builtinSceneLooks, resolveSceneLooks, sceneChoices } from './scenes/scene-styles.ts';
+export {
+  DEFAULT_SCENE_STYLE,
+  builtinSceneLooks,
+  resolveSceneLooks,
+  sceneChoices,
+} from './scenes/scene-styles.ts';
+export type { SceneStyle } from './scenes/scene-styles.ts';
 export type { SceneChoice, SceneLook } from './scenes/scene-styles.ts';

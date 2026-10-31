@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { completeLegacy } from '../../../test-support/legacy-layout.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { checkVideoLayout } from '../src/layout/check-layout.ts';
-import { BUILTIN_ELEMENTS, defaultLayout, placedBuiltin } from '../src/layout/layout.ts';
+import { BUILTIN_ELEMENTS, defaultLayout } from '../src/layout/layout.ts';
 import type { PlacedElement, VideoLayout } from '../src/layout/layout.ts';
-import { layoutFromLegacy, legacyFromLayout } from '../src/layout/legacy-elements.ts';
-import type { LegacyElements } from '../src/layout/legacy-elements.ts';
 import { resolveLayout } from '../src/layout/resolve-layout.ts';
 import {
   REFERENCE_FRAME,
@@ -222,53 +219,5 @@ describe('resolveLayout', () => {
         dropped: true,
       },
     ]);
-  });
-});
-
-describe('version 1 layouts', () => {
-  const samples: LegacyElements[] = [
-    {},
-    {
-      keys: { visible: true },
-      pp: { visible: true, rect: { x: 24, y: 24, width: 200, height: 60 } },
-    },
-    Object.fromEntries(
-      BUILTIN_ELEMENTS.slice(1).map((element) => [element.id, { visible: false }]),
-    ),
-    {
-      skinScore: { visible: false, rect: { x: 5, y: 5, width: 50, height: 50 } },
-      combo: { visible: true, rect: { x: 1, y: 2, width: 3, height: 4 } },
-      unknownWidget: { visible: true },
-      playfield: { visible: false },
-    },
-  ];
-
-  it('migrate to layouts the strict check accepts', () => {
-    for (const elements of samples) {
-      const layout = layoutFromLegacy(elements);
-      expect(firstProblem(() => checkVideoLayout(layout, 'layout', BUILTIN_STYLES))).toBeNull();
-    }
-  });
-
-  it('come back as what the renderer drew of them', () => {
-    for (const elements of samples) {
-      expect(legacyFromLayout(layoutFromLegacy(elements))).toEqual(completeLegacy(elements));
-      expect(completeLegacy(legacyFromLayout(layoutFromLegacy(elements)))).toEqual(
-        completeLegacy(elements),
-      );
-    }
-  });
-
-  it('hide in the view what version 1 cannot show', () => {
-    const layout = layoutWith(custom());
-    layout.elements = layout.elements.filter((element) => element.id !== 'pp');
-    const moved = layout.elements.find((element) => element.id === 'leaderboard')!;
-    moved.scenes = ['results'];
-    const view = legacyFromLayout(layout);
-    expect(view.pp).toEqual({ visible: false });
-    expect(view.leaderboard).toEqual({ visible: false });
-    expect(view['custom-1']).toBeUndefined();
-    expect(Object.keys(view)).toEqual(BUILTIN_ELEMENTS.slice(1).map((element) => element.id));
-    expect(placedBuiltin(BUILTIN_ELEMENTS[0]!).type).toBe('playfield');
   });
 });

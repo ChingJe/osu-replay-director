@@ -7,7 +7,7 @@
  * the segments the user kept), so the video is what the preview showed; it travels over IPC
  * (`export.enqueue`), is kept in the export queue across restarts, and is the format of the job
  * files the command line accepts. Every entry point reads a job with `parseExportJob`
- * (`migrate-job.ts`): a job of an earlier version is migrated, then `checkExportJob`
+ * (`parse-job.ts`): only a job of the current version is read, and `checkExportJob`
  * (`validate.ts`) checks it.
  *
  * Units: times in milliseconds, sizes in pixels of the output frame, volumes in percent (0–100,
@@ -26,11 +26,8 @@ import type { ExportOnline } from './online.ts';
 import type { Timeline } from './timeline.ts';
 
 /**
- * The version of the job format. Jobs of versions 1 to 4 are migrated (`parseExportJob`); other
- * versions are rejected. Version 3 added `GameplayLook.ignoreBeatmapSkin`, version 4 the date of
- * an Auto play (`playedAt` of its source) and the zone the play's date is written in
- * (`utcOffset` of its source), version 5 what the osu! website told of the play and the players'
- * profile pictures (`ExportJob.online`).
+ * The version of the job format. `parseExportJob` reads only this version; a job of any other
+ * version is rejected.
  */
 export const EXPORT_JOB_VERSION = 5;
 
@@ -59,13 +56,12 @@ export const MAX_UTC_OFFSET = 18 * 60;
  * - `auto`: Auto on `beatmap` with `mods` (as `AutoSettings.mods`: normalised by the page) and
  *   `cursor` (every field filled in, as `normalizeAutoCursor` returns it). `playedAt` dates the
  *   play, as a replay's date does (the video's `{date}`): when its playback was loaded, ms since
- *   1970; null for a job made before jobs carried it (its `{date}` is empty).
+ *   1970.
  *
  * `utcOffset` is the zone the video's `{date}` is written in, minutes ahead of UTC (an integer
  * within ±`MAX_UTC_OFFSET`): that of the computer the job was made on, at the play's date, so that
  * the date is the one the user saw wherever the video is made. Null writes it in the zone of the
- * computer that makes the video, as jobs made before jobs carried it did. File names are not
- * written with it: they keep the local date.
+ * computer that makes the video. File names are not written with it: they keep the local date.
  */
 export type ExportSource =
   | { kind: 'replay'; replayId: string; beatmap: ExportBeatmap; utcOffset: number | null }
@@ -74,14 +70,9 @@ export type ExportSource =
       beatmap: ExportBeatmap;
       mods: AppliedMod[];
       cursor: NormalizedAutoCursor;
-      playedAt: number | null;
+      playedAt: number;
       utcOffset: number | null;
     };
-
-/** What a job of version 3 or before plays: the same, without the date of an Auto play. */
-export type ExportSourceV3 =
-  | Omit<Extract<ExportSource, { kind: 'replay' }>, 'utcOffset'>
-  | Omit<Extract<ExportSource, { kind: 'auto' }>, 'playedAt' | 'utcOffset'>;
 
 // ---------------------------------------------------------------------------
 // How it looks
@@ -358,8 +349,7 @@ export interface ExportJob {
   output: OutputSettings;
   /**
    * What the osu! website told of the play when the job was made (`online.ts`), which the video
-   * draws instead of asking again: it asks the website nothing. Null in a job of an earlier
-   * version, which asks when the video is made, as it did (without profile pictures).
+   * draws instead of asking again: it asks the website nothing.
    */
-  online: ExportOnline | null;
+  online: ExportOnline;
 }

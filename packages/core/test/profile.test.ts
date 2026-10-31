@@ -12,7 +12,7 @@ import {
 import type { ArchiveEntry } from '../src/profile/archive.ts';
 import { BUILTIN_PRESETS } from '../src/profile/builtin-presets.ts';
 import { checkProfile } from '../src/profile/check-profile.ts';
-import { migrateProfile, readProfileJson } from '../src/profile/migrate-profile.ts';
+import { readProfileJson } from '../src/profile/read-profile.ts';
 import { applyPreset } from '../src/profile/presets.ts';
 import { PROFILE_FORMAT, PROFILE_FORMAT_VERSION, PROFILE_PARTS } from '../src/profile/profile.ts';
 import type { Profile, ProfilePart } from '../src/profile/profile.ts';
@@ -375,14 +375,32 @@ describe('checkProfile', () => {
 });
 
 describe('reading profile JSON', () => {
+  const read = (value: unknown) => readProfileJson(JSON.stringify(value), REGISTRY);
+
+  it('reads a profile of the current version', () => {
+    const profile = sampleProfile();
+    expect(read(profile)).toEqual({ profile });
+  });
+
+  it('refuses a profile of any other version, saying which version it is', () => {
+    for (const version of [1, 2, 4, 99]) {
+      expect(read({ ...sampleProfile(), version })).toEqual({
+        error: `This profile was made by another version (format ${version}); this version reads format ${PROFILE_FORMAT_VERSION}.`,
+      });
+    }
+    // Whatever else it holds, an old profile is not read, not even to say what is wrong with it.
+    expect(read({ ...sampleProfile(), version: 1, parts: { skin: 7 } })).toEqual({
+      error: `This profile was made by another version (format 1); this version reads format ${PROFILE_FORMAT_VERSION}.`,
+    });
+  });
+
   it('refuses newer versions, other files and oversized JSON before checking them', () => {
-    expect(migrateProfile({ ...sampleProfile(), version: 4 })).toEqual({
-      error: 'This profile was made by a newer version of osu-replay-director.',
-    });
-    expect(migrateProfile({ ...sampleProfile(), version: 0 })).toEqual({
-      error: 'This profile has no format version this version can read.',
-    });
-    expect(migrateProfile({ format: 'something else' })).toEqual({
+    for (const version of [0, 1.5, '3', null]) {
+      expect(read({ ...sampleProfile(), version })).toEqual({
+        error: 'This profile has no format version this version can read.',
+      });
+    }
+    expect(read({ format: 'something else' })).toEqual({
       error: 'This is not an osu-replay-director profile.',
     });
     expect(readProfileJson('{', REGISTRY)).toEqual({ error: 'profile.json is not valid JSON' });
@@ -402,77 +420,11 @@ describe('reading profile JSON', () => {
     });
   });
 
-  it('reads a version 1 profile kept as a sample of the format', () => {
-    // A synthetic profile of format version 1 (see the format's notes); it must stay readable.
-    const sample = {
-      format: 'osu-replay-director/profile',
-      version: 1,
-      manifest: {
-        name: 'Version 1 sample',
-        author: '',
-        createdAt: '2026-10-29T00:00:00Z',
-        appVersion: '0.1.0',
-        description: 'Only a theme and YouTube text.',
-        basePreset: null,
-      },
-      parts: {
-        theme: BUILTIN_PRESETS[0]!.theme,
-        youtube: { title: '{player} | {artist} - {title}', description: '' },
-      },
-      assets: [],
-    };
-    expect(readProfileJson(JSON.stringify(sample))).toEqual({
-      profile: { ...sample, version: PROFILE_FORMAT_VERSION },
-    });
-  });
-
-  it('reads a version 2 profile, which has no thumbnail part', () => {
-    const { thumb: _thumb, ...parts } = sampleProfile().parts;
-    const v2 = {
-      ...sampleProfile(),
-      version: 2,
-      parts,
-      assets: sampleProfile().assets.slice(0, 1),
-    };
-    expect(readProfileJson(JSON.stringify(v2), REGISTRY)).toEqual({
-      profile: { ...v2, version: 3 },
-    });
-    // A version 2 profile cannot have the version 3 part.
-    expect(migrateProfile({ ...sampleProfile(), version: 2 })).toEqual({
-      error: 'parts.thumb is not a part of a version 2 profile',
-    });
-  });
-
-  it("migrates a version 1 skin part to the beatmap's skin elements used", () => {
-    const current = sampleProfile();
-    const { ignoreBeatmapSkin: _added, ...gameplay } = current.parts.skin!.gameplay;
-    const v1 = {
-      ...current,
-      version: 1,
-      parts: { skin: { name: 'Some Skin', gameplay } },
-      assets: [],
-    };
-    const read = readProfileJson(JSON.stringify(v1), REGISTRY);
-    expect(read).toEqual({
-      profile: {
-        ...v1,
-        version: 3,
-        parts: { skin: { name: 'Some Skin', gameplay: { ...gameplay, ignoreBeatmapSkin: false } } },
-      },
-    });
-    // A version 1 profile cannot have the version 2 field.
-    const named = structuredClone(v1);
-    Object.assign(named.parts.skin.gameplay, { ignoreBeatmapSkin: true });
-    expect(readProfileJson(JSON.stringify(named), REGISTRY)).toEqual({
-      error: 'parts.skin.gameplay.ignoreBeatmapSkin is not a field of a version 1 profile',
-    });
-    // A version 1 profile without a skin part is only renumbered.
-    const { skin: _skin, ...noSkin } = v1.parts;
-    expect(migrateProfile({ ...v1, parts: noSkin })).toEqual({
-      profile: { ...v1, parts: noSkin, version: 3 },
-    });
-    // The version 2 field is required from version 2 on.
-    expect(readProfileJson(JSON.stringify({ ...v1, version: 2 }), REGISTRY)).toMatchObject({
+  it('requires the fields of the current version', () => {
+    const profile = sampleProfile();
+    const { ignoreBeatmapSkin: _gone, ...gameplay } = profile.parts.skin!.gameplay;
+    const skin = { name: 'Some Skin', gameplay };
+    expect(read({ ...profile, parts: { skin }, assets: [] })).toMatchObject({
       error: 'parts.skin.gameplay.ignoreBeatmapSkin must be present',
     });
   });

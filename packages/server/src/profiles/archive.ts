@@ -50,13 +50,6 @@ import { checkImage } from '../assets/image-check.ts';
 import { checkVideoFile } from '../assets/video-check.ts';
 import { OrdError } from '../errors.ts';
 
-/** A profile read from a file, and the version it was in. */
-export interface ReadProfile {
-  profile: Profile;
-  /** The format version of the file (older versions are migrated). */
-  fileVersion: number;
-}
-
 /**
  * Where a reader wants each packed file of `profile` (read and checked by then) written as it is
  * read (a file it names, which must not exist yet); null to only check it.
@@ -164,17 +157,6 @@ async function scratchFile(): Promise<{ file: string; remove: () => Promise<void
   };
 }
 
-/** The format version `json` claims, before it is migrated (0 when it claims none). */
-function claimedVersion(json: string): number {
-  try {
-    const value: unknown = JSON.parse(json);
-    const version = (value as { version?: unknown } | null)?.version;
-    return typeof version === 'number' && Number.isInteger(version) ? version : 0;
-  } catch {
-    return 0;
-  }
-}
-
 /** Throws NOT_FOUND when `file` is not a file. */
 async function existingFile(file: string): Promise<void> {
   let isFile = false;
@@ -191,7 +173,7 @@ async function existingFile(file: string): Promise<void> {
  * INVALID_ARCHIVE when it is not a valid profile. Each packed file is written where `target`
  * says, if anywhere; on a failure, the files written are the caller's to remove.
  */
-export async function readProfileArchive(file: string, target?: AssetTarget): Promise<ReadProfile> {
+export async function readProfileArchive(file: string, target?: AssetTarget): Promise<Profile> {
   await existingFile(file);
   let zip: yauzl.ZipFile;
   try {
@@ -290,7 +272,7 @@ export async function readProfileArchive(file: string, target?: AssetTarget): Pr
         await scratch?.remove();
       }
     }
-    return { profile, fileVersion: claimedVersion(text) };
+    return profile;
   } catch (error) {
     if (error instanceof OrdError) throw error;
     throw refused('it is damaged', error);

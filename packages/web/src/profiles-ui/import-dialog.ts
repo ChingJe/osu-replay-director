@@ -7,7 +7,7 @@
  * applied to the current project only.
  */
 
-import { PROFILE_FORMAT_VERSION, PROFILE_LIMITS, PROFILE_PARTS, profileWithParts } from '@ord/core';
+import { PROFILE_LIMITS, PROFILE_PARTS, profileWithParts } from '@ord/core';
 import type { ProfileImportPreview, ProfilePart } from '@ord/core';
 import { el } from '../dom.ts';
 import { openDialog } from '../ui/dialog.ts';
@@ -99,9 +99,6 @@ export function openImportDialog(
     preview.fileName,
     formatBytes(preview.bytes),
     `made with osu-replay-director ${manifest.appVersion}`,
-    ...(preview.fileVersion < PROFILE_FORMAT_VERSION
-      ? ['an older format, brought up to date']
-      : []),
   ].join(' · ');
   const rows = PROFILE_PARTS.filter((part) => Object.hasOwn(profile.parts, part)).map((part) =>
     partRow(part, partSummary(profile, part), true, partNotes(preview, part)),

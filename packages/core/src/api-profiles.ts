@@ -35,10 +35,8 @@ export interface ProfileImportPreview {
   fileName: string;
   /** The file's size, bytes. */
   bytes: number;
-  /** The profile, brought to the current format. */
+  /** The profile. */
   profile: Profile;
-  /** The format version the file was written in; older versions were migrated. */
-  fileVersion: number;
   /** The SHA-256 of the whole file, hex: the import checks the file is still this one. */
   sha256: string;
   /** The skin the profile names when the library has no skin of that name; else null. */

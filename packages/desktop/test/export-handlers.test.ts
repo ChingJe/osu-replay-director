@@ -16,7 +16,7 @@ import { createDispatcher } from '../src/dispatcher.ts';
 import { createHandlers } from '../src/handlers.ts';
 import { createOutputFolders } from '../src/output-folders.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
-import { sampleExportJob, sampleExportJobV1 } from '../../../test-support/export-job.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
 
 const VALUES = {
   player: 'Auto',
@@ -190,10 +190,12 @@ describe('export handlers', () => {
     });
   });
 
-  it('queue a version 1 job migrated to the current format', async () => {
+  it('queue a job of the current version as it is, and refuse one of another version', async () => {
     const { dispatch } = await setup();
-    const queued = await dispatch('export.enqueue', { job: sampleExportJobV1() });
+    const queued = await dispatch('export.enqueue', { job: sampleExportJob() });
     expect(queued).toMatchObject({ ok: true, value: { job: sampleExportJob() } });
+    const old = await dispatch('export.enqueue', { job: { ...sampleExportJob(), version: 4 } });
+    expect(old).toMatchObject({ ok: false });
   });
 
   it('answer NOT_FOUND for an unknown job and a video that is gone', async () => {

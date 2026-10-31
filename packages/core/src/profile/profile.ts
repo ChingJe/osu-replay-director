@@ -33,9 +33,8 @@ import type { YoutubeTemplates } from '../thumbnail/youtube-text.ts';
 /** What every profile's `format` says. */
 export const PROFILE_FORMAT = 'osu-replay-director/profile';
 /**
- * The version of the profile format (not of the application). Older versions are migrated
- * (`migrateProfile`); newer ones are refused. Version 2 added `ignoreBeatmapSkin` to the skin
- * part's gameplay look; version 3 added the thumbnail part (`thumb`).
+ * The version of the profile format (not of the application). Only this version is read
+ * (`readProfileJson`); any other is refused.
  */
 export const PROFILE_FORMAT_VERSION = 3;
 

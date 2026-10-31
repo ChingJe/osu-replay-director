@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ExportQueueItem } from '@ord/core';
 import { readQueue, writeQueue } from '../src/export/queue-store.ts';
-import { sampleExportJob, sampleExportJobV1 } from '../../../test-support/export-job.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let root: string;
@@ -34,15 +34,21 @@ function item(id: string): ExportQueueItem {
 }
 
 describe('the export queue file', () => {
-  it('reads back a queue saved by an earlier version with its jobs migrated', async () => {
+  it('reads back the items whose jobs are of the current version, and drops the others', async () => {
     const file = path.join(root, 'export-queue.json');
     const entry = { item: item('a'), folder: null, partFile: null, audioFile: null };
     await writeQueue(file, { entries: [entry], paused: false });
     const saved = JSON.parse(await readFile(file, 'utf8')) as {
       entries: { item: { job: unknown } }[];
     };
-    saved.entries[0]!.item.job = sampleExportJobV1();
-    saved.entries.push({ ...saved.entries[0]!, item: { ...item('b'), job: { version: 7 } } });
+    for (const [id, version] of [
+      ['b', 1],
+      ['c', 4],
+      ['d', 7],
+    ] as const) {
+      const other = { ...item(id), job: { ...sampleExportJob(), version } };
+      saved.entries.push({ ...saved.entries[0]!, item: other });
+    }
     await writeFile(file, JSON.stringify(saved));
     const read = await readQueue(file);
     expect(read.entries.map((stored) => stored.item.id)).toEqual(['a']);

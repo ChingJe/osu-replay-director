@@ -81,6 +81,6 @@ export function checkExportJob(value: unknown): string | null {
     checkVideo(fields.video, 'video');
     checkAudio(fields.audio, 'audio');
     checkOutput(fields.output, 'output');
-    if (fields.online !== null) checkExportOnline(fields.online, 'online');
+    checkExportOnline(fields.online, 'online');
   });
 }

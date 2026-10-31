@@ -8,11 +8,11 @@
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRANSITION } from '@ord/core';
-import type { ExportJobV1, ExportQueueItem } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, timelineFromProgram } from '@ord/core';
+import type { ExportJob, ExportQueueItem, ProgramSettings } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { sampleExportJobV1 } from '../test-support/export-job.ts';
+import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import {
@@ -46,7 +46,9 @@ describeWithLocalData(
     let launched: LaunchedApp;
     let page: Page;
     let render: { log: string[]; errors: string[] };
-    let job: ExportJobV1;
+    let job: ExportJob;
+    /** The program the job's time line was made from. */
+    let program: ProgramSettings;
     let videos: string;
     /** The pixels drawn by the export with the built-in encoder, frame by frame. */
     let builtInDrawn: string[] = [];
@@ -69,20 +71,21 @@ describeWithLocalData(
       ]);
       const { beatmap, replay } = imported!;
       videos = path.join(launched.tempDir, 'out');
-      job = sampleExportJobV1();
-      job.source = { kind: 'replay', replayId: replay.id, beatmap };
+      job = sampleExportJob();
+      job.source = { kind: 'replay', replayId: replay.id, beatmap, utcOffset: null };
       job.look.skinId = 'builtin:clean';
       // 12 s of the play, from 20 s in, between a player card and the results.
-      job.program = {
-        ...job.program,
+      program = {
+        ...DEFAULT_PROGRAM_SETTINGS,
         segments: [{ start: 20_000, end: 32_000, transition: { ...DEFAULT_TRANSITION } }],
         intro: {
-          ...job.program.intro,
+          ...DEFAULT_PROGRAM_SETTINGS.intro,
           playerCard: { enabled: true, durationMs: 3000 },
           beatmapCard: { enabled: false, durationMs: 3000 },
         },
-        outro: { ...job.program.outro, results: { enabled: true, durationMs: 3000 } },
+        outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 3000 } },
       };
+      job.timeline = timelineFromProgram(program);
       job.video = { ...job.video, width: 1920, height: 1080, fps: 60 };
       job.output = { folder: videos, fileNameTemplate: 'real' };
     }, TIMEOUT);
@@ -91,7 +94,7 @@ describeWithLocalData(
       await launched?.close();
     });
 
-    function variant(change: (copy: ExportJobV1) => void): ExportJobV1 {
+    function variant(change: (copy: ExportJob) => void): ExportJob {
       const copy = structuredClone(job);
       change(copy);
       return copy;
@@ -159,12 +162,12 @@ describeWithLocalData(
             variant((copy) => {
               copy.output.fileNameTemplate = 'blur';
               copy.video.motionBlur = { enabled: true, frames: 8, shutter: 1 };
-              copy.program = {
-                ...copy.program,
-                segments: [{ ...copy.program.segments[0]!, start: 24_000, end: 27_000 }],
-                intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 3000 } },
-                outro: { ...copy.program.outro, results: { enabled: false, durationMs: 3000 } },
-              };
+              copy.timeline = timelineFromProgram({
+                ...program,
+                segments: [{ ...program.segments[0]!, start: 24_000, end: 27_000 }],
+                intro: { ...program.intro, playerCard: { enabled: false, durationMs: 3000 } },
+                outro: { ...program.outro, results: { enabled: false, durationMs: 3000 } },
+              });
             }),
           );
           await check(item, 'blur', [1]);

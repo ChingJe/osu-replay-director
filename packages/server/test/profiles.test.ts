@@ -100,21 +100,23 @@ describe('the profile store', () => {
     });
   });
 
-  it('leaves out files that are not readable profiles, and reads older versions', async () => {
+  it('leaves out files that are not readable profiles, and profiles of other versions', async () => {
     const profiles = service();
     const folder = path.join(library, 'profiles');
     await mkdir(folder, { recursive: true });
     await writeFile(path.join(folder, 'broken.json'), '{');
     await writeFile(path.join(folder, 'notes.txt'), 'x');
+    await writeFile(path.join(folder, 'current.json'), JSON.stringify(sampleProfile()));
     await writeFile(
       path.join(folder, 'old.json'),
-      await readFile(path.join(import.meta.dirname, 'fixtures/profiles/profile-v1.json')),
+      JSON.stringify({ ...sampleProfile(), version: PROFILE_FORMAT_VERSION - 1 }),
     );
     const listed = await profiles.list();
-    expect(listed.map((entry) => entry.id)).toEqual(['old']);
-    expect(listed[0]!.profile.version).toBe(PROFILE_FORMAT_VERSION);
-    expect(listed[0]!.profile.parts.skin!.gameplay.ignoreBeatmapSkin).toBe(false);
+    expect(listed.map((entry) => entry.id)).toEqual(['current']);
     expect(warnings.some((message) => message.includes('broken'))).toBe(true);
+    expect(
+      warnings.some((message) => message.includes('old') && message.includes('another version')),
+    ).toBe(true);
   });
 });
 
@@ -126,8 +128,7 @@ describe('.ordprofile files', () => {
     await writeFile(logo, TINY_PNG);
     const file = path.join(root, 'out.ordprofile');
     await writeProfileArchive(file, profile, () => logo);
-    const read = await readProfileArchive(file);
-    expect(read.profile).toEqual(profile);
+    expect(await readProfileArchive(file)).toEqual(profile);
     const unpacked = path.join(root, 'unpacked.png');
     await readProfileArchive(file, () => unpacked);
     expect(new Uint8Array(await readFile(unpacked))).toEqual(TINY_PNG);
@@ -162,12 +163,12 @@ describe('.ordprofile files', () => {
     const out = path.join(root, 'out.ordprofile');
     await profiles.exportFile(stored!.id, ['theme', 'skin'], ' Me ', out);
     const themeOnly = await readProfileArchive(out);
-    expect(Object.keys(themeOnly.profile.parts)).toEqual(['theme', 'skin']);
-    expect(themeOnly.profile.assets).toEqual([]);
-    expect(themeOnly.profile.manifest.author).toBe('Me');
+    expect(Object.keys(themeOnly.parts)).toEqual(['theme', 'skin']);
+    expect(themeOnly.assets).toEqual([]);
+    expect(themeOnly.manifest.author).toBe('Me');
     await profiles.exportFile(stored!.id, ['layout'], '', out);
     const withLayout = await readProfileArchive(out);
-    expect(withLayout.profile.assets).toEqual(profile.assets);
+    expect(withLayout.assets).toEqual(profile.assets);
     const unpacked = path.join(root, 'unpacked.png');
     await readProfileArchive(out, () => unpacked);
     expect(new Uint8Array(await readFile(unpacked))).toEqual(TINY_PNG);
@@ -198,7 +199,6 @@ describe('.ordprofile files', () => {
     const preview = await profiles.previewImport(file);
     expect(preview).toMatchObject({
       fileName: 'Look.ordprofile',
-      fileVersion: PROFILE_FORMAT_VERSION,
       missingSkin: 'Some Skin',
       ffmpegReady: false,
       unknownStyles: ['future:image.logo'],
@@ -293,26 +293,17 @@ describe('.ordprofile files', () => {
     expect(changes).toBe(0);
   });
 
-  it('migrate a file of an older format version', async () => {
+  it('refuse a file of another format version, saying which', async () => {
     const profiles = service();
-    const v1 = JSON.parse(
-      await readFile(path.join(import.meta.dirname, 'fixtures/profiles/profile-v1.json'), 'utf-8'),
-    ) as Profile;
-    const file = await writeArchive('old.ordprofile', profileArchive(v1));
-    const preview = await profiles.previewImport(file);
-    expect(preview.fileVersion).toBe(1);
-    expect(preview.profile.version).toBe(PROFILE_FORMAT_VERSION);
-    expect(preview.profile.parts.skin!.gameplay).toEqual({
-      ...v1.parts.skin!.gameplay,
-      ignoreBeatmapSkin: false,
-    });
-    const { stored } = await profiles.import(
-      file,
-      await fileHash(file),
-      [...PROFILE_PARTS],
-      'Old one',
-    );
-    expect(stored!.profile.parts.layout).toEqual(v1.parts.layout);
+    for (const version of [PROFILE_FORMAT_VERSION - 1, PROFILE_FORMAT_VERSION + 1]) {
+      const old = { ...sampleProfile(), version } as unknown as Profile;
+      const file = await writeArchive(`v${version}.ordprofile`, profileArchive(old));
+      await expect(profiles.previewImport(file)).rejects.toMatchObject({
+        code: 'INVALID_ARCHIVE',
+        message: `This is not a usable style profile: This profile was made by another version (format ${version}); this version reads format ${PROFILE_FORMAT_VERSION}.`,
+      });
+    }
+    expect(await libraryFiles()).toEqual([]);
   });
 });
 
@@ -586,7 +577,7 @@ describe('a malicious or broken .ordprofile', () => {
     [
       'a newer format version',
       () => profileArchive({ ...sampleProfile(), version: PROFILE_FORMAT_VERSION + 1 }),
-      /newer version of osu-replay-director/,
+      /another version \(format \d+\); this version reads format \d+/,
     ],
     ['not JSON', () => makeZip([{ name: 'profile.json', data: '{"format":' }]), /not valid JSON/],
     ['not a zip', () => new TextEncoder().encode('just text'), /not a zip archive/],

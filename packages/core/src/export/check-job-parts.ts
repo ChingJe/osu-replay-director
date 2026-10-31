@@ -1,6 +1,6 @@
 /**
- * The strict checks of the parts of an export job every version of the format shares: what is
- * played (`source`), the video, the audio and the output (see `validate.ts`).
+ * The strict checks of the parts of an export job: what is played (`source`), the video, the
+ * audio and the output (see `validate.ts`).
  */
 
 import { parseLibraryId } from '../api-library.ts';
@@ -106,32 +106,32 @@ export function checkAutoCursor(value: unknown, path: string): void {
 /** The latest date a job may give, ms since 1970 (the latest a JavaScript date can be). */
 const MAX_DATE_MS = 8.64e15;
 
-/**
- * What a job plays (`ExportSource`); of a job of version 3 or before (`ExportSourceV3`) when not
- * `dated`.
- */
-export function checkSource(value: unknown, path: string, dated = true): void {
+/** What a job plays (`ExportSource`). */
+export function checkSource(value: unknown, path: string): void {
   if (!isPlainObject(value)) fail(path, 'an object');
   const zone = (fields: Record<string, unknown>): void => {
-    if (dated && fields.utcOffset !== null) {
+    if (fields.utcOffset !== null) {
       integer(fields.utcOffset, `${path}.utcOffset`, -MAX_UTC_OFFSET, MAX_UTC_OFFSET);
     }
   };
   if (value.kind === 'replay') {
-    const keys = ['kind', 'replayId', 'beatmap', ...(dated ? ['utcOffset'] : [])];
-    const fields = object(value, path, keys);
+    const fields = object(value, path, ['kind', 'replayId', 'beatmap', 'utcOffset']);
     checkLibraryId(fields.replayId, `${path}.replayId`);
     beatmap(fields.beatmap, `${path}.beatmap`);
     zone(fields);
   } else if (value.kind === 'auto') {
-    const keys = ['kind', 'beatmap', 'mods', 'cursor', ...(dated ? ['playedAt', 'utcOffset'] : [])];
-    const fields = object(value, path, keys);
+    const fields = object(value, path, [
+      'kind',
+      'beatmap',
+      'mods',
+      'cursor',
+      'playedAt',
+      'utcOffset',
+    ]);
     beatmap(fields.beatmap, `${path}.beatmap`);
     checkMods(fields.mods, `${path}.mods`);
     checkAutoCursor(fields.cursor, `${path}.cursor`);
-    if (dated && fields.playedAt !== null) {
-      integer(fields.playedAt, `${path}.playedAt`, 0, MAX_DATE_MS);
-    }
+    integer(fields.playedAt, `${path}.playedAt`, 0, MAX_DATE_MS);
     zone(fields);
   } else {
     fail(`${path}.kind`, 'replay or auto');

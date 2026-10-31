@@ -10,15 +10,16 @@ import path from 'node:path';
 import {
   BUILTIN_PRESETS,
   BUILTIN_STYLES,
+  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_TRANSITION,
   applyPreset,
-  migrateExportJob,
+  timelineFromProgram,
 } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { sampleExportJobV1 } from '../test-support/export-job.ts';
+import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
@@ -29,7 +30,7 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import { fakeOnlineAnswers } from './fake-online.ts';
+import { fakeOnlineAnswers, fakeOnlineOf } from './fake-online.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -70,23 +71,25 @@ beforeAll(async () => {
   const [played] = await invoke(page, 'library.listReplays', {});
   if (!played) throw new Error('The replay was not imported');
   videos = path.join(launched.tempDir, 'out');
-  const job = sampleExportJobV1();
-  job.source = {
-    kind: 'replay',
-    replayId: played.id,
-    beatmap: await difficultyKey(page, DIFFICULTY),
-  };
+  const job = sampleExportJob();
+  const beatmap = await difficultyKey(page, DIFFICULTY);
+  job.source = { kind: 'replay', replayId: played.id, beatmap, utcOffset: null };
   job.look.skinId = 'builtin:clean';
-  job.program = {
-    ...job.program,
+  job.timeline = timelineFromProgram({
+    ...DEFAULT_PROGRAM_SETTINGS,
     intro: {
-      ...job.program.intro,
+      ...DEFAULT_PROGRAM_SETTINGS.intro,
       playerCard: { enabled: true, durationMs: 2000 },
       beatmapCard: { enabled: true, durationMs: 2000 },
     },
-    outro: { ...job.program.outro, results: { enabled: true, durationMs: 2000 } },
+    outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 2000 } },
     segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
-  };
+  });
+  job.online = await fakeOnlineOf(page, {
+    md5: beatmap.md5,
+    playerName: played.playerName ?? 'Synthetic Player',
+    topPlays: true,
+  });
   job.video = {
     ...job.video,
     width: 1920,
@@ -96,7 +99,7 @@ beforeAll(async () => {
     encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
   };
   job.output = { folder: videos, fileNameTemplate: 'video' };
-  base = migrateExportJob(job);
+  base = job;
 });
 
 afterAll(async () => {

@@ -1,6 +1,10 @@
 // Made-up answers of the pp channels and the osu! API for the end-to-end tests, given in the
 // main process in place of the real ones (which need the .NET helper and the user's API key).
 // The names and numbers are fictional.
+import { LEADERBOARD_SIZE, TOP_PLAYS_SIZE } from '@ord/core';
+import type { ExportOnline, IpcChannel, IpcRequest, IpcResponse } from '@ord/core';
+import type { Page } from 'playwright';
+import { invokeResult } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /** The made-up leaderboard: fictional players and their pp, best first. */
@@ -165,6 +169,39 @@ export async function fakeOnlineAnswers(
     },
     { leaderboard: LEADERBOARD, perObject: PP_PER_OBJECT, avatars, playerId: PLAYER_ID },
   );
+}
+
+/**
+ * What the website's data of a job is when the preview asks for it with `fakeOnlineAnswers` in
+ * place: the difficulty by its MD5, its leaderboard, the player's profile and, with `topPlays`
+ * (a video with scenes), their best scores; each null where the answer is not had. No pictures.
+ */
+export async function fakeOnlineOf(
+  page: Page,
+  input: { md5: string; playerName: string; topPlays: boolean },
+): Promise<ExportOnline> {
+  const asked = async <C extends IpcChannel>(
+    channel: C,
+    request: IpcRequest<C>,
+  ): Promise<IpcResponse<C> | null> => {
+    const result = await invokeResult(page, channel, request);
+    return result.ok ? result.value : null;
+  };
+  const beatmap = await asked('osuApi.beatmap', { md5: input.md5 });
+  const board =
+    beatmap === null
+      ? null
+      : await asked('osuApi.leaderboard', {
+          beatmapId: beatmap.beatmapId,
+          mods: [],
+          limit: LEADERBOARD_SIZE,
+        });
+  const player = await asked('osuApi.user', { username: input.playerName });
+  const topPlays =
+    input.topPlays && player !== null
+      ? await asked('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE })
+      : null;
+  return { beatmap, leaderboard: board?.scores ?? null, player, topPlays, avatars: [] };
 }
 
 /** The `osuApi.*` channels (but `osuApi.avatars`) asked since `fakeOnlineAnswers`, in order. */

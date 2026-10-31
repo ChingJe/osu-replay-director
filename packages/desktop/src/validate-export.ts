@@ -1,7 +1,7 @@
 /**
  * Request checks of the export channels (`ExportChannels` in `@ord/core`): the queue, ffmpeg,
  * storage and the render window's `exportWorker.*` channels. A job must pass `parseExportJob`
- * (a version 1 job is migrated) and, when it names an output folder, that folder must be
+ * (only a job of the current version is read) and, when it names an output folder, that folder must be
  * absolute on this system.
  */
 import path from 'node:path';
@@ -45,7 +45,7 @@ function isIdRequest(value: unknown): boolean {
 }
 
 /**
- * `value` as a job for this system's queue, migrated to the current format: or what is wrong
+ * `value` as a job for this system's queue, or what is wrong
  * with it (`parseExportJob`'s problem, or an output folder that is not absolute here).
  */
 export function readQueueableJob(value: unknown): { job: ExportJob } | { error: string } {

@@ -17,7 +17,6 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
-import type { ExportJobV1 } from './export/job-v1.ts';
 
 // ---------------------------------------------------------------------------
 // The queue
@@ -180,13 +179,12 @@ export interface StorageUsage {
 /** The export channels; part of `IpcContract`. */
 export interface ExportChannels {
   /**
-   * Adds a job at the end of the queue; a version 1 job is migrated first (the queue holds
-   * current jobs). BAD_REQUEST when `parseExportJob` rejects it or its folder is not absolute, or
+   * Adds a job at the end of the queue. BAD_REQUEST when `parseExportJob` rejects it or its folder is not absolute, or
    * when its folder is not on this computer (on a network share) and was not chosen with
    * `dialog.pickOutputFolder` (see `export.checkOutputFolder`); NOT_FOUND when its replay, beatmap or skin is not in the library; FFMPEG_UNAVAILABLE when it
    * asks for ffmpeg and none works. Sends `export.changed`.
    */
-  'export.enqueue': { request: { job: ExportJob | ExportJobV1 }; response: ExportQueueItem };
+  'export.enqueue': { request: { job: ExportJob }; response: ExportQueueItem };
   /**
    * Shows a folder picker for the folder of videos; the folder chosen, which `export.enqueue`
    * then takes wherever it is, or null when cancelled.

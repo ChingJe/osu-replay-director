@@ -19,19 +19,25 @@ import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_TRANSITION, parseOsr } from '@ord/core';
+import {
+  DEFAULT_PROGRAM_SETTINGS,
+  DEFAULT_TRANSITION,
+  parseOsr,
+  timelineFromProgram,
+} from '@ord/core';
 import type {
-  ExportJobV1,
+  ExportJob,
   ExportQueueItem,
   GameEvent,
   ProcessedBeatmap,
   ProgramClip,
+  ProgramSettings,
   Replay,
   SceneData,
 } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { sampleExportJobV1 } from '../test-support/export-job.ts';
+import { sampleExportJob } from '../test-support/export-job.ts';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import {
@@ -433,22 +439,32 @@ describeWithLocalData(
       await launched?.close();
     });
 
-    /** A 720p60 job of `name`'s replay, with `start`–`end` (beatmap ms) and nothing around it. */
-    function jobOf(name: string, start: number, end: number): ExportJobV1 {
-      const { beatmap, replay } = imported.get(name)!;
-      const job = sampleExportJobV1();
-      job.source = { kind: 'replay', replayId: replay.id, beatmap };
-      job.look.skinId = 'builtin:clean';
-      job.program = {
-        ...job.program,
+    /** The program of `start`–`end` (beatmap ms) and nothing around it. */
+    function programOf(start: number, end: number): ProgramSettings {
+      return {
+        ...DEFAULT_PROGRAM_SETTINGS,
         segments: [{ start, end, transition: { ...DEFAULT_TRANSITION } }],
         intro: {
-          ...job.program.intro,
+          ...DEFAULT_PROGRAM_SETTINGS.intro,
           playerCard: { enabled: false, durationMs: 3000 },
           beatmapCard: { enabled: false, durationMs: 3000 },
         },
-        outro: { ...job.program.outro, results: { enabled: false, durationMs: 3000 } },
+        outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: false, durationMs: 3000 } },
       };
+    }
+
+    /** A 720p60 job of `name`'s replay playing `program` (`start`–`end` with nothing around it). */
+    function jobOf(
+      name: string,
+      start: number,
+      end: number,
+      program = programOf(start, end),
+    ): ExportJob {
+      const { beatmap, replay } = imported.get(name)!;
+      const job = sampleExportJob();
+      job.source = { kind: 'replay', replayId: replay.id, beatmap, utcOffset: null };
+      job.look.skinId = 'builtin:clean';
+      job.timeline = timelineFromProgram(program);
       job.video = { ...job.video, width: 1280, height: 720, fps: FPS };
       job.output = { folder: videos, fileNameTemplate: name };
       return job;
@@ -518,7 +534,7 @@ describeWithLocalData(
         const job = jobOf(name, start, start + SYNC_MS * play.rate);
         const programMs = SYNC_MS;
         job.output.fileNameTemplate = `sync-${name}-${encoder}`;
-        job.look.ignoreBeatmapHitsounds = true;
+        job.look.gameplay.ignoreBeatmapHitsounds = true;
         job.audio = { ...job.audio, music: 0, effects: 100, normalize: false };
         if (encoder === 'ffmpeg') {
           job.video.encoder = { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 256_000 };
@@ -583,17 +599,17 @@ describeWithLocalData(
             : (play.beatmap.hitObjects[0]!.time + play.beatmap.hitObjects.at(-1)!.time) / 2;
         const start = Math.round(middle);
         const end = failEvent !== undefined ? start + 8000 * play.rate : start + 6000 * play.rate;
-        const job = jobOf(name, start, Math.round(end));
-        job.program = {
-          ...job.program,
-          outro: { ...job.program.outro, results: { enabled: true, durationMs: 3000 } },
-          failure: { ...job.program.failure, showCard: true, continueToOutro: true },
+        const plain = programOf(start, Math.round(end));
+        const program: ProgramSettings = {
+          ...plain,
+          outro: { ...plain.outro, results: { enabled: true, durationMs: 3000 } },
+          failure: { ...plain.failure, showCard: true, continueToOutro: true },
         };
-        const item = await runExport(page, job);
+        const item = await runExport(page, jobOf(name, start, Math.round(end), program));
         const snapshot = await snapshotOf(item);
         // The gameplay up to the end of the segment (or the fail), the failure effect and card,
         // then the results.
-        const { failure } = job.program;
+        const { failure } = program;
         const programMs =
           failEvent !== undefined
             ? (failEvent.time - start) / play.rate + failure.effectMs + failure.cardMs + 3000

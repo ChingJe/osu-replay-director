@@ -29,7 +29,6 @@ import type {
 import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../library/delete-items.ts';
 import { fileSha256, readProfileArchive, writeProfileArchive } from './archive.ts';
-import type { ReadProfile } from './archive.ts';
 import { AssetLibrary } from '../assets/asset-library.ts';
 import { ProfileStore } from './store.ts';
 
@@ -177,8 +176,7 @@ export class ProfileService {
 
   /** What the `.ordprofile` file `file` holds; writes nothing. */
   async previewImport(file: string): Promise<ProfileImportPreview> {
-    const read = await readProfileArchive(file);
-    const { profile } = read;
+    const profile = await readProfileArchive(file);
     const skin = profile.parts.skin;
     const missingSkin =
       skin === undefined || skinByName(await this.#options.skins(), skin.name) !== null
@@ -188,7 +186,6 @@ export class ProfileService {
       fileName: path.basename(file),
       bytes: (await stat(file)).size,
       profile,
-      fileVersion: read.fileVersion,
       // Taken after the read, so that it is the hash of what was read.
       sha256: await fileSha256(file),
       missingSkin,
@@ -220,7 +217,7 @@ export class ProfileService {
           profileWithParts(profile, parts).assets.some((used) => used.sha256 === asset.sha256),
         sha256,
       );
-      const chosen = profileWithParts(read.profile, parts);
+      const chosen = profileWithParts(read, parts);
       if (newName === null) return { profile: chosen, stored: null };
       chosen.manifest.name = newName;
       return { profile: chosen, stored: await this.#store.save(null, chosen) };
@@ -239,7 +236,7 @@ export class ProfileService {
     file: string,
     wanted: (asset: ProfileAsset, profile: Profile) => boolean,
     sha256: string | null = null,
-  ): Promise<ReadProfile> {
+  ): Promise<Profile> {
     const adding = await this.#assets.begin();
     try {
       const read = await readProfileArchive(file, (asset, profile) =>
@@ -272,13 +269,11 @@ export class ProfileService {
   ): Promise<Profile> {
     if (nameOrFile.toLowerCase().endsWith(PROFILE_FILE_EXTENSION)) {
       // Read once to see the profile, then again to add its files (if it is still that file).
-      const { profile } = await readProfileArchive(nameOrFile);
+      const profile = await readProfileArchive(nameOrFile);
       const sha256 = await fileSha256(nameOrFile);
       await accept(profile);
       // Its files are kept for a while after they were added, for the export to draw them.
-      return this.#assets.exclusive(
-        async () => (await this.#readAdding(nameOrFile, () => true, sha256)).profile,
-      );
+      return this.#assets.exclusive(async () => this.#readAdding(nameOrFile, () => true, sha256));
     }
     const profiles = await this.#store.list();
     const exact = profiles.filter((entry) => entry.profile.manifest.name === nameOrFile);
