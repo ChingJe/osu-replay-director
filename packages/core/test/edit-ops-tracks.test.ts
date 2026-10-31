@@ -453,6 +453,11 @@ describe('move tracks', () => {
     ok(locked, move(['over', 'cam'], 0, 'cam-group'));
   });
 
+  it('keeps a group’s own track order whatever order the tracks are named in', () => {
+    const result = ok(grouped(), move(['cam', 'over'], 0, 'cam-group'));
+    expect(video(result.timeline)).toEqual(['over', 'cam', 'main']);
+  });
+
   it('refuses to put a group in a group, a track between a group’s tracks, and other invalid drops', () => {
     const base = ok(grouped(), { op: 'addTrack', kind: 'video', index: 1, group: null }).timeline;
     base.groups.push(videoGroup('other', { name: 'Other' }));

@@ -242,17 +242,19 @@ export function moveTracks(
 ): Outcome {
   const ids = [...new Set(edit.tracks)];
   if (ids.length === 0) refuse('Select a track first');
-  const moving = ids.map((id) => findTrack(draft, id));
-  const kind = moving[0]!.kind;
-  if (moving.some((track) => track.kind !== kind)) {
+  const named = ids.map((id) => findTrack(draft, id));
+  const kind = named[0]!.kind;
+  if (named.some((track) => track.kind !== kind)) {
     refuse('Video tracks and audio tracks keep to their own areas');
   }
   const list = trackList(draft, kind);
   const wholeGroup =
     edit.group !== null &&
-    moving.every((track) => track.group === edit.group) &&
-    list.filter((track) => track.group === edit.group).length === moving.length;
+    named.every((track) => track.group === edit.group) &&
+    list.filter((track) => track.group === edit.group).length === named.length;
   if (ids.length > 1 && !wholeGroup) refuse('Move one track, or all the tracks of one group');
+  // A group keeps its members' order whatever order they were named in.
+  const moving = wholeGroup ? list.filter((track) => track.group === edit.group) : named;
   const rest = list.filter((track) => !ids.includes(track.id));
   if (!Number.isInteger(edit.index) || edit.index < 0 || edit.index > rest.length) {
     refuse('There is no such place in the track list');
