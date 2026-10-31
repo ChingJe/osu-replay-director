@@ -180,6 +180,38 @@ describe('AvatarStore', () => {
     expect(pictureRequests()).toHaveLength(addresses.length);
   });
 
+  it('never runs more than four downloads, whenever a newcomer comes', async () => {
+    // Two downloads end at once while two wait, and a newcomer comes `hops` turns later: it
+    // must not take a slot the ended ones hand to those waiting.
+    for (let hops = 0; hops < 12; hops++) {
+      const turns = store() as unknown as { inTurn<T>(work: () => Promise<T>): Promise<T> };
+      let running = 0;
+      let most = 0;
+      const gates: (() => void)[] = [];
+      const work = () =>
+        turns.inTurn(async () => {
+          running++;
+          most = Math.max(most, running);
+          await new Promise<void>((resolve) => gates.push(resolve));
+          running--;
+        });
+      const all = Array.from({ length: 6 }, work);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(running).toBe(4);
+      const [first, second] = gates.splice(0, 2);
+      first!();
+      second!();
+      for (let hop = 0; hop < hops; hop++) await Promise.resolve();
+      all.push(work());
+      for (let turn = 0; turn < 50 && running + gates.length > 0; turn++) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        for (const release of gates.splice(0)) release();
+      }
+      await Promise.all(all);
+      expect(most, `newcomer after ${hops} turns`).toBe(4);
+    }
+  });
+
   it('gives up the downloads of a request once the host cannot be reached', async () => {
     const addresses = Array.from({ length: 12 }, (_, index) => `https://a.ppy.sh/${index}.png`);
     website.offline = new TypeError('fetch failed');

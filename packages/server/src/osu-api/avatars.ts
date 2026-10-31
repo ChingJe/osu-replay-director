@@ -139,17 +139,24 @@ export class AvatarStore {
     });
   }
 
-  /** Runs `work` once fewer than {@link CONCURRENT_DOWNLOADS} downloads are under way. */
+  /**
+   * Runs `work` once fewer than {@link CONCURRENT_DOWNLOADS} downloads are under way. A download
+   * that ends hands its slot to the first one waiting, so that no newcomer can take it in
+   * between (which would make one more than allowed).
+   */
   private async inTurn<T>(work: () => Promise<T>): Promise<T> {
     if (this.active >= CONCURRENT_DOWNLOADS) {
+      // Resolved with the slot of a download that ended: `active` already counts it.
       await new Promise<void>((resolve) => this.waiting.push(resolve));
+    } else {
+      this.active++;
     }
-    this.active++;
     try {
       return await work();
     } finally {
-      this.active--;
-      this.waiting.shift()?.();
+      const next = this.waiting.shift();
+      if (next === undefined) this.active--;
+      else next();
     }
   }
 
