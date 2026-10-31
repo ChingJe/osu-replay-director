@@ -7,7 +7,7 @@
  */
 
 import { fail, firstProblem, object } from '../field-checks.ts';
-import { checkAssetRefs, checkAvatarRefs } from '../asset-refs.ts';
+import { checkAssetRefs } from '../asset-refs.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
@@ -24,18 +24,11 @@ import {
   checkVideo,
 } from './check-job-parts.ts';
 import { checkTimeline } from './check-timeline.ts';
+import { checkExportOnline } from './online.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
 
 function checkLook(value: unknown, path: string): Set<string> {
-  const fields = object(value, path, [
-    'skinId',
-    'gameplay',
-    'layout',
-    'theme',
-    'scenes',
-    'assets',
-    'avatars',
-  ]);
+  const fields = object(value, path, ['skinId', 'gameplay', 'layout', 'theme', 'scenes', 'assets']);
   checkLibraryId(fields.skinId, `${path}.skinId`);
   checkGameplayLook(fields.gameplay, `${path}.gameplay`);
   checkVideoLayout(fields.layout, `${path}.layout`, BUILTIN_STYLES);
@@ -59,7 +52,6 @@ function checkLook(value: unknown, path: string): Set<string> {
   if (missing !== undefined) {
     fail(`${path}.assets`, `a list with every file the layout uses (${missing} is missing)`);
   }
-  checkAvatarRefs(fields.avatars, `${path}.avatars`);
   const { elements } = fields.layout as { elements: { id: string }[] };
   return new Set(elements.map((element) => element.id));
 }
@@ -80,6 +72,7 @@ export function checkExportJob(value: unknown): string | null {
       'video',
       'audio',
       'output',
+      'online',
     ]);
     if (fields.version !== EXPORT_JOB_VERSION) fail('job.version', String(EXPORT_JOB_VERSION));
     checkSource(fields.source, 'source');
@@ -88,5 +81,6 @@ export function checkExportJob(value: unknown): string | null {
     checkVideo(fields.video, 'video');
     checkAudio(fields.audio, 'audio');
     checkOutput(fields.output, 'output');
+    if (fields.online !== null) checkExportOnline(fields.online, 'online');
   });
 }

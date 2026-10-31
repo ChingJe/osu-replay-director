@@ -94,7 +94,21 @@ export async function fakeOnlineAnswers(
               checkedAt: 0,
             };
           case 'osuApi.beatmap':
-            return { beatmapId: 1, beatmapsetId: 1, status: 'ranked' };
+            return {
+              beatmapId: 1,
+              beatmapsetId: 1,
+              md5: null,
+              version: 'Auto Test',
+              title: 'Synthetic Song',
+              artist: 'Synthetic Artist',
+              creator: 'Test Mapper',
+              status: 'ranked',
+              maxCombo: 8,
+              playCount: 10,
+              passCount: 5,
+              favouriteCount: 1,
+              rankedDate: null,
+            };
           case 'osuApi.leaderboard':
             return {
               beatmapId: 1,
@@ -139,13 +153,25 @@ export async function fakeOnlineAnswers(
             return undefined;
         }
       };
+      const asks: string[] = [];
+      (globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks = asks;
       handlers.set('ord:invoke', (event, channel, request) => {
+        if (String(channel).startsWith('osuApi.') && channel !== 'osuApi.avatars') {
+          asks.push(String(channel));
+        }
         const value = answer(String(channel), (request ?? {}) as Record<string, unknown>);
         return value === undefined ? original(event, channel, request) : { ok: true, value };
       });
     },
     { leaderboard: LEADERBOARD, perObject: PP_PER_OBJECT, avatars, playerId: PLAYER_ID },
   );
+}
+
+/** The `osuApi.*` channels (but `osuApi.avatars`) asked since `fakeOnlineAnswers`, in order. */
+export function onlineAsks(launchedApp: LaunchedApp): Promise<string[]> {
+  return launchedApp.app.evaluate(() => [
+    ...((globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks ?? []),
+  ]);
 }
 
 /**

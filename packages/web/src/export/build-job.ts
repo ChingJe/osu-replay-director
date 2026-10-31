@@ -3,18 +3,22 @@
  * mods and cursor), the player's look (skin, background dim, cursor size, hidden 300s, whether
  * the beatmap's hit sounds and colours are ignored), the studio's project (its layout as shown,
  * its theme, its scenes' styles and options, and its time line: the gameplay clips, the intro
- * and outro, the transitions and the elements' spans), the files of its pictures, the players'
- * profile pictures the preview has, the music and effects volumes, and the export defaults (`Prefs.export`) as the export dialog left them. The
+ * and outro, the transitions and the elements' spans), the files of its pictures, what the
+ * osu! website told the preview of the play (with the players' pictures the video draws), the
+ * music and effects volumes, and the export defaults (`Prefs.export`) as the export dialog left
+ * them. The
  * dialog shows the result's file name (`formatFileName`) and length (`buildProgram`) before it
  * is queued.
  */
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
-import type { AssetInfo, AvatarRef, ExportJob, ExportSource, GameplayLook } from '@ord/core';
+import type { AssetInfo, ExportJob, ExportOnline, ExportSource, GameplayLook } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
+import { NO_ONLINE } from '../playback/online-play.ts';
+import { drawnAvatars } from './job-online.ts';
 
 export interface ExportJobInput {
   source: ExportSource;
@@ -26,10 +30,10 @@ export interface ExportJobInput {
   /** The files of the library by hash (`assets.list`), which name the layout's pictures. */
   assets?: ReadonlyMap<string, AssetInfo>;
   /**
-   * The players' profile pictures the preview shows (`WidgetSources.avatars`); none when absent
-   * (the online data is not loaded yet, or there is no API).
+   * What the osu! website told the preview of the play (`jobOnline`), with every picture the
+   * preview has: the job keeps those its video draws. Nothing of the website when absent.
    */
-  avatars?: readonly AvatarRef[];
+  online?: Readonly<ExportOnline>;
 }
 
 /** How the gameplay of a video looks by the player's settings. */
@@ -51,6 +55,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
   const defaults = prefs.export;
   const layout = shownLayout(project.layout, input.hudHidden === true);
+  const online = input.online ?? NO_ONLINE;
   // A copy: the job travels and is kept, and must not share objects with the prefs or the
   // project.
   return structuredClone({
@@ -63,11 +68,11 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       theme: projectTheme(project, prefs),
       scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
       assets: layoutAssets(layout, input.assets ?? new Map()),
-      avatars: [...(input.avatars ?? [])],
     },
     timeline: project.timeline,
     video: defaults.video,
     audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...defaults.audio },
     output: defaults.output,
+    online: { ...online, avatars: drawnAvatars(online, layout, project.timeline) },
   });
 }

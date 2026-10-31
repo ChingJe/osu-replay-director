@@ -2,14 +2,17 @@
  * What the osu! website has of a play, through the application's osu! API client (which keeps
  * its answers and limits its requests): the difficulty's page (`osuApi.beatmap` by its MD5), its
  * leaderboard when it has one (`osuApi.leaderboard`, top {@link LEADERBOARD_SIZE}), the player's
- * profile (`osuApi.user` by name) and the profile pictures of them all (`osuApi.avatars`, which
- * downloads them from the website's image host: no API request). Each part is null (the pictures
- * empty) when it cannot be had: no API, offline, Auto, a beatmap the website does not have.
+ * profile (`osuApi.user` by name), their best scores for the scenes (`osuApi.userBest`) and the
+ * profile pictures of them all (`osuApi.avatars`, which downloads them from the website's image
+ * host: no API request). Each part is null (the pictures empty) when it cannot be had: no API,
+ * offline, Auto, a beatmap the website does not have. The preview asks once; an export job keeps
+ * what it was told (`ExportJob.online`), so that the video asks nothing again.
  */
 
-import { LEADERBOARD_SIZE, MAX_AVATARS_PER_REQUEST, isMd5Hex } from '@ord/core';
+import { LEADERBOARD_SIZE, MAX_AVATARS_PER_REQUEST, TOP_PLAYS_SIZE, isMd5Hex } from '@ord/core';
 import type {
   AvatarRef,
+  ExportOnline,
   IpcChannel,
   IpcRequest,
   IpcResponse,
@@ -18,6 +21,7 @@ import type {
   OrdBridge,
   OsuBeatmap,
   OsuRankStatus,
+  OsuScore,
   OsuUser,
 } from '@ord/core';
 
@@ -58,59 +62,76 @@ export interface OnlinePlayInput {
   playerName: string;
   /** Whether the osu! API is connected (`osuApi.status`); nothing is asked without it. */
   online: boolean;
-  /** How the leaderboard ranks the play; by pp when absent. */
-  leaderboardOrder?: LeaderboardOrder;
 }
 
-/** The website's parts of a play, each asked for at once and given as it comes. */
-export interface OnlinePlay {
-  readonly website: Promise<OsuBeatmap | null>;
-  readonly leaderboard: Promise<LeaderboardSource | null>;
-  readonly player: Promise<OsuUser | null>;
+/**
+ * What the website tells of a play that the widgets draw: the difficulty on the website (its
+ * page, whether it has a leaderboard), its leaderboard's scores (null when it has none), the
+ * player's profile and the pictures of them all (empty until downloaded, or without them).
+ */
+export interface OnlineParts {
+  beatmap: OsuBeatmap | null;
+  leaderboard: OsuScore[] | null;
+  player: OsuUser | null;
+  avatars: AvatarRef[];
 }
 
-/** Asks the website for its parts of the play `input` names. */
-export function askOnlinePlay(ask: Ask, input: OnlinePlayInput): OnlinePlay {
+/** No data of the website (no API, Auto, nothing known). */
+export const NO_ONLINE: Readonly<ExportOnline> = Object.freeze({
+  beatmap: null,
+  leaderboard: null,
+  player: null,
+  topPlays: null,
+  avatars: [],
+});
+
+/**
+ * Asks the website for its parts of the play `input` names, the difficulty and the player at
+ * once, then the leaderboard; without the pictures (`loadAvatars` downloads them after).
+ */
+export async function askOnlineParts(ask: Ask, input: OnlinePlayInput): Promise<OnlineParts> {
   const website =
     input.online && isMd5Hex(input.md5)
       ? ask('osuApi.beatmap', { md5: input.md5 })
       : Promise.resolve(null);
   const name = input.playerName;
-  return {
+  const [beatmap, leaderboard, player] = await Promise.all([
     website,
-    leaderboard: website.then((beatmap) =>
-      loadLeaderboard(ask, beatmap, input.leaderboardOrder ?? 'pp'),
-    ),
+    website.then((found) => loadLeaderboard(ask, found)),
     // Auto has no account, and a replay without a player name names nobody to look up.
-    player:
-      input.online && name !== AUTO_NAME && name.trim() !== ''
-        ? ask('osuApi.user', { username: name })
-        : Promise.resolve(null),
-  };
+    input.online && name !== AUTO_NAME && name.trim() !== ''
+      ? ask('osuApi.user', { username: name })
+      : Promise.resolve(null),
+  ]);
+  return { beatmap, leaderboard, player, avatars: [] };
 }
 
-/**
- * The leaderboard of `online` (the difficulty on the website), to be ranked in `order`; null when
- * it has none. Ranking by score needs every score's total; a leaderboard without them is ranked
- * by pp, with a warning.
- */
-async function loadLeaderboard(
-  ask: Ask,
-  online: OsuBeatmap | null,
-  order: LeaderboardOrder,
-): Promise<LeaderboardSource | null> {
+/** The scores of the leaderboard of `online` (the difficulty on the website); null without one. */
+async function loadLeaderboard(ask: Ask, online: OsuBeatmap | null): Promise<OsuScore[] | null> {
   if (online === null || !hasLeaderboard(online.status)) return null;
   const board = await ask('osuApi.leaderboard', {
     beatmapId: online.beatmapId,
     mods: [],
     limit: LEADERBOARD_SIZE,
   });
-  if (board === null) return null;
-  if (order === 'score' && !board.scores.every((score) => Number.isFinite(score.totalScore))) {
+  return board?.scores ?? null;
+}
+
+/**
+ * The leaderboard the widgets draw of `scores`, ranked in `order`; null without scores. Ranking
+ * by score needs every score's total; a leaderboard without them is ranked by pp, with a
+ * warning.
+ */
+export function leaderboardSource(
+  scores: readonly OsuScore[] | null,
+  order: LeaderboardOrder,
+): LeaderboardSource | null {
+  if (scores === null) return null;
+  if (order === 'score' && !scores.every((score) => Number.isFinite(score.totalScore))) {
     console.warn('The leaderboard has scores without a total: it is ranked by pp.');
-    return { scores: board.scores, order: 'pp' };
+    return { scores: [...scores], order: 'pp' };
   }
-  return { scores: board.scores, order };
+  return { scores: [...scores], order };
 }
 
 /**
@@ -120,14 +141,15 @@ async function loadLeaderboard(
  */
 export async function loadAvatars(
   ask: Ask,
-  leaderboard: LeaderboardSource | null,
-  player: OsuUser | null,
+  parts: Pick<OnlineParts, 'leaderboard' | 'player'>,
 ): Promise<AvatarRef[]> {
   const addresses = new Map<number, string>();
   // The player first: never left out of a request.
-  const users = [...(player === null ? [] : [player]), ...(leaderboard?.scores ?? [])];
-  for (const user of users) {
-    const { userId, avatarUrl } = 'user' in user ? user.user : user;
+  const users = [
+    ...(parts.player === null ? [] : [parts.player]),
+    ...(parts.leaderboard ?? []).map((score) => score.user),
+  ];
+  for (const { userId, avatarUrl } of users) {
     if (avatarUrl !== null && !addresses.has(userId)) addresses.set(userId, avatarUrl);
   }
   const wanted = [...addresses].slice(0, MAX_AVATARS_PER_REQUEST);
@@ -140,16 +162,25 @@ export async function loadAvatars(
   });
 }
 
+/** The player's best scores (`osuApi.userBest`); null without a player or when not had. */
+export function loadTopPlays(ask: Ask, player: OsuUser | null): Promise<OsuScore[] | null> {
+  if (player === null) return Promise.resolve(null);
+  return ask('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE });
+}
+
 /**
- * The profile pictures a playback of the play `input` names shows (as the playback has them),
- * for a job made without one: the command line's.
+ * Everything the website tells of the play `input` names, as an export job keeps it: its parts,
+ * the player's best scores when `topPlays` (the job shows scenes), and the pictures when
+ * `avatars`.
  */
-export async function playAvatars(
-  bridge: Pick<OrdBridge, 'invoke'>,
-  input: OnlinePlayInput,
-): Promise<AvatarRef[]> {
-  const ask = askThrough(bridge);
-  const play = askOnlinePlay(ask, input);
-  const [leaderboard, player] = await Promise.all([play.leaderboard, play.player]);
-  return loadAvatars(ask, leaderboard, player);
+export async function loadPlayOnline(
+  ask: Ask,
+  input: OnlinePlayInput & { topPlays: boolean; avatars: boolean },
+): Promise<ExportOnline> {
+  const parts = await askOnlineParts(ask, input);
+  const [topPlays, avatars] = await Promise.all([
+    input.topPlays ? loadTopPlays(ask, parts.player) : Promise.resolve(null),
+    input.avatars ? loadAvatars(ask, parts) : Promise.resolve([]),
+  ]);
+  return { ...parts, topPlays, avatars };
 }

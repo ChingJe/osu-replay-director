@@ -32,6 +32,8 @@ import {
   leaderboardOrder,
   loadWidgetSources,
 } from '../src/playback/widget-sources.ts';
+import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-play.ts';
+import type { OnlineParts } from '../src/playback/online-play.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import type { HudState } from '../src/render/types.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
@@ -81,8 +83,15 @@ function fakeBridge(answers: Answers) {
   return { bridge, calls, channels: () => calls.map((call) => call.channel) };
 }
 
+/**
+ * What a test changes of the input: `online` says whether the API is connected (the website is
+ * then asked as the player asks it, pictures and all), or gives the website's data (an export
+ * job's).
+ */
+type Extra = Partial<Omit<WidgetSourceInput, 'online'>> & { online?: boolean | OnlineParts };
+
 /** A circle and a slider, played by Auto under stable's rules with Classic. */
-function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Partial<WidgetSourceInput> = {}) {
+function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Extra = {}): WidgetSourceInput {
   const parsed = parseBeatmap(
     osuFile({
       timingPoints: ['0,500,4,2,0,100,1,0', '1500,-50,4,2,0,100,0,0', '3000,250,4,2,0,100,1,0'],
@@ -109,10 +118,24 @@ function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Partial<WidgetSourceInp
     utcOffset: null,
     skinName: 'Clean',
     failTime: null,
-    online: true,
+    online: Promise.resolve(NO_PARTS),
   };
-  return { ...base, ...extra };
+  const { online = true, ...rest } = extra;
+  const asked = { ...base, ...rest };
+  if (typeof online !== 'boolean') return { ...asked, online };
+  const ask = askThrough(bridge);
+  const parts = askOnlineParts(ask, {
+    md5: asked.beatmapKey.md5,
+    playerName: asked.playerName,
+    online,
+  });
+  return {
+    ...asked,
+    online: parts.then(async (known) => ({ ...known, avatars: await loadAvatars(ask, known) })),
+  };
 }
+
+const NO_PARTS: OnlineParts = { beatmap: null, leaderboard: null, player: null, avatars: [] };
 
 describe('loadWidgetSources', () => {
   it('asks for the pp and the online data and keeps what came back', async () => {
@@ -191,7 +214,7 @@ describe('loadWidgetSources', () => {
       'osuApi.beatmap': ONLINE_BEATMAP,
       'osuApi.leaderboard': {
         ...LEADERBOARD,
-        scores: [{ totalScore: 1000, pp: 10 }],
+        scores: [{ totalScore: 1000, pp: 10, user: { userId: 1, avatarUrl: null } }],
       } as unknown as OsuLeaderboard,
     };
     const byScore = await loadWidgetSources(
@@ -204,7 +227,10 @@ describe('loadWidgetSources', () => {
       input(
         fakeBridge({
           ...answers,
-          'osuApi.leaderboard': { ...LEADERBOARD, scores: [{ pp: 10 }] },
+          'osuApi.leaderboard': {
+            ...LEADERBOARD,
+            scores: [{ pp: 10, user: { userId: 1, avatarUrl: null } }],
+          },
         }).bridge,
         { leaderboardOrder: 'score' },
       ),
@@ -333,21 +359,23 @@ describe('the profile pictures of the widgets’ sources', () => {
     ]);
   });
 
-  it('takes the pictures it is given (an export job’s) and downloads none', async () => {
-    const given = [{ userId: 100, sha256: hash(1) }];
-    const { bridge, channels } = fakeBridge({
-      'osuApi.beatmap': ONLINE_BEATMAP,
-      'osuApi.leaderboard': board(3),
-      'osuApi.user': { ...USER, avatarUrl: picture(7) },
-    });
-    const sources = await loadWidgetSources(input(bridge, { avatars: given }));
-    expect(sources.avatars).toEqual(given);
-    expect(sources.avatars).not.toBe(given);
-    expect(channels()).not.toContain('osuApi.avatars');
-    // Offline too: an export made later shows what the preview did.
-    const offline = fakeBridge({});
-    const later = await loadWidgetSources(input(offline.bridge, { online: false, avatars: given }));
-    expect(later.avatars).toEqual(given);
+  it('draws the website’s data it is given (an export job’s) and asks the website nothing', async () => {
+    const given: OnlineParts = {
+      beatmap: { ...ONLINE_BEATMAP, beatmapsetId: 7 },
+      leaderboard: board(3).scores,
+      player: { ...USER, avatarUrl: picture(7) },
+      avatars: [{ userId: 100, sha256: hash(1) }],
+    };
+    const { bridge, channels } = fakeBridge({});
+    const sources = await loadWidgetSources(
+      input(bridge, { online: given, leaderboardOrder: 'score' }),
+    );
+    expect(sources.avatars).toEqual(given.avatars);
+    expect(sources.avatars).not.toBe(given.avatars);
+    expect(sources.leaderboard).toEqual({ scores: given.leaderboard, order: 'score' });
+    expect(sources.player).toBe(given.player);
+    expect(sources.playText?.beatmap_url).toBe('https://osu.ppy.sh/beatmapsets/7#osu/42');
+    expect(channels().filter((channel) => channel.startsWith('osuApi.'))).toEqual([]);
   });
 
   it('has none without the API, without pictures, or when they cannot be had', async () => {

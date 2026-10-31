@@ -263,7 +263,9 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   // Profile pictures long unused, but those a job in the queue (waiting or running) draws.
   void avatars
     .prune(async () =>
-      exports.state().items.flatMap((item) => item.job.look.avatars.map((avatar) => avatar.sha256)),
+      exports
+        .state()
+        .items.flatMap((item) => (item.job.online?.avatars ?? []).map((avatar) => avatar.sha256)),
     )
     .catch((error: unknown) => log.warn('The profile pictures could not be tidied.', error));
   // The files of the elements the user adds: kept while a profile or a queued job uses them.

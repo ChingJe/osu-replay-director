@@ -35,6 +35,8 @@ const MAX_ID_LENGTH = 512;
 const MAX_PATH_LENGTH = 32_767;
 const MAX_MODS = 32;
 const MAX_MOD_SETTINGS = 16;
+/** The longest name or text of a mod setting (osu!'s are short names of choices). */
+const MAX_MOD_SETTING_TEXT = 64;
 const MAX_TUNING_FIELDS = 64;
 const SEED_MAX = 2 ** 31 - 1;
 
@@ -50,7 +52,7 @@ function beatmap(value: unknown, path: string): void {
   }
 }
 
-function mods(value: unknown, path: string): void {
+export function checkMods(value: unknown, path: string): void {
   if (!Array.isArray(value) || value.length > MAX_MODS)
     fail(path, `a list of at most ${MAX_MODS} mods`);
   value.forEach((mod: unknown, index) => {
@@ -65,7 +67,18 @@ function mods(value: unknown, path: string): void {
       fail(`${at}.settings`, `an object of at most ${MAX_MOD_SETTINGS} settings`);
     }
     for (const [name, setting] of Object.entries(settings)) {
-      if (!isSettingValue(setting)) fail(`${at}.settings.${name}`, 'a number, true, false or text');
+      if (name.length > MAX_MOD_SETTING_TEXT) {
+        fail(`${at}.settings`, `settings named in at most ${MAX_MOD_SETTING_TEXT} characters`);
+      }
+      if (
+        !isSettingValue(setting) ||
+        (typeof setting === 'string' && setting.length > MAX_MOD_SETTING_TEXT)
+      ) {
+        fail(
+          `${at}.settings.${name}`,
+          `a number, true, false or text of at most ${MAX_MOD_SETTING_TEXT} characters`,
+        );
+      }
     }
   });
 }
@@ -114,7 +127,7 @@ export function checkSource(value: unknown, path: string, dated = true): void {
     const keys = ['kind', 'beatmap', 'mods', 'cursor', ...(dated ? ['playedAt', 'utcOffset'] : [])];
     const fields = object(value, path, keys);
     beatmap(fields.beatmap, `${path}.beatmap`);
-    mods(fields.mods, `${path}.mods`);
+    checkMods(fields.mods, `${path}.mods`);
     checkAutoCursor(fields.cursor, `${path}.cursor`);
     if (dated && fields.playedAt !== null) {
       integer(fields.playedAt, `${path}.playedAt`, 0, MAX_DATE_MS);

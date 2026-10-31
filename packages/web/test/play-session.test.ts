@@ -20,7 +20,7 @@ import type {
 import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/playback/session.ts';
 import type { SessionHitSounds, SessionMusic } from '../src/playback/session.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
-import type { WidgetFeed } from '../src/playback/widget-sources.ts';
+import { WidgetFeed } from '../src/playback/widget-sources.ts';
 import type { RenderFrame } from '../src/render/types.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 
@@ -157,7 +157,7 @@ interface SetupOptions {
   /** Default: stable's rules for `mods`. */
   readonly rules?: RuleSet;
   readonly spinnerFrequencyModulate?: boolean;
-  readonly widgets?: WidgetFeed;
+  readonly widgets?: Pick<WidgetFeed, 'sources'>;
   /** The preview's audio offset, real ms. */
   readonly audioOffsetMs?: number;
 }
@@ -785,7 +785,7 @@ describe('the information widgets of a session', () => {
   });
 
   it('show nothing until the sources are loaded, then the values at the frame’s time', () => {
-    const feed: WidgetFeed = { sources: null };
+    const feed = new WidgetFeed();
     const { session, run, renderer, introStart } = setup({ widgets: feed });
     session.start(-1000);
     run(500);

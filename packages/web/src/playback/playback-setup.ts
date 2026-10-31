@@ -45,8 +45,7 @@ import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
-import { feedWidgets, leaderboardOrder } from './widget-sources.ts';
-import type { WidgetFeed } from './widget-sources.ts';
+import { WidgetFeed, feedWidgets, leaderboardOrder } from './widget-sources.ts';
 
 /** How a playback's renderer is made. */
 export interface RendererSettings {
@@ -271,7 +270,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       options.showAssistClicks ?? false,
     );
     const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession => {
-      const widgets: WidgetFeed = { sources: null };
+      const widgets = new WidgetFeed();
       const session = createPlaySession(
         { data, rules, replay, frames: played, keyFrames: keys, startTime },
         {

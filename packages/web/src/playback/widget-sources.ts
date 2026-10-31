@@ -1,13 +1,15 @@
 /**
  * Loads what the information widgets need about a play (`WidgetSources`): the pp of the play
  * (`pp.difficulty` and `pp.play` with `scoreSnapshots` of one run of the whole play), the
- * beatmap's tempo, and with the osu! API the beatmap's leaderboard (`osuApi.beatmap` then
- * `osuApi.leaderboard`, top 50), the player's profile (`osuApi.user` by name) and the profile
- * pictures of them all (`osuApi.avatars`: downloaded from the website's image host, no API
- * request). Every part is optional: one that fails or is unavailable (no helper, no API,
- * offline) stays null (no pictures: empty) and the playback goes on. The player calls it when a
- * playback is loaded; the export calls it once per job, with the pictures its job lists, so both
- * show the same.
+ * beatmap's tempo, and what the osu! website tells of the play (`online-play.ts`: the beatmap's
+ * page and leaderboard, the player's profile, their pictures). Every part is optional: one that
+ * fails or is unavailable (no helper, no API, offline) stays null (no pictures: empty) and the
+ * playback goes on.
+ *
+ * The player asks the website when a playback is loaded (`feedWidgets`): the widgets show as
+ * soon as the website's answers are in, with the players' initials, and the pictures replace
+ * the initials as they arrive. The export draws from what its job kept of the website's answers
+ * (`ExportJob.online`), so that both show the same and the export asks the website nothing.
  */
 
 import {
@@ -38,7 +40,9 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { call } from '../ipc.ts';
-import { askOnlinePlay, askThrough, loadAvatars } from './online-play.ts';
+import { apiCacheGeneration } from './api-cache.ts';
+import { askOnlineParts, askThrough, leaderboardSource, loadAvatars } from './online-play.ts';
+import type { Ask, OnlineParts } from './online-play.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
@@ -75,8 +79,11 @@ export interface WidgetSourceInput {
   /** The name of the skin the video is drawn with (the `{skin}` token). */
   skinName: string;
   failTime: number | null;
-  /** Whether the osu! API is connected (`osuApi.status`); without it no online request is made. */
-  online: boolean;
+  /**
+   * What the website tells of the play (`askOnlineParts`, or an export job's `online`), which
+   * may still be coming: the pp are asked for meanwhile.
+   */
+  online: OnlineParts | Promise<OnlineParts>;
   /**
    * Whether to ask the pp calculator (`pp.difficulty`, `pp.play`); when false the pp, stars and
    * strains stay null. True when absent.
@@ -84,11 +91,6 @@ export interface WidgetSourceInput {
   performance?: boolean;
   /** How the leaderboard ranks the play (`leaderboardOrder`); by pp when absent. */
   leaderboardOrder?: LeaderboardOrder;
-  /**
-   * The profile pictures to show (an export job's, `ExportLook.avatars`): nothing is downloaded
-   * then. When absent, those of the leaderboard's players and the player are downloaded.
-   */
-  avatars?: readonly AvatarRef[];
 }
 
 /**
@@ -123,30 +125,12 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
   const known = isMd5Hex(key.md5);
   const calculate = known && input.performance !== false;
   const snapshots = calculate ? scoreSnapshots(input.events, beatmap, input.client, mods) : [];
-  // The website's beatmap (for its leaderboard, and its page when the `.osu` does not say), the
-  // leaderboard and the player's profile.
-  const play = askOnlinePlay(ask, {
-    md5: key.md5,
-    playerName: input.playerName,
-    online: input.online,
-    leaderboardOrder: input.leaderboardOrder ?? 'pp',
-  });
-  const given = input.avatars;
-  const pictures =
-    given === undefined
-      ? Promise.all([play.leaderboard, play.player]).then(([board, user]) =>
-          loadAvatars(ask, board, user),
-        )
-      : Promise.resolve(given.map((avatar) => ({ ...avatar })));
-  const [difficulty, performance, leaderboard, player, online, avatars] = await Promise.all([
+  const [difficulty, performance, online] = await Promise.all([
     calculate ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
     calculate && snapshots.length <= MAX_SNAPSHOTS
       ? ask('pp.play', { beatmap: key, mods, snapshots })
       : Promise.resolve(null),
-    play.leaderboard,
-    play.player,
-    play.website,
-    pictures,
+    input.online,
   ]);
   const objects = beatmap.hitObjects;
   return {
@@ -163,11 +147,12 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     })),
     difficulty,
     performance,
-    leaderboard,
-    player,
+    leaderboard: leaderboardSource(online.leaderboard, input.leaderboardOrder ?? 'pp'),
+    player: online.player,
     playerName: input.playerName,
-    avatars,
-    playText: playText(input, online ?? null),
+    avatars: online.avatars.map((avatar) => ({ ...avatar })),
+    // The page of the beatmap when the `.osu` does not say: the website's.
+    playText: playText(input, online.beatmap),
     failTime: input.failTime,
   };
 }
@@ -202,11 +187,87 @@ function playText(
 }
 
 /**
- * Where a playback's session finds the widget sources: null until `loadWidgetSources` has
- * answered (the widgets show nothing until then).
+ * Where a playback's session finds the widget sources (null until `loadWidgetSources` has
+ * answered: the widgets show nothing until then) and what the website told of the play, which
+ * an export job keeps. The pictures come last: the sources are given again with them.
  */
-export interface WidgetFeed {
-  sources: WidgetSources | null;
+export class WidgetFeed {
+  sources: WidgetSources | null = null;
+  /** What the website told of the play; null until it has answered. */
+  online: OnlineParts | null = null;
+  /** Resolves once the website's answers and the pictures are in, or could not be had. */
+  readonly settled: Promise<void>;
+  private done = false;
+  private finish = () => {};
+  private ask: Ask | null = null;
+  /** The API cache the pictures were downloaded into (`apiCacheGeneration`). */
+  private generation = apiCacheGeneration();
+  /** The pictures being downloaded again for `generation`, which callers meanwhile wait for. */
+  private refresh: { generation: number; pending: Promise<void> } | null = null;
+
+  constructor() {
+    this.settled = new Promise((resolve) => {
+      this.finish = resolve;
+    });
+  }
+
+  /** Whether {@link settled} has resolved. */
+  get isSettled(): boolean {
+    return this.done;
+  }
+
+  /**
+   * What the website told of the play, once settled, with the pictures as they are kept now:
+   * downloaded again when the API cache was cleared since (which deleted them), so that a job
+   * made of it names pictures that are there.
+   */
+  async current(): Promise<OnlineParts | null> {
+    await this.settled;
+    const generation = apiCacheGeneration();
+    if (this.online !== null && this.ask !== null && generation !== this.generation) {
+      // One download for every caller meanwhile: each gets the pictures as downloaded again.
+      if (this.refresh?.generation !== generation) {
+        const ask = this.ask;
+        const online = this.online;
+        const pending = loadAvatars(ask, online).then(
+          (avatars) => {
+            if (this.refresh !== refresh) return;
+            this.generation = generation;
+            this.refresh = null;
+            this.showAvatars(avatars);
+          },
+          // Not had: the next caller asks again (an export draws the initials of what is lost).
+          () => {
+            if (this.refresh === refresh) this.refresh = null;
+          },
+        );
+        const refresh = { generation, pending };
+        this.refresh = refresh;
+      }
+      await this.refresh!.pending;
+    }
+    return this.online;
+  }
+
+  /** The website's answers are in: the widgets show them (with initials until the pictures). */
+  show(sources: WidgetSources, online: OnlineParts, ask: Ask): void {
+    this.sources = sources;
+    this.online = online;
+    this.ask = ask;
+  }
+
+  /** The pictures are in: the widgets draw them. */
+  showAvatars(avatars: AvatarRef[]): void {
+    // None before and none now: nothing to draw again.
+    if (avatars.length === 0 && (this.online?.avatars.length ?? 0) === 0) return;
+    if (this.online !== null) this.online = { ...this.online, avatars };
+    if (this.sources !== null) this.sources = { ...this.sources, avatars };
+  }
+
+  settle(): void {
+    this.done = true;
+    this.finish();
+  }
 }
 
 /**
@@ -214,7 +275,7 @@ export interface WidgetFeed {
  * the engine's), or to null while the sources are not loaded.
  */
 export function applyWidgetFrame(
-  feed: Readonly<WidgetFeed> | undefined,
+  feed: Readonly<Pick<WidgetFeed, 'sources'>> | undefined,
   live: LiveValues,
   time: number,
   hud: Pick<HudState, 'widgets' | 'widgetSources'>,
@@ -239,17 +300,20 @@ export interface WidgetPlay {
 
 /**
  * Loads the information widgets' sources of the player's play (`events`: one run of the whole
- * play) into `feed`, in the background: the widgets show nothing until they are there, and then
- * what could be loaded. A difficulty the library does not list (no MD5) gets no pp and no
- * online data.
+ * play) into `feed`, in the background: the widgets show nothing until the pp and the website's
+ * answers are there, then what could be loaded, and the players' pictures once downloaded. A
+ * difficulty the library does not list (no MD5) gets no pp and no online data.
  */
 export function feedWidgets(
   feed: WidgetFeed,
   events: readonly GameEvent[],
   play: WidgetPlay,
 ): void {
-  if (!window.ord) return;
-  const bridge = window.ord;
+  if (!window.ord) {
+    feed.settle();
+    return;
+  }
+  const ask = askThrough(window.ord);
   const { data, rules, replay } = play;
   void (async () => {
     const [md5, online, skin] = await Promise.all([
@@ -260,8 +324,10 @@ export function feedWidgets(
       ),
       skinName(play.target.skinId),
     ]);
-    feed.sources = await loadWidgetSources({
-      bridge,
+    const playerName = replay === null ? 'Auto' : (replay.playerName ?? '');
+    const parts = askOnlineParts(ask, { md5: md5 ?? '', playerName, online });
+    const sources = await loadWidgetSources({
+      bridge: window.ord!,
       beatmapKey: { setId: play.target.setId, md5: md5 ?? '' },
       parsed: data.parsed,
       beatmap: data.beatmap,
@@ -270,17 +336,23 @@ export function feedWidgets(
       clockRate: clockRate(rules.mods),
       introStart: play.startTime,
       events,
-      playerName: replay === null ? 'Auto' : (replay.playerName ?? ''),
+      playerName,
       playedAt: play.playedAt,
       utcOffset: null,
       skinName: skin,
       failTime: failTime(events),
-      online,
+      online: parts,
       leaderboardOrder: play.leaderboardOrder ?? 'pp',
     });
-  })().catch((error: unknown) => {
-    console.error('The widgets cannot be loaded:', error);
-  });
+    const known = await parts;
+    feed.show(sources, known, ask);
+    // The pictures after: the widgets draw the players' initials until then.
+    feed.showAvatars(await loadAvatars(ask, known));
+  })()
+    .catch((error: unknown) => {
+      console.error('The widgets cannot be loaded:', error);
+    })
+    .finally(() => feed.settle());
 }
 
 /** The MD5 of the difficulty `target` plays, from the library; null when it is not listed. */

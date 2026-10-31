@@ -1,3 +1,4 @@
+import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { describe, expect, it } from 'vitest';
 import {
   CLASSIC_THEME,
@@ -249,24 +250,31 @@ describe('buildExportJob', () => {
     expect(checkExportJob(hidden)).toBeNull();
   });
 
-  it('lists the profile pictures the preview has, a copy of them, and none without', () => {
-    const avatars = [
-      { userId: 7, sha256: 'a'.repeat(64) },
-      { userId: 8, sha256: 'b'.repeat(64) },
-    ];
+  it('keeps what the website told the preview, with the pictures its video draws', () => {
+    const online = sampleOnline();
     const job = buildExportJob({
       source: replay,
       prefs: DEFAULT_PREFS,
       project: project(),
-      avatars,
+      online,
     });
-    expect(job.look.avatars).toEqual(avatars);
+    // The default layout and scenes draw the player's picture alone (the player info, the cards).
+    expect(job.online).toEqual({ ...online, avatars: [online.avatars[0]] });
     expect(checkExportJob(job)).toBeNull();
-    job.look.avatars[0]!.sha256 = 'c'.repeat(64);
-    expect(avatars[0]!.sha256).toBe('a'.repeat(64));
+    job.online!.leaderboard![0]!.pp = 1;
+    expect(online.leaderboard![0]!.pp).toBe(700);
+    // Without the HUD the cards still show the player's picture.
+    const hidden = buildExportJob({
+      source: replay,
+      prefs: DEFAULT_PREFS,
+      project: project(),
+      online,
+      hudHidden: true,
+    });
+    expect(hidden.online?.avatars).toEqual([online.avatars[0]]);
     expect(
-      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).look.avatars,
-    ).toEqual([]);
+      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).online,
+    ).toEqual(EMPTY_ONLINE);
   });
 });
 

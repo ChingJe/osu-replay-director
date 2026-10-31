@@ -19,6 +19,7 @@ import { MOVE_PROBLEM_TEXTS, describeError, formatBytes } from '../messages.ts';
 import { statusText } from '../library/source-model.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
+import { apiCacheCleared } from '../playback/api-cache.ts';
 import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
 import type { SettingsContext, SettingsData } from './settings-context.ts';
 
@@ -324,6 +325,8 @@ export function usageControl(ctx: SettingsContext): HTMLElement {
   const clear = (kind: 'apiCache' | 'exportTemp') => () => {
     call('storage.clear', { kind })
       .then((next) => {
+        // The pictures went with the cache: a job of an open playback downloads them again.
+        if (kind === 'apiCache') apiCacheCleared();
         ctx.data.usage = next;
         ctx.refreshRow('disk-usage');
       })

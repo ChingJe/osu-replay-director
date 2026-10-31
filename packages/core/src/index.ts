@@ -47,6 +47,7 @@ export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { MAX_SEGMENTS } from './export/check-timeline.ts';
 export { checkExportJob } from './export/validate.ts';
+export type { ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/migrate-job.ts';
 /** @internal Public for the tests, which make version 2 jobs from version 1 samples. */
 export { migrateExportJob } from './export/migrate-job.ts';

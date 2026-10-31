@@ -1,0 +1,242 @@
+/**
+ * What the osu! website told of a play, as an export job keeps it (`ExportJob.online`): the
+ * difficulty on the website, its leaderboard, the player's profile and best scores, and the
+ * profile pictures the video draws. The preview's own answers are written into the job when it
+ * is made, and the export draws from them alone: it asks the website nothing, so a video made
+ * later, or offline, draws what the preview did. Every part is null (the pictures empty) where
+ * the website told nothing: no API, Auto, a beatmap it does not have or does not rank.
+ *
+ * The check is as strict as the rest of a job's: exactly the fields of each value, every number
+ * in range, lists no longer than the website gives, and a picture only of a player the job
+ * names.
+ */
+
+import { checkAvatarRefs } from '../asset-refs.ts';
+import type { AvatarRef } from '../asset-refs.ts';
+import type { ReplayRank } from '../api-library.ts';
+import { isAvatarUrl } from '../api-osu.ts';
+import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
+import type { ScoreStatistics } from '../api-performance.ts';
+import {
+  boolean,
+  fail,
+  integer,
+  list,
+  number,
+  object,
+  oneOf,
+  pattern,
+  text,
+} from '../field-checks.ts';
+import { REPLAY_RANKS } from '../grades.ts';
+import { checkMods } from './check-job-parts.ts';
+
+export interface ExportOnline {
+  /** The difficulty on the website (its ids, state and counts); null when not known. */
+  beatmap: OsuBeatmap | null;
+  /** Its global leaderboard, best first; null when it has none or it is not known. */
+  leaderboard: OsuScore[] | null;
+  /** The player's profile; null for Auto, without the API, or when not found. */
+  player: OsuUser | null;
+  /**
+   * The player's best scores, best first (the scenes place the play among them and add up the
+   * player's pp); null when not known, or not needed (a program without scenes).
+   */
+  topPlays: OsuScore[] | null;
+  /** The profile pictures the video draws, each of a player named above. */
+  avatars: AvatarRef[];
+}
+
+/** The most scores the website gives of a leaderboard or of a player's best. */
+const MAX_SCORES = 100;
+const MAX_ID = Number.MAX_SAFE_INTEGER;
+/** Far past any count, combo or score the website gives; finite all the same. */
+const MAX_COUNT = 1e12;
+/** Times: ms since 1970, up to the year 5000. */
+const MAX_TIME = 1e14;
+const MAX_NAME = 64;
+const MAX_TEXT = 512;
+
+const RANK_STATUSES = [
+  'graveyard',
+  'wip',
+  'pending',
+  'ranked',
+  'approved',
+  'qualified',
+  'loved',
+] as const satisfies readonly OsuRankStatus[];
+
+const STATISTICS = [
+  'great',
+  'ok',
+  'meh',
+  'miss',
+  'largeTickHit',
+  'largeTickMiss',
+  'smallTickHit',
+  'smallTickMiss',
+  'sliderTailHit',
+] as const satisfies readonly (keyof ScoreStatistics)[];
+
+function nullable<T>(value: unknown, check: (value: unknown) => T): T | null {
+  return value === null ? null : check(value);
+}
+
+function id(value: unknown, path: string): number {
+  return integer(value, path, 1, MAX_ID);
+}
+
+function count(value: unknown, path: string): number {
+  return integer(value, path, 0, MAX_COUNT);
+}
+
+function time(value: unknown, path: string): number {
+  return number(value, path, 0, MAX_TIME);
+}
+
+const SUMMARY_FIELDS = ['userId', 'username', 'countryCode', 'avatarUrl'] as const;
+
+/** The fields of a player as a score names them (the caller has checked the object). */
+function checkSummary(fields: Record<string, unknown>, path: string): number {
+  const userId = id(fields.userId, `${path}.userId`);
+  text(fields.username, `${path}.username`, MAX_NAME);
+  nullable(fields.countryCode, (code) =>
+    pattern(code, `${path}.countryCode`, /^[A-Z]{2}$/, 'a country code'),
+  );
+  nullable(fields.avatarUrl, (url) => {
+    if (typeof url !== 'string' || !isAvatarUrl(url)) {
+      fail(`${path}.avatarUrl`, 'a picture of the website’s image host');
+    }
+    return url;
+  });
+  return userId;
+}
+
+function checkBeatmap(value: unknown, path: string): void {
+  const fields = object(value, path, [
+    'beatmapId',
+    'beatmapsetId',
+    'md5',
+    'version',
+    'title',
+    'artist',
+    'creator',
+    'status',
+    'maxCombo',
+    'playCount',
+    'passCount',
+    'favouriteCount',
+    'rankedDate',
+  ]);
+  id(fields.beatmapId, `${path}.beatmapId`);
+  id(fields.beatmapsetId, `${path}.beatmapsetId`);
+  nullable(fields.md5, (md5) => pattern(md5, `${path}.md5`, /^[0-9a-f]{32}$/, 'an MD5'));
+  for (const key of ['version', 'title', 'artist', 'creator'] as const) {
+    text(fields[key], `${path}.${key}`, MAX_TEXT, 0);
+  }
+  oneOf(fields.status, `${path}.status`, RANK_STATUSES);
+  nullable(fields.maxCombo, (combo) => count(combo, `${path}.maxCombo`));
+  for (const key of ['playCount', 'passCount', 'favouriteCount'] as const) {
+    count(fields[key], `${path}.${key}`);
+  }
+  nullable(fields.rankedDate, (date) => time(date, `${path}.rankedDate`));
+}
+
+/** Checks a score; returns its player's id. */
+function checkScore(value: unknown, path: string): number {
+  const fields = object(value, path, [
+    'scoreId',
+    'legacyScoreId',
+    'user',
+    'beatmapId',
+    'mods',
+    'statistics',
+    'maxCombo',
+    'accuracy',
+    'rank',
+    'pp',
+    'totalScore',
+    'legacyTotalScore',
+    'endedAt',
+    'passed',
+    'hasReplay',
+  ]);
+  id(fields.scoreId, `${path}.scoreId`);
+  nullable(fields.legacyScoreId, (legacy) => id(legacy, `${path}.legacyScoreId`));
+  const userId = checkSummary(object(fields.user, `${path}.user`, SUMMARY_FIELDS), `${path}.user`);
+  id(fields.beatmapId, `${path}.beatmapId`);
+  checkMods(fields.mods, `${path}.mods`);
+  const statistics = object(fields.statistics, `${path}.statistics`, STATISTICS);
+  for (const key of STATISTICS) count(statistics[key], `${path}.statistics.${key}`);
+  count(fields.maxCombo, `${path}.maxCombo`);
+  number(fields.accuracy, `${path}.accuracy`, 0, 1);
+  oneOf(fields.rank, `${path}.rank`, REPLAY_RANKS as readonly ReplayRank[]);
+  nullable(fields.pp, (pp) => number(pp, `${path}.pp`, 0, 1e6));
+  count(fields.totalScore, `${path}.totalScore`);
+  nullable(fields.legacyTotalScore, (score) => count(score, `${path}.legacyTotalScore`));
+  time(fields.endedAt, `${path}.endedAt`);
+  boolean(fields.passed, `${path}.passed`);
+  boolean(fields.hasReplay, `${path}.hasReplay`);
+  return userId;
+}
+
+/** Checks a player's profile; returns their id. */
+function checkUser(value: unknown, path: string): number {
+  const fields = object(value, path, [
+    ...SUMMARY_FIELDS,
+    'globalRank',
+    'countryRank',
+    'pp',
+    'accuracy',
+    'playCount',
+    'playTimeSeconds',
+    'level',
+    'badges',
+    'monthlyPlayCounts',
+    'fetchedAt',
+  ]);
+  const userId = checkSummary(fields, path);
+  nullable(fields.globalRank, (rank) => id(rank, `${path}.globalRank`));
+  nullable(fields.countryRank, (rank) => id(rank, `${path}.countryRank`));
+  number(fields.pp, `${path}.pp`, 0, 1e7);
+  number(fields.accuracy, `${path}.accuracy`, 0, 1);
+  count(fields.playCount, `${path}.playCount`);
+  count(fields.playTimeSeconds, `${path}.playTimeSeconds`);
+  number(fields.level, `${path}.level`, 0, 1000);
+  count(fields.badges, `${path}.badges`);
+  const months = list(fields.monthlyPlayCounts, `${path}.monthlyPlayCounts`, 1200);
+  for (const [index, month] of months.entries()) {
+    const at = `${path}.monthlyPlayCounts[${index}]`;
+    const entry = object(month, at, ['month', 'count']);
+    pattern(entry.month, `${at}.month`, /^\d{4}-\d{2}$/, 'a month YYYY-MM');
+    count(entry.count, `${at}.count`);
+  }
+  time(fields.fetchedAt, `${path}.fetchedAt`);
+  return userId;
+}
+
+/** Checks a list of scores; returns their players' ids. */
+function checkScores(value: unknown, path: string): number[] {
+  return list(value, path, MAX_SCORES).map((score, index) =>
+    checkScore(score, `${path}[${index}]`),
+  );
+}
+
+/** Throws `Invalid` at the first field of `value` that is not right for an `ExportOnline`. */
+export function checkExportOnline(value: unknown, path: string): void {
+  const fields = object(value, path, ['beatmap', 'leaderboard', 'player', 'topPlays', 'avatars']);
+  nullable(fields.beatmap, (beatmap) => checkBeatmap(beatmap, `${path}.beatmap`));
+  const players = new Set<number>(
+    nullable(fields.leaderboard, (scores) => checkScores(scores, `${path}.leaderboard`)) ?? [],
+  );
+  const player = nullable(fields.player, (user) => checkUser(user, `${path}.player`));
+  if (player !== null) players.add(player);
+  nullable(fields.topPlays, (scores) => checkScores(scores, `${path}.topPlays`));
+  checkAvatarRefs(fields.avatars, `${path}.avatars`);
+  for (const [index, avatar] of (fields.avatars as AvatarRef[]).entries()) {
+    if (!players.has(avatar.userId)) {
+      fail(`${path}.avatars[${index}].userId`, 'a player of the leaderboard or the player');
+    }
+  }
+}

@@ -1,9 +1,10 @@
 /**
  * Reading export jobs of any version.
  *
- * A version 4 job becomes the current job without profile pictures (`ExportLook.avatars`
- * empty): its players are drawn with their initials. (Version 4 fetched the scenes' picture of
- * the player when the video was made, which a video made later or offline could not rely on.)
+ * A version 4 job becomes the current job without the website's data (`ExportJob.online` null):
+ * the video asks the website when it is made, as version 4 did, and draws its players with their
+ * initials. (Version 4 fetched the scenes' picture of the player when the video was made, which
+ * a video made later or offline could not rely on.)
  *
  * A version 3 job becomes the current job with its Auto play undated (`playedAt` null: its
  * `{date}` is empty, as it was) and the date of its play written in the zone of the computer that
@@ -70,12 +71,12 @@ export function migrateExportJob(job: ExportJobV1): ExportJob {
       theme: classicThemeWithAccent(look.scenes.accent),
       scenes: builtinSceneLooks(look.scenes, job.program.failure.style),
       assets: [],
-      avatars: [],
     },
     timeline: timelineFromProgram(job.program),
     video: copyData(job.video),
     audio: { ...job.audio },
     output: { ...job.output },
+    online: null,
   };
 }
 
@@ -119,16 +120,14 @@ function fromVersion3(job: Record<string, unknown>, version: number): Migrated {
 }
 
 /**
- * A version 4 job as the current version, unchecked: the same fields, without profile pictures.
- * As {@link fromVersion3}, but for `look.avatars`.
+ * A version 4 job as the current version, unchecked: the same fields, and the website asked when
+ * the video is made (`online` null). As {@link fromVersion3}, but for `online`.
  */
 function fromVersion4(job: Record<string, unknown>, version: number): Migrated {
-  const look = job.look;
-  if (!isPlainObject(look)) return { job: { ...job, version: EXPORT_JOB_VERSION } };
-  if (Object.hasOwn(look, 'avatars')) {
-    return { error: `look.avatars is not a field of a version ${version} job` };
+  if (Object.hasOwn(job, 'online')) {
+    return { error: `online is not a field of a version ${version} job` };
   }
-  return { job: { ...job, version: EXPORT_JOB_VERSION, look: { ...look, avatars: [] } } };
+  return { job: { ...job, version: EXPORT_JOB_VERSION, online: null } };
 }
 
 /** `migrated`, when it is a job, as the next version by `step`; else what was wrong with it. */
@@ -149,6 +148,23 @@ function checked(migrated: Migrated): { job: ExportJob } | { error: string } {
  * version 1 job, as `checkExportJobV1` does).
  */
 export function parseExportJob(value: unknown): { job: ExportJob } | { error: string } {
+  const parsed = parseAnyVersion(value);
+  // Every list and text of a valid job is bounded, but their product is large (scores of the
+  // website's data times their mods times the settings): the whole is bounded too. Measured once
+  // valid, a tree of plain values.
+  if ('job' in parsed && JSON.stringify(parsed.job).length > MAX_EXPORT_JOB_LENGTH) {
+    return { error: `job must be at most ${MAX_EXPORT_JOB_LENGTH / 1024 / 1024} MB as JSON` };
+  }
+  return parsed;
+}
+
+/**
+ * The longest a job may be as JSON, in characters: a job with the website's full lists of
+ * scores is under 1 MB.
+ */
+const MAX_EXPORT_JOB_LENGTH = 8 * 1024 * 1024;
+
+function parseAnyVersion(value: unknown): { job: ExportJob } | { error: string } {
   if (isPlainObject(value) && value.version === EXPORT_JOB_V2_VERSION) {
     const version = EXPORT_JOB_V2_VERSION;
     const v3 = fromVersion2(value);

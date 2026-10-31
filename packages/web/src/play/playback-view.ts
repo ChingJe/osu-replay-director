@@ -17,6 +17,8 @@ import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
+import { previewOnline } from '../export/job-online.ts';
+import { askThrough } from '../playback/online-play.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import { openExportDialog } from '../export-ui/export-dialog.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
@@ -383,18 +385,39 @@ function mountOnce(
     }
     exporting = true;
     controller.pause();
+    // The playback the export was asked of: one left or replaced while waiting makes no job.
+    const asked = { loaded, session: controller.current?.session };
+    const open = () =>
+      !disposed && loaded === asked.loaded && controller.current?.session === asked.session;
     try {
+      // What the website told the preview, pictures and all, before a job is made of it.
+      const online = await previewOnline(
+        askThrough(window.ord!),
+        asked.session?.widgetFeed ?? null,
+        project.committed.timeline,
+        { waiting: () => showToast('Preparing online data…'), open },
+      );
+      if (online === 'closed') return;
+      if (online === 'loading') {
+        showToast(
+          'The osu! website’s data of this play is still loading: export again in a moment.',
+          'warning',
+        );
+        return;
+      }
       const prefs = { ...loadPrefs(), skinId: options.target.skinId, volume };
       // The studio's project as it stands (whether or not the studio is open), and the HUD as
       // shown.
+      const source = await exportSource();
+      const assets = await refreshAssets();
+      if (!open()) return;
       const job = buildExportJob({
-        source: await exportSource(),
+        source,
         prefs,
         project: project.committed,
         hudHidden: controller.hudHidden,
-        assets: await refreshAssets(),
-        // The pictures the preview's widgets draw (Auto's session is the current one too).
-        avatars: controller.current?.session.widgetSources?.avatars ?? [],
+        assets,
+        online,
       });
       await openExportDialog(job);
     } catch (error) {

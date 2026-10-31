@@ -14,10 +14,11 @@
  */
 
 import { MAX_EXPORT_WARNINGS } from '@ord/core';
-import type { AvatarRef, ExportPageApi, ExportWork } from '@ord/core';
+import type { ExportOnline, ExportPageApi, ExportWork, Timeline } from '@ord/core';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
-import { playAvatars } from '../playback/online-play.ts';
+import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
+import { timelineNeedsScenes } from './job-online.ts';
 import { loadPrefs } from '../prefs.ts';
 import { buildExportJob } from './build-job.ts';
 import { loadProject, projectKey, settingsScenes } from '../studio/project.ts';
@@ -125,7 +126,7 @@ async function runJob(work: ExportWork): Promise<void> {
     meter.enter('finishing');
     await report(true);
     await encoder.finish();
-    const warnings = renderer.warnings.slice(0, MAX_EXPORT_WARNINGS);
+    const warnings = [...loaded.warnings, ...renderer.warnings].slice(0, MAX_EXPORT_WARNINGS);
     await call('exportWorker.finish', { id, warnings });
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
@@ -145,16 +146,27 @@ async function runJob(work: ExportWork): Promise<void> {
 }
 
 /**
- * The profile pictures a playback of the replay `replayId` on the difficulty `md5` would show;
- * none without the API (or when its player cannot be told).
+ * What the website tells of the replay `replayId` on the difficulty `md5`, asked once as a
+ * playback of it would (with the best scores when `timeline` shows scenes), for a job made
+ * without one; nothing without the API.
  */
-async function replayAvatars(replayId: string, md5: string): Promise<AvatarRef[]> {
+async function replayOnline(
+  replayId: string,
+  md5: string,
+  timeline: Readonly<Timeline>,
+): Promise<ExportOnline> {
   const [replays, status] = await Promise.all([
     call('library.listReplays', {}),
     call('osuApi.status', {}).catch(() => null),
   ]);
   const playerName = replays.find((replay) => replay.id === replayId)?.playerName ?? '';
-  return playAvatars(bridge(), { md5, playerName, online: status?.state === 'connected' });
+  return loadPlayOnline(askThrough(bridge()), {
+    md5,
+    playerName,
+    online: status?.state === 'connected',
+    topPlays: timelineNeedsScenes(timeline),
+    avatars: true,
+  });
 }
 
 /** Starts the export mode; resolves when the page is ready for jobs. */
@@ -170,9 +182,9 @@ export async function startExportMode(): Promise<void> {
         { ...prefs.export.program, segments: [] },
         settingsScenes(prefs.export),
       );
-      const [assets, avatars] = await Promise.all([
+      const [assets, online] = await Promise.all([
         refreshAssets(),
-        replayAvatars(replayId, beatmap.md5),
+        replayOnline(replayId, beatmap.md5, project.timeline),
       ]);
       return buildExportJob({
         // Made and drawn on this computer: its date in this computer's zone.
@@ -180,7 +192,7 @@ export async function startExportMode(): Promise<void> {
         prefs,
         project,
         assets,
-        avatars,
+        online,
       });
     },
   };

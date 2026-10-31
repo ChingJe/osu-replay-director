@@ -3,11 +3,25 @@
  * playback's widgets, the scenes, an export and a thumbnail of another replay ask, each counted
  * once (the API client answers the same question again from its cache), are exactly the flow's;
  * the profile pictures of the player and the 50 players of the leaderboard are asked for once,
- * in one request of the image downloads, and the export asks for none (its job has them).
+ * in one request of the image downloads, and the export asks nothing at all (its job keeps what
+ * the website told the preview).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRules, parseBeatmap, processBeatmap } from '@ord/core';
+import {
+  BUILTIN_PRESETS,
+  BUILTIN_STYLES,
+  DEFAULT_PROGRAM_SETTINGS,
+  applyPreset,
+  checkExportJob,
+  createRules,
+  parseBeatmap,
+  processBeatmap,
+  timelineFromProgram,
+} from '@ord/core';
 import type {
+  ExportJob,
+  ExportSource,
+  Replay,
   IpcChannel,
   IpcRequest,
   IpcResult,
@@ -26,8 +40,14 @@ import {
 } from '../../../test-support/online-flow.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { sampleScore } from '../../../test-support/scene-data.ts';
-import { loadWidgetSources } from '../src/playback/widget-sources.ts';
+import { buildExportJob } from '../src/export/build-job.ts';
+import { previewOnline } from '../src/export/job-online.ts';
+import type { PlayData } from '../src/playback/load.ts';
+import { askThrough } from '../src/playback/online-play.ts';
+import type { ProjectVideo } from '../src/playback/video-look.ts';
+import { WidgetFeed, feedWidgets, loadWidgetSources } from '../src/playback/widget-sources.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
+import { DEFAULT_PREFS } from '../src/prefs.ts';
 import { loadSceneOnline } from '../src/scenes/scene-sources.ts';
 import { loadReplayOnline } from '../src/thumbnail/replay-online.ts';
 
@@ -67,7 +87,21 @@ function pictureOf(url: string): string {
 
 const ANSWERS: Partial<Record<IpcChannel, (request: never) => unknown>> = {
   'osuApi.status': () => ({ state: 'connected' }),
-  'osuApi.beatmap': () => ({ beatmapId: FLOW_BEATMAP_ID, beatmapsetId: 8000001, status: 'ranked' }),
+  'osuApi.beatmap': () => ({
+    beatmapId: FLOW_BEATMAP_ID,
+    beatmapsetId: 8000001,
+    md5: FLOW_MD5,
+    version: 'Fixture Insane',
+    title: 'Placeholder Song',
+    artist: 'Placeholder Artist',
+    creator: 'Fixture Mapper',
+    status: 'ranked',
+    maxCombo: 812,
+    playCount: 10,
+    passCount: 5,
+    favouriteCount: 1,
+    rankedDate: 0,
+  }),
   'osuApi.leaderboard': () => ({
     beatmapId: FLOW_BEATMAP_ID,
     mods: [],
@@ -95,16 +129,33 @@ function flowBridge() {
   return { bridge, calls };
 }
 
-function widgetInput(bridge: Pick<OrdBridge, 'invoke'>): WidgetSourceInput {
-  const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
-  const rules = createRules({ client: 'stable', mods: [] });
+const PARSED = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
+const RULES = createRules({ client: 'stable', mods: [] });
+
+/** The player's playback of the play: its widgets' data, asked as the player asks it. */
+async function preview(): Promise<WidgetFeed> {
+  const fed = new WidgetFeed();
+  feedWidgets(fed, [], {
+    data: { parsed: PARSED, beatmap: processBeatmap(PARSED, { mods: [] }) } as PlayData,
+    rules: RULES,
+    target: { setId: 'imported:set', filename: 'a.osu', skinId: 'builtin:clean' },
+    replay: { beatmapMd5: FLOW_MD5, playerName: FLOW_PLAYER.username } as Replay,
+    startTime: 0,
+    playedAt: 0,
+  });
+  await fed.settled;
+  return fed;
+}
+
+/** The export's widgets, from its job's online data (as `loadExport` reads them). */
+function exportInput(bridge: Pick<OrdBridge, 'invoke'>, job: ExportJob): WidgetSourceInput {
   return {
     bridge,
     beatmapKey: { setId: 'imported:set', md5: FLOW_MD5 },
-    parsed,
-    beatmap: processBeatmap(parsed, { mods: rules.mods }),
+    parsed: PARSED,
+    beatmap: processBeatmap(PARSED, { mods: [] }),
     client: 'stable',
-    mods: rules.mods,
+    mods: RULES.mods,
     clockRate: 1,
     introStart: 0,
     events: [],
@@ -113,9 +164,29 @@ function widgetInput(bridge: Pick<OrdBridge, 'invoke'>): WidgetSourceInput {
     utcOffset: null,
     skinName: 'Skin',
     failTime: null,
-    online: true,
+    online: job.online!,
+    performance: false,
   };
 }
+
+/** A project in the Showcase look (its leaderboard draws every player's picture), with scenes. */
+function showcase(): ProjectVideo {
+  const preset = BUILTIN_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+  const applied = applyPreset(preset, BUILTIN_STYLES);
+  return {
+    layout: applied.layout,
+    theme: applied.theme,
+    scenes: applied.scenes,
+    timeline: timelineFromProgram(DEFAULT_PROGRAM_SETTINGS),
+  } as unknown as ProjectVideo;
+}
+
+const SOURCE: ExportSource = {
+  kind: 'replay',
+  replayId: 'imported:r1',
+  beatmap: { setId: 'imported:set', md5: FLOW_MD5 },
+  utcOffset: null,
+};
 
 /** Another replay of the player on the beatmap, which the leaderboard does not list. */
 const OTHER_REPLAY = {
@@ -127,19 +198,24 @@ const OTHER_REPLAY = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the API requests of a typical play', () => {
-  it('ask each of the flow’s questions, and the pictures once', async () => {
+  it('ask each of the flow’s questions, the pictures once, and the export nothing', async () => {
     const { bridge, calls } = flowBridge();
     vi.stubGlobal('window', { ord: bridge });
     // The playback's widgets, and its scenes from them.
-    const preview = await loadWidgetSources(widgetInput(bridge));
-    await loadSceneOnline(preview, FLOW_MD5, true);
-    // An export of the play, with the pictures the preview had.
-    const before = calls.length;
-    const exported = await loadWidgetSources({
-      ...widgetInput(bridge),
-      avatars: preview.avatars,
+    const fed = await preview();
+    await loadSceneOnline(fed.sources!, FLOW_MD5, true);
+    // A job of the play, made once its online data has settled.
+    const project = showcase();
+    const online = await previewOnline(askThrough(bridge), fed, project.timeline, {
+      waiting: () => {},
+      open: () => true,
     });
-    await loadSceneOnline(exported, FLOW_MD5, true);
+    if (online === 'loading' || online === 'closed') throw new Error('not settled');
+    const job = buildExportJob({ source: SOURCE, prefs: DEFAULT_PREFS, project, online });
+    expect(checkExportJob(job)).toBeNull();
+    // The export: from the job alone.
+    const before = calls.length;
+    const exported = await loadWidgetSources(exportInput(bridge, job));
     const exportCalls = calls.slice(before);
     // A thumbnail of another replay of the player on the beatmap (its `.osu` gives the id).
     await loadReplayOnline(OTHER_REPLAY, FLOW_MD5, FLOW_BEATMAP_ID);
@@ -163,8 +239,11 @@ describe('the API requests of a typical play', () => {
     expect(new Set(all)).toEqual(
       new Set([FLOW_PLAYER.userId, ...flowRivalIds()].map(flowAvatarUrl)),
     );
-    expect(exportCalls.map((call) => call.channel)).not.toContain('osuApi.avatars');
-    expect(exported.avatars).toEqual(preview.avatars);
-    expect(preview.avatars).toHaveLength(51);
+    expect(exportCalls.map((call) => call.channel).filter((c) => c.startsWith('osuApi.'))).toEqual(
+      [],
+    );
+    expect(exported.avatars).toEqual(fed.sources!.avatars);
+    expect(exported.leaderboard).toEqual(fed.sources!.leaderboard);
+    expect(fed.sources!.avatars).toHaveLength(51);
   });
 });

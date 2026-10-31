@@ -21,6 +21,7 @@ import {
   avatarAddress,
   fakeImageHost,
   fakeOnlineAnswers,
+  onlineAsks as askedOnline,
 } from './fake-online.ts';
 import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -33,6 +34,8 @@ let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
 let imageRequests: () => Promise<string[]>;
+/** The `osuApi.*` channels asked so far (but the pictures'), in order. */
+const onlineAsks = () => askedOnline(launched);
 
 const OSU_TEXT = syntheticOsuFile('click.wav');
 
@@ -184,10 +187,14 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     const queued = queue.items.at(-1)!;
     const byId = (list: readonly { userId: number }[]) =>
       [...list].sort((a, b) => a.userId - b.userId);
-    expect(byId(queued.job.look.avatars)).toEqual(byId(preview.avatars!));
+    expect(byId(queued.job.online!.avatars)).toEqual(byId(preview.avatars!));
+    expect(queued.job.online!.leaderboard).toHaveLength(LEADERBOARD.length);
+    const asked = (await onlineAsks()).length;
     first = await exportEnd(page, queued.id);
     expect(first.error).toBeNull();
     expect(first.warnings).toEqual([]);
+    // The export asked the website nothing: its job keeps what the preview was told.
+    expect((await onlineAsks()).slice(asked)).toEqual([]);
     // A whole export: longer than the default on a busy machine.
   }, 300_000);
 
@@ -201,11 +208,20 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     expect(await drawnFrameHashes(page, second)).toEqual(drawn);
     const without = structuredClone(first.job);
     without.output.fileNameTemplate = 'avatars-none';
-    without.look.avatars = [];
+    without.online!.avatars = [];
     const plain = await runExport(page, without);
     expect(plain.error).toBeNull();
     const plainDrawn = await drawnFrameHashes(page, plain);
     expect(plainDrawn.filter((hash, index) => hash !== drawn[index]).length).toBeGreaterThan(0);
+    // A picture no longer kept: its player's initial, and a warning; the video is made.
+    const lost = structuredClone(first.job);
+    lost.output.fileNameTemplate = 'avatars-lost';
+    lost.online!.avatars[0]!.sha256 = 'f'.repeat(64);
+    const partial = await runExport(page, lost);
+    expect(partial.error).toBeNull();
+    expect(partial.warnings).toEqual([
+      'A profile picture was no longer kept (the osu! API cache was cleared): drawn with the players’ initials.',
+    ]);
     // The exports downloaded nothing: the job's pictures were kept.
     expect(await imageRequests()).toHaveLength(ADDRESSES.length);
     expect(render.errors).toEqual([]);

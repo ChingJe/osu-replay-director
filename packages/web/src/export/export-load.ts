@@ -2,17 +2,28 @@
  * Loads what an export draws (`loadExport`): the job's pictures (the files of its elements and
  * the players' profile pictures it lists), the job's play and its program's time line, what the
  * information widgets show, and the scene data and the player's avatar when the program shows
- * scenes or a failure effect.
+ * scenes or a failure effect. What the osu! website told of the play is the job's
+ * (`ExportJob.online`): the export asks the website nothing (but for a job of an earlier
+ * version, which kept nothing).
  */
 
 import { BUILTIN_STYLES, frameCount } from '@ord/core';
-import type { ExportJob, ProgramTimeline, SceneData, VideoLayout, WidgetSources } from '@ord/core';
+import type {
+  AvatarRef,
+  ExportJob,
+  ExportOnline,
+  ProgramTimeline,
+  SceneData,
+  VideoLayout,
+  WidgetSources,
+} from '@ord/core';
 import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
+import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
+import { avatarOf, avatarPictureUrl } from '../render/media/avatars.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
-import { loadSceneOnline } from '../scenes/scene-sources.ts';
 import { ExportFailure } from './export-failure.ts';
 import { loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
@@ -32,6 +43,8 @@ export interface LoadedExport {
   readonly scenes: SceneData | null;
   /** Where the player's avatar is (`ord://avatar/…`), for the scenes; null without one. */
   readonly avatarUrl: string | null;
+  /** What the video draws otherwise than the job says (a lost picture), for the user. */
+  readonly warnings: readonly string[];
   /**
    * Lets go of the pictures of the job's elements and its profile pictures (loaded into the
    * window's asset media, where the HUD draws them from); whoever loaded the export calls it
@@ -61,25 +74,52 @@ function needsScenes(timeline: ProgramTimeline): boolean {
   return timeline.clips.some((clip) => clip.kind === 'scene' || clip.kind === 'failEffect');
 }
 
+/** The pictures loaded for an export, and what lets go of them. */
+interface LoadedPictures {
+  release: () => void;
+  /** The job's profile pictures that are kept (a lost one's player gets their initial). */
+  avatars: AvatarRef[];
+  /** Why the video draws less than the job names (a lost picture), for the user. */
+  warnings: string[];
+}
+
 /**
  * Loads the pictures of the job's elements and its profile pictures, so that every frame draws
- * them; fails with what the user can do when one is not in the library (the cache) any more.
+ * them; fails with what the user can do when a file of an element is not in the library any
+ * more. A profile picture no longer kept (the API cache was cleared) is drawn as the preview
+ * draws a player without one, with their initial, and said in a warning.
  */
-async function loadPictures(job: ExportJob): Promise<() => void> {
+async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
   const media = windowAssetMedia();
-  const releases: (() => void)[] = [];
-  const release = () => {
-    for (const done of releases) done();
-  };
+  let releaseAssets: () => void;
   try {
-    releases.push(await media.load(job.look.assets));
-    releases.push(await media.loadAvatars(job.look.avatars));
-    return release;
+    releaseAssets = await media.load(job.look.assets);
   } catch (error) {
-    release();
     if (error instanceof MissingPicture) throw new ExportFailure(error.message);
     throw error;
   }
+  let avatars: Awaited<ReturnType<typeof media.loadAvatars>>;
+  try {
+    avatars = await media.loadAvatars(job.online?.avatars ?? []);
+  } catch (error) {
+    releaseAssets();
+    throw error;
+  }
+  const { loaded, lost, release } = avatars;
+  const warnings =
+    lost.length === 0
+      ? []
+      : [
+          `${lost.length === 1 ? 'A profile picture was' : `${lost.length} profile pictures were`} no longer kept (the osu! API cache was cleared): drawn with the players’ initials.`,
+        ];
+  return {
+    release: () => {
+      releaseAssets();
+      release();
+    },
+    avatars: loaded,
+    warnings,
+  };
 }
 
 /**
@@ -88,23 +128,50 @@ async function loadPictures(job: ExportJob): Promise<() => void> {
  */
 export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   // First: a picture that is gone fails the job before anything long is done.
-  const releasePictures = await loadPictures(job);
+  const pictures = await loadPictures(job);
   try {
-    return { ...(await loadExportParts(job)), releasePictures };
+    const parts = await loadExportParts(job, pictures.avatars);
+    return { ...parts, warnings: pictures.warnings, releasePictures: pictures.release };
   } catch (error) {
-    releasePictures();
+    pictures.release();
     throw error;
   }
 }
 
-async function loadExportParts(job: ExportJob): Promise<Omit<LoadedExport, 'releasePictures'>> {
-  const play = await loadExportPlay(job);
-  const { timeline, replayInfo, events } = play;
-  const { data, rules, replay, startTime } = play.play;
-  const online = await call('osuApi.status', {}).then(
+/**
+ * What the website told of the play: the job's (`job.online`, with the pictures of `avatars`,
+ * those still kept), asking nothing; for a job of an earlier version, which kept nothing, asked
+ * now as it was then (without pictures).
+ */
+async function exportOnline(
+  job: ExportJob,
+  playerName: string,
+  timeline: ProgramTimeline,
+  avatars: AvatarRef[],
+): Promise<ExportOnline> {
+  if (job.online !== null) return { ...job.online, avatars };
+  const connected = await call('osuApi.status', {}).then(
     (status) => status.state === 'connected',
     () => false,
   );
+  return loadPlayOnline(askThrough(window.ord!), {
+    md5: job.source.beatmap.md5,
+    playerName,
+    online: connected,
+    topPlays: needsScenes(timeline),
+    avatars: false,
+  });
+}
+
+async function loadExportParts(
+  job: ExportJob,
+  avatars: AvatarRef[],
+): Promise<Omit<LoadedExport, 'releasePictures' | 'warnings'>> {
+  const play = await loadExportPlay(job);
+  const { timeline, replayInfo, events } = play;
+  const { data, rules, replay, startTime } = play.play;
+  const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
+  const online = await exportOnline(job, playerName, timeline, avatars);
   const widgets = await loadWidgetSources({
     bridge: window.ord!,
     beatmapKey: job.source.beatmap,
@@ -115,7 +182,7 @@ async function loadExportParts(job: ExportJob): Promise<Omit<LoadedExport, 'rele
     clockRate: play.extent.clockRate,
     introStart: startTime,
     events,
-    playerName: replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? ''),
+    playerName,
     // The job's own date of an Auto play, so that every export of it writes the same `{date}`,
     // in the zone of the computer the job was made on.
     playedAt:
@@ -126,19 +193,18 @@ async function loadExportParts(job: ExportJob): Promise<Omit<LoadedExport, 'rele
     online,
     performance: exportNeedsPerformance(job.look.layout, timeline),
     leaderboardOrder: leaderboardOrder(job.look.layout),
-    // What the preview showed, whatever the website has now.
-    avatars: job.look.avatars,
   });
   let scenes: SceneData | null = null;
   let avatarUrl: string | null = null;
   if (needsScenes(timeline)) {
-    const { onlineBeatmap, topPlays, ...rest } = await loadSceneOnline(
+    const avatar = avatarOf(widgets, online.player?.userId);
+    avatarUrl = avatar === null ? null : avatarPictureUrl(avatar);
+    scenes = await buildSceneData({
       widgets,
-      job.source.beatmap.md5,
-      online,
-    );
-    avatarUrl = rest.avatarUrl;
-    scenes = await buildSceneData({ widgets, ...playSceneInput(play), onlineBeatmap, topPlays });
+      ...playSceneInput(play),
+      onlineBeatmap: online.beatmap,
+      topPlays: online.topPlays,
+    });
   }
   return {
     job,

@@ -54,8 +54,11 @@ export async function loadPlayScenes(parts: {
 }): Promise<PlayScenes | null> {
   const { signal } = parts;
   const started = performance.now();
+  // The sources with the pictures: the scenes show the player's.
+  const ready = (current: PlaybackSession | null): current is PlaybackSession =>
+    current?.widgetSources != null && current.widgetFeed?.isSettled !== false;
   let session = parts.session();
-  while (session?.widgetSources == null) {
+  while (!ready(session)) {
     if (signal.aborted || performance.now() - started > SOURCES_WAIT_MS) return null;
     await new Promise((resolve) => setTimeout(resolve, SOURCES_POLL_MS));
     session = parts.session();

@@ -49,7 +49,7 @@ import type { SongProgressBounds } from './song-progress.ts';
 import { playSoundAction, soundTimeline, spinnerSpinRate } from './sounds.ts';
 import type { TimedSound } from './sounds.ts';
 import { applyWidgetFrame } from './widget-sources.ts';
-import type { WidgetFeed } from './widget-sources.ts';
+import { WidgetFeed } from './widget-sources.ts';
 
 /**
  * A sound this much older than the clock (in beatmap ms) when its turn comes
@@ -122,7 +122,7 @@ export interface SessionOptions {
    * What the information widgets are drawn from, once it is loaded (see `loadWidgetSources`,
    * which needs this session's `events`); without it they show nothing.
    */
-  widgets?: Readonly<WidgetFeed>;
+  widgets?: Readonly<Pick<WidgetFeed, 'sources'>>;
   /** Called once per attempt when every object has been judged or the player failed. */
   onComplete?(): void;
   /**
@@ -238,6 +238,12 @@ export class PlaybackSession {
   /** What the information widgets are drawn from; null until it is loaded. */
   get widgetSources(): WidgetSources | null {
     return this.options.widgets?.sources ?? null;
+  }
+
+  /** Where the widgets' sources come from, with what the website told of the play. */
+  get widgetFeed(): Readonly<WidgetFeed> | null {
+    const feed = this.options.widgets;
+    return feed instanceof WidgetFeed ? feed : null;
   }
 
   /** Every event of the whole play (worked out once, when the session was made), in order. */

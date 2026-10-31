@@ -1,0 +1,115 @@
+/**
+ * What an export job keeps of the osu! website's answers (`ExportJob.online`): what the preview
+ * was told, the player's best scores when the video shows scenes (asked for once, when the job
+ * is made), and the profile pictures of only the players the video draws, so that a job names
+ * no picture it does not need (and a cleared cache cannot fail a video that draws none).
+ */
+
+import type { AvatarRef, ExportOnline, Timeline, VideoLayout } from '@ord/core';
+import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
+import type { Ask, OnlineParts } from '../playback/online-play.ts';
+import type { WidgetFeed } from '../playback/widget-sources.ts';
+
+/**
+ * The styles that draw the player's picture (the player info, the map info bar); a leaderboard
+ * in the style with avatars (its `avatar` option on) draws every player's.
+ */
+const PLAYER_PICTURE_STYLES: ReadonlySet<string> = new Set([
+  'builtin:playerInfo.classic',
+  'builtin:mapInfo.broadcast',
+]);
+const BOARD_PICTURE_STYLE = 'builtin:leaderboard.avatar';
+
+/**
+ * Whether the time line shows scenes (the cards and the results, which show the player's picture
+ * and place the play among their best) or a failure (drawn from the scene data too).
+ */
+export function timelineNeedsScenes(timeline: Readonly<Timeline>): boolean {
+  return timeline.clips.some(
+    (clip) => (clip.kind === 'scene' && clip.enabled) || clip.kind === 'fail',
+  );
+}
+
+/** The pictures of `online` that a video of `layout` and `timeline` draws, each once. */
+export function drawnAvatars(
+  online: Pick<ExportOnline, 'leaderboard' | 'player' | 'avatars'>,
+  layout: Readonly<VideoLayout>,
+  timeline: Readonly<Timeline>,
+): AvatarRef[] {
+  const shown = layout.elements.filter((element) => element.visible);
+  const board = shown.some(
+    (element) => element.styleId === BOARD_PICTURE_STYLE && element.options.avatar === true,
+  );
+  const player =
+    board ||
+    shown.some((element) => PLAYER_PICTURE_STYLES.has(element.styleId)) ||
+    timeline.clips.some((clip) => clip.kind === 'scene' && clip.enabled);
+  const wanted = new Set<number>();
+  if (player && online.player !== null) wanted.add(online.player.userId);
+  if (board) for (const score of online.leaderboard ?? []) wanted.add(score.user.userId);
+  return online.avatars
+    .filter((avatar) => wanted.has(avatar.userId))
+    .map((avatar) => ({ ...avatar }));
+}
+
+/**
+ * The website's data of a play as a job keeps it: `parts` (what the preview was told; null when
+ * nothing, as without the API) and, when `timeline` shows scenes, the player's best scores.
+ * Every picture of `parts` is kept: the job's maker leaves out those its video does not draw
+ * (`drawnAvatars`).
+ */
+export async function jobOnline(
+  ask: Ask,
+  parts: Readonly<OnlineParts> | null,
+  timeline: Readonly<Timeline>,
+): Promise<ExportOnline> {
+  if (parts === null) return structuredClone(NO_ONLINE) as ExportOnline;
+  const topPlays = timelineNeedsScenes(timeline) ? await loadTopPlays(ask, parts.player) : null;
+  return structuredClone({ ...parts, topPlays });
+}
+
+/** How long a job waits for a preview's online data to settle. */
+export const ONLINE_WAIT_MS = 30_000;
+
+/** How {@link previewOnline} waits for a preview's online data. */
+export interface PreviewWait {
+  /** Called when the data is not settled yet, to say so. */
+  waiting: () => void;
+  /** Whether the playback asked of is still the one open; asked again after every wait. */
+  open: () => boolean;
+  /** At most this long (ms). */
+  waitMs?: number;
+}
+
+/**
+ * What a job of the preview keeps of the website's data: the `feed`'s once it has settled (the
+ * answers and the pictures), at most `waitMs`; `'loading'` when it has not by then, so that no
+ * job is made of less than the preview shows. Nothing without a feed (a play the website is not
+ * asked of). `'closed'` when the playback was closed or replaced meanwhile: no job is made of a
+ * playback no longer shown.
+ */
+export async function previewOnline(
+  ask: Ask,
+  feed: Pick<WidgetFeed, 'isSettled' | 'current'> | null,
+  timeline: Readonly<Timeline>,
+  { waiting, open, waitMs = ONLINE_WAIT_MS }: PreviewWait,
+): Promise<ExportOnline | 'loading' | 'closed'> {
+  if (feed === null) {
+    const online = await jobOnline(ask, null, timeline);
+    return open() ? online : 'closed';
+  }
+  if (!feed.isSettled) waiting();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<'loading'>((resolve) => {
+    timer = setTimeout(() => resolve('loading'), waitMs);
+  });
+  try {
+    const parts = await Promise.race([feed.current(), late]);
+    if (!open()) return 'closed';
+    if (parts === 'loading') return parts;
+    const online = await jobOnline(ask, parts, timeline);
+    return open() ? online : 'closed';
+  } finally {
+    clearTimeout(timer);
+  }
+}

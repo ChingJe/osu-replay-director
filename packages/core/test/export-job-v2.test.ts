@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { completeLegacy } from '../../../test-support/legacy-layout.ts';
+import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import {
   sampleExportJob,
   sampleExportJobV1,
@@ -15,7 +16,13 @@ import {
   programFromTimeline,
   resolvedLook,
 } from '../src/index.ts';
-import type { ExportJob, ExportJobV1, PlacedElement, ResolvedLook } from '../src/index.ts';
+import type {
+  ExportJob,
+  ExportJobV1,
+  OsuScore,
+  PlacedElement,
+  ResolvedLook,
+} from '../src/index.ts';
 import { legacyFromLayout } from '../src/layout/legacy-elements.ts';
 import { LEFT_PLAYER_CARD, builtinSceneLooks } from '../src/scenes/scene-styles.ts';
 
@@ -27,9 +34,9 @@ function undated(source: ExportJob['source']): Record<string, unknown> & ExportJ
   return copy as Record<string, unknown> & ExportJobV1['source'];
 }
 
-/** A job's look as versions 1 to 4 had it: no profile pictures. */
-function withoutAvatars(look: ExportJob['look']): Record<string, unknown> {
-  const { avatars: _version5, ...rest } = structuredClone(look);
+/** A job's fields as versions 2 to 4 had them: nothing of the website. */
+function older(job: ExportJob): Omit<ExportJob, 'online'> {
+  const { online: _version5, ...rest } = structuredClone(job);
   return rest;
 }
 
@@ -190,8 +197,8 @@ describe('parseExportJob', () => {
   function version2Job(): Record<string, unknown> {
     const job = sampleReplayJob();
     const { ignoreBeatmapSkin: _version3, ...gameplay } = job.look.gameplay;
-    const look = { ...withoutAvatars(job.look), gameplay };
-    return { ...job, version: 2, source: undated(job.source), look };
+    const look = { ...job.look, gameplay };
+    return { ...older(job), version: 2, source: undated(job.source), look };
   }
 
   it("migrates a version 2 job to the beatmap's skin elements used", () => {
@@ -220,17 +227,17 @@ describe('parseExportJob', () => {
   function version3Job(): Record<string, unknown> {
     const job = sampleExportJob();
     if (job.source.kind !== 'auto') throw new Error('the sample job is Auto');
-    return { ...job, version: 3, source: undated(job.source), look: withoutAvatars(job.look) };
+    return { ...older(job), version: 3, source: undated(job.source), look: job.look };
   }
 
   it('migrates a version 3 Auto job undated, and a replay job as it is', () => {
     expect(parseExportJob(version3Job())).toEqual({ job: sampleExportJob() });
     const replay = sampleReplayJob();
     const replayV3 = {
-      ...replay,
+      ...older(replay),
       version: 3,
       source: undated(replay.source),
-      look: withoutAvatars(replay.look),
+      look: replay.look,
     };
     expect(parseExportJob(replayV3)).toEqual({ job: replay });
     // A version 2 Auto job goes through both steps.
@@ -279,16 +286,16 @@ describe('parseExportJob', () => {
 
   it('migrates a version 3 job to the zone of the computer that makes the video', () => {
     const replay = sampleReplayJob();
-    const look = withoutAvatars(replay.look);
+    const look = replay.look;
     const migrated = parseExportJob({
-      ...replay,
+      ...older(replay),
       version: 3,
       source: undated(replay.source),
       look,
     });
     expect('job' in migrated && migrated.job.source.utcOffset).toBeNull();
     const zoned = {
-      ...replay,
+      ...older(replay),
       version: 3,
       source: { ...undated(replay.source), utcOffset: 60 },
       look,
@@ -299,61 +306,125 @@ describe('parseExportJob', () => {
   });
 });
 
-describe('the profile pictures of a job', () => {
-  const PICTURE = 'a'.repeat(64);
-
-  it('migrates a version 4 job without pictures, and refuses one that lists them', () => {
+describe("the website's data of a job", () => {
+  it('migrates a version 4 job to ask the website when it is made', () => {
     for (const job of [sampleExportJob(), sampleReplayJob()]) {
-      const v4 = { ...job, version: 4, look: withoutAvatars(job.look) };
-      expect(parseExportJob(v4)).toEqual({ job });
+      expect(job.online).toBeNull();
+      expect(parseExportJob({ ...older(job), version: 4 })).toEqual({ job });
     }
     const listed = { ...sampleReplayJob(), version: 4 };
     expect(parseExportJob(listed)).toEqual({
-      error: 'look.avatars is not a field of a version 4 job',
+      error: 'online is not a field of a version 4 job',
     });
     // Older jobs go through every step.
     expect(parseExportJob(sampleExportJobV1())).toEqual({ job: sampleExportJob() });
   });
 
-  it('takes each player once, by a picture hash', () => {
-    const job = sampleReplayJob();
-    job.look.avatars = [
-      { userId: 2, sha256: PICTURE },
-      { userId: 3, sha256: PICTURE },
-    ];
+  it('takes a whole snapshot, every part checked', () => {
+    const job = { ...sampleReplayJob(), online: sampleOnline() };
     expect(parseExportJob(job)).toEqual({ job });
-    const wrong: [unknown, string][] = [
+    expect(checkExportJob({ ...job, online: EMPTY_ONLINE })).toBeNull();
+    const { online: _gone, ...without } = job;
+    expect(checkExportJob(without)).toBe('job.online must be present');
+  });
+
+  it('is bounded as a whole: a valid job of the largest parts is refused', () => {
+    const online = sampleOnline();
+    const scores = (score: OsuScore) => Array.from({ length: 100 }, () => structuredClone(score));
+    online.leaderboard = scores(online.leaderboard![0]!);
+    online.topPlays = scores(online.topPlays![0]!);
+    const job = { ...sampleReplayJob(), online };
+    // Full lists of plain scores: under 1 MB, well within.
+    expect(JSON.stringify(job).length).toBeLessThan(1024 * 1024);
+    expect(parseExportJob(job)).toEqual({ job });
+    const settings = Object.fromEntries(
+      Array.from({ length: 16 }, (_, index) => [`${index}`.padEnd(64, 'n'), 'v'.repeat(64)]),
+    );
+    const mods = Array.from({ length: 32 }, () => ({ acronym: 'DA', settings }));
+    for (const score of [...online.leaderboard, ...online.topPlays]) score.mods = mods;
+    expect(checkExportJob(job)).toBeNull();
+    expect(parseExportJob(job)).toEqual({ error: 'job must be at most 8 MB as JSON' });
+  });
+
+  it('refuses a snapshot with a field wrong, missing or out of range', () => {
+    // biome-ignore lint/suspicious/noExplicitAny: the cases damage the snapshot in ways its type forbids.
+    type Damaged = Record<string, any>;
+    const wrong: [(online: Damaged) => void, string][] = [
       [
-        [
-          { userId: 2, sha256: PICTURE },
-          { userId: 2, sha256: 'b'.repeat(64) },
-        ],
-        'look.avatars[1].userId must be a player not listed before',
+        (o) => (o.leaderboard[0].pp = -1),
+        'online.leaderboard[0].pp must be a number from 0 to 1000000',
       ],
       [
-        [{ userId: 0, sha256: PICTURE }],
-        'look.avatars[0].userId must be a number from 1 to 9007199254740991',
-      ],
-      [[{ userId: 1.5, sha256: PICTURE }], 'look.avatars[0].userId must be a whole number'],
-      [
-        [{ userId: 2, sha256: PICTURE.toUpperCase() }],
-        'look.avatars[0].sha256 must be a SHA-256 in lower-case hex',
-      ],
-      [[{ userId: 2 }], 'look.avatars[0].sha256 must be present'],
-      [
-        [{ userId: 2, sha256: PICTURE, url: 'https://a.ppy.sh/2' }],
-        'look.avatars[0] must be an object with the fields userId, sha256',
+        (o) => (o.leaderboard[0].accuracy = 1.5),
+        'online.leaderboard[0].accuracy must be a number from 0 to 1',
       ],
       [
-        Array.from({ length: 102 }, (_, index) => ({ userId: index + 1, sha256: PICTURE })),
-        'look.avatars must be a list of at most 101 entries',
+        (o) => (o.leaderboard[0].maxCombo = 2.5),
+        'online.leaderboard[0].maxCombo must be a whole number',
       ],
-      [null, 'look.avatars must be a list of at most 101 entries'],
+      [
+        (o) => delete o.leaderboard[0].statistics.miss,
+        'online.leaderboard[0].statistics.miss must be present',
+      ],
+      [
+        (o) => (o.leaderboard[0].rank = 'Z'),
+        'online.leaderboard[0].rank must be one of XH, X, SH, S, A, B, C, D, F',
+      ],
+      [
+        (o) => (o.leaderboard[0].user.avatarUrl = 'https://elsewhere.example/1.png'),
+        'online.leaderboard[0].user.avatarUrl must be a picture of the website’s image host',
+      ],
+      [
+        (o) => (o.leaderboard[0].extra = 1),
+        'online.leaderboard[0] must be an object with the fields scoreId, legacyScoreId, user, beatmapId, mods, statistics, maxCombo, accuracy, rank, pp, totalScore, legacyTotalScore, endedAt, passed, hasReplay',
+      ],
+      [
+        (o) => (o.leaderboard = Array.from({ length: 101 }, () => o.leaderboard[0])),
+        'online.leaderboard must be a list of at most 100 entries',
+      ],
+      [(o) => (o.topPlays = [{}]), 'online.topPlays[0].scoreId must be present'],
+      [
+        (o) => (o.beatmap.status = 'lost'),
+        'online.beatmap.status must be one of graveyard, wip, pending, ranked, approved, qualified, loved',
+      ],
+      [
+        (o) => (o.beatmap.playCount = Number.POSITIVE_INFINITY),
+        'online.beatmap.playCount must be a number from 0 to 1000000000000',
+      ],
+      [
+        (o) => (o.player.monthlyPlayCounts = [{ month: '2026-1', count: 1 }]),
+        'online.player.monthlyPlayCounts[0].month must be a month YYYY-MM',
+      ],
+      [
+        (o) => (o.player.globalRank = 0),
+        'online.player.globalRank must be a number from 1 to 9007199254740991',
+      ],
+      [
+        (o) => (o.avatars = [{ userId: 999, sha256: 'a'.repeat(64) }]),
+        'online.avatars[0].userId must be a player of the leaderboard or the player',
+      ],
+      [
+        (o) => (o.avatars = [{ userId: 4242, sha256: 'A'.repeat(64) }]),
+        'online.avatars[0].sha256 must be a SHA-256 in lower-case hex',
+      ],
+      [
+        (o) => (o.avatars = [o.avatars[0], o.avatars[0]]),
+        'online.avatars[1].userId must be a player not listed before',
+      ],
+      [(o) => delete o.topPlays, 'online.topPlays must be present'],
+      [
+        (o) => (o.leaderboard[0].mods = [{ acronym: 'DA', settings: { name: 'x'.repeat(65) } }]),
+        'online.leaderboard[0].mods[0].settings.name must be a number, true, false or text of at most 64 characters',
+      ],
+      [
+        (o) => (o.leaderboard[0].mods = [{ acronym: 'DA', settings: { ['x'.repeat(65)]: 1 } }]),
+        'online.leaderboard[0].mods[0].settings must be settings named in at most 64 characters',
+      ],
     ];
-    for (const [avatars, error] of wrong) {
-      const bad = sampleReplayJob() as unknown as { look: { avatars: unknown } };
-      bad.look.avatars = avatars;
-      expect(parseExportJob(bad), error).toEqual({ error });
+    for (const [change, error] of wrong) {
+      const online = sampleOnline() as unknown as Damaged;
+      change(online);
+      expect(checkExportJob({ ...sampleReplayJob(), online }), error).toBe(error);
     }
   });
 });

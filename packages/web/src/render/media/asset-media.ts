@@ -418,35 +418,36 @@ export class AssetMedia {
   }
 
   /**
-   * Loads the players' profile pictures of `avatars` for an export, failing with a
-   * {@link MissingPicture} when one is no longer kept (the API cache was cleared) or cannot be
-   * decoded. Resolves to what releases them.
+   * Loads the players' profile pictures of `avatars` for an export. A picture no longer kept
+   * (the API cache was cleared) or that cannot be decoded is let go of and listed in `lost`: the
+   * video draws that player's initial, as the preview does without a picture. Resolves to the
+   * pictures loaded, and what releases them.
    */
-  async loadAvatars(avatars: readonly AvatarRef[]): Promise<() => void> {
-    const used = avatars.map((avatar) => this.use(avatarPictureKey(avatar.sha256)));
-    for (const picture of used) this.names.set(picture.key, 'profile picture');
-    const release = () => {
-      for (const picture of used) this.release(picture);
-    };
-    try {
-      for (const picture of used) {
-        await picture.loaded;
-        if (picture.status === 'missing') {
-          throw new MissingPicture(
-            'A profile picture of the video is no longer kept (the osu! API cache was cleared): export the play again from the player.',
-          );
-        }
-        if (picture.status === 'failed') {
-          throw new MissingPicture(
-            `A profile picture of the video cannot be shown: ${picture.problem ?? 'it cannot be decoded'}`,
-          );
-        }
+  async loadAvatars(
+    avatars: readonly AvatarRef[],
+  ): Promise<{ loaded: AvatarRef[]; lost: AvatarRef[]; release: () => void }> {
+    const used = avatars.map((avatar) => ({
+      avatar,
+      picture: this.use(avatarPictureKey(avatar.sha256)),
+    }));
+    for (const { picture } of used) this.names.set(picture.key, 'profile picture');
+    const loaded: AvatarRef[] = [];
+    const lost: AvatarRef[] = [];
+    const kept: Picture[] = [];
+    for (const { avatar, picture } of used) {
+      await picture.loaded;
+      if (picture.status === 'ready') {
+        loaded.push({ ...avatar });
+        kept.push(picture);
+      } else {
+        lost.push({ ...avatar });
+        this.release(picture);
       }
-    } catch (error) {
-      release();
-      throw error;
     }
-    return release;
+    const release = () => {
+      for (const picture of kept) this.release(picture);
+    };
+    return { loaded, lost, release };
   }
 
   /**

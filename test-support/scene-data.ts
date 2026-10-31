@@ -2,7 +2,7 @@
  * Made-up scene data for tests and screenshots: a play of a fictional difficulty by a fictional
  * player, with or without the osu! API, passed or failed. Every name, id and number is invented.
  */
-import type { OsuScore, OsuUser, SceneData } from '../packages/core/src/index.ts';
+import type { ExportOnline, OsuScore, OsuUser, SceneData } from '../packages/core/src/index.ts';
 
 /** A deep copy of plain data, so that tests can change the data freely. */
 function copy<T>(value: T): T {
@@ -176,3 +176,29 @@ export function sampleSceneData(options: { online: boolean; failed: boolean }): 
   }
   return data;
 }
+
+/** A job's snapshot of the website's data of the sample play (`ExportJob.online`). */
+export function sampleOnline(): ExportOnline {
+  const scene = sampleSceneData({ online: true, failed: false });
+  const rival = sampleScore(700, { userId: 77, username: 'tidepool', beatmapId: 9001 });
+  rival.user.avatarUrl = 'https://a.ppy.sh/77?1700000000.png';
+  return copy({
+    beatmap: scene.beatmap.online,
+    leaderboard: [rival, sampleScore(650, { beatmapId: 9001 })],
+    player: SAMPLE_USER,
+    topPlays: TOP_PLAYS,
+    avatars: [
+      { userId: 4242, sha256: 'a'.repeat(64) },
+      { userId: 77, sha256: 'b'.repeat(64) },
+    ],
+  });
+}
+
+/** A snapshot of a play the website told nothing of (no API). */
+export const EMPTY_ONLINE: ExportOnline = Object.freeze({
+  beatmap: null,
+  leaderboard: null,
+  player: null,
+  topPlays: null,
+  avatars: [],
+}) as unknown as ExportOnline;
