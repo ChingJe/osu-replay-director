@@ -7,7 +7,7 @@
 import { MEDIA_ELEMENT_TYPES } from '../check-refs.ts';
 import { TIME_EPSILON } from '../clips.ts';
 import type { AudioClip, ClipTransform } from '../edit-timeline.ts';
-import { FAIL_CLIP_LIMITS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
+import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
 import { MIN_SEGMENT_MS, playEnd } from '../play-facts.ts';
 import { endOf, placeOf, quoted, refuse, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
@@ -158,14 +158,14 @@ export function trimClip(
       break;
     case 'element':
       // Every element clip keeps `media.inPoint` as its content anchor (a text clip's too), so a
-      // start trim never changes its origin and a link to a sound keeps its offset.
+      // start trim never changes its origin and a link to a sound keeps its offset. Without a
+      // file there is no source to run out of, so the anchor may go below 0 (within the bound).
       if (edge === 'start') {
-        if (clip.media.inPoint + dv < 0) {
-          fail(
-            `cannot start earlier: its ${hasMedia(draft, clip.elementId) ? 'file' : 'content'} begins there`,
-          );
+        const inPoint = clip.media.inPoint + dv;
+        if (hasMedia(draft, clip.elementId) ? inPoint < 0 : inPoint < -MAX_SOURCE_MS) {
+          fail('cannot start earlier: its file begins there');
         }
-        clip.media.inPoint += dv;
+        clip.media.inPoint = inPoint;
       }
       clip.duration = length;
       break;

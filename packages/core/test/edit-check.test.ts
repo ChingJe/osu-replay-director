@@ -479,7 +479,9 @@ describe('checkEditTimeline', () => {
       /follows must be another video track/,
     );
     expect(problem((v) => (v.video[2].clips[0].media.inPoint = 10))).toBe(null);
-    expect(problem((v) => (v.video[2].clips[0].media.inPoint = -10))).toMatch(/media\.inPoint/);
+    // A text clip has no file, so its content anchor may be negative; a video clip's may not.
+    expect(problem((v) => (v.video[2].clips[0].media.inPoint = -10))).toBe(null);
+    expect(problem((v) => (v.video[1].clips[0].media.inPoint = -10))).toMatch(/media\.inPoint/);
     expect(problem((v) => (v.video[1].clips[0].media.inPoint = 10))).toBe(null);
     expect(problem((v) => (v.audio[2].clips[0].source.elementId = 'custom-text'))).toMatch(
       /source\.elementId must be a video element/,

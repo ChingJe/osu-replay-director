@@ -99,6 +99,10 @@ export function checkElementRefs(
   if (type === undefined || type === 'playfield') {
     fail(`${at}.elementId`, 'an element of the layout other than the playfield');
   }
+  // Only an element without a file may start its content before 0 (a clip trimmed earlier).
+  if (type !== undefined && MEDIA_ELEMENT_TYPES.includes(type) && clip.media.inPoint < 0) {
+    fail(`${at}.media.inPoint`, 'at least 0 for an element that shows a file');
+  }
   if (clip.follows !== null && (!videoTracks.has(clip.follows) || clip.follows === trackId)) {
     fail(`${at}.follows`, 'another video track of the time line, or null');
   }

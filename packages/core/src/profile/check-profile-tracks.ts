@@ -79,7 +79,7 @@ function checkElementClip(value: unknown, path: string, counts: CheckCounts): El
   pattern(fields.elementId, `${path}.elementId`, ELEMENT_ID, 'an element id');
   if (fields.follows !== null) checkId(fields.follows, `${path}.follows`);
   const media = object(fields.media, `${path}.media`, ['inPoint']);
-  number(media.inPoint, `${path}.media.inPoint`, 0, MAX_SOURCE_MS);
+  number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
   checkTransform(fields.transform, `${path}.transform`, counts);
   return value as ElementClip;
 }

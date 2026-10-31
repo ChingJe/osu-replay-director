@@ -243,7 +243,8 @@ export function checkVideoClip(value: unknown, path: string, counts: CheckCounts
       number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       if (fields.follows !== null) checkId(fields.follows, `${path}.follows`);
       const media = object(fields.media, `${path}.media`, ['inPoint']);
-      number(media.inPoint, `${path}.media.inPoint`, 0, MAX_SOURCE_MS);
+      // Negative only for an element without a file; `checkElementRefs` holds the others to 0.
+      number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
       break;
     }
   }

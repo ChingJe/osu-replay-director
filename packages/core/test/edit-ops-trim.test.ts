@@ -53,8 +53,35 @@ describe('trim', () => {
     expect(trimmed.media.inPoint).toBe(1000);
   });
 
-  it('refuses a start trim past the content anchor of a clip that draws no file', () => {
-    expect(refused(scenario(), trim('e1', 'start', 4000))).toMatch(/cannot start earlier/);
+  it('extends the start of a clip that draws no file below 0: it has no source to run out of', () => {
+    const base = scenario();
+    const before = linkOffset(base, 'link-v1');
+    const result = ok(base, trim('e1', 'start', 4000));
+    const grown = clipOf(result.timeline, 'e1') as ElementClip;
+    expect([grown.start, grown.duration, grown.media.inPoint]).toEqual([4000, 4000, -1000]);
+    // The origin (start − inPoint) is unchanged, so the content did not move.
+    expect(grown.start - grown.media.inPoint).toBe(5000);
+    expect(linkOffset(result.timeline, 'link-v1')).toBe(before);
+  });
+
+  it('extends a text clip with a linked sound: the sound follows and the offset stays', () => {
+    const base = scenario();
+    (base.video[1]!.clips[0] as ElementClip).media.inPoint = 2000;
+    base.audio[1]!.clips.push(media('m2', 5000, 3000, { inPoint: 2000 }));
+    base.links.unshift({ id: 'link-a1', video: 'e1', audio: 'm2', sync: 0 });
+    const before = linkOffset(base, 'link-a1');
+    const result = ok(base, trim('e1', 'start', 3000));
+    expect((clipOf(result.timeline, 'e1') as ElementClip).media.inPoint).toBe(0);
+    expect((clipOf(result.timeline, 'm2') as MediaAudioClip).inPoint).toBe(0);
+    expect(linkOffset(result.timeline, 'link-a1')).toBe(before);
+    // Past that the sound's file begins: the text may go on, the sound may not.
+    expect(refused(base, trim('e1', 'start', 2000))).toMatch(/cannot start earlier/);
+  });
+
+  it('refuses a start trim past the beginning of a file the element shows', () => {
+    expect(refused(scenario(), trim('v1', 'start', 29_000))).toMatch(
+      /cannot start earlier: its file begins there/,
+    );
   });
 
   it('moves the in-point of gameplay with a start trim, and its synced partner follows', () => {
