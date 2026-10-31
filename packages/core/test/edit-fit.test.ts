@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import { buildEditTimeline } from '../src/edit/build-timeline.ts';
+import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
+import { clipEnd } from '../src/edit/clips.ts';
+import type { EditTimeline, GameplayClip } from '../src/edit/edit-timeline.ts';
+import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
+import { linkOffset } from '../src/edit/links.ts';
+import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { firstProblem } from '../src/field-checks.ts';
+import { defaultLayout } from '../src/layout/layout.ts';
+import {
+  FACTS,
+  addedElement,
+  audioTrack,
+  facts,
+  gameplay,
+  layoutWithMedia,
+  playAudio,
+  timeline,
+  videoTrack,
+} from './edit-fixtures.ts';
+
+describe('fitTimelineToPlay', () => {
+  function built(play: Partial<PlayFacts['play']> = {}, layout = layoutWithMedia()): EditTimeline {
+    return buildEditTimeline({
+      rules: DEFAULT_TIMELINE_RULES,
+      layout,
+      tracks: null,
+      facts: facts(play),
+    });
+  }
+
+  const valid = (value: EditTimeline, layout = layoutWithMedia()) =>
+    firstProblem(() => checkEditTimeline(value, 'timeline', { layout, assets: [] }));
+  const clip = (value: EditTimeline, id: string) =>
+    [...value.video, ...value.audio]
+      .flatMap((t) => t.clips as { id: string }[])
+      .find((c) => c.id === id) as never as {
+      start: number;
+      duration: number;
+      inPoint: number;
+      outPoint: number;
+      disabled: boolean;
+    };
+  const allInSync = (value: EditTimeline) =>
+    value.links.every((link) => Math.abs(linkOffset(value, link.id)) < 1e-9);
+
+  it('changes nothing when the facts are those the time line was cut for', () => {
+    const value = built();
+    const fitted = fitTimelineToPlay(value, FACTS);
+    expect(fitted).toStrictEqual(value);
+    expect(fitted).not.toBe(value);
+  });
+
+  it('fits a new rate: gameplay lasts its range over it, what follows moves, links stay in sync', () => {
+    const value = built();
+    const before = structuredClone(value);
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
+    expect(value).toStrictEqual(before);
+    expect(fitted.clockRate).toBe(1.5);
+    expect(clip(fitted, 'gameplay-1').start).toBe(10_000);
+    expect(clipEnd(clip(fitted, 'gameplay-1') as never, 1.5)).toBe(50_000);
+    expect(clip(fitted, 'results').start).toBe(50_000);
+    expect(clip(fitted, 'gameplay-audio-1')).toMatchObject({
+      start: 10_000,
+      inPoint: 1000,
+      outPoint: 61_000,
+    });
+    expect(clip(fitted, 'results-music').start).toBe(50_000);
+    // The HUD over the whole play still covers it.
+    expect(clip(fitted, 'element-2-1')).toMatchObject({ start: 10_000, duration: 40_000 });
+    // The video element's sound stays with its picture.
+    const video = fitted.links.find(
+      (link) => link.video.startsWith('element-') && link.sync === 0,
+    )!;
+    expect(clip(fitted, video.audio)).toMatchObject({ start: 10_000, duration: 40_000 });
+    // The results and their song are not a natural pair: their sync is set again.
+    const results = fitted.links.find((link) => link.id === 'link-results')!;
+    expect(results.sync).toBeCloseTo(61_000 / 1.5, 9);
+    expect(allInSync(fitted)).toBe(true);
+    expect(valid(fitted)).toBe(null);
+  });
+
+  it('keeps an offset that was there', () => {
+    const value = built();
+    clip(value, 'results-music').start += 500;
+    const offset = linkOffset(value, 'link-results');
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 0.75 }));
+    expect(linkOffset(fitted, 'link-results')).toBeCloseTo(offset, 9);
+  });
+
+  it('keeps a natural pair’s sync at 0, even out of sync', () => {
+    const value = built();
+    // The gameplay audio slipped alone: its content is 300 ms early.
+    clip(value, 'gameplay-audio-1').inPoint += 300;
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
+    expect(fitted.links.find((link) => link.id === 'link-gameplay-1')!.sync).toBe(0);
+    expect(linkOffset(fitted, 'link-gameplay-1')).toBeCloseTo(300 / 1.5, 9);
+  });
+
+  it('moves the edges that follow the play with it, and keeps the others within it', () => {
+    const fitted = fitTimelineToPlay(built(), facts({ start: 5000 }));
+    expect(clip(fitted, 'gameplay-1')).toMatchObject({
+      start: 10_000,
+      inPoint: 5000,
+      outPoint: 61_000,
+    });
+    expect(clip(fitted, 'results').start).toBe(66_000);
+    expect(clip(fitted, 'element-2-1')).toMatchObject({ start: 10_000, duration: 56_000 });
+    expect(allInSync(fitted)).toBe(true);
+    expect(valid(fitted)).toBe(null);
+    // An edge the user trimmed stays where it was.
+    const trimmed = built();
+    const play = trimmed.video[0]!.clips[2] as GameplayClip;
+    expect(play.id).toBe('gameplay-1');
+    play.followsPlay = { start: false, end: true };
+    play.inPoint = 3000;
+    play.start = 10_000;
+    const sound = clip(trimmed, 'gameplay-audio-1');
+    sound.inPoint = 3000;
+    const kept = fitTimelineToPlay(trimmed, facts({ start: 2000, end: 71_000 }));
+    expect(clip(kept, 'gameplay-1')).toMatchObject({ inPoint: 3000, outPoint: 71_000 });
+    expect(clip(kept, 'gameplay-audio-1')).toMatchObject({ inPoint: 3000, outPoint: 71_000 });
+  });
+
+  it('keeps an element at the same beatmap time inside the play', () => {
+    const layout = defaultLayout();
+    layout.elements.push(addedElement('custom-logo', 'logo'));
+    const value = built({}, layout);
+    const logo = value.video
+      .flatMap((t) => t.clips)
+      .find((c) => c.kind === 'element' && c.elementId === 'custom-logo')!;
+    // From 5 s into the play (beatmap 6,000) for 3 s.
+    Object.assign(logo, { start: 15_000, duration: 3000 });
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    const moved = clip(fitted, logo.id);
+    expect(moved.start).toBe(12_500);
+    expect(moved.duration).toBe(1500);
+    expect(valid(fitted, layout)).toBe(null);
+  });
+
+  it('disables a gameplay clip left with too little of the play, with its audio', () => {
+    const value = timeline({
+      video: [
+        videoTrack('v', [
+          gameplay('a', 0, 1000, 11_000),
+          gameplay('b', 10_000, 40_000, 50_000, { transitionIn: { kind: 'cut' } }),
+        ]),
+      ],
+      audio: [
+        audioTrack('s', [
+          playAudio('sa', 0, 1000, 11_000),
+          playAudio('sb', 10_000, 40_000, 50_000),
+        ]),
+      ],
+      links: [
+        { id: 'la', video: 'a', audio: 'sa', sync: 0 },
+        { id: 'lb', video: 'b', audio: 'sb', sync: 0 },
+      ],
+    });
+    const fitted = fitTimelineToPlay(value, facts({ end: 30_000 }));
+    expect(clip(fitted, 'b')).toMatchObject({ disabled: true, inPoint: 29_500, outPoint: 30_000 });
+    expect(clip(fitted, 'sb')).toMatchObject({ disabled: true, inPoint: 29_500, outPoint: 30_000 });
+    expect(clip(fitted, 'a').disabled).toBe(false);
+    expect(
+      firstProblem(() =>
+        checkEditTimeline(fitted, 'timeline', { layout: defaultLayout(), assets: [] }),
+      ),
+    ).toBe(null);
+  });
+
+  it('refuses facts without a play to show', () => {
+    expect(() => fitTimelineToPlay(built(), facts({ end: 1100 }))).toThrow(RangeError);
+    expect(() => fitTimelineToPlay(built(), facts({ clockRate: 0 }))).toThrow(RangeError);
+  });
+});
