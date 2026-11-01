@@ -209,6 +209,11 @@ describe('planMix', () => {
     expect(cue.from).toBe(30_000);
     const failsound = plan.sounds.filter((sound) => sound.sample === 'failsound');
     expect(failsound.map((sound) => sound.at)).toEqual([fail.at]);
+    // The hit sounds of the beatmap time the failure covers belong to the gameplay, not to it.
+    const during = planMix(sources(schedule, { sounds: SOUNDS })).sounds.filter(
+      (sound) => sound.sample === 'hit' && sound.at > fail.at + 50,
+    );
+    expect(during).toEqual([]);
     // Without the skin's file there is no failsound.
     expect(planMix(sources(schedule, { sounds: [], failSound: null })).sounds).toEqual([]);
   });

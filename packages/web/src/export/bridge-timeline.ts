@@ -95,43 +95,86 @@ function apply(timeline: EditTimeline, input: BridgeInput, edit: TimelineEdit): 
   return result.timeline;
 }
 
-/** The ids of the clips of any track that contain video time `at` strictly inside them. */
-function crossing(timeline: Readonly<EditTimeline>, at: number, clockRate: number): string[] {
-  const ids: string[] = [];
-  const epsilon = 1e-6;
-  for (const track of [...timeline.video, ...timeline.audio]) {
-    for (const clip of track.clips as readonly (typeof track.clips)[number][]) {
-      const length =
-        clip.kind === 'gameplay'
-          ? (clip.outPoint - clip.inPoint) / clockRate
-          : clip.kind === 'gameplayAudio' && clip.part === 'play'
-            ? (clip.outPoint - clip.inPoint) / clockRate
-            : clip.duration;
-      if (clip.start < at - epsilon && clip.start + length > at + epsilon) ids.push(clip.id);
-    }
-  }
-  return ids;
+/** A clip of any track with where it lies in the video. */
+interface Span {
+  id: string;
+  start: number;
+  end: number;
 }
 
-/** The ids of the clips of any track that lie inside `[from, to)` (after cutting at both). */
-function inside(
-  timeline: Readonly<EditTimeline>,
-  from: number,
-  to: number,
-  clockRate: number,
-): string[] {
-  const ids: string[] = [];
-  const epsilon = 1e-6;
+/** Every clip of every track, with its span. */
+function spansOf(timeline: Readonly<EditTimeline>): Span[] {
+  const spans: Span[] = [];
+  const rate = timeline.clockRate;
   for (const track of [...timeline.video, ...timeline.audio]) {
     for (const clip of track.clips as readonly (typeof track.clips)[number][]) {
       const length =
         clip.kind === 'gameplay' || (clip.kind === 'gameplayAudio' && clip.part === 'play')
-          ? (clip.outPoint - clip.inPoint) / clockRate
+          ? (clip.outPoint - clip.inPoint) / rate
           : clip.duration;
-      if (clip.start >= from - epsilon && clip.start + length <= to + epsilon) ids.push(clip.id);
+      spans.push({ id: clip.id, start: clip.start, end: clip.start + length });
     }
   }
-  return ids;
+  return spans;
+}
+
+const EPSILON = 1e-6;
+
+/**
+ * Cuts video time `[from, to)` out of the whole time line, as the editor does: the clips across
+ * `from` are split there, those that start in the gap lose their start (or go, when they end in
+ * it), and everything after the gap moves back by its length. A gap at the start of the play has
+ * nothing before it to split from, and one at its end nothing after it.
+ */
+function cutOut(
+  timeline: EditTimeline,
+  input: BridgeInput,
+  from: number,
+  to: number,
+): EditTimeline {
+  let result = timeline;
+  const gap = to - from;
+  const across = spansOf(result).filter(
+    (span) => span.start < from - EPSILON && span.end > from + EPSILON,
+  );
+  // Split what lies across the start of the gap (if only a gap's worth is left of it, trim it).
+  const split = across.filter((span) => span.end > to + EPSILON).map((span) => span.id);
+  const ends = across.filter((span) => span.end <= to + EPSILON).map((span) => span.id);
+  if (split.length > 0) {
+    result = apply(result, input, { op: 'split', clips: split, at: from, alone: true });
+  }
+  for (const id of ends) {
+    result = apply(result, input, {
+      op: 'trim',
+      clips: [id],
+      edge: 'end',
+      to: from,
+      push: false,
+      alone: true,
+    });
+  }
+  // What starts in the gap loses its start, or goes.
+  for (const span of spansOf(result)) {
+    if (span.start < from - EPSILON || span.start >= to - EPSILON) continue;
+    result =
+      span.end <= to + EPSILON
+        ? apply(result, input, { op: 'delete', clips: [span.id], alone: true })
+        : apply(result, input, {
+            op: 'trim',
+            clips: [span.id],
+            edge: 'start',
+            to,
+            push: false,
+            alone: true,
+          });
+  }
+  const later = spansOf(result)
+    .filter((span) => span.start >= to - EPSILON)
+    .map((span) => span.id);
+  if (later.length > 0) {
+    result = apply(result, input, { op: 'move', clips: later, delta: -gap, alone: true });
+  }
+  return result;
 }
 
 /** The edit time line of `input` (see the module's notes). */
@@ -173,14 +216,7 @@ export function bridgeTimeline(input: BridgeInput): EditTimeline {
   for (const gap of gaps.reverse()) {
     const from = toVideo(gap.from);
     const to = toVideo(gap.to);
-    if (!(to > from)) continue;
-    for (const at of [to, from]) {
-      const ids = crossing(timeline, at, rate);
-      if (ids.length > 0)
-        timeline = apply(timeline, input, { op: 'split', clips: ids, at, alone: true });
-    }
-    const doomed = inside(timeline, from, to, rate);
-    timeline = apply(timeline, input, { op: 'rippleDelete', clips: doomed, alone: true });
+    if (to > from) timeline = cutOut(timeline, input, from, to);
   }
 
   // The transitions of the joins that remain, in the order of the parts.

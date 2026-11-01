@@ -358,14 +358,24 @@ describeWithFfmpeg('Exporting real videos', () => {
     });
     const edited = structuredClone(plain);
     edited.output.fileNameTemplate = 'layout-edited';
-    const element = (id: string) => edited.look.layout.elements.find((entry) => entry.id === id)!;
+    // The clips of an element: where an element shows and how is the time line's (the layout's
+    // places and switches are only the defaults of a new time line).
+    const clipsOf = (id: string) =>
+      edited.timeline.video.flatMap((track) =>
+        track.clips.filter((clip) => clip.kind === 'element' && clip.elementId === id),
+      );
     // The judgement counts (200 x 132) half as large again, turned a quarter, at the left; the
-    // skin's score hidden.
-    Object.assign(element('judgements'), {
-      rect: { x: 40, y: 600, width: 300, height: 198 },
-      rotation: 90,
-    });
-    element('skinScore').visible = false;
+    // skin's score gone.
+    for (const clip of clipsOf('judgements')) {
+      clip.transform.rect = { x: 40, y: 600, width: 300, height: 198 };
+      clip.transform.rotation = { value: 90, keys: [] };
+    }
+    expect(clipsOf('judgements').length).toBeGreaterThan(0);
+    for (const track of edited.timeline.video) {
+      track.clips = track.clips.filter(
+        (clip) => clip.kind !== 'element' || clip.elementId !== 'skinScore',
+      );
+    }
     const [before, after] = [await runExport(page, plain), await runExport(page, edited)];
     expect([before.error, after.error]).toEqual([null, null]);
     const a = greyFrame(videoFile(videos, before), 0.3);

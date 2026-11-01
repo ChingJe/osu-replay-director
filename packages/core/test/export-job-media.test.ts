@@ -145,6 +145,9 @@ describe('checkExportJob', () => {
       job.output.range = range;
       expect(checkExportJob(job)).toMatch(problem);
     }
+    // A start on a frame but after the video's end (a minute of play: the video ends sooner).
+    job.output.range = { start: 5 * 3600 * 1000, end: 5 * 3600 * 1000 + 1000 };
+    expect(checkExportJob(job)).toBe('output.range.start must be before the end of the video');
     job.output.range = { start: 1000 / 6, end: 5000 };
     expect(checkExportJob(job)).toBeNull();
     job.output.range = { start: 0 } as { start: number; end: number };

@@ -176,4 +176,44 @@ describe('bridgeTimeline', () => {
     const grid = (ms: number) => Math.abs(ms / FRAME - Math.round(ms / FRAME));
     for (const clip of gameplay(timeline)) expect(grid(clip.start)).toBeLessThan(1e-6);
   });
+
+  it('cuts a gap shorter than the shortest part, which the editor could not split out', () => {
+    const timeline = bridge({ segments: [segment(5000, 20_000), segment(20_450, 30_000)] });
+    const clips = gameplay(timeline);
+    expect(clips).toHaveLength(2);
+    expect(clips[0]!.outPoint).toBeCloseTo(20_000, 6);
+    expect(clips[1]!.inPoint).toBeCloseTo(20_450, 1);
+    expect(clips[1]!.start).toBeCloseTo(clips[0]!.start + 15_000 / 1.5, 3);
+  });
+
+  it('moves everything after a cut with it: elements of the results card, music, cards', () => {
+    const timeline = bridge({ segments: [segment(5000, 20_000), segment(40_000, 50_000)] });
+    const main = timeline.video.find((track) => track.id === 'main')!;
+    const spans = main.clips.map((clip) => ({
+      kind: clip.kind,
+      start: clip.start,
+      end:
+        clip.start +
+        (clip.kind === 'gameplay'
+          ? (clip.outPoint - clip.inPoint) / 1.5
+          : (clip as { duration: number }).duration),
+    }));
+    // The main track is one piece from the first card to the results.
+    for (let i = 1; i < spans.length; i++)
+      expect(spans[i]!.start).toBeCloseTo(spans[i - 1]!.end, 3);
+    const end = spans.at(-1)!.end;
+    for (const track of timeline.video) {
+      if (track.id === 'main') continue;
+      for (const clip of track.clips) {
+        const length = clip.kind === 'element' ? clip.duration : 0;
+        // No element runs past the video, or into a part the main track no longer has.
+        expect(clip.start + length).toBeLessThanOrEqual(end + 1e-3);
+      }
+    }
+    const songs = timeline.audio
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'song');
+    expect(songs.length).toBeGreaterThan(0);
+    for (const song of songs) expect(song.start + song.duration).toBeLessThanOrEqual(end + 1e-3);
+  });
 });

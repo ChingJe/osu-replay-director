@@ -108,6 +108,11 @@ describe('isRest and croppedBox', () => {
       width: 200 * 2,
       height: 210 * 2,
     });
+    // Left, top, right, bottom: each from its own edge.
+    expect(croppedBox(box, [0.5, 0, 0, 0], 1)).toEqual({ x: 300, y: 200, width: 200, height: 300 });
+    expect(croppedBox(box, [0, 0.5, 0, 0], 1)).toEqual({ x: 100, y: 350, width: 400, height: 150 });
+    expect(croppedBox(box, [0, 0, 0.5, 0], 1)).toEqual({ x: 100, y: 200, width: 200, height: 300 });
+    expect(croppedBox(box, [0, 0, 0, 0.5], 1)).toEqual({ x: 100, y: 200, width: 400, height: 150 });
   });
 });
 
@@ -117,6 +122,8 @@ describe('the offline card', () => {
     const long = `${'a'.repeat(40)}.webm`;
     const cut = middleEllipsis(long);
     expect([...cut]).toHaveLength(MAX_NAME_CHARS);
+    // 35 characters around the `…`: 18 from the start, 17 from the end.
+    expect(cut).toBe(`${'a'.repeat(18)}…${'a'.repeat(12)}.webm`);
     expect(cut.startsWith('aaaa')).toBe(true);
     expect(cut.endsWith('.webm')).toBe(true);
     expect(cut).toContain('…');
