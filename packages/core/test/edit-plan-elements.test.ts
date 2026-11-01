@@ -2,9 +2,18 @@ import { describe, expect, it } from 'vitest';
 import type { ElementType } from '../src/styles/element-types.ts';
 import type { AssetRef } from '../src/asset-refs.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
-import { hudBlendAt } from '../src/edit/frame-plan.ts';
+import { framePlanAt, hudBlendAt } from '../src/edit/frame-plan.ts';
 import { element, fail, gameplay, scene, timeline, videoTrack } from './edit-fixtures.ts';
-import { FRAME, input, kinds, layersAt, ofKind, PICTURE, PLAY } from './edit-plan-fixtures.ts';
+import {
+  FRAME,
+  input,
+  kinds,
+  layersAt,
+  ofKind,
+  PICTURE,
+  PLAY,
+  ramp,
+} from './edit-plan-fixtures.ts';
 
 const ELEMENTS = new Map<string, { type: ElementType; asset: AssetRef | null }>([
   ['hud-score', { type: 'score', asset: null }],
@@ -150,17 +159,6 @@ describe('framePlanAt: elements that follow nothing', () => {
 });
 
 describe('framePlanAt: elements across a transition', () => {
-  const across = (transition: Parameters<typeof gameplay>[4] = {}) =>
-    withHud({
-      video: [
-        videoTrack('main', [
-          gameplay('a', 0, 0, 10_000),
-          gameplay('b', 10_000, 20_000, 30_000, transition),
-        ]),
-        videoTrack('hud', [element('h1', 'hud-score', 0, 20_000, { follows: 'main' })]),
-      ],
-    });
-
   it('reads a before the cut of a crossfade and b from it on', () => {
     const value = across({ transitionIn: { kind: 'crossfade', durationMs: 1000 } });
     const before = ofKind(layersAt(value, 9800), 'element')[0]!;
@@ -198,6 +196,42 @@ describe('framePlanAt: elements across a transition', () => {
         }
       }
     }
+  });
+});
+
+/** a, b (joined by `transition`) on Main and a HUD element that follows it. */
+const across = (transition: Parameters<typeof gameplay>[4] = {}) =>
+  withHud({
+    video: [
+      videoTrack('main', [
+        gameplay('a', 0, 0, 10_000),
+        gameplay('b', 10_000, 20_000, 30_000, transition),
+      ]),
+      videoTrack('hud', [element('h1', 'hud-score', 0, 20_000, { follows: 'main' })]),
+    ],
+  });
+
+describe('framePlanAt: a subframe of a frame', () => {
+  it('reads the HUD blend and the media clock at its own time', () => {
+    const value = across({ transitionIn: { kind: 'cut' } });
+    // The frame starts at the cut, in b; the subframe is 225 ms later: halfway through the carry.
+    const [hud] = ofKind(framePlanAt(value, 10_225, 10_000).layers, 'element');
+    expect(hud!.data).toMatchObject({
+      kind: 'live',
+      hud: { carry: { from: 10_000, amount: 0.5 } },
+    });
+    const clip = element('m1', 'media', 1000, 5000, { media: { inPoint: 500 } });
+    const media = input(timeline({ video: [videoTrack('m', [clip])] }), {
+      elements: new Map([['media', { type: 'video' as const, asset: PICTURE }]]),
+    });
+    expect(ofKind(framePlanAt(media, 1700, 1000).layers, 'element')[0]!.clock).toBe(1200);
+    clip.transform.opacity = ramp([
+      [0, 0],
+      [1000, 1],
+    ]);
+    expect(ofKind(framePlanAt(media, 1250, 1000).layers, 'element')[0]!.placement.opacity).toBe(
+      0.25,
+    );
   });
 });
 

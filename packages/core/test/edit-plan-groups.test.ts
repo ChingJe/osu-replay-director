@@ -74,6 +74,24 @@ describe('framePlanAt: a group with nothing adjusted', () => {
 });
 
 describe("framePlanAt: a group's adjustment", () => {
+  it('turns a move of the group alone into a similarity', () => {
+    const value = cam(adjust({ position: { value: [0, 20], keys: [] } }));
+    expect(ofKind(layersAt(plan(value), 100), 'element')[0]!.placement.group).toEqual({
+      pivot: [150, 100],
+      position: [0, 20],
+      scale: 1,
+      rotation: 0,
+    });
+    const sideways = cam(adjust({ position: { value: [30, 0], keys: [] } }));
+    expect(ofKind(layersAt(plan(sideways), 100), 'element')[0]!.placement.group).toMatchObject({
+      position: [30, 0],
+    });
+    const turned = cam(adjust({ rotation: { value: -10, keys: [] } }));
+    expect(ofKind(layersAt(plan(turned), 100), 'element')[0]!.placement.group).toMatchObject({
+      rotation: -10,
+    });
+  });
+
   it("multiplies the group's opacity into each member's own, with no similarity", () => {
     const value = cam(adjust({ opacity: { value: 0.5, keys: [] } }));
     value.video[0]!.clips[0]!.transform.opacity = { value: 0.5, keys: [] };
@@ -167,20 +185,53 @@ describe("framePlanAt: a group's adjustment", () => {
     expect(two!.placement.opacity).toBe(0.5);
   });
 
-  it('evaluates a subframe at its own time', () => {
-    const value = plan(
-      cam(
-        adjust({
-          scale: ramp([
-            [0, 1],
-            [2000, 3],
-          ]),
-        }),
-      ),
+  it("evaluates a subframe at its own time: the group's values, the pivot and the members' own", () => {
+    const value = cam(
+      adjust({
+        scale: ramp([
+          [0, 1],
+          [2000, 3],
+        ]),
+        rotation: ramp([
+          [0, 0],
+          [2000, 40],
+        ]),
+        position: {
+          value: [0, 0],
+          keys: [
+            { id: 'p0', at: 0, value: [0, 0], curve: [0, 0, 1, 1] },
+            { id: 'p1', at: 2000, value: [100, 60], curve: [0, 0, 1, 1] },
+          ],
+        },
+        opacity: ramp([
+          [0, 1],
+          [2000, 0],
+        ]),
+      }),
     );
+    // The first member moves right by 400 over 2000 ms, so the union (and the pivot) moves too.
+    value.video[0]!.clips[0]!.transform.position = {
+      value: [0, 0],
+      keys: [
+        { id: 'm0', at: 0, value: [0, 0], curve: [0, 0, 1, 1] },
+        { id: 'm1', at: 2000, value: [-400, 0], curve: [0, 0, 1, 1] },
+      ],
+    };
+    value.video[0]!.clips[0]!.transform.opacity = ramp([
+      [0, 1],
+      [2000, 0],
+    ]);
     // The frame is at 1000; its subframe at 1500.
-    const [one] = ofKind(framePlanAt(value, 1500, 1000).layers, 'element');
-    expect(one!.placement.group!.scale).toBe(2.5);
+    const [one] = ofKind(framePlanAt(plan(value), 1500, 1000).layers, 'element');
+    expect(one!.placement.group).toEqual({
+      // Box one is at x = -300…-200 by then (union with box two: -300…300, 0…200).
+      pivot: [0, 100],
+      position: [75, 45],
+      scale: 2.5,
+      rotation: 30,
+    });
+    expect(one!.placement.position).toEqual([-300, 0]);
+    expect(one!.placement.opacity).toBeCloseTo(0.25 * 0.25, 12);
   });
 
   it('leaves out a disabled group and, in the preview, a hidden one', () => {

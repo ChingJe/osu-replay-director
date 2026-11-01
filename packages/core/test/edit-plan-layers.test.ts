@@ -251,6 +251,22 @@ describe('framePlanAt: determinism', () => {
 });
 
 describe('framePlanAt: the frame time picks the clips', () => {
+  it('treats clips that touch within rounding as touching: no black frame between them', () => {
+    // a ends 5e-7 ms before b starts (the tolerance of a touching pair is 1e-6).
+    const value = input(
+      timeline({
+        video: [
+          videoTrack('main', [
+            gameplay('a', 0, 0, 999.9999995),
+            gameplay('b', 1000, 5000, 9000, { transitionIn: { kind: 'cut' } }),
+          ]),
+        ],
+      }),
+    );
+    expect(ofKind(layersAt(value, 999.99999975), 'play')[0]).toMatchObject({ clipId: 'a' });
+    expect(ofKind(layersAt(value, 1000), 'play')[0]).toMatchObject({ clipId: 'b' });
+  });
+
   it('draws a subframe past a cut with the clip of its frame, reading beyond that clip', () => {
     const value = input(
       timeline({

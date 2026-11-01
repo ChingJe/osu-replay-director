@@ -51,6 +51,13 @@ describe('hudBlendAt after a cut', () => {
     expect(blend(hidden, 11_000)).toEqual({ opacity: 1, carry: null });
   });
 
+  it('runs the numbers from a time within the play when the clip before ends past it', () => {
+    const clipped = { facts: facts({ start: 0, end: 9000 }), frameMs: FRAME };
+    expect(hudBlendAt(value, 0, 10_100, clipped).carry!.from).toBe(9000);
+    const failing = { facts: facts({ start: 0, end: 20_000, failTime: 8000 }), frameMs: FRAME };
+    expect(hudBlendAt(value, 0, 10_100, failing).carry!.from).toBe(8000);
+  });
+
   it('treats a transition shortened below two frames as a cut', () => {
     const short = timeline({
       video: [
