@@ -68,7 +68,13 @@ export interface Placement {
    * group or its group's position, scale and rotation are at their defaults: the layer is then
    * drawn exactly as outside any group.
    */
-  group: { pivot: Vec2; position: Vec2; scale: number; rotation: number } | null;
+  group: {
+    pivot: Vec2;
+    position: Vec2;
+    scale: number;
+    /** Degrees, positive clockwise with y pointing down (a point `q` goes to `pivot + position + scale × R(rotation) × (q − pivot)`). */
+    rotation: number;
+  } | null;
 }
 
 /**

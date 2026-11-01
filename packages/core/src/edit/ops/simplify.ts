@@ -4,6 +4,10 @@
  * tolerance of every sample. A jump between two samples is kept as a jump (a `hold` keyframe),
  * never smoothed into a ramp. Only additions, multiplications and comparisons in a fixed order,
  * so every computer gets the same keyframes.
+ *
+ * The keyframes are exact on the sampled frames (within the tolerance); between two frames the
+ * baked value is a straight line between samples, so a sub-frame of a motion-blurred frame may
+ * differ from the composed value by up to one frame's movement of the animation.
  */
 
 import type { Animated, Keyframe } from '../edit-timeline.ts';
