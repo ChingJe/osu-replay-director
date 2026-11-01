@@ -434,9 +434,9 @@ describe('the studio', () => {
   it('previews the whole video with P and stops with Esc where it was', async () => {
     await seek(5000);
     await page.keyboard.press('KeyP');
-    await page.waitForSelector('[data-segments="preview-tag"]:not([hidden])');
+    await page.waitForSelector('[data-preview="preview-tag"]:not([hidden])');
     await page.keyboard.press('Escape');
-    await page.waitForSelector('[data-segments="preview-tag"]', { state: 'hidden' });
+    await page.waitForSelector('[data-preview="preview-tag"]', { state: 'hidden' });
     await waitForPlayback(page, (state) => Math.abs(state.time - 5000) < 150);
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
   });

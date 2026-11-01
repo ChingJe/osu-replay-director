@@ -486,7 +486,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
     await page.waitForSelector(`${CANVAS}[data-covered="false"]`);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('KeyP');
-    await page.waitForSelector('[data-segments="preview-tag"]:not([hidden])');
+    await page.waitForSelector('[data-preview="preview-tag"]:not([hidden])');
     await page.waitForSelector(`${CANVAS}[data-covered="true"]`);
     // The picture shows over the card (the preview hides the gameplay's HUD there, not this).
     await expect
@@ -494,7 +494,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
       .toBe(false);
     await shot('scene-elements-preview-player-card');
     await page.keyboard.press('Escape');
-    await page.waitForSelector('[data-segments="preview-tag"]', { state: 'hidden' });
+    await page.waitForSelector('[data-preview="preview-tag"]', { state: 'hidden' });
     await page.waitForSelector(`${CANVAS}[data-covered="false"]`);
     expect(launched.consoleErrors).toEqual([]);
   });

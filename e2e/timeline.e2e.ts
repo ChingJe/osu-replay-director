@@ -95,12 +95,9 @@ describe('the timeline', () => {
     const after = await saved();
     const moved = after.video.flatMap((track) => track.clips).find((c) => c.id === first.id)!;
     const stayed = after.video.flatMap((track) => track.clips).find((c) => c.id === second.id)!;
-    // Either it moved, or something was in the way and the status line says what.
-    if (moved.start === first.start) {
-      expect(await page.textContent('[data-studio="status-line"]')).not.toBe('');
-    } else {
-      expect(stayed.start).toBe(second.start);
-    }
+    // Only that clip moved, later.
+    expect(moved.start).toBeGreaterThan(first.start);
+    expect(stayed.start).toBe(second.start);
     await page.keyboard.press('Control+KeyZ');
   });
 
@@ -222,9 +219,16 @@ describe('the timeline', () => {
     );
     const group = (await saved()).video.find((track) => track.id === a.id)!.group!;
     expect(await page.locator(`[data-row="group"][data-id="${group}"]`).count()).toBe(1);
-    // The group's name is typed at once (the rename field has the focus); Enter keeps it.
+    // The new group is selected and its name is typed at once (the rename field has the focus).
+    await page.waitForSelector('input.tl-rename');
+    await page.keyboard.type('Cam');
     await page.keyboard.press('Enter');
-    await page.click(`[data-group-head="${group}"]`);
+    await page.waitForFunction(
+      (id) => document.querySelector(`[data-group-head="${id}"] .tl-name`)?.textContent === 'Cam',
+      group,
+    );
+    expect((await saved()).groups.find((entry) => entry.id === group)!.name).toBe('Cam');
+    expect(await page.getAttribute(`[data-group-head="${group}"]`, 'aria-selected')).toBe('true');
     await page.keyboard.press('Control+Shift+KeyC');
     await page.waitForFunction(
       (id) => document.querySelector(`[data-row="track"][data-group-of="${id}"]`) === null,
@@ -262,11 +266,9 @@ describe('the timeline', () => {
     const deltas = new Set(
       moved.map(([id, start]) => start - starts.find(([other]) => other === id)![1]),
     );
-    // Every clip of the unit moved by the same amount (or the move was refused, with a reason).
+    // Every clip of the unit moved by the same, positive amount.
     expect(deltas.size).toBe(1);
-    if ([...deltas][0] === 0) {
-      expect(await page.textContent('[data-studio="status-line"]')).not.toBe('');
-    }
+    expect([...deltas][0]!).toBeGreaterThan(0);
     await page.keyboard.press('Control+KeyZ');
   });
 
