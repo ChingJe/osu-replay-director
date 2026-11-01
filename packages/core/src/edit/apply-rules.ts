@@ -87,8 +87,14 @@ export function applyTimelineRules(
     });
     if (trimmed !== null) return trimmed;
     if (end < was - TIME_EPSILON) {
-      const after = place.track.clips.some((clip) => clip.start >= was - TIME_EPSILON);
-      if (after) return run({ op: 'closeGap', track: place.track.id, at: end + TIME_EPSILON });
+      // What came after the card moves back by what it gave up (a gap that was already there
+      // stays as long as it was).
+      const after = place.track.clips
+        .filter((clip) => clip.start >= was - TIME_EPSILON)
+        .map((clip) => clip.id);
+      if (after.length > 0) {
+        return run({ op: 'move', clips: after, delta: end - was, alone: false });
+      }
     }
     return null;
   };
@@ -180,9 +186,10 @@ export function timelineRulesOf(
     rules.failure.style = fail.style;
     rules.failure.effectMs = Math.round(fail.duration * 1e6) / 1e6;
   }
+  // The music of a card that is off says nothing (its song goes off with it).
   const musicOn = (scene: SceneKind): boolean | null => {
     const card = cards.get(scene);
-    const song = card === undefined ? null : songOf(timeline, card.id);
+    const song = card === undefined || card.disabled ? null : songOf(timeline, card.id);
     if (song === null) return null;
     const place = clipPlaces(timeline).get(song);
     return place?.kind === 'audio' ? !place.clip.disabled : null;

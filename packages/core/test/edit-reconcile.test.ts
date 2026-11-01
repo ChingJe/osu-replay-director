@@ -293,6 +293,37 @@ describe('applyTimelineRules', () => {
     expect(fail).toMatchObject({ style: 'classic', duration: 2500 });
   });
 
+  it('reads the music from the cards that are on, and the base rule when both are off', () => {
+    const timeline = build(layout);
+    const off = rules();
+    off.intro.playerCard.enabled = false;
+    off.intro.beatmapCard.enabled = false;
+    const result = applyTimelineRules(timeline, layout, off, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    // Both songs went off with their cards: the rule is not read from them.
+    expect(timelineRulesOf(result.timeline, rules()).intro.music).toBe('preview');
+    const keep = rules();
+    keep.intro.playerCard.enabled = false;
+    keep.intro.music = 'none';
+    const one = applyTimelineRules(timeline, layout, keep, CTX);
+    if (!one.ok) throw new Error(one.reason);
+    // The beatmap card is on and its song is off: that is the rule.
+    expect(timelineRulesOf(one.timeline, rules()).intro.music).toBe('none');
+  });
+
+  it('gives back the time a shortened card gave up and keeps gaps that were there', () => {
+    const timeline = build(layout);
+    const gapped = structuredClone(timeline);
+    const results = gapped.video.flatMap((t) => t.clips).find((c) => c.id === 'results')!;
+    results.start += 2000;
+    const short = rules();
+    short.intro.playerCard.duration = 3000;
+    const result = applyTimelineRules(gapped, layout, short, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    const after = result.timeline.video.flatMap((t) => t.clips).find((c) => c.id === 'results')!;
+    expect(after.start).toBe(results.start - 2000);
+  });
+
   it('reads back the rules it applied', () => {
     const timeline = build(layout);
     const changed = rules();
