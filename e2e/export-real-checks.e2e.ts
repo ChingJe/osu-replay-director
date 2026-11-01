@@ -19,12 +19,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  DEFAULT_PROGRAM_SETTINGS,
-  DEFAULT_TRANSITION,
-  parseOsr,
-  timelineFromProgram,
-} from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, clockRate, parseOsr } from '@ord/core';
 import type {
   ExportJob,
   ExportQueueItem,
@@ -37,6 +32,7 @@ import type {
 } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { editTimelineOf, longPlayFacts, programClipsOf } from '../test-support/edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
@@ -459,14 +455,15 @@ describeWithLocalData(
       start: number,
       end: number,
       program = programOf(start, end),
+      failTime: number | null = null,
     ): ExportJob {
       const { beatmap, replay } = imported.get(name)!;
       const job = sampleExportJob();
       job.source = { kind: 'replay', replayId: replay.id, beatmap, utcOffset: null };
       job.look.skinId = 'builtin:clean';
-      job.timeline = timelineFromProgram(program);
       job.video = { ...job.video, width: 1280, height: 720, fps: FPS };
-      job.output = { folder: videos, fileNameTemplate: name };
+      job.timeline = editTimelineOf(program, job, longPlayFacts(clockRate(replay.mods), failTime));
+      job.output = { folder: videos, fileNameTemplate: name, range: null };
       return job;
     }
 
@@ -549,7 +546,7 @@ describeWithLocalData(
         const drift = Math.max(...frames.map((ms, n) => Math.abs(ms - n * FRAME_MS)));
         expect(drift).toBeLessThan(0.5);
 
-        const clip = snapshot.timeline.clips[0]!;
+        const clip = programClipsOf(job.timeline)[0]!;
         const latency = sampleLatency();
         const result = measureSync(decoded, play, clip);
         console.info(
@@ -605,7 +602,10 @@ describeWithLocalData(
           outro: { ...plain.outro, results: { enabled: true, durationMs: 3000 } },
           failure: { ...plain.failure, showCard: true, continueToOutro: true },
         };
-        const item = await runExport(page, jobOf(name, start, Math.round(end), program));
+        const item = await runExport(
+          page,
+          jobOf(name, start, Math.round(end), program, failEvent?.time ?? null),
+        );
         const snapshot = await snapshotOf(item);
         // The gameplay up to the end of the segment (or the fail), the failure effect and card,
         // then the results.
@@ -625,7 +625,7 @@ describeWithLocalData(
         expect(results!.failed !== null).toBe(failEvent !== undefined);
         if (failEvent) {
           expect(snapshot.extent.failTime).toBe(failEvent.time);
-          expect(snapshot.timeline.clips.map((clip) => clip.kind)).toEqual([
+          expect(programClipsOf(item.job.timeline).map((clip) => clip.kind)).toEqual([
             'gameplay',
             'failEffect',
             'scene',

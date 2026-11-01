@@ -517,7 +517,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
     const plainDrawn = await drawnFrameHashes(page, without);
     expect(plainDrawn.length).toBe(drawn.length);
 
-    const clips = await exportedClips(page, first);
+    const clips = exportedClips(first);
     // Nothing of them outside their scenes…
     const of = tally(clips, drawn, plainDrawn);
     for (const name of ['beatmapCard', 'gameplay']) {
@@ -590,7 +590,7 @@ describeWithFfmpeg('the elements of the scenes', () => {
     expect(withVideo.error).toBeNull();
     const without = await runExport(page, quickJob(plain, out, 'no-video'));
     expect(without.error).toBeNull();
-    const clips = await exportedClips(page, withVideo);
+    const clips = exportedClips(withVideo);
     const of = tally(
       clips,
       await drawnFrameHashes(page, withVideo),
@@ -822,8 +822,11 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
       (element) => !added.includes(element.id),
     );
     plain.look.assets = [];
-    for (const clip of plain.timeline.clips) {
-      if (clip.kind === 'fail') clip.showCard = true;
+    // The failure card follows the failure effect (a card of the time line: it is there or not).
+    for (const track of plain.timeline.video) {
+      for (const clip of track.clips) {
+        if (clip.kind === 'scene' && clip.scene === 'failCard') clip.disabled = false;
+      }
     }
     const shown = structuredClone(plain);
     const copy: PlacedElement = {
@@ -842,7 +845,7 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
     const drawn = await drawnFrameHashes(page, first);
     const plainDrawn = await drawnFrameHashes(page, without);
     expect(plainDrawn.length).toBe(drawn.length);
-    const clips = await exportedClips(page, first);
+    const clips = exportedClips(first);
     expect(clips.map(clipName)).toContain('failEffect');
     const of = tally(clips, drawn, plainDrawn);
     for (const name of ['playerCard', 'gameplay', 'failEffect']) {

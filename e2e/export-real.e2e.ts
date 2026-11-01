@@ -8,7 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, timelineFromProgram } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, clockRate } from '@ord/core';
+import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
 import type { ExportJob, ExportQueueItem, ProgramSettings } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -85,9 +86,10 @@ describeWithLocalData(
         },
         outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 3000 } },
       };
-      job.timeline = timelineFromProgram(program);
       job.video = { ...job.video, width: 1920, height: 1080, fps: 60 };
-      job.output = { folder: videos, fileNameTemplate: 'real' };
+      // The play is taken to be long: the time line keeps the part the program names.
+      job.timeline = editTimelineOf(program, job, longPlayFacts(clockRate(replay.mods)));
+      job.output = { folder: videos, fileNameTemplate: 'real', range: null };
     }, TIMEOUT);
 
     afterAll(async () => {
@@ -162,12 +164,16 @@ describeWithLocalData(
             variant((copy) => {
               copy.output.fileNameTemplate = 'blur';
               copy.video.motionBlur = { enabled: true, frames: 8, shutter: 1 };
-              copy.timeline = timelineFromProgram({
-                ...program,
-                segments: [{ ...program.segments[0]!, start: 24_000, end: 27_000 }],
-                intro: { ...program.intro, playerCard: { enabled: false, durationMs: 3000 } },
-                outro: { ...program.outro, results: { enabled: false, durationMs: 3000 } },
-              });
+              copy.timeline = editTimelineOf(
+                {
+                  ...program,
+                  segments: [{ ...program.segments[0]!, start: 24_000, end: 27_000 }],
+                  intro: { ...program.intro, playerCard: { enabled: false, durationMs: 3000 } },
+                  outro: { ...program.outro, results: { enabled: false, durationMs: 3000 } },
+                },
+                copy,
+                longPlayFacts(copy.timeline.clockRate),
+              );
             }),
           );
           await check(item, 'blur', [1]);

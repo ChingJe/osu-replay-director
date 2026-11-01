@@ -2,22 +2,22 @@
  * The export job of what the player shows: the playback's source (the replay, or Auto with its
  * mods and cursor), the player's look (skin, background dim, cursor size, hidden 300s, whether
  * the beatmap's hit sounds and colours are ignored), the studio's project (its layout as shown,
- * its theme, its scenes' styles and options, and its time line: the gameplay clips, the intro
- * and outro, the transitions and the elements' spans), the files of its pictures, what the
- * osu! website told the preview of the play (with the players' pictures the video draws), the
- * music and effects volumes, and the export defaults (`Prefs.export`) as the export dialog left
- * them. The
- * dialog shows the result's file name (`formatFileName`) and length (`buildProgram`) before it
- * is queued.
+ * its theme, its scenes' styles and options, and its time line as an edit time line, see
+ * `bridgeTimeline`), the files of its pictures, what the osu! website told the preview of the
+ * play (with the players' pictures the video draws), the music and effects volumes, and the
+ * export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's
+ * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
+import type { PlayFacts } from '@ord/core/edit';
 import type { AssetInfo, ExportJob, ExportOnline, ExportSource, GameplayLook } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
+import { bridgeTimeline } from './bridge-timeline.ts';
 import { drawnAvatars } from './job-online.ts';
 
 export interface ExportJobInput {
@@ -25,6 +25,8 @@ export interface ExportJobInput {
   prefs: Prefs;
   /** The studio's project of the play. */
   project: ProjectVideo;
+  /** The play's extent and speed (what the time line is cut from) and the song's preview point and length. */
+  facts: PlayFacts;
   /** Whether the player hides the HUD (H): the video then shows the playfield only. */
   hudHidden?: boolean;
   /** The files of the library by hash (`assets.list`), which name the layout's pictures. */
@@ -69,10 +71,15 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
       assets: layoutAssets(layout, input.assets ?? new Map()),
     },
-    timeline: project.timeline,
+    timeline: bridgeTimeline({
+      timeline: project.timeline,
+      layout,
+      facts: input.facts,
+      frameMs: 1000 / defaults.video.fps,
+    }),
     video: defaults.video,
     audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...defaults.audio },
-    output: defaults.output,
+    output: { ...defaults.output, range: null },
     online: { ...online, avatars: drawnAvatars(online, layout, project.timeline) },
   });
 }

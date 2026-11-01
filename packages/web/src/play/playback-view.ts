@@ -8,6 +8,7 @@
 
 import { localUtcOffset, skipTargetTime } from '@ord/core';
 import type { ExportSource, GameEvent, ProgramSettings, ReplayInfo } from '@ord/core';
+import type { PlayFacts } from '@ord/core/edit';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
 import { applyVolume } from '../audio/volume.ts';
@@ -17,6 +18,7 @@ import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
+import { playFactsOf } from '../export/play-facts.ts';
 import { previewOnline } from '../export/job-online.ts';
 import { askThrough } from '../playback/online-play.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
@@ -130,6 +132,8 @@ interface Loaded extends Omit<PlaybackSetup, 'renderer' | 'session' | 'autoSessi
   readonly studio: Studio;
   /** Auto's cursor and options; null for a replay. */
   readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
+  /** What the export's time line is cut from (the play's extent and speed). */
+  readonly facts: PlayFacts;
 }
 
 /** The markers of a replay's timeline: those up to the fail, if it fails. */
@@ -410,11 +414,12 @@ function mountOnce(
       // shown.
       const source = await exportSource();
       const assets = await refreshAssets();
-      if (!open()) return;
+      if (!open() || asked.loaded === null) return;
       const job = buildExportJob({
         source,
         prefs,
         project: project.committed,
+        facts: asked.loaded.facts,
         hudHidden: controller.hudHidden,
         assets,
         online,
@@ -559,6 +564,7 @@ function mountOnce(
     });
     const { data, replay, playedAt, rules, notices, bank, range, audioMissing } = setup;
     const panel = createPanel(setup);
+    const markers = playMarkers(setup);
     const loaded: Loaded = {
       data,
       replay,
@@ -580,7 +586,7 @@ function mountOnce(
         project,
         setup,
         target: options.target,
-        markers: playMarkers(setup),
+        markers,
         skipIntro: look.skipIntro,
         videoPrefs: () => videoPrefs,
         prefs: () => ({ ...loadPrefs(), skinId: options.target.skinId, volume }),
@@ -597,6 +603,7 @@ function mountOnce(
         wake,
       }),
       auto: options.replay ? null : autoOptions(setup),
+      facts: playFactsOf({ data, rules, startTime: range.start }, look.skipIntro, markers.failTime),
     };
     return { loaded, setup };
   }

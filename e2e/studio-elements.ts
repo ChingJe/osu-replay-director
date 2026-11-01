@@ -143,6 +143,6 @@ export function quickJob(job: ExportJob, folder: string, name: string): ExportJo
   const copy = structuredClone(job);
   copy.video = { ...copy.video, width: 1280, height: 720, fps: 30 };
   copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
-  copy.output = { folder, fileNameTemplate: name };
+  copy.output = { folder, fileNameTemplate: name, range: null };
   return copy;
 }

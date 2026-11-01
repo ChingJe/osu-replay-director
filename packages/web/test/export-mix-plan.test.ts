@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TRANSITION, HitSoundFlags, defaultSkinIni, gainAt } from '@ord/core';
-import type { HitSoundInfo, ProgramClip, ProgramTimeline, TransitionKind } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, audioSchedule, buildEditTimeline } from '@ord/core/edit';
+import type { AudioSchedule, EditTimeline, PlayFacts } from '@ord/core/edit';
+import { HitSoundFlags, defaultLayout, gainAt } from '@ord/core';
+import type { AssetRef, GainCurve, HitSoundInfo } from '@ord/core';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
-import { CUT_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
-import type { MixPlan, MixSources, MusicCue, SoundCue } from '../src/export/audio/mix-plan.ts';
-import type { MixMedia } from '../src/export/audio/media-cues.ts';
-import { mixSampleLookup } from '../src/export/audio/samples.ts';
+import type { Level } from '@ord/core/edit';
+import { MEDIA_FADE_MS, planMix } from '../src/export/audio/mix-plan.ts';
+import type { MixSources } from '../src/export/audio/mix-plan.ts';
 import type { MixSoundAction } from '../src/export/audio/samples.ts';
-import { createSampleSources } from '../src/audio/hitsounds.ts';
-import { createSkinResolver } from '../src/skin/index.ts';
 import type { TimedSound } from '../src/playback/sounds.ts';
+import { volumeGain } from '../src/audio/volume.ts';
 
-const INFO: HitSoundInfo = {
+const INFO = {
   hitSound: 0,
   normalSet: 1,
   additionSet: 1,
@@ -19,10 +19,20 @@ const INFO: HitSoundInfo = {
   volume: 50,
   filename: '',
 } as HitSoundInfo;
+void HitSoundFlags;
 
-/** A hit sound every 100 ms of beatmap time from 0 to 60 s. */
+const FRAME_MS = 1000 / 60;
+
+/** A play from 1 s to 61 s at DT's rate; a two-minute song. */
+const FACTS: PlayFacts = {
+  play: { start: 1000, end: 61_000, failTime: null, clockRate: 1.5 },
+  previewTime: 30_000,
+  songLength: 120_000,
+};
+
+/** A hit sound every 100 ms of beatmap time over the play. */
 const SOUNDS: TimedSound[] = Array.from({ length: 600 }, (_, i) => ({
-  time: i * 100,
+  time: 1000 + i * 100,
   action: { type: 'hit', info: INFO },
 }));
 
@@ -33,702 +43,318 @@ function samplesOf(action: MixSoundAction): { url: string; gain: number }[] {
     case 'tick':
       return [{ url: 'tick', gain: 1 }];
     case 'slide':
-      return [
-        { url: 'slide', gain: action.info.volume / 100 },
-        { url: 'whistle', gain: action.info.volume / 100 },
-      ];
+      return [{ url: 'slide', gain: action.info.volume / 100 }];
     case 'skin':
       return [{ url: action.name, gain: 1 }];
   }
 }
 
-/** Clips laid end to end from 0: `gameplay` as [from, to] at the clock rate, others as given. */
-type ClipSpec =
-  | { gameplay: [number, number] }
-  | { transition: TransitionKind; duration: number }
-  | { scene: 'playerCard' | 'beatmapCard' | 'results' | 'failCard'; duration: number }
-  | { failEffect: 'classic' | 'freeze'; duration: number };
-
-function timeline(specs: ClipSpec[], clockRate = 1): ProgramTimeline {
-  const clips: ProgramClip[] = [];
-  let at = 0;
-  let segment = 0;
-  for (let i = 0; i < specs.length; i++) {
-    const spec = specs[i]!;
-    let clip: ProgramClip;
-    if ('gameplay' in spec) {
-      const [from, to] = spec.gameplay;
-      clip = { kind: 'gameplay', start: at, duration: (to - from) / clockRate, from, to, segment };
-      segment++;
-    } else if ('transition' in spec) {
-      const before = specs[i - 1] as { gameplay: [number, number] };
-      const after = specs[i + 1] as { gameplay: [number, number] };
-      clip = {
-        kind: 'transition',
-        transition: spec.transition,
-        start: at,
-        duration: spec.duration,
-        from: before.gameplay[1],
-        to: after.gameplay[0],
-        settings: { ...DEFAULT_TRANSITION, kind: spec.transition },
-      };
-    } else if ('scene' in spec) {
-      clip = { kind: 'scene', scene: spec.scene, start: at, duration: spec.duration };
-    } else {
-      const before = specs[i - 1] as { gameplay: [number, number] };
-      clip = {
-        kind: 'failEffect',
-        style: spec.failEffect,
-        start: at,
-        duration: spec.duration,
-        at: before.gameplay[1],
-      };
-    }
-    clips.push(clip);
-    at += clip.duration;
-  }
-  return {
-    clips,
-    durationMs: at,
-    play: { start: 0, end: 60_000, failTime: null, clockRate },
-    hudContinuity: 'continue',
-  };
+function timeline(facts: PlayFacts = FACTS): EditTimeline {
+  return buildEditTimeline({
+    rules: DEFAULT_TIMELINE_RULES,
+    layout: defaultLayout(),
+    tracks: null,
+    facts,
+  });
 }
 
-function sources(line: ProgramTimeline, overrides: Partial<MixSources> = {}): MixSources {
+function scheduleOf(
+  value: EditTimeline,
+  facts: PlayFacts = FACTS,
+  range = null as null | { start: number; end: number },
+) {
+  return audioSchedule(value, facts, {
+    preview: false,
+    solo: new Set(),
+    range,
+    offline: new Set(),
+    elements: new Map(),
+    frameMs: FRAME_MS,
+  });
+}
+
+function sources(schedule: AudioSchedule, extra: Partial<MixSources> = {}): MixSources {
   return {
-    timeline: line,
+    schedule,
     sounds: SOUNDS,
     loops: [],
     samplesOf,
-    speed: { rate: line.play.clockRate, pitch: 1 },
-    previewTime: 30_000,
-    songLengthMs: 60_000,
-    intro: { music: 'preview' },
-    outro: { music: 'continue' },
+    speed: { rate: 1.5, pitch: 1 },
     failSound: 'failsound',
     musicVolume: 80,
     effectsVolume: 60,
-    fadeInMs: 1000,
-    fadeOutMs: 2000,
-    ...overrides,
+    files: new Map(),
+    mediaGain: () => 1,
+    ...extra,
   };
 }
 
-/** The music's gain at video time `at`: the cues that cover it, each at its curve. */
-function musicAt(plan: MixPlan, at: number): number[] {
-  return plan.music
-    .filter((cue) => at >= cue.at && at < cue.at + cue.duration)
-    .map((cue) => gainAt(cue.gain, at));
+/** The gain of a level at video time `at`. */
+function levelAt(level: Level, at: number): number {
+  return level.curves.reduce((product, curve) => product * gainAt(curve, at), level.constant);
 }
 
-/** Beatmap time a music cue plays at video time `at` (steady cues). */
-function songTimeAt(cue: MusicCue, at: number): number {
-  return cue.from + (at - cue.at) * cue.speed.rate;
-}
-
-function hitsIn(plan: MixPlan, from: number, to: number): SoundCue[] {
-  return plan.sounds.filter((cue) => cue.sample === 'hit' && cue.at >= from && cue.at < to);
-}
-
-describe('planMix of one gameplay clip', () => {
-  const plan = planMix(sources(timeline([{ gameplay: [1000, 11_000] }], 1.5)));
-
-  it('plays the song along the clip at the play speed', () => {
-    expect(plan.durationMs).toBeCloseTo(10_000 / 1.5, 6);
-    expect(plan.music).toHaveLength(1);
+describe('planMix', () => {
+  it('turns the default time line into the gameplay music, the cards’ songs and the hit sounds', () => {
+    const schedule = scheduleOf(timeline());
+    const plan = planMix(sources(schedule));
+    expect(plan.durationMs).toBe(schedule.durationMs);
+    expect(plan.master).toBe(schedule.master);
+    // One music cue per gameplay item and per song, in that order.
+    expect(plan.music).toHaveLength(schedule.gameplay.length + schedule.songs.length);
+    const play = schedule.gameplay[0]!;
     const cue = plan.music[0]!;
-    expect(cue).toMatchObject({ at: 0, from: 1000, speed: { rate: 1.5, pitch: 1 } });
-    expect(cue.duration).toBeCloseTo(plan.durationMs, 6);
+    expect(cue).toMatchObject({ at: play.at, duration: play.duration, from: play.source.from });
+    expect(cue.speed).toEqual({ rate: 1.5, pitch: 1 });
     expect(cue.windDown).toBeUndefined();
+    // The music volume (80 %) is in the constant; 0 dB everywhere else.
+    expect(cue.level.constant).toBe(volumeGain(80));
   });
 
-  it('maps every hit sound of the clip to video time, with its volume', () => {
-    const hits = hitsIn(plan, 0, plan.durationMs);
-    expect(hits).toHaveLength(100);
-    expect(hits[0]).toMatchObject({ at: 0, sample: 'hit', gain: 0.5 });
-    expect(hits[1]!.at).toBeCloseTo(100 / 1.5, 9);
-    // Full volume until the end of the video, where their tails fade out with the music.
-    for (const hit of hits) {
-      expect(gainAt(hit.envelope!, hit.at)).toBe(1);
-      expect(gainAt(hit.envelope!, plan.durationMs)).toBe(0);
-    }
+  it('places every hit sound of the play’s range at its beatmap time, on the effects volume', () => {
+    const schedule = scheduleOf(timeline());
+    const play = schedule.gameplay[0]!;
+    const plan = planMix(sources(schedule));
+    const hits = plan.sounds.filter((sound) => sound.sample === 'hit');
+    // The play covers beatmap 1000 .. 61000 (600 hits every 100 ms).
+    expect(hits).toHaveLength(600);
+    expect(hits[0]!.at).toBeCloseTo(play.at, 9);
+    expect(hits[300]!.at).toBeCloseTo(play.at + 30_000 / 1.5, 6);
+    // Sample gain 0.5 × effects volume 60 %, no other factor: 0 dB stems are exactly 1.
+    expect(hits[0]!.level.constant).toBe(0.5 * volumeGain(60));
   });
 
-  it('fades the video in and out, and keeps the volumes apart', () => {
-    expect(gainAt(plan.master, 0)).toBe(0);
-    expect(gainAt(plan.master, 500)).toBeCloseTo(0.5, 9);
-    expect(gainAt(plan.master, 1000)).toBe(1);
-    expect(gainAt(plan.master, plan.durationMs - 2000)).toBe(1);
-    expect(gainAt(plan.master, plan.durationMs - 1000)).toBeCloseTo(0.5, 9);
-    expect(gainAt(plan.master, plan.durationMs)).toBe(0);
-    expect(plan.musicGain).toBeCloseTo(0.8, 9);
-    expect(plan.effectsGain).toBeCloseTo(0.6, 9);
-  });
-});
-
-describe('planMix at a cut', () => {
-  const plan = planMix(
-    sources(
-      timeline([
-        { gameplay: [0, 5000] },
-        { transition: 'cut', duration: 0 },
-        { gameplay: [20_000, 25_000] },
-      ]),
-    ),
-  );
-
-  it(`fades the music out and in over ${CUT_FADE_MS} ms`, () => {
-    const [first, second] = plan.music;
-    expect(gainAt(first!.gain, 5000 - CUT_FADE_MS)).toBe(1);
-    expect(gainAt(first!.gain, 5000 - CUT_FADE_MS / 2)).toBeCloseTo(0.5, 9);
-    expect(gainAt(first!.gain, 5000)).toBe(0);
-    expect(first!.at + first!.duration).toBe(5000);
-    expect(second!.at).toBe(5000);
-    expect(second!.from).toBe(20_000);
-    expect(gainAt(second!.gain, 5000)).toBe(0);
-    expect(gainAt(second!.gain, 5000 + CUT_FADE_MS / 2)).toBeCloseTo(0.5, 9);
-    expect(gainAt(second!.gain, 5000 + CUT_FADE_MS)).toBe(1);
-  });
-
-  it(`ends the hit sounds of the first side at the cut, fading out over ${CUT_FADE_MS} ms`, () => {
-    const near = hitsIn(plan, 4900, 5100);
-    expect(near.map((hit) => hit.at)).toEqual([4900, 5000]);
-    const [before, after] = near;
-    expect(gainAt(before!.envelope!, 4900)).toBe(1);
-    expect(gainAt(before!.envelope!, 5000 - CUT_FADE_MS)).toBe(1);
-    expect(gainAt(before!.envelope!, 5000 - CUT_FADE_MS / 2)).toBeCloseTo(0.5, 9);
-    expect(gainAt(before!.envelope!, 5000)).toBe(0);
-    expect(gainAt(before!.envelope!, 5100)).toBe(0);
-    // The next side starts at full volume (its own tail fades at the end of the video).
-    expect(gainAt(after!.envelope!, 5000)).toBe(1);
-    expect(gainAt(after!.envelope!, 5100)).toBe(1);
-  });
-});
-
-describe('planMix through a fade', () => {
-  const plan = planMix(
-    sources(
-      timeline([
-        { gameplay: [0, 5000] },
-        { transition: 'fade', duration: 600 },
-        { gameplay: [20_000, 25_000] },
-      ]),
-    ),
-  );
-
-  it('plays on past the first segment fading out, then into the next fading in', () => {
-    const [first, second] = plan.music;
-    expect(first!.at + first!.duration).toBeCloseTo(5300, 9);
-    expect(musicAt(plan, 5000)).toEqual([1]);
-    expect(musicAt(plan, 5150)[0]).toBeCloseTo(0.5, 9);
-    expect(musicAt(plan, 5299.999)[0]).toBeCloseTo(0, 4);
-    expect(second!.at).toBeCloseTo(5300, 9);
-    expect(songTimeAt(second!, 5600)).toBeCloseTo(20_000, 9);
-    expect(musicAt(plan, 5450)[0]).toBeCloseTo(0.5, 9);
-    expect(musicAt(plan, 5600)).toEqual([1]);
-  });
-
-  it('fades the hit sounds with the music', () => {
-    // The first segment played on: beatmap 5000, 5100 and 5200.
-    const out = hitsIn(plan, 5000, 5300);
-    expect(out.map((hit) => hit.at)).toEqual([5000, 5100, 5200]);
-    expect(gainAt(out[1]!.envelope!, out[1]!.at)).toBeCloseTo(2 / 3, 9);
-    // The lead into the next: beatmap 19 700, 19 800 and 19 900.
-    const into = hitsIn(plan, 5300, 5600);
-    expect(into.map((hit) => Math.round(hit.at))).toEqual([5300, 5400, 5500]);
-    expect(gainAt(into[1]!.envelope!, into[1]!.at)).toBeCloseTo(1 / 3, 9);
-    // Nothing of the skipped part between them: 50 + 3 + 3 + 50 hits.
-    expect(hitsIn(plan, 0, plan.durationMs)).toHaveLength(106);
-  });
-});
-
-describe('planMix through a fade at the ends of the play', () => {
-  const faded = (play: Partial<ProgramTimeline['play']>) => {
-    const line = timeline([
-      { gameplay: [0, 5000] },
-      { transition: 'fade', duration: 600 },
-      { gameplay: [20_000, 25_000] },
-    ]);
-    return planMix(sources({ ...line, play: { ...line.play, ...play } }));
-  };
-
-  it('stops the music where the picture holds at the end of the play', () => {
-    // The play ends (fails) 100 ms after the first side: its picture holds from video 5100.
-    const plan = faded({ end: 5100 });
-    const first = plan.music[0]!;
-    expect(first.at + first.duration).toBe(5100);
-    // The fade is left as it is up to a 10 ms fade out at the stop.
-    expect(gainAt(first.gain, 5050)).toBeCloseTo(5 / 6, 9);
-    expect(gainAt(first.gain, 5090)).toBeCloseTo(0.7, 9);
-    expect(gainAt(first.gain, 5095)).toBeCloseTo(0.5, 9);
-    expect(gainAt(first.gain, 5100)).toBe(0);
-    expect(musicAt(plan, 5200)).toEqual([]);
-    expect(hitsIn(plan, 5000, 5300).map((hit) => hit.at)).toEqual([5000]);
-  });
-
-  it('starts the music where the picture starts moving after the start of the play', () => {
-    // The play starts 100 ms before the second side: its picture holds until video 5500.
-    const plan = faded({ start: 19_900 });
-    const second = plan.music[1]!;
-    expect(second.at).toBe(5500);
-    expect(second.from).toBe(19_900);
-    expect(second.at + second.duration).toBeCloseTo(5600 + 5000, 9);
-    // A 10 ms fade in from the start, then the fade as it is.
-    expect(gainAt(second.gain, 5500)).toBe(0);
-    expect(gainAt(second.gain, 5510)).toBeCloseTo(210 / 300, 9);
-    expect(gainAt(second.gain, 5550)).toBeCloseTo(250 / 300, 9);
-    expect(hitsIn(plan, 5300, 5600).map((hit) => Math.round(hit.at))).toEqual([5500]);
-  });
-});
-
-describe('planMix through a crossfade', () => {
-  const plan = planMix(
-    sources(
-      timeline([
-        { gameplay: [0, 5000] },
-        { transition: 'crossfade', duration: 800 },
-        { gameplay: [20_000, 25_000] },
-      ]),
-    ),
-  );
-
-  it('plays both sides at equal power over the transition', () => {
-    for (let at = 5000; at <= 5800; at += 50) {
-      const gains = musicAt(plan, Math.min(at, 5799.999));
-      expect(gains).toHaveLength(2);
-      const power = gains[0]! ** 2 + gains[1]! ** 2;
-      expect(Math.abs(power - 1)).toBeLessThan(0.01);
-    }
-    expect(musicAt(plan, 5400)[0]).toBeCloseTo(Math.SQRT1_2, 9);
-    expect(musicAt(plan, 5400)[1]).toBeCloseTo(Math.SQRT1_2, 9);
-    const second = plan.music[1]!;
-    expect(songTimeAt(second, 5000)).toBeCloseTo(19_200, 9);
-    expect(songTimeAt(second, 5800)).toBeCloseTo(20_000, 9);
-  });
-
-  it('plays the hit sounds of both sides', () => {
-    const during = hitsIn(plan, 5000, 5800);
-    // Eight from the end of the first segment played on, eight from before the next.
-    expect(during).toHaveLength(8 + 8);
-    expect(during.every((hit) => hit.envelope !== undefined)).toBe(true);
-  });
-});
-
-describe('planMix through a fast-forward', () => {
-  const plan = planMix(
-    sources(
-      timeline([
-        { gameplay: [0, 5000] },
-        { transition: 'fastForward', duration: 937.5 },
-        { gameplay: [20_000, 25_000] },
-      ]),
-    ),
-  );
-
-  it('silences the music and the hit sounds and plays a whoosh', () => {
-    expect(plan.whooshes).toEqual([{ at: 5000, duration: 937.5 }]);
-    for (let at = 5000; at < 5937.5; at += 25) expect(musicAt(plan, at)).toEqual([]);
-    expect(plan.sounds.filter((cue) => cue.at >= 5000 && cue.at < 5937.5)).toEqual([]);
-    expect(gainAt(plan.music[0]!.gain, 5000 - CUT_FADE_MS)).toBe(1);
-    expect(gainAt(plan.music[1]!.gain, 5937.5 + CUT_FADE_MS)).toBe(1);
-  });
-
-  it('ends the hit sounds of the first side before the whoosh', () => {
-    const last = hitsIn(plan, 4900, 5000);
-    expect(last).toHaveLength(1);
-    expect(gainAt(last[0]!.envelope!, 5000 - CUT_FADE_MS)).toBe(1);
-    expect(gainAt(last[0]!.envelope!, 5000)).toBe(0);
-  });
-
-  it('plays no whoosh for a fast-forward turned into a cut', () => {
-    const cut = planMix(
-      sources(
-        timeline([
-          { gameplay: [0, 5000] },
-          { transition: 'fastForward', duration: 0 },
-          { gameplay: [5500, 9000] },
-        ]),
-      ),
-    );
-    expect(cut.whooshes).toEqual([]);
-  });
-});
-
-describe('planMix through a time skip card', () => {
-  const plan = planMix(
-    sources(
-      timeline([
-        { gameplay: [0, 5000] },
-        { transition: 'card', duration: 1500 },
-        { gameplay: [20_000, 25_000] },
-      ]),
-    ),
-  );
-
-  it('is silent, then fades the next segment in over its last 500 ms', () => {
-    expect(musicAt(plan, 5000)).toEqual([]);
-    expect(musicAt(plan, 5900)).toEqual([]);
-    const second = plan.music[1]!;
-    expect(second.at).toBe(6000);
-    expect(songTimeAt(second, 6500)).toBe(20_000);
-    expect(musicAt(plan, 6250)[0]).toBeCloseTo(0.5, 9);
-    expect(musicAt(plan, 6500)).toEqual([1]);
-    expect(plan.sounds.filter((cue) => cue.at >= 5000 && cue.at < 6500)).toEqual([]);
-  });
-});
-
-describe('planMix of the intro and the outro', () => {
-  const specs: ClipSpec[] = [
-    { scene: 'playerCard', duration: 3000 },
-    { scene: 'beatmapCard', duration: 3000 },
-    { gameplay: [0, 10_000] },
-    { scene: 'results', duration: 5000 },
-  ];
-
-  it('plays the song from its preview point over the intro, fading in and out', () => {
-    const plan = planMix(sources(timeline(specs)));
-    const intro = plan.music[0]!;
-    expect(intro).toMatchObject({
-      at: 0,
-      duration: 6000,
-      from: 30_000,
-      speed: { rate: 1, pitch: 1 },
-    });
-    expect(gainAt(intro.gain, 0)).toBe(0);
-    expect(gainAt(intro.gain, 1000)).toBe(1);
-    expect(gainAt(intro.gain, 5000)).toBe(1);
-    expect(gainAt(intro.gain, 5500)).toBeCloseTo(0.5, 9);
-    expect(gainAt(intro.gain, 6000)).toBe(0);
-    // The video does not fade in: the intro's music does.
-    expect(gainAt(plan.master, 0)).toBe(1);
-  });
-
-  it('takes 40 % of the song without a preview point, and nothing with `none`', () => {
-    expect(planMix(sources(timeline(specs), { previewTime: -1 })).music[0]!.from).toBe(24_000);
-    const silent = planMix(sources(timeline(specs), { intro: { music: 'none' } }));
-    expect(silent.music).toHaveLength(1);
-    expect(silent.music[0]!.at).toBe(6000);
-  });
-
-  it('plays the song on through the outro and fades the video out', () => {
-    const plan = planMix(sources(timeline(specs)));
-    const play = plan.music[1]!;
-    expect(play.at + play.duration).toBe(21_000);
-    expect(musicAt(plan, 20_000)).toEqual([1]);
-    expect(songTimeAt(play, 20_000)).toBe(14_000);
-    expect(gainAt(plan.master, 20_000)).toBeCloseTo(0.5, 9);
-    // No hit sounds after the play; those of its end ring on with the music.
-    expect(plan.sounds.every((cue) => cue.at < 16_000)).toBe(true);
-    expect(hitsIn(plan, 15_900, 16_000)[0]!.envelope).toBeUndefined();
-  });
-
-  it('ends the music with the play when the outro is silent', () => {
-    const plan = planMix(sources(timeline(specs), { outro: { music: 'none' } }));
-    expect(musicAt(plan, 16_500)).toEqual([]);
-    expect(gainAt(plan.music[1]!.gain, 16_000)).toBe(0);
-  });
-});
-
-describe('planMix of a failure', () => {
-  const failed = (style: 'classic' | 'freeze', failSound: string | null = 'failsound') =>
-    planMix(
-      sources(
-        timeline([
-          { gameplay: [0, 8000] },
-          { failEffect: style, duration: 1500 },
-          { scene: 'failCard', duration: 4000 },
-        ]),
-        {
-          failSound,
-          // The engine's failure sound is in the play's sounds too.
-          sounds: [...SOUNDS, { time: 8000, action: { type: 'skin', name: 'failsound' } }],
-        },
-      ),
-    );
-
-  it('winds the music down over a classic effect and plays the failure sound once', () => {
-    const plan = failed('classic');
-    const windDown = plan.music.find((cue) => cue.windDown)!;
-    expect(windDown).toMatchObject({ at: 8000, duration: 1500, from: 8000 });
-    expect(gainAt(windDown.gain, 8000 + CUT_FADE_MS)).toBe(1);
-    // The play's cue hands over with a short crossfade.
-    expect(plan.music[0]!.at + plan.music[0]!.duration).toBe(8000 + CUT_FADE_MS);
-    const fails = plan.sounds.filter((cue) => cue.sample === 'failsound');
-    expect(fails).toEqual([{ at: 8000, sample: 'failsound', gain: 1 }]);
-    expect(hitsIn(plan, 8000, 20_000)).toEqual([]);
-    // The music plays on into the effect: so do the sounds of the play's end.
-    expect(hitsIn(plan, 7900, 8000)[0]!.envelope).toBeUndefined();
-  });
-
-  it('fades the music out over 500 ms on a freeze effect', () => {
-    const plan = failed('freeze');
-    expect(plan.music.some((cue) => cue.windDown)).toBe(false);
-    expect(musicAt(plan, 8250)[0]).toBeCloseTo(0.5, 9);
-    expect(musicAt(plan, 8600)).toEqual([]);
-    expect(plan.sounds.filter((cue) => cue.sample === 'failsound')).toHaveLength(1);
-  });
-
-  it('plays no failure sound when the skin has none', () => {
-    expect(failed('freeze', null).sounds.some((cue) => cue.sample === 'failsound')).toBe(false);
-  });
-});
-
-describe('planMix of the loops', () => {
-  const loops: LoopSpan[] = [
-    { kind: 'slide', start: 1000, end: 2500, info: INFO },
-    {
-      kind: 'spin',
-      start: 3000,
-      end: 6000,
-      rates: [
-        { time: 3000, rate: 0.5 },
-        { time: 4000, rate: 1 },
-        { time: 5990, rate: 1.5 },
-      ],
-    },
-  ];
-
-  it('loops the slide samples and the spin with its rising rate, in video time', () => {
-    const plan = planMix(sources(timeline([{ gameplay: [0, 5000] }], 2), { loops, sounds: [] }));
-    const slides = plan.sounds.filter((cue) => cue.sample === 'slide' || cue.sample === 'whistle');
-    const envelope = [
-      { at: 2500 - CUT_FADE_MS, gain: 1 },
-      { at: 2500, gain: 0 },
+  it('leaves out the sounds outside the item’s source range', () => {
+    const schedule = scheduleOf(timeline());
+    const sounds = SOUNDS.filter((sound) => sound.time > 20_000 && sound.time <= 30_000);
+    const plan = planMix(sources(schedule, { sounds }));
+    // The whole play is one item: all of these are in it.
+    expect(plan.sounds).toHaveLength(sounds.length);
+    const outside: TimedSound[] = [
+      { time: 500, action: { type: 'hit', info: INFO } },
+      { time: 99_999, action: { type: 'hit', info: INFO } },
     ];
-    expect(slides).toEqual([
-      { at: 500, sample: 'slide', gain: 0.5, loopUntil: 1250, envelope },
-      { at: 500, sample: 'whistle', gain: 0.5, loopUntil: 1250, envelope },
-    ]);
-    const spin = plan.sounds.find((cue) => cue.sample === 'spinnerspin')!;
-    expect(spin.at).toBe(1500);
-    // Cut off where the clip ends, with the music's fade.
-    expect(spin.loopUntil).toBe(2500);
-    expect(spin.envelope).toEqual(envelope);
-    expect(spin.rate).toEqual([
-      { at: 1500, gain: 0.5 },
-      { at: 2000, gain: 1 },
-    ]);
+    expect(planMix(sources(schedule, { sounds: outside })).sounds).toHaveLength(0);
   });
 
-  it('gives a steady spin a constant rate', () => {
-    const steady: LoopSpan[] = [
+  it('puts skin sounds on the effects stem and hit sounds on the hit sounds stem', () => {
+    const value = timeline();
+    for (const track of value.audio) {
+      for (const clip of track.clips) {
+        if (clip.kind === 'gameplayAudio' && clip.part === 'play') {
+          clip.stems = { musicDb: -6, hitsoundsDb: -12, effectsDb: 6 };
+        }
+      }
+    }
+    const schedule = scheduleOf(value);
+    const sounds: TimedSound[] = [
+      { time: 5000, action: { type: 'hit', info: INFO } },
+      { time: 6000, action: { type: 'skin', name: 'combobreak' } },
+      { time: 7000, action: { type: 'skin', name: 'failsound' } },
+    ];
+    const plan = planMix(sources(schedule, { sounds }));
+    const db = (dB: number) => 10 ** (dB / 20);
+    const effects = volumeGain(60);
+    const [hit, combo] = plan.sounds;
+    expect(plan.sounds.map((sound) => sound.sample)).toEqual(['hit', 'combobreak']);
+    expect(hit!.level.constant).toBeCloseTo(0.5 * effects * db(-12), 12);
+    expect(combo!.level.constant).toBeCloseTo(effects * db(6), 12);
+    expect(plan.music[0]!.level.constant).toBeCloseTo(volumeGain(80) * db(-6), 12);
+  });
+
+  it('plays the slider and spinner loops over the item with their rates', () => {
+    const schedule = scheduleOf(timeline());
+    const play = schedule.gameplay[0]!;
+    const loops: LoopSpan[] = [
+      { kind: 'slide', start: 10_000, end: 11_500, info: INFO },
       {
         kind: 'spin',
-        start: 3000,
-        end: 4000,
+        start: 20_000,
+        end: 21_500,
         rates: [
-          { time: 3000, rate: 1 },
-          { time: 3500, rate: 1 },
+          { time: 20_000, rate: 0.5 },
+          { time: 21_000, rate: 1 },
         ],
       },
+      // Partly outside the item: cut to it.
+      { kind: 'slide', start: 60_000, end: 70_000, info: INFO },
     ];
-    const plan = planMix(sources(timeline([{ gameplay: [0, 5000] }]), { loops: steady }));
-    expect(plan.sounds.find((cue) => cue.sample === 'spinnerspin')!.rate).toBe(1);
+    const plan = planMix(sources(schedule, { sounds: [], loops }));
+    const [slide, spin, cut] = plan.sounds;
+    expect(slide).toMatchObject({ sample: 'slide' });
+    expect(slide!.at).toBeCloseTo(play.at + 9000 / 1.5, 6);
+    expect(slide!.loopUntil).toBeCloseTo(play.at + 10_500 / 1.5, 6);
+    expect(spin).toMatchObject({ sample: 'spinnerspin' });
+    expect(Array.isArray(spin!.rate)).toBe(true);
+    expect(cut!.loopUntil).toBeCloseTo(play.at + play.duration, 6);
+  });
+
+  it('winds the music down in a classic failure and plays the skin’s failsound', () => {
+    const failing: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: 30_000, failTime: 30_000 } };
+    const value = buildEditTimeline({
+      rules: {
+        ...DEFAULT_TIMELINE_RULES,
+        failure: { ...DEFAULT_TIMELINE_RULES.failure, style: 'classic' },
+      },
+      layout: defaultLayout(),
+      tracks: null,
+      facts: failing,
+    });
+    const schedule = scheduleOf(value, failing);
+    const fail = schedule.gameplay.find((item) => item.kind === 'fail')!;
+    const plan = planMix(sources(schedule, { sounds: [] }));
+    const cue = plan.music.find((music) => music.at === fail.at)!;
+    expect(cue.windDown).toEqual(fail.windDown);
+    expect(cue.windDown).not.toBeNull();
+    expect(cue.from).toBe(30_000);
+    const failsound = plan.sounds.filter((sound) => sound.sample === 'failsound');
+    expect(failsound.map((sound) => sound.at)).toEqual([fail.at]);
+    // Without the skin's file there is no failsound.
+    expect(planMix(sources(schedule, { sounds: [], failSound: null })).sounds).toEqual([]);
+  });
+
+  it('plays the cards’ songs from their file time, at rate 1 or the play’s speed', () => {
+    const schedule = scheduleOf(timeline());
+    const plan = planMix(sources(schedule));
+    const songs = plan.music.slice(schedule.gameplay.length);
+    expect(songs.map((cue) => cue.speed)).toEqual(
+      schedule.songs.map((song) =>
+        song.speed === 'play' ? { rate: 1.5, pitch: 1 } : { rate: 1, pitch: 1 },
+      ),
+    );
+    expect(songs.map((cue) => cue.from)).toEqual(schedule.songs.map((song) => song.from));
+    // The first one starts at the preview point.
+    expect(songs[0]!.from).toBe(30_000);
+  });
+
+  it('carries the whoosh of a fast-forward with its window, offset and effects volume', () => {
+    const schedule: AudioSchedule = {
+      durationMs: 10_000,
+      master: [],
+      gameplay: [],
+      songs: [],
+      media: [],
+      oneShots: [
+        {
+          at: 0,
+          duration: 400,
+          offset: 600,
+          sample: 'whoosh',
+          level: { constant: 0.5, curves: [] },
+        },
+      ],
+    };
+    const plan = planMix(sources(schedule));
+    expect(plan.whooshes).toEqual([
+      { at: 0, duration: 400, offset: 600, level: { constant: 0.5 * volumeGain(60), curves: [] } },
+    ]);
   });
 });
 
-describe('mixSampleLookup', () => {
-  const ini = defaultSkinIni();
-  ini.general.layeredHitSounds = false;
-  const files: Record<string, string> = {};
-  for (const name of [
-    'normal-hitnormal.wav',
-    'normal-hitwhistle.wav',
-    'normal-sliderslide.wav',
-    'normal-sliderwhistle.wav',
-    'normal-slidertick.wav',
-    'spinnerspin.wav',
-  ]) {
-    files[name] = name;
+describe('planMix media', () => {
+  const FILE: AssetRef = { sha256: 'a'.repeat(64), type: 'mp4', name: 'cam.mp4' };
+
+  function mediaSchedule(extra: Partial<AudioSchedule['media'][number]> = {}): AudioSchedule {
+    return {
+      durationMs: 60_000,
+      master: [],
+      gameplay: [],
+      oneShots: [],
+      songs: [],
+      media: [
+        {
+          clipId: 'voice',
+          asset: FILE,
+          at: 5000,
+          duration: 10_000,
+          inPoint: 2000,
+          loop: false,
+          level: { constant: 0.5, curves: [] },
+          silentDuring: [],
+          ...extra,
+        },
+      ],
+    };
   }
-  const skin = createSkinResolver({ id: 'imported:skin', files, ini }, null);
-  const lookup = mixSampleLookup(createSampleSources(null, skin));
-  const info = { ...INFO, hitSound: HitSoundFlags.Whistle, volume: 70 };
 
-  it("finds the player's samples and volumes for every kind of sound, the slide loop too", () => {
-    const urls = (action: MixSoundAction) => lookup(action).map((sample) => sample.url);
-    expect(urls({ type: 'hit', info })).toEqual([skin.sample('normal-hitwhistle')]);
-    expect(urls({ type: 'slide', info })).toEqual([skin.sample('normal-sliderwhistle')]);
-    expect(urls({ type: 'slide', info: INFO })).toEqual([skin.sample('normal-sliderslide')]);
-    expect(urls({ type: 'tick', info })).toEqual([skin.sample('normal-slidertick')]);
-    expect(lookup({ type: 'skin', name: 'spinnerspin' })).toEqual([
-      { url: skin.sample('spinnerspin'), gain: 1 },
-    ]);
-    expect(lookup({ type: 'skin', name: 'combobreak' })).toEqual([]);
-    expect(lookup({ type: 'hit', info }).every((sample) => sample.gain === 0.7)).toBe(true);
+  const files = new Map([[FILE.sha256, { sample: 'file', durationMs: 20_000 }]]);
+
+  it('plays the file from its inPoint, ramping 40 ms at the start and the stop', () => {
+    const plan = planMix(sources(mediaSchedule(), { files, mediaGain: () => 0.25 }));
+    expect(plan.media).toHaveLength(1);
+    const cue = plan.media[0]!;
+    expect(cue).toMatchObject({ at: 5000, duration: 10_000, sample: 'file', from: 2000 });
+    expect(cue.period).toBeUndefined();
+    expect(cue.level.constant).toBe(0.5 * 0.25);
+    expect(levelAt(cue.level, 5000)).toBe(0);
+    expect(levelAt(cue.level, 5000 + MEDIA_FADE_MS)).toBe(0.125);
+    expect(levelAt(cue.level, 15_000 - MEDIA_FADE_MS)).toBe(0.125);
+    expect(levelAt(cue.level, 15_000)).toBe(0);
   });
-});
 
-describe('planMix without fades', () => {
-  it('leaves the video at full gain when both fades are 0', () => {
+  it('stops at the end of a file that does not loop, and wraps one that does', () => {
+    const short = mediaSchedule({ inPoint: 15_000 });
+    expect(planMix(sources(short, { files })).media[0]!.duration).toBe(5000);
+    const past = mediaSchedule({ inPoint: 25_000 });
+    expect(planMix(sources(past, { files })).media).toEqual([]);
+    const looping = planMix(sources(mediaSchedule({ inPoint: 15_000, loop: true }), { files }));
+    expect(looping.media[0]).toMatchObject({ duration: 10_000, period: 20_000 });
+  });
+
+  it('is silent for a file with no decoded sound', () => {
+    expect(planMix(sources(mediaSchedule(), { files: new Map() })).media).toEqual([]);
+  });
+
+  it('ramps down into each silent stretch and up out of it, 40 ms either side', () => {
     const plan = planMix(
-      sources(timeline([{ gameplay: [0, 5000] }]), { fadeInMs: 0, fadeOutMs: 0 }),
+      sources(mediaSchedule({ silentDuring: [{ at: 8000, duration: 2000 }] }), { files }),
     );
-    for (const at of [0, 2500, 5000]) expect(gainAt(plan.master, at)).toBe(1);
+    const { level } = plan.media[0]!;
+    expect(levelAt(level, 7900)).toBe(0.5);
+    expect(levelAt(level, 8000 - MEDIA_FADE_MS)).toBe(0.5);
+    expect(levelAt(level, 8000 - MEDIA_FADE_MS / 2)).toBeCloseTo(0.25, 12);
+    expect(levelAt(level, 8000)).toBe(0);
+    expect(levelAt(level, 9000)).toBe(0);
+    expect(levelAt(level, 10_000)).toBe(0);
+    expect(levelAt(level, 10_000 + MEDIA_FADE_MS)).toBe(0.5);
+  });
+
+  it('keeps the clip’s own fades and volume line in its level', () => {
+    const fade: GainCurve = [
+      { at: 5000, gain: 0 },
+      { at: 7000, gain: 1 },
+    ];
+    const plan = planMix(
+      sources(mediaSchedule({ level: { constant: 1, curves: [fade] } }), { files }),
+    );
+    expect(levelAt(plan.media[0]!.level, 6000)).toBeCloseTo(0.5, 12);
   });
 });
 
-describe('planMix of video elements mixed in', () => {
-  const media = (overrides: Partial<MixMedia> = {}): MixMedia => ({
-    sample: 'video',
-    gain: 0.8,
-    loop: true,
-    durationMs: 3000,
-    windows: () => null,
-    sceneWindows: () => [],
-    sceneStart: () => 0,
-    ...overrides,
+describe('planMix determinism', () => {
+  it('gives the same plan for the same schedule', () => {
+    const schedule = scheduleOf(timeline());
+    const a = JSON.stringify(planMix(sources(schedule)));
+    const b = JSON.stringify(planMix(sources(scheduleOf(timeline()))));
+    expect(a).toBe(b);
   });
-  const plan = (specs: ClipSpec[], one: MixMedia = media(), rate = 1) =>
-    planMix(sources(timeline(specs, rate), { media: [one] })).media;
 
-  it('plays from the start of the gameplay, at its volume, fading in and out', () => {
-    expect(planMix(sources(timeline([{ gameplay: [0, 5000] }]))).media).toEqual([]);
-    const cues = plan([
-      { scene: 'playerCard', duration: 2000 },
-      { gameplay: [1000, 9000] },
-      { scene: 'results', duration: 3000 },
-    ]);
-    expect(cues).toHaveLength(1);
-    const cue = cues[0]!;
-    expect(cue).toMatchObject({
-      at: 2000,
-      duration: 8000,
-      sample: 'video',
-      from: 0,
-      period: 3000,
-      gain: 0.8,
+  it('plans a range as the same sounds as the whole, shifted', () => {
+    const value = timeline();
+    const whole = scheduleOf(value);
+    const play = whole.gameplay[0]!;
+    const start = Math.round(play.at + 4000);
+    const ranged = scheduleOf(value, FACTS, { start, end: start + 6000 });
+    expect(ranged.durationMs).toBe(6000);
+    const wholePlan = planMix(sources(whole));
+    const rangedPlan = planMix(sources(ranged));
+    const inside = wholePlan.sounds.filter(
+      (sound) => sound.at >= start + 100 && sound.at < start + 5900,
+    );
+    const cut = rangedPlan.sounds.filter((sound) => sound.at >= 100 && sound.at < 5900);
+    expect(cut.map((sound) => sound.at)).toHaveLength(inside.length);
+    cut.forEach((sound, index) => {
+      expect(sound.at).toBeCloseTo(inside[index]!.at - start, 6);
     });
-    expect(gainAt(cue.envelope, 2000)).toBe(0);
-    expect(gainAt(cue.envelope, 2000 + CUT_FADE_MS)).toBe(1);
-    expect(gainAt(cue.envelope, 9000)).toBe(1);
-    expect(gainAt(cue.envelope, 10_000)).toBe(0);
-  });
-
-  it('plays on across cuts and crossfades, and dips through a fade', () => {
-    const across = plan([
-      { gameplay: [0, 4000] },
-      { transition: 'crossfade', duration: 600 },
-      { gameplay: [10_000, 12_000] },
-      { transition: 'fade', duration: 1000 },
-      { gameplay: [20_000, 22_000] },
-    ]);
-    expect(across).toHaveLength(1);
-    const cue = across[0]!;
-    expect(cue).toMatchObject({ at: 0, from: 0, duration: 4000 + 600 + 2000 + 1000 + 2000 });
-    expect(gainAt(cue.envelope, 4300)).toBe(1);
-    // The fade: out over its first half and in over its second.
-    expect(gainAt(cue.envelope, 6600)).toBe(1);
-    expect(gainAt(cue.envelope, 7100)).toBe(0);
-    expect(gainAt(cue.envelope, 7600)).toBe(1);
-  });
-
-  it('is silent through a fast-forward and a time skip card, its time running on', () => {
-    for (const transition of ['fastForward', 'card'] as const) {
-      const cues = plan([
-        { gameplay: [0, 4000] },
-        { transition, duration: 1500 },
-        { gameplay: [10_000, 12_000] },
-      ]);
-      expect(cues.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([
-        [0, 4000, 0],
-        [5500, 2000, 5500],
-      ]);
-      expect(gainAt(cues[0]!.envelope, 4000)).toBe(0);
-      expect(gainAt(cues[1]!.envelope, 5500)).toBe(0);
-    }
-  });
-
-  it('stops at the end of a video that does not loop', () => {
-    const cues = plan([{ gameplay: [0, 8000] }], media({ loop: false }));
-    expect(cues).toHaveLength(1);
-    expect(cues[0]).toMatchObject({ at: 0, duration: 3000, from: 0 });
-    expect(cues[0]!.period).toBeUndefined();
-    expect(gainAt(cues[0]!.envelope, 3000)).toBe(0);
-  });
-
-  it('starts again with each scene it shows in, as its picture does', () => {
-    // In the gameplay and the results: one stretch in the gameplay, then from its start again.
-    const cues = plan(
-      [
-        { scene: 'playerCard', duration: 2000 },
-        { gameplay: [1000, 9000] },
-        { scene: 'results', duration: 3000 },
-      ],
-      media({ sceneWindows: (scene) => (scene === 'results' ? null : []) }),
-    );
-    expect(cues.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([
-      [2000, 8000, 0],
-      [10_000, 3000, 0],
-    ]);
-    // Each fades at the cut, so that neither clicks.
-    expect(gainAt(cues[0]!.envelope, 10_000)).toBe(0);
-    expect(gainAt(cues[1]!.envelope, 10_000)).toBe(0);
-    expect(gainAt(cues[1]!.envelope, 10_000 + CUT_FADE_MS)).toBe(1);
-    // In two scenes one after the other: each from its own start.
-    const intro = plan(
-      [
-        { scene: 'playerCard', duration: 2000 },
-        { scene: 'beatmapCard', duration: 2500 },
-        { gameplay: [1000, 9000] },
-      ],
-      media({ windows: () => [], sceneWindows: () => null, loop: false }),
-    );
-    expect(intro.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([
-      [0, 2000, 0],
-      [2000, 2500, 0],
-    ]);
-  });
-
-  it('is silent through the failure effect and plays in the failure card from its clip time', () => {
-    const cues = plan(
-      [
-        { gameplay: [0, 4000] },
-        { failEffect: 'freeze', duration: 1500 },
-        { scene: 'failCard', duration: 2000 },
-      ],
-      media({
-        windows: () => [],
-        sceneWindows: (scene) => (scene === 'failCard' ? null : []),
-        // The failure card's clip starts with the effect.
-        sceneStart: (scene) => (scene === 'failCard' ? 1500 : 0),
-      }),
-    );
-    expect(cues.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([[5500, 2000, 1500]]);
-  });
-
-  it('plays only within its spans in a scene, and stops at the end of a video that does not loop', () => {
-    const spanned = plan(
-      [{ gameplay: [0, 4000] }, { scene: 'results', duration: 5000 }],
-      media({ windows: () => [], sceneWindows: () => [[500, 1500]] }),
-    );
-    expect(spanned.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([[4500, 1000, 500]]);
-    const once = plan(
-      [{ gameplay: [0, 4000] }, { scene: 'results', duration: 5000 }],
-      media({ windows: () => [], sceneWindows: () => null, loop: false }),
-    );
-    expect(once.map((cue) => [cue.at, cue.duration, cue.from])).toEqual([[4000, 3000, 0]]);
-  });
-
-  it('plays only where an element with spans shows, at the play speed', () => {
-    const spanned = media({
-      windows: (segment) => (segment === 0 ? [[2000, 5000]] : []),
-    });
-    const cues = plan(
-      [
-        { scene: 'beatmapCard', duration: 1000 },
-        { gameplay: [1000, 7000] },
-        { transition: 'crossfade', duration: 500 },
-        { gameplay: [9000, 12_000] },
-      ],
-      spanned,
-      1.5,
-    );
-    // Beatmap 2000–5000 at 1.5×, from a clip starting at video 1000 (beatmap 1000).
-    expect(cues).toHaveLength(1);
-    expect(cues[0]!.at).toBeCloseTo(1000 + 1000 / 1.5, 6);
-    expect(cues[0]!.duration).toBeCloseTo(3000 / 1.5, 6);
-    expect(cues[0]!.from).toBeCloseTo(1000 / 1.5, 6);
   });
 });

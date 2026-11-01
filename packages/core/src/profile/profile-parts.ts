@@ -7,16 +7,13 @@
 import type { SkinInfo } from '../api-library.ts';
 import type { ExportJob } from '../export/job.ts';
 import { copyData } from '../field-checks.ts';
-import { resolveLayout } from '../layout/resolve-layout.ts';
 import { resolveSceneLooks, sceneChoices } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { pruneSpans } from '../export/timeline.ts';
-import { drawnAssetHashes, layoutAssetHashes } from '../layout/layout-assets.ts';
+import { layoutAssetHashes } from '../layout/layout-assets.ts';
 import { thumbnailAssetHashes } from '../thumbnail/check-design.ts';
 import { PROFILE_PARTS } from './profile.ts';
 import type { Profile, ProfilePart, ProfileParts } from './profile.ts';
-import { withTimelineDefaults } from './timeline-defaults.ts';
 
 /**
  * The hashes of the files `parts` name: those the layout's elements name (see
@@ -59,12 +56,13 @@ export function profileWithParts(
 
 /**
  * `job` in the look of `profile`: each part the profile has takes the place of the job's (the
- * layout, theme and scenes resolved against the application's styles; the time line's cards,
- * failure screen, HUD across cuts and music; the skin, as `skinId`, and the gameplay look; Auto's
- * cursor when Auto plays; the video and audio settings and the file name template); the parts it
- * lacks are left as they are. The element spans are kept to the elements of the layout, and the
- * job lists the files the layout still uses. `skinId` is the library's skin of the profile's
- * skin name (ignored when the profile has no skin part).
+ * theme and scenes resolved against the application's styles; the skin, as `skinId`, and the
+ * gameplay look; Auto's cursor when Auto plays; the video and audio settings and the file name
+ * template); the parts it lacks are left as they are. The profile's layout and time line are not
+ * applied here: the clips of the job's time line refer to its layout and its play, so the job is
+ * made in the profile's layout and time line to begin with (the page that makes the job applies
+ * them). `skinId` is the library's skin of the profile's skin name (ignored when the profile has
+ * no skin part).
  */
 export function applyProfileToJob(
   job: Readonly<ExportJob>,
@@ -73,22 +71,10 @@ export function applyProfileToJob(
 ): ExportJob {
   const result = copyData(job) as ExportJob;
   const { parts } = profile;
-  if (parts.layout !== undefined) {
-    result.look.layout = resolveLayout(copyData(parts.layout), BUILTIN_STYLES).layout;
-    // The job lists only the files the video draws (see `ExportLook.assets`).
-    const used = drawnAssetHashes(result.look.layout);
-    result.look.assets = profile.assets
-      .filter((asset) => used.has(asset.sha256))
-      .map(({ sha256, type, name }) => ({ sha256, type, name }));
-  }
   if (parts.theme !== undefined) result.look.theme = copyData(parts.theme);
   if (parts.scenes !== undefined) {
     result.look.scenes = resolveSceneLooks(sceneChoices(parts.scenes), BUILTIN_STYLES).scenes;
   }
-  if (parts.timeline !== undefined) {
-    result.timeline = withTimelineDefaults(result.timeline, parts.timeline);
-  }
-  result.timeline = pruneSpans(result.timeline, result.look.layout.elements);
   if (parts.skin !== undefined) {
     result.look.skinId = skinId;
     result.look.gameplay = { ...parts.skin.gameplay };

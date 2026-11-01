@@ -11,7 +11,14 @@
 // Screenshots of each state go to test-results/e2e (and ORD_STUDIO_SHOTS, when set).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportWork, IpcResult, PlacedElement, VideoLayout } from '@ord/core';
+import type {
+  ExportJob,
+  ExportWork,
+  IpcResult,
+  PlacedElement,
+  Timeline,
+  VideoLayout,
+} from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -63,7 +70,7 @@ async function shot(name: string): Promise<void> {
 /** The project the page keeps for the play (its storage), as the studio last saved it. */
 async function savedProject(): Promise<{
   layout: VideoLayout;
-  timeline: ExportJob['timeline'];
+  timeline: Timeline;
   presetId: string | null;
   edited: boolean;
   scenes: ExportJob['look']['scenes'];
@@ -387,11 +394,12 @@ describe('the studio', () => {
     expect(spans[1]).toMatchObject({ start: null, end: null });
     await shot('studio-timeline');
     const job = await exportedJob();
-    const gameplay = job.timeline.clips.filter((clip) => clip.kind === 'gameplay');
+    const gameplay = job.timeline.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplay');
     expect(gameplay).toHaveLength(2);
-    const transition = job.timeline.clips.find((clip) => clip.kind === 'transition');
-    expect(transition?.kind === 'transition' && transition.transition.kind).toBe('fade');
-    expect(job.timeline.spans).toEqual((await savedProject()).timeline.spans);
+    const joined = gameplay[1];
+    expect(joined?.kind === 'gameplay' && joined.transitionIn?.kind).toBe('fade');
   });
 
   it('undoes and redoes with Ctrl+Z and Ctrl+Shift+Z, and the export follows', async () => {
@@ -412,9 +420,11 @@ describe('the studio', () => {
       () => document.querySelectorAll('[data-lane="program"] [data-kind="gameplay"]').length === 1,
     );
     const job = await exportedJob();
-    expect(job.timeline.clips.filter((clip) => clip.kind === 'gameplay')).toEqual([
-      { kind: 'gameplay', id: 'gameplay-1', start: null, end: null },
-    ]);
+    const kept = job.timeline.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplay');
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ followsPlay: { start: true, end: true } });
   });
 
   it('previews the whole video with P and stops with Esc where it was', async () => {

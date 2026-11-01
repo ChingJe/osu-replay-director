@@ -8,8 +8,8 @@ import type { FramePlan } from '../src/edit/frame-plan.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
-import { EDIT_EXPORT_JOB_VERSION } from '../src/export/edit-job.ts';
-import type { EditExportJob } from '../src/export/edit-job.ts';
+import { EXPORT_JOB_VERSION } from '../src/export/job.ts';
+import type { ExportJob } from '../src/export/job.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { FACTS, layoutWithMedia } from './edit-fixtures.ts';
 
@@ -120,13 +120,13 @@ describe('the shells of later steps', () => {
 
   it('fix the new export job: the current job with an edit time line and a range', () => {
     const current = sampleExportJob();
-    const job: EditExportJob = {
+    const job: ExportJob = {
       ...current,
-      version: EDIT_EXPORT_JOB_VERSION,
+      version: EXPORT_JOB_VERSION,
       timeline: timeline(),
       output: { ...current.output, range: { start: 10_000, end: 20_000 } },
     };
-    expect(EDIT_EXPORT_JOB_VERSION).toBe(1);
+    expect(EXPORT_JOB_VERSION).toBe(1);
     expect(JSON.parse(JSON.stringify(job))).toStrictEqual(job);
   });
 });

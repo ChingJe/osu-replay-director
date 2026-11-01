@@ -3,8 +3,10 @@
  * across a cut, and whether an export asks for pp at all.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROGRAM_SETTINGS, buildProgram, defaultLayout } from '@ord/core';
-import type { ProgramTimeline } from '@ord/core';
+import { defaultLayout } from '@ord/core';
+import type { VideoLayout } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { exportNeedsPerformance } from '../src/export/export-load.ts';
 import { carryHud, hudNumbers } from '../src/export/hud-carry.ts';
 import { ProgressMeter } from '../src/export/progress-meter.ts';
@@ -128,36 +130,42 @@ describe('carryHud', () => {
 });
 
 describe('exportNeedsPerformance', () => {
-  const play = { start: 0, end: 60_000, failTime: null, clockRate: 1 };
-  const timeline = (scenes: boolean): ProgramTimeline =>
-    buildProgram(
-      {
-        ...DEFAULT_PROGRAM_SETTINGS,
+  const facts: PlayFacts = {
+    play: { start: 0, end: 60_000, failTime: null, clockRate: 1 },
+    previewTime: 30_000,
+    songLength: 120_000,
+  };
+  const timeline = (layout: VideoLayout, scenes: boolean): EditTimeline =>
+    buildEditTimeline({
+      rules: {
+        ...DEFAULT_TIMELINE_RULES,
         intro: {
-          ...DEFAULT_PROGRAM_SETTINGS.intro,
-          playerCard: { enabled: scenes, durationMs: 2000 },
-          beatmapCard: { enabled: false, durationMs: 2000 },
+          ...DEFAULT_TIMELINE_RULES.intro,
+          playerCard: { enabled: scenes, duration: 2000 },
+          beatmapCard: { enabled: false, duration: 2000 },
         },
-        outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: false, durationMs: 2000 } },
+        outro: { ...DEFAULT_TIMELINE_RULES.outro, results: { enabled: false, duration: 2000 } },
       },
-      play,
-    );
+      layout,
+      tracks: null,
+      facts,
+    });
 
-  it('asks for pp while an element whose style needs it shows, or a scene does', () => {
+  it('asks for pp while an element whose style needs it has a clip, or a scene does', () => {
     const layout = defaultLayout();
     const set = (id: string, visible: boolean) => {
       layout.elements.find((element) => element.id === id)!.visible = visible;
     };
     // The pp widget shows by default.
-    expect(exportNeedsPerformance(layout, timeline(false))).toBe(true);
+    expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(true);
     set('pp', false);
     set('leaderboard', false);
-    expect(exportNeedsPerformance(layout, timeline(false))).toBe(false);
-    expect(exportNeedsPerformance(layout, timeline(true))).toBe(true);
+    expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(false);
+    expect(exportNeedsPerformance(layout, timeline(layout, true))).toBe(true);
     set('stars', true);
-    expect(exportNeedsPerformance(layout, timeline(false))).toBe(true);
-    // Only in the gameplay: an element in another scene is not drawn over the play.
+    expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(true);
+    // Only in a scene the time line does not have: no clip, so nothing is drawn over the play.
     layout.elements.find((element) => element.id === 'stars')!.scenes = ['results'];
-    expect(exportNeedsPerformance(layout, timeline(false))).toBe(false);
+    expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(false);
   });
 });

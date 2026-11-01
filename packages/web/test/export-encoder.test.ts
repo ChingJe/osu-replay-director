@@ -3,7 +3,7 @@ import { frameTimestampUs } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { findBox, readBoxes, readMp4Tracks } from '../../../test-support/mp4.ts';
-import type { Pcm } from '../src/export/audio/mix-plan.ts';
+import type { Pcm } from '../src/export/audio/mix-types.ts';
 import { IpcCallError } from '../src/ipc.ts';
 import { createRawFrameEncoder } from '../src/export/encode/raw-frame-encoder.ts';
 import type { ExportSink } from '../src/export/encode/video-encoder.ts';

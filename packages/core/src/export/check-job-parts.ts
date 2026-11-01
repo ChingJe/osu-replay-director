@@ -32,7 +32,6 @@ import {
 export const MAX_TEMPLATE_LENGTH = 200;
 /** Longest library id or path accepted. */
 const MAX_ID_LENGTH = 512;
-const MAX_PATH_LENGTH = 32_767;
 const MAX_MODS = 32;
 const MAX_MOD_SETTINGS = 16;
 /** The longest name or text of a mod setting (osu!'s are short names of choices). */
@@ -193,12 +192,6 @@ export function checkAudio(value: unknown, path: string): void {
   number(fields.targetLufs, `${path}.targetLufs`, TARGET_LUFS_LIMITS.min, TARGET_LUFS_LIMITS.max);
   number(fields.fadeInMs, `${path}.fadeInMs`, 0, 5000);
   number(fields.fadeOutMs, `${path}.fadeOutMs`, 0, 10000);
-}
-
-export function checkOutput(value: unknown, path: string): void {
-  const fields = object(value, path, ['folder', 'fileNameTemplate']);
-  if (fields.folder !== null) text(fields.folder, `${path}.folder`, MAX_PATH_LENGTH);
-  text(fields.fileNameTemplate, `${path}.fileNameTemplate`, MAX_TEMPLATE_LENGTH);
 }
 
 /** How the gameplay looks (`GameplayLook`), every switch given. */

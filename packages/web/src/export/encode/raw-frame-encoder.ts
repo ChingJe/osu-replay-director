@@ -9,7 +9,7 @@
 import type { ExportJob, RawFrameFormat } from '@ord/core';
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import { IpcCallError } from '../../ipc.ts';
-import type { Pcm } from '../audio/mix-plan.ts';
+import type { Pcm } from '../audio/mix-types.ts';
 import type { ExportEncoder, ExportSink } from './video-encoder.ts';
 
 /**

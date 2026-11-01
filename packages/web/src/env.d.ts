@@ -2,7 +2,6 @@ import type {
   AvatarRef,
   OrdBridge,
   PlayExtent,
-  ProgramClip,
   SceneData,
   TextValues,
   WidgetFrame,
@@ -61,16 +60,22 @@ interface OrdPlaybackSnapshot {
 
 /** What an export loaded, as the test build's hook reports it (see `export/test-hook.ts`). */
 interface OrdExportSnapshot {
-  readonly timeline: { readonly clips: readonly ProgramClip[]; readonly durationMs: number };
+  /** The video's length, ms, whole whatever the job's range. */
+  readonly durationMs: number;
   readonly extent: PlayExtent;
+  /** The index of the first frame drawn (the range's start), and how many are. */
+  readonly firstFrame: number;
   readonly frameCount: number;
-  /** The play's result as the scenes show it; null when the program has no scenes. */
+  /** The names of the files that were missing, by hash. */
+  readonly offline: Record<string, string>;
+  /** The play's result as the scenes show it; null when the time line has no scenes. */
   readonly results: SceneData['play'] | null;
   /** `pp.play`'s final pp of the play; null when it was not computed. */
   readonly finalPp: number | null;
   /**
-   * A hash of each drawn frame's pixels (the canvas read back before it is encoded), by frame
-   * index; filled in as the frames are drawn.
+   * A hash of each drawn frame's pixels (the canvas read back before it is encoded), by the
+   * frame's place among those drawn (0 for the first, the range's start); filled in as the frames
+   * are drawn.
    */
   readonly frameHashes: string[];
   /** A hash of the mixed audio (48 kHz float PCM, before it is encoded); null until it is mixed. */

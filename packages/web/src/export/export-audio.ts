@@ -1,12 +1,19 @@
 /**
- * The audio of an export: the offline mix of its program (`planMix`, `mix`), normalised to the
+ * The audio of an export: the offline mix of its time line (`audioSchedule`, `planMix`, `mix`), normalised to the
  * job's loudness target when asked (`measureLoudness`, `normalizationGain`). The song, the
  * samples and the sound of video elements mixed in (`media-sources.ts`) are decoded at the
  * export's sample rate by the page's decoder (an `OfflineAudioContext` of 48 kHz decodes and
  * resamples them); everything after that is our own, deterministic, code.
  */
 
-import { EXPORT_SAMPLE_RATE, clockRate, framesWithUpdates, musicPitch } from '@ord/core';
+import {
+  EXPORT_SAMPLE_RATE,
+  clockRate,
+  framesWithUpdates,
+  jobElements,
+  musicPitch,
+} from '@ord/core';
+import { audioSchedule } from '@ord/core/edit';
 import { createSampleSources, skinSoundUrl } from '../audio/hitsounds.ts';
 import { fetchBytes } from '../fetch.ts';
 import { playedSampleFolder } from '../playback/beatmap-overrides.ts';
@@ -16,10 +23,10 @@ import { loopSpans } from './audio/loops.ts';
 import { mixMediaOf } from './audio/media-sources.ts';
 import { normalizationGain, measureLoudness } from './audio/loudness.ts';
 import { planMix } from './audio/mix-plan.ts';
-import type { MixPlan, Pcm } from './audio/mix-plan.ts';
+import type { MixPlan, Pcm } from './audio/mix-types.ts';
 import { mix } from './audio/mixer.ts';
 import { mixSampleLookup } from './audio/samples.ts';
-import type { ExportPlay } from './export-play.ts';
+import type { LoadedExport } from './export-load.ts';
 
 /** Decodes an audio file at the export's sample rate; null when it cannot be read. */
 async function decode(url: string): Promise<Pcm | null> {
@@ -59,45 +66,49 @@ export interface ExportAudioOptions {
   signal?: AbortSignal;
 }
 
-/** The finished mix of `loaded`'s program: 48 kHz stereo, as long as the video. */
+/** The finished mix of `loaded`'s time line (the range of it the job exports): 48 kHz stereo, as long as the video. */
 export async function exportAudio(
-  loaded: Pick<ExportPlay, 'job' | 'play' | 'events' | 'timeline'>,
+  loaded: Pick<LoadedExport, 'job' | 'play' | 'facts' | 'offline'>,
   options: ExportAudioOptions = {},
 ): Promise<Pcm> {
-  const { job, play, events, timeline } = loaded;
-  const { data, rules, frames } = play;
+  const { job, play, facts, offline } = loaded;
+  const { data, rules, frames } = play.play;
   const beatmap = data.beatmap;
   const sources = createSampleSources(
     playedSampleFolder(data.manifest, job.look.gameplay),
     data.skin,
   );
   // The loops are worked out by a fresh engine, as a session's frame loop would decide them.
-  const game = createPlayGame(play);
+  const game = createPlayGame(play.play);
   const loops = loopSpans(game, framesWithUpdates(frames, game.rules.updates), beatmap, {
     spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
   });
   const music = data.audioUrl === null ? null : await decode(data.audioUrl);
   options.signal?.throwIfAborted();
-  const mixed = await mixMediaOf(job);
+  const missing = new Set(offline.names.keys());
+  const mixed = await mixMediaOf(job, missing);
   options.signal?.throwIfAborted();
-  const songLengthMs =
-    music === null ? 0 : ((music.channels[0]?.length ?? 0) / music.sampleRate) * 1000;
+  const schedule = audioSchedule(job.timeline, facts, {
+    preview: false,
+    solo: new Set(),
+    range: job.output.range,
+    offline: missing,
+    elements: jobElements(job.look.layout, job.look.assets),
+    frameMs: 1000 / job.video.fps,
+    fadeInMs: job.audio.fadeInMs,
+    fadeOutMs: job.audio.fadeOutMs,
+  });
   const plan = planMix({
-    timeline,
-    sounds: soundTimeline(events, beatmap),
+    schedule,
+    sounds: soundTimeline(play.events, beatmap),
     loops,
     samplesOf: mixSampleLookup(sources),
     speed: { rate: clockRate(rules.mods), pitch: musicPitch(rules.mods) },
-    previewTime: data.parsed.general.previewTime,
-    songLengthMs,
-    intro: { music: job.timeline.music.intro },
-    outro: { music: job.timeline.music.outro },
     failSound: skinSoundUrl('failsound', sources),
     musicVolume: job.audio.music,
     effectsVolume: job.audio.effects,
-    fadeInMs: job.audio.fadeInMs,
-    fadeOutMs: job.audio.fadeOutMs,
-    media: mixed.media,
+    files: mixed.files,
+    mediaGain: mixed.gainOf,
   });
   const samples = await decodeSamples(plan);
   for (const [key, sound] of mixed.sounds) samples.set(key, sound);

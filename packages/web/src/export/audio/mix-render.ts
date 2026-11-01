@@ -9,12 +9,12 @@
 
 import { EXPORT_SAMPLE_RATE, fillGains } from '@ord/core';
 import type { GainCurve } from '@ord/core';
+import type { Level } from '@ord/core/edit';
 import { MusicRenderer, needsStretch } from '../../audio/music-render.ts';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import { TempoStretcher } from '../../audio/time-stretch.ts';
 import type { PcmSource } from '../../audio/time-stretch.ts';
-import type { MediaCue } from './media-cues.ts';
-import type { MixPlan, MusicCue, Pcm, SoundCue } from './mix-plan.ts';
+import type { MediaCue, MixPlan, MusicCue, Pcm, SoundCue } from './mix-types.ts';
 import type { MixAssets } from './mixer.ts';
 import { whoosh } from './whoosh.ts';
 
@@ -25,6 +25,37 @@ const MS_PER_FRAME = 1000 / EXPORT_SAMPLE_RATE;
  * cutting the sample off mid-wave does not click: 8 ms.
  */
 const LOOP_FADE_FRAMES = Math.round(0.008 * EXPORT_SAMPLE_RATE);
+
+/**
+ * Writes the gain of `level` for `count` successive frames starting at `firstFrame` to `out`:
+ * its constant times each of its curves, one after the other (`scratch` holds a curve's gains).
+ * A constant of 1 with no curves is exactly 1.
+ */
+function fillLevel(
+  level: Level,
+  firstFrame: number,
+  out: Float32Array,
+  scratch: Float32Array,
+  count: number,
+): void {
+  out.fill(level.constant, 0, count);
+  for (const curve of level.curves) {
+    if (curve.length === 0) continue;
+    fillGains(curve, firstFrame, MS_PER_FRAME, scratch, count);
+    for (let i = 0; i < count; i++) out[i]! *= scratch[i]!;
+  }
+}
+
+/** The frame at which a level that ends at 0 ends (the sound is cut off there); `Infinity` for a level that does not. */
+function levelEnd(level: Level): number {
+  let end = Number.POSITIVE_INFINITY;
+  for (const curve of level.curves) {
+    const last = curve.at(-1);
+    if (last !== undefined && last.gain === 0)
+      end = Math.min(end, Math.ceil(last.at / MS_PER_FRAME) + 1);
+  }
+  return end;
+}
 
 /** Output frame of video time `ms`. */
 function frameAt(ms: number): number {
@@ -119,13 +150,17 @@ function steadyVoice(cue: MusicCue, source: PcmSource, first: number, end: numbe
 function windDownVoice(cue: MusicCue, source: PcmSource, first: number, end: number): MusicVoice {
   const speed = outputSpeed(cue.speed, source.sampleRate);
   const length = end - first;
+  const wind = cue.windDown!;
+  // The wind-down's whole length and the part of it gone before the cue, in output frames.
+  const total = Math.max(1, frameAt(wind.total));
+  const gone = frameAt(wind.elapsed);
   const position = (cue.from * source.sampleRate) / 1000;
   const whole = Math.floor(position);
   const tempo = speed.rate / speed.pitch;
   // Stream frame x of the stretched song is source frame `whole + x * tempo`.
   const origin = (position - whole) / tempo;
   const streamOf = (j: number): number =>
-    origin + speed.pitch * (j - (j * (j - 1)) / (2 * Math.max(1, length)));
+    origin + speed.pitch * (j - (gone * j + (j * (j - 1)) / 2) / total);
   const needed = Math.ceil(streamOf(length)) + 3;
   const stream: Float32Array[] = [new Float32Array(needed), new Float32Array(needed)];
   if (needsStretch(speed)) {
@@ -182,7 +217,14 @@ export class MixRenderer {
   private readonly soundCues: { cue: SoundCue; first: number; end: number; index: number }[];
   private nextSound = 0;
   private soundVoices: SoundVoice[] = [];
-  private readonly whooshes: { first: number; end: number; samples: Float32Array | null }[];
+  private readonly whooshes: {
+    first: number;
+    end: number;
+    /** The frames of the whoosh already gone when the cue starts. */
+    offset: number;
+    level: Level;
+    samples: Float32Array | null;
+  }[];
   private readonly mediaCues: {
     cue: MediaCue;
     first: number;
@@ -192,6 +234,8 @@ export class MixRenderer {
     period: number;
   }[];
   private gainBuffer = new Float32Array(0);
+  /** One curve's gains while `fillLevel` multiplies a level's curves. */
+  private levelScratch = new Float32Array(0);
   private scratch: Stereo = [new Float32Array(0), new Float32Array(0)];
 
   constructor(plan: MixPlan, assets: MixAssets) {
@@ -213,17 +257,16 @@ export class MixRenderer {
         const first = frameAt(cue.at);
         const length = sample?.[0].length ?? 0;
         let end = cue.loopUntil === undefined ? first + length : frameAt(cue.loopUntil);
-        // An envelope that ends at 0 (the sound is cut off at the end of its clip) ends the cue.
-        const last = cue.envelope?.at(-1);
-        if (last !== undefined && last.gain === 0) {
-          end = Math.min(end, Math.ceil(last.at / MS_PER_FRAME) + 1);
-        }
+        // A gain that ends at 0 (the sound is cut off at the end of its clip) ends the cue.
+        end = Math.min(end, levelEnd(cue.level));
         return { cue, first, end: length === 0 ? first : end, index };
       })
       .filter((entry) => entry.end > entry.first)
       .sort((a, b) => a.first - b.first || a.index - b.index);
     this.whooshes = plan.whooshes.map((entry) => ({
       ...span(entry.at, entry.duration),
+      offset: frameAt(entry.offset),
+      level: entry.level,
       samples: null,
     }));
     this.mediaCues = plan.media
@@ -267,6 +310,7 @@ export class MixRenderer {
   private reserve(size: number): void {
     if (this.gainBuffer.length >= size) return;
     this.gainBuffer = new Float32Array(size);
+    this.levelScratch = new Float32Array(size);
     this.scratch = [new Float32Array(size), new Float32Array(size)];
   }
 
@@ -289,7 +333,6 @@ export class MixRenderer {
       this.musicVoices.push(voice);
     }
     const { scratch, gainBuffer } = this;
-    const volume = this.plan.musicGain;
     for (const voice of this.musicVoices) {
       // Voices start within the block they are added in and are rendered on from there.
       const from = Math.max(first, voice.first);
@@ -297,10 +340,10 @@ export class MixRenderer {
       const count = to - from;
       if (count <= 0) continue;
       voice.render(scratch, count);
-      fillGains(voice.cue.gain, from, MS_PER_FRAME, gainBuffer, count);
+      fillLevel(voice.cue.level, from, gainBuffer, this.levelScratch, count);
       const offset = from - first;
       for (let i = 0; i < count; i++) {
-        const gain = gainBuffer[i]! * volume;
+        const gain = gainBuffer[i]!;
         out[0][offset + i]! += scratch[0][i]! * gain;
         out[1][offset + i]! += scratch[1][i]! * gain;
       }
@@ -326,9 +369,8 @@ export class MixRenderer {
       const count = to - from;
       if (count <= 0 || voice.sample === null) continue;
       const { cue } = voice;
-      if (cue.envelope === undefined) gainBuffer.fill(1, 0, count);
-      else fillGains(cue.envelope, from, MS_PER_FRAME, gainBuffer, count);
-      const gain = cue.gain * this.plan.effectsGain;
+      fillLevel(cue.level, from, gainBuffer, this.levelScratch, count);
+      const gain = 1;
       const offset = from - first;
       const [left, right] = voice.sample;
       if (cue.loopUntil === undefined) {
@@ -401,8 +443,8 @@ export class MixRenderer {
       const sample = this.sampleOf(entry.cue.sample);
       if (sample === null) continue;
       const [left, right] = sample;
-      fillGains(entry.cue.envelope, from, MS_PER_FRAME, gainBuffer, count);
-      const gain = entry.cue.gain;
+      fillLevel(entry.cue.level, from, gainBuffer, this.levelScratch, count);
+      const gain = 1;
       const offset = from - first;
       for (let i = 0; i < count; i++) {
         let at = entry.from + (from + i - entry.first);
@@ -416,15 +458,18 @@ export class MixRenderer {
   }
 
   private renderWhooshes(out: Stereo, first: number, end: number): void {
-    const gain = this.plan.effectsGain;
+    const { gainBuffer } = this;
     for (const entry of this.whooshes) {
       const from = Math.max(first, entry.first);
       const to = Math.min(end, entry.end);
       if (to <= from) continue;
-      entry.samples ??= whoosh((entry.end - entry.first) * MS_PER_FRAME);
+      // The whole whoosh is made, so that a cut into its start or end keeps the rest as it was.
+      entry.samples ??= whoosh((entry.end - entry.first + entry.offset) * MS_PER_FRAME);
       const samples = entry.samples;
+      fillLevel(entry.level, from, gainBuffer, this.levelScratch, to - from);
       for (let frame = from; frame < to; frame++) {
-        const value = (samples[frame - entry.first] ?? 0) * gain;
+        const value =
+          (samples[entry.offset + frame - entry.first] ?? 0) * gainBuffer[frame - from]!;
         out[0][frame - first]! += value;
         out[1][frame - first]! += value;
       }

@@ -3,12 +3,20 @@
  * a job file on the command line, and when the queue is read back after a restart. A job is
  * accepted only with exactly the fields of `ExportJob`, each in range; nothing is filled in or
  * clamped, so a job that is accepted renders exactly as written. A job is resolved: its layout
- * and scenes name only styles this version has, with valid option values.
+ * and scenes name only styles this version has, with valid option values, and its time line
+ * refers only to elements and files the job has.
+ *
+ * Whether the files exist is not checked: a job with a missing file is valid, and the export
+ * draws a placeholder and plays silence for it.
  */
 
-import { fail, firstProblem, object } from '../field-checks.ts';
 import { checkAssetRefs } from '../asset-refs.ts';
 import type { AssetRef } from '../asset-refs.ts';
+import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
+import { timelineEnd } from '../edit/clips.ts';
+import type { EditTimeline } from '../edit/edit-timeline.ts';
+import { MAX_VIDEO_MS } from '../edit/limits.ts';
+import { fail, firstProblem, number, object, text } from '../field-checks.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { assetReferences } from '../layout/layout-assets.ts';
@@ -16,18 +24,20 @@ import { checkSceneLooks } from '../scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import {
+  MAX_TEMPLATE_LENGTH,
   checkAudio,
   checkGameplayLook,
   checkLibraryId,
-  checkOutput,
   checkSource,
   checkVideo,
 } from './check-job-parts.ts';
-import { checkTimeline } from './check-timeline.ts';
-import { checkExportOnline } from './online.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
+import { checkExportOnline } from './online.ts';
 
-function checkLook(value: unknown, path: string): Set<string> {
+const MAX_PATH_LENGTH = 32_767;
+
+/** Throws at the first problem of `look` other than its files, which depend on the time line. */
+function checkLook(value: unknown, path: string): { layout: VideoLayout; assets: AssetRef[] } {
   const fields = object(value, path, ['skinId', 'gameplay', 'layout', 'theme', 'scenes', 'assets']);
   checkLibraryId(fields.skinId, `${path}.skinId`);
   checkGameplayLook(fields.gameplay, `${path}.gameplay`);
@@ -35,25 +45,62 @@ function checkLook(value: unknown, path: string): Set<string> {
   checkComponentTheme(fields.theme, `${path}.theme`);
   checkSceneLooks(fields.scenes, `${path}.scenes`, BUILTIN_STYLES);
   checkAssetRefs(fields.assets, `${path}.assets`);
-  // Exactly the files the elements drawn name (a hidden element's file is not needed), each of
-  // a kind its options take: the render window loads them by these entries.
-  const { known } = assetReferences(fields.layout as VideoLayout, BUILTIN_STYLES, {
-    drawnOnly: true,
-  });
-  for (const [index, asset] of (fields.assets as AssetRef[]).entries()) {
-    const accepted = known.get(asset.sha256);
-    if (accepted === undefined) fail(`${path}.assets[${index}]`, 'a file the layout uses');
-    if (!accepted.includes(asset.type)) {
-      fail(`${path}.assets[${index}].type`, 'a kind of file its option takes');
+  return { layout: fields.layout as VideoLayout, assets: fields.assets as AssetRef[] };
+}
+
+/**
+ * The files are exactly those the job reads: each file the layout's elements name, of a kind its
+ * options take, and each file of the time line's sound clips (of any kind), each once.
+ */
+function checkAssetList(
+  layout: VideoLayout,
+  assets: readonly AssetRef[],
+  timeline: EditTimeline,
+  path: string,
+): void {
+  const { known } = assetReferences(layout, BUILTIN_STYLES);
+  const sounds = new Set<string>();
+  for (const track of timeline.audio) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'media' && clip.source.kind === 'asset') {
+        sounds.add(clip.source.asset.sha256);
+      }
     }
-    known.delete(asset.sha256);
   }
-  const [missing] = known.keys();
+  const unlisted = new Set([...known.keys(), ...sounds]);
+  for (const [index, asset] of assets.entries()) {
+    const at = `${path}[${index}]`;
+    const accepted = known.get(asset.sha256);
+    if (accepted === undefined && !sounds.has(asset.sha256)) {
+      fail(at, 'a file the layout or a sound clip uses');
+    }
+    if (accepted !== undefined && !accepted.includes(asset.type)) {
+      fail(`${at}.type`, 'a kind of file its option takes');
+    }
+    unlisted.delete(asset.sha256);
+  }
+  const [missing] = unlisted;
   if (missing !== undefined) {
-    fail(`${path}.assets`, `a list with every file the layout uses (${missing} is missing)`);
+    fail(path, `a list with every file the job uses (${missing} is missing)`);
   }
-  const { elements } = fields.layout as { elements: { id: string }[] };
-  return new Set(elements.map((element) => element.id));
+}
+
+/** `output`: where and under which name, and the range of the video to write (`range`). */
+function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: number): void {
+  const fields = object(value, path, ['folder', 'fileNameTemplate', 'range']);
+  if (fields.folder !== null) text(fields.folder, `${path}.folder`, MAX_PATH_LENGTH);
+  text(fields.fileNameTemplate, `${path}.fileNameTemplate`, MAX_TEMPLATE_LENGTH);
+  if (fields.range === null) return;
+  const range = object(fields.range, `${path}.range`, ['start', 'end']);
+  const start = number(range.start, `${path}.range.start`, 0, MAX_VIDEO_MS);
+  const end = number(range.end, `${path}.range.end`, 0, MAX_VIDEO_MS);
+  if (!(end > start)) fail(`${path}.range.end`, 'after the range start');
+  // The range starts on a frame, so that its frames are the video's own frames.
+  const frame = (start * fps) / 1000;
+  if (Math.abs(frame - Math.round(frame)) > 1e-6) {
+    fail(`${path}.range.start`, 'a time on a frame of the video');
+  }
+  if (!(start < timelineEnd(timeline))) fail(`${path}.range.start`, 'before the end of the video');
 }
 
 /**
@@ -74,13 +121,21 @@ export function checkExportJob(value: unknown): string | null {
       'output',
       'online',
     ]);
-    if (fields.version !== EXPORT_JOB_VERSION) fail('job.version', String(EXPORT_JOB_VERSION));
+    if (fields.version !== EXPORT_JOB_VERSION) {
+      fail('job.version', String(EXPORT_JOB_VERSION));
+    }
     checkSource(fields.source, 'source');
-    const elementIds = checkLook(fields.look, 'look');
-    checkTimeline(fields.timeline, 'timeline', elementIds);
+    const { layout, assets } = checkLook(fields.look, 'look');
+    checkEditTimeline(fields.timeline, 'timeline', { layout, assets });
+    checkAssetList(layout, assets, fields.timeline as EditTimeline, 'look.assets');
     checkVideo(fields.video, 'video');
     checkAudio(fields.audio, 'audio');
-    checkOutput(fields.output, 'output');
+    checkOutput(
+      fields.output,
+      'output',
+      fields.timeline as EditTimeline,
+      (fields.video as { fps: number }).fps,
+    );
     checkExportOnline(fields.online, 'online');
   });
 }

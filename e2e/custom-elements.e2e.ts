@@ -202,8 +202,10 @@ describeWithFfmpeg('elements of the user', () => {
     // The animation moves: frames of the gameplay differ from one another.
     expect(new Set(drawn).size).toBeGreaterThan(drawn.length / 2);
     // A frame of the gameplay, for the eye.
-    const gameplay = job.timeline.clips.findIndex((clip) => clip.kind === 'gameplay');
-    expect(gameplay).toBeGreaterThan(-1);
+    const gameplay = job.timeline.video.some((track) =>
+      track.clips.some((clip) => clip.kind === 'gameplay'),
+    );
+    expect(gameplay).toBe(true);
     await mkdir(framesDir, { recursive: true });
     const seconds = (first.progress?.frames ?? 0) / 30 / 2;
     extractFrame(path.join(out, first.fileName), seconds, path.join(framesDir, 'gameplay.png'));
@@ -216,7 +218,26 @@ describeWithFfmpeg('elements of the user', () => {
     plain.look.layout.elements = plain.look.layout.elements.filter(
       (element) => !added.has(element.id),
     );
-    plain.timeline.spans = plain.timeline.spans.filter((span) => !added.has(span.elementId));
+    for (const track of plain.timeline.video) {
+      track.clips = track.clips.filter(
+        (clip) => clip.kind !== 'element' || !added.has(clip.elementId),
+      );
+    }
+    for (const track of plain.timeline.audio) {
+      track.clips = track.clips.filter(
+        (clip) =>
+          clip.kind !== 'media' ||
+          clip.source.kind !== 'element' ||
+          !added.has(clip.source.elementId),
+      );
+    }
+    const kept = new Set([
+      ...plain.timeline.video.flatMap((track) => track.clips.map((clip) => clip.id)),
+      ...plain.timeline.audio.flatMap((track) => track.clips.map((clip) => clip.id)),
+    ]);
+    plain.timeline.links = plain.timeline.links.filter(
+      (link) => kept.has(link.video) && kept.has(link.audio),
+    );
     plain.look.assets = [];
     const item = await runExport(
       page,

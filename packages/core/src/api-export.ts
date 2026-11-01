@@ -17,6 +17,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
+import type { Profile } from './profile/profile.ts';
 
 // ---------------------------------------------------------------------------
 // The queue
@@ -123,8 +124,16 @@ export interface FfmpegInfo {
  * `executeJavaScript`, so the answer arrives as plain data).
  */
 export interface ExportPageApi {
-  /** The job of a library replay with the user's settings, as the player's export dialog does. */
-  replayJob(request: { replayId: string; beatmap: ExportBeatmap }): Promise<ExportJob>;
+  /**
+   * The job of a library replay with the user's settings, as the player's export dialog does;
+   * with `profile`, in the look and time line rules of that style profile (the clips of a job
+   * refer to its layout and its play, so the page makes the job in the profile's look).
+   */
+  replayJob(request: {
+    replayId: string;
+    beatmap: ExportBeatmap;
+    profile?: Profile;
+  }): Promise<ExportJob>;
 }
 
 /** A job handed to the render window. */

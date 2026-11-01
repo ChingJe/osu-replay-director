@@ -35,7 +35,7 @@ export {
 } from './api-osu.ts';
 export * from './export/job.ts';
 export * from './export/program.ts';
-export { equalPower, fillGains, gainAt, minCurve, rampDown, rampUp } from './edit/gain-curve.ts';
+export { fillGains, gainAt, minCurve, rampDown, rampUp } from './edit/gain-curve.ts';
 export type { GainCurve } from './edit/gain-curve.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
@@ -50,6 +50,9 @@ export { MAX_SEGMENTS } from './export/check-timeline.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
+export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
+export type { OfflineMedia } from './export/offline-media.ts';
+export { jobElements } from './export/job-elements.ts';
 export {
   clipsOfElement,
   programFromTimeline,
@@ -145,8 +148,8 @@ export {
 } from './layout/layout.ts';
 export type { PlacedElement, VideoLayout } from './layout/layout.ts';
 export { checkVideoLayout } from './layout/check-layout.ts';
-export { resolveLayout } from './layout/resolve-layout.ts';
 export { checkTimeline } from './export/check-timeline.ts';
+export { resolveLayout } from './layout/resolve-layout.ts';
 export { ANCHORS, REFERENCE_FRAME, referenceScale, toFrameRect } from './layout/resolution.ts';
 export type { Anchor, LayoutRect } from './layout/resolution.ts';
 export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, VIDEO_SCENES } from './styles/element-types.ts';
@@ -194,7 +197,7 @@ export { timelineDefaults, withTimelineDefaults } from './profile/timeline-defau
 export { profileChanges, sameData } from './profile/profile-changes.ts';
 export type { ProfileChange } from './profile/profile-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
-export { drawnAssetHashes } from './layout/layout-assets.ts';
+export { jobAssetHashes } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export { ASSET_TYPES, SHA256_HEX } from './asset-refs.ts';
 export type { AssetRef, AssetType, AvatarRef } from './asset-refs.ts';

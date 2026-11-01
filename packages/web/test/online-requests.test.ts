@@ -181,6 +181,13 @@ function showcase(): ProjectVideo {
   } as unknown as ProjectVideo;
 }
 
+/** A play from 1 s to 61 s. */
+const FACTS = {
+  play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
+  previewTime: 30_000,
+  songLength: 120_000,
+};
+
 const SOURCE: ExportSource = {
   kind: 'replay',
   replayId: 'imported:r1',
@@ -211,7 +218,13 @@ describe('the API requests of a typical play', () => {
       open: () => true,
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
-    const job = buildExportJob({ source: SOURCE, prefs: DEFAULT_PREFS, project, online });
+    const job = buildExportJob({
+      source: SOURCE,
+      prefs: DEFAULT_PREFS,
+      project,
+      online,
+      facts: FACTS,
+    });
     expect(checkExportJob(job)).toBeNull();
     // The export: from the job alone.
     const before = calls.length;

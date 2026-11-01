@@ -35,7 +35,7 @@ export interface CliExportContext {
    * it (the render window's page makes it: the settings are the page's). Unchecked: the run
    * checks it.
    */
-  replayJob(replay: ReplayInfo, beatmap: ExportBeatmap): Promise<unknown>;
+  replayJob(replay: ReplayInfo, beatmap: ExportBeatmap, profile?: Profile): Promise<unknown>;
   /** Starts rendering (the render window); rejects when it cannot. */
   startRenderer(): Promise<void>;
   stdout(line: string): void;
@@ -320,7 +320,7 @@ export class CliExport {
     for (const input of this.inputs) {
       if (this.cancelled) break;
       const replayJob = async () => {
-        const job = await this.replayJob(input);
+        const job = await this.replayJob(input, look?.profile);
         return look === null ? job : applyProfileToJob(job, look.profile, look.skinId);
       };
       const job = isJobFile(input)
@@ -347,7 +347,7 @@ export class CliExport {
     return read.job;
   }
 
-  private async replayJob(input: string): Promise<ExportJob> {
+  private async replayJob(input: string, profile?: Profile): Promise<ExportJob> {
     const { library } = this.context;
     const [result] = await library.importPaths([input]);
     if (!result?.ok) {
@@ -367,7 +367,7 @@ export class CliExport {
     }
     let job: unknown;
     try {
-      job = await this.context.replayJob(replay, { setId: set.id, md5 });
+      job = await this.context.replayJob(replay, { setId: set.id, md5 }, profile);
     } catch (error) {
       console.error('The replay job could not be made:', error);
       throw new InputError(CLI_EXIT_CODES.failed, `${input}: the settings could not be read.`);

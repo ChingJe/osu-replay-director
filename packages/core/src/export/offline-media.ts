@@ -7,7 +7,7 @@
 
 import type { AssetRef } from '../asset-refs.ts';
 import { clipEnd } from '../edit/clips.ts';
-import type { EditExportJob } from './edit-job.ts';
+import type { ExportJob } from './job.ts';
 import { jobElements } from './job-elements.ts';
 
 /** A clip that uses a missing file: where it is, for the warning that lists them. */
@@ -41,7 +41,7 @@ export interface OfflineMedia {
  * track's group are. A missing file no enabled clip uses is of no concern.
  */
 export function findOfflineMedia(
-  job: Pick<EditExportJob, 'look' | 'timeline'>,
+  job: Pick<ExportJob, 'look' | 'timeline'>,
   has: (sha256: string) => boolean,
 ): OfflineMedia {
   const { timeline } = job;

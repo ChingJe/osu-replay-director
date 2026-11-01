@@ -113,7 +113,7 @@ const videos = () => path.join(root, 'Videos', 'osu-replay-director');
 
 function jobNamed(template: string, folder: string | null = null): ExportJob {
   const job = sampleExportJob();
-  job.output = { folder, fileNameTemplate: template };
+  job.output = { folder, fileNameTemplate: template, range: null };
   return job;
 }
 

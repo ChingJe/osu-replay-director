@@ -7,7 +7,8 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, timelineFromProgram } from '@ord/core';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '@ord/core';
+import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -168,18 +169,25 @@ describeWithFfmpeg("a beatmap's own skin elements", () => {
       const job = sampleExportJob();
       if (job.source.kind !== 'auto') throw new Error('The sample job plays Auto');
       job.source = { ...job.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
-      job.timeline = timelineFromProgram({
-        ...DEFAULT_PROGRAM_SETTINGS,
-        intro: {
-          ...DEFAULT_PROGRAM_SETTINGS.intro,
-          playerCard: { enabled: false, durationMs: 2000 },
-          beatmapCard: { enabled: false, durationMs: 2000 },
-        },
-        outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: false, durationMs: 2000 } },
-        segments: [{ start: 600, end: 1200, transition: { ...DEFAULT_TRANSITION } }],
-      });
       job.video = { ...job.video, width: 1280, height: 720, fps: 30 };
-      job.output = { folder: videos, fileNameTemplate: name };
+      job.timeline = editTimelineOf(
+        {
+          ...DEFAULT_PROGRAM_SETTINGS,
+          intro: {
+            ...DEFAULT_PROGRAM_SETTINGS.intro,
+            playerCard: { enabled: false, durationMs: 2000 },
+            beatmapCard: { enabled: false, durationMs: 2000 },
+          },
+          outro: {
+            ...DEFAULT_PROGRAM_SETTINGS.outro,
+            results: { enabled: false, durationMs: 2000 },
+          },
+          segments: [{ start: 600, end: 1200, transition: { ...DEFAULT_TRANSITION } }],
+        },
+        job,
+        longPlayFacts(1),
+      );
+      job.output = { folder: videos, fileNameTemplate: name, range: null };
       job.look.gameplay.ignoreBeatmapSkin = ignoreBeatmapSkin;
       return job;
     }

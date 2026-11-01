@@ -145,20 +145,17 @@ function quick(job: ExportJob, folder: string, name: string): ExportJob {
   const copy = structuredClone(job);
   copy.video = { ...copy.video, width: 1280, height: 720, fps: 30 };
   copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
-  copy.output = { folder, fileNameTemplate: name };
+  copy.output = { folder, fileNameTemplate: name, range: null };
   return copy;
 }
 
-/** Where the first gameplay clip of export `item` starts, video ms (the render window's hook). */
-async function gameplayStart(target: Page, item: ExportQueueItem): Promise<number> {
-  const renderWindow = target
-    .context()
-    .pages()
-    .find((candidate) => candidate.url().includes('/export.html'))!;
-  return renderWindow.evaluate((id) => {
-    const clips = window.__ordTestExports!.exports[id]!.timeline.clips;
-    return clips.find((clip) => clip.kind === 'gameplay')!.start;
-  }, item.id);
+/** Where the first gameplay clip of export `item` starts, video ms (the job's time line). */
+function gameplayStart(item: ExportQueueItem): number {
+  for (const track of item.job.timeline.video) {
+    const clip = track.clips.find((candidate) => candidate.kind === 'gameplay');
+    if (clip !== undefined) return clip.start;
+  }
+  throw new Error('The time line has no gameplay clip');
 }
 
 /**
@@ -166,12 +163,11 @@ async function gameplayStart(target: Page, item: ExportQueueItem): Promise<numbe
  * (video ms since the gameplay began).
  */
 async function coloursAt(
-  target: Page,
   item: ExportQueueItem,
   folder: string,
   times: readonly number[],
 ): Promise<string[]> {
-  const start = await gameplayStart(target, item);
+  const start = gameplayStart(item);
   const x = Math.round((BOX.x + BOX.width / 2) * SCALE);
   const y = Math.round((BOX.y + BOX.height / 2) * SCALE);
   return times.map((time) =>
@@ -298,11 +294,11 @@ describeWithFfmpeg('the video element', () => {
     expect(await drawnFrameHashes(page, second)).toEqual(drawn);
     muted = { item: first, audio: await mixedAudioHash(page, first) };
     expect(await mixedAudioHash(page, second)).toBe(muted.audio);
-    expect(await coloursAt(page, first, out(), TIMES)).toEqual(TIMES.map(expected));
+    expect(await coloursAt(first, out(), TIMES)).toEqual(TIMES.map(expected));
     // A frame of the gameplay, for the eye.
     const frames = exportFramesDir('custom-video');
     await mkdir(frames, { recursive: true });
-    const start = await gameplayStart(page, first);
+    const start = gameplayStart(first);
     extractFrame(
       path.join(out(), first.fileName),
       (start + 1250) / 1000,
@@ -321,7 +317,7 @@ describeWithFfmpeg('the video element', () => {
     element.options = { ...element.options, loop: false };
     const item = await runExport(page, quick(held, out(), 'held'));
     expect(item.error).toBeNull();
-    expect(await coloursAt(page, item, out(), [250, 1750, 2250, 3750])).toEqual([
+    expect(await coloursAt(item, out(), [250, 1750, 2250, 3750])).toEqual([
       'red',
       'white',
       'white',
@@ -338,7 +334,7 @@ describeWithFfmpeg('the video element', () => {
     other.look.assets = [{ sha256: webm!.sha256, type: 'webm', name: 'Colours.webm' }];
     const vp9 = await runExport(page, quick(other, out(), 'webm'));
     expect(vp9.error).toBeNull();
-    expect(await coloursAt(page, vp9, out(), TIMES)).toEqual(TIMES.map(expected));
+    expect(await coloursAt(vp9, out(), TIMES)).toEqual(TIMES.map(expected));
   });
 
   it('draws an open group of pictures the same however its frames are reached', async () => {
@@ -414,7 +410,7 @@ describeWithFfmpeg('the video element', () => {
     expect(audio).not.toBe(muted.audio);
     // The pictures are the same; the tone is heard in the gameplay, not before it.
     expect(await drawnFrameHashes(page, first)).toEqual(drawn);
-    const start = await gameplayStart(page, first);
+    const start = gameplayStart(first);
     const withTone = decodeAudio(path.join(out(), first.fileName));
     const without = decodeAudio(path.join(out(), muted.item.fileName));
     const added = (from: number, to: number): number => {

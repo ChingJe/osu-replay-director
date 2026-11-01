@@ -13,11 +13,11 @@ import {
   PROFILE_PARTS,
   applyProfileToJob,
   skinByName,
-  timelineFromProgram,
 } from '@ord/core';
 import type { ExportJob, Profile } from '@ord/core';
 import { afterEach, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
+import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { sampleProfile } from '../test-support/profiles.ts';
@@ -69,16 +69,24 @@ async function installation(): Promise<{ launched: LaunchedApp; base: ExportJob 
   const job = sampleExportJob();
   const beatmap = await difficultyKey(page, DIFFICULTY);
   job.source = { kind: 'replay', replayId: played.id, beatmap, utcOffset: null };
-  job.timeline = timelineFromProgram({
-    ...DEFAULT_PROGRAM_SETTINGS,
-    segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
-  });
+  job.timeline = editTimelineOf(
+    {
+      ...DEFAULT_PROGRAM_SETTINGS,
+      segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
+    },
+    job,
+    longPlayFacts(1),
+  );
   job.online = await fakeOnlineOf(page, {
     md5: beatmap.md5,
     playerName: played.playerName ?? 'Synthetic Player',
     topPlays: true,
   });
-  job.output = { folder: path.join(launched.tempDir, 'out'), fileNameTemplate: 'video' };
+  job.output = {
+    folder: path.join(launched.tempDir, 'out'),
+    fileNameTemplate: 'video',
+    range: null,
+  };
   return { launched, base: job };
 }
 

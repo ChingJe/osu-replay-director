@@ -12,8 +12,10 @@
 // cancelled, too.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRANSITION, programFromTimeline, timelineFromProgram } from '@ord/core';
+import { DEFAULT_TRANSITION } from '@ord/core';
 import type { ExportJob, ProgramSettings } from '@ord/core';
+import type { PlayFacts } from '@ord/core/edit';
+import { SYNTHETIC_FACTS, editTimelineOf, syntheticFacts } from '../test-support/edit-timeline.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -24,6 +26,7 @@ import {
   difficultyKey,
   drawnFrameHashes,
   exportEnd,
+  exportedExtent,
   exportFramesDir,
   extractFrame,
   frameHashes,
@@ -113,24 +116,28 @@ beforeAll(async () => {
   if (job.source.kind !== 'auto') throw new Error('The sample job plays Auto');
   job.source = { ...job.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
   job.look.skinId = 'builtin:clean';
-  job.timeline = timelineFromProgram(PROGRAM);
   job.video = { ...job.video, width: 1280, height: 720, fps: 30 };
-  job.output = { folder: videos, fileNameTemplate: 'video' };
+  job.timeline = editTimelineOf(PROGRAM, job);
+  job.output = { folder: videos, fileNameTemplate: 'video', range: null };
 });
 
 afterAll(async () => {
   await launched?.close();
 });
 
-/** A copy of the job that also holds the `program` its time line is made from. */
-type Variation = ExportJob & { program: ProgramSettings };
+/** A copy of the job that also holds the `program` and the play's `facts` its time line is made from. */
+type Variation = ExportJob & { program: ProgramSettings; facts: PlayFacts };
 
-/** The job with `change` made to a copy; its time line is made from the copy's `program`. */
+/** The job with `change` made to a copy; its time line is made from the copy's `program` and `facts`. */
 function variant(change: (copy: Variation) => void): ExportJob {
-  const copy: Variation = { ...structuredClone(job), program: structuredClone(PROGRAM) };
+  const copy: Variation = {
+    ...structuredClone(job),
+    program: structuredClone(PROGRAM),
+    facts: SYNTHETIC_FACTS,
+  };
   change(copy);
-  const { program, ...made } = copy;
-  return { ...made, timeline: timelineFromProgram(program) };
+  const { program, facts, ...made } = copy;
+  return { ...made, timeline: editTimelineOf(program, made, facts) };
 }
 
 describeWithFfmpeg('Exporting real videos', () => {
@@ -285,16 +292,32 @@ describeWithFfmpeg('Exporting real videos', () => {
     const replays = await invoke(page, 'library.listReplays', {});
     const fails = replays.find((replay) => replay.playerName === 'Synthetic Player');
     if (!fails) throw new Error('The failing replay was not imported');
+    const failing = (copy: Variation): void => {
+      copy.source = {
+        kind: 'replay',
+        replayId: fails.id,
+        beatmap: { setId: copy.source.beatmap.setId, md5: syntheticBeatmapMd5(HARD_OSU) },
+        utcOffset: null,
+      };
+    };
+    // When it fails is what the engine finds: a short export of it says.
+    const probed = await runExport(
+      page,
+      variant((copy) => {
+        failing(copy);
+        copy.output.fileNameTemplate = 'fail-probe';
+        copy.program = { ...copy.program, segments: [{ ...PROGRAM.segments[0]!, end: 1000 }] };
+      }),
+    );
+    expect(probed.error).toBeNull();
+    const { failTime } = await exportedExtent(page, probed);
+    expect(failTime).not.toBeNull();
     const failed = await runExport(
       page,
       variant((copy) => {
+        failing(copy);
         copy.output.fileNameTemplate = 'failed';
-        copy.source = {
-          kind: 'replay',
-          replayId: fails.id,
-          beatmap: { setId: copy.source.beatmap.setId, md5: syntheticBeatmapMd5(HARD_OSU) },
-          utcOffset: null,
-        };
+        copy.facts = syntheticFacts({ failTime });
         copy.program = { ...copy.program, segments: [] };
       }),
     );
@@ -497,19 +520,21 @@ describeWithFfmpeg('Exporting real videos', () => {
 
     // The queue holds the job the studio's project makes: its time line has the clip, and
     // its layout hides every element.
-    const program = programFromTimeline(item.job.timeline);
-    const [segment] = program.segments;
-    expect(program.segments).toHaveLength(1);
-    expect(segment!.start).toBeGreaterThan(1300);
-    expect(segment!.end).toBeLessThan(4700);
-    expect(program.hudContinuity).toBe('hide');
+    const kept = item.job.timeline.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplay');
+    expect(kept).toHaveLength(1);
+    const segment = { start: kept[0]!.inPoint, end: kept[0]!.outPoint };
+    expect(segment.start).toBeGreaterThan(1300);
+    expect(segment.end).toBeLessThan(4700);
+    expect(item.job.timeline.hudContinuity).toBe('hide');
     const shown = item.job.look.layout.elements.filter((element) => element.visible);
     expect(shown.map((element) => element.id)).toEqual(['playfield']);
     // The video is the segment alone (no cards, a single part), to within a frame.
     const probed = probe(videoFile(videos, item));
     const frames = item.progress?.frames ?? 0;
     expect(probed.video?.frames).toBe(frames);
-    expect(Math.abs(frames / 30 - (segment!.end - segment!.start) / 1000)).toBeLessThanOrEqual(
+    expect(Math.abs(frames / 30 - (segment.end - segment.start) / 1000)).toBeLessThanOrEqual(
       1 / 30,
     );
     expect(render.errors).toEqual([]);

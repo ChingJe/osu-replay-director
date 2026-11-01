@@ -1,0 +1,196 @@
+/**
+ * A stand-in until the studio edits the edit time line itself: the edit time line of the studio's
+ * time line of cards, kept parts and transitions (`Timeline`), for a play with `facts`. The cards,
+ * the failure effect, the music and the HUD across cuts become the rules of a new time line
+ * (`buildEditTimeline`); each part the studio kept is cut out of the whole play with the
+ * edits the editor itself makes (split, ripple delete, set transition), so the sound, the
+ * elements and the links follow it. Elements show as the layout says they do in the scenes (the
+ * studio's element spans are not carried over), and a play that fails keeps its failure effect
+ * whichever parts are kept.
+ */
+
+import { DEFAULT_TIMELINE_RULES, applyEdit, buildEditTimeline } from '@ord/core/edit';
+import type {
+  EditTimeline,
+  GameplayClip,
+  PlayFacts,
+  TimelineEdit,
+  TimelineRules,
+  Transition,
+} from '@ord/core/edit';
+import { MIN_SEGMENT_MS, programFromTimeline } from '@ord/core';
+import type {
+  ProgramSettings,
+  Timeline,
+  Transition as StudioTransition,
+  VideoLayout,
+} from '@ord/core';
+import { playEnd } from '@ord/core/edit';
+
+/** What the stand-in is made from. */
+export interface BridgeInput {
+  /** The studio's time line. */
+  timeline: Readonly<Timeline>;
+  layout: Readonly<VideoLayout>;
+  facts: Readonly<PlayFacts>;
+  /** The project's frame length, ms (edits keep times on its grid). */
+  frameMs: number;
+}
+
+/** The studio's transition as the edit time line has it. */
+function transitionOf(studio: Readonly<StudioTransition>): Transition {
+  switch (studio.kind) {
+    case 'fade':
+      return { kind: 'fade', durationMs: studio.fadeMs };
+    case 'crossfade':
+      return { kind: 'crossfade', durationMs: studio.crossfadeMs };
+    case 'fastForward':
+      return { kind: 'fastForward', speed: studio.speed };
+    case 'card':
+      return { kind: 'timeJump', durationMs: studio.cardMs };
+    case 'cut':
+      return { kind: 'cut' };
+  }
+}
+
+/** The rules of a new time line the studio's choices come to. */
+export function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
+  const { intro, outro, failure } = program;
+  return {
+    intro: {
+      playerCard: { enabled: intro.playerCard.enabled, duration: intro.playerCard.durationMs },
+      beatmapCard: { enabled: intro.beatmapCard.enabled, duration: intro.beatmapCard.durationMs },
+      music: intro.music,
+    },
+    outro: {
+      results: { enabled: outro.results.enabled, duration: outro.results.durationMs },
+      music: outro.music,
+    },
+    failure: {
+      style: failure.style,
+      effectMs: failure.effectMs,
+      card: { enabled: failure.showCard, duration: failure.cardMs },
+      continueToOutro: failure.continueToOutro,
+    },
+    hudContinuity: program.hudContinuity,
+    transition: DEFAULT_TIMELINE_RULES.transition,
+  };
+}
+
+/** The main track's gameplay clips, in order. */
+function gameplayOf(timeline: Readonly<EditTimeline>): GameplayClip[] {
+  const main = timeline.video.find((track) => track.id === 'main');
+  return (main?.clips ?? []).filter((clip): clip is GameplayClip => clip.kind === 'gameplay');
+}
+
+/** Applies `edit` to `timeline`, which must accept it. */
+function apply(timeline: EditTimeline, input: BridgeInput, edit: TimelineEdit): EditTimeline {
+  const result = applyEdit(timeline, input.layout, edit, {
+    facts: input.facts,
+    frameMs: input.frameMs,
+    mediaLengths: new Map(),
+    resolvedRects: new Map(),
+  });
+  if (!result.ok) throw new RangeError(`The time line could not be cut: ${result.reason}`);
+  return result.timeline;
+}
+
+/** The ids of the clips of any track that contain video time `at` strictly inside them. */
+function crossing(timeline: Readonly<EditTimeline>, at: number, clockRate: number): string[] {
+  const ids: string[] = [];
+  const epsilon = 1e-6;
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    for (const clip of track.clips as readonly (typeof track.clips)[number][]) {
+      const length =
+        clip.kind === 'gameplay'
+          ? (clip.outPoint - clip.inPoint) / clockRate
+          : clip.kind === 'gameplayAudio' && clip.part === 'play'
+            ? (clip.outPoint - clip.inPoint) / clockRate
+            : clip.duration;
+      if (clip.start < at - epsilon && clip.start + length > at + epsilon) ids.push(clip.id);
+    }
+  }
+  return ids;
+}
+
+/** The ids of the clips of any track that lie inside `[from, to)` (after cutting at both). */
+function inside(
+  timeline: Readonly<EditTimeline>,
+  from: number,
+  to: number,
+  clockRate: number,
+): string[] {
+  const ids: string[] = [];
+  const epsilon = 1e-6;
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    for (const clip of track.clips as readonly (typeof track.clips)[number][]) {
+      const length =
+        clip.kind === 'gameplay' || (clip.kind === 'gameplayAudio' && clip.part === 'play')
+          ? (clip.outPoint - clip.inPoint) / clockRate
+          : clip.duration;
+      if (clip.start >= from - epsilon && clip.start + length <= to + epsilon) ids.push(clip.id);
+    }
+  }
+  return ids;
+}
+
+/** The edit time line of `input` (see the module's notes). */
+export function bridgeTimeline(input: BridgeInput): EditTimeline {
+  const program = programFromTimeline(input.timeline);
+  const { facts, frameMs } = input;
+  let timeline = buildEditTimeline({
+    rules: rulesOf(program),
+    layout: input.layout,
+    tracks: null,
+    facts,
+  });
+  const rate = facts.play.clockRate;
+  const whole = gameplayOf(timeline)[0];
+  if (whole === undefined) return timeline;
+  const first = whole.inPoint;
+  const last = whole.outPoint;
+  // The kept parts within the play, in beatmap time.
+  const kept = program.segments
+    .map((segment) => ({
+      start: Math.max(first, segment.start),
+      end: Math.min(last, segment.end, playEnd(facts.play)),
+      transition: segment.transition,
+    }))
+    .filter((part) => part.end - part.start >= MIN_SEGMENT_MS);
+  if (kept.length === 0) return timeline;
+
+  const snap = (ms: number): number => Math.round(ms / frameMs) * frameMs;
+  const toVideo = (time: number): number => snap(whole.start + (time - first) / rate);
+  // What is cut out: before the first part, between two, and after the last, last first so
+  // that the times of the earlier ones stay where they are.
+  const gaps: { from: number; to: number }[] = [];
+  if (kept[0]!.start > first) gaps.push({ from: first, to: kept[0]!.start });
+  for (let i = 1; i < kept.length; i++) {
+    if (kept[i]!.start > kept[i - 1]!.end)
+      gaps.push({ from: kept[i - 1]!.end, to: kept[i]!.start });
+  }
+  if (kept[kept.length - 1]!.end < last) gaps.push({ from: kept[kept.length - 1]!.end, to: last });
+  for (const gap of gaps.reverse()) {
+    const from = toVideo(gap.from);
+    const to = toVideo(gap.to);
+    if (!(to > from)) continue;
+    for (const at of [to, from]) {
+      const ids = crossing(timeline, at, rate);
+      if (ids.length > 0)
+        timeline = apply(timeline, input, { op: 'split', clips: ids, at, alone: true });
+    }
+    const doomed = inside(timeline, from, to, rate);
+    timeline = apply(timeline, input, { op: 'rippleDelete', clips: doomed, alone: true });
+  }
+
+  // The transitions of the joins that remain, in the order of the parts.
+  for (let i = 1; i < kept.length; i++) {
+    const transition = transitionOf(program.segments[i - 1]?.transition ?? kept[i - 1]!.transition);
+    if (transition.kind === 'cut') continue;
+    const clips = gameplayOf(timeline);
+    const right = clips[i];
+    if (right === undefined || right.transitionIn === null) continue;
+    timeline = apply(timeline, input, { op: 'setTransition', clip: right.id, transition });
+  }
+  return timeline;
+}

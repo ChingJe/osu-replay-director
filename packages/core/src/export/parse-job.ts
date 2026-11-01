@@ -11,7 +11,7 @@ import { checkExportJob } from './validate.ts';
 
 /**
  * The longest a job may be as JSON, in characters: a job with the website's full lists of
- * scores is under 1 MB.
+ * scores and a time line of thousands of clips is under a few MB.
  */
 const MAX_EXPORT_JOB_LENGTH = 8 * 1024 * 1024;
 
@@ -32,9 +32,8 @@ export function parseExportJob(value: unknown): { job: ExportJob } | { error: st
   }
   const problem = checkExportJob(value);
   if (problem !== null) return { error: problem };
-  // Every list and text of a valid job is bounded, but their product is large (scores of the
-  // website's data times their mods times the settings): the whole is bounded too. Measured once
-  // valid, a tree of plain values.
+  // Every list and text of a valid job is bounded, but their product is large: the whole is
+  // bounded too. Measured once valid, a tree of plain values.
   if (JSON.stringify(value).length > MAX_EXPORT_JOB_LENGTH) {
     return { error: `job must be at most ${MAX_EXPORT_JOB_LENGTH / 1024 / 1024} MB as JSON` };
   }

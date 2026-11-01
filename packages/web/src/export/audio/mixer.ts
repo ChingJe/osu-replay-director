@@ -18,7 +18,7 @@
 
 import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE } from '@ord/core';
 import { MixRenderer } from './mix-render.ts';
-import type { MixPlan, Pcm } from './mix-plan.ts';
+import type { MixPlan, Pcm } from './mix-types.ts';
 
 /** Frames mixed between progress reports: one second. */
 const BLOCK_FRAMES = EXPORT_SAMPLE_RATE;

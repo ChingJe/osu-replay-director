@@ -81,7 +81,9 @@ describe('applyProfileToJob', () => {
     const profile = sampleProfile();
     const job = applyProfileToJob(sampleExportJob(), profile, 'imported:some-skin');
     expect(checkExportJob(job)).toBeNull();
-    expect(job.look.layout).toEqual(profile.parts.layout);
+    // The layout and the time line are the job's own: its clips refer to them.
+    expect(job.look.layout).toEqual(sampleExportJob().look.layout);
+    expect(job.timeline).toEqual(sampleExportJob().timeline);
     expect(job.look.theme).toEqual(profile.parts.theme);
     expect(sceneChoices(job.look.scenes)).toEqual(sceneChoices(profile.parts.scenes!));
     expect(job.look.skinId).toBe('imported:some-skin');
@@ -90,7 +92,6 @@ describe('applyProfileToJob', () => {
     expect(job.video).toEqual(profile.parts.export!.video);
     expect(job.audio).toEqual(profile.parts.export!.audio);
     expect(job.output.fileNameTemplate).toBe('{player} - {title}');
-    expect(timelineDefaults(job.timeline)).toEqual(profile.parts.timeline);
   });
 
   it('leaves what the profile lacks, and a replay its cursor', () => {
@@ -98,14 +99,6 @@ describe('applyProfileToJob', () => {
     const profile = profileWithParts(sampleProfile(), ['theme', 'cursor']);
     const job = applyProfileToJob(base, profile, 'unused');
     expect(job).toEqual({ ...base, look: { ...base.look, theme: profile.parts.theme } });
-  });
-
-  it('lists the files the layout still uses', () => {
-    const profile = profileWithAsset();
-    const job = applyProfileToJob(sampleExportJob(), profile, 'builtin:clean');
-    // The element of a style this version lacks falls back, and its file option goes with it.
-    expect(job.look.assets).toEqual([]);
-    expect(checkExportJob(job)).toBeNull();
   });
 });
 

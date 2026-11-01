@@ -4,7 +4,7 @@ import {
   measureLoudness,
   normalizationGain,
 } from '../src/export/audio/loudness.ts';
-import type { Pcm } from '../src/export/audio/mix-plan.ts';
+import type { Pcm } from '../src/export/audio/mix-types.ts';
 
 const RATE = 48_000;
 

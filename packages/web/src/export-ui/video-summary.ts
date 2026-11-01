@@ -5,16 +5,9 @@
  * the length is "about": the player's exact start and a failed replay's end are not known here.
  */
 
-import {
-  PLAY_TAIL_MS,
-  buildProgram,
-  clockRate,
-  frameCount,
-  jobDifficulty,
-  jobReplay,
-  programFromTimeline,
-} from '@ord/core';
-import type { BeatmapSetInfo, ExportJob, PlayExtent, ReplayInfo } from '@ord/core';
+import { clockRate, frameCount, jobDifficulty, jobReplay } from '@ord/core';
+import { timelineEnd } from '@ord/core/edit';
+import type { BeatmapSetInfo, ExportJob, ReplayInfo } from '@ord/core';
 import { formatDuration } from './queue-model.ts';
 
 /** What the listing tells of the play: the difficulty's length, ms, and the clock rate. */
@@ -36,25 +29,13 @@ export function playEstimate(
   return mods ? { lengthMs: difficulty.lengthMs, clockRate: clockRate(mods) } : null;
 }
 
-export function estimatedExtent(play: PlayEstimate): PlayExtent {
-  return {
-    start: 0,
-    end: play.lengthMs + PLAY_TAIL_MS * play.clockRate,
-    failTime: null,
-    clockRate: play.clockRate,
-  };
-}
-
 /** "About 3:12 · 11,520 frames · rendering takes about ×8"; empty while the play is unknown. */
 export function videoSummary(job: ExportJob, play: PlayEstimate | null): string {
   if (play === null) return '';
-  let durationMs: number;
-  try {
-    durationMs = buildProgram(programFromTimeline(job.timeline), estimatedExtent(play)).durationMs;
-  } catch {
-    return 'The video’s length is not known yet.';
-  }
   const { fps, motionBlur } = job.video;
+  const { range } = job.output;
+  const total = timelineEnd(job.timeline);
+  const durationMs = range === null ? total : Math.max(0, Math.min(range.end, total) - range.start);
   const parts = [
     `About ${formatDuration(durationMs / 1000)}`,
     `${frameCount(durationMs, fps).toLocaleString('en-US')} frames`,

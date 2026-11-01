@@ -1,10 +1,10 @@
 /**
  * A video export job: what is played (a replay or Auto), how it looks (the layout, theme and
- * scenes), its time line (which parts of the play make the video and what comes between them,
- * see `timeline.ts`), and how the video and its audio are encoded and named.
+ * scenes), its time line (the edit time line: the tracks of clips that make the video and its
+ * sound, see `edit/`), and how the video and its audio are encoded and named.
  *
  * A job is plain data. The page builds it from what the player shows (the skin, the volumes,
- * the segments the user kept), so the video is what the preview showed; it travels over IPC
+ * the time line the user edited), so the video is what the preview showed; it travels over IPC
  * (`export.enqueue`), is kept in the export queue across restarts, and is the format of the job
  * files the command line accepts. Every entry point reads a job with `parseExportJob`
  * (`parse-job.ts`): only a job of the current version is read, and `checkExportJob`
@@ -15,6 +15,7 @@
  */
 
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
+import type { EditTimeline } from '../edit/edit-timeline.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
 import type { AssetRef } from '../asset-refs.ts';
@@ -23,13 +24,12 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneLook } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ExportOnline } from './online.ts';
-import type { Timeline } from './timeline.ts';
 
 /**
  * The version of the job format. `parseExportJob` reads only this version; a job of any other
  * version is rejected.
  */
-export const EXPORT_JOB_VERSION = 5;
+export const EXPORT_JOB_VERSION = 1;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -121,9 +121,12 @@ export interface ExportLook {
   /** Each scene's style and the template it draws. */
   scenes: Record<SceneKind, SceneLook>;
   /**
-   * The files the layout's drawn elements name (pictures and videos of added elements; a hidden
-   * element's are not needed), each once and no others; the export reads them from the library
-   * by their hashes and fails when one is not there.
+   * Every file the job reads, each once and no others, with the name it had when it was added
+   * (shown on the placeholder of a missing file): the files the layout's elements name (the
+   * pictures and videos of added elements, a hidden element's too, since a clip can show it) and
+   * the files of the time line's own sound clips. The export reads them from the library by their
+   * hashes. A missing file is not an error of the job: the video draws a placeholder where it
+   * would show and is silent for it.
    */
   assets: AssetRef[];
 }
@@ -343,10 +346,15 @@ export interface ExportJob {
   version: typeof EXPORT_JOB_VERSION;
   source: ExportSource;
   look: ExportLook;
-  timeline: Timeline;
+  timeline: EditTimeline;
   video: VideoSettings;
   audio: AudioSettings;
-  output: OutputSettings;
+  /**
+   * Where and under which name, and `range`: only video ms `[start, end)` (from the in point to
+   * the out point; `start` on a frame of the video), the frames of which are the whole video's
+   * own; null for the whole video.
+   */
+  output: OutputSettings & { range: { start: number; end: number } | null };
   /**
    * What the osu! website told of the play when the job was made (`online.ts`), which the video
    * draws instead of asking again: it asks the website nothing.

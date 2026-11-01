@@ -94,7 +94,7 @@ describe('the folder of videos', () => {
   const share = process.platform === 'win32' ? '\\\\host\\videos' : '//host/videos';
   const local = process.platform === 'win32' ? 'C:\\Videos' : '/home/me/Videos';
   const job = (folder: string | null) => ({
-    job: { ...sampleExportJob(), output: { folder, fileNameTemplate: '{title}' } },
+    job: { ...sampleExportJob(), output: { folder, fileNameTemplate: '{title}', range: null } },
   });
 
   it('takes the default, or a folder on this computer', async () => {

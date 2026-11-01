@@ -1,28 +1,25 @@
 /**
- * The video elements of an export job whose sound is mixed in (`video.plain` with its sound set
- * to "Mix in", in whatever scenes it shows), as the mix plan takes them, with their sound decoded. The
- * video file is fetched once for the window (`asset-bytes.ts`, shared with the video element):
- * its container is read for its duration (where a looping video wraps), and its sound decoded by
- * the page's decoder at the export's sample rate, as the song is. A video without sound,
- * or whose sound cannot be decoded, is left out (silent), with a warning in the console.
+ * The files the time line's media sound clips play (a video element's sound, a sound clip's
+ * file), as the mix plan takes them, with their sound decoded. A video file is fetched once for
+ * the window (`asset-bytes.ts`, shared with the video element): its container is read for its
+ * duration (where a looping video wraps), and its sound decoded by the page's decoder at the
+ * export's sample rate, as the song is. A file without sound, or whose sound cannot be decoded,
+ * is left out (silent), with a warning in the console; so is a missing file.
  */
 
 import {
   BUILTIN_STYLES,
   EXPORT_SAMPLE_RATE,
   VideoProblem,
+  jobElements,
   readVideo,
   resolveOptions,
   resolveStyle,
-  sceneClip,
 } from '@ord/core';
-import type { ExportJob, PlacedElement, SceneKind } from '@ord/core';
+import type { ExportJob } from '@ord/core';
 import { volumeGain } from '../../audio/volume.ts';
 import { assetBytes } from '../../render/media/asset-bytes.ts';
-import { gameplaySpans, sceneSpans } from '../../render/hud/gameplay-spans.ts';
-import { gameplayClipIds } from '../hud-clip.ts';
-import type { MixMedia } from './media-cues.ts';
-import type { Pcm } from './mix-plan.ts';
+import type { Pcm } from './mix-types.ts';
 
 /** The URL a video of the library is read from, and its sound's key in the mix. */
 const assetUrl = (sha256: string): string => `ord://asset/${sha256}`;
@@ -59,63 +56,56 @@ async function decodeVideo(sha256: string): Promise<DecodedVideo | null> {
   }
 }
 
+/** What the mix plan takes of the media sound clips (`MixSources.files`, `MixSources.mediaGain`), and their decoded sounds. */
+export interface MixedMedia {
+  /** By the file's hash: the key of its decoded sound in `sounds`, and the file's duration, ms. */
+  readonly files: Map<string, { sample: string; durationMs: number }>;
+  /** The decoded sounds by key. */
+  readonly sounds: Map<string, Pcm>;
+  /** The base volume of a media clip, linear: a video element's volume option; 1 for a sound clip. */
+  gainOf(clipId: string): number;
+}
+
 /**
- * The video elements of `job` to mix in, and their decoded sound by key (`MixMedia.sample`).
+ * The files of `job`'s enabled media sound clips, decoded, and the clips' base volumes; the files
+ * in `offline` (missing) are left out.
  */
 export async function mixMediaOf(
   job: ExportJob,
-): Promise<{ media: MixMedia[]; sounds: Map<string, Pcm> }> {
-  const showing = gameplaySpans(job.timeline);
-  const ids = gameplayClipIds(job.timeline);
-  const wanted: {
-    file: string;
-    gain: number;
-    loop: boolean;
-    element: Readonly<PlacedElement>;
-  }[] = [];
-  for (const element of job.look.layout.elements) {
-    if (!element.visible) continue;
-    const { style, warning } = resolveStyle(BUILTIN_STYLES, element.type, element.styleId);
-    if (style?.id !== 'builtin:video.plain') continue;
-    const options = resolveOptions(style.options, warning === null ? element.options : {}).values;
-    if (options.audio !== 'mix' || typeof options.file !== 'string' || options.file === '')
-      continue;
-    wanted.push({
-      file: options.file,
-      gain: volumeGain(Number(options.volume)),
-      loop: options.loop === true,
-      element,
-    });
+  offline: ReadonlySet<string>,
+): Promise<MixedMedia> {
+  const elements = jobElements(job.look.layout, job.look.assets);
+  const volumes = new Map<string, number>();
+  const wanted = new Set<string>();
+  for (const track of job.timeline.audio) {
+    if (track.muted) continue;
+    for (const clip of track.clips) {
+      if (clip.disabled || clip.kind !== 'media') continue;
+      const { source } = clip;
+      let asset = null;
+      if (source.kind === 'asset') asset = source.asset;
+      else {
+        asset = elements.get(source.elementId)?.asset ?? null;
+        const placed = job.look.layout.elements.find((e) => e.id === source.elementId);
+        if (placed !== undefined) {
+          const { style, warning } = resolveStyle(BUILTIN_STYLES, placed.type, placed.styleId);
+          const options =
+            style === null
+              ? {}
+              : resolveOptions(style.options, warning === null ? placed.options : {}).values;
+          volumes.set(clip.id, volumeGain(Number(options.volume ?? 100)));
+        }
+      }
+      if (asset !== null && !offline.has(asset.sha256)) wanted.add(asset.sha256);
+    }
   }
-  const decoded = new Map<string, DecodedVideo | null>();
-  for (const { file } of wanted) {
-    if (!decoded.has(file)) decoded.set(file, await decodeVideo(file));
-  }
+  const files = new Map<string, { sample: string; durationMs: number }>();
   const sounds = new Map<string, Pcm>();
-  const media: MixMedia[] = [];
-  for (const { file, gain, loop, element } of wanted) {
-    const video = decoded.get(file);
+  for (const hash of wanted) {
+    const video = await decodeVideo(hash);
     if (video?.sound == null) continue;
-    sounds.set(assetUrl(file), video.sound);
-    const spans = showing.get(element.id);
-    const inGameplay = element.scenes.includes('gameplay');
-    media.push({
-      sample: assetUrl(file),
-      gain,
-      loop,
-      durationMs: video.durationMs,
-      windows: (segment) =>
-        !inGameplay
-          ? []
-          : spans === undefined
-            ? null
-            : (spans.byClip.get(ids[segment] ?? '') ?? []),
-      sceneWindows: (scene: SceneKind) =>
-        !element.scenes.includes(scene)
-          ? []
-          : (sceneSpans(job.timeline, scene).get(element.id)?.anyClip ?? null),
-      sceneStart: (scene) => sceneClip(job.timeline.clips, scene)?.offset ?? 0,
-    });
+    sounds.set(assetUrl(hash), video.sound);
+    files.set(hash, { sample: assetUrl(hash), durationMs: video.durationMs });
   }
-  return { media, sounds };
+  return { files, sounds, gainOf: (clipId) => volumes.get(clipId) ?? 1 };
 }

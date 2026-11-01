@@ -2,31 +2,20 @@
  * Loads the play of an export job, as the player would load it: the job's beatmap and skin from
  * the library, the replay (or Auto with the job's mods and cursor), the frames the engine is fed,
  * and one run of the whole play, which gives the play's events (sounds, fail), its final result
- * (the scenes) and the extent the program is cut from. The extent starts where the player
+ * (the scenes) and the extent the job's time line is cut from. The extent starts where the player
  * starts with the job's "skip intro" (`playbackStart`), so the video begins as the preview did.
  */
 
 import {
   beatmapEndTime,
-  buildProgram,
   clockRate,
   findListed,
   framesWithUpdates,
   jobDifficulty,
-  programFromTimeline,
   recordPlay,
   skipTargetTime,
 } from '@ord/core';
-import type {
-  ExportJob,
-  Game,
-  GameEvent,
-  PlayExtent,
-  ProgramSettings,
-  ProgramTimeline,
-  Replay,
-  ReplayInfo,
-} from '@ord/core';
+import type { ExportJob, Game, GameEvent, PlayExtent, Replay, ReplayInfo } from '@ord/core';
 import { call } from '../ipc.ts';
 import { autoRules } from '../playback/auto-play.ts';
 import { PlayLoadError, loadPlayData } from '../playback/load.ts';
@@ -38,9 +27,7 @@ import { playExtent, playbackStart } from '../playback/start-time.ts';
 import { failTime } from '../playback/timeline-markers.ts';
 
 export interface ExportPlay {
-  readonly job: ExportJob;
-  /** The job's time line as the program's settings (`programFromTimeline`). */
-  readonly program: ProgramSettings;
+  readonly job: PlaySpec;
   readonly target: PlayTarget;
   /** The replay's library entry; null for Auto. */
   readonly replayInfo: ReplayInfo | null;
@@ -50,12 +37,18 @@ export interface ExportPlay {
   readonly events: readonly GameEvent[];
   /** The engine of that run, at its end (or at the fail). */
   readonly result: Game;
+  /** The play's extent and speed: what the job's time line is cut from. */
   readonly extent: PlayExtent;
-  readonly timeline: ProgramTimeline;
+}
+
+/** What loading a job's play reads of it: what is played, and the skin and gameplay look. */
+export interface PlaySpec {
+  readonly source: ExportJob['source'];
+  readonly look: Pick<ExportJob['look'], 'skinId' | 'gameplay'>;
 }
 
 /** The library's file name of the job's difficulty, and the set it is listed under. */
-async function findDifficulty(job: ExportJob): Promise<{ setId: string; filename: string }> {
+async function findDifficulty(job: PlaySpec): Promise<{ setId: string; filename: string }> {
   const { setId } = job.source.beatmap;
   const sets = await call('library.listBeatmapSets', {});
   const difficulty = jobDifficulty(job, sets);
@@ -72,8 +65,8 @@ async function findReplay(replayId: string, md5: string): Promise<ReplayInfo> {
   return info;
 }
 
-/** Loads the job's play and builds its program. Throws `PlayLoadError` or an IPC error. */
-export async function loadExportPlay(job: ExportJob): Promise<ExportPlay> {
+/** Loads the job's play. Throws `PlayLoadError` or an IPC error. */
+export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
   const { source, look } = job;
   const { setId, filename } = await findDifficulty(job);
   const target: PlayTarget = { setId, filename, skinId: look.skinId };
@@ -102,13 +95,5 @@ export async function loadExportPlay(job: ExportJob): Promise<ExportPlay> {
     failTime(events),
     clockRate(rules.mods),
   );
-  const program = programFromTimeline(job.timeline);
-  let timeline: ProgramTimeline;
-  try {
-    timeline = buildProgram(program, extent);
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    throw new PlayLoadError('None of the segments of this export is in the play.');
-  }
-  return { job, program, target, replayInfo, play, events, result, extent, timeline };
+  return { job, target, replayInfo, play, events, result, extent };
 }

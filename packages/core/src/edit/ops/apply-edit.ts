@@ -102,8 +102,6 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
  * Applies `edit` to `timeline`; never changes its arguments. The new time line passes
  * `checkEditTimeline`; an edit that would break it (overlaps, a locked track, a limit, a source's
  * bounds) is refused with the reason, naming the clip in the way.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function applyEdit(
   timeline: Readonly<EditTimeline>,

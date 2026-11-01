@@ -20,7 +20,9 @@ import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { timelineNeedsScenes } from './job-online.ts';
 import { loadPrefs } from '../prefs.ts';
-import { buildExportJob } from './build-job.ts';
+import { buildExportJob, gameplayLook } from './build-job.ts';
+import { loadExportPlay } from './export-play.ts';
+import { projectFromParts, prefsFromParts } from '../profiles-ui/profile-look.ts';
 import { loadProject, projectKey, settingsScenes } from '../studio/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
@@ -98,7 +100,7 @@ async function runJob(work: ExportWork): Promise<void> {
     });
     meter.enter('audio');
     await report(true);
-    const pcm = await exportAudio(loaded.play, {
+    const pcm = await exportAudio(loaded, {
       // A cancel seen here aborts the mix (through `abort`).
       signal: abort.signal,
       onProgress: () => {
@@ -111,8 +113,9 @@ async function runJob(work: ExportWork): Promise<void> {
     meter.enter('video');
     await report(true);
     const started = performance.now();
+    // The frames of the job's range (the whole video without one): the encoder counts from 0.
     for (let index = 0; index < loaded.frameCount; index++) {
-      await renderer.render(index);
+      await renderer.render(loaded.firstFrame + index);
       recordFrameHash(id, index, renderer.canvas);
       await encoder.addFrame(renderer.canvas, index);
       meter.drawn(index + 1, performance.now());
@@ -174,23 +177,38 @@ export async function startExportMode(): Promise<void> {
   // Without the bridge (a plain browser) the export mode cannot start.
   const ord = bridge();
   window.ordExportPage = {
-    replayJob: async ({ replayId, beatmap }) => {
-      const prefs = loadPrefs();
+    replayJob: async ({ replayId, beatmap, profile }) => {
+      let prefs = loadPrefs();
       // The studio's project of the replay, as the player would export it.
-      const project = loadProject(
+      let project = loadProject(
         projectKey.replay(replayId),
         { ...prefs.export.program, segments: [] },
         settingsScenes(prefs.export),
       );
-      const [assets, online] = await Promise.all([
+      if (profile !== undefined) {
+        // The job is made in the profile's look: its clips refer to the layout it is made with.
+        project = { ...project, ...projectFromParts(profile.parts, project, prefs) };
+        prefs = prefsFromParts(profile.parts, prefs, await call('library.listSkins', {})).prefs;
+      }
+      const source = { kind: 'replay', replayId, beatmap, utcOffset: null } as const;
+      const [assets, online, played] = await Promise.all([
         refreshAssets(),
         replayOnline(replayId, beatmap.md5, project.timeline),
+        loadExportPlay({
+          source,
+          look: { skinId: prefs.skinId, gameplay: gameplayLook(prefs) },
+        }),
       ]);
       return buildExportJob({
         // Made and drawn on this computer: its date in this computer's zone.
-        source: { kind: 'replay', replayId, beatmap, utcOffset: null },
+        source,
         prefs,
         project,
+        facts: {
+          play: played.extent,
+          previewTime: played.play.data.parsed.general.previewTime,
+          songLength: Math.max(1, played.extent.end),
+        },
         assets,
         online,
       });

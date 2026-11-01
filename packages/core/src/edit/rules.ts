@@ -36,7 +36,6 @@ export interface TimelineRules {
   transition: Transition;
 }
 
-/** @internal Not used by the application yet (only the edit time line and its tests call it). */
 export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
   intro: Object.freeze({
     playerCard: Object.freeze({ enabled: true, duration: 5000 }),

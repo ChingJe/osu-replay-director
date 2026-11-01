@@ -108,7 +108,6 @@ function mod(value: number, by: number): number {
   return ((value % by) + by) % by;
 }
 
-/** @internal Not used by the application yet (the frame renderer still draws the program). */
 export class Compositor {
   private readonly input: CompositorInput;
   private readonly kit: DrawKit;

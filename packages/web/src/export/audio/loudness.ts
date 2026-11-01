@@ -7,7 +7,7 @@
  * signals: a 997 Hz sine at -20 dBFS on both channels reads -20.0 ± 0.1 LUFS (the standard gives -3.01 LKFS for one channel at 0 dBFS).
  */
 
-import type { Pcm } from './mix-plan.ts';
+import type { Pcm } from './mix-types.ts';
 
 export interface LoudnessMeasurement {
   /** Integrated loudness, LUFS; `-Infinity` for silence (every block gated out). */

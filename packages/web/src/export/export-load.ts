@@ -1,20 +1,27 @@
 /**
  * Loads what an export draws (`loadExport`): the job's pictures (the files of its elements and
- * the players' profile pictures it lists), the job's play and its program's time line, what the
- * information widgets show, and the scene data and the player's avatar when the program shows
- * scenes or a failure effect. What the osu! website told of the play is the job's
- * (`ExportJob.online`): the export asks the website nothing.
+ * the players' profile pictures it lists), the job's play and the facts its time line is drawn
+ * from, what the information widgets show, and the scene data and the player's avatar when the
+ * time line shows scenes or a failure effect. What the osu! website told of the play is the
+ * job's (`ExportJob.online`): the export asks the website nothing.
+ *
+ * A file of the job that is not in the library is not a failure: the video draws a placeholder
+ * where it would show and its sound is silent (`findOfflineMedia`).
  */
 
-import { BUILTIN_STYLES, frameCount } from '@ord/core';
+import { BUILTIN_STYLES, findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
+import { timelineEnd } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type {
+  AssetRef,
   AvatarRef,
   ExportJob,
-  ProgramTimeline,
+  OfflineMedia,
   SceneData,
   VideoLayout,
   WidgetSources,
 } from '@ord/core';
+import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
@@ -28,14 +35,21 @@ import { playSceneInput } from './scene-play.ts';
 /** Everything loaded for one export (the beatmap, skin, replay frames, pp, scene data). */
 export interface LoadedExport {
   readonly job: ExportJob;
-  readonly timeline: ProgramTimeline;
-  /** Frames of the video (`frameCount(timeline.durationMs, fps)`). */
+  /** What the time line is drawn from: the play's extent and speed (the song's length is not known here, and not read). */
+  readonly facts: PlayFacts;
+  /** The video's length, ms (`timelineEnd`), whole whatever the job's range. */
+  readonly durationMs: number;
+  /** The index of the first frame the export draws (the range's start, else 0). */
+  readonly firstFrame: number;
+  /** How many frames it draws (`frameCount` of the range, else of the video). */
   readonly frameCount: number;
-  /** The play and its program. */
+  /** The files that are missing and what uses them. */
+  readonly offline: OfflineMedia;
+  /** The play. */
   readonly play: ExportPlay;
   /** What the information widgets show. */
   readonly widgets: WidgetSources;
-  /** What the scenes and the failure effect show; null when the program has neither. */
+  /** What the scenes and the failure effect show; null when the time line has neither. */
   readonly scenes: SceneData | null;
   /** Where the player's avatar is (`ord://avatar/…`), for the scenes; null without one. */
   readonly avatarUrl: string | null;
@@ -49,25 +63,36 @@ export interface LoadedExport {
   readonly releasePictures: () => void;
 }
 
-/**
- * Whether the export shows anything the pp calculator gives: an element of the gameplay that
- * shows in a style that needs it (core's `StyleDefinition.needs`: the pp, the stars, the strain
- * graph, the leaderboard), or a scene (the cards show the stars and the pp). Without it the
- * export does not ask for pp at all.
- */
-export function exportNeedsPerformance(layout: VideoLayout, timeline: ProgramTimeline): boolean {
-  const needs = layout.elements.some(
-    (element) =>
-      element.visible &&
-      element.scenes.includes('gameplay') &&
-      BUILTIN_STYLES.get(element.styleId)?.needs.includes('performance') === true,
-  );
-  return needs || timeline.clips.some((clip) => clip.kind === 'scene');
+/** Whether `timeline` has a clip of one of `kinds`. */
+function hasClip(timeline: Readonly<EditTimeline>, ...kinds: readonly string[]): boolean {
+  return timeline.video.some((track) => track.clips.some((clip) => kinds.includes(clip.kind)));
 }
 
-/** Whether the program shows scenes or a failure effect (which need the scene data). */
-function needsScenes(timeline: ProgramTimeline): boolean {
-  return timeline.clips.some((clip) => clip.kind === 'scene' || clip.kind === 'failEffect');
+/**
+ * Whether the export shows anything the pp calculator gives: an element some clip shows, in a
+ * style that needs it (core's `StyleDefinition.needs`: the pp, the stars, the strain graph, the
+ * leaderboard), or a scene (the cards show the stars and the pp). Without it the export does not
+ * ask for pp at all.
+ */
+export function exportNeedsPerformance(
+  layout: VideoLayout,
+  timeline: Readonly<EditTimeline>,
+): boolean {
+  const shown = new Set<string>();
+  for (const track of timeline.video) {
+    for (const clip of track.clips) if (clip.kind === 'element') shown.add(clip.elementId);
+  }
+  const needs = layout.elements.some(
+    (element) =>
+      shown.has(element.id) &&
+      BUILTIN_STYLES.get(element.styleId)?.needs.includes('performance') === true,
+  );
+  return needs || hasClip(timeline, 'scene');
+}
+
+/** Whether the time line shows scenes or a failure effect (which need the scene data). */
+function needsScenes(timeline: Readonly<EditTimeline>): boolean {
+  return hasClip(timeline, 'scene', 'fail');
 }
 
 /** The pictures loaded for an export, and what lets go of them. */
@@ -77,23 +102,65 @@ interface LoadedPictures {
   avatars: AvatarRef[];
   /** Why the video draws less than the job names (a lost picture), for the user. */
   warnings: string[];
+  /** The hashes of the files that are not in the library. */
+  absent: Set<string>;
+}
+
+/** The hashes of the library's files; null when it cannot be asked. */
+async function libraryHashes(): Promise<Set<string> | null> {
+  try {
+    return new Set((await call('assets.list', {})).map((asset) => asset.sha256));
+  } catch (error) {
+    console.warn('The files of the library could not be listed.', error);
+    return null;
+  }
+}
+
+/**
+ * Loads the files of the job's elements that the library has, so that every frame draws them. A
+ * file it lacks is left out (`absent`): the video draws a placeholder for it. One that goes
+ * while loading is found out one file at a time.
+ */
+async function loadFiles(assets: readonly AssetRef[], absent: Set<string>): Promise<() => void> {
+  const media = windowAssetMedia();
+  const wanted = assets.filter((asset) => !absent.has(asset.sha256));
+  try {
+    return await media.load(wanted);
+  } catch (error) {
+    if (!(error instanceof MissingPicture)) throw error;
+  }
+  const releases: (() => void)[] = [];
+  for (const asset of wanted) {
+    try {
+      releases.push(await media.load([asset]));
+    } catch (error) {
+      if (!(error instanceof MissingPicture)) {
+        for (const release of releases) release();
+        throw error;
+      }
+      absent.add(asset.sha256);
+    }
+  }
+  return () => {
+    for (const release of releases) release();
+  };
 }
 
 /**
  * Loads the pictures of the job's elements and its profile pictures, so that every frame draws
- * them; fails with what the user can do when a file of an element is not in the library any
- * more. A profile picture no longer kept (the API cache was cleared) is drawn as the preview
- * draws a player without one, with their initial, and said in a warning.
+ * them. A file of an element that is not in the library any more does not fail the job (see
+ * `findOfflineMedia`). A profile picture no longer kept (the API cache was cleared) is drawn as
+ * the preview draws a player without one, with their initial, and said in a warning.
  */
 async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
   const media = windowAssetMedia();
-  let releaseAssets: () => void;
-  try {
-    releaseAssets = await media.load(job.look.assets);
-  } catch (error) {
-    if (error instanceof MissingPicture) throw new ExportFailure(error.message);
-    throw error;
-  }
+  const present = await libraryHashes();
+  const absent = new Set(
+    present === null
+      ? []
+      : job.look.assets.map((asset) => asset.sha256).filter((hash) => !present.has(hash)),
+  );
+  const releaseAssets = await loadFiles(job.look.assets, absent);
   let avatars: Awaited<ReturnType<typeof media.loadAvatars>>;
   try {
     avatars = await media.loadAvatars(job.online.avatars);
@@ -115,19 +182,25 @@ async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
     },
     avatars: loaded,
     warnings,
+    absent,
   };
 }
 
 /**
- * Loads the job's pictures, replay or Auto, beatmap, skin, pp and scene data, and builds its
- * time line.
+ * Loads the job's pictures, replay or Auto, beatmap, skin, pp and scene data, and works out
+ * which frames it draws and which files are missing.
  */
 export async function loadExport(job: ExportJob): Promise<LoadedExport> {
-  // First: a picture that is gone fails the job before anything long is done.
   const pictures = await loadPictures(job);
   try {
-    const parts = await loadExportParts(job, pictures.avatars);
-    return { ...parts, warnings: pictures.warnings, releasePictures: pictures.release };
+    const offline = findOfflineMedia(job, (hash) => !pictures.absent.has(hash));
+    const parts = await loadExportParts(job, pictures.avatars, offline);
+    const missing = offlineWarning(offline);
+    return {
+      ...parts,
+      warnings: missing === null ? pictures.warnings : [missing, ...pictures.warnings],
+      releasePictures: pictures.release,
+    };
   } catch (error) {
     pictures.release();
     throw error;
@@ -137,10 +210,23 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
 async function loadExportParts(
   job: ExportJob,
   avatars: AvatarRef[],
+  offline: OfflineMedia,
 ): Promise<Omit<LoadedExport, 'releasePictures' | 'warnings'>> {
+  const { timeline } = job;
   const play = await loadExportPlay(job);
-  const { timeline, replayInfo, events } = play;
+  const { replayInfo, events } = play;
   const { data, rules, replay, startTime } = play.play;
+  if (Math.abs(timeline.clockRate - play.extent.clockRate) > 1e-9) {
+    throw new ExportFailure(
+      'The time line of this export was made for another speed of the play than the play has.',
+    );
+  }
+  // The song's length is not read by the plan or the schedule (only a new time line is built with it).
+  const facts: PlayFacts = {
+    play: play.extent,
+    previewTime: data.parsed.general.previewTime,
+    songLength: Math.max(1, play.extent.end),
+  };
   const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
   // What the website told of the play is the job's, with the pictures still kept.
   const online = { ...job.online, avatars };
@@ -178,10 +264,18 @@ async function loadExportParts(
       topPlays: online.topPlays,
     });
   }
+  const durationMs = timelineEnd(timeline);
+  const { range } = job.output;
+  const start = range === null ? 0 : Math.min(range.start, durationMs);
+  const end = range === null ? durationMs : Math.min(range.end, durationMs);
+  const { fps } = job.video;
   return {
     job,
-    timeline,
-    frameCount: frameCount(timeline.durationMs, job.video.fps),
+    facts,
+    durationMs,
+    firstFrame: Math.round((start * fps) / 1000),
+    frameCount: frameCount(Math.max(0, end - start), fps),
+    offline,
     play,
     widgets,
     scenes,

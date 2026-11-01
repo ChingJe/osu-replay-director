@@ -13,12 +13,12 @@ import {
   DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_TRANSITION,
   applyPreset,
-  timelineFromProgram,
 } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
+import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
@@ -75,16 +75,21 @@ beforeAll(async () => {
   const beatmap = await difficultyKey(page, DIFFICULTY);
   job.source = { kind: 'replay', replayId: played.id, beatmap, utcOffset: null };
   job.look.skinId = 'builtin:clean';
-  job.timeline = timelineFromProgram({
-    ...DEFAULT_PROGRAM_SETTINGS,
-    intro: {
-      ...DEFAULT_PROGRAM_SETTINGS.intro,
-      playerCard: { enabled: true, durationMs: 2000 },
-      beatmapCard: { enabled: true, durationMs: 2000 },
+  job.video = { ...job.video, width: 1920, height: 1080, fps: 30 };
+  job.timeline = editTimelineOf(
+    {
+      ...DEFAULT_PROGRAM_SETTINGS,
+      intro: {
+        ...DEFAULT_PROGRAM_SETTINGS.intro,
+        playerCard: { enabled: true, durationMs: 2000 },
+        beatmapCard: { enabled: true, durationMs: 2000 },
+      },
+      outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 2000 } },
+      segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
     },
-    outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 2000 } },
-    segments: [{ start: 1600, end: 2600, transition: { ...DEFAULT_TRANSITION } }],
-  });
+    job,
+    longPlayFacts(1),
+  );
   job.online = await fakeOnlineOf(page, {
     md5: beatmap.md5,
     playerName: played.playerName ?? 'Synthetic Player',
@@ -98,7 +103,7 @@ beforeAll(async () => {
     quality: 'archive',
     encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
   };
-  job.output = { folder: videos, fileNameTemplate: 'video' };
+  job.output = { folder: videos, fileNameTemplate: 'video', range: null };
   base = job;
 });
 

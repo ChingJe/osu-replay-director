@@ -10,7 +10,7 @@ import {
   runningItem,
   withProgress,
 } from '../src/export-ui/queue-model.ts';
-import { estimatedExtent, playEstimate, videoSummary } from '../src/export-ui/video-summary.ts';
+import { playEstimate, videoSummary } from '../src/export-ui/video-summary.ts';
 import {
   SAMPLE_BEATMAP,
   sampleExportJob,
@@ -133,13 +133,13 @@ describe('fileNameValues', () => {
 });
 
 describe('videoSummary', () => {
-  it('estimates the play from the difficulty’s length and rate', () => {
-    expect(estimatedExtent({ lengthMs: 60_000, clockRate: 1.5 })).toEqual({
-      start: 0,
-      end: 63_000,
-      failTime: null,
-      clockRate: 1.5,
-    });
+  it('gives the length of the time line, or of the range the job exports', () => {
+    const job = sampleExportJob();
+    const play = { lengthMs: 60_000, clockRate: 1.2 };
+    const whole = videoSummary(job, play);
+    expect(whole).toMatch(/^About \d+:\d\d · [\d,]+ frames$/);
+    job.output.range = { start: 0, end: 10_000 };
+    expect(videoSummary(job, play)).toBe('About 0:10 · 600 frames');
   });
 
   it('says nothing until the play is known', () => {

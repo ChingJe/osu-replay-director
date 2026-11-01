@@ -21,11 +21,7 @@ import { IDENTITY_PLACEMENT, placeAnchored, placeInBox } from './placement.ts';
 import type { Placement } from './placement.ts';
 import { widgetColours } from './widget.ts';
 
-/**
- * The style whose element the front of an underlaid element goes in front of.
- *
- * @internal Not used by the application yet (only the compositor, which is not wired in, reads it).
- */
+/** The style whose element the front of an underlaid element goes in front of. */
 export const SKIN_HEALTH_STYLE = 'builtin:health.skin';
 
 /** An element of the layout as the export draws it. */

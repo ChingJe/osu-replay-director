@@ -14,7 +14,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { measureLoudness, normalizationGain } from '../src/export/audio/loudness.ts';
-import type { Pcm } from '../src/export/audio/mix-plan.ts';
+import type { Pcm } from '../src/export/audio/mix-types.ts';
 
 const RATE = 48_000;
 /** How far apart the two measurements may be, LU. */

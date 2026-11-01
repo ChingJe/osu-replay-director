@@ -41,9 +41,10 @@ describe('the export queue file', () => {
     const saved = JSON.parse(await readFile(file, 'utf8')) as {
       entries: { item: { job: unknown } }[];
     };
+    // Jobs of the former formats (the last one before the edit time line was 5) are dropped.
     for (const [id, version] of [
-      ['b', 1],
-      ['c', 4],
+      ['b', 2],
+      ['c', 5],
       ['d', 7],
     ] as const) {
       const other = { ...item(id), job: { ...sampleExportJob(), version } };

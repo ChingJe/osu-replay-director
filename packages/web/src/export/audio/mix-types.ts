@@ -8,6 +8,12 @@ import type { GainCurve } from '@ord/core';
 import type { Level } from '@ord/core/edit';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 
+/** Planar PCM: one array per channel, all the same length. */
+export interface Pcm {
+  readonly sampleRate: number;
+  readonly channels: readonly Float32Array[];
+}
+
 /** The classic failure's wind-down of a cue: see `WindDown` of the audio schedule. */
 export interface CueWindDown {
   /** Ms of the wind-down already gone when the cue starts (a range cut off its start). */

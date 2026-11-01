@@ -4,9 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
-import type { ExportJob, ExportQueueItem, ProgramClip, ReplayInfo } from '@ord/core';
+import type { ExportJob, ExportQueueItem, PlayExtent, ProgramClip, ReplayInfo } from '@ord/core';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
+import { programClipsOf } from '../test-support/edit-timeline.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
 import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
@@ -322,16 +323,24 @@ export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promi
   return hashes;
 }
 
-/** The clips of the program the render window drew for the export `item` (the test build's hook). */
-export async function exportedClips(page: Page, item: ExportQueueItem): Promise<ProgramClip[]> {
+/**
+ * The extent of the play export `item` drew (the render window's test hook): where it starts and
+ * ends, when it fails, its speed.
+ */
+export async function exportedExtent(page: Page, item: ExportQueueItem): Promise<PlayExtent> {
   const renderWindow = renderWindowOf(page);
-  const clips = await renderWindow.evaluate(
-    (id) => window.__ordTestExports?.exports[id]?.timeline.clips ?? null,
+  const extent = await renderWindow.evaluate(
+    (id) => window.__ordTestExports?.exports[id]?.extent ?? null,
     item.id,
   );
-  if (clips === null)
+  if (extent === null)
     throw new Error('The test hook has nothing of the export (not a test build?)');
-  return [...clips];
+  return extent;
+}
+
+/** The clips of the main track of export `item`'s time line, as the former program had them. */
+export function exportedClips(item: ExportQueueItem): ProgramClip[] {
+  return programClipsOf(item.job.timeline);
 }
 
 /**

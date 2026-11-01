@@ -56,6 +56,8 @@ let profiles: Record<string, Profile>;
 /** The profiles looked up, and those accepted (whose files a profile file would add). */
 let lookedUp: string[];
 let added: string[];
+/** The profiles the harness's page was asked to make replay jobs in. */
+let profilesAsked: Profile[];
 
 interface Harness {
   run: CliExport;
@@ -163,7 +165,10 @@ async function harness(
         if (text === undefined) throw new Error('ENOENT');
         return text;
       },
-      replayJob: async (replay, beatmap) => replayJob(replay.id, beatmap),
+      replayJob: async (replay, beatmap, profile) => {
+        if (profile !== undefined) profilesAsked.push(profile);
+        return replayJob(replay.id, beatmap);
+      },
       startRenderer:
         startRenderer ??
         (async () => {
@@ -204,6 +209,7 @@ beforeEach(async () => {
   profiles = {};
   lookedUp = [];
   added = [];
+  profilesAsked = [];
 });
 
 afterEach(async () => {
@@ -366,7 +372,8 @@ describe('--profile', () => {
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
     const [replay, own] = queue.state().items.map((item) => item.job);
     expect(replay!.look.theme).toEqual(profile.parts.theme);
-    expect(replay!.look.layout).toEqual(profile.parts.layout);
+    // The page makes the job in the profile's layout and time line (its clips refer to them).
+    expect(profilesAsked).toEqual([profile]);
     expect(replay!.look.skinId).toBe('imported:skin');
     expect(replay!.look.gameplay).toEqual(profile.parts.skin!.gameplay);
     expect(replay!.video.quality).toBe('archive');
@@ -467,7 +474,7 @@ describe('applyOverrides', () => {
 
   it('applies every option to a replay’s job', () => {
     const job = applyOverrides(sampleExportJob(), all, false);
-    expect(job.output).toEqual({ folder: '/videos', fileNameTemplate: '{title}' });
+    expect(job.output).toEqual({ folder: '/videos', fileNameTemplate: '{title}', range: null });
     expect(job.video).toMatchObject({
       width: 1280,
       height: 720,

@@ -18,6 +18,7 @@ export interface Affine {
   readonly ty: number;
 }
 
+/** @internal Used by the tests of the maps only. */
 export const IDENTITY: Affine = Object.freeze({ a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0 });
 
 /** `second` after `first`. */
@@ -59,7 +60,11 @@ export function about(
   };
 }
 
-/** The point `p` after `m`. */
+/**
+ * The point `p` after `m`.
+ *
+ * @internal Used by the tests of the maps only.
+ */
 export function apply(m: Affine, p: readonly [number, number]): [number, number] {
   return [m.a * p[0] + m.c * p[1] + m.tx, m.b * p[0] + m.d * p[1] + m.ty];
 }

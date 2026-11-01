@@ -1,0 +1,40 @@
+/**
+ * The facts of a play an export's time line is cut from, as the player and the studio know them
+ * (`playFactsOf`): where the playback starts (with the player's "skip intro"), where the play
+ * ends or fails, and its speed; the beatmap's preview point. The song's length is an estimate
+ * (nothing the plan or the schedule reads depends on it; only a time line being built uses it).
+ */
+
+import { beatmapEndTime, clockRate, skipTargetTime } from '@ord/core';
+import type { RuleSet } from '@ord/core';
+import type { PlayFacts } from '@ord/core/edit';
+import type { PlayData } from '../playback/load.ts';
+import { playExtent, playbackStart } from '../playback/start-time.ts';
+
+/** What the facts are worked out from. */
+export interface PlayFactsSource {
+  readonly data: PlayData;
+  readonly rules: RuleSet;
+  /** Where the playback starts before "skip intro" (`playRange`'s start). */
+  readonly startTime: number;
+}
+
+/** The facts of the play of `source`; `failTime` is when it fails (null when it does not). */
+export function playFactsOf(
+  source: PlayFactsSource,
+  skipIntro: boolean,
+  failTime: number | null,
+): PlayFacts {
+  const { data, rules } = source;
+  const play = playExtent(
+    playbackStart(source.startTime, skipTargetTime(data.beatmap), skipIntro),
+    beatmapEndTime(data.beatmap, rules),
+    failTime,
+    clockRate(rules.mods),
+  );
+  return {
+    play,
+    previewTime: data.parsed.general.previewTime,
+    songLength: Math.max(1, play.end),
+  };
+}

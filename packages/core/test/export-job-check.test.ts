@@ -27,20 +27,20 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of any other version, saying which version it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(5);
-    for (const version of [1, 2, 3, 4, 6, 99]) {
+    expect(EXPORT_JOB_VERSION).toBe(1);
+    for (const version of [2, 3, 4, 5, 6, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
       });
     }
     // Whatever else the job holds: an old job is not read, not even to say what is wrong with it.
-    expect(parseExportJob({ version: 1, program: {} })).toEqual({
-      error: `This job was made by another version of osu-replay-director (format 1); this version reads format ${EXPORT_JOB_VERSION}.`,
+    expect(parseExportJob({ version: 5, timeline: { clips: [], spans: [] } })).toEqual({
+      error: `This job was made by another version of osu-replay-director (format 5); this version reads format ${EXPORT_JOB_VERSION}.`,
     });
   });
 
   it('refuses a version that is not a whole number as a job that has none', () => {
-    for (const version of [undefined, '5', 1.5, null, Number.NaN]) {
+    for (const version of [undefined, '1', 1.5, null, Number.NaN]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `job.version must be ${EXPORT_JOB_VERSION}`,
       });
@@ -292,13 +292,13 @@ describe('checkExportJob', () => {
         }),
       ],
       [
-        'look.assets[0] must be a file the layout uses',
+        'look.assets[0] must be a file the layout or a sound clip uses',
         edited((job) => {
           job.look.assets = [{ sha256: 'a'.repeat(64), type: 'png', name: 'logo.png' }];
         }),
       ],
       [
-        'look.assets must be a list with every file the layout uses',
+        'look.assets must be a list with every file the job uses',
         edited((job) => job.look.layout.elements.push(pictureElement('c'.repeat(64)))),
       ],
       [
@@ -317,23 +317,23 @@ describe('checkExportJob', () => {
         }),
       ],
       [
-        'timeline.spans[0].elementId must be an element of the layout',
-        edited((job) =>
-          job.timeline.spans.push({ elementId: 'nowhere', clipId: 'results', start: 0, end: null }),
-        ),
+        'timeline.video[1].clips[0].elementId must be an element of the layout',
+        edited((job) => {
+          const clip = job.timeline.video[1]!.clips[0]!;
+          if (clip.kind === 'element') clip.elementId = 'nowhere';
+        }),
       ],
-      [
-        'timeline.clips[0] must be the playerCard clip',
-        edited((job) => job.timeline.clips.shift()),
-      ],
+      ['timeline.clockRate must be', edited((job) => (job.timeline.clockRate = 0))],
       ['video.fps must be one of', edited((job) => Object.assign(job.video, { fps: 50 }))],
     ];
     for (const [message, job] of cases) expect(checkExportJob(job)).toContain(message);
   });
 
-  it('lists no file of a hidden element, which the video never draws', () => {
+  it('lists the file of a hidden element too, which a clip can show', () => {
     const hidden = { ...pictureElement('c'.repeat(64)), visible: false };
-    expect(checkExportJob(edited((job) => job.look.layout.elements.push(hidden)))).toBeNull();
+    expect(checkExportJob(edited((job) => job.look.layout.elements.push(hidden)))).toContain(
+      'look.assets must be a list with every file the job uses',
+    );
     expect(
       checkExportJob(
         edited((job) => {
@@ -341,10 +341,10 @@ describe('checkExportJob', () => {
           job.look.assets = [{ sha256: 'c'.repeat(64), type: 'png', name: 'x.png' }];
         }),
       ),
-    ).toContain('look.assets[0] must be a file the layout uses');
+    ).toBeNull();
   });
 
-  it('accepts added elements, spans and files', () => {
+  it('accepts added elements and files', () => {
     const job = edited((job) => {
       job.look.layout.elements.push({
         ...job.look.layout.elements[15]!,
@@ -354,7 +354,6 @@ describe('checkExportJob', () => {
         rotation: -30,
         opacity: 0.4,
       });
-      job.timeline.spans.push({ elementId: 'custom-1', clipId: 'results', start: 1000, end: 4000 });
       job.look.layout.elements.push({
         ...job.look.layout.elements[15]!,
         id: 'custom-2',

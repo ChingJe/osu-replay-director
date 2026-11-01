@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { sampleEditExportJob } from '../../../test-support/export-job.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
-import { checkEditExportJob } from '../src/export/check-edit-job.ts';
-import { EDIT_EXPORT_JOB_VERSION } from '../src/export/edit-job.ts';
-import type { EditExportJob } from '../src/export/edit-job.ts';
+import { EXPORT_JOB_VERSION } from '../src/export/job.ts';
+import type { ExportJob } from '../src/export/job.ts';
+import { checkExportJob } from '../src/export/validate.ts';
 import { jobElements } from '../src/export/job-elements.ts';
 import { findOfflineMedia, offlineWarning } from '../src/export/offline-media.ts';
-import { parseEditExportJob } from '../src/export/parse-edit-job.ts';
+import { parseExportJob } from '../src/export/parse-job.ts';
 import type { MediaAudioClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import { transform } from './edit-fixtures.ts';
 
@@ -17,8 +17,8 @@ const PICTURE_FILE: AssetRef = { sha256: 'b'.repeat(64), type: 'png', name: 'log
 const SOUND_FILE: AssetRef = { sha256: 'c'.repeat(64), type: 'webm', name: 'voice.webm' };
 
 /** The sample job with a video element, a picture element and a sound clip, each with a file. */
-function jobWithMedia(): EditExportJob {
-  const job = sampleEditExportJob();
+function jobWithMedia(): ExportJob {
+  const job = sampleExportJob();
   job.look.layout.elements.push(
     {
       id: 'cam',
@@ -121,17 +121,17 @@ function jobWithMedia(): EditExportJob {
   return job;
 }
 
-describe('checkEditExportJob', () => {
+describe('checkExportJob', () => {
   it('accepts the sample job, with and without a range, and with media files', () => {
-    expect(checkEditExportJob(sampleEditExportJob())).toBeNull();
-    expect(checkEditExportJob(jobWithMedia())).toBeNull();
-    const ranged = sampleEditExportJob();
+    expect(checkExportJob(sampleExportJob())).toBeNull();
+    expect(checkExportJob(jobWithMedia())).toBeNull();
+    const ranged = sampleExportJob();
     ranged.output.range = { start: 10_000, end: 20_000 };
-    expect(checkEditExportJob(ranged)).toBeNull();
+    expect(checkExportJob(ranged)).toBeNull();
   });
 
   it('refuses a range that is empty, backwards, off the frame grid or past the video', () => {
-    const job = sampleEditExportJob();
+    const job = sampleExportJob();
     const attempts: [{ start: number; end: number }, RegExp][] = [
       [{ start: 5000, end: 5000 }, /^output\.range\.end must be/],
       [{ start: 6000, end: 5000 }, /^output\.range\.end must be/],
@@ -143,24 +143,24 @@ describe('checkEditExportJob', () => {
     ];
     for (const [range, problem] of attempts) {
       job.output.range = range;
-      expect(checkEditExportJob(job)).toMatch(problem);
+      expect(checkExportJob(job)).toMatch(problem);
     }
     job.output.range = { start: 1000 / 6, end: 5000 };
-    expect(checkEditExportJob(job)).toBeNull();
+    expect(checkExportJob(job)).toBeNull();
     job.output.range = { start: 0 } as { start: number; end: number };
-    expect(checkEditExportJob(job)).toBe('output.range.end must be present');
+    expect(checkExportJob(job)).toBe('output.range.end must be present');
     delete (job.output as { range?: unknown }).range;
-    expect(checkEditExportJob(job)).toBe('output.range must be present');
+    expect(checkExportJob(job)).toBe('output.range must be present');
   });
 
   it('requires the file list to be exactly the files the layout and the sound clips name', () => {
     const job = jobWithMedia();
     job.look.assets = [VIDEO_FILE, PICTURE_FILE];
-    expect(checkEditExportJob(job)).toMatch(
+    expect(checkExportJob(job)).toMatch(
       /^timeline\.audio\[\d+\]\.clips\[0\]\.source\.asset must be/,
     );
     job.look.assets = [VIDEO_FILE, SOUND_FILE];
-    expect(checkEditExportJob(job)).toMatch(
+    expect(checkExportJob(job)).toMatch(
       /^look\.assets must be a list with every file the job uses/,
     );
     job.look.assets = [
@@ -169,55 +169,51 @@ describe('checkEditExportJob', () => {
       SOUND_FILE,
       { ...SOUND_FILE, sha256: 'd'.repeat(64) },
     ];
-    expect(checkEditExportJob(job)).toBe(
+    expect(checkExportJob(job)).toBe(
       'look.assets[3] must be a file the layout or a sound clip uses',
     );
     job.look.assets = [{ ...VIDEO_FILE, type: 'png' }, PICTURE_FILE, SOUND_FILE];
-    expect(checkEditExportJob(job)).toBe(
-      'look.assets[0].type must be a kind of file its option takes',
-    );
+    expect(checkExportJob(job)).toBe('look.assets[0].type must be a kind of file its option takes');
   });
 
   it('does not look for the files: a job whose files are missing is valid', () => {
-    expect(checkEditExportJob(jobWithMedia())).toBeNull();
+    expect(checkExportJob(jobWithMedia())).toBeNull();
   });
 
   it('refuses clips of the time line that name what the job does not have', () => {
     const job = jobWithMedia();
     (job.timeline.video[1]!.clips[0] as { elementId: string }).elementId = 'nothing';
-    expect(checkEditExportJob(job)).toMatch(
-      /^timeline\.video\[\d+\]\.clips\[0\]\.elementId must be/,
-    );
+    expect(checkExportJob(job)).toMatch(/^timeline\.video\[\d+\]\.clips\[0\]\.elementId must be/);
   });
 });
 
-describe('parseEditExportJob', () => {
+describe('parseExportJob', () => {
   it('takes a valid job of the current version as it is', () => {
-    const job = sampleEditExportJob();
-    expect(parseEditExportJob(job)).toEqual({ job });
+    const job = sampleExportJob();
+    expect(parseExportJob(job)).toEqual({ job });
   });
 
   it('refuses a job of another format, saying which it is and which is read', () => {
-    expect(EDIT_EXPORT_JOB_VERSION).toBe(1);
+    expect(EXPORT_JOB_VERSION).toBe(1);
     for (const version of [2, 3, 5, 99]) {
-      expect(parseEditExportJob({ ...sampleEditExportJob(), version })).toEqual({
+      expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format 1.`,
       });
     }
   });
 
   it('refuses a job of the former format (a time line of segments)', () => {
-    const former = { ...sampleEditExportJob(), version: 5, timeline: { clips: [], spans: [] } };
-    expect('error' in parseEditExportJob(former)).toBe(true);
+    const former = { ...sampleExportJob(), version: 5, timeline: { clips: [], spans: [] } };
+    expect('error' in parseExportJob(former)).toBe(true);
   });
 
   it('reports what is wrong with a job of the current version', () => {
-    const job = sampleEditExportJob();
+    const job = sampleExportJob();
     job.look.gameplay.cursorSize = 9;
-    expect(parseEditExportJob(job)).toEqual({
+    expect(parseExportJob(job)).toEqual({
       error: 'look.gameplay.cursorSize must be a number from 0.5 to 2',
     });
-    expect(parseEditExportJob(null)).toEqual({ error: 'job must be an object' });
+    expect(parseExportJob(null)).toEqual({ error: 'job must be an object' });
   });
 });
 

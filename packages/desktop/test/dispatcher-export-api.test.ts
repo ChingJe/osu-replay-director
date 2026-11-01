@@ -25,7 +25,12 @@ const VALID: Record<string, unknown[]> = {
   'export.enqueue': [
     { job: sampleExportJob() },
     { job: sampleReplayJob() },
-    { job: { ...sampleExportJob(), output: { folder: absolute, fileNameTemplate: '{title}' } } },
+    {
+      job: {
+        ...sampleExportJob(),
+        output: { folder: absolute, fileNameTemplate: '{title}', range: null },
+      },
+    },
   ],
   'dialog.pickOutputFolder': [{ title: 'Folder for videos' }],
   'export.checkOutputFolder': [{ folder: absolute }],
@@ -89,11 +94,21 @@ const INVALID: Record<string, unknown[]> = {
   'export.enqueue': [
     {},
     { job: {} },
-    { job: { ...sampleExportJob(), version: 1 } },
+    { job: { ...sampleExportJob(), version: 5 } },
     { job: { ...sampleExportJob(), version: 4 } },
     { job: { ...sampleExportJob(), version: 6 } },
-    { job: { ...sampleExportJob(), output: { folder: 'Videos', fileNameTemplate: '{title}' } } },
-    { job: { ...sampleExportJob(), output: { folder: `${absolute}\0`, fileNameTemplate: '' } } },
+    {
+      job: {
+        ...sampleExportJob(),
+        output: { folder: 'Videos', fileNameTemplate: '{title}', range: null },
+      },
+    },
+    {
+      job: {
+        ...sampleExportJob(),
+        output: { folder: `${absolute}\0`, fileNameTemplate: '', range: null },
+      },
+    },
     { job: sampleExportJob(), extra: 1 },
   ],
   'dialog.pickOutputFolder': [{}, { title: 'x'.repeat(201) }],
