@@ -168,7 +168,8 @@ export function timelineRulesOf(
     const card = cards.get(scene);
     if (card === undefined) return;
     target.enabled = !card.disabled;
-    target.duration = card.duration;
+    // Edits keep times on the frame grid, whose arithmetic leaves a rounding error.
+    target.duration = Math.round(card.duration * 1e6) / 1e6;
   };
   set('playerCard', rules.intro.playerCard);
   set('beatmapCard', rules.intro.beatmapCard);
@@ -177,7 +178,7 @@ export function timelineRulesOf(
   const fail = timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'fail');
   if (fail?.kind === 'fail') {
     rules.failure.style = fail.style;
-    rules.failure.effectMs = fail.duration;
+    rules.failure.effectMs = Math.round(fail.duration * 1e6) / 1e6;
   }
   const musicOn = (scene: SceneKind): boolean | null => {
     const card = cards.get(scene);
