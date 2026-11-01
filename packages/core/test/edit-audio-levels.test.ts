@@ -383,6 +383,7 @@ describe('audioSchedule: range', () => {
     expect(schedule(value, { range: { start: -500, end: 1_000_000 } }).durationMs).toBe(6000);
     expect(schedule(value, { range: { start: 7000, end: 9000 } })).toStrictEqual({
       durationMs: 0,
+      master: [],
       gameplay: [],
       oneShots: [],
       songs: [],

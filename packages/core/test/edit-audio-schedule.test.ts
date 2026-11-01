@@ -598,6 +598,7 @@ describe('audioSchedule: what is mixed', () => {
     value.video = [];
     expect(schedule(value)).toStrictEqual({
       durationMs: 0,
+      master: [],
       gameplay: [],
       oneShots: [],
       songs: [],

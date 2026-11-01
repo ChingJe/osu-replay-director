@@ -20,9 +20,11 @@ import type {
   GameplayAudioClip,
   MediaAudioClip,
   SongClip,
+  VideoClip,
 } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
-import { rampDown, rampUp } from './gain-curve.ts';
+import { minCurve, rampDown, rampUp } from './gain-curve.ts';
+import { DEFAULT_AUDIO_MIX } from '../export/job.ts';
 import { gameplayAudioPair } from './links.ts';
 import { playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -46,6 +48,14 @@ export interface AudioScheduleOptions {
   elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null }>;
   /** The project's frame length, ms (a transition under two frames is a cut). */
   frameMs: number;
+  /**
+   * The whole video's fade in at its start, ms: the master curve rises over this. Applies only
+   * when the video starts with a gameplay clip (as the export's does), or when `range` starts
+   * after 0 (the span must not begin with a click). Default: the export's, `DEFAULT_AUDIO_MIX`.
+   */
+  fadeInMs?: number;
+  /** The fade out at the video's end (the range's end with a `range`), ms. Default as `fadeInMs`. */
+  fadeOutMs?: number;
 }
 
 /** A linear gain over video time: `constant` times every curve; exactly 1 (no curves) at 0 dB. */
@@ -68,6 +78,12 @@ export interface WindDown {
 
 export interface AudioSchedule {
   durationMs: number;
+  /**
+   * The whole mix's gain over the video's time: its fade in and out (see `fadeInMs`,
+   * `fadeOutMs`); the schedule's other levels do not include it. Loudness normalisation is the
+   * mixer's.
+   */
+  master: GainCurve;
   /** Gameplay sound: each a source range played at a steady rate (or muted, in a fast-forward) at a time of the video, with its gains. */
   gameplay: {
     clipId: string;
@@ -144,6 +160,33 @@ function videoLength(timeline: Readonly<EditTimeline>): number {
     for (const clip of track.clips) length = Math.max(length, clipEnd(clip, timeline.clockRate));
   }
   return length;
+}
+
+/** Whether the first enabled picture of the video is gameplay (the export fades in only then). */
+function startsWithGameplay(timeline: Readonly<EditTimeline>): boolean {
+  let first: Readonly<VideoClip> | null = null;
+  for (const track of timeline.video) {
+    if (track.disabled) continue;
+    for (const clip of track.clips) {
+      if (!clip.disabled && (first === null || clip.start < first.start)) first = clip;
+    }
+  }
+  return first?.kind === 'gameplay';
+}
+
+/** The master curve of the span `[from, to)` of the video (in the span's own time, from 0). */
+function masterCurve(
+  timeline: Readonly<EditTimeline>,
+  options: Readonly<AudioScheduleOptions>,
+  from: number,
+  to: number,
+): GainCurve {
+  const length = to - from;
+  const fadeInMs = options.fadeInMs ?? DEFAULT_AUDIO_MIX.fadeInMs;
+  const fadeOutMs = options.fadeOutMs ?? DEFAULT_AUDIO_MIX.fadeOutMs;
+  const fadeIn =
+    from > 0 || startsWithGameplay(timeline) ? rampUp(0, Math.min(fadeInMs, length)) : [];
+  return minCurve(fadeIn, rampDown(Math.max(0, length - fadeOutMs), length));
 }
 
 /** Whether `track` is mixed: not muted (itself or by its group) and, with solo on, soloed. */
@@ -460,6 +503,8 @@ function addWhoosh(
  *   and the shapes above; 0 dB is exactly 1 and makes no curve.
  * - **Media sound** whose linked picture is an element following a track is silent in that
  *   track's fast-forwards and time skips; one whose file is missing (`options.offline`) is left out.
+ * - **Master**: the whole mix fades in and out (`fadeInMs`, `fadeOutMs`); with a `range`, at both
+ *   ends of that span.
  * - Only video time `[0, length)` is scheduled; with a `range`, that span of it, as time 0 on.
  *
  * Pure: the same input gives the same schedule.
@@ -499,7 +544,14 @@ export function audioSchedule(
   const pairs = pairsOf(ctx);
   const joins = pairedJoins(ctx, pairs);
   const audioOfPicture = new Map([...pairs].map(([picture, sound]) => [sound, picture]));
-  const out: Schedule = { durationMs: total, gameplay: [], oneShots: [], songs: [], media: [] };
+  const out: Schedule = {
+    durationMs: total,
+    master: [],
+    gameplay: [],
+    oneShots: [],
+    songs: [],
+    media: [],
+  };
 
   for (const join of new Set(joins.into.values())) {
     if (join.kind === 'fastForward') addWhoosh(ctx, out, join, pairs);
@@ -533,5 +585,5 @@ export function audioSchedule(
   out.oneShots.sort((a, b) => a.at - b.at);
   out.songs.sort((a, b) => a.at - b.at);
   out.media.sort((a, b) => a.at - b.at);
-  return cutSchedule(out, from, to, timeline.clockRate);
+  return cutSchedule(out, from, to, timeline.clockRate, masterCurve(timeline, options, from, to));
 }

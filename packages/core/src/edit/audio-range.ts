@@ -3,6 +3,7 @@
  * edge is trimmed (its source position moves with its start), and the span's start becomes time 0.
  */
 
+import type { GainCurve } from './gain-curve.ts';
 import type { AudioSchedule, Level, WindDown } from './audio-schedule.ts';
 
 /** A trimmed span shorter than this (ms) is gone. */
@@ -33,13 +34,15 @@ function advance(rate: number, windDown: WindDown | null, moved: number): number
  * `schedule` cut to the video time `[from, to)`, which starts at 0 in the result. The sounds that
  * start before `from` begin part-way through (their source position advances at their own
  * speed); those that end after `to` are cut off; one-shots outside are dropped. The gain curves
- * are kept as they were, shifted. The result's length is `to − from`.
+ * are kept as they were, shifted. The result's length is `to − from` and its `master` is the
+ * given curve (already in the result's time).
  */
 export function cutSchedule(
   schedule: Readonly<AudioSchedule>,
   from: number,
   to: number,
   clockRate: number,
+  master: GainCurve,
 ): AudioSchedule {
   /** The trimmed span of a sound at `at` for `duration`: where it now starts, its length, how far its start moved; null when nothing is left. */
   const trim = (at: number, duration: number) => {
@@ -49,6 +52,7 @@ export function cutSchedule(
   };
   const result: AudioSchedule = {
     durationMs: to - from,
+    master,
     gameplay: [],
     oneShots: [],
     songs: [],

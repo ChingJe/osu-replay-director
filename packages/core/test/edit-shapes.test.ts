@@ -64,6 +64,10 @@ describe('the shells of later steps', () => {
     const level = { constant: 1, curves: [] };
     const schedule: AudioSchedule = {
       durationMs: 1000,
+      master: [
+        { at: 0, gain: 0 },
+        { at: 500, gain: 1 },
+      ],
       gameplay: [],
       oneShots: [{ at: 0, sample: 'whoosh', level }],
       songs: [{ clipId: 's', at: 0, duration: 1000, from: 0, speed: 'normal', level }],
