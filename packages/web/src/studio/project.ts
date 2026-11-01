@@ -380,6 +380,25 @@ function inOutWithin(marks: InOut, end: number): InOut {
 export type TimelineOrigin = 'kept' | 'fitted' | 'new' | 'rebuilt';
 
 /**
+ * Why a stored time line does not pass; null when it does. What the check needs of it (the
+ * assets its audio clips name) is read first, so that a badly shaped value is a problem like any
+ * other and not an error.
+ */
+function storedTimelineProblem(
+  stored: EditTimeline,
+  layout: StudioProject['layout'],
+): string | null {
+  let assets: ReturnType<typeof timelineAssets>;
+  try {
+    assets = timelineAssets(stored);
+  } catch (error) {
+    if (error instanceof TypeError) return 'the stored time line is not shaped like one';
+    throw error;
+  }
+  return editTimelineProblem(stored, { layout, assets });
+}
+
+/**
  * The project of a play with `facts`: the stored one with its time line fitted to the play
  * (`fitted` when that changed anything), or, when it has none that passes, a new one laid out by
  * `rules` (`rebuilt` when one was stored but failed). Throws a `PlayLoadError` when no time line
@@ -407,10 +426,7 @@ export function projectOf(
   if (kept === null) return { project: fresh(), origin: 'new' };
   try {
     const stored = kept.timeline as EditTimeline;
-    const problem = editTimelineProblem(stored, {
-      layout: look.layout,
-      assets: timelineAssets(stored),
-    });
+    const problem = storedTimelineProblem(stored, look.layout);
     if (problem !== null) throw new RangeError(problem);
     const timeline = fitTimelineToPlay(stored, facts);
     const same = JSON.stringify(timeline) === JSON.stringify(stored);

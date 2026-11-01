@@ -10,7 +10,14 @@ import {
   defaultLayout,
   templateDesign,
 } from '@ord/core';
-import { presetLook, saveProject, settingsScenes } from '../src/studio/project.ts';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import {
+  openProject,
+  presetLook,
+  projectOf,
+  saveProject,
+  settingsScenes,
+} from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
@@ -238,6 +245,34 @@ describe('the stored projects', () => {
       JSON.stringify({ version: 1, projects: [['replay:1', broken]], last: null }),
     );
     expect(loadProject('replay:1', CENTRED, store).timeline.video.length).toBeGreaterThan(1);
+  });
+
+  it.each([
+    ['audio missing', undefined],
+    ['audio not a list', 5],
+    ['a null audio track', [null]],
+    ['a null clip', [{ id: 'a', clips: [null] }]],
+  ])('are rebuilt, not failed, for a badly shaped time line (%s)', (_name, audio) => {
+    const store = memory();
+    const project = loadProject('replay:1', CENTRED, memory());
+    const broken = { ...project, timeline: { ...project.timeline, audio } };
+    store.setItem(
+      'ord.projects',
+      JSON.stringify({ version: 1, projects: [['replay:1', broken]], last: null }),
+    );
+    const opened = openProject('replay:1', CENTRED, store);
+    const result = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS);
+    expect(result.origin).toBe('rebuilt');
+    expect(result.project.timeline.audio.length).toBeGreaterThan(0);
+  });
+
+  it('are kept when the time line passes, and made new when there is none', () => {
+    const store = memory();
+    saveProject('replay:1', loadProject('replay:1', CENTRED, memory()), store);
+    const kept = projectOf(openProject('replay:1', CENTRED, store), DEFAULT_TIMELINE_RULES, FACTS);
+    expect(kept.origin).toBe('kept');
+    const none = projectOf(openProject('replay:2', CENTRED, store), DEFAULT_TIMELINE_RULES, FACTS);
+    expect(none.origin).toBe('new');
   });
 
   it('fit their time line to the play they are opened for', () => {
