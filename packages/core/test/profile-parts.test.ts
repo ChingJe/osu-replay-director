@@ -215,7 +215,8 @@ describe('assetTypeOfBytes', () => {
     expect(assetTypeOfBytes(bytes(0x89, 'PNG', 0x0d, 0x0a, 0x1a, 0x0a))).toBe('png');
     expect(assetTypeOfBytes(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe('jpeg');
     expect(assetTypeOfBytes(bytes('RIFF', 0, 0, 0, 0, 'WEBP'))).toBe('webp');
-    expect(assetTypeOfBytes(bytes('RIFF', 0, 0, 0, 0, 'WAVE'))).toBeNull();
+    expect(assetTypeOfBytes(bytes('RIFF', 0, 0, 0, 0, 'WAVE'))).toBe('wav');
+    expect(assetTypeOfBytes(bytes('RIFF', 0, 0, 0, 0, 'AVI '))).toBeNull();
     expect(assetTypeOfBytes(bytes('GIF89a'))).toBe('gif');
     expect(assetTypeOfBytes(bytes('GIF87a'))).toBe('gif');
     expect(assetTypeOfBytes(bytes(0, 0, 0, 0x20, 'ftypisom'))).toBe('mp4');

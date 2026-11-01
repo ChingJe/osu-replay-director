@@ -5,8 +5,9 @@
  * there is shown by its hash).
  *
  * A file is added only once it passed the checks (`image-check.ts` for a picture, `video-check.ts`
- * for a video): it is read whole (within the limit of its kind, never more), checked, hashed and written under a temporary name that then takes its
- * place, so that the folder never holds a file cut short. A file is removed only when nothing
+ * for a video, `audio-check.ts` for a sound): a picture is read whole (within the limit of its
+ * kind, never more), checked, hashed and written under a temporary name that then takes its
+ * place; a video or sound is copied to a temporary file, checked there and renamed, so that the folder never holds a file cut short. A file is removed only when nothing
  * uses it: no file the caller keeps (the page's projects), no style profile and no job of the
  * export queue (see {@link AssetLibraryOptions.inUse}), and only when it was not added or used
  * in the last minutes: what is about to refer to it (a profile being saved, an import the page
@@ -20,6 +21,8 @@ import { mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promis
 import path from 'node:path';
 import {
   ASSET_TYPES,
+  AUDIO_LIMITS,
+  AUDIO_TYPES,
   IMAGE_LIMITS,
   SHA256_HEX,
   VIDEO_LIMITS,
@@ -32,10 +35,12 @@ import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import type { AssetImport } from './asset-files.ts';
+import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
 import { checkVideoFile } from './video-check.ts';
 
 const isVideoType = (type: AssetType): boolean => (VIDEO_TYPES as readonly string[]).includes(type);
+const isAudioType = (type: AssetType): boolean => (AUDIO_TYPES as readonly string[]).includes(type);
 
 /** The file of names in the asset folder. */
 const NAMES_FILE = 'names.json';
@@ -131,19 +136,33 @@ export class AssetLibrary {
   }
 
   /**
-   * Adds the picture or video `file` (one of `types`) to the folder once it passed the checks; a
+   * Adds the picture, video or sound `file` (one of `types`) to the folder once it passed the checks; a
    * file the folder already has is kept as it was (its name too). UNSUPPORTED_TYPE when it is not
    * a file of those kinds, is damaged or is beyond the limits; NOT_FOUND when it cannot be read.
    */
   async addFile(file: string, types: readonly AssetType[]): Promise<AssetInfo> {
     // The kind by the first bytes decides which check reads it (and the limits of that kind).
     const kind = assetTypeOfBytes(await readHead(file));
-    if (kind !== null && isVideoType(kind)) return this.#addVideo(file, kind, types);
-    if (kind === null && types.some(isVideoType)) {
-      throw new OrdError(
-        'UNSUPPORTED_TYPE',
-        'The file is not a PNG, JPEG, WebP or GIF picture, nor an MP4 or WebM video.',
+    if (kind !== null && isVideoType(kind)) {
+      return this.#addStreamed(
+        file,
+        kind,
+        types,
+        VIDEO_LIMITS.bytes,
+        (temporary) => checkVideoFile(temporary).type,
       );
+    }
+    if (kind !== null && isAudioType(kind)) {
+      return this.#addStreamed(
+        file,
+        kind,
+        types,
+        AUDIO_LIMITS.bytes,
+        (temporary) => checkAudioFile(temporary).type,
+      );
+    }
+    if (kind === null && types.some((type) => isVideoType(type) || isAudioType(type))) {
+      throw new OrdError('UNSUPPORTED_TYPE', notTakenMessage(types));
     }
     const bytes = await readLimited(file, IMAGE_LIMITS.bytes);
     const { type } = await checkImage(bytes);
@@ -161,17 +180,24 @@ export class AssetLibrary {
   }
 
   /**
-   * Adds a video: copied (within the limit, hashed on the way) to a temporary file of the folder,
-   * which is checked there and then takes its name, so that it is never held whole in memory.
+   * Adds a video or sound: copied (within `limit`, hashed on the way) to a temporary file of the
+   * folder, which `check` reads there (and tells its kind) before it takes its name, so that it
+   * is never held whole in memory.
    */
-  async #addVideo(file: string, kind: AssetType, types: readonly AssetType[]): Promise<AssetInfo> {
+  async #addStreamed(
+    file: string,
+    kind: AssetType,
+    types: readonly AssetType[],
+    limit: number,
+    check: (temporary: string) => AssetType,
+  ): Promise<AssetInfo> {
     refuseOther(kind, types);
     const folder = this.#options.folder();
     await mkdir(folder, { recursive: true });
     const temporary = path.join(folder, `${TEMPORARY_PREFIX}${randomBytes(6).toString('hex')}`);
     try {
-      const { sha256, bytes } = await copyLimited(file, temporary, VIDEO_LIMITS.bytes);
-      const { type } = checkVideoFile(temporary);
+      const { sha256, bytes } = await copyLimited(file, temporary, limit);
+      const type = check(temporary);
       refuseOther(type, types);
       const asset = { sha256, type };
       return await this.exclusive(async () => {
@@ -342,6 +368,14 @@ export class AssetLibrary {
     this.#names = next.catch(() => undefined);
     return next;
   }
+}
+
+/** What is said of a file whose kind is none of those a request takes (`types` has a video or sound). */
+function notTakenMessage(types: readonly AssetType[]): string {
+  const sound = 'an MP3, Ogg, WAV or FLAC sound file';
+  if (types.every(isAudioType)) return `The file is not ${sound}.`;
+  const media = 'a PNG, JPEG, WebP or GIF picture, nor an MP4 or WebM video';
+  return `The file is not ${media}${types.some(isAudioType) ? `, nor ${sound}` : ''}.`;
 }
 
 /** UNSUPPORTED_TYPE unless `type` is one of `types`. */

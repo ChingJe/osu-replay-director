@@ -25,6 +25,10 @@ const ASSET_EXTENSIONS: Readonly<Record<AssetType, string>> = {
   gif: 'gif',
   mp4: 'mp4',
   webm: 'webm',
+  mp3: 'mp3',
+  ogg: 'ogg',
+  wav: 'wav',
+  flac: 'flac',
 };
 
 /**
