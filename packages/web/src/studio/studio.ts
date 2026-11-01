@@ -24,6 +24,7 @@ import type { Prefs } from '../prefs.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import type { ControlledSession, FrameOverride } from '../play/playback-controller.ts';
 import { PlanPreview } from './plan-preview.ts';
+import { previewWholeVideo } from './whole-preview.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
@@ -627,30 +628,16 @@ export class Studio {
       this.config.toast(problem, 'error');
       return;
     }
-    const { controller, state } = this.config;
-    controller.endOverride();
-    const returnTo = this.time();
-    const preview = this.preview;
-    const durationMs = timelineEnd(state.timeline);
-    controller.setOverride({
-      frame: (session) => preview.frame(session),
-      end: () => {
-        preview.end();
-        this.playhead.showPicture();
-      },
-    });
-    preview.start({
-      plan: (ms) => this.plans.at(ms)!,
-      clockRate: state.timeline.clockRate,
-      durationMs,
-      speed: 1,
-      from: 0,
-      label: 'Previewing the whole video',
-      returnTo,
-      progress: (ms) => {
-        if (ms !== null) this.timeline.setPlayhead(ms);
-      },
-      finished: () => this.config.toast('Preview finished'),
+    const { controller, state, toast } = this.config;
+    previewWholeVideo({
+      controller,
+      state,
+      preview: this.preview,
+      plans: this.plans,
+      playhead: this.playhead,
+      timeline: this.timeline,
+      time: this.time(),
+      toast,
     });
   }
 
