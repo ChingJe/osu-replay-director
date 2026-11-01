@@ -44,13 +44,37 @@ export function placementOf(
   const rel = t - clip.start;
   const opacity = numberAt(transform.opacity, rel);
   return {
-    rect: transform.rect,
+    rect: transform.rect === null ? null : { ...transform.rect },
     position: vec2At(transform.position, rel),
     scale: numberAt(transform.scale, rel),
     rotation: numberAt(transform.rotation, rel),
     opacity: frame === null || frame.opacity === 1 ? opacity : opacity * frame.opacity,
     crop: cropAt(transform.crop, rel),
     group:
-      frame === null || frame.similarity === null ? null : { pivot: pivot(), ...frame.similarity },
+      frame === null || frame.similarity === null
+        ? null
+        : {
+            pivot: pivot(),
+            ...frame.similarity,
+            position: [...frame.similarity.position],
+          },
+  };
+}
+
+/** A copy that shares nothing with `placement`, for a layer drawn at the same place as another. */
+export function copyPlacement(placement: Readonly<Placement>): Placement {
+  return {
+    ...placement,
+    rect: placement.rect === null ? null : { ...placement.rect },
+    position: [...placement.position],
+    crop: [...placement.crop],
+    group:
+      placement.group === null
+        ? null
+        : {
+            ...placement.group,
+            pivot: [...placement.group.pivot],
+            position: [...placement.group.position],
+          },
   };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
+import type { Layer } from '../src/edit/frame-plan.ts';
 import {
   element,
   facts,
@@ -359,6 +360,36 @@ describe('framePlanAt: the frame time picks the clips', () => {
     const end = framePlanAt(value, 10_500 + 3, 10_500 - FRAME);
     expect(kinds(end.layers)).toEqual(['play', 'cover']);
     expect(end.layers[1]).toMatchObject({ cover: { kind: 'black', opacity: 0 } });
+  });
+});
+
+describe('framePlanAt: sharing nothing with the input', () => {
+  it("copies the clip's box, and gives a cover a placement of its own", () => {
+    const rect = { ...RECT };
+    const clip = gameplay('b', 10_000, 0, 10_000, {
+      transitionIn: { kind: 'fade', durationMs: 1000 },
+      transform: transform(rect),
+    });
+    const value = input(
+      timeline({
+        video: [videoTrack('main', [gameplay('a', 0, 0, 10_000), clip])],
+      }),
+    );
+    const [play, cover] = framePlanAt(value, 10_100, 10_100).layers as [
+      Extract<Layer, { kind: 'play' }>,
+      Extract<Layer, { kind: 'cover' }>,
+    ];
+    expect(play.placement.rect).toEqual(RECT);
+    expect(play.placement.rect).not.toBe(rect);
+    expect(cover.placement).toEqual(play.placement);
+    expect(cover.placement).not.toBe(play.placement);
+    play.placement.rect!.width = 1;
+    play.placement.position[0] = 9;
+    cover.placement.rect!.x = 5;
+    expect(rect).toEqual(RECT);
+    expect(clip.transform.position.value).toEqual([0, 0]);
+    expect(cover.placement.rect!.width).toBe(RECT.width);
+    expect(cover.placement.position[0]).toBe(0);
   });
 });
 

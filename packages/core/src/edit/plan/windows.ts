@@ -8,6 +8,7 @@ import type { Layer, Placement } from '../frame-plan.ts';
 import type { PlayExtent } from '../play-facts.ts';
 import { playEnd } from '../play-facts.ts';
 import type { Join } from './presence.ts';
+import { copyPlacement } from './placement.ts';
 import {
   clamp,
   ease,
@@ -89,7 +90,7 @@ export function windowLayers(input: WindowInput): WindowLayers {
       const cover: Layer = {
         kind: 'cover',
         track: input.track,
-        placement: layer.placement,
+        placement: copyPlacement(layer.placement),
         cover: { kind: 'black', opacity: fadeBlack(u) },
       };
       return { layers: [layer, cover], before: layer, after: layer };
@@ -119,7 +120,7 @@ export function windowLayers(input: WindowInput): WindowLayers {
       const cover: Layer = {
         kind: 'cover',
         track: input.track,
-        placement: layer.placement,
+        placement: copyPlacement(layer.placement),
         cover: {
           kind: 'timeJump',
           dim: timeJumpDim(u),
