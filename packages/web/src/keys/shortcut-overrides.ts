@@ -5,18 +5,27 @@
  * tested.
  *
  * Two keys clash when the same key could set off both rows on one screen: rows of the same
- * screen, or a row that works everywhere and any other. When both are kept, the first row of
+ * screen and scope (a row with a scope, like the timeline's, only clashes with rows of that
+ * scope), or a row that works everywhere and any other. When both are kept, the first row of
  * the list reacts (see `matchShortcut`).
  */
 
 import { applyShortcutOverrides, defaultShortcutTables, rowLabels } from './shortcuts.ts';
-import type { HelpScreen, KeyChord, ShortcutOverrides, ShortcutRow } from './shortcuts.ts';
+import type {
+  HelpScreen,
+  KeyChord,
+  KeyScope,
+  ShortcutOverrides,
+  ShortcutRow,
+} from './shortcuts.ts';
 
 /** One row of the shortcut tables, as the settings list it. */
 export interface ShortcutEntry {
   /** The row's id; null for a row that cannot be rebound. */
   readonly id: string | null;
   readonly screen: HelpScreen;
+  /** Where on the screen its keys work; undefined: everywhere on it. */
+  readonly scope: KeyScope | undefined;
   /** The heading of its table ("Player", "Segments"). */
   readonly group: string;
   readonly text: string;
@@ -28,14 +37,27 @@ export interface ShortcutEntry {
   readonly defaultChord: KeyChord | null;
 }
 
-/** Whether a press could match both chords (the same key; Shift alike, or either not caring). */
+/**
+ * Whether a press could match both chords (the same key and the same Ctrl and Alt; Shift alike,
+ * or either not caring).
+ */
 export function chordsOverlap(a: KeyChord, b: KeyChord): boolean {
-  return a.code === b.code && (a.shift === null || b.shift === null || a.shift === b.shift);
+  return (
+    a.code === b.code &&
+    (a.shift === null || b.shift === null || a.shift === b.shift) &&
+    (a.ctrl ?? false) === (b.ctrl ?? false) &&
+    (a.alt ?? false) === (b.alt ?? false)
+  );
 }
 
 /** Whether `a` and `b` are the same chord. */
 export function sameChord(a: KeyChord, b: KeyChord): boolean {
-  return a.code === b.code && a.shift === b.shift;
+  return (
+    a.code === b.code &&
+    a.shift === b.shift &&
+    (a.ctrl ?? false) === (b.ctrl ?? false) &&
+    (a.alt ?? false) === (b.alt ?? false)
+  );
 }
 
 function entryOf(
@@ -47,6 +69,7 @@ function entryOf(
   return {
     id: row.id ?? null,
     screen,
+    scope: row.scope,
     group,
     text: row.text,
     chords: row.bindings.map((binding) => binding.chord),
@@ -63,9 +86,10 @@ export function shortcutEntries(overrides: ShortcutOverrides): ShortcutEntry[] {
   });
 }
 
-/** Whether rows of `a` and `b` can be set off on the same screen. */
-function sameScope(a: HelpScreen, b: HelpScreen): boolean {
-  return a === b || a === 'common' || b === 'common';
+/** Whether rows of `a` and `b` can be set off by the same press. */
+function sameScope(a: ShortcutEntry, b: ShortcutEntry): boolean {
+  if (a.screen === 'common' || b.screen === 'common') return true;
+  return a.screen === b.screen && a.scope === b.scope;
 }
 
 /** The other rows that `chord` would clash with if row `id` had it. */
@@ -80,7 +104,7 @@ export function chordConflicts(
   return entries.filter(
     (entry) =>
       entry.id !== id &&
-      sameScope(entry.screen, own.screen) &&
+      sameScope(entry, own) &&
       entry.chords.some((other) => chordsOverlap(other, chord)),
   );
 }

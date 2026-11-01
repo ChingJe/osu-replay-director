@@ -1,9 +1,10 @@
 /**
  * The Keyboard shortcuts category: every screen's shortcut table with the user's keys. A row of
  * a single key can be rebound: click its key, press the new one (Shift may be held; Esc cancels;
- * keys with Ctrl, Alt or Meta stay the system's). A key another row already has on the same
+ * keys with Ctrl, Alt or Meta stay the system's, except for the timeline's rows). A key another row already has on the same
  * screen offers to swap the two or keep it for both (the first row of the list then reacts); a
- * key of a row that cannot be rebound is refused. Changed rows can be reset one by one or all
+ * key of a row that cannot be rebound is refused. The timeline's keys come in two presets
+ * (Premiere, DaVinci Resolve) chosen at the top, and only its rows take Ctrl (or ⌘) and Alt. Changed rows can be reset one by one or all
  * together. The keys are `Prefs.shortcuts`.
  */
 
@@ -23,6 +24,9 @@ import { chordLabel, shortcutKeyRefusal } from '../keys/shortcuts.ts';
 import type { KeyChord } from '../keys/shortcuts.ts';
 import { foldName } from '@ord/core';
 import { icon } from '../ui/icons.ts';
+import { Segmented } from '../ui/segmented.ts';
+import { KEYMAP_LABELS, KEYMAP_PRESETS } from '../keys/timeline-keys.ts';
+import type { KeymapPreset } from '../keys/timeline-keys.ts';
 import { actionButton, note } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 
@@ -80,13 +84,19 @@ function record(ctx: SettingsContext, id: string): void {
         finish();
         return;
       }
-      if (event.ctrlKey || event.altKey || event.metaKey) {
+      const modified = event.ctrlKey || event.altKey || event.metaKey;
+      if (modified && !id.startsWith('studio.')) {
         edit.refused =
           'Keys with Ctrl, Alt or ⌘ belong to the system; press a key with or without Shift.';
         ctx.refreshRow('shortcuts');
         return;
       }
-      const chord: KeyChord = { code: event.code, shift: event.shiftKey };
+      const chord: KeyChord = {
+        code: event.code,
+        shift: event.shiftKey,
+        ...(event.ctrlKey || event.metaKey ? { ctrl: true } : {}),
+        ...(event.altKey ? { alt: true } : {}),
+      };
       if (!isBindableChord(chord) || !/^[A-Za-z0-9]{1,32}$/.test(chord.code)) return;
       const refusal = shortcutKeyRefusal(id, chord);
       if (refusal !== null) {
@@ -197,6 +207,24 @@ function keyCell(ctx: SettingsContext, entry: ShortcutEntry, conflicting: boolea
   return cell;
 }
 
+/** The preset choice; switching it drops the keys rebound on the other preset's timeline. */
+function keymapChoice(ctx: SettingsContext): HTMLElement {
+  return new Segmented<KeymapPreset>({
+    label: 'Timeline keys',
+    name: 'timeline-keymap',
+    options: KEYMAP_PRESETS.map((value) => ({ value, label: KEYMAP_LABELS[value] })),
+    value: ctx.prefs().keymap,
+    onChange: (keymap) => {
+      const shortcuts = Object.fromEntries(
+        Object.entries(ctx.prefs().shortcuts).filter(([id]) => !id.startsWith('studio.')),
+      );
+      ctx.shortcuts.pending = null;
+      ctx.update({ keymap, shortcuts });
+      ctx.refreshRow('shortcuts');
+    },
+  }).element;
+}
+
 export function shortcutsControl(ctx: SettingsContext): HTMLElement {
   const overrides = ctx.prefs().shortcuts;
   const entries = shortcutEntries(overrides);
@@ -256,7 +284,11 @@ export function shortcutsControl(ctx: SettingsContext): HTMLElement {
     );
   }
   parts.push(
-    el('div', { class: 'setting-inline setting-inline--end' }, [resetAll]),
+    el('div', { class: 'setting-inline' }, [
+      el('span', { text: 'Timeline keys' }),
+      keymapChoice(ctx),
+      resetAll,
+    ]),
     el('table', { class: 'setting-keys' }, [el('tbody', {}, rows)]),
   );
   return el('div', { class: 'setting-stack' }, parts);

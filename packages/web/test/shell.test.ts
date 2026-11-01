@@ -136,6 +136,7 @@ describe('remembered choices', () => {
       playback: DEFAULT_PLAYBACK_PREFS,
       export: DEFAULT_EXPORT_PREFS,
       shortcuts: {},
+      keymap: 'premiere',
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -292,6 +293,7 @@ describe('remembered choices', () => {
         output: { folder: '/videos', fileNameTemplate: '{title} {acc}' },
       },
       shortcuts: { 'player.toggleHud': { code: 'KeyJ', shift: false } },
+      keymap: 'resolve',
     };
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);

@@ -5,8 +5,8 @@
  * keys actually do.
  *
  * Keys are matched by `KeyboardEvent.code`, the physical key, so that they
- * stay where they are on any keyboard layout. Nothing with Ctrl, Alt or Meta
- * is a shortcut here: those combinations stay the system's.
+ * stay where they are on any keyboard layout. A chord has Ctrl (or ⌘) and Alt only in the
+ * timeline's table; everywhere else those combinations stay the system's.
  *
  * A row with a single key has an `id` (`<screen>.<action>`) and can be given
  * another key in the settings. The rebound keys are set once for the page
@@ -15,6 +15,8 @@
  */
 
 import { controlUsesKey } from './control-keys.ts';
+import { DEFAULT_KEYMAP, timelineShortcuts } from './timeline-keys.ts';
+import type { KeymapPreset } from './timeline-keys.ts';
 
 /**
  * Which screen a shortcut or a help topic belongs to; `common` is everywhere. The settings
@@ -22,13 +24,24 @@ import { controlUsesKey } from './control-keys.ts';
  */
 export type HelpScreen = 'library' | 'player' | 'settings' | 'common';
 
-/** One key, with or without Shift. */
+/** One key, with or without Shift, Ctrl and Alt. */
 export interface KeyChord {
   /** `KeyboardEvent.code` of the key. */
   readonly code: string;
   /** Whether Shift must be held (true) or must not be (false); null for either. */
   readonly shift: boolean | null;
+  /** Whether Ctrl or ⌘ must be held; absent: must not be. */
+  readonly ctrl?: boolean;
+  /** Whether Alt must be held; absent: must not be. */
+  readonly alt?: boolean;
 }
+
+/**
+ * Where a row's key works inside a screen. A row without a scope works on the whole screen;
+ * a `timeline` row only while the timeline has the focus, so it can share its key with a row
+ * of another scope (the arrows step a frame there and move a selection elsewhere).
+ */
+export type KeyScope = 'timeline';
 
 /** A key bound to an action. */
 export interface ShortcutBinding<A> {
@@ -49,6 +62,8 @@ export interface ShortcutRow<A> {
   readonly text: string;
   /** How the keys are written when listing each one would be too long (e.g. "1 – 6"). */
   readonly label?: string;
+  /** Where the keys work in the screen; absent: everywhere in it. */
+  readonly scope?: KeyScope;
 }
 
 /** The shortcuts of one screen. */
@@ -259,8 +274,27 @@ export function shortcutKeyRefusal(id: string, chord: KeyChord): string | null {
   if (WINDOW_KEYS.has(chord.code)) {
     return 'F11 (full screen) and F12 (developer tools) belong to the window; choose another key.';
   }
+  if (id.startsWith('studio.')) return timelineKeyRefusal(chord);
+  if (chord.ctrl === true || chord.alt === true) {
+    return 'Keys with Ctrl, Alt or ⌘ work only for the timeline; choose another key.';
+  }
   if (id === 'common.shortcuts' && !isFunctionKey(chord.code)) {
     return 'The shortcut list works everywhere, even while typing; choose a function key (F1–F10).';
+  }
+  return null;
+}
+
+/**
+ * Why a timeline row cannot have `chord`: Ctrl+Z and Ctrl+Y belong to undo and redo, and E, H, P
+ * and Space are keys of the whole program.
+ */
+function timelineKeyRefusal(chord: KeyChord): string | null {
+  const plain = chord.ctrl !== true && chord.alt !== true && chord.shift !== true;
+  if (chord.ctrl === true && (chord.code === 'KeyZ' || chord.code === 'KeyY')) {
+    return 'Ctrl+Z and Ctrl+Y undo and redo; choose another key.';
+  }
+  if (plain && ['KeyE', 'KeyH', 'KeyP', 'Space'].includes(chord.code)) {
+    return 'E, H, P and Space are used everywhere in the program; choose another key.';
   }
   return null;
 }
@@ -321,18 +355,25 @@ export function activeShortcuts<A>(table: ShortcutTable<A>): ShortcutTable<A> {
 
 /**
  * The binding of `press` in `table` with the user's rebound keys applied, null when the key is
- * none of the table's. A press with Ctrl, Alt or Meta never matches. When two rows have the same
- * key (the user kept both), the first row reacts.
+ * none of the table's. Ctrl (or ⌘) and Alt must be held exactly when the chord says so. When two
+ * rows have the same key (the user kept both), the first row reacts.
  */
 export function matchShortcut<A>(
   table: ShortcutTable<A>,
   press: KeyPress,
 ): ShortcutBinding<A> | null {
-  if (press.ctrlKey || press.altKey || press.metaKey) return null;
+  const ctrl = press.ctrlKey || press.metaKey;
   for (const row of activeShortcuts(table).rows) {
     for (const binding of row.bindings) {
       const { code, shift } = binding.chord;
-      if (code === press.code && (shift === null || shift === press.shiftKey)) return binding;
+      if (
+        code === press.code &&
+        (shift === null || shift === press.shiftKey) &&
+        (binding.chord.ctrl ?? false) === ctrl &&
+        (binding.chord.alt ?? false) === press.altKey
+      ) {
+        return binding;
+      }
     }
   }
   return null;
@@ -350,13 +391,17 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
   Period: '.',
   Slash: '/',
   Delete: 'Del',
+  Backslash: '\\',
+  Equal: '+',
+  Minus: '-',
 };
 
 /** A key as written in the interface: "Shift+←", "Space", "H", "F1". */
 export function chordLabel(chord: KeyChord): string {
   const name =
     KEY_NAMES[chord.code] ?? chord.code.replace(/^Key(?=[A-Z]$)/, '').replace(/^Digit/, '');
-  return chord.shift === true ? `Shift+${name}` : name;
+  const mods = `${chord.ctrl === true ? 'Ctrl+' : ''}${chord.alt === true ? 'Alt+' : ''}`;
+  return `${mods}${chord.shift === true ? 'Shift+' : ''}${name}`;
 }
 
 /** The keys of a row as written in the list, one entry per key cap: ["←", "→"]. */
@@ -446,13 +491,24 @@ export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
   ],
 };
 
-/** Every screen's table, in the order of the full list. */
-const ALL_TABLES: readonly ShortcutTable<unknown>[] = [
-  PLAYER_SHORTCUTS,
-  STUDIO_SHORTCUTS,
-  LIBRARY_SHORTCUTS,
-  COMMON_SHORTCUTS,
-];
+/** The timeline's key preset in force (the settings' choice, see `setTimelineKeymap`). */
+let timelineKeymap: KeymapPreset = DEFAULT_KEYMAP;
+
+/** Sets the timeline's key preset for the whole page (from the prefs, at start and on change). */
+export function setTimelineKeymap(preset: KeymapPreset): void {
+  timelineKeymap = preset;
+}
+
+/** Every screen's table, in the order of the full list (the timeline's has the preset's keys). */
+function allTables(): readonly ShortcutTable<unknown>[] {
+  return [
+    PLAYER_SHORTCUTS,
+    STUDIO_SHORTCUTS,
+    timelineShortcuts(timelineKeymap) as ShortcutTable<unknown>,
+    LIBRARY_SHORTCUTS,
+    COMMON_SHORTCUTS,
+  ];
+}
 
 /**
  * The groups of the shortcut list, with the rebound keys. Opened from a screen
@@ -462,19 +518,19 @@ const ALL_TABLES: readonly ShortcutTable<unknown>[] = [
 export function shortcutGroups(screen: HelpScreen | null): readonly ShortcutTable<unknown>[] {
   const tables =
     screen === null || screen === 'common'
-      ? ALL_TABLES
-      : ALL_TABLES.filter((table) => table.screen === screen || table.screen === 'common');
+      ? allTables()
+      : allTables().filter((table) => table.screen === screen || table.screen === 'common');
   return tables.map((table) => activeShortcuts(table));
 }
 
-/** Every screen's table with the default keys, in the order of the full list. */
+/** Every screen's table with the default keys of the current preset, in the full list's order. */
 export function defaultShortcutTables(): readonly ShortcutTable<unknown>[] {
-  return ALL_TABLES;
+  return allTables();
 }
 
 /** The key of the row `id` as written in the interface, with the rebound keys ("F1"). */
 export function shortcutLabel(id: string): string {
-  for (const table of ALL_TABLES) {
+  for (const table of allTables()) {
     const row = activeShortcuts(table).rows.find((candidate) => candidate.id === id);
     if (row) return rowLabels(row).join(' / ');
   }

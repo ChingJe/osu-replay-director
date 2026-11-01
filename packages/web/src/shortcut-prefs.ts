@@ -5,8 +5,8 @@
  * Only a shortcut row with a single key can be rebound (rows like "1 – 6" or "← / →" keep their
  * keys). A row is named `<screen>.<action>`, e.g. `player.toggleHud`; the shortcut tables give
  * each rebindable row that id, and the key handling and the F1 list both read the table with the
- * overrides applied, so they cannot disagree. Ctrl, Alt and Meta stay the system's: a chord is a
- * key with or without Shift, as in the tables.
+ * overrides applied, so they cannot disagree. Ctrl, Alt and Meta stay the system's, except for
+ * the timeline's rows (`studio.*`), whose chords may have Ctrl (or ⌘) and Alt.
  */
 
 import type { KeyChord } from './keys/shortcuts.ts';
@@ -20,7 +20,7 @@ export const DEFAULT_SHORTCUT_PREFS: ShortcutPrefs = Object.freeze({});
 const MAX_OVERRIDES = 200;
 
 /**
- * Reads the rebound keys: entries whose id is `<library|player|common>.<letters and digits>` and
+ * Reads the rebound keys: entries whose id is `<library|player|common|studio>.<letters and digits>` and
  * whose chord has a `KeyboardEvent.code` (letters and digits) and a `shift` of true, false or
  * null; anything else is dropped.
  */
@@ -30,12 +30,17 @@ export function parseShortcutPrefs(value: unknown): ShortcutPrefs {
   }
   const result: Record<string, KeyChord> = {};
   for (const [id, chord] of Object.entries(value).slice(0, MAX_OVERRIDES)) {
-    if (!/^(library|player|common)\.[A-Za-z0-9]+$/.test(id)) continue;
+    if (!/^(library|player|common|studio)\.[A-Za-z0-9]+$/.test(id)) continue;
     if (typeof chord !== 'object' || chord === null) continue;
     const { code, shift } = chord as Record<string, unknown>;
     if (typeof code !== 'string' || !/^[A-Za-z0-9]{1,32}$/.test(code)) continue;
     if (shift !== true && shift !== false && shift !== null) continue;
-    result[id] = { code, shift };
+    const { ctrl, alt } = chord as Record<string, unknown>;
+    // Ctrl and Alt are only for the timeline's keys (`studio.*`).
+    const modifiers = id.startsWith('studio.')
+      ? { ...(ctrl === true ? { ctrl: true } : {}), ...(alt === true ? { alt: true } : {}) }
+      : {};
+    result[id] = { code, shift, ...modifiers };
   }
   return result;
 }

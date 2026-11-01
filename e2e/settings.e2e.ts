@@ -580,6 +580,65 @@ describe('the settings screen', () => {
     expect(await keyOf('player.toggleHud')).toBe('H');
   });
 
+  it('switches the timeline keys between the two presets, rebinds one and lists the current set', async () => {
+    await openSettings('shortcuts');
+    expect(await keyOf('studio.link')).toBe('Ctrl+L');
+    expect(await keyOf('studio.group')).toBe('Ctrl+G');
+    await page.click('[data-segmented="timeline-keymap"] [data-value="resolve"]');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-shortcut-key="studio.link"]')?.textContent === 'Ctrl+Alt+L',
+    );
+    expect(await keyOf('studio.ungroup')).toBe('Ctrl+Alt+Shift+G');
+    expect(await keyOf('studio.selectTool')).toBe('A');
+    expect((await stored()).keymap).toBe('resolve');
+
+    // A timeline key may have Ctrl and Alt; a key of another screen may not.
+    await rebind('studio.snap', 'Control+Alt+KeyQ');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-shortcut-key="studio.snap"]')?.textContent === 'Ctrl+Alt+Q',
+    );
+    expect(((await stored()).shortcuts as Record<string, unknown>)['studio.snap']).toEqual({
+      code: 'KeyQ',
+      shift: false,
+      ctrl: true,
+      alt: true,
+    });
+    await page.click('[data-shortcut-key="player.toggleHud"]');
+    await page.keyboard.press('Control+KeyK');
+    await page.waitForSelector('.setting-keys__refused');
+    await page.keyboard.press('Escape');
+
+    // A clash inside the timeline is offered as a swap; the program's own keys are refused.
+    await rebind('studio.razorTool', 'KeyA');
+    await page.waitForSelector('[data-conflict="studio.razorTool"]');
+    expect(await page.textContent('[data-conflict="studio.razorTool"]')).toContain(
+      'Selection tool',
+    );
+    await page.click('[data-action="conflict-cancel"]');
+    await page.click('[data-shortcut-key="studio.razorTool"]');
+    await page.keyboard.press('KeyH');
+    expect(await page.textContent('.setting-keys__refused')).toContain('used everywhere');
+    await page.keyboard.press('Escape');
+
+    // F1 lists the timeline's keys of the preset in force.
+    await page.keyboard.press('F1');
+    await page.waitForSelector('.shortcut-sheet');
+    const sheet = await page.textContent('.shortcut-sheet');
+    expect(sheet).toContain('Timeline (DaVinci Resolve)');
+    expect(sheet).toContain('Ctrl+Alt+L');
+    await page.keyboard.press('Escape');
+
+    // Switching the preset drops the keys rebound on the timeline.
+    await page.click('[data-segmented="timeline-keymap"] [data-value="premiere"]');
+    await page.waitForFunction(
+      () => document.querySelector('[data-shortcut-key="studio.snap"]')?.textContent === 'S',
+    );
+    expect(await keyOf('studio.link')).toBe('Ctrl+L');
+    expect((await stored()).shortcuts).toEqual({});
+  });
+
   it('finds shortcuts by their text in the search', async () => {
     await page.fill('#settings-search', 'fullscreen');
     await page.waitForSelector(

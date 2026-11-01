@@ -35,6 +35,8 @@ describe('the rebindable rows', () => {
     const ids: string[] = [];
     for (const table of shortcutGroups(null)) {
       for (const row of table.rows) {
+        // The timeline's rows (`studio.*`) are all rebindable, see timeline-keys.test.ts.
+        if (row.scope === 'timeline') continue;
         // Esc always closes or goes back, and F11 is the window's: neither can change.
         const code = row.bindings[0]!.chord.code;
         const single = row.bindings.length === 1 && code !== 'Escape' && code !== 'F11';

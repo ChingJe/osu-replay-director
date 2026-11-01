@@ -30,6 +30,8 @@ import type { LibraryPrefs } from './library-prefs.ts';
 import { normalizeAutoMods } from './playback/auto-mods.ts';
 import { DEFAULT_SHORTCUT_PREFS, parseShortcutPrefs } from './shortcut-prefs.ts';
 import type { ShortcutPrefs } from './shortcut-prefs.ts';
+import { DEFAULT_KEYMAP, parseKeymap } from './keys/timeline-keys.ts';
+import type { KeymapPreset } from './keys/timeline-keys.ts';
 import { DEFAULT_APPEARANCE, parseAppearance } from './appearance-prefs.ts';
 import type { AppearanceSettings } from './appearance-prefs.ts';
 
@@ -64,6 +66,8 @@ export interface Prefs {
   export: ExportPrefs;
   /** Rebound shortcut keys (the settings' Keyboard shortcuts category). */
   shortcuts: ShortcutPrefs;
+  /** The timeline's key preset the rebound keys sit on (Keyboard shortcuts category). */
+  keymap: KeymapPreset;
 }
 
 /**
@@ -127,6 +131,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   playback: DEFAULT_PLAYBACK_PREFS,
   export: DEFAULT_EXPORT_PREFS,
   shortcuts: DEFAULT_SHORTCUT_PREFS,
+  keymap: DEFAULT_KEYMAP,
 });
 
 const STORAGE_KEY = 'ord.prefs';
@@ -198,6 +203,7 @@ export function parsePrefs(text: string | null): Prefs {
     playback: parsePlaybackPrefs(source.playback),
     export: parseExportPrefs(source.export),
     shortcuts: parseShortcutPrefs(source.shortcuts),
+    keymap: parseKeymap(source.keymap),
   };
 }
 

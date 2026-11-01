@@ -34,7 +34,7 @@ import './settings/settings.css';
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';
 import { AudioOutput } from './audio/output.ts';
-import { setShortcutOverrides } from './keys/shortcuts.ts';
+import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-view.ts';
 import { loadPrefs, mergeAutoChange, savePrefs } from './prefs.ts';
@@ -60,6 +60,7 @@ let prefs = loadPrefs();
 applyAppearance(document.documentElement, prefs.appearance);
 // The key handling and the shortcut lists follow the keys the user rebound.
 setShortcutOverrides(prefs.shortcuts);
+setTimelineKeymap(prefs.keymap);
 /** The user's style profiles. */
 const profiles = new ProfileLibrary();
 void profiles.refresh();
@@ -90,9 +91,11 @@ function dispose(): void {
 function rememberPrefs(next: Prefs): void {
   const appearanceChanged = next.appearance !== prefs.appearance;
   const shortcutsChanged = next.shortcuts !== prefs.shortcuts;
+  const keymapChanged = next.keymap !== prefs.keymap;
   prefs = next;
   if (appearanceChanged) applyAppearance(document.documentElement, prefs.appearance);
   if (shortcutsChanged) setShortcutOverrides(prefs.shortcuts);
+  if (keymapChanged) setTimelineKeymap(prefs.keymap);
   savePrefs(prefs);
 }
 

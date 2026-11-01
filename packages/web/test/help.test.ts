@@ -158,10 +158,10 @@ describe('the shortcut tables', () => {
   it('show a screen’s keys and the common ones from that screen, all of them otherwise', () => {
     const titles = (screen: Parameters<typeof shortcutGroups>[0]) =>
       shortcutGroups(screen).map((table) => table.screen);
-    expect(titles('player')).toEqual(['player', 'player', 'common']);
+    expect(titles('player')).toEqual(['player', 'player', 'player', 'common']);
     expect(titles('library')).toEqual(['library', 'common']);
-    expect(titles(null)).toEqual(['player', 'player', 'library', 'common']);
-    expect(titles('common')).toEqual(['player', 'player', 'library', 'common']);
+    expect(titles(null)).toEqual(['player', 'player', 'player', 'library', 'common']);
+    expect(titles('common')).toEqual(['player', 'player', 'player', 'library', 'common']);
   });
 });
 
