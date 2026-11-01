@@ -17,12 +17,71 @@ import type {
 import { groupPivot, staticBox } from '../src/edit/groups.ts';
 import { numberAt, vec2At } from '../src/edit/keyframes.ts';
 import { allWindows } from '../src/edit/ops/group-members.ts';
+import { framePlanAt } from '../src/edit/frame-plan.ts';
 import { CTX, scenario } from './edit-ops-fixtures.ts';
 import { videoGroup } from './edit-fixtures.ts';
 import type { ElementClip } from '../src/edit/edit-timeline.ts';
 
 export const FRAME = CTX.frameMs;
 export const RECTS = CTX.resolvedRects;
+
+/** The elements `camScenario` draws: its text clips and its video clip. */
+const PLAN_ELEMENTS = new Map<string, { type: 'text' | 'video'; asset: null }>([
+  ['custom-text', { type: 'text', asset: null }],
+  ['custom-video', { type: 'video', asset: null }],
+]);
+
+/**
+ * What the frame plan draws for an element clip: the layer's final centre, scale, angle and
+ * opacity on the picture, worked out from its `Placement` (the clip's own transform, then the
+ * group's similarity about the pivot, clockwise with y down). Null when the clip is not drawn.
+ * `frameTime` is the whole frame's time, `time` the subframe's.
+ */
+export function drawnLook(
+  timeline: EditTimeline,
+  clipId: string,
+  time: number,
+  frameTime: number = time,
+): Look | null {
+  const plan = framePlanAt(
+    {
+      timeline,
+      facts: CTX.facts,
+      frameMs: FRAME,
+      preview: false,
+      offline: new Map(),
+      elements: PLAN_ELEMENTS,
+      resolvedRects: RECTS,
+    },
+    time,
+    frameTime,
+  );
+  const layer = plan.layers.find((l) => l.kind === 'element' && l.clipId === clipId);
+  if (layer === undefined || layer.kind !== 'element') return null;
+  const { placement } = layer;
+  const box = placement.rect ?? RECTS.get(layer.elementId)!;
+  let centre: Vec2 = [
+    box.x + box.width / 2 + placement.position[0],
+    box.y + box.height / 2 + placement.position[1],
+  ];
+  let scale = placement.scale;
+  let rotation = placement.rotation;
+  const group = placement.group;
+  if (group !== null) {
+    const radians = (group.rotation * Math.PI) / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+    const dx = centre[0] - group.pivot[0];
+    const dy = centre[1] - group.pivot[1];
+    centre = [
+      group.pivot[0] + group.position[0] + group.scale * (cos * dx - sin * dy),
+      group.pivot[1] + group.position[1] + group.scale * (sin * dx + cos * dy),
+    ];
+    scale *= group.scale;
+    rotation += group.rotation;
+  }
+  return { centre, scale, rotation, opacity: placement.opacity };
+}
 
 export const LINEAR: [number, number, number, number] = [0, 0, 1, 1];
 
@@ -139,6 +198,38 @@ function gap(a: Look, b: Look): Tolerance {
     rotation: Math.abs(a.rotation - b.rotation),
     opacity: Math.abs(a.opacity - b.opacity),
   };
+}
+
+/**
+ * Like `expectSameLook`, but compares what `framePlanAt` draws (`drawnLook`), the reference the
+ * renderer follows, rather than this file's own working of the maths. Returns the worst gaps.
+ */
+export function expectSameDrawing(
+  before: EditTimeline,
+  after: EditTimeline,
+  clipId: string,
+  tolerance: Tolerance,
+  offsets: readonly number[] = [0],
+): Tolerance {
+  const worst: Tolerance = { centre: 0, scale: 0, rotation: 0, opacity: 0 };
+  for (const frame of framesOfClip(before, clipId)) {
+    for (const offset of offsets) {
+      const t = frame + offset * FRAME;
+      const a = drawnLook(before, clipId, t, frame);
+      const b = drawnLook(after, clipId, t, frame);
+      expect(b === null, `${clipId} drawn at ${t}`).toBe(a === null);
+      if (a === null || b === null) continue;
+      const difference = gap(a, b);
+      for (const key of Object.keys(worst) as (keyof Tolerance)[]) {
+        worst[key] = Math.max(worst[key], difference[key]);
+      }
+    }
+  }
+  expect(worst.centre, `${clipId} centre`).toBeLessThanOrEqual(tolerance.centre);
+  expect(worst.scale, `${clipId} scale`).toBeLessThanOrEqual(tolerance.scale);
+  expect(worst.rotation, `${clipId} rotation`).toBeLessThanOrEqual(tolerance.rotation);
+  expect(worst.opacity, `${clipId} opacity`).toBeLessThanOrEqual(tolerance.opacity);
+  return worst;
 }
 
 /**
