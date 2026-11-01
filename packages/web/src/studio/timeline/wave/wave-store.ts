@@ -1,0 +1,148 @@
+/**
+ * The waveforms of the timeline's sounds: asked for by a key that names the file and what is
+ * measured (`WaveSource.key`), each is decoded once, reduced to peaks in a worker (the page falls
+ * back to doing it in a timer when it cannot start one), and kept. A sound that is still being
+ * made ready answers "not yet" and calls back when it is, so the timeline never waits for one.
+ */
+
+import { WAVE_BIN_MS, reducePeaks } from './peaks.ts';
+import type { WaveRequest, WaveResponse } from './wave-worker.ts';
+
+/** A decoded sound: planar samples. */
+export interface WavePcm {
+  sampleRate: number;
+  channels: Float32Array[];
+}
+
+/** A sound the waveform is drawn of. */
+export interface WaveSource {
+  /** Names the file (its hash, or the song's address): equal keys are one sound. */
+  readonly key: string;
+  /** Decodes it; null when it cannot be (a missing or silent file). */
+  load(): Promise<WavePcm | null>;
+}
+
+/** The peaks of a sound. */
+export interface WavePeaks {
+  readonly binMs: number;
+  readonly peaks: Float32Array;
+}
+
+/** What asking for a waveform answers: the peaks, `null` while they are made, `'failed'` for a sound with none. */
+export type WaveAnswer = WavePeaks | null | 'failed';
+
+/** The worker as the store uses it (a `Worker`, or a stand-in). */
+export interface WaveWorker {
+  postMessage(request: WaveRequest, transfer: Transferable[]): void;
+  addEventListener(type: 'message', listener: (event: MessageEvent<WaveResponse>) => void): void;
+  addEventListener(type: 'error', listener: (event: ErrorEvent) => void): void;
+  terminate(): void;
+}
+
+/** How often the page found a waveform ready, and how many it made. */
+export interface WaveStats {
+  /** Sounds decoded and reduced. */
+  computed: number;
+  /** Asks answered from what was kept. */
+  hits: number;
+  /** Reductions the worker did (the rest were done by the fallback). */
+  workerJobs: number;
+}
+
+export class WaveformStore {
+  readonly stats: WaveStats = { computed: 0, hits: 0, workerJobs: 0 };
+  private readonly kept = new Map<string, WavePeaks | 'failed' | 'pending'>();
+  private readonly waiting = new Map<number, (peaks: Float32Array) => void>();
+  private readonly spawn: () => WaveWorker | null;
+  private worker: WaveWorker | null | undefined;
+  private nextId = 1;
+
+  constructor(spawn: () => WaveWorker | null) {
+    this.spawn = spawn;
+  }
+
+  /** The waveform of `source`; `onReady` is called once when one that was not ready is. */
+  get(source: WaveSource, onReady: () => void): WaveAnswer {
+    const kept = this.kept.get(source.key);
+    if (kept === 'pending') return null;
+    if (kept !== undefined) {
+      this.stats.hits++;
+      return kept;
+    }
+    this.kept.set(source.key, 'pending');
+    void this.make(source).then((made) => {
+      this.kept.set(source.key, made);
+      onReady();
+    });
+    return null;
+  }
+
+  /** Forgets everything kept and stops the worker. */
+  dispose(): void {
+    this.worker?.terminate();
+    this.worker = undefined;
+    this.waiting.clear();
+    this.kept.clear();
+  }
+
+  private async make(source: WaveSource): Promise<WavePeaks | 'failed'> {
+    let pcm: WavePcm | null;
+    try {
+      pcm = await source.load();
+    } catch (error) {
+      console.warn(`The waveform of ${source.key} cannot be made:`, error);
+      return 'failed';
+    }
+    if (pcm === null || pcm.channels.length === 0) return 'failed';
+    const peaks = await this.reduce(pcm);
+    this.stats.computed++;
+    return { binMs: WAVE_BIN_MS, peaks };
+  }
+
+  private async reduce(pcm: WavePcm): Promise<Float32Array> {
+    const worker = this.start();
+    if (worker === null) {
+      // No worker: the same reduction on the page, after the frame that asked.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return reducePeaks(pcm.channels, pcm.sampleRate, WAVE_BIN_MS);
+    }
+    const id = this.nextId++;
+    // The decoder keeps the samples it gave: the worker gets copies it may own.
+    const channels = pcm.channels.map((channel) => channel.slice());
+    this.stats.workerJobs++;
+    return new Promise((resolve) => {
+      this.waiting.set(id, resolve);
+      worker.postMessage(
+        { id, channels, sampleRate: pcm.sampleRate, binMs: WAVE_BIN_MS },
+        channels.map((channel) => channel.buffer),
+      );
+    });
+  }
+
+  /** The worker, started on first use; null when the page cannot start one. */
+  private start(): WaveWorker | null {
+    if (this.worker !== undefined) return this.worker;
+    try {
+      this.worker = this.spawn();
+    } catch (error) {
+      console.warn('Waveforms are made on the main thread:', error);
+      this.worker = null;
+    }
+    this.worker?.addEventListener('message', (event) => {
+      const resolve = this.waiting.get(event.data.id);
+      this.waiting.delete(event.data.id);
+      resolve?.(event.data.peaks);
+    });
+    return this.worker;
+  }
+}
+
+/** The store of the page: its worker is `wave-worker.ts`. */
+export function createWaveformStore(): WaveformStore {
+  return new WaveformStore(
+    () =>
+      new Worker(new URL('./wave-worker.ts', import.meta.url), {
+        type: 'module',
+      }) as unknown as WaveWorker,
+  );
+}

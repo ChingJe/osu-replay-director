@@ -26,6 +26,7 @@ import './studio/studio.css';
 import './studio/studio-monitor.css';
 import './studio/timeline.css';
 import './studio/timeline-keys.css';
+import './studio/timeline-audio.css';
 import './thumbnail/thumbnail.css';
 import './profiles-ui/profiles.css';
 import './export-ui/export.css';

@@ -10,6 +10,8 @@ import type { Unit } from '@ord/core/edit';
 import type { TimelineDrag } from '../../play/timeline-drag.ts';
 import type { StudioState } from '../studio-state.ts';
 import { crossing } from './actions.ts';
+import { fadeDrag, pointDrag } from './audio-drag.ts';
+import type { AudioController } from './audio-controller.ts';
 import { keyDrag } from './key-drag.ts';
 import type { KeyController } from './key-controller.ts';
 import { flagDrag, moveDrag, snapAt, trimDrag, unitMoveDrag, unitTrimDrag } from './pointer.ts';
@@ -24,6 +26,8 @@ export interface RouterHost {
   readonly pointer: PointerHost;
   /** The keyframes' selection: a press on a diamond selects it, any other press drops it. */
   readonly keys: Pick<KeyController, 'select' | 'clear' | 'selectionOf'>;
+  /** The volume points' selection: a press on a point selects it, any other press drops it. */
+  readonly audio: Pick<AudioController, 'select' | 'clear'>;
   /** Whether the razor is the tool. */
   razor(): boolean;
   /** Takes the keyboard focus (the timeline's keys work while it has it). */
@@ -62,7 +66,15 @@ export class PointerRouter {
       if (selection !== null) this.host.setDrag(keyDrag(pointer, event, selection));
       return;
     }
+    const fade = target.closest<HTMLElement>('.tl-fade');
+    const point = target.closest<HTMLElement>('.tl-vpoint');
+    if (fade || point) {
+      this.host.keys.clear();
+      this.audioDown(event, fade, point);
+      return;
+    }
     this.host.keys.clear();
+    this.host.audio.clear();
 
     const flag = target.closest<HTMLElement>('[data-flag]');
     if (flag) {
@@ -126,6 +138,28 @@ export class PointerRouter {
     });
     const onScale = lane.dataset.lane === 'ruler' || lane.dataset.lane === 'markers';
     if (gap === null && !onScale && !additive) state.select({});
+  }
+
+  /** A press on a fade handle or a volume point of an audio clip's strip: selects the clip and drags it. */
+  private audioDown(
+    event: PointerEvent,
+    fade: HTMLElement | null,
+    point: HTMLElement | null,
+  ): void {
+    const { state, pointer } = this.host;
+    const clip = (fade ?? point)!.closest<HTMLElement>('[data-clip]')!.dataset.clip!;
+    if (fade) {
+      this.host.audio.clear();
+      state.select({ clips: [clip] });
+      this.host.setDrag(fadeDrag(pointer, event, clip, fade.dataset.fade as 'in' | 'out'));
+      return;
+    }
+    // Measured before selecting: selecting draws the timeline again.
+    const strip = point!.closest('.tl-clip')!.querySelector('.tl-aline')!.getBoundingClientRect();
+    const selected = this.host.audio.select(point!);
+    this.host.setDrag(
+      pointDrag(pointer, event, clip, selected.point, { top: strip.top, height: strip.height }),
+    );
   }
 
   /** A press on the unit of a group row: select it, and cut it (razor) or drag it. */

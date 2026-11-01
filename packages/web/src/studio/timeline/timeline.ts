@@ -6,8 +6,10 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
+import { jobElements } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
+import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import { TimelineDrag } from '../../play/timeline-drag.ts';
@@ -26,6 +28,7 @@ import {
   ungroupSelection,
 } from './actions.ts';
 import { AXIS_PAD, TimeAxis, clampZoom, onFrame } from './axis.ts';
+import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
 import { KeyController } from './key-controller.ts';
 import { headAction } from './head-actions.ts';
@@ -38,6 +41,8 @@ import { blackRegions, multiPlayRegions, videoSpansOf, videoTimesOf } from './re
 import type { Span } from './regions.ts';
 import { PointerRouter } from './routing.ts';
 import { buildToolbar } from './toolbar.ts';
+import { WaveLayer } from './wave/wave-layer.ts';
+import { createWaveformStore } from './wave/wave-store.ts';
 import { HEAD_W, laneWidth, renderRows, rulerLane } from './view.ts';
 import type { LaneMarks, ViewModel } from './view.ts';
 
@@ -63,6 +68,8 @@ export interface StudioTimelineConfig {
   readonly loop: { active(): boolean; toggle(): void };
   /** Moves the playhead to video time `ms` (a jump to a keyframe). */
   seek(ms: number): void;
+  /** The address of the beatmap's song (its waveform); null when the set has none. */
+  readonly songUrl: string | null;
 }
 
 export class StudioTimeline {
@@ -76,6 +83,9 @@ export class StudioTimeline {
   private readonly status: HTMLElement;
   private readonly order: DrawOrderList;
   private readonly keys: KeyController;
+  private readonly audio: AudioController;
+  private readonly waveStore = createWaveformStore();
+  private readonly waves: WaveLayer;
   private readonly buttons: ReadonlyMap<string, HTMLButtonElement>;
   private readonly scrubDrag: TimelineDrag;
   private readonly router: PointerRouter;
@@ -129,6 +139,20 @@ export class StudioTimeline {
       },
       render: () => this.render(),
     });
+    this.audio = new AudioController({
+      state,
+      frameMs: () => config.frameMs(),
+      timeAt: (x) => this.timeAt(x),
+      render: () => this.render(),
+    });
+    this.waves = new WaveLayer(
+      this.waveStore,
+      {
+        songUrl: config.songUrl,
+        elements: () => jobElements(state.layout, layoutAssets(state.layout, knownAssets())),
+      },
+      () => this.drawWaves(),
+    );
     this.status = el('div', {
       class: 'tl-status',
       attrs: { 'data-studio': 'status-line', role: 'status' },
@@ -190,6 +214,7 @@ export class StudioTimeline {
       razor: () => this.razor,
       focus: () => this.element.focus({ preventScroll: true }),
       keys: this.keys,
+      audio: this.audio,
       setDrag: (drag) => {
         this.drag = drag;
       },
@@ -206,7 +231,12 @@ export class StudioTimeline {
       // A double press adds a keyframe or a volume point. It is told from the presses (not the
       // browser's double-click): the first press may draw the rows again, and a click whose
       // press node is gone is not dispatched at all.
-      if (this.doublePress(event) && this.keys.doubleClick(event)) return;
+      if (
+        this.doublePress(event) &&
+        (this.keys.doubleClick(event) || this.audio.doubleClick(event))
+      ) {
+        return;
+      }
       this.router.press(event);
     });
     this.grid.addEventListener('pointermove', (event) => this.hoverRazor(event));
@@ -367,6 +397,7 @@ export class StudioTimeline {
       inOut: state.project.inOut,
       solo: this.solo,
       open: this.keys.open,
+      pointSel: this.audio.selection,
       keySel: this.keys.selection,
       playhead: this.playhead,
     };
@@ -413,10 +444,19 @@ export class StudioTimeline {
     if (lane === null) return;
     for (const tick of lane.querySelectorAll(':scope > .tl-tick')) tick.remove();
     lane.prepend(...rulerLane(new TimeAxis(this.pxPerMs), this.rulerSpan).children);
+    // The waveforms cover the same part: drawn again for the new one.
+    this.drawWaves();
+  }
+
+  /** Draws the waveforms of the audio clips for the part of the timeline near the screen. */
+  private drawWaves(): void {
+    if (this.pxPerMs === 0) return;
+    this.waves.draw(this.grid, this.config.state.timeline, this.pxPerMs, this.rulerSpan);
   }
 
   private render(): void {
     this.rulerSpan = this.drawnSpan();
+    this.audio.refresh();
     const model = this.model();
     this.grid.style.width = `${HEAD_W + laneWidth(model)}px`;
     this.grid.dataset.pxPerMs = String(this.pxPerMs);
@@ -435,6 +475,7 @@ export class StudioTimeline {
     this.updateTools();
     this.updateStatus();
     this.keys.refresh();
+    this.drawWaves();
     if (this.renaming !== null) {
       const input = this.grid.querySelector<HTMLInputElement>('input.tl-rename');
       input?.focus();
@@ -633,7 +674,7 @@ export class StudioTimeline {
         splitSelection(state, onFrame(this.playhead, this.config.frameMs()), alone);
         return true;
       case 'delete': {
-        if (this.keys.deleteSelected()) return true;
+        if (this.keys.deleteSelected() || this.audio.deleteSelected()) return true;
         const gap = state.selected.gap;
         if (gap !== null) state.edit({ op: 'closeGap', track: gap.track, at: gap.start });
         else deleteSelection(state, action.ripple, alone);
@@ -669,6 +710,7 @@ export class StudioTimeline {
   }
 
   destroy(): void {
+    this.waveStore.dispose();
     this.cleanup.abort();
     this.element.remove();
   }

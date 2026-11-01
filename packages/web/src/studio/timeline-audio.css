@@ -1,0 +1,85 @@
+/* The strip of an audio clip on the timeline: waveform, fade shades, volume line and its points. */
+
+.tl-wave {
+  position: absolute;
+  top: 0;
+  height: 38px;
+  color: var(--color-success);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.tl-clip--game .tl-wave {
+  color: var(--color-group-gameplay);
+}
+.tl-clip--scene .tl-wave {
+  color: var(--color-group-scene);
+}
+.tl-clip[aria-selected='true'] .tl-wave {
+  color: var(--color-accent-hover);
+  opacity: 0.95;
+}
+.tl-wave[data-wave='loading'] {
+  display: none;
+}
+.tl-aline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.tl-fade-shade {
+  fill: rgba(0, 0, 0, 0.45);
+}
+.tl-vline {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+/* A wider, invisible line to point at. */
+.tl-vline-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 9;
+  pointer-events: stroke;
+}
+.tl-fade {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  box-sizing: border-box;
+  border: 1px solid #000;
+  background: var(--color-text);
+  cursor: ew-resize;
+}
+.tl-fade:hover {
+  background: var(--color-accent-hover);
+}
+.tl-vpoint {
+  position: absolute;
+  z-index: 3;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  box-sizing: border-box;
+  border: 1px solid #000;
+  border-radius: 50%;
+  background: var(--color-warning);
+  cursor: grab;
+}
+.tl-vpoint:hover {
+  background: #fff;
+}
+.tl-vpoint[aria-selected='true'] {
+  background: var(--color-accent);
+  border-color: #fff;
+}
+/* The name of an audio clip stays readable over its waveform. */
+.tl-clip .tl-clip__label {
+  position: relative;
+  z-index: 1;
+}

@@ -109,6 +109,8 @@ export interface StudioConfig {
   readonly facts: Readonly<PlayFacts>;
   /** The project's frame length, ms. */
   frameMs(): number;
+  /** The address of the beatmap's song (for its waveform); null when the set has none. */
+  readonly songUrl: string | null;
   readonly markers: MarkersContent;
   readonly breaks: readonly PlaySpan[];
   setMuted(muted: boolean): void;
@@ -299,6 +301,7 @@ export class Studio {
       },
       loop: { active: () => this.looping, toggle: () => this.toggleLoop() },
       seek: (ms) => this.seekVideo(ms),
+      songUrl: config.songUrl,
       tools: [
         toolButton(
           'Preview',

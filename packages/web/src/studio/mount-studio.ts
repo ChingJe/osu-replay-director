@@ -156,6 +156,7 @@ export function mountStudio(host: StudioHost): Studio {
     range,
     facts,
     frameMs: () => host.frameMs(),
+    songUrl: data.audioUrl,
     scenes,
     theme: () => projectTheme(project.project, host.videoPrefs()),
     markers: host.markers,
