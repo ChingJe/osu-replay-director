@@ -44,9 +44,11 @@ export class PointerRouter {
   press(event: PointerEvent): void {
     const target = event.target as HTMLElement;
     const { state, pointer } = this.host;
+    // A field (the name being typed) keeps the focus and acts on its own.
+    if (target.closest('input')) return;
     this.host.focus();
-    // Buttons and fields act on their own.
-    if (target.closest('input, button:not([data-join-chip])')) return;
+    // Buttons act on their own (the join chips are the exception: they select the join).
+    if (target.closest('button:not([data-join-chip])')) return;
     const alone = event.altKey;
     const additive = event.ctrlKey || event.metaKey;
 

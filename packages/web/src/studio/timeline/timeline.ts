@@ -477,9 +477,19 @@ export class StudioTimeline {
     if (id !== null && keep) {
       const { state } = this.config;
       const name = input.value.trim();
-      const isGroup = state.timeline.groups.some((group) => group.id === id);
-      if (isGroup && name !== '') state.edit({ op: 'setGroup', group: id, patch: { name } });
-      else if (!isGroup) state.edit({ op: 'setTrack', track: id, patch: { name } });
+      const group = state.timeline.groups.find((entry) => entry.id === id);
+      const track = [...state.timeline.video, ...state.timeline.audio].find(
+        (entry) => entry.id === id,
+      );
+      const current = (group ?? track)?.name;
+      // An unchanged name is no edit (it would only say that there is nothing to change).
+      if (current !== undefined && name !== current) {
+        if (group !== undefined && name !== '') {
+          state.edit({ op: 'setGroup', group: id, patch: { name } });
+        } else if (group === undefined) {
+          state.edit({ op: 'setTrack', track: id, patch: { name } });
+        }
+      }
     }
     this.render();
   }
