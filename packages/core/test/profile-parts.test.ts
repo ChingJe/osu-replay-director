@@ -79,7 +79,9 @@ describe('time line defaults', () => {
 describe('applyProfileToJob', () => {
   it('gives the job every part of the profile', () => {
     const profile = sampleProfile();
-    const job = applyProfileToJob(sampleExportJob(), profile, 'imported:some-skin');
+    const base = sampleExportJob();
+    base.video = { ...base.video, fps: profile.parts.export!.video.fps };
+    const job = applyProfileToJob(base, profile, 'imported:some-skin');
     expect(checkExportJob(job)).toBeNull();
     // The layout and the time line are the job's own: its clips refer to them.
     expect(job.look.layout).toEqual(sampleExportJob().look.layout);
@@ -92,6 +94,20 @@ describe('applyProfileToJob', () => {
     expect(job.video).toEqual(profile.parts.export!.video);
     expect(job.audio).toEqual(profile.parts.export!.audio);
     expect(job.output.fileNameTemplate).toBe('{player} - {title}');
+  });
+
+  it('refuses a profile whose frame rate is not the job’s, as its time line is cut at the job’s frames', () => {
+    const profile = sampleProfile();
+    const job = sampleExportJob();
+    job.video = { ...job.video, fps: profile.parts.export!.video.fps === 60 ? 30 : 60 };
+    expect(() => applyProfileToJob(job, profile, 'imported:some-skin')).toThrow(
+      /frame rate \(\d+ fps\) is not the job's \(\d+ fps\)/,
+    );
+    // The job is left as it was.
+    expect(job.video.fps).toBe(profile.parts.export!.video.fps === 60 ? 30 : 60);
+    // A profile without the export part leaves the job's video alone, whatever its rate.
+    const withoutExport = profileWithParts(profile, ['theme']);
+    expect(applyProfileToJob(job, withoutExport, 'unused').video).toEqual(job.video);
   });
 
   it('leaves what the profile lacks, and a replay its cursor', () => {

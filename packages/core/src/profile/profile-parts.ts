@@ -63,6 +63,9 @@ export function profileWithParts(
  * made in the profile's layout and time line to begin with (the page that makes the job applies
  * them). `skinId` is the library's skin of the profile's skin name (ignored when the profile has
  * no skin part).
+ *
+ * Throws a `RangeError` when the profile's frame rate is not the job's: the job's time line is
+ * cut at its own frames, so the profile's video settings cannot replace the job's.
  */
 export function applyProfileToJob(
   job: Readonly<ExportJob>,
@@ -83,6 +86,12 @@ export function applyProfileToJob(
     result.source.cursor = copyData(parts.cursor.auto);
   }
   if (parts.export !== undefined) {
+    const { fps } = parts.export.video;
+    if (fps !== job.video.fps) {
+      throw new RangeError(
+        `The profile's frame rate (${fps} fps) is not the job's (${job.video.fps} fps), and the job's time line is cut at its own frames: make the job again with the profile.`,
+      );
+    }
     result.video = copyData(parts.export.video);
     result.audio = { ...parts.export.audio };
     result.output.fileNameTemplate = parts.export.fileNameTemplate;

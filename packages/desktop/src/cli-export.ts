@@ -321,7 +321,16 @@ export class CliExport {
       if (this.cancelled) break;
       const replayJob = async () => {
         const job = await this.replayJob(input, look?.profile);
-        return look === null ? job : applyProfileToJob(job, look.profile, look.skinId);
+        if (look === null) return job;
+        try {
+          return applyProfileToJob(job, look.profile, look.skinId);
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          throw new InputError(
+            CLI_EXIT_CODES.usage,
+            `${input}: --profile ${this.overrides.profile}: ${error.message}`,
+          );
+        }
       };
       const job = isJobFile(input)
         ? applyOverrides(await this.readJobFile(input), this.overrides, true)
