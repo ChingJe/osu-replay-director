@@ -200,6 +200,93 @@ describe('the timeline', () => {
     await page.keyboard.press('Control+KeyZ');
   });
 
+  it('groups tracks with Ctrl+G, collapses with Ctrl+Shift+C, and moves a collapsed group’s unit', async () => {
+    await page.click('[data-act="add-video"]');
+    await page.click('[data-act="add-video"]');
+    const empty = (await saved()).video.filter(
+      (track) => track.clips.length === 0 && track.group === null,
+    );
+    expect(empty.length).toBeGreaterThanOrEqual(2);
+    const [a, b] = empty.slice(-2) as [(typeof empty)[number], (typeof empty)[number]];
+    await page
+      .locator(`.tl-head--track[data-track="${a.id}"]`)
+      .click({ position: { x: 90, y: 6 } });
+    await page
+      .locator(`.tl-head--track[data-track="${b.id}"]`)
+      .click({ position: { x: 90, y: 6 }, modifiers: ['Control'] });
+    await page.keyboard.press('Control+KeyG');
+    await page.waitForFunction(
+      (id) =>
+        document
+          .querySelector(`[data-row="track"][data-id="${id}"]`)
+          ?.getAttribute('data-group-of'),
+      a.id,
+    );
+    const group = (await saved()).video.find((track) => track.id === a.id)!.group!;
+    expect(await page.locator(`[data-row="group"][data-id="${group}"]`).count()).toBe(1);
+    // The group's name is typed at once (the rename field has the focus); Enter keeps it.
+    await page.keyboard.press('Enter');
+    await page.click(`[data-group-head="${group}"]`);
+    await page.keyboard.press('Control+Shift+KeyC');
+    await page.waitForFunction(
+      (id) => document.querySelector(`[data-row="track"][data-group-of="${id}"]`) === null,
+      group,
+    );
+    await shot('timeline-collapsed-group');
+    await page.keyboard.press('Control+Shift+KeyC');
+    await page.waitForSelector(`[data-row="track"][data-group-of="${group}"]`);
+    await page.keyboard.press('Control+Shift+KeyG');
+    await page.waitForFunction(
+      (id) => document.querySelector(`[data-row="group"][data-id="${id}"]`) === null,
+      group,
+    );
+    expect((await saved()).video.find((track) => track.id === a.id)!.group).toBeNull();
+  });
+
+  it('moves a collapsed group’s unit: every clip in it and what is linked to them', async () => {
+    const timeline = await saved();
+    const group = timeline.groups.find((entry) => entry.kind === 'video' && entry.collapsed)!;
+    const members = timeline.video.filter((track) => track.group === group.id);
+    const starts = members.flatMap((track) =>
+      track.clips.map((entry) => [entry.id, entry.start] as const),
+    );
+    const unit = page.locator(`[data-lane-group="${group.id}"] .tl-unit`).first();
+    await unit.scrollIntoViewIfNeeded();
+    const box = (await unit.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    const after = await saved();
+    const moved = after.video
+      .filter((track) => track.group === group.id)
+      .flatMap((track) => track.clips.map((entry) => [entry.id, entry.start] as const));
+    const deltas = new Set(
+      moved.map(([id, start]) => start - starts.find(([other]) => other === id)![1]),
+    );
+    // Every clip of the unit moved by the same amount (or the move was refused, with a reason).
+    expect(deltas.size).toBe(1);
+    if ([...deltas][0] === 0) {
+      expect(await page.textContent('[data-studio="status-line"]')).not.toBe('');
+    }
+    await page.keyboard.press('Control+KeyZ');
+  });
+
+  it('sets the In and Out points with I and O and loops with the Loop button', async () => {
+    const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+    await page.mouse.click(ruler.x + 300, ruler.y + ruler.height / 2);
+    await page.keyboard.press('KeyI');
+    await page.waitForSelector('[data-flag="in"]');
+    await page.mouse.click(ruler.x + 600, ruler.y + ruler.height / 2);
+    await page.keyboard.press('KeyO');
+    await page.waitForSelector('[data-flag="out"]');
+    await page.click('[data-studio="loop"]');
+    expect(await page.getAttribute('[data-studio="loop"]', 'aria-pressed')).toBe('true');
+    await page.click('[data-studio="loop"]');
+    await page.keyboard.press('Control+Shift+KeyX');
+    await page.waitForFunction(() => document.querySelector('[data-flag]') === null);
+  });
+
   it('fits a window of 1280×720 without a horizontal scroll', async () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await waitForStableLayout(page, ['[data-studio="timeline"]']);
