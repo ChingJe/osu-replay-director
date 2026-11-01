@@ -1,0 +1,79 @@
+// The frame plan over the time lines `buildEditTimeline` makes: every frame plans, every element
+// layer points at a play layer, and the HUD agrees with `hudBlendAt`.
+import { describe, expect, it } from 'vitest';
+import { buildEditTimeline } from '../src/edit/build-timeline.ts';
+import { framePlanAt, hudBlendAt } from '../src/edit/frame-plan.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { clipEnd } from '../src/edit/clips.ts';
+import type { LayoutRect } from '../src/layout/resolution.ts';
+import { FACTS, facts, layoutWithMedia } from './edit-fixtures.ts';
+import { FRAME, input } from './edit-plan-fixtures.ts';
+
+/** The box of an element whose layout leaves it to the style. */
+const DEFAULT_BOX: LayoutRect = { x: 100, y: 100, width: 320, height: 180 };
+
+function built(playFacts = FACTS) {
+  const layout = layoutWithMedia();
+  const timeline = buildEditTimeline({
+    rules: DEFAULT_TIMELINE_RULES,
+    layout,
+    tracks: null,
+    facts: playFacts,
+  });
+  const elements = new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }]));
+  const resolvedRects = new Map<string, LayoutRect>();
+  for (const e of layout.elements) resolvedRects.set(e.id, e.rect ?? DEFAULT_BOX);
+  resolvedRects.set('playfield', { x: 480, y: 0, width: 960, height: 1080 });
+  return input(timeline, { facts: playFacts, elements, resolvedRects });
+}
+
+describe('framePlanAt over a built time line', () => {
+  for (const [name, playFacts] of [
+    ['a clear', FACTS],
+    ['a fail', facts({ failTime: 30_000 })],
+    ['double time', facts({ clockRate: 1.5 })],
+  ] as const) {
+    it(`plans every frame of ${name}`, () => {
+      const value = built(playFacts);
+      const main = value.timeline.video.find((track) => track.id === 'main')!;
+      const last = main.clips[main.clips.length - 1]!;
+      const end = clipEnd(last, value.timeline.clockRate);
+      let plays = 0;
+      for (let t = 0; t < end + 500; t += FRAME * 7) {
+        const plan = framePlanAt(value, t, t);
+        expect(plan.durationMs).toBeGreaterThanOrEqual(end);
+        for (const layer of plan.layers) {
+          if (layer.kind === 'play') plays++;
+          if (layer.kind !== 'element' || layer.data.kind !== 'live') continue;
+          expect(plan.layers[layer.data.play]?.kind).toBe('play');
+          // A HUD element follows main: its blend is the main track's.
+          const clip = value.timeline.video[layer.track]!.clips.find((c) => c.id === layer.clipId)!;
+          if (clip.kind === 'element' && clip.follows === 'main') {
+            expect(layer.data.hud).toStrictEqual(
+              hudBlendAt(value.timeline, 0, t, { facts: playFacts, frameMs: FRAME }),
+            );
+          }
+        }
+      }
+      expect(plays).toBeGreaterThan(0);
+    });
+  }
+
+  it('draws the cards, the play and the failure effect of Main in order', () => {
+    const value = built(facts({ failTime: 30_000 }));
+    const seen = new Set<string>();
+    const main = value.timeline.video.find((track) => track.id === 'main')!;
+    for (const clip of main.clips) {
+      const t = clip.start + 1;
+      for (const layer of framePlanAt(value, t, t).layers) {
+        if (layer.track === 0) seen.add(layer.kind);
+      }
+    }
+    expect([...seen].sort()).toEqual(['fail', 'play', 'scene']);
+  });
+
+  it('plans the same twice', () => {
+    const value = built();
+    expect(framePlanAt(value, 12_345, 12_345)).toStrictEqual(framePlanAt(value, 12_345, 12_345));
+  });
+});

@@ -1,5 +1,6 @@
 // Builders of plan inputs for the tests of `framePlanAt`.
-import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import type { AssetRef } from '../src/asset-refs.ts';
+import type { Animated, EditTimeline, Keyframe } from '../src/edit/edit-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import type { FramePlan, Layer, PlanInput } from '../src/edit/frame-plan.ts';
 import type { LayoutRect } from '../src/layout/resolution.ts';
@@ -45,3 +46,16 @@ export function kinds(layers: readonly Layer[]): string[] {
 }
 
 export const RECT: LayoutRect = { x: 0, y: 0, width: 100, height: 100 };
+
+/** An animated number that runs linearly through `points` (clip or video time, value). */
+export function ramp(points: [number, number][]): Animated<number> {
+  const keys: Keyframe<number>[] = points.map(([at, value], index) => ({
+    id: `k${index}`,
+    at,
+    value,
+    curve: [0, 0, 1, 1],
+  }));
+  return { value: points[0]![1], keys };
+}
+
+export const PICTURE: AssetRef = { sha256: 'a'.repeat(64), type: 'png', name: 'pic.png' };
