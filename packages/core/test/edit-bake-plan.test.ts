@@ -2,6 +2,7 @@
 // group's adjustment is baked and after it, at every frame (and at fractions of a frame).
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import {
   camScenario,
@@ -114,6 +115,32 @@ describe('bake against the frame plan', () => {
     const after = ok(before, takeOut('cam')).timeline;
     for (const id of ['e1', 'e2', 'v1'])
       record(`leaving fixed ${id}`, expectSameDrawing(before, after, id, EXACT, OFFSETS));
+  });
+
+  it("jumps where another member's position steps and so moves the auto pivot", () => {
+    const before = camScenario({ scale: { value: 1.5, keys: [] } });
+    // e1 (5–13 s) steps 200 px to the right at 10 s; v1 (8–14 s) is in the group too.
+    const e1 = before.video[1]!.clips[0]! as ElementClip;
+    e1.duration = 8000;
+    e1.transform.position = {
+      value: [0, 0],
+      keys: [
+        { id: 'a', at: 0, value: [0, 0], curve: 'hold' },
+        { id: 'b', at: 5000, value: [200, 0], curve: [0, 0, 1, 1] },
+      ],
+    };
+    const v1 = before.video[2]!.clips[0]! as ElementClip;
+    v1.start = 8000;
+    v1.duration = 6000;
+    const after = ok(before, takeOut('cam')).timeline;
+    const keys = after.video.flatMap((track) => track.clips).find((c) => c.id === 'v1')!.transform
+      .position.keys;
+    // The step is a jump (a `hold` into the key at 10 s), not a ramp over one frame.
+    const jump = keys.findIndex((key) => key.at === 2000);
+    expect(jump).toBeGreaterThan(0);
+    expect(keys[jump - 1]!.curve).toBe('hold');
+    for (const id of ['e1', 'v1'])
+      record(`step ${id}`, expectSameDrawing(before, after, id, EXACT, OFFSETS));
   });
 
   it('notices a change that was not baked', () => {

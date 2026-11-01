@@ -88,10 +88,22 @@ export function bakeEnv(draft: Draft, group: VideoGroup): BakeEnv {
       position: holdEdges(flat(adjust.position), 0),
       scale: holdEdges(flat(adjust.scale), 0),
       rotation: holdEdges(flat(adjust.rotation), 0),
-      membership: adjust.pivot === null ? pivot.edges : [],
+      membership: adjust.pivot === null ? membershipEdges(pivot) : [],
     },
   };
   return env;
+}
+
+/**
+ * Where the auto pivot can jump: the members' windows start and end, and the `hold` steps of the
+ * members' own position and scale (their boxes, so the pivot, change in a step there).
+ */
+function membershipEdges(pivot: Readonly<PivotSampler>): number[] {
+  const steps = pivot.windows.flatMap(({ clip }) => [
+    ...holdEdges(flat(clip.transform.position), clip.start),
+    ...holdEdges(flat(clip.transform.scale), clip.start),
+  ]);
+  return sortedDistinct([...pivot.edges, ...steps]);
 }
 
 /** Where the position the group gives its members jumps: its own values, the turn's, the pivot's. */
