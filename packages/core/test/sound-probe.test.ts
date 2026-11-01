@@ -65,6 +65,32 @@ describe('readAudio of a WAV file', () => {
   });
 });
 
+/** A hand-built FLAC file: STREAMINFO (one second of 44.1 kHz stereo) flagged as the last block, then `tail`. */
+function flacOf(tail: number[]): Buffer {
+  const info = Buffer.alloc(34);
+  info.writeUInt32BE(((44_100 << 12) | (1 << 9) | (15 << 4)) >>> 0, 10);
+  info.writeUInt32BE(44_100, 14);
+  return Buffer.concat([
+    Buffer.from('fLaC'),
+    Buffer.from([0x80, 0, 0, 34]),
+    info,
+    Buffer.from(tail),
+  ]);
+}
+
+describe('readAudio of a FLAC file whose stream information is the last metadata block', () => {
+  it('takes it when an audio frame follows', () => {
+    const info = readAudio(flacOf([0xff, 0xf8, 0x69, 0x08, 0, 0, 0, 0]));
+    expect(info).toMatchObject({ type: 'flac', sampleRate: 44_100, channels: 2 });
+    expect(info.durationMs).toBeCloseTo(1000, 3);
+  });
+
+  it('still refuses it when no audio frame follows', () => {
+    expect(problem(flacOf([]))).toMatch(/no sound/);
+    expect(problem(flacOf([0x00, 0x00, 0x00, 0x00]))).toMatch(/no sound/);
+  });
+});
+
 describe('readAudio of files that only look like sound', () => {
   for (const [name, bytes] of Object.entries(headerOnlyFiles())) {
     it(`refuses ${name}`, () => {

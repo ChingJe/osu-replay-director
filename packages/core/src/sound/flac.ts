@@ -20,7 +20,8 @@ export function readFlac(file: AudioBytes): AudioInfo {
   const samples = (low >>> 0) + (high & 0xf) * 2 ** 32;
   if (sampleRate < 1) throw new AudioProblem('The FLAC file has no sample rate.');
   // Past the metadata blocks, an audio frame starts with 14 bits of sync.
-  let at = 4;
+  // The walk starts after the stream information, which the first header already told is there.
+  let at = 4 + 4 + 34;
   let last = (first[0]! & 0x80) !== 0;
   for (let blocks = 0; !last; blocks++) {
     if (blocks >= MAX_BLOCKS) throw new AudioProblem('The FLAC file has too many metadata blocks.');
