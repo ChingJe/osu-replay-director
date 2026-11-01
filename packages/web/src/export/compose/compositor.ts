@@ -141,7 +141,6 @@ export class Compositor {
     this.badge = new FastForwardBadge(size);
     this.card = new SkipCard(size);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
-    this.hasFailCard = false;
     let failCard = false;
     for (const track of input.timeline.video) {
       for (const clip of track.clips) {
