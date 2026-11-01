@@ -267,6 +267,20 @@ describe('the plays', () => {
     });
   });
 
+  it('crops a play by the whole frame even when its rectangle places the playfield elsewhere', () => {
+    // The picture is the whole rendered frame; the rectangle only places the playfield in it.
+    const own = placement({
+      rect: { x: 300, y: 200, width: 640, height: 480 },
+      crop: [0.1, 0, 0.2, 0.3],
+    });
+    const rigged = rig();
+    frame(rigged, planOf(play({ placement: own })));
+    expect(callsOf('drawTexture')[0]).toMatchObject({
+      crop: croppedBox(FRAME, own.crop, PER),
+      map: placementMap(own, [620, 440], PER),
+    });
+  });
+
   it('takes the playfield’s box as the centre when the clip has no rectangle of its own', () => {
     const own = placement({ scale: 0.5 });
     const box = { x: 100, y: 200, width: 400, height: 300 };
@@ -477,6 +491,17 @@ describe('the failure effect', () => {
       texture: { texture: 'play:0' },
     });
     expect(rigged.stage).toEqual({ y: 5, alpha: 0.8, filters: null });
+  });
+
+  it('crops the failure effect by the whole frame, whatever rectangle the playfield is in', () => {
+    const own = placement({
+      rect: { x: 300, y: 200, width: 640, height: 480 },
+      crop: [0.1, 0.2, 0, 0],
+      scale: 0.5,
+    });
+    const rigged = withEffect();
+    frame(rigged, planOf(fail({ placement: own })));
+    expect(callsOf('drawTexture')[0]).toMatchObject({ crop: croppedBox(FRAME, own.crop, PER) });
   });
 
   it('draws just the play when the job has no scene data', () => {

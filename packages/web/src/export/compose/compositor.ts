@@ -336,6 +336,9 @@ export class Compositor {
       centreOf(this.boxOfPlay(placement.rect)),
       this.perReference,
     );
+    // A play's picture is the whole rendered frame, background and dimming included: `rect` only
+    // places the playfield inside it. So the crop is of the whole frame, not of the rectangle
+    // (cropping by the rectangle would hide the background as soon as anything is cropped).
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
     this.kit.drawTexture(source, map, placement.opacity * layer.mix, crop, target);
   }
@@ -478,6 +481,7 @@ export class Compositor {
         centreOf(this.boxOfPlay(placement.rect)),
         this.perReference,
       );
+      // The whole frame, as for a play (see `drawPlay`).
       const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
       this.kit.drawTexture(picture, map, placement.opacity, crop, target);
     } finally {
