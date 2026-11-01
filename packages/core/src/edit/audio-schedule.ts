@@ -54,6 +54,18 @@ export interface Level {
   curves: GainCurve[];
 }
 
+/**
+ * A gameplay item's wind-down (the classic failure): over `total` ms of video the speed, and the
+ * pitch with it, falls linearly from `source.rate` to 0. The item starts `elapsed` ms into it (0,
+ * unless a `range` cut off its start), so `t` ms into the item the speed is
+ * `rate · (1 − (elapsed + t) / total)`, and `source.from` is the source position at the item's
+ * start (a cut moves it along the falling speed, not along a steady one).
+ */
+export interface WindDown {
+  elapsed: number;
+  total: number;
+}
+
 export interface AudioSchedule {
   durationMs: number;
   /** Gameplay sound: each a source range played at a steady rate (or muted, in a fast-forward) at a time of the video, with its gains. */
@@ -64,6 +76,8 @@ export interface AudioSchedule {
     duration: number;
     source: { from: number; rate: number };
     kind: 'play' | 'fail';
+    /** The classic failure's wind-down, else null. */
+    windDown: WindDown | null;
     level: Level;
     stems: { music: Level; hitsounds: Level; effects: Level };
   }[];
@@ -234,6 +248,7 @@ function addPlay(
     duration: tail.at - lead.at,
     source: { from: clip.inPoint + (lead.at - clip.start) * rate, rate },
     kind: 'play',
+    windDown: null,
     level: clipLevel(ctx, track, clip, span, toVideo, [...lead.curves, ...tail.curves]),
     stems: stemsOf(clip),
   });
@@ -310,6 +325,7 @@ function addFail(
     duration: clip.duration,
     source: { from: facts.play.failTime ?? playEnd(facts.play), rate: ctx.timeline.clockRate },
     kind: 'fail',
+    windDown: style === 'classic' ? { elapsed: 0, total: clip.duration } : null,
     level: clipLevel(ctx, track, clip, span, toVideo, shape),
     stems: stemsOf(clip),
   });

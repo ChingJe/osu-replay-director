@@ -367,6 +367,29 @@ describe('audioSchedule: failure', () => {
     near(levelAt(play!.level, 5020), 0.5);
   });
 
+  it('marks the classic failure to wind down, over its whole length, and nothing else', () => {
+    const classic = failing('classic');
+    expect(classic.gameplay.map((s) => s.windDown)).toEqual([null, { elapsed: 0, total: 1500 }]);
+    expect(failing('freeze').gameplay.map((s) => s.windDown)).toEqual([null, null]);
+  });
+
+  it('moves a cut wind-down along its falling speed, not a steady one', () => {
+    const facts4800 = facts({ start: 0, end: 100_000, failTime: 4800 });
+    const value = playTimeline([[0, 5000]]);
+    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    value.links.push(link('f', 'fs'));
+    const whole = schedule(value, {}, facts4800).gameplay.find((s) => s.kind === 'fail')!;
+    const cut = schedule(value, { range: { start: 5300, end: 6000 } }, facts4800).gameplay.find(
+      (s) => s.kind === 'fail',
+    )!;
+    expect(whole.source.from).toBe(4800);
+    // The speed falls 1 → 0 over 1500 ms: 300 ms in, 300 − 300² / 3000 = 270 ms of the source passed.
+    expect(cut.source.from).toBeCloseTo(4800 + 270, 9);
+    expect(cut.windDown).toEqual({ elapsed: 300, total: 1500 });
+    expect([cut.at, cut.duration]).toEqual([0, 700]);
+  });
+
   it('fades a freeze in over 20 ms when no gameplay sound leads into it', () => {
     const sound = failAudio('fs', 5000, 1500);
     const value = playTimeline([[0, 5000]]);

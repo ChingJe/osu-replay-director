@@ -3,7 +3,7 @@
  * edge is trimmed (its source position moves with its start), and the span's start becomes time 0.
  */
 
-import type { AudioSchedule, Level } from './audio-schedule.ts';
+import type { AudioSchedule, Level, WindDown } from './audio-schedule.ts';
 
 /** A trimmed span shorter than this (ms) is gone. */
 const MIN_SPAN_MS = 1e-9;
@@ -16,6 +16,17 @@ function shiftLevel(level: Level, by: number): Level {
       curve.map((point) => ({ at: point.at - by, gain: point.gain })),
     ),
   };
+}
+
+/**
+ * How far a source at `rate` plays in the `moved` ms after a start: steadily, or, in a wind-down
+ * (speed `rate · (1 − t / total)` at `t` ms into it), the integral of that from `elapsed` on.
+ */
+function advance(rate: number, windDown: WindDown | null, moved: number): number {
+  if (windDown === null) return moved * rate;
+  const { elapsed, total } = windDown;
+  const done = (t: number): number => t - (t * t) / (2 * total);
+  return rate * (done(elapsed + moved) - done(elapsed));
 }
 
 /**
@@ -46,11 +57,19 @@ export function cutSchedule(
   for (const sound of schedule.gameplay) {
     const span = trim(sound.at, sound.duration);
     if (span === null) continue;
+    const { windDown, source } = sound;
     result.gameplay.push({
       ...sound,
       at: span.start - from,
       duration: span.length,
-      source: { from: sound.source.from + span.moved * sound.source.rate, rate: sound.source.rate },
+      source: {
+        from: source.from + advance(source.rate, windDown, span.moved),
+        rate: source.rate,
+      },
+      windDown:
+        windDown === null
+          ? null
+          : { total: windDown.total, elapsed: windDown.elapsed + span.moved },
       level: shiftLevel(sound.level, from),
       stems: {
         music: shiftLevel(sound.stems.music, from),
