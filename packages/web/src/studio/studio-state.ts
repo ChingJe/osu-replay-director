@@ -8,7 +8,14 @@
  */
 
 import { applyEdit, clipEnd, reconcileElementClips } from '@ord/core/edit';
-import type { AudioClip, EditContext, EditTimeline, TimelineEdit, VideoClip } from '@ord/core/edit';
+import type {
+  AudioClip,
+  EditContext,
+  EditResult,
+  EditTimeline,
+  TimelineEdit,
+  VideoClip,
+} from '@ord/core/edit';
 import { EditHistory } from './history.ts';
 import type { InOut, StudioProject } from './project.ts';
 
@@ -53,6 +60,26 @@ function hasAnySelected({ clips, tracks, group, unit, gap }: TimelineSelection):
 
 /** What the state asks of its owner to edit the time line (the play, the frame rate…). */
 export type EditContextSource = () => EditContext;
+
+/** One edit, or several that make one step (applied in turn, each to what the one before made). */
+export type EditInput = Readonly<TimelineEdit> | readonly Readonly<TimelineEdit>[];
+
+/**
+ * Applies `input` to `base`: one edit as it is; several one after the other, a refusal of any
+ * refusing all, the label that of the first.
+ */
+function applyInput(base: StudioProject, input: EditInput, context: EditContext): EditResult {
+  if ('op' in input) return applyEdit(base.timeline, base.layout, input, context);
+  let first: (EditResult & { ok: true }) | null = null;
+  let timeline = base.timeline;
+  for (const edit of input) {
+    const next = applyEdit(timeline, base.layout, edit, context);
+    if (!next.ok) return next;
+    timeline = next.timeline;
+    first ??= next;
+  }
+  return first === null ? { ok: false, reason: 'Nothing to change' } : { ...first, timeline };
+}
 
 export class StudioState {
   /** The project while an edit is in progress; null otherwise. */
@@ -263,9 +290,9 @@ export class StudioState {
    * Applies `edit` as one step of the history. A refusal changes nothing and is said in the status
    * line. An edit that only collapses or expands a group is no step (and is kept through undo).
    */
-  edit(edit: Readonly<TimelineEdit>): EditOutcome {
+  edit(edit: EditInput): EditOutcome {
     const base = this.history.current;
-    const result = applyEdit(base.timeline, base.layout, edit, this.context());
+    const result = applyInput(base, edit, this.context());
     if (!result.ok) {
       this.say(result.reason);
       return result;
@@ -304,9 +331,9 @@ export class StudioState {
    * Shows `edit` as an edit in progress (a drag), from the committed project; a refusal keeps the
    * last result shown, says why in the status line, and is returned.
    */
-  previewEdit(edit: Readonly<TimelineEdit>): EditOutcome {
+  previewEdit(edit: EditInput): EditOutcome {
     const base = this.history.current;
-    const result = applyEdit(base.timeline, base.layout, edit, this.context());
+    const result = applyInput(base, edit, this.context());
     if (!result.ok) {
       this.say(result.reason);
       return result;

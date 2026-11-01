@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import type { TimelineEdit } from '@ord/core/edit';
 import type { StudioProject } from '../src/studio/project.ts';
 import { ProjectHost } from '../src/studio/project-host.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
@@ -65,6 +66,35 @@ describe('the edits of the time line', () => {
     state.undo();
     expect(state.undoLabel).toBeNull();
     expect(playStart(state)).toBe(before);
+  });
+
+  it('can be several edits that make one step, and a refusal of any refuses them all', () => {
+    const state = newState(project());
+    const before = playStart(state);
+    const move = (delta: number): TimelineEdit => ({
+      op: 'move',
+      clips: ['results'],
+      delta,
+      alone: false,
+    });
+    // Each edit works on what the one before made: 200 ms and then 300 ms.
+    expect(state.edit([move(200), move(300)]).ok).toBe(true);
+    expect(playStart(state)).toBeCloseTo(before + 500, 3);
+    expect(state.undoLabel).toContain('Move');
+    state.undo();
+    expect(playStart(state)).toBe(before);
+    expect(state.undoLabel).toBeNull();
+    // The second is refused (earlier than 0): nothing of the first stays.
+    const refused = state.edit([move(200), move(-1_000_000)]);
+    expect(refused.ok).toBe(false);
+    expect(playStart(state)).toBe(before);
+    expect(state.undoLabel).toBeNull();
+    // A drag of several edits shows live and is one step too.
+    state.previewEdit([move(100), move(100)]);
+    expect(playStart(state)).toBeCloseTo(before + 200, 3);
+    state.finish('Move clips');
+    expect(state.undoLabel).toContain('Move');
+    expect(state.edit([]).ok).toBe(false);
   });
 
   it('are taken back by cancel', () => {
