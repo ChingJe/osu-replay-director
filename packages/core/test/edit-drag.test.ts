@@ -10,7 +10,8 @@ import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { turnOf } from '../src/edit/ops/similarity.ts';
 import { camScenario, adjust, clipIn, keyed, lookOf } from './edit-bake-fixtures.ts';
 import { element, timeline, videoGroup, videoTrack } from './edit-fixtures.ts';
-import { CTX, ok } from './edit-ops-fixtures.ts';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
+import { CTX, LAYOUT, ok } from './edit-ops-fixtures.ts';
 
 const turned = { scale: { value: 1.5, keys: [] }, rotation: { value: 20, keys: [] } };
 type Drag = Extract<TimelineEdit, { op: 'monitorDrag' }>['drag'];
@@ -179,6 +180,26 @@ describe('drag through a group that scales and turns', () => {
     near(lookOf(result.timeline, 'v1', 34_000).centre, [was.centre[0] + 5, was.centre[1] + 5]);
   });
 
+  it('refuses a clip that has no place on the picture to drag from', () => {
+    const before = camScenario(turned);
+    const result = applyEdit(before, LAYOUT, drag(['v1'], move(1, 1)), {
+      ...CTX,
+      resolvedRects: new Map(),
+    });
+    expect(result).toStrictEqual({ ok: false, reason: '‘Cam’: No resolved box for custom-video' });
+  });
+
+  it('refuses a drag that would put the clip beyond the range of a position', () => {
+    // The group shrinks to 2 %: a move on the picture is 50 times as large in the clip's own values.
+    const before = camScenario({
+      pivot: [900, 300],
+      scale: { value: 0.02, keys: [] },
+      rotation: { value: 10, keys: [] },
+    });
+    const result = applyEdit(before, LAYOUT, drag(['v1'], move(900, 0)), CTX);
+    expect(result).toStrictEqual({ ok: false, reason: 'That would move ‘video’ out of range' });
+  });
+
   it('keeps the simple result for a group that leaves its members where they are at that time', () => {
     const before = camScenario({
       position: keyed<[number, number]>(
@@ -256,6 +277,26 @@ describe('drag solving', () => {
     near(solution.centres[1]!, [2 * 960 - 805.7, 2 * 540 - 425.0], 6);
     // A fixed pivot never needs the choice.
     expect(solveGroupDrag({ ...input, fixed: [960, 540] }).exact).toBe(true);
+  });
+
+  it('takes the pivot nearest the one the drag began with when there are several', () => {
+    // A group that turns by a half and shrinks has two pivots that are the centre of their own union.
+    const input = {
+      members: [{ target: [619, 816], half: [284, 190], inUnion: true }] satisfies {
+        target: Vec2;
+        half: Vec2;
+        inUnion: boolean;
+      }[],
+      others: [{ left: 121, right: 1214, top: 307, bottom: 421 }],
+      fixed: null,
+      shift: [0, 0] as Vec2,
+      turn: turnOf(0.4667217442765832, 180),
+    };
+    const left = solveGroupDrag({ ...input, start: [0, 0] });
+    const right = solveGroupDrag({ ...input, start: [5000, 5000] });
+    expect(left.exact && right.exact).toBe(true);
+    near(left.centres[0]!, [-236.37045168141742, 1693.3735501169522], 6);
+    near(right.centres[0]!, [1207.5828831505569, 1693.3735501169522], 6);
   });
 
   it('picks the solution nearest the pivot the drag began with', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ElementClip, VideoGroup } from '../src/edit/edit-timeline.ts';
+import type { ElementClip, GameplayClip, VideoGroup } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import {
   camScenario,
@@ -8,10 +8,12 @@ import {
   expectSameLook,
   groupIn,
   keyed,
+  lookOf,
   SAMPLED,
 } from './edit-bake-fixtures.ts';
-import { ok, refused } from './edit-ops-fixtures.ts';
+import { CTX, ok, refused } from './edit-ops-fixtures.ts';
 
+const turned = { scale: { value: 1.5, keys: [] }, rotation: { value: 20, keys: [] } };
 const ungroup: TimelineEdit = { op: 'ungroup', group: 'cam-group' };
 const takeOut = (track: string): TimelineEdit => ({
   op: 'moveTracks',
@@ -219,6 +221,121 @@ describe('bake: sampling', () => {
     expectSameLook(before, result, 'v1', SAMPLED);
   });
 
+  it('samples a moving position under a group that only moves too', () => {
+    const before = camScenario({
+      position: keyed<[number, number]>(
+        [0, 0],
+        [
+          [30_000, [0, 0]],
+          [38_000, [100, 50]],
+        ],
+      ),
+    });
+    element(before, 'v1').transform.position = keyed<[number, number]>(
+      [0, 0],
+      [
+        [0, [0, 0]],
+        [8000, [0, 80]],
+      ],
+    );
+    const result = ok(before, takeOut('cam')).timeline;
+    expect(element(result, 'v1').transform.position.keys.length).toBeGreaterThanOrEqual(2);
+    expectSameLook(before, result, 'v1', SAMPLED);
+    // The two moves add up: halfway through, +50 in x and +65 in y.
+    const mid = lookOf(result, 'v1', 34_000).centre;
+    expect(mid[0] - 260).toBeCloseTo(50, 6);
+    expect(mid[1] - 190).toBeCloseTo(65, 6);
+  });
+
+  it('samples a pivot that changes only in one direction', () => {
+    // e2 has the same left and right as v1 but reaches lower: only the pivot's y changes.
+    const before = camScenario(turned);
+    element(before, 'e2').transform.rect = { x: 100, y: 600, width: 320, height: 180 };
+    const result = ok(before, takeOut('cam')).timeline;
+    expect(element(result, 'v1').transform.position.keys.length).toBeGreaterThan(1);
+    expectSameLook(before, result, 'v1', SAMPLED);
+  });
+
+  it('holds across a step of the group that is composed with a moving clip', () => {
+    // Only the first segment is a step: it ends (and the value jumps) at 34 s.
+    const steps = keyed(1, [
+      [30_000, 1],
+      [34_000, 0.2],
+      [38_000, 1],
+    ]);
+    steps.keys[0]!.curve = 'hold';
+    const before = camScenario({ opacity: steps });
+    element(before, 'v1').transform.opacity = keyed(1, [
+      [0, 1],
+      [8000, 0.9],
+    ]);
+    const result = ok(before, takeOut('cam')).timeline;
+    const keys = element(result, 'v1').transform.opacity.keys;
+    const held = keys.filter((key) => key.curve === 'hold').map((key) => key.at);
+    expect(held).toStrictEqual([3980]);
+    expectSameLook(before, result, 'v1', SAMPLED);
+  });
+
+  it('copies exactly the keys from the last one at the start to the first one at the end', () => {
+    const group = keyed(1, [
+      [20_000, 0.9],
+      [30_000, 0.8],
+      [34_000, 0.5],
+      [38_000, 0.6],
+      [50_000, 0.1],
+    ]);
+    const before = camScenario({ opacity: group });
+    const result = ok(before, takeOut('cam')).timeline;
+    expect(
+      element(result, 'v1').transform.opacity.keys.map((key) => [key.at, key.value]),
+    ).toStrictEqual([
+      [0, 0.8],
+      [4000, 0.5],
+      [8000, 0.6],
+    ]);
+    expectSameLook(before, result, 'v1', EXACT, [0, 0.5]);
+  });
+
+  it('covers the window of a transition around a cut', () => {
+    const steps = keyed(1, [
+      [19_300, 1],
+      [19_700, 0.3],
+      [20_200, 0.2],
+      [20_450, 0.9],
+      [26_000, 0.5],
+    ]);
+    const before = camScenario({ opacity: steps });
+    before.groups[0]!.id = 'main-group';
+    before.video[1]!.group = null;
+    before.video[2]!.group = null;
+    before.video[0]!.group = 'main-group';
+    (before.video[0]!.clips[1] as GameplayClip).transitionIn = {
+      kind: 'crossfade',
+      durationMs: 1000,
+    };
+    const result = ok(before, { op: 'ungroup', group: 'main-group' }).timeline;
+    // g1 is on the picture until 20.5 s and g2 from 19.5 s, the window being 1 s around the cut.
+    expectSameLook(before, result, 'g1', EXACT, [0, 0.5]);
+    expectSameLook(before, result, 'g2', EXACT, [0, 0.5]);
+    const keysOf = (id: string) => clipIn(result, id).transform.opacity.keys.map((key) => key.at);
+    expect(keysOf('g1')).toStrictEqual([19_300, 19_700, 20_200, 20_450, 26_000]);
+    expect(keysOf('g2')).toStrictEqual([-700, -300, 200, 450, 6000]);
+  });
+
+  it('gives the same keys every time', () => {
+    const before = camScenario(turned);
+    element(before, 'v1').transform.position = keyed<[number, number]>(
+      [0, 0],
+      [
+        [0, [0, 0]],
+        [8000, [90, 30]],
+      ],
+    );
+    const first = ok(before, takeOut('cam')).timeline;
+    const second = ok(before, takeOut('cam')).timeline;
+    expect(JSON.stringify(second)).toBe(JSON.stringify(first));
+  });
+
   it('leaves no keys when the composed value stays put', () => {
     const before = camScenario({
       opacity: keyed(1, [
@@ -232,6 +349,39 @@ describe('bake: sampling', () => {
     ]);
     const result = ok(before, takeOut('cam')).timeline;
     expect(element(result, 'v1').transform.opacity).toStrictEqual({ value: 1, keys: [] });
+  });
+});
+
+describe('bake: a long clip', () => {
+  it('samples tens of thousands of frames into a few keys', () => {
+    // 29.5 minutes at 20 ms frames, the group and the clip both animated, the pivot moving at 31–35 s.
+    const before = camScenario({
+      scale: keyed(1, [
+        [30_000, 1],
+        [1_800_000, 1.8],
+      ]),
+      rotation: keyed(0, [
+        [30_000, 0],
+        [1_800_000, 720],
+      ]),
+      opacity: keyed(1, [
+        [30_000, 1],
+        [900_000, 0.2],
+        [1_800_000, 1],
+      ]),
+    });
+    const v1 = element(before, 'v1');
+    v1.duration = 1_770_000;
+    v1.transform.opacity = keyed(1, [
+      [0, 1],
+      [885_000, 0.5],
+      [1_770_000, 1],
+    ]);
+    before.audio[1]!.clips = [];
+    before.links = before.links.filter((link) => link.video !== 'v1');
+    const result = ok(before, takeOut('cam')).timeline;
+    expect(element(result, 'v1').transform.opacity.keys.length).toBeLessThan(60);
+    expectSameLook(before, result, 'v1', SAMPLED);
   });
 });
 
@@ -255,6 +405,19 @@ describe('bake: refusals', () => {
     expect(refused(before, takeOut('cam'))).toBe(
       'Too many keyframes to bake ‘video’; simplify the group animation first',
     );
+  });
+
+  it('refuses when a member has no place on the picture to work the pivot out from', () => {
+    const before = camScenario(turned);
+    expect(refused(before, takeOut('cam'), { ...CTX, resolvedRects: new Map() })).toBe(
+      '‘Cam’ cannot be baked: No resolved box for custom-video',
+    );
+    // A group that only moves and fades needs no box.
+    const plain = camScenario({
+      opacity: { value: 0.5, keys: [] },
+      position: { value: [3, 4], keys: [] },
+    });
+    ok(plain, takeOut('cam'), { ...CTX, resolvedRects: new Map() });
   });
 
   it('refuses a locked track that the baking would change', () => {

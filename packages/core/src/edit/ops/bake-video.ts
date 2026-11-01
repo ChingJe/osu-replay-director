@@ -56,8 +56,14 @@ export interface BakeEnv {
   rects: ReadonlyMap<string, LayoutRect>;
   /** The pivot of the whole group, every member track in. */
   pivot: PivotSampler;
-  /** Where the group's own values or its membership change abruptly (video ms, sorted). */
-  groupEdges: number[];
+  /** Video ms where the group's values jump (the end of a `hold` segment), and where its membership changes. */
+  edges: {
+    opacity: number[];
+    position: number[];
+    scale: number[];
+    rotation: number[];
+    membership: number[];
+  };
 }
 
 export function bakeEnv(draft: Draft, group: VideoGroup): BakeEnv {
@@ -77,16 +83,26 @@ export function bakeEnv(draft: Draft, group: VideoGroup): BakeEnv {
     clockRate,
     rects: draft.ctx.resolvedRects,
     pivot,
-    groupEdges: [],
+    edges: {
+      opacity: holdEdges(flat(adjust.opacity), 0),
+      position: holdEdges(flat(adjust.position), 0),
+      scale: holdEdges(flat(adjust.scale), 0),
+      rotation: holdEdges(flat(adjust.rotation), 0),
+      membership: adjust.pivot === null ? pivot.edges : [],
+    },
   };
-  env.groupEdges = sortedDistinct([
-    ...holdEdges(env.opacity, 0),
-    ...holdEdges(env.position, 0),
-    ...holdEdges(env.scale, 0),
-    ...holdEdges(env.rotation, 0),
-    ...(adjust.pivot === null ? pivot.edges : []),
-  ]);
   return env;
+}
+
+/** Where the position the group gives its members jumps: its own values, the turn's, the pivot's. */
+export function positionEdges(env: Readonly<BakeEnv>): number[] {
+  const { edges } = env;
+  return sortedDistinct([
+    ...edges.position,
+    ...edges.scale,
+    ...edges.rotation,
+    ...edges.membership,
+  ]);
 }
 
 /** Whether the group turns or scales its members by a constant (so `M` is the same at every time). */
@@ -97,17 +113,6 @@ export function hasConstantTurn(env: Readonly<BakeEnv>): boolean {
 /** The group's similarity at `t` is the identity, whatever its position. */
 function turnIsIdentityAt(env: Readonly<BakeEnv>, t: number): boolean {
   return isIdentityTurn(numberAt(env.scale, t), numberAt(env.rotation, t));
-}
-
-/** A clip's own transform animation edges (video ms): where one of its values jumps. */
-function ownEdges(clip: Readonly<VideoClip>): number[] {
-  const { transform, start } = clip;
-  return [
-    ...holdEdges(transform.opacity, start),
-    ...holdEdges(transform.position, start),
-    ...holdEdges(transform.scale, start),
-    ...holdEdges(transform.rotation, start),
-  ];
 }
 
 function centreOf(box: Readonly<{ x: number; y: number; width: number; height: number }>): Vec2 {
@@ -126,16 +131,12 @@ function sample<T>(
   tolerance: number,
   value: (t: number) => number[],
   make: (sample: readonly number[]) => T,
+  edges: readonly number[],
 ): Animated<T> {
   const name = clipName(env.draft, clip);
   const times = framesOf(window.from, window.to, env.frameMs, name);
   const values = times.map(value);
-  const jumps = findJumps(
-    times,
-    values,
-    sortedDistinct([...env.groupEdges, ...ownEdges(clip)]),
-    tolerance,
-  );
+  const jumps = findJumps(times, values, sortedDistinct(edges), tolerance);
   return withinKeyLimit(sampledProperty(times, values, jumps, tolerance, clip.start, make), name);
 }
 
@@ -149,6 +150,7 @@ function planScalar(
   identity: number,
   combine: (own: number, group: number) => number,
   tolerance: number,
+  groupEdges: readonly number[],
 ): Animated<number> | null {
   if (isConstant(group, identity)) return null;
   const own = clipValue;
@@ -176,6 +178,7 @@ function planScalar(
     tolerance,
     (t) => [combine(numberAt(clipValue, t - clip.start), numberAt(group, t))],
     (s) => s[0]!,
+    [...groupEdges, ...holdEdges(clipValue, clip.start)],
   );
 }
 
@@ -266,6 +269,7 @@ function planPosition(
     BAKE_TOLERANCE.position,
     (t) => composedPosition(env, clip, centre, t),
     (s) => [s[0]!, s[1]!],
+    [...positionEdges(env), ...holdEdges(clip.transform.position, clip.start)],
   );
 }
 
@@ -286,6 +290,7 @@ export function planClip(
     1,
     (own, group) => own * group,
     BAKE_TOLERANCE.opacity,
+    env.edges.opacity,
   );
   if (opacity !== null) baked.opacity = opacity;
   const scale = planScalar(
@@ -297,6 +302,7 @@ export function planClip(
     1,
     (own, group) => own * group,
     BAKE_TOLERANCE.scale,
+    env.edges.scale,
   );
   if (scale !== null) baked.scale = scale;
   const rotation = planScalar(
@@ -308,6 +314,7 @@ export function planClip(
     0,
     (own, group) => own + group,
     BAKE_TOLERANCE.rotation,
+    env.edges.rotation,
   );
   if (rotation !== null) baked.rotation = rotation;
   const position = planPosition(env, clip, window);

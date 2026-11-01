@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AudioClip, AudioGroup, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
-import { audioTrack, song, timeline } from './edit-fixtures.ts';
+import { audioTrack, playAudio, song, timeline } from './edit-fixtures.ts';
 import { FRAME, keyed, LINEAR, levelOf } from './edit-bake-fixtures.ts';
 
 function voices(
@@ -150,6 +150,56 @@ describe('bake: a moving volume', () => {
       [50_000, -10],
     ]);
     expect(worstGap(line, result, 's', 1000, 21_000)).toBeLessThan(1e-9);
+  });
+
+  it('works in the beatmap time of the game sound of a play at a rate', () => {
+    const line = timeline({
+      clockRate: 2,
+      audio: [audioTrack('game', [playAudio('pa', 1000, 4000, 24_000)], { group: 'v' })],
+      groups: [
+        {
+          id: 'v',
+          kind: 'audio',
+          name: 'V',
+          collapsed: false,
+          locked: false,
+          muted: false,
+          adjust: {
+            volumeDb: keyed(0, [
+              [1000, 0],
+              [6000, -10],
+            ]),
+          },
+        },
+      ],
+    });
+    const result = ok(line, { op: 'ungroup', group: 'v' }).timeline;
+    // 10 s of video is 20 s of the beatmap: the keys sit 2 s and 12 s after the start of its range.
+    expect(clip(result, 'pa').volume.map((p) => [p.at, p.db])).toStrictEqual([
+      [4000, 0],
+      [14_000, -10],
+      [24_000, -10],
+    ]);
+  });
+
+  it('samples a curve with only one control point on the diagonal too', () => {
+    const before = voices(
+      keyed(
+        0,
+        [
+          [30_000, 0],
+          [38_000, -20],
+        ],
+        [0.3, 0.3, 0.7, 0.2],
+      ),
+    );
+    const result = ok(before, leave('voice')).timeline;
+    let worst = 0;
+    for (let t = 30_000; t < 38_000; t += FRAME) {
+      worst = Math.max(worst, Math.abs(levelOf(before, 'm1', t) - levelOf(result, 'm1', t)));
+    }
+    expect(worst).toBeLessThanOrEqual(0.05 + 1e-9);
+    expect(clip(result, 'm1').volume.length).toBeGreaterThan(3);
   });
 
   it('samples a curve that is not straight, within 0.05 dB at every frame', () => {

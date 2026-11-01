@@ -9,7 +9,7 @@
 import type { Animated, Vec2, VideoTrack } from '../edit-timeline.ts';
 import { numberAt, vec2At } from '../keyframes.ts';
 import { flat, framesOf, sortedDistinct, withinKeyLimit } from './bake-keys.ts';
-import { hasConstantTurn } from './bake-video.ts';
+import { hasConstantTurn, positionEdges } from './bake-video.ts';
 import type { BakeEnv } from './bake-video.ts';
 import { PivotSampler } from './group-members.ts';
 import { isIdentityTurn, lessTurned, turnOf } from './similarity.ts';
@@ -89,7 +89,7 @@ function sampledCompensation(env: Readonly<BakeEnv>, kept: PivotSampler): Animat
     return [position[0] + make[0], position[1] + make[1]];
   });
   if (!changed) return null;
-  const edges = env.groupEdges;
+  const edges = positionEdges(env);
   const jumps = findJumps(times, values, edges, BAKE_TOLERANCE.position);
   // Frames that are not neighbours leave a stretch where no member stays: hold across it.
   for (let i = 0; i + 1 < times.length; i++) {
