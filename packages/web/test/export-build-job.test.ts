@@ -12,6 +12,7 @@ import type { ExportSource, Segment, VideoLayout } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { buildExportJob } from '../src/export/build-job.ts';
+import { ExportFailure } from '../src/export/export-failure.ts';
 import { projectVideoLook, shownLayout } from '../src/playback/video-look.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
@@ -51,6 +52,15 @@ function project(
 }
 
 describe('buildExportJob', () => {
+  it('says why when the time line cannot be made, as a failure the user is shown', () => {
+    // A play of no length has nothing to cut a time line from.
+    const empty: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.start } };
+    const make = () =>
+      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project(), facts: empty });
+    expect(make).toThrow(ExportFailure);
+    expect(make).toThrow(/^The video's time line could not be made: The play must last at least/);
+  });
+
   it('makes a valid job of the default settings', () => {
     for (const source of [replay, auto]) {
       const job = buildExportJob({

@@ -199,19 +199,25 @@ export async function startExportMode(): Promise<void> {
           look: { skinId: prefs.skinId, gameplay: gameplayLook(prefs) },
         }),
       ]);
-      return buildExportJob({
-        // Made and drawn on this computer: its date in this computer's zone.
-        source,
-        prefs,
-        project,
-        facts: {
-          play: played.extent,
-          previewTime: played.play.data.parsed.general.previewTime,
-          songLength: Math.max(1, played.extent.end),
-        },
-        assets,
-        online,
-      });
+      try {
+        return buildExportJob({
+          // Made and drawn on this computer: its date in this computer's zone.
+          source,
+          prefs,
+          project,
+          facts: {
+            play: played.extent,
+            previewTime: played.play.data.parsed.general.previewTime,
+            songLength: Math.max(1, played.extent.end),
+          },
+          assets,
+          online,
+        });
+      } catch (error) {
+        // The command line shows the reason; other errors are the page's bugs and reject.
+        if (error instanceof ExportFailure) return { error: error.message };
+        throw error;
+      }
     },
   };
   let running = false;

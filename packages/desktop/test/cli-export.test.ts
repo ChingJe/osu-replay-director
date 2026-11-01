@@ -58,6 +58,8 @@ let lookedUp: string[];
 let added: string[];
 /** The profiles the harness's page was asked to make replay jobs in. */
 let profilesAsked: Profile[];
+/** Why the harness's page cannot make a job; null: it makes them. */
+let pageFailure: string | null;
 
 interface Harness {
   run: CliExport;
@@ -167,6 +169,7 @@ async function harness(
       },
       replayJob: async (replay, beatmap, profile) => {
         if (profile !== undefined) profilesAsked.push(profile);
+        if (pageFailure !== null) return { error: pageFailure };
         return replayJob(replay.id, beatmap);
       },
       startRenderer:
@@ -210,6 +213,7 @@ beforeEach(async () => {
   lookedUp = [];
   added = [];
   profilesAsked = [];
+  pageFailure = null;
 });
 
 afterEach(async () => {
@@ -357,6 +361,16 @@ describe('CliExport', () => {
       [false, 'done'],
       [true, 'queued'],
     ]);
+  });
+});
+
+describe('a replay whose job the page cannot make', () => {
+  it('exits with the page’s reason, queueing nothing', async () => {
+    pageFailure = "The video's time line could not be made: a part is too short.";
+    const { run, queue } = await harness([path.join(root, 'play.osr')]);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.failed);
+    expect(err.join('\n')).toContain(`play.osr: ${pageFailure}`);
+    expect(queue.state().items).toEqual([]);
   });
 });
 

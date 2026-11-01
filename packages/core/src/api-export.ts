@@ -133,7 +133,12 @@ export interface ExportPageApi {
     replayId: string;
     beatmap: ExportBeatmap;
     profile?: Profile;
-  }): Promise<ExportJob>;
+  }): Promise<ExportJob | ExportPageFailure>;
+}
+
+/** What the page answers instead of a job when the settings do not make one (for example a time line that cannot be cut): why, for the user. */
+export interface ExportPageFailure {
+  error: string;
 }
 
 /** A job handed to the render window. */

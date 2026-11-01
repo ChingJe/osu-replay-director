@@ -372,6 +372,15 @@ export class CliExport {
       console.error('The replay job could not be made:', error);
       throw new InputError(CLI_EXIT_CODES.failed, `${input}: the settings could not be read.`);
     }
+    // The page says why it could not make a job (its time line cannot be cut, say).
+    if (
+      typeof job === 'object' &&
+      job !== null &&
+      'error' in job &&
+      typeof job.error === 'string'
+    ) {
+      throw new InputError(CLI_EXIT_CODES.failed, `${input}: ${job.error}`);
+    }
     const problem = checkExportJob(job);
     if (problem !== null) throw new InputError(CLI_EXIT_CODES.failed, `${input}: ${problem}`);
     return job as ExportJob;

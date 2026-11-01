@@ -10,7 +10,7 @@
  */
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
-import type { PlayFacts } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type { AssetInfo, ExportJob, ExportOnline, ExportSource, GameplayLook } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
@@ -18,6 +18,7 @@ import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
 import { bridgeTimeline } from './bridge-timeline.ts';
+import { ExportFailure } from './export-failure.ts';
 import { drawnAvatars } from './job-online.ts';
 
 export interface ExportJobInput {
@@ -52,7 +53,29 @@ export function gameplayLook(prefs: Pick<Prefs, 'playback' | 'showHit300'>): Gam
   };
 }
 
-/** The job; it always passes `checkExportJob`. */
+/**
+ * The edit time line of the project's choices for the play, or an `ExportFailure` that says why
+ * it cannot be made (parts of the play that do not fit, a transition that does not).
+ */
+function jobTimeline(
+  input: ExportJobInput,
+  layout: ExportJob['look']['layout'],
+  frameMs: number,
+): EditTimeline {
+  try {
+    return bridgeTimeline({
+      timeline: input.project.timeline,
+      layout,
+      facts: input.facts,
+      frameMs,
+    });
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    throw new ExportFailure(`The video's time line could not be made: ${error.message}`);
+  }
+}
+
+/** The job; it passes `checkExportJob`, or throws an `ExportFailure` when the time line cannot be made. */
 export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
   const defaults = prefs.export;
@@ -71,12 +94,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
       assets: layoutAssets(layout, input.assets ?? new Map()),
     },
-    timeline: bridgeTimeline({
-      timeline: project.timeline,
-      layout,
-      facts: input.facts,
-      frameMs: 1000 / defaults.video.fps,
-    }),
+    timeline: jobTimeline(input, layout, 1000 / defaults.video.fps),
     video: defaults.video,
     audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...defaults.audio },
     output: { ...defaults.output, range: null },
