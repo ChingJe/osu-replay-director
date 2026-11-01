@@ -26,8 +26,11 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       host.seek(Math.round(host.videoTime / frameMs + action.frames) * frameMs);
       return true;
     case 'shuttle':
-      if (action.direction === 'reverse') state.say('Playing backward is not available yet');
-      else if (action.direction === 'pause') controller.pause();
+      if (action.direction === 'reverse') {
+        // The player cannot run backward: J steps one frame back.
+        state.say('Playing backward is not available: J steps one frame back');
+        host.seek(Math.max(0, host.videoTime - frameMs));
+      } else if (action.direction === 'pause') controller.pause();
       else if (!controller.playing) controller.playPause();
       return true;
     case 'mark': {

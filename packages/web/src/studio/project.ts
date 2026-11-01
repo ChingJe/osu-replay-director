@@ -45,9 +45,11 @@ import {
   editTimelineProblem,
   fitTimelineToPlay,
   timelineAssets,
+  timelineEnd,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, TimelineRules } from '@ord/core/edit';
 import type { ExportPrefs } from '../export-prefs.ts';
+import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 
 /** The video times of the project's In and Out marks (null: not set). */
@@ -361,13 +363,27 @@ export function openProject(
   };
 }
 
+/** `marks` kept within a video of `end` ms: one past the end is the end, both past it are gone. */
+function inOutWithin(marks: InOut, end: number): InOut {
+  const start = marks.in !== null && marks.in < end ? marks.in : null;
+  const stop = marks.out === null ? null : Math.min(marks.out, end);
+  return start !== null && stop !== null && start >= stop
+    ? { in: null, out: null }
+    : { in: start, out: stop };
+}
+
 /** How a project's time line came to be. */
-export type TimelineOrigin = 'kept' | 'fitted' | 'new';
+/**
+ * How a project's time line came to be: `kept` as stored, `fitted` to a play that changed, `new`
+ * for a project with none, `rebuilt` made again because the stored one could not be used.
+ */
+export type TimelineOrigin = 'kept' | 'fitted' | 'new' | 'rebuilt';
 
 /**
  * The project of a play with `facts`: the stored one with its time line fitted to the play
  * (`fitted` when that changed anything), or, when it has none that passes, a new one laid out by
- * `rules`.
+ * `rules` (`rebuilt` when one was stored but failed). Throws a `PlayLoadError` when no time line
+ * can be made for the play.
  */
 export function projectOf(
   opened: OpenedProject,
@@ -375,12 +391,19 @@ export function projectOf(
   facts: Readonly<PlayFacts>,
 ): { project: StudioProject; origin: TimelineOrigin } {
   const { look, kept } = opened;
-  const fresh = (): StudioProject => ({
-    ...look,
-    timeline: buildEditTimeline({ rules, layout: look.layout, tracks: null, facts }),
-    inOut: { in: null, out: null },
-    thumbnailSource: opened.thumbnailSource,
-  });
+  const fresh = (): StudioProject => {
+    try {
+      return {
+        ...look,
+        timeline: buildEditTimeline({ rules, layout: look.layout, tracks: null, facts }),
+        inOut: { in: null, out: null },
+        thumbnailSource: opened.thumbnailSource,
+      };
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      throw new PlayLoadError(`The timeline of this play cannot be made: ${error.message}`);
+    }
+  };
   if (kept === null) return { project: fresh(), origin: 'new' };
   try {
     const stored = kept.timeline as EditTimeline;
@@ -395,14 +418,16 @@ export function projectOf(
       project: {
         ...look,
         timeline: same ? stored : timeline,
-        inOut: kept.inOut,
+        inOut: same ? kept.inOut : inOutWithin(kept.inOut, timelineEnd(timeline)),
         thumbnailSource: kept.thumbnailSource,
       },
       origin: same ? 'kept' : 'fitted',
     };
-  } catch {
-    // A time line that no longer fits (made by another version, edited by hand): a new one.
-    return { project: fresh(), origin: 'new' };
+  } catch (error) {
+    // Only a time line that does not pass or fit is made again (made by another version, edited
+    // by hand); anything else is a bug and is not hidden.
+    if (!(error instanceof RangeError)) throw error;
+    return { project: fresh(), origin: 'rebuilt' };
   }
 }
 

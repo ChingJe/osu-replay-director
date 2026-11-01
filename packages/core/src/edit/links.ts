@@ -127,3 +127,21 @@ export function gameplayAudioPair(
   const offset = pairOffset(picture, sound, link.sync, timeline.clockRate);
   return Math.abs(offset) < frameMs / 2 ? picture.id : null;
 }
+
+/**
+ * The clips linked to those of `ids` that `ids` does not list: what an edit that is not `alone`
+ * takes along. The interface uses it to show what moves with a clip and to leave it out of the
+ * snap targets.
+ */
+export function linkedPartners(
+  timeline: Readonly<EditTimeline>,
+  ids: Iterable<string>,
+): Set<string> {
+  const listed = new Set(ids);
+  const partners = new Set<string>();
+  for (const link of timeline.links) {
+    if (listed.has(link.video) && !listed.has(link.audio)) partners.add(link.audio);
+    if (listed.has(link.audio) && !listed.has(link.video)) partners.add(link.video);
+  }
+  return partners;
+}

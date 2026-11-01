@@ -17,7 +17,7 @@ export interface StudioPlayheadConfig {
   readonly state: StudioState;
   readonly plans: PlanSource;
   scenes(): StudioScenes;
-  readonly controller: Pick<StudioController, 'scrub' | 'seekTo' | 'playing'>;
+  readonly controller: Pick<StudioController, 'scrub' | 'seekTo' | 'playing' | 'playPause'>;
   /** Whether the monitor shows the playhead's picture (the studio is open, no preview runs). */
   active(): boolean;
   /** Draws the playhead on the timeline. */
@@ -30,6 +30,7 @@ export class StudioPlayhead {
   private videoTime = 0;
   /** Where the playhead was before a selected card took it; null when none did. */
   private before: number | null = null;
+  private named: { timeline: unknown; time: number; text: string } | null = null;
 
   constructor(config: StudioPlayheadConfig) {
     this.config = config;
@@ -61,11 +62,19 @@ export class StudioPlayhead {
     }
   }
 
-  /** What the monitor shows at the playhead, in words. */
+  /**
+   * What the monitor shows at the playhead, in words (worked out again only when the time line
+   * or the playhead changed).
+   */
   picture(): string {
+    const { timeline } = this.config.state;
+    if (this.named?.timeline === timeline && this.named.time === this.videoTime) {
+      return this.named.text;
+    }
     const plan = this.config.plans.at(this.videoTime);
-    if (plan === null) return 'Nothing';
-    return pictureName(pictureOf(plan, null, this.config.state.timeline.clockRate));
+    const text = plan === null ? 'Nothing' : pictureName(pictureOf(plan, null, timeline.clockRate));
+    this.named = { timeline, time: this.videoTime, text };
+    return text;
   }
 
   /** Shows the card or the gameplay for the playhead; the picture of the frame there. */
@@ -126,6 +135,10 @@ export class StudioPlayhead {
     const { inOut } = state.project;
     const from = inOut.in ?? 0;
     const to = inOut.out ?? timelineEnd(state.timeline);
-    if (to > from && this.videoTime >= to) this.seek(from);
+    if (to > from && this.videoTime >= to) {
+      // Back to In, and on playing (a seek pauses).
+      this.seek(from);
+      if (!controller.playing) controller.playPause();
+    }
   }
 }

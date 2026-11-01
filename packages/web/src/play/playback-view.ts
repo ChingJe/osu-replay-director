@@ -6,8 +6,8 @@
  * them.
  */
 
-import { localUtcOffset, skipTargetTime } from '@ord/core';
-import type { ExportSource, GameEvent, LayoutRect, ReplayInfo } from '@ord/core';
+import { skipTargetTime } from '@ord/core';
+import type { GameEvent, LayoutRect, ReplayInfo } from '@ord/core';
 import type { TimelineRules } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { MusicPlayer } from '../audio/music-player.ts';
@@ -19,13 +19,14 @@ import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
+import { exportSourceOf } from '../export/export-source.ts';
 import { playFactsOf } from '../export/play-facts.ts';
 import { previewOnline } from '../export/job-online.ts';
 import { askThrough } from '../playback/online-play.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import { openExportDialog } from '../export-ui/export-dialog.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
-import { IpcCallError, call } from '../ipc.ts';
+import { IpcCallError } from '../ipc.ts';
 import { loadPrefs } from '../prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
@@ -173,12 +174,14 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   });
   // The studio's project lives as long as the screen, through reloads (and its undo history with
   // it), and is kept in the page's storage after every change.
+  // The project's frame length, read from the settings when they change (edits ask for it often).
+  let frameMs = 1000 / loadPrefs().export.video.fps;
   const studio = new ProjectHost(
     options.target,
     options.replay?.id ?? null,
     options.scenes,
     () => options.timelineRules,
-    () => 1000 / loadPrefs().export.video.fps,
+    () => frameMs,
   );
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
@@ -189,6 +192,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   /** Settings a style profile gives: kept, and shown (loading again when the look changed). */
   const applyPrefs = (next: Prefs, resume: () => Resume): void => {
     options.onPrefsChange(next);
+    frameMs = 1000 / next.export.video.fps;
     const before = latest;
     latest = {
       ...latest,
@@ -209,6 +213,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   return {
     dispose: () => mounted.dispose(),
     setPrefs(playback, volume) {
+      frameMs = 1000 / loadPrefs().export.video.fps;
       latest = { ...latest, playback, volume };
       mounted.setPrefs(playback, volume);
     },
@@ -352,33 +357,6 @@ function mountOnce(
     options.onExit();
   }
 
-  /** What the video plays: this replay, or Auto as the user has set it up. */
-  async function exportSource(): Promise<ExportSource> {
-    const { target, replay } = options;
-    let md5 = replay?.beatmapMd5 ?? null;
-    if (md5 === null) {
-      const sets = await call('library.listBeatmapSets', {});
-      const set = sets.find((candidate) => candidate.id === target.setId);
-      md5 = set?.difficulties.find((d) => d.filename === target.filename)?.md5 ?? null;
-    }
-    if (md5 === null) throw new Error('This difficulty is not in the library.');
-    const beatmap = { setId: target.setId, md5 };
-    // The play's date (Auto's: when its playback was loaded, as its preview and thumbnail show
-    // it), written in this computer's zone wherever the video is made.
-    const playedAt = loaded?.playedAt ?? Date.now();
-    const utcOffset = localUtcOffset(playedAt);
-    if (replay) return { kind: 'replay', replayId: replay.id, beatmap, utcOffset };
-    const { auto } = loadPrefs();
-    return {
-      kind: 'auto',
-      beatmap,
-      mods: [...auto.mods],
-      cursor: auto.cursor,
-      playedAt,
-      utcOffset,
-    };
-  }
-
   let exporting = false;
   /** Opens the export dialog on what the player shows (the playback pauses meanwhile). */
   async function exportVideo(): Promise<void> {
@@ -414,7 +392,7 @@ function mountOnce(
       const prefs = { ...loadPrefs(), skinId: options.target.skinId, volume };
       // The studio's project as it stands (whether or not the studio is open), and the HUD as
       // shown.
-      const source = await exportSource();
+      const source = await exportSourceOf(options, loaded?.playedAt ?? Date.now());
       const assets = await refreshAssets();
       if (!open() || asked.loaded === null) return;
       const job = buildExportJob({
@@ -590,6 +568,11 @@ function mountOnce(
     }));
     if (attached.origin === 'fitted') {
       showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
+    } else if (attached.origin === 'rebuilt') {
+      showToast(
+        'The timeline kept for this video could not be used; a new one was made from the defaults.',
+        'warning',
+      );
     }
     const loaded: Loaded = {
       data,
@@ -615,6 +598,7 @@ function mountOnce(
         target: options.target,
         markers,
         videoPrefs: () => videoPrefs,
+        frameMs: () => project.frameMs(),
         prefs: () => ({ ...loadPrefs(), skinId: options.target.skinId, volume }),
         applyPrefs: (next) => applyPrefs(next, here),
         profiles: options.profiles,

@@ -9,7 +9,6 @@ import { pictureOf } from '../src/studio/plan-preview.ts';
 import {
   deleteSelection,
   groupSelection,
-  linkSelection,
   splitSelection,
   toggleCollapse,
   toggleEnabled,
@@ -76,7 +75,7 @@ describe('the timeline actions of a selection', () => {
     select(state, 'gameplay-1');
     unlinkSelection(state);
     expect(state.timeline.links.some((link) => link.video === 'gameplay-1')).toBe(false);
-    linkSelection(state);
+    toggleLink(state);
     expect(state.status).toBe('Select exactly one video clip and one audio clip to link them.');
     select(state, 'gameplay-1', 'gameplay-audio-1');
     toggleLink(state);

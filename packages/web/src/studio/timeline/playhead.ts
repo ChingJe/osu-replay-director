@@ -4,24 +4,20 @@
  */
 
 import type { EditTimeline } from '@ord/core/edit';
+import { enabledPlays } from './regions.ts';
 
 /**
  * The video time at which beatmap time `time` is shown: in the first enabled play (the main
- * track's before the others) that contains it; null when no enabled play does.
+ * track's before the others) that contains it; null when no enabled play does. The plays are
+ * those of `regions` (enabled clips on tracks and groups that draw).
  */
 export function videoTimeOfBeatmap(timeline: Readonly<EditTimeline>, time: number): number | null {
-  const rate = timeline.clockRate;
-  const main = timeline.video.find((track) => track.id === 'main');
-  const tracks =
-    main === undefined ? timeline.video : [main, ...timeline.video.filter((t) => t !== main)];
-  for (const track of tracks) {
-    if (track.disabled) continue;
-    for (const clip of track.clips) {
-      if (clip.kind !== 'gameplay' || clip.disabled) continue;
-      if (time >= clip.inPoint && time <= clip.outPoint) {
-        return clip.start + (time - clip.inPoint) / rate;
-      }
-    }
-  }
-  return null;
+  const onMain = new Set(
+    timeline.video.find((track) => track.id === 'main')?.clips.map((clip) => clip.id) ?? [],
+  );
+  const plays = enabledPlays(timeline).filter(
+    (clip) => time >= clip.inPoint && time <= clip.outPoint,
+  );
+  const clip = plays.find((entry) => onMain.has(entry.id)) ?? plays[0];
+  return clip === undefined ? null : clip.start + (time - clip.inPoint) / timeline.clockRate;
 }

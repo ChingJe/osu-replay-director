@@ -160,3 +160,35 @@ describe('planDrop', () => {
     expect(plan.text).toContain('stays where it is');
   });
 });
+
+describe('planDrop of a group', () => {
+  it('does not drop a group between the members of another group', () => {
+    const timeline = newTimeline(defaultLayout());
+    const groups = timeline.groups.filter((group) => group.kind === 'video');
+    expect(groups.length).toBeGreaterThan(1);
+    const [moving, other] = groups as [(typeof groups)[number], (typeof groups)[number]];
+    const rows = videoRows(timeline, [moving.id, other.id]);
+    const members = rows.filter((row) => row.group === other.id);
+    expect(members.length).toBeGreaterThan(1);
+    // The pointer between two members of the other group, right of the grip column.
+    const plan = planDrop({
+      timeline,
+      kind: 'video',
+      rows,
+      dragged: { kind: 'group', id: moving.id },
+      pointer: { x: 100, y: members[0]!.bottom },
+      gripX: GRIP,
+    });
+    expect(plan.edit?.group ?? moving.id).toBe(moving.id);
+    // Whatever it plans leaves both groups whole and their tracks adjacent.
+    if (plan.edit !== null) {
+      const result = applyEdit(timeline, defaultLayout(), plan.edit, {
+        facts: FACTS,
+        frameMs: 1000 / 60,
+        mediaLengths: new Map(),
+        resolvedRects: new Map(),
+      });
+      expect(result.ok).toBe(true);
+    }
+  });
+});

@@ -211,31 +211,31 @@ export class PlanPreview {
 
   constructor(host: PreviewHost, stop: () => void) {
     this.host = host;
-    this.black = el('div', { class: 'seg-preview__black' });
-    this.still = el('canvas', { class: 'seg-preview__still' });
+    this.black = el('div', { class: 'plan-preview__black' });
+    this.still = el('canvas', { class: 'plan-preview__still' });
     this.badgeText = el('span');
     this.badgeBar = el('i');
-    this.badge = el('div', { class: 'seg-preview__ff' }, [
-      el('div', { class: 'seg-preview__badge' }, [el('i', { text: '»' }), this.badgeText]),
-      el('div', { class: 'seg-preview__ff-bar' }, [this.badgeBar]),
+    this.badge = el('div', { class: 'plan-preview__ff' }, [
+      el('div', { class: 'plan-preview__badge' }, [el('i', { text: '»' }), this.badgeText]),
+      el('div', { class: 'plan-preview__ff-bar' }, [this.badgeBar]),
     ]);
-    this.card = el('div', { class: 'seg-preview__card' });
-    this.scene = el('div', { class: 'seg-preview__scene' });
-    this.stamp = el('div', { class: 'seg-preview__stamp', text: 'FAILED' });
+    this.card = el('div', { class: 'plan-preview__card' });
+    this.scene = el('div', { class: 'plan-preview__scene' });
+    this.stamp = el('div', { class: 'plan-preview__stamp', text: 'FAILED' });
     this.tagText = el('span');
     const stopButton = el('button', {
       class: 'btn btn--sm',
       text: '■ Stop',
-      attrs: { type: 'button', 'data-kbd': 'Esc', 'data-segments': 'stop-preview' },
+      attrs: { type: 'button', 'data-kbd': 'Esc', 'data-preview': 'stop-preview' },
     });
     stopButton.addEventListener('click', stop);
-    this.tag = el('div', { class: 'seg-preview__tag', attrs: { 'data-segments': 'preview-tag' } }, [
+    this.tag = el('div', { class: 'plan-preview__tag', attrs: { 'data-preview': 'preview-tag' } }, [
       this.tagText,
       stopButton,
     ]);
     this.overlay = el(
       'div',
-      { class: 'seg-preview', attrs: { 'data-segments': 'preview-overlay' } },
+      { class: 'plan-preview', attrs: { 'data-preview': 'preview-overlay' } },
       [this.black, this.still, this.badge, this.card, this.scene, this.stamp, this.tag],
     );
     this.overlay.hidden = true;
@@ -332,7 +332,7 @@ export class PlanPreview {
   private draw(picture: Picture): void {
     const run = this.run;
     const stage = this.host.stage;
-    const canvas = stage.querySelector<HTMLCanvasElement>('canvas:not(.seg-preview__still)');
+    const canvas = stage.querySelector<HTMLCanvasElement>('canvas:not(.plan-preview__still)');
     if (canvas) {
       // Over the output frame, which the stage centres.
       const box = stage.getBoundingClientRect();

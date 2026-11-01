@@ -6,7 +6,7 @@
  * what the nodes say (`data-*`) and edit through the studio state.
  */
 
-import { effectiveTransition, linkOffset } from '@ord/core/edit';
+import { effectiveTransition, linkOffset, linkedPartners } from '@ord/core/edit';
 import type {
   AudioClip,
   EditTimeline,
@@ -39,17 +39,11 @@ import { adjustIsSet, adjustSummary } from './regions.ts';
 import type { Span } from './regions.ts';
 
 /** The width of the headers, px. */
-export const HEAD_W = 184;
+export const HEAD_W = 232;
 /** The height of rows, px. */
 export const ROW_H = { section: 26, video: 28, audio: 44, group: 28, ruler: 24, markers: 18 };
 /** The grip column of a header, px: a pointer right of it drops into a group. */
 export const GRIP_W = 26;
-
-export interface GapSelection {
-  readonly track: string;
-  readonly start: number;
-  readonly end: number;
-}
 
 /** What is marked on the marker lane, in video time. */
 export interface LaneMarks {
@@ -69,10 +63,7 @@ export interface ViewModel {
   readonly end: number;
   readonly elements: ElementNames;
   readonly selection: TimelineSelection;
-  readonly gap: GapSelection | null;
   readonly renaming: string | null;
-  /** Ids of the rows (tracks, groups) being dragged. */
-  readonly dragging: ReadonlySet<string>;
   readonly marks: LaneMarks;
   readonly inOut: { in: number | null; out: number | null };
   /** Tracks soloed in the preview. */
@@ -132,16 +123,6 @@ function kindClass(clip: Readonly<VideoClip | AudioClip>): string {
     case 'media':
       return 'media';
   }
-}
-
-/** The partners of the selected clips (a dashed outline), by clip id. */
-function partnersOf(timeline: Readonly<EditTimeline>, selected: readonly string[]): Set<string> {
-  const partners = new Set<string>();
-  for (const link of timeline.links) {
-    if (selected.includes(link.video)) partners.add(link.audio);
-    if (selected.includes(link.audio)) partners.add(link.video);
-  }
-  return partners;
 }
 
 /** The offset badge text of each clip out of sync with its partner. */
@@ -212,7 +193,7 @@ function joinNodes(model: ViewModel, clip: Readonly<GameplayClip>): HTMLElement[
 function clipNode(
   model: ViewModel,
   clip: Readonly<VideoClip | AudioClip>,
-  context: { partners: Set<string>; offsets: Map<string, number>; locked: boolean; gone: boolean },
+  context: { partners: Set<string>; offsets: Map<string, number>; locked: boolean },
 ): HTMLElement {
   const { axis, timeline } = model;
   const end = clipEnd(clip, timeline.clockRate);
@@ -227,7 +208,6 @@ function clipNode(
         'data-disabled': String(clip.disabled),
         'data-partner': String(context.partners.has(clip.id)),
         'data-locked': String(context.locked),
-        'data-offline': String(context.gone),
       },
     }),
     axis.x(clip.start),
@@ -263,7 +243,8 @@ function gapNodes(model: ViewModel, track: AnyTrack): HTMLElement[] {
   for (const clip of track.clips) {
     const gap = clip.start - at;
     if (gap > model.frameMs / 2) {
-      const selected = model.gap?.track === track.id && Math.abs(model.gap.start - at) < 1e-6;
+      const selected =
+        model.selection.gap?.track === track.id && Math.abs(model.selection.gap.start - at) < 1e-6;
       nodes.push(
         place(
           el('div', {
@@ -416,11 +397,11 @@ function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   });
   lane.dataset.locked = String(track.locked || (row.group?.locked ?? false));
   lane.append(...gapNodes(model, track));
-  const partners = partnersOf(model.timeline, model.selection.clips);
+  const partners = linkedPartners(model.timeline, model.selection.clips);
   const offsets = offsetsOf(model.timeline, model.frameMs);
   const locked = track.locked || (row.group?.locked ?? false);
   for (const clip of track.clips) {
-    lane.append(clipNode(model, clip, { partners, offsets, locked, gone: false }));
+    lane.append(clipNode(model, clip, { partners, offsets, locked }));
   }
   if (track.kind === 'video') {
     for (const clip of track.clips) {
@@ -559,8 +540,8 @@ function groupHead(model: ViewModel, row: Extract<TimelineRow, { kind: 'group' }
 /** The ruler lane: ticks and labels. */
 function rulerLane(model: ViewModel): HTMLElement {
   const lane = el('div', { class: 'tl-lane tl-ruler', attrs: { 'data-lane': 'ruler' } });
-  const { step, label } = rulerSteps(model.axis.pxPerMs);
   const limit = model.end + 60_000;
+  const { step, label } = rulerSteps(model.axis.pxPerMs, limit);
   for (let t = 0; t <= limit; t += step) {
     const major = t % label === 0;
     const tick = el('i', { class: major ? 'tl-tick tl-tick--major' : 'tl-tick' });
@@ -736,7 +717,6 @@ export function renderRows(model: ViewModel): HTMLElement[] {
         `tl-row--group${entry.open ? '' : ' tl-row--tail'}`,
       );
       node.style.setProperty('--gc', `var(--tl-hue-${entry.hue})`);
-      node.dataset.dragging = String(model.dragging.has(entry.group.id));
       add(node);
     } else {
       const { track } = entry;
@@ -754,7 +734,6 @@ export function renderRows(model: ViewModel): HTMLElement[] {
         classes.join(' ').trim(),
       );
       if (entry.hue !== null) node.style.setProperty('--gc', `var(--tl-hue-${entry.hue})`);
-      node.dataset.dragging = String(model.dragging.has(track.id));
       add(node);
     }
   }

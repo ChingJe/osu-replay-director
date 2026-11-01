@@ -27,11 +27,6 @@ export class TimeAxis {
     return ms * this.pxPerMs;
   }
 
-  /** The video time at `x` px from the axis start (not below 0). */
-  time(x: number): number {
-    return Math.max(0, x / this.pxPerMs);
-  }
-
   /** The zoom that fits `total` ms in `width` px. */
   static fit(total: number, width: number): number {
     return clampZoom(Math.max(1, width - 2 * AXIS_PAD) / Math.max(1000, total));
@@ -42,9 +37,17 @@ export function clampZoom(pxPerMs: number): number {
   return Math.min(ZOOM.max, Math.max(ZOOM.min, pxPerMs));
 }
 
-/** Where the ruler ticks are for a zoom: a minor tick every `step` ms, a label every `label` ms. */
-export function rulerSteps(pxPerMs: number): { step: number; label: number } {
-  const step = STEPS.find((candidate) => candidate * pxPerMs >= 8) ?? STEPS.at(-1)!;
+/** Most ticks the ruler draws, however far it reaches. */
+const MAX_TICKS = 1500;
+
+/**
+ * Where the ruler ticks are for a zoom over `span` ms: a minor tick every `step` ms, a label
+ * every `label` ms (the step is coarser when the ticks would be too many).
+ */
+export function rulerSteps(pxPerMs: number, span: number): { step: number; label: number } {
+  const step =
+    STEPS.find((candidate) => candidate * pxPerMs >= 8 && span / candidate <= MAX_TICKS) ??
+    STEPS.at(-1)!;
   const label = STEPS.find((candidate) => candidate >= step && candidate * pxPerMs >= 64) ?? step;
   return { step, label };
 }

@@ -41,6 +41,8 @@ export interface StudioHost {
   readonly markers: MarkersContent;
   /** The settings the video's look reads now (the scenes' accent). */
   videoPrefs(): Pick<Prefs, 'export'>;
+  /** The project's frame length now, ms. */
+  frameMs(): number;
   /** The player's settings now. */
   prefs(): Prefs;
   /** Applies settings a style profile gives; the playback loads again when the look changed. */
@@ -153,7 +155,7 @@ export function mountStudio(host: StudioHost): Studio {
     },
     range,
     facts,
-    frameMs: () => 1000 / host.prefs().export.video.fps,
+    frameMs: () => host.frameMs(),
     scenes,
     theme: () => projectTheme(project.project, host.videoPrefs()),
     markers: host.markers,

@@ -291,8 +291,7 @@ export function clipParts(
   rows.push(
     el('div', { class: 'studio-actions' }, [
       button('Delete clip', 'delete-clip', () => {
-        state.edit({ op: 'delete', clips: [clipId], alone: false });
-        state.selectClip(null);
+        if (state.edit({ op: 'delete', clips: [clipId], alone: false }).ok) state.selectClip(null);
       }),
     ]),
   );

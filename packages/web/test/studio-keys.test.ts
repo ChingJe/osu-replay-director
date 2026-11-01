@@ -1,0 +1,170 @@
+/**
+ * The timeline's keys with Alt as the edit's modifier, what a timeline key cannot be bound to,
+ * the studio's own timeline actions, and where a beatmap time is in the video.
+ */
+import { describe, expect, it } from 'vitest';
+import { matchTimelineKey, shortcutKeyRefusal } from '../src/keys/shortcuts.ts';
+import { runStudioAction } from '../src/studio/studio-actions.ts';
+import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
+import { newState, newTimeline, FACTS } from './project-fixtures.ts';
+import { defaultLayout } from '@ord/core';
+import { applyEdit } from '@ord/core/edit';
+import type { StudioProject } from '../src/studio/project.ts';
+
+const press = (
+  code: string,
+  extra: Partial<{ shiftKey: boolean; ctrlKey: boolean; altKey: boolean }> = {},
+) => ({
+  code,
+  shiftKey: false,
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+  ...extra,
+});
+
+describe('the timeline keys', () => {
+  it('take Alt as "only this side" unless the key itself uses it', () => {
+    expect(matchTimelineKey(press('KeyK', { ctrlKey: true }))).toMatchObject({
+      action: { type: 'split' },
+      alone: false,
+    });
+    expect(matchTimelineKey(press('KeyK', { ctrlKey: true, altKey: true }))).toMatchObject({
+      action: { type: 'split' },
+      alone: true,
+    });
+    // Alt+← is the nudge itself, not an Alt-modified frame step.
+    expect(matchTimelineKey(press('ArrowLeft', { altKey: true }))).toMatchObject({
+      action: { type: 'nudge', frames: -1 },
+      alone: false,
+    });
+    expect(matchTimelineKey(press('ArrowLeft'))).toMatchObject({ action: { type: 'frame' } });
+    expect(matchTimelineKey(press('KeyQ'))).toBeNull();
+  });
+
+  it('cannot be bound to what is the program’s', () => {
+    const chord = (code: string, ctrl = false) => ({ code, shift: false, ctrl });
+    expect(shortcutKeyRefusal('studio.split', chord('KeyR', true))).toContain('reloads');
+    expect(shortcutKeyRefusal('studio.split', chord('KeyZ', true))).toContain('undo');
+    expect(shortcutKeyRefusal('studio.split', chord('KeyE'))).toContain('E, H, P');
+    expect(shortcutKeyRefusal('studio.split', chord('KeyJ', true))).toBeNull();
+  });
+});
+
+describe('the studio’s timeline actions', () => {
+  const project = (): StudioProject =>
+    ({
+      layout: defaultLayout(),
+      timeline: newTimeline(),
+      inOut: { in: null, out: null },
+    }) as StudioProject;
+
+  function host(videoTime = 1000) {
+    const state = newState(project());
+    const seen: number[] = [];
+    let playing = false;
+    let loops = 0;
+    const base = {
+      state,
+      controller: {
+        pause: () => {
+          playing = false;
+        },
+        playPause: () => {
+          playing = !playing;
+        },
+        get playing() {
+          return playing;
+        },
+      },
+      frameMs: 20,
+      videoTime,
+      seek: (ms: number) => seen.push(ms),
+      toggleLoop: () => loops++,
+    };
+    return { base, seen, state, loops: () => loops, playing: () => playing };
+  }
+
+  it('steps frames, sets and clears the marks, loops', () => {
+    const { base, seen, state, loops } = host();
+    expect(runStudioAction({ type: 'frame', frames: 1 }, base)).toBe(true);
+    expect(seen).toEqual([1020]);
+    runStudioAction({ type: 'mark', which: 'in' }, base);
+    expect(state.project.inOut.in).toBe(1000);
+    // Out before In is refused.
+    runStudioAction({ type: 'mark', which: 'out' }, { ...base, videoTime: 500 });
+    expect(state.project.inOut.out).toBeNull();
+    expect(state.status).toContain('In point must come before');
+    runStudioAction({ type: 'mark', which: 'out' }, { ...base, videoTime: 3000 });
+    expect(state.project.inOut).toEqual({ in: 1000, out: 3000 });
+    runStudioAction({ type: 'clearMark', which: 'in' }, base);
+    expect(state.project.inOut).toEqual({ in: null, out: 3000 });
+    runStudioAction({ type: 'clearMark', which: 'both' }, base);
+    expect(state.project.inOut).toEqual({ in: null, out: null });
+    runStudioAction({ type: 'loop' }, base);
+    expect(loops()).toBe(1);
+  });
+
+  it('plays and pauses; J steps one frame back and says it cannot play backward', () => {
+    const { base, seen, state, playing } = host();
+    runStudioAction({ type: 'shuttle', direction: 'forward' }, base);
+    expect(playing()).toBe(true);
+    runStudioAction({ type: 'shuttle', direction: 'pause' }, base);
+    expect(playing()).toBe(false);
+    runStudioAction({ type: 'shuttle', direction: 'reverse' }, base);
+    expect(seen).toEqual([980]);
+    expect(state.status).toContain('not available');
+    expect(runStudioAction({ type: 'split' }, base)).toBe(false);
+  });
+});
+
+describe('where a beatmap time is in the video', () => {
+  it('counts the play’s rate, and finds nothing outside the plays', () => {
+    const facts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.5 } };
+    const timeline = newTimeline(defaultLayout(), facts);
+    const play = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'gameplay')!;
+    if (play.kind !== 'gameplay') throw new Error('no play');
+    expect(videoTimeOfBeatmap(timeline, play.inPoint + 1500)).toBeCloseTo(play.start + 1000, 6);
+    expect(videoTimeOfBeatmap(timeline, play.inPoint - 1)).toBeNull();
+    expect(videoTimeOfBeatmap(timeline, play.outPoint + 1)).toBeNull();
+  });
+
+  it('skips a gap left by a cut, a disabled play and a play on a disabled track', () => {
+    const timeline = newTimeline();
+    const ctx = { facts: FACTS, frameMs: 20, mediaLengths: new Map(), resolvedRects: new Map() };
+    const split = applyEdit(
+      timeline,
+      defaultLayout(),
+      { op: 'split', clips: ['gameplay-1'], at: 15_000, alone: false },
+      ctx,
+    );
+    if (!split.ok) throw new Error(split.reason);
+    const main = split.timeline.video.find((t) => t.id === 'main')!;
+    const [a, b] = main.clips.filter((c) => c.kind === 'gameplay');
+    if (a?.kind !== 'gameplay' || b?.kind !== 'gameplay') throw new Error('no plays');
+    const cut = applyEdit(
+      split.timeline,
+      defaultLayout(),
+      { op: 'delete', clips: [b.id], alone: false },
+      ctx,
+    );
+    if (!cut.ok) throw new Error(cut.reason);
+    expect(videoTimeOfBeatmap(cut.timeline, b.inPoint + 100)).toBeNull();
+    expect(videoTimeOfBeatmap(cut.timeline, a.inPoint + 100)).toBeCloseTo(a.start + 100, 6);
+    const off = applyEdit(
+      cut.timeline,
+      defaultLayout(),
+      { op: 'setTrack', track: 'main', patch: { disabled: true } },
+      ctx,
+    );
+    if (!off.ok) throw new Error(off.reason);
+    expect(videoTimeOfBeatmap(off.timeline, a.inPoint + 100)).toBeNull();
+  });
+
+  it('stops at the fail of a failed play', () => {
+    const facts = { ...FACTS, play: { ...FACTS.play, failTime: 5000, end: 9000 } };
+    const timeline = newTimeline(defaultLayout(), facts);
+    expect(videoTimeOfBeatmap(timeline, 4000)).not.toBeNull();
+    expect(videoTimeOfBeatmap(timeline, 6000)).toBeNull();
+  });
+});

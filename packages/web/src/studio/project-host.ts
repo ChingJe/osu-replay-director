@@ -25,7 +25,7 @@ export class ProjectHost {
   private current: StudioState | null = null;
   private context: (() => Omit<EditContext, 'facts' | 'frameMs'>) | null = null;
   private readonly rules: () => Readonly<TimelineRules>;
-  private readonly frameMs: () => number;
+  private readonly frameLength: () => number;
 
   constructor(
     target: { readonly setId: string; readonly filename: string },
@@ -35,7 +35,7 @@ export class ProjectHost {
     frameMs: () => number,
   ) {
     this.rules = rules;
-    this.frameMs = frameMs;
+    this.frameLength = frameMs;
     this.key =
       replayId === null
         ? projectKey.auto(target.setId, target.filename)
@@ -47,6 +47,11 @@ export class ProjectHost {
   get video(): ProjectVideo {
     if (this.current !== null) return this.current.project;
     return { ...this.opened.look, timeline: null };
+  }
+
+  /** The project's frame length now, ms. */
+  frameMs(): number {
+    return this.frameLength();
   }
 
   /** The state, once the playback has loaded; null before. */
@@ -68,7 +73,8 @@ export class ProjectHost {
     const edit = (): EditContext => ({
       ...this.context!(),
       facts,
-      frameMs: this.frameMs(),
+      frameMs: this.frameLength(),
+      defaultTransition: this.rules().transition,
     });
     if (this.current === null) {
       const { project, origin } = projectOf(this.opened, this.rules(), facts);

@@ -15,22 +15,31 @@ export function selectedClips(selection: TimelineSelection): string[] {
   return selection.unit !== null ? [...selection.unit] : [...selection.clips];
 }
 
-/** Splits the selected clips (and what is linked to them) at video time `at`. */
+/** The clips of `ids` that a cut at video time `at` crosses (it is inside them). */
+export function crossing(
+  timeline: Readonly<EditTimeline>,
+  ids: readonly string[],
+  at: number,
+): string[] {
+  const places = clipPlaces(timeline);
+  return ids.filter((id) => {
+    const clip = places.get(id)?.clip;
+    return (
+      clip !== undefined &&
+      clip.start < at &&
+      at < clip.start + clipDuration(clip, timeline.clockRate)
+    );
+  });
+}
+
+/** Splits the selected clips (and what they are linked to) at video time `at`. */
 export function splitSelection(state: StudioState, at: number, alone: boolean): void {
   const clips = selectedClips(state.selected);
   if (clips.length === 0) {
     state.say('Select a clip to split');
     return;
   }
-  const places = clipPlaces(state.timeline);
-  // A split only needs the clips the cut crosses; the edit refuses a cut in a gap.
-  const rate = state.timeline.clockRate;
-  const across = clips.filter((id) => {
-    const place = places.get(id);
-    if (place === undefined) return false;
-    const clip = place.clip;
-    return clip.start < at && at < clip.start + clipDuration(clip, rate);
-  });
+  const across = crossing(state.timeline, clips, at);
   if (across.length === 0) {
     state.say('The playhead is not inside a selected clip');
     return;
@@ -45,14 +54,15 @@ export function deleteSelection(state: StudioState, ripple: boolean, alone: bool
     state.say('Nothing is selected');
     return;
   }
-  if (state.selected.unit !== null && ripple) {
-    state.say('A group row has no ripple: the clips are deleted and leave a gap');
-  }
-  state.edit({
-    op: ripple && state.selected.unit === null ? 'rippleDelete' : 'delete',
+  const unit = state.selected.unit !== null;
+  const outcome = state.edit({
+    op: ripple && !unit ? 'rippleDelete' : 'delete',
     clips,
-    alone: state.selected.unit !== null ? false : alone,
+    alone: unit ? false : alone,
   });
+  if (outcome.ok && ripple && unit) {
+    state.say(`${outcome.label} (a group row has no ripple: it leaves a gap)`);
+  }
 }
 
 /** Enables the selected clips when all are disabled, else disables them. */
@@ -113,13 +123,6 @@ export function toggleLink(state: StudioState): void {
   state.edit({ op: 'link', video: pair.video, audio: pair.audio });
 }
 
-/** Link the selected pair. */
-export function linkSelection(state: StudioState): void {
-  const pair = linkable(state.timeline, selectedClips(state.selected));
-  if (typeof pair === 'string') state.say(pair);
-  else state.edit({ op: 'link', video: pair.video, audio: pair.audio });
-}
-
 /** Unlink the selected clip. */
 export function unlinkSelection(state: StudioState): void {
   const clips = selectedClips(state.selected);
@@ -153,15 +156,18 @@ function selectedTracks(state: StudioState): string[] {
   return [...tracks];
 }
 
-/** Gathers the selected tracks in a new group. */
-export function groupSelection(state: StudioState): void {
+/**
+ * Gathers the selected tracks in a new group, which is then selected; returns its id (for the
+ * name to be typed), or null when nothing was grouped.
+ */
+export function groupSelection(state: StudioState): string | null {
   const tracks = selectedTracks(state);
   if (tracks.length < 2) {
     state.say('Select two or more tracks of one kind (Ctrl+click the headers) to group them.');
-    return;
+    return null;
   }
   // The group takes the place of the topmost track, named for the user to change.
-  state.edit({ op: 'group', tracks, name: 'Group' });
+  return state.edit({ op: 'group', tracks, name: 'Group' }).ok ? state.selected.group : null;
 }
 
 /** The group of the selected row, track or clip; null when there is none. */

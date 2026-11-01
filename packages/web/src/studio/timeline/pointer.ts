@@ -1,14 +1,14 @@
 /**
  * The drags of the timeline: moving a clip or a group row's unit, trimming an edge, moving the In
  * and Out flags. A drag shows live through the studio state (`previewEdit`: a refused step keeps
- * the last accepted one and says why in the status line), becomes one step of the history when the
- * pointer is released, and is taken back by Esc. Each drag is a small object the timeline keeps
- * while it lasts: `move` for the pointer, `finish` on release, `cancel` for Esc.
+ * the last accepted one and says why in the status line; a step back to where it began shows the
+ * project as it was), becomes one step of the history when the pointer is released, and is taken
+ * back by Esc. Each drag is a small object the timeline keeps while it lasts: `move` for the
+ * pointer, `finish` on release, `cancel` for Esc.
  */
 
-import { clipDuration, clipPlaces, unitEdgeMembers } from '@ord/core/edit';
+import { clipDuration, clipPlaces, linkedPartners, unitEdgeMembers } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, TimelineEdit, Unit } from '@ord/core/edit';
-import type { InOut } from '../project.ts';
 import type { StudioState } from '../studio-state.ts';
 import { SNAP_PX, nearestTarget, snapSpanShift, snapTargets } from './snap.ts';
 import type { SnapTarget } from './snap.ts';
@@ -44,8 +44,9 @@ export interface Drag {
 /** How far the pointer goes (CSS pixels) before a press becomes a drag. */
 export const DRAG_PX = 3;
 
-function snapSources(host: PointerHost, exclude: ReadonlySet<string>) {
-  return {
+/** The snap targets while `exclude` moves (their own edges are no targets). */
+function targetsFor(host: PointerHost, exclude: ReadonlySet<string>): SnapTarget[] {
+  return snapTargets({
     timeline: host.state.committed.timeline as EditTimeline,
     facts: host.facts(),
     frameMs: host.frameMs(),
@@ -53,17 +54,29 @@ function snapSources(host: PointerHost, exclude: ReadonlySet<string>) {
     markers: host.markers(),
     inOut: host.state.committed.inOut,
     exclude,
-  };
+  });
 }
 
-/** The ids of the clips linked to `clips`, with `clips`. */
-function withPartners(timeline: Readonly<EditTimeline>, clips: readonly string[]): Set<string> {
-  const ids = new Set(clips);
-  for (const link of timeline.links) {
-    if (ids.has(link.video)) ids.add(link.audio);
-    if (ids.has(link.audio)) ids.add(link.video);
+/**
+ * The time at a pointer's x, snapped to the nearest target unless snapping is off or Shift is
+ * held, and on the frame grid; the guide shows what it snapped to.
+ */
+export function snapAt(
+  host: PointerHost,
+  clientX: number,
+  shift: boolean,
+  exclude: ReadonlySet<string> = new Set(),
+): number {
+  let at = host.timeAt(clientX);
+  host.guide(null);
+  if (host.snapping() && !shift) {
+    const target = nearestTarget(at, targetsFor(host, exclude), SNAP_PX / host.pxPerMs());
+    if (target !== null) {
+      at = target.at;
+      host.guide(at);
+    }
   }
-  return ids;
+  return Math.max(0, onFrame(at, host.frameMs()));
 }
 
 /** Wraps a drag that begins after the pointer has gone `DRAG_PX` from where it went down. */
@@ -89,7 +102,11 @@ function afterThreshold(
   };
 }
 
-/** Drags the clip `clip` (and the selection it is in, with the partners) along the time. */
+/**
+ * Drags the clips `clips` (the selection `clip` is in) along the time, and with one clip across
+ * tracks when `changeTrack`. `span` is what moves as the pointer sees it (a unit's range; the
+ * clip's own by default): its edges snap.
+ */
 export function moveDrag(
   host: PointerHost,
   event: PointerEvent,
@@ -97,26 +114,30 @@ export function moveDrag(
   clips: readonly string[],
   alone: boolean,
   changeTrack: boolean,
+  span?: { start: number; end: number },
 ): Drag {
   const { state } = host;
   const base = state.committed.timeline;
-  const exclude = alone ? new Set(clips) : withPartners(base, clips);
+  const exclude = new Set(clips);
+  if (!alone) for (const id of linkedPartners(base, clips)) exclude.add(id);
   const place = clipPlaces(base).get(clip)!;
-  const entry = place.clip;
+  const own = span ?? {
+    start: place.clip.start,
+    end: place.clip.start + clipDuration(place.clip, base.clockRate),
+  };
   const x0 = event.clientX;
+  let targets: SnapTarget[] | null = null;
   return afterThreshold(
     event,
     () => (ev) => {
       let delta = (ev.clientX - x0) / host.pxPerMs();
-      // The span of what moves: the clip itself decides what snaps.
-      const length = clipDuration(entry, base.clockRate);
-      const span = { start: entry.start + delta, end: entry.start + delta + length };
       host.guide(null);
       if (host.snapping() && !ev.shiftKey) {
+        targets ??= targetsFor(host, exclude);
         const snap = snapSpanShift(
-          span.start,
-          span.end,
-          snapTargets(snapSources(host, exclude)),
+          own.start + delta,
+          own.end + delta,
+          targets,
           SNAP_PX / host.pxPerMs(),
         );
         if (snap !== null) {
@@ -124,14 +145,21 @@ export function moveDrag(
           host.guide(snap.target.at);
         }
       }
-      delta = onFrame(entry.start + delta, host.frameMs()) - entry.start;
+      delta = onFrame(own.start + delta, host.frameMs()) - own.start;
       const toTrack =
         changeTrack && clips.length === 1 ? host.laneAt(ev.clientY, place.kind) : null;
+      const across = toTrack !== null && toTrack !== place.track.id;
+      if (delta === 0 && !across) {
+        // Back where it began: the project as it was (the edit would be refused as no change).
+        state.cancel();
+        state.say(null);
+        return;
+      }
       const edit: TimelineEdit = {
         op: 'move',
         clips: [...clips],
         delta,
-        ...(toTrack === null ? {} : { toTrack }),
+        ...(across ? { toTrack } : {}),
         alone,
       };
       state.previewEdit(edit);
@@ -161,24 +189,31 @@ export function trimDrag(
 ): Drag {
   const { state } = host;
   const x0 = event.clientX;
+  // What trims with the clips (their partners at the same edge) is no target either.
   const exclude = new Set(clips);
+  if (!alone) {
+    for (const id of linkedPartners(state.committed.timeline, clips)) exclude.add(id);
+  }
+  let targets: SnapTarget[] | null = null;
   return afterThreshold(
     event,
     () => (ev) => {
       let to = from + (ev.clientX - x0) / host.pxPerMs();
       host.guide(null);
       if (host.snapping() && !ev.shiftKey) {
-        const target: SnapTarget | null = nearestTarget(
-          to,
-          snapTargets(snapSources(host, exclude)),
-          SNAP_PX / host.pxPerMs(),
-        );
+        targets ??= targetsFor(host, exclude);
+        const target = nearestTarget(to, targets, SNAP_PX / host.pxPerMs());
         if (target !== null) {
           to = target.at;
           host.guide(target.at);
         }
       }
       to = onFrame(to, host.frameMs());
+      if (Math.abs(to - from) < 1e-6) {
+        state.cancel();
+        state.say(null);
+        return;
+      }
       state.previewEdit({ op: 'trim', clips: [...clips], edge, to, push, alone });
     },
     () => {
@@ -196,7 +231,10 @@ export function trimDrag(
 
 /** Drags the unit of a group row: its clips and their partners together, never to another track. */
 export function unitMoveDrag(host: PointerHost, event: PointerEvent, unit: Unit): Drag {
-  return moveDrag(host, event, unit.clips[0]!, unit.clips, false, false);
+  return moveDrag(host, event, unit.clips[0]!, unit.clips, false, false, {
+    start: unit.start,
+    end: unit.end,
+  });
 }
 
 /** Drags an edge of a unit: the members level with it (and their partners) are trimmed, nothing pushed. */
@@ -218,34 +256,21 @@ export function unitTrimDrag(
   );
 }
 
-/** Drags the In or Out flag (no step of the history). */
+/** Drags the In or Out flag (no step of the history; saved when the drag ends). */
 export function flagDrag(host: PointerHost, which: 'in' | 'out'): Drag {
   const { state } = host;
   const before = state.project.inOut;
-  const set = (ev: PointerEvent): void => {
-    let at = host.timeAt(ev.clientX);
-    host.guide(null);
-    if (host.snapping() && !ev.shiftKey) {
-      const target = nearestTarget(
-        at,
-        snapTargets(snapSources(host, new Set())),
-        SNAP_PX / host.pxPerMs(),
-      );
-      if (target !== null) {
-        at = target.at;
-        host.guide(at);
-      }
-    }
-    at = Math.max(0, onFrame(at, host.frameMs()));
-    const marks: InOut = { ...state.project.inOut, [which]: at };
-    // The marks keep their order: In before Out.
-    if (marks.in !== null && marks.out !== null && marks.in >= marks.out) return;
-    state.setInOut(marks);
-  };
   return {
-    move: set,
+    move(ev) {
+      const at = snapAt(host, ev.clientX, ev.shiftKey);
+      const marks = { ...state.project.inOut, [which]: at };
+      // The marks keep their order: In before Out.
+      if (marks.in !== null && marks.out !== null && marks.in >= marks.out) return;
+      state.setInOut(marks, true);
+    },
     finish() {
       host.guide(null);
+      state.commitInOut();
       return true;
     },
     cancel() {

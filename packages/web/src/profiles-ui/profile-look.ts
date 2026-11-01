@@ -108,6 +108,7 @@ export function projectFromParts(
   project: Pick<StudioProject, 'timeline' | 'layout'>,
   prefs: Pick<Prefs, 'export'>,
   context: EditContext,
+  warn: (message: string) => void = (message) => console.warn(message),
 ): Partial<StudioProject> {
   const change: Partial<StudioProject> = {};
   if (parts.layout !== undefined) {
@@ -129,7 +130,7 @@ export function projectFromParts(
       context,
     );
     if (applied.ok) timeline = applied.timeline;
-    else console.warn(`The profile's timeline rules were not applied: ${applied.reason}`);
+    else warn(`The profile's cards and failure screen were not applied: ${applied.reason}`);
   }
   if (timeline !== project.timeline) change.timeline = timeline;
   if (parts.scenes !== undefined) change.scenes = projectScenesOf(parts.scenes, timeline);

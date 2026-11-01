@@ -12,6 +12,7 @@
  */
 
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
+import { trackLabel } from './model.ts';
 
 /** A row of the list the drop works on (one kind of track), as it is on screen. */
 export interface DropRow {
@@ -53,7 +54,7 @@ type Track = EditTimeline['video'][number] | EditTimeline['audio'][number];
 
 function nameOf(timeline: Readonly<EditTimeline>, kind: 'video' | 'audio', track: Track): string {
   const list = kind === 'video' ? timeline.video : timeline.audio;
-  const label = `${kind === 'video' ? 'V' : 'A'}${list.indexOf(track as never) + 1}`;
+  const label = trackLabel(kind, list.indexOf(track as never));
   return track.name === '' ? label : `${label} ${track.name}`;
 }
 

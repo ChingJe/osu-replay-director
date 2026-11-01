@@ -7,8 +7,8 @@
  * `applyEdit`; a refused one leaves the project as it was and says why in the status line.
  */
 
-import { applyEdit, reconcileElementClips } from '@ord/core/edit';
-import type { EditContext, EditTimeline, TimelineEdit } from '@ord/core/edit';
+import { applyEdit, clipEnd, reconcileElementClips } from '@ord/core/edit';
+import type { AudioClip, EditContext, EditTimeline, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { EditHistory } from './history.ts';
 import type { InOut, StudioProject } from './project.ts';
 
@@ -17,6 +17,13 @@ export type StudioChange = 'project' | 'selection' | 'status';
 
 /** What an edit of the time line came to. */
 export type EditOutcome = { ok: true; label: string } | { ok: false; reason: string };
+
+/** A stretch of empty time on a track, selected (Delete closes it). */
+export interface GapSelection {
+  readonly track: string;
+  readonly start: number;
+  readonly end: number;
+}
 
 /** What is selected on the time line. */
 export interface TimelineSelection {
@@ -28,9 +35,17 @@ export interface TimelineSelection {
   readonly group: string | null;
   /** The unit of a group row selected: its clips. Null for none. */
   readonly unit: readonly string[] | null;
+  /** The gap selected; null for none. */
+  readonly gap: GapSelection | null;
 }
 
-const NO_SELECTION: TimelineSelection = { clips: [], tracks: [], group: null, unit: null };
+const NO_SELECTION: TimelineSelection = {
+  clips: [],
+  tracks: [],
+  group: null,
+  unit: null,
+  gap: null,
+};
 
 /** What the state asks of its owner to edit the time line (the play, the frame rate…). */
 export type EditContextSource = () => EditContext;
@@ -130,6 +145,12 @@ export class StudioState {
     return this.selection;
   }
 
+  /** Whether anything of the timeline is selected (clips, tracks, a group, a unit or a gap). */
+  get hasSelection(): boolean {
+    const { clips, tracks, group, unit, gap } = this.selection;
+    return clips.length > 0 || tracks.length > 0 || group !== null || unit !== null || gap !== null;
+  }
+
   /** The line the status bar shows (what the last edit did, or why it was refused). */
   get status(): string | null {
     return this.message;
@@ -173,18 +194,27 @@ export class StudioState {
     this.select(id === null ? NO_SELECTION : { ...NO_SELECTION, clips: [id] });
   }
 
-  /** Makes `selection` the time line's selection. */
-  select(selection: TimelineSelection): void {
+  /** Makes `selection` (what it does not name is not selected) the time line's selection. */
+  select(partial: Partial<TimelineSelection>): void {
+    const selection = { ...NO_SELECTION, ...partial };
     if (selection.clips.length > 0) this.last = 'clip';
     if (JSON.stringify(selection) === JSON.stringify(this.selection)) return;
     this.selection = selection;
     this.notify('selection');
   }
 
-  /** Sets the In and Out marks (no step of the history). */
-  setInOut(marks: InOut): void {
+  /**
+   * Sets the In and Out marks (no step of the history). `live` while they are dragged: the views
+   * follow but nothing is saved until `commitInOut`.
+   */
+  setInOut(marks: InOut, live = false): void {
     if (marks.in === this.marks.in && marks.out === this.marks.out) return;
     this.marks = marks;
+    this.notify(live ? 'selection' : 'project');
+  }
+
+  /** Keeps the marks as they are (a drag of them ended). */
+  commitInOut(): void {
     this.notify('project');
   }
 
@@ -209,9 +239,12 @@ export class StudioState {
   /** Makes `change` one step of the history, called `label`. */
   commit(change: Partial<StudioProject>, label: string, look = true): void {
     this.draft = null;
-    this.history.push(this.changed(this.history.current, change, look), label);
+    const base = this.history.current;
+    this.history.push(this.changed(base, change, look), label);
     this.dropMissingSelection();
     this.notify('project');
+    const note = change.layout === undefined ? null : keyedNote(base, this.history.current);
+    if (note !== null) this.say(note);
   }
 
   /** Shows `change` as an edit in progress (from the committed project, not the last preview). */
@@ -227,12 +260,11 @@ export class StudioState {
   edit(edit: Readonly<TimelineEdit>): EditOutcome {
     const base = this.history.current;
     const result = applyEdit(base.timeline, base.layout, edit, this.context());
-    this.draft = null;
     if (!result.ok) {
       this.say(result.reason);
-      this.notify('project');
       return result;
     }
+    this.draft = null;
     if (!result.history) {
       this.history.mapAll((project) => ({
         ...project,
@@ -244,10 +276,22 @@ export class StudioState {
     }
     this.history.push({ ...base, timeline: result.timeline }, result.label);
     this.say(result.label);
-    if (result.select !== undefined) this.select({ ...NO_SELECTION, clips: result.select });
+    if (result.select !== undefined) this.selectResult(result.select, result.timeline);
     this.dropMissingSelection();
     this.notify('project');
     return { ok: true, label: result.label };
+  }
+
+  /** Selects what an edit says it made or changed: ids of clips, tracks or a group. */
+  private selectResult(ids: readonly string[], timeline: EditTimeline): void {
+    const tracks = new Set([...timeline.video, ...timeline.audio].map((track) => track.id));
+    const groups = new Set(timeline.groups.map((group) => group.id));
+    const group = ids.find((id) => groups.has(id)) ?? null;
+    const selectedTracks = ids.filter((id) => tracks.has(id));
+    const clips = ids.filter((id) => !tracks.has(id) && !groups.has(id));
+    if (group !== null) this.select({ group });
+    else if (selectedTracks.length > 0) this.select({ tracks: selectedTracks });
+    else this.select({ clips });
   }
 
   /**
@@ -344,9 +388,58 @@ export class StudioState {
         selection.unit === null || selection.unit.some((id) => !clips.has(id))
           ? null
           : selection.unit,
+      gap: this.gapStillThere(selection.gap, timeline),
     };
     if (JSON.stringify(next) !== JSON.stringify(selection)) this.selection = next;
   }
+
+  /** `gap` when that stretch of the track is still empty; else null. */
+  private gapStillThere(gap: GapSelection | null, timeline: EditTimeline): GapSelection | null {
+    if (gap === null) return null;
+    const track =
+      timeline.video.find((t) => t.id === gap.track) ??
+      timeline.audio.find((t) => t.id === gap.track);
+    if (track === undefined) return null;
+    const rate = timeline.clockRate;
+    const taken = (track.clips as readonly (VideoClip | AudioClip)[]).some(
+      (clip) => clip.start < gap.end - 1e-6 && clipEnd(clip, rate) > gap.start + 1e-6,
+    );
+    return taken ? null : gap;
+  }
+}
+
+/**
+ * Says which clips keep a keyframed turn or opacity after the layout changed those of their
+ * element (the layout's value goes only into properties without keyframes); null when none.
+ */
+function keyedNote(before: StudioProject, after: StudioProject): string | null {
+  const was = new Map(before.layout.elements.map((element) => [element.id, element]));
+  let kept = 0;
+  for (const element of after.layout.elements) {
+    const old = was.get(element.id);
+    if (old === undefined) continue;
+    const turned = old.rotation !== element.rotation;
+    const faded = old.opacity !== element.opacity;
+    if (!turned && !faded) continue;
+    for (const track of after.timeline.video) {
+      for (const clip of track.clips) {
+        const own =
+          (clip.kind === 'element' && clip.elementId === element.id) ||
+          (clip.kind === 'gameplay' && element.type === 'playfield');
+        if (!own) continue;
+        const { transform } = clip;
+        if (
+          (turned && transform.rotation.keys.length > 0) ||
+          (faded && transform.opacity.keys.length > 0)
+        ) {
+          kept++;
+        }
+      }
+    }
+  }
+  return kept === 0
+    ? null
+    : `${kept} clip${kept === 1 ? ' keeps its' : 's keep their'} keyframed turn or opacity: the layout's value does not reach it`;
 }
 
 /** `timeline` with the groups' collapsed flags of `source`. */

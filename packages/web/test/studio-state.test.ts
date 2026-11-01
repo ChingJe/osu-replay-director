@@ -1,0 +1,183 @@
+/**
+ * The studio's state: edits of the time line through `applyEdit`, a drag as one step, what a
+ * refusal leaves, collapsing that is no step, and what an edit selects.
+ */
+import { describe, expect, it } from 'vitest';
+import { defaultLayout } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import type { StudioProject } from '../src/studio/project.ts';
+import { ProjectHost } from '../src/studio/project-host.ts';
+import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+
+function project(): StudioProject {
+  return {
+    layout: defaultLayout(),
+    theme: null,
+    scenes: {} as StudioProject['scenes'],
+    timeline: newTimeline(),
+    inOut: { in: null, out: null },
+    presetId: null,
+    edited: false,
+    thumbnail: {} as StudioProject['thumbnail'],
+    thumbnailSource: { kind: 'project' },
+    youtube: {} as StudioProject['youtube'],
+  };
+}
+
+// The last clip of the main track is the one that moves later without running into another.
+const playStart = (state: ReturnType<typeof newState>): number =>
+  state.timeline.video.flatMap((t) => t.clips).find((c) => c.id === 'results')!.start;
+
+describe('the edits of the time line', () => {
+  it('leave the project and the draft as they were when refused, and say why', () => {
+    const state = newState(project());
+    const outcome = state.edit({
+      op: 'move',
+      clips: ['results'],
+      delta: -1_000_000,
+      alone: false,
+    });
+    expect(outcome.ok).toBe(false);
+    expect(state.status).toBe((outcome as { reason: string }).reason);
+    expect(state.undoLabel).toBeNull();
+    // A refusal in the middle of a drag keeps what the drag showed.
+    state.previewEdit({ op: 'move', clips: ['results'], delta: 100, alone: false });
+    const shown = playStart(state);
+    state.edit({ op: 'move', clips: ['results'], delta: -1_000_000, alone: false });
+    expect(state.dragging).toBe(true);
+    expect(playStart(state)).toBe(shown);
+  });
+
+  it('make a drag one step, and a refused step keeps the last accepted one', () => {
+    const state = newState(project());
+    const before = playStart(state);
+    for (const delta of [200, 400, 600]) {
+      state.previewEdit({ op: 'move', clips: ['results'], delta, alone: false });
+    }
+    // Refused (earlier than 0): the last accepted result stays.
+    expect(
+      state.previewEdit({ op: 'move', clips: ['results'], delta: -1_000_000, alone: false }).ok,
+    ).toBe(false);
+    expect(playStart(state)).toBeCloseTo(before + 600, 3);
+    expect(state.undoLabel).toBeNull();
+    state.finish('Move clips');
+    expect(state.undoLabel).not.toBeNull();
+    state.undo();
+    expect(state.undoLabel).toBeNull();
+    expect(playStart(state)).toBe(before);
+  });
+
+  it('are taken back by cancel', () => {
+    const state = newState(project());
+    state.previewEdit({ op: 'move', clips: ['results'], delta: 200, alone: false });
+    expect(state.cancel()).toBe(true);
+    expect(state.dragging).toBe(false);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('collapse a group without a step, and undo keeps it collapsed', () => {
+    const state = newState(project());
+    const group = state.timeline.groups.find((g) => g.kind === 'video' && g.collapsed)!;
+    state.edit({ op: 'move', clips: ['results'], delta: 200, alone: false });
+    const result = state.edit({ op: 'setGroup', group: group.id, patch: { collapsed: false } });
+    expect(result.ok).toBe(true);
+    expect(state.undoLabel).toContain('Move');
+    expect(state.timeline.groups.find((g) => g.id === group.id)!.collapsed).toBe(false);
+    state.undo();
+    expect(state.timeline.groups.find((g) => g.id === group.id)!.collapsed).toBe(false);
+    state.redo();
+    expect(state.timeline.groups.find((g) => g.id === group.id)!.collapsed).toBe(false);
+  });
+
+  it('select what they made: a group, tracks or clips', () => {
+    const state = newState(project());
+    state.edit({ op: 'addTrack', kind: 'video', index: state.timeline.video.length, group: null });
+    expect(state.selected.tracks).toHaveLength(1);
+    expect(state.selected.clips).toHaveLength(0);
+    state.edit({ op: 'addTrack', kind: 'video', index: state.timeline.video.length, group: null });
+    const tracks = state.timeline.video.slice(-2).map((t) => t.id);
+    state.edit({ op: 'group', tracks, name: 'Pair' });
+    expect(state.selected.group).toBe(state.timeline.groups.at(-1)!.id);
+    expect(state.selected.clips).toHaveLength(0);
+    state.edit({ op: 'split', clips: ['gameplay-1'], at: 15_000, alone: false });
+    expect(state.selected.clips.length).toBeGreaterThan(0);
+    expect(state.selected.group).toBeNull();
+  });
+
+  it('drop a gap selection when the time is filled', () => {
+    const state = newState(project());
+    state.edit({ op: 'delete', clips: ['gameplay-1'], alone: false });
+    const main = state.timeline.video.find((t) => t.id === 'main')!;
+    state.select({ gap: { track: main.id, start: 5000, end: 17_000 } });
+    expect(state.selected.gap).not.toBeNull();
+    state.undo();
+    expect(state.selected.gap).toBeNull();
+  });
+});
+
+describe('the project of a replay', () => {
+  const host = (fade: boolean) =>
+    new ProjectHost(
+      { setId: 's', filename: 'f.osu' },
+      'r1',
+      {} as never,
+      () => ({
+        ...DEFAULT_TIMELINE_RULES,
+        transition: fade ? { kind: 'fade', durationMs: 600 } : { kind: 'cut' },
+      }),
+      () => 1000 / 60,
+    );
+  const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
+
+  it('makes the state when the play is known, from the rules', () => {
+    const projects = host(false);
+    expect(projects.state).toBeNull();
+    expect(projects.video.timeline).toBeNull();
+    const { state, origin } = projects.attach(FACTS, context);
+    expect(origin).toBe('new');
+    expect(projects.state).toBe(state);
+    expect(state.timeline.video.some((t) => t.id === 'main')).toBe(true);
+  });
+
+  it('gives a new join the default transition of the rules', () => {
+    const { state } = host(true).attach(FACTS, context);
+    state.edit({ op: 'split', clips: ['gameplay-1'], at: 15_000, alone: false });
+    const second = (): unknown =>
+      state.timeline.video
+        .find((t) => t.id === 'main')!
+        .clips.filter((c) => c.kind === 'gameplay')[1];
+    // A split keeps its cut; a join made again later gets the rules' default.
+    expect(second()).toMatchObject({ transitionIn: { kind: 'cut' } });
+    const first = state.timeline.video
+      .find((t) => t.id === 'main')!
+      .clips.find((c) => c.kind === 'gameplay')!;
+    state.edit({
+      op: 'trim',
+      clips: [first.id],
+      edge: 'end',
+      to: 14_000,
+      push: false,
+      alone: false,
+    });
+    expect(second()).toMatchObject({ transitionIn: null });
+    state.edit({
+      op: 'trim',
+      clips: [first.id],
+      edge: 'end',
+      to: 15_000,
+      push: false,
+      alone: false,
+    });
+    expect(second()).toMatchObject({ transitionIn: { kind: 'fade' } });
+  });
+
+  it('keeps the state for a reloaded playback and fits its time line to a longer play', () => {
+    const projects = host(false);
+    const first = projects.attach(FACTS, context).state;
+    const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 3000 } };
+    const again = projects.attach(longer, context);
+    expect(again.state).toBe(first);
+    expect(again.origin).toBe('fitted');
+    expect(projects.attach(longer, context).origin).toBe('kept');
+  });
+});

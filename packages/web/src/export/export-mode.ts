@@ -211,6 +211,7 @@ export async function startExportMode(): Promise<void> {
           ...projectFromParts(profile.parts, project, basePrefs, {
             facts,
             frameMs: 1000 / prefs.export.video.fps,
+            defaultTransition: prefs.export.timeline.transition,
             mediaLengths: new Map(),
             resolvedRects: new Map(),
           }),

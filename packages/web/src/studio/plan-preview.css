@@ -12,40 +12,40 @@
   filter: sepia(1) hue-rotate(-40deg) saturate(3) brightness(0.6);
 }
 
-.seg-preview {
+.plan-preview {
   position: absolute;
   pointer-events: none;
   overflow: hidden;
 }
 
-.seg-preview[hidden] {
+.plan-preview[hidden] {
   display: none;
 }
 
-.seg-preview > * {
+.plan-preview > * {
   position: absolute;
 }
 
-.seg-preview [hidden] {
+.plan-preview [hidden] {
   display: none;
 }
 
-.seg-preview__black,
-.seg-preview__still {
+.plan-preview__black,
+.plan-preview__still {
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.seg-preview__black {
+.plan-preview__black {
   background: #000;
 }
 
-.seg-preview__ff {
+.plan-preview__ff {
   inset: 0;
 }
 
-.seg-preview__badge {
+.plan-preview__badge {
   position: absolute;
   left: 50%;
   top: 9%;
@@ -64,12 +64,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.seg-preview__badge i {
+.plan-preview__badge i {
   font-style: normal;
   color: var(--color-transition-ff);
 }
 
-.seg-preview__ff-bar {
+.plan-preview__ff-bar {
   position: absolute;
   left: 30%;
   right: 30%;
@@ -80,14 +80,14 @@
   background: rgba(255, 255, 255, 0.15);
 }
 
-.seg-preview__ff-bar i {
+.plan-preview__ff-bar i {
   display: block;
   height: 100%;
   background: var(--color-transition-ff);
 }
 
-.seg-preview__card,
-.seg-preview__scene {
+.plan-preview__card,
+.plan-preview__scene {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -101,27 +101,27 @@
   color: #fff;
 }
 
-.seg-preview__card {
+.plan-preview__card {
   border: 2px solid var(--color-transition-card);
   background: rgba(14, 16, 22, 0.9);
 }
 
-.seg-preview__card b {
+.plan-preview__card b {
   font-size: 3em;
   font-variant-numeric: tabular-nums;
 }
 
-.seg-preview__scene b {
+.plan-preview__scene b {
   font-size: 2.4em;
 }
 
-.seg-preview__card span,
-.seg-preview__scene span {
+.plan-preview__card span,
+.plan-preview__scene span {
   font-size: 1.1em;
   color: var(--color-text-2);
 }
 
-.seg-preview__stamp {
+.plan-preview__stamp {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%) rotate(-8deg);
@@ -134,7 +134,7 @@
   letter-spacing: 0.1em;
 }
 
-.seg-preview__tag {
+.plan-preview__tag {
   left: var(--space-3);
   top: var(--space-3);
   display: flex;

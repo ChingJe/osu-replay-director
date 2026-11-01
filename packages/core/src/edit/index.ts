@@ -27,7 +27,7 @@ export { playEnd } from './play-facts.ts';
 export { timelineAssets } from './media-assets.ts';
 export { unitsOf, unitEdgeMembers, drawOrder } from './groups.ts';
 export type { Unit } from './groups.ts';
-export { linkOffset } from './links.ts';
+export { linkOffset, linkedPartners } from './links.ts';
 export { effectiveTransition } from './transition.ts';
 export type { EffectiveTransition } from './transition.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';

@@ -4,9 +4,8 @@
  * the preview is the video), it puts the library (presets, elements, layers) at the left, the
  * inspector at the right and the timeline below; the player's controls stay under the monitor.
  * It edits the project (`StudioState`): the layout, live on the monitor and in the panels, and
- * the time line (the gameplay clips the segments mode once kept, the intro and outro, the
- * transitions, the elements' spans). Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y)
- * and is kept with the project.
+ * the edit time line (its tracks, groups, clips, links and transitions, on the timeline panel).
+ * Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) and is kept with the project.
  */
 
 import { BUILTIN_STYLES } from '@ord/core';
@@ -767,9 +766,9 @@ export class Studio {
       this.timeline.setRazor(false);
       return true;
     }
-    if (state.element !== null || state.clip !== null || state.selected.tracks.length > 0) {
+    if (state.element !== null || state.hasSelection) {
       state.selectElement(null);
-      state.select({ clips: [], tracks: [], group: null, unit: null });
+      state.select({});
       return true;
     }
     return !this.config.isFullScreen();
