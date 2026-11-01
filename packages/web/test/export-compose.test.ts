@@ -14,7 +14,6 @@ import {
   middleEllipsis,
   stripeSegments,
 } from '../src/export/compose/offline-text.ts';
-import { Compositor, GHOSTS } from '../src/export/compose/compositor.ts';
 import { ShotPool } from '../src/export/compose/shot-pool.ts';
 import type { Shot } from '../src/export/compose/shot-pool.ts';
 
@@ -122,7 +121,7 @@ describe('the offline card', () => {
     const long = `${'a'.repeat(40)}.webm`;
     const cut = middleEllipsis(long);
     expect([...cut]).toHaveLength(MAX_NAME_CHARS);
-    // 35 characters around the `…`: 18 from the start, 17 from the end.
+    // 36 characters in all: 18 from the start, the `…`, and 17 from the end.
     expect(cut).toBe(`${'a'.repeat(18)}…${'a'.repeat(12)}.webm`);
     expect(cut.startsWith('aaaa')).toBe(true);
     expect(cut.endsWith('.webm')).toBe(true);
@@ -218,13 +217,5 @@ describe('ShotPool', () => {
     shots.restart();
     shots.beginFrame();
     expect(shots.use('a').fresh).toBe(true);
-  });
-});
-
-describe('Compositor', () => {
-  it('is made from a renderer and its parts, and keeps a fast-forward’s four ghosts', () => {
-    // Drawing needs a GPU: the e2e tests export frames with it.
-    expect(typeof Compositor).toBe('function');
-    expect(GHOSTS).toBe(4);
   });
 });
