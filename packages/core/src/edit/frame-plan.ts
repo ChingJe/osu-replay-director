@@ -12,6 +12,9 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import type { Crop, EditTimeline, Vec2 } from './edit-timeline.ts';
 import type { FailureStyle, HudBlend, PlayFacts } from './play-facts.ts';
+import { hudBlendOf } from './plan/hud.ts';
+import { presenceAt } from './plan/presence.ts';
+import { trackJoins } from './transition.ts';
 
 export interface PlanInput {
   timeline: EditTimeline;
@@ -154,11 +157,12 @@ export function framePlanAt(
 }
 
 /**
- * How the HUD shows on video track `track` at video time `t`: its opacity and the numbers' carry
- * from the previous clip. The plan's element layers use it (`data.hud`); it is separate so that a
- * caller that needs only the HUD (the preview's overlay) does not build a whole plan.
- *
- * Not written yet: it throws.
+ * How the HUD shows on video track `track` (an index in `video`) at video time `t`: its opacity
+ * and the numbers' carry from the previous clip. The plan's element layers use it (`data.hud`); it
+ * is separate so that a caller that needs only the HUD (the preview's overlay) does not build a
+ * whole plan. It looks at the track's clips only (whether the track is hidden or disabled is the
+ * caller's matter); where the track plays nothing (a card, a failure effect, empty time) the HUD
+ * is not shown: opacity 0. Throws a `RangeError` for a track that does not exist.
  *
  * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
@@ -168,7 +172,9 @@ export function hudBlendAt(
   t: number,
   context: Readonly<{ facts: PlayFacts; frameMs: number }>,
 ): HudBlend {
-  throw new Error(
-    `hudBlendAt is not implemented yet (${timeline.video.length} tracks, ${track}, ${t}, ${context.frameMs})`,
-  );
+  const videoTrack = timeline.video[track];
+  if (videoTrack === undefined) throw new RangeError(`No video track ${track}`);
+  const joins = trackJoins(videoTrack, timeline.clockRate, context.frameMs);
+  const presence = presenceAt(videoTrack, joins, timeline.clockRate, t);
+  return hudBlendOf(presence, timeline.hudContinuity, t, context.facts.play);
 }
