@@ -176,11 +176,13 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // it), and is kept in the page's storage after every change.
   // The project's frame length, read from the settings when they change (edits ask for it often).
   let frameMs = 1000 / loadPrefs().export.video.fps;
+  // The rules a new join and a new project follow, read again when the settings change.
+  let timelineRules = options.timelineRules;
   const studio = new ProjectHost(
     options.target,
     options.replay?.id ?? null,
     options.scenes,
-    () => options.timelineRules,
+    () => timelineRules,
     () => frameMs,
   );
   const reload = (skinId: string, resume: Resume): void => {
@@ -193,6 +195,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   const applyPrefs = (next: Prefs, resume: () => Resume): void => {
     options.onPrefsChange(next);
     frameMs = 1000 / next.export.video.fps;
+    timelineRules = next.export.timeline;
     const before = latest;
     latest = {
       ...latest,
@@ -213,7 +216,9 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   return {
     dispose: () => mounted.dispose(),
     setPrefs(playback, volume) {
-      frameMs = 1000 / loadPrefs().export.video.fps;
+      const { export: exported } = loadPrefs();
+      frameMs = 1000 / exported.video.fps;
+      timelineRules = exported.timeline;
       latest = { ...latest, playback, volume };
       mounted.setPrefs(playback, volume);
     },
