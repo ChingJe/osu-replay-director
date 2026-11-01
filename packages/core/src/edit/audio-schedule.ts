@@ -2,15 +2,32 @@
  * What the video's audio plays (`AudioSchedule`): which sounds, where in the video, how loud. A
  * pure function of the time line and the play facts; the renderer adds the hit sound samples and
  * the song's PCM and mixes it. The preview's sound is the same schedule.
- *
- * This module fixes the schedule's shape; `audioSchedule` itself is not written yet.
  */
 
 import type { AssetRef } from '../asset-refs.ts';
 import type { ElementType } from '../styles/element-types.ts';
-import type { EditTimeline } from './edit-timeline.ts';
+import { leadEdge, tailEdge } from './audio-edges.ts';
+import type { Edge } from './audio-edges.ts';
+import { constantLevel, dbGain, groupVolumeGain, levelOf, volumeLineGain } from './audio-levels.ts';
+import type { SpanGain } from './audio-levels.ts';
+import { cutSchedule } from './audio-range.ts';
+import { clipEnd, clipPlaces, TIME_EPSILON } from './clips.ts';
+import type {
+  AudioClip,
+  AudioGroup,
+  AudioTrack,
+  EditTimeline,
+  GameplayAudioClip,
+  MediaAudioClip,
+  SongClip,
+} from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
+import { rampDown, rampUp } from './gain-curve.ts';
+import { gameplayAudioPair } from './links.ts';
+import { playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
+import { effectiveTransition, trackJoins } from './transition.ts';
+import type { EffectiveTransition } from './transition.ts';
 
 export interface AudioScheduleOptions {
   /** True for the preview: solo applies (the export always ignores it). */
@@ -73,10 +90,317 @@ export interface AudioSchedule {
   }[];
 }
 
+/** The classic failure effect's sound fades in and out this long at its ends, ms. */
+const FAIL_EDGE_MS = 40;
+/** The freeze failure's sound fades out over this long from the fail, ms. */
+const FREEZE_FADE_MS = 500;
+
+type PlayAudio = Extract<GameplayAudioClip, { part: 'play' }>;
+type FailAudio = Extract<GameplayAudioClip, { part: 'fail' }>;
+type Schedule = AudioSchedule;
+
+/** What the entries of one schedule are made from. */
+interface Context {
+  timeline: Readonly<EditTimeline>;
+  facts: Readonly<PlayFacts>;
+  options: Readonly<AudioScheduleOptions>;
+  places: ReturnType<typeof clipPlaces>;
+  groups: Map<string, AudioGroup>;
+  /** Whether the preview's solo is on (some soloed track exists). */
+  soloOn: boolean;
+  silent: Map<string, { at: number; duration: number }[]>;
+}
+
+/** How long the video is: the end of its last clip. */
+function videoLength(timeline: Readonly<EditTimeline>): number {
+  let length = 0;
+  for (const track of timeline.video) {
+    for (const clip of track.clips) length = Math.max(length, clipEnd(clip, timeline.clockRate));
+  }
+  return length;
+}
+
+/** Whether `track` is mixed: not muted (itself or by its group) and, with solo on, soloed. */
+function audible(ctx: Context, track: Readonly<AudioTrack>): boolean {
+  if (track.muted) return false;
+  if (track.group !== null && ctx.groups.get(track.group)?.muted === true) return false;
+  return !ctx.soloOn || ctx.options.solo.has(track.id);
+}
+
+/** Where a clip's gains apply: its own span (for fades) and the span its sound covers. */
+interface Span {
+  start: number;
+  end: number;
+  at: number;
+  last: number;
+}
+
 /**
- * The schedule of `timeline` for `facts`.
+ * The level of a clip: its track's volume × its group's × its gain × its fades × its volume line
+ * (`toVideo` maps the line's source time to video time), and the `extra` curves.
+ */
+function clipLevel(
+  ctx: Context,
+  track: Readonly<AudioTrack>,
+  clip: Readonly<AudioClip>,
+  span: Span,
+  toVideo: (sourceTime: number) => number,
+  extra: readonly GainCurve[],
+) {
+  const group = track.group === null ? undefined : ctx.groups.get(track.group);
+  const ofGroup: SpanGain =
+    group === undefined ? { constant: 1, curve: [] } : groupVolumeGain(group, span.at, span.last);
+  const line = volumeLineGain(clip.volume, toVideo, span.at, span.last);
+  return levelOf(dbGain(track.volumeDb) * dbGain(clip.gainDb) * ofGroup.constant * line.constant, [
+    ofGroup.curve,
+    rampUp(span.start, span.start + clip.fadeInMs),
+    rampDown(span.end - clip.fadeOutMs, span.end),
+    line.curve,
+    ...extra,
+  ]);
+}
+
+/** The gameplay clip a gameplay audio clip plays for, by the id of the audio clip (null: it plays alone). */
+function pairsOf(ctx: Context): Map<string, string> {
+  const frameMs = ctx.options.frameMs;
+  const pairs = new Map<string, string>();
+  for (const track of ctx.timeline.audio) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'gameplayAudio' || clip.part !== 'play') continue;
+      const picture = gameplayAudioPair(ctx.timeline, clip.id, frameMs);
+      if (picture !== null) pairs.set(picture, clip.id);
+    }
+  }
+  return pairs;
+}
+
+/** The joins between two gameplay clips whose sounds are both paired, by the id of each side's clip. */
+function pairedJoins(ctx: Context, pairs: ReadonlyMap<string, string>) {
+  const into = new Map<string, EffectiveTransition>();
+  const outOf = new Map<string, EffectiveTransition>();
+  const context = { facts: ctx.facts, frameMs: ctx.options.frameMs };
+  for (const track of ctx.timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'gameplay' || clip.transitionIn === null) continue;
+      const join = effectiveTransition(ctx.timeline, clip.id, context);
+      if (join === null || !pairs.has(join.left) || !pairs.has(join.right)) continue;
+      into.set(join.right, join);
+      outOf.set(join.left, join);
+    }
+  }
+  return { into, outOf };
+}
+
+function addPlay(
+  ctx: Context,
+  out: Schedule,
+  track: Readonly<AudioTrack>,
+  clip: Readonly<PlayAudio>,
+  join: { into: EffectiveTransition | null; outOf: EffectiveTransition | null },
+): void {
+  const { facts } = ctx;
+  const rate = ctx.timeline.clockRate;
+  const length = (clip.outPoint - clip.inPoint) / rate;
+  const end = clip.start + length;
+  const roomBefore = Math.max(0, (clip.inPoint - facts.play.start) / rate);
+  const roomAfter = Math.max(0, (playEnd(facts.play) - clip.outPoint) / rate);
+  // Only a sound paired with a picture is shaped by that picture's joins (`join` is null otherwise).
+  const lead: Edge = leadEdge(clip.start, length, join.into, roomBefore);
+  const tail: Edge = tailEdge(end, length, join.outOf, roomAfter);
+  if (!(tail.at - lead.at > TIME_EPSILON)) return;
+  const span = { start: clip.start, end, at: lead.at, last: tail.at };
+  const toVideo = (time: number): number => clip.start + (time - clip.inPoint) / rate;
+  out.gameplay.push({
+    clipId: clip.id,
+    track: track.id,
+    at: lead.at,
+    duration: tail.at - lead.at,
+    source: { from: clip.inPoint + (lead.at - clip.start) * rate, rate },
+    kind: 'play',
+    level: clipLevel(ctx, track, clip, span, toVideo, [...lead.curves, ...tail.curves]),
+    stems: stemsOf(clip),
+  });
+}
+
+function stemsOf(clip: Readonly<GameplayAudioClip>) {
+  return {
+    music: constantLevel(dbGain(clip.stems.musicDb)),
+    hitsounds: constantLevel(dbGain(clip.stems.hitsoundsDb)),
+    effects: constantLevel(dbGain(clip.stems.effectsDb)),
+  };
+}
+
+/** The style of the failure effect a failure sound goes with: its link's, else one starting with it. */
+function failStyle(ctx: Context, clip: Readonly<FailAudio>): 'classic' | 'freeze' | null {
+  const link = ctx.timeline.links.find((candidate) => candidate.audio === clip.id);
+  const linked = link === undefined ? undefined : ctx.places.get(link.video);
+  if (linked?.kind === 'video' && linked.clip.kind === 'fail') return linked.clip.style;
+  for (const track of ctx.timeline.video) {
+    for (const candidate of track.clips) {
+      if (candidate.kind === 'fail' && Math.abs(candidate.start - clip.start) <= TIME_EPSILON) {
+        return candidate.style;
+      }
+    }
+  }
+  return null;
+}
+
+function addFail(
+  ctx: Context,
+  out: Schedule,
+  track: Readonly<AudioTrack>,
+  clip: Readonly<FailAudio>,
+): void {
+  const { facts } = ctx;
+  const end = clip.start + clip.duration;
+  const style = failStyle(ctx, clip);
+  const edge = Math.min(style === 'classic' ? FAIL_EDGE_MS : 20, clip.duration / 2);
+  const shape =
+    style === 'freeze'
+      ? [rampDown(clip.start, clip.start + Math.min(FREEZE_FADE_MS, clip.duration))]
+      : [rampUp(clip.start, clip.start + edge), rampDown(end - edge, end)];
+  const span = { start: clip.start, end, at: clip.start, last: end };
+  // The volume points of a failure's sound are ms from its start.
+  const toVideo = (time: number): number => clip.start + time;
+  out.gameplay.push({
+    clipId: clip.id,
+    track: track.id,
+    at: clip.start,
+    duration: clip.duration,
+    source: { from: facts.play.failTime ?? playEnd(facts.play), rate: ctx.timeline.clockRate },
+    kind: 'fail',
+    level: clipLevel(ctx, track, clip, span, toVideo, shape),
+    stems: stemsOf(clip),
+  });
+  // The skin's failsound is an effect; it follows the clip's own gains but not the music's shape.
+  const plain = clipLevel(ctx, track, clip, span, toVideo, []);
+  out.oneShots.push({
+    at: clip.start,
+    sample: 'failsound',
+    level: { constant: plain.constant * dbGain(clip.stems.effectsDb), curves: plain.curves },
+  });
+}
+
+function addSong(
+  ctx: Context,
+  out: Schedule,
+  track: Readonly<AudioTrack>,
+  clip: Readonly<SongClip>,
+): void {
+  const rate = ctx.timeline.clockRate;
+  const end = clip.start + clip.duration;
+  const scale = clip.speed === 'play' ? 1 / rate : 1;
+  const span = { start: clip.start, end, at: clip.start, last: end };
+  const toVideo = (time: number): number => clip.start + (time - clip.inPoint) * scale;
+  out.songs.push({
+    clipId: clip.id,
+    at: clip.start,
+    duration: clip.duration,
+    from: clip.inPoint,
+    speed: clip.speed,
+    level: clipLevel(ctx, track, clip, span, toVideo, []),
+  });
+}
+
+/** The windows of the track `trackId` where its picture is gone: its fast-forwards and time skips. */
+function silentWindowsOf(ctx: Context, trackId: string): { at: number; duration: number }[] {
+  const known = ctx.silent.get(trackId);
+  if (known !== undefined) return known;
+  const track = ctx.timeline.video.find((candidate) => candidate.id === trackId);
+  const windows: { at: number; duration: number }[] = [];
+  if (track !== undefined) {
+    const joins = trackJoins(track, ctx.timeline.clockRate, ctx.options.frameMs);
+    for (const join of joins.values()) {
+      if (join.kind === 'fastForward' || join.kind === 'timeJump') {
+        windows.push({ at: join.cut - join.duration / 2, duration: join.duration });
+      }
+    }
+  }
+  windows.sort((a, b) => a.at - b.at);
+  ctx.silent.set(trackId, windows);
+  return windows;
+}
+
+function addMedia(
+  ctx: Context,
+  out: Schedule,
+  track: Readonly<AudioTrack>,
+  clip: Readonly<MediaAudioClip>,
+): void {
+  const { options } = ctx;
+  let asset = null;
+  if (clip.source.kind === 'asset') asset = clip.source.asset;
+  else {
+    const element = options.elements.get(clip.source.elementId);
+    if (element?.type === 'video') asset = element.asset;
+  }
+  if (asset === null || options.offline.has(asset.sha256)) return;
+  const end = clip.start + clip.duration;
+  const link = ctx.timeline.links.find((candidate) => candidate.audio === clip.id);
+  const partner = link === undefined ? undefined : ctx.places.get(link.video);
+  const follows =
+    partner?.kind === 'video' && partner.clip.kind === 'element' ? partner.clip.follows : null;
+  const silentDuring = (follows === null ? [] : silentWindowsOf(ctx, follows)).filter(
+    (window) => window.at < end && window.at + window.duration > clip.start,
+  );
+  const span = { start: clip.start, end, at: clip.start, last: end };
+  const toVideo = (time: number): number => clip.start + (time - clip.inPoint);
+  out.media.push({
+    clipId: clip.id,
+    asset,
+    at: clip.start,
+    duration: clip.duration,
+    inPoint: clip.inPoint,
+    loop: clip.loop,
+    level: clipLevel(ctx, track, clip, span, toVideo, []),
+    silentDuring: silentDuring.map((window) => ({ ...window })),
+  });
+}
+
+/** The whoosh of a fast-forward: as loud as the track of the first of the joined sounds that is mixed. */
+function addWhoosh(
+  ctx: Context,
+  out: Schedule,
+  join: Readonly<EffectiveTransition>,
+  pairs: ReadonlyMap<string, string>,
+): void {
+  const at = join.cut - join.duration / 2;
+  for (const side of [join.left, join.right]) {
+    const place = ctx.places.get(pairs.get(side)!);
+    if (place?.kind !== 'audio' || place.clip.disabled || !audible(ctx, place.track)) continue;
+    const group = place.track.group === null ? undefined : ctx.groups.get(place.track.group);
+    const ofGroup =
+      group === undefined
+        ? { constant: 1, curve: [] }
+        : groupVolumeGain(group, at, at + join.duration);
+    out.oneShots.push({
+      at,
+      sample: 'whoosh',
+      level: levelOf(dbGain(place.track.volumeDb) * ofGroup.constant, [ofGroup.curve]),
+    });
+    return;
+  }
+}
+
+/**
+ * The schedule of `timeline` for `facts`: the sounds of the enabled clips of the tracks that are
+ * mixed, in the order of the tracks, then by time.
  *
- * Not written yet: it throws.
+ * - **Gameplay sound** of a clip paired with a gameplay clip (linked, in sync, same range)
+ *   follows that picture's joins with a neighbour whose sound is paired too: a cut crosses over
+ *   20 ms either side in equal power; a fade fades the left sound out over the window's first
+ *   half and the right one in over its second; a crossfade crosses both in equal power across the
+ *   window (a part past the play's extent is silent); a fast-forward and a time skip leave the
+ *   window silent (the sounds end and start 40 ms ramps outside it), the fast-forward adds a
+ *   whoosh and the time skip fades the right sound in over the window's last 500 ms or half of
+ *   it. Any other gameplay sound plays alone with 20 ms fades.
+ * - **Levels** multiply: the track, its audio group, the clip's gain, its fades, its volume line,
+ *   and the shapes above; 0 dB is exactly 1 and makes no curve.
+ * - **Media sound** whose linked picture is an element following a track is silent in that
+ *   track's fast-forwards and time skips; one whose file is missing (`options.offline`) is left out.
+ * - Only video time `[0, length)` is scheduled; with a `range`, that span of it, as time 0 on.
+ *
+ * Pure: the same input gives the same schedule.
  *
  * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
@@ -85,7 +409,64 @@ export function audioSchedule(
   facts: Readonly<PlayFacts>,
   options: Readonly<AudioScheduleOptions>,
 ): AudioSchedule {
-  throw new Error(
-    `audioSchedule is not implemented yet (${timeline.audio.length} tracks, ${facts.play.clockRate}x, preview ${options.preview})`,
-  );
+  const total = videoLength(timeline);
+  let from = 0;
+  let to = total;
+  if (options.range !== null) {
+    const { start, end } = options.range;
+    if (!(Number.isFinite(start) && Number.isFinite(end) && end > start)) {
+      throw new RangeError(`Invalid range ${start}–${end}`);
+    }
+    from = Math.min(total, Math.max(0, start));
+    to = Math.min(total, Math.max(from, end));
+  }
+  const groups = new Map<string, AudioGroup>();
+  for (const group of timeline.groups) if (group.kind === 'audio') groups.set(group.id, group);
+  const ctx: Context = {
+    timeline,
+    facts,
+    options,
+    places: clipPlaces(timeline),
+    groups,
+    soloOn: options.preview && timeline.audio.some((track) => options.solo.has(track.id)),
+    silent: new Map(),
+  };
+  const pairs = pairsOf(ctx);
+  const joins = pairedJoins(ctx, pairs);
+  const audioOfPicture = new Map([...pairs].map(([picture, sound]) => [sound, picture]));
+  const out: Schedule = { durationMs: total, gameplay: [], oneShots: [], songs: [], media: [] };
+
+  for (const join of new Set(joins.into.values())) {
+    if (join.kind === 'fastForward') addWhoosh(ctx, out, join, pairs);
+  }
+  for (const track of timeline.audio) {
+    if (!audible(ctx, track)) continue;
+    for (const clip of track.clips) {
+      if (clip.disabled) continue;
+      switch (clip.kind) {
+        case 'gameplayAudio':
+          if (clip.part === 'fail') addFail(ctx, out, track, clip);
+          else {
+            const picture = audioOfPicture.get(clip.id);
+            addPlay(ctx, out, track, clip, {
+              into: picture === undefined ? null : (joins.into.get(picture) ?? null),
+              outOf: picture === undefined ? null : (joins.outOf.get(picture) ?? null),
+            });
+          }
+          break;
+        case 'song':
+          addSong(ctx, out, track, clip);
+          break;
+        case 'media':
+          addMedia(ctx, out, track, clip);
+          break;
+      }
+    }
+  }
+  // `sort` is stable: sounds that start together keep the order of their tracks.
+  out.gameplay.sort((a, b) => a.at - b.at);
+  out.oneShots.sort((a, b) => a.at - b.at);
+  out.songs.sort((a, b) => a.at - b.at);
+  out.media.sort((a, b) => a.at - b.at);
+  return cutSchedule(out, from, to, timeline.clockRate);
 }

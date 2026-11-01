@@ -49,7 +49,7 @@ describe('the shells of later steps', () => {
     expect(JSON.parse(JSON.stringify(plan))).toStrictEqual(plan);
   });
 
-  it('fix the audio schedule’s shape; the schedule itself is not written yet', () => {
+  it('fix the audio schedule’s shape', () => {
     const options = {
       preview: true,
       solo: new Set<string>(),
@@ -58,7 +58,9 @@ describe('the shells of later steps', () => {
       elements: new Map(),
       frameMs: 1000 / 60,
     };
-    expect(() => audioSchedule(timeline(), FACTS, options)).toThrow(/not implemented yet/);
+    const built = audioSchedule(timeline(), FACTS, options);
+    expect(built.gameplay.length).toBeGreaterThan(0);
+    expect(JSON.parse(JSON.stringify(built))).toStrictEqual(built);
     const level = { constant: 1, curves: [] };
     const schedule: AudioSchedule = {
       durationMs: 1000,

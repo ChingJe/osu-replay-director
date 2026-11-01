@@ -1,0 +1,111 @@
+/**
+ * How the sound of a gameplay clip begins and ends: at a join with a neighbour whose sound is
+ * the neighbour gameplay clip's (a cut, fade, crossfade, fast-forward or time skip), or alone.
+ * Each edge says where the sound really starts (or ends) and the gain curves shaping it. The curves
+ * multiply, and each is 1 away from its edge, so a lead and a tail never get in each other's way.
+ */
+
+import type { EffectiveTransition } from './transition.ts';
+import type { GainCurve } from './gain-curve.ts';
+import { equalPower, rampDown, rampUp } from './gain-curve.ts';
+
+/** A cut is an equal-power crossfade this long on each side of the cut, ms. */
+export const CUT_SIDE_MS = 20;
+/** A sound with no neighbour fades in and out this long at its ends so that it does not click, ms. */
+export const ALONE_FADE_MS = 20;
+/** A fast-forward or time skip silences with ramps this long just outside its window, ms. */
+export const SKIP_RAMP_MS = 40;
+/** A time skip's sound fades in over the last of its window, at most this long, ms. */
+export const TIME_JUMP_FADE_MS = 500;
+/** Where a sound is cut short at the play's extent, it fades out over this much, ms. */
+export const PLAY_EDGE_FADE_MS = 10;
+
+/** Where a sound's start (or end) lies and the curves that shape it. */
+export interface Edge {
+  at: number;
+  curves: GainCurve[];
+}
+
+/**
+ * The start of the sound of a gameplay clip that starts at `start` and is `length` long.
+ * `join`: the join into the clip with a neighbour whose sound is paired too, or null. `room`: how
+ * much sound there is before the clip's range within the play, video ms (a borrowed part cannot
+ * go past it: that side is silent there).
+ */
+export function leadEdge(
+  start: number,
+  length: number,
+  join: Readonly<EffectiveTransition> | null,
+  room: number,
+): Edge {
+  const half = join === null ? 0 : join.duration / 2;
+  switch (join?.kind) {
+    case undefined: {
+      const fade = Math.min(ALONE_FADE_MS, length / 2);
+      return { at: start, curves: [rampUp(start, start + fade)] };
+    }
+    case 'cut': {
+      const borrowed = Math.max(0, Math.min(CUT_SIDE_MS, room));
+      return borrowedLead(start, borrowed, borrowed < CUT_SIDE_MS, CUT_SIDE_MS);
+    }
+    case 'fade':
+      return { at: start, curves: [rampUp(start, start + half)] };
+    case 'crossfade': {
+      const borrowed = Math.max(0, half - join.hold.right);
+      return borrowedLead(start, borrowed, join.hold.right > 0, half);
+    }
+    case 'fastForward':
+      return { at: start + half, curves: [rampUp(start + half, start + half + SKIP_RAMP_MS)] };
+    case 'timeJump': {
+      const fade = Math.min(TIME_JUMP_FADE_MS, half);
+      return { at: start + half - fade, curves: [rampUp(start + half - fade, start + half)] };
+    }
+  }
+}
+
+/** A lead that borrows `borrowed` ms before the cut and crosses over `side` ms either side of it. */
+function borrowedLead(start: number, borrowed: number, cutShort: boolean, side: number): Edge {
+  const at = start - borrowed;
+  const curves = [equalPower(start - side, start + side, 'in')];
+  if (cutShort) curves.push(rampUp(at, at + PLAY_EDGE_FADE_MS));
+  return { at, curves };
+}
+
+/**
+ * The end of the sound of a gameplay clip that ends at `end` and is `length` long (see
+ * {@link leadEdge}; `join` is the join out of the clip, `room` the sound after its range).
+ */
+export function tailEdge(
+  end: number,
+  length: number,
+  join: Readonly<EffectiveTransition> | null,
+  room: number,
+): Edge {
+  const half = join === null ? 0 : join.duration / 2;
+  switch (join?.kind) {
+    case undefined: {
+      const fade = Math.min(ALONE_FADE_MS, length / 2);
+      return { at: end, curves: [rampDown(end - fade, end)] };
+    }
+    case 'cut': {
+      const borrowed = Math.max(0, Math.min(CUT_SIDE_MS, room));
+      return borrowedTail(end, borrowed, borrowed < CUT_SIDE_MS, CUT_SIDE_MS);
+    }
+    case 'fade':
+      return { at: end, curves: [rampDown(end - half, end)] };
+    case 'crossfade': {
+      const borrowed = Math.max(0, half - join.hold.left);
+      return borrowedTail(end, borrowed, join.hold.left > 0, half);
+    }
+    case 'fastForward':
+    case 'timeJump':
+      return { at: end - half, curves: [rampDown(end - half - SKIP_RAMP_MS, end - half)] };
+  }
+}
+
+function borrowedTail(end: number, borrowed: number, cutShort: boolean, side: number): Edge {
+  const at = end + borrowed;
+  const curves = [equalPower(end - side, end + side, 'out')];
+  if (cutShort) curves.push(rampDown(at - PLAY_EDGE_FADE_MS, at));
+  return { at, curves };
+}

@@ -1,0 +1,103 @@
+/**
+ * Cutting an audio schedule to a span of video time: what is outside is left out, what crosses an
+ * edge is trimmed (its source position moves with its start), and the span's start becomes time 0.
+ */
+
+import type { AudioSchedule, Level } from './audio-schedule.ts';
+
+/** A trimmed span shorter than this (ms) is gone. */
+const MIN_SPAN_MS = 1e-9;
+
+function shiftLevel(level: Level, by: number): Level {
+  if (by === 0) return level;
+  return {
+    constant: level.constant,
+    curves: level.curves.map((curve) =>
+      curve.map((point) => ({ at: point.at - by, gain: point.gain })),
+    ),
+  };
+}
+
+/**
+ * `schedule` cut to the video time `[from, to)`, which starts at 0 in the result. The sounds that
+ * start before `from` begin part-way through (their source position advances at their own
+ * speed); those that end after `to` are cut off; one-shots outside are dropped. The gain curves
+ * are kept as they were, shifted. The result's length is `to − from`.
+ */
+export function cutSchedule(
+  schedule: Readonly<AudioSchedule>,
+  from: number,
+  to: number,
+  clockRate: number,
+): AudioSchedule {
+  /** The trimmed span of a sound at `at` for `duration`: where it now starts, its length, how far its start moved; null when nothing is left. */
+  const trim = (at: number, duration: number) => {
+    const start = Math.max(at, from);
+    const end = Math.min(at + duration, to);
+    return end - start > MIN_SPAN_MS ? { start, length: end - start, moved: start - at } : null;
+  };
+  const result: AudioSchedule = {
+    durationMs: to - from,
+    gameplay: [],
+    oneShots: [],
+    songs: [],
+    media: [],
+  };
+  for (const sound of schedule.gameplay) {
+    const span = trim(sound.at, sound.duration);
+    if (span === null) continue;
+    result.gameplay.push({
+      ...sound,
+      at: span.start - from,
+      duration: span.length,
+      source: { from: sound.source.from + span.moved * sound.source.rate, rate: sound.source.rate },
+      level: shiftLevel(sound.level, from),
+      stems: {
+        music: shiftLevel(sound.stems.music, from),
+        hitsounds: shiftLevel(sound.stems.hitsounds, from),
+        effects: shiftLevel(sound.stems.effects, from),
+      },
+    });
+  }
+  for (const shot of schedule.oneShots) {
+    if (shot.at >= from && shot.at < to) {
+      result.oneShots.push({ ...shot, at: shot.at - from, level: shiftLevel(shot.level, from) });
+    }
+  }
+  for (const song of schedule.songs) {
+    const span = trim(song.at, song.duration);
+    if (span === null) continue;
+    const speed = song.speed === 'play' ? clockRate : 1;
+    result.songs.push({
+      ...song,
+      at: span.start - from,
+      duration: span.length,
+      from: song.from + span.moved * speed,
+      level: shiftLevel(song.level, from),
+    });
+  }
+  for (const sound of schedule.media) {
+    const span = trim(sound.at, sound.duration);
+    if (span === null) continue;
+    const silentDuring: { at: number; duration: number }[] = [];
+    for (const silent of sound.silentDuring) {
+      const part = trim(silent.at, silent.duration);
+      if (
+        part !== null &&
+        part.start < span.start + span.length &&
+        part.start + part.length > span.start
+      ) {
+        silentDuring.push({ at: part.start - from, duration: part.length });
+      }
+    }
+    result.media.push({
+      ...sound,
+      at: span.start - from,
+      duration: span.length,
+      inPoint: sound.inPoint + span.moved,
+      level: shiftLevel(sound.level, from),
+      silentDuring,
+    });
+  }
+  return result;
+}
