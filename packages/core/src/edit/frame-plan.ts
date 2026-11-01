@@ -47,7 +47,7 @@ export interface PlanInput {
 export interface FramePlan {
   /** Back to front, in the draw order (`drawOrder`). */
   layers: Layer[];
-  /** The video's length, ms. */
+  /** The video's length, ms (`timelineEnd`): the end of the last enabled clip on an enabled track, audio included. */
   durationMs: number;
 }
 

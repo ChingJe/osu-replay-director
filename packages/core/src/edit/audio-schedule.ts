@@ -11,7 +11,7 @@ import type { Edge } from './audio-edges.ts';
 import { constantLevel, dbGain, groupVolumeGain, levelOf, volumeLineGain } from './audio-levels.ts';
 import type { SpanGain } from './audio-levels.ts';
 import { cutSchedule } from './audio-range.ts';
-import { clipEnd, clipPlaces, TIME_EPSILON } from './clips.ts';
+import { clipPlaces, TIME_EPSILON, timelineEnd } from './clips.ts';
 import type {
   AudioClip,
   AudioGroup,
@@ -77,6 +77,7 @@ export interface WindDown {
 }
 
 export interface AudioSchedule {
+  /** The video's length, ms (`timelineEnd`): the end of the last enabled clip on an enabled track, audio included. */
   durationMs: number;
   /**
    * The whole mix's gain over the video's time: its fade in and out (see `fadeInMs`,
@@ -166,15 +167,6 @@ interface FailJoin {
   style: 'classic' | 'freeze';
   /** The length of the classic effect's crossfade, ms (unused by a freeze). */
   edge: number;
-}
-
-/** How long the video is: the end of its last clip. */
-function videoLength(timeline: Readonly<EditTimeline>): number {
-  let length = 0;
-  for (const track of timeline.video) {
-    for (const clip of track.clips) length = Math.max(length, clipEnd(clip, timeline.clockRate));
-  }
-  return length;
 }
 
 /** Whether the first enabled picture of the video is gameplay (the export fades in only then). */
@@ -535,7 +527,7 @@ export function audioSchedule(
   facts: Readonly<PlayFacts>,
   options: Readonly<AudioScheduleOptions>,
 ): AudioSchedule {
-  const total = videoLength(timeline);
+  const total = timelineEnd(timeline);
   let from = 0;
   let to = total;
   if (options.range !== null) {

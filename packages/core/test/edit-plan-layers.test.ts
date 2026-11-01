@@ -95,7 +95,7 @@ describe('framePlanAt: one track', () => {
     expect(planAt(value, 50_000).layers).toEqual([]);
   });
 
-  it('is as long as the last clip of any track ends, disabled or not, audio included', () => {
+  it('is as long as the last enabled clip of an enabled track ends, audio included', () => {
     expect(planAt(value, 0).durationMs).toBe(14_500);
     const longer = input(
       timeline({
@@ -107,7 +107,27 @@ describe('framePlanAt: one track', () => {
     const disabled = input(
       timeline({ video: [videoTrack('main', [gameplay('g', 0, 0, 5000, { disabled: true })])] }),
     );
-    expect(planAt(disabled, 0).durationMs).toBe(5000);
+    expect(planAt(disabled, 0).durationMs).toBe(0);
+    const card = input(
+      timeline({
+        video: [
+          videoTrack('main', [
+            gameplay('g', 0, 0, 10_000),
+            { ...gameplay('r', 10_000, 0, 10_000), disabled: true },
+          ]),
+        ],
+      }),
+    );
+    expect(planAt(card, 0).durationMs).toBe(10_000);
+    const off = input(
+      timeline({
+        video: [
+          videoTrack('main', [gameplay('g', 0, 0, 5000)]),
+          { ...videoTrack('off', [gameplay('h', 20_000, 0, 5000)]), disabled: true },
+        ],
+      }),
+    );
+    expect(planAt(off, 0).durationMs).toBe(5000);
     expect(planAt(input(timeline()), 0)).toEqual({ layers: [], durationMs: 0 });
   });
 

@@ -4,7 +4,7 @@
  * fact the plan needs (`PlanInput`) and composites what comes back.
  */
 
-import { clipEnd } from '../clips.ts';
+import { timelineEnd } from '../clips.ts';
 import type { VideoClip, VideoGroup, VideoTrack } from '../edit-timeline.ts';
 import type { FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { drawOrder, groupPivot } from '../groups.ts';
@@ -39,15 +39,6 @@ interface TrackFrame {
 }
 
 type ElementData = Extract<Layer, { kind: 'element' }>['data'];
-
-/** The time line's length, ms: the end of its last clip on any track (disabled clips count). */
-export function timelineDuration(timeline: Readonly<PlanInput['timeline']>): number {
-  let end = 0;
-  for (const track of [...timeline.video, ...timeline.audio]) {
-    for (const clip of track.clips) end = Math.max(end, clipEnd(clip, timeline.clockRate));
-  }
-  return end;
-}
 
 export function buildFramePlan(
   input: Readonly<PlanInput>,
@@ -224,7 +215,7 @@ export function buildFramePlan(
     }
   }
   for (const { data, layer } of pending) data.play = indexOf.get(layer)!;
-  return { layers, durationMs: timelineDuration(timeline) };
+  return { layers, durationMs: timelineEnd(timeline) };
 }
 
 /** The data of an element that reads `from`'s play (`result` when there is none); the layer's index is filled in last. */

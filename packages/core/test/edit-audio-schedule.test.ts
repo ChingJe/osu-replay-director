@@ -599,6 +599,7 @@ describe('audioSchedule: what is mixed', () => {
   it('schedules nothing for a time line without pictures', () => {
     const value = playTimeline(RANGES);
     value.video = [];
+    value.audio = [];
     expect(schedule(value)).toStrictEqual({
       durationMs: 0,
       master: [],
@@ -609,14 +610,19 @@ describe('audioSchedule: what is mixed', () => {
     });
   });
 
-  it('cuts sounds that run past the end of the video', () => {
+  it('is as long as the last enabled clip, so a sound past the picture extends it', () => {
     const value = playTimeline(RANGES);
-    value.audio[0]!.clips.push(playAudio('late', 7000, 0, 5000), playAudio('later', 9000, 0, 1000));
+    value.audio[0]!.clips.push(playAudio('late', 7000, 0, 5000));
     const sounds = schedule(value);
-    expect(sounds.durationMs).toBe(6000);
-    const late = sounds.gameplay.find((s) => s.clipId === 'late');
-    expect(late).toBeUndefined();
-    expect(sounds.gameplay.every((s) => s.at + s.duration <= 6000 + 1e-9)).toBe(true);
+    expect(sounds.durationMs).toBe(12_000);
+    expect(sounds.gameplay.some((s) => s.clipId === 'late')).toBe(true);
+    expect(sounds.gameplay.every((s) => s.at + s.duration <= 12_000 + 1e-9)).toBe(true);
+  });
+
+  it('does not count a disabled clip or track in its length', () => {
+    const value = playTimeline(RANGES);
+    value.audio[0]!.clips.push({ ...playAudio('late', 7000, 0, 5000), disabled: true });
+    expect(schedule(value).durationMs).toBe(6000);
   });
 
   it('is the same for the same input', () => {

@@ -54,3 +54,25 @@ export function clipPlaces(timeline: Readonly<EditTimeline>): Map<string, ClipPl
   });
   return places;
 }
+
+/**
+ * The time line's length, video ms: the end of the last enabled clip on an enabled track (a video track
+ * that is not disabled, nor in a disabled group; audio tracks cannot be disabled), video and audio alike. A muted audio track still
+ * counts; a disabled clip or track is empty time.
+ */
+export function timelineEnd(timeline: Readonly<EditTimeline>): number {
+  const off = new Set(
+    timeline.groups
+      .filter((group) => group.kind === 'video' && group.disabled)
+      .map((group) => group.id),
+  );
+  let end = 0;
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    if (track.kind === 'video' && track.disabled) continue;
+    if (track.group !== null && off.has(track.group)) continue;
+    for (const clip of track.clips) {
+      if (!clip.disabled) end = Math.max(end, clipEnd(clip, timeline.clockRate));
+    }
+  }
+  return end;
+}
