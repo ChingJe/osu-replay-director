@@ -193,7 +193,9 @@ export function withLayout(
     return copy;
   }
   const spans = (clips: readonly VideoClip[] | undefined): string[] =>
-    (clips ?? []).map((clip) => `${clip.kind}@${clip.start}-${clipEnd(clip, old.clockRate)}`);
+    (clips ?? []).map(
+      (clip) => `${clip.kind}@${clip.start.toFixed(3)}-${clipEnd(clip, old.clockRate).toFixed(3)}`,
+    );
   const freshMain = fresh.video.find((track) => track.id === 'main');
   if (spans(freshMain?.clips).join() !== spans(main.clips).join()) {
     throw new Error('The main track could not be made again from its own clips');
@@ -212,7 +214,7 @@ export function withLayout(
     links: [
       ...old.links.filter((link) => !link.id.startsWith('link-element-')),
       ...fresh.links.filter((link) => link.id.startsWith('link-element-')),
-    ],
+    ].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   };
   return copy;
 }
