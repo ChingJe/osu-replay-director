@@ -40,6 +40,9 @@ afterEach(async () => {
   if (shared !== null) await rm(shared, { recursive: true, force: true });
 });
 
+/** The frame rate of the profile the test saves. */
+const PROFILE_FPS = 30;
+
 /** A fresh installation with the synthetic beatmap set and replay imported. */
 async function installation(): Promise<{ launched: LaunchedApp; base: ExportJob }> {
   const launched = await launchApp();
@@ -69,6 +72,9 @@ async function installation(): Promise<{ launched: LaunchedApp; base: ExportJob 
   const job = sampleExportJob();
   const beatmap = await difficultyKey(page, DIFFICULTY);
   job.source = { kind: 'replay', replayId: played.id, beatmap, utcOffset: null };
+  // The profile's frame rate: the time line is cut at the job's frames, and a profile is only
+  // applied to a job of the same rate.
+  job.video = { ...job.video, fps: PROFILE_FPS };
   job.timeline = editTimelineOf(
     {
       ...DEFAULT_PROGRAM_SETTINGS,
@@ -104,7 +110,7 @@ function channelProfile(): Profile {
     ...parts.export!.video,
     width: 1280,
     height: 720,
-    fps: 30,
+    fps: PROFILE_FPS,
     encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
   };
   parts.export!.fileNameTemplate = 'channel';
