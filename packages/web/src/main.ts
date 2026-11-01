@@ -20,11 +20,11 @@ import './shell/welcome.css';
 import './play/playback.css';
 import { settingsScenes } from './studio/project.ts';
 import { ProfileLibrary } from './profiles-ui/profile-library.ts';
-import './studio/program-preview.css';
+import './studio/plan-preview.css';
 import './play/natural-panel.css';
 import './studio/studio.css';
 import './studio/studio-monitor.css';
-import './studio/studio-timeline.css';
+import './studio/timeline.css';
 import './thumbnail/thumbnail.css';
 import './profiles-ui/profiles.css';
 import './export-ui/export.css';
@@ -142,7 +142,7 @@ function showPlayback(
     },
     showHit300: prefs.showHit300,
     playback: prefs.playback,
-    program: prefs.export.program,
+    timelineRules: prefs.export.timeline,
     scenes: settingsScenes(prefs.export),
     output,
     master,

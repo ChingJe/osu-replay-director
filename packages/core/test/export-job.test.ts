@@ -5,7 +5,6 @@ import {
   frameCount,
   frameTime,
   frameTimestampUs,
-  gameplayTime,
   jobDifficulty,
   jobReplay,
   subframeTimes,
@@ -46,12 +45,6 @@ describe('frame clock', () => {
     const half = subframeTimes(6, 60, { enabled: true, frames: 2, shutter: 0.5 });
     expect(half[1]! - half[0]!).toBeCloseTo(1000 / 60 / 4, 9);
     expect((half[0]! + half[1]!) / 2).toBeCloseTo(100, 9);
-  });
-
-  it('maps video time to beatmap time at the clock rate', () => {
-    expect(gameplayTime(30_000, 5000, 5000, 1.5)).toBe(30_000);
-    expect(gameplayTime(30_000, 5000, 7000, 1.5)).toBe(33_000);
-    expect(gameplayTime(30_000, 5000, 7000, 0.75)).toBe(31_500);
   });
 });
 

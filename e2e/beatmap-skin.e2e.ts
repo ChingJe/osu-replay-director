@@ -7,7 +7,6 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '@ord/core';
 import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
@@ -21,6 +20,7 @@ import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** A time with the first two circles on screen and not yet hit. */

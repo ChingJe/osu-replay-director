@@ -51,10 +51,7 @@ describe('the rebindable rows', () => {
       'player.playPause',
       'player.toggleHud',
       'player.studio',
-      'player.segmentSplit',
-      'player.segmentIn',
-      'player.segmentOut',
-      'player.segmentPreview',
+      'player.preview',
       'library.search',
       'library.delete',
       'common.shortcuts',
@@ -110,9 +107,11 @@ describe('applying the overrides', () => {
   });
 
   it('respects Shift in a rebound key', () => {
-    setShortcutOverrides({ 'player.segmentSplit': chord('KeyS', true) });
-    expect(matchShortcut(STUDIO_SHORTCUTS, press('KeyS', true))?.action).toEqual({ type: 'split' });
-    expect(matchShortcut(STUDIO_SHORTCUTS, press('KeyS'))).toBeNull();
+    setShortcutOverrides({ 'player.preview': chord('KeyQ', true) });
+    expect(matchShortcut(STUDIO_SHORTCUTS, press('KeyQ', true))?.action).toEqual({
+      type: 'preview',
+    });
+    expect(matchShortcut(STUDIO_SHORTCUTS, press('KeyQ'))).toBeNull();
   });
 
   it('shows the rebound keys in the shortcut list', () => {

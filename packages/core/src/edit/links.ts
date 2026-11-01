@@ -70,8 +70,6 @@ export function pairOffset(
  * How far the link `linkId` is out of sync, ms (`origin(video) − origin(audio) − sync`): positive
  * when the video's content is late against the sound's. Less than half a frame either way is in
  * sync. Throws a `RangeError` when there is no such link or it names a missing clip.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function linkOffset(timeline: Readonly<EditTimeline>, linkId: string): number {
   const link = timeline.links.find((candidate) => candidate.id === linkId);

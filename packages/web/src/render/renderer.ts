@@ -515,9 +515,7 @@ export class GameRenderer {
    * `hidden` leaves it out and as it was (the outgoing side of a crossfade: its numbers do not
    * disturb the incoming side's animations); `apart` brings it up to the frame without drawing
    * it, for `drawHud` to draw over a blend of pictures. `shot` picks the cursor: each side of a
-   * crossfade has its own trail and shakes. `clip` is the time line's gameplay clip the frame
-   * belongs to, which decides the HUD elements that show only in their spans (see `Hud.update`).
-   * Fixed-size renderers only.
+   * crossfade has its own trail and shakes. Fixed-size renderers only.
    */
   drawTo(
     frame: RenderFrame,
@@ -526,13 +524,12 @@ export class GameRenderer {
       hud: 'shown' | 'hidden' | 'apart';
       hudOpacity: number;
       shot: ShotIndex;
-      clip: string | null;
     },
   ): void {
     if (this.destroyed || this.lost) return;
     if (!this.fixed) throw new Error('Only a fixed-size renderer draws into textures');
     this.shots.use(options.shot);
-    this.prepare(frame, options.hud !== 'hidden', options.clip);
+    this.prepare(frame, options.hud !== 'hidden');
     const layers = [this.hud.below, this.hud.container];
     const shown = this.hud.container.visible;
     for (const layer of layers) {
@@ -604,7 +601,7 @@ export class GameRenderer {
   }
 
   /** Brings every view up to `frame` without drawing. */
-  private prepare(frame: RenderFrame, hud = true, clip: string | null = null): void {
+  private prepare(frame: RenderFrame, hud = true): void {
     const time = frame.time;
     // An export passes its video time: the real-time animations are then the same every run.
     const now = frame.wallTime ?? performance.now();
@@ -615,7 +612,7 @@ export class GameRenderer {
     this.updateViews(time, frame.objects);
     this.updateFollowPoints(time);
     this.flashlight.update(frame.flashlight ?? null);
-    if (hud) this.hud.update(frame.hud, time, clip);
+    if (hud) this.hud.update(frame.hud, time);
     this.shots.cursor.update(frame.cursor, this.layout, now);
   }
 

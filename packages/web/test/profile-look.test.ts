@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_PRESETS,
-  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   PROFILE_PARTS,
   checkProfile,
@@ -26,8 +25,9 @@ import {
   profileSavedTo,
   projectFromParts,
 } from '../src/profiles-ui/profile-look.ts';
-import { loadProject, saveProject, settingsScenes } from '../src/studio/project.ts';
+import { saveProject, settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
+import { loadProject, newState } from './project-fixtures.ts';
 
 function memory(): Storage {
   const map = new Map<string, string>();
@@ -44,12 +44,15 @@ const SKINS: SkinInfo[] = [
 ];
 
 function project(): StudioProject {
-  return loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, memory());
+  return loadProject('replay:1', SCENES, memory());
 }
 
 /** The project and the settings after applying every part of `profile`. */
 function applied(profile: Profile, base = project(), prefs: Prefs = DEFAULT_PREFS) {
-  const next = { ...base, ...projectFromParts(profile.parts, base, prefs) };
+  const next = {
+    ...base,
+    ...projectFromParts(profile.parts, base, prefs, newState(base).editContext()),
+  };
   const settings = prefsFromParts(profile.parts, prefs, SKINS);
   return { project: next, prefs: settings.prefs, missingSkin: settings.missingSkin };
 }
@@ -103,7 +106,7 @@ describe('a profile applied, and the look saved again', () => {
     const base = project();
     const classic = currentParts({ project: base, prefs: DEFAULT_PREFS, skinName: null });
     expect(classic.skin).toBeUndefined();
-    const change = projectFromParts(classic, base, DEFAULT_PREFS);
+    const change = projectFromParts(classic, base, DEFAULT_PREFS, newState(base).editContext());
     expect(change.theme).toBeNull();
     expect(change.scenes!.failCard).toBeNull();
     // Another card than the effect's is chosen.
@@ -118,9 +121,10 @@ describe('a profile applied, and the look saved again', () => {
       prefs: DEFAULT_PREFS,
       skinName: null,
     });
-    expect(projectFromParts(showcase, base, DEFAULT_PREFS).scenes!.failCard!.styleId).toBe(
-      'builtin:failCard.compact',
-    );
+    expect(
+      projectFromParts(showcase, base, DEFAULT_PREFS, newState(base).editContext()).scenes!
+        .failCard!.styleId,
+    ).toBe('builtin:failCard.compact');
   });
 
   it('makes a valid profile of the look', () => {
@@ -182,7 +186,7 @@ describe('the profile a project names', () => {
   it('is kept with the project, and only profile ids name a profile', () => {
     const store = memory();
     saveProject('replay:1', { ...project(), presetId: profilePresetId('p2') }, store);
-    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store);
+    const read = loadProject('replay:1', SCENES, store);
     expect(profileIdOf(read.presetId)).toBe('p2');
     expect(profileIdOf('builtin:showcase')).toBeNull();
     expect(profileIdOf(null)).toBeNull();

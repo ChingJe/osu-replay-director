@@ -6,22 +6,20 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
-  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   newElement,
   templateDesign,
-  timelineFromProgram,
 } from '@ord/core';
 import type { ThumbnailElement, VideoLayout } from '@ord/core';
+import { newState, newTimeline } from './project-fixtures.ts';
 
 vi.mock('../src/ipc.ts', () => ({ call: vi.fn() }));
 
 const { keepWhileOpen, pageAssetKeep } = await import('../src/assets/asset-keep.ts');
 const { addCustomElement, setOption } = await import('../src/studio/layout-edit.ts');
 const { saveProject, settingsScenes } = await import('../src/studio/project.ts');
-const { StudioState } = await import('../src/studio/studio-state.ts');
 type StudioProject = import('../src/studio/project.ts').StudioProject;
 
 const hash = (c: string): string => c.repeat(64);
@@ -49,7 +47,8 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     layout,
     theme: null,
     scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
-    timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
+    timeline: newTimeline(),
+    inOut: { in: null, out: null },
     presetId: null,
     edited: false,
     thumbnail: templateDesign(),
@@ -99,6 +98,29 @@ describe('the files the page keeps', () => {
     expect(pageAssetKeep(store)).toEqual(new Set([hash('c')]));
   });
 
+  it("are those of the sound files on a kept project's time line", () => {
+    const store = memory();
+    const base = project();
+    const timeline = structuredClone(base.timeline);
+    timeline.audio[0]!.clips.push({
+      id: 'sound-1',
+      kind: 'media',
+      start: 0,
+      disabled: false,
+      name: null,
+      gainDb: 0,
+      fadeInMs: 0,
+      fadeOutMs: 0,
+      volume: [],
+      source: { kind: 'asset', asset: { sha256: hash('d'), type: 'wav', name: 'voice.wav' } },
+      inPoint: 0,
+      duration: 1000,
+      loop: false,
+    } as never);
+    saveProject('replay:5', { ...base, timeline }, store);
+    expect(pageAssetKeep(store)).toEqual(new Set([hash('d')]));
+  });
+
   it('are those of anything else stored, whatever its shape', () => {
     const store = memory({
       // A shape this version does not know still keeps its files.
@@ -108,7 +130,7 @@ describe('the files the page keeps', () => {
   });
 
   it('are those an open studio can bring back with an undo, until it closes', () => {
-    const state = new StudioState(project());
+    const state = newState(project());
     state.commit({ layout: withPicture(hash('f')) }, 'Add picture');
     state.commit({ layout: defaultLayout() }, 'Delete picture');
     // Saved without it, but one undo away.

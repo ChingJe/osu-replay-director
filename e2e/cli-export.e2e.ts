@@ -46,13 +46,13 @@ beforeAll(async () => {
     const prefs = JSON.parse(localStorage.getItem('ord.prefs') ?? '{}') as Record<string, unknown>;
     prefs.export = {
       output: { folder: null, fileNameTemplate: 'mine {player}' },
-      program: {
+      timeline: {
         intro: {
-          playerCard: { enabled: false, durationMs: 5000 },
-          beatmapCard: { enabled: false, durationMs: 5000 },
+          playerCard: { enabled: false, duration: 5000 },
+          beatmapCard: { enabled: false, duration: 5000 },
           music: 'none',
         },
-        outro: { results: { enabled: false, durationMs: 9000 }, music: 'none' },
+        outro: { results: { enabled: false, duration: 9000 }, music: 'none' },
       },
     };
     localStorage.setItem('ord.prefs', JSON.stringify(prefs));

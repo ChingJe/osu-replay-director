@@ -6,7 +6,6 @@
 import {
   DEFAULT_AUDIO_MIX,
   DEFAULT_FILE_NAME_TEMPLATE,
-  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_VIDEO_SETTINGS,
   EXPORT_JOB_VERSION,
@@ -78,7 +77,7 @@ export function sampleExportJob(): ExportJob {
       },
       layout,
       theme: classicThemeWithAccent(DEFAULT_SCENE_STYLE.accent),
-      scenes: builtinSceneLooks(DEFAULT_SCENE_STYLE, DEFAULT_PROGRAM_SETTINGS.failure.style),
+      scenes: builtinSceneLooks(DEFAULT_SCENE_STYLE, DEFAULT_TIMELINE_RULES.failure.style),
       assets: [],
     },
     timeline: buildEditTimeline({

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_VIDEO_SETTINGS } from '@ord/core';
+import { DEFAULT_VIDEO_SETTINGS } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import {
   DEFAULT_EXPORT_PREFS,
   DEFAULT_PLAYBACK_PREFS,
@@ -50,7 +51,7 @@ describe('prefs saved before the settings screen', () => {
       fadeInMs: 1000,
       fadeOutMs: 2000,
     });
-    expect(DEFAULT_PREFS.export.program.failure.style).toBe('freeze');
+    expect(DEFAULT_PREFS.export.timeline.failure.style).toBe('freeze');
     expect(DEFAULT_PREFS.export.output).toEqual({
       folder: null,
       fileNameTemplate: '{player} - {artist} - {title} [{diff}] {mods} {acc}%',
@@ -71,9 +72,9 @@ describe('reading stored settings', () => {
       },
       audio: { normalize: false, targetLufs: -40, fadeInMs: 500 },
       output: { folder: '', fileNameTemplate: 'x'.repeat(201) },
-      program: {
+      timeline: {
         hudContinuity: 'hide',
-        intro: { playerCard: { enabled: false, durationMs: 1 }, music: 'none' },
+        intro: { playerCard: { enabled: false, duration: 1 }, music: 'none' },
         failure: { style: 'classic', effectMs: 99_999 },
       },
       scenes: { accent: '#FFFFFF', align: 'left' },
@@ -93,14 +94,14 @@ describe('reading stored settings', () => {
       fadeOutMs: 2000,
     });
     expect(prefs.output).toEqual(DEFAULT_EXPORT_PREFS.output);
-    expect(prefs.program.hudContinuity).toBe('hide');
-    expect(prefs.program.intro).toEqual({
-      playerCard: { enabled: false, durationMs: 5000 },
-      beatmapCard: DEFAULT_PROGRAM_SETTINGS.intro.beatmapCard,
+    expect(prefs.timeline.hudContinuity).toBe('hide');
+    expect(prefs.timeline.intro).toEqual({
+      playerCard: { enabled: false, duration: 5000 },
+      beatmapCard: DEFAULT_TIMELINE_RULES.intro.beatmapCard,
       music: 'none',
     });
-    expect(prefs.program.failure).toEqual({
-      ...DEFAULT_PROGRAM_SETTINGS.failure,
+    expect(prefs.timeline.failure).toEqual({
+      ...DEFAULT_TIMELINE_RULES.failure,
       style: 'classic',
     });
     expect(prefs.scenes).toEqual({ accent: '#7cc4ff', align: 'left' });

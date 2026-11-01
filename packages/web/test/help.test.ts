@@ -132,9 +132,6 @@ describe('the shortcut tables', () => {
       ['E'],
       ['← ↑ → ↓'],
       ['Shift+arrows'],
-      ['S'],
-      ['I'],
-      ['O'],
       ['Del'],
       ['P'],
     ]);

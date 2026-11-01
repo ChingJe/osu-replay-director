@@ -1,8 +1,7 @@
 /**
  * The facts of a play an export's time line is cut from, as the player and the studio know them
  * (`playFactsOf`): where the playback starts (with the player's "skip intro"), where the play
- * ends or fails, and its speed; the beatmap's preview point. The song's length is an estimate
- * (nothing the plan or the schedule reads depends on it; only a time line being built uses it).
+ * ends or fails, and its speed; the beatmap's preview point.
  */
 
 import { beatmapEndTime, clockRate, skipTargetTime } from '@ord/core';
@@ -17,6 +16,8 @@ export interface PlayFactsSource {
   readonly rules: RuleSet;
   /** Where the playback starts before "skip intro" (`playRange`'s start). */
   readonly startTime: number;
+  /** The length of the song, ms; null when there is no audio (the play's end then stands in). */
+  readonly songLength: number | null;
 }
 
 /** The facts of the play of `source`; `failTime` is when it fails (null when it does not). */
@@ -35,6 +36,7 @@ export function playFactsOf(
   return {
     play,
     previewTime: data.parsed.general.previewTime,
-    songLength: Math.max(1, play.end),
+    // Without audio the song is as long as the play: only a new time line's music reads it.
+    songLength: Math.max(1, source.songLength ?? play.end),
   };
 }

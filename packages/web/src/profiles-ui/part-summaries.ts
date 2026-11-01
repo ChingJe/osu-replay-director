@@ -4,7 +4,8 @@
  */
 
 import { BUILTIN_STYLES, SCENE_KINDS, THUMBNAIL_TEMPLATES } from '@ord/core';
-import type { Profile, ProfilePart, SceneSlot } from '@ord/core';
+import type { Profile, ProfilePart } from '@ord/core';
+import type { CardRule } from '@ord/core/edit';
 
 export const PART_TITLES: Readonly<Record<ProfilePart, string>> = {
   layout: 'Layout',
@@ -33,8 +34,8 @@ export function formatBytes(bytes: number): string {
   return `${bytes} B`;
 }
 
-function slot(name: string, value: Readonly<SceneSlot>): string {
-  return `${name} ${value.enabled ? `${value.durationMs / 1000} s` : 'off'}`;
+function slot(name: string, value: Readonly<CardRule>): string {
+  return `${name} ${value.enabled ? `${value.duration / 1000} s` : 'off'}`;
 }
 
 /** What `profile` has in its part `part`, in a line; empty when it has no such part. */

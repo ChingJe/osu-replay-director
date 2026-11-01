@@ -5,7 +5,8 @@
  * no picture it does not need (and a cleared cache cannot fail a video that draws none).
  */
 
-import type { AvatarRef, ExportOnline, Timeline, VideoLayout } from '@ord/core';
+import type { AvatarRef, ExportOnline, VideoLayout } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
 import type { Ask, OnlineParts } from '../playback/online-play.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
@@ -24,9 +25,11 @@ const BOARD_PICTURE_STYLE = 'builtin:leaderboard.avatar';
  * Whether the time line shows scenes (the cards and the results, which show the player's picture
  * and place the play among their best) or a failure (drawn from the scene data too).
  */
-export function timelineNeedsScenes(timeline: Readonly<Timeline>): boolean {
-  return timeline.clips.some(
-    (clip) => (clip.kind === 'scene' && clip.enabled) || clip.kind === 'fail',
+export function timelineNeedsScenes(timeline: Readonly<EditTimeline>): boolean {
+  return timeline.video.some(
+    (track) =>
+      !track.disabled &&
+      track.clips.some((clip) => !clip.disabled && (clip.kind === 'scene' || clip.kind === 'fail')),
   );
 }
 
@@ -34,7 +37,7 @@ export function timelineNeedsScenes(timeline: Readonly<Timeline>): boolean {
 export function drawnAvatars(
   online: Pick<ExportOnline, 'leaderboard' | 'player' | 'avatars'>,
   layout: Readonly<VideoLayout>,
-  timeline: Readonly<Timeline>,
+  timeline: Readonly<EditTimeline>,
 ): AvatarRef[] {
   const shown = layout.elements.filter((element) => element.visible);
   const board = shown.some(
@@ -43,7 +46,7 @@ export function drawnAvatars(
   const player =
     board ||
     shown.some((element) => PLAYER_PICTURE_STYLES.has(element.styleId)) ||
-    timeline.clips.some((clip) => clip.kind === 'scene' && clip.enabled);
+    timelineNeedsScenes(timeline);
   const wanted = new Set<number>();
   if (player && online.player !== null) wanted.add(online.player.userId);
   if (board) for (const score of online.leaderboard ?? []) wanted.add(score.user.userId);
@@ -61,7 +64,7 @@ export function drawnAvatars(
 export async function jobOnline(
   ask: Ask,
   parts: Readonly<OnlineParts> | null,
-  timeline: Readonly<Timeline>,
+  timeline: Readonly<EditTimeline>,
 ): Promise<ExportOnline> {
   if (parts === null) return structuredClone(NO_ONLINE) as ExportOnline;
   const topPlays = timelineNeedsScenes(timeline) ? await loadTopPlays(ask, parts.player) : null;
@@ -91,7 +94,7 @@ export interface PreviewWait {
 export async function previewOnline(
   ask: Ask,
   feed: Pick<WidgetFeed, 'isSettled' | 'current'> | null,
-  timeline: Readonly<Timeline>,
+  timeline: Readonly<EditTimeline>,
   { waiting, open, waitMs = ONLINE_WAIT_MS }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
   if (feed === null) {

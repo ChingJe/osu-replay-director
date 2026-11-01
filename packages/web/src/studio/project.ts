@@ -9,7 +9,7 @@
  * edited {@link MAX_PROJECTS}), together with the look of the project edited last, which a new
  * project starts from. What was stored is checked again when read; a project that no longer
  * passes (made by another version, missing a field, edited by hand) is dropped and the project
- * starts afresh.
+ * starts afresh. The stored projects have a format version: another one is dropped whole.
  */
 
 import {
@@ -22,31 +22,39 @@ import {
   builtinSceneLooks,
   checkComponentTheme,
   checkThumbnailSource,
-  checkTimeline,
   checkVideoLayout,
   checkYoutubeTemplates,
   defaultLayout,
   keptThumbnailDesign,
-  pruneSpans,
   resolveLayout,
   resolveSceneLooks,
   sceneChoices,
   templateDesign,
-  timelineFromProgram,
 } from '@ord/core';
 import type {
   ComponentTheme,
-  ProgramSettings,
   SceneChoice,
   SceneKind,
   ThumbnailDesign,
   ThumbnailSource,
-  Timeline,
   VideoLayout,
   YoutubeTemplates,
 } from '@ord/core';
+import {
+  buildEditTimeline,
+  editTimelineProblem,
+  fitTimelineToPlay,
+  timelineAssets,
+} from '@ord/core/edit';
+import type { EditTimeline, PlayFacts, TimelineRules } from '@ord/core/edit';
 import type { ExportPrefs } from '../export-prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
+
+/** The video times of the project's In and Out marks (null: not set). */
+export interface InOut {
+  in: number | null;
+  out: number | null;
+}
 
 export interface StudioProject {
   layout: VideoLayout;
@@ -57,7 +65,10 @@ export interface StudioProject {
    * null while it follows the failure effect (see `ProjectScenes`).
    */
   scenes: ProjectScenes;
-  timeline: Timeline;
+  /** The video's edit time line. */
+  timeline: EditTimeline;
+  /** The In and Out marks, video time; not a step of the undo history. */
+  inOut: InOut;
   /** The preset the look started from (`builtin:…` or `profile:…`); null for none. */
   presetId: string | null;
   /** Whether the look was changed since the preset (or the default look) was applied. */
@@ -91,6 +102,9 @@ function copyScenes(scenes: Readonly<ProjectScenes>): ProjectScenes {
 export const MAX_PROJECTS = 50;
 
 const PROJECTS_KEY = 'ord.projects';
+
+/** The format of the stored projects; what was stored in another is dropped, not converted. */
+export const PROJECTS_VERSION = 1;
 
 /** Minimal `Storage`, so that tests can pass a fake. */
 export type ProjectStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -225,19 +239,32 @@ function readLook(value: unknown): ProjectLook | null {
   };
 }
 
-/** The project stored as `value`, or null when it does not pass. */
-function readProject(value: unknown): StudioProject | null {
-  const look = readLook(value);
-  if (look === null) return null;
-  const { timeline, thumbnailSource } = value as Record<string, unknown>;
-  try {
-    checkTimeline(timeline, 'timeline', new Set(look.layout.elements.map((element) => element.id)));
-  } catch {
-    return null;
-  }
+/** What a stored project keeps besides its look; the time line is checked once the play is known. */
+interface KeptProject {
+  readonly timeline: unknown;
+  readonly inOut: InOut;
+  readonly thumbnailSource: ThumbnailSource;
+}
+
+/** The marks stored as `value`; unset when they do not pass. */
+function readInOut(value: unknown): InOut {
+  const none: InOut = { in: null, out: null };
+  if (typeof value !== 'object' || value === null) return none;
+  const { in: start, out: end } = value as Record<string, unknown>;
+  const mark = (x: unknown): number | null =>
+    typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null;
+  const marks = { in: mark(start), out: mark(end) };
+  return marks.in !== null && marks.out !== null && marks.in >= marks.out ? none : marks;
+}
+
+/** What the project stored as `value` keeps besides its look; null when it has no time line. */
+function readKept(value: unknown): KeptProject | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { timeline, inOut, thumbnailSource } = value as Record<string, unknown>;
+  if (typeof timeline !== 'object' || timeline === null) return null;
   return {
-    ...look,
-    timeline: timeline as Timeline,
+    timeline,
+    inOut: readInOut(inOut),
     thumbnailSource: readThumbnailSource(thumbnailSource),
   };
 }
@@ -252,7 +279,8 @@ function readStore(store: ProjectStorage | null): StoredProjects {
   try {
     const raw: unknown = JSON.parse(store?.getItem(PROJECTS_KEY) ?? 'null');
     if (typeof raw !== 'object' || raw === null) return { projects: [], last: null };
-    const { projects, last } = raw as Record<string, unknown>;
+    const { version, projects, last } = raw as Record<string, unknown>;
+    if (version !== PROJECTS_VERSION) return { projects: [], last: null };
     return {
       projects: Array.isArray(projects)
         ? projects.filter(
@@ -301,28 +329,81 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
   };
 }
 
+/** A project's look and what it keeps besides, read before the play is loaded. */
+export interface OpenedProject {
+  readonly look: ProjectLook;
+  /** The stored project's time line and marks; null for a project that is new. */
+  readonly kept: KeptProject | null;
+  readonly thumbnailSource: ThumbnailSource;
+}
+
 /**
- * The project stored under `key`; else a new one with the look of the project edited last and
- * the time line of `program` (the export settings' intro, outro and failure, no cuts). A new
- * project with no look to follow takes `scenes` (the export settings').
+ * The project stored under `key`, or, for one that is not stored (or no longer passes), the look
+ * of the project edited last (the default look, with `scenes`, when there is none). Its time line
+ * is made by {@link projectOf} once the play is known.
  */
-export function loadProject(
+export function openProject(
   key: string,
-  program: Readonly<ProgramSettings>,
   scenes: SceneDefaults,
   store: ProjectStorage | null = pageStorage(),
-): StudioProject {
+): OpenedProject {
   const stored = readStore(store);
   const found = stored.projects.find(([entry]) => entry === key);
-  const read = found === undefined ? null : readProject(found[1]);
-  if (read !== null) return read;
-  const look = readLook(stored.last) ?? defaultLook(scenes);
-  const timeline = timelineFromProgram({ ...program, segments: [] });
+  const look = found === undefined ? null : readLook(found[1]);
+  const kept = look === null ? null : readKept(found![1]);
+  if (look !== null && kept !== null) {
+    return { look, kept, thumbnailSource: kept.thumbnailSource };
+  }
   return {
-    ...look,
-    timeline: pruneSpans(timeline, look.layout.elements),
+    look: readLook(stored.last) ?? defaultLook(scenes),
+    kept: null,
     thumbnailSource: { kind: 'project' },
   };
+}
+
+/** How a project's time line came to be. */
+export type TimelineOrigin = 'kept' | 'fitted' | 'new';
+
+/**
+ * The project of a play with `facts`: the stored one with its time line fitted to the play
+ * (`fitted` when that changed anything), or, when it has none that passes, a new one laid out by
+ * `rules`.
+ */
+export function projectOf(
+  opened: OpenedProject,
+  rules: Readonly<TimelineRules>,
+  facts: Readonly<PlayFacts>,
+): { project: StudioProject; origin: TimelineOrigin } {
+  const { look, kept } = opened;
+  const fresh = (): StudioProject => ({
+    ...look,
+    timeline: buildEditTimeline({ rules, layout: look.layout, tracks: null, facts }),
+    inOut: { in: null, out: null },
+    thumbnailSource: opened.thumbnailSource,
+  });
+  if (kept === null) return { project: fresh(), origin: 'new' };
+  try {
+    const stored = kept.timeline as EditTimeline;
+    const problem = editTimelineProblem(stored, {
+      layout: look.layout,
+      assets: timelineAssets(stored),
+    });
+    if (problem !== null) throw new RangeError(problem);
+    const timeline = fitTimelineToPlay(stored, facts);
+    const same = JSON.stringify(timeline) === JSON.stringify(stored);
+    return {
+      project: {
+        ...look,
+        timeline: same ? stored : timeline,
+        inOut: kept.inOut,
+        thumbnailSource: kept.thumbnailSource,
+      },
+      origin: same ? 'kept' : 'fitted',
+    };
+  } catch {
+    // A time line that no longer fits (made by another version, edited by hand): a new one.
+    return { project: fresh(), origin: 'new' };
+  }
 }
 
 /** Keeps `project` under `key`, and its look for the next new project. */
@@ -339,6 +420,7 @@ export function saveProject(
     store?.setItem(
       PROJECTS_KEY,
       JSON.stringify({
+        version: PROJECTS_VERSION,
         projects: projects.slice(-MAX_PROJECTS),
         last: { layout, theme, scenes, presetId, edited, thumbnail, youtube },
       }),

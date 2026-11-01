@@ -14,7 +14,7 @@ import {
   pattern,
   text,
 } from '../field-checks.ts';
-import { FAILURE_STYLES } from '../export/program.ts';
+import { FAILURE_STYLES } from '../edit/play-facts.ts';
 import { checkLayoutRect } from '../layout/check-layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { OPTION_KEY, checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';

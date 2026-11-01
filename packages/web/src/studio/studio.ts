@@ -10,25 +10,21 @@
  */
 
 import { BUILTIN_STYLES } from '@ord/core';
-import type {
-  ComponentTheme,
-  LayoutRect,
-  PlacedElement,
-  PlayExtent,
-  TimelineClip,
-} from '@ord/core';
+import type { ComponentTheme, LayoutRect, PlacedElement } from '@ord/core';
+import { timelineEnd } from '@ord/core/edit';
+import type { PlayFacts } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import { STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
+import { STUDIO_SHORTCUTS, matchShortcut, matchTimelineKey } from '../keys/shortcuts.ts';
 import type { KeyPress, StudioAction } from '../keys/shortcuts.ts';
+import type { TimelineAction } from '../keys/timeline-keys.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
-import { createSwitch } from '../ui/switch.ts';
 import { Select } from '../ui/select.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { Prefs } from '../prefs.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import type { ControlledSession, FrameOverride } from '../play/playback-controller.ts';
-import { ProgramPreview } from './program-preview.ts';
+import { PlanPreview } from './plan-preview.ts';
 import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
@@ -36,8 +32,11 @@ import type { ElementClock } from '../render/types.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import { keepWhileOpen } from '../assets/asset-keep.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
-import { formatTenths } from './clip-names.ts';
 import { Inspector } from './inspector.ts';
+import { StudioPlayhead } from './studio-playhead.ts';
+import { runStudioAction } from './studio-actions.ts';
+import { PlanSource } from './plan-source.ts';
+import { toolButton } from './tool-button.ts';
 import {
   canDelete,
   canHide,
@@ -50,8 +49,6 @@ import {
 import { LibraryPanel } from './library-panel.ts';
 import { Monitor } from './monitor.ts';
 import type { SceneMonitor } from './scene-monitor.ts';
-import { sceneName } from './scene-inspector.ts';
-import { StudioProgram } from './studio-program.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
@@ -59,17 +56,15 @@ import { Nudge } from './nudge.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { ThumbnailHost } from './studio-workspaces.ts';
-import { StudioTimeline } from './studio-timeline.ts';
-import {
-  clipBounds,
-  deleteClip,
-  fitToPlay,
-  gameplayClips,
-  setHudContinuity,
-  splitAt,
-  trimClip,
-} from './timeline-edit.ts';
-import type { PlaySpan } from './timeline-edit.ts';
+import { StudioTimeline } from './timeline/timeline.ts';
+import { sceneName, formatTenths } from './timeline/labels.ts';
+import { videoTimeOfBeatmap } from './timeline/playhead.ts';
+
+/** The beatmap's breaks, beatmap ms. */
+export interface PlaySpan {
+  readonly start: number;
+  readonly end: number;
+}
 
 /** What the studio uses of the playback controller. */
 export interface StudioController {
@@ -82,6 +77,10 @@ export interface StudioController {
   scrubStart(): void;
   scrub(time: number): void;
   scrubEnd(): void;
+  /** Pauses and moves the playback to beatmap time `time`. */
+  seekTo(time: number): void;
+  playPause(): void;
+  readonly playing: boolean;
   setOverride(override: FrameOverride<ControlledSession> | null): void;
   endOverride(): void;
   wake(): void;
@@ -106,7 +105,10 @@ export interface StudioConfig {
   /** The boxes of the elements as drawn now, reference pixels; empty before the picture loads. */
   boxes(): ReadonlyMap<string, LayoutRect>;
   readonly range: TimelineRange;
-  readonly play: PlayExtent;
+  /** The play's facts: its extent, rate and the song. */
+  readonly facts: Readonly<PlayFacts>;
+  /** The project's frame length, ms. */
+  frameMs(): number;
   readonly markers: MarkersContent;
   readonly breaks: readonly PlaySpan[];
   setMuted(muted: boolean): void;
@@ -160,18 +162,17 @@ export class Studio {
   private readonly redoButton: HTMLButtonElement;
   private readonly lengthText: HTMLElement;
   private readonly hudSelect: Select<'continue' | 'hide'>;
-  private readonly preview: ProgramPreview;
+  private readonly preview: PlanPreview;
   private readonly scenes: StudioScenes;
+  private readonly plans: PlanSource;
+  private readonly playhead: StudioPlayhead;
   private readonly lifetime = new AbortController();
   private readonly unsubscribe: () => void;
   private readonly resizeObserver: ResizeObserver;
-  private readonly play: PlaySpan;
   /** Arrow keys held down: their moves show live and become one step when they stop. */
   private readonly nudging: Nudge<LayoutRect>;
   private open = false;
-  private snap = true;
-  /** The program the time line makes. */
-  private readonly program: StudioProgram;
+  private looping = false;
   /** The element clock of the preview (`VideoLook.clock`): see {@link elementTime}. */
   readonly clock: ElementClock = (time) => this.elementTime(time);
   /** The project the video was last drawn from. */
@@ -194,17 +195,6 @@ export class Studio {
       },
       cancel: () => state.cancel(),
     });
-    // What the time line can keep: the play as it starts (with the intro skipped or not) and
-    // ends (where it fails), within the timeline's range.
-    this.play = { start: config.play.start, end: Math.min(config.range.end, config.play.end) };
-    this.program = new StudioProgram(() => state.timeline, config.play);
-    // A project kept from a longer play, or before the intro was skipped, may have clips outside
-    // this one, of which no video can be made: it is fitted to it, and the user told.
-    const fitted = fitToPlay(state.committed.timeline, this.play);
-    if (fitted.changed) {
-      state.reset({ ...state.committed, timeline: fitted.timeline });
-      config.toast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
-    }
     this.button = el(
       'button',
       {
@@ -222,18 +212,31 @@ export class Studio {
     this.button.addEventListener('click', () => this.toggle());
     this.status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
 
+    this.plans = new PlanSource({
+      state,
+      facts: config.facts,
+      frameMs: () => config.frameMs(),
+      boxes: () => config.boxes(),
+    });
+    this.playhead = new StudioPlayhead({
+      state,
+      plans: this.plans,
+      scenes: () => this.scenes,
+      controller: config.controller,
+      active: () => this.open && !this.preview.running,
+      setPlayhead: (ms) => this.timeline.setPlayhead(ms),
+    });
     this.monitor = new Monitor({
       view: config.view,
       state,
       boxes: () => config.boxes(),
       styleName,
     });
-    const play = this.play;
     this.inspector = new Inspector({
       state,
       boxes: () => config.boxes(),
-      play,
-      clockRate: config.play.clockRate,
+      facts: () => config.facts,
+      frameMs: () => config.frameMs(),
       files: libraryFileChooser((message, kind) => config.toast(message, kind)),
     });
     // The names of the pictures, once the library's files are read; a picture loaded or an
@@ -251,32 +254,14 @@ export class Studio {
       toast: (message, kind) => config.toast(message, kind),
     });
 
-    const tool = (
-      label: string,
-      tip: string,
-      name: string,
-      action: () => void,
-      kbd?: string,
-    ): HTMLButtonElement => {
-      const button = el('button', {
-        class: 'btn btn--ghost btn--sm',
-        text: label,
-        attrs: {
-          type: 'button',
-          'data-tip': tip,
-          'data-studio': name,
-          ...(kbd === undefined
-            ? {}
-            : kbd.startsWith('player.')
-              ? { 'data-tip-shortcut': kbd }
-              : { 'data-kbd': kbd }),
-        },
-      });
-      button.addEventListener('click', action);
-      return button;
-    };
-    this.undoButton = tool('Undo', 'Undo', 'undo', () => this.act({ type: 'undo' }), 'Ctrl+Z');
-    this.redoButton = tool(
+    this.undoButton = toolButton(
+      'Undo',
+      'Undo',
+      'undo',
+      () => this.act({ type: 'undo' }),
+      'Ctrl+Z',
+    );
+    this.redoButton = toolButton(
       'Redo',
       'Redo',
       'redo',
@@ -295,45 +280,32 @@ export class Studio {
       ],
       value: state.timeline.hudContinuity,
       onChange: (value) =>
-        state.commit({ timeline: setHudContinuity(state.timeline, value) }, 'HUD at cuts', false),
+        state.commit(
+          { timeline: { ...state.timeline, hudContinuity: value } },
+          'HUD at cuts',
+          false,
+        ),
     });
     this.timeline = new StudioTimeline({
       state,
-      range: config.range,
-      play,
-      clockRate: config.play.clockRate,
+      facts: () => config.facts,
+      frameMs: () => config.frameMs(),
       markers: config.markers,
       breaks: config.breaks,
-      playhead: () => this.time(),
       scrub: {
-        scrubStart: () => config.controller.scrubStart(),
-        scrub: (time) => config.controller.scrub(time),
-        scrubEnd: () => config.controller.scrubEnd(),
+        start: () => config.controller.scrubStart(),
+        move: (ms) => this.playhead.seek(ms, true),
+        end: () => config.controller.scrubEnd(),
       },
-      snapping: () => this.snap,
+      loop: { active: () => this.looping, toggle: () => this.toggleLoop() },
       tools: [
-        tool(
-          'Split',
-          'Split the gameplay clip at the playhead',
-          'split',
-          () => this.act({ type: 'split' }),
-          'player.segmentSplit',
-        ),
-        tool(
+        toolButton(
           'Preview',
           'Preview the whole video',
           'preview',
           () => this.act({ type: 'preview' }),
-          'player.segmentPreview',
+          'player.preview',
         ),
-        createSwitch({
-          label: 'Snap',
-          checked: true,
-          name: 'studio-snap',
-          onChange: (checked) => {
-            this.snap = checked;
-          },
-        }),
         this.hudSelect.element,
         this.undoButton,
         this.redoButton,
@@ -380,7 +352,7 @@ export class Studio {
       monitor: this.monitor,
       wake: () => config.controller.wake(),
     });
-    this.preview = new ProgramPreview(
+    this.preview = new PlanPreview(
       {
         stage: config.stage,
         // The scenes' elements follow the user's "hide UI" alone.
@@ -388,7 +360,7 @@ export class Studio {
         setMuted: (muted) => config.setMuted(muted),
         ensureAudio: () => config.ensureAudio(),
         playbackSpeed: () => config.controller.speed,
-        sceneName: (clip) => sceneName(clip.scene),
+        sceneName: (scene) => sceneName(scene),
         showScene: (kind, sceneTime, duration) => this.scenes.showAt(kind, sceneTime, duration),
         hideScene: () => config.scenes.hide(),
         now: () => performance.now(),
@@ -446,11 +418,15 @@ export class Studio {
       this.monitor.cancel();
       this.timeline.cancel();
       controller.endOverride();
+      this.scenes.showStill(null);
     } else {
       this.library.update();
       this.inspector.update();
       this.timeline.update();
       this.updateStatus();
+      // The playhead starts where the playback is.
+      this.playhead.follow(this.time(), false);
+      this.playhead.showPicture();
     }
     this.config.onToggle(this.open);
   }
@@ -465,15 +441,31 @@ export class Studio {
     this.monitor.place(this.config.stage.querySelector('canvas'));
   }
 
-  private changed(change: 'project' | 'selection'): void {
+  // ---- The picture at the playhead -----------------------------------------------------
+
+  private get state(): StudioState {
+    return this.config.state;
+  }
+
+  /** Moves the playhead to video time `ms` (the timeline's ruler, the frame keys). */
+  seekVideo(ms: number, dragging = false): void {
+    this.playhead.seek(ms, dragging);
+  }
+
+  private changed(change: 'project' | 'selection' | 'status'): void {
     const { state } = this.config;
+    if (change === 'status') {
+      this.timeline.updateStatus();
+      return;
+    }
     if (change === 'project' && (this.drawn === null || !sameVideo(this.drawn, state.project))) {
       this.drawn = state.project;
       this.config.redraw();
       this.config.controller.wake();
     }
     this.monitor.draw();
-    this.scenes.sync(this.open, this.preview.running);
+    if (change === 'selection') this.playhead.showSelectedCard();
+    else this.playhead.showPicture();
     if (!this.open) return;
     // The panels and the status are drawn once per frame, however many changes a drag makes.
     if (this.frame !== 0) return;
@@ -507,15 +499,15 @@ export class Studio {
       state.undoLabel === null ? 'Nothing to undo' : `Undo: ${state.undoLabel}`;
     this.redoButton.dataset.tip =
       state.redoLabel === null ? 'Nothing to redo' : `Redo: ${state.redoLabel}`;
-    const program = this.program.get();
-    this.lengthText.textContent =
-      program === null ? 'No video' : `Video ${formatTenths(program.durationMs)}`;
-    this.lengthText.dataset.problem = String(program === null);
+    const end = timelineEnd(state.timeline);
+    this.lengthText.textContent = end <= 0 ? 'No video' : `Video ${formatTenths(end)}`;
+    this.lengthText.dataset.problem = String(end <= 0);
   }
 
-  /** The element clock at beatmap time `time`: the preview's while it runs, else the export's. */
+  /** The element clock at beatmap time `time`: the preview's while it runs, else the playhead's. */
   elementTime(time: number): number | null {
-    return this.preview.running ? this.preview.elementTime : this.program.elementTimeAt(time);
+    if (this.preview.running) return this.preview.elementTime;
+    return videoTimeOfBeatmap(this.state.timeline, time);
   }
 
   /** The preview's HUD: the gameplay's as its frame has it; the scenes' as the user's toggle. */
@@ -526,38 +518,32 @@ export class Studio {
 
   /** Why the project cannot be exported now; null when it can. */
   exportProblem(): string | null {
-    return this.program.get() === null
-      ? 'The timeline keeps nothing of the play: fix it in the studio before exporting.'
+    return timelineEnd(this.state.timeline) <= 0
+      ? 'The timeline shows nothing: fix it in the studio before exporting.'
       : null;
   }
 
-  /** Follows the playhead (the player's panel calls it on every update). */
+  /** Follows the playback (the player's panel calls it on every update). */
   setTime(time: number): void {
     if (!this.open) return;
     // The picture is refitted after its area changes; the layer follows it.
     this.place();
-    this.timeline.setTime(time);
+    if (!this.preview.running) this.playhead.follow(time, this.looping);
     const shown = this.scenes.shown;
-    const scene = shown === null ? this.sceneAt(time) : sceneName(shown);
+    const scene = shown === null ? this.playhead.picture() : sceneName(shown);
     if (this.sceneReadout.textContent !== scene) this.sceneReadout.textContent = scene;
   }
 
-  /** What the monitor shows at beatmap time `time`: a gameplay clip, or a part not in the video. */
-  private sceneAt(time: number): string {
-    const clips = gameplayClips(this.config.state.timeline);
-    const index = clips.findIndex((clip) => {
-      const bounds = clipBounds(clip, this.play);
-      return bounds.start <= time && time < bounds.end;
-    });
-    if (index < 0) return 'Skipped (not in the video)';
-    return clips.length > 1 ? `Gameplay ${index + 1}` : 'Gameplay';
+  private toggleLoop(): void {
+    this.looping = !this.looping;
+    this.timeline.setLoop(this.looping);
+    this.state.say(this.looping ? 'Loop on' : 'Loop off');
   }
 
   // ---- Actions -------------------------------------------------------------------------
 
   private act(action: StudioAction): void {
     const { state, toast } = this.config;
-    const { play } = this;
     switch (action.type) {
       case 'toggle':
         this.toggle();
@@ -575,48 +561,7 @@ export class Studio {
       case 'nudge':
         this.nudge(action.dx, action.dy);
         return;
-      case 'split': {
-        const next = splitAt(state.timeline, this.time(), play);
-        if (next === null)
-          toast(
-            'Nothing to split here: the playhead must be inside a gameplay clip, away from its edges',
-          );
-        else state.commit({ timeline: next }, 'Split clip', false);
-        return;
-      }
-      case 'in':
-      case 'out': {
-        const time = this.time();
-        const clip = this.clipAround(time);
-        const next =
-          clip === null
-            ? null
-            : trimClip(state.timeline, clip.id, action.type === 'in' ? 'start' : 'end', time, play);
-        if (next === null) toast('Nothing to trim here');
-        else
-          state.commit(
-            { timeline: next },
-            action.type === 'in' ? 'Trim clip start' : 'Trim clip end',
-            false,
-          );
-        return;
-      }
       case 'delete': {
-        // What was selected last: a clip of the timeline, or an element of the monitor.
-        const clip =
-          state.lastSelected === 'clip'
-            ? state.timeline.clips.find((entry) => entry.id === state.clip)
-            : undefined;
-        if (clip !== undefined) {
-          if (clip.kind !== 'gameplay') return;
-          const next = deleteClip(state.timeline, clip.id);
-          if (next !== null) {
-            state.commit({ timeline: next }, 'Delete clip', false);
-            state.selectClip(null);
-          }
-          return;
-        }
-        if (state.lastSelected !== 'element') return;
         const element = state.layout.elements.find((entry) => entry.id === state.element);
         // An element of the user's own is deleted; a built-in one is hidden.
         if (element !== undefined && canDelete(element)) {
@@ -640,19 +585,21 @@ export class Studio {
     }
   }
 
-  /** The gameplay clip `time` is in, or the nearest one's that starts after it or ends before it. */
-  private clipAround(time: number): TimelineClip | null {
-    const clips = gameplayClips(this.config.state.timeline);
-    const { play } = this;
-    return (
-      clips.find((clip) => {
-        const bounds = clipBounds(clip, play);
-        return bounds.start <= time && time <= bounds.end;
-      }) ??
-      clips.find((clip) => clipBounds(clip, play).start > time) ??
-      clips.at(-1) ??
-      null
-    );
+  /**
+   * Runs the timeline action `action`: the studio's (frames, marks, looping, playing) or the
+   * timeline's own.
+   */
+  private runTimeline(action: TimelineAction, alone: boolean): void {
+    const { state, controller } = this.config;
+    const done = runStudioAction(action, {
+      state,
+      controller,
+      frameMs: this.config.frameMs(),
+      videoTime: this.playhead.time,
+      seek: (ms) => this.seekVideo(ms),
+      toggleLoop: () => this.toggleLoop(),
+    });
+    if (!done) this.timeline.run(action, alone);
   }
 
   /**
@@ -676,33 +623,44 @@ export class Studio {
   }
 
   private previewWhole(): void {
-    const program = this.program.get();
-    if (program === null) {
-      this.config.toast(this.exportProblem()!, 'error');
+    const problem = this.exportProblem();
+    if (problem !== null) {
+      this.config.toast(problem, 'error');
       return;
     }
-    const { controller } = this.config;
+    const { controller, state } = this.config;
     controller.endOverride();
     const returnTo = this.time();
     const preview = this.preview;
+    const durationMs = timelineEnd(state.timeline);
     controller.setOverride({
       frame: (session) => preview.frame(session),
       end: () => {
         preview.end();
-        this.scenes.sync(this.open, false);
+        this.playhead.showPicture();
       },
     });
     preview.start({
-      timeline: program,
+      plan: (ms) => this.plans.at(ms)!,
+      clockRate: state.timeline.clockRate,
+      durationMs,
       speed: 1,
+      from: 0,
       label: 'Previewing the whole video',
       returnTo,
-      progress: () => {},
+      progress: (ms) => {
+        if (ms !== null) this.timeline.setPlayhead(ms);
+      },
       finished: () => this.config.toast('Preview finished'),
     });
   }
 
   // ---- Keys ----------------------------------------------------------------------------
+
+  /** Whether the timeline has the keyboard focus (the arrows then step frames). */
+  private timelineFocused(): boolean {
+    return this.timeline.element.contains(document.activeElement);
+  }
 
   private key(event: KeyboardEvent): void {
     const target = event.target as Element | null;
@@ -725,6 +683,31 @@ export class Studio {
       return;
     }
     const action = studioKey(event);
+    // The timeline's keys (the arrows step a frame only while it has the focus).
+    const timelineKey =
+      this.open &&
+      !this.workspaces.thumbnail &&
+      !(action?.type === 'nudge' && !this.timelineFocused())
+        ? matchTimelineKey(event)
+        : null;
+    if (timelineKey !== null && (action === null || action.type === 'nudge')) {
+      this.endNudge();
+      if (this.config.state.dragging || this.timeline.dragging || this.preview.running) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (
+        event.repeat &&
+        timelineKey.action.type !== 'frame' &&
+        timelineKey.action.type !== 'nudge'
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.runTimeline(timelineKey.action, timelineKey.alone);
+      return;
+    }
     if (action === null) return;
     if (action.type !== 'toggle' && (!this.open || this.workspaces.thumbnail)) return;
     // The arrows move an element only when one is selected; else they are the player's jumps.
@@ -747,6 +730,16 @@ export class Studio {
     }
     if (event.repeat && action.type !== 'undo' && action.type !== 'redo' && action.type !== 'nudge')
       return;
+    // Delete acts on the element when it was selected last; else on the timeline's clips.
+    if (action.type === 'delete' && this.config.state.lastSelected !== 'element') {
+      const timeline = matchTimelineKey(event);
+      if (timeline !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.runTimeline(timeline.action, timeline.alone);
+      }
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     this.act(action);
@@ -770,9 +763,13 @@ export class Studio {
     }
     if (!this.open) return false;
     const { state } = this.config;
-    if (state.element !== null || state.clip !== null) {
+    if (this.timeline.razorOn) {
+      this.timeline.setRazor(false);
+      return true;
+    }
+    if (state.element !== null || state.clip !== null || state.selected.tracks.length > 0) {
       state.selectElement(null);
-      state.selectClip(null);
+      state.select({ clips: [], tracks: [], group: null, unit: null });
       return true;
     }
     return !this.config.isFullScreen();
@@ -789,12 +786,9 @@ export class Studio {
     this.workspaces.destroy();
     this.config.scenes.destroy();
     this.monitor.dispose();
-    for (const part of [
-      this.library.element,
-      this.monitorHead,
-      this.inspector.element,
-      this.timeline.element,
-    ])
+    this.timeline.destroy();
+    for (const part of [this.library.element, this.monitorHead, this.inspector.element]) {
       part.remove();
+    }
   }
 }

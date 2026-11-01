@@ -8,17 +8,12 @@
 import { BUILTIN_STYLES, defaultOptions, resolveOptions } from '@ord/core';
 import type { SceneChoice, SceneKind, SceneTemplate } from '@ord/core';
 import { el } from '../dom.ts';
-import { sceneClipName } from './clip-names.ts';
+import { sceneName } from './timeline/labels.ts';
 import { projectScenes } from '../playback/video-look.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { formRow, optionRows } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { sceneStyleThumb } from './thumbs.ts';
-
-/** The name of a scene, as the studio writes it. */
-export function sceneName(kind: SceneKind): string {
-  return kind === 'failCard' ? 'Failure card' : sceneClipName(kind);
-}
 
 /** A section heading. */
 function section(text: string): HTMLElement {
@@ -117,13 +112,11 @@ export function sceneLookParts(state: StudioState, kind: SceneKind): HTMLElement
  * moved and resized where it shows.
  */
 export function selectedScene(state: StudioState): { kind: SceneKind; duration: number } | null {
-  const clip = state.timeline.clips.find((entry) => entry.id === state.clip);
-  const scene =
-    clip?.kind === 'scene'
-      ? { kind: clip.scene, duration: clip.durationMs }
-      : clip?.kind === 'fail'
-        ? { kind: 'failCard' as const, duration: clip.cardMs }
-        : null;
+  const id = state.clip;
+  const clip = [...state.timeline.video.flatMap((track) => track.clips)].find(
+    (entry) => entry.id === id,
+  );
+  const scene = clip?.kind === 'scene' ? { kind: clip.scene, duration: clip.duration } : null;
   if (scene === null || state.lastSelected === 'clip') return scene;
   const element = state.layout.elements.find((entry) => entry.id === state.element);
   return element === undefined || element.scenes.includes(scene.kind) ? scene : null;

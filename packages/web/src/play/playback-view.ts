@@ -7,7 +7,8 @@
  */
 
 import { localUtcOffset, skipTargetTime } from '@ord/core';
-import type { ExportSource, GameEvent, ProgramSettings, ReplayInfo } from '@ord/core';
+import type { ExportSource, GameEvent, LayoutRect, ReplayInfo } from '@ord/core';
+import type { TimelineRules } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
@@ -43,10 +44,10 @@ import { PlayLoadError } from '../playback/load.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { PlaybackController } from './playback-controller.ts';
-import { mountStudio, openProject } from '../studio/mount-studio.ts';
+import { mountStudio } from '../studio/mount-studio.ts';
+import { ProjectHost } from '../studio/project-host.ts';
 import type { SceneDefaults } from '../studio/project.ts';
 import type { Studio } from '../studio/studio.ts';
-import type { StudioState } from '../studio/studio-state.ts';
 import { SkinMenu } from './skin-menu.ts';
 import { overridesChanged } from '../playback/beatmap-overrides.ts';
 import { createPlaybackRenderer, setUpPlayback } from '../playback/playback-setup.ts';
@@ -70,8 +71,8 @@ export interface PlaybackOptions {
   readonly showHit300: boolean;
   /** The background dim, the cursor size and the preview's audio offset when it starts. */
   readonly playback: PlaybackPrefs;
-  /** The program's choices besides the segments (the intro, outro, failure screen, HUD): a new project's time line. */
-  readonly program: Omit<ProgramSettings, 'segments'>;
+  /** The rules a new project's time line is laid out by (the cards, the failure screen, the HUD). */
+  readonly timelineRules: TimelineRules;
   /** The scenes of the export settings: those of a project that has none of its own yet. */
   readonly scenes: SceneDefaults;
   /** The audio graph of the page: the context's output and the node everything plays through. */
@@ -172,11 +173,12 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   });
   // The studio's project lives as long as the screen, through reloads (and its undo history with
   // it), and is kept in the page's storage after every change.
-  const studio = openProject(
+  const studio = new ProjectHost(
     options.target,
     options.replay?.id ?? null,
-    options.program,
     options.scenes,
+    () => options.timelineRules,
+    () => 1000 / loadPrefs().export.video.fps,
   );
   const reload = (skinId: string, resume: Resume): void => {
     options.onSkinChange(skinId);
@@ -219,7 +221,7 @@ function mountOnce(
   options: PlaybackOptions,
   resume: Resume | null,
   reload: (skinId: string, resume: Resume) => void,
-  project: StudioState,
+  project: ProjectHost,
   applyPrefs: (next: Prefs, resume: () => Resume) => void,
 ): MountedPlayback {
   const { output, master } = options;
@@ -398,7 +400,7 @@ function mountOnce(
       const online = await previewOnline(
         askThrough(window.ord!),
         asked.session?.widgetFeed ?? null,
-        project.committed.timeline,
+        project.state!.committed.timeline,
         { waiting: () => showToast('Preparing online data…'), open },
       );
       if (online === 'closed') return;
@@ -418,8 +420,7 @@ function mountOnce(
       const job = buildExportJob({
         source,
         prefs,
-        project: project.committed,
-        facts: asked.loaded.facts,
+        project: project.state!.committed,
         hudHidden: controller.hudHidden,
         assets,
         online,
@@ -497,7 +498,7 @@ function mountOnce(
     stage,
     showHit300: options.showHit300,
     look: () => look,
-    video: () => projectVideoLook(project.project, videoPrefs, loaded?.studio.clock),
+    video: () => projectVideoLook(project.video, videoPrefs, loaded?.studio.clock),
     hudHidden: () => controller.hudHidden,
   };
 
@@ -550,6 +551,18 @@ function mountOnce(
     });
   }
 
+  /** The boxes drawn of the elements without a rect of their own, as the edits need them. */
+  function studioBoxes(): ReadonlyMap<string, LayoutRect> {
+    const boxes = new Map<string, LayoutRect>();
+    const layout = project.video.layout;
+    const playfield = layout.elements.find((element) => element.type === 'playfield');
+    const drawn = controller.current?.renderer.elementBoxes(playfield?.id ?? 'playfield');
+    for (const [id, box] of drawn ?? []) boxes.set(id, box);
+    const box = playfield === undefined ? undefined : boxes.get(playfield.id);
+    if (box !== undefined) boxes.set('playfield', box);
+    return boxes;
+  }
+
   async function load(): Promise<{ loaded: Loaded; setup: PlaybackSetup }> {
     const setup = await setUpPlayback({
       target: options.target,
@@ -565,6 +578,19 @@ function mountOnce(
     const { data, replay, playedAt, rules, notices, bank, range, audioMissing } = setup;
     const panel = createPanel(setup);
     const markers = playMarkers(setup);
+    const facts = playFactsOf(
+      { data, rules, startTime: range.start, songLength: setup.songLength },
+      look.skipIntro,
+      markers.failTime,
+    );
+    // The project's time line for this play: kept, fitted to it, or new.
+    const attached = project.attach(facts, () => ({
+      mediaLengths: new Map(),
+      resolvedRects: studioBoxes(),
+    }));
+    if (attached.origin === 'fitted') {
+      showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
+    }
     const loaded: Loaded = {
       data,
       replay,
@@ -583,11 +609,11 @@ function mountOnce(
         exportButton,
         panel,
         controller,
-        project,
+        project: attached.state,
         setup,
+        facts,
         target: options.target,
         markers,
-        skipIntro: look.skipIntro,
         videoPrefs: () => videoPrefs,
         prefs: () => ({ ...loadPrefs(), skinId: options.target.skinId, volume }),
         applyPrefs: (next) => applyPrefs(next, here),
@@ -603,7 +629,8 @@ function mountOnce(
         wake,
       }),
       auto: options.replay ? null : autoOptions(setup),
-      facts: playFactsOf({ data, rules, startTime: range.start }, look.skipIntro, markers.failTime),
+      facts,
+      songLength: setup.songLength,
     };
     return { loaded, setup };
   }
@@ -740,7 +767,7 @@ function mountOnce(
     setPrefs(next, nextVolume) {
       videoPrefs = loadPrefs();
       controller.current?.renderer.setVideo(
-        projectVideoLook(project.project, videoPrefs, loaded?.studio.clock),
+        projectVideoLook(project.video, videoPrefs, loaded?.studio.clock),
       );
       // The beatmap's skin elements, hit sounds and colours, and the play's extent in the
       // studio (which the intro skip changes), are set when a playback loads: it loads again,

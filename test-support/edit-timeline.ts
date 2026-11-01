@@ -3,15 +3,15 @@
  * (`ProgramSettings`: cards, kept parts, transitions, the failure screen) for a play whose facts the
  * test knows, made as the page makes a job's (`bridgeTimeline`).
  */
-import { timelineFromProgram } from '../packages/core/src/index.ts';
-import type { ExportJob, ProgramClip, ProgramSettings } from '../packages/core/src/index.ts';
+import type { ExportJob } from '../packages/core/src/index.ts';
 import { clipEnd } from '../packages/core/src/edit/clips.ts';
 import type { EditTimeline, VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { TimelineRules } from '../packages/core/src/edit/rules.ts';
-import { bridgeTimeline } from '../packages/web/src/export/bridge-timeline.ts';
+import { programTimeline } from './program-settings.ts';
+import type { ProgramClip, ProgramSettings } from './program-settings.ts';
 
 /**
  * The play of the synthetic map the end-to-end tests export, Auto without mods: it starts at the
@@ -50,8 +50,7 @@ export function editTimelineOf(
   job: Pick<ExportJob, 'look' | 'video'>,
   facts: PlayFacts = SYNTHETIC_FACTS,
 ): EditTimeline {
-  return bridgeTimeline({
-    timeline: timelineFromProgram(program),
+  return programTimeline(program, {
     layout: job.look.layout,
     facts,
     frameMs: 1000 / job.video.fps,

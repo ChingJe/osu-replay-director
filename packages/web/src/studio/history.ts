@@ -16,6 +16,11 @@ export class EditHistory<T> {
     return this.entries.map((entry) => entry.state);
   }
 
+  /** Replaces every state with `change` of it (a change that is no step of the history). */
+  mapAll(change: (state: T) => T): void {
+    for (const entry of this.entries) entry.state = change(entry.state);
+  }
+
   /** The label of the action an undo would take back; null when there is none. */
   get undoLabel(): string | null {
     return this.index > 0 ? this.entries[this.index]!.label : null;

@@ -10,13 +10,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BUILTIN_PRESETS,
   BUILTIN_STYLES,
-  DEFAULT_PROGRAM_SETTINGS,
   applyPreset,
   checkExportJob,
   createRules,
   parseBeatmap,
   processBeatmap,
-  timelineFromProgram,
 } from '@ord/core';
 import type {
   ExportJob,
@@ -50,6 +48,7 @@ import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
 import { loadSceneOnline } from '../src/scenes/scene-sources.ts';
 import { loadReplayOnline } from '../src/thumbnail/replay-online.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 const PLAYER: OsuUser = {
   ...FLOW_PLAYER,
@@ -177,12 +176,12 @@ function showcase(): ProjectVideo {
     layout: applied.layout,
     theme: applied.theme,
     scenes: applied.scenes,
-    timeline: timelineFromProgram(DEFAULT_PROGRAM_SETTINGS),
+    timeline: newTimeline(applied.layout),
   } as unknown as ProjectVideo;
 }
 
 /** A play from 1 s to 61 s. */
-const FACTS = {
+const _FACTS = {
   play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
   previewTime: 30_000,
   songLength: 120_000,
@@ -213,7 +212,7 @@ describe('the API requests of a typical play', () => {
     await loadSceneOnline(fed.sources!, FLOW_MD5, true);
     // A job of the play, made once its online data has settled.
     const project = showcase();
-    const online = await previewOnline(askThrough(bridge), fed, project.timeline, {
+    const online = await previewOnline(askThrough(bridge), fed, project.timeline!, {
       waiting: () => {},
       open: () => true,
     });
@@ -221,9 +220,8 @@ describe('the API requests of a typical play', () => {
     const job = buildExportJob({
       source: SOURCE,
       prefs: DEFAULT_PREFS,
-      project,
+      project: { ...project, timeline: project.timeline! },
       online,
-      facts: FACTS,
     });
     expect(checkExportJob(job)).toBeNull();
     // The export: from the job alone.

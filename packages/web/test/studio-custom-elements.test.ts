@@ -6,13 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkProfile,
-  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   MAX_ADDED_ELEMENTS,
   templateDesign,
-  timelineFromProgram,
 } from '@ord/core';
 import type { AssetInfo, VideoLayout } from '@ord/core';
 import { newProfile, profileSavedTo } from '../src/profiles-ui/profile-look.ts';
@@ -27,7 +25,7 @@ import {
 } from '../src/studio/layout-edit.ts';
 import { settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
-import { StudioState } from '../src/studio/studio-state.ts';
+import { newState, newTimeline } from './project-fixtures.ts';
 
 const PICTURE: AssetInfo = { sha256: 'a'.repeat(64), type: 'gif', name: 'wave.gif', bytes: 1234 };
 const LIBRARY = new Map([[PICTURE.sha256, PICTURE]]);
@@ -37,7 +35,8 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     layout,
     theme: null,
     scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
-    timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
+    timeline: newTimeline(),
+    inOut: { in: null, out: null },
     presetId: null,
     edited: false,
     thumbnail: templateDesign(),
@@ -114,30 +113,29 @@ describe('adding the elements of the user', () => {
     expect(() => deleteElement(layout, 'pp')).toThrow(/hide it instead/);
   });
 
-  it('is undone and redone as one step each, the element spans going with it', () => {
-    const state = new StudioState(project());
+  it('is undone and redone as one step each, the element clips going with it', () => {
+    const state = newState(project());
+    const clipsOf = (id: string): number =>
+      state.timeline.video
+        .flatMap((track) => track.clips)
+        .filter((clip) => clip.kind === 'element' && clip.elementId === id).length;
     const { layout, id } = addCustomElement(state.layout, 'image')!;
     state.commit({ layout }, 'Add Image');
-    state.commit(
-      {
-        timeline: {
-          ...state.timeline,
-          spans: [{ elementId: id, clipId: 'results', start: 0, end: 1000 }],
-        },
-      },
-      'Span',
-    );
+    expect(clipsOf(id)).toBeGreaterThan(0);
     state.commit({ layout: deleteElement(state.layout, id) }, 'Delete Image');
-    expect(state.timeline.spans).toEqual([]);
+    expect(clipsOf(id)).toBe(0);
     state.undo();
     expect(state.layout.elements.some((element) => element.id === id)).toBe(true);
-    state.undo();
+    expect(clipsOf(id)).toBeGreaterThan(0);
     state.undo();
     expect(state.layout.elements.some((element) => element.id === id)).toBe(false);
     state.redo();
+    state.redo();
+    expect(clipsOf(id)).toBe(0);
+    state.undo();
     expect(state.layout.elements.at(-1)!.id).toBe(id);
     // Every project of the history, for the files to keep.
-    expect(state.projects.length).toBe(4);
+    expect(state.projects.length).toBe(3);
   });
 });
 

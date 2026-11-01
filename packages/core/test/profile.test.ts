@@ -1,6 +1,6 @@
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_AUDIO_MIX, DEFAULT_VIDEO_SETTINGS } from '../src/export/job.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../src/export/program.ts';
 import { AUTO_CURSOR_DEFAULTS } from '../src/auto/auto-cursor.ts';
 import {
   PROFILE_FILE_EXTENSION,
@@ -49,7 +49,6 @@ const REGISTRY = createStyleRegistry([
 /** A complete profile of every part, made up (no real player, file or path). */
 function sampleProfile(): Profile {
   const applied = applyPreset(BUILTIN_PRESETS[1]!, BUILTIN_STYLES);
-  const { segments: _segments, ...program } = structuredClone(DEFAULT_PROGRAM_SETTINGS);
   const layout = applied.layout;
   layout.elements.push({
     ...layout.elements[0]!,
@@ -75,7 +74,7 @@ function sampleProfile(): Profile {
       layout,
       theme: applied.theme,
       scenes: applied.scenes,
-      timeline: { ...program, transition: { ...DEFAULT_TRANSITION } },
+      timeline: structuredClone(DEFAULT_TIMELINE_RULES),
       skin: {
         name: 'Some Skin',
         gameplay: {
@@ -172,7 +171,7 @@ describe('checkProfile', () => {
       ['profile must be an object', [sampleProfile()]],
       ['profile must be an object with the fields', edited((p) => (p.extra = 1))],
       ['profile.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['profile.version must be 3', edited((p) => Object.assign(p, { version: 4 }))],
+      ['profile.version must be 1', edited((p) => Object.assign(p, { version: 4 }))],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),
@@ -252,7 +251,7 @@ describe('checkProfile', () => {
       ],
       [
         'parts.timeline.transition.speed must be one of',
-        edited((p) => (p.parts.timeline!.transition.speed = 64 as never)),
+        edited((p) => (p.parts.timeline!.transition = { kind: 'fastForward', speed: 64 as never })),
       ],
       [
         'parts.youtube.description must be a text of 0 to 10000',
@@ -383,14 +382,14 @@ describe('reading profile JSON', () => {
   });
 
   it('refuses a profile of any other version, saying which version it is', () => {
-    for (const version of [1, 2, 4, 99]) {
+    for (const version of [2, 3, 4, 99]) {
       expect(read({ ...sampleProfile(), version })).toEqual({
         error: `This profile was made by another version (format ${version}); this version reads format ${PROFILE_FORMAT_VERSION}.`,
       });
     }
     // Whatever else it holds, an old profile is not read, not even to say what is wrong with it.
-    expect(read({ ...sampleProfile(), version: 1, parts: { skin: 7 } })).toEqual({
-      error: `This profile was made by another version (format 1); this version reads format ${PROFILE_FORMAT_VERSION}.`,
+    expect(read({ ...sampleProfile(), version: 2, parts: { skin: 7 } })).toEqual({
+      error: `This profile was made by another version (format 2); this version reads format ${PROFILE_FORMAT_VERSION}.`,
     });
   });
 

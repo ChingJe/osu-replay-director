@@ -15,8 +15,6 @@ import {
   defaultLayout,
   parseBeatmap,
   processBeatmap,
-  timelineFromProgram,
-  DEFAULT_PROGRAM_SETTINGS,
 } from '@ord/core';
 import type { IpcChannel, IpcRequest, IpcResult, OrdBridge, OsuScore, Replay } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
@@ -26,6 +24,7 @@ import { apiCacheCleared } from '../src/playback/api-cache.ts';
 import { askThrough } from '../src/playback/online-play.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 const MD5 = 'abcdef0123456789'.repeat(2);
 const PLAYER = { ...SAMPLE_USER, avatarUrl: 'https://a.ppy.sh/4242?1.png' };
@@ -110,7 +109,14 @@ async function until(done: () => boolean): Promise<void> {
   expect(done()).toBe(true);
 }
 
-const NO_SCENES = { ...timelineFromProgram(DEFAULT_PROGRAM_SETTINGS), clips: [] };
+const WITH_SCENES = newTimeline();
+const NO_SCENES = {
+  ...WITH_SCENES,
+  video: WITH_SCENES.video.map((track) => ({
+    ...track,
+    clips: track.clips.filter((clip) => clip.kind !== 'scene' && clip.kind !== 'fail'),
+  })),
+};
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -218,7 +224,7 @@ describe('a job’s online data', () => {
     const parts = { beatmap: null, leaderboard: [RIVAL], player: PLAYER, avatars: [] };
     expect((await jobOnline(ask, parts, NO_SCENES)).topPlays).toBeNull();
     expect(website.channels()).toEqual([]);
-    const scenes = timelineFromProgram(DEFAULT_PROGRAM_SETTINGS);
+    const scenes = WITH_SCENES;
     expect((await jobOnline(ask, parts, scenes)).topPlays).toEqual(TOP);
     expect(await jobOnline(ask, null, scenes)).toEqual({
       beatmap: null,
@@ -256,7 +262,7 @@ describe('a job’s online data', () => {
     expect(drawnAvatars(online, layout, NO_SCENES)).toEqual([online.avatars[0]]);
     info!.visible = false;
     expect(drawnAvatars(online, layout, NO_SCENES)).toEqual([]);
-    const scenes = timelineFromProgram(DEFAULT_PROGRAM_SETTINGS);
+    const scenes = WITH_SCENES;
     expect(drawnAvatars(online, layout, scenes)).toEqual([online.avatars[0]]);
   });
 });

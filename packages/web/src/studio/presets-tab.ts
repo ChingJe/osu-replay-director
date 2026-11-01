@@ -330,7 +330,7 @@ export class PresetsTab {
   private applyParts(parts: ProfileParts, presetId: string | null, label: string): string | null {
     const { state } = this.config;
     const prefs = this.config.prefs();
-    const project = projectFromParts(parts, state.project, prefs);
+    const project = projectFromParts(parts, state.project, prefs, state.editContext());
     state.commit(presetId === null ? project : { ...project, presetId, edited: false }, label);
     const { prefs: next, missingSkin } = prefsFromParts(parts, prefs, this.skins);
     if (next !== prefs) this.config.applyPrefs(next);

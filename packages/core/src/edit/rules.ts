@@ -64,8 +64,6 @@ function checkCard(value: unknown, path: string): void {
 
 /**
  * Throws `Invalid` at the first field of `value` that is not valid `TimelineRules`.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function checkTimelineRules(value: unknown, path: string): void {
   const fields = object(value, path, ['intro', 'outro', 'failure', 'hudContinuity', 'transition']);

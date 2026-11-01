@@ -29,7 +29,6 @@ import type {
   ExportJob,
   ExportQueueItem,
   PlacedElement,
-  ProgramClip,
   SceneKind,
   StoredProfile,
 } from '@ord/core';
@@ -75,6 +74,7 @@ import {
   makeVideo,
   pixelAt,
 } from './test-videos.ts';
+import type { ProgramClip } from '../test-support/program-settings.ts';
 
 const CANVAS = '.playback-stage canvas.game-canvas';
 const MONITOR = '[data-studio="monitor"]';

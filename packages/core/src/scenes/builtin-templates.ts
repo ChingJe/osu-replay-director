@@ -12,7 +12,7 @@
  * within `idealMs` so that a scene of the ideal length shows everything for a while.
  */
 
-import type { FailureStyle } from '../export/program.ts';
+import type { FailureStyle } from '../edit/play-facts.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneField, SceneRequirement, SceneTemplate } from './scene-data.ts';
 import { CARD_IN_MS, CARD_OUT_MS, element, motion, rect } from './template-parts.ts';

@@ -1,18 +1,16 @@
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { describe, expect, it } from 'vitest';
-import {
-  CLASSIC_THEME,
-  DEFAULT_TRANSITION,
-  checkExportJob,
-  defaultLayout,
-  programFromTimeline,
-  timelineFromProgram,
-} from '@ord/core';
-import type { ExportSource, Segment, VideoLayout } from '@ord/core';
+import { CLASSIC_THEME, checkExportJob, defaultLayout } from '@ord/core';
+import type { ExportSource, VideoLayout } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
-import type { PlayFacts } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import {
+  DEFAULT_PROGRAM_SETTINGS,
+  DEFAULT_TRANSITION,
+  programTimeline,
+} from '../../../test-support/program-settings.ts';
+import type { ProgramSettings, Segment } from '../../../test-support/program-settings.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
-import { ExportFailure } from '../src/export/export-failure.ts';
 import { projectVideoLook, shownLayout } from '../src/playback/video-look.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs.ts';
@@ -37,37 +35,33 @@ const auto: ExportSource = {
   utcOffset: 540,
 };
 
-/** A project with `layout` and the time line of `segments` and the export defaults' program. */
+/** A project with `layout` and the time line of `segments` (the cards and the failure as `program` says). */
 function project(
   segments: Segment[] = [],
   layout: VideoLayout = defaultLayout(),
-  hudContinuity = DEFAULT_PREFS.export.program.hudContinuity,
-): ProjectVideo {
+  hudContinuity: ProgramSettings['hudContinuity'] = 'continue',
+  program: Partial<ProgramSettings> = {},
+  frameMs = 1000 / 60,
+  facts: PlayFacts = FACTS,
+): ProjectVideo & { timeline: EditTimeline } {
   return {
     layout,
     theme: null,
     scenes: settingsScenes(DEFAULT_PREFS.export),
-    timeline: timelineFromProgram({ ...DEFAULT_PREFS.export.program, hudContinuity, segments }),
+    timeline: programTimeline(
+      { ...DEFAULT_PROGRAM_SETTINGS, ...program, hudContinuity, segments },
+      { layout, facts, frameMs },
+    ),
   };
 }
 
 describe('buildExportJob', () => {
-  it('says why when the time line cannot be made, as a failure the user is shown', () => {
-    // A play of no length has nothing to cut a time line from.
-    const empty: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.start } };
-    const make = () =>
-      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project(), facts: empty });
-    expect(make).toThrow(ExportFailure);
-    expect(make).toThrow(/^The video's time line could not be made: The play must last at least/);
-  });
-
   it('makes a valid job of the default settings', () => {
     for (const source of [replay, auto]) {
       const job = buildExportJob({
         source,
         prefs: DEFAULT_PREFS,
         project: project(),
-        facts: FACTS,
       });
       expect(checkExportJob(job)).toBeNull();
       expect(job.source).toEqual(source);
@@ -111,8 +105,11 @@ describe('buildExportJob', () => {
       height: 4,
     };
     // A project made with these settings has their scenes.
-    const made = { ...project(segments, layout), scenes: settingsScenes(prefs.export) };
-    const job = buildExportJob({ source: auto, prefs, project: made, facts: FACTS });
+    const made = {
+      ...project(segments, layout, 'continue', {}, 1000 / 120),
+      scenes: settingsScenes(prefs.export),
+    };
+    const job = buildExportJob({ source: auto, prefs, project: made });
     expect(checkExportJob(job)).toBeNull();
     expect(job.look.skinId).toBe('imported:mine');
     expect(job.look.gameplay).toEqual({
@@ -160,7 +157,6 @@ describe('buildExportJob', () => {
       source: replay,
       prefs,
       project: { ...project(), scenes },
-      facts: FACTS,
     });
     expect(checkExportJob(job)).toBeNull();
     expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.centred');
@@ -177,22 +173,21 @@ describe('buildExportJob', () => {
       source: replay,
       prefs: DEFAULT_PREFS,
       project: follows,
-      facts: FACTS,
     });
     expect(freeze.look.scenes.failCard.styleId).toBe('builtin:failCard.partial');
-    const classic = {
-      ...follows,
-      timeline: timelineFromProgram({
-        ...DEFAULT_PREFS.export.program,
-        failure: { ...DEFAULT_PREFS.export.program.failure, style: 'classic' as const },
-        segments: [],
-      }),
-    };
+    const failed: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: 30_000 } };
+    const classic = project(
+      [],
+      defaultLayout(),
+      'continue',
+      { failure: { ...DEFAULT_PROGRAM_SETTINGS.failure, style: 'classic' } },
+      1000 / 60,
+      failed,
+    );
     const job = buildExportJob({
       source: replay,
       prefs: DEFAULT_PREFS,
       project: classic,
-      facts: FACTS,
     });
     expect(checkExportJob(job)).toBeNull();
     expect(job.look.scenes.failCard.styleId).toBe('builtin:failCard.failed');
@@ -205,7 +200,6 @@ describe('buildExportJob', () => {
       source: replay,
       prefs: DEFAULT_PREFS,
       project: chosen,
-      facts: FACTS,
     });
     expect(kept.look.scenes.failCard.styleId).toBe('builtin:failCard.compact');
     expect(kept.look.scenes.failCard.options).toEqual({ judgements: true });
@@ -218,7 +212,6 @@ describe('buildExportJob', () => {
       source: replay,
       prefs: DEFAULT_PREFS,
       project: input,
-      facts: FACTS,
     });
     const gameplay = job.timeline.video
       .find((track) => track.id === 'main')!
@@ -226,14 +219,16 @@ describe('buildExportJob', () => {
     if (gameplay.kind === 'gameplay') gameplay.outPoint = 2;
     job.look.layout.elements.find((element) => element.id === 'pp')!.visible = false;
     job.video.motionBlur.frames = 3;
-    expect(programFromTimeline(input.timeline).segments[0]!.end).toBe(1000);
+    const before = input.timeline.video
+      .find((track) => track.id === 'main')!
+      .clips.find((clip) => clip.kind === 'gameplay')!;
+    expect(before.kind === 'gameplay' && before.outPoint).not.toBe(2);
     expect(input.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
   });
 
   it('takes the HUD across cuts from the project’s time line', () => {
     const base = {
-      facts: FACTS,
       source: replay,
       prefs: DEFAULT_PREFS,
       project: project([], defaultLayout(), 'hide'),
@@ -246,7 +241,6 @@ describe('buildExportJob', () => {
 
   it('hides the HUD in the video while the player hides it', () => {
     const job = buildExportJob({
-      facts: FACTS,
       source: replay,
       prefs: DEFAULT_PREFS,
       project: project(),
@@ -256,6 +250,9 @@ describe('buildExportJob', () => {
     expect(
       job.look.layout.elements.filter((element) => element.visible).map((element) => element.id),
     ).toEqual(['playfield']);
+    // The elements' clips go with them: none is left to draw.
+    const clips = job.timeline.video.flatMap((track) => track.clips);
+    expect(clips.filter((clip) => clip.kind === 'element' && !clip.disabled)).toEqual([]);
   });
 
   it("lists the files of the layout's pictures, by their kind and name", () => {
@@ -273,7 +270,6 @@ describe('buildExportJob', () => {
       [sha256, { sha256, type: 'gif' as const, name: 'wave.gif', bytes: 9 }],
     ]);
     const job = buildExportJob({
-      facts: FACTS,
       source: replay,
       prefs: DEFAULT_PREFS,
       project: project([], layout),
@@ -283,7 +279,6 @@ describe('buildExportJob', () => {
     expect(checkExportJob(job)).toBeNull();
     // A file the library no longer has is still listed (by its hash), for the export to say so.
     const gone = buildExportJob({
-      facts: FACTS,
       source: replay,
       prefs: DEFAULT_PREFS,
       project: project([], layout),
@@ -291,13 +286,11 @@ describe('buildExportJob', () => {
     expect(gone.look.assets).toEqual([{ sha256, type: 'png', name: 'aaaaaaaaaaaa…' }]);
     expect(checkExportJob(gone)).toBeNull();
     expect(
-      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project(), facts: FACTS })
-        .look.assets,
+      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).look.assets,
     ).toEqual([]);
     // A hidden element's file is listed too: a clip of the time line can show it.
     layout.elements.at(-1)!.visible = false;
     const hidden = buildExportJob({
-      facts: FACTS,
       source: replay,
       prefs: DEFAULT_PREFS,
       project: project([], layout),
@@ -310,7 +303,6 @@ describe('buildExportJob', () => {
   it('keeps what the website told the preview, with the pictures its video draws', () => {
     const online = sampleOnline();
     const job = buildExportJob({
-      facts: FACTS,
       source: replay,
       prefs: DEFAULT_PREFS,
       project: project(),
@@ -323,7 +315,6 @@ describe('buildExportJob', () => {
     expect(online.leaderboard![0]!.pp).toBe(700);
     // Without the HUD the cards still show the player's picture.
     const hidden = buildExportJob({
-      facts: FACTS,
       source: replay,
       prefs: DEFAULT_PREFS,
       project: project(),
@@ -332,8 +323,7 @@ describe('buildExportJob', () => {
     });
     expect(hidden.online?.avatars).toEqual([online.avatars[0]]);
     expect(
-      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project(), facts: FACTS })
-        .online,
+      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).online,
     ).toEqual(EMPTY_ONLINE);
   });
 });

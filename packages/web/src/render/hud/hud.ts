@@ -2,8 +2,7 @@
  * The HUD: every element of the video's layout that shows in the gameplay (but the playfield,
  * which the renderer draws), or in another scene of the video (see `Hud`), each drawn in its style (`hud-styles.ts`) and placed by the layout
  * (`placement.ts`): moved and scaled to its rectangle, turned, made translucent, stacked in the
- * layout's order (elements before the playfield go behind it, `below`), shown or hidden, and
- * shown only in its spans of the time line. The default layout is the HUD as it always was: the
+ * layout's order (elements before the playfield go behind it, `below`), shown or hidden. The default layout is the HUD as it always was: the
  * skin's score, accuracy, song progress pie, health bar, combo and keys where the skin puts
  * them, the skip button and the countdown, then the application's widgets in their boxes.
  *
@@ -28,8 +27,6 @@ import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { ElementClock, HudState, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
-import { gameplaySpans, sceneSpans, spanShows } from './gameplay-spans.ts';
-import type { SpanShowing } from './gameplay-spans.ts';
 import { windowAssetMedia } from '../media/asset-media.ts';
 import { resolveHudStyle } from './hud-styles.ts';
 import type { FillingElement, HudStyle } from './hud-styles.ts';
@@ -59,8 +56,6 @@ interface PlacedPart {
   readonly style: HudStyle;
   /** What holds the part's display (and its underlay); the placement is theirs. */
   readonly holders: readonly Container[];
-  /** When it shows by its spans; null: throughout. Replaced by `retarget`. */
-  spans: SpanShowing | null;
 }
 
 /**
@@ -78,12 +73,6 @@ function structureOf(look: Readonly<VideoLook>, scene: VideoScene): string {
     element.scenes.includes(scene),
   ]);
   return JSON.stringify([elements, look.theme]);
-}
-
-/** When the elements of `look` with spans show in `scene`, by element id. */
-function spansOf(look: Readonly<VideoLook>, scene: VideoScene): Map<string, SpanShowing> {
-  if (look.spans === undefined) return new Map();
-  return scene === 'gameplay' ? gameplaySpans(look.spans) : sceneSpans(look.spans, scene);
 }
 
 /** A front waiting for the next skin health bar, and the holder it follows without one. */
@@ -130,7 +119,6 @@ export class Hud {
       colours: widgetColours(look.theme),
       media: look.media ?? windowAssetMedia(),
     };
-    const spans = spansOf(look, scene);
     const warnings: StyleWarning[] = [];
     const parts: PlacedPart[] = [];
     const below: Container[] = [];
@@ -174,7 +162,7 @@ export class Hud {
           waiting = [];
         }
       }
-      parts.push({ element, part, style, holders, spans: spans.get(element.id) ?? null });
+      parts.push({ element, part, style, holders });
     }
     for (const entry of waiting) {
       entry.stack.splice(entry.stack.indexOf(entry.after) + 1, 0, entry.front);
@@ -197,13 +185,7 @@ export class Hud {
     if (structureOf(look, this.scene) !== this.structure) return false;
     this.clock = look.clock ?? null;
     const byId = new Map(look.layout.elements.map((element) => [element.id, element]));
-    const spans = spansOf(look, this.scene);
-    for (const placed of this.parts) {
-      placed.element = byId.get(placed.element.id)!;
-      placed.spans = spans.get(placed.element.id) ?? null;
-      // An element that no longer has spans shows again throughout.
-      if (placed.spans === null) for (const holder of placed.holders) holder.visible = true;
-    }
+    for (const placed of this.parts) placed.element = byId.get(placed.element.id)!;
     return true;
   }
 
@@ -305,26 +287,11 @@ export class Hud {
     return placeAnchored(input, box, frame.skinScale);
   }
 
-  /**
-   * Shows the state at beatmap time `time` of a frame of the gameplay clip `clip` (the time
-   * line's id; null when the frame does not say, as in the player), which decides which elements
-   * with spans show. Spans are read at `spanTime`: the beatmap time in the gameplay; in another
-   * scene, the time in the scene's clip (its elements show the play's result, at its own time).
-   */
-  update(
-    state: Readonly<HudState>,
-    time: number,
-    clip: string | null = null,
-    spanTime = time,
-  ): void {
+  /** Shows the state at beatmap time `time`. */
+  update(state: Readonly<HudState>, time: number): void {
     const clocked = state.videoTime === undefined ? (this.clock?.(time) ?? null) : null;
     const timed = clocked === null ? state : { ...state, videoTime: clocked };
-    for (const { part, holders, spans } of this.parts) {
-      part.update(timed, time);
-      if (spans === null) continue;
-      const shown = spanShows(spans, spanTime, clip);
-      for (const holder of holders) holder.visible = shown;
-    }
+    for (const { part } of this.parts) part.update(timed, time);
   }
 
   /** Whether it draws no element at all. */

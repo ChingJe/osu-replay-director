@@ -1,14 +1,13 @@
 /**
  * The HUD drawn from a layout: rectangles scaled to every output size, rotation and opacity,
- * the layout's order (and what goes behind the playfield), element spans of the time line, and
+ * the layout's order (and what goes behind the playfield), and
  * styles the renderer does not draw falling back to their type's default.
  */
 import { Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CLASSIC_THEME, OUTPUT_RESOLUTIONS, defaultLayout, defaultSkinIni } from '@ord/core';
-import type { PlacedElement, Timeline, VideoLayout } from '@ord/core';
-import { gameplaySpans, inWindows } from '../src/render/hud/gameplay-spans.ts';
+import type { PlacedElement, VideoLayout } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
 import { placeAnchored, placeInBox } from '../src/render/hud/placement.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -47,11 +46,10 @@ function layoutWith(changes: Record<string, Partial<PlacedElement>>): VideoLayou
   return layout;
 }
 
-function hudOf(layout: VideoLayout, spans?: Pick<Timeline, 'clips' | 'spans'>): Hud {
+function hudOf(layout: VideoLayout): Hud {
   const hud = new Hud(TEXTURES, defaultSkinIni(), WINDOWS, {
     layout,
     theme: CLASSIC_THEME,
-    ...(spans ? { spans } : {}),
   });
   hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
   return hud;
@@ -259,68 +257,6 @@ describe('the HUD from a layout', () => {
     expect(hud.container.children).toHaveLength(22);
   });
 
-  it('shows an element only in its spans of the gameplay clips', () => {
-    const layout = defaultLayout();
-    const clips: Timeline['clips'] = [
-      { kind: 'gameplay', id: 'gameplay-1', start: 1000, end: 5000 },
-      { kind: 'gameplay', id: 'gameplay-2', start: 8000, end: 9000 },
-      { kind: 'scene', id: 'results', scene: 'results', enabled: true, durationMs: 4000 },
-    ];
-    const spans: Timeline['spans'] = [
-      { elementId: 'pp', clipId: 'gameplay-1', start: 2000, end: 3000 },
-      { elementId: 'pp', clipId: 'gameplay-2', start: null, end: null },
-      { elementId: 'leaderboard', clipId: 'results', start: 0, end: 1000 },
-    ];
-    const showing = gameplaySpans({ clips, spans });
-    expect(showing.get('pp')!.anyClip).toEqual([
-      [2000, 3000],
-      [8000, 9000],
-    ]);
-    // By clip: a span over the whole clip is open past its edges.
-    expect(showing.get('pp')!.byClip.get('gameplay-1')).toEqual([[2000, 3000]]);
-    expect(showing.get('pp')!.byClip.get('gameplay-2')).toEqual([
-      [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY],
-    ]);
-    // Spans only on other clips: never in the gameplay.
-    expect(showing.get('leaderboard')).toEqual({ byClip: new Map(), anyClip: [] });
-    expect(showing.has('keys')).toBe(false);
-    expect(inWindows(showing.get('pp')!.anyClip, 2999)).toBe(true);
-    expect(inWindows(showing.get('pp')!.anyClip, 3000)).toBe(false);
-    // A span reaching past its clip is cut to it.
-    const cut = gameplaySpans({
-      clips,
-      spans: [
-        { elementId: 'pp', clipId: 'gameplay-1', start: 500, end: 4000 },
-        { elementId: 'pp', clipId: 'gameplay-2', start: 9500, end: null },
-      ],
-    });
-    expect(cut.get('pp')!.anyClip).toEqual([[1000, 4000]]);
-    expect(cut.get('pp')!.byClip.get('gameplay-1')).toEqual([[Number.NEGATIVE_INFINITY, 4000]]);
-    expect(cut.get('pp')!.byClip.has('gameplay-2')).toBe(false);
-
-    const hud = hudOf(layout, { clips, spans });
-    const pp = holderOf(hud, 'pp');
-    const leaderboard = holderOf(hud, 'leaderboard');
-    const keys = holderOf(hud, 'keys');
-    const shownAt = (time: number) => {
-      hud.update(STATE, time);
-      return [pp.visible, leaderboard.visible, keys.visible];
-    };
-    expect(shownAt(1500)).toEqual([false, false, true]);
-    expect(shownAt(2500)).toEqual([true, false, true]);
-    expect(shownAt(8500)).toEqual([true, false, true]);
-    expect(shownAt(9500)).toEqual([false, false, true]);
-    // A frame of a clip shows that clip's spans only, even at a time of another clip.
-    const shownIn = (time: number, clip: string) => {
-      hud.update(STATE, time, clip);
-      return [pp.visible, leaderboard.visible, keys.visible];
-    };
-    expect(shownIn(2500, 'gameplay-1')).toEqual([true, false, true]);
-    expect(shownIn(2500, 'gameplay-2')).toEqual([true, false, true]);
-    expect(shownIn(8500, 'gameplay-1')).toEqual([false, false, true]);
-    expect(shownIn(5200, 'gameplay-1')).toEqual([false, false, true]);
-  });
-
   it('leaves out elements that do not show in the gameplay', () => {
     const hud = hudOf(layoutWith({ pp: { scenes: ['results'] } }));
     expect(() => holderOf(hud, 'pp')).toThrow('pp is not drawn');
@@ -360,23 +296,6 @@ describe('the HUD from a layout', () => {
     expect(hud.retarget({ layout: moved, theme: { ...CLASSIC_THEME, accent: '#123456' } })).toBe(
       false,
     );
-    // New spans (a trimmed clip, an element's out point) keep the parts too.
-    const clips: Timeline['clips'] = [{ kind: 'gameplay', id: 'gameplay-1', start: 0, end: 9000 }];
-    const spans: Timeline['spans'] = [
-      { elementId: 'pp', clipId: 'gameplay-1', start: 1000, end: 2000 },
-    ];
-    expect(hud.retarget({ layout: moved, theme: CLASSIC_THEME, spans: { clips, spans } })).toBe(
-      true,
-    );
-    hud.update(STATE, 5000);
-    expect(holder.visible).toBe(false);
-    hud.update(STATE, 1500);
-    expect(holder.visible).toBe(true);
-    hud.update(STATE, 5000);
-    expect(hud.retarget({ layout: moved, theme: CLASSIC_THEME, spans: { clips, spans: [] } })).toBe(
-      true,
-    );
-    expect(holder.visible).toBe(true);
   });
 
   it('gives each element’s box in reference pixels, the skin’s by where the skin draws it', () => {

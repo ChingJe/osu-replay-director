@@ -12,34 +12,33 @@ import {
   AAC_BITRATES,
   DEFAULT_AUDIO_MIX,
   DEFAULT_FILE_NAME_TEMPLATE,
-  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_VIDEO_SETTINGS,
-  FAILURE_LIMITS,
-  FAILURE_STYLES,
   FFMPEG_VIDEO_ENCODERS,
   FRAME_RATES,
-  HUD_CONTINUITY,
   MAX_TEMPLATE_LENGTH,
   MOTION_BLUR_LIMITS,
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
-  SCENE_DURATION_LIMITS,
   TARGET_LUFS_LIMITS,
   WEBCODECS_CODECS,
 } from '@ord/core';
 import type {
   AudioSettings,
   EncoderSettings,
-  FailureSettings,
-  IntroSettings,
   OutputSettings,
-  OutroSettings,
-  ProgramSettings,
-  SceneSlot,
   SceneStyle,
   VideoSettings,
 } from '@ord/core';
+import {
+  DEFAULT_TIMELINE_RULES,
+  FAILURE_STYLES,
+  FAIL_CLIP_LIMITS,
+  HUD_CONTINUITY,
+  SCENE_CLIP_LIMITS,
+  checkTimelineRules,
+} from '@ord/core/edit';
+import type { CardRule, TimelineRules } from '@ord/core/edit';
 
 /** The Playback category's defaults for the player. */
 export interface PlaybackPrefs {
@@ -98,18 +97,16 @@ export interface ExportPrefs {
   /** The audio settings but the volumes (those are the player's). */
   readonly audio: Omit<AudioSettings, 'music' | 'effects'>;
   readonly output: OutputSettings;
-  /** The program's choices but the segments (those belong to one replay). */
-  readonly program: Omit<ProgramSettings, 'segments'>;
+  /** The rules a new project's time line is laid out by (the cards, the failure, the music). */
+  readonly timeline: TimelineRules;
   readonly scenes: SceneStyle;
 }
-
-const { segments: _segments, ...DEFAULT_PROGRAM_CHOICES } = DEFAULT_PROGRAM_SETTINGS;
 
 export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
   video: DEFAULT_VIDEO_SETTINGS,
   audio: DEFAULT_AUDIO_MIX,
   output: Object.freeze({ folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE }),
-  program: DEFAULT_PROGRAM_CHOICES,
+  timeline: DEFAULT_TIMELINE_RULES,
   scenes: DEFAULT_SCENE_STYLE,
 });
 
@@ -222,48 +219,56 @@ function parseOutput(value: unknown): OutputSettings {
   };
 }
 
-function parseSlot(value: unknown, fallback: SceneSlot): SceneSlot {
+function parseCard(value: unknown, fallback: CardRule): CardRule {
   const source = record(value);
   return {
     enabled: flag(source.enabled, fallback.enabled),
-    durationMs: inRange(
-      source.durationMs,
-      SCENE_DURATION_LIMITS.min,
-      SCENE_DURATION_LIMITS.max,
-      fallback.durationMs,
+    duration: inRange(
+      source.duration,
+      SCENE_CLIP_LIMITS.min,
+      SCENE_CLIP_LIMITS.max,
+      fallback.duration,
     ),
   };
 }
 
-function parseProgram(value: unknown): ExportPrefs['program'] {
+function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
   const source = record(value);
-  const fallback = DEFAULT_PROGRAM_CHOICES;
+  const fallback = DEFAULT_TIMELINE_RULES;
   const intro = record(source.intro);
   const outro = record(source.outro);
   const failure = record(source.failure);
-  const parsedIntro: IntroSettings = {
-    playerCard: parseSlot(intro.playerCard, fallback.intro.playerCard),
-    beatmapCard: parseSlot(intro.beatmapCard, fallback.intro.beatmapCard),
-    music: oneOf(['preview', 'none'] as const, intro.music, fallback.intro.music),
-  };
-  const parsedOutro: OutroSettings = {
-    results: parseSlot(outro.results, fallback.outro.results),
-    music: oneOf(['continue', 'none'] as const, outro.music, fallback.outro.music),
-  };
-  const { effectMs, cardMs } = FAILURE_LIMITS;
-  const parsedFailure: FailureSettings = {
-    style: oneOf(FAILURE_STYLES, failure.style, fallback.failure.style),
-    effectMs: inRange(failure.effectMs, effectMs.min, effectMs.max, fallback.failure.effectMs),
-    showCard: flag(failure.showCard, fallback.failure.showCard),
-    cardMs: inRange(failure.cardMs, cardMs.min, cardMs.max, fallback.failure.cardMs),
-    continueToOutro: flag(failure.continueToOutro, fallback.failure.continueToOutro),
-  };
-  return {
+  const parsed: TimelineRules = {
+    intro: {
+      playerCard: parseCard(intro.playerCard, fallback.intro.playerCard),
+      beatmapCard: parseCard(intro.beatmapCard, fallback.intro.beatmapCard),
+      music: oneOf(['preview', 'none'] as const, intro.music, fallback.intro.music),
+    },
+    outro: {
+      results: parseCard(outro.results, fallback.outro.results),
+      music: oneOf(['continue', 'none'] as const, outro.music, fallback.outro.music),
+    },
+    failure: {
+      style: oneOf(FAILURE_STYLES, failure.style, fallback.failure.style),
+      effectMs: inRange(
+        failure.effectMs,
+        FAIL_CLIP_LIMITS.min,
+        FAIL_CLIP_LIMITS.max,
+        fallback.failure.effectMs,
+      ),
+      card: parseCard(failure.card, fallback.failure.card),
+      continueToOutro: flag(failure.continueToOutro, fallback.failure.continueToOutro),
+    },
     hudContinuity: oneOf(HUD_CONTINUITY, source.hudContinuity, fallback.hudContinuity),
-    intro: parsedIntro,
-    outro: parsedOutro,
-    failure: parsedFailure,
+    transition: fallback.transition,
   };
+  try {
+    const withTransition = { ...parsed, transition: source.transition };
+    checkTimelineRules(withTransition, 'timeline');
+    return withTransition as TimelineRules;
+  } catch {
+    return parsed;
+  }
 }
 
 function parseSceneStyle(value: unknown): SceneStyle {
@@ -284,7 +289,7 @@ export function parseExportPrefs(value: unknown): ExportPrefs {
     video: parseVideo(source.video),
     audio: parseAudio(source.audio),
     output: parseOutput(source.output),
-    program: parseProgram(source.program),
+    timeline: parseTimelineRules(source.timeline),
     scenes: parseSceneStyle(source.scenes),
   };
 }

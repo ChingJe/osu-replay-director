@@ -15,13 +15,7 @@
 import type { AssetType } from '../asset-refs.ts';
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { AudioSettings, GameplayLook, VideoSettings } from '../export/job.ts';
-import type {
-  FailureSettings,
-  HudContinuity,
-  IntroSettings,
-  OutroSettings,
-  Transition,
-} from '../export/program.ts';
+import type { TimelineRules } from '../edit/rules.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneLook } from '../scenes/scene-styles.ts';
@@ -36,15 +30,16 @@ export const PROFILE_FORMAT = 'osu-replay-director/profile';
  * The version of the profile format (not of the application). Only this version is read
  * (`readProfileJson`); any other is refused.
  */
-export const PROFILE_FORMAT_VERSION = 3;
+export const PROFILE_FORMAT_VERSION = 1;
 
 /**
  * The parts a profile can have:
  * - `layout`: every element of the video, in every scene.
  * - `theme`: the component theme (widget look, accent colour, fonts).
  * - `scenes`: each scene's style and its card (template), as edited.
- * - `timeline`: the time line's defaults: the cards' switches and lengths, the failure screen,
- *   the HUD across cuts, the music of the intro and outro, the default transition.
+ * - `timeline`: the rules a new time line is laid out by: the cards' switches and lengths, the
+ *   failure screen, the HUD across cuts, the music of the intro and outro, the default
+ *   transition.
  * - `skin`: the skin by name, and how the gameplay looks with it.
  * - `cursor`: Auto's cursor.
  * - `export`: the video and audio settings (with the music and effect volumes) and the file name
@@ -82,21 +77,11 @@ export interface ProfileManifest {
   basePreset: string | null;
 }
 
-/** The defaults of a video's time line (the clips themselves belong to one video). */
-export interface TimelineDefaults {
-  intro: IntroSettings;
-  outro: OutroSettings;
-  failure: FailureSettings;
-  hudContinuity: HudContinuity;
-  /** The transition a new cut starts with. */
-  transition: Transition;
-}
-
 export interface ProfileParts {
   layout?: VideoLayout;
   theme?: ComponentTheme;
   scenes?: Record<SceneKind, SceneLook>;
-  timeline?: TimelineDefaults;
+  timeline?: TimelineRules;
   skin?: {
     /** The skin's name as `skin.ini` gives it (or its folder's); the library looks it up. */
     name: string;

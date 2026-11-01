@@ -1,0 +1,56 @@
+/**
+ * The timeline actions that belong to the studio rather than to the timeline's own edits: stepping
+ * a frame, playing and pausing, the In and Out marks, looping.
+ */
+
+import type { TimelineAction } from '../keys/timeline-keys.ts';
+import type { StudioController } from './studio.ts';
+import type { StudioState } from './studio-state.ts';
+
+export interface StudioActionHost {
+  readonly state: StudioState;
+  readonly controller: Pick<StudioController, 'pause' | 'playPause' | 'playing'>;
+  /** The project's frame length, ms. */
+  readonly frameMs: number;
+  /** The playhead, video ms. */
+  readonly videoTime: number;
+  seek(ms: number): void;
+  toggleLoop(): void;
+}
+
+/** Runs `action` when it is the studio's; false when it is for the timeline. */
+export function runStudioAction(action: TimelineAction, host: StudioActionHost): boolean {
+  const { state, controller, frameMs } = host;
+  switch (action.type) {
+    case 'frame':
+      host.seek(Math.round(host.videoTime / frameMs + action.frames) * frameMs);
+      return true;
+    case 'shuttle':
+      if (action.direction === 'reverse') state.say('Playing backward is not available yet');
+      else if (action.direction === 'pause') controller.pause();
+      else if (!controller.playing) controller.playPause();
+      return true;
+    case 'mark': {
+      const at = Math.round(host.videoTime / frameMs) * frameMs;
+      const marks = { ...state.project.inOut, [action.which]: at };
+      if (marks.in !== null && marks.out !== null && marks.in >= marks.out) {
+        state.say('The In point must come before the Out point');
+        return true;
+      }
+      state.setInOut(marks);
+      return true;
+    }
+    case 'clearMark':
+      state.setInOut(
+        action.which === 'both'
+          ? { in: null, out: null }
+          : { ...state.project.inOut, [action.which]: null },
+      );
+      return true;
+    case 'loop':
+      host.toggleLoop();
+      return true;
+    default:
+      return false;
+  }
+}

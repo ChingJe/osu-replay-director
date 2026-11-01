@@ -109,7 +109,7 @@ describe('the profile store', () => {
     await writeFile(path.join(folder, 'current.json'), JSON.stringify(sampleProfile()));
     await writeFile(
       path.join(folder, 'old.json'),
-      JSON.stringify({ ...sampleProfile(), version: PROFILE_FORMAT_VERSION - 1 }),
+      JSON.stringify({ ...sampleProfile(), version: PROFILE_FORMAT_VERSION + 1 }),
     );
     const listed = await profiles.list();
     expect(listed.map((entry) => entry.id)).toEqual(['current']);
@@ -295,7 +295,7 @@ describe('.ordprofile files', () => {
 
   it('refuse a file of another format version, saying which', async () => {
     const profiles = service();
-    for (const version of [PROFILE_FORMAT_VERSION - 1, PROFILE_FORMAT_VERSION + 1]) {
+    for (const version of [PROFILE_FORMAT_VERSION + 1, PROFILE_FORMAT_VERSION + 2]) {
       const old = { ...sampleProfile(), version } as unknown as Profile;
       const file = await writeArchive(`v${version}.ordprofile`, profileArchive(old));
       await expect(profiles.previewImport(file)).rejects.toMatchObject({

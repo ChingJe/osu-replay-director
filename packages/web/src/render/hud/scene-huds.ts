@@ -24,9 +24,8 @@ export interface SceneShot {
   readonly state: Readonly<HudState>;
   readonly time: number;
   /**
-   * The instant's time in the scene's clip, ms (`sceneClipTime`: for the failure card, in the
-   * failure clip, from the failure effect's start): when the elements with spans show, and the
-   * clock of their pictures and videos.
+   * The instant's time in the scene's clip, ms: the clock of the pictures and videos its
+   * elements show.
    */
   readonly clipTime: number;
   /**
@@ -72,7 +71,7 @@ export class SceneHuds {
   /** The HUD of `shot`'s scene (see {@link get}), brought up to `shot`. */
   show(shot: SceneShot): Hud {
     const hud = this.get(shot.scene);
-    hud.update({ ...shot.state, videoTime: shot.clipTime }, shot.time, null, shot.clipTime);
+    hud.update({ ...shot.state, videoTime: shot.clipTime }, shot.time);
     hud.container.alpha = shot.alpha;
     return hud;
   }

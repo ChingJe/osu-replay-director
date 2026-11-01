@@ -286,7 +286,6 @@ export class Compositor {
       hud: 'hidden',
       hudOpacity: 0,
       shot: shot.index,
-      clip: null,
     });
     if (game.contextLost) {
       throw new Error(

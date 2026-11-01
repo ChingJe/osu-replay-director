@@ -1,17 +1,17 @@
 /**
- * Which scene the studio's monitor shows: the scene of the clip selected (an intro card, the
- * results, the failure card), once everything in it has appeared, while the studio is open; or,
- * during the whole-video preview, the scene the preview has reached. Both are drawn in the
- * project's scene look and theme, as the export draws them.
+ * Which scene the studio's monitor shows: the card under the playhead (an intro card, the results,
+ * the failure card), drawn in the project's scene look and theme as the export draws it, or, during
+ * the whole-video preview, the card the preview has reached.
  */
 
-import { BUILTIN_STYLES, resolveSceneLooks, sceneClipTime } from '@ord/core';
+import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
 import { projectScenes } from '../playback/video-look.ts';
 import { cardAlpha } from '../scenes/scene-timing.ts';
 import type { Monitor } from './monitor.ts';
 import type { SceneInstant, SceneMonitor } from './scene-monitor.ts';
-import { sceneName, selectedScene, settledTime } from './scene-inspector.ts';
+import { settledTime } from './scene-inspector.ts';
+import { sceneName } from './timeline/labels.ts';
 import type { StudioState } from './studio-state.ts';
 
 export interface StudioScenesConfig {
@@ -26,7 +26,7 @@ export interface StudioScenesConfig {
 
 export class StudioScenes {
   private readonly config: StudioScenesConfig;
-  /** The scene shown for the clip selected; null while the monitor shows the gameplay. */
+  /** The scene the monitor shows for the playhead; null while it shows the gameplay. */
   private selected: SceneKind | null = null;
   /** The project's scenes as the export draws them, and the choices they were made of. */
   private looks: {
@@ -39,34 +39,35 @@ export class StudioScenes {
     this.config = config;
   }
 
-  /** The scene the monitor shows for the clip selected; null for none. */
+  /** The scene the monitor shows for the playhead; null for none. */
   get shown(): SceneKind | null {
     return this.selected;
   }
 
   /**
-   * Shows the scene of the clip selected while the studio is `open`, else the gameplay; while the
-   * whole video is `previewing`, the preview shows its own scenes (and hides them when it ends).
-   * Called after every change of the project or the selection.
+   * Shows scene `kind` `sceneTime` ms into a card of `duration` for the playhead (the studio is
+   * open and no preview runs), or, with null, the gameplay again.
    */
-  sync(open: boolean, previewing: boolean): void {
-    const { state, scenes, monitor } = this.config;
-    const chosen = open && !previewing ? selectedScene(state) : null;
-    this.selected = chosen?.kind ?? null;
-    monitor.setScene(chosen === null ? null : { kind: chosen.kind, name: sceneName(chosen.kind) });
-    if (chosen === null) {
-      if (!previewing) scenes.hide();
+  showStill(card: { kind: SceneKind; sceneTime: number; duration: number } | null): void {
+    const { scenes, monitor } = this.config;
+    this.selected = card?.kind ?? null;
+    monitor.setScene(card === null ? null : { kind: card.kind, name: sceneName(card.kind) });
+    if (card === null) {
+      scenes.hide();
       return;
     }
-    const look = this.lookOf(chosen.kind);
-    const settled = settledTime(look.template, chosen.duration);
     scenes.show(
-      chosen.kind,
-      look,
+      card.kind,
+      this.lookOf(card.kind),
       this.config.theme(),
-      this.instant(chosen.kind, settled, chosen.duration),
+      this.instant(card.kind, card.sceneTime, card.duration),
     );
     this.config.wake();
+  }
+
+  /** The time into a card of `duration` ms at which all of it has appeared and none has gone. */
+  settled(kind: SceneKind, duration: number): number {
+    return settledTime(this.lookOf(kind).template, duration);
   }
 
   /** Shows scene `kind` `sceneTime` ms into a scene of `duration` (the preview); whether drawn. */
@@ -79,13 +80,12 @@ export class StudioScenes {
     );
   }
 
-  /** The instant `sceneTime` ms into scene `kind` of `duration`, in the project's time line. */
+  /** The instant `sceneTime` ms into scene `kind` of `duration`. */
   private instant(kind: SceneKind, sceneTime: number, duration: number): SceneInstant {
-    const { clips } = this.config.state.timeline;
     return {
       sceneTime,
       duration,
-      clipTime: sceneClipTime(clips, kind, sceneTime),
+      clipTime: sceneTime,
       alpha: cardAlpha(this.lookOf(kind).template, sceneTime, duration),
     };
   }

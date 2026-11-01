@@ -46,13 +46,3 @@ export function subframeTimes(n: number, fps: number, blur: MotionBlurSettings):
   }
   return times;
 }
-
-/** Beatmap time at video time `videoMs` of a gameplay clip that starts at `clipStart` (video ms) showing beatmap time `from`. */
-export function gameplayTime(
-  from: number,
-  clipStart: number,
-  videoMs: number,
-  clockRate: number,
-): number {
-  return from + (videoMs - clipStart) * clockRate;
-}

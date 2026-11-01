@@ -2,12 +2,13 @@
  * How a project's video looks, as the preview draws it and an export of it renders it: the
  * project's layout (with the HUD hidden while the player hides it, so that the video shows what
  * the preview does), its theme (the classic theme with the export settings' accent when it has
- * none of its own), its scenes (the failure card following the failure effect unless one was
- * chosen) and its time line's element spans.
+ * none of its own) and its scenes (the failure card following the failure effect unless one was
+ * chosen).
  */
 
-import { DEFAULT_PROGRAM_SETTINGS, builtinSceneLooks, classicThemeWithAccent } from '@ord/core';
-import type { ComponentTheme, SceneChoice, SceneKind, Timeline, VideoLayout } from '@ord/core';
+import { builtinSceneLooks, classicThemeWithAccent } from '@ord/core';
+import type { ComponentTheme, SceneChoice, SceneKind, VideoLayout } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs.ts';
 import type { ElementClock, VideoLook } from '../render/types.ts';
 
@@ -25,7 +26,8 @@ export interface ProjectVideo {
   readonly layout: VideoLayout;
   readonly theme: ComponentTheme | null;
   readonly scenes: Readonly<ProjectScenes>;
-  readonly timeline: Timeline;
+  /** The time line; null before the play is loaded (the failure effect is then the default). */
+  readonly timeline: EditTimeline | null;
 }
 
 /**
@@ -42,6 +44,14 @@ export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
   );
 }
 
+/** The style of the failure effect of `timeline`; the freeze when it has none. */
+function failureStyle(timeline: EditTimeline | null): 'classic' | 'freeze' {
+  for (const track of timeline?.video ?? []) {
+    for (const clip of track.clips) if (clip.kind === 'fail') return clip.style;
+  }
+  return 'freeze';
+}
+
 /**
  * The scenes `project` draws: its own, with the failure card of its time line's failure effect
  * when the card follows the effect.
@@ -51,9 +61,7 @@ export function projectScenes(
 ): Record<SceneKind, SceneChoice> {
   const { failCard, ...rest } = project.scenes;
   if (failCard !== null) return { ...rest, failCard };
-  const fail = project.timeline.clips.find((clip) => clip.kind === 'fail');
-  const style = fail?.kind === 'fail' ? fail.style : DEFAULT_PROGRAM_SETTINGS.failure.style;
-  const card = builtinSceneLooks({ align: 'center' }, style).failCard;
+  const card = builtinSceneLooks({ align: 'center' }, failureStyle(project.timeline)).failCard;
   return { ...rest, failCard: { styleId: card.styleId, options: card.options } };
 }
 
@@ -78,7 +86,8 @@ export function projectTheme(
 
 /**
  * The look the preview draws for `project`, its pictures and videos on `clock` when given (see
- * `VideoLook.clock`).
+ * `VideoLook.clock`). The layout says which elements show in which scene; the time line's
+ * element clips are not read by this preview.
  */
 export function projectVideoLook(
   project: ProjectVideo,
@@ -88,7 +97,6 @@ export function projectVideoLook(
   return {
     layout: project.layout,
     theme: projectTheme(project, prefs),
-    spans: project.timeline,
     ...(clock === undefined ? {} : { clock }),
   };
 }

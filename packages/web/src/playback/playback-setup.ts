@@ -219,6 +219,8 @@ export interface PlaybackSetup {
   /** A new session of the same playback that plays Auto's `frames` (Auto regenerated). */
   autoSession(frames: GameFrame[]): PlaybackSession;
   readonly range: TimelineRange;
+  /** The length of the song, ms; null when the set has no audio. */
+  readonly songLength: number | null;
   /** The set has no audio file of the name the beatmap gives: the playback is silent. */
   readonly audioMissing: boolean;
 }
@@ -306,6 +308,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       session,
       autoSession: (auto) => sessionOf(auto, autoKeyFrames(auto)),
       range,
+      songLength: buffer === null ? null : buffer.duration * 1000,
       audioMissing: data.audioUrl === null,
     };
   } catch (error) {

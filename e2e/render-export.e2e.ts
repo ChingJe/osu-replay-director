@@ -12,9 +12,8 @@
 // cancelled, too.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_TRANSITION } from '@ord/core';
-import type { ExportJob, ProgramSettings } from '@ord/core';
-import type { PlayFacts } from '@ord/core/edit';
+import type { ExportJob } from '@ord/core';
+import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { SYNTHETIC_FACTS, editTimelineOf, syntheticFacts } from '../test-support/edit-timeline.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -42,6 +41,8 @@ import { clickTimeline, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
+import { DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import type { ProgramSettings } from '../test-support/program-settings.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** The same map with the highest HP drain, which a replay that never clicks fails. */
@@ -471,15 +472,21 @@ describeWithFfmpeg('Exporting real videos', () => {
           ...stored.export,
           video,
           output: { folder, fileNameTemplate: 'player-segments' },
-          program: {
+          timeline: {
             hudContinuity: 'continue',
             intro: {
-              playerCard: { enabled: false, durationMs: 2000 },
-              beatmapCard: { enabled: false, durationMs: 2000 },
+              playerCard: { enabled: false, duration: 2000 },
+              beatmapCard: { enabled: false, duration: 2000 },
               music: 'preview',
             },
-            outro: { results: { enabled: false, durationMs: 2000 }, music: 'continue' },
-            failure,
+            outro: { results: { enabled: false, duration: 2000 }, music: 'continue' },
+            failure: {
+              style: failure.style,
+              effectMs: failure.effectMs,
+              card: { enabled: failure.showCard, duration: failure.cardMs },
+              continueToOutro: failure.continueToOutro,
+            },
+            transition: { kind: 'cut' },
           },
         };
         localStorage.setItem('ord.prefs', JSON.stringify(stored));
@@ -499,19 +506,46 @@ describeWithFfmpeg('Exporting real videos', () => {
     const { range } = await waitForPlayback(page, (state) => state.playing);
     await page.keyboard.press('Space');
     await waitForPlayback(page, (state) => !state.playing);
-    // One gameplay clip trimmed with I and O in the studio, the HUD across cuts hidden, and the
+    // One gameplay clip trimmed from its edges in the studio, the HUD across cuts hidden, and the
     // HUD hidden (H). The player's own timeline moves the playhead while the studio is closed.
     await clickTimeline(page, 1500, range);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    await page.click('[data-switch="studio-snap"]');
-    await page.keyboard.press('KeyI');
-    await page.keyboard.press('KeyE');
-    await page.waitForSelector('.playback:not([data-studio])');
-    await clickTimeline(page, 4500, range);
-    await page.keyboard.press('KeyE');
-    await page.waitForSelector('.playback[data-studio]');
-    await page.keyboard.press('KeyO');
+    await page.click('[data-studio="snap"]');
+    // The play's clip, trimmed from its edges on the timeline to 1.5 s and 4.5 s of the beatmap.
+    const trimEdge = async (edge: 'start' | 'end', time: number): Promise<void> => {
+      const play = await page.evaluate(() => {
+        const stored = JSON.parse(localStorage.getItem('ord.projects')!) as {
+          projects: [string, { timeline: EditTimeline }][];
+        };
+        const clip = stored.projects
+          .at(-1)![1]
+          .timeline.video.flatMap((track) => track.clips)
+          .find((entry) => entry.kind === 'gameplay')!;
+        return clip as { start: number; inPoint: number };
+      });
+      const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+      const scale = Number(
+        await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'),
+      );
+      const handle = (await page
+        .locator(`[data-lane="main"] [data-kind="gameplay"] [data-edge="${edge}"]`)
+        .first()
+        .boundingBox())!;
+      const toX = ruler.x + (play.start + (time - play.inPoint)) * scale;
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(toX, handle.y + handle.height / 2, { steps: 8 });
+      await page.mouse.up();
+    };
+    await trimEdge('start', 1500);
+    await trimEdge('end', 4500);
+    // The time before the trimmed clip is closed up, so that the video is the clip alone.
+    await page.locator('[data-lane="main"] [data-gap]').first().click();
+    await page.keyboard.press('Delete');
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-lane="main"] [data-gap]').length === 0,
+    );
     await page.click('[data-select="studio-hud"] .select__btn');
     await page.click('[data-select="studio-hud"] [role="option"][data-value="hide"]');
     await page.keyboard.press('KeyE');

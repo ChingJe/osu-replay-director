@@ -5,10 +5,8 @@
  */
 import { Container, Text } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, defaultLayout, defaultSkinIni, timelineFromProgram } from '@ord/core';
-import type { ElementSpan, Game, PlacedElement, VideoScene, WidgetSources } from '@ord/core';
-import { DEFAULT_PROGRAM_SETTINGS } from '@ord/core';
-import { sceneSpans } from '../src/render/hud/gameplay-spans.ts';
+import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
+import type { Game, PlacedElement, VideoScene, WidgetSources } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
 import { SceneHuds } from '../src/render/hud/scene-huds.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -60,7 +58,7 @@ function element(
 }
 
 /** The default layout (the skin's HUD in the gameplay) with elements in the scenes. */
-function look(spans: ElementSpan[] = []): VideoLook {
+function look(): VideoLook {
   const layout = defaultLayout();
   layout.elements.unshift(
     // Before the playfield in the order: behind it in the gameplay, over the card in a scene.
@@ -73,8 +71,7 @@ function look(spans: ElementSpan[] = []): VideoLook {
       text: 'Hello',
     }),
   );
-  const timeline = timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] });
-  return { layout, theme: CLASSIC_THEME, spans: { clips: timeline.clips, spans } };
+  return { layout, theme: CLASSIC_THEME };
 }
 
 const texts = (container: Container): string[] => {
@@ -114,48 +111,9 @@ describe('the elements of a scene', () => {
   it('show the play’s result', () => {
     const hud = hudOf(look(), 'results');
     const state = resultHud(RESULT, null, 90_000);
-    hud.update({ ...state, videoTime: 0 }, 90_000, null, 0);
+    hud.update({ ...state, videoTime: 0 }, 90_000);
     expect(texts(hud.container)).toContain('97.50% 2 MISSES');
     hud.destroy();
-  });
-
-  it('show by their spans in the time of the scene’s clip', () => {
-    const video = look([
-      { elementId: 'custom-1', clipId: 'results', start: 1000, end: 2000 },
-      // Spans elsewhere only: never in the results.
-      { elementId: 'picture', clipId: 'gameplay-1', start: null, end: null },
-    ]);
-    const hud = hudOf(video, 'results');
-    const [text, picture] = hud.container.children;
-    const at = (clipTime: number): [boolean, boolean] => {
-      hud.update(resultHud(RESULT, null, 0), 0, null, clipTime);
-      return [text!.visible, picture!.visible];
-    };
-    expect(at(500)).toEqual([false, false]);
-    expect(at(1500)).toEqual([true, false]);
-    expect(at(2000)).toEqual([false, false]);
-    hud.destroy();
-  });
-});
-
-describe('the clips of the scenes', () => {
-  const { clips } = timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] });
-
-  it('give the spans of their own clip only, whole ones throughout', () => {
-    const spans = sceneSpans(
-      {
-        clips,
-        spans: [
-          { elementId: 'a', clipId: 'fail', start: 3000, end: null },
-          { elementId: 'a', clipId: 'results', start: null, end: 500 },
-          { elementId: 'b', clipId: 'gameplay-1', start: null, end: null },
-        ],
-      },
-      'failCard',
-    );
-    expect(spans.get('a')?.anyClip).toEqual([[3000, Number.POSITIVE_INFINITY]]);
-    expect(spans.get('a')?.byClip.get('fail')).toEqual([[3000, Number.POSITIVE_INFINITY]]);
-    expect(spans.get('b')?.anyClip).toEqual([]);
   });
 });
 

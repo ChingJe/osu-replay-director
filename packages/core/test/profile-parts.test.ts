@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 import { profileWithAsset, sampleProfile } from '../../../test-support/profiles.ts';
 import { assetTypeOfBytes } from '../src/asset-magic.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../src/export/program.ts';
-import { timelineFromProgram } from '../src/export/timeline.ts';
 import { checkExportJob } from '../src/export/validate.ts';
 import { checkProfile } from '../src/profile/check-profile.ts';
 import { profileChanges } from '../src/profile/profile-changes.ts';
 import { applyProfileToJob, profileWithParts, skinByName } from '../src/profile/profile-parts.ts';
 import { PROFILE_PARTS } from '../src/profile/profile.ts';
-import { timelineDefaults, withTimelineDefaults } from '../src/profile/timeline-defaults.ts';
 import { sceneChoices } from '../src/scenes/scene-styles.ts';
 import { applyTemplate, newElement } from '../src/thumbnail/edit.ts';
 
@@ -40,39 +37,6 @@ describe('the thumbnail part', () => {
     expect(profileWithParts(profile, ['thumb']).assets).toEqual(profile.assets);
     expect(profileWithParts(profile, ['layout', 'youtube']).assets).toEqual([]);
     expect(checkProfile(profileWithParts(profile, ['layout']))).toBeNull();
-  });
-});
-
-describe('time line defaults', () => {
-  it('take the cards, the failure, the HUD and the music, and keep the cuts and spans', () => {
-    const timeline = timelineFromProgram({
-      ...DEFAULT_PROGRAM_SETTINGS,
-      segments: [
-        { start: 1000, end: 5000, transition: { ...DEFAULT_TRANSITION, kind: 'fade' } },
-        { start: 6000, end: 9000, transition: { ...DEFAULT_TRANSITION } },
-      ],
-    });
-    timeline.spans = [
-      { elementId: 'pp', clipId: 'player-card', start: 1000, end: 4500 },
-      { elementId: 'pp', clipId: 'gameplay-1', start: 2000, end: null },
-    ];
-    const defaults = sampleProfile().parts.timeline!;
-    const applied = withTimelineDefaults(timeline, defaults);
-    expect(timelineDefaults(applied, defaults.transition)).toEqual(defaults);
-    // The gameplay clips and the transition between them stay.
-    expect(applied.clips.filter((clip) => clip.kind !== 'scene' && clip.kind !== 'fail')).toEqual(
-      timeline.clips.filter((clip) => clip.kind !== 'scene' && clip.kind !== 'fail'),
-    );
-    // The player card is now 3 s long: its span is cut there.
-    expect(applied.spans).toEqual([
-      { elementId: 'pp', clipId: 'player-card', start: 1000, end: 3000 },
-      { elementId: 'pp', clipId: 'gameplay-1', start: 2000, end: null },
-    ]);
-    const shorter = withTimelineDefaults(timeline, {
-      ...defaults,
-      intro: { ...defaults.intro, playerCard: { enabled: true, durationMs: 1000 } },
-    });
-    expect(shorter.spans.map((span) => span.clipId)).toEqual(['gameplay-1']);
   });
 });
 
@@ -157,7 +121,7 @@ describe('profileChanges', () => {
     now.theme!.accent = '#00ff00';
     now.theme!.card.radius = 0;
     now.scenes!.results = { ...saved.scenes!.playerCard, styleId: 'builtin:results.classic' };
-    now.timeline!.intro.beatmapCard = { enabled: true, durationMs: 6000 };
+    now.timeline!.intro.beatmapCard = { enabled: true, duration: 6000 };
     now.timeline!.failure.style = 'classic';
     now.skin!.name = 'Another';
     now.skin!.gameplay.backgroundDim = 0.5;

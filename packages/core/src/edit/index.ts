@@ -10,15 +10,26 @@ export type * from './rules.ts';
 export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline } from './build-timeline.ts';
+export { reconcileElementClips } from './reconcile.ts';
+export { applyTimelineRules, timelineRulesOf } from './apply-rules.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { BuildInput } from './build-timeline.ts';
-/** @internal Not used by the application yet (only a test imports it). */
 export { editTimelineProblem } from './check-edit-timeline.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { EditCheckContext } from './check-refs.ts';
-export { DEFAULT_TIMELINE_RULES } from './rules.ts';
+export { DEFAULT_TIMELINE_RULES, checkTimelineRules } from './rules.ts';
+export { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS } from './limits.ts';
+export { FAILURE_STYLES, HUD_CONTINUITY } from './play-facts.ts';
 export { audioSchedule } from './audio-schedule.ts';
 export { framePlanAt } from './frame-plan.ts';
 export { timelineEnd } from './clips.ts';
 export { playEnd } from './play-facts.ts';
 export { timelineAssets } from './media-assets.ts';
+export { unitsOf, unitEdgeMembers, drawOrder } from './groups.ts';
+export type { Unit } from './groups.ts';
+export { linkOffset } from './links.ts';
+export { effectiveTransition } from './transition.ts';
+export type { EffectiveTransition } from './transition.ts';
+export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
+export type { ClipPlace } from './clips.ts';
+export { fitTimelineToPlay } from './fit-play.ts';

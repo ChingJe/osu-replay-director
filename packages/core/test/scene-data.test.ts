@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { FAILURE_STYLES } from '../src/edit/play-facts.ts';
 import {
-  FAILURE_STYLES,
   SCENE_ELEMENT_TYPES,
   SCENE_FIELDS,
   SCENE_KINDS,

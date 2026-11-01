@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAY_TAIL_MS, buildProgram, DEFAULT_PROGRAM_SETTINGS, skipTargetTime } from '@ord/core';
+import { PLAY_TAIL_MS, defaultLayout, skipTargetTime } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import { playExtent, playStartTime, playbackStart } from '../src/playback/start-time.ts';
 import { makeMap } from './play-helpers.ts';
 
@@ -49,10 +50,16 @@ describe('where a playback starts from the beginning', () => {
     const start = playbackStart(playStartTime(late, 0), skipTargetTime(late), true);
     const play = playExtent(start, 10_000, null, 1);
     expect(play).toEqual({ start: 8000, end: 10_000 + PLAY_TAIL_MS, failTime: null, clockRate: 1 });
-    const timeline = buildProgram(DEFAULT_PROGRAM_SETTINGS, play);
-    const gameplay = timeline.clips.filter((clip) => clip.kind === 'gameplay');
-    expect(gameplay).toEqual([expect.objectContaining({ from: 8000, to: play.end })]);
+    const timeline = buildEditTimeline({
+      rules: DEFAULT_TIMELINE_RULES,
+      layout: defaultLayout(),
+      tracks: null,
+      facts: { play, previewTime: -1, songLength: 60_000 },
+    });
+    const main = timeline.video.find((track) => track.id === 'main')!.clips;
+    const gameplay = main.filter((clip) => clip.kind === 'gameplay');
+    expect(gameplay).toEqual([expect.objectContaining({ inPoint: 8000, outPoint: play.end })]);
     // The intro cards still come before it.
-    expect(timeline.clips[0]).toMatchObject({ kind: 'scene', scene: 'playerCard' });
+    expect(main[0]).toMatchObject({ kind: 'scene', scene: 'playerCard' });
   });
 });

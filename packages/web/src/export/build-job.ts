@@ -2,32 +2,28 @@
  * The export job of what the player shows: the playback's source (the replay, or Auto with its
  * mods and cursor), the player's look (skin, background dim, cursor size, hidden 300s, whether
  * the beatmap's hit sounds and colours are ignored), the studio's project (its layout as shown,
- * its theme, its scenes' styles and options, and its time line as an edit time line, see
- * `bridgeTimeline`), the files of its pictures, what the osu! website told the preview of the
+ * its theme, its scenes' styles and options, and its edit time line), the files of its pictures, what the osu! website told the preview of the
  * play (with the players' pictures the video draws), the music and effects volumes, and the
  * export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
 import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import { reconcileElementClips } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { AssetInfo, ExportJob, ExportOnline, ExportSource, GameplayLook } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import { projectScenes, projectTheme, shownLayout } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
-import { bridgeTimeline } from './bridge-timeline.ts';
-import { ExportFailure } from './export-failure.ts';
 import { drawnAvatars } from './job-online.ts';
 
 export interface ExportJobInput {
   source: ExportSource;
   prefs: Prefs;
   /** The studio's project of the play. */
-  project: ProjectVideo;
-  /** The play's extent and speed (what the time line is cut from) and the song's preview point and length. */
-  facts: PlayFacts;
+  project: ProjectVideo & { readonly timeline: EditTimeline };
   /** Whether the player hides the HUD (H): the video then shows the playfield only. */
   hudHidden?: boolean;
   /** The files of the library by hash (`assets.list`), which name the layout's pictures. */
@@ -53,33 +49,16 @@ export function gameplayLook(prefs: Pick<Prefs, 'playback' | 'showHit300'>): Gam
   };
 }
 
-/**
- * The edit time line of the project's choices for the play, or an `ExportFailure` that says why
- * it cannot be made (parts of the play that do not fit, a transition that does not).
- */
-function jobTimeline(
-  input: ExportJobInput,
-  layout: ExportJob['look']['layout'],
-  frameMs: number,
-): EditTimeline {
-  try {
-    return bridgeTimeline({
-      timeline: input.project.timeline,
-      layout,
-      facts: input.facts,
-      frameMs,
-    });
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    throw new ExportFailure(`The video's time line could not be made: ${error.message}`);
-  }
-}
-
-/** The job; it passes `checkExportJob`, or throws an `ExportFailure` when the time line cannot be made. */
+/** The job; it passes `checkExportJob`. */
 export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
   const defaults = prefs.export;
   const layout = shownLayout(project.layout, input.hudHidden === true);
+  // The HUD hidden in the player is hidden in the video: its clips are disabled with the elements.
+  const timeline =
+    input.hudHidden === true
+      ? reconcileElementClips(project.timeline, layout, project.layout)
+      : project.timeline;
   const online = input.online ?? NO_ONLINE;
   // A copy: the job travels and is kept, and must not share objects with the prefs or the
   // project.
@@ -92,12 +71,12 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       layout,
       theme: projectTheme(project, prefs),
       scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
-      assets: layoutAssets(layout, input.assets ?? new Map()),
+      assets: layoutAssets(layout, input.assets ?? new Map(), timeline),
     },
-    timeline: jobTimeline(input, layout, 1000 / defaults.video.fps),
+    timeline,
     video: defaults.video,
     audio: { music: prefs.volume.music, effects: prefs.volume.effects, ...defaults.audio },
     output: { ...defaults.output, range: null },
-    online: { ...online, avatars: drawnAvatars(online, layout, project.timeline) },
+    online: { ...online, avatars: drawnAvatars(online, layout, timeline) },
   });
 }

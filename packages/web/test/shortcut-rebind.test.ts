@@ -55,7 +55,7 @@ describe('clashes', () => {
     // The library's / is not on the player's screen, the studio's Del is.
     expect(texts('player.toggleHud', chord('Slash'))).toEqual([]);
     expect(texts('player.toggleHud', chord('Delete'))).toEqual([
-      'Delete the selected gameplay clip, or hide the selected element',
+      'Delete the selected element (hide a built-in one)',
     ]);
     // F1 works everywhere.
     expect(texts('library.search', chord('F1'))).toEqual(['common.shortcuts']);

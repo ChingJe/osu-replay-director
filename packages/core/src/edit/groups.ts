@@ -47,8 +47,6 @@ export interface Unit {
  * latest end; the units of a group do not overlap. In time order, each unit's clips by start (then
  * by track, then by place on the track). Computed, never stored. Throws a `RangeError` for an
  * unknown group.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function unitsOf(timeline: Readonly<EditTimeline>, groupId: string): Unit[] {
   const group = findGroup(timeline, groupId);
@@ -76,8 +74,6 @@ export function unitsOf(timeline: Readonly<EditTimeline>, groupId: string): Unit
 /**
  * The clips of `unit` whose `edge` is level with the unit's (within half a frame of `frameMs`):
  * what trimming that edge of the unit on the group row trims. In the unit's order.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function unitEdgeMembers(
   timeline: Readonly<EditTimeline>,

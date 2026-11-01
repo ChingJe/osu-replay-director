@@ -20,8 +20,7 @@ import {
   checkVideo,
   MAX_TEMPLATE_LENGTH,
 } from '../export/check-job-parts.ts';
-import { checkFailureFields, checkSlotFields, checkTransition } from '../export/check-timeline.ts';
-import { HUD_CONTINUITY } from '../export/program.ts';
+import { checkTimelineRules } from '../edit/rules.ts';
 import {
   fail,
   firstProblem,
@@ -75,30 +74,6 @@ function checkManifest(value: unknown, path: string): void {
   }
 }
 
-function checkTimelineDefaults(value: unknown, path: string): void {
-  const fields = object(value, path, ['intro', 'outro', 'failure', 'hudContinuity', 'transition']);
-  const intro = object(fields.intro, `${path}.intro`, ['playerCard', 'beatmapCard', 'music']);
-  for (const card of ['playerCard', 'beatmapCard'] as const) {
-    const at = `${path}.intro.${card}`;
-    checkSlotFields(object(intro[card], at, ['enabled', 'durationMs']), at);
-  }
-  oneOf(intro.music, `${path}.intro.music`, ['preview', 'none']);
-  const outro = object(fields.outro, `${path}.outro`, ['results', 'music']);
-  const results = `${path}.outro.results`;
-  checkSlotFields(object(outro.results, results, ['enabled', 'durationMs']), results);
-  oneOf(outro.music, `${path}.outro.music`, ['continue', 'none']);
-  const failure = object(fields.failure, `${path}.failure`, [
-    'style',
-    'effectMs',
-    'showCard',
-    'cardMs',
-    'continueToOutro',
-  ]);
-  checkFailureFields(failure, `${path}.failure`);
-  oneOf(fields.hudContinuity, `${path}.hudContinuity`, HUD_CONTINUITY);
-  checkTransition(fields.transition, `${path}.transition`);
-}
-
 /** The parts that name files of the asset folder. */
 interface FileParts {
   layout: VideoLayout | undefined;
@@ -124,7 +99,7 @@ function checkParts(value: unknown, path: string, registry: StyleRegistry): File
   }
   if (Object.hasOwn(parts, 'theme')) checkComponentTheme(parts.theme, `${path}.theme`);
   if (Object.hasOwn(parts, 'scenes')) checkSceneLooks(parts.scenes, `${path}.scenes`, null);
-  if (Object.hasOwn(parts, 'timeline')) checkTimelineDefaults(parts.timeline, `${path}.timeline`);
+  if (Object.hasOwn(parts, 'timeline')) checkTimelineRules(parts.timeline, `${path}.timeline`);
   if (Object.hasOwn(parts, 'skin')) {
     const skin = object(parts.skin, `${path}.skin`, ['name', 'gameplay']);
     text(skin.name, `${path}.skin.name`, SKIN_NAME_LENGTH);

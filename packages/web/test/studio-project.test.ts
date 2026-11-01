@@ -5,15 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   templateDesign,
 } from '@ord/core';
-import { loadProject, presetLook, saveProject, settingsScenes } from '../src/studio/project.ts';
+import { presetLook, saveProject, settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
-import { StudioState } from '../src/studio/studio-state.ts';
+import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
 /** A storage in memory. */
 function memory(): Storage {
@@ -41,7 +40,7 @@ describe('the scenes of a project', () => {
     // The failure card follows the failure effect.
     expect(LEFT_CLASSIC.failCard).toBeNull();
     expect(CENTRED.failCard).toBeNull();
-    const fresh = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, memory());
+    const fresh = loadProject('replay:1', LEFT_CLASSIC, memory());
     expect(fresh.scenes).toEqual(LEFT_CLASSIC);
     // A copy: changing the project leaves the defaults.
     fresh.scenes.results.styleId = 'x';
@@ -51,97 +50,97 @@ describe('the scenes of a project', () => {
   it('start the project afresh when a stored project has none', () => {
     const store = memory();
     const old = storedWithoutScenes({
-      ...loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory()),
+      ...loadProject('replay:1', CENTRED, memory()),
       edited: true,
     });
     store.setItem(
       'ord.projects',
-      JSON.stringify({ projects: [['replay:1', old]], last: { notALook: true } }),
+      JSON.stringify({ version: 1, projects: [['replay:1', old]], last: { notALook: true } }),
     );
-    const first = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, store);
+    const first = loadProject('replay:1', LEFT_CLASSIC, store);
     expect(first.scenes).toEqual(LEFT_CLASSIC);
     expect(first.edited).toBe(false);
   });
 
   it('come from the settings for a new project when the last look has none', () => {
     const store = memory();
-    const kept = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const kept = loadProject('replay:1', CENTRED, store);
     store.setItem(
       'ord.projects',
-      JSON.stringify({ projects: [], last: storedWithoutScenes(kept) }),
+      JSON.stringify({ version: 1, projects: [], last: storedWithoutScenes(kept) }),
     );
-    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, store).scenes).toEqual(
-      LEFT_CLASSIC,
-    );
+    expect(loadProject('replay:2', LEFT_CLASSIC, store).scenes).toEqual(LEFT_CLASSIC);
   });
 
   it('are kept with the project and given to the next new one', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
       ...project.scenes,
       failCard: { styleId: 'builtin:failCard.failed', options: {} },
     };
     saveProject('replay:1', { ...project, scenes }, store);
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes).toEqual(
-      scenes,
-    );
-    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes).toEqual(
-      scenes,
-    );
+    expect(loadProject('replay:1', CENTRED, store).scenes).toEqual(scenes);
+    expect(loadProject('replay:2', CENTRED, store).scenes).toEqual(scenes);
   });
 
   it('fall back to the scene’s default for a style this version does not have', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
       ...project.scenes,
       results: { styleId: 'builtin:results.poster', options: { big: true } },
     };
     saveProject('replay:1', { ...project, scenes }, store);
-    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const read = loadProject('replay:1', CENTRED, store);
     expect(read.scenes.results).toEqual({ styleId: 'builtin:results.classic', options: {} });
     expect(read.layout).toEqual(defaultLayout());
   });
 
   it('drop a stored project whose scenes are not scenes', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const project = loadProject('replay:1', CENTRED, store);
     store.setItem(
       'ord.projects',
       JSON.stringify({
+        version: 1,
         projects: [['replay:1', { ...project, edited: true, scenes: 5 }]],
         last: null,
       }),
     );
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).edited).toBe(false);
+    expect(loadProject('replay:1', CENTRED, store).edited).toBe(false);
   });
 
   it('start the project afresh when a stored project is missing a scene', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const project = loadProject('replay:1', CENTRED, store);
     const { playerCard: _gone, ...partial } = project.scenes;
     store.setItem(
       'ord.projects',
       JSON.stringify({
+        version: 1,
         projects: [['replay:1', { ...project, edited: true, scenes: partial }]],
         last: null,
       }),
     );
-    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, LEFT_CLASSIC, store);
+    const read = loadProject('replay:1', LEFT_CLASSIC, store);
     expect(read.edited).toBe(false);
     expect(read.scenes).toEqual(LEFT_CLASSIC);
   });
 
   it('start the project afresh when a stored project lacks its thumbnail', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const project = loadProject('replay:1', CENTRED, store);
     const { thumbnail: _thumbnail, ...partial } = project;
     store.setItem(
       'ord.projects',
-      JSON.stringify({ projects: [['replay:1', { ...partial, edited: true }]], last: null }),
+      JSON.stringify({
+        version: 1,
+        projects: [['replay:1', { ...partial, edited: true }]],
+        last: null,
+      }),
     );
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).edited).toBe(false);
+    expect(loadProject('replay:1', CENTRED, store).edited).toBe(false);
   });
 });
 
@@ -157,20 +156,18 @@ describe('presets and scenes', () => {
 
   it('let go of a built-in preset this version does not have, keeping the look', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const project = loadProject('replay:1', CENTRED, store);
     // Minimal was a built-in preset of an earlier version.
     const kept = { ...project, presetId: 'builtin:minimal', edited: false };
     saveProject('replay:1', kept, store);
-    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const read = loadProject('replay:1', CENTRED, store);
     expect(read.presetId).toBeNull();
     expect(read.edited).toBe(true);
     expect(read.layout).toEqual(project.layout);
     // A new project from that look too; a profile's id is kept as it is.
-    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).presetId).toBeNull();
+    expect(loadProject('replay:2', CENTRED, store).presetId).toBeNull();
     saveProject('replay:1', { ...project, presetId: 'profile:3' }, store);
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).presetId).toBe(
-      'profile:3',
-    );
+    expect(loadProject('replay:1', CENTRED, store).presetId).toBe('profile:3');
     expect(presetLook('builtin:minimal')).toBeNull();
   });
 
@@ -187,22 +184,18 @@ describe('presets and scenes', () => {
 
   it('keep a chosen failure card, and read one stored as null or not at all as following', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const project = loadProject('replay:1', CENTRED, store);
     const chosen = { styleId: 'builtin:failCard.failed', options: {} };
     saveProject('replay:1', { ...project, scenes: { ...project.scenes, failCard: chosen } }, store);
-    expect(
-      loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes.failCard,
-    ).toEqual(chosen);
+    expect(loadProject('replay:1', CENTRED, store).scenes.failCard).toEqual(chosen);
     const { failCard: _card, ...withoutCard } = project.scenes;
     saveProject('replay:1', { ...project, scenes: withoutCard as typeof project.scenes }, store);
-    expect(
-      loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).scenes.failCard,
-    ).toBeNull();
+    expect(loadProject('replay:1', CENTRED, store).scenes.failCard).toBeNull();
   });
 
   it('mark the look edited when a scene changes, and keep no step for a drag that changed nothing', () => {
-    const base = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory());
-    const state = new StudioState({ ...base, presetId: 'builtin:stable-plus' });
+    const base = loadProject('replay:1', CENTRED, memory());
+    const state = newState({ ...base, presetId: 'builtin:stable-plus' });
     state.commit(
       {
         scenes: {
@@ -221,10 +214,48 @@ describe('presets and scenes', () => {
   });
 });
 
+describe('the stored projects', () => {
+  it('are dropped whole when they were stored in another format', () => {
+    const store = memory();
+    const project = loadProject('replay:1', CENTRED, memory());
+    saveProject('replay:1', { ...project, edited: true }, store);
+    expect(loadProject('replay:1', CENTRED, store).edited).toBe(true);
+    const stored = JSON.parse(store.getItem('ord.projects')!);
+    for (const version of [undefined, 0, 2]) {
+      store.setItem('ord.projects', JSON.stringify({ ...stored, version }));
+      const read = loadProject('replay:1', CENTRED, store);
+      expect(read.edited).toBe(false);
+      expect(read.timeline.video.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('are made afresh for a time line that no longer passes', () => {
+    const store = memory();
+    const project = loadProject('replay:1', CENTRED, memory());
+    const broken = { ...project, timeline: { ...project.timeline, video: [{ id: 'x' }] } };
+    store.setItem(
+      'ord.projects',
+      JSON.stringify({ version: 1, projects: [['replay:1', broken]], last: null }),
+    );
+    expect(loadProject('replay:1', CENTRED, store).timeline.video.length).toBeGreaterThan(1);
+  });
+
+  it('fit their time line to the play they are opened for', () => {
+    const store = memory();
+    const project = loadProject('replay:1', CENTRED, memory());
+    saveProject('replay:1', project, store);
+    const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 4000 } };
+    const read = loadProject('replay:1', CENTRED, store, longer);
+    const play = (timeline: typeof read.timeline) =>
+      timeline.video.flatMap((t) => t.clips).find((clip) => clip.kind === 'gameplay')!;
+    expect(play(read.timeline)).toMatchObject({ outPoint: longer.play.end });
+  });
+});
+
 describe('the thumbnail of a project', () => {
   it('keeps what can be read of a stored thumbnail that does not pass', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory());
+    const project = loadProject('replay:1', CENTRED, memory());
     const thumbnail = templateDesign('minimal');
     const broken = {
       ...thumbnail,
@@ -232,9 +263,13 @@ describe('the thumbnail of a project', () => {
     };
     store.setItem(
       'ord.projects',
-      JSON.stringify({ projects: [['replay:1', { ...project, thumbnail: broken }]], last: null }),
+      JSON.stringify({
+        version: 1,
+        projects: [['replay:1', { ...project, thumbnail: broken }]],
+        last: null,
+      }),
     );
-    const read = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const read = loadProject('replay:1', CENTRED, store);
     expect(read.thumbnail).toEqual(thumbnail);
     expect(read.thumbnail.templateId).toBe('minimal');
   });
@@ -243,25 +278,22 @@ describe('the thumbnail of a project', () => {
 describe('the YouTube text of a project', () => {
   it('starts as the default templates, and carries to the next replay', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+    const project = loadProject('replay:1', CENTRED, store);
     expect(project.youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
     const youtube = { title: '{player} {pp}pp', description: 'Mine' };
     saveProject('replay:1', { ...project, youtube }, store);
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).youtube).toEqual(
-      youtube,
-    );
-    expect(loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, CENTRED, store).youtube).toEqual(
-      youtube,
-    );
+    expect(loadProject('replay:1', CENTRED, store).youtube).toEqual(youtube);
+    expect(loadProject('replay:2', CENTRED, store).youtube).toEqual(youtube);
   });
 
   it('takes the default templates for stored ones that do not pass, or none', () => {
     const store = memory();
-    const project = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory());
+    const project = loadProject('replay:1', CENTRED, memory());
     const { youtube: _youtube, ...before } = project;
     store.setItem(
       'ord.projects',
       JSON.stringify({
+        version: 1,
         projects: [
           ['replay:1', { ...project, youtube: { title: 'x'.repeat(501), description: '' } }],
           ['replay:2', before],
@@ -271,16 +303,14 @@ describe('the YouTube text of a project', () => {
       }),
     );
     for (const key of ['replay:1', 'replay:2', 'replay:3']) {
-      const read = loadProject(key, DEFAULT_PROGRAM_SETTINGS, CENTRED, store);
+      const read = loadProject(key, CENTRED, store);
       expect(read.youtube, key).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
       expect(read.layout, key).toEqual(project.layout);
     }
   });
 
   it('is undone as one step of the history', () => {
-    const state = new StudioState(
-      loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, CENTRED, memory()),
-    );
+    const state = newState(loadProject('replay:1', CENTRED, memory()));
     state.commit({ youtube: { ...state.project.youtube, title: 'New' } }, 'YouTube title', false);
     expect(state.project.youtube.title).toBe('New');
     expect(state.project.edited).toBe(false);

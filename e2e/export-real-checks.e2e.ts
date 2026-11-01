@@ -19,14 +19,12 @@ import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, clockRate, parseOsr } from '@ord/core';
+import { clockRate, parseOsr } from '@ord/core';
 import type {
   ExportJob,
   ExportQueueItem,
   GameEvent,
   ProcessedBeatmap,
-  ProgramClip,
-  ProgramSettings,
   Replay,
   SceneData,
 } from '@ord/core';
@@ -55,6 +53,8 @@ import {
 import type { ImportedPlay } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import type { ProgramSettings, ProgramClip } from '../test-support/program-settings.ts';
 
 const TIMEOUT = 900_000;
 const FPS = 60;

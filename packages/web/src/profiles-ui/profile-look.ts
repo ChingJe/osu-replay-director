@@ -24,10 +24,10 @@ import {
   sameData,
   sceneChoices,
   skinByName,
-  timelineDefaults,
-  withTimelineDefaults,
 } from '@ord/core';
-import type { Profile, ProfileAsset, ProfileParts, SkinInfo, Timeline } from '@ord/core';
+import type { Profile, ProfileAsset, ProfileParts, SkinInfo } from '@ord/core';
+import { applyTimelineRules, reconcileElementClips, timelineRulesOf } from '@ord/core/edit';
+import type { EditContext, EditTimeline } from '@ord/core/edit';
 import { gameplayLook } from '../export/build-job.ts';
 import { projectScenes, projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -56,7 +56,10 @@ export function currentParts(sources: LookSources, base: ProfileParts = {}): Pro
     layout: project.layout,
     theme: projectTheme(project, prefs),
     scenes: resolveSceneLooks(projectScenes(project), BUILTIN_STYLES).scenes,
-    timeline: timelineDefaults(project.timeline, base.timeline?.transition),
+    timeline: timelineRulesOf(project.timeline, {
+      ...prefs.export.timeline,
+      ...(base.timeline === undefined ? {} : { transition: base.timeline.transition }),
+    }),
     cursor: { auto: prefs.auto.cursor },
     export: {
       video: prefs.export.video,
@@ -79,10 +82,10 @@ export function currentParts(sources: LookSources, base: ProfileParts = {}): Pro
  */
 function projectScenesOf(
   scenes: NonNullable<ProfileParts['scenes']>,
-  timeline: Readonly<Timeline>,
+  timeline: Readonly<EditTimeline>,
 ): ProjectScenes {
   const choices = sceneChoices(resolveSceneLooks(sceneChoices(scenes), BUILTIN_STYLES).scenes);
-  const fail = timeline.clips.find((clip) => clip.kind === 'fail');
+  const fail = timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'fail');
   const effectCard = builtinSceneLooks(
     { align: 'center' },
     fail?.kind === 'fail' ? fail.style : 'freeze',
@@ -94,15 +97,17 @@ function projectScenesOf(
 }
 
 /**
- * What applying the parts of `parts` changes of `project`: the layout and its spans, the theme
+ * What applying the parts of `parts` changes of `project`: the layout (the time line's element
+ * clips follow it, `reconcileElementClips`), the theme
  * (none of its own when it is the classic theme with the settings' accent), the scenes, the
  * time line's cards, failure screen, HUD across cuts and music, the thumbnail (whose data it
  * shows stays the project's) and the YouTube text.
  */
 export function projectFromParts(
   parts: Readonly<ProfileParts>,
-  project: Pick<StudioProject, 'timeline'>,
+  project: Pick<StudioProject, 'timeline' | 'layout'>,
   prefs: Pick<Prefs, 'export'>,
+  context: EditContext,
 ): Partial<StudioProject> {
   const change: Partial<StudioProject> = {};
   if (parts.layout !== undefined) {
@@ -112,11 +117,21 @@ export function projectFromParts(
     const classic = classicThemeWithAccent(prefs.export.scenes.accent);
     change.theme = sameData(parts.theme, classic) ? null : structuredClone(parts.theme);
   }
-  const timeline =
-    parts.timeline === undefined
-      ? project.timeline
-      : withTimelineDefaults(project.timeline, parts.timeline);
-  if (parts.timeline !== undefined) change.timeline = timeline;
+  let timeline = project.timeline;
+  if (change.layout !== undefined) {
+    timeline = reconcileElementClips(timeline, change.layout, project.layout);
+  }
+  if (parts.timeline !== undefined) {
+    const applied = applyTimelineRules(
+      timeline,
+      change.layout ?? project.layout,
+      parts.timeline,
+      context,
+    );
+    if (applied.ok) timeline = applied.timeline;
+    else console.warn(`The profile's timeline rules were not applied: ${applied.reason}`);
+  }
+  if (timeline !== project.timeline) change.timeline = timeline;
   if (parts.scenes !== undefined) change.scenes = projectScenesOf(parts.scenes, timeline);
   if (parts.thumb !== undefined) change.thumbnail = structuredClone(parts.thumb);
   if (parts.youtube !== undefined) change.youtube = { ...parts.youtube };

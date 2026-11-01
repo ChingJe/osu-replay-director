@@ -7,13 +7,7 @@
 // names another folder).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  BUILTIN_PRESETS,
-  BUILTIN_STYLES,
-  DEFAULT_PROGRAM_SETTINGS,
-  DEFAULT_TRANSITION,
-  applyPreset,
-} from '@ord/core';
+import { BUILTIN_PRESETS, BUILTIN_STYLES, applyPreset } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -35,6 +29,7 @@ import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
 
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';

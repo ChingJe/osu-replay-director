@@ -9,12 +9,11 @@ import {
   BUILTIN_PRESETS,
   BUILTIN_STYLES,
   DEFAULT_AUDIO_MIX,
-  DEFAULT_PROGRAM_SETTINGS,
-  DEFAULT_TRANSITION,
   DEFAULT_VIDEO_SETTINGS,
   applyPreset,
 } from '../packages/core/src/index.ts';
 import type { Profile } from '../packages/core/src/index.ts';
+import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import { PROFILE_FORMAT, PROFILE_FORMAT_VERSION } from '../packages/core/src/profile/profile.ts';
 import { templateDesign } from '../packages/core/src/thumbnail/templates.ts';
 
@@ -22,7 +21,7 @@ import { templateDesign } from '../packages/core/src/thumbnail/templates.ts';
 export function sampleProfile(name = 'Sample look'): Profile {
   const showcase = BUILTIN_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
   const applied = applyPreset(showcase, BUILTIN_STYLES);
-  const { segments: _segments, ...program } = structuredClone(DEFAULT_PROGRAM_SETTINGS);
+  const rules = structuredClone(DEFAULT_TIMELINE_RULES);
   return {
     format: PROFILE_FORMAT,
     version: PROFILE_FORMAT_VERSION,
@@ -39,13 +38,12 @@ export function sampleProfile(name = 'Sample look'): Profile {
       theme: { ...applied.theme, accent: '#ff5fa2' },
       scenes: applied.scenes,
       timeline: {
-        ...program,
+        ...rules,
         intro: {
-          ...program.intro,
-          playerCard: { enabled: true, durationMs: 3000 },
-          beatmapCard: { enabled: false, durationMs: 4000 },
+          ...rules.intro,
+          playerCard: { enabled: true, duration: 3000 },
+          beatmapCard: { enabled: false, duration: 4000 },
         },
-        transition: { ...DEFAULT_TRANSITION },
       },
       skin: {
         name: 'Some Skin',

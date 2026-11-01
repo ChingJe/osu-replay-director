@@ -36,6 +36,11 @@ export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
   return loading.then(() => known);
 }
 
+/** The files of the library as last read (before the first read: none). */
+export function knownAssets(): ReadonlyMap<string, AssetInfo> {
+  return known;
+}
+
 /** Adds a file the page was just given (`dialog.pickAsset`). */
 export function rememberAsset(asset: AssetInfo): void {
   known = new Map(known).set(asset.sha256, asset);

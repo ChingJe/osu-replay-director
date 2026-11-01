@@ -16,7 +16,7 @@
 
 import { controlUsesKey } from './control-keys.ts';
 import { DEFAULT_KEYMAP, timelineShortcuts } from './timeline-keys.ts';
-import type { KeymapPreset } from './timeline-keys.ts';
+import type { KeymapPreset, TimelineAction } from './timeline-keys.ts';
 
 /**
  * Which screen a shortcut or a help topic belongs to; `common` is everywhere. The settings
@@ -285,13 +285,16 @@ export function shortcutKeyRefusal(id: string, chord: KeyChord): string | null {
 }
 
 /**
- * Why a timeline row cannot have `chord`: Ctrl+Z and Ctrl+Y belong to undo and redo, and E, H, P
- * and Space are keys of the whole program.
+ * Why a timeline row cannot have `chord`: Ctrl+Z and Ctrl+Y belong to undo and redo, Ctrl+R to the
+ * development builds' reload, and E, H, P and Space are keys of the whole program.
  */
 function timelineKeyRefusal(chord: KeyChord): string | null {
   const plain = chord.ctrl !== true && chord.alt !== true && chord.shift !== true;
   if (chord.ctrl === true && (chord.code === 'KeyZ' || chord.code === 'KeyY')) {
     return 'Ctrl+Z and Ctrl+Y undo and redo; choose another key.';
+  }
+  if (chord.ctrl === true && chord.code === 'KeyR') {
+    return 'Ctrl+R reloads the page in development builds; choose another key.';
   }
   if (plain && ['KeyE', 'KeyH', 'KeyP', 'Space'].includes(chord.code)) {
     return 'E, H, P and Space are used everywhere in the program; choose another key.';
@@ -417,7 +420,7 @@ export function rowLabels(row: ShortcutRow<unknown>): string[] {
 export type StudioAction =
   | { readonly type: 'toggle' }
   | { readonly type: 'nudge'; readonly dx: number; readonly dy: number }
-  | { readonly type: 'in' | 'out' | 'split' | 'delete' | 'preview' }
+  | { readonly type: 'delete' | 'preview' }
   | { readonly type: 'undo' | 'redo' };
 
 /** How far the arrow keys move the selected element, reference pixels (Shift: 10 times). */
@@ -426,10 +429,9 @@ export const NUDGE_PX = 1;
 const nudge = (dx: number, dy: number): StudioAction => ({ type: 'nudge', dx, dy });
 
 /**
- * The studio's keys. The arrows move the selected element (the player's jumps without one);
- * undo and redo use Ctrl (or ⌘), which the tables leave out: `studioKey` matches them on its own.
- * The rows keep the ids the segments mode's keys had, so that keys the user rebound for them
- * still apply.
+ * The studio's keys. The arrows move the selected element (the player's jumps without one; on
+ * the timeline they step a frame); undo and redo use Ctrl (or ⌘), which the tables leave out:
+ * `studioKey` matches them on its own. The timeline's own keys are in `timeline-keys.ts`.
  */
 export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
   screen: 'player',
@@ -461,30 +463,15 @@ export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
       label: 'Shift+arrows',
     },
     {
-      id: 'player.segmentSplit',
-      bindings: [bind(key('KeyS'), { type: 'split' })],
-      text: 'Split the gameplay clip at the playhead',
-    },
-    {
-      id: 'player.segmentIn',
-      bindings: [bind(key('KeyI'), { type: 'in' })],
-      text: 'Trim the gameplay clip at the playhead: start there',
-    },
-    {
-      id: 'player.segmentOut',
-      bindings: [bind(key('KeyO'), { type: 'out' })],
-      text: 'Trim the gameplay clip at the playhead: end there',
-    },
-    {
       bindings: [
         bind(key('Delete'), { type: 'delete' }),
         bind(key('Backspace'), { type: 'delete' }),
       ],
-      text: 'Delete the selected gameplay clip, or hide the selected element',
+      text: 'Delete the selected element (hide a built-in one)',
       label: 'Del',
     },
     {
-      id: 'player.segmentPreview',
+      id: 'player.preview',
       bindings: [bind(key('KeyP'), { type: 'preview' })],
       text: 'Preview the whole video',
     },
@@ -493,6 +480,22 @@ export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
 
 /** The timeline's key preset in force (the settings' choice, see `setTimelineKeymap`). */
 let timelineKeymap: KeymapPreset = DEFAULT_KEYMAP;
+
+/**
+ * The timeline action of a key press and whether Alt is held as the edit's modifier (only the
+ * linked side), or null. Alt is part of the key when a row's chord says so (Premiere's Alt+←
+ * nudges); else it asks that the edit leave the link's other side alone.
+ */
+export function matchTimelineKey(
+  press: KeyPress,
+): { action: TimelineAction; alone: boolean } | null {
+  const table = timelineShortcuts(timelineKeymap);
+  const exact = matchShortcut(table, press);
+  if (exact !== null) return { action: exact.action, alone: false };
+  if (!press.altKey) return null;
+  const without = matchShortcut(table, { ...press, altKey: false });
+  return without === null ? null : { action: without.action, alone: true };
+}
 
 /** Sets the timeline's key preset for the whole page (from the prefs, at start and on change). */
 export function setTimelineKeymap(preset: KeymapPreset): void {

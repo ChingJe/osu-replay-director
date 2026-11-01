@@ -1,21 +1,19 @@
 /**
- * What the studio's monitor shows of the scenes: the scene of the scene or failure clip selected,
- * settled (everything appeared), in the project's look and theme; the gameplay otherwise, while
- * the studio is closed, or while the whole video is previewed (which shows its own scenes).
+ * What the studio's monitor shows of the scenes: the card under the playhead in the project's look
+ * and theme, the gameplay otherwise; the cards of the whole-video preview.
  */
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_STYLES,
   CLASSIC_THEME,
-  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   resolveSceneLooks,
   templateDesign,
-  timelineFromProgram,
 } from '@ord/core';
 import type { ComponentTheme, SceneKind, SceneLook } from '@ord/core';
+import type { StudioState } from '../src/studio/studio-state.ts';
 import { projectScenes } from '../src/playback/video-look.ts';
 import { cardAlpha } from '../src/scenes/scene-timing.ts';
 import { settingsScenes } from '../src/studio/project.ts';
@@ -23,14 +21,15 @@ import { addCustomElement } from '../src/studio/layout-edit.ts';
 import { selectListedElement, selectedScene, settledTime } from '../src/studio/scene-inspector.ts';
 import type { SceneInstant, SceneMonitor } from '../src/studio/scene-monitor.ts';
 import { StudioScenes } from '../src/studio/studio-scenes.ts';
-import { StudioState } from '../src/studio/studio-state.ts';
+import { newState, newTimeline } from './project-fixtures.ts';
 
 function state(): StudioState {
-  return new StudioState({
+  return newState({
     layout: defaultLayout(),
     theme: null,
     scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
-    timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
+    timeline: newTimeline(),
+    inOut: { in: null, out: null },
     presetId: null,
     edited: false,
     thumbnail: templateDesign(),
@@ -61,8 +60,8 @@ describe('the scenes on the monitor', () => {
     expect(selectedScene(studio)).toBeNull();
     studio.selectClip('results');
     expect(selectedScene(studio)).toEqual({ kind: 'results', duration: 9000 });
-    studio.selectClip('fail');
-    expect(selectedScene(studio)?.kind).toBe('failCard');
+    studio.selectClip('fail-card');
+    expect(selectedScene(studio)).toBeNull();
     studio.selectClip('gameplay-1');
     expect(selectedScene(studio)).toBeNull();
     studio.selectClip('player-card');
@@ -97,7 +96,7 @@ describe('the scenes on the monitor', () => {
     expect(selectedScene(studio)).toBeNull();
   });
 
-  it('show the scene of the clip selected in the project look, else the gameplay', () => {
+  it('show the card under the playhead in the project look, else the gameplay', () => {
     const studio = state();
     const { scenes, shown, hidden } = fakeScenes();
     const monitor: (string | null)[] = [];
@@ -110,14 +109,11 @@ describe('the scenes on the monitor', () => {
       },
       wake: () => {},
     });
-    studio.selectClip('results');
-    view.sync(true, false);
+    view.showStill({ kind: 'results', sceneTime: 8000, duration: 9000 });
     expect(view.shown).toBe('results');
     expect(monitor.at(-1)).toBe('results:Results');
-    // Settled: its elements whole.
-    expect(shown.at(-1)).toMatchObject({ kind: 'results', duration: 9000, alpha: 1 });
+    expect(shown.at(-1)).toMatchObject({ kind: 'results', duration: 9000, sceneTime: 8000 });
     expect(shown.at(-1)!.look.styleId).toBe('builtin:results.classic');
-    expect(shown.at(-1)!.sceneTime).toBe(9000 - shown.at(-1)!.look.template.outMs - 1);
     // A change of style shows at once.
     studio.commit(
       {
@@ -128,32 +124,19 @@ describe('the scenes on the monitor', () => {
       },
       'Style',
     );
-    view.sync(true, false);
+    view.showStill({ kind: 'results', sceneTime: 8000, duration: 9000 });
     expect(shown.at(-1)!.look.template.id).toBe('results-showcase');
-    // Closed: the gameplay.
-    view.sync(false, false);
+    // Nothing under the playhead: the gameplay.
+    view.showStill(null);
     expect(view.shown).toBeNull();
     expect(monitor.at(-1)).toBeNull();
     expect(hidden()).toBe(1);
-    // While previewing, the preview's own scenes are left alone.
-    view.sync(true, true);
-    expect(hidden()).toBe(1);
-    expect(view.showAt('failCard', 100, 2000)).toBe(true);
-    const failCard = resolveSceneLooks(projectScenes(studio.project), BUILTIN_STYLES).scenes
-      .failCard.template;
-    // The failure card's elements are timed in the failure clip, after the failure effect.
-    const effectMs = (
-      studio.timeline.clips.find((clip) => clip.kind === 'fail') as { effectMs: number }
-    ).effectMs;
-    expect(shown.at(-1)).toMatchObject({
-      kind: 'failCard',
-      sceneTime: 100,
-      duration: 2000,
-      clipTime: effectMs + 100,
-      // Its elements fade in with its card.
-      alpha: cardAlpha(failCard, 100, 2000),
-    });
+    // The preview's cards: drawn without the monitor's tag, their elements fading with the card.
+    view.showAt('results', 100, 2000);
+    expect(shown.at(-1)).toMatchObject({ kind: 'results', sceneTime: 100, duration: 2000 });
     expect(shown.at(-1)!.alpha).toBeGreaterThan(0);
     expect(shown.at(-1)!.alpha).toBeLessThan(1);
+    const results = resolveSceneLooks(projectScenes(studio.project), BUILTIN_STYLES).scenes.results;
+    expect(shown.at(-1)!.alpha).toBe(cardAlpha(results.template, 100, 2000));
   });
 });

@@ -5,7 +5,7 @@
 // the render window, whose test hook keeps a hash of each frame it drew.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, defaultLayout } from '@ord/core';
+import { defaultLayout } from '@ord/core';
 import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
 import { editTimelineProblem } from '@ord/core/edit';
 import type { GameplayClip, VideoTrack } from '@ord/core/edit';
@@ -25,6 +25,7 @@ import {
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const FPS = 30;

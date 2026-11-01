@@ -1,21 +1,20 @@
 /**
- * The preview of a program in the studio: the whole video (P), or a part of it (one transition
- * with a little of the clips around it). It reads the time line frame
- * by frame (`programFrameAt`, as the export does) and drives the player's own session to the
- * beatmap time each frame shows, running it while the picture moves and holding it where it
- * stands still, with what the renderer cannot draw on its own laid over the picture: the black
- * of a fade, the outgoing picture of a crossfade (a still of its last frame), the fast-forward
- * badge, the time skip card and the failure effect. The scenes are drawn in place of the
- * gameplay by the scene renderer (a placeholder stands in while a scene's view is being made).
+ * The preview of the video in the studio (P): the whole video, played in video time. It reads the
+ * edit time line frame by frame (`framePlanAt`, as the export does) and drives the player's own
+ * session to the beatmap time of the front-most play each frame shows, running it while the
+ * picture moves and holding it where it stands still, with what the renderer cannot draw on its
+ * own laid over the picture: the black of a fade, the time skip card and the failure effect. The
+ * cards are drawn in place of the gameplay by the scene renderer (a placeholder stands in while a
+ * card's view is being made). Only one play is shown at a time: of a crossfade the incoming one.
  *
  * The music and hit sounds play only in gameplay at 1×; the export mixes the real audio.
  */
 
-import { clipIndexAt, elementTimeAtVideo, programFrameAt } from '@ord/core';
-import type { ProgramClip, ProgramFrame, ProgramTimeline, SceneKind } from '@ord/core';
+import type { FramePlan, Layer } from '@ord/core/edit';
+import type { FailureStyle, SceneKind } from '@ord/core';
 import { el } from '../dom.ts';
 import type { ControlledSession } from '../play/playback-controller.ts';
-import { formatLength, formatSeconds, formatTenths } from './clip-names.ts';
+import { formatLength, formatSeconds, formatTenths, sceneName } from './timeline/labels.ts';
 
 /** What the preview needs of the picture and the audio. */
 export interface PreviewHost {
@@ -31,8 +30,8 @@ export interface PreviewHost {
   ensureAudio(): void;
   /** The player's own playback speed, set again when the preview ends. */
   playbackSpeed(): number;
-  /** Placeholder text of a scene clip. */
-  sceneName(clip: Extract<ProgramClip, { kind: 'scene' }>): string;
+  /** Placeholder text of a card. */
+  sceneName(scene: SceneKind): string;
   /**
    * Draws scene `kind` `sceneTime` ms into a scene lasting `duration` ms in place of the
    * gameplay; returns whether it is drawn (else the placeholder shows).
@@ -52,66 +51,136 @@ export interface PreviewShot {
   readonly speed: number;
   /** Black over the picture, 0–1. */
   readonly black: number;
-  /** Opacity of the outgoing picture of a crossfade over the incoming one, 0–1. */
-  readonly still: number;
   /** HUD opacity, 0–1. */
   readonly hud: number;
-  /** Whether the frame has the play's sound (gameplay, fades and crossfades). */
+  /** Whether the frame has the play's sound. */
   readonly sound: boolean;
 }
 
+/** What one frame of the plan shows as the preview draws it (see {@link pictureOf}). */
+export type Picture =
+  | {
+      kind: 'play';
+      shot: PreviewShot;
+      ghost: boolean;
+      skipped: null | { from: number; to: number; progress: number };
+    }
+  | { kind: 'scene'; scene: SceneKind; sceneTime: number; sceneDuration: number; shot: PreviewShot }
+  | { kind: 'fail'; style: FailureStyle; shot: PreviewShot }
+  | { kind: 'empty'; shot: PreviewShot };
+
 /** Drift (beatmap ms per 1× of speed) the session may have from the preview before it is moved. */
 const DRIFT_MS = 150;
-/** The outgoing picture of a crossfade is taken this close to the end of its clip (video ms). */
-const STILL_LEAD_MS = 150;
+/** How far on the plan is read for the speed of a play, video ms. */
+const SPEED_PROBE_MS = 16;
 
-/** How the session shows `frame` of clip `clip` (see `PreviewShot`). Pure. */
-export function previewShot(
-  frame: ProgramFrame,
-  clip: ProgramClip,
-  clockRate: number,
-): PreviewShot {
-  const shot = { time: 0, speed: 0, black: 0, still: 0, hud: 0, sound: false };
-  switch (frame.kind) {
-    case 'scene':
-      // Held wherever it is: the scene covers the picture.
-      return { ...shot, time: Number.NaN };
-    case 'gameplay':
-      return { ...shot, time: frame.time, speed: 1, hud: frame.hud.opacity, sound: true };
-    case 'fade':
-      return {
-        ...shot,
-        time: frame.time,
-        speed: 1,
-        black: frame.black,
-        hud: frame.hud.opacity,
-        sound: true,
-      };
-    case 'crossfade':
-      return {
-        ...shot,
-        time: frame.to,
-        speed: 1,
-        still: 1 - frame.mix,
-        hud: frame.hud.opacity,
-        sound: true,
-      };
-    case 'fastForward': {
-      const covered = clip.kind === 'transition' ? clip.to - clip.from : 0;
-      const perVideoMs = clip.duration > 0 ? covered / clip.duration : 0;
-      return { ...shot, time: frame.time, speed: perVideoMs / clockRate, hud: 1 };
+/** The front-most layer of the kinds `kinds`, with its index; undefined for none. */
+function frontMost<K extends Layer['kind']>(
+  plan: FramePlan,
+  kinds: readonly K[],
+): { layer: Extract<Layer, { kind: K }>; index: number } | undefined {
+  for (let index = plan.layers.length - 1; index >= 0; index--) {
+    const layer = plan.layers[index]!;
+    if ((kinds as readonly string[]).includes(layer.kind)) {
+      return { layer: layer as Extract<Layer, { kind: K }>, index };
     }
-    case 'card':
-      return { ...shot, time: frame.time, black: 0.6, hud: 1 };
-    case 'failEffect':
-      return { ...shot, time: frame.at };
+  }
+  return undefined;
+}
+
+/**
+ * The picture a frame of the plan comes to: the front-most play, card or failure effect, with the
+ * black over it (a fade, a time skip card's dimming) and the HUD's opacity. `later` is the plan a
+ * little further on (the speed of a fast-forward or a held frame follows from it); null for the
+ * last frame. Pure.
+ */
+export function pictureOf(
+  plan: FramePlan,
+  later: FramePlan | null,
+  clockRate: number,
+  probeMs: number = SPEED_PROBE_MS,
+): Picture {
+  let black = 0;
+  let skipped: { from: number; to: number; progress: number } | null = null;
+  for (const layer of plan.layers) {
+    if (layer.kind !== 'cover') continue;
+    if (layer.cover.kind === 'black') black = Math.max(black, layer.cover.opacity);
+    else {
+      black = Math.max(black, layer.cover.dim);
+      skipped = {
+        from: layer.cover.skippedFrom,
+        to: layer.cover.skippedTo,
+        progress: layer.cover.progress,
+      };
+    }
+  }
+  const hud = plan.layers.reduce(
+    (opacity, layer) =>
+      layer.kind === 'element' && layer.data.kind === 'live'
+        ? Math.min(opacity, layer.data.hud.opacity)
+        : opacity,
+    1,
+  );
+  const shot = { time: Number.NaN, speed: 0, black, hud, sound: false };
+  const play = frontMost(plan, ['play']);
+  const scene = frontMost(plan, ['scene']);
+  const fail = frontMost(plan, ['fail']);
+  const top = [play, scene, fail].reduce(
+    (best, entry) =>
+      entry !== undefined && (best === undefined || entry.index > best.index) ? entry : best,
+    undefined as { layer: Layer; index: number } | undefined,
+  );
+  if (top === undefined) return { kind: 'empty', shot };
+  if (top.layer.kind === 'scene') {
+    const { layer } = top;
+    return {
+      kind: 'scene',
+      scene: layer.scene,
+      sceneTime: layer.sceneTime,
+      sceneDuration: layer.sceneDuration,
+      shot,
+    };
+  }
+  if (top.layer.kind === 'fail') return { kind: 'fail', style: top.layer.style, shot };
+  const layer = top.layer as Extract<Layer, { kind: 'play' }>;
+  const next = later === null ? undefined : frontMost(later, ['play'])?.layer;
+  const dt = probeMs;
+  const advance =
+    next !== undefined && next.clipId === layer.clipId ? (next.time - layer.time) / dt : null;
+  const speed = advance === null ? 1 : Math.max(0, advance / clockRate);
+  return {
+    kind: 'play',
+    shot: { ...shot, time: layer.time, speed, sound: layer.ghost === null },
+    ghost: layer.ghost !== null,
+    skipped,
+  };
+}
+
+/** What a picture is, in words (the monitor's readout). */
+export function pictureName(picture: Picture): string {
+  switch (picture.kind) {
+    case 'play':
+      return 'Gameplay';
+    case 'fail':
+      return 'Failure';
+    case 'scene':
+      return sceneName(picture.scene);
+    case 'empty':
+      return 'Black (nothing here)';
   }
 }
 
 export interface PreviewRun {
-  readonly timeline: ProgramTimeline;
+  /** The frame plan at a video time. */
+  plan(videoMs: number): FramePlan;
+  /** The play's rate (beatmap ms per video ms). */
+  readonly clockRate: number;
+  /** The video's length, ms. */
+  readonly durationMs: number;
   /** Video ms per real ms. */
   readonly speed: number;
+  /** Where in the video it starts, ms. */
+  readonly from: number;
   /** What the tag over the picture says. */
   readonly label: string;
   /** Where the playback goes back to when the preview ends. */
@@ -122,7 +191,7 @@ export interface PreviewRun {
   finished(): void;
 }
 
-export class ProgramPreview {
+export class PlanPreview {
   private readonly host: PreviewHost;
   private readonly overlay: HTMLElement;
   private readonly black: HTMLElement;
@@ -177,17 +246,14 @@ export class ProgramPreview {
     return this.run !== null;
   }
 
-  /**
-   * The element clock at the frame shown (as the export reads it from the frame's video time,
-   * across cuts and through transitions); null while no preview runs.
-   */
+  /** The element clock at the frame shown: the video time; null while no preview runs. */
   get elementTime(): number | null {
-    return this.run === null ? null : elementTimeAtVideo(this.run.timeline, this.videoMs);
+    return this.run === null ? null : this.videoMs;
   }
 
   start(run: PreviewRun): void {
     this.run = run;
-    this.videoMs = 0;
+    this.videoMs = run.from;
     this.lastNow = this.host.now();
     this.session = null;
     this.overlay.hidden = false;
@@ -202,28 +268,21 @@ export class ProgramPreview {
     const now = this.host.now();
     this.videoMs += Math.min(100, Math.max(0, now - this.lastNow)) * run.speed;
     this.lastNow = now;
-    const { timeline } = run;
-    if (this.videoMs >= timeline.durationMs) {
+    if (this.videoMs >= run.durationMs) {
       run.finished();
       return false;
     }
-    const index = clipIndexAt(timeline, this.videoMs);
-    const clip = timeline.clips[index]!;
-    const frame = programFrameAt(timeline, this.videoMs);
-    const shot = previewShot(frame, clip, timeline.play.clockRate);
-    this.drive(session, shot, run.speed);
-    this.host.setMuted(!(shot.sound && run.speed === 1));
-    this.host.setHudShown(shot.hud >= 0.5);
+    const plan = run.plan(this.videoMs);
+    const later =
+      this.videoMs + SPEED_PROBE_MS < run.durationMs
+        ? run.plan(this.videoMs + SPEED_PROBE_MS)
+        : null;
+    const picture = pictureOf(plan, later, run.clockRate);
+    this.drive(session, picture.shot, run.speed);
+    this.host.setMuted(!(picture.shot.sound && run.speed === 1));
+    this.host.setHudShown(picture.shot.hud >= 0.5);
     session.update();
-    const next = timeline.clips[index + 1];
-    if (
-      next?.kind === 'transition' &&
-      next.transition === 'crossfade' &&
-      clip.start + clip.duration - this.videoMs < STILL_LEAD_MS
-    ) {
-      this.takeStill();
-    }
-    this.draw(frame, clip, shot);
+    this.draw(picture);
     run.progress(this.videoMs);
     return true;
   }
@@ -270,18 +329,8 @@ export class ProgramPreview {
     }
   }
 
-  /** Keeps a still of the picture as it is now (the outgoing side of a crossfade). */
-  private takeStill(): void {
-    const canvas = this.host.stage.querySelector<HTMLCanvasElement>(
-      'canvas:not(.seg-preview__still)',
-    );
-    if (!canvas) return;
-    this.still.width = canvas.width;
-    this.still.height = canvas.height;
-    this.still.getContext('2d')?.drawImage(canvas, 0, 0);
-  }
-
-  private draw(frame: ProgramFrame, clip: ProgramClip, shot: PreviewShot): void {
+  private draw(picture: Picture): void {
+    const run = this.run;
     const stage = this.host.stage;
     const canvas = stage.querySelector<HTMLCanvasElement>('canvas:not(.seg-preview__still)');
     if (canvas) {
@@ -294,46 +343,40 @@ export class ProgramPreview {
       this.overlay.style.height = `${rect.height}px`;
       this.overlay.style.fontSize = `${rect.height / 56}px`;
     }
-    stage.dataset.preview = frame.kind;
-    if (frame.kind === 'failEffect') stage.dataset.preview = `fail-${frame.style}`;
-    const scene =
-      frame.kind === 'scene' && clip.kind === 'scene'
-        ? this.host.showScene(clip.scene, frame.sceneTime, frame.sceneDuration)
+    stage.dataset.preview = picture.kind === 'fail' ? `fail-${picture.style}` : picture.kind;
+    const drawn =
+      picture.kind === 'scene'
+        ? this.host.showScene(picture.scene, picture.sceneTime, picture.sceneDuration)
         : false;
-    if (frame.kind !== 'scene') this.host.hideScene();
-    this.black.style.opacity = String(frame.kind === 'scene' && !scene ? 1 : shot.black);
-    this.still.style.opacity = String(shot.still);
-    this.still.hidden = frame.kind !== 'crossfade';
-    this.badge.hidden = frame.kind !== 'fastForward';
-    if (frame.kind === 'fastForward' && clip.kind === 'transition') {
-      this.badgeText.textContent = `${frame.speed}×  ${formatSeconds(clip.from)} → ${formatSeconds(clip.to)} · ${formatSeconds(frame.time)}`;
-      this.badgeBar.style.width = `${frame.progress * 100}%`;
-    }
-    this.card.hidden = frame.kind !== 'card';
-    if (frame.kind === 'card') {
-      const fade = Math.min(1, frame.progress / 0.15, (1 - frame.progress) / 0.15);
+    if (picture.kind !== 'scene') this.host.hideScene();
+    this.black.style.opacity = String(
+      picture.kind === 'scene' && !drawn ? 1 : picture.kind === 'empty' ? 1 : picture.shot.black,
+    );
+    this.still.hidden = true;
+    const skipped = picture.kind === 'play' ? picture.skipped : null;
+    this.badge.hidden = true;
+    this.card.hidden = skipped === null;
+    if (skipped !== null) {
+      const fade = Math.min(1, skipped.progress / 0.15, (1 - skipped.progress) / 0.15);
       this.card.replaceChildren(
-        el('b', {
-          text: `${formatSeconds(frame.skippedFrom)} → ${formatSeconds(frame.skippedTo)}`,
-        }),
-        el('span', { text: `skipped ${formatLength(frame.skippedTo - frame.skippedFrom)}` }),
+        el('b', { text: `${formatSeconds(skipped.from)} → ${formatSeconds(skipped.to)}` }),
+        el('span', { text: `skipped ${formatLength(skipped.to - skipped.from)}` }),
       );
       this.card.style.opacity = String(Math.max(0, fade));
     }
-    this.scene.hidden = frame.kind !== 'scene' || scene;
-    if (frame.kind === 'scene' && clip.kind === 'scene' && !scene) {
+    this.scene.hidden = picture.kind !== 'scene' || drawn;
+    if (picture.kind === 'scene' && !drawn) {
       this.scene.replaceChildren(
-        el('b', { text: this.host.sceneName(clip) }),
+        el('b', { text: this.host.sceneName(picture.scene) }),
         el('span', {
-          text: `${formatLength(frame.sceneDuration - frame.sceneTime)} · placeholder of the scene`,
+          text: `${formatLength(picture.sceneDuration - picture.sceneTime)} · placeholder of the scene`,
         }),
       );
     }
-    this.stamp.hidden = !(frame.kind === 'failEffect' && frame.style === 'freeze');
-    const run = this.run;
+    this.stamp.hidden = !(picture.kind === 'fail' && picture.style === 'freeze');
     if (run) {
       this.tagText.replaceChildren(
-        `${run.label} · ${formatTenths(this.videoMs)} / ${formatTenths(run.timeline.durationMs)}`,
+        `${run.label} · ${formatTenths(this.videoMs)} / ${formatTenths(run.durationMs)}`,
       );
     }
   }

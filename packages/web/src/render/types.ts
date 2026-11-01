@@ -25,7 +25,6 @@ import type {
 } from '@ord/core';
 import type { Filter } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
-import type { SpanSource } from './hud/gameplay-spans.ts';
 import type { FrameSize } from './layout.ts';
 import type { AssetMedia } from './media/asset-media.ts';
 
@@ -320,12 +319,11 @@ export interface RendererConfig {
 /**
  * How the video looks around the play: where the playfield and every element of the HUD are,
  * in which style, and which show (the layout), the colours of the application's widgets (the
- * theme), and when elements show (the time line's element spans; none: throughout).
+ * theme).
  */
 export interface VideoLook {
   readonly layout: Readonly<VideoLayout>;
   readonly theme: Readonly<ComponentTheme>;
-  readonly spans?: SpanSource;
   /** Where the pictures of the elements the user adds come from; the window's by default. */
   readonly media?: AssetMedia;
   /**

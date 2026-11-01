@@ -14,7 +14,8 @@
  */
 
 import { MAX_EXPORT_WARNINGS } from '@ord/core';
-import type { ExportOnline, ExportPageApi, ExportWork, Timeline } from '@ord/core';
+import type { ExportOnline, ExportPageApi, ExportWork } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
@@ -23,7 +24,7 @@ import { loadPrefs } from '../prefs.ts';
 import { buildExportJob, gameplayLook } from './build-job.ts';
 import { loadExportPlay } from './export-play.ts';
 import { projectFromParts, prefsFromParts } from '../profiles-ui/profile-look.ts';
-import { loadProject, projectKey, settingsScenes } from '../studio/project.ts';
+import { openProject, projectKey, projectOf, settingsScenes } from '../studio/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import { exportAudio } from './export-audio.ts';
@@ -156,7 +157,7 @@ async function runJob(work: ExportWork): Promise<void> {
 async function replayOnline(
   replayId: string,
   md5: string,
-  timeline: Readonly<Timeline>,
+  timeline: Readonly<EditTimeline>,
 ): Promise<ExportOnline> {
   const [replays, status] = await Promise.all([
     call('library.listReplays', {}),
@@ -178,16 +179,12 @@ export async function startExportMode(): Promise<void> {
   const ord = bridge();
   window.ordExportPage = {
     replayJob: async ({ replayId, beatmap, profile, fps }) => {
-      let prefs = loadPrefs();
+      const basePrefs = loadPrefs();
+      let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.
-      let project = loadProject(
-        projectKey.replay(replayId),
-        { ...prefs.export.program, segments: [] },
-        settingsScenes(prefs.export),
-      );
+      const opened = openProject(projectKey.replay(replayId), settingsScenes(prefs.export));
       if (profile !== undefined) {
         // The job is made in the profile's look: its clips refer to the layout it is made with.
-        project = { ...project, ...projectFromParts(profile.parts, project, prefs) };
         prefs = prefsFromParts(profile.parts, prefs, await call('library.listSkins', {})).prefs;
       }
       // The time line is cut at the frames of the job's rate, so a rate the user gave is set
@@ -196,13 +193,32 @@ export async function startExportMode(): Promise<void> {
         prefs = { ...prefs, export: { ...prefs.export, video: { ...prefs.export.video, fps } } };
       }
       const source = { kind: 'replay', replayId, beatmap, utcOffset: null } as const;
-      const [assets, online, played] = await Promise.all([
+      const played = await loadExportPlay({
+        source,
+        look: { skinId: prefs.skinId, gameplay: gameplayLook(prefs) },
+      });
+      const facts = {
+        play: played.extent,
+        previewTime: played.play.data.parsed.general.previewTime,
+        // The song is not decoded for a job made without a playback: its length is not known,
+        // and only the music of new cards reads it.
+        songLength: Math.max(1, played.extent.end),
+      };
+      let { project } = projectOf(opened, prefs.export.timeline, facts);
+      if (profile !== undefined) {
+        project = {
+          ...project,
+          ...projectFromParts(profile.parts, project, basePrefs, {
+            facts,
+            frameMs: 1000 / prefs.export.video.fps,
+            mediaLengths: new Map(),
+            resolvedRects: new Map(),
+          }),
+        };
+      }
+      const [assets, online] = await Promise.all([
         refreshAssets(),
         replayOnline(replayId, beatmap.md5, project.timeline),
-        loadExportPlay({
-          source,
-          look: { skinId: prefs.skinId, gameplay: gameplayLook(prefs) },
-        }),
       ]);
       try {
         return buildExportJob({
@@ -210,11 +226,6 @@ export async function startExportMode(): Promise<void> {
           source,
           prefs,
           project,
-          facts: {
-            play: played.extent,
-            previewTime: played.play.data.parsed.general.previewTime,
-            songLength: Math.max(1, played.extent.end),
-          },
           assets,
           online,
         });

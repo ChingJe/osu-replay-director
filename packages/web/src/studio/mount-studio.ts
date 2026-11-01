@@ -1,11 +1,12 @@
 /**
- * How the player screen hosts the studio: the project it edits (read from the page's storage
- * for the replay or difficulty, and kept there after every change), and the studio made on a
- * loaded playback, wired to its controller, its renderer and the player's bars.
+ * How the player screen hosts the studio: the studio made on a loaded playback, wired to its
+ * controller, its renderer and the player's bars. The project it edits is the state `ProjectHost`
+ * makes for the play.
  */
 
-import { beatmapEndTime, beatmapFacts, clockRate, sceneFacts, skipTargetTime } from '@ord/core';
-import type { LayoutRect, ProgramSettings } from '@ord/core';
+import { beatmapFacts, sceneFacts } from '@ord/core';
+import type { LayoutRect } from '@ord/core';
+import type { PlayFacts } from '@ord/core/edit';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { PlaybackController } from '../play/playback-controller.ts';
@@ -14,39 +15,14 @@ import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import type { ElementClock } from '../render/types.ts';
-import { playExtent, playbackStart } from '../playback/start-time.ts';
 import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs.ts';
 import type { ToastKind } from '../ui/toast.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
-import { loadProject, projectKey, saveProject } from './project.ts';
-import type { SceneDefaults } from './project.ts';
 import { SceneMonitor, loadPlayScenes } from './scene-monitor.ts';
 import { Studio } from './studio.ts';
-import { StudioState } from './studio-state.ts';
+import type { StudioState } from './studio-state.ts';
 import type { ThumbnailHost } from './studio-workspaces.ts';
-
-/**
- * The project of the replay `replayId` (null: Auto on the difficulty `target`), kept in the
- * page's storage after every change. A new one has the time line of `program` and, when there
- * is no look to follow, the scenes `scenes`.
- */
-export function openProject(
-  target: { readonly setId: string; readonly filename: string },
-  replayId: string | null,
-  program: Omit<ProgramSettings, 'segments'>,
-  scenes: SceneDefaults,
-): StudioState {
-  const key =
-    replayId === null
-      ? projectKey.auto(target.setId, target.filename)
-      : projectKey.replay(replayId);
-  const state = new StudioState(loadProject(key, { ...program, segments: [] }, scenes));
-  state.subscribe((change) => {
-    if (change === 'project' && !state.dragging) saveProject(key, state.committed);
-  });
-  return state;
-}
 
 /** What the studio is made on: the player screen's parts and the loaded playback. */
 export interface StudioHost {
@@ -60,9 +36,9 @@ export interface StudioHost {
   readonly controller: PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>;
   readonly project: StudioState;
   readonly setup: PlaybackSetup;
+  /** The facts of the play the time line is cut from. */
+  readonly facts: Readonly<PlayFacts>;
   readonly markers: MarkersContent;
-  /** Whether the playback starts after the intro (the play's extent depends on it). */
-  readonly skipIntro: boolean;
   /** The settings the video's look reads now (the scenes' accent). */
   videoPrefs(): Pick<Prefs, 'export'>;
   /** The player's settings now. */
@@ -120,19 +96,14 @@ function thumbnailHost(host: StudioHost, scenes: SceneMonitor): ThumbnailHost {
 /** The studio of a loaded playback. */
 export function mountStudio(host: StudioHost): Studio {
   const { controller, project, setup, panel, top, exportButton } = host;
-  const { data, rules, range } = setup;
-  const extent = playExtent(
-    playbackStart(range.start, skipTargetTime(data.beatmap), host.skipIntro),
-    beatmapEndTime(data.beatmap, rules),
-    host.markers.failTime,
-    clockRate(rules.mods),
-  );
+  const { data, range } = setup;
+  const { facts } = host;
   const scenes = new SceneMonitor({
     load: (signal) =>
       loadPlayScenes({
         setup,
         target: host.target,
-        extent,
+        extent: facts.play,
         signal,
         session: () => controller.current?.session ?? null,
       }),
@@ -161,6 +132,11 @@ export function mountStudio(host: StudioHost): Studio {
       scrubStart: () => controller.scrubStart(),
       scrub: (time) => controller.scrub(time),
       scrubEnd: () => controller.scrubEnd(),
+      seekTo: (time) => controller.seekTo(time),
+      playPause: () => controller.playPause(),
+      get playing() {
+        return controller.playing;
+      },
       setOverride: (override) => controller.setOverride(override),
       endOverride: () => controller.endOverride(),
       wake: () => controller.wake(),
@@ -176,7 +152,8 @@ export function mountStudio(host: StudioHost): Studio {
       return controller.current?.renderer.elementBoxes(playfield?.id ?? 'playfield') ?? new Map();
     },
     range,
-    play: extent,
+    facts,
+    frameMs: () => 1000 / host.prefs().export.video.fps,
     scenes,
     theme: () => projectTheme(project.project, host.videoPrefs()),
     markers: host.markers,

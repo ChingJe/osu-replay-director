@@ -11,7 +11,6 @@ import type { MediaAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { editTimelineOf } from '../test-support/edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { convertSound, headerOnlyFiles, toneWav } from '../test-support/sounds.ts';
@@ -21,7 +20,8 @@ import { answerImportDialog, invoke, invokeResult, launchApp } from './launch.ts
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { decodeAudio } from './test-videos.ts';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
+import type { TimelineRules } from '@ord/core/edit';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const SOUND_TYPES = ['mp3', 'ogg', 'wav', 'flac'] as const;
@@ -106,19 +106,21 @@ beforeAll(async () => {
   base.video = { ...base.video, width: 1280, height: 720, fps: 30 };
   base.output = { folder: output, fileNameTemplate: 'sounds', range: null };
   // A player card, the play, the results: about six seconds.
-  base.timeline = editTimelineOf(
-    {
-      ...DEFAULT_PROGRAM_SETTINGS,
-      segments: [{ start: 500, end: 3500, transition: { ...DEFAULT_TRANSITION } }],
-      intro: {
-        ...DEFAULT_PROGRAM_SETTINGS.intro,
-        playerCard: { enabled: true, durationMs: 1500 },
-        beatmapCard: { enabled: false, durationMs: 1500 },
-      },
-      outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 1500 } },
+  const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+  rules.intro.playerCard = { enabled: true, duration: 1500 };
+  rules.intro.beatmapCard = { enabled: false, duration: 1500 };
+  rules.outro.results = { enabled: true, duration: 1500 };
+  // The part of the play from 0.5 s to 3.5 s of the beatmap.
+  base.timeline = buildEditTimeline({
+    rules,
+    layout: base.look.layout,
+    tracks: null,
+    facts: {
+      play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
+      previewTime: -1,
+      songLength: 8000,
     },
-    base,
-  );
+  });
 }, 180_000);
 
 afterAll(async () => {

@@ -23,7 +23,8 @@
 
 import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
-import { DEFAULT_PROGRAM_SETTINGS, builtinSceneTemplate } from '@ord/core';
+import { builtinSceneTemplate } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type {
   ComponentTheme,
   FailureStyle,
@@ -144,7 +145,7 @@ interface Saved {
 abstract class BaseEffect implements FailureEffect {
   readonly display = new Container();
   private readonly saved = new Map<StageLook, Saved>();
-  protected effectMs: number = DEFAULT_PROGRAM_SETTINGS.failure.effectMs;
+  protected effectMs: number = DEFAULT_TIMELINE_RULES.failure.effectMs;
 
   gameplayTime(at: number, progress: number, effectMs: number, clockRate: number): number {
     this.effectMs = effectMs;

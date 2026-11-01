@@ -8,9 +8,9 @@
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION, clockRate } from '@ord/core';
+import { clockRate } from '@ord/core';
 import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
-import type { ExportJob, ExportQueueItem, ProgramSettings } from '@ord/core';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { sampleExportJob } from '../test-support/export-job.ts';
@@ -28,6 +28,8 @@ import {
 } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
+import type { ProgramSettings } from '../test-support/program-settings.ts';
 
 /** Exports of a few hundred 1080p frames on a software renderer take minutes. */
 const TIMEOUT = 900_000;

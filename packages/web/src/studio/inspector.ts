@@ -8,20 +8,12 @@
  * Every change is one step of the studio's history.
  */
 
-import { ANCHORS, ELEMENT_TYPE_INFO, TRANSITION_KINDS, VIDEO_SCENES } from '@ord/core';
-import type {
-  Anchor,
-  LayoutRect,
-  PlacedElement,
-  TimelineClip,
-  TransitionKind,
-  VideoScene,
-} from '@ord/core';
+import { ANCHORS, ELEMENT_TYPE_INFO, VIDEO_SCENES } from '@ord/core';
+import type { Anchor, LayoutRect, PlacedElement, VideoScene } from '@ord/core';
+import type { PlayFacts } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { boxOnStyleChange, drawnStylesOf } from '../render/hud/hud-styles.ts';
 import { Select } from '../ui/select.ts';
-import { createSwitch } from '../ui/switch.ts';
-import { TRANSITION_INFO, played, transitionLabel } from './transition-labels.ts';
 import {
   canDelete,
   canHide,
@@ -39,19 +31,9 @@ import {
 import { formRow, numberField, optionRows } from './options-form.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
-import { sceneLookParts } from './scene-inspector.ts';
 import { styleThumb } from './thumbs.ts';
-import { formatTenths, sceneClipName } from './clip-names.ts';
-import {
-  deleteClip,
-  sceneDuration,
-  clearElementSpans,
-  setAllTransitions,
-  setSceneClip,
-  setTransition,
-  transitionSegments,
-} from './timeline-edit.ts';
-import type { PlaySpan } from './timeline-edit.ts';
+import { clipParts } from './clip-inspector.ts';
+import { elementNames } from './timeline/labels.ts';
 
 /** The names of the scenes in "Visible in". */
 export const SCENE_LABELS: Readonly<Record<VideoScene, string>> = {
@@ -73,9 +55,9 @@ export interface InspectorConfig {
   readonly state: StudioState;
   /** The boxes of the elements drawn (`GameRenderer.elementBoxes`), reference pixels. */
   boxes(): ReadonlyMap<string, LayoutRect>;
-  /** What the time line can keep of the play, and the play's clock rate. */
-  readonly play: PlaySpan;
-  readonly clockRate: number;
+  /** The play's facts and the project's frame length, for the clips' transitions. */
+  facts(): PlayFacts;
+  frameMs(): number;
   /** How pictures are chosen for the elements the user adds. */
   readonly files: FileChooser;
 }
@@ -117,16 +99,13 @@ export class Inspector {
       state.lastSelected === 'element'
         ? state.layout.elements.find((entry) => entry.id === state.element)
         : undefined;
-    const clip =
-      state.lastSelected === 'clip'
-        ? state.timeline.clips.find((entry) => entry.id === state.clip)
-        : undefined;
+    const clip = state.lastSelected === 'clip' ? state.clip : null;
     const shown = JSON.stringify([
       state.element,
-      state.clip,
+      state.selected,
       element ?? null,
-      clip ?? null,
-      clip === undefined ? null : state.project.scenes,
+      clip === null ? null : state.timeline,
+      clip === null ? null : state.project.scenes,
     ]);
     // A field being typed in keeps its text: nothing is drawn while what it shows is the same,
     // and when it is drawn again for another change (a field committed just before, drawn on
@@ -144,10 +123,18 @@ export class Inspector {
     if (typing !== null) keepTyping(typing, this.body);
   }
 
-  private draw(element: PlacedElement | undefined, clip: TimelineClip | undefined): void {
+  private draw(element: PlacedElement | undefined, clip: string | null): void {
     if (element !== undefined) this.body.replaceChildren(...this.elementParts(element));
-    else if (clip !== undefined) this.body.replaceChildren(...this.clipParts(clip));
-    else {
+    else if (clip !== null) {
+      const { state } = this.config;
+      this.body.replaceChildren(
+        ...clipParts(
+          { state, facts: this.config.facts(), frameMs: this.config.frameMs() },
+          clip,
+          elementNames(state.layout),
+        ),
+      );
+    } else {
       this.body.replaceChildren(
         el('p', {
           class: 'studio-empty',
@@ -257,20 +244,6 @@ export class Inspector {
       this.edit(`Reset ${name}`, (layout) => resetElement(layout, element.id)),
     );
     const actions = el('div', { class: 'studio-actions' }, [reset]);
-    if (this.config.state.timeline.spans.some((span) => span.elementId === element.id)) {
-      const throughout = el('button', {
-        class: 'btn btn--sm btn--ghost',
-        text: 'Show throughout',
-        attrs: { type: 'button', 'data-studio': 'clear-spans' },
-      });
-      throughout.addEventListener('click', () =>
-        this.config.state.commit(
-          { timeline: clearElementSpans(this.config.state.timeline, element.id) },
-          `Show ${name} throughout`,
-        ),
-      );
-      actions.append(throughout);
-    }
     if (canDelete(element)) {
       const remove = el('button', {
         class: 'btn btn--sm btn--ghost',
@@ -388,128 +361,6 @@ export class Inspector {
       ),
     );
     return rows;
-  }
-
-  private clipParts(clip: TimelineClip): HTMLElement[] {
-    const { state } = this.config;
-    const head = (kind: string, name: string): HTMLElement =>
-      el('div', { class: 'studio-insp__head' }, [
-        el('div', { class: 'studio-insp__kind', text: kind }),
-        el('div', { class: 'studio-insp__name', text: name }),
-      ]);
-    const commit = (label: string, timeline: StudioState['timeline'] | null): void => {
-      if (timeline !== null) state.commit({ timeline }, label, false);
-    };
-    switch (clip.kind) {
-      case 'scene':
-        return [
-          head('Scene clip', sceneClipName(clip.scene)),
-          formRow(
-            'Plays',
-            createSwitch({
-              label: 'Plays in the video',
-              name: 'clip-enabled',
-              checked: clip.enabled,
-              onChange: (enabled) =>
-                commit(
-                  `${enabled ? 'Show' : 'Hide'} ${sceneClipName(clip.scene)}`,
-                  setSceneClip(state.timeline, clip.id, { enabled }),
-                ),
-            }),
-          ),
-          formRow(
-            'Length',
-            numberField({
-              value: clip.durationMs / 1000,
-              name: 'clip-length',
-              unit: 's',
-              step: 0.1,
-              onCommit: (seconds) =>
-                commit(
-                  `Length of ${sceneClipName(clip.scene)}`,
-                  setSceneClip(state.timeline, clip.id, {
-                    durationMs: sceneDuration(seconds * 1000),
-                  }),
-                ),
-            }),
-          ),
-          ...sceneLookParts(state, clip.scene),
-        ];
-      case 'gameplay': {
-        const remove = el('button', {
-          class: 'btn btn--sm',
-          text: 'Delete clip',
-          attrs: { type: 'button', 'data-studio': 'delete-clip' },
-        });
-        remove.addEventListener('click', () => {
-          commit('Delete clip', deleteClip(state.timeline, clip.id));
-          state.selectClip(null);
-        });
-        const bounds =
-          clip.start === null || clip.end === null
-            ? 'The whole play'
-            : `${formatTenths(clip.start)} – ${formatTenths(clip.end)}`;
-        return [
-          head('Gameplay clip', bounds),
-          el('p', {
-            class: 'studio-note',
-            text: 'Drag its edges on the timeline to trim it; S splits it at the playhead.',
-          }),
-          el('div', { class: 'studio-actions' }, [remove]),
-        ];
-      }
-      case 'transition': {
-        const info = TRANSITION_INFO[clip.transition.kind];
-        const around = transitionSegments(state.timeline, clip.id, this.config.play);
-        const label =
-          around === null
-            ? info.name
-            : transitionLabel(
-                clip.transition,
-                played(around.before, around.after, this.config.clockRate),
-              );
-        const all = el('button', {
-          class: 'btn btn--sm',
-          text: 'Use for every cut',
-          attrs: { type: 'button', 'data-studio': 'transition-all' },
-        });
-        all.addEventListener('click', () =>
-          commit('Transitions', setAllTransitions(state.timeline, clip.transition)),
-        );
-        return [
-          head('Transition', label),
-          formRow(
-            'Kind',
-            new Select<TransitionKind>({
-              label: 'Transition',
-              name: 'clip-transition',
-              small: true,
-              options: TRANSITION_KINDS.map((kind) => ({
-                value: kind,
-                label: TRANSITION_INFO[kind].name,
-              })),
-              value: clip.transition.kind,
-              onChange: (kind) =>
-                commit(
-                  'Transition',
-                  setTransition(state.timeline, clip.id, { ...clip.transition, kind }),
-                ),
-            }).element,
-          ),
-          el('p', { class: 'studio-note', text: info.description }),
-          el('div', { class: 'studio-actions' }, [all]),
-        ];
-      }
-      case 'fail':
-        return [
-          head('Failure', 'When the play fails'),
-          el('p', {
-            class: 'studio-note',
-            text: 'Plays only when the play fails; the failure effect is in the export settings.',
-          }),
-          ...sceneLookParts(state, 'failCard'),
-        ];
-    }
   }
 }
 

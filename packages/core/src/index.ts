@@ -34,32 +34,24 @@ export {
   parseScoreLink,
 } from './api-osu.ts';
 export * from './export/job.ts';
-export * from './export/program.ts';
+export { PLAY_TAIL_MS } from './edit/play-facts.ts';
+export type { FailureStyle, PlayExtent } from './edit/play-facts.ts';
 export { fillGains, gainAt, minCurve, rampDown, rampUp } from './edit/gain-curve.ts';
 export type { GainCurve } from './edit/gain-curve.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
-export * from './export/element-clock.ts';
 export * from './export/file-name.ts';
 export { formatTemplate, tokensFor } from './text-template.ts';
 export type { TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
-export { MAX_SEGMENTS } from './export/check-timeline.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
 export { jobElements } from './export/job-elements.ts';
-export {
-  clipsOfElement,
-  programFromTimeline,
-  pruneSpans,
-  timelineFromProgram,
-} from './export/timeline.ts';
-export type * from './export/timeline.ts';
 export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
@@ -148,7 +140,6 @@ export {
 } from './layout/layout.ts';
 export type { PlacedElement, VideoLayout } from './layout/layout.ts';
 export { checkVideoLayout } from './layout/check-layout.ts';
-export { checkTimeline } from './export/check-timeline.ts';
 export { resolveLayout } from './layout/resolve-layout.ts';
 export { ANCHORS, REFERENCE_FRAME, referenceScale, toFrameRect } from './layout/resolution.ts';
 export type { Anchor, LayoutRect } from './layout/resolution.ts';
@@ -193,7 +184,6 @@ export {
   profileWithParts,
   skinByName,
 } from './profile/profile-parts.ts';
-export { timelineDefaults, withTimelineDefaults } from './profile/timeline-defaults.ts';
 export { profileChanges, sameData } from './profile/profile-changes.ts';
 export type { ProfileChange } from './profile/profile-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';

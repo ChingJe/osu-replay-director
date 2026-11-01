@@ -7,12 +7,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_PRESETS,
-  DEFAULT_PROGRAM_SETTINGS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   templateDesign,
-  timelineFromProgram,
 } from '@ord/core';
 import {
   addBuiltin,
@@ -34,10 +32,9 @@ import {
   updateElement,
 } from '../src/studio/layout-edit.ts';
 import { SAFE_AREAS, safeRect, snapLines, snapMove, snapResize } from '../src/studio/snapping.ts';
-import { StudioState } from '../src/studio/studio-state.ts';
-import { setHudContinuity } from '../src/studio/timeline-edit.ts';
 import type { StudioProject } from '../src/studio/project.ts';
-import { loadProject, presetLook, settingsScenes, saveProject } from '../src/studio/project.ts';
+import { presetLook, settingsScenes, saveProject } from '../src/studio/project.ts';
+import { loadProject, newState, newTimeline } from './project-fixtures.ts';
 
 const BOX = { x: 100, y: 200, width: 200, height: 100 };
 
@@ -266,7 +263,8 @@ function project(): StudioProject {
     layout: defaultLayout(),
     theme: null,
     scenes: SCENES,
-    timeline: timelineFromProgram({ ...DEFAULT_PROGRAM_SETTINGS, segments: [] }),
+    timeline: newTimeline(),
+    inOut: { in: null, out: null },
     presetId: 'builtin:stable-plus',
     edited: false,
     thumbnail: templateDesign(),
@@ -277,7 +275,7 @@ function project(): StudioProject {
 
 describe('the studio’s state', () => {
   it('shows a drag live, keeps it as one step, and undoes and redoes it', () => {
-    const state = new StudioState(project());
+    const state = newState(project());
     const changes: string[] = [];
     state.subscribe((change) => changes.push(change));
     for (const x of [10, 20, 30]) {
@@ -299,15 +297,15 @@ describe('the studio’s state', () => {
   });
 
   it('marks the default look edited after a change of the look, not of the time line', () => {
-    const state = new StudioState({ ...project(), presetId: null });
-    state.commit({ timeline: setHudContinuity(state.timeline, 'hide') }, 'HUD', false);
+    const state = newState({ ...project(), presetId: null });
+    state.commit({ timeline: { ...state.timeline, hudContinuity: 'hide' } }, 'HUD', false);
     expect(state.project.edited).toBe(false);
     state.commit({ layout: updateElement(state.layout, 'pp', { opacity: 0.5 }) }, 'Opacity');
     expect(state.project.edited).toBe(true);
   });
 
   it('takes a drag back with Esc, and keeps no step for a drag that changed nothing', () => {
-    const state = new StudioState(project());
+    const state = newState(project());
     state.preview({ layout: updateElement(state.layout, 'pp', { opacity: 0.2 }) });
     expect(state.cancel()).toBe(true);
     expect(elementOf(state.layout, 'pp').opacity).toBe(1);
@@ -321,7 +319,7 @@ describe('the studio’s state', () => {
   });
 
   it('knows whether an element or a clip was selected last', () => {
-    const state = new StudioState(project());
+    const state = newState(project());
     expect(state.lastSelected).toBeNull();
     state.selectElement('pp');
     state.selectClip('results');
@@ -333,7 +331,7 @@ describe('the studio’s state', () => {
   });
 
   it('starts again from a project without the history', () => {
-    const state = new StudioState(project());
+    const state = newState(project());
     state.commit({ layout: updateElement(state.layout, 'pp', { opacity: 0.5 }) }, 'Opacity');
     state.reset({ ...project(), presetId: null });
     expect(state.undoLabel).toBeNull();
@@ -341,7 +339,7 @@ describe('the studio’s state', () => {
   });
 
   it('forgets a selection an undo takes away', () => {
-    const state = new StudioState(project());
+    const state = newState(project());
     state.commit({ layout: addBuiltin(state.layout, 'stars') }, 'Add');
     state.selectElement('stars');
     const noHud = presetLook('builtin:no-hud')!;
@@ -363,31 +361,23 @@ function memory(): Storage {
 describe('projects and presets kept', () => {
   it('keeps a project per replay, and starts a new one from the last look', () => {
     const store = memory();
-    const fresh = loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store);
+    const fresh = loadProject('replay:1', SCENES, store);
     expect(fresh.layout).toEqual(defaultLayout());
     const edited = { ...fresh, layout: updateElement(fresh.layout, 'pp', { rotation: 12 }) };
     saveProject('replay:1', edited, store);
-    expect(
-      elementOf(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).layout, 'pp')
-        .rotation,
-    ).toBe(12);
-    const next = loadProject('replay:2', DEFAULT_PROGRAM_SETTINGS, SCENES, store);
+    expect(elementOf(loadProject('replay:1', SCENES, store).layout, 'pp').rotation).toBe(12);
+    const next = loadProject('replay:2', SCENES, store);
     expect(elementOf(next.layout, 'pp').rotation).toBe(12);
-    expect(next.timeline.spans).toEqual([]);
   });
 
   it('drops a stored project that no longer passes', () => {
     const store = memory();
     store.setItem(
       'ord.projects',
-      JSON.stringify({ projects: [['replay:1', { layout: 5 }]], last: 'x' }),
+      JSON.stringify({ version: 1, projects: [['replay:1', { layout: 5 }]], last: 'x' }),
     );
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).layout).toEqual(
-      defaultLayout(),
-    );
+    expect(loadProject('replay:1', SCENES, store).layout).toEqual(defaultLayout());
     store.setItem('ord.projects', '{nope');
-    expect(loadProject('replay:1', DEFAULT_PROGRAM_SETTINGS, SCENES, store).layout).toEqual(
-      defaultLayout(),
-    );
+    expect(loadProject('replay:1', SCENES, store).layout).toEqual(defaultLayout());
   });
 });

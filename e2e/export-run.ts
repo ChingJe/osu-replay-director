@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
-import type { ExportJob, ExportQueueItem, PlayExtent, ProgramClip, ReplayInfo } from '@ord/core';
+import type { ExportJob, ExportQueueItem, PlayExtent, ReplayInfo } from '@ord/core';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { programClipsOf } from '../test-support/edit-timeline.ts';
@@ -12,6 +12,7 @@ import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
 import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import type { ProgramClip } from '../test-support/program-settings.ts';
 
 /**
  * The folder an export test writes its sample frames to: `ORD_EXPORT_FRAMES_DIR` when set, else

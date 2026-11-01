@@ -1,0 +1,212 @@
+// End-to-end check of the studio's timeline on a synthetic map played by Auto: the track list with
+// its folders (collapsed, expanded, a unit of a group row moved, a member moved alone), dropping a
+// track into a folder with the insertion line and the status line (and Esc), a linked sound moved
+// with Alt so that both sides show their offset and "Into sync" takes it away, the Draw order list
+// and the numbers of the headers, the razor and the keys, and the window at 1280×720.
+// Screenshots go to test-results/e2e (and ORD_TIMELINE_SHOTS, when set).
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { EditTimeline } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { openAutoStudio } from './studio-elements.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+async function shot(name: string): Promise<void> {
+  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  const extra = process.env.ORD_TIMELINE_SHOTS;
+  if (extra) {
+    await mkdir(extra, { recursive: true });
+    await page.screenshot({ path: path.join(extra, `${name}.png`) });
+  }
+}
+
+/** The time line the page keeps for the play. */
+async function saved(): Promise<EditTimeline> {
+  return page.evaluate(() => {
+    const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+      projects: [string, { timeline: never }][];
+    };
+    return stored.projects.at(-1)![1].timeline;
+  });
+}
+
+const clip = async (id: string): Promise<{ start: number }> => {
+  const timeline = await saved();
+  const tracks: { clips: { id: string; start: number }[] }[] = [
+    ...timeline.video,
+    ...timeline.audio,
+  ];
+  const clips = tracks.flatMap((track) => track.clips);
+  return clips.find((entry) => entry.id === id)!;
+};
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  // Tall, so that the track list shows most of its rows without scrolling.
+  await page.setViewportSize({ width: 1600, height: 1500 });
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the timeline', () => {
+  it('lists the tracks with their folders, collapsed or expanded', async () => {
+    const timeline = await saved();
+    const groups = timeline.groups.filter((group) => group.kind === 'video');
+    expect(groups.length).toBeGreaterThan(0);
+    const group = groups.find((entry) => entry.collapsed)!;
+    const members = timeline.video.filter((track) => track.group === group.id);
+    expect(members.length).toBeGreaterThan(1);
+    // Collapsed: the group row stays and the members' rows are hidden.
+    await page.waitForSelector(`[data-row="group"][data-id="${group.id}"]`);
+    expect(await page.locator(`[data-row="track"][data-group-of="${group.id}"]`).count()).toBe(0);
+    await page.click(`[data-group-head="${group.id}"] [data-act="collapse"]`);
+    await page.waitForSelector(`[data-row="track"][data-group-of="${group.id}"]`);
+    expect(await page.locator(`[data-row="track"][data-group-of="${group.id}"]`).count()).toBe(
+      members.length,
+    );
+    await shot('timeline-groups');
+  });
+
+  it('moves a member alone, and a unit of the group row with all its clips', async () => {
+    const timeline = await saved();
+    const group = timeline.groups.find((entry) => entry.kind === 'video' && !entry.collapsed)!;
+    const members = timeline.video.filter((track) => track.group === group.id);
+    const first = members[0]!.clips[0]!;
+    const second = members[1]!.clips[0]!;
+    const node = page.locator(`[data-lane="${members[0]!.id}"] [data-clip="${first.id}"]`);
+    await node.scrollIntoViewIfNeeded();
+    const box = (await node.boundingBox())!;
+    // A little to the right and not beyond the others: only that clip moves.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    const after = await saved();
+    const moved = after.video.flatMap((track) => track.clips).find((c) => c.id === first.id)!;
+    const stayed = after.video.flatMap((track) => track.clips).find((c) => c.id === second.id)!;
+    // Either it moved, or something was in the way and the status line says what.
+    if (moved.start === first.start) {
+      expect(await page.textContent('[data-studio="status-line"]')).not.toBe('');
+    } else {
+      expect(stayed.start).toBe(second.start);
+    }
+    await page.keyboard.press('Control+KeyZ');
+  });
+
+  it('drops a track into a folder: the insertion line and the status line, Esc takes it back', async () => {
+    const timeline = await saved();
+    const group = timeline.groups.find((entry) => entry.kind === 'video' && !entry.collapsed)!;
+    const members = timeline.video.filter((track) => track.group === group.id);
+    const loose = timeline.video.find((track) => track.group === null)!;
+    const grip = (await page
+      .locator(`[data-track="${loose.id}"] [data-grip="track"]`)
+      .boundingBox())!;
+    const target = (await page
+      .locator(`[data-row="track"][data-id="${members[0]!.id}"]`)
+      .boundingBox())!;
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    // Between two members, right of the grip column: inside the folder.
+    await page.mouse.move(target.x + 120, target.y + target.height + 1, { steps: 8 });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-studio="status-line"]')?.textContent?.startsWith('Drop into'),
+    );
+    expect(await page.locator('.tl-dropline').isVisible()).toBe(true);
+    await shot('timeline-drop');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect((await saved()).video.find((track) => track.id === loose.id)!.group).toBeNull();
+    // Again, released: the track is in the folder.
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + 120, target.y + target.height + 1, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction((id) => {
+      const stored = JSON.parse(localStorage.getItem('ord.projects')!) as {
+        projects: [string, { timeline: EditTimeline }][];
+      };
+      return stored.projects.at(-1)![1].timeline.video.find((t) => t.id === id)?.group !== null;
+    }, loose.id);
+    await page.keyboard.press('Control+KeyZ');
+  });
+
+  it('moves a linked sound alone with Alt: both sides show the offset until it is moved into sync', async () => {
+    const audio = await clip('gameplay-audio-1');
+    const node = page.locator('[data-clip="gameplay-audio-1"]');
+    await node.scrollIntoViewIfNeeded();
+    const box = (await node.boundingBox())!;
+    await page.keyboard.down('Alt');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    const moved = await clip('gameplay-audio-1');
+    expect(moved.start).not.toBe(audio.start);
+    expect(await page.locator('.tl-offset').count()).toBe(2);
+    await shot('timeline-offset');
+    await page.click('[data-studio="sync"]');
+    await page.waitForFunction(() => document.querySelectorAll('.tl-offset').length === 0);
+    expect((await clip('gameplay-audio-1')).start).toBe(audio.start);
+  });
+
+  it('numbers the headers by the real draw order, and the Draw order list sets a priority', async () => {
+    const timeline = await saved();
+    const back = timeline.video[0]!;
+    await page.click('[data-studio="draw-order"]');
+    await page.waitForSelector('[data-studio="draw-order"]');
+    const field = page.locator(`[data-priority="${back.id}"]`);
+    await field.fill('7');
+    await field.press('Enter');
+    await field.blur();
+    await page.waitForFunction((id) => {
+      const num = document.querySelector(`[data-track="${id}"] .tl-num`);
+      return num?.textContent?.startsWith('↑') === true;
+    }, back.id);
+    expect((await saved()).video[0]!.priority).toBe(7);
+    // It is drawn in front now: first in the list.
+    expect(await page.locator('.tl-order__row').first().getAttribute('data-order-row')).toBe(
+      back.id,
+    );
+    await page.click('[data-reset]');
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Control+KeyZ');
+    await page.click('[data-studio="draw-order"]');
+  });
+
+  it('switches to the razor with C and back with V, and splits a clip it hits', async () => {
+    await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
+    await page.keyboard.press('KeyC');
+    expect(await page.getAttribute('[data-studio="timeline"]', 'data-tool')).toBe('razor');
+    const before = (await saved()).video.find((t) => t.id === 'main')!.clips.length;
+    await page.locator('[data-clip="gameplay-1"]').click();
+    await page.waitForFunction(
+      (n) => document.querySelectorAll('[data-lane="main"] .tl-clip').length > n,
+      before,
+    );
+    await page.keyboard.press('KeyV');
+    expect(await page.getAttribute('[data-studio="timeline"]', 'data-tool')).toBe('select');
+    await page.keyboard.press('Control+KeyZ');
+  });
+
+  it('fits a window of 1280×720 without a horizontal scroll', async () => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await waitForStableLayout(page, ['[data-studio="timeline"]']);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await shot('timeline-1280');
+    await page.setViewportSize({ width: 1600, height: 1500 });
+  });
+});

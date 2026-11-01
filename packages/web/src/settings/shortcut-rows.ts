@@ -289,6 +289,10 @@ export function shortcutsControl(ctx: SettingsContext): HTMLElement {
       keymapChoice(ctx),
       resetAll,
     ]),
+    el('p', {
+      class: 'setting-note',
+      text: 'Switching the preset resets the keys you changed for the timeline.',
+    }),
     el('table', { class: 'setting-keys' }, [el('tbody', {}, rows)]),
   );
   return el('div', { class: 'setting-stack' }, parts);

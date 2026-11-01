@@ -6,14 +6,7 @@
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  BUILTIN_STYLES,
-  DEFAULT_PROGRAM_SETTINGS,
-  DEFAULT_TRANSITION,
-  PROFILE_PARTS,
-  applyProfileToJob,
-  skinByName,
-} from '@ord/core';
+import { BUILTIN_STYLES, PROFILE_PARTS, applyProfileToJob, skinByName } from '@ord/core';
 import type { ExportJob, Profile } from '@ord/core';
 import { afterEach, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -27,6 +20,7 @@ import { answerImportDialog, dropProfileFile, invoke, launchApp } from './launch
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { DEFAULT_PROGRAM_SETTINGS, DEFAULT_TRANSITION } from '../test-support/program-settings.ts';
 
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -101,9 +95,9 @@ function channelProfile(): Profile {
   const profile = sampleProfile('Channel look');
   const parts = profile.parts;
   parts.skin!.name = 'Clean';
-  parts.timeline!.intro.playerCard = { enabled: true, durationMs: 2000 };
-  parts.timeline!.intro.beatmapCard = { enabled: true, durationMs: 2000 };
-  parts.timeline!.outro.results = { enabled: true, durationMs: 2000 };
+  parts.timeline!.intro.playerCard = { enabled: true, duration: 2000 };
+  parts.timeline!.intro.beatmapCard = { enabled: true, duration: 2000 };
+  parts.timeline!.outro.results = { enabled: true, duration: 2000 };
   const element = parts.layout!.elements.find((entry) => entry.type === 'pp')!;
   element.rect = { x: 100, y: 700, width: 260, height: 90 };
   parts.export!.video = {

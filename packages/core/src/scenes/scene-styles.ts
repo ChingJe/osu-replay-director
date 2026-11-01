@@ -6,7 +6,7 @@
  * video already made.
  */
 
-import type { FailureStyle } from '../export/program.ts';
+import type { FailureStyle } from '../edit/play-facts.ts';
 import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';

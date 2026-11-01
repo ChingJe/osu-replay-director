@@ -5,7 +5,7 @@
  * The transition new cuts start with is left out (a video has no such setting of its own).
  */
 
-import type { SceneSlot } from '../export/program.ts';
+import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
@@ -71,8 +71,8 @@ function words(value: unknown): string {
   return String(value);
 }
 
-function slot(value: Readonly<SceneSlot>): string {
-  return value.enabled ? `${value.durationMs / 1000} s` : 'off';
+function slot(value: Readonly<CardRule>): string {
+  return value.enabled ? `${value.duration / 1000} s` : 'off';
 }
 
 /**
@@ -165,8 +165,9 @@ export function profileChanges(
     push('timeline', 'Intro music', before.intro.music, after.intro.music);
     push('timeline', 'Outro music', before.outro.music, after.outro.music);
     push('timeline', 'Failure screen', before.failure.style, after.failure.style);
-    const { style: _s1, ...failBefore } = before.failure;
-    const { style: _s2, ...failAfter } = after.failure;
+    const { style: _s1, card: cardBefore, ...failBefore } = before.failure;
+    const { style: _s2, card: cardAfter, ...failAfter } = after.failure;
+    push('timeline', 'Failure card', slot(cardBefore), slot(cardAfter));
     if (!sameData(failBefore, failAfter)) {
       changes.push({ part: 'timeline', label: 'Failure timing', from: '', to: 'changed' });
     }

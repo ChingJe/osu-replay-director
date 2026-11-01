@@ -13,8 +13,7 @@
 import type { ReplayRank } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
-import { DEFAULT_PROGRAM_SETTINGS } from '../export/program.ts';
-import type { FailureStyle } from '../export/program.ts';
+import type { FailureStyle } from '../edit/play-facts.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracyFloor, gradeLetter } from '../grades.ts';
@@ -23,7 +22,7 @@ import type { RulesClient } from '../types.ts';
 import { builtinTemplate } from './builtin-templates.ts';
 
 /** The failure card of a template asked for without a failure style: the default style's. */
-const DEFAULT_FAILURE_STYLE: FailureStyle = DEFAULT_PROGRAM_SETTINGS.failure.style;
+const DEFAULT_FAILURE_STYLE: FailureStyle = 'freeze';
 
 // ---------------------------------------------------------------------------
 // Data

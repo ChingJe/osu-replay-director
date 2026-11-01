@@ -1,44 +1,122 @@
 /**
- * A stand-in until the studio edits the edit time line itself: the edit time line of the studio's
- * time line of cards, kept parts and transitions (`Timeline`), for a play with `facts`. The cards,
- * the failure effect, the music and the HUD across cuts become the rules of a new time line
- * (`buildEditTimeline`); each part the studio kept is cut out of the whole play with the
- * edits the editor itself makes (split, ripple delete, set transition), so the sound, the
- * elements and the links follow it. Elements show as the layout says they do in the scenes (the
- * studio's element spans are not carried over), and a play that fails keeps its failure effect
- * whichever parts are kept.
+ * The model of a video the studio had before the edit time line, kept for the tests that make a
+ * time line from a few plain choices: the kept parts of a play with a transition between each two,
+ * the intro and outro cards and the failure screen (`ProgramSettings`), and the edit time line
+ * those come to for a play (`programTimeline`). The cards, the failure effect, the music and the
+ * HUD across cuts become the rules of a new time line (`buildEditTimeline`); each part kept is
+ * cut out of the whole play with the edits the editor itself makes, so the sound, the elements
+ * and the links follow it. `ProgramClip` is the shape of the main track the tests look for what
+ * is where in (`programClipsOf` in `edit-timeline.ts`).
  */
-
-import { DEFAULT_TIMELINE_RULES, applyEdit, buildEditTimeline } from '@ord/core/edit';
+import { MIN_SEGMENT_MS } from '../packages/core/src/edit/play-facts.ts';
+import type { FailureStyle, HudContinuity } from '../packages/core/src/edit/play-facts.ts';
+import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
+import type { TimelineRules } from '../packages/core/src/edit/rules.ts';
+import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
+import { applyEdit } from '../packages/core/src/edit/ops/apply-edit.ts';
+import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
+import { playEnd } from '../packages/core/src/edit/play-facts.ts';
 import type {
   EditTimeline,
   GameplayClip,
-  PlayFacts,
-  TimelineEdit,
-  TimelineRules,
   Transition,
-} from '@ord/core/edit';
-import { MIN_SEGMENT_MS, programFromTimeline } from '@ord/core';
-import type {
-  ProgramSettings,
-  Timeline,
-  Transition as StudioTransition,
-  VideoLayout,
-} from '@ord/core';
-import { playEnd } from '@ord/core/edit';
+} from '../packages/core/src/edit/edit-timeline.ts';
+import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
+import type { SceneKind } from '../packages/core/src/scene-kinds.ts';
+import type { VideoLayout } from '../packages/core/src/layout/layout.ts';
 
-/** What the stand-in is made from. */
-export interface BridgeInput {
-  /** The studio's time line. */
-  timeline: Readonly<Timeline>;
+export type FastForwardSpeed = 8 | 16 | 32;
+export type TransitionKind = 'cut' | 'fade' | 'crossfade' | 'fastForward' | 'card';
+
+/** A transition with every kind's length kept. */
+export interface LegacyTransition {
+  kind: TransitionKind;
+  fadeMs: number;
+  crossfadeMs: number;
+  speed: FastForwardSpeed;
+  cardMs: number;
+}
+
+export const DEFAULT_TRANSITION: Readonly<LegacyTransition> = Object.freeze({
+  kind: 'cut',
+  fadeMs: 600,
+  crossfadeMs: 800,
+  speed: 16,
+  cardMs: 1500,
+});
+
+/** A kept part of the play, in beatmap time, and the transition into the next. */
+export interface Segment {
+  start: number;
+  end: number;
+  transition: LegacyTransition;
+}
+
+export interface SceneSlot {
+  enabled: boolean;
+  durationMs: number;
+}
+
+export interface ProgramSettings {
+  segments: Segment[];
+  hudContinuity: HudContinuity;
+  intro: { playerCard: SceneSlot; beatmapCard: SceneSlot; music: 'preview' | 'none' };
+  outro: { results: SceneSlot; music: 'continue' | 'none' };
+  failure: {
+    style: FailureStyle;
+    effectMs: number;
+    showCard: boolean;
+    cardMs: number;
+    continueToOutro: boolean;
+  };
+}
+
+export const DEFAULT_PROGRAM_SETTINGS: Readonly<ProgramSettings> = Object.freeze({
+  segments: [] as Segment[],
+  hudContinuity: 'continue',
+  intro: Object.freeze({
+    playerCard: Object.freeze({ enabled: true, durationMs: 5000 }),
+    beatmapCard: Object.freeze({ enabled: true, durationMs: 5000 }),
+    music: 'preview',
+  }),
+  outro: Object.freeze({
+    results: Object.freeze({ enabled: true, durationMs: 9000 }),
+    music: 'continue',
+  }),
+  failure: Object.freeze({
+    style: 'freeze',
+    effectMs: 1500,
+    showCard: true,
+    cardMs: 4500,
+    continueToOutro: false,
+  }),
+});
+
+/** A clip of the main track as the former program listed it. */
+export type ProgramClip =
+  | { kind: 'scene'; scene: SceneKind; start: number; duration: number }
+  | { kind: 'gameplay'; start: number; duration: number; from: number; to: number; segment: number }
+  | {
+      kind: 'transition';
+      transition: TransitionKind;
+      start: number;
+      duration: number;
+      from: number;
+      to: number;
+      settings: LegacyTransition;
+    }
+  | { kind: 'failEffect'; style: FailureStyle; start: number; duration: number; at: number };
+
+/** What the edit time line is made from. */
+interface BridgeInput {
   layout: Readonly<VideoLayout>;
   facts: Readonly<PlayFacts>;
-  /** The project's frame length, ms (edits keep times on its grid). */
+  /** The frame length, ms (edits keep times on its grid). */
   frameMs: number;
 }
 
 /** The studio's transition as the edit time line has it. */
-function transitionOf(studio: Readonly<StudioTransition>): Transition {
+function transitionOf(studio: Readonly<LegacyTransition>): Transition {
   switch (studio.kind) {
     case 'fade':
       return { kind: 'fade', durationMs: studio.fadeMs };
@@ -54,7 +132,7 @@ function transitionOf(studio: Readonly<StudioTransition>): Transition {
 }
 
 /** The rules of a new time line the studio's choices come to. */
-export function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
+function rulesOf(program: Readonly<ProgramSettings>): TimelineRules {
   const { intro, outro, failure } = program;
   return {
     intro: {
@@ -177,9 +255,8 @@ function cutOut(
   return result;
 }
 
-/** The edit time line of `input` (see the module's notes). */
-export function bridgeTimeline(input: BridgeInput): EditTimeline {
-  const program = programFromTimeline(input.timeline);
+/** The edit time line of `program` for a play with `input.facts` (see the module's notes). */
+function bridgeTimeline(program: Readonly<ProgramSettings>, input: BridgeInput): EditTimeline {
   const { facts, frameMs } = input;
   let timeline = buildEditTimeline({
     rules: rulesOf(program),
@@ -243,4 +320,12 @@ export function bridgeTimeline(input: BridgeInput): EditTimeline {
     timeline = apply(timeline, input, { op: 'setTransition', clip: right.id, transition });
   }
   return timeline;
+}
+
+/** The edit time line of `program` for a play with `input.facts`. */
+export function programTimeline(
+  program: Readonly<ProgramSettings>,
+  input: BridgeInput,
+): EditTimeline {
+  return bridgeTimeline(program, input);
 }
