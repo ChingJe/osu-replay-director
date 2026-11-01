@@ -294,6 +294,9 @@ describe('findOfflineMedia', () => {
   });
 });
 
+/** A UTF-16 unit of a pair without the other half. */
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
 describe('offlineWarning', () => {
   it('is null without missing files and names them otherwise', () => {
     const job = jobWithMedia();
@@ -316,5 +319,25 @@ describe('offlineWarning', () => {
     const text = offlineWarning(findOfflineMedia(job, () => false))!;
     expect(text.length).toBe(600);
     expect(text.endsWith('…')).toBe(true);
+  });
+
+  it('is never cut inside a character made of two UTF-16 units', () => {
+    // The names' length is odd or even, so that the cut falls on either half of a pair.
+    for (const lead of ['', 'x']) {
+      const job = jobWithMedia();
+      job.look.assets = job.look.assets.map((asset) => ({
+        ...asset,
+        name: `${lead}${'😀'.repeat(120)}`,
+      }));
+      (job.timeline.audio[job.timeline.audio.length - 1]!.clips[0] as MediaAudioClip).source = {
+        kind: 'asset',
+        asset: job.look.assets[2]!,
+      };
+      const text = offlineWarning(findOfflineMedia(job, () => false))!;
+      expect(LONE_SURROGATE.test(text)).toBe(false);
+      expect(text.length).toBeLessThanOrEqual(600);
+      expect(text.endsWith('…')).toBe(true);
+      expect(text.length).toBeGreaterThanOrEqual(598);
+    }
   });
 });
