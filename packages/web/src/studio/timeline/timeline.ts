@@ -379,10 +379,12 @@ export class StudioTimeline {
     const view = this.viewSpan();
     if (view.start >= this.rulerSpan.start && view.end <= this.rulerSpan.end) return;
     this.rulerSpan = this.drawnSpan();
-    // The lane itself stays (a press or a measurement of it must not meet a detached one).
-    this.grid
-      .querySelector('.tl-ruler')
-      ?.replaceChildren(...rulerLane(new TimeAxis(this.pxPerMs), this.rulerSpan).children);
+    // Only the ticks are replaced: the lane itself stays (a press or a measurement of it must not
+    // meet a detached one), and so do the In and Out flags and the band that are drawn in it.
+    const lane = this.grid.querySelector('.tl-ruler');
+    if (lane === null) return;
+    for (const tick of lane.querySelectorAll(':scope > .tl-tick')) tick.remove();
+    lane.prepend(...rulerLane(new TimeAxis(this.pxPerMs), this.rulerSpan).children);
   }
 
   private render(): void {

@@ -288,6 +288,50 @@ describe('the timeline', () => {
     await page.waitForFunction(() => document.querySelector('[data-flag]') === null);
   });
 
+  it('keeps the In and Out flags and their band when the ruler is drawn again', async () => {
+    const inOutOf = () =>
+      page.evaluate(() => {
+        const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+          projects: [string, { inOut: { in: number | null; out: number | null } }][];
+        };
+        return stored.projects.at(-1)![1].inOut;
+      });
+    await page.click('[data-studio="fit"]');
+    await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
+    const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+    await page.mouse.click(ruler.x + 300, ruler.y + ruler.height / 2);
+    await page.keyboard.press('KeyI');
+    await page.mouse.click(ruler.x + 600, ruler.y + ruler.height / 2);
+    await page.keyboard.press('KeyO');
+    await page.waitForSelector('[data-flag="out"]');
+    // Zoomed in, then scrolled far from the part the ruler was drawn for, and back.
+    for (let i = 0; i < 8; i++) await page.click('[data-studio="zoom-in"]');
+    const scroll = (to: 'end' | 'start') =>
+      page.evaluate((where) => {
+        const scroller = document.querySelector<HTMLElement>('[data-studio="timeline-scroll"]')!;
+        scroller.scrollLeft = where === 'end' ? scroller.scrollWidth : 0;
+      }, to);
+    await scroll('end');
+    await page.waitForTimeout(200);
+    await scroll('start');
+    await page.waitForTimeout(200);
+    expect(await page.locator('[data-lane="ruler"] [data-flag]').count()).toBe(2);
+    expect(await page.locator('[data-lane="ruler"] .tl-band').count()).toBe(1);
+    // A flag still drags.
+    const before = (await inOutOf()).in!;
+    const flag = page.locator('[data-flag="in"]');
+    await flag.scrollIntoViewIfNeeded();
+    const box = (await flag.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    expect((await inOutOf()).in!).toBeGreaterThan(before);
+    await page.keyboard.press('Control+Shift+KeyX');
+    await page.waitForFunction(() => document.querySelector('[data-flag]') === null);
+    await page.click('[data-studio="fit"]');
+  });
+
   it('fits a window of 1280×720 without a horizontal scroll', async () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await waitForStableLayout(page, ['[data-studio="timeline"]']);
