@@ -203,8 +203,18 @@ export function reconcileElementClips(
   }
   removeClips(result, gone);
 
+  /** Whether the layout's place, turn or opacity of `element` differ from what `previous` had. */
+  const placeChanged = (element: Readonly<PlacedElement>): boolean => {
+    const was = before.get(element.id);
+    return (
+      was === undefined ||
+      JSON.stringify([was.rect, was.rotation, was.opacity]) !==
+        JSON.stringify([element.rect, element.rotation, element.opacity])
+    );
+  };
+
   const playfield = layout.elements.find((element) => element.type === 'playfield');
-  if (playfield !== undefined) {
+  if (playfield !== undefined && placeChanged(playfield)) {
     for (const track of result.video) {
       for (const clip of track.clips) {
         if (clip.kind === 'gameplay') followLayout((clip as GameplayClip).transform, playfield);
@@ -222,17 +232,21 @@ export function reconcileElementClips(
       ),
     );
     const sounds = soundsOf(result, element.id);
+    const was = before.get(element.id);
+    // An element is new to the time line when the layout did not have it, or had it hidden.
+    const isNew = previous === null || was === undefined || !was.visible;
     if (clips.length > 0) {
-      const wasShown = before.get(element.id)?.visible ?? element.visible;
       let disabled: boolean | null = null;
-      if (wasShown && !element.visible) disabled = true;
-      else if (!wasShown && element.visible && clips.every((clip) => clip.disabled))
-        disabled = false;
+      if (was?.visible === true && !element.visible) disabled = true;
+      else if (isNew && element.visible && clips.every((clip) => clip.disabled)) disabled = false;
       if (disabled !== null) {
         for (const clip of [...clips, ...sounds]) clip.disabled = disabled;
       }
-      for (const clip of clips) followLayout(clip.transform, element);
-      if (element.type === 'video') {
+      if (placeChanged(element)) for (const clip of clips) followLayout(clip.transform, element);
+      // A sound is added or taken out only when the element is new or its audio option changed
+      // (a sound the user deleted does not come back with an unrelated change).
+      const audioChanged = was === undefined || was.options.audio !== element.options.audio;
+      if (element.type === 'video' && audioChanged) {
         if (hasSound(element) && sounds.length === 0) {
           addSound(result, element, `element-${index + 1}`, clips, taken);
         } else if (!hasSound(element) && sounds.length > 0) {
@@ -241,11 +255,19 @@ export function reconcileElementClips(
       }
       return;
     }
-    if (!element.visible) return;
+    // An element the user took every clip of stays without them.
+    if (!element.visible || !isNew) return;
     const main = mainTrack(result);
     if (main === null) return;
     const key = unique(taken, `element-${index + 1}`);
-    const made = elementClips(element, key, main.clips, rate, main.id);
+    // Not over a card that is off: its time is empty.
+    const made = elementClips(
+      element,
+      key,
+      main.clips.filter((clip) => !clip.disabled),
+      rate,
+      main.id,
+    );
     if (made.length === 0 || result.video.length >= EDIT_LIMITS.videoTracks) return;
     for (const clip of made) {
       clip.id = unique(taken, clip.id);

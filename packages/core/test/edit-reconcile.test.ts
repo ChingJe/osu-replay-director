@@ -156,6 +156,75 @@ describe('reconcileElementClips', () => {
   });
 });
 
+describe('reconcileElementClips after the user edited the time line', () => {
+  const moveOther = (layout: VideoLayout): VideoLayout => ({
+    ...layout,
+    elements: layout.elements.map((e) =>
+      e.id === 'custom-other' ? { ...e, rect: { x: 5, y: 5, width: 50, height: 50 } } : e,
+    ),
+  });
+  const base = withElement(
+    defaultLayout(),
+    addedElement('custom-v', 'video', { options: { audio: 'mix' } }),
+    addedElement('custom-other', 'text'),
+  );
+
+  it('does not give an element whose clips were all deleted new clips', () => {
+    const timeline = build(base);
+    const stripped = structuredClone(timeline);
+    for (const track of stripped.video) {
+      track.clips = track.clips.filter(
+        (clip) => !(clip.kind === 'element' && clip.elementId === 'custom-other'),
+      );
+    }
+    const next = reconcileElementClips(stripped, moveOther(base), base);
+    expect(elementClips(next, 'custom-other')).toHaveLength(0);
+  });
+
+  it('does not bring back a video element’s sound that was deleted', () => {
+    const timeline = build(base);
+    const silent = structuredClone(timeline);
+    const sounds = new Set(
+      silent.audio
+        .flatMap((track) => track.clips)
+        .filter((clip) => clip.kind === 'media')
+        .map((clip) => clip.id),
+    );
+    silent.audio = silent.audio.filter((track) => !track.clips.some((c) => sounds.has(c.id)));
+    silent.links = silent.links.filter((link) => !sounds.has(link.audio));
+    const next = reconcileElementClips(silent, moveOther(base), base);
+    expect(next.audio).toHaveLength(silent.audio.length);
+    expect(next.links).toHaveLength(silent.links.length);
+    valid(next, base);
+  });
+
+  it('keeps the box a clip was given on the time line when other elements change', () => {
+    const timeline = build(base);
+    const edited = structuredClone(timeline);
+    const [clip] = elementClips(edited, 'custom-v');
+    clip!.transform.rect = { x: 1, y: 2, width: 3, height: 4 };
+    const next = reconcileElementClips(edited, moveOther(base), base);
+    expect(elementClips(next, 'custom-v')[0]!.transform.rect).toEqual({
+      x: 1,
+      y: 2,
+      width: 3,
+      height: 4,
+    });
+  });
+
+  it('puts a new element only over the cards that are on', () => {
+    const before = defaultLayout();
+    const off = structuredClone(build(before));
+    const card = off.video.flatMap((t) => t.clips).find((c) => c.id === 'player-card')!;
+    card.disabled = true;
+    const layout = withElement(
+      before,
+      addedElement('custom-1', 'text', { scenes: ['playerCard'] }),
+    );
+    expect(elementClips(reconcileElementClips(off, layout, before), 'custom-1')).toHaveLength(0);
+  });
+});
+
 describe('applyTimelineRules', () => {
   const layout = defaultLayout();
   const sceneLength = (timeline: EditTimeline, id: string): number =>
