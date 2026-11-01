@@ -273,6 +273,7 @@ describe('the timeline', () => {
   });
 
   it('sets the In and Out points with I and O and loops with the Loop button', async () => {
+    await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
     const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
     await page.mouse.click(ruler.x + 300, ruler.y + ruler.height / 2);
     await page.keyboard.press('KeyI');
