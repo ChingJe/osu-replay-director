@@ -6,6 +6,7 @@
 import { VIDEO_TYPES } from '@ord/core';
 import type { AssetType } from '@ord/core';
 import { assetName, assetType, rememberAsset } from '../assets/asset-catalogue.ts';
+import { audioProblem, isAudioType } from '../assets/audio-files.ts';
 import { videoProblem, videoThumbnail } from '../assets/video-files.ts';
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
@@ -19,7 +20,7 @@ const isVideoType = (type: AssetType | null): boolean =>
 /**
  * How the studio's forms choose files: the main process's open dialog adds the file to the
  * library (`dialog.pickAsset`), which checks its structure; a video is then checked here too,
- * for a codec this computer decodes. A file refused is told with `toast`.
+ * for a codec this computer decodes, and a sound file for a sound it decodes within the limits. A file refused is told with `toast`.
  */
 export function libraryFileChooser(
   toast: (message: string, kind?: ToastKind) => void,
@@ -37,6 +38,13 @@ export function libraryFileChooser(
             return null;
           }
         }
+        if (isAudioType(picked.type)) {
+          const problem = await audioProblem(picked.sha256);
+          if (problem !== null) {
+            toast(problem, 'error');
+            return null;
+          }
+        }
         return picked.sha256;
       } catch (error) {
         // A picture refused or not readable: the main process says why (never with a path).
@@ -49,8 +57,10 @@ export function libraryFileChooser(
     },
     name: assetName,
     thumbnail: (sha256) =>
-      isVideoType(assetType(sha256))
-        ? videoThumbnail(sha256)
-        : el('img', { attrs: { src: `ord://asset/${sha256}`, alt: '', draggable: 'false' } }),
+      isAudioType(assetType(sha256))
+        ? el('span', { class: 'studio-file__sound', text: '♪' })
+        : isVideoType(assetType(sha256))
+          ? videoThumbnail(sha256)
+          : el('img', { attrs: { src: `ord://asset/${sha256}`, alt: '', draggable: 'false' } }),
   };
 }

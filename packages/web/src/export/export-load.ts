@@ -21,6 +21,7 @@ import type {
   VideoLayout,
   WidgetSources,
 } from '@ord/core';
+import { isAudioType } from '../assets/audio-files.ts';
 import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
@@ -125,7 +126,8 @@ async function libraryHashes(): Promise<Set<string> | null> {
  */
 async function loadFiles(assets: readonly AssetRef[], absent: Set<string>): Promise<() => void> {
   const media = windowAssetMedia();
-  const wanted = assets.filter((asset) => !absent.has(asset.sha256));
+  // Sound files are not drawn: the mix reads them (`mixMediaOf`).
+  const wanted = assets.filter((asset) => !absent.has(asset.sha256) && !isAudioType(asset.type));
   try {
     return await media.load(wanted);
   } catch (error) {

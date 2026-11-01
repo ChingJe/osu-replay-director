@@ -14,6 +14,8 @@ import type {
   ProfileParts,
   VideoLayout,
 } from '@ord/core';
+import { timelineAssets } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 
 let known = new Map<string, AssetInfo>();
@@ -51,19 +53,24 @@ export function assetName(sha256: string): string {
 
 /**
  * The files the elements of `layout` name (a hidden element's file too, since a clip can show
- * it), as an export job lists them: each by its hash, kind and name. A file
- * the page does not know (removed from the library meanwhile) is still listed, as a PNG named by
- * its hash, so that the export finds it missing and says so.
+ * it), and the files the sound clips of `timeline` play (when given), as an export job lists
+ * them: each by its hash, kind and name. A file the page does not know (removed from the library
+ * meanwhile) is still listed, as a PNG named by its hash (a sound clip's file: as the clip names
+ * it), so that the export finds it missing and says so.
  */
 export function layoutAssets(
   layout: Readonly<VideoLayout>,
   assets: ReadonlyMap<string, AssetInfo> = known,
+  timeline: Pick<EditTimeline, 'audio'> | null = null,
 ): AssetRef[] {
-  return [...jobAssetHashes(layout, BUILTIN_STYLES)].sort().map((sha256) => {
+  const sounds = new Map(
+    (timeline === null ? [] : timelineAssets(timeline)).map((a) => [a.sha256, a]),
+  );
+  const hashes = new Set([...jobAssetHashes(layout, BUILTIN_STYLES), ...sounds.keys()]);
+  return [...hashes].sort().map((sha256) => {
     const asset = assets.get(sha256);
-    return asset === undefined
-      ? { sha256, type: 'png', name: assetName(sha256) }
-      : { sha256, type: asset.type, name: asset.name };
+    if (asset !== undefined) return { sha256, type: asset.type, name: asset.name };
+    return sounds.get(sha256) ?? { sha256, type: 'png', name: assetName(sha256) };
   });
 }
 

@@ -21,3 +21,4 @@ export { audioSchedule } from './audio-schedule.ts';
 export { framePlanAt } from './frame-plan.ts';
 export { timelineEnd } from './clips.ts';
 export { playEnd } from './play-facts.ts';
+export { timelineAssets } from './media-assets.ts';

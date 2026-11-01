@@ -1,6 +1,7 @@
 /**
  * The files the time line's media sound clips play (a video element's sound, a sound clip's
- * file), as the mix plan takes them, with their sound decoded. A video file is fetched once for
+ * file), as the mix plan takes them, with their sound decoded. A sound file (MP3, Ogg, WAV, FLAC)
+ * is fetched and decoded as it is, its length that of the decoded sound. A video file is fetched once for
  * the window (`asset-bytes.ts`, shared with the video element): its container is read for its
  * duration (where a looping video wraps), and its sound decoded by the page's decoder at the
  * export's sample rate, as the song is. A file without sound, or whose sound cannot be decoded,
@@ -16,8 +17,9 @@ import {
   resolveOptions,
   resolveStyle,
 } from '@ord/core';
-import type { ExportJob } from '@ord/core';
+import type { AssetRef, ExportJob } from '@ord/core';
 import { volumeGain } from '../../audio/volume.ts';
+import { decodeSound, isAudioType } from '../../assets/audio-files.ts';
 import { assetBytes } from '../../render/media/asset-bytes.ts';
 import type { Pcm } from './mix-types.ts';
 
@@ -28,6 +30,19 @@ const assetUrl = (sha256: string): string => `ord://asset/${sha256}`;
 interface DecodedVideo {
   durationMs: number;
   sound: Pcm | null;
+}
+
+/** Reads the sound file `sha256`: its length and its sound at the export's sample rate. */
+async function decodeSoundFile(sha256: string): Promise<DecodedVideo | null> {
+  try {
+    const bytes = await assetBytes(sha256);
+    if (bytes === null) return null;
+    const { durationMs, sampleRate, channels } = await decodeSound(bytes, EXPORT_SAMPLE_RATE);
+    return { durationMs, sound: { sampleRate, channels } };
+  } catch (error) {
+    console.warn(`The sound file ${sha256} cannot be decoded:`, error);
+    return null;
+  }
 }
 
 /** Reads the video `sha256`: its duration and its sound at the export's sample rate. */
@@ -76,7 +91,7 @@ export async function mixMediaOf(
 ): Promise<MixedMedia> {
   const elements = jobElements(job.look.layout, job.look.assets);
   const volumes = new Map<string, number>();
-  const wanted = new Set<string>();
+  const wanted = new Map<string, AssetRef>();
   for (const track of job.timeline.audio) {
     if (track.muted) continue;
     for (const clip of track.clips) {
@@ -96,13 +111,13 @@ export async function mixMediaOf(
           volumes.set(clip.id, volumeGain(Number(options.volume ?? 100)));
         }
       }
-      if (asset !== null && !offline.has(asset.sha256)) wanted.add(asset.sha256);
+      if (asset !== null && !offline.has(asset.sha256)) wanted.set(asset.sha256, asset);
     }
   }
   const files = new Map<string, { sample: string; durationMs: number }>();
   const sounds = new Map<string, Pcm>();
-  for (const hash of wanted) {
-    const video = await decodeVideo(hash);
+  for (const [hash, asset] of wanted) {
+    const video = isAudioType(asset.type) ? await decodeSoundFile(hash) : await decodeVideo(hash);
     if (video?.sound == null) continue;
     sounds.set(assetUrl(hash), video.sound);
     files.set(hash, { sample: assetUrl(hash), durationMs: video.durationMs });
