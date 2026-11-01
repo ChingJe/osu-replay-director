@@ -459,7 +459,8 @@ export class Compositor {
       return;
     }
     const stage = game.stageLook;
-    const before = { y: stage.y, alpha: stage.alpha, filters: [...stage.filters] };
+    // The renderer gives no filters as null, though its type says a list.
+    const before = { y: stage.y, alpha: stage.alpha, filters: [...(stage.filters ?? [])] };
     // The effect changes the gameplay's stage (it sinks, fades, loses its colour).
     effect?.update(stage, layer.progress, size);
     try {

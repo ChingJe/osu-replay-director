@@ -200,13 +200,24 @@ export function bridgeTimeline(input: BridgeInput): EditTimeline {
       transition: segment.transition,
     }))
     .filter((part) => part.end - part.start >= MIN_SEGMENT_MS)
-    // Snapping the cuts to frames moves a time by float rounding: a part of exactly the shortest
-    // length would come out a hair under it, so every part gets a millisecond more.
-    .map((part) => ({ ...part, end: Math.min(last, part.end + 1) }));
+    // Cuts snap to frames: a part of the shortest length could come out a rounding under it, so
+    // a part that short gets a frame more.
+    .map((part) =>
+      part.end - part.start < MIN_SEGMENT_MS + frameMs * rate
+        ? { ...part, end: Math.min(last, part.start + MIN_SEGMENT_MS + frameMs * rate) }
+        : part,
+    );
   if (kept.length === 0) return timeline;
 
   const snap = (ms: number): number => Math.round(ms / frameMs) * frameMs;
-  const toVideo = (time: number): number => snap(whole.start + (time - first) / rate);
+  // The ends of the play are where the clip is, whatever the grid says (a cut there leaves
+  // nothing of the clip on the far side).
+  const toVideo = (time: number): number =>
+    time <= first
+      ? whole.start
+      : time >= last
+        ? whole.start + (last - first) / rate
+        : snap(whole.start + (time - first) / rate);
   // What is cut out: before the first part, between two, and after the last, last first so
   // that the times of the earlier ones stay where they are.
   const gaps: { from: number; to: number }[] = [];

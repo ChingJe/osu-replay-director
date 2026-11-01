@@ -216,4 +216,12 @@ describe('bridgeTimeline', () => {
     expect(songs.length).toBeGreaterThan(0);
     for (const song of songs) expect(song.start + song.duration).toBeLessThanOrEqual(end + 1e-3);
   });
+
+  it('cuts at the end of a play that does not end on a frame', () => {
+    const odd: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: 61_000.5 } };
+    const timeline = bridge({ segments: [segment(5000, 20_000)] }, odd);
+    const [clip] = gameplay(timeline);
+    expect(clip!.outPoint).toBeCloseTo(20_000, 3);
+    expect(timelineEnd(timeline)).toBeGreaterThan(0);
+  });
 });
