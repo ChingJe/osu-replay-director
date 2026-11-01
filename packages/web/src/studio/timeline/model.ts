@@ -7,6 +7,8 @@
 
 import { drawOrder, unitsOf } from '@ord/core/edit';
 import type { AudioTrack, EditTimeline, Group, Unit, VideoGroup, VideoTrack } from '@ord/core/edit';
+import { CLIP_PROPERTIES, groupProperties } from './key-model.ts';
+import type { KeyProperty } from './key-model.ts';
 
 export type AnyTrack = VideoTrack | AudioTrack;
 
@@ -40,6 +42,23 @@ export type TimelineRow =
       hue: number;
       /** The row's members are drawn right under it (it is not collapsed). */
       open: boolean;
+      /** Whether keyframe rows of its adjustments follow it. */
+      keyed: boolean;
+    }
+  | {
+      kind: 'keys';
+      /** Whose keyframes the row shows: the clips of a video track, or the adjustments of a group. */
+      of: { kind: 'track'; track: VideoTrack } | { kind: 'group'; group: Group };
+      /** The property of the row; null is a group's one thin row of all its keyframes. */
+      property: KeyProperty | null;
+      label: string;
+      /** The group its colour and its band come from (the track's group, or the group itself). */
+      group: Group | null;
+      hue: number | null;
+      /** A member's row (indented under its track); not a group's own. */
+      member: boolean;
+      /** The last row of its group's rows shown (the tail line goes under it). */
+      last: boolean;
     }
   | {
       kind: 'track';
@@ -101,8 +120,23 @@ export function orderInfos(timeline: Readonly<EditTimeline>): Map<string, OrderI
   return infos;
 }
 
-/** The rows of the track list of `timeline` (see the module's notes). */
-export function timelineRows(timeline: Readonly<EditTimeline>): TimelineRow[] {
+/** The ids of the tracks and groups whose keyframe rows are open (a group with keys has its thin row anyway). */
+export type OpenKeys = ReadonlySet<string>;
+
+/** Whether any adjustment of `group` has keyframes. */
+function groupKeyed(group: Readonly<Group>): boolean {
+  return groupProperties(group).some(
+    (property) =>
+      (group.adjust as unknown as Record<string, { keys: unknown[] }>)[property.id]!.keys.length >
+      0,
+  );
+}
+
+/** The rows of the track list of `timeline` (see the module's notes); `open`: whose keyframe rows are shown. */
+export function timelineRows(
+  timeline: Readonly<EditTimeline>,
+  open: OpenKeys = new Set(),
+): TimelineRow[] {
   const hues = groupHues(timeline);
   const groups = new Map(timeline.groups.map((group) => [group.id, group]));
   const infos = orderInfos(timeline);
@@ -113,6 +147,11 @@ export function timelineRows(timeline: Readonly<EditTimeline>): TimelineRow[] {
       const group = track.group === null ? null : (groups.get(track.group) ?? null);
       if (group !== null && !seen.has(group.id)) {
         seen.add(group.id);
+        const keyRows = open.has(group.id)
+          ? groupProperties(group).map((property) => property.id as KeyProperty | null)
+          : groupKeyed(group)
+            ? [null]
+            : [];
         rows.push({
           kind: 'group',
           group,
@@ -120,20 +159,52 @@ export function timelineRows(timeline: Readonly<EditTimeline>): TimelineRow[] {
           units: unitsOf(timeline, group.id),
           hue: hues.get(group.id)!,
           open: !group.collapsed,
+          keyed: keyRows.length > 0,
         });
+        for (const [index, property] of keyRows.entries()) {
+          rows.push({
+            kind: 'keys',
+            of: { kind: 'group', group },
+            property,
+            label:
+              property === null
+                ? 'Group adjustment keys'
+                : groupProperties(group).find((entry) => entry.id === property)!.label,
+            group,
+            hue: hues.get(group.id)!,
+            member: false,
+            last: group.collapsed && index === keyRows.length - 1,
+          });
+        }
       }
       if (group?.collapsed === true) continue;
       const list = kind === 'video' ? timeline.video : timeline.audio;
       const members = group === null ? [] : tracks.filter((entry) => entry.group === group.id);
+      const last = group !== null && members.at(-1) === track;
+      const keyed = track.kind === 'video' && open.has(track.id);
       rows.push({
         kind: 'track',
         track,
         group,
         hue: group === null ? null : hues.get(group.id)!,
-        last: group !== null && members.at(-1) === track,
+        last: last && !keyed,
         label: trackLabel(kind, list.indexOf(track as never)),
         order: kind === 'video' ? (infos.get(track.id) ?? null) : null,
       });
+      if (keyed) {
+        for (const [index, property] of CLIP_PROPERTIES.entries()) {
+          rows.push({
+            kind: 'keys',
+            of: { kind: 'track', track: track as VideoTrack },
+            property: property.id,
+            label: property.label,
+            group,
+            hue: group === null ? null : hues.get(group.id)!,
+            member: group !== null,
+            last: last && index === CLIP_PROPERTIES.length - 1,
+          });
+        }
+      }
     }
   };
   rows.push({ kind: 'section', section: 'video' });

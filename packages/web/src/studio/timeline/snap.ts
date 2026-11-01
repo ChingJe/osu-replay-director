@@ -10,7 +10,7 @@ import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 export interface SnapTarget {
   at: number;
   /** What the guide says it is. */
-  what: 'playhead' | 'edge' | 'marker' | 'window' | 'in' | 'out';
+  what: 'playhead' | 'edge' | 'marker' | 'window' | 'in' | 'out' | 'key';
 }
 
 /** How near (CSS pixels) an edge comes to a target to land on it. */
@@ -26,7 +26,16 @@ export interface SnapSources {
   inOut: { in: number | null; out: number | null };
   /** Clips that move (their own edges are no targets). */
   exclude: ReadonlySet<string>;
+  /**
+   * Keyframes being dragged (`owner:property:key`): no targets. The keyframes of the clips that
+   * move are no targets either, as they move with them.
+   */
+  skipKeys?: ReadonlySet<string>;
 }
+
+/** The id `SnapSources.skipKeys` names a keyframe by. */
+export const keyId = (owner: string, property: string, key: string): string =>
+  `${owner}:${property}:${key}`;
 
 /** The snap targets of `sources`. */
 export function snapTargets(sources: SnapSources): SnapTarget[] {
@@ -38,9 +47,22 @@ export function snapTargets(sources: SnapSources): SnapTarget[] {
   for (const at of sources.markers) targets.push({ at, what: 'marker' });
   if (sources.inOut.in !== null) targets.push({ at: sources.inOut.in, what: 'in' });
   if (sources.inOut.out !== null) targets.push({ at: sources.inOut.out, what: 'out' });
+  const skip = sources.skipKeys ?? new Set<string>();
+  const addKeys = (owner: string, base: number, animated: object): void => {
+    for (const [property, value] of Object.entries(animated)) {
+      const keys = (value as { keys?: { id: string; at: number }[] } | null)?.keys;
+      if (!Array.isArray(keys)) continue;
+      for (const key of keys) {
+        if (!skip.has(keyId(owner, property, key.id)))
+          targets.push({ at: base + key.at, what: 'key' });
+      }
+    }
+  };
+  for (const group of timeline.groups) addKeys(group.id, 0, group.adjust);
   for (const track of [...timeline.video, ...timeline.audio]) {
     for (const clip of track.clips) {
       if (exclude.has(clip.id)) continue;
+      if ('transform' in clip) addKeys(clip.id, clip.start, clip.transform);
       targets.push(
         { at: clip.start, what: 'edge' },
         { at: clipEnd(clip, timeline.clockRate), what: 'edge' },

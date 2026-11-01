@@ -1,0 +1,217 @@
+/* The keyframe rows of the timeline (clips and groups) and the curve editor. */
+
+/* Rows of a property: a lower, quieter row under its track or group. */
+.tl-row--keys {
+  --gc: var(--color-border);
+  background: var(--color-surface-1);
+}
+.tl-row--keys .tl-head {
+  padding-left: 40px;
+  color: var(--color-text-3);
+}
+.tl-row--keys.tl-row--member .tl-head,
+.tl-row--keys.tl-row--group-keys .tl-head {
+  box-shadow: inset 3px 0 0 var(--gc);
+}
+.tl-row--keys.tl-row--member .tl-head {
+  padding-left: 48px;
+}
+.tl-row--keys .tl-lane {
+  background: color-mix(in srgb, var(--color-surface-1) 70%, #000);
+}
+.tl-row--keys.tl-row--member .tl-lane,
+.tl-row--keys.tl-row--group-keys .tl-lane {
+  background: color-mix(
+    in srgb,
+    var(--gc) 7%,
+    color-mix(in srgb, var(--color-surface-1) 70%, #000)
+  );
+}
+.tl-name--prop {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-3);
+}
+/* The diamond of the header: filled when a keyframe is at the playhead. */
+.tl-keytoggle {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.tl-btn[aria-pressed='true'] .tl-keytoggle {
+  background: currentColor;
+}
+.tl-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.tl-kreg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  cursor: crosshair;
+}
+/* A keyframe: a sharp diamond for a linear curve, a rounded one for an eased curve, a square for hold. */
+.tl-key {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1px solid #000;
+  background: var(--color-text-2);
+  transform: rotate(45deg);
+  cursor: ew-resize;
+}
+.tl-key--ease {
+  border-radius: 2px 50% 2px 50%;
+}
+.tl-key--hold {
+  transform: none;
+  border-radius: 1px;
+}
+.tl-key:hover {
+  background: #fff;
+}
+.tl-key[aria-selected='true'] {
+  background: var(--color-accent);
+  border-color: #fff;
+}
+
+/* The curve editor: over the timeline's right edge while a keyframe is selected. */
+.tl-curve {
+  position: absolute;
+  z-index: 11;
+  top: 34px;
+  right: 12px;
+  width: 244px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+.tl-curve[hidden] {
+  display: none;
+}
+.tl-curve__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-weight: var(--weight-medium);
+  font-size: var(--text-xs);
+}
+.tl-curve__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-curve__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.tl-curve__preset {
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--color-surface-1);
+  color: var(--color-text-2);
+  font: var(--weight-medium) 11px / 1 var(--font-ui);
+  cursor: pointer;
+}
+.tl-curve__preset:hover:not(:disabled) {
+  color: var(--color-text);
+}
+.tl-curve__preset[aria-pressed='true'] {
+  background: var(--color-surface-4);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+.tl-curve__preset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tl-curve svg {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  aspect-ratio: 1;
+  margin: 6px auto;
+  background: var(--color-field);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  touch-action: none;
+}
+.tl-curve__frame {
+  fill: none;
+  stroke: var(--color-border-strong);
+}
+.tl-curve__diagonal {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-dasharray: 3 3;
+}
+.tl-curve__arm {
+  stroke: var(--color-accent-border);
+}
+.tl-curve__line {
+  fill: none;
+  stroke: var(--color-accent-hover);
+  stroke-width: 2;
+}
+.tl-curve__handle {
+  fill: var(--color-surface-4);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  cursor: grab;
+}
+.tl-curve__handle:hover {
+  fill: var(--color-accent);
+}
+.tl-curve__numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.tl-curve__numbers label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--color-text-3);
+  font: 10px / 1 var(--font-mono);
+}
+.tl-curve__field {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  background: var(--color-field);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  font: 11px / 1 var(--font-mono);
+}
+.tl-curve__field:disabled {
+  opacity: 0.45;
+}
+.tl-curve__note {
+  margin-top: 6px;
+  color: var(--color-text-3);
+  font-size: 11px;
+  line-height: 1.35;
+}

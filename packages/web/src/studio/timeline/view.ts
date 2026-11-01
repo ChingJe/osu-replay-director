@@ -19,7 +19,6 @@ import type {
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
-import type { IconName } from '../../ui/icons.ts';
 import type { TimelineSelection } from '../studio-state.ts';
 import { AXIS_PAD, rulerSteps } from './axis.ts';
 import type { TimeAxis } from './axis.ts';
@@ -33,15 +32,26 @@ import {
   joinLabel,
 } from './labels.ts';
 import type { ElementNames } from './labels.ts';
-import type { AnyTrack, TimelineRow } from './model.ts';
+import { keyHead, keyLane } from './key-view.ts';
+import type { KeyViewModel } from './key-view.ts';
+import type { AnyTrack, OpenKeys, TimelineRow } from './model.ts';
 import { timelineRows } from './model.ts';
 import { adjustIsSet, adjustSummary } from './regions.ts';
 import type { Span } from './regions.ts';
+import { button, place } from './view-parts.ts';
 
 /** The width of the headers, px. */
 export const HEAD_W = 232;
 /** The height of rows, px. */
-export const ROW_H = { section: 26, video: 28, audio: 44, group: 28, ruler: 24, markers: 18 };
+export const ROW_H = {
+  section: 26,
+  video: 28,
+  audio: 44,
+  group: 28,
+  keys: 20,
+  ruler: 24,
+  markers: 18,
+};
 /** The grip column of a header, px: a pointer right of it drops into a group. */
 export const GRIP_W = 26;
 
@@ -54,11 +64,10 @@ export interface LaneMarks {
   readonly multi: readonly Span[];
 }
 
-export interface ViewModel {
-  readonly timeline: Readonly<EditTimeline>;
+export interface ViewModel extends KeyViewModel {
   readonly facts: Readonly<PlayFacts>;
-  readonly frameMs: number;
-  readonly axis: TimeAxis;
+  /** The tracks and groups whose keyframe rows are shown. */
+  readonly open: OpenKeys;
   /** The video's length, ms (the lanes are a little longer). */
   readonly end: number;
   /** The video times on screen, with a screen's width around them (the ruler is drawn for it). */
@@ -75,38 +84,6 @@ export interface ViewModel {
 /** The width of the lanes, px. */
 export function laneWidth(model: Pick<ViewModel, 'axis' | 'end'>): number {
   return Math.ceil(model.axis.x(model.end)) + 2 * AXIS_PAD + 120;
-}
-
-function button(
-  act: string,
-  name: IconName | null,
-  tip: string,
-  extra: Record<string, string> = {},
-  pressed = false,
-  text?: string,
-): HTMLButtonElement {
-  const node = el(
-    'button',
-    {
-      class: 'tl-btn',
-      attrs: {
-        type: 'button',
-        'data-act': act,
-        'data-tip': tip,
-        'aria-label': tip,
-        'aria-pressed': String(pressed),
-        ...extra,
-      },
-    },
-    [name === null ? null : icon(name, 'sm'), text === undefined ? null : el('span', { text })],
-  );
-  return node;
-}
-
-function place(node: HTMLElement, left: number, width: number): HTMLElement {
-  node.style.left = `${left}px`;
-  node.style.width = `${Math.max(1, width)}px`;
-  return node;
 }
 
 /** The tag colour class of a clip. */
@@ -309,6 +286,18 @@ function trackHead(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }
   head.append(grip);
   const label = el('span', { class: 'tl-label', text: row.label });
   if (track.kind === 'video') {
+    const shown = model.open.has(track.id);
+    head.append(
+      button(
+        'keys',
+        shown ? 'chevron-down' : 'chevron-right',
+        shown
+          ? 'Hide the keyframe rows'
+          : 'Show the keyframe rows: Position, Scale, Rotation, Opacity, Crop',
+        { 'data-track': track.id },
+        shown,
+      ),
+    );
     const order = row.order!;
     const own = order.own !== null ? (order.own > 0 ? '↑' : '↓') : '';
     const num = el('span', {
@@ -511,6 +500,16 @@ function groupHead(model: ViewModel, row: Extract<TimelineRow, { kind: 'group' }
   }
   head.append(
     button(
+      'keys',
+      null,
+      model.open.has(group.id)
+        ? 'Hide the keyframe rows of the group’s adjustments'
+        : 'Show the keyframe rows of the group’s adjustments',
+      { 'data-group': group.id },
+      model.open.has(group.id),
+      '◇',
+    ),
+    button(
       'group-lock',
       group.locked ? 'lock' : 'unlock',
       group.locked ? 'Unlock every track of the group' : 'Lock every track of the group',
@@ -677,7 +676,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
       { 'data-row': 'markers' },
     ),
   );
-  for (const entry of timelineRows(model.timeline)) {
+  for (const entry of timelineRows(model.timeline, model.open)) {
     if (entry.kind === 'section') {
       const video = entry.section === 'video';
       const head = el('div', { class: 'tl-head tl-head--section' }, [
@@ -719,9 +718,32 @@ export function renderRows(model: ViewModel): HTMLElement[] {
         lane,
         ROW_H.group,
         { 'data-row': 'group', 'data-id': entry.group.id },
-        `tl-row--group${entry.open ? '' : ' tl-row--tail'}`,
+        `tl-row--group${entry.open || entry.keyed ? '' : ' tl-row--tail'}`,
       );
       node.style.setProperty('--gc', `var(--tl-hue-${entry.hue})`);
+      add(node);
+    } else if (entry.kind === 'keys') {
+      const owner = entry.of.kind === 'group' ? entry.of.group.id : entry.of.track.id;
+      const node = row(
+        keyHead(model, entry),
+        keyLane(model, entry),
+        ROW_H.keys,
+        {
+          'data-row': 'keys',
+          'data-key-of': owner,
+          'data-key-prop': entry.property ?? '',
+          'data-group-of': entry.group?.id ?? '',
+        },
+        [
+          'tl-row--keys',
+          entry.member ? 'tl-row--member' : '',
+          entry.group !== null && !entry.member ? 'tl-row--group-keys' : '',
+          entry.last ? 'tl-row--tail' : '',
+        ]
+          .join(' ')
+          .trim(),
+      );
+      if (entry.hue !== null) node.style.setProperty('--gc', `var(--tl-hue-${entry.hue})`);
       add(node);
     } else {
       const { track } = entry;

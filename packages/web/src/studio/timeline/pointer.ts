@@ -45,8 +45,13 @@ export interface Drag {
 export const DRAG_PX = 3;
 
 /** The snap targets while `exclude` moves (their own edges are no targets). */
-function targetsFor(host: PointerHost, exclude: ReadonlySet<string>): SnapTarget[] {
+function targetsFor(
+  host: PointerHost,
+  exclude: ReadonlySet<string>,
+  skipKeys?: ReadonlySet<string>,
+): SnapTarget[] {
   return snapTargets({
+    ...(skipKeys === undefined ? {} : { skipKeys }),
     timeline: host.state.committed.timeline as EditTimeline,
     facts: host.facts(),
     frameMs: host.frameMs(),
@@ -81,11 +86,12 @@ export function snapAt(
   shift: boolean,
   exclude: ReadonlySet<string> = new Set(),
   cache?: SnapCache,
+  skipKeys?: ReadonlySet<string>,
 ): number {
   let at = host.timeAt(clientX);
   host.guide(null);
   if (host.snapping() && !shift) {
-    const targets = cache?.get(host, exclude) ?? targetsFor(host, exclude);
+    const targets = cache?.get(host, exclude) ?? targetsFor(host, exclude, skipKeys);
     const target = nearestTarget(at, targets, SNAP_PX / host.pxPerMs());
     if (target !== null) {
       at = target.at;
@@ -96,7 +102,7 @@ export function snapAt(
 }
 
 /** Wraps a drag that begins after the pointer has gone `DRAG_PX` from where it went down. */
-function afterThreshold(
+export function afterThreshold(
   event: PointerEvent,
   begin: (event: PointerEvent) => (event: PointerEvent) => void,
   finish: () => boolean,

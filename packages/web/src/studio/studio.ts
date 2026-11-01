@@ -298,6 +298,7 @@ export class Studio {
         end: () => config.controller.scrubEnd(),
       },
       loop: { active: () => this.looping, toggle: () => this.toggleLoop() },
+      seek: (ms) => this.seekVideo(ms),
       tools: [
         toolButton(
           'Preview',

@@ -27,6 +27,7 @@ import {
 } from './actions.ts';
 import { AXIS_PAD, TimeAxis, clampZoom, onFrame } from './axis.ts';
 import { DrawOrderList } from './draw-order.ts';
+import { KeyController } from './key-controller.ts';
 import { headAction } from './head-actions.ts';
 import { elementNames } from './labels.ts';
 import { clipMenu, groupMenu, trackMenu } from './menus.ts';
@@ -60,6 +61,8 @@ export interface StudioTimelineConfig {
   readonly tools: readonly HTMLElement[];
   /** Whether looping is on, and a click on its button. */
   readonly loop: { active(): boolean; toggle(): void };
+  /** Moves the playhead to video time `ms` (a jump to a keyframe). */
+  seek(ms: number): void;
 }
 
 export class StudioTimeline {
@@ -72,6 +75,7 @@ export class StudioTimeline {
   private readonly dropLine: HTMLElement;
   private readonly status: HTMLElement;
   private readonly order: DrawOrderList;
+  private readonly keys: KeyController;
   private readonly buttons: ReadonlyMap<string, HTMLButtonElement>;
   private readonly scrubDrag: TimelineDrag;
   private readonly router: PointerRouter;
@@ -84,6 +88,8 @@ export class StudioTimeline {
   private snap = true;
   private renaming: string | null = null;
   private rendering = false;
+  /** The last press (time, place), for telling a double press. */
+  private lastPress = { time: 0, x: -100, y: -100 };
   /** The snap targets of the razor's hover line (the project or the playhead change them). */
   private readonly hoverTargets = new SnapCache();
   /** The video times the ruler was drawn for. */
@@ -111,6 +117,18 @@ export class StudioTimeline {
     this.scroller = el('div', { class: 'tl-scroll', attrs: { 'data-studio': 'timeline-scroll' } }, [
       this.grid,
     ]);
+    this.keys = new KeyController({
+      state,
+      grid: this.grid,
+      frameMs: () => config.frameMs(),
+      playhead: () => this.playhead,
+      seek: (ms) => config.seek(ms),
+      timeAt: (x) => this.timeAt(x),
+      beginDrag: (drag) => {
+        this.drag = drag;
+      },
+      render: () => this.render(),
+    });
     this.status = el('div', {
       class: 'tl-status',
       attrs: { 'data-studio': 'status-line', role: 'status' },
@@ -147,6 +165,7 @@ export class StudioTimeline {
         ]),
         this.scroller,
         this.order.element,
+        this.keys.curve.element,
         this.status,
       ],
     );
@@ -170,6 +189,7 @@ export class StudioTimeline {
       pointer: this.pointer,
       razor: () => this.razor,
       focus: () => this.element.focus({ preventScroll: true }),
+      keys: this.keys,
       setDrag: (drag) => {
         this.drag = drag;
       },
@@ -182,7 +202,12 @@ export class StudioTimeline {
     };
     const signal = this.cleanup.signal;
     this.grid.addEventListener('pointerdown', (event) => {
-      if (event.button === 0 && this.drag === null) this.router.press(event);
+      if (event.button !== 0 || this.drag !== null) return;
+      // A double press adds a keyframe or a volume point. It is told from the presses (not the
+      // browser's double-click): the first press may draw the rows again, and a click whose
+      // press node is gone is not dispatched at all.
+      if (this.doublePress(event) && this.keys.doubleClick(event)) return;
+      this.router.press(event);
     });
     this.grid.addEventListener('pointermove', (event) => this.hoverRazor(event));
     this.grid.addEventListener('pointerleave', () => {
@@ -341,6 +366,9 @@ export class StudioTimeline {
       marks: this.marks,
       inOut: state.project.inOut,
       solo: this.solo,
+      open: this.keys.open,
+      keySel: this.keys.selection,
+      playhead: this.playhead,
     };
   }
 
@@ -406,6 +434,7 @@ export class StudioTimeline {
     this.order.update();
     this.updateTools();
     this.updateStatus();
+    this.keys.refresh();
     if (this.renaming !== null) {
       const input = this.grid.querySelector<HTMLInputElement>('input.tl-rename');
       input?.focus();
@@ -433,6 +462,7 @@ export class StudioTimeline {
     this.playhead = ms;
     this.hoverTargets.clear();
     this.placePlayhead();
+    this.keys.refreshToggles();
   }
 
   private placePlayhead(): void {
@@ -441,6 +471,18 @@ export class StudioTimeline {
   }
 
   // ---- Pointer --------------------------------------------------------------------------
+
+  /** Whether `event` is the second press of a double press (quick, and in nearly the same place). */
+  private doublePress(event: PointerEvent): boolean {
+    const last = this.lastPress;
+    const now = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+    this.lastPress = now;
+    const near = Math.hypot(now.x - last.x, now.y - last.y) <= 5;
+    if (!near || now.time - last.time > 450) return false;
+    // A third press is the start of a new pair.
+    this.lastPress = { time: 0, x: -100, y: -100 };
+    return true;
+  }
 
   private release(event: PointerEvent): void {
     const drag = this.drag;
@@ -476,13 +518,16 @@ export class StudioTimeline {
     const clip = target.closest<HTMLElement>('[data-clip]');
     const group = target.closest<HTMLElement>('[data-group-head]');
     const head = target.closest<HTMLElement>('.tl-head[data-track]');
-    const items = clip
-      ? clipMenu(this.menus, clip.dataset.clip!)
-      : group
-        ? groupMenu(this.menus, group.dataset.groupHead!)
-        : head
-          ? trackMenu(this.menus, head.dataset.track!)
-          : null;
+    const key = target.closest<HTMLElement>('.tl-key');
+    const items = key
+      ? this.keys.menu(key)
+      : clip
+        ? clipMenu(this.menus, clip.dataset.clip!)
+        : group
+          ? groupMenu(this.menus, group.dataset.groupHead!)
+          : head
+            ? trackMenu(this.menus, head.dataset.track!)
+            : null;
     if (items === null) return;
     event.preventDefault();
     openContextMenu(items, event.clientX, event.clientY, this.element);
@@ -493,6 +538,7 @@ export class StudioTimeline {
   private click(event: MouseEvent): void {
     const button = (event.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (button === null || button.dataset.act === undefined) return;
+    if (this.keys.click(button)) return;
     if (button.dataset.act === 'solo' && button.dataset.track) {
       const track = button.dataset.track;
       if (!this.solo.delete(track)) this.solo.add(track);
@@ -587,6 +633,7 @@ export class StudioTimeline {
         splitSelection(state, onFrame(this.playhead, this.config.frameMs()), alone);
         return true;
       case 'delete': {
+        if (this.keys.deleteSelected()) return true;
         const gap = state.selected.gap;
         if (gap !== null) state.edit({ op: 'closeGap', track: gap.track, at: gap.start });
         else deleteSelection(state, action.ripple, alone);

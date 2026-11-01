@@ -344,11 +344,7 @@ export interface Keyframe<T> {
  */
 export type Curve = 'hold' | [x1: number, y1: number, x2: number, y2: number];
 
-/**
- * The interface's curve presets; only the four numbers are stored.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
- */
+/** The interface's curve presets; only the four numbers are stored. */
 export const CURVE_PRESETS = Object.freeze({
   linear: [0, 0, 1, 1],
   easeIn: [0.32, 0, 0.67, 0],

@@ -19,6 +19,7 @@ export { editTimelineProblem } from './check-edit-timeline.ts';
 export type { EditCheckContext } from './check-refs.ts';
 export { DEFAULT_TIMELINE_RULES, checkTimelineRules } from './rules.ts';
 export { FAIL_CLIP_LIMITS, SCENE_CLIP_LIMITS } from './limits.ts';
+export { CURVE_PRESETS } from './edit-timeline.ts';
 export { FAILURE_STYLES, HUD_CONTINUITY } from './play-facts.ts';
 export { audioSchedule } from './audio-schedule.ts';
 export { framePlanAt } from './frame-plan.ts';

@@ -10,6 +10,8 @@ import type { Unit } from '@ord/core/edit';
 import type { TimelineDrag } from '../../play/timeline-drag.ts';
 import type { StudioState } from '../studio-state.ts';
 import { crossing } from './actions.ts';
+import { keyDrag } from './key-drag.ts';
+import type { KeyController } from './key-controller.ts';
 import { flagDrag, moveDrag, snapAt, trimDrag, unitMoveDrag, unitTrimDrag } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { reorderDrag } from './reorder.ts';
@@ -20,6 +22,8 @@ export interface RouterHost {
   readonly dropLine: HTMLElement;
   readonly scrub: TimelineDrag;
   readonly pointer: PointerHost;
+  /** The keyframes' selection: a press on a diamond selects it, any other press drops it. */
+  readonly keys: Pick<KeyController, 'select' | 'clear' | 'selectionOf'>;
   /** Whether the razor is the tool. */
   razor(): boolean;
   /** Takes the keyboard focus (the timeline's keys work while it has it). */
@@ -51,6 +55,14 @@ export class PointerRouter {
     if (target.closest('button:not([data-join-chip])')) return;
     const alone = event.altKey;
     const additive = event.ctrlKey || event.metaKey;
+    const key = target.closest<HTMLElement>('.tl-key');
+    if (key) {
+      const selection = this.host.keys.selectionOf(key);
+      this.host.keys.select(selection);
+      if (selection !== null) this.host.setDrag(keyDrag(pointer, event, selection));
+      return;
+    }
+    this.host.keys.clear();
 
     const flag = target.closest<HTMLElement>('[data-flag]');
     if (flag) {

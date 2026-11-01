@@ -29,6 +29,7 @@ function videoRows(timeline: EditTimeline, expand: readonly string[] = []): Drop
       if (row.section === 'audio') break;
       continue;
     }
+    if (row.kind === 'keys') continue;
     if (row.kind === 'group' && row.group.kind !== 'video') continue;
     const id = row.kind === 'group' ? row.group.id : row.track.id;
     rows.push({
