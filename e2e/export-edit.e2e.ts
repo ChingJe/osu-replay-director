@@ -170,6 +170,19 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     expect(part).toEqual(whole.slice(from, to));
     // The audio of the range is a cut of the whole's (a different mix: its ends fade).
     expect(await mixedAudioHash(page, item)).not.toBe(await mixedAudioHash(page, wholeItem));
+    // From inside the result card, where the elements that follow the main track read the result
+    // instead of the play (their run began earlier: the warm-up has to reach back to it).
+    const cardFrom = Math.round((1500 + 3000) / FRAME_MS) + 15;
+    expect(whole.length).toBeGreaterThan(cardFrom + 10);
+    const card = await runExport(
+      page,
+      named(pictures, 'range-card', {
+        start: cardFrom * FRAME_MS,
+        end: (cardFrom + 10) * FRAME_MS,
+      }),
+    );
+    expect(card.error).toBeNull();
+    expect(await drawnFrameHashes(page, card)).toEqual(whole.slice(cardFrom, cardFrom + 10));
     // And from the very first frame of a clip, and with motion blur.
     const start = await runExport(
       page,

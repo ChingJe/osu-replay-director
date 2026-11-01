@@ -40,6 +40,7 @@ import { ExportFailure } from './export-failure.ts';
 import type { LoadedExport } from './export-load.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
 import { capturingRenderer } from './shot-capture.ts';
+import { continuingKeys, warmUpStart } from './warm-up.ts';
 
 export interface FrameRenderer {
   /** The canvas frames are drawn on, at the video's size. */
@@ -167,40 +168,24 @@ class ExportFrameRenderer implements FrameRenderer {
     this.last = index;
   }
 
-  /**
-   * The keys of what frame `index` draws that goes on from one frame to the next: the playbacks
-   * it draws (by session) and the elements that read one (by element).
-   */
+  /** The keys of what frame `index` draws that goes on from one frame to the next. */
   private continuing(index: number): Set<string> {
     const { fps, motionBlur } = this.loaded.job.video;
     const keys = new Set<string>();
     const whole = frameTime(index, fps);
     for (const time of subframeTimes(index, fps, motionBlur)) {
-      for (const layer of framePlanAt(this.input, time, whole).layers) {
-        if (layer.kind === 'play') keys.add(`session:${layer.session}`);
-        else if (layer.kind === 'fail') keys.add(`session:fail:${layer.clipId}`);
-        else if (layer.kind === 'element' && layer.data.kind === 'live') {
-          keys.add(`element:${layer.elementId}`);
-        }
-      }
+      for (const key of continuingKeys(framePlanAt(this.input, time, whole).layers)) keys.add(key);
     }
     return keys;
   }
 
   /**
-   * Starts afresh at frame `index`: goes through the frames before it that the playbacks it
-   * draws have been running over (from the earliest in which every one of them was in each
-   * frame up to it), drawing nothing.
+   * Starts afresh at frame `index`: goes through the frames before it that the playbacks and
+   * elements it draws have been running over, drawing nothing.
    */
   private async warmUp(index: number): Promise<void> {
     this.compositor.restart();
-    const remaining = this.continuing(index);
-    let start = index;
-    for (let at = index - 1; at >= 0 && remaining.size > 0; at--) {
-      const present = this.continuing(at);
-      for (const key of [...remaining]) if (!present.has(key)) remaining.delete(key);
-      start = remaining.size === 0 ? at + 1 : at;
-    }
+    const start = warmUpStart(index, (at) => this.continuing(at));
     for (let at = start; at < index; at++) await this.drawFrame(at, true);
   }
 
