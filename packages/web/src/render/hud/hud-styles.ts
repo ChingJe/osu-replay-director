@@ -353,6 +353,17 @@ export function resolveHudStyle(
   return { id: style.id, style: STYLES.get(style.id)!, options, warning };
 }
 
+/**
+ * The box `element` has in its style's own place and size (what a clip with no rectangle of its
+ * own gets), without making the element; null for a style that places itself (the skin's), whose
+ * box depends on the skin, or one that is not drawn.
+ */
+export function styleDefaultBox(element: Readonly<PlacedElement>): LayoutRect | null {
+  const resolved = resolveHudStyle(element);
+  if (!('style' in resolved) || resolved.style.placement === 'anchored') return null;
+  return { ...resolved.style.defaultBox };
+}
+
 /** The styles of `type` the renderer draws, in core's order: what the studio offers. */
 export function drawnStylesOf(type: StyledType): StyleDefinition[] {
   return DRAWN_STYLES.stylesOf(type);

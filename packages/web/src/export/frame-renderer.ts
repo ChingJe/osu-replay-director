@@ -30,6 +30,7 @@ import { createPlaySession } from '../playback/playback-setup.ts';
 import { resultHud } from '../playback/result-hud.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
+import { styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import { createSceneView } from '../scenes/scene-view.ts';
@@ -99,12 +100,13 @@ class ExportFrameRenderer implements FrameRenderer {
     // of them (a part would ask for the file), their clips draw the placeholder.
     const files = jobElements(job.look.layout, job.look.assets);
     const clipped = new Set<string>();
+    const lost = new Set<string>();
     for (const track of job.timeline.video) {
       for (const clip of track.clips) {
-        const asset = files.get(clip.kind === 'element' ? clip.elementId : '')?.asset;
-        if (clip.kind === 'element' && (asset == null || !loaded.absent.has(asset.sha256))) {
-          clipped.add(clip.elementId);
-        }
+        if (clip.kind !== 'element') continue;
+        const asset = files.get(clip.elementId)?.asset;
+        if (asset == null || !loaded.absent.has(asset.sha256)) clipped.add(clip.elementId);
+        else lost.add(clip.elementId);
       }
     }
     const elements = game.elementLayers(
@@ -116,6 +118,12 @@ class ExportFrameRenderer implements FrameRenderer {
     // The boxes of the clips that have none of their own, worked out once.
     const resolvedRects = new Map<string, LayoutRect>();
     for (const id of clipped) if (elements.has(id)) resolvedRects.set(id, elements.box(id, null));
+    // An element whose file is missing has no part, but its clips draw the placeholder in the
+    // box the style gives (and a group's pivot is worked out from it).
+    for (const element of job.look.layout.elements) {
+      const box = lost.has(element.id) ? styleDefaultBox(element) : null;
+      if (box !== null) resolvedRects.set(element.id, box);
+    }
     const playfield = job.look.layout.elements.find((element) => element.type === 'playfield');
     const playfieldBox = game
       .elementBoxes(playfield?.id ?? 'playfield')
