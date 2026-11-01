@@ -519,8 +519,6 @@ function addWhoosh(
  * - Only video time `[0, length)` is scheduled; with a `range`, that span of it, as time 0 on.
  *
  * Pure: the same input gives the same schedule.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function audioSchedule(
   timeline: Readonly<EditTimeline>,

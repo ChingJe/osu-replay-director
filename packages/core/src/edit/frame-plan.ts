@@ -153,8 +153,6 @@ export type Layer =
  * frame's, which picks each track's clip, so that no frame's subframes straddle a cut. A subframe
  * a little outside its clip (or its transition's window) reads the clip's play and keyframes
  * beyond its ends, held at the play's edges; a window's progress is held at 0–1.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function framePlanAt(
   input: Readonly<PlanInput>,

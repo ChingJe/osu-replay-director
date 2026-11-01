@@ -20,3 +20,9 @@ export { editTimelineProblem } from './check-edit-timeline.ts';
 export type { EditCheckContext } from './check-refs.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
+/** @internal Not used by the application yet (only the edit time line and its tests call it). */
+export { audioSchedule } from './audio-schedule.ts';
+/** @internal Not used by the application yet (only the edit time line and its tests call it). */
+export { framePlanAt } from './frame-plan.ts';
+/** @internal Not used by the application yet (only the edit time line and its tests call it). */
+export { timelineEnd } from './clips.ts';

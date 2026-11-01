@@ -5,6 +5,8 @@ import {
   applyEdit,
   buildEditTimeline,
   editTimelineProblem,
+  framePlanAt,
+  timelineEnd,
 } from '@ord/core/edit';
 import type {
   BuildInput,
@@ -64,5 +66,35 @@ describe('@ord/core/edit', () => {
     const result = applyEdit(timeline, layout, edit, context);
     expect(result.ok).toBe(true);
     if (result.ok) expect(editTimelineProblem(result.timeline, { layout, assets: [] })).toBeNull();
+  });
+
+  it('plans a frame of a built time line, which ends where the video does', () => {
+    const layout = defaultLayout();
+    const facts: PlayFacts = {
+      play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
+      previewTime: 30_000,
+      songLength: 120_000,
+    };
+    const timeline = buildEditTimeline({
+      rules: DEFAULT_TIMELINE_RULES,
+      layout,
+      tracks: null,
+      facts,
+    });
+    const plan = framePlanAt(
+      {
+        timeline,
+        facts,
+        frameMs: 1000 / 60,
+        preview: false,
+        offline: new Map(),
+        elements: new Map(),
+        resolvedRects: new Map(),
+      },
+      0,
+      0,
+    );
+    expect(plan.durationMs).toBe(timelineEnd(timeline));
+    expect(plan.layers.length).toBeGreaterThan(0);
   });
 });
