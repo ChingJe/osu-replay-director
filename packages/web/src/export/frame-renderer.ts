@@ -94,9 +94,17 @@ class ExportFrameRenderer implements FrameRenderer {
     const { width, height } = job.video;
     this.size = { width, height };
     this.scenes = scenes;
+    // The elements some clip shows, but not those whose file the library lacks: nothing is made
+    // of them (a part would ask for the file), their clips draw the placeholder.
+    const files = jobElements(job.look.layout, job.look.assets);
     const clipped = new Set<string>();
     for (const track of job.timeline.video) {
-      for (const clip of track.clips) if (clip.kind === 'element') clipped.add(clip.elementId);
+      for (const clip of track.clips) {
+        const asset = files.get(clip.kind === 'element' ? clip.elementId : '')?.asset;
+        if (clip.kind === 'element' && (asset == null || !loaded.absent.has(asset.sha256))) {
+          clipped.add(clip.elementId);
+        }
+      }
     }
     const elements = game.elementLayers(
       { layout: job.look.layout, theme: job.look.theme },

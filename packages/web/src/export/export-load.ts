@@ -45,6 +45,8 @@ export interface LoadedExport {
   readonly frameCount: number;
   /** The files that are missing and what uses them. */
   readonly offline: OfflineMedia;
+  /** The hashes of all the job's files the library does not have (used or not). */
+  readonly absent: ReadonlySet<string>;
   /** The play. */
   readonly play: ExportPlay;
   /** What the information widgets show. */
@@ -194,7 +196,7 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   const pictures = await loadPictures(job);
   try {
     const offline = findOfflineMedia(job, (hash) => !pictures.absent.has(hash));
-    const parts = await loadExportParts(job, pictures.avatars, offline);
+    const parts = await loadExportParts(job, pictures.avatars, offline, pictures.absent);
     const missing = offlineWarning(offline);
     return {
       ...parts,
@@ -211,6 +213,7 @@ async function loadExportParts(
   job: ExportJob,
   avatars: AvatarRef[],
   offline: OfflineMedia,
+  absent: ReadonlySet<string>,
 ): Promise<Omit<LoadedExport, 'releasePictures' | 'warnings'>> {
   const { timeline } = job;
   const play = await loadExportPlay(job);
@@ -276,6 +279,7 @@ async function loadExportParts(
     firstFrame: Math.round((start * fps) / 1000),
     frameCount: frameCount(Math.max(0, end - start), fps),
     offline,
+    absent,
     play,
     widgets,
     scenes,

@@ -199,7 +199,10 @@ export function bridgeTimeline(input: BridgeInput): EditTimeline {
       end: Math.min(last, segment.end, playEnd(facts.play)),
       transition: segment.transition,
     }))
-    .filter((part) => part.end - part.start >= MIN_SEGMENT_MS);
+    .filter((part) => part.end - part.start >= MIN_SEGMENT_MS)
+    // Snapping the cuts to frames moves a time by float rounding: a part of exactly the shortest
+    // length would come out a hair under it, so every part gets a millisecond more.
+    .map((part) => ({ ...part, end: Math.min(last, part.end + 1) }));
   if (kept.length === 0) return timeline;
 
   const snap = (ms: number): number => Math.round(ms / frameMs) * frameMs;
