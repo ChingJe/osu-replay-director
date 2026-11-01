@@ -301,6 +301,13 @@ describe('the plays', () => {
     expect(callsOf('drawTexture')).toHaveLength(1);
   });
 
+  it('does not draw a play at rest straight onto a canvas that already has something', () => {
+    const rigged = rig();
+    frame(rigged, planOf(play(), play({ clipId: 'b', session: 'b' })));
+    expect(rigged.stages.map((stage) => stage.target)).toEqual([null, { texture: 'play:1' }]);
+    expect(callsOf('drawTexture')).toHaveLength(1);
+  });
+
   it('puts the group’s map after the clip’s own and draws a grouped play through a texture', () => {
     const group = {
       pivot: [400, 300] as [number, number],
