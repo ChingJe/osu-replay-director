@@ -1,0 +1,112 @@
+/**
+ * The timeline's drags and snapping: a drag that ends where it began commits nothing, the razor's
+ * cut snaps to clip edges unless Shift is held, and the targets are kept between moves.
+ */
+import { describe, expect, it } from 'vitest';
+import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { defaultLayout } from '@ord/core';
+import { SnapCache, moveDrag, snapAt, trimDrag } from '../src/studio/timeline/pointer.ts';
+import type { PointerHost } from '../src/studio/timeline/pointer.ts';
+import { rulerSteps } from '../src/studio/timeline/axis.ts';
+import type { StudioProject } from '../src/studio/project.ts';
+
+const PX_PER_MS = 0.1;
+
+function setUp() {
+  const project = {
+    layout: defaultLayout(),
+    timeline: newTimeline(),
+    inOut: { in: null, out: null },
+  } as StudioProject;
+  const state = newState(project);
+  const guides: (number | null)[] = [];
+  const counts = { markers: 0 };
+  const host: PointerHost = {
+    state,
+    frameMs: () => 1000 / 60,
+    facts: () => FACTS,
+    pxPerMs: () => PX_PER_MS,
+    snapping: () => true,
+    playhead: () => 0,
+    markers: () => {
+      counts.markers++;
+      return [];
+    },
+    timeAt: (x) => x / PX_PER_MS,
+    laneAt: () => null,
+    guide: (ms) => void guides.push(ms),
+  };
+  return { host, state, guides, counts };
+}
+
+const at = (clientX: number, shiftKey = false) =>
+  ({ clientX, clientY: 0, shiftKey }) as PointerEvent;
+
+describe('a drag of the timeline', () => {
+  it('commits nothing when it ends where it began', () => {
+    const { host, state } = setUp();
+    const drag = moveDrag(host, at(500), 'results', ['results'], false, false);
+    drag.move(at(600));
+    expect(state.dragging).toBe(true);
+    // Back to the start (past the 3 px threshold already): the project as it was.
+    drag.move(at(500));
+    expect(state.dragging).toBe(false);
+    expect(drag.finish(at(500))).toBe(false);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('commits one step when it ends elsewhere, and a trim back to its edge commits none', () => {
+    const { host, state } = setUp();
+    const drag = moveDrag(host, at(500), 'results', ['results'], false, false);
+    drag.move(at(700));
+    expect(drag.finish(at(700))).toBe(true);
+    expect(state.undoLabel).toContain('Move');
+    const trim = trimDrag(host, at(500), ['results'], 'end', 25_000, false, false);
+    trim.move(at(540));
+    trim.move(at(500));
+    expect(trim.finish(at(500))).toBe(false);
+    expect(state.undoLabel).toContain('Move');
+  });
+});
+
+describe('the time a pointer is at', () => {
+  // A clip edge of the main track: the beatmap card starts at 5 s.
+  it('snaps to a clip edge, unless Shift is held; the razor cuts there', () => {
+    const { host, guides } = setUp();
+    expect(snapAt(host, 5010 * PX_PER_MS, false)).toBe(5000);
+    expect(guides.at(-1)).toBe(5000);
+    const free = snapAt(host, 5010 * PX_PER_MS, true);
+    expect(free).not.toBe(5000);
+    expect(free).toBeCloseTo(5016.67, 1);
+    expect(guides.at(-1)).toBeNull();
+  });
+
+  it('keeps its targets in a cache until it is cleared', () => {
+    const { host, counts } = setUp();
+    const cache = new SnapCache();
+    snapAt(host, 100, false, undefined, cache);
+    snapAt(host, 200, false, undefined, cache);
+    expect(counts.markers).toBe(1);
+    cache.clear();
+    snapAt(host, 300, false, undefined, cache);
+    expect(counts.markers).toBe(2);
+    // Without a cache the targets are made each time.
+    snapAt(host, 300, false);
+    expect(counts.markers).toBe(3);
+  });
+});
+
+describe('the ruler', () => {
+  it('has finer ticks the more it is zoomed in, and coarser the more it is out', () => {
+    const out = rulerSteps(0.01);
+    const near = rulerSteps(0.5);
+    const frames = rulerSteps(1.5);
+    expect(near.step).toBeLessThan(out.step);
+    expect(frames.step).toBeLessThanOrEqual(10);
+    expect(near.label).toBeGreaterThanOrEqual(near.step);
+    // A tick is never closer than 8 px.
+    for (const pxPerMs of [0.002, 0.01, 0.1, 0.5, 1.5]) {
+      expect(rulerSteps(pxPerMs).step * pxPerMs).toBeGreaterThanOrEqual(8);
+    }
+  });
+});

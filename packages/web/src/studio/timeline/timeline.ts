@@ -31,12 +31,13 @@ import { headAction } from './head-actions.ts';
 import { elementNames } from './labels.ts';
 import { clipMenu, groupMenu, trackMenu } from './menus.ts';
 import type { MenuHost } from './menus.ts';
-import { snapAt } from './pointer.ts';
+import { SnapCache, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { blackRegions, multiPlayRegions, videoSpansOf, videoTimesOf } from './regions.ts';
+import type { Span } from './regions.ts';
 import { PointerRouter } from './routing.ts';
 import { buildToolbar } from './toolbar.ts';
-import { HEAD_W, laneWidth, renderRows } from './view.ts';
+import { HEAD_W, laneWidth, renderRows, rulerLane } from './view.ts';
 import type { LaneMarks, ViewModel } from './view.ts';
 
 /** The beatmap's breaks, beatmap ms. */
@@ -83,6 +84,10 @@ export class StudioTimeline {
   private snap = true;
   private renaming: string | null = null;
   private rendering = false;
+  /** The snap targets of the razor's hover line (the project or the playhead change them). */
+  private readonly hoverTargets = new SnapCache();
+  /** The video times the ruler was drawn for. */
+  private rulerSpan: Span = { start: 0, end: 0 };
   private playhead = 0;
   /** The marks of the last drawing (the snap targets read them while a drag goes on). */
   private marks: LaneMarks | null = null;
@@ -198,6 +203,7 @@ export class StudioTimeline {
       },
       { passive: false, signal },
     );
+    this.scroller.addEventListener('scroll', () => this.refreshRuler(), { signal, passive: true });
     window.addEventListener('pointermove', (event) => this.drag?.move(event), { signal });
     window.addEventListener('pointerup', (event) => this.release(event), { signal });
     window.addEventListener('pointercancel', () => this.cancel(), { signal });
@@ -256,6 +262,7 @@ export class StudioTimeline {
       // Keep the time under the pointer where it was.
       const gridLeft = this.grid.getBoundingClientRect().left + HEAD_W + AXIS_PAD;
       this.scroller.scrollLeft += gridLeft + before * next - anchorClientX;
+      this.refreshRuler();
     }
   }
 
@@ -297,7 +304,9 @@ export class StudioTimeline {
       this.showGuide(null);
       return;
     }
-    this.showGuide(snapAt(this.pointer, event.clientX, event.shiftKey));
+    this.showGuide(
+      snapAt(this.pointer, event.clientX, event.shiftKey, undefined, this.hoverTargets),
+    );
   }
 
   // ---- Drawing --------------------------------------------------------------------------
@@ -325,6 +334,7 @@ export class StudioTimeline {
       frameMs: this.config.frameMs(),
       axis: new TimeAxis(this.pxPerMs),
       end: this.end(),
+      visible: this.rulerSpan,
       elements: elementNames(state.layout),
       selection: state.selected,
       renaming: this.renaming,
@@ -346,12 +356,42 @@ export class StudioTimeline {
     this.render();
   }
 
+  /** The video times on screen now. */
+  private viewSpan(): Span {
+    const left = this.scroller.scrollLeft - HEAD_W - AXIS_PAD;
+    const width = this.scroller.clientWidth || 1600;
+    return {
+      start: Math.max(0, left / this.pxPerMs),
+      end: (left + width) / this.pxPerMs,
+    };
+  }
+
+  /** The times the ruler is drawn for: those on screen and a screen's width on each side. */
+  private drawnSpan(): Span {
+    const view = this.viewSpan();
+    const around = view.end - view.start;
+    return { start: Math.max(0, view.start - around), end: view.end + around };
+  }
+
+  /** Draws the ruler again when it was scrolled out of the part drawn (it keeps its ticks fine). */
+  private refreshRuler(): void {
+    if (this.pxPerMs === 0) return;
+    const view = this.viewSpan();
+    if (view.start >= this.rulerSpan.start && view.end <= this.rulerSpan.end) return;
+    this.rulerSpan = this.drawnSpan();
+    this.grid
+      .querySelector('.tl-ruler')
+      ?.replaceWith(rulerLane(new TimeAxis(this.pxPerMs), this.rulerSpan));
+  }
+
   private render(): void {
+    this.rulerSpan = this.drawnSpan();
     const model = this.model();
     this.grid.style.width = `${HEAD_W + laneWidth(model)}px`;
     this.grid.dataset.pxPerMs = String(this.pxPerMs);
     // Replacing the rows blurs a name field being typed in; that is no end of the rename.
     this.rendering = true;
+    this.hoverTargets.clear();
     this.grid.replaceChildren(
       ...renderRows(model),
       this.playheadLine,
@@ -388,6 +428,7 @@ export class StudioTimeline {
   /** The playhead follows video time `ms`. */
   setPlayhead(ms: number): void {
     this.playhead = ms;
+    this.hoverTargets.clear();
     this.placePlayhead();
   }
 

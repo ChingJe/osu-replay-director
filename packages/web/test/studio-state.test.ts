@@ -205,3 +205,29 @@ describe('what Delete acts on', () => {
     expect(state.lastSelected).toBe('element');
   });
 });
+
+describe('the note on keyframed values', () => {
+  it('says which clips keep a keyframed turn the layout did not reach', () => {
+    const base = project();
+    const timeline = base.timeline;
+    const track = timeline.video.find((t) => t.clips.some((c) => c.kind === 'element'))!;
+    const clip = track.clips.find((c) => c.kind === 'element')!;
+    if (clip.kind !== 'element') throw new Error('no element clip');
+    clip.transform.rotation.keys = [{ time: 0, value: 10 } as never];
+    const state = newState(base);
+    const layout = state.layout;
+    const elements = layout.elements.map((element) =>
+      element.id === clip.elementId ? { ...element, rotation: element.rotation + 15 } : element,
+    );
+    state.commit({ layout: { ...layout, elements } }, 'Rotate');
+    expect(state.status).toContain('keyframed turn or opacity');
+    expect(state.status).toMatch(/^1 clip keeps its/);
+    // A layout change that reaches no keyed property says nothing.
+    state.say(null);
+    state.commit(
+      { layout: { ...state.layout, elements: state.layout.elements.map((e) => ({ ...e })) } },
+      'Same',
+    );
+    expect(state.status).toBeNull();
+  });
+});

@@ -297,4 +297,54 @@ describe('the timeline', () => {
     await shot('timeline-1280');
     await page.setViewportSize({ width: 1600, height: 1500 });
   });
+
+  it('draws finer ruler ticks when zoomed in, however far the video goes', async () => {
+    /** The distance between the first two ticks, in ms, and how many ticks are drawn. */
+    const ticks = () =>
+      page.evaluate(() => {
+        const px = Number(document.querySelector<HTMLElement>('[data-px-per-ms]')!.dataset.pxPerMs);
+        const lefts = [...document.querySelectorAll<HTMLElement>('.tl-ruler .tl-tick')].map(
+          (tick) => parseFloat(tick.style.left),
+        );
+        return { step: ((lefts[1] ?? 0) - (lefts[0] ?? 0)) / px, count: lefts.length };
+      });
+    await page.click('[data-studio="fit"]');
+    const fitted = await ticks();
+    for (let i = 0; i < 12; i++) await page.click('[data-studio="zoom-in"]');
+    const near = await ticks();
+    expect(near.step).toBeLessThan(fitted.step);
+    expect(near.step).toBeLessThanOrEqual(50);
+    // Only what is near the screen is drawn.
+    expect(near.count).toBeLessThan(600);
+    await page.click('[data-studio="fit"]');
+  });
+
+  it('keeps typing in the name field when it is clicked, and an unchanged name is no edit', async () => {
+    const head = page.locator('.tl-head--track[data-track="main"]');
+    await head.locator('.tl-name').dblclick();
+    const input = page.locator('input.tl-rename');
+    await input.waitFor();
+    await input.click();
+    expect(await input.count()).toBe(1);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('input.tl-rename') === null);
+    expect(await page.textContent('[data-studio="status-line"]')).not.toContain(
+      'Nothing to change',
+    );
+  });
+
+  it('makes a new timeline, and says so, for a stored one that is badly shaped', async () => {
+    await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('ord.projects')!) as {
+        projects: [string, { timeline: { audio?: unknown } }][];
+      };
+      for (const [, project] of stored.projects) delete project.timeline.audio;
+      localStorage.setItem('ord.projects', JSON.stringify(stored));
+    });
+    await page.click('button:has-text("Library")');
+    await page.click('#play-button');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await page.waitForSelector('.toast:has-text("could not be used")');
+    expect((await saved()).audio.length).toBeGreaterThan(0);
+  });
 });

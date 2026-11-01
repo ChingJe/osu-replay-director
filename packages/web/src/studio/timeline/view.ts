@@ -29,7 +29,7 @@ import {
   clipTag,
   formatLength,
   formatOffset,
-  formatSeconds,
+  formatTick,
   joinLabel,
 } from './labels.ts';
 import type { ElementNames } from './labels.ts';
@@ -61,6 +61,8 @@ export interface ViewModel {
   readonly axis: TimeAxis;
   /** The video's length, ms (the lanes are a little longer). */
   readonly end: number;
+  /** The video times on screen, with a screen's width around them (the ruler is drawn for it). */
+  readonly visible: Span;
   readonly elements: ElementNames;
   readonly selection: TimelineSelection;
   readonly renaming: string | null;
@@ -537,16 +539,19 @@ function groupHead(model: ViewModel, row: Extract<TimelineRow, { kind: 'group' }
   return head;
 }
 
-/** The ruler lane: ticks and labels. */
-function rulerLane(model: ViewModel): HTMLElement {
+/**
+ * The ruler lane: ticks and labels for the video times `visible` (the part of the lanes on
+ * screen, with some around it; the timeline draws it again when it is scrolled away).
+ */
+export function rulerLane(axis: TimeAxis, visible: Span): HTMLElement {
   const lane = el('div', { class: 'tl-lane tl-ruler', attrs: { 'data-lane': 'ruler' } });
-  const limit = model.end + 60_000;
-  const { step, label } = rulerSteps(model.axis.pxPerMs, limit);
-  for (let t = 0; t <= limit; t += step) {
+  const { step, label } = rulerSteps(axis.pxPerMs);
+  const first = Math.max(0, Math.floor(visible.start / step) * step);
+  for (let t = first; t <= visible.end; t += step) {
     const major = t % label === 0;
     const tick = el('i', { class: major ? 'tl-tick tl-tick--major' : 'tl-tick' });
-    tick.style.left = `${model.axis.x(t)}px`;
-    if (major) tick.append(el('span', { text: formatSeconds(t) }));
+    tick.style.left = `${axis.x(t)}px`;
+    if (major) tick.append(el('span', { text: formatTick(t, label) }));
     lane.append(tick);
   }
   return lane;
@@ -659,7 +664,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
   const rulerHead = el('div', { class: 'tl-head tl-head--ruler' }, [
     el('span', { class: 'tl-label', text: 'Time' }),
   ]);
-  const ruler = rulerLane(model);
+  const ruler = rulerLane(model.axis, model.visible);
   ruler.append(...markLayer(model));
   add(row(rulerHead, ruler, ROW_H.ruler, { 'data-row': 'ruler' }, 'tl-row--sticky'));
   add(

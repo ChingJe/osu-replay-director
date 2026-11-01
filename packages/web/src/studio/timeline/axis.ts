@@ -37,17 +37,13 @@ export function clampZoom(pxPerMs: number): number {
   return Math.min(ZOOM.max, Math.max(ZOOM.min, pxPerMs));
 }
 
-/** Most ticks the ruler draws, however far it reaches. */
-const MAX_TICKS = 1500;
-
 /**
- * Where the ruler ticks are for a zoom over `span` ms: a minor tick every `step` ms, a label
- * every `label` ms (the step is coarser when the ticks would be too many).
+ * Where the ruler ticks are for a zoom: a minor tick every `step` ms (at least 8 px apart, so the
+ * count is bounded by the width drawn), a label every `label` ms (at least 64 px apart). Zooming
+ * in gives finer ticks, down to the frame.
  */
-export function rulerSteps(pxPerMs: number, span: number): { step: number; label: number } {
-  const step =
-    STEPS.find((candidate) => candidate * pxPerMs >= 8 && span / candidate <= MAX_TICKS) ??
-    STEPS.at(-1)!;
+export function rulerSteps(pxPerMs: number): { step: number; label: number } {
+  const step = STEPS.find((candidate) => candidate * pxPerMs >= 8) ?? STEPS.at(-1)!;
   const label = STEPS.find((candidate) => candidate >= step && candidate * pxPerMs >= 64) ?? step;
   return { step, label };
 }

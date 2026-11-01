@@ -57,6 +57,20 @@ function targetsFor(host: PointerHost, exclude: ReadonlySet<string>): SnapTarget
   });
 }
 
+/** Snap targets kept between pointer moves; cleared when the project or the playhead change. */
+export class SnapCache {
+  private targets: SnapTarget[] | null = null;
+
+  get(host: PointerHost, exclude: ReadonlySet<string>): SnapTarget[] {
+    this.targets ??= targetsFor(host, exclude);
+    return this.targets;
+  }
+
+  clear(): void {
+    this.targets = null;
+  }
+}
+
 /**
  * The time at a pointer's x, snapped to the nearest target unless snapping is off or Shift is
  * held, and on the frame grid; the guide shows what it snapped to.
@@ -66,11 +80,13 @@ export function snapAt(
   clientX: number,
   shift: boolean,
   exclude: ReadonlySet<string> = new Set(),
+  cache?: SnapCache,
 ): number {
   let at = host.timeAt(clientX);
   host.guide(null);
   if (host.snapping() && !shift) {
-    const target = nearestTarget(at, targetsFor(host, exclude), SNAP_PX / host.pxPerMs());
+    const targets = cache?.get(host, exclude) ?? targetsFor(host, exclude);
+    const target = nearestTarget(at, targets, SNAP_PX / host.pxPerMs());
     if (target !== null) {
       at = target.at;
       host.guide(at);

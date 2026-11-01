@@ -168,6 +168,12 @@ export function formatSeconds(ms: number): string {
   return `${sign}${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+/** A ruler label: whole seconds as `1:05`, finer ones (`label` under a second) as `1.25 s`. */
+export function formatTick(ms: number, label: number): string {
+  if (label >= 1000) return formatSeconds(ms);
+  return `${(ms / 1000).toFixed(label < 100 ? 2 : 1)} s`;
+}
+
 /** A length: `12.5 s` under a minute, `1:05` from one. */
 export function formatLength(ms: number): string {
   return Math.abs(ms) < 60_000 ? `${(ms / 1000).toFixed(1)} s` : formatSeconds(ms);
