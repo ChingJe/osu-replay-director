@@ -1,7 +1,9 @@
 /**
  * Ogg: only Vorbis and Opus are taken. The first page holds the stream's identification header
  * (its kind, channels and rate); the last page's granule position tells how many samples it
- * plays.
+ * plays. That page is the last one found searching from the end of the file, so a chained or
+ * crafted stream may report another length than the one it plays; the decode check of the page
+ * catches that.
  */
 
 import { AudioProblem, asciiAt, readExactly, readUpTo, viewOf } from './audio-info.ts';

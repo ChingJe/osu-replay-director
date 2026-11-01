@@ -20,8 +20,10 @@ import { readWav } from './wav.ts';
 /**
  * Reads the sound file `file` (its bytes, or a source of them): throws an `AudioProblem` (a
  * sentence for the user) when they are not a sound file taken, are damaged, or are beyond
- * `AUDIO_LIMITS`. Bounded in time and memory by the limits and the file's size, whatever the
- * file claims.
+ * `AUDIO_LIMITS`. The parsers are bounded in time and memory by the file's size, whatever the
+ * file claims. The lengths it reports are the headers' word: the page can only measure the real
+ * length by decoding the whole file, so a crafted header is trusted up to that decode (the files
+ * are chosen by the user).
  */
 export function readAudio(file: Uint8Array | AudioBytes): AudioInfo {
   const source = audioBytes(file);

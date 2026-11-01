@@ -4,6 +4,8 @@
  * structure of its file alone (see `readAudio`): enough of its container is parsed to know it is
  * what its first bytes say, that it holds sound, and how long it plays. The sound itself is
  * decoded by the page (`decodeAudioData`), which checks the length again from the decoded sound.
+ * Until that decode, the lengths are what the headers claim: the page decodes the whole file
+ * before it can measure the real length, so the headers of crafted files are trusted up to there.
  */
 
 /** The kinds of sound file taken (Ogg holds Vorbis or Opus). */
