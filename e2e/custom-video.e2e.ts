@@ -13,6 +13,7 @@ import type { ExportJob, ExportQueueItem, PlacedElement, StoredProfile } from '@
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
+import { withLayout } from '../test-support/edit-timeline.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeMp4 } from '../test-support/videos.ts';
 import {
@@ -370,11 +371,9 @@ describeWithFfmpeg('the video element', () => {
       options: { ...base.options, file: open.sha256, fit: 'stretch', loop, audio: 'muted' },
     });
     const withVideo = (elements: PlacedElement[]): ExportJob => {
-      const copy = structuredClone(job);
-      copy.look.layout.elements = [
-        ...copy.look.layout.elements.filter((entry) => entry.id !== id),
-        ...elements,
-      ];
+      const copy = withLayout(job, (layout) => {
+        layout.elements = [...layout.elements.filter((entry) => entry.id !== id), ...elements];
+      });
       copy.look.assets = [{ sha256: open.sha256, type: 'mp4', name: 'Open groups.mp4' }];
       return copy;
     };
@@ -398,9 +397,10 @@ describeWithFfmpeg('the video element', () => {
   });
 
   it('mixes in its sound only when asked, the same in every export', async () => {
-    const mixed = structuredClone(job);
-    const element = mixed.look.layout.elements.find((entry) => entry.id === id)!;
-    element.options = { ...element.options, audio: 'mix', volume: 100 };
+    const mixed = withLayout(job, (layout) => {
+      const element = layout.elements.find((entry) => entry.id === id)!;
+      element.options = { ...element.options, audio: 'mix', volume: 100 };
+    });
     const first = await runExport(page, quick(mixed, out(), 'mixed'));
     expect(first.error).toBeNull();
     const second = await runExport(page, quick(mixed, out(), 'mixed-again'));

@@ -251,23 +251,22 @@ describeWithFfmpeg('elements of the user', () => {
     expect(differing).toBeGreaterThan(drawn.length / 4);
   });
 
-  it('fail an export whose picture is no longer in the library, naming it', async () => {
+  it('draw a placeholder for a picture that is no longer in the library, and say so', async () => {
     const gone = structuredClone(job);
     const missing = 'c'.repeat(64);
     const element = gone.look.layout.elements.find((entry) => entry.id === ids.banner)!;
+    const had = element.options.file;
     element.options = { ...element.options, file: missing };
     gone.look.assets = gone.look.assets.map((asset) =>
-      asset.sha256 ===
-      job.look.layout.elements.find((entry) => entry.id === ids.banner)!.options.file
-        ? { sha256: missing, type: 'png', name: 'Gone.png' }
-        : asset,
+      asset.sha256 === had ? { sha256: missing, type: 'png', name: 'Gone.png' } : asset,
     );
     const item: ExportQueueItem = await runExport(
       page,
       quickJob(gone, path.join(launched.tempDir, 'out'), 'gone'),
     );
-    expect(item.state).toBe('failed');
-    expect(item.error).toContain('"Gone.png" is not in the library');
+    expect(item.error).toBeNull();
+    expect(item.state).toBe('done');
+    expect(item.warnings.join('\n')).toContain('Gone.png');
   });
 
   it('travel with a style profile into another library and draw the same there', async () => {

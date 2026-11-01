@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { frameTime } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type {
   ExportJob,
   ExportQueueItem,
@@ -35,6 +36,7 @@ import type {
 import { cardAlpha } from '../packages/web/src/scenes/scene-timing.ts';
 import { zonedDateToken } from '../packages/core/src/export/play-file-name.ts';
 import { makeZip } from '../test-support/archives.ts';
+import { withLayout } from '../test-support/edit-timeline.ts';
 import { osrFile } from '../test-support/osr.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -45,6 +47,7 @@ import {
   drawnFrameHashes,
   exportFramesDir,
   exportedClips,
+  exportedExtent,
   extractFrame,
   runExport,
 } from './export-run.ts';
@@ -507,10 +510,9 @@ describeWithFfmpeg('the elements of the scenes', () => {
     const drawn = await drawnFrameHashes(page, first);
     expect(await drawnFrameHashes(page, second)).toEqual(drawn);
 
-    const plain = structuredClone(job);
-    plain.look.layout.elements = plain.look.layout.elements.filter(
-      (element) => !added.includes(element.id),
-    );
+    const plain = withLayout(job, (layout) => {
+      layout.elements = layout.elements.filter((element) => !added.includes(element.id));
+    });
     plain.look.assets = [];
     const without: ExportQueueItem = await runExport(page, quickJob(plain, out, 'plain'));
     expect(without.error).toBeNull();
@@ -574,15 +576,20 @@ describeWithFfmpeg('the elements of the scenes', () => {
     await placeElement(page, id, 40, 300);
     const rect = (await savedLayout(page)).find((element) => element.id === id)!.rect!;
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    const shown = await playerJob(page);
-    const element = shown.look.layout.elements.find((entry) => entry.id === id)!;
-    expect(element.scenes).toEqual(['results']);
-    element.options = { ...element.options, audio: 'mix', volume: 100 };
+    const listed = await playerJob(page);
+    expect(listed.look.layout.elements.find((entry) => entry.id === id)!.scenes).toEqual([
+      'results',
+    ]);
+    const shown = withLayout(listed, (layout) => {
+      const element = layout.elements.find((entry) => entry.id === id)!;
+      element.options = { ...element.options, audio: 'mix', volume: 100 };
+    });
     // No fade in: the results' first frame shows the video at full opacity.
     const results = shown.look.scenes.results;
     results.template = { ...results.template, inMs: 0 };
-    const plain = structuredClone(shown);
-    plain.look.layout.elements = plain.look.layout.elements.filter((entry) => entry.id !== id);
+    const plain = withLayout(shown, (layout) => {
+      layout.elements = layout.elements.filter((entry) => entry.id !== id);
+    });
     plain.look.assets = plain.look.assets.filter((asset) => asset.name !== 'Colours.mp4');
 
     const out = path.join(launched.tempDir, 'out');
@@ -816,25 +823,56 @@ describeWithFfmpeg('the elements of the scenes of a play that fails', () => {
         element.type === 'image' &&
         element.scenes[0] === 'playerCard',
     )!;
-    const plain = structuredClone(job);
-    plain.source = { kind: 'replay', replayId: (await failing())!.id, beatmap, utcOffset: 0 };
-    plain.look.layout.elements = plain.look.layout.elements.filter(
-      (element) => !added.includes(element.id),
+    const source = {
+      kind: 'replay',
+      replayId: (await failing())!.id,
+      beatmap,
+      utcOffset: 0,
+    } as const;
+    // When the play fails is what the engine finds: a short export of it says.
+    const probe = structuredClone(job);
+    probe.source = source;
+    probe.output = { ...probe.output, range: { start: 0, end: 500 } };
+    const probed = await runExport(
+      page,
+      quickJob(probe, path.join(launched.tempDir, 'out'), 'probe'),
     );
+    expect(probed.error).toBeNull();
+    const extent = await exportedExtent(page, probed);
+    expect(extent.failTime).not.toBeNull();
+    const facts = {
+      play: { ...extent },
+      previewTime: -1,
+      songLength: 8000,
+    };
+    // The failure card is shown after the failure effect.
+    const FAILURE_WITH_CARD = {
+      failure: {
+        ...DEFAULT_TIMELINE_RULES.failure,
+        card: { ...DEFAULT_TIMELINE_RULES.failure.card, enabled: true },
+      },
+    };
+    const plain = withLayout(
+      job,
+      (layout) => {
+        layout.elements = layout.elements.filter((element) => !added.includes(element.id));
+      },
+      { facts, rules: FAILURE_WITH_CARD },
+    );
+    plain.source = source;
     plain.look.assets = [];
-    // The failure card follows the failure effect (a card of the time line: it is there or not).
-    for (const track of plain.timeline.video) {
-      for (const clip of track.clips) {
-        if (clip.kind === 'scene' && clip.scene === 'failCard') clip.disabled = false;
-      }
-    }
-    const shown = structuredClone(plain);
     const copy: PlacedElement = {
       ...structuredClone(intro),
       id: 'custom-90',
       scenes: ['beatmapCard', 'failCard'],
     };
-    shown.look.layout.elements.push(copy);
+    const shown = withLayout(
+      plain,
+      (layout) => {
+        layout.elements.push(copy);
+      },
+      { facts, rules: FAILURE_WITH_CARD },
+    );
     shown.look.assets = job.look.assets.filter((asset) => asset.name === 'Intro.png');
 
     const out = path.join(launched.tempDir, 'out');

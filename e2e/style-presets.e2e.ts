@@ -18,7 +18,7 @@ import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { editTimelineOf, longPlayFacts } from '../test-support/edit-timeline.ts';
+import { editTimelineOf, longPlayFacts, withLayout } from '../test-support/edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
@@ -118,7 +118,9 @@ function inPreset(id: string, name: string): ExportJob {
   expect(applied.warnings.elements).toEqual([]);
   // Every scene in the style the preset names: none falls back.
   expect(applied.warnings.scenes).toEqual([]);
-  const job = structuredClone(base);
+  const job = withLayout(base, (layout) => {
+    layout.elements = applied.layout.elements;
+  });
   job.look.layout = applied.layout;
   job.look.theme = applied.theme;
   job.look.scenes = applied.scenes;

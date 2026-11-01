@@ -5,8 +5,12 @@
  */
 import { timelineFromProgram } from '../packages/core/src/index.ts';
 import type { ExportJob, ProgramClip, ProgramSettings } from '../packages/core/src/index.ts';
-import type { EditTimeline } from '../packages/core/src/edit/edit-timeline.ts';
+import { clipEnd } from '../packages/core/src/edit/clips.ts';
+import type { EditTimeline, VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
+import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
+import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
+import type { TimelineRules } from '../packages/core/src/edit/rules.ts';
 import { bridgeTimeline } from '../packages/web/src/export/bridge-timeline.ts';
 
 /**
@@ -113,4 +117,102 @@ export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] 
     }
   }
   return clips;
+}
+
+/** What `withLayout` may make differently from the job's own time line. */
+export interface RelayoutOptions {
+  /** The play's facts, when the job is for another play than its time line is (the time line is then made new). */
+  facts?: PlayFacts;
+  /** Rules over those the job's main track shows (for example a failure card the job has none of). */
+  rules?: Partial<TimelineRules>;
+}
+
+/**
+ * `job` with its layout changed by `change`, and the element tracks (their clips, sounds, folders
+ * and links) made again for the new layout over the same cards and play. For a job whose time line
+ * has one play clip: the cards and the failure are read from the main track, which must come out
+ * the same (in time) when made again. With `options.facts` the whole time line is made new.
+ */
+export function withLayout(
+  job: Readonly<ExportJob>,
+  change: (layout: ExportJob['look']['layout']) => void,
+  options: RelayoutOptions = {},
+): ExportJob {
+  const copy = structuredClone(job) as ExportJob;
+  change(copy.look.layout);
+  const old = copy.timeline;
+  const main = old.video.find((track) => track.id === 'main');
+  if (main === undefined) throw new Error('The time line has no main track');
+  const plays = main.clips.filter((clip) => clip.kind === 'gameplay');
+  const play = plays[0];
+  if (plays.length !== 1 || play?.kind !== 'gameplay') {
+    throw new Error('Only a time line with one play clip can be laid out again');
+  }
+  const fail = main.clips.find((clip) => clip.kind === 'fail');
+  const card = (scene: string): { enabled: boolean; duration: number } => {
+    const clip = main.clips.find((entry) => entry.kind === 'scene' && entry.scene === scene);
+    return clip?.kind === 'scene'
+      ? { enabled: true, duration: clip.duration }
+      : { enabled: false, duration: 5000 };
+  };
+  const music = old.audio.find((track) => track.id === 'card-music')?.clips ?? [];
+  const rules: TimelineRules = {
+    ...DEFAULT_TIMELINE_RULES,
+    intro: {
+      playerCard: card('playerCard'),
+      beatmapCard: card('beatmapCard'),
+      music: music.some((clip) => clip.start === 0) ? 'preview' : 'none',
+    },
+    outro: {
+      results: card('results'),
+      music: music.some((clip) => clip.id === 'results-music') ? 'continue' : 'none',
+    },
+    failure: {
+      ...DEFAULT_TIMELINE_RULES.failure,
+      style: fail?.kind === 'fail' ? fail.style : DEFAULT_TIMELINE_RULES.failure.style,
+      effectMs: fail?.kind === 'fail' ? fail.duration : DEFAULT_TIMELINE_RULES.failure.effectMs,
+      card: card('failCard'),
+      continueToOutro: fail !== undefined && card('results').enabled,
+    },
+    hudContinuity: old.hudContinuity,
+    ...options.rules,
+  };
+  const facts: PlayFacts = options.facts ?? {
+    play: {
+      start: play.inPoint,
+      end: play.outPoint,
+      failTime: fail === undefined ? null : play.outPoint,
+      clockRate: old.clockRate,
+    },
+    previewTime: -1,
+    songLength: 3_600_000,
+  };
+  const fresh = buildEditTimeline({ rules, layout: copy.look.layout, tracks: null, facts });
+  if (options.facts !== undefined) {
+    copy.timeline = fresh;
+    return copy;
+  }
+  const spans = (clips: readonly VideoClip[] | undefined): string[] =>
+    (clips ?? []).map((clip) => `${clip.kind}@${clip.start}-${clipEnd(clip, old.clockRate)}`);
+  const freshMain = fresh.video.find((track) => track.id === 'main');
+  if (spans(freshMain?.clips).join() !== spans(main.clips).join()) {
+    throw new Error('The main track could not be made again from its own clips');
+  }
+  const structural = (id: string): boolean => !id.startsWith('element-');
+  copy.timeline = {
+    ...old,
+    video: fresh.video.map((track) =>
+      structural(track.id) ? (old.video.find((entry) => entry.id === track.id) ?? track) : track,
+    ),
+    audio: [
+      ...old.audio.filter((track) => structural(track.id)),
+      ...fresh.audio.filter((track) => !structural(track.id)),
+    ],
+    groups: fresh.groups,
+    links: [
+      ...old.links.filter((link) => !link.id.startsWith('link-element-')),
+      ...fresh.links.filter((link) => link.id.startsWith('link-element-')),
+    ],
+  };
+  return copy;
 }
