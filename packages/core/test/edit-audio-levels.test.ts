@@ -6,8 +6,25 @@ import {
   volumeLineGain,
 } from '../src/edit/audio-levels.ts';
 import type { AudioClip, SongClip } from '../src/edit/edit-timeline.ts';
-import { audioGroup, key, levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
-import { audioTrack, song } from './edit-fixtures.ts';
+import {
+  audioGroup,
+  failAudio,
+  key,
+  levelAt,
+  link,
+  playTimeline,
+  schedule,
+} from './edit-audio-fixtures.ts';
+import {
+  audioTrack,
+  element,
+  facts,
+  fail,
+  media,
+  scene,
+  song,
+  videoTrack,
+} from './edit-fixtures.ts';
 
 const near = (value: number, expected: number, digits = 3): void =>
   expect(value).toBeCloseTo(expected, digits);
@@ -379,5 +396,154 @@ describe('audioSchedule: range', () => {
   it('is the same schedule as the whole one when the range is the whole video', () => {
     const value = base();
     expect(schedule(value, { range: { start: 0, end: 6000 } })).toStrictEqual(schedule(value));
+  });
+});
+
+describe('audioSchedule: details that numbers pin down', () => {
+  const RANGES: [number, number][] = [
+    [0, 2000],
+    [5000, 9000],
+  ];
+
+  it('ends a sound cut short at the play by a 10 ms fade', () => {
+    const play = facts({ start: 5000, end: 2000 });
+    const [a, b] = schedule(playTimeline(RANGES), {}, play).gameplay;
+    // At the cut the equal-power curve is at 0.707; the 10 ms fade ends the sound at 2000.
+    const crossed = Math.sin((Math.PI / 2) * 0.625);
+    near(levelAt(a!.level, 1995), crossed * 0.5, 4);
+    near(levelAt(b!.level, 2005), crossed * 0.5, 4);
+  });
+
+  it('stops borrowing at the fail of a failed play', () => {
+    const [a] = schedule(
+      playTimeline(RANGES),
+      {},
+      facts({ start: 0, end: 100_000, failTime: 1500 }),
+    ).gameplay;
+    expect(a!.at + a!.duration).toBe(2000);
+  });
+
+  it('winds a classic failure in and out over 40 ms and takes its style from the picture at the same time without a link', () => {
+    const value = playTimeline([[0, 5000]]);
+    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    const unlinked = schedule(value).gameplay.find((s) => s.kind === 'fail')!;
+    near(levelAt(unlinked.level, 5020), 0.5);
+    near(levelAt(unlinked.level, 6480), 0.5);
+    const freezing = playTimeline([[0, 5000]]);
+    freezing.video[0]!.clips.push({ ...fail('f', 5000), style: 'freeze' });
+    freezing.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    // A failure effect of another time is not the one this sound goes with.
+    const other = playTimeline([[0, 5000]]);
+    other.video[0]!.clips.push({ ...fail('g', 5000), style: 'classic' });
+    other.video.unshift(videoTrack('early', [{ ...fail('h', 100), style: 'freeze' }]));
+    other.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    expect(levelAt(schedule(other).gameplay.find((s) => s.kind === 'fail')!.level, 5500)).toBe(1);
+    const frozen = schedule(freezing).gameplay.find((s) => s.kind === 'fail')!;
+    expect(levelAt(frozen.level, 5500)).toBe(0);
+    // A failure sound with no failure effect at its start gets short fades only.
+    const alone = playTimeline([[0, 5000]]);
+    alone.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    alone.video.push(videoTrack('cards', [scene('card', 0, 7000)]));
+    const plain = schedule(alone).gameplay.find((s) => s.kind === 'fail')!;
+    near(levelAt(plain.level, 5010), 0.5);
+    expect(levelAt(plain.level, 5700)).toBe(1);
+  });
+
+  it('keeps a straight line in dB within 0.1 % of the dB line', () => {
+    const [entry] = schedule(
+      withSong({
+        volume: [
+          { id: 'p1', at: 30_000, db: 0 },
+          { id: 'p2', at: 32_000, db: -60 },
+        ],
+      }),
+    ).songs;
+    for (const t of [100, 333, 777, 1234, 1500, 1900]) {
+      const expected = dbGain((-60 * t) / 2000);
+      expect(Math.abs(levelAt(entry!.level, t) - expected)).toBeLessThan(0.001);
+    }
+  });
+
+  it('reads the volume line of a gameplay sound in beatmap time at the clock rate', () => {
+    const value = playTimeline([[3000, 9000]], [], 1.5);
+    const sound = value.audio[0]!.clips[0]!;
+    sound.volume = [
+      { id: 'p', at: 3000, db: 0 },
+      { id: 'q', at: 6000, db: -12 },
+    ];
+    const [entry] = schedule(value, {}, facts({ start: 0, end: 100_000, clockRate: 1.5 })).gameplay;
+    // 3,000 beatmap ms are 2,000 ms of video.
+    near(levelAt(entry!.level, 1000), dbGain(-6), 3);
+    near(levelAt(entry!.level, 2000), dbGain(-12), 5);
+  });
+
+  it('reads the volume line of a song at the play speed in video time', () => {
+    const value = playTimeline([[0, 30_000]], [], 1.5);
+    value.audio = [
+      audioTrack('m', [
+        {
+          ...song('song', 0, 10_000, 5000, 'play'),
+          volume: [
+            { id: 'p', at: 10_000, db: 0 },
+            { id: 'q', at: 13_000, db: -12 },
+          ],
+        },
+      ]),
+    ];
+    const [entry] = schedule(value).songs;
+    near(levelAt(entry!.level, 1000), dbGain(-6), 3);
+    near(levelAt(entry!.level, 2000), dbGain(-12), 5);
+  });
+
+  it('moves the source of a trimmed sound at its own rate', () => {
+    const value = playTimeline([[3000, 9000]], [], 1.5);
+    value.audio.push(audioTrack('m', [song('song', 0, 10_000, 4000, 'play')]));
+    const play = facts({ start: 0, end: 100_000, clockRate: 1.5 });
+    const part = schedule(value, { range: { start: 1000, end: 3000 } }, play);
+    expect(part.gameplay[0]!.source.from).toBe(3000 + 1000 * 1.5);
+    expect(part.songs[0]!.from).toBe(10_000 + 1000 * 1.5);
+    const normal = playTimeline([[3000, 9000]], [], 1.5);
+    normal.audio.push(audioTrack('m', [song('song', 0, 10_000, 4000)]));
+    expect(schedule(normal, { range: { start: 1000, end: 3000 } }, play).songs[0]!.from).toBe(
+      11_000,
+    );
+  });
+
+  it('does not include a one-shot at the end of the range', () => {
+    const value = playTimeline(
+      [
+        [0, 2000],
+        [40_000, 44_000],
+      ],
+      [{ kind: 'fastForward', speed: 16 }],
+    );
+    const at = schedule(value).oneShots[0]!.at;
+    expect(schedule(value, { range: { start: 0, end: at } }).oneShots).toEqual([]);
+    expect(schedule(value, { range: { start: 0, end: at + 1 } }).oneShots).toHaveLength(1);
+  });
+
+  it('lists only the silent windows that meet a media clip', () => {
+    const value = playTimeline(
+      [
+        [0, 2000],
+        [40_000, 44_000],
+      ],
+      [{ kind: 'timeJump', durationMs: 1000 }],
+    );
+    value.video.push(videoTrack('ev', [element('e1', 'custom-video', 0, 6000, { follows: 'v' })]));
+    value.audio.push(audioTrack('m', [media('m1', 3000, 2000)]));
+    value.links.push(link('e1', 'm1'));
+    const elements = new Map([
+      [
+        'custom-video',
+        {
+          type: 'video' as const,
+          asset: { sha256: 'f'.repeat(64), type: 'mp4' as const, name: 'x' },
+        },
+      ],
+    ]);
+    // The window is 1,500–2,500; the clip is 3,000–5,000.
+    expect(schedule(value, { elements }).media[0]!.silentDuring).toEqual([]);
   });
 });

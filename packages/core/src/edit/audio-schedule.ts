@@ -340,9 +340,8 @@ function addMedia(
   const partner = link === undefined ? undefined : ctx.places.get(link.video);
   const follows =
     partner?.kind === 'video' && partner.clip.kind === 'element' ? partner.clip.follows : null;
-  const silentDuring = (follows === null ? [] : silentWindowsOf(ctx, follows)).filter(
-    (window) => window.at < end && window.at + window.duration > clip.start,
-  );
+  // The windows that do not meet the clip are dropped when the schedule is cut to its span.
+  const silentDuring = follows === null ? [] : silentWindowsOf(ctx, follows);
   const span = { start: clip.start, end, at: clip.start, last: end };
   const toVideo = (time: number): number => clip.start + (time - clip.inPoint);
   out.media.push({
