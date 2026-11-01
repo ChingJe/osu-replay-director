@@ -176,20 +176,6 @@ describe('ungroup', () => {
     expect(v1.transform.position.value).toEqual([10, 20]);
   });
 
-  it('refuses what the simple baking cannot do exactly (animation, scale, rotation)', () => {
-    const scaled = grouped();
-    (scaled.groups[0] as VideoGroup).adjust.scale = { value: 1.5, keys: [] };
-    expect(refused(scaled, { op: 'ungroup', group: 'cam-group' })).toContain('cannot be baked yet');
-    const animated = grouped();
-    (animated.groups[0] as VideoGroup).adjust.opacity = {
-      value: 1,
-      keys: [{ id: 'k1', at: 0, value: 0, curve: [0, 0, 1, 1] }],
-    };
-    expect(refused(animated, { op: 'ungroup', group: 'cam-group' })).toContain(
-      'cannot be baked yet',
-    );
-  });
-
   it('refuses to bake into a locked track, but ungroups a default group of locked tracks', () => {
     const base = grouped();
     (base.groups[0] as VideoGroup).adjust.opacity = { value: 0.5, keys: [] };
@@ -489,10 +475,7 @@ describe('move tracks', () => {
     expect(refused(mixed, move(['main'], 0, 'voices'))).toContain('cannot go into');
   });
 
-  it('refuses to take a track out of a group whose baking it cannot do or that locks the track', () => {
-    const scaled = grouped();
-    (scaled.groups[0] as VideoGroup).adjust.scale = { value: 2, keys: [] };
-    expect(refused(scaled, move(['cam'], 2))).toContain('cannot be baked yet');
+  it('refuses to take a track out of a group that locks the track', () => {
     const locked = grouped();
     (locked.groups[0] as VideoGroup).adjust.opacity = { value: 0.5, keys: [] };
     locked.video[2]!.locked = true;

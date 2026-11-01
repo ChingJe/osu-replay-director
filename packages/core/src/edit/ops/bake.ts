@@ -1,23 +1,30 @@
 /**
  * Baking a group's adjustment into the tracks that leave the group, so that the picture and the
- * sound stay as they were.
+ * sound stay as they were (taking tracks out of a group, and dissolving it).
  *
- * This is the simple version: it is exact for an adjustment that is a constant opacity and
- * position (a video group) or a constant volume (an audio group), does nothing for an adjustment
- * at its defaults, and refuses everything else (animated values, scale and rotation, whose
- * pivot moves with the members). The exact baking of those replaces this module's function with
- * the same signature.
+ * Opacity, scale, angle, position and volume are baked exactly when the group's values are
+ * constant or the clip's are, and by sampling every frame (then simplifying within a fixed
+ * tolerance) when both move; see `bake-video.ts` and `bake-audio.ts`. The tracks that stay get
+ * the group's position adjusted so that they do not move when the pivot, the centre of the
+ * members, changes (`bake-compensate.ts`).
  */
 
-import type { Animated, AudioGroup, Group, Vec2, VideoGroup } from '../edit-timeline.ts';
-import { VOLUME_LIMITS } from '../limits.ts';
+import type {
+  Animated,
+  AudioGroup,
+  Group,
+  Vec2,
+  VideoGroup,
+  VideoTrack,
+} from '../edit-timeline.ts';
 import { isConstant } from './animated.ts';
-import { findTrack, refuse, touch, trackLabel } from './draft.ts';
-import type { Draft } from './draft.ts';
-
-function isStatic<T>(animated: Readonly<Animated<T>>): boolean {
-  return animated.keys.length === 0;
-}
+import { bakeVolume } from './bake-audio.ts';
+import { planCompensation } from './bake-compensate.ts';
+import { bakeEnv, planClip } from './bake-video.ts';
+import type { BakedTransform } from './bake-video.ts';
+import { findTrack, refuse, touch } from './draft.ts';
+import type { AnyClip, Draft } from './draft.ts';
+import { allWindows } from './group-members.ts';
 
 /** Whether the adjustment of a group changes nothing (so there is nothing to bake). */
 export function isDefaultAdjust(group: Readonly<Group>): boolean {
@@ -33,62 +40,59 @@ export function isDefaultAdjust(group: Readonly<Group>): boolean {
 
 /**
  * Bakes the adjustment of `group` into the tracks `leaving` (ids), which are about to leave it;
- * `remaining` are the group's tracks that stay. Refuses (naming the reason) when the adjustment
- * cannot be baked exactly yet, or a track it must change is locked.
+ * `remaining` are the group's tracks that stay. Refuses (naming the reason) when a track it must
+ * change is locked, a baked property would need more keyframes than one holds, or the group's
+ * members have no place on the picture to work the pivot out from.
  */
 export function bakeGroupAdjust(
   draft: Draft,
   group: Group,
   leaving: readonly string[],
-  _remaining: readonly string[],
+  remaining: readonly string[],
 ): void {
   if (isDefaultAdjust(group)) return;
-  if (group.kind === 'audio') bakeVolume(draft, group, leaving);
-  else bakeVideo(draft, group, leaving);
-}
-
-function bakeVolume(draft: Draft, group: AudioGroup, leaving: readonly string[]): void {
-  const volume = group.adjust.volumeDb;
-  if (!isStatic(volume)) refuse(`The volume animation of ‘${group.name}’ cannot be baked yet`);
-  for (const id of leaving) {
-    const track = findTrack(draft, id);
-    if (track.kind !== 'audio') continue;
-    const db = track.volumeDb + volume.value;
-    if (db < VOLUME_LIMITS.track.min || db > VOLUME_LIMITS.track.max) {
-      refuse(
-        `The volume of ‘${group.name}’ pushes ${trackLabel(draft.tl, track)} out of range; it cannot be baked yet`,
-      );
-    }
-    for (const clip of track.clips) touch(draft, clip.id, 'own');
-    track.volumeDb = db;
+  if (group.kind === 'audio') {
+    const tracks = leaving.flatMap((id) => {
+      const track = findTrack(draft, id);
+      return track.kind === 'audio' ? [track] : [];
+    });
+    bakeVolume(draft, group as AudioGroup, tracks);
+  } else {
+    bakeVideo(draft, group as VideoGroup, leaving, remaining);
   }
 }
 
-function bakeVideo(draft: Draft, group: VideoGroup, leaving: readonly string[]): void {
-  const { opacity, position, scale, rotation } = group.adjust;
-  if (
-    !isConstant(scale, 1) ||
-    !isConstant(rotation, 0) ||
-    !isStatic(opacity) ||
-    !isStatic(position)
-  ) {
-    refuse(`The animation, scale or rotation of ‘${group.name}’ cannot be baked yet`);
-  }
-  const [dx, dy] = position.value;
-  for (const id of leaving) {
-    const track = findTrack(draft, id);
-    if (track.kind !== 'video') continue;
-    for (const clip of track.clips) {
-      touch(draft, clip.id, 'own');
-      const { transform } = clip;
-      transform.opacity.value *= opacity.value;
-      for (const key of transform.opacity.keys) key.value *= opacity.value;
-      const shift = (at: Vec2): void => {
-        at[0] += dx;
-        at[1] += dy;
-      };
-      shift(transform.position.value);
-      for (const key of transform.position.keys) shift(key.value);
+function bakeVideo(
+  draft: Draft,
+  group: VideoGroup,
+  leaving: readonly string[],
+  remaining: readonly string[],
+): void {
+  const plans: { clip: AnyClip; baked: BakedTransform }[] = [];
+  let compensation: Animated<Vec2> | null;
+  try {
+    // Everything is worked out before anything changes: the pivots need the group as it is.
+    const env = bakeEnv(draft, group);
+    for (const id of leaving) {
+      const track = findTrack(draft, id);
+      if (track.kind !== 'video') continue;
+      for (const window of allWindows(track, env.clockRate, env.frameMs)) {
+        const baked = planClip(env, window.clip, window);
+        if (Object.keys(baked).length > 0) plans.push({ clip: window.clip, baked });
+      }
     }
+    const staying = remaining.flatMap((id) => {
+      const track = findTrack(draft, id);
+      return track.kind === 'video' ? [track as VideoTrack] : [];
+    });
+    compensation = planCompensation(env, staying);
+  } catch (error) {
+    if (error instanceof RangeError) refuse(`‘${group.name}’ cannot be baked: ${error.message}`);
+    throw error;
   }
+  for (const { clip, baked } of plans) {
+    touch(draft, clip.id, 'own');
+    Object.assign((clip as { transform: object }).transform, baked);
+  }
+  if (compensation !== null) group.adjust.position = compensation;
 }
