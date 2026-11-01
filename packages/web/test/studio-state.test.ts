@@ -181,3 +181,27 @@ describe('the project of a replay', () => {
     expect(projects.attach(longer, context).origin).toBe('kept');
   });
 });
+
+describe('what Delete acts on', () => {
+  it('is the timeline once anything of it is selected after an element', () => {
+    const state = newState(project());
+    const main = state.timeline.video[0]!.id;
+    const selections = [
+      { tracks: [main] },
+      { group: state.timeline.groups[0]!.id },
+      { gap: { track: main, start: 100, end: 200 } },
+      { unit: ['results'] },
+      { clips: ['results'] },
+    ];
+    for (const selection of selections) {
+      state.select({});
+      state.selectElement('element-2');
+      expect(state.lastSelected).toBe('element');
+      state.select(selection);
+      expect(state.lastSelected).toBe('clip');
+    }
+    // Picking an element again hands Delete back to it.
+    state.selectElement('element-2');
+    expect(state.lastSelected).toBe('element');
+  });
+});

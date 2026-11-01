@@ -47,6 +47,10 @@ const NO_SELECTION: TimelineSelection = {
   gap: null,
 };
 
+function hasAnySelected({ clips, tracks, group, unit, gap }: TimelineSelection): boolean {
+  return clips.length > 0 || tracks.length > 0 || group !== null || unit !== null || gap !== null;
+}
+
 /** What the state asks of its owner to edit the time line (the play, the frame rate…). */
 export type EditContextSource = () => EditContext;
 
@@ -97,12 +101,15 @@ export class StudioState {
     return project.inOut === this.marks ? project : { ...project, inOut: this.marks };
   }
 
-  /** Whether the element or the clip selected was selected last (null: neither is). */
+  /**
+   * Whether the element or something of the timeline (clips, tracks, a group, a unit or a gap)
+   * was selected last (null: nothing is selected).
+   */
   get lastSelected(): 'element' | 'clip' | null {
-    const clip = this.selection.clips.length > 0;
-    if (this.last === 'clip' && clip) return 'clip';
+    const timeline = this.hasSelection;
+    if (this.last === 'clip' && timeline) return 'clip';
     if (this.selectedElement !== null) return 'element';
-    return clip ? 'clip' : null;
+    return timeline ? 'clip' : null;
   }
 
   /** The project as shown: with the edit in progress, if any. */
@@ -147,8 +154,7 @@ export class StudioState {
 
   /** Whether anything of the timeline is selected (clips, tracks, a group, a unit or a gap). */
   get hasSelection(): boolean {
-    const { clips, tracks, group, unit, gap } = this.selection;
-    return clips.length > 0 || tracks.length > 0 || group !== null || unit !== null || gap !== null;
+    return hasAnySelected(this.selection);
   }
 
   /** The line the status bar shows (what the last edit did, or why it was refused). */
@@ -197,7 +203,7 @@ export class StudioState {
   /** Makes `selection` (what it does not name is not selected) the time line's selection. */
   select(partial: Partial<TimelineSelection>): void {
     const selection = { ...NO_SELECTION, ...partial };
-    if (selection.clips.length > 0) this.last = 'clip';
+    if (hasAnySelected(selection)) this.last = 'clip';
     if (JSON.stringify(selection) === JSON.stringify(this.selection)) return;
     this.selection = selection;
     this.notify('selection');
