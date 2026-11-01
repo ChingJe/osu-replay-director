@@ -91,6 +91,19 @@ describe('readAudio of a FLAC file whose stream information is the last metadata
   });
 });
 
+describe('readAudio of an MP3 file with a VBRI header', () => {
+  it('tells its length by the frame count the header holds', () => {
+    // One MPEG-1 layer III frame, 128 kbit/s at 44.1 kHz: 417 bytes of 1152 samples.
+    const frame = Buffer.alloc(417);
+    frame.set([0xff, 0xfb, 0x90, 0x00]);
+    frame.write('VBRI', 36, 'ascii');
+    frame.writeUInt32BE(100, 36 + 14);
+    const info = readAudio(frame);
+    expect(info).toMatchObject({ type: 'mp3', sampleRate: 44_100, channels: 2 });
+    expect(info.durationMs).toBeCloseTo((100 * 1152 * 1000) / 44_100, 3);
+  });
+});
+
 describe('readAudio of files that only look like sound', () => {
   for (const [name, bytes] of Object.entries(headerOnlyFiles())) {
     it(`refuses ${name}`, () => {

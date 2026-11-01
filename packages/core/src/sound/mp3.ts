@@ -92,8 +92,8 @@ function describe(file: AudioBytes, at: number, frame: Frame): AudioInfo {
   const tag = body.length >= 4 + side + 12 ? asciiAt(body, 4 + side, 4) : '';
   if ((tag === 'Xing' || tag === 'Info') && (view.getUint32(4 + side + 4) & 1) !== 0) {
     frames = view.getUint32(4 + side + 8);
-  } else if (body.length >= 50 && asciiAt(body, 36, 4) === 'VBRI') {
-    frames = view.getUint32(14);
+  } else if (body.length >= 54 && asciiAt(body, 36, 4) === 'VBRI') {
+    frames = view.getUint32(36 + 14);
   }
   const durationMs =
     frames !== null && frames > 0
