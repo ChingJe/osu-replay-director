@@ -35,7 +35,12 @@ export interface CliExportContext {
    * it (the render window's page makes it: the settings are the page's). Unchecked: the run
    * checks it.
    */
-  replayJob(replay: ReplayInfo, beatmap: ExportBeatmap, profile?: Profile): Promise<unknown>;
+  replayJob(
+    replay: ReplayInfo,
+    beatmap: ExportBeatmap,
+    profile?: Profile,
+    fps?: ExportJob['video']['fps'],
+  ): Promise<unknown>;
   /** Starts rendering (the render window); rejects when it cannot. */
   startRenderer(): Promise<void>;
   stdout(line: string): void;
@@ -314,6 +319,22 @@ export class CliExport {
     return { profile, skinId };
   }
 
+  /**
+   * `profile` with the job's frame rate: `--fps` wins over the profile's, and the page already
+   * made the job at it (its time line is cut at that rate), so the profile must not change it.
+   */
+  private profileAtJobRate(profile: Profile, job: ExportJob): Profile {
+    const parts = profile.parts.export;
+    if (this.overrides.fps === undefined || parts === undefined) return profile;
+    return {
+      ...profile,
+      parts: {
+        ...profile.parts,
+        export: { ...parts, video: { ...parts.video, fps: job.video.fps } },
+      },
+    };
+  }
+
   private async readInputs(): Promise<ExportJob[]> {
     const jobs: ExportJob[] = [];
     const look = await this.profileLook();
@@ -323,7 +344,7 @@ export class CliExport {
         const job = await this.replayJob(input, look?.profile);
         if (look === null) return job;
         try {
-          return applyProfileToJob(job, look.profile, look.skinId);
+          return applyProfileToJob(job, this.profileAtJobRate(look.profile, job), look.skinId);
         } catch (error) {
           if (!(error instanceof RangeError)) throw error;
           throw new InputError(
@@ -376,7 +397,12 @@ export class CliExport {
     }
     let job: unknown;
     try {
-      job = await this.context.replayJob(replay, { setId: set.id, md5 }, profile);
+      job = await this.context.replayJob(
+        replay,
+        { setId: set.id, md5 },
+        profile,
+        this.overrides.fps as ExportJob['video']['fps'] | undefined,
+      );
     } catch (error) {
       console.error('The replay job could not be made:', error);
       throw new InputError(CLI_EXIT_CODES.failed, `${input}: the settings could not be read.`);

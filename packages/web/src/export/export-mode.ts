@@ -177,7 +177,7 @@ export async function startExportMode(): Promise<void> {
   // Without the bridge (a plain browser) the export mode cannot start.
   const ord = bridge();
   window.ordExportPage = {
-    replayJob: async ({ replayId, beatmap, profile }) => {
+    replayJob: async ({ replayId, beatmap, profile, fps }) => {
       let prefs = loadPrefs();
       // The studio's project of the replay, as the player would export it.
       let project = loadProject(
@@ -189,6 +189,11 @@ export async function startExportMode(): Promise<void> {
         // The job is made in the profile's look: its clips refer to the layout it is made with.
         project = { ...project, ...projectFromParts(profile.parts, project, prefs) };
         prefs = prefsFromParts(profile.parts, prefs, await call('library.listSkins', {})).prefs;
+      }
+      // The time line is cut at the frames of the job's rate, so a rate the user gave is set
+      // before the job is made.
+      if (fps !== undefined) {
+        prefs = { ...prefs, export: { ...prefs.export, video: { ...prefs.export.video, fps } } };
       }
       const source = { kind: 'replay', replayId, beatmap, utcOffset: null } as const;
       const [assets, online, played] = await Promise.all([

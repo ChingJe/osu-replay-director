@@ -60,6 +60,8 @@ let added: string[];
 let profilesAsked: Profile[];
 /** The frame rate the harness's page makes jobs at; null: the profile's, as the real page does. */
 let pageFps: number | null;
+/** The frame rate each replay job was asked at (undefined: the settings'). */
+let fpsAsked: (number | undefined)[];
 /** Why the harness's page cannot make a job; null: it makes them. */
 let pageFailure: string | null;
 
@@ -169,14 +171,17 @@ async function harness(
         if (text === undefined) throw new Error('ENOENT');
         return text;
       },
-      replayJob: async (replay, beatmap, profile) => {
+      replayJob: async (replay, beatmap, profile, fps) => {
+        fpsAsked.push(fps);
         if (profile !== undefined) profilesAsked.push(profile);
         if (pageFailure !== null) return { error: pageFailure };
         const job = replayJob(replay.id, beatmap);
         // The page makes the job with the profile's video settings, so its time line is cut at
         // their frame rate.
-        const fps = pageFps ?? profile?.parts.export?.video.fps;
-        if (fps !== undefined) job.video = { ...job.video, fps: fps as ExportJob['video']['fps'] };
+        const madeAt = pageFps ?? fps ?? profile?.parts.export?.video.fps;
+        if (madeAt !== undefined) {
+          job.video = { ...job.video, fps: madeAt as ExportJob['video']['fps'] };
+        }
         return job;
       },
       startRenderer:
@@ -221,6 +226,7 @@ beforeEach(async () => {
   added = [];
   profilesAsked = [];
   pageFps = null;
+  fpsAsked = [];
   pageFailure = null;
 });
 
@@ -243,6 +249,20 @@ describe('CliExport', () => {
     ]);
     expect(err[0]).toBe('[1/2] somebody – T [D] → somebody - A - T [D] NM 99.00%.mp4');
     expect(err).toContain('[1/2] video, 5/10 frames (50%), 60.0 fps, 1:05 left');
+  });
+
+  it('has the page make a replay’s job at --fps, before its time line is cut', async () => {
+    files['job.json'] = jobFile();
+    const { run, queue } = await harness(
+      [path.join(root, 'play.osr'), path.join(root, 'job.json')],
+      { fps: 120 },
+    );
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    // Only the replay is made by the page; a job file keeps its own rate.
+    expect(fpsAsked).toEqual([120]);
+    const [replay, own] = queue.state().items.map((item) => item.job);
+    expect(replay!.video.fps).toBe(120);
+    expect(own!.video.fps).toBe(sampleExportJob().video.fps);
   });
 
   it('prints JSON lines with --json', async () => {
@@ -421,6 +441,17 @@ describe('--profile', () => {
     }
     // The skin is checked before anything of the profile is added.
     expect(added).toEqual([]);
+  });
+
+  it('has the page make the job at --fps, so its time line is cut at that rate, whatever the profile says', async () => {
+    profiles.Channel = sampleProfile('Channel');
+    const { run, queue } = await harness([path.join(root, 'play.osr')], {
+      profile: 'Channel',
+      fps: 120,
+    });
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(fpsAsked).toEqual([120]);
+    expect(queue.state().items[0]!.job.video.fps).toBe(120);
   });
 
   it('exits 2, queueing nothing, when the job was made at another frame rate than the profile’s', async () => {

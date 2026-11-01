@@ -133,6 +133,12 @@ export interface ExportPageApi {
     replayId: string;
     beatmap: ExportBeatmap;
     profile?: Profile;
+    /**
+     * The frame rate to make the job at (the command line's `--fps`), instead of the settings':
+     * the job's time line is cut at the frames of its own rate, so it has to be known from the
+     * start.
+     */
+    fps?: ExportJob['video']['fps'];
   }): Promise<ExportJob | ExportPageFailure>;
 }
 

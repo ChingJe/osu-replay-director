@@ -322,11 +322,12 @@ async function runCommandLine(
     profiles: started.profiles,
     readFile: (file) => readFile(file, 'utf8'),
     // The user's settings are the page's: the render window's page makes the job.
-    replayJob: (replay, beatmap, profile) =>
+    replayJob: (replay, beatmap, profile, fps) =>
       pageReplayJob(renderer().ensure(), {
         replayId: replay.id,
         beatmap,
         ...(profile === undefined ? {} : { profile }),
+        ...(fps === undefined ? {} : { fps }),
       }),
     startRenderer: async () => {
       renderer().ensure();
