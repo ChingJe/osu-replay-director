@@ -69,7 +69,7 @@ describe('the shells of later steps', () => {
         { at: 500, gain: 1 },
       ],
       gameplay: [],
-      oneShots: [{ at: 0, sample: 'whoosh', level }],
+      oneShots: [{ at: 0, duration: 300, offset: 20, sample: 'whoosh', level }],
       songs: [{ clipId: 's', at: 0, duration: 1000, from: 0, speed: 'normal', level }],
       media: [],
     };

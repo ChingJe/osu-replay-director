@@ -97,8 +97,19 @@ export interface AudioSchedule {
     level: Level;
     stems: { music: Level; hitsounds: Level; effects: Level };
   }[];
-  /** One-off sounds: a fast-forward's whoosh, the skin's failsound. */
-  oneShots: { at: number; sample: 'whoosh' | 'failsound'; level: Level }[];
+  /**
+   * One-off sounds: a fast-forward's whoosh, the skin's failsound. The whoosh is synthesised over
+   * its `duration` (the fast-forward's window); a sample such as the failsound has `duration` 0
+   * (it plays whole). `offset`: ms of the sound already gone before `at` (a `range` cut into the
+   * whoosh), else 0 — the mixer starts the whoosh that far in.
+   */
+  oneShots: {
+    at: number;
+    duration: number;
+    offset: number;
+    sample: 'whoosh' | 'failsound';
+    level: Level;
+  }[];
   songs: {
     clipId: string;
     at: number;
@@ -376,6 +387,8 @@ function addFail(
   const plain = clipLevel(ctx, track, clip, span, toVideo, []);
   out.oneShots.push({
     at: clip.start,
+    duration: 0,
+    offset: 0,
     sample: 'failsound',
     level: { constant: plain.constant * dbGain(clip.stems.effectsDb), curves: plain.curves },
   });
@@ -474,6 +487,8 @@ function addWhoosh(
         : groupVolumeGain(group, at, at + join.duration);
     out.oneShots.push({
       at,
+      duration: join.duration,
+      offset: 0,
       sample: 'whoosh',
       level: levelOf(dbGain(place.track.volumeDb) * ofGroup.constant, [ofGroup.curve]),
     });

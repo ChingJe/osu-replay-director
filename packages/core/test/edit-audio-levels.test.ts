@@ -298,7 +298,7 @@ describe('audioSchedule: range', () => {
     expect(part.durationMs).toBe(500);
   });
 
-  it('keeps the one-shots inside the range and puts them at their time from its start', () => {
+  it('keeps the one-shots that start in the range and trims a whoosh it cuts into', () => {
     const value = playTimeline(
       [
         [0, 2000],
@@ -308,10 +308,23 @@ describe('audioSchedule: range', () => {
     );
     const whole = schedule(value);
     const at = whole.oneShots[0]!.at;
-    expect(schedule(value, { range: { start: at + 1, end: 5000 } }).oneShots).toEqual([]);
+    const length = whole.oneShots[0]!.duration;
     const part = schedule(value, { range: { start: at, end: 5000 } });
     expect(part.oneShots).toHaveLength(1);
-    expect(part.oneShots[0]!.at).toBe(0);
+    expect(part.oneShots[0]).toMatchObject({ at: 0, offset: 0 });
+    near(part.oneShots[0]!.duration, length, 9);
+    // Starting 300 ms into the whoosh keeps the rest of it, 300 ms gone.
+    const cut = schedule(value, { range: { start: at + 300, end: 5000 } }).oneShots[0]!;
+    expect(cut.at).toBe(0);
+    near(cut.offset, 300, 9);
+    near(cut.duration, length - 300, 9);
+    // Ending 300 ms into it keeps the first 300 ms.
+    const head = schedule(value, { range: { start: 0, end: at + 300 } }).oneShots[0]!;
+    near(head.at, at, 9);
+    near(head.duration, 300, 9);
+    expect(head.offset).toBe(0);
+    // Starting after the whoosh leaves it out.
+    expect(schedule(value, { range: { start: at + length, end: 5000 } }).oneShots).toEqual([]);
   });
 
   it('cuts silent windows of media to the range', () => {

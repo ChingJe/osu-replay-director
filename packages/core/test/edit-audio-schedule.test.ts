@@ -247,9 +247,12 @@ describe('audioSchedule: fast-forward', () => {
     expect(sounds.oneShots).toHaveLength(1);
     expect(sounds.oneShots[0]).toMatchObject({
       sample: 'whoosh',
+      offset: 0,
       level: { constant: 1, curves: [] },
     });
     near(sounds.oneShots[0]!.at, 2000 - half, 6);
+    // The whoosh lasts as long as the window.
+    near(sounds.oneShots[0]!.duration, 2 * half, 6);
   });
 
   it('plays a fast-forward over too short a gap as a cut', () => {
@@ -331,7 +334,7 @@ describe('audioSchedule: failure', () => {
     const sound = value.gameplay.find((s) => s.kind === 'fail')!;
     expect(sound).toMatchObject({ at: 5000, duration: 1500, source: { from: 4800, rate: 1 } });
     expect(value.oneShots).toEqual([
-      { at: 5000, sample: 'failsound', level: { constant: 1, curves: [] } },
+      { at: 5000, duration: 0, offset: 0, sample: 'failsound', level: { constant: 1, curves: [] } },
     ]);
   });
 
