@@ -379,9 +379,10 @@ export class StudioTimeline {
     const view = this.viewSpan();
     if (view.start >= this.rulerSpan.start && view.end <= this.rulerSpan.end) return;
     this.rulerSpan = this.drawnSpan();
+    // The lane itself stays (a press or a measurement of it must not meet a detached one).
     this.grid
       .querySelector('.tl-ruler')
-      ?.replaceWith(rulerLane(new TimeAxis(this.pxPerMs), this.rulerSpan));
+      ?.replaceChildren(...rulerLane(new TimeAxis(this.pxPerMs), this.rulerSpan).children);
   }
 
   private render(): void {

@@ -524,6 +524,7 @@ describeWithFfmpeg('Exporting real videos', () => {
           .find((entry) => entry.kind === 'gameplay')!;
         return clip as { start: number; inPoint: number };
       });
+      await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
       const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
       const scale = Number(
         await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'),
