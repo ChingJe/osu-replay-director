@@ -6,7 +6,7 @@
 
 import type { AssetRef } from '../asset-refs.ts';
 import type { ElementType } from '../styles/element-types.ts';
-import { leadEdge, tailEdge } from './audio-edges.ts';
+import { ALONE_FADE_MS, failTailEdge, leadEdge, tailEdge } from './audio-edges.ts';
 import type { Edge } from './audio-edges.ts';
 import { constantLevel, dbGain, groupVolumeGain, levelOf, volumeLineGain } from './audio-levels.ts';
 import type { SpanGain } from './audio-levels.ts';
@@ -109,6 +109,18 @@ interface Context {
   /** Whether the preview's solo is on (some soloed track exists). */
   soloOn: boolean;
   silent: Map<string, { at: number; duration: number }[]>;
+  /** The mixed failure sounds of a known style: where the gameplay sound that ends there joins them. */
+  failJoins: FailJoin[];
+  /** Where the mixed gameplay sounds end (video ms): a failure sound that starts there follows one. */
+  playEnds: number[];
+}
+
+/** A failure sound that the gameplay sound before it flows into. */
+interface FailJoin {
+  start: number;
+  style: 'classic' | 'freeze';
+  /** The length of the classic effect's crossfade, ms (unused by a freeze). */
+  edge: number;
 }
 
 /** How long the video is: the end of its last clip. */
@@ -206,7 +218,12 @@ function addPlay(
   const roomAfter = Math.max(0, (playEnd(facts.play) - clip.outPoint) / rate);
   // Only a sound paired with a picture is shaped by that picture's joins (`join` is null otherwise).
   const lead: Edge = leadEdge(clip.start, length, join.into, roomBefore);
-  const tail: Edge = tailEdge(end, length, join.outOf, roomAfter);
+  // A failure's sound that starts here carries on from this one (see `failTailEdge`).
+  const failing = ctx.failJoins.find((fail) => Math.abs(fail.start - end) <= TIME_EPSILON);
+  const tail: Edge =
+    failing === undefined
+      ? tailEdge(end, length, join.outOf, roomAfter)
+      : failTailEdge(end, failing.style, failing.edge);
   if (!(tail.at - lead.at > TIME_EPSILON)) return;
   const span = { start: clip.start, end, at: lead.at, last: tail.at };
   const toVideo = (time: number): number => clip.start + (time - clip.inPoint) / rate;
@@ -245,6 +262,25 @@ function failStyle(ctx: Context, clip: Readonly<FailAudio>): 'classic' | 'freeze
   return null;
 }
 
+/** Finds the mixed failure sounds and gameplay sounds, for the joins between them. */
+function collectFailJoins(ctx: Context): void {
+  const rate = ctx.timeline.clockRate;
+  for (const track of ctx.timeline.audio) {
+    if (!audible(ctx, track)) continue;
+    for (const clip of track.clips) {
+      if (clip.disabled || clip.kind !== 'gameplayAudio') continue;
+      if (clip.part === 'play') {
+        ctx.playEnds.push(clip.start + (clip.outPoint - clip.inPoint) / rate);
+        continue;
+      }
+      const style = failStyle(ctx, clip);
+      if (style === null) continue;
+      const edge = Math.min(FAIL_EDGE_MS, clip.duration / 2);
+      ctx.failJoins.push({ start: clip.start, style, edge });
+    }
+  }
+}
+
 function addFail(
   ctx: Context,
   out: Schedule,
@@ -254,10 +290,15 @@ function addFail(
   const { facts } = ctx;
   const end = clip.start + clip.duration;
   const style = failStyle(ctx, clip);
-  const edge = Math.min(style === 'classic' ? FAIL_EDGE_MS : 20, clip.duration / 2);
+  const edge = Math.min(style === 'classic' ? FAIL_EDGE_MS : ALONE_FADE_MS, clip.duration / 2);
+  // A freeze that follows gameplay sound carries it on: no fade in, only the 500 ms fade out.
+  const followsPlay = ctx.playEnds.some((at) => Math.abs(at - clip.start) <= TIME_EPSILON);
   const shape =
     style === 'freeze'
-      ? [rampDown(clip.start, clip.start + Math.min(FREEZE_FADE_MS, clip.duration))]
+      ? [
+          ...(followsPlay ? [] : [rampUp(clip.start, clip.start + edge)]),
+          rampDown(clip.start, clip.start + Math.min(FREEZE_FADE_MS, clip.duration)),
+        ]
       : [rampUp(clip.start, clip.start + edge), rampDown(end - edge, end)];
   const span = { start: clip.start, end, at: clip.start, last: end };
   // The volume points of a failure's sound are ms from its start.
@@ -393,6 +434,12 @@ function addWhoosh(
  *   window silent (the sounds end and start 40 ms ramps outside it), the fast-forward adds a
  *   whoosh and the time skip fades the right sound in over the window's last 500 ms or half of
  *   it. Any other gameplay sound plays alone with 20 ms fades.
+ * - **Failure**: a gameplay sound that ends where a mixed failure sound (of a known style) starts
+ *   flows into it without a gap or a click. `freeze`: it ends without a fade and the failure's
+ *   sound, with no fade in, goes on from it (then fades out over 500 ms); `classic`: it plays on
+ *   40 ms into the effect, a linear crossfade with the failure's sound fading in (the two gains
+ *   sum to 1). A failure's sound with no gameplay sound before it fades in over 20 ms (a classic:
+ *   40 ms).
  * - **Levels** multiply: the track, its audio group, the clip's gain, its fades, its volume line,
  *   and the shapes above; 0 dB is exactly 1 and makes no curve.
  * - **Media sound** whose linked picture is an element following a track is silent in that
@@ -429,7 +476,10 @@ export function audioSchedule(
     groups,
     soloOn: options.preview && timeline.audio.some((track) => options.solo.has(track.id)),
     silent: new Map(),
+    failJoins: [],
+    playEnds: [],
   };
+  collectFailJoins(ctx);
   const pairs = pairsOf(ctx);
   const joins = pairedJoins(ctx, pairs);
   const audioOfPicture = new Map([...pairs].map(([picture, sound]) => [sound, picture]));

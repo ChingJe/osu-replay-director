@@ -335,16 +335,48 @@ describe('audioSchedule: failure', () => {
     ]);
   });
 
-  it('fades a freeze out over 500 ms and winds a classic failure in and out by short fades', () => {
-    const freeze = failing('freeze').gameplay.find((s) => s.kind === 'fail')!;
-    expect(levelAt(freeze.level, 5000)).toBe(1);
-    near(levelAt(freeze.level, 5250), 0.5);
-    expect(levelAt(freeze.level, 5500)).toBe(0);
-    const classic = failing('classic').gameplay.find((s) => s.kind === 'fail')!;
-    expect(levelAt(classic.level, 5000)).toBe(0);
-    expect(levelAt(classic.level, 5040)).toBe(1);
-    expect(levelAt(classic.level, 5700)).toBe(1);
-    expect(levelAt(classic.level, 6500)).toBe(0);
+  /** The total gain of everything of the gameplay sound at video time `t` (the two parts of the join). */
+  const totalAt = (value: ReturnType<typeof failing>, t: number): number =>
+    value.gameplay
+      .filter((s) => t >= s.at && t < s.at + s.duration)
+      .reduce((sum, s) => sum + levelAt(s.level, t), 0);
+
+  it('carries a freeze on from the gameplay sound without a fade in, then fades it out over 500 ms', () => {
+    const value = failing('freeze');
+    const [play, fail] = value.gameplay;
+    // The gameplay sound ends at the fail with no fade out of its own.
+    expect([play!.at, play!.duration]).toEqual([0, 5000]);
+    expect(levelAt(play!.level, 4999.9)).toBe(1);
+    expect(levelAt(fail!.level, 5000)).toBe(1);
+    near(levelAt(fail!.level, 5250), 0.5);
+    expect(levelAt(fail!.level, 5500)).toBe(0);
+    // No jump and no gap in the sum across the join.
+    for (const t of [4980, 4999.99, 5000, 5000.01]) near(totalAt(value, t), 1);
+  });
+
+  it('crosses a classic failure over 40 ms linearly and fades it out at its end', () => {
+    const value = failing('classic');
+    const [play, fail] = value.gameplay;
+    expect([play!.at, play!.duration]).toEqual([0, 5040]);
+    expect(levelAt(fail!.level, 5000)).toBe(0);
+    expect(levelAt(fail!.level, 5040)).toBe(1);
+    expect(levelAt(fail!.level, 5700)).toBe(1);
+    expect(levelAt(fail!.level, 6500)).toBe(0);
+    for (const t of [4990, 5000, 5010, 5020, 5030, 5040, 5100]) near(totalAt(value, t), 1);
+    // The gameplay sound's source goes on past its range while it fades out.
+    near(levelAt(play!.level, 5020), 0.5);
+  });
+
+  it('fades a freeze in over 20 ms when no gameplay sound leads into it', () => {
+    const sound = failAudio('fs', 5000, 1500);
+    const value = playTimeline([[0, 5000]]);
+    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'freeze' });
+    value.audio[0]!.clips[0] = { ...value.audio[0]!.clips[0]!, disabled: true };
+    value.audio[0]!.clips.push(sound);
+    value.links.push(link('f', 'fs'));
+    const alone = schedule(value).gameplay.find((s) => s.kind === 'fail')!;
+    expect(levelAt(alone.level, 5000)).toBe(0);
+    expect(levelAt(alone.level, 5020)).toBeGreaterThan(0.9);
   });
 
   it('plays the failsound at the effects stem of the failure sound', () => {

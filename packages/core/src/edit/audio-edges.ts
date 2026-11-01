@@ -103,6 +103,18 @@ export function tailEdge(
   }
 }
 
+/**
+ * The end of the sound of a gameplay clip that ends where a failure effect's sound starts. The
+ * failure's sound goes on from it, so it is not faded out alone: `freeze` plays straight on (the
+ * failure's sound fades out itself); `classic` plays on `edge` ms into the effect while it is
+ * crossed over linearly with the failure's sound fading in over the same `edge` (the two gains
+ * sum to 1 across the join).
+ */
+export function failTailEdge(end: number, style: 'classic' | 'freeze', edge: number): Edge {
+  if (style === 'freeze') return { at: end, curves: [] };
+  return { at: end + edge, curves: [rampDown(end, end + edge)] };
+}
+
 function borrowedTail(end: number, borrowed: number, cutShort: boolean, side: number): Edge {
   const at = end + borrowed;
   const curves = [equalPower(end - side, end + side, 'out')];
