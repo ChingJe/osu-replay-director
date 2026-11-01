@@ -508,21 +508,13 @@ describe('drag on the monitor', () => {
     );
   });
 
-  it('refuses a time off the clip, a scale out of range, and a group that moves its members', () => {
+  it('refuses a time off the clip, and a scale out of range', () => {
     expect(refused(scenario(), drag(['e1'], { kind: 'move', delta: [1, 1] }, 9000))).toContain(
       'playhead onto',
     );
     expect(
       refused(scenario(), drag(['e1'], { kind: 'scale', factor: 100, anchor: [0, 0] })),
     ).toContain('out of range');
-    const base = scenario();
-    base.groups = [
-      videoGroup('g', { adjust: { ...videoGroup('x').adjust, scale: { value: 1.5, keys: [] } } }),
-    ];
-    base.video[1]!.group = 'g';
-    expect(refused(base, drag(['e1'], { kind: 'move', delta: [1, 1] }))).toContain(
-      'not available yet',
-    );
     expect(refused(scenario(), drag(['m1'], { kind: 'move', delta: [1, 1] }, 31_000))).toContain(
       'not on the picture',
     );

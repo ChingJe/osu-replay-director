@@ -32,6 +32,14 @@ export function applyTurn(turn: Turn, v: Readonly<Vec2>): Vec2 {
   ];
 }
 
+/** The inverse of {@link applyTurn}: `R(−θ) × v / scale`. */
+export function undoTurn(turn: Turn, v: Readonly<Vec2>): Vec2 {
+  return [
+    (turn.cos * v[0] + turn.sin * v[1]) / turn.scale,
+    (turn.cos * v[1] - turn.sin * v[0]) / turn.scale,
+  ];
+}
+
 /** `v − turn × v`: what `(I − scale × R(θ)) × v` is. */
 export function lessTurned(turn: Turn, v: Readonly<Vec2>): Vec2 {
   const turned = applyTurn(turn, v);
