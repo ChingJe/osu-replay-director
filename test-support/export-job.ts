@@ -16,6 +16,11 @@ import {
   defaultLayout,
   timelineFromProgram,
 } from '../packages/core/src/index.ts';
+import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
+import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
+import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
+import { EDIT_EXPORT_JOB_VERSION } from '../packages/core/src/export/edit-job.ts';
+import type { EditExportJob } from '../packages/core/src/export/edit-job.ts';
 import type { ExportJob, Segment, VideoLayout } from '../packages/core/src/index.ts';
 import { EMPTY_ONLINE } from './scene-data.ts';
 
@@ -98,4 +103,32 @@ export function sampleReplayJob(): ExportJob {
     encoder: { kind: 'ffmpeg', encoder: 'h264_nvenc', audioBitrate: 256_000 },
   };
   return job;
+}
+
+/** The play facts of the sample jobs: a minute of play at DT's rate, a two-minute song. */
+export const SAMPLE_FACTS: PlayFacts = Object.freeze({
+  play: Object.freeze({ start: 1000, end: 61_000, failTime: null, clockRate: 1.2 }),
+  previewTime: 30_000,
+  songLength: 120_000,
+}) as PlayFacts;
+
+/** {@link sampleExportJob} for the edit time line: the default time line of {@link SAMPLE_FACTS}. */
+export function sampleEditExportJob(): EditExportJob {
+  const job = sampleExportJob();
+  const timeline = buildEditTimeline({
+    rules: DEFAULT_TIMELINE_RULES,
+    layout: job.look.layout,
+    tracks: null,
+    facts: SAMPLE_FACTS,
+  });
+  return copy<EditExportJob>({
+    version: EDIT_EXPORT_JOB_VERSION,
+    source: job.source,
+    look: job.look,
+    timeline,
+    video: job.video,
+    audio: job.audio,
+    output: { ...job.output, range: null },
+    online: job.online,
+  });
 }
