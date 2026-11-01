@@ -2,8 +2,6 @@
  * What one frame of the video draws (`FramePlan`): its layers back to front, each with where and
  * how it is placed. A pure function of the time line and the play facts, shared by the preview and
  * the export, so the two draw the same. The renderer composites the plan; it decides nothing.
- *
- * This module fixes the plan's shape; `framePlanAt` itself is not written yet.
  */
 
 import type { AssetRef } from '../asset-refs.ts';
@@ -12,6 +10,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import type { Crop, EditTimeline, Vec2 } from './edit-timeline.ts';
 import type { FailureStyle, HudBlend, PlayFacts } from './play-facts.ts';
+import { buildFramePlan } from './plan/build.ts';
 import { hudBlendOf } from './plan/hud.ts';
 import { presenceAt } from './plan/presence.ts';
 import { trackJoins } from './transition.ts';
@@ -140,9 +139,9 @@ export type Layer =
 
 /**
  * The plan of the frame at `time` (a subframe's time with motion blur); `frameTime` is the whole
- * frame's, which picks each track's clip, so that no frame's subframes straddle a cut.
- *
- * Not written yet: it throws.
+ * frame's, which picks each track's clip, so that no frame's subframes straddle a cut. A subframe
+ * a little outside its clip (or its transition's window) reads the clip's play and keyframes
+ * beyond its ends, held at the play's edges; a window's progress is held at 0–1.
  *
  * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
@@ -151,9 +150,7 @@ export function framePlanAt(
   time: number,
   frameTime: number,
 ): FramePlan {
-  throw new Error(
-    `framePlanAt is not implemented yet (${input.timeline.video.length} tracks, ${time}, ${frameTime})`,
-  );
+  return buildFramePlan(input, time, frameTime);
 }
 
 /**

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { audioSchedule } from '../src/edit/audio-schedule.ts';
 import type { AudioSchedule } from '../src/edit/audio-schedule.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
-import { framePlanAt, hudBlendAt } from '../src/edit/frame-plan.ts';
 import type { FramePlan } from '../src/edit/frame-plan.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -23,20 +22,7 @@ const timeline = () =>
   });
 
 describe('the shells of later steps', () => {
-  it('fix the frame plan’s shape; the plan itself is not written yet', () => {
-    const input = {
-      timeline: timeline(),
-      facts: FACTS,
-      frameMs: 1000 / 60,
-      preview: false,
-      offline: new Map<string, string>(),
-      elements: new Map(),
-      resolvedRects: new Map(),
-    };
-    expect(() => framePlanAt(input, 0, 0)).toThrow(/not implemented yet/);
-    expect(() =>
-      hudBlendAt(input.timeline, 0, 0, { facts: FACTS, frameMs: input.frameMs }),
-    ).toThrow(/not implemented yet/);
+  it('fix the frame plan’s shape', () => {
     const plan: FramePlan = {
       durationMs: 79_000,
       layers: [

@@ -7,6 +7,12 @@
 export const HUD_CARRY_AFTER_CUT_MS = 450;
 /** A hidden HUD fades back in over this long after a transition, and out over at most this long in one (video ms). */
 export const HUD_FADE_MS = 300;
+/**
+ * The ghost frames of a fast-forward are as far apart as the beatmap time that this many video ms
+ * of it cover, and at most `MAX_GHOST_STEP_MS` beatmap ms.
+ */
+export const GHOST_STEP_VIDEO_MS = 9;
+export const MAX_GHOST_STEP_MS = 180;
 /** A time skip dims the picture in over the first and out over the last of this share of its window. */
 export const TIME_JUMP_DIM_SHARE = 0.2;
 
