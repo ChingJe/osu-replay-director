@@ -1,0 +1,263 @@
+/**
+ * A layout change carried into the time line (`reconcileElementClips`): the clips of an element
+ * follow what the layout says of it. Its default place, turn and opacity go into the clips that
+ * have no keyframes on them; an element hidden by the layout has its clips (and its sound)
+ * disabled, and shown again, enabled; one shown that has no clip gets a track with clips by the
+ * rules of a new time line; one removed loses its clips and sounds.
+ */
+
+import { copyData } from '../field-checks.ts';
+import type { PlacedElement, VideoLayout } from '../layout/layout.ts';
+import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { clipPlaces } from './clips.ts';
+import type {
+  AudioClip,
+  EditTimeline,
+  ElementClip,
+  GameplayClip,
+  Link,
+  MediaAudioClip,
+  VideoClip,
+  VideoTrack,
+} from './edit-timeline.ts';
+import {
+  AUDIO_DEFAULTS,
+  CATEGORY_GROUPS,
+  audioTrack,
+  elementCategory,
+  elementClips,
+  hasSound,
+  videoTrack,
+} from './element-tracks.ts';
+import { EDIT_LIMITS } from './limits.ts';
+import { clipOrigin } from './links.ts';
+
+/** Every id of the time line (groups, tracks, clips, links share one namespace). */
+function takenIds(timeline: Readonly<EditTimeline>): Set<string> {
+  const ids = new Set<string>();
+  for (const group of timeline.groups) ids.add(group.id);
+  for (const link of timeline.links) ids.add(link.id);
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    ids.add(track.id);
+    for (const clip of track.clips) ids.add(clip.id);
+  }
+  return ids;
+}
+
+/** `base`, or `base-2`, `base-3`… when taken; the id is taken from then on. */
+function unique(taken: Set<string>, base: string): string {
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  taken.add(id);
+  return id;
+}
+
+/** The main track: the one called `main`, else the first with a gameplay clip; null for none. */
+function mainTrack(timeline: Readonly<EditTimeline>): VideoTrack | null {
+  return (
+    timeline.video.find((track) => track.id === 'main') ??
+    timeline.video.find((track) => track.clips.some((clip) => clip.kind === 'gameplay')) ??
+    null
+  );
+}
+
+/** A transform's place, turn and opacity from the layout where nothing is keyed on them. */
+function followLayout(
+  transform: VideoClip['transform'],
+  element: Pick<PlacedElement, 'rect' | 'rotation' | 'opacity'>,
+): void {
+  transform.rect = element.rect === null ? null : { ...element.rect };
+  if (transform.rotation.keys.length === 0) transform.rotation.value = element.rotation;
+  if (transform.opacity.keys.length === 0) transform.opacity.value = element.opacity;
+}
+
+/** The sound clips of an element (media sounds that take their file from it). */
+function soundsOf(timeline: Readonly<EditTimeline>, elementId: string): MediaAudioClip[] {
+  return timeline.audio.flatMap((track) =>
+    track.clips.filter(
+      (clip): clip is MediaAudioClip =>
+        clip.kind === 'media' &&
+        clip.source.kind === 'element' &&
+        clip.source.elementId === elementId,
+    ),
+  );
+}
+
+/** Removes the clips `gone` (and links that name them); the tracks they leave empty go too. */
+function removeClips(timeline: EditTimeline, gone: ReadonlySet<string>): void {
+  if (gone.size === 0) return;
+  timeline.links = timeline.links.filter((link) => !gone.has(link.video) && !gone.has(link.audio));
+  const emptied = new Set<string>();
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    const kept = (track.clips as (VideoClip | AudioClip)[]).filter((clip) => !gone.has(clip.id));
+    if (kept.length === track.clips.length) continue;
+    (track as { clips: (VideoClip | AudioClip)[] }).clips = kept;
+    if (kept.length === 0) emptied.add(track.id);
+  }
+  timeline.video = timeline.video.filter((track) => !emptied.has(track.id));
+  timeline.audio = timeline.audio.filter((track) => !emptied.has(track.id));
+  const used = new Set(
+    [...timeline.video, ...timeline.audio].flatMap((track) =>
+      track.group === null ? [] : [track.group],
+    ),
+  );
+  timeline.groups = timeline.groups.filter((group) => used.has(group.id));
+}
+
+/** The sound track of a video element's `clips`: a media clip per picture, linked in sync. */
+function addSound(
+  timeline: EditTimeline,
+  element: Readonly<PlacedElement>,
+  key: string,
+  clips: readonly ElementClip[],
+  taken: Set<string>,
+): void {
+  if (clips.length === 0 || timeline.audio.length >= EDIT_LIMITS.audioTracks) return;
+  const name = element.name ?? ELEMENT_TYPE_INFO[element.type].name;
+  const sounds = clips.map((clip, n): MediaAudioClip => {
+    const sound: MediaAudioClip = {
+      id: unique(taken, `${key}-audio-${n + 1}`),
+      kind: 'media',
+      start: clip.start,
+      ...AUDIO_DEFAULTS,
+      disabled: clip.disabled,
+      volume: [],
+      source: { kind: 'element', elementId: element.id },
+      inPoint: clip.media.inPoint,
+      duration: clip.duration,
+      loop: element.options.loop !== false,
+    };
+    const link: Link = {
+      id: unique(taken, `link-${clip.id}`),
+      video: clip.id,
+      audio: sound.id,
+      sync: clipOrigin(clip, timeline.clockRate) - clipOrigin(sound, timeline.clockRate),
+    };
+    timeline.links.push(link);
+    return sound;
+  });
+  timeline.audio.push(audioTrack(unique(taken, `${key}-audio`), name, sounds));
+  timeline.links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * Where a new element track goes in the video list: under the main track when the layout draws
+ * the element before the playfield; else in the folder of its category when the time line has it
+ * (as its last member), else on top.
+ */
+function placeTrack(
+  timeline: EditTimeline,
+  track: VideoTrack,
+  element: Readonly<PlacedElement>,
+  below: boolean,
+  main: VideoTrack,
+): void {
+  if (below) {
+    timeline.video.splice(timeline.video.indexOf(main), 0, track);
+    return;
+  }
+  const folder = CATEGORY_GROUPS[elementCategory(element)];
+  const group = timeline.groups.find((entry) => entry.id === folder.id && entry.kind === 'video');
+  if (group !== undefined) {
+    let last = -1;
+    timeline.video.forEach((entry, index) => {
+      if (entry.group === group.id) last = index;
+    });
+    track.group = group.id;
+    timeline.video.splice(last + 1, 0, track);
+    return;
+  }
+  timeline.video.push(track);
+}
+
+/**
+ * `timeline` after the layout changed from `previous` to `layout` (see the module's notes). The
+ * input is not changed. Elements in `layout` that `previous` does not have count as new.
+ */
+export function reconcileElementClips(
+  timeline: Readonly<EditTimeline>,
+  layout: Readonly<VideoLayout>,
+  previous: Readonly<VideoLayout> | null,
+): EditTimeline {
+  const result = copyData(timeline) as EditTimeline;
+  const rate = result.clockRate;
+  const present = new Map(layout.elements.map((element) => [element.id, element]));
+  const before = new Map((previous?.elements ?? []).map((element) => [element.id, element]));
+
+  // Elements the layout no longer has lose their clips and sounds.
+  const gone = new Set<string>();
+  for (const [id, place] of clipPlaces(result)) {
+    if (
+      place.kind === 'video' &&
+      place.clip.kind === 'element' &&
+      !present.has(place.clip.elementId)
+    )
+      gone.add(id);
+    if (
+      place.kind === 'audio' &&
+      place.clip.kind === 'media' &&
+      place.clip.source.kind === 'element' &&
+      !present.has(place.clip.source.elementId)
+    )
+      gone.add(id);
+  }
+  removeClips(result, gone);
+
+  const playfield = layout.elements.find((element) => element.type === 'playfield');
+  if (playfield !== undefined) {
+    for (const track of result.video) {
+      for (const clip of track.clips) {
+        if (clip.kind === 'gameplay') followLayout((clip as GameplayClip).transform, playfield);
+      }
+    }
+  }
+
+  const taken = takenIds(result);
+  const playfieldAt = layout.elements.findIndex((element) => element.type === 'playfield');
+  layout.elements.forEach((element, index) => {
+    if (element.type === 'playfield') return;
+    const clips = result.video.flatMap((track) =>
+      track.clips.filter(
+        (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === element.id,
+      ),
+    );
+    const sounds = soundsOf(result, element.id);
+    if (clips.length > 0) {
+      const wasShown = before.get(element.id)?.visible ?? element.visible;
+      let disabled: boolean | null = null;
+      if (wasShown && !element.visible) disabled = true;
+      else if (!wasShown && element.visible && clips.every((clip) => clip.disabled))
+        disabled = false;
+      if (disabled !== null) {
+        for (const clip of [...clips, ...sounds]) clip.disabled = disabled;
+      }
+      for (const clip of clips) followLayout(clip.transform, element);
+      if (element.type === 'video') {
+        if (hasSound(element) && sounds.length === 0) {
+          addSound(result, element, `element-${index + 1}`, clips, taken);
+        } else if (!hasSound(element) && sounds.length > 0) {
+          removeClips(result, new Set(sounds.map((sound) => sound.id)));
+        }
+      }
+      return;
+    }
+    if (!element.visible) return;
+    const main = mainTrack(result);
+    if (main === null) return;
+    const key = unique(taken, `element-${index + 1}`);
+    const made = elementClips(element, key, main.clips, rate, main.id);
+    if (made.length === 0 || result.video.length >= EDIT_LIMITS.videoTracks) return;
+    for (const clip of made) {
+      clip.id = unique(taken, clip.id);
+      followLayout(clip.transform, element);
+    }
+    const track = videoTrack(
+      key,
+      element.name ?? ELEMENT_TYPE_INFO[element.type].name,
+      made,
+    ) as VideoTrack;
+    placeTrack(result, track, element, playfieldAt >= 0 && index < playfieldAt, main);
+    if (hasSound(element)) addSound(result, element, key, made, taken);
+  });
+  return result;
+}

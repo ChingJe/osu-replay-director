@@ -1,0 +1,128 @@
+/**
+ * The pieces of a time line that belong to the elements of the layout: the folders their tracks go
+ * in, the track and clips an element gets, and the sound of a video element. A new time line
+ * (`buildEditTimeline`) and a layout change (`reconcileElementClips`) lay them out the same way.
+ */
+
+import type { PlacedElement } from '../layout/layout.ts';
+import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { resolveStyle } from '../styles/registry.ts';
+import { clipEnd, TIME_EPSILON } from './clips.ts';
+import type {
+  AudioClip,
+  AudioTrack,
+  ClipTransform,
+  ElementClip,
+  VideoClip,
+  VideoTrack,
+} from './edit-timeline.ts';
+import { fixed } from './keyframes.ts';
+import { NAME_LIMITS } from './limits.ts';
+
+/**
+ * The folders a new time line puts element tracks in, by category: the skin's HUD (elements drawn
+ * in a style of the skin), the application's widgets, and what the user adds (text, pictures,
+ * videos, logos).
+ */
+export const ELEMENT_CATEGORIES = ['skinHud', 'widgets', 'overlays'] as const;
+export type ElementCategory = (typeof ELEMENT_CATEGORIES)[number];
+
+export const CATEGORY_GROUPS: Readonly<
+  Record<ElementCategory, { id: string; name: string; collapsed: boolean }>
+> = {
+  skinHud: { id: 'skin-hud', name: 'Skin HUD', collapsed: true },
+  widgets: { id: 'widgets', name: 'Widgets', collapsed: true },
+  overlays: { id: 'overlays', name: 'Overlays', collapsed: false },
+};
+
+/** An element's category: `overlays` for the kinds the user adds, `skinHud` when its style draws the skin's, else `widgets`. */
+export function elementCategory(element: Readonly<PlacedElement>): ElementCategory {
+  if (ELEMENT_TYPE_INFO[element.type].group === 'custom') return 'overlays';
+  const { style } = resolveStyle(BUILTIN_STYLES, element.type, element.styleId);
+  return style?.needs.includes('skin') === true ? 'skinHud' : 'widgets';
+}
+
+/** A transform at rest in `rect`, turned and faded as given. */
+export function restingTransform(
+  rect: PlacedElement['rect'],
+  rotation: number,
+  opacity: number,
+): ClipTransform {
+  return {
+    rect: rect === null ? null : { ...rect },
+    position: fixed([0, 0]),
+    scale: fixed(1),
+    rotation: fixed(rotation),
+    opacity: fixed(opacity),
+    crop: fixed([0, 0, 0, 0]),
+  };
+}
+
+export const AUDIO_DEFAULTS = Object.freeze({
+  disabled: false,
+  name: null,
+  gainDb: 0,
+  fadeInMs: 0,
+  fadeOutMs: 0,
+});
+
+export function trackName(name: string): string {
+  return name.slice(0, NAME_LIMITS.track);
+}
+
+export function videoTrack(id: string, name: string, clips: VideoClip[]): VideoTrack {
+  const shared = { id, name: trackName(name), group: null, locked: false };
+  return { ...shared, kind: 'video', hidden: false, disabled: false, priority: null, clips };
+}
+
+export function audioTrack(id: string, name: string, clips: AudioClip[]): AudioTrack {
+  const shared = { id, name: trackName(name), group: null, locked: false };
+  return { ...shared, kind: 'audio', muted: false, volumeDb: 0, clips };
+}
+
+/** The scene of the video a main clip shows, for the elements' `scenes`; null for a failure effect. */
+export function sceneOf(clip: Readonly<VideoClip>): PlacedElement['scenes'][number] | null {
+  if (clip.kind === 'gameplay') return 'gameplay';
+  if (clip.kind === 'scene') return clip.scene;
+  return null;
+}
+
+/**
+ * The video clips an element shows in: one over each run of touching main clips of its scenes,
+ * following the track `follows`.
+ */
+export function elementClips(
+  element: Readonly<PlacedElement>,
+  key: string,
+  main: readonly VideoClip[],
+  rate: number,
+  follows: string,
+): ElementClip[] {
+  const runs: { start: number; end: number }[] = [];
+  for (const clip of main) {
+    const scene = sceneOf(clip);
+    if (scene === null || !element.scenes.includes(scene)) continue;
+    const end = clipEnd(clip, rate);
+    const last = runs[runs.length - 1];
+    if (last !== undefined && Math.abs(last.end - clip.start) <= TIME_EPSILON) last.end = end;
+    else runs.push({ start: clip.start, end });
+  }
+  return runs.map((run, index) => ({
+    id: `${key}-${index + 1}`,
+    kind: 'element',
+    start: run.start,
+    disabled: false,
+    name: null,
+    elementId: element.id,
+    duration: run.end - run.start,
+    follows,
+    media: { inPoint: 0 },
+    transform: restingTransform(element.rect, element.rotation, element.opacity),
+  }));
+}
+
+/** Whether a video element mixes its sound in (its `audio` option). */
+export function hasSound(element: Readonly<PlacedElement>): boolean {
+  return element.type === 'video' && element.options.audio === 'mix';
+}

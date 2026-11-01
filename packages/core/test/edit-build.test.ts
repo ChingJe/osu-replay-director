@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildEditTimeline, elementCategory } from '../src/edit/build-timeline.ts';
+import { buildEditTimeline } from '../src/edit/build-timeline.ts';
+import { elementCategory } from '../src/edit/element-tracks.ts';
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';

@@ -5,18 +5,13 @@
  * cards' music and the video elements' sounds; and the links between each picture and its sound.
  */
 
-import type { PlacedElement, VideoLayout } from '../layout/layout.ts';
+import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
-import { resolveStyle } from '../styles/registry.ts';
-import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type {
   AudioClip,
   AudioTrack,
-  ClipTransform,
   EditTimeline,
-  ElementClip,
   GameplayAudioClip,
   Group,
   Link,
@@ -25,8 +20,18 @@ import type {
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
+import {
+  AUDIO_DEFAULTS,
+  CATEGORY_GROUPS,
+  audioTrack,
+  elementCategory,
+  elementClips,
+  hasSound,
+  restingTransform,
+  videoTrack,
+} from './element-tracks.ts';
+import type { ElementCategory } from './element-tracks.ts';
 import { fixed } from './keyframes.ts';
-import { NAME_LIMITS } from './limits.ts';
 import { clipOrigin } from './links.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -40,29 +45,6 @@ export const STRUCTURE_IDS = Object.freeze({
   cardMusic: 'card-music',
 });
 
-/**
- * The folders a new time line puts element tracks in, by category: the skin's HUD (elements drawn
- * in a style of the skin), the application's widgets, and what the user adds (text, pictures,
- * videos, logos).
- */
-export const ELEMENT_CATEGORIES = ['skinHud', 'widgets', 'overlays'] as const;
-export type ElementCategory = (typeof ELEMENT_CATEGORIES)[number];
-
-const CATEGORY_GROUPS: Readonly<
-  Record<ElementCategory, { id: string; name: string; collapsed: boolean }>
-> = {
-  skinHud: { id: 'skin-hud', name: 'Skin HUD', collapsed: true },
-  widgets: { id: 'widgets', name: 'Widgets', collapsed: true },
-  overlays: { id: 'overlays', name: 'Overlays', collapsed: false },
-};
-
-/** An element's category: `overlays` for the kinds the user adds, `skinHud` when its style draws the skin's, else `widgets`. */
-export function elementCategory(element: Readonly<PlacedElement>): ElementCategory {
-  if (ELEMENT_TYPE_INFO[element.type].group === 'custom') return 'overlays';
-  const { style } = resolveStyle(BUILTIN_STYLES, element.type, element.styleId);
-  return style?.needs.includes('skin') === true ? 'skinHud' : 'widgets';
-}
-
 export interface BuildInput {
   rules: Readonly<TimelineRules>;
   /** The look's layout: which elements show, in which scenes, where. */
@@ -73,51 +55,6 @@ export interface BuildInput {
    */
   tracks: Readonly<ProfileTracks> | null;
   facts: Readonly<PlayFacts>;
-}
-
-/** A transform at rest in `rect`, turned and faded as given. */
-function restingTransform(
-  rect: PlacedElement['rect'],
-  rotation: number,
-  opacity: number,
-): ClipTransform {
-  return {
-    rect: rect === null ? null : { ...rect },
-    position: fixed([0, 0]),
-    scale: fixed(1),
-    rotation: fixed(rotation),
-    opacity: fixed(opacity),
-    crop: fixed([0, 0, 0, 0]),
-  };
-}
-
-const AUDIO_DEFAULTS = Object.freeze({
-  disabled: false,
-  name: null,
-  gainDb: 0,
-  fadeInMs: 0,
-  fadeOutMs: 0,
-});
-
-function trackName(name: string): string {
-  return name.slice(0, NAME_LIMITS.track);
-}
-
-function videoTrack(id: string, name: string, clips: VideoClip[]): VideoTrack {
-  const shared = { id, name: trackName(name), group: null, locked: false };
-  return { ...shared, kind: 'video', hidden: false, disabled: false, priority: null, clips };
-}
-
-function audioTrack(id: string, name: string, clips: AudioClip[]): AudioTrack {
-  const shared = { id, name: trackName(name), group: null, locked: false };
-  return { ...shared, kind: 'audio', muted: false, volumeDb: 0, clips };
-}
-
-/** The scene of the video a main clip shows, for the elements' `scenes`; null for a failure effect. */
-function sceneOf(clip: Readonly<VideoClip>): PlacedElement['scenes'][number] | null {
-  if (clip.kind === 'gameplay') return 'gameplay';
-  if (clip.kind === 'scene') return clip.scene;
-  return null;
 }
 
 /**
@@ -193,41 +130,6 @@ function mainClips(
   return clips;
 }
 
-/** The video clips an element shows in: one over each run of touching main clips of its scenes. */
-function elementClips(
-  element: Readonly<PlacedElement>,
-  key: string,
-  main: readonly VideoClip[],
-  rate: number,
-): ElementClip[] {
-  const runs: { start: number; end: number }[] = [];
-  for (const clip of main) {
-    const scene = sceneOf(clip);
-    if (scene === null || !element.scenes.includes(scene)) continue;
-    const end = clipEnd(clip, rate);
-    const last = runs[runs.length - 1];
-    if (last !== undefined && Math.abs(last.end - clip.start) <= TIME_EPSILON) last.end = end;
-    else runs.push({ start: clip.start, end });
-  }
-  return runs.map((run, index) => ({
-    id: `${key}-${index + 1}`,
-    kind: 'element',
-    start: run.start,
-    disabled: false,
-    name: null,
-    elementId: element.id,
-    duration: run.end - run.start,
-    follows: STRUCTURE_IDS.main,
-    media: { inPoint: 0 },
-    transform: restingTransform(element.rect, element.rotation, element.opacity),
-  }));
-}
-
-/** Whether a video element mixes its sound in (its `audio` option). */
-function hasSound(element: Readonly<PlacedElement>): boolean {
-  return element.type === 'video' && element.options.audio === 'mix';
-}
-
 function gameplayAudio(
   id: string,
   start: number,
@@ -280,7 +182,7 @@ export function buildEditTimeline(input: BuildInput): EditTimeline {
   layout.elements.forEach((element, index) => {
     if (!element.visible || element.type === 'playfield') return;
     const key = `element-${index + 1}`;
-    const clips = elementClips(element, key, main, rate);
+    const clips = elementClips(element, key, main, rate, STRUCTURE_IDS.main);
     const name = element.name ?? ELEMENT_TYPE_INFO[element.type].name;
     const track = videoTrack(key, name, clips);
     if (index < playfieldAt) below.push(track);

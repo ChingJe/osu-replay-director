@@ -1,0 +1,238 @@
+import { describe, expect, it } from 'vitest';
+import { applyTimelineRules, timelineRulesOf } from '../src/edit/apply-rules.ts';
+import { buildEditTimeline } from '../src/edit/build-timeline.ts';
+import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
+import { clipPlaces } from '../src/edit/clips.ts';
+import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
+import { reconcileElementClips } from '../src/edit/reconcile.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import type { TimelineRules } from '../src/edit/rules.ts';
+import { defaultLayout } from '../src/layout/layout.ts';
+import type { VideoLayout } from '../src/layout/layout.ts';
+import { FACTS, addedElement } from './edit-fixtures.ts';
+import { CTX } from './edit-ops-fixtures.ts';
+
+const rules = (): TimelineRules => structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+
+function build(layout: VideoLayout): EditTimeline {
+  return buildEditTimeline({ rules: rules(), layout, tracks: null, facts: FACTS });
+}
+
+function valid(timeline: EditTimeline, layout: VideoLayout): void {
+  expect(editTimelineProblem(timeline, { layout, assets: [] })).toBeNull();
+}
+
+const elementClips = (timeline: EditTimeline, elementId: string): ElementClip[] =>
+  timeline.video.flatMap((track) =>
+    track.clips.filter(
+      (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === elementId,
+    ),
+  );
+
+function withElement(
+  layout: VideoLayout,
+  ...added: ReturnType<typeof addedElement>[]
+): VideoLayout {
+  return { ...layout, elements: [...layout.elements, ...added] };
+}
+
+describe('reconcileElementClips', () => {
+  it('gives an element added to the layout a track with a clip in each of its scenes', () => {
+    const before = defaultLayout();
+    const timeline = build(before);
+    const layout = withElement(before, addedElement('custom-1', 'text', { scenes: ['gameplay'] }));
+    const next = reconcileElementClips(timeline, layout, before);
+    valid(next, layout);
+    const clips = elementClips(next, 'custom-1');
+    expect(clips).toHaveLength(1);
+    expect(clips[0]).toMatchObject({ follows: 'main', disabled: false });
+    expect(timeline.video.length + 1).toBeGreaterThanOrEqual(next.video.length);
+  });
+
+  it('does not change the input', () => {
+    const before = defaultLayout();
+    const timeline = build(before);
+    const copy = JSON.stringify(timeline);
+    reconcileElementClips(timeline, withElement(before, addedElement('custom-1', 'text')), before);
+    expect(JSON.stringify(timeline)).toBe(copy);
+  });
+
+  it('adds the sound and link of a video element that mixes its sound in', () => {
+    const before = defaultLayout();
+    const layout = withElement(
+      before,
+      addedElement('custom-v', 'video', { options: { audio: 'mix' } }),
+    );
+    const next = reconcileElementClips(build(before), layout, before);
+    valid(next, layout);
+    const sound = next.audio
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'media' && clip.source.kind === 'element');
+    expect(sound).toBeDefined();
+    const [video] = elementClips(next, 'custom-v');
+    expect(next.links.some((link) => link.video === video!.id && link.audio === sound!.id)).toBe(
+      true,
+    );
+    // Turning the sound off takes it out again, with its track and link.
+    const quiet = withElement(
+      before,
+      addedElement('custom-v', 'video', { options: { audio: 'none' } }),
+    );
+    const silent = reconcileElementClips(next, quiet, layout);
+    valid(silent, quiet);
+    expect(silent.links.some((link) => link.video === video!.id)).toBe(false);
+    expect(silent.audio.length).toBe(next.audio.length - 1);
+  });
+
+  it('disables the clips of an element hidden, and enables them when it shows again', () => {
+    const base = withElement(defaultLayout(), addedElement('custom-1', 'text'));
+    const timeline = build(base);
+    const hidden = {
+      ...base,
+      elements: base.elements.map((e) => (e.id === 'custom-1' ? { ...e, visible: false } : e)),
+    };
+    const off = reconcileElementClips(timeline, hidden, base);
+    expect(elementClips(off, 'custom-1').every((clip) => clip.disabled)).toBe(true);
+    const on = reconcileElementClips(off, base, hidden);
+    expect(elementClips(on, 'custom-1').every((clip) => !clip.disabled)).toBe(true);
+    valid(on, base);
+  });
+
+  it('carries a moved element into its clips unless the property is keyed', () => {
+    const base = withElement(defaultLayout(), addedElement('custom-1', 'text'));
+    const timeline = build(base);
+    const [clip] = elementClips(timeline, 'custom-1');
+    // Key the opacity of the clip: the layout's opacity no longer reaches it.
+    const keyed = structuredClone(timeline);
+    const place = clipPlaces(keyed).get(clip!.id)!.clip as ElementClip;
+    place.transform.opacity = {
+      value: 1,
+      keys: [{ id: 'k1', at: 0, value: 0.4, curve: [0, 0, 1, 1] }],
+    };
+    const moved = {
+      ...base,
+      elements: base.elements.map((e) =>
+        e.id === 'custom-1'
+          ? { ...e, rect: { x: 7, y: 8, width: 100, height: 50 }, rotation: 30, opacity: 0.5 }
+          : e,
+      ),
+    };
+    const next = reconcileElementClips(keyed, moved, base);
+    const [after] = elementClips(next, 'custom-1');
+    expect(after!.transform.rect).toEqual({ x: 7, y: 8, width: 100, height: 50 });
+    expect(after!.transform.rotation.value).toBe(30);
+    expect(after!.transform.opacity.value).toBe(1);
+    expect(after!.transform.opacity.keys).toHaveLength(1);
+    valid(next, moved);
+  });
+
+  it('moves the playfield into the gameplay clips', () => {
+    const base = defaultLayout();
+    const timeline = build(base);
+    const moved = {
+      ...base,
+      elements: base.elements.map((e) =>
+        e.type === 'playfield' ? { ...e, rect: { x: 10, y: 20, width: 800, height: 600 } } : e,
+      ),
+    };
+    const next = reconcileElementClips(timeline, moved, base);
+    const gameplay = next.video.flatMap((track) => track.clips).find((c) => c.kind === 'gameplay');
+    expect(gameplay!.transform.rect).toEqual({ x: 10, y: 20, width: 800, height: 600 });
+  });
+
+  it('removes the clips, sound, link and track of an element the layout lost', () => {
+    const base = withElement(
+      defaultLayout(),
+      addedElement('custom-v', 'video', { options: { audio: 'mix' } }),
+    );
+    const timeline = build(base);
+    const layout = defaultLayout();
+    const next = reconcileElementClips(timeline, layout, base);
+    valid(next, layout);
+    expect(elementClips(next, 'custom-v')).toHaveLength(0);
+    expect(next.video.length).toBeLessThan(timeline.video.length);
+    expect(next.audio.length).toBeLessThan(timeline.audio.length);
+    expect(next.links.length).toBeLessThan(timeline.links.length);
+  });
+});
+
+describe('applyTimelineRules', () => {
+  const layout = defaultLayout();
+  const sceneLength = (timeline: EditTimeline, id: string): number =>
+    (
+      timeline.video.flatMap((track) => track.clips).find((c) => c.id === id) as {
+        duration: number;
+      }
+    ).duration;
+
+  it('lengthens and shortens cards, moving what follows with its sound', () => {
+    const timeline = build(layout);
+    const longer = rules();
+    longer.intro.playerCard.duration = 7000;
+    longer.outro.results.duration = 4000;
+    const result = applyTimelineRules(timeline, layout, longer, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    valid(result.timeline, layout);
+    expect(sceneLength(result.timeline, 'player-card')).toBe(7000);
+    expect(sceneLength(result.timeline, 'results')).toBe(4000);
+    const gameplay = result.timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'gameplay')!;
+    expect(gameplay.start).toBe(12_000);
+    const sound = result.timeline.audio
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'gameplayAudio')!;
+    expect(sound.start).toBe(12_000);
+  });
+
+  it('switches a card and its music off and on', () => {
+    const timeline = build(layout);
+    const off = rules();
+    off.intro.beatmapCard.enabled = false;
+    const result = applyTimelineRules(timeline, layout, off, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    valid(result.timeline, layout);
+    const card = result.timeline.video
+      .flatMap((t) => t.clips)
+      .find((c) => c.id === 'beatmap-card')!;
+    expect(card.disabled).toBe(true);
+    const music = result.timeline.audio
+      .flatMap((t) => t.clips)
+      .find((c) => c.id === 'beatmap-card-music')!;
+    expect(music.disabled).toBe(true);
+    const again = applyTimelineRules(result.timeline, layout, rules(), CTX);
+    if (!again.ok) throw new Error(again.reason);
+    expect(JSON.stringify(again.timeline)).toBe(JSON.stringify(timeline));
+  });
+
+  it('sets the HUD across cuts and the failure effect', () => {
+    const failing = buildEditTimeline({
+      rules: rules(),
+      layout,
+      tracks: null,
+      facts: { ...FACTS, play: { ...FACTS.play, failTime: 30_000, end: 30_000 } },
+    });
+    const next = rules();
+    next.hudContinuity = 'hide';
+    next.failure.style = 'classic';
+    next.failure.effectMs = 2500;
+    const result = applyTimelineRules(failing, layout, next, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    valid(result.timeline, layout);
+    expect(result.timeline.hudContinuity).toBe('hide');
+    const fail = result.timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'fail')!;
+    expect(fail).toMatchObject({ style: 'classic', duration: 2500 });
+  });
+
+  it('reads back the rules it applied', () => {
+    const timeline = build(layout);
+    const changed = rules();
+    changed.intro.playerCard = { enabled: false, duration: 3000 };
+    changed.outro.results.duration = 4000;
+    changed.hudContinuity = 'hide';
+    changed.intro.music = 'none';
+    const result = applyTimelineRules(timeline, layout, changed, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    expect(timelineRulesOf(result.timeline, rules())).toEqual(changed);
+  });
+});
