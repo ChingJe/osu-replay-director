@@ -6,7 +6,6 @@
  */
 
 import { Container, Graphics, Text } from 'pixi.js';
-import type { ProgramFrame } from '@ord/core';
 import { HUD_FONT_FAMILY } from '../render/hud/font.ts';
 import { formatClock } from '../render/hud/info-format.ts';
 
@@ -22,8 +21,19 @@ function lengthText(ms: number): string {
   return ms < 60_000 ? `${(Math.max(0, ms) / 1000).toFixed(1)} s` : formatClock(ms);
 }
 
-type FastForward = Extract<ProgramFrame, { kind: 'fastForward' }>;
-type Card = Extract<ProgramFrame, { kind: 'card' }>;
+/** What the badge shows of a fast-forward: its speed, the beatmap time the picture is at and how far the skip is (0–1, when known). */
+interface FastForward {
+  speed: number;
+  time: number;
+  progress?: number;
+}
+
+/** What the card shows of a time skip: the span skipped and how far the card's transition is (0–1). */
+interface Card {
+  skippedFrom: number;
+  skippedTo: number;
+  progress: number;
+}
 
 function label(size: number, weight: '500' | '700', colour = TEXT_COLOUR): Text {
   const text = new Text({
@@ -47,9 +57,15 @@ export class FastForwardBadge {
     this.display.x = frame.width / 2;
   }
 
-  /** Shows `frame` of a fast-forward over beatmap time `from` to `to`. */
-  update(frame: FastForward, from: number, to: number): void {
-    this.text.text = `» ${frame.speed}×   ${formatClock(from)} → ${formatClock(to)} · ${formatClock(frame.time)}`;
+  /**
+   * Shows `frame` of a fast-forward; with the beatmap time `from` to `to` it skips, those too,
+   * else the speed and the time the picture is at.
+   */
+  update(frame: FastForward, from?: number, to?: number): void {
+    this.text.text =
+      from === undefined || to === undefined
+        ? `» ${frame.speed}×   ${formatClock(frame.time)}`
+        : `» ${frame.speed}×   ${formatClock(from)} → ${formatClock(to)} · ${formatClock(frame.time)}`;
     this.text.position.set(0, 120);
     const width = this.text.width + 60;
     this.panel
@@ -62,7 +78,13 @@ export class FastForwardBadge {
       .clear()
       .roundRect(-barWidth / 2, 196, barWidth, 10, 5)
       .fill({ color: TEXT_COLOUR, alpha: 0.15 })
-      .roundRect(-barWidth / 2, 196, barWidth * Math.min(1, Math.max(0, frame.progress)), 10, 5)
+      .roundRect(
+        -barWidth / 2,
+        196,
+        barWidth * Math.min(1, Math.max(0, frame.progress ?? 0)),
+        10,
+        5,
+      )
       .fill({ color: FF_COLOUR });
   }
 

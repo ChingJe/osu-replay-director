@@ -26,3 +26,5 @@ export { audioSchedule } from './audio-schedule.ts';
 export { framePlanAt } from './frame-plan.ts';
 /** @internal Not used by the application yet (only the edit time line and its tests call it). */
 export { timelineEnd } from './clips.ts';
+/** @internal Not used by the application yet (only the compositor, which is not wired in, calls it). */
+export { playEnd } from './play-facts.ts';

@@ -1,8 +1,8 @@
 /**
  * What the renderer keeps per shot: the cursor with its trail, and when each object was last
- * told to shake. The player draws one shot. An export's crossfade draws two at once (two parts
- * of the play, or two plays), and each side keeps its own trail and shakes so that neither
- * disturbs the other; the second shot's are made on first use.
+ * told to shake. The player draws one shot. An export draws several at once (a crossfade's two
+ * sides, a picture in picture), and each keeps its own trail and shakes so that none disturbs
+ * another; the others' are made on first use.
  */
 
 import { Container } from 'pixi.js';
@@ -11,8 +11,8 @@ import { Cursor } from './cursor.ts';
 import { ShakeTimes } from './shakes.ts';
 import type { SkinTextures } from './skin-textures.ts';
 
-/** A shot: 0, or 1 for the outgoing side of an export's crossfade. */
-export type ShotIndex = 0 | 1;
+/** A shot: 0 for the player's; an export has one for each play it draws at once. */
+export type ShotIndex = number;
 
 export class RendererShots {
   /** Holds the cursor of the shot drawn now; the renderer places it in its scene. */

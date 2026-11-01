@@ -45,11 +45,13 @@ import {
   WebGLRenderer,
 } from 'pixi.js';
 import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, referenceScale } from '@ord/core';
-import type { HitObject, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
+import type { Anchor, HitObject, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
+import type { FrameLayout } from './hud/element.ts';
+import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
 import { SceneHuds } from './hud/scene-huds.ts';
 import type { SceneShot } from './hud/scene-huds.ts';
@@ -376,7 +378,6 @@ export class GameRenderer {
   /** Call after the container element changed size. */
   resize(): void {
     if (this.destroyed || this.lost) return;
-    const layout = this.layout;
     const fit = hostFit(this.host, this.frame, this.fixed);
     // The device pixel ratio changes with browser zoom and between monitors.
     const resolution = this.fixed ? 1 : deviceResolution();
@@ -385,7 +386,12 @@ export class GameRenderer {
     this.stage.scale.set(fit.scale);
     this.coverLayer.scale.set(fit.scale);
     this.cover?.layout(this.frame);
+    this.placeLayout(resolution, fit.scale, resolutionChanged);
+  }
 
+  /** Puts the contents of the frame where `this.layout` says (the part of `resize` that follows the layout). */
+  private placeLayout(resolution: number, fitScale: number, resolutionChanged: boolean): void {
+    const layout = this.layout;
     if (this.background && this.backgroundTexture) {
       const cover = coverFit(layout, this.backgroundTexture.width, this.backgroundTexture.height);
       this.background.scale.set(cover.scale);
@@ -394,21 +400,56 @@ export class GameRenderer {
     this.dim.clear().rect(0, 0, layout.width, layout.height).fill(0x000000);
     this.dim.alpha = this.dimAmount;
     this.dim.visible = this.dimAmount > 0;
-
     this.playfield.position.set(layout.playfieldX, layout.playfieldY);
     this.playfield.scale.set(layout.scale);
     this.spinnerLayer.position.set(layout.virtualX, layout.virtualY);
     this.spinnerLayer.scale.set(layout.scale);
     this.flashlight.layout(layout);
     // Rasterised parts are made for the size the frame is actually shown at.
-    this.hud.layout({ frame: layout, resolution: resolution * fit.scale });
-    this.sceneHuds.layout({ frame: layout, resolution: resolution * fit.scale });
+    this.hud.layout({ frame: layout, resolution: resolution * fitScale });
+    this.sceneHuds.layout({ frame: layout, resolution: resolution * fitScale });
 
-    const pixelsPerUnit = layout.scale * fit.scale;
+    const pixelsPerUnit = layout.scale * fitScale;
     if (this.context.pixelsPerUnit !== pixelsPerUnit || resolutionChanged) {
       this.context.pixelsPerUnit = pixelsPerUnit;
       for (const index of this.activeObjects) this.views[index]!.rescale();
     }
+  }
+
+  /**
+   * Draws the playfield in `rect` (reference pixels; null: where the layout puts it) from the next
+   * draw on, as a play clip's box does. Fixed-size renderers only; nothing happens when it is
+   * already there.
+   */
+  setPlayfield(rect: LayoutRect | null, anchor: Anchor): void {
+    if (this.destroyed || this.lost) return;
+    if (!this.fixed) throw new Error('Only a fixed-size renderer moves its playfield');
+    const next = computeLayout(this.frame.width, this.frame.height, rect, anchor);
+    if ((Object.keys(next) as (keyof Layout)[]).every((key) => next[key] === this.layout[key]))
+      return;
+    this.layout = next;
+    this.placeLayout(1, 1, false);
+  }
+
+  /** The layout of the frame, as the elements of a fixed-size renderer are laid out in it. */
+  get frameLayout(): FrameLayout {
+    return { frame: this.layout, resolution: 1 };
+  }
+
+  /**
+   * Takes shot `shot`'s frame into its cursor trail and shakes without drawing anything: what
+   * `drawTo` does to them, for the frames an export skips to start in the middle of a clip.
+   */
+  trackShot(frame: RenderFrame, shot: ShotIndex): void {
+    if (this.destroyed || this.lost) return;
+    this.shots.use(shot);
+    this.shots.shakes.update(frame.time, frame.notifications);
+    this.shots.cursor.update(frame.cursor, this.layout, frame.wallTime ?? performance.now());
+  }
+
+  /** The parts that draw `look`'s elements `only` (not the playfield) in this skin (`ElementLayers`). */
+  elementLayers(look: Readonly<VideoLook>, only: ReadonlySet<string>): ElementLayers {
+    return new ElementLayers(this.textures, this.skinIni, this.hitWindows, look, only);
   }
 
   /**
