@@ -610,10 +610,19 @@ describeWithLocalData(
         // The gameplay up to the end of the segment (or the fail), the failure effect and card,
         // then the results.
         const { failure } = program;
-        const programMs =
+        // The time line cuts the kept part out of the whole play (which starts at beatmap time 0 at
+        // video time 0, with no card before it): a cut snaps to the nearest frame, so the part
+        // starts at the snapped video time of its start and keeps its length from there. The end
+        // of a play that failed is where the clip ends (not snapped); any other end is cut.
+        const frameMs = 1000 / FPS;
+        const snapped = (beatmapMs: number): number =>
+          Math.round(beatmapMs / play.rate / frameMs) * frameMs;
+        const gameplayMs =
           failEvent !== undefined
-            ? (failEvent.time - start) / play.rate + failure.effectMs + failure.cardMs + 3000
-            : (Math.round(end) - start) / play.rate + 3000;
+            ? failEvent.time / play.rate - snapped(start)
+            : snapped(Math.round(end)) - snapped(start);
+        const programMs =
+          gameplayMs + (failEvent !== undefined ? failure.effectMs + failure.cardMs : 0) + 3000;
         const last = programMs / 1000;
         const file = checkFile(item, snapshot, programMs, [1, last - 4.5, last - 1]);
 
