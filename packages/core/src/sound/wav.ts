@@ -33,7 +33,15 @@ export function readWav(file: AudioBytes): AudioInfo {
         rate: fmt.getUint32(4, true),
         blockAlign: fmt.getUint16(12, true),
       };
-      if (format.channels < 1 || format.channels > 32 || format.blockAlign < 1) {
+      // A block size or byte rate that disagrees with the format would make the length wrong.
+      const byteRate = fmt.getUint32(8, true);
+      const frameBytes = (format.channels * bits) / 8;
+      if (
+        format.channels < 1 ||
+        format.channels > 32 ||
+        format.blockAlign !== frameBytes ||
+        byteRate !== format.rate * frameBytes
+      ) {
         throw new AudioProblem('The WAV file has a damaged format chunk.');
       }
       if (format.rate < 1000 || format.rate > 768_000) {

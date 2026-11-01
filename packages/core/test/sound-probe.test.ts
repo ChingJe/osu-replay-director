@@ -54,6 +54,16 @@ describe('readAudio of a WAV file', () => {
     expect(readAudio(wav.subarray(0, 44 + 8000)).durationMs).toBeCloseTo(500, 3);
   });
 
+  it('refuses a block size that does not fit its channels and sample size', () => {
+    // A block of one byte would make the length eight times the content's.
+    const crafted = toneWav(100, { sampleRate: 8000, channels: 2 });
+    crafted.writeUInt16LE(1, 32);
+    expect(problem(crafted)).toMatch(/damaged format/);
+    const zeroRate = toneWav(100);
+    zeroRate.writeUInt32LE(0, 28);
+    expect(problem(zeroRate)).toMatch(/damaged format/);
+  });
+
   it('refuses compressed WAV sound, an odd sample size and a sound-less file', () => {
     const adpcm = toneWav(100);
     adpcm.writeUInt16LE(2, 20);
