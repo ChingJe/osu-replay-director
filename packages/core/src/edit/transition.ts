@@ -140,8 +140,6 @@ function joinOf(
  * null when the clip has no join (not a gameplay clip, no clip touching it on the left, or either
  * clip disabled). `frameMs` is the project's frame length (a transition under two frames is a
  * cut); the play facts give the extent a crossfade's handles stop at.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function effectiveTransition(
   timeline: Readonly<EditTimeline>,

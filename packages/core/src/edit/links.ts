@@ -99,18 +99,17 @@ function linkedClips(
  * they are in sync (offset under half a frame of `frameMs`) and have the same `start`, `inPoint`
  * and `outPoint` (within `TIME_EPSILON`). Such a pair is mixed across the gameplay clip's
  * transitions (crossfades, fast-forward silence…); audio without one plays as a clip of its own.
- * Null for any other audio clip, or one that does not belong.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
+ * Null for any other audio clip, or one that does not belong. A caller that asks for many clips
+ * passes the time line's `places` (`clipPlaces`) so that they are not built again for each.
  */
 export function gameplayAudioPair(
   timeline: Readonly<EditTimeline>,
   audioClipId: string,
   frameMs: number,
+  places: ReturnType<typeof clipPlaces> = clipPlaces(timeline),
 ): string | null {
   const link = timeline.links.find((candidate) => candidate.audio === audioClipId);
   if (link === undefined) return null;
-  const places = clipPlaces(timeline);
   const audio = places.get(audioClipId);
   const video = places.get(link.video);
   if (audio?.kind !== 'audio' || video?.kind !== 'video') return null;

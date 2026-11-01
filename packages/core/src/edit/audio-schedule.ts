@@ -126,7 +126,11 @@ export interface AudioSchedule {
     inPoint: number;
     loop: boolean;
     level: Level;
-    /** Where it is silent with its picture: the fast-forwards and time skips of the track its linked video clip follows. */
+    /**
+     * Where it is silent with its picture: the fast-forwards and time skips of the track its
+     * linked video clip follows. The mixer ramps rather than cutting hard (the export's media
+     * sound fades 40 ms, `MEDIA_FADE_MS`, inside the part that sounds at each stop and start).
+     */
     silentDuring: { at: number; duration: number }[];
   }[];
 }
@@ -247,7 +251,7 @@ function pairsOf(ctx: Context): Map<string, string> {
   for (const track of ctx.timeline.audio) {
     for (const clip of track.clips) {
       if (clip.kind !== 'gameplayAudio' || clip.part !== 'play') continue;
-      const picture = gameplayAudioPair(ctx.timeline, clip.id, frameMs);
+      const picture = gameplayAudioPair(ctx.timeline, clip.id, frameMs, ctx.places);
       if (picture !== null) pairs.set(picture, clip.id);
     }
   }
