@@ -53,7 +53,7 @@ function fastForwardLength(gap: number, speed: number, clockRate: number): numbe
 }
 
 /** A join as played, without the holds (which need the play facts). */
-type Join = Omit<EffectiveTransition, 'hold'>;
+export type Join = Omit<EffectiveTransition, 'hold'>;
 
 /**
  * The joins of a track as played, by the id of each join's right clip. A window cannot reach past

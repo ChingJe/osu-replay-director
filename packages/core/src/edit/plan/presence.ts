@@ -6,10 +6,9 @@
 
 import { clipEnd, TIME_EPSILON } from '../clips.ts';
 import type { GameplayClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
-import type { trackJoins } from '../transition.ts';
+import type { Join } from '../transition.ts';
 
-/** A join as played (see `trackJoins`). */
-export type Join = ReturnType<typeof trackJoins> extends Map<string, infer J> ? J : never;
+/** The joins of a track by the id of the clip they lead into (see `trackJoins`). */
 export type Joins = ReadonlyMap<string, Join>;
 
 /** The join into a clip and the clip before it. */

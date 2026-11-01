@@ -7,7 +7,7 @@ import type { GameplayClip } from '../edit-timeline.ts';
 import type { Layer, Placement } from '../frame-plan.ts';
 import type { PlayExtent } from '../play-facts.ts';
 import { playEnd } from '../play-facts.ts';
-import type { Join } from './presence.ts';
+import type { Join } from '../transition.ts';
 import { copyPlacement } from './placement.ts';
 import {
   clamp,

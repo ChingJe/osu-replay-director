@@ -10,12 +10,16 @@ import type {
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
+import type { ElementType } from '../styles/element-types.ts';
 
 /**
  * Two times closer than this (ms) are the same instant: clips touch, a join exists, an edge is
  * aligned. Edits keep times on the project's frame grid, so real differences are far larger.
  */
 export const TIME_EPSILON = 1e-6;
+
+/** Element types that draw from a file, so `media.inPoint` says where in it a clip starts. */
+export const MEDIA_ELEMENT_TYPES: readonly ElementType[] = ['image', 'video', 'logo'];
 
 /** A clip's length, video ms. */
 export function clipDuration(clip: Readonly<VideoClip | AudioClip>, clockRate: number): number {

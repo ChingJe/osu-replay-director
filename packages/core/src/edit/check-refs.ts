@@ -10,6 +10,7 @@ import { fail, list, number, object } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { checkId } from './check-clips.ts';
+import { MEDIA_ELEMENT_TYPES } from './clips.ts';
 import type { ElementClip, MediaAudioClip } from './edit-timeline.ts';
 import { EDIT_LIMITS } from './limits.ts';
 
@@ -19,9 +20,6 @@ export interface EditCheckContext {
   /** The files the job reads (`ExportLook.assets`); a user's sound clip must name one of them. */
   assets: readonly AssetRef[];
 }
-
-/** Element types that draw from a file, so `media.inPoint` says where in it a clip starts. */
-export const MEDIA_ELEMENT_TYPES: readonly ElementType[] = ['image', 'video', 'logo'];
 
 /** Checks an id against the ids seen so far in the time line, and keeps it. */
 export type Unique = (id: unknown, at: string) => string;

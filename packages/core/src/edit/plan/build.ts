@@ -4,12 +4,11 @@
  * fact the plan needs (`PlanInput`) and composites what comes back.
  */
 
-import { timelineEnd } from '../clips.ts';
+import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type { VideoClip, VideoGroup, VideoTrack } from '../edit-timeline.ts';
 import type { FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { drawOrder, groupPivot } from '../groups.ts';
 import type { HudBlend } from '../play-facts.ts';
-import { MEDIA_ELEMENT_TYPES } from '../check-refs.ts';
 import { trackJoins } from '../transition.ts';
 import { hudBlendOf } from './hud.ts';
 import { groupFrameAt, placementOf } from './placement.ts';

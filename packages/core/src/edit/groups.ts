@@ -109,8 +109,6 @@ export function unitEdgeMembers(
  * negative one behind them, whatever the positions; a group's priority moves its members together
  * (they are adjacent, so they stay together), and a member's own priority takes it out of the
  * group's place alone. Plain integer comparisons, independent of anything but the time line.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function drawOrder(timeline: Readonly<EditTimeline>): number[] {
   const groupPriority = new Map<string, number | null>();
@@ -169,8 +167,6 @@ export function staticBox(
  *
  * `frameMs` is the project's frame length (a transition under two frames is a cut). Throws a
  * `RangeError` when the group is unknown or not a video group, or a member's box is not resolved.
- *
- * @internal Not used by the application yet (only the edit time line and its tests call it).
  */
 export function groupPivot(
   timeline: Readonly<EditTimeline>,

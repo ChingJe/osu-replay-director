@@ -4,8 +4,7 @@
  * clip that stays, and the lengths and source bounds each kind keeps.
  */
 
-import { MEDIA_ELEMENT_TYPES } from '../check-refs.ts';
-import { TIME_EPSILON } from '../clips.ts';
+import { MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
 import type { AudioClip, ClipTransform } from '../edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
 import { MIN_SEGMENT_MS, playEnd } from '../play-facts.ts';
