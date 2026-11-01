@@ -488,7 +488,7 @@ export class StudioTimeline {
     if (event.button !== 0 || this.drag !== null) return;
     const target = event.target as HTMLElement;
     this.element.focus({ preventScroll: true });
-    if (target.closest('input, [data-act], .tl-btn')) return;
+    if (target.closest('input, button')) return;
     const { state } = this.config;
     const host = this.host();
     const alone = event.altKey;

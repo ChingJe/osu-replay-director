@@ -208,12 +208,10 @@ describe('the timeline', () => {
     );
     expect(empty.length).toBeGreaterThanOrEqual(2);
     const [a, b] = empty.slice(-2) as [(typeof empty)[number], (typeof empty)[number]];
+    await page.locator(`.tl-head--track[data-track="${a.id}"] .tl-name`).click();
     await page
-      .locator(`.tl-head--track[data-track="${a.id}"]`)
-      .click({ position: { x: 90, y: 6 } });
-    await page
-      .locator(`.tl-head--track[data-track="${b.id}"]`)
-      .click({ position: { x: 90, y: 6 }, modifiers: ['Control'] });
+      .locator(`.tl-head--track[data-track="${b.id}"] .tl-name`)
+      .click({ modifiers: ['Control'] });
     await page.keyboard.press('Control+KeyG');
     await page.waitForFunction(
       (id) =>
