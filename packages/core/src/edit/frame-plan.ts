@@ -131,7 +131,12 @@ export type Layer =
       clock: number | null;
       /** The file's name when it is missing (a "Media offline" placeholder is drawn instead); null otherwise. */
       offline: { fileName: string } | null;
-      /** Whose data it shows: `live`, a play layer's this frame (by index in `layers`) with the HUD's blend; `result`, the play's result (on a card, or with no play). */
+      /**
+       * Whose data it shows: `live`, a play layer's this frame (by index in `layers`) with the HUD's
+       * blend; `result`, the play's result (on a card, or with no play). An element's final opacity
+       * is `placement.opacity × data.hud.opacity`; `hud.opacity` already includes the fade's black
+       * and the time jump's dim, for followers of every type.
+       */
       data: { kind: 'live'; play: number; hud: HudBlend } | { kind: 'result' };
       /** When the track it follows shows a card: the card's time and length (for its fade in and out). */
       card: { scene: SceneKind; sceneTime: number; sceneDuration: number } | null;
