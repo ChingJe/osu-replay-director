@@ -38,6 +38,8 @@ export function reducePeaks(
 
 /** The loudest of the bins that source times [`from`, `to`) ms touch; 0 outside the sound. */
 export function peakBetween(peaks: Float32Array, binMs: number, from: number, to: number): number {
+  // Before the sound or after it: silence (not the edge bins held out).
+  if (to <= 0 || from >= peaks.length * binMs) return 0;
   const first = Math.max(0, Math.floor(from / binMs));
   const last = Math.min(peaks.length - 1, Math.max(first, Math.ceil(to / binMs) - 1));
   let loudest = 0;

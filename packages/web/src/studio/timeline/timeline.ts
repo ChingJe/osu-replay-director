@@ -44,7 +44,7 @@ import { buildToolbar } from './toolbar.ts';
 import { WaveLayer } from './wave/wave-layer.ts';
 import { createWaveformStore } from './wave/wave-store.ts';
 import { HEAD_W, laneWidth, renderRows, rulerLane } from './view.ts';
-import type { LaneMarks, ViewModel } from './view.ts';
+import type { LaneMarks, ViewModel } from './view-model.ts';
 
 /** The beatmap's breaks, beatmap ms. */
 interface BreakSpan {

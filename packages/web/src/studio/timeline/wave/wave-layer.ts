@@ -19,22 +19,32 @@ export const WAVE_HEIGHT = 38;
 
 export class WaveLayer {
   private readonly store: WaveformStore;
-  private readonly env: WaveEnvironment;
+  private readonly songUrl: string | null;
+  private readonly elements: () => WaveEnvironment['elements'];
   private readonly onReady: () => void;
 
-  constructor(store: WaveformStore, env: WaveEnvironment, onReady: () => void) {
+  /** `elements` is asked once per drawing (it is worked out from the layout). */
+  constructor(
+    store: WaveformStore,
+    env: { songUrl: string | null; elements: () => WaveEnvironment['elements'] },
+    onReady: () => void,
+  ) {
     this.store = store;
-    this.env = env;
+    this.songUrl = env.songUrl;
+    this.elements = env.elements;
     this.onReady = onReady;
   }
 
   /** Draws every waveform canvas of `grid`, for the video times `span` at `pxPerMs`. */
   draw(grid: HTMLElement, timeline: Readonly<EditTimeline>, pxPerMs: number, span: Span): void {
+    const canvases = grid.querySelectorAll<HTMLCanvasElement>('canvas.tl-wave');
+    if (canvases.length === 0) return;
     const places = clipPlaces(timeline);
-    for (const canvas of grid.querySelectorAll<HTMLCanvasElement>('canvas.tl-wave')) {
+    const env: WaveEnvironment = { songUrl: this.songUrl, elements: this.elements() };
+    for (const canvas of canvases) {
       const clip = places.get(canvas.dataset.waveClip!)?.clip as AudioClip | undefined;
       if (clip === undefined) continue;
-      this.drawClip(canvas, clip, timeline.clockRate, pxPerMs, span);
+      this.drawClip(canvas, clip, env, timeline.clockRate, pxPerMs, span);
     }
     grid.dataset.waveComputed = String(this.store.stats.computed);
     grid.dataset.waveHits = String(this.store.stats.hits);
@@ -44,12 +54,13 @@ export class WaveLayer {
   private drawClip(
     canvas: HTMLCanvasElement,
     clip: Readonly<AudioClip>,
+    env: WaveEnvironment,
     clockRate: number,
     pxPerMs: number,
     span: Span,
   ): void {
     const length = Number(canvas.dataset.waveLength);
-    const source = waveSourceOf(clip, this.env);
+    const source = waveSourceOf(clip, env);
     if (source === null) {
       canvas.dataset.wave = 'none';
       return;

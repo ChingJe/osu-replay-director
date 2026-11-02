@@ -37,13 +37,6 @@
   stroke-width: 1.25;
   vector-effect: non-scaling-stroke;
 }
-/* A wider, invisible line to point at. */
-.tl-vline-hit {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 9;
-  pointer-events: stroke;
-}
 .tl-fade {
   position: absolute;
   top: 0;

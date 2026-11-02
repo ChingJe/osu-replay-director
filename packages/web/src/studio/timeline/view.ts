@@ -7,19 +7,9 @@
  */
 
 import { effectiveTransition, linkOffset, linkedPartners } from '@ord/core/edit';
-import type {
-  AudioClip,
-  EditTimeline,
-  GameplayClip,
-  Group,
-  PlayFacts,
-  Unit,
-  VideoClip,
-} from '@ord/core/edit';
+import type { AudioClip, EditTimeline, GameplayClip, Group, Unit, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { icon } from '../../ui/icons.ts';
-import type { TimelineSelection } from '../studio-state.ts';
 import { AXIS_PAD, rulerSteps } from './axis.ts';
 import type { TimeAxis } from './axis.ts';
 import {
@@ -31,15 +21,13 @@ import {
   formatTick,
   joinLabel,
 } from './labels.ts';
-import type { ElementNames } from './labels.ts';
 import { audioDecor } from './audio-view.ts';
-import type { PointSelection } from './audio-view.ts';
 import { keyHead, keyLane } from './key-view.ts';
-import type { KeyViewModel } from './key-view.ts';
-import type { AnyTrack, OpenKeys, TimelineRow } from './model.ts';
+import type { AnyTrack, TimelineRow } from './model.ts';
 import { timelineRows } from './model.ts';
-import { adjustIsSet, adjustSummary } from './regions.ts';
 import type { Span } from './regions.ts';
+import { groupHead, trackHead } from './view-heads.ts';
+import type { ViewModel } from './view-model.ts';
 import { button, place } from './view-parts.ts';
 
 /** The width of the headers, px. */
@@ -56,34 +44,6 @@ export const ROW_H = {
 };
 /** The grip column of a header, px: a pointer right of it drops into a group. */
 export const GRIP_W = 26;
-
-/** What is marked on the marker lane, in video time. */
-export interface LaneMarks {
-  readonly misses: readonly number[];
-  readonly breaks: readonly Span[];
-  readonly fail: number | null;
-  readonly black: readonly Span[];
-  readonly multi: readonly Span[];
-}
-
-export interface ViewModel extends KeyViewModel {
-  readonly facts: Readonly<PlayFacts>;
-  /** The tracks and groups whose keyframe rows are shown. */
-  readonly open: OpenKeys;
-  /** The volume point selected; null for none. */
-  readonly pointSel: PointSelection | null;
-  /** The video's length, ms (the lanes are a little longer). */
-  readonly end: number;
-  /** The video times on screen, with a screen's width around them (the ruler is drawn for it). */
-  readonly visible: Span;
-  readonly elements: ElementNames;
-  readonly selection: TimelineSelection;
-  readonly renaming: string | null;
-  readonly marks: LaneMarks;
-  readonly inOut: { in: number | null; out: number | null };
-  /** Tracks soloed in the preview. */
-  readonly solo: ReadonlySet<string>;
-}
 
 /** The width of the lanes, px. */
 export function laneWidth(model: Pick<ViewModel, 'axis' | 'end'>): number {
@@ -257,140 +217,6 @@ function gapNodes(model: ViewModel, track: AnyTrack): HTMLElement[] {
   return nodes;
 }
 
-function renameInput(id: string, value: string): HTMLInputElement {
-  const input = el('input', {
-    class: 'tl-rename',
-    attrs: { 'data-rename': id, spellcheck: 'false', maxlength: '40', 'aria-label': 'Name' },
-  });
-  input.value = value;
-  return input;
-}
-
-function nameNode(model: ViewModel, id: string, name: string, act: string): HTMLElement {
-  if (model.renaming === id) return renameInput(id, name);
-  return el('span', {
-    class: name === '' ? 'tl-name tl-name--empty' : 'tl-name',
-    text: name === '' ? 'unnamed' : name,
-    attrs: { 'data-act': act, 'data-tip': 'Double-click to rename' },
-  });
-}
-
-function trackHead(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }>): HTMLElement {
-  const { track } = row;
-  const selected = model.selection.tracks.includes(track.id);
-  const head = el('div', {
-    class: 'tl-head tl-head--track',
-    attrs: {
-      'data-track': track.id,
-      'data-track-kind': track.kind,
-      'aria-selected': String(selected),
-      'data-off': String(track.kind === 'video' ? track.disabled : false),
-    },
-  });
-  const grip = el(
-    'span',
-    {
-      class: 'tl-grip',
-      attrs: { 'data-grip': 'track', 'data-tip': 'Drag to move the track in the list' },
-    },
-    [icon('grip-vertical', 'sm')],
-  );
-  head.append(grip);
-  const label = el('span', { class: 'tl-label', text: row.label });
-  if (track.kind === 'video') {
-    const shown = model.open.has(track.id);
-    head.append(
-      button(
-        'keys',
-        shown ? 'chevron-down' : 'chevron-right',
-        shown
-          ? 'Hide the keyframe rows'
-          : 'Show the keyframe rows: Position, Scale, Rotation, Opacity, Crop',
-        { 'data-track': track.id },
-        shown,
-      ),
-    );
-    const order = row.order!;
-    const own = order.own !== null ? (order.own > 0 ? '↑' : '↓') : '';
-    const num = el('span', {
-      class: order.moved || order.effective !== null ? 'tl-num tl-num--moved' : 'tl-num',
-      text: `${own}${order.rank}`,
-      attrs: { 'data-tip': order.tip, 'data-order': String(order.rank) },
-    });
-    head.append(label, nameNode(model, track.id, track.name, 'rename-track'), num);
-    head.append(
-      button(
-        'lock',
-        track.locked ? 'lock' : 'unlock',
-        track.locked ? 'Unlock' : 'Lock: its clips cannot be edited',
-        { 'data-track': track.id },
-        track.locked,
-      ),
-      button(
-        'hide',
-        track.hidden ? 'eye-off' : 'eye',
-        track.hidden
-          ? 'Show in the preview'
-          : 'Hide in the preview only (the export still draws it)',
-        { 'data-track': track.id },
-        track.hidden,
-      ),
-      button(
-        'disable',
-        'power',
-        track.disabled
-          ? 'Enable the track'
-          : 'Disable the track (neither the preview nor the export draws it)',
-        { 'data-track': track.id },
-        track.disabled,
-      ),
-    );
-  } else {
-    head.append(label, nameNode(model, track.id, track.name, 'rename-track'));
-    const volume = el('input', {
-      class: 'tl-volume',
-      attrs: {
-        type: 'number',
-        step: '0.5',
-        min: '-60',
-        max: '12',
-        'data-field': 'track-volume',
-        'data-track': track.id,
-        'aria-label': 'Track volume (dB)',
-        'data-tip': 'Track volume, dB',
-      },
-    });
-    volume.value = String(track.volumeDb);
-    head.append(
-      button(
-        'lock',
-        track.locked ? 'lock' : 'unlock',
-        track.locked ? 'Unlock' : 'Lock',
-        { 'data-track': track.id },
-        track.locked,
-      ),
-      button(
-        'mute',
-        null,
-        'Mute: left out of the preview and the export',
-        { 'data-track': track.id },
-        track.muted,
-        'M',
-      ),
-      button(
-        'solo',
-        null,
-        'Solo: preview only, the export ignores it',
-        { 'data-track': track.id },
-        model.solo.has(track.id),
-        'S',
-      ),
-      volume,
-    );
-  }
-  return head;
-}
-
 /** A video or audio track's lane with its clips, gaps, joins. */
 function trackLane(model: ViewModel, row: Extract<TimelineRow, { kind: 'track' }>): HTMLElement {
   const { track } = row;
@@ -461,93 +287,6 @@ function unitNode(
     el('i', { class: 'tl-edge tl-edge--end', attrs: { 'data-edge': 'end' } }),
   );
   return node;
-}
-
-function groupHead(model: ViewModel, row: Extract<TimelineRow, { kind: 'group' }>): HTMLElement {
-  const { group } = row;
-  const selected = model.selection.group === group.id;
-  const video = group.kind === 'video';
-  const head = el('div', {
-    class: 'tl-head tl-head--group',
-    attrs: { 'data-group-head': group.id, 'aria-selected': String(selected) },
-  });
-  head.append(
-    el(
-      'span',
-      {
-        class: 'tl-grip',
-        attrs: { 'data-grip': 'group', 'data-tip': 'Drag to move the whole group in the list' },
-      },
-      [icon('grip-vertical', 'sm')],
-    ),
-    button(
-      'collapse',
-      row.open ? 'chevron-down' : 'chevron-right',
-      row.open ? 'Collapse: hide the member tracks' : 'Expand: show the member tracks',
-      { 'data-group': group.id },
-    ),
-    el('span', { class: 'tl-groupname' }, [
-      nameNode(model, group.id, group.name, 'rename-group'),
-      el('span', {
-        class: 'tl-meta',
-        text: `· ${row.members.length} track${row.members.length === 1 ? '' : 's'}`,
-      }),
-    ]),
-  );
-  if (adjustIsSet(group)) {
-    head.append(
-      el('span', { class: 'tl-badge', text: 'ADJ', attrs: { 'data-tip': adjustSummary(group) } }),
-    );
-  }
-  if (group.kind === 'video' && group.priority !== null) {
-    head.append(
-      el('span', {
-        class: 'tl-badge tl-badge--prio',
-        text: `P${group.priority}`,
-        attrs: {
-          'data-tip': `Draw priority ${group.priority} of the group: member tracks without a priority of their own are drawn with it (higher = in front)`,
-        },
-      }),
-    );
-  }
-  head.append(
-    button(
-      'keys',
-      null,
-      model.open.has(group.id)
-        ? 'Hide the keyframe rows of the group’s adjustments'
-        : 'Show the keyframe rows of the group’s adjustments',
-      { 'data-group': group.id },
-      model.open.has(group.id),
-      '◇',
-    ),
-    button(
-      'group-lock',
-      group.locked ? 'lock' : 'unlock',
-      group.locked ? 'Unlock every track of the group' : 'Lock every track of the group',
-      { 'data-group': group.id },
-      group.locked,
-    ),
-    video
-      ? button(
-          'group-hide',
-          group.hidden ? 'eye-off' : 'eye',
-          group.hidden
-            ? 'Show the group in the preview'
-            : 'Hide every track of the group in the preview',
-          { 'data-group': group.id },
-          group.hidden,
-        )
-      : button(
-          'group-mute',
-          null,
-          'Mute every track of the group',
-          { 'data-group': group.id },
-          group.muted,
-          'M',
-        ),
-  );
-  return head;
 }
 
 /**

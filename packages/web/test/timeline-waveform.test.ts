@@ -59,7 +59,10 @@ describe('the peaks under a span and under columns', () => {
     expect(peakBetween(peaks, 10, 5, 15)).toBeCloseTo(0.9);
     expect(peakBetween(peaks, 10, 20, 40)).toBeCloseTo(0.4);
     expect(peakBetween(peaks, 10, 100, 200)).toBe(0);
-    expect(peakBetween(peaks, 10, -50, -10)).toBeCloseTo(0.1);
+    expect(peakBetween(peaks, 10, -50, -10)).toBe(0);
+    expect(peakBetween(peaks, 10, 40, 80)).toBe(0);
+    // A span that starts before the sound takes the bins it touches.
+    expect(peakBetween(peaks, 10, -50, 5)).toBeCloseTo(0.1);
   });
 
   it('map columns to source times, also backwards (a clip never plays backwards, but a map may)', () => {
@@ -254,11 +257,10 @@ describe('where a clip’s sound comes from', () => {
   const video = { sha256: 'b'.repeat(64), type: 'mp4', name: 'cam.mp4' } as const;
   const env: WaveEnvironment = {
     songUrl: 'osu://set/song.mp3',
-    elements: () =>
-      new Map([
-        ['cam', { type: 'video', asset: video }],
-        ['plain', { type: 'video', asset: null }],
-      ]),
+    elements: new Map([
+      ['cam', { type: 'video', asset: video }],
+      ['plain', { type: 'video', asset: null }],
+    ]),
   };
   const common = {
     id: 'c',

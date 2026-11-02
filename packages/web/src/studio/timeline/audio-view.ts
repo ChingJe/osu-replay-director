@@ -85,10 +85,7 @@ export function audioDecor(model: AudioViewModel, clip: Readonly<AudioClip>): HT
       }),
     );
   }
-  overlay.append(
-    svg('polyline', { class: 'tl-vline', points }),
-    svg('polyline', { class: 'tl-vline-hit', points, 'data-vline': clip.id }),
-  );
+  overlay.append(svg('polyline', { class: 'tl-vline', points }));
   const nodes: HTMLElement[] = [canvas, overlay as unknown as HTMLElement];
   const handle = (side: 'in' | 'out', left: number): HTMLElement => {
     const node = el('i', {
