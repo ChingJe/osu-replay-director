@@ -124,13 +124,24 @@ describe('the columns of a clip’s waveform', () => {
   });
 });
 
-/** A worker that answers like the real one, one turn of the event loop later. */
-function fakeWorker(): { worker: WaveWorker; jobs: WaveRequest[] } {
+/**
+ * A worker that answers like the real one, one turn of the event loop later; `silent` never
+ * answers, and `fail()` fires an `error` event as a worker that crashed or was not found does.
+ */
+function fakeWorker(silent = false): {
+  worker: WaveWorker;
+  jobs: WaveRequest[];
+  fail: () => void;
+  terminated: () => boolean;
+} {
   const jobs: WaveRequest[] = [];
   const listeners: ((event: MessageEvent<WaveResponse>) => void)[] = [];
+  const failures: ((event: ErrorEvent) => void)[] = [];
+  let ended = false;
   const worker: WaveWorker = {
     postMessage(request) {
       jobs.push(request);
+      if (silent) return;
       const peaks = reducePeaks(request.channels, request.sampleRate, request.binMs);
       setTimeout(() => {
         for (const listener of listeners) {
@@ -140,10 +151,20 @@ function fakeWorker(): { worker: WaveWorker; jobs: WaveRequest[] } {
     },
     addEventListener(type: string, listener: unknown) {
       if (type === 'message') listeners.push(listener as (typeof listeners)[number]);
+      else failures.push(listener as (typeof failures)[number]);
     },
-    terminate: () => undefined,
+    terminate: () => {
+      ended = true;
+    },
   };
-  return { worker, jobs };
+  return {
+    worker,
+    jobs,
+    fail: () => {
+      for (const listener of failures) listener({ message: 'crashed' } as ErrorEvent);
+    },
+    terminated: () => ended,
+  };
 }
 
 const pcm = () => ({ sampleRate: 1000, channels: [sound(100, () => 0.3)] });
@@ -322,5 +343,64 @@ describe('where a clip’s sound comes from', () => {
       env,
     )!.key;
     expect(key).toMatch(/@10ms@16000Hz$/);
+  });
+});
+
+describe('the waveform store when the worker fails or the timeline goes', () => {
+  it('makes what waits for a worker that fails, and everything after, on the page', async () => {
+    const { worker, jobs, fail, terminated } = fakeWorker(true);
+    const store = new WaveformStore(() => worker);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const first = readyAfter(1);
+    expect(store.get({ key: 'a', load: async () => pcm() }, first.ready)).toBeNull();
+    // The job is with the worker, which never answers.
+    await vi.waitFor(() => expect(jobs).toHaveLength(1));
+    fail();
+    await first.done;
+    expect(terminated()).toBe(true);
+    const made = store.get({ key: 'a', load: async () => pcm() }, first.ready);
+    expect((made as { peaks: Float32Array }).peaks).toHaveLength(10);
+    // The next sound does not go to the dropped worker.
+    const second = readyAfter(1);
+    store.get({ key: 'b', load: async () => pcm() }, second.ready);
+    await second.done;
+    expect(jobs).toHaveLength(1);
+    expect(store.stats.computed).toBe(2);
+    warn.mockRestore();
+  });
+
+  it('makes a sound on the page when the worker takes too long, and ignores its late answer', async () => {
+    const { worker, jobs } = fakeWorker(true);
+    const store = new WaveformStore(() => worker, 20);
+    const { ready, done } = readyAfter(1);
+    store.get({ key: 'a', load: async () => pcm() }, ready);
+    await done;
+    expect(jobs).toHaveLength(1);
+    expect(
+      (store.get({ key: 'a', load: async () => pcm() }, ready) as { peaks: Float32Array }).peaks,
+    ).toHaveLength(10);
+  });
+
+  it('says nothing and starts no worker when it is disposed while a sound is being read', async () => {
+    const spawn = vi.fn(() => fakeWorker().worker);
+    const store = new WaveformStore(spawn);
+    const ready = vi.fn();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    store.get(
+      {
+        key: 'a',
+        load: async () => {
+          await gate;
+          return pcm();
+        },
+      },
+      ready,
+    );
+    store.dispose();
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(spawn).not.toHaveBeenCalled();
+    expect(ready).not.toHaveBeenCalled();
   });
 });

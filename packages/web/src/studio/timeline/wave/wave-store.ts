@@ -49,16 +49,29 @@ export interface WaveStats {
   workerJobs: number;
 }
 
+/** How long a worker may take for one sound before the page reduces it itself, ms. */
+export const WAVE_JOB_TIMEOUT_MS = 30_000;
+
+/** A reduction the worker has been asked for. */
+interface Job {
+  readonly pcm: WavePcm;
+  readonly resolve: (peaks: Float32Array) => void;
+  readonly timer: ReturnType<typeof setTimeout>;
+}
+
 export class WaveformStore {
   readonly stats: WaveStats = { computed: 0, hits: 0, workerJobs: 0 };
   private readonly kept = new Map<string, WavePeaks | 'failed' | 'pending'>();
-  private readonly waiting = new Map<number, (peaks: Float32Array) => void>();
+  private readonly waiting = new Map<number, Job>();
   private readonly spawn: () => WaveWorker | null;
+  private readonly timeoutMs: number;
   private worker: WaveWorker | null | undefined;
   private nextId = 1;
+  private disposed = false;
 
-  constructor(spawn: () => WaveWorker | null) {
+  constructor(spawn: () => WaveWorker | null, timeoutMs = WAVE_JOB_TIMEOUT_MS) {
     this.spawn = spawn;
+    this.timeoutMs = timeoutMs;
   }
 
   /** The waveform of `source`; `onReady` is called once when one that was not ready is. */
@@ -71,18 +84,43 @@ export class WaveformStore {
     }
     this.kept.set(source.key, 'pending');
     void this.make(source).then((made) => {
+      // A store that was disposed has no timeline to tell.
+      if (this.disposed) return;
       this.kept.set(source.key, made);
       onReady();
     });
     return null;
   }
 
-  /** Forgets everything kept and stops the worker. */
+  /** Forgets everything kept and stops the worker; work still going on ends without a word. */
   dispose(): void {
-    this.worker?.terminate();
-    this.worker = undefined;
-    this.waiting.clear();
+    this.disposed = true;
+    this.stop(false);
     this.kept.clear();
+  }
+
+  /**
+   * Stops the worker. What waits for it is made on the page (`remake`), or, when the store is
+   * going away, dropped with empty peaks.
+   */
+  private stop(remake: boolean): void {
+    this.worker?.terminate();
+    this.worker = null;
+    const jobs = [...this.waiting.values()];
+    this.waiting.clear();
+    for (const job of jobs) {
+      if (remake) this.finish(job);
+      else {
+        clearTimeout(job.timer);
+        job.resolve(new Float32Array(0));
+      }
+    }
+  }
+
+  /** Reduces a job on the page. */
+  private finish(job: Job): void {
+    clearTimeout(job.timer);
+    job.resolve(reducePeaks(job.pcm.channels, job.pcm.sampleRate, WAVE_BIN_MS));
   }
 
   private async make(source: WaveSource): Promise<WavePeaks | 'failed'> {
@@ -93,14 +131,14 @@ export class WaveformStore {
       console.warn(`The waveform of ${source.key} cannot be made:`, error);
       return 'failed';
     }
-    if (pcm === null || pcm.channels.length === 0) return 'failed';
+    if (this.disposed || pcm === null || pcm.channels.length === 0) return 'failed';
     const peaks = await this.reduce(pcm);
     this.stats.computed++;
     return { binMs: WAVE_BIN_MS, peaks };
   }
 
   private async reduce(pcm: WavePcm): Promise<Float32Array> {
-    const worker = this.start();
+    const worker = this.disposed ? null : this.start();
     if (worker === null) {
       // No worker: the same reduction on the page, after the frame that asked.
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -109,17 +147,31 @@ export class WaveformStore {
     const id = this.nextId++;
     // The decoder keeps the samples it gave: the worker gets copies it may own.
     const channels = pcm.channels.map((channel) => channel.slice());
-    this.stats.workerJobs++;
     return new Promise((resolve) => {
-      this.waiting.set(id, resolve);
-      worker.postMessage(
-        { id, channels, sampleRate: pcm.sampleRate, binMs: WAVE_BIN_MS },
-        channels.map((channel) => channel.buffer),
-      );
+      const job: Job = {
+        pcm,
+        resolve,
+        // A worker that never answers must not leave the waveform loading for good.
+        timer: setTimeout(() => {
+          if (this.waiting.delete(id)) this.finish(job);
+        }, this.timeoutMs),
+      };
+      this.waiting.set(id, job);
+      try {
+        worker.postMessage(
+          { id, channels, sampleRate: pcm.sampleRate, binMs: WAVE_BIN_MS },
+          channels.map((channel) => channel.buffer),
+        );
+        this.stats.workerJobs++;
+      } catch (error) {
+        console.warn('The worker cannot take the sound:', error);
+        this.waiting.delete(id);
+        this.finish(job);
+      }
     });
   }
 
-  /** The worker, started on first use; null when the page cannot start one. */
+  /** The worker, started on first use; null when the page cannot start one (or it failed). */
   private start(): WaveWorker | null {
     if (this.worker !== undefined) return this.worker;
     try {
@@ -128,10 +180,22 @@ export class WaveformStore {
       console.warn('Waveforms are made on the main thread:', error);
       this.worker = null;
     }
-    this.worker?.addEventListener('message', (event) => {
-      const resolve = this.waiting.get(event.data.id);
+    const worker = this.worker;
+    worker?.addEventListener('message', (event) => {
+      const job = this.waiting.get(event.data.id);
+      if (job === undefined) return;
       this.waiting.delete(event.data.id);
-      resolve?.(event.data.peaks);
+      clearTimeout(job.timer);
+      job.resolve(event.data.peaks);
+    });
+    worker?.addEventListener('error', (event) => {
+      // A worker that failed (not found, crashed) is dropped: what waited for it is made here,
+      // and so is everything after.
+      console.warn(
+        'The waveform worker failed; waveforms are made on the main thread:',
+        event.message,
+      );
+      if (this.worker === worker) this.stop(true);
     });
     return this.worker;
   }
