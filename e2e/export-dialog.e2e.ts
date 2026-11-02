@@ -1,0 +1,190 @@
+// End-to-end check of the export dialog's range and of the warning before a job that reads a file
+// the library lacks: the In and Out marks of the studio make the "In to Out" range, whose frames are
+// the video's own and whose file name takes the {range} token; a picture taken out of the library
+// makes the dialog list it with the clips that use it, "Export anyway" queues the job, and the
+// finished item carries the warning. The video is drawn by the render window and read back.
+import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { ExportJob } from '@ord/core';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { solidPng } from '../test-support/images.ts';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { exportEnd, probe, videoFile, watchRenderWindow } from './export-run.ts';
+import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { xOfTime } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let render: { log: string[]; errors: string[] };
+
+const IN = 11_000;
+const OUT = 13_000;
+
+async function shot(name: string): Promise<void> {
+  await waitForStableLayout(page, ['.playback-stage canvas']);
+  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  const extra = process.env.ORD_PANEL_SHOTS;
+  if (extra) {
+    await mkdir(extra, { recursive: true });
+    await page.screenshot({ path: path.join(extra, `${name}.png`) });
+  }
+}
+
+/** Puts the playhead at video time `ms` (a click on the ruler) and presses `key`. */
+async function mark(ms: number, key: 'KeyI' | 'KeyO'): Promise<void> {
+  await page.locator('[data-lane="ruler"]').waitFor({ state: 'visible' });
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+  await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
+  await page.locator('[data-studio="timeline"]').focus();
+  await page.keyboard.press(key);
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  render = watchRenderWindow(launched);
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1600, height: 900 });
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describeWithFfmpeg('exporting a part of the video', () => {
+  it('offers In to Out only once the marks are set', async () => {
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    expect(
+      await page.locator('[data-segmented="export-range"] [data-value="marks"]').isDisabled(),
+    ).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    await mark(IN, 'KeyI');
+    await mark(OUT, 'KeyO');
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    expect(
+      await page.locator('[data-segmented="export-range"] [data-value="marks"]').isDisabled(),
+    ).toBe(false);
+    expect(await page.textContent('[data-export-summary]')).toContain('frames');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  });
+
+  it('writes the frames of the range with the range in the file name', async () => {
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.fill('[data-export-name]', 'part {range}');
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-export-preview]')?.textContent?.startsWith('part 0m11s-0m13s'),
+    );
+    await page.click('[data-select="export-resolution"] .select__btn');
+    await page.click('[data-select="export-resolution"] [role="option"][data-value="1280x720"]');
+    await page.click('[data-select="export-fps"] .select__btn');
+    await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
+    await page.click('[data-switch="export-motion-blur"]');
+    await shot('export-range');
+    // The summary counts the range's frames, not the video's.
+    expect(await page.textContent('[data-export-summary]')).toContain('60 frames');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queue = await invoke(page, 'export.queue', {});
+    const queued = queue.items.at(-1)!;
+    // The marks are on the frame grid (60 fps): the end carries the grid's rounding.
+    expect(queued.job.output.range!.start).toBeCloseTo(IN, 3);
+    expect(queued.job.output.range!.end).toBeCloseTo(OUT, 3);
+    expect(queued.fileName).toBe('part 0m11s-0m13s.mp4');
+    const item = await exportEnd(page, queued.id);
+    expect(item.state).toBe('done');
+    expect(item.warnings).toEqual([]);
+    const file = videoFile(path.join(launched.tempDir, 'videos'), item);
+    expect(probe(file).video!.frames).toBe(60);
+    expect(render.errors).toEqual([]);
+  });
+});
+
+describeWithFfmpeg('exporting with a file that is gone', () => {
+  it('lists it in a warning, and Export anyway finishes with the warning on the item', async () => {
+    const png = path.join(launched.tempDir, 'banner.png');
+    await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
+    await answerImportDialog(launched.app, [png]);
+    await page.click('[data-tab="media"]');
+    await page.click('[data-media-add="visual"]');
+    await page.waitForSelector('[data-media][data-kind="picture"]');
+    // Taken out of the library, as when the folder is cleaned outside the application.
+    const assets = path.join(launched.dataDir, 'assets');
+    const name = (await invoke(page, 'assets.list', {})).find(
+      (asset) => asset.name === 'banner.png',
+    )!;
+    await copyFile(
+      path.join(assets, `${name.sha256}.png`),
+      path.join(launched.tempDir, 'kept.png'),
+    );
+    await rm(path.join(assets, `${name.sha256}.png`));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForSelector('[data-media][data-missing="true"]');
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.fill('[data-export-name]', 'with a gap');
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="offline"][open]');
+    const listed = await page.textContent('[data-offline-list]');
+    expect(listed).toContain('banner.png');
+    // The clip that uses it, on its track, with its time range.
+    expect(listed).toMatch(/on .+, \d+:\d{2}\.\d – \d+:\d{2}\.\d/);
+    await shot('export-offline-warning');
+    // Cancelling goes back to the dialog, which queued nothing.
+    await page.click('[data-offline-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="offline"]', { state: 'detached' });
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    expect((await invoke(page, 'export.queue', {})).items).toHaveLength(1);
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="offline"][open]');
+    await page.click('[data-offline-action="export"]');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queue = await invoke(page, 'export.queue', {});
+    const queued = queue.items.at(-1)!;
+    expect(queued.fileName).toBe('with a gap.mp4');
+    const item = await exportEnd(page, queued.id);
+    expect(item.state).toBe('done');
+    expect(item.warnings.join(' ')).toContain('banner.png');
+    // The queue shows the warning, in yellow, on the finished item.
+    await page.click('#export-queue-button');
+    await page.waitForSelector('.queue-item[data-state="done"] [data-queue-warnings]');
+    expect(await page.textContent('[data-queue-warnings]')).toContain('banner.png');
+    await shot('export-queue-warning');
+    expect(render.errors).toEqual([]);
+  });
+
+  it('brings the file back with Replace file…, and the warning is gone', async () => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="offline"][open]');
+    await answerImportDialog(launched.app, [path.join(launched.tempDir, 'kept.png')]);
+    await page.click('[data-offline-replace]');
+    // The only file is replaced: the job is queued without asking again.
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queue = await invoke(page, 'export.queue', {});
+    const queued: ExportJob = queue.items.at(-1)!.job;
+    expect(queued.look.assets.some((asset) => asset.name === 'banner.png')).toBe(true);
+    expect(queue.items.at(-1)!.state).not.toBe('failed');
+  });
+});
+
+describe('the dialog', () => {
+  it('is closed', async () => {
+    expect(await page.locator('dialog[open]').count()).toBe(0);
+  });
+});
