@@ -40,7 +40,7 @@ import {
   roundRect,
   updateElement,
 } from './layout-edit.ts';
-import { addLibraryItem } from './library-add.ts';
+import { addAndReport } from './library-add.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
@@ -481,15 +481,12 @@ export class Studio {
 
   /** A library item dropped on a track of the timeline. */
   private dropItem(item: LibraryItem, drop: DropTarget): void {
-    void Promise.resolve(
-      addLibraryItem(this.config.state, item, {
-        scene: this.scenes.shown ?? 'gameplay',
-        playhead: this.playhead.time,
-        drop,
-      }),
-    ).then((problem) => {
-      if (problem !== null) this.config.toast(problem, 'error');
-    });
+    void addAndReport(
+      this.config.state,
+      item,
+      { scene: this.scenes.shown ?? 'gameplay', playhead: this.playhead.time, drop },
+      (problem) => this.config.toast(problem, 'error'),
+    );
   }
 
   // ---- Actions -------------------------------------------------------------------------

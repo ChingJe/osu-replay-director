@@ -221,7 +221,7 @@ export interface AddOptions {
  * status line). A sound file whose length the library could not tell from its header is decoded
  * first (to give its clip the real length), so the answer is then a promise.
  */
-export function addLibraryItem(
+function addLibraryItem(
   state: StudioState,
   item: LibraryItem,
   options: AddOptions,
@@ -253,6 +253,37 @@ export function addLibraryItem(
     return addElement(state, { kind: 'file', sha256: item.sha256, type: kind }, options);
   }
   return addElement(state, item, options);
+}
+
+/** The sound files being read for their length: pressing Add again must not add a second clip. */
+const reading = new Set<string>();
+
+/** Whether `item` is a sound file that is still being read to be added. */
+export function isBeingAdded(item: LibraryItem): boolean {
+  return item.kind === 'file' && reading.has(item.sha256);
+}
+
+/**
+ * Adds `item` as {@link addLibraryItem} does and tells `report` why when it cannot, or when
+ * something fails on the way (a sound file that cannot be read). A file already being added is
+ * not added again. Never rejects.
+ */
+export async function addAndReport(
+  state: StudioState,
+  item: LibraryItem,
+  options: AddOptions,
+  report: (problem: string) => void,
+): Promise<void> {
+  if (isBeingAdded(item)) return;
+  if (item.kind === 'file') reading.add(item.sha256);
+  try {
+    const problem = await addLibraryItem(state, item, options);
+    if (problem !== null) report(problem);
+  } catch (error) {
+    report(error instanceof Error ? error.message : String(error));
+  } finally {
+    if (item.kind === 'file') reading.delete(item.sha256);
+  }
 }
 
 function addElement(

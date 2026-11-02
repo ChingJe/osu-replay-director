@@ -13,7 +13,7 @@ import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO } from '@ord/core';
 import type { ElementType, PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
-import { addLibraryItem } from './library-add.ts';
+import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from './layout-edit.ts';
 import { MediaTab } from './media-tab.ts';
@@ -112,17 +112,13 @@ export class LibraryPanel {
   }
 
   /** Puts `item` on the timeline where the rules put it (a button pressed); says why if it cannot. */
-  private add(item: LibraryItem): void {
-    const { state } = this.config;
-    void Promise.resolve(
-      addLibraryItem(state, item, {
-        scene: this.config.scene(),
-        playhead: this.config.playhead(),
-        drop: null,
-      }),
-    ).then((problem) => {
-      if (problem !== null) this.config.toast(problem, 'error');
-    });
+  private add(item: LibraryItem): Promise<void> {
+    return addAndReport(
+      this.config.state,
+      item,
+      { scene: this.config.scene(), playhead: this.config.playhead(), drop: null },
+      (problem) => this.config.toast(problem, 'error'),
+    );
   }
 
   /** Makes `node` a thing to drag onto a track of the timeline. */
@@ -144,7 +140,7 @@ export class LibraryPanel {
       el('span', { text: label }),
       icon('arrow-up', 'sm'),
     ]);
-    button.addEventListener('click', () => this.add(item));
+    button.addEventListener('click', () => void this.add(item));
     this.draggable(button, item);
     return button;
   }

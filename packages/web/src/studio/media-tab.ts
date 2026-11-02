@@ -16,6 +16,7 @@ import {
 } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
+import { isBeingAdded } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
@@ -24,8 +25,8 @@ import { formatLength } from './timeline/labels.ts';
 export interface MediaTabConfig {
   readonly state: StudioState;
   readonly files: FileChooser;
-  /** Puts `item` on the timeline (a button pressed). */
-  add(item: LibraryItem): void;
+  /** Puts `item` on the timeline (a button pressed); settles once it is, or why not is said. */
+  add(item: LibraryItem): Promise<void>;
   /** Makes `node` draggable onto a track as `item`. */
   draggable(node: HTMLElement, item: LibraryItem): void;
 }
@@ -62,9 +63,7 @@ export class MediaTab {
       // `pick` tells the user of its own failures and never rejects.
       void this.config.files
         .pick(types)
-        .then((sha256) => {
-          if (sha256 !== null) this.config.add({ kind: 'file', sha256 });
-        })
+        .then((sha256) => (sha256 === null ? undefined : this.config.add({ kind: 'file', sha256 })))
         .finally(() => {
           button.disabled = false;
         });
@@ -76,6 +75,7 @@ export class MediaTab {
   private row(asset: AssetRef): HTMLElement {
     const { files } = this.config;
     const missing = !hasAsset(asset.sha256);
+    const item: LibraryItem = { kind: 'file', sha256: asset.sha256 };
     const sound = isSound(asset.type);
     const length = mediaLengths().get(asset.sha256);
     const thumb = el('div', { class: 'studio-file__thumb', attrs: { 'aria-hidden': 'true' } });
@@ -90,10 +90,16 @@ export class MediaTab {
       attrs: {
         type: 'button',
         'data-media-use': asset.sha256,
-        ...(missing ? { disabled: '' } : {}),
+        ...(missing || isBeingAdded(item) ? { disabled: '' } : {}),
       },
     });
-    add.addEventListener('click', () => this.config.add({ kind: 'file', sha256: asset.sha256 }));
+    add.addEventListener('click', () => {
+      // A sound is read for its length first: Add is off until the clip is made.
+      add.disabled = true;
+      void this.config.add(item).finally(() => {
+        add.disabled = missing;
+      });
+    });
     const row = el(
       'div',
       {
@@ -113,7 +119,7 @@ export class MediaTab {
         add,
       ],
     );
-    if (!missing) this.config.draggable(row, { kind: 'file', sha256: asset.sha256 });
+    if (!missing) this.config.draggable(row, item);
     return row;
   }
 

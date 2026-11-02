@@ -1,0 +1,81 @@
+/**
+ * Adding a library item from a button or a drop: a failure is told instead of lost, and a sound
+ * that is still being read is not added twice.
+ */
+import { defaultLayout } from '@ord/core';
+import { describe, expect, it, vi } from 'vitest';
+import type { StudioProject } from '../src/studio/project.ts';
+import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+
+const SOUND = 'c'.repeat(64);
+
+const reads: { resolve: (problem: string | null) => void; reject: (error: Error) => void }[] = [];
+
+vi.mock('../src/assets/audio-files.ts', () => ({
+  audioProblem: () =>
+    new Promise<string | null>((resolve, reject) => {
+      reads.push({ resolve, reject });
+    }),
+}));
+vi.mock('../src/assets/asset-catalogue.ts', () => ({
+  assetType: (sha256: string) => (sha256 === SOUND ? 'wav' : null),
+  knownAssets: () => new Map(),
+  mediaLengths: () => new Map(),
+}));
+
+const { addAndReport, isBeingAdded } = await import('../src/studio/library-add.ts');
+
+function project(): StudioProject {
+  return {
+    layout: defaultLayout(),
+    theme: null,
+    scenes: {} as StudioProject['scenes'],
+    timeline: newTimeline(),
+    inOut: { in: null, out: null },
+    presetId: null,
+    edited: false,
+    thumbnail: {} as StudioProject['thumbnail'],
+    thumbnailSource: { kind: 'project' },
+    youtube: {} as StudioProject['youtube'],
+  };
+}
+
+const OPTIONS = { scene: 'gameplay', playhead: 0, drop: null } as const;
+
+describe('adding a library item and reporting what goes wrong', () => {
+  it('reports a sound that cannot be read, and is ready to add again', async () => {
+    const state = newState(project(), FACTS);
+    const told: string[] = [];
+    reads.length = 0;
+    const done = addAndReport(state, { kind: 'file', sha256: SOUND }, OPTIONS, (p) => told.push(p));
+    expect(isBeingAdded({ kind: 'file', sha256: SOUND })).toBe(true);
+    reads[0]!.reject(new Error('The sound cannot be decoded'));
+    await done;
+    expect(told).toEqual(['The sound cannot be decoded']);
+    expect(isBeingAdded({ kind: 'file', sha256: SOUND })).toBe(false);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('does not add a sound twice while its length is being read', async () => {
+    const state = newState(project(), FACTS);
+    const told: string[] = [];
+    reads.length = 0;
+    const item = { kind: 'file', sha256: SOUND } as const;
+    const first = addAndReport(state, item, OPTIONS, (p) => told.push(p));
+    const second = addAndReport(state, item, OPTIONS, (p) => told.push(p));
+    await second;
+    expect(reads).toHaveLength(1);
+    reads[0]!.resolve('That sound is refused');
+    await first;
+    expect(told).toEqual(['That sound is refused']);
+  });
+
+  it('reports a file the library does not have any more', async () => {
+    const state = newState(project(), FACTS);
+    const told: string[] = [];
+    await addAndReport(state, { kind: 'file', sha256: 'd'.repeat(64) }, OPTIONS, (p) =>
+      told.push(p),
+    );
+    expect(told).toEqual(['That file is not in the library any more']);
+  });
+});
