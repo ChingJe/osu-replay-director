@@ -96,8 +96,14 @@ export function dbToGain(db: number): number {
 
 /**
  * The longest a fade can be set to: what the other fade leaves of the clip (the two together do
- * not exceed its length).
+ * not exceed its length), on the frame grid and never over by rounding (the edit refuses a sum
+ * that is over by the least bit).
  */
-export function fadeLimit(length: number, otherFade: number): number {
-  return Math.max(0, length - otherFade);
+export function fadeLimit(length: number, otherFade: number, frameMs: number): number {
+  const room = length - otherFade;
+  if (room <= 0) return 0;
+  let ms = Math.floor(room / frameMs + 1e-9) * frameMs;
+  // Over by rounding alone: a hair less, which is still on the grid to a nanosecond.
+  while (ms > 0 && ms + otherFade > length) ms -= 1e-9;
+  return Math.max(0, ms);
 }

@@ -182,15 +182,22 @@ describe('the time of a keyframe', () => {
   });
 });
 
-function host(state: ReturnType<typeof newState>, pxPerMs = 0.1): PointerHost {
+function host(
+  state: ReturnType<typeof newState>,
+  pxPerMs = 0.1,
+  options: { snapping?: boolean; counts?: { markers: number } } = {},
+): PointerHost {
   return {
     state,
     frameMs: () => FRAME,
     facts: () => FACTS,
     pxPerMs: () => pxPerMs,
-    snapping: () => false,
+    snapping: () => options.snapping ?? false,
     playhead: () => 0,
-    markers: () => [],
+    markers: () => {
+      if (options.counts) options.counts.markers++;
+      return [];
+    },
     timeAt: (x) => x / pxPerMs,
     laneAt: () => null,
     guide: () => undefined,
@@ -263,6 +270,29 @@ describe('adding, dragging and deleting keyframes', () => {
     expect(state.undoLabel).toContain('Move scale keyframe');
     state.undo();
     expect(animatedOf(state.timeline, owner, 'scale')!.keys[0]!.at).toBeCloseTo(200, 6);
+  });
+
+  it('does not snap onto another key of its property (the edit would refuse the frame), and builds the targets once', () => {
+    const { state, clip, owner } = setUp();
+    const first = addKey(state, owner, 'scale', clip.start + 200, FRAME)!;
+    const other = addKey(state, owner, 'scale', clip.start + 1000, FRAME)!;
+    const counts = { markers: 0 };
+    const drag = keyDrag(
+      host(state, 0.1, { snapping: true, counts }),
+      at((clip.start + 200) * 0.1),
+      first,
+    );
+    // Two pixels (20 ms) before the other key: inside the snap distance of it.
+    drag.move(at((clip.start + 200) * 0.1 + 20));
+    drag.move(at((clip.start + 980) * 0.1));
+    drag.move(at((clip.start + 985) * 0.1));
+    expect(state.status ?? '').not.toContain('already a keyframe');
+    expect(counts.markers).toBe(1);
+    const keys = animatedOf(state.timeline, owner, 'scale')!.keys;
+    const moved = keys.find((key) => key.id === first.refs[0]!.key)!;
+    const stay = keys.find((key) => key.id === other.refs[0]!.key)!;
+    expect(moved.at).toBeLessThan(stay.at - FRAME / 2);
+    expect(drag.finish(at(0))).toBe(true);
   });
 
   it('commits nothing when the drag ends where it began', () => {

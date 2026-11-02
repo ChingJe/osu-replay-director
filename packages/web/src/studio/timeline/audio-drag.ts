@@ -9,7 +9,7 @@ import { clipDuration, clipPlaces } from '@ord/core/edit';
 import type { AudioClip, TimelineEdit } from '@ord/core/edit';
 import { onFrame } from './axis.ts';
 import { fadeLimit, pointLevelAt, pointTimeAt } from './audio-model.ts';
-import { afterThreshold, snapAt } from './pointer.ts';
+import { SnapCache, afterThreshold, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 
 /** Drags the fade handle `side` of the clip `id`. */
@@ -32,7 +32,10 @@ export function fadeDrag(
     () => (ev) => {
       const moved = (ev.clientX - x0) / host.pxPerMs();
       const raw = side === 'in' ? start + moved : start - moved;
-      const ms = Math.min(fadeLimit(length, other), Math.max(0, onFrame(raw, host.frameMs())));
+      const ms = Math.min(
+        fadeLimit(length, other, host.frameMs()),
+        Math.max(0, onFrame(raw, host.frameMs())),
+      );
       if (Math.abs(ms - start) < 1e-6) {
         state.cancel();
         state.say(null);
@@ -67,12 +70,13 @@ export function pointDrag(
   const { timeline } = state.committed;
   const clip = clipPlaces(timeline).get(id)?.clip as AudioClip | undefined;
   const was = clip?.volume.find((entry) => entry.id === point);
+  const cache = new SnapCache();
   return afterThreshold(
     event,
     () => (ev) => {
       if (clip === undefined || was === undefined) return;
       const rate = timeline.clockRate;
-      const time = snapAt(host, ev.clientX, ev.shiftKey);
+      const time = snapAt(host, ev.clientX, ev.shiftKey, undefined, cache);
       // Along the clip: a point dragged past its ends stays at the edge.
       const rel = Math.min(clipDuration(clip, rate), Math.max(0, time - clip.start));
       const at = pointTimeAt(clip, rel, rate);
@@ -90,10 +94,14 @@ export function pointDrag(
       state.previewEdit(edit);
     },
     () => {
+      host.guide(null);
       const changed = state.dragging;
       state.finish('Move volume point');
       return changed;
     },
-    () => state.cancel(),
+    () => {
+      host.guide(null);
+      state.cancel();
+    },
   );
 }

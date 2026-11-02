@@ -66,8 +66,12 @@ function targetsFor(
 export class SnapCache {
   private targets: SnapTarget[] | null = null;
 
-  get(host: PointerHost, exclude: ReadonlySet<string>): SnapTarget[] {
-    this.targets ??= targetsFor(host, exclude);
+  get(
+    host: PointerHost,
+    exclude: ReadonlySet<string>,
+    skipKeys?: ReadonlySet<string>,
+  ): SnapTarget[] {
+    this.targets ??= targetsFor(host, exclude, skipKeys);
     return this.targets;
   }
 
@@ -91,7 +95,7 @@ export function snapAt(
   let at = host.timeAt(clientX);
   host.guide(null);
   if (host.snapping() && !shift) {
-    const targets = cache?.get(host, exclude) ?? targetsFor(host, exclude, skipKeys);
+    const targets = cache?.get(host, exclude, skipKeys) ?? targetsFor(host, exclude, skipKeys);
     const target = nearestTarget(at, targets, SNAP_PX / host.pxPerMs());
     if (target !== null) {
       at = target.at;

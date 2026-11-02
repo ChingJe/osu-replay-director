@@ -116,8 +116,23 @@ describe('the fades', () => {
   });
 
   it('are limited by what the other fade leaves of the clip', () => {
-    expect(fadeLimit(1000, 300)).toBe(700);
-    expect(fadeLimit(1000, 1000)).toBe(0);
-    expect(fadeLimit(1000, 5000)).toBe(0);
+    const frame = 1000 / 60;
+    expect(fadeLimit(1000, 300, frame)).toBeCloseTo(700, 6);
+    expect(fadeLimit(1000, 1000, frame)).toBe(0);
+    expect(fadeLimit(1000, 5000, frame)).toBe(0);
+  });
+
+  it('are never limited past the clip by rounding, and stay on the frame grid', () => {
+    const frame = 1000 / 60;
+    for (let i = 1; i < 400; i++) {
+      const length = i * 37.31 + 0.1 * i;
+      const other = (i % 7) * 13.37;
+      const limit = fadeLimit(length, other, frame);
+      expect(limit + other).toBeLessThanOrEqual(length);
+      expect(limit).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(limit / frame - Math.round(limit / frame))).toBeLessThan(1e-6);
+      // Not a frame short of what there is.
+      if (length - other > frame) expect(limit).toBeGreaterThan(length - other - frame - 1e-6);
+    }
   });
 });

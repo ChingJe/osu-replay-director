@@ -6,10 +6,10 @@
  * group's thin row moves every key at that instant together.
  */
 
-import { keyTimeFor, keyEdit, keyOf } from './key-model.ts';
+import { animatedOf, keyEdit, keyOf, keyTimeFor } from './key-model.ts';
 import type { KeySelection } from './key-model.ts';
 import { keyId } from './snap.ts';
-import { afterThreshold, snapAt } from './pointer.ts';
+import { SnapCache, afterThreshold, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import type { TimelineEdit } from '@ord/core/edit';
 
@@ -28,13 +28,20 @@ function moveEdits(host: PointerHost, selection: KeySelection, videoTime: number
 /** Drags the keyframes of `selection`. */
 export function keyDrag(host: PointerHost, event: PointerEvent, selection: KeySelection): Drag {
   const { state } = host;
-  const skip = new Set(selection.refs.map((ref) => keyId(ref.owner.id, ref.property, ref.key)));
+  // No other key of a property being dragged is a target: the edit refuses a move onto its frame.
+  const skip = new Set<string>();
+  for (const ref of selection.refs) {
+    for (const key of animatedOf(state.committed.timeline, ref.owner, ref.property)?.keys ?? []) {
+      skip.add(keyId(ref.owner.id, ref.property, key.id));
+    }
+  }
+  const cache = new SnapCache();
   const first = selection.refs[0]!;
   const start = keyOf(state.committed.timeline, first);
   return afterThreshold(
     event,
     () => (ev) => {
-      const time = snapAt(host, ev.clientX, ev.shiftKey, new Set(), undefined, skip);
+      const time = snapAt(host, ev.clientX, ev.shiftKey, new Set(), cache, skip);
       const edits = moveEdits(host, selection, time);
       const target = keyTimeFor(state.committed.timeline, first.owner, time);
       if (start !== null && Math.abs(target - start.at) < 1e-6) {
