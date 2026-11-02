@@ -159,4 +159,6 @@ export async function selectElement(page: Page, id: string): Promise<void> {
   await clip.click();
   await page.click('[data-studio="select-element"]');
   await page.waitForSelector('[data-studio="selection"]:not([hidden])');
+  // The panel of the element is drawn on the next frame.
+  await page.waitForSelector('[data-studio="inspector"] [data-field="transform-opacity"]');
 }
