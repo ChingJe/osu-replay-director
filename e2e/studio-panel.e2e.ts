@@ -1,0 +1,300 @@
+// End-to-end check of the studio's property panel and library on a synthetic map played by Auto:
+// the panel for the project, a clip, a group and several clips; the number fields of a clip and
+// of a group (a drag per kind of field, Shift and Alt, no jump at the start, one step of the
+// history, a keyframe at the playhead for a property that has keys); the Media tab, adding a
+// sound file as a clip and a picture as an element; a file taken out of the library (the clip
+// shows red, the monitor draws the Media offline card) and replaced (times, transform,
+// keyframes, group and link stay). Screenshots go to test-results/e2e (and ORD_PANEL_SHOTS).
+import { copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Animated, AudioClip, EditTimeline } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { solidPng } from '../test-support/images.ts';
+import { toneWav } from '../test-support/sounds.ts';
+import { dragField, largestPerPixel } from './field-drag.ts';
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { savedTimeline, savedWhen } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+async function shot(name: string): Promise<void> {
+  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
+  const extra = process.env.ORD_PANEL_SHOTS;
+  if (extra) {
+    await mkdir(extra, { recursive: true });
+    await page.screenshot({ path: path.join(extra, `${name}.png`) });
+  }
+}
+
+const field = (name: string) => page.locator(`[data-studio="inspector"] [data-field="${name}"]`);
+
+/** A clip's animated transform property in the saved time line. */
+function property(timeline: EditTimeline, clip: string, name: string): Animated<unknown> {
+  for (const track of timeline.video) {
+    for (const entry of track.clips) {
+      if (entry.id === clip) {
+        return (entry.transform as unknown as Record<string, Animated<unknown>>)[name]!;
+      }
+    }
+  }
+  throw new Error(`No clip ${clip}`);
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1600, height: 1100 });
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the property panel', () => {
+  it('shows the project when nothing is selected', async () => {
+    await page.waitForSelector('[data-studio="inspector"] .studio-insp__kind');
+    expect(await page.textContent('.studio-insp__kind')).toBe('Project');
+    const text = await page.textContent('[data-studio="inspector"]');
+    expect(text).toContain('How the video is cut');
+    expect(text).toContain('In and Out');
+    expect(text).toContain('What the export mixes');
+    await shot('panel-project');
+  });
+
+  it('has no Layers tab, and a Media tab', async () => {
+    expect(await page.locator('[data-tab="layers"]').count()).toBe(0);
+    await page.click('[data-tab="media"]');
+    await page.waitForSelector('[data-media-add="audio"]');
+  });
+
+  it('shows a clip with its transform, and drags a field without a jump, as one step', async () => {
+    await page.locator('[data-clip="gameplay-1"]').first().click();
+    await page.waitForSelector('[data-field="prop-scale"]');
+    expect(await page.textContent('.studio-insp__kind')).toBe('Video clip');
+    const text = await page.textContent('[data-studio="inspector"]');
+    for (const heading of ['Transform', 'Draw order', 'Keyframe curve']) {
+      expect(text).toContain(heading);
+    }
+    const before = (property(await savedTimeline(page), 'gameplay-1', 'scale') as Animated<number>)
+      .value;
+    expect(before).toBe(1);
+    // 100 % → dragged to the right: half a percent a pixel, from the pixel the drag began.
+    const drag = await dragField(page, field('prop-scale'), [2, 4, 8, 16, 40]);
+    expect(drag.steps[0]!.value).toBe(100);
+    expect(largestPerPixel(drag)).toBeLessThanOrEqual(0.5 + 1e-9);
+    expect(drag.after).toBe(100 + (40 - 4) * 0.5);
+    const kept = await savedWhen(
+      page,
+      (t) => (property(t, 'gameplay-1', 'scale') as Animated<number>).value !== 1,
+    );
+    expect((property(kept, 'gameplay-1', 'scale') as Animated<number>).value).toBeCloseTo(1.18);
+    // Shift makes a pixel ten times as much, Alt a tenth.
+    const fast = await dragField(page, field('prop-rotation'), [4, 8], ['Shift']);
+    expect(fast.after).toBe(4 * 0.5 * 10);
+    const slow = await dragField(page, field('prop-rotation'), [4, 24], ['Alt']);
+    expect(slow.after).toBeCloseTo(fast.after + 20 * 0.05, 5);
+    // One drag, one step: Ctrl+Z puts back the last drag, and again the one before.
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(
+      page,
+      (t) => (property(t, 'gameplay-1', 'rotation') as Animated<number>).value === fast.after,
+    );
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(
+      page,
+      (t) => (property(t, 'gameplay-1', 'rotation') as Animated<number>).value === 0,
+    );
+    await shot('panel-clip-drag');
+  });
+
+  it('puts a keyframe at the playhead for a property that has keys, and jumps between them', async () => {
+    await page.click('[data-act="prop-key-toggle"][data-tip*="Opacity"]');
+    const first = await savedWhen(
+      page,
+      (t) => (property(t, 'gameplay-1', 'opacity') as Animated<number>).keys.length === 1,
+    );
+    expect((property(first, 'gameplay-1', 'opacity') as Animated<number>).keys[0]!.value).toBe(1);
+    // With keys, the field sets the keyframe at the playhead (a second one, at another time).
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    const drag = await dragField(page, field('prop-opacity'), [-4, -40]);
+    expect(drag.after).toBe(100 - 18);
+    const keyed = await savedWhen(
+      page,
+      (t) => (property(t, 'gameplay-1', 'opacity') as Animated<number>).keys.length === 2,
+    );
+    const keys = (property(keyed, 'gameplay-1', 'opacity') as Animated<number>).keys;
+    expect(keys[0]!.value).toBe(1);
+    expect(keys[1]!.value).toBeCloseTo(0.82);
+    expect(keys[1]!.at).toBeGreaterThan(keys[0]!.at);
+    // The arrows jump the playhead to the keyframes.
+    await page.click('[data-act="prop-key-prev"]');
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-act="prop-key-toggle"][data-tip*="Opacity"]')
+          ?.getAttribute('aria-pressed') === 'true',
+    );
+    await shot('panel-clip-keys');
+  });
+});
+
+describe('the library', () => {
+  it('adds a sound file as a clip on a new track, and lists it in the Media tab', async () => {
+    const sound = path.join(launched.tempDir, 'tone.wav');
+    await writeFile(sound, toneWav(1500, { frequency: 700 }));
+    await answerImportDialog(launched.app, [sound]);
+    await page.click('[data-tab="media"]');
+    await page.click('[data-media-add="audio"]');
+    const timeline = await savedWhen(page, (t) =>
+      t.audio.some((track) => track.clips.some((clip) => clip.kind === 'media')),
+    );
+    const clip = timeline.audio
+      .flatMap((track) => track.clips)
+      .find((entry): entry is Extract<AudioClip, { kind: 'media' }> => entry.kind === 'media')!;
+    expect(clip.duration).toBeCloseTo(1500, -1);
+    expect(clip.source.kind === 'asset' && clip.source.asset.name).toBe('tone.wav');
+    await page.waitForSelector('[data-media][data-kind="sound"]');
+    expect(await page.textContent('[data-media] .studio-media__detail')).toContain('1.5 s');
+    // Its panel: gain, fades and the file.
+    await page.locator(`[data-clip="${clip.id}"]`).first().click();
+    await page.waitForSelector('[data-field="clip-gain"]');
+    expect(await page.textContent('[data-file="name"]')).toBe('tone.wav');
+    const gain = await dragField(page, field('clip-gain'), [4, 24]);
+    expect(gain.after).toBeCloseTo(2, 5);
+    await shot('panel-audio-clip');
+  });
+
+  it('adds a picture as an element and replaces its file without changing the clip', async () => {
+    const png = path.join(launched.tempDir, 'banner.png');
+    await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
+    await answerImportDialog(launched.app, [png]);
+    await page.click('[data-tab="media"]');
+    await page.click('[data-media-add="visual"]');
+    const timeline = await savedWhen(page, (t) =>
+      t.video.some((track) =>
+        track.clips.some((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-')),
+      ),
+    );
+    const made = timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-'))!;
+    await page.locator(`[data-clip="${made.id}"]`).first().click();
+    await page.waitForSelector('[data-studio="replace-file"]');
+    expect(await page.textContent('[data-file="name"]')).toBe('banner.png');
+    await shot('panel-element-clip');
+    // A keyframe on the clip, to see it is kept.
+    await page.click('[data-act="prop-key-toggle"][data-tip*="Scale"]');
+    await savedWhen(
+      page,
+      (t) => (property(t, made.id, 'scale') as Animated<number>).keys.length === 1,
+    );
+    const other = path.join(launched.tempDir, 'other.png');
+    await writeFile(other, solidPng(32, 18, [40, 40, 200, 255]));
+    await answerImportDialog(launched.app, [other]);
+    await page.click('[data-studio="replace-file"]');
+    await page.waitForFunction(
+      () => document.querySelector('[data-file="name"]')?.textContent === 'other.png',
+    );
+    const after = await savedTimeline(page);
+    const same = after.video.flatMap((track) => track.clips).find((clip) => clip.id === made.id)!;
+    // Everything of the clip is as it was: its times, its transform and its keyframes.
+    expect(same).toEqual(
+      made.kind === 'element'
+        ? { ...made, transform: same.kind === 'element' ? same.transform : null }
+        : made,
+    );
+    expect((property(after, made.id, 'scale') as Animated<number>).keys).toHaveLength(1);
+    expect(await page.textContent('[data-studio="inspector"]')).toContain(
+      'Replaced banner.png with other.png',
+    );
+  });
+});
+
+describe('a file that is gone', () => {
+  it('shows the clip red, the monitor draws the card, and Replace file brings it back', async () => {
+    const assets = path.join(launched.dataDir, 'assets');
+    const files = (await readdir(assets)).filter((name) => name.endsWith('.png'));
+    expect(files.length).toBeGreaterThan(0);
+    // The picture the element shows now is the last one added (other.png).
+    const timeline = await savedTimeline(page);
+    const made = timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-'))!;
+    await page.locator(`[data-clip="${made.id}"]`).first().click();
+    const shown = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+        projects: [
+          string,
+          { layout: { elements: { id: string; options: { file?: string } }[] } },
+        ][];
+      };
+      return stored.projects.at(-1)![1].layout.elements.find((e) => e.id.startsWith('custom-'))!
+        .options.file!;
+    });
+    const stash = path.join(launched.tempDir, 'stash.png');
+    await copyFile(path.join(assets, `${shown}.png`), stash);
+    await rm(path.join(assets, `${shown}.png`));
+    // The window learns of it when it is back in front.
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForSelector(`[data-clip="${made.id}"][data-offline="true"]`);
+    expect(await page.textContent(`[data-clip="${made.id}"] .tl-clip__name`)).toBe(
+      'Missing: other.png',
+    );
+    // The panel's first row is red.
+    expect(await page.textContent('.studio-problem')).toContain('Media offline: other.png');
+    // The playhead on the clip: the monitor draws the card.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.waitForSelector('[data-offline-card="other.png"]');
+    await shot('panel-offline');
+    await answerImportDialog(launched.app, [stash]);
+    await page.click('.studio-problem [data-studio="replace-file"]');
+    await page.waitForSelector(`[data-clip="${made.id}"]:not([data-offline])`);
+    expect(await page.locator('.studio-problem').count()).toBe(0);
+  });
+});
+
+describe('several items and groups', () => {
+  it('shows the group with its adjustments, and N items for several clips', async () => {
+    const timeline = await savedTimeline(page);
+    const group = timeline.groups.find((entry) => entry.kind === 'video')!;
+    await page.locator(`[data-group-head="${group.id}"]`).first().click();
+    await page.waitForSelector('[data-field="group-name"]');
+    expect(await page.textContent('.studio-insp__kind')).toBe('Video group');
+    expect(await page.textContent('[data-studio="inspector"]')).toContain('Group adjustments');
+    expect(await page.locator('[data-member]').count()).toBeGreaterThan(1);
+    const drag = await dragField(page, field('prop-position-x'), [4, 24]);
+    expect(drag.after).toBe(20);
+    const kept = await savedWhen(
+      page,
+      (t) =>
+        (
+          t.groups.find((entry) => entry.id === group.id) as {
+            adjust: { position: Animated<number[]> };
+          }
+        ).adjust.position.value[0] === 20,
+    );
+    expect(kept.groups.length).toBe(timeline.groups.length);
+    await shot('panel-group');
+    await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Escape');
+    // Two clips: N items.
+    await page.locator('[data-clip="gameplay-1"]').first().click();
+    const sound = page.locator('[data-clip][data-kind="media"]').first();
+    await sound.click({ modifiers: ['Control'] });
+    await page.waitForFunction(
+      () => document.querySelector('.studio-insp__name')?.textContent === '2 items',
+    );
+    expect(await page.textContent('[data-studio="inspector"]')).toContain('Disable all');
+    await shot('panel-multi');
+  });
+});

@@ -23,7 +23,7 @@ export interface Replacement {
   apply(sha256: string): void;
 }
 
-/** Old and new file name of the replacement just made, shown once when the panel is drawn again. */
+/** Old and new file name of the replacement just made, shown in the clip's panel. */
 let justReplaced: { clip: string; from: string; to: string } | null = null;
 
 /** The rows that name the file and replace it. */
@@ -40,7 +40,12 @@ export function fileRows(
       : [
           button('Replace file…', 'replace-file', () => {
             void files.pick(replacement.types).then((sha256) => {
-              if (sha256 === null || sha256 === media.sha256) return;
+              if (sha256 === null) return;
+              // The same file again (one that was gone, put back): the library has it now.
+              if (sha256 === media.sha256) {
+                ctx.refreshFiles();
+                return;
+              }
               justReplaced = { clip: clipId, from: media.name, to: files.name(sha256) };
               replacement.apply(sha256);
             });
@@ -58,12 +63,14 @@ export function fileRows(
       ]),
     );
   }
+  // Said until another clip's panel is drawn.
   if (justReplaced?.clip === clipId) {
     rows.push(
       note(
         `Replaced ${justReplaced.from} with ${justReplaced.to}. Times, transform and links are kept.`,
       ),
     );
+  } else {
     justReplaced = null;
   }
   return rows;

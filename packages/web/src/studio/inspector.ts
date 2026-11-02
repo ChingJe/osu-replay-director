@@ -73,6 +73,8 @@ export interface InspectorConfig {
   keys(): KeyController;
   /** Brings the timeline's row of the track or group `id` into view. */
   reveal(id: string): void;
+  /** Reads the library's files again and draws what shows them. */
+  refreshFiles(): void;
 }
 
 /** A section heading. */
@@ -174,6 +176,7 @@ export class Inspector {
       elements: elementNames(state.layout),
       files: this.config.files,
       reveal: (id) => this.config.reveal(id),
+      refreshFiles: () => this.config.refreshFiles(),
     };
   }
 

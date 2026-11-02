@@ -26,4 +26,6 @@ export interface PanelContext {
   readonly files: FileChooser;
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
   reveal(id: string): void;
+  /** The library's files were read again or changed: reads them and draws what shows them. */
+  refreshFiles(): void;
 }

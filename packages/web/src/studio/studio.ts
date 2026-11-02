@@ -175,6 +175,7 @@ export class Studio {
       seek: (ms) => this.seekVideo(ms),
       keys: () => this.timeline.keyController,
       reveal: (id) => this.timeline.reveal(id),
+      refreshFiles: () => void this.refreshFiles(),
     });
     // The names of the pictures, once the library's files are read; a picture loaded or an
     // animation's frame decoded shows on the next frame, even while paused.
