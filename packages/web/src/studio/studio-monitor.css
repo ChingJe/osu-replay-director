@@ -4,8 +4,11 @@
 .studio-monhead {
   background: var(--color-bg);
   gap: var(--space-4);
+  overflow: hidden;
 }
 .studio-readout {
+  flex: none;
+  white-space: nowrap;
   color: var(--color-text-3);
   font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono);
   text-transform: uppercase;
@@ -20,8 +23,12 @@
 .studio-badges {
   display: flex;
   gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
 }
 .studio-badge {
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 3px 6px;
   border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
   border-radius: 3px;
