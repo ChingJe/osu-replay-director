@@ -27,7 +27,13 @@ import { settingsScenes } from '../src/studio/project.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { newState, newTimeline } from './project-fixtures.ts';
 
-const PICTURE: AssetInfo = { sha256: 'a'.repeat(64), type: 'gif', name: 'wave.gif', bytes: 1234 };
+const PICTURE: AssetInfo = {
+  sha256: 'a'.repeat(64),
+  type: 'gif',
+  name: 'wave.gif',
+  bytes: 1234,
+  durationMs: null,
+};
 const LIBRARY = new Map([[PICTURE.sha256, PICTURE]]);
 
 function project(layout: VideoLayout = defaultLayout()): StudioProject {
@@ -143,13 +149,15 @@ describe('the files of a layout', () => {
   it('are packed by a style profile, which cannot be saved without one of them', () => {
     const layout = withPicture();
     const assets = profileAssets({ layout }, LIBRARY)!;
-    expect(assets).toEqual([PICTURE]);
+    // A style profile packs the file's kind, name and size, not how long it plays.
+    const { durationMs: _length, ...packed } = PICTURE;
+    expect(assets).toEqual([packed]);
     const profile = newProfile('Mine', { layout }, '0.1.0', null, assets);
     expect(checkProfile(profile)).toBeNull();
     expect(profileAssets({ layout }, new Map())).toBeNull();
     // Saved again without the picture, the profile no longer packs it.
     const saved = profileSavedTo(profile, { layout: defaultLayout() }, []);
     expect(saved.assets).toEqual([]);
-    expect(profileSavedTo(profile, { layout }, assets).assets).toEqual([PICTURE]);
+    expect(profileSavedTo(profile, { layout }, assets).assets).toEqual([packed]);
   });
 });

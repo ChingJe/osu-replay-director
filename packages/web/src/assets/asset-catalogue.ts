@@ -19,6 +19,8 @@ import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 
 let known = new Map<string, AssetInfo>();
+/** Lengths the page measured by decoding, ms, for sound files whose header does not tell. */
+const measured = new Map<string, number>();
 let loading: Promise<void> | null = null;
 
 /** Reads the asset folder again (once at a time); keeps what was known when it cannot. */
@@ -44,6 +46,24 @@ export function knownAssets(): ReadonlyMap<string, AssetInfo> {
 /** Adds a file the page was just given (`dialog.pickAsset`). */
 export function rememberAsset(asset: AssetInfo): void {
   known = new Map(known).set(asset.sha256, asset);
+}
+
+/** Remembers that the sound file `sha256` plays for `durationMs` (measured by decoding it). */
+export function rememberLength(sha256: string, durationMs: number): void {
+  measured.set(sha256, durationMs);
+}
+
+/**
+ * How long each file of the library plays, ms, by hash: the files that play for a time (a video,
+ * a sound, a picture animated a number of times); the others are not listed. What edits read to
+ * keep a clip within its file.
+ */
+export function mediaLengths(): ReadonlyMap<string, number> {
+  const lengths = new Map(measured);
+  for (const asset of known.values()) {
+    if (asset.durationMs !== null) lengths.set(asset.sha256, asset.durationMs);
+  }
+  return lengths;
 }
 
 /** The kind of the file `sha256`; null when the page does not know it. */

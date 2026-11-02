@@ -267,7 +267,7 @@ describe('buildExportJob', () => {
       rect: { x: 10, y: 10, width: 200, height: 100 },
     });
     const assets = new Map([
-      [sha256, { sha256, type: 'gif' as const, name: 'wave.gif', bytes: 9 }],
+      [sha256, { sha256, type: 'gif' as const, name: 'wave.gif', bytes: 9, durationMs: null }],
     ]);
     const job = buildExportJob({
       source: replay,

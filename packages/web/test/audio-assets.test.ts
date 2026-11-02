@@ -38,7 +38,9 @@ describe('sound files on the page', () => {
   });
 
   it('are listed by an export job with the files of the layout', () => {
-    const known = new Map<string, AssetInfo>([[TONE.sha256, { ...TONE, name: 'Tone', bytes: 10 }]]);
+    const known = new Map<string, AssetInfo>([
+      [TONE.sha256, { ...TONE, name: 'Tone', bytes: 10, durationMs: 1000 }],
+    ]);
     const listed = layoutAssets(defaultLayout(), known, timeline(TONE, MUSIC, TONE));
     // The library's name wins; a file the library lost keeps the type and name its clip gave.
     expect(listed).toEqual([{ ...TONE, name: 'Tone' }, MUSIC]);

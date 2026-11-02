@@ -29,6 +29,7 @@ import {
   VIDEO_TYPES,
   assetEntryName,
   assetTypeOfBytes,
+  probeImage,
 } from '@ord/core';
 import type { AssetInfo, AssetType, ProfileAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../atomic-write.ts';
@@ -91,6 +92,8 @@ export class AssetLibrary {
   #names: Promise<unknown> = Promise.resolve();
   /** The last of the additions and removals, which run one at a time. */
   #turn: Promise<unknown> = Promise.resolve();
+  /** How long each file plays, by hash: a file's content never changes under its hash. */
+  readonly #lengths = new Map<string, number | null>();
 
   constructor(options: AssetLibraryOptions) {
     this.#options = options;
@@ -130,7 +133,12 @@ export class AssetLibrary {
       } catch {
         continue;
       }
-      assets.push({ ...asset, name: names[asset.sha256] ?? entry, bytes });
+      assets.push({
+        ...asset,
+        name: names[asset.sha256] ?? entry,
+        bytes,
+        durationMs: await this.#lengthOf(asset),
+      });
     }
     return assets.sort((a, b) => a.name.localeCompare(b.name) || a.sha256.localeCompare(b.sha256));
   }
@@ -219,7 +227,31 @@ export class AssetLibrary {
   ): Promise<AssetInfo> {
     const name = keptName(path.basename(file));
     await this.#addNames([{ sha256: asset.sha256, name }]);
-    return { ...asset, name: (await this.#readNames())[asset.sha256] ?? name, bytes };
+    return {
+      ...asset,
+      name: (await this.#readNames())[asset.sha256] ?? name,
+      bytes,
+      durationMs: await this.#lengthOf(asset),
+    };
+  }
+
+  /**
+   * How long the file `asset` plays, ms, read from the file once and kept; null when it plays
+   * for ever or not at all (see `AssetInfo.durationMs`) or cannot be read.
+   */
+  async #lengthOf(asset: { sha256: string; type: AssetType }): Promise<number | null> {
+    if (this.#lengths.has(asset.sha256)) return this.#lengths.get(asset.sha256) ?? null;
+    let length: number | null = null;
+    try {
+      const file = this.files.file(asset);
+      if (isVideoType(asset.type)) length = checkVideoFile(file).durationMs;
+      else if (isAudioType(asset.type)) length = checkAudioFile(file).durationMs;
+      else length = animationLength(await readLimited(file, IMAGE_LIMITS.bytes));
+    } catch {
+      return null;
+    }
+    this.#lengths.set(asset.sha256, length);
+    return length;
   }
 
   /**
@@ -368,6 +400,14 @@ export class AssetLibrary {
     this.#names = next.catch(() => undefined);
     return next;
   }
+}
+
+/** How long a picture's animation plays, ms; null for a still picture or an animation that never ends. */
+function animationLength(bytes: Uint8Array): number | null {
+  const probe = probeImage(bytes);
+  if (!probe.ok || probe.info.frames < 2 || probe.info.plays === 0) return null;
+  const once = probe.info.durations.reduce((sum, duration) => sum + duration, 0);
+  return once > 0 ? once * probe.info.plays : null;
 }
 
 /** What is said of a file whose kind is none of those a request takes (`types` has a video or sound). */

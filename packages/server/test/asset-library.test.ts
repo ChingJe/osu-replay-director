@@ -122,11 +122,40 @@ describe('the asset library', () => {
     const assets = library();
     const added = await assets.addFile(await file('My logo.png', png), PICTURES);
     const sha256 = sha256Hex(png);
-    expect(added).toEqual({ sha256, type: 'png', name: 'My logo.png', bytes: png.length });
+    expect(added).toEqual({
+      sha256,
+      type: 'png',
+      name: 'My logo.png',
+      bytes: png.length,
+      durationMs: null,
+    });
     expect(new Uint8Array(await readFile(path.join(folder, `${sha256}.png`)))).toEqual(png);
     expect(await assets.list()).toEqual([added]);
     // No temporary file is left beside it.
     expect((await readdir(folder)).sort()).toEqual([`${sha256}.png`, 'names.json'].sort());
+  });
+
+  it('tells how long each file plays: a video, a counted animation, nothing for stills and loops', async () => {
+    const assets = library();
+    const frames = [
+      { pixels: (x: number) => x, delayMs: 50 },
+      { pixels: (_x: number, y: number) => y + 2, delayMs: 80 },
+    ];
+    const once = makeGif(2, 2, PALETTE, frames, null);
+    const thrice = makeGif(2, 2, PALETTE, frames, 2);
+    const forever = makeGif(2, 2, PALETTE, frames, 0);
+    const webp = makeWebpContainer(4, 4, [100, 200], 2);
+    const lengths = async (name: string, bytes: Uint8Array): Promise<number | null> =>
+      (await assets.addFile(await file(name, bytes), PICTURES)).durationMs;
+    expect(await lengths('once.gif', once)).toBe(130);
+    expect(await lengths('thrice.gif', thrice)).toBe(390);
+    expect(await lengths('forever.gif', forever)).toBeNull();
+    expect(await lengths('two.webp', webp)).toBe(600);
+    expect(await lengths('still.png', solidPng(2, 2, [1, 2, 3, 255]))).toBeNull();
+    // The listing tells the same, for files added before.
+    const listed = new Map((await assets.list()).map((asset) => [asset.name, asset.durationMs]));
+    expect(listed.get('thrice.gif')).toBe(390);
+    expect(listed.get('two.webp')).toBe(600);
   });
 
   it('keeps one file for one content, under the name it was first added with', async () => {
@@ -184,6 +213,7 @@ describe('the asset library', () => {
       type: 'mp4',
       name: 'clip.mp4',
       bytes: mp4.length,
+      durationMs: 40,
     });
     expect(new Uint8Array(await readFile(path.join(folder, `${sha256Hex(mp4)}.mp4`)))).toEqual(mp4);
     // A WebM named as an MP4 is a WebM; the same file again is kept once.

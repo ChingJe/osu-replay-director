@@ -54,6 +54,7 @@ describe('sound files in the asset library', () => {
       type: 'wav',
       name: 'tone.wav',
       bytes: wav.length,
+      durationMs: 500,
     });
     expect((await readFile(path.join(folder, `${sha256Hex(wav)}.wav`))).equals(wav)).toBe(true);
     await expect(assets.addFile(await file('again.wav', wav), SOUNDS)).resolves.toEqual(added);

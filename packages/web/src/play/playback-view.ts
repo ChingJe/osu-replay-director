@@ -17,7 +17,7 @@ import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
 import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
-import { refreshAssets } from '../assets/asset-catalogue.ts';
+import { mediaLengths, refreshAssets } from '../assets/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
 import { exportSourceOf } from '../export/export-source.ts';
 import { playFactsOf } from '../export/play-facts.ts';
@@ -568,7 +568,7 @@ function mountOnce(
     );
     // The project's time line for this play: kept, fitted to it, or new.
     const attached = project.attach(facts, () => ({
-      mediaLengths: new Map(),
+      mediaLengths: mediaLengths(),
       resolvedRects: studioBoxes(),
     }));
     if (attached.origin === 'fitted') {

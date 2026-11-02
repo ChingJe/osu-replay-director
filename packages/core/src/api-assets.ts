@@ -13,6 +13,12 @@ import type { AssetRef, AssetType } from './asset-refs.ts';
 export interface AssetInfo extends AssetRef {
   /** Its size, bytes. */
   bytes: number;
+  /**
+   * How long it plays, ms: a video, a sound, or an animated picture that plays a number of
+   * times. Null for a picture that stays (a still, or an animation that loops for ever) and for
+   * a sound whose header does not tell (the page measures it by decoding).
+   */
+  durationMs: number | null;
 }
 
 export interface AssetChannels {

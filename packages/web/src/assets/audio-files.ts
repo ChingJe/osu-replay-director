@@ -8,6 +8,7 @@
 import { AUDIO_LIMITS, AUDIO_TYPES } from '@ord/core';
 import type { AssetType } from '@ord/core';
 import { assetBytes } from '../render/media/asset-bytes.ts';
+import { rememberLength } from './asset-catalogue.ts';
 
 /** Whether files of the kind `type` are sound files. */
 export const isAudioType = (type: AssetType | null): boolean =>
@@ -54,5 +55,6 @@ export async function audioProblem(sha256: string): Promise<string | null> {
   if (sound.durationMs > AUDIO_LIMITS.durationMs) {
     return `The sound is longer than ${AUDIO_LIMITS.durationMs / 60_000} minutes.`;
   }
+  rememberLength(sha256, sound.durationMs);
   return null;
 }
