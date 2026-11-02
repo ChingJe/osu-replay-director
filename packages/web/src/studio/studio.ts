@@ -47,7 +47,7 @@ import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { offlineCards } from './offline-cards.ts';
 import { Monitor } from './monitor.ts';
 import { StudioScenes } from './studio-scenes.ts';
-import type { StudioState } from './studio-state.ts';
+import type { StudioChange, StudioState } from './studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
 import { Nudge } from './nudge.ts';
 import { sameVideo } from '../playback/video-look.ts';
@@ -369,8 +369,12 @@ export class Studio {
     this.inspector.update();
   }
 
-  private changed(change: 'project' | 'selection' | 'status'): void {
+  private changed(change: StudioChange): void {
     const { state } = this.config;
+    if (change === 'message') {
+      this.timeline.updateStatus();
+      return;
+    }
     if (change === 'status') {
       this.timeline.updateStatus();
       // A refused edit or a drag that ended without a change: the fields show what the project has.

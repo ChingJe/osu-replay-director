@@ -73,6 +73,25 @@ describe('the edits of the time line', () => {
     expect(heard).toContain('status');
   });
 
+  it('say why a drag is refused without telling the panels to draw again at every move', () => {
+    const state = newState(project());
+    const heard: string[] = [];
+    state.subscribe((change) => heard.push(change));
+    const before = state.settled;
+    for (let move = 0; move < 5; move++) {
+      state.previewEdit({ op: 'move', clips: ['results'], delta: -1_000_000 - move, alone: false });
+    }
+    expect(state.status).not.toBeNull();
+    expect(state.settled).toBe(before);
+    expect(heard).not.toContain('status');
+    // The same reason is said once.
+    expect(heard.filter((change) => change === 'message')).toHaveLength(1);
+    // The drag ends: the panels show what the project has.
+    state.finish('Move');
+    expect(state.settled).toBeGreaterThan(before);
+    expect(heard).toContain('status');
+  });
+
   it('make a drag one step, and a refused step keeps the last accepted one', () => {
     const state = newState(project());
     const before = playStart(state);

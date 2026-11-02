@@ -19,8 +19,12 @@ import type {
 import { EditHistory } from './history.ts';
 import type { InOut, StudioProject } from './project.ts';
 
-/** What the views are told: the project changed, only the selection did, or the status line. */
-export type StudioChange = 'project' | 'selection' | 'status';
+/**
+ * What the views are told: the project changed, only the selection did, the status line says
+ * something else (`message`: only the line is drawn again), or an edit was refused or a drag ended
+ * (`status`: the panels show what the project has).
+ */
+export type StudioChange = 'project' | 'selection' | 'status' | 'message';
 
 /** What an edit of the time line came to. */
 export type EditOutcome = { ok: true; label: string } | { ok: false; reason: string };
@@ -226,7 +230,7 @@ export class StudioState {
   say(message: string | null): void {
     if (message === this.message) return;
     this.message = message;
-    this.notify('status');
+    this.notify('message');
   }
 
   /** Selects the element `id` (null: none); the clip selection stays. */
@@ -350,7 +354,9 @@ export class StudioState {
     const base = this.history.current;
     const result = applyInput(base, edit, this.context());
     if (!result.ok) {
-      this.refuse(result.reason);
+      // Only the line: a drag is refused again at every pointer move, and the panels are drawn
+      // true to the project when the drag ends (`finish`).
+      this.say(result.reason);
       return result;
     }
     this.draft = { project: { ...base, timeline: result.timeline }, label: result.label };
