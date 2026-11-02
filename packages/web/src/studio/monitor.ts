@@ -90,6 +90,8 @@ export class Monitor {
   private readonly selection: HTMLElement;
   private readonly tag: HTMLElement;
   private readonly hover: HTMLElement;
+  /** The "Media offline" cards over the pictures whose file is missing. */
+  private readonly offline: HTMLElement;
   private drag: Drag | null = null;
   private safeShown = false;
   /** The scene shown, whose elements are selected and moved on it. */
@@ -135,8 +137,10 @@ export class Monitor {
     this.selection.hidden = true;
     this.hover = el('div', { class: 'studio-hover' });
     this.hover.hidden = true;
+    this.offline = el('div', { class: 'studio-offline-layer' });
     this.frame = el('div', { class: 'studio-frame', attrs: { 'data-studio': 'monitor' } }, [
       this.safe,
+      this.offline,
       this.hover,
       this.guides,
       this.selection,
@@ -215,6 +219,24 @@ export class Monitor {
     this.selection.dataset.locked = String(element.locked);
     this.selection.dataset.rotate = String(canRotate(element));
     this.tag.textContent = `${elementName(element)} · ${this.config.styleName(element)}`;
+  }
+
+  /**
+   * Shows the "Media offline" card over each of `cards`: where the video would draw a picture or
+   * video whose file the library has lost.
+   */
+  showOffline(cards: readonly { box: LayoutRect; rotation: number; name: string }[]): void {
+    this.offline.replaceChildren(
+      ...cards.map(({ box, rotation, name }) => {
+        const card = el('div', { class: 'studio-offline', attrs: { 'data-offline-card': name } }, [
+          el('b', { text: 'Media offline' }),
+          el('span', { text: 'File not found' }),
+          el('i', { text: name }),
+        ]);
+        this.position(card, box, rotation);
+        return card;
+      }),
+    );
   }
 
   /** Puts `node` over `box` (reference pixels) turned by `rotation`. */

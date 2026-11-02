@@ -42,6 +42,8 @@ import {
 import { addLibraryItem } from './library-add.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import { LibraryPanel } from './library-panel.ts';
+import { assetName, assetsVersion, hasAsset } from '../assets/asset-catalogue.ts';
+import { offlineAt } from './media-status.ts';
 import { Monitor } from './monitor.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
@@ -51,7 +53,7 @@ import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
-import { sceneName, formatTenths } from './timeline/labels.ts';
+import { elementNames, sceneName, formatTenths } from './timeline/labels.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
 /** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
@@ -177,6 +179,11 @@ export class Studio {
     // The names of the pictures, once the library's files are read; a picture loaded or an
     // animation's frame decoded shows on the next frame, even while paused.
     void refreshAssets().then(() => this.inspector.redraw());
+    // Files can be taken out of the library while the studio is open (outside the application):
+    // the library is read again when the window is back, and what lost its file shows so.
+    window.addEventListener('focus', () => void this.refreshFiles(), {
+      signal: this.lifetime.signal,
+    });
     const stop = windowAssetMedia().subscribe(() => config.controller.wake());
     this.lifetime.signal.addEventListener('abort', stop);
     this.library = new LibraryPanel({
@@ -391,6 +398,7 @@ export class Studio {
   /** Moves the playhead to video time `ms` (the timeline's ruler, the frame keys). */
   seekVideo(ms: number, dragging = false): void {
     this.playhead.seek(ms, dragging);
+    this.updateOffline();
     this.inspector.update();
   }
 
@@ -408,6 +416,7 @@ export class Studio {
     this.monitor.draw();
     if (change === 'selection') this.playhead.showSelectedCard();
     else this.playhead.showPicture();
+    this.updateOffline();
     if (!this.open) return;
     // The panels and the status are drawn once per frame, however many changes a drag makes.
     if (this.frame !== 0) return;
@@ -476,6 +485,7 @@ export class Studio {
     if (now - this.panelDrawn > PANEL_INTERVAL_MS) {
       this.panelDrawn = now;
       this.inspector.update();
+      this.updateOffline();
     }
     const shown = this.scenes.shown;
     const scene = shown === null ? this.playhead.picture() : sceneName(shown);
@@ -486,6 +496,36 @@ export class Studio {
     this.looping = !this.looping;
     this.timeline.setLoop(this.looping);
     this.state.say(this.looping ? 'Loop on' : 'Loop off');
+  }
+
+  /** Reads the library's files again and draws what depends on them. */
+  private async refreshFiles(): Promise<void> {
+    const before = assetsVersion();
+    await refreshAssets();
+    if (assetsVersion() === before) return;
+    this.inspector.redraw();
+    this.library.update();
+    this.timeline.update();
+    this.updateOffline();
+  }
+
+  /** Shows the "Media offline" card where a picture or video of the playhead's frame is missing. */
+  private updateOffline(): void {
+    const { state } = this.config;
+    const elements = elementNames(state.layout);
+    const cards = offlineAt(
+      state.timeline,
+      elements,
+      { has: hasAsset, name: assetName, lengths: new Map() },
+      this.playhead.time,
+    ).flatMap(({ elementId, name }) => {
+      const element = elements.get(elementId);
+      const box = this.config.boxes().get(elementId) ?? element?.rect ?? null;
+      return element === undefined || box === null
+        ? []
+        : [{ box, rotation: element.rotation, name }];
+    });
+    this.monitor.showOffline(cards);
   }
 
   /** A library item dropped on a track of the timeline. */

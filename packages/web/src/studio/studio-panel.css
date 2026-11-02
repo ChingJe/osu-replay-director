@@ -137,3 +137,40 @@
   outline-offset: -1px;
   background: var(--color-accent-soft);
 }
+
+/* Over a picture or video whose file is missing: the same card the export draws there. */
+.studio-offline-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.studio-offline {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #5b616e;
+  background: repeating-linear-gradient(135deg, #23262d 0 10px, #30343d 10px 20px);
+  color: #e8eaf0;
+  font: 600 11px/1.3 var(--font-ui);
+  text-align: center;
+}
+.studio-offline b {
+  font-size: 13px;
+}
+.studio-offline span {
+  color: #aab0bd;
+  font-weight: 500;
+}
+.studio-offline i {
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f2c25b;
+  font-style: normal;
+}

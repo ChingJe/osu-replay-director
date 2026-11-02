@@ -5,7 +5,7 @@
  */
 
 import { MEDIA_ELEMENT_TYPES, clipDuration } from '@ord/core/edit';
-import type { AudioClip, VideoClip } from '@ord/core/edit';
+import type { AudioClip, EditTimeline, VideoClip } from '@ord/core/edit';
 import type { ElementNames } from './timeline/labels.ts';
 
 /** What the status needs of the library. */
@@ -73,4 +73,29 @@ export function clipMedia(
     if (left < clipDuration(clip, clockRate) - 1e-6) spentFrom = left;
   }
   return { sha256: file.sha256, name: media.name(file.sha256), offline, spentFrom };
+}
+
+/**
+ * The elements whose picture or video is missing and shows at video time `time`: those with an
+ * enabled clip on an enabled track there (a track hidden in the preview still counts: it draws).
+ */
+export function offlineAt(
+  timeline: Readonly<EditTimeline>,
+  elements: ElementNames,
+  media: MediaSource,
+  time: number,
+): { elementId: string; name: string }[] {
+  const groups = new Map(timeline.groups.map((group) => [group.id, group]));
+  const found: { elementId: string; name: string }[] = [];
+  for (const track of timeline.video) {
+    const group = track.group === null ? undefined : groups.get(track.group);
+    if (track.disabled || (group?.kind === 'video' && group.disabled)) continue;
+    for (const clip of track.clips) {
+      if (clip.kind !== 'element' || clip.disabled) continue;
+      if (time < clip.start || time >= clip.start + clip.duration) continue;
+      const file = clipMedia(clip, elements, media, timeline.clockRate);
+      if (file?.offline === true) found.push({ elementId: clip.elementId, name: file.name });
+    }
+  }
+  return found;
 }
