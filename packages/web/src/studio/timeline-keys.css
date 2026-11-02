@@ -86,19 +86,14 @@
   border-color: #fff;
 }
 
-/* The curve editor: over the timeline's right edge while a keyframe is selected. */
+/* The curve editor: in the inspector, under the properties, while a keyframe is selected. */
 .tl-curve {
-  position: absolute;
-  z-index: 11;
-  top: 34px;
-  right: 12px;
-  width: 244px;
+  margin: var(--space-1) var(--space-1-5);
   padding: 8px;
   box-sizing: border-box;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-surface-2);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
 }
 .tl-curve[hidden] {
   display: none;

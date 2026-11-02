@@ -4,7 +4,7 @@ import { timelineEnd } from '@ord/core/edit';
 import type { PlanPreview } from './plan-preview.ts';
 import type { PlanSource } from './plan-source.ts';
 import type { StudioState } from './studio-state.ts';
-import type { StudioController } from './studio.ts';
+import type { StudioController } from './studio-config.ts';
 import type { StudioPlayhead } from './studio-playhead.ts';
 import type { StudioTimeline } from './timeline/timeline.ts';
 

@@ -47,19 +47,22 @@ function whenDone(field: HTMLInputElement | HTMLTextAreaElement, commit: () => v
  * `scrub` the field can also be dragged sideways to change its value (see `scrub.ts`).
  */
 export function numberField(config: {
-  readonly value: number;
+  /** The number shown; null leaves the field empty (a value that is not set). */
+  readonly value: number | null;
   readonly name: string;
   readonly prefix?: string;
   readonly unit?: string;
   readonly step?: number;
   readonly scrub?: ScrubConfig;
   onCommit(value: number): void;
+  /** The user emptied the field (for a value that may be unset). */
+  onClear?(): void;
 }): HTMLElement {
   const input = el('input', {
     attrs: {
       type: 'number',
       step: String(config.step ?? 1),
-      value: String(Math.round(config.value * 100) / 100),
+      value: config.value === null ? '' : String(Math.round(config.value * 100) / 100),
       'aria-label': config.name,
       'data-field': config.name,
     },
@@ -67,6 +70,7 @@ export function numberField(config: {
   whenDone(input, () => {
     const value = input.valueAsNumber;
     if (Number.isFinite(value)) config.onCommit(value);
+    else if (input.value === '') config.onClear?.();
   });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') input.blur();

@@ -10,6 +10,7 @@ import { effectiveTransition, linkOffset, linkedPartners } from '@ord/core/edit'
 import type { AudioClip, EditTimeline, GameplayClip, Group, Unit, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { clipMedia } from '../media-status.ts';
 import { AXIS_PAD, rulerSteps } from './axis.ts';
 import type { TimeAxis } from './axis.ts';
 import {
@@ -156,10 +157,32 @@ function clipNode(
     axis.x(clip.start),
     axis.x(end - clip.start),
   );
+  const file = clipMedia(clip, model.elements, model.media, timeline.clockRate);
+  const name = clipName(clip, model.elements);
   const label = el('span', { class: 'tl-clip__label' }, [
     el('b', { class: 'tl-clip__tag', text: clipTag(clip, model.elements) }),
-    el('span', { class: 'tl-clip__name', text: clipName(clip, model.elements) }),
+    el('span', {
+      class: 'tl-clip__name',
+      text: file?.offline === true ? `Missing: ${file.name}` : name,
+    }),
   ]);
+  if (file?.offline === true) {
+    node.dataset.offline = 'true';
+    node.dataset.tip = `Media offline: ${file.name} is not in the library. Replace file… in the panel.`;
+  }
+  if (file?.spentFrom != null) {
+    // The file has played out: the clip goes on (the last frame stays, or there is silence).
+    const from = axis.x(clip.start + file.spentFrom);
+    const spent = place(
+      el('i', {
+        class: 'tl-spent',
+        attrs: { 'data-spent': 'true', 'data-tip': `${file.name} has played out here` },
+      }),
+      from - axis.x(clip.start),
+      axis.x(end) - from,
+    );
+    node.append(spent);
+  }
   node.append(
     label,
     el('i', { class: 'tl-edge tl-edge--start', attrs: { 'data-edge': 'start' } }),
@@ -183,7 +206,7 @@ function clipNode(
       }),
     );
   }
-  node.title = `${clipName(clip, model.elements)} · ${formatLength(end - clip.start)}`;
+  node.title = `${name} · ${formatLength(end - clip.start)}`;
   return node;
 }
 

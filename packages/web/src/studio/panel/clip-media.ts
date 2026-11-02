@@ -1,0 +1,137 @@
+/**
+ * The panel's rows for the file a clip plays (a picture, a video or a sound): which file it is,
+ * a red "Media offline" with Replace file… when the library lost it, Replace file… for a file
+ * that is there, where in the file the clip starts (its in-point) and what the file shows at the
+ * playhead. Replacing a file changes nothing else of the clips.
+ */
+
+import { clipEnd } from '@ord/core/edit';
+import type { AudioClip, TimelineEdit, VideoClip } from '@ord/core/edit';
+import { el } from '../../dom.ts';
+import { formRow, numberField } from '../options-form.ts';
+import type { FileChooser } from '../options-form.ts';
+import { formatLength, formatTenths } from '../timeline/labels.ts';
+import type { ClipMedia } from '../media-status.ts';
+import type { PanelContext } from './context.ts';
+import { button, infoRow, note, problem, section } from './parts.ts';
+import type { AssetType } from '@ord/core';
+
+/** What replacing the file of a clip does: the kinds of file it takes, and the replacement. */
+export interface Replacement {
+  readonly types: readonly AssetType[];
+  /** Makes the file `sha256` the clip's file (one step of the history). */
+  apply(sha256: string): void;
+}
+
+/** Old and new file name of the replacement just made, shown once when the panel is drawn again. */
+let justReplaced: { clip: string; from: string; to: string } | null = null;
+
+/** The rows that name the file and replace it. */
+export function fileRows(
+  ctx: PanelContext,
+  clipId: string,
+  media: ClipMedia,
+  replacement: Replacement | null,
+): HTMLElement[] {
+  const files: FileChooser = ctx.files;
+  const replace =
+    replacement === null
+      ? []
+      : [
+          button('Replace file…', 'replace-file', () => {
+            void files.pick(replacement.types).then((sha256) => {
+              if (sha256 === null || sha256 === media.sha256) return;
+              justReplaced = { clip: clipId, from: media.name, to: files.name(sha256) };
+              replacement.apply(sha256);
+            });
+          }),
+        ];
+  const rows: HTMLElement[] = [];
+  if (media.offline) {
+    rows.push(problem(`Media offline: ${media.name}`, ...replace));
+  } else {
+    rows.push(
+      el('div', { class: 'studio-row studio-row--file' }, [
+        el('span', { class: 'studio-row__label', text: 'File' }),
+        el('div', { class: 'studio-file__name', text: media.name, attrs: { 'data-file': 'name' } }),
+        ...replace,
+      ]),
+    );
+  }
+  if (justReplaced?.clip === clipId) {
+    rows.push(
+      note(
+        `Replaced ${justReplaced.from} with ${justReplaced.to}. Times, transform and links are kept.`,
+      ),
+    );
+    justReplaced = null;
+  }
+  return rows;
+}
+
+/**
+ * The rows of where the clip is in its file: the in-point (dragging it slips the content under
+ * the clip), the length of the file, and the file's time at the playhead. `setInPoint` is the edit
+ * that moves the in-point to `ms`.
+ */
+export function inPointRows(
+  ctx: PanelContext,
+  clip: Readonly<VideoClip | AudioClip>,
+  inPoint: number,
+  media: ClipMedia | null,
+  length: number | undefined,
+): HTMLElement[] {
+  const { state, frameMs, playhead } = ctx;
+  const label = 'In-point of the clip';
+  const edit = (ms: number): TimelineEdit => ({
+    op: 'setClip',
+    clip: clip.id,
+    patch: { inPoint: ms },
+    alone: false,
+  });
+  const rows: HTMLElement[] = [
+    section('Media'),
+    formRow(
+      'In-point',
+      numberField({
+        value: inPoint / 1000,
+        name: 'clip-in-point',
+        unit: 's',
+        step: 0.1,
+        scrub: {
+          perPixel: frameMs / 1000,
+          min: 0,
+          ...(length === undefined ? {} : { max: length / 1000 }),
+          decimals: 3,
+          live: (seconds) => state.previewEdit(edit(Math.round(seconds * 1000))),
+          end: () => {
+            state.finish(label);
+          },
+          cancel: () => state.cancel(),
+        },
+        onCommit: (seconds) => state.edit(edit(Math.round(seconds * 1000))),
+      }),
+    ),
+  ];
+  if (length !== undefined) rows.push(infoRow('File length', formatLength(length)));
+  const end = clipEnd(clip, state.timeline.clockRate);
+  if (playhead >= clip.start && playhead < end) {
+    const at = inPoint + (playhead - clip.start);
+    rows.push(
+      infoRow(
+        'At playhead',
+        media?.spentFrom != null && playhead - clip.start >= media.spentFrom
+          ? `${formatTenths(at)} (past the end of the file)`
+          : formatTenths(at),
+      ),
+    );
+  }
+  if (media?.spentFrom != null) {
+    rows.push(
+      note(
+        `The file plays out ${formatLength(media.spentFrom)} into the clip; the rest of the clip is hatched on the timeline.`,
+      ),
+    );
+  }
+  return rows;
+}

@@ -386,6 +386,32 @@
   outline: 1px dashed var(--color-accent);
   outline-offset: -2px;
 }
+/* The part of a clip past the end of its file: hatched (the last frame stays, or silence). */
+.tl-spent {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    rgba(255, 255, 255, 0.16) 5px 6px
+  );
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+/* A clip whose file is missing: red, with red stripes over the whole clip. */
+.tl-clip[data-offline='true'] {
+  --clip: var(--color-danger, #e5484d);
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(229, 72, 77, 0.28) 0 6px,
+    rgba(229, 72, 77, 0.1) 6px 12px
+  );
+}
+.tl-clip[data-offline='true'] .tl-clip__name {
+  color: var(--color-danger, #e5484d);
+}
 .tl-clip__label {
   display: flex;
   align-items: center;

@@ -1,0 +1,58 @@
+/** Small parts the property panel is made of: headings, notes, buttons and name-value rows. */
+
+import { el } from '../../dom.ts';
+
+/** A section heading. */
+export function section(text: string): HTMLElement {
+  return el('div', { class: 'studio-sec', text });
+}
+
+/** The head of a panel: what kind of thing it is and its name. */
+export function head(kind: string, name: string): HTMLElement {
+  return el('div', { class: 'studio-insp__head' }, [
+    el('div', { class: 'studio-insp__kind', text: kind }),
+    el('div', { class: 'studio-insp__name', text: name }),
+  ]);
+}
+
+/** A note under a row. */
+export function note(text: string): HTMLElement {
+  return el('p', { class: 'studio-note', text });
+}
+
+/** A warning (red) with an optional button: the file that is missing, a clip that cannot be shown. */
+export function problem(text: string, ...actions: HTMLElement[]): HTMLElement {
+  return el('div', { class: 'studio-problem', attrs: { role: 'alert' } }, [
+    el('span', { text }),
+    ...actions,
+  ]);
+}
+
+/** A small button; `name` is its `data-studio` for tests. */
+export function button(
+  text: string,
+  name: string,
+  onClick: () => void,
+  variant: 'plain' | 'ghost' | 'danger' = 'plain',
+): HTMLButtonElement {
+  const node = el('button', {
+    class: `btn btn--sm${variant === 'plain' ? '' : ' btn--ghost'}${variant === 'danger' ? ' btn--danger' : ''}`,
+    text,
+    attrs: { type: 'button', 'data-studio': name },
+  });
+  node.addEventListener('click', onClick);
+  return node;
+}
+
+/** A row of buttons. */
+export function actions(...buttons: HTMLElement[]): HTMLElement {
+  return el('div', { class: 'studio-actions' }, buttons);
+}
+
+/** A row that shows a value and cannot change it: `label` then `value`. */
+export function infoRow(label: string, value: string | Node): HTMLElement {
+  return el('div', { class: 'studio-row studio-row--info' }, [
+    el('span', { class: 'studio-row__label', text: label }),
+    typeof value === 'string' ? el('span', { class: 'studio-row__value', text: value }) : value,
+  ]);
+}

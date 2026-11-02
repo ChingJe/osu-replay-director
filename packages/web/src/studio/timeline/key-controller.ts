@@ -31,6 +31,8 @@ export interface KeyControllerHost {
   beginDrag(drag: Drag): void;
   /** Draws the timeline again. */
   render(): void;
+  /** The keyframe selected is another (or none): the panel shows its curve. */
+  selected(): void;
 }
 
 export class KeyController {
@@ -39,6 +41,8 @@ export class KeyController {
   /** The keyframes selected; null for none. */
   selection: KeySelection | null = null;
   readonly curve: CurveEditor;
+  /** The selection the host was last told of. */
+  private told: KeySelection | null = null;
   private readonly host: KeyControllerHost;
 
   constructor(host: KeyControllerHost) {
@@ -86,6 +90,10 @@ export class KeyController {
     }
     this.curve.update();
     this.refreshToggles();
+    if (this.told !== this.selection) {
+      this.told = this.selection;
+      this.host.selected();
+    }
   }
 
   /** The diamonds of the headers: whether a keyframe is under the playhead, and whether a clip is. */

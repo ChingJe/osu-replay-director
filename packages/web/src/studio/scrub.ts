@@ -77,6 +77,16 @@ export function attachScrub(
     const finish = (): void => {
       abort.abort();
       if (began && document.pointerLockElement === input) document.exitPointerLock();
+      if (began) {
+        // The click that ends a drag must not focus the field (the label around it would).
+        const stop = (click: Event): void => {
+          click.preventDefault();
+          click.stopPropagation();
+        };
+        document.addEventListener('click', stop, { capture: true, once: true });
+        setTimeout(() => document.removeEventListener('click', stop, true), 200);
+        if (document.activeElement === input) input.blur();
+      }
       input.classList.remove('is-scrubbing');
       scrubbing = false;
     };

@@ -8,6 +8,7 @@
 
 import type { Curve } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { attachScrub } from '../scrub.ts';
 import type { StudioState } from '../studio-state.ts';
 import { setCurve } from './key-actions.ts';
 import { isLastSelection, keyOf, propertyLabel } from './key-model.ts';
@@ -116,14 +117,29 @@ export class CurveEditor {
       const input = el('input', {
         class: 'tl-curve__field',
         attrs: {
-          type: 'text',
-          inputmode: 'decimal',
-          spellcheck: 'false',
+          type: 'number',
+          step: '0.01',
           'aria-label': name,
           'data-curve-field': String(index),
         },
       });
       input.addEventListener('change', () => this.type(index, input));
+      // Dragged sideways, a pixel is a hundredth: x stays within 0 to 1, y may overshoot.
+      attachScrub(
+        input,
+        {
+          perPixel: 0.01,
+          min: index % 2 === 0 ? 0 : -0.5,
+          max: index % 2 === 0 ? 1 : 1.5,
+          decimals: 2,
+          live: (value) => this.drag(index, value),
+          end: () => {
+            this.host.state.finish('Edit curve');
+          },
+          cancel: () => this.host.state.cancel(),
+        },
+        () => undefined,
+      );
       return input;
     });
     const numbers = el(
@@ -173,6 +189,13 @@ export class CurveEditor {
       return;
     }
     setCurve(this.host.state, now.selection, withNumber(now.curve, index, value), false);
+  }
+
+  /** Shows number `index` of the curve as `value` while a field is dragged. */
+  private drag(index: number, value: number): void {
+    const now = this.current();
+    if (now === null || now.last || now.curve === 'hold') return;
+    setCurve(this.host.state, now.selection, withNumber(now.curve, index, value), true);
   }
 
   /** A press on a handle: it follows the pointer in the plot until the pointer is released. */

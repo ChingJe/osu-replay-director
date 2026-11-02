@@ -19,9 +19,54 @@ import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 
 let known = new Map<string, AssetInfo>();
+/** The names files had, by hash, kept between sessions: a file that is gone is still named. */
+const NAMES_KEY = 'ord.assetNames';
+/** Most names kept. */
+const MAX_NAMES = 400;
+const names = loadNames();
 /** Lengths the page measured by decoding, ms, for sound files whose header does not tell. */
 const measured = new Map<string, number>();
 let loading: Promise<void> | null = null;
+/** Counts the changes of the files known, for panels that show them. */
+let version = 0;
+
+/** A number that changes whenever the files known do. */
+export function assetsVersion(): number {
+  return version;
+}
+
+function loadNames(): Map<string, string> {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(NAMES_KEY) ?? '[]');
+    if (!Array.isArray(stored)) return new Map();
+    return new Map(
+      stored.filter(
+        (entry): entry is [string, string] =>
+          Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string',
+      ),
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+/** Remembers the names of `assets`, the most recent last; the oldest are forgotten. */
+function rememberNames(assets: readonly { sha256: string; name: string }[]): void {
+  let changed = false;
+  for (const { sha256, name } of assets) {
+    if (names.get(sha256) === name) continue;
+    names.delete(sha256);
+    names.set(sha256, name);
+    changed = true;
+  }
+  if (!changed) return;
+  while (names.size > MAX_NAMES) names.delete(names.keys().next().value as string);
+  try {
+    window.localStorage.setItem(NAMES_KEY, JSON.stringify([...names]));
+  } catch {
+    // The names are only for showing: kept for this session.
+  }
+}
 
 /** Reads the asset folder again (once at a time); keeps what was known when it cannot. */
 export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
@@ -29,6 +74,8 @@ export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
     .then(
       (assets) => {
         known = new Map(assets.map((asset) => [asset.sha256, asset]));
+        version++;
+        rememberNames(assets);
       },
       (error: unknown) => console.warn('The files of the library could not be listed.', error),
     )
@@ -46,11 +93,19 @@ export function knownAssets(): ReadonlyMap<string, AssetInfo> {
 /** Adds a file the page was just given (`dialog.pickAsset`). */
 export function rememberAsset(asset: AssetInfo): void {
   known = new Map(known).set(asset.sha256, asset);
+  version++;
+  rememberNames([asset]);
+}
+
+/** Whether the library has the file `sha256` (as last read). */
+export function hasAsset(sha256: string): boolean {
+  return known.has(sha256);
 }
 
 /** Remembers that the sound file `sha256` plays for `durationMs` (measured by decoding it). */
 export function rememberLength(sha256: string, durationMs: number): void {
   measured.set(sha256, durationMs);
+  version++;
 }
 
 /**
@@ -71,9 +126,12 @@ export function assetType(sha256: string): AssetType | null {
   return known.get(sha256)?.type ?? null;
 }
 
-/** The name the page shows for the file `sha256`: its own, or the start of its hash. */
+/**
+ * The name the page shows for the file `sha256`: its own, the one it had when it was last seen
+ * (a file taken out of the library), or the start of its hash.
+ */
 export function assetName(sha256: string): string {
-  return known.get(sha256)?.name ?? `${sha256.slice(0, 12)}…`;
+  return known.get(sha256)?.name ?? names.get(sha256) ?? `${sha256.slice(0, 12)}…`;
 }
 
 /**

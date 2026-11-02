@@ -11,8 +11,8 @@
 import { ANCHORS, ELEMENT_TYPE_INFO, VIDEO_SCENES } from '@ord/core';
 import type { Anchor, LayoutRect, PlacedElement, VideoScene } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
+import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
-import { boxOnStyleChange, drawnStylesOf } from '../render/hud/hud-styles.ts';
 import { Select } from '../ui/select.ts';
 import {
   canDelete,
@@ -23,18 +23,21 @@ import {
   normalizeDegrees,
   resetElement,
   roundRect,
-  setOption,
-  setStyle,
   toggleScene,
   updateElement,
 } from './layout-edit.ts';
-import { formRow, numberField, optionRows } from './options-form.ts';
+import { formRow, numberField } from './options-form.ts';
+import { editLayout, styleRows } from './panel/element-rows.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
 import { isScrubbing } from './scrub.ts';
-import { styleThumb } from './thumbs.ts';
-import { clipParts } from './clip-inspector.ts';
 import { elementNames } from './timeline/labels.ts';
+import type { KeyController } from './timeline/key-controller.ts';
+import { clipPanel } from './panel/clip-panel.ts';
+import type { PanelContext } from './panel/context.ts';
+import { groupPanel, unitPanel } from './panel/group-panel.ts';
+import { projectPanel } from './panel/project-panel.ts';
+import { gapPanel, multiPanel, trackPanel } from './panel/selection-panels.ts';
 
 /** The names of the scenes in "Visible in". */
 export const SCENE_LABELS: Readonly<Record<VideoScene, string>> = {
@@ -61,6 +64,14 @@ export interface InspectorConfig {
   frameMs(): number;
   /** How pictures are chosen for the elements the user adds. */
   readonly files: FileChooser;
+  /** The playhead, video ms. */
+  playhead(): number;
+  /** Moves the playhead to video time `ms`. */
+  seek(ms: number): void;
+  /** The timeline's keyframe controls (the curve editor lives in the panel). */
+  keys(): KeyController;
+  /** Brings the timeline's row of the track or group `id` into view. */
+  reveal(id: string): void;
 }
 
 /** A section heading. */
@@ -68,12 +79,17 @@ function section(text: string): HTMLElement {
   return el('div', { class: 'studio-sec', text });
 }
 
+/** Whether the lists `a` and `b` hold the same things (compared with `===`). */
+function same(a: readonly unknown[] | null, b: readonly unknown[]): boolean {
+  return a !== null && a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
 export class Inspector {
   readonly element: HTMLElement;
   private readonly body: HTMLElement;
   private readonly config: InspectorConfig;
-  /** What the form was last drawn for. */
-  private shown = '';
+  /** What the panel was last drawn for. */
+  private shown: readonly unknown[] | null = null;
 
   constructor(config: InspectorConfig) {
     this.config = config;
@@ -88,8 +104,28 @@ export class Inspector {
 
   /** Draws it again even when what it shows did not change (the files' names became known). */
   redraw(): void {
-    this.shown = '';
+    this.shown = null;
     this.update();
+  }
+
+  /** The things the panel is drawn from: it is drawn again when one of them is another. */
+  private inputs(element: PlacedElement | undefined): unknown[] {
+    const { state } = this.config;
+    const timeline = element === undefined;
+    // The playhead matters where values are read at it: the transform of a clip, a group's
+    // adjustments.
+    const valued = timeline && (state.clip !== null || state.selected.group !== null);
+    return [
+      state.element,
+      state.selected,
+      element === undefined ? null : JSON.stringify(element),
+      timeline ? state.timeline : null,
+      timeline ? state.project.scenes : null,
+      timeline ? state.project.inOut : null,
+      valued ? Math.round(this.config.playhead() / this.config.frameMs()) : null,
+      timeline ? this.config.keys().selection : null,
+      assetsVersion(),
+    ];
   }
 
   /** Draws it again for the state as it is (not while one of its fields is being typed in). */
@@ -102,14 +138,7 @@ export class Inspector {
       state.lastSelected === 'element'
         ? state.layout.elements.find((entry) => entry.id === state.element)
         : undefined;
-    const clip = state.lastSelected === 'clip' ? state.clip : null;
-    const shown = JSON.stringify([
-      state.element,
-      state.selected,
-      element ?? null,
-      clip === null ? null : state.timeline,
-      clip === null ? null : state.project.scenes,
-    ]);
+    const shown = this.inputs(element);
     // A field being typed in keeps its text: nothing is drawn while what it shows is the same,
     // and when it is drawn again for another change (a field committed just before, drawn on
     // the next frame), the field is given back what was typed (see `keepTyping`).
@@ -120,98 +149,69 @@ export class Inspector {
       active.type !== 'range'
         ? active
         : null;
-    if (typing !== null && shown === this.shown) return;
+    if (same(this.shown, shown)) return;
+    // The playhead moving does not take a field away from the user typing in it.
+    if (typing !== null && this.shown !== null && same(this.shown.slice(0, 6), shown.slice(0, 6))) {
+      this.shown = shown;
+      return;
+    }
     this.shown = shown;
-    this.draw(element, clip);
+    this.draw(element);
     if (typing !== null) keepTyping(typing, this.body);
   }
 
-  private draw(element: PlacedElement | undefined, clip: string | null): void {
-    if (element !== undefined) this.body.replaceChildren(...this.elementParts(element));
-    else if (clip !== null) {
-      const { state } = this.config;
-      this.body.replaceChildren(
-        ...clipParts(
-          { state, facts: this.config.facts(), frameMs: this.config.frameMs() },
-          clip,
-          elementNames(state.layout),
-        ),
-      );
-    } else {
-      this.body.replaceChildren(
-        el('p', {
-          class: 'studio-empty',
-          text: 'Select an element on the monitor or in the layers, or a clip on the timeline.',
-        }),
-      );
+  /** What the timeline's panels read of the studio now. */
+  private context(): PanelContext {
+    const { state } = this.config;
+    return {
+      state,
+      facts: this.config.facts(),
+      frameMs: this.config.frameMs(),
+      playhead: this.config.playhead(),
+      seek: (ms) => this.config.seek(ms),
+      keys: this.config.keys(),
+      elements: elementNames(state.layout),
+      files: this.config.files,
+      reveal: (id) => this.config.reveal(id),
+    };
+  }
+
+  private draw(element: PlacedElement | undefined): void {
+    if (element !== undefined) {
+      this.body.replaceChildren(...this.elementParts(element));
+      return;
     }
+    const { state } = this.config;
+    const selected = state.selected;
+    const ctx = this.context();
+    let rows: HTMLElement[];
+    if (selected.group !== null) rows = groupPanel(ctx, selected.group);
+    else if (selected.unit !== null) rows = unitPanel(ctx, selected.unit);
+    else if (selected.gap !== null) rows = gapPanel(ctx);
+    else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
+    else if (selected.clips.length === 1) rows = clipPanel(ctx, selected.clips[0]!);
+    else if (selected.tracks.length > 0) rows = trackPanel(ctx, selected.tracks);
+    else rows = projectPanel(ctx);
+    this.body.replaceChildren(...rows);
   }
 
   private edit(
     label: string,
     change: (layout: StudioState['layout']) => StudioState['layout'],
   ): void {
-    const { state } = this.config;
-    const layout = change(state.layout);
-    // A field committed twice with the same text (as it is left, and drawn over) is one step.
-    if (JSON.stringify(layout) === JSON.stringify(state.layout)) return;
-    state.commit({ layout }, label);
+    editLayout(this.config.state, label, change);
   }
 
   private elementParts(element: PlacedElement): HTMLElement[] {
     const info = ELEMENT_TYPE_INFO[element.type];
     const name = elementName(element);
-    const styles = drawnStylesOf(element.type);
-    const style = styles.find((entry) => entry.id === element.styleId);
     const parts: HTMLElement[] = [
       el('div', { class: 'studio-insp__head' }, [
         el('div', { class: 'studio-insp__kind', text: `${info.name} · ${element.id}` }),
         el('div', { class: 'studio-insp__name', text: name }),
       ]),
+      ...styleRows(this.config.state, element, this.config.files),
     ];
-    if (styles.length > 0) {
-      parts.push(section('Style'));
-      parts.push(
-        el(
-          'div',
-          { class: 'studio-styles', attrs: { 'data-studio': 'styles' } },
-          styles.map((entry) => {
-            const button = el(
-              'button',
-              {
-                class: 'studio-style',
-                attrs: {
-                  type: 'button',
-                  'aria-pressed': String(entry.id === element.styleId),
-                  'data-style': entry.id,
-                },
-              },
-              [styleThumb(element.type, entry.id), el('span', { text: entry.name })],
-            );
-            button.addEventListener('click', () => {
-              if (entry.id === element.styleId) return;
-              const box = boxOnStyleChange(element.styleId, entry.id);
-              this.edit(`Style of ${name}`, (layout) =>
-                setStyle(layout, element.id, entry.id, box),
-              );
-            });
-            return button;
-          }),
-        ),
-      );
-    }
-    if (style !== undefined && style.options.length > 0) {
-      parts.push(section(`${style.name} options`));
-      parts.push(
-        ...optionRows(
-          style.options,
-          element.options,
-          (key, value) =>
-            this.edit(`Option of ${name}`, (layout) => setOption(layout, element.id, key, value)),
-          this.config.files,
-        ),
-      );
-    }
     parts.push(section('Transform'), ...this.transformRows(element, name));
     const scenes = info.scenes;
     if (scenes.length > 1) {

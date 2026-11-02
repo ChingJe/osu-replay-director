@@ -9,9 +9,8 @@
  */
 
 import { BUILTIN_STYLES } from '@ord/core';
-import type { ComponentTheme, LayoutRect, PlacedElement } from '@ord/core';
+import type { LayoutRect, PlacedElement } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
-import type { PlayFacts } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { STUDIO_SHORTCUTS, matchShortcut, matchTimelineKey } from '../keys/shortcuts.ts';
 import type { KeyPress, StudioAction } from '../keys/shortcuts.ts';
@@ -19,14 +18,8 @@ import type { TimelineAction } from '../keys/timeline-keys.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
-import type { ToastKind } from '../ui/toast.ts';
-import type { Prefs } from '../prefs.ts';
-import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
-import type { ControlledSession, FrameOverride } from '../play/playback-controller.ts';
 import { PlanPreview } from './plan-preview.ts';
 import { previewWholeVideo } from './whole-preview.ts';
-import type { MarkersContent } from '../play/timeline-markers-view.ts';
-import type { TimelineRange } from '../playback/timeline-range.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import type { ElementClock } from '../render/types.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
@@ -48,87 +41,16 @@ import {
 } from './layout-edit.ts';
 import { LibraryPanel } from './library-panel.ts';
 import { Monitor } from './monitor.ts';
-import type { SceneMonitor } from './scene-monitor.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
 import { Nudge } from './nudge.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
-import type { ThumbnailHost } from './studio-workspaces.ts';
+import type { StudioConfig } from './studio-config.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
 import { sceneName, formatTenths } from './timeline/labels.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
-
-/** The beatmap's breaks, beatmap ms. */
-export interface PlaySpan {
-  readonly start: number;
-  readonly end: number;
-}
-
-/** What the studio uses of the playback controller. */
-export interface StudioController {
-  readonly current: {
-    readonly session: ControlledSession;
-    readonly renderer: { setHudShown(shown: boolean, scenes?: boolean): void };
-  } | null;
-  readonly hudHidden: boolean;
-  readonly speed: number;
-  scrubStart(): void;
-  scrub(time: number): void;
-  scrubEnd(): void;
-  /** Pauses and moves the playback to beatmap time `time`. */
-  seekTo(time: number): void;
-  playPause(): void;
-  readonly playing: boolean;
-  setOverride(override: FrameOverride<ControlledSession> | null): void;
-  endOverride(): void;
-  wake(): void;
-  pause(): void;
-}
-
-export interface StudioConfig {
-  /** The playback screen, marked `data-studio` while the studio is open; the panels go in it. */
-  readonly screen: HTMLElement;
-  /** What the picture is in (the monitor's layer goes over it). */
-  readonly view: HTMLElement;
-  /** The element the renderer's canvas is in. */
-  readonly stage: HTMLElement;
-  readonly state: StudioState;
-  readonly controller: StudioController;
-  /** Draws the video's scenes on the monitor; the studio destroys it with itself. */
-  readonly scenes: SceneMonitor;
-  /** The project's component theme as the video has it. */
-  theme(): Readonly<ComponentTheme>;
-  /** Draws the project as it is now (the renderer takes its layout). */
-  redraw(): void;
-  /** The boxes of the elements as drawn now, reference pixels; empty before the picture loads. */
-  boxes(): ReadonlyMap<string, LayoutRect>;
-  readonly range: TimelineRange;
-  /** The play's facts: its extent, rate and the song. */
-  readonly facts: Readonly<PlayFacts>;
-  /** The project's frame length, ms. */
-  frameMs(): number;
-  /** The address of the beatmap's song (for its waveform); null when the set has none. */
-  readonly songUrl: string | null;
-  readonly markers: MarkersContent;
-  readonly breaks: readonly PlaySpan[];
-  setMuted(muted: boolean): void;
-  ensureAudio(): void;
-  toast(message: string, kind?: ToastKind): void;
-  /** Whether the window is full screen (Esc then leaves it first). */
-  isFullScreen(): boolean;
-  /** The studio opened or closed (the picture's area changed). */
-  onToggle(open: boolean): void;
-  /** The user's style profiles. */
-  readonly profiles: ProfileLibrary;
-  /** The player's settings now. */
-  prefs(): Prefs;
-  /** Applies settings a style profile gives (the skin, the gameplay look, Auto, the export). */
-  applyPrefs(next: Prefs): void;
-  /** Where the thumbnail's data comes from. */
-  readonly thumbnail: ThumbnailHost;
-}
 
 /** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
 export function studioKey(press: KeyPress): StudioAction | null {
@@ -139,6 +61,9 @@ export function studioKey(press: KeyPress): StudioAction | null {
   }
   return matchShortcut(STUDIO_SHORTCUTS, press)?.action ?? null;
 }
+
+/** How often the inspector follows the playhead while it plays, ms. */
+const PANEL_INTERVAL_MS = 120;
 
 /** The name of the style an element is drawn in. */
 function styleName(element: Readonly<PlacedElement>): string {
@@ -180,6 +105,8 @@ export class Studio {
   /** The project the video was last drawn from. */
   private drawn: ProjectVideo | null = null;
   private frame = 0;
+  /** When the inspector was last drawn for the playhead moving (`performance.now`). */
+  private panelDrawn = 0;
 
   constructor(config: StudioConfig) {
     this.config = config;
@@ -240,6 +167,10 @@ export class Studio {
       facts: () => config.facts,
       frameMs: () => config.frameMs(),
       files: libraryFileChooser((message, kind) => config.toast(message, kind)),
+      playhead: () => this.playhead.time,
+      seek: (ms) => this.seekVideo(ms),
+      keys: () => this.timeline.keyController,
+      reveal: (id) => this.timeline.reveal(id),
     });
     // The names of the pictures, once the library's files are read; a picture loaded or an
     // animation's frame decoded shows on the next frame, even while paused.
@@ -300,6 +231,7 @@ export class Studio {
         end: () => config.controller.scrubEnd(),
       },
       loop: { active: () => this.looping, toggle: () => this.toggleLoop() },
+      keysChanged: () => this.inspector.update(),
       seek: (ms) => this.seekVideo(ms),
       songUrl: config.songUrl,
       tools: [
@@ -454,6 +386,7 @@ export class Studio {
   /** Moves the playhead to video time `ms` (the timeline's ruler, the frame keys). */
   seekVideo(ms: number, dragging = false): void {
     this.playhead.seek(ms, dragging);
+    this.inspector.update();
   }
 
   private changed(change: 'project' | 'selection' | 'status'): void {
@@ -533,6 +466,12 @@ export class Studio {
     // The picture is refitted after its area changes; the layer follows it.
     this.place();
     if (!this.preview.running) this.playhead.follow(time, this.looping);
+    // The panel reads values at the playhead: drawn again as it moves, a few times a second.
+    const now = performance.now();
+    if (now - this.panelDrawn > PANEL_INTERVAL_MS) {
+      this.panelDrawn = now;
+      this.inspector.update();
+    }
     const shown = this.scenes.shown;
     const scene = shown === null ? this.playhead.picture() : sceneName(shown);
     if (this.sceneReadout.textContent !== scene) this.sceneReadout.textContent = scene;

@@ -8,7 +8,7 @@ import { timelineEnd } from '@ord/core/edit';
 import { pictureName, pictureOf } from './plan-preview.ts';
 import type { Picture } from './plan-preview.ts';
 import type { PlanSource } from './plan-source.ts';
-import type { StudioController } from './studio.ts';
+import type { StudioController } from './studio-config.ts';
 import type { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';

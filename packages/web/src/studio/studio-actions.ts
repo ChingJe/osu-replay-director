@@ -4,7 +4,7 @@
  */
 
 import type { TimelineAction } from '../keys/timeline-keys.ts';
-import type { StudioController } from './studio.ts';
+import type { StudioController } from './studio-config.ts';
 import type { StudioState } from './studio-state.ts';
 
 export interface StudioActionHost {

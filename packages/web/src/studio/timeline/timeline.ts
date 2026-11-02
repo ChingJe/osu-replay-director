@@ -9,7 +9,13 @@
 import { jobElements } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
-import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
+import {
+  assetName,
+  hasAsset,
+  knownAssets,
+  layoutAssets,
+  mediaLengths,
+} from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import { TimelineDrag } from '../../play/timeline-drag.ts';
@@ -66,6 +72,8 @@ export interface StudioTimelineConfig {
   readonly tools: readonly HTMLElement[];
   /** Whether looping is on, and a click on its button. */
   readonly loop: { active(): boolean; toggle(): void };
+  /** The keyframe selected or the curve shown changed (the panel draws the curve editor). */
+  keysChanged(): void;
   /** Moves the playhead to video time `ms` (a jump to a keyframe). */
   seek(ms: number): void;
   /** The address of the beatmap's song (its waveform); null when the set has none. */
@@ -138,6 +146,7 @@ export class StudioTimeline {
         this.drag = drag;
       },
       render: () => this.render(),
+      selected: () => config.keysChanged(),
     });
     this.audio = new AudioController({
       state,
@@ -189,7 +198,6 @@ export class StudioTimeline {
         ]),
         this.scroller,
         this.order.element,
-        this.keys.curve.element,
         this.status,
       ],
     );
@@ -267,6 +275,17 @@ export class StudioTimeline {
   }
 
   // ---- State of the view ----------------------------------------------------------------
+
+  /** The keyframe controls: the keyframe selected and the curve editor the panel shows. */
+  get keyController(): KeyController {
+    return this.keys;
+  }
+
+  /** Brings the row of the track or group `id` into view. */
+  reveal(id: string): void {
+    const row = this.grid.querySelector(`[data-track="${id}"], [data-group-head="${id}"]`);
+    row?.scrollIntoView({ block: 'nearest' });
+  }
 
   get dragging(): boolean {
     return this.drag !== null;
@@ -393,6 +412,7 @@ export class StudioTimeline {
       end: this.end(),
       visible: this.rulerSpan,
       elements: elementNames(state.layout),
+      media: { has: hasAsset, name: assetName, lengths: mediaLengths() },
       selection: state.selected,
       renaming: this.renaming,
       marks: this.marks,

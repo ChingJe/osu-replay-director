@@ -1,0 +1,29 @@
+/**
+ * What the property panel's parts read of the studio when they are drawn: the project, the play,
+ * the playhead, the timeline's keyframe controls and the library's files. Made again for every
+ * drawing, so that the parts read plain values.
+ */
+
+import type { PlayFacts } from '@ord/core/edit';
+import type { FileChooser } from '../options-form.ts';
+import type { StudioState } from '../studio-state.ts';
+import type { KeyController } from '../timeline/key-controller.ts';
+import type { ElementNames } from '../timeline/labels.ts';
+
+export interface PanelContext {
+  readonly state: StudioState;
+  readonly facts: Readonly<PlayFacts>;
+  /** The project's frame length, ms. */
+  readonly frameMs: number;
+  /** The playhead, video ms. */
+  readonly playhead: number;
+  /** Moves the playhead to video time `ms`. */
+  seek(ms: number): void;
+  /** The timeline's keyframe controls: the keyframe selected and its curve editor. */
+  readonly keys: KeyController;
+  readonly elements: ElementNames;
+  /** How files of the library are chosen and shown. */
+  readonly files: FileChooser;
+  /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
+  reveal(id: string): void;
+}
