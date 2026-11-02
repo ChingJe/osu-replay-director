@@ -189,8 +189,9 @@ export class Inspector {
     const selected = state.selected;
     const ctx = this.context();
     let rows: HTMLElement[];
-    if (selected.group !== null) rows = groupPanel(ctx, selected.group);
-    else if (selected.unit !== null) rows = unitPanel(ctx, selected.unit);
+    // A unit of a group row selects its group too: the unit is the more specific.
+    if (selected.unit !== null) rows = unitPanel(ctx, selected.unit);
+    else if (selected.group !== null) rows = groupPanel(ctx, selected.group);
     else if (selected.gap !== null) rows = gapPanel(ctx);
     else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
     else if (selected.clips.length === 1) rows = clipPanel(ctx, selected.clips[0]!);

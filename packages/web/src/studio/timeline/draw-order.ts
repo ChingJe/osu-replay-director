@@ -7,6 +7,7 @@
 
 import { drawOrder } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { attachScrub, isScrubbing } from '../scrub.ts';
 import type { StudioState } from '../studio-state.ts';
 import { orderInfos, trackLabel } from './model.ts';
 
@@ -74,7 +75,8 @@ export class DrawOrderList {
 
   /** Draws the list again for the project. */
   update(): void {
-    if (!this.open) return;
+    // A field being dragged is not drawn over: it would end the drag.
+    if (!this.open || isScrubbing()) return;
     const timeline = this.state.timeline;
     const infos = orderInfos(timeline);
     const groups = new Map(timeline.groups.map((group) => [group.id, group.name]));
@@ -94,6 +96,27 @@ export class DrawOrderList {
         },
       });
       field.value = track.priority === null ? '' : String(track.priority);
+      // Dragged sideways, a priority is a step for every 4 pixels (0 is no priority).
+      attachScrub(
+        field,
+        {
+          perPixel: 0.25,
+          min: -99,
+          max: 99,
+          decimals: 0,
+          live: (value) =>
+            this.state.previewEdit({
+              op: 'setTrack',
+              track: track.id,
+              patch: { priority: value === 0 ? null : value },
+            }),
+          end: () => {
+            this.state.finish(`Priority of ${trackLabel('video', index)}`);
+          },
+          cancel: () => this.state.cancel(),
+        },
+        () => undefined,
+      );
       return el('div', { class: 'tl-order__row', attrs: { 'data-order-row': track.id } }, [
         el('b', { class: 'tl-order__rank', text: String(info.rank) }),
         el('span', {

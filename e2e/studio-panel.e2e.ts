@@ -10,14 +10,14 @@ import path from 'node:path';
 import type { Animated, AudioClip, EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { solidPng } from '../test-support/images.ts';
+import { makeGif, solidPng } from '../test-support/images.ts';
 import { toneWav } from '../test-support/sounds.ts';
 import { dragField, largestPerPixel } from './field-drag.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { savedTimeline, savedWhen } from './timeline-parts.ts';
+import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -220,6 +220,87 @@ describe('the library', () => {
   });
 });
 
+describe('putting things on tracks', () => {
+  it('drags an element from the library onto a track: its clip is there, at the pointer’s time', async () => {
+    await page.click('[data-tab="elements"]');
+    // A new track on top of the others: the picture overlaps the play, which is on V1.
+    await page.click('[data-act="add-video"]');
+    const timeline = await savedWhen(page, (t) => t.video.length > 15);
+    const track = timeline.video.at(-1)!;
+    const lane = page.locator(`[data-lane="${track.id}"]`);
+    await lane.scrollIntoViewIfNeeded();
+    const box = (await lane.boundingBox())!;
+    const x = await xOfTime(page, 12_000);
+    await page.locator('[data-add-custom="text"]').dragTo(lane, {
+      targetPosition: { x: x - box.x, y: box.height / 2 },
+    });
+    const after = await savedWhen(page, (t) =>
+      t.video
+        .at(-1)!
+        .clips.some((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-')),
+    );
+    const clip = after.video
+      .at(-1)!
+      .clips.find((entry) => entry.kind === 'element' && entry.elementId.startsWith('custom-'))!;
+    expect(Math.abs(clip.start - 12_000)).toBeLessThan(40);
+    // One step: Ctrl+Z takes the element and its clip away together.
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => t.video.at(-1)!.clips.length === 0);
+    await page.keyboard.press('Control+Shift+KeyZ');
+    await savedWhen(page, (t) => t.video.at(-1)!.clips.length === 1);
+  });
+
+  it('crossfades a picture over the play it overlaps with two opacity keyframes', async () => {
+    const timeline = await savedTimeline(page);
+    const clip = timeline.video
+      .at(-1)!
+      .clips.find((entry) => entry.kind === 'element' && entry.elementId.startsWith('custom-'))!;
+    await page.locator(`[data-clip="${clip.id}"]`).first().click();
+    await page.click('[data-studio="crossfade-overlap"]');
+    const faded = await savedWhen(
+      page,
+      (t) => (property(t, clip.id, 'opacity') as Animated<number>).keys.length === 2,
+    );
+    const keys = (property(faded, clip.id, 'opacity') as Animated<number>).keys;
+    // It starts inside the play: in from nothing to opaque across the shared time.
+    expect(keys.map((key) => key.value)).toEqual([0, 1]);
+    expect(keys[1]!.at).toBeGreaterThan(keys[0]!.at);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(
+      page,
+      (t) => (property(t, clip.id, 'opacity') as Animated<number>).keys.length === 0,
+    );
+  });
+
+  it('hatches the part of a clip that outlasts its file', async () => {
+    // A picture that plays once for 0.6 s, on a clip of several seconds.
+    const frames = [0, 1, 2].map((shade) => ({ pixels: () => shade, delayMs: 200 }));
+    const gif = path.join(launched.tempDir, 'short.gif');
+    await writeFile(
+      gif,
+      makeGif(
+        4,
+        4,
+        [
+          [0, 0, 0, 255],
+          [90, 90, 90, 255],
+          [200, 200, 200, 255],
+          [255, 255, 255, 255],
+        ],
+        frames,
+        null,
+      ),
+    );
+    await answerImportDialog(launched.app, [gif]);
+    await page.click('[data-tab="media"]');
+    await page.click('[data-media-add="visual"]');
+    await page.waitForSelector('.tl-spent[data-spent="true"]');
+    const media = await page.textContent('[data-media][data-kind="picture"] .studio-media__detail');
+    expect(media).toContain('0.6 s');
+    await shot('timeline-spent');
+  });
+});
+
 describe('a file that is gone', () => {
   it('shows the clip red, the monitor draws the card, and Replace file brings it back', async () => {
     const assets = path.join(launched.dataDir, 'assets');
@@ -286,6 +367,13 @@ describe('several items and groups', () => {
     expect(kept.groups.length).toBe(timeline.groups.length);
     await shot('panel-group');
     await page.keyboard.press('Control+KeyZ');
+    await page.keyboard.press('Escape');
+    // A unit of the group row: its range and its clips.
+    await page.locator(`[data-row="group"][data-id="${group.id}"] .tl-unit`).first().click();
+    await page.waitForFunction(
+      () => document.querySelector('.studio-insp__kind')?.textContent === 'Unit',
+    );
+    expect(await page.textContent('[data-studio="inspector"]')).toContain('Delete unit');
     await page.keyboard.press('Escape');
     // Two clips: N items.
     await page.locator('[data-clip="gameplay-1"]').first().click();

@@ -30,6 +30,7 @@ import { sceneLookParts } from '../scene-inspector.ts';
 import { clipName, formatLength, formatTenths } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
 import { mixRows, soundRows } from './clip-audio.ts';
+import { crossfadeRows } from './clip-crossfade.ts';
 import { drawOrderRows, groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
 import type { Replacement } from './clip-media.ts';
@@ -378,6 +379,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
       section('Transform'),
       ...groupNote(ctx, place),
       ...clipPropertyRows(ctx, clipId, name),
+      ...crossfadeRows(ctx, clipId),
       ...curveRows(ctx),
     );
   }
