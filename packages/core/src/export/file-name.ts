@@ -50,3 +50,17 @@ export function formatFileName(template: string, values: FileNameValues): Format
   }
   return { name: name === '' ? 'video' : name, unknownTokens, removedCharacters };
 }
+
+/** A time as the `{range}` token writes it: whole minutes and seconds, `1m05s`. */
+function rangeTime(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}m${String(seconds % 60).padStart(2, '0')}s`;
+}
+
+/**
+ * The value of the `{range}` token for a video that writes only video ms `range`: `0m12s-0m45s`;
+ * empty for the whole video.
+ */
+export function rangeToken(range: Readonly<{ start: number; end: number }> | null): string {
+  return range === null ? '' : `${rangeTime(range.start)}-${rangeTime(range.end)}`;
+}

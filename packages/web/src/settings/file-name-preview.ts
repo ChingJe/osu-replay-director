@@ -11,6 +11,7 @@ import {
   formatFileName,
   formatTemplate,
   playFileNameValues,
+  rangeToken,
 } from '@ord/core';
 import type { FileNameValues, ReplayInfo } from '@ord/core';
 
@@ -32,10 +33,14 @@ const SAMPLE_REPLAY: ReplayInfo = {
 };
 
 /** The token values of the preview's made-up play. */
-export const SAMPLE_FILE_NAME_VALUES: FileNameValues = playFileNameValues(
-  { artist: 'Sample Artist', title: 'Sample Song', version: 'Insane' },
-  { replay: SAMPLE_REPLAY },
-);
+export const SAMPLE_FILE_NAME_VALUES: FileNameValues = {
+  ...playFileNameValues(
+    { artist: 'Sample Artist', title: 'Sample Song', version: 'Insane' },
+    { replay: SAMPLE_REPLAY },
+  ),
+  // A part of the video, to show what the token writes.
+  range: rangeToken({ start: 12_000, end: 45_000 }),
+};
 
 export interface FileNamePreview {
   /** The file's name with its extension. */

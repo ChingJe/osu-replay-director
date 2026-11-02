@@ -60,6 +60,7 @@ const VALUES: FileNameValues = {
   acc: '100.00',
   pp: '',
   date: '2026-10-22',
+  range: '',
 };
 
 const PROGRESS: ExportProgress = {

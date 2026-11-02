@@ -5,8 +5,8 @@
  * element's clips change with it); the file of a sound clip belongs to the clip.
  */
 
-import type { AssetRef, AssetType } from '@ord/core';
-import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
+import { AUDIO_TYPES, BUILTIN_STYLES, VIDEO_TYPES } from '@ord/core';
+import type { AssetRef, AssetType, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
 /** The kind of file a file of `type` is replaced by: its own kind (an animation is a picture). */
@@ -35,4 +35,67 @@ export function replaceSoundFile(
     }),
   }));
   return found ? { ...timeline, audio } : null;
+}
+
+/**
+ * `layout` and `timeline` with every use of the file `from` (an element's file option, a sound
+ * clip's file) replaced by `asset`.
+ */
+export function replaceEverywhere(
+  layout: Readonly<VideoLayout>,
+  timeline: Readonly<EditTimeline>,
+  from: string,
+  asset: AssetRef,
+): { layout: VideoLayout; timeline: EditTimeline } {
+  const elements = layout.elements.map((element) => {
+    const options = Object.fromEntries(
+      Object.entries(element.options).map(([key, value]) => [
+        key,
+        value === from ? asset.sha256 : value,
+      ]),
+    );
+    return Object.entries(element.options).some(([, value]) => value === from)
+      ? { ...element, options }
+      : element;
+  });
+  let next: EditTimeline = { ...timeline };
+  for (const track of timeline.audio) {
+    for (const clip of track.clips) {
+      if (
+        clip.kind === 'media' &&
+        clip.source.kind === 'asset' &&
+        clip.source.asset.sha256 === from
+      ) {
+        next = replaceSoundFile(next, clip.id, asset) ?? next;
+      }
+    }
+  }
+  return { layout: { elements }, timeline: next };
+}
+
+/** The kinds of file that can replace the file `sha256`, by what uses it; null when nothing does. */
+export function replacementTypesFor(
+  layout: Readonly<VideoLayout>,
+  timeline: Readonly<EditTimeline>,
+  sha256: string,
+): readonly AssetType[] | null {
+  for (const element of layout.elements) {
+    if (!Object.values(element.options).includes(sha256)) continue;
+    const spec = BUILTIN_STYLES.get(element.styleId)?.options.find(
+      (option) => option.kind === 'asset',
+    );
+    if (spec?.kind === 'asset') return spec.types;
+  }
+  for (const track of timeline.audio) {
+    for (const clip of track.clips) {
+      if (
+        clip.kind === 'media' &&
+        clip.source.kind === 'asset' &&
+        clip.source.asset.sha256 === sha256
+      ) {
+        return replacementTypes(clip.source.asset.type);
+      }
+    }
+  }
+  return null;
 }

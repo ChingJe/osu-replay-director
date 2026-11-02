@@ -111,6 +111,7 @@ describe('fileNameValues', () => {
       acc: '83.33',
       pp: '124',
       date: '2026-01-02',
+      range: '',
     });
     expect(
       fileNameValues(sampleExportJob(), sets, [], new Date(2026, 9, 22, 12).getTime()),
@@ -123,6 +124,7 @@ describe('fileNameValues', () => {
       acc: '100.00',
       pp: '',
       date: '2026-10-22',
+      range: '',
     });
   });
 

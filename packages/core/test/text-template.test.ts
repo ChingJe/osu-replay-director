@@ -23,9 +23,11 @@ describe('the token registry', () => {
     for (const name of names) expect(name).toMatch(/^[a-z_]+$/);
   });
 
-  it('offers file names exactly the tokens they always had', () => {
+  it('offers file names exactly their own tokens, and the other texts every one but the range', () => {
     expect(tokensFor('fileName')).toEqual([...FILE_NAME_TOKENS]);
-    expect(tokensFor('youtube')).toEqual(TEXT_TOKENS.map((token) => token.name));
+    expect(tokensFor('youtube')).toEqual(
+      TEXT_TOKENS.map((token) => token.name).filter((name) => name !== 'range'),
+    );
   });
 });
 
@@ -111,6 +113,7 @@ describe('file names through the registry', () => {
     acc: '100.00',
     pp: '',
     date: '2026-10-29',
+    range: '',
   };
 
   it('fill in as before, braces included', () => {

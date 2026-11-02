@@ -4,7 +4,7 @@
  * date). Shared by the desktop application and the command line.
  */
 
-import { jobDifficulty, jobReplay, playFileNameValues } from '@ord/core';
+import { jobDifficulty, jobReplay, playFileNameValues, rangeToken } from '@ord/core';
 import type { ExportJob, FileNameValues } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
@@ -48,6 +48,6 @@ export async function describeExportJob(
   }
   return {
     title: `${fileNameValues.player} – ${difficulty.title} [${difficulty.version}]`,
-    fileNameValues,
+    fileNameValues: { ...fileNameValues, range: rangeToken(job.output.range) },
   };
 }

@@ -164,6 +164,15 @@ export function createQueuePanel(): QueuePanel {
           el('div', { class: 'queue-item__title', text: item.title }),
           el('div', { class: 'queue-item__file faint', text: item.fileName }),
           el('div', { class: 'queue-item__detail', text: itemDetail(item) }),
+          ...(item.warnings.length === 0
+            ? []
+            : [
+                el(
+                  'ul',
+                  { class: 'queue-item__warnings', attrs: { 'data-queue-warnings': '' } },
+                  item.warnings.map((warning) => el('li', { text: warning })),
+                ),
+              ]),
           bar,
         ]),
         el('span', { class: 'queue-item__state', text: STATE_LABELS[item.state] }),

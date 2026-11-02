@@ -323,6 +323,7 @@ export const FILE_NAME_TOKENS = [
   'acc',
   'pp',
   'date',
+  'range',
 ] as const satisfies readonly TextToken[];
 export type FileNameToken = (typeof FILE_NAME_TOKENS)[number];
 

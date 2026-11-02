@@ -32,6 +32,7 @@ const VALUES = {
   acc: '99.00',
   pp: '',
   date: '2026-10-22',
+  range: '',
 };
 
 const REPLAY = {

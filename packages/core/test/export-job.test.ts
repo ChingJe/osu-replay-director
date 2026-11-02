@@ -7,6 +7,7 @@ import {
   frameTimestampUs,
   jobDifficulty,
   jobReplay,
+  rangeToken,
   subframeTimes,
   videoBitrate,
 } from '../src/index.ts';
@@ -68,7 +69,19 @@ describe('formatFileName', () => {
     acc: '98.71',
     pp: '584',
     date: '2026-10-12',
+    range: '',
   };
+
+  it('writes the range of a part of the video, nothing for the whole video', () => {
+    expect(rangeToken(null)).toBe('');
+    expect(rangeToken({ start: 12_000, end: 45_000 })).toBe('0m12s-0m45s');
+    expect(rangeToken({ start: 61_400, end: 125_600 })).toBe('1m01s-2m06s');
+    const range = rangeToken({ start: 12_000, end: 45_000 });
+    expect(formatFileName('{title} {range}', { ...values, range }).name).toBe(
+      'Velvet Horizon 0m12s-0m45s',
+    );
+    expect(formatFileName('{title} {range}', values).name).toBe('Velvet Horizon');
+  });
 
   it('fills in the tokens', () => {
     expect(formatFileName('{player} - {artist} - {title} [{diff}] {mods} {acc}%', values)).toEqual({

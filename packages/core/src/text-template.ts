@@ -75,6 +75,11 @@ export const TEXT_TOKENS = [
     purposes: ALL_PURPOSES,
   },
   {
+    name: 'range',
+    description: 'The part of the video written, 0m12s-0m45s; empty for the whole video',
+    purposes: ['fileName'],
+  },
+  {
     name: 'beatmap_url',
     description: "The difficulty's page on the osu! website; empty when it has none",
     purposes: NOT_FILE_NAMES,

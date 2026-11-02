@@ -61,6 +61,7 @@ export function playFileNameValues(
       acc: '100.00',
       pp: '',
       date: localDateToken(play.now),
+      range: '',
     };
   }
   const { replay } = play;
@@ -71,5 +72,6 @@ export function playFileNameValues(
     acc: formatAccuracyFloor(replayAccuracy(replay)),
     pp: typeof replay.pp === 'number' ? String(Math.round(replay.pp)) : '',
     date: localDateToken(replay.timestamp),
+    range: '',
   };
 }

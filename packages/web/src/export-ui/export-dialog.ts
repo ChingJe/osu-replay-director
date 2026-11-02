@@ -14,6 +14,7 @@ import {
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
   formatFileName,
+  rangeToken,
   videoBitrate,
 } from '@ord/core';
 import type {
@@ -29,12 +30,15 @@ import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
+import { confirmOffline } from './offline-warning.ts';
+import type { OfflineHost } from './offline-warning.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { fileNameValues } from './job-names.ts';
+import { formatLength } from '../studio/timeline/labels.ts';
 import { playEstimate, videoSummary } from './video-summary.ts';
 import type { PlayEstimate } from './video-summary.ts';
 
@@ -55,6 +59,7 @@ const PLACEHOLDER_VALUES: FileNameValues = Object.freeze({
   acc: '100.00',
   pp: '',
   date: '2000-01-01',
+  range: '',
 });
 
 function row(label: string, ...controls: Node[]): HTMLElement {
@@ -96,8 +101,22 @@ function saveJobFile(job: ExportJob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** What the dialog needs of the studio's project besides the job. */
+export interface ExportDialogHost extends OfflineHost {
+  /** The In and Out marks (video ms; null: not set) and the video's length. */
+  readonly marks: { readonly in: number | null; readonly out: number | null; readonly end: number };
+}
+
+/** The part of the video the marks write, video ms; null when no mark is set. */
+function markedRange(marks: ExportDialogHost['marks']): { start: number; end: number } | null {
+  if (marks.in === null && marks.out === null) return null;
+  const start = marks.in ?? 0;
+  const end = Math.min(marks.out ?? marks.end, marks.end);
+  return end > start ? { start, end } : null;
+}
+
 /** Opens the dialog for `job` (from `buildExportJob`); resolves when it closes. */
-export function openExportDialog(job: ExportJob): Promise<void> {
+export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promise<void> {
   return new Promise((resolve) => {
     const draft: ExportJob = structuredClone(job);
     let values: FileNameValues | null = null;
@@ -252,6 +271,30 @@ export function openExportDialog(job: ExportJob): Promise<void> {
       },
     });
 
+    // ---- Range ----
+    const marked = markedRange(host.marks);
+    const rangeSelect = new Segmented<'whole' | 'marks'>({
+      label: 'Range',
+      name: 'export-range',
+      options: [
+        { value: 'whole', label: 'Whole video' },
+        { value: 'marks', label: 'In to Out' },
+      ],
+      value: draft.output.range === null ? 'whole' : 'marks',
+      onChange: (value) => {
+        draft.output.range = value === 'marks' ? marked : null;
+        update();
+      },
+    });
+    const marksButton =
+      rangeSelect.element.querySelector<HTMLButtonElement>('[data-value="marks"]');
+    if (marked === null && marksButton) marksButton.disabled = true;
+    const rangeNote = el('span', { class: 'export-bitrate faint num' });
+    rangeNote.textContent =
+      marked === null
+        ? 'Set In and Out in the studio (I and O) to write only a part.'
+        : `${formatLength(marked.end - marked.start)}`;
+
     // ---- Output ----
     const folderText = el('span', { class: 'export-folder', attrs: { 'data-export-folder': '' } });
     const browse = el('button', {
@@ -307,6 +350,7 @@ export function openExportDialog(job: ExportJob): Promise<void> {
         row('Quality', quality.element, bitrateNote),
         row('Motion blur', blur, blurFrames.element),
         row('Audio', normalize),
+        row('Range', rangeSelect.element, rangeNote),
         row('Folder', folderText, browse, defaultFolder),
         row('File name', el('label', { class: 'input export-name' }, [nameInput])),
         namePreview,
@@ -339,7 +383,10 @@ export function openExportDialog(job: ExportJob): Promise<void> {
     );
 
     function fileName(): ReturnType<typeof formatFileName> {
-      return formatFileName(draft.output.fileNameTemplate, values ?? PLACEHOLDER_VALUES);
+      return formatFileName(draft.output.fileNameTemplate, {
+        ...(values ?? PLACEHOLDER_VALUES),
+        range: rangeToken(draft.output.range),
+      });
     }
 
     function update(): void {
@@ -382,18 +429,40 @@ export function openExportDialog(job: ExportJob): Promise<void> {
       busy = true;
       errorText.hidden = true;
       update();
-      call('export.enqueue', { job: structuredClone(draft) })
-        .then((item) => {
-          showToast(`Queued ${item.fileName}`, 'success');
-          parts.close();
-        })
-        .catch((error: unknown) => {
-          busy = false;
-          errorText.textContent = describeError(error);
-          errorText.hidden = false;
-          update();
-        });
+      void queueJob().catch((error: unknown) => {
+        busy = false;
+        errorText.textContent = describeError(error);
+        errorText.hidden = false;
+        update();
+      });
     });
+
+    /** Queues the job, after the user has seen which files it lacks (if any). */
+    async function queueJob(): Promise<void> {
+      let job = structuredClone(draft);
+      const missing = host.missing(job);
+      if (missing.files.length > 0) {
+        const decision = await confirmOffline(job, missing, host);
+        if (decision.answer === 'cancel') {
+          busy = false;
+          update();
+          return;
+        }
+        // Files replaced meanwhile are in the job: its look and time line, not its settings.
+        job = {
+          ...job,
+          look: decision.job.look,
+          timeline: decision.job.timeline,
+          online: decision.job.online,
+        };
+        draft.look = job.look;
+        draft.timeline = job.timeline;
+        draft.online = job.online;
+      }
+      const item = await call('export.enqueue', { job });
+      showToast(`Queued ${item.fileName}`, 'success');
+      parts.close();
+    }
 
     update();
     libraryLists(draft)

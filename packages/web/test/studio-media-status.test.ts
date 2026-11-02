@@ -5,7 +5,12 @@ import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { clipMedia, offlineAt } from '../src/studio/media-status.ts';
 import type { MediaSource } from '../src/studio/media-status.ts';
-import { replaceSoundFile, replacementTypes } from '../src/studio/replace-file.ts';
+import {
+  replaceEverywhere,
+  replaceSoundFile,
+  replacementTypes,
+  replacementTypesFor,
+} from '../src/studio/replace-file.ts';
 import { elementNames } from '../src/studio/timeline/labels.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
@@ -133,5 +138,22 @@ describe('replacing a file', () => {
     expect(
       replaceSoundFile(withSound, 'nothing', { sha256: NEW_VIDEO, type: 'mp3', name: 'x' }),
     ).toBeNull();
+  });
+});
+
+describe('replacing a missing file everywhere it is used', () => {
+  it('changes the element and the sound clips that use it, and knows what kind may replace it', () => {
+    const { layout, timeline, id } = withVideo(true);
+    expect(replacementTypesFor(layout, timeline, VIDEO)).toEqual(['mp4', 'webm']);
+    expect(replacementTypesFor(layout, timeline, NEW_VIDEO)).toBeNull();
+    const next = replaceEverywhere(layout, timeline, VIDEO, {
+      sha256: NEW_VIDEO,
+      type: 'webm',
+      name: 'new.webm',
+    });
+    expect(next.layout.elements.find((element) => element.id === id)!.options.file).toBe(NEW_VIDEO);
+    // Nothing else of the layout or the time line changed.
+    expect(next.timeline.video).toEqual(timeline.video);
+    expect(next.layout.elements.filter((element) => element.options.file === VIDEO)).toEqual([]);
   });
 });
