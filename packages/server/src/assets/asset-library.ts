@@ -246,7 +246,9 @@ export class AssetLibrary {
       const file = this.files.file(asset);
       if (isVideoType(asset.type)) length = checkVideoFile(file).durationMs;
       else if (isAudioType(asset.type)) length = checkAudioFile(file).durationMs;
-      else length = animationLength(await readLimited(file, IMAGE_LIMITS.bytes));
+      else if (await mayAnimate(file, asset.type)) {
+        length = animationLength(await readLimited(file, IMAGE_LIMITS.bytes));
+      }
     } catch {
       return null;
     }
@@ -408,6 +410,27 @@ function animationLength(bytes: Uint8Array): number | null {
   if (!probe.ok || probe.info.frames < 2 || probe.info.plays === 0) return null;
   const once = probe.info.durations.reduce((sum, duration) => sum + duration, 0);
   return once > 0 ? once * probe.info.plays : null;
+}
+
+/**
+ * Whether the picture `file` of kind `type` can be an animation, told from its first bytes alone,
+ * so that a listing does not read stills whole: a PNG or JPEG never is here (an animated PNG is
+ * read as a still), a WebP is when its extended header says so, a GIF may be (its frames must be
+ * counted).
+ */
+async function mayAnimate(file: string, type: AssetType): Promise<boolean> {
+  if (type === 'gif') return true;
+  if (type !== 'webp') return false;
+  const handle = await open(file, 'r');
+  try {
+    const head = new Uint8Array(32);
+    const { bytesRead } = await handle.read(head, 0, head.length, 0);
+    // `RIFF`, size, `WEBP`, then `VP8X` whose flags byte has the animation bit (0x02).
+    const text = new TextDecoder('latin1').decode(head.subarray(0, bytesRead));
+    return text.slice(12, 16) === 'VP8X' && bytesRead > 20 && (head[20]! & 0x02) !== 0;
+  } finally {
+    await handle.close();
+  }
 }
 
 /** What is said of a file whose kind is none of those a request takes (`types` has a video or sound). */
