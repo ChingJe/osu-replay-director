@@ -35,6 +35,11 @@
 .tl-grid {
   position: relative;
   min-width: 100%;
+  /* A double press must not select text: dragging a grip over a selection starts a native drag. */
+  user-select: none;
+}
+.tl-grid input {
+  user-select: text;
 }
 .tl-row {
   display: flex;

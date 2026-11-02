@@ -41,8 +41,9 @@ export function reorderDrag(
         ]
       : [id],
   );
-  for (const row of grid.querySelectorAll<HTMLElement>('.tl-row[data-id]')) {
-    if (dragged.has(row.dataset.id!)) row.dataset.dragging = 'true';
+  // A track's keyframe rows (`data-key-of`) go with it.
+  for (const row of grid.querySelectorAll<HTMLElement>('.tl-row[data-id], .tl-row[data-key-of]')) {
+    if (dragged.has((row.dataset.id ?? row.dataset.keyOf)!)) row.dataset.dragging = 'true';
   }
   const x0 = event.clientX;
   const y0 = event.clientY;
@@ -50,15 +51,30 @@ export function reorderDrag(
   let edit: ReturnType<typeof planDrop>['edit'] = null;
   const rows = (): DropRow[] => {
     const result: DropRow[] = [];
-    for (const row of grid.querySelectorAll<HTMLElement>('.tl-row[data-id]')) {
+    let lastId: string | null = null;
+    for (const row of grid.querySelectorAll<HTMLElement>(
+      '.tl-row[data-id], .tl-row[data-row="keys"]',
+    )) {
+      // The keyframe rows under a track or a group are part of its entry: it ends below them.
+      if (row.dataset.row === 'keys') {
+        const tail = result.at(-1);
+        if (tail !== undefined && lastId === row.dataset.keyOf) {
+          tail.bottom = row.getBoundingClientRect().bottom;
+        }
+        continue;
+      }
       const isGroupRow = row.dataset.row === 'group';
       const rowKind = isGroupRow
         ? timeline.groups.find((group) => group.id === row.dataset.id)?.kind
         : timeline.video.some((t) => t.id === row.dataset.id)
           ? 'video'
           : 'audio';
-      if (rowKind !== kind) continue;
+      if (rowKind !== kind) {
+        lastId = null;
+        continue;
+      }
       const box = row.getBoundingClientRect();
+      lastId = row.dataset.id!;
       result.push({
         id: row.dataset.id!,
         kind: isGroupRow ? 'group' : 'track',

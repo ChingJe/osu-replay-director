@@ -361,3 +361,40 @@ describe('the keyframe rows of a group', () => {
     expect(await page.locator(`[data-row="keys"][data-key-of="${group.id}"]`).count()).toBe(0);
   });
 });
+
+describe('the track list with keyframe rows open', () => {
+  it('dims a dragged track’s keyframe rows with it and puts the insertion line under the rows of what is above', async () => {
+    if ((await page.locator('[data-row="keys"][data-key-of="main"]').count()) === 0) {
+      await page.click('[data-track="main"] [data-act="keys"]');
+    }
+    await page.waitForSelector('[data-row="keys"][data-key-of="main"][data-key-prop="crop"]');
+    // Dragging the track: its five keyframe rows dim with it.
+    const grip = (await page.locator('[data-track="main"] [data-grip="track"]').boundingBox())!;
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y - 30, { steps: 6 });
+    expect(
+      await page.locator('[data-row="keys"][data-key-of="main"][data-dragging="true"]').count(),
+    ).toBe(5);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    // Dragging a group below the track: the line goes under the track's last keyframe row.
+    const timeline = await savedTimeline(page);
+    const group = timeline.groups.find((entry) => entry.kind === 'video')!;
+    const groupGrip = (await page
+      .locator(`[data-group-head="${group.id}"] [data-grip="group"]`)
+      .boundingBox())!;
+    const crop = (await page
+      .locator('[data-row="keys"][data-key-of="main"][data-key-prop="crop"]')
+      .boundingBox())!;
+    await page.mouse.move(groupGrip.x + groupGrip.width / 2, groupGrip.y + groupGrip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(groupGrip.x + 120, crop.y + crop.height / 2, { steps: 8 });
+    await page.waitForFunction(() => document.querySelector('.tl-dropline:not([hidden])') !== null);
+    const line = (await page.locator('.tl-dropline').boundingBox())!;
+    expect(Math.abs(line.y - (crop.y + crop.height))).toBeLessThan(3);
+    await shot('keys-reorder-open');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+});

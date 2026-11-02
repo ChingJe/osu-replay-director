@@ -239,6 +239,8 @@ export class StudioTimeline {
       }
       this.router.press(event);
     });
+    // The browser's own drag of a selection or an image would end a drag of ours (pointercancel).
+    this.grid.addEventListener('dragstart', (event) => event.preventDefault());
     this.grid.addEventListener('pointermove', (event) => this.hoverRazor(event));
     this.grid.addEventListener('pointerleave', () => {
       if (this.drag === null) this.showGuide(null);
