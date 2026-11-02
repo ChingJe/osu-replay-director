@@ -22,9 +22,10 @@ export function opposite(corner: Corner): Corner {
 /** The smallest factor a drag scales by (the edit refuses a scale out of range on its own). */
 const LEAST_FACTOR = 0.01;
 
-/** `value` to two decimals: a drag's numbers do not carry the noise of the pointer's float. */
-export function tidy(value: number): number {
-  return Math.round(value * 100) / 100;
+/** `value` to `decimals` places (two by default): a drag's numbers do not carry the noise of the pointer's float. */
+export function tidy(value: number, decimals = 2): number {
+  const unit = 10 ** decimals;
+  return Math.round(value * unit) / unit;
 }
 
 /**

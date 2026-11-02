@@ -97,6 +97,7 @@ export class Monitor {
 
   /** Draws the selection as the state has it. */
   draw(): void {
+    this.input.refreshHover();
     const { state } = this.config;
     const targets = this.config.targets();
     const byId = new Map(targets.map((target) => [target.clipId, target]));
@@ -118,6 +119,11 @@ export class Monitor {
    */
   showOffline(cards: readonly { box: LayoutRect; rotation: number; name: string }[]): void {
     this.shown.showOffline(cards);
+  }
+
+  /** Works out again what a click under the pointer would pick (the picture or the selection changed). */
+  refreshHover(): void {
+    this.input.refreshHover();
   }
 
   /** Takes back the drag in progress (Esc); returns whether there was one. */

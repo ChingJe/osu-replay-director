@@ -67,7 +67,7 @@ describe('adding a library item and reporting what goes wrong', () => {
     expect(reads).toHaveLength(1);
     reads[0]!.resolve('That sound is refused');
     await first;
-    expect(told).toEqual(['That sound is refused']);
+    expect(told).toEqual(['That file is already being added', 'That sound is refused']);
   });
 
   it('reports a file the library does not have any more', async () => {

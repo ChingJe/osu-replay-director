@@ -366,9 +366,14 @@ export class GameRenderer {
     return this.hud.boxes(this.layout).set(playfieldId, playfieldBox(this.layout));
   }
 
-  /** The lines of the text element `id` as drawn, in its box's own coordinates; null for none. */
-  textLines(id: string): LayoutRect[] | null {
+  /**
+   * The lines of the text element `id` as drawn, in its box's own coordinates; null for none, and
+   * when this draws a card and the plan has the element over the gameplay (`onCard` false) or the
+   * other way round: the monitor draws one scene at a time, not yet the whole plan.
+   */
+  textLines(id: string, onCard: boolean): LayoutRect[] | null {
     const cover = this.coverScene;
+    if ((cover !== null) !== onCard) return null;
     return (cover === null ? this.hud : this.sceneHuds.get(cover.scene)).textLines(id);
   }
 

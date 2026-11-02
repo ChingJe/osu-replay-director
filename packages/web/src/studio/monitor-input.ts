@@ -65,7 +65,14 @@ export class MonitorInput {
   private press: Press | null = null;
   private last: LastPick | null = null;
   private hoverFrame = 0;
-  private hovered: PointerEvent | null = null;
+  /** The pointer over the frame with no button down, and the keys held: what the hover is for. */
+  private hovered: {
+    clientX: number;
+    clientY: number;
+    altKey: boolean;
+    ctrlKey: boolean;
+    metaKey: boolean;
+  } | null = null;
   private readonly lifetime = new AbortController();
 
   constructor(config: MonitorInputConfig) {
@@ -78,6 +85,19 @@ export class MonitorInput {
     frame.addEventListener('pointercancel', () => this.cancel(), listen);
     frame.addEventListener('pointerleave', () => this.leave(), listen);
     frame.addEventListener('contextmenu', (event) => this.menu(event), listen);
+    // What a click would pick depends on the keys held (Ctrl, Alt): the outline follows them.
+    for (const type of ['keydown', 'keyup'] as const) {
+      document.addEventListener(
+        type,
+        (event) => {
+          if (this.hovered === null) return;
+          const { altKey, ctrlKey, metaKey } = event;
+          this.hovered = { ...this.hovered, altKey, ctrlKey, metaKey };
+          this.refreshHover();
+        },
+        listen,
+      );
+    }
   }
 
   /** Whether a press is being dragged. */
@@ -286,13 +306,23 @@ export class MonitorInput {
   // ---- hover -----------------------------------------------------------------------------------
 
   private hoverAt(event: PointerEvent): void {
-    this.hovered = event;
-    if (this.hoverFrame !== 0) return;
+    const { clientX, clientY, altKey, ctrlKey, metaKey } = event;
+    this.hovered = { clientX, clientY, altKey, ctrlKey, metaKey };
+    this.refreshHover();
+  }
+
+  /**
+   * Works out again what a click at the pointer would pick (a key was pressed or let go, the
+   * selection or the picture changed), at most once a frame; nothing while the pointer is off the
+   * frame or a drag is on.
+   */
+  refreshHover(): void {
+    if (this.hovered === null || this.press !== null || this.hoverFrame !== 0) return;
     // At most once a frame: finding the layer under the pointer reads the pictures.
     this.hoverFrame = requestAnimationFrame(() => {
       this.hoverFrame = 0;
       const pointer = this.hovered;
-      if (pointer === null || this.config.state.dragging) return;
+      if (pointer === null || this.press !== null || this.config.state.dragging) return;
       const hits = this.hits(this.config.view.point(pointer));
       const click = {
         x: pointer.clientX,

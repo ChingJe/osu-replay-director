@@ -42,8 +42,9 @@ export interface PickSurface {
   /**
    * The lines of the text element `elementId` as drawn, in its box's own coordinates (reference
    * pixels from the box's top left); null when it cannot say: the whole box then counts.
+   * `onCard`: the plan has it over a card (else over the gameplay).
    */
-  textLines(elementId: string): readonly LayoutRect[] | null;
+  textLines(elementId: string, onCard: boolean): readonly LayoutRect[] | null;
 }
 
 /** Where in a picture or video element the opacity is asked. */
@@ -69,6 +70,8 @@ export interface PickTarget {
   readonly tag: string;
   readonly kind: Layer['kind'];
   readonly elementId: string | null;
+  /** Whether it is drawn over a card (else over the gameplay): what a text's lines are asked by. */
+  readonly onCard: boolean;
   /** How far in its file a picture or video is, ms; null for the rest. */
   readonly clock: number | null;
   readonly shape: PickShape;
@@ -223,6 +226,8 @@ export function pickTargets(input: PickInput): PickTarget[] {
     const map = placementMap(placement, placed.centre, 1);
     const shown = croppedRect(placed.box, placement.crop);
     const elementId = layer.kind === 'element' ? layer.elementId : null;
+    const onCard =
+      layer.kind === 'element' && (layer.card !== null || layer.data.kind === 'result');
     const type = elementId === null ? undefined : names.get(elementId)?.type;
     targets.push({
       clipId: layer.clipId,
@@ -234,6 +239,7 @@ export function pickTargets(input: PickInput): PickTarget[] {
       tag: clipTag(clip, names),
       kind: layer.kind,
       elementId,
+      onCard,
       clock: layer.kind === 'element' ? layer.clock : null,
       shape: shapeOf(type, layer.kind === 'element' && layer.offline !== null),
       box: placed.box,
@@ -268,7 +274,7 @@ function isOn(target: PickTarget, point: Point, surface: PickSurface): boolean {
     });
     return alpha === null || alpha >= MIN_PICK_ALPHA;
   }
-  const lines = surface.textLines(target.elementId);
+  const lines = surface.textLines(target.elementId, target.onCard);
   if (lines === null) return true;
   const local = { x: x - box.x, y: y - box.y };
   return lines.some(

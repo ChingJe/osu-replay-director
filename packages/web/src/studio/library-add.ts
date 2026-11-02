@@ -266,7 +266,7 @@ export function isBeingAdded(item: LibraryItem): boolean {
 /**
  * Adds `item` as {@link addLibraryItem} does and tells `report` why when it cannot, or when
  * something fails on the way (a sound file that cannot be read). A file already being added is
- * not added again. Never rejects.
+ * not added again, and the user is told. Never rejects.
  */
 export async function addAndReport(
   state: StudioState,
@@ -274,7 +274,10 @@ export async function addAndReport(
   options: AddOptions,
   report: (problem: string) => void,
 ): Promise<void> {
-  if (isBeingAdded(item)) return;
+  if (isBeingAdded(item)) {
+    report('That file is already being added');
+    return;
+  }
   if (item.kind === 'file') reading.add(item.sha256);
   try {
     const problem = await addLibraryItem(state, item, options);

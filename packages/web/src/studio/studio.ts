@@ -151,7 +151,8 @@ export class Studio {
       surface: createPickSurface({
         media: windowAssetMedia(),
         element: (id) => state.layout.elements.find((entry) => entry.id === id),
-        textLines: (id) => config.controller.current?.renderer.textLines(id) ?? null,
+        textLines: (id, onCard) =>
+          config.controller.current?.renderer.textLines(id, onCard) ?? null,
       }),
       playhead: () => this.playhead.time,
       pivot: (id) => this.plans.pivotAt(id, this.playhead.time),
@@ -451,6 +452,8 @@ export class Studio {
     // The picture is refitted after its area changes; the layer follows it.
     this.place();
     if (!this.preview.running) this.playhead.follow(time, this.looping);
+    // The picture moves while it plays: what a click would pick under the pointer moves with it.
+    this.monitor.refreshHover();
     // The panel reads values at the playhead: drawn again as it moves, a few times a second.
     const now = performance.now();
     if (now - this.panelDrawn > PANEL_INTERVAL_MS) {

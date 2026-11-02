@@ -5,7 +5,7 @@
  * point is read from the decoded frame, never from the canvas.
  *
  * A still frame's opacity is read from a mask made from its decoded image the first time it is
- * asked for (kept as long as the frame is); a frame of a video, which changes, is read at one
+ * asked for (kept as long as the frame is; each cell holds the highest opacity it covers); a frame of a video, which changes, is read at one
  * point through a one-pixel canvas.
  */
 
@@ -46,19 +46,39 @@ function drawable(texture: Texture): CanvasImageSource | null {
 /** The masks of decoded still images, forgotten with the images. */
 const masks = new WeakMap<object, Mask | null>();
 
+/** How many rows of a picture are read at once when its mask is made. */
+const BAND_ROWS = 256;
+
+/**
+ * The mask of a decoded still image: for each of its (at most {@link MASK_SIDE}) cells the highest
+ * opacity of the pixels it covers, so that a thin border of a large picture stays in it. Made a
+ * band of rows at a time, which keeps what is read small.
+ */
 function maskOf(image: CanvasImageSource & { width: number; height: number }): Mask | null {
   const known = masks.get(image);
   if (known !== undefined) return known;
-  const scale = Math.min(1, MASK_SIDE / Math.max(image.width, image.height));
-  const width = Math.max(1, Math.round(image.width * scale));
-  const height = Math.max(1, Math.round(image.height * scale));
-  const context = readableCanvas(width, height);
+  const { width: source, height: rows } = image;
+  const scale = Math.min(1, MASK_SIDE / Math.max(source, rows));
+  const width = Math.max(1, Math.round(source * scale));
+  const height = Math.max(1, Math.round(rows * scale));
+  const context = readableCanvas(source, Math.min(BAND_ROWS, rows));
   let mask: Mask | null = null;
   if (context !== null) {
-    context.drawImage(image, 0, 0, width, height);
-    const { data } = context.getImageData(0, 0, width, height);
     const alpha = new Uint8ClampedArray(width * height);
-    for (let at = 0; at < alpha.length; at++) alpha[at] = data[at * 4 + 3]!;
+    for (let top = 0; top < rows; top += BAND_ROWS) {
+      const band = Math.min(BAND_ROWS, rows - top);
+      context.clearRect(0, 0, source, BAND_ROWS);
+      context.drawImage(image, 0, top, source, band, 0, 0, source, band);
+      const { data } = context.getImageData(0, 0, source, band);
+      for (let y = 0; y < band; y++) {
+        const row = Math.min(height - 1, Math.floor(((top + y) / rows) * height)) * width;
+        for (let x = 0; x < source; x++) {
+          const at = row + Math.min(width - 1, Math.floor((x / source) * width));
+          const opacity = data[(y * source + x) * 4 + 3]!;
+          if (opacity > alpha[at]!) alpha[at] = opacity;
+        }
+      }
+    }
     mask = { width, height, alpha };
   }
   masks.set(image, mask);
@@ -110,8 +130,8 @@ export interface PickSurfaceHost {
   readonly media: Pick<AssetMedia, 'peek' | 'peekVideo'>;
   /** The layout's elements by id, now. */
   element(id: string): Readonly<PlacedElement> | undefined;
-  /** The renderer's lines of the text element `id` (`GameRenderer.textLines`). */
-  textLines(id: string): LayoutRect[] | null;
+  /** The renderer's lines of the text element `id` over a card or the gameplay (`GameRenderer.textLines`). */
+  textLines(id: string, onCard: boolean): LayoutRect[] | null;
 }
 
 function fitOf(element: Readonly<PlacedElement>): Fit {
@@ -156,6 +176,6 @@ export function createPickSurface(host: PickSurfaceHost): PickSurface {
       const row = Math.min(mask.height - 1, Math.floor((spot.y / size.height) * mask.height));
       return mask.alpha[row * mask.width + column]! / 255;
     },
-    textLines: (id) => host.textLines(id),
+    textLines: (id, onCard) => host.textLines(id, onCard),
   };
 }

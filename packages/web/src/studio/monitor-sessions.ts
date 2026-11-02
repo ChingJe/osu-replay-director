@@ -7,8 +7,9 @@
  */
 
 import type { LayoutRect } from '@ord/core';
+import { TRANSFORM_LIMITS } from '@ord/core/edit';
 import type { TimelineEdit, Vec2 } from '@ord/core/edit';
-import { factorOf, movedBy, opposite, scaledTo, CORNERS } from './monitor-gesture.ts';
+import { CORNERS, factorOf, movedBy, opposite, scaledTo, tidy } from './monitor-gesture.ts';
 import type { Corner } from './monitor-gesture.ts';
 import { boundsOf } from './monitor-pick.ts';
 import type { PickTarget, Point } from './monitor-pick.ts';
@@ -23,7 +24,7 @@ export interface DragSession {
 }
 
 /** A scale is kept to four decimals: the pointer's float is no information. */
-const tidyFactor = (factor: number): number => Math.round(factor * 10_000) / 10_000;
+const SCALE_DECIMALS = 4;
 
 /** The lines of the frame, the safe areas and the boxes of the layers not in `except`. */
 function linesAround(targets: readonly PickTarget[], except: ReadonlySet<string>): SnapLines {
@@ -115,7 +116,7 @@ export function scaleClips(
       );
       const drag = {
         kind: 'scale',
-        factor: tidyFactor(factor),
+        factor: tidy(factor, SCALE_DECIMALS),
         anchor: [anchor.x, anchor.y] satisfies Vec2,
       } as const;
       return { edit: { op: 'monitorDrag', clips: [...here], at, drag }, guides };
@@ -133,9 +134,6 @@ export interface GroupDrag {
   /** Where its pivot is drawn: the pivot moved by the group's position. */
   readonly pivot: Point;
 }
-
-/** The range of a group's scale. */
-const GROUP_SCALE = { min: 0.01, max: 20 } as const;
 
 /** Drags the group's position by the pointer's move from `from`, its members' box snapping. */
 export function moveGroup(
@@ -171,13 +169,16 @@ export function scaleGroup(group: GroupDrag, at: number, from: Point): DragSessi
     label: `Scale group ${group.name}`,
     edit(pointer) {
       const factor = factorOf(group.pivot, from, pointer);
-      const value = Math.min(GROUP_SCALE.max, Math.max(GROUP_SCALE.min, group.scale * factor));
+      const value = Math.min(
+        TRANSFORM_LIMITS.scale.max,
+        Math.max(TRANSFORM_LIMITS.scale.min, group.scale * factor),
+      );
       const edit: TimelineEdit = {
         op: 'setGroupProperty',
         group: group.id,
         property: 'scale',
         at,
-        value: tidyFactor(value),
+        value: tidy(value, SCALE_DECIMALS),
       };
       return { edit, guides: [] };
     },

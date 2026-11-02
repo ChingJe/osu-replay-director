@@ -29,7 +29,7 @@ export interface StudioController {
     readonly renderer: {
       setHudShown(shown: boolean, scenes?: boolean): void;
       /** The lines of the text element `id` as drawn, in its own coordinates; null for none. */
-      textLines(id: string): LayoutRect[] | null;
+      textLines(id: string, onCard: boolean): LayoutRect[] | null;
     };
   } | null;
   readonly hudHidden: boolean;

@@ -128,11 +128,6 @@ export class MonitorView {
     host.append(this.layer);
   }
 
-  /** CSS pixels per reference pixel. */
-  get scale(): number {
-    return this.fit.scale;
-  }
-
   get safeAreas(): boolean {
     return this.safeShown;
   }
