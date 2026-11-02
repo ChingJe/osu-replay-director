@@ -106,34 +106,6 @@ export function sceneLookParts(state: StudioState, kind: SceneKind): HTMLElement
 }
 
 /**
- * The scene of the clip selected, and how long it lasts; null when that is no scene, or when the
- * element selected after it does not show in that scene (the monitor shows the gameplay for
- * it). An element of the scene selected after its clip keeps the scene shown, so that it is
- * moved and resized where it shows.
- */
-export function selectedScene(state: StudioState): { kind: SceneKind; duration: number } | null {
-  const id = state.clip;
-  const clip = [...state.timeline.video.flatMap((track) => track.clips)].find(
-    (entry) => entry.id === id,
-  );
-  const scene = clip?.kind === 'scene' ? { kind: clip.scene, duration: clip.duration } : null;
-  if (scene === null || state.lastSelected === 'clip') return scene;
-  const element = state.layout.elements.find((entry) => entry.id === state.element);
-  return element === undefined || element.scenes.includes(scene.kind) ? scene : null;
-}
-
-/**
- * Selects the element `id` from a list (the layers): the scene shown stays when the element
- * shows in it, else the monitor goes back to the gameplay.
- */
-export function selectListedElement(state: StudioState, id: string): void {
-  const shown = selectedScene(state);
-  const element = state.layout.elements.find((entry) => entry.id === id);
-  if (shown === null || !element?.scenes.includes(shown.kind)) state.selectClip(null);
-  state.selectElement(id);
-}
-
-/**
  * The moment of a scene lasting `duration` ms that the monitor shows it at: once everything has
  * appeared (a scene shorter than its template's ideal length is played faster), before it goes.
  */

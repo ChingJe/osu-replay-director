@@ -166,6 +166,7 @@ function clipNode(
       text: file?.offline === true ? `Missing: ${file.name}` : name,
     }),
   ]);
+  if (clip.kind === 'element') node.dataset.element = clip.elementId;
   if (file?.offline === true) {
     node.dataset.offline = 'true';
     node.dataset.tip = `Media offline: ${file.name} is not in the library. Replace file… in the panel.`;

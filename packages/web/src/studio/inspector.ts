@@ -8,7 +8,7 @@
  * Every change is one step of the studio's history.
  */
 
-import { ANCHORS, ELEMENT_TYPE_INFO, VIDEO_SCENES } from '@ord/core';
+import { ANCHORS, ELEMENT_TYPE_INFO, MAX_ELEMENT_NAME, VIDEO_SCENES } from '@ord/core';
 import type { Anchor, LayoutRect, PlacedElement, VideoScene } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
@@ -21,6 +21,7 @@ import {
   deleteElement,
   elementName,
   normalizeDegrees,
+  renameElement,
   resetElement,
   roundRect,
   toggleScene,
@@ -202,6 +203,29 @@ export class Inspector {
     editLayout(this.config.state, label, change);
   }
 
+  /** The element's name: what the timeline and the panels call it (empty: its type's). */
+  private nameRow(element: PlacedElement): HTMLElement {
+    const input = el('input', {
+      attrs: {
+        type: 'text',
+        value: element.name ?? '',
+        placeholder: ELEMENT_TYPE_INFO[element.type].name,
+        maxlength: String(MAX_ELEMENT_NAME),
+        'aria-label': 'Element name',
+        'data-field': 'element-name',
+      },
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') input.blur();
+    });
+    input.addEventListener('change', () =>
+      this.edit(`Rename ${elementName(element)}`, (layout) =>
+        renameElement(layout, element.id, input.value),
+      ),
+    );
+    return formRow('Name', el('label', { class: 'input input--sm' }, [input]));
+  }
+
   private elementParts(element: PlacedElement): HTMLElement[] {
     const info = ELEMENT_TYPE_INFO[element.type];
     const name = elementName(element);
@@ -210,6 +234,7 @@ export class Inspector {
         el('div', { class: 'studio-insp__kind', text: `${info.name} · ${element.id}` }),
         el('div', { class: 'studio-insp__name', text: name }),
       ]),
+      this.nameRow(element),
       ...styleRows(this.config.state, element, this.config.files),
     ];
     parts.push(section('Transform'), ...this.transformRows(element, name));
@@ -262,7 +287,7 @@ export class Inspector {
       const hide = el('button', {
         class: 'btn btn--sm btn--ghost',
         text: element.visible ? 'Hide' : 'Show',
-        attrs: { type: 'button' },
+        attrs: { type: 'button', 'data-studio': 'toggle-element' },
       });
       hide.addEventListener('click', () =>
         this.edit(`${element.visible ? 'Hide' : 'Show'} ${name}`, (layout) =>

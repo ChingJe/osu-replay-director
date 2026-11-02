@@ -19,7 +19,6 @@ import {
   addableTypes,
   canStretch,
   elementOf,
-  moveInOrder,
   moveRect,
   renameElement,
   resetElement,
@@ -194,10 +193,7 @@ describe('layout edits', () => {
     ]);
   });
 
-  it('moves an element in the order, renames it and resets it', () => {
-    const top = moveInOrder(layout, 'keys', 99);
-    expect(top.elements.at(-1)!.id).toBe('keys');
-    expect(moveInOrder(layout, 'keys', 0).elements[0]!.id).toBe('keys');
+  it('renames an element and resets it', () => {
     expect(elementOf(renameElement(layout, 'pp', '  Live pp '), 'pp').name).toBe('Live pp');
     expect(elementOf(renameElement(layout, 'pp', ' '), 'pp').name).toBeNull();
     const changed = updateElement(setOption(layout, 'pp', 'showFc', false), 'pp', {

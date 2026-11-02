@@ -146,3 +146,17 @@ export function quickJob(job: ExportJob, folder: string, name: string): ExportJo
   copy.output = { folder, fileNameTemplate: name, range: null };
   return copy;
 }
+
+/**
+ * Selects the element `id` as a user does from the timeline: its clip is clicked, then "Select
+ * the element" in the clip's panel; resolves once the monitor shows its box.
+ */
+export async function selectElement(page: Page, id: string): Promise<void> {
+  const clip = page.locator(`[data-clip][data-element="${id}"]`).first();
+  // The skin's and the widgets' groups start collapsed: their member tracks are opened first.
+  const closed = page.locator('[data-act="collapse"][aria-label^="Expand"]');
+  while ((await clip.count()) === 0 && (await closed.count()) > 0) await closed.first().click();
+  await clip.click();
+  await page.click('[data-studio="select-element"]');
+  await page.waitForSelector('[data-studio="selection"]:not([hidden])');
+}

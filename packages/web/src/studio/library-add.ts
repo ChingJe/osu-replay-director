@@ -1,0 +1,265 @@
+/**
+ * Putting what the library offers on the time line: an element (a built-in one the video does not
+ * show, a text, a picture, a video or a logo of the user's), or a file of the library (a picture or
+ * video becomes an element showing it, a sound file a sound clip). Pressing a button adds it where
+ * the rules put it (a new track in the category's group, the clip over the play); dropping it on
+ * a track puts its clip on that track at the pointer's time. Each is one step of the history.
+ */
+
+import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO, MAX_ADDED_ELEMENTS } from '@ord/core';
+import type { ElementType, VideoLayout, VideoScene } from '@ord/core';
+import { applyEdit, reconcileElementClips } from '@ord/core/edit';
+import type { EditTimeline, NewClip, TimelineEdit } from '@ord/core/edit';
+import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
+import { assetType, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
+import {
+  addBuiltin,
+  addCustomElement,
+  addElementOfType,
+  elementName,
+  setOption,
+} from './layout-edit.ts';
+import type { AddedType } from './layout-edit.ts';
+import type { StudioState } from './studio-state.ts';
+
+/** What the library offers to put on the time line. */
+export type LibraryItem =
+  | { kind: 'builtin'; id: string }
+  | { kind: 'type'; type: ElementType }
+  | { kind: 'custom'; type: AddedType }
+  | { kind: 'file'; sha256: string };
+
+/** Where a drop put the item: a track, and the video time under the pointer. */
+export interface DropTarget {
+  readonly track: string;
+  readonly at: number;
+}
+
+/** The media type the drag's data carries, so that a lane can tell what is over it. */
+export const LIBRARY_DRAG_TYPE = 'application/x-ord-library';
+
+/** The kind of lane an item goes on. */
+export function laneKindOf(item: LibraryItem): 'video' | 'audio' {
+  if (item.kind !== 'file') return 'video';
+  const type = assetType(item.sha256);
+  return type !== null && (AUDIO_TYPES as readonly string[]).includes(type) ? 'audio' : 'video';
+}
+
+/** The data a drag of `item` carries, and the type that says where it may be dropped. */
+export function dragData(item: LibraryItem): { type: string; data: string } {
+  return { type: `${LIBRARY_DRAG_TYPE}-${laneKindOf(item)}`, data: JSON.stringify(item) };
+}
+
+/** The item a drag carries (null when it is no library item). */
+export function itemOfDrag(data: string): LibraryItem | null {
+  try {
+    const value: unknown = JSON.parse(data);
+    if (typeof value !== 'object' || value === null) return null;
+    const item = value as LibraryItem;
+    return item.kind === 'builtin' ||
+      item.kind === 'type' ||
+      item.kind === 'custom' ||
+      item.kind === 'file'
+      ? item
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The layout with the element of `item`, and its id; null when the layout has no room for it. */
+function withElement(
+  layout: Readonly<VideoLayout>,
+  item: Exclude<LibraryItem, { kind: 'file' }> | { kind: 'file'; sha256: string; type: AddedType },
+  scene: VideoScene,
+): { layout: VideoLayout; id: string } | null {
+  switch (item.kind) {
+    case 'builtin': {
+      return { layout: addBuiltin(layout, item.id), id: item.id };
+    }
+    case 'type':
+      return addElementOfType(layout, item.type);
+    case 'custom':
+      return addCustomElement(layout, item.type, scene);
+    case 'file': {
+      const added = addCustomElement(layout, item.type, scene);
+      return added === null
+        ? null
+        : { layout: setOption(added.layout, added.id, 'file', item.sha256), id: added.id };
+    }
+  }
+}
+
+/** The name of the item for the history. */
+function itemName(item: LibraryItem): string {
+  switch (item.kind) {
+    case 'builtin':
+      return ELEMENT_TYPE_INFO[BUILTIN_ELEMENTS.find((b) => b.id === item.id)!.type].name;
+    case 'type':
+    case 'custom':
+      return ELEMENT_TYPE_INFO[item.type].name;
+    case 'file':
+      return knownAssets().get(item.sha256)?.name ?? 'file';
+  }
+}
+
+/**
+ * Applies `edits` to `timeline` in turn, each made from the one before; the message of the first
+ * refusal, or the time line and the ids the last edit selected.
+ */
+type Step = (timeline: EditTimeline, select: readonly string[]) => TimelineEdit | null;
+
+function chain(
+  state: StudioState,
+  timeline: EditTimeline,
+  layout: VideoLayout,
+  edits: readonly Step[],
+): { timeline: EditTimeline; select: readonly string[] } | string {
+  let current = timeline;
+  let select: readonly string[] = [];
+  for (const make of edits) {
+    const edit = make(current, select);
+    if (edit === null) continue;
+    const result = applyEdit(current, layout, edit, state.editContext());
+    if (!result.ok) return result.reason;
+    current = result.timeline;
+    select = result.select ?? [];
+  }
+  return { timeline: current, select };
+}
+
+/** Puts the element clip `elementId` on the track of `drop` at its time, and drops the track it was made on if now empty. */
+function dropElementClip(
+  state: StudioState,
+  timeline: EditTimeline,
+  layout: VideoLayout,
+  elementId: string,
+  drop: DropTarget,
+): EditTimeline | string {
+  const found = timeline.video.flatMap((track) =>
+    track.clips.flatMap((clip) =>
+      clip.kind === 'element' && clip.elementId === elementId ? [{ clip, track }] : [],
+    ),
+  );
+  const made = found.at(-1);
+  if (made === undefined) return timeline;
+  const outcome = chain(state, timeline, layout, [
+    () => ({
+      op: 'move',
+      clips: [made.clip.id],
+      delta: drop.at - made.clip.start,
+      toTrack: drop.track,
+      alone: false,
+    }),
+    (tl) =>
+      tl.video.find((track) => track.id === made.track.id)?.clips.length === 0 &&
+      made.track.id !== drop.track
+        ? { op: 'removeTrack', track: made.track.id }
+        : null,
+  ]);
+  return typeof outcome === 'string' ? outcome : outcome.timeline;
+}
+
+/** A sound clip of `sha256` at `start` for as long as the file plays (or 10 s when that is not known). */
+function soundClip(sha256: string, start: number): NewClip | null {
+  const asset = knownAssets().get(sha256);
+  if (asset === undefined) return null;
+  const length = mediaLengths().get(sha256);
+  return {
+    kind: 'media',
+    start,
+    disabled: false,
+    name: null,
+    gainDb: 0,
+    fadeInMs: 0,
+    fadeOutMs: 0,
+    volume: [],
+    source: { kind: 'asset', asset: { sha256, type: asset.type, name: asset.name } },
+    inPoint: 0,
+    duration: Math.max(100, Math.min(length ?? 10_000, 30 * 60_000)),
+    loop: false,
+  };
+}
+
+/** The place a sound clip goes: the track of the drop if the clip fits there, else a new track at the bottom. */
+function addSound(
+  state: StudioState,
+  sha256: string,
+  start: number,
+  drop: DropTarget | null,
+): string | null {
+  const clip = soundClip(sha256, start);
+  if (clip === null) return 'That file is not in the library any more';
+  const base = state.committed;
+  const edits: Step[] = [];
+  if (drop === null) {
+    edits.push((tl) => ({ op: 'addTrack', kind: 'audio', index: tl.audio.length, group: null }));
+    edits.push((_tl, select) => ({ op: 'addClip', track: select[0]!, clip }));
+  } else {
+    edits.push(() => ({ op: 'addClip', track: drop.track, clip }));
+  }
+  const outcome = chain(state, base.timeline, base.layout, edits);
+  if (typeof outcome === 'string') return outcome;
+  state.commit({ timeline: outcome.timeline }, `Add ${itemName({ kind: 'file', sha256 })}`, false);
+  state.select({ clips: outcome.select });
+  return null;
+}
+
+export interface AddOptions {
+  /** The scene the monitor shows: the elements added go into it. */
+  readonly scene: VideoScene;
+  /** The playhead, video ms. */
+  readonly playhead: number;
+  /** Where the item was dropped; null when its button was pressed. */
+  readonly drop: DropTarget | null;
+}
+
+/**
+ * Puts `item` on the time line as one step; null when it was, else why it was not (for the
+ * status line).
+ */
+export function addLibraryItem(
+  state: StudioState,
+  item: LibraryItem,
+  options: AddOptions,
+): string | null {
+  if (item.kind === 'file') {
+    const type = assetType(item.sha256);
+    if (type === null) return 'That file is not in the library any more';
+    if ((AUDIO_TYPES as readonly string[]).includes(type)) {
+      return addSound(
+        state,
+        item.sha256,
+        Math.max(0, options.drop?.at ?? options.playhead),
+        options.drop,
+      );
+    }
+    const kind: AddedType = (VIDEO_TYPES as readonly string[]).includes(type) ? 'video' : 'image';
+    return addElement(state, { kind: 'file', sha256: item.sha256, type: kind }, options);
+  }
+  return addElement(state, item, options);
+}
+
+function addElement(
+  state: StudioState,
+  item: Parameters<typeof withElement>[1],
+  options: AddOptions,
+): string | null {
+  const base = state.committed;
+  const added = withElement(base.layout, item, options.scene);
+  if (added === null) return `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`;
+  let timeline = reconcileElementClips(base.timeline, added.layout, base.layout);
+  if (options.drop !== null) {
+    const dropped = dropElementClip(state, timeline, added.layout, added.id, options.drop);
+    // A drop that cannot be made leaves the clip where the rules put it.
+    if (typeof dropped === 'string') state.say(`${dropped}; the clip was added over the play`);
+    else timeline = dropped;
+  }
+  const element = added.layout.elements.find((entry) => entry.id === added.id);
+  state.commit(
+    { layout: added.layout, timeline },
+    `Add ${element === undefined ? itemName(item as LibraryItem) : elementName(element)}`,
+  );
+  state.selectElement(added.id);
+  return null;
+}

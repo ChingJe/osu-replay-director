@@ -22,6 +22,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
+import { selectElement } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 
 let launched: LaunchedApp;
@@ -108,11 +109,9 @@ async function exportedJob(): Promise<ExportJob> {
   return work!.job;
 }
 
-/** Selects the element `id` from the layers. */
+/** Selects the element `id` through its clip on the timeline. */
 async function selectLayer(id: string): Promise<void> {
-  await page.click('[data-tab="layers"]');
-  await page.click(`[data-layer="${id}"] .studio-layer__name`);
-  await page.waitForSelector('[data-studio="selection"]:not([hidden])');
+  await selectElement(page, id);
 }
 
 /** The play's clip on the main track: where it is in the video and which beatmap time it shows. */
@@ -457,9 +456,11 @@ describe('the studio', () => {
     );
     expect(elementOf(job.look.layout, 'mapInfo').styleId).toBe('builtin:mapInfo.broadcast');
     // Hidden, the bar is offered by the elements and comes back where it was.
-    await page.click('[data-tab="layers"]');
-    await page.click('[data-layer="mapInfo"] [data-toggle="visible"]');
-    await page.waitForSelector('[data-layer="mapInfo"][data-hidden="true"]');
+    await selectElement(page, 'mapInfo');
+    await page.click('[data-studio="toggle-element"]');
+    await page.waitForFunction(
+      () => document.querySelector('[data-studio="toggle-element"]')?.textContent === 'Show',
+    );
     await page.click('[data-tab="elements"]');
     await page.click('[data-add-type="mapInfo"]');
     job = await exportedJob();

@@ -163,14 +163,13 @@ describeWithFfmpeg('elements of the user', () => {
     expect(of(walker).options.file).toMatch(/^[0-9a-f]{64}$/);
     expect(of(walker).rect).toMatchObject({ x: 300, y: 700 });
     expect(of(logo).options).toMatchObject({ channel: 'Synthetic Channel' });
-    // The layers list them, and undo takes the logo back.
-    await page.click('[data-tab="layers"]');
+    // The timeline has a clip for each, and undo takes the logo back.
     for (const id of [text, banner, walker, logo]) {
-      await page.waitForSelector(`[data-layer="${id}"]`);
+      await page.waitForSelector(`[data-clip][data-element="${id}"]`);
     }
     // Its names, its size, its place and its adding are undone one step at a time, and redone.
     let undone = 0;
-    // Counted by the project kept (the layers are drawn on the next frame).
+    // Counted by the project kept (the timeline is drawn on the next frame).
     while ((await savedLayout(page)).some((element) => element.id === logo)) {
       expect(undone).toBeLessThan(10);
       const before = await page.evaluate(() => localStorage.getItem('ord.projects'));
@@ -179,9 +178,9 @@ describeWithFfmpeg('elements of the user', () => {
       undone++;
     }
     expect(undone).toBe(6);
-    await page.waitForSelector(`[data-layer="${logo}"]`, { state: 'detached' });
+    await page.waitForSelector(`[data-clip][data-element="${logo}"]`, { state: 'detached' });
     for (let step = 0; step < undone; step++) await page.keyboard.press('Control+Shift+KeyZ');
-    await page.waitForSelector(`[data-layer="${logo}"]`);
+    await page.waitForSelector(`[data-clip][data-element="${logo}"]`);
     await page.waitForFunction(() =>
       (localStorage.getItem('ord.projects') ?? '').includes('Synthetic Channel'),
     );

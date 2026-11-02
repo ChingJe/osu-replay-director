@@ -19,11 +19,8 @@ import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 
 let known = new Map<string, AssetInfo>();
-/** The names files had, by hash, kept between sessions: a file that is gone is still named. */
-const NAMES_KEY = 'ord.assetNames';
-/** Most names kept. */
-const MAX_NAMES = 400;
-const names = loadNames();
+/** The names files had, by hash, in this session: a file taken out of the library is still named. */
+const names = new Map<string, string>();
 /** Lengths the page measured by decoding, ms, for sound files whose header does not tell. */
 const measured = new Map<string, number>();
 let loading: Promise<void> | null = null;
@@ -35,37 +32,9 @@ export function assetsVersion(): number {
   return version;
 }
 
-function loadNames(): Map<string, string> {
-  try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(NAMES_KEY) ?? '[]');
-    if (!Array.isArray(stored)) return new Map();
-    return new Map(
-      stored.filter(
-        (entry): entry is [string, string] =>
-          Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string',
-      ),
-    );
-  } catch {
-    return new Map();
-  }
-}
-
-/** Remembers the names of `assets`, the most recent last; the oldest are forgotten. */
+/** Remembers the names of `assets`. */
 function rememberNames(assets: readonly { sha256: string; name: string }[]): void {
-  let changed = false;
-  for (const { sha256, name } of assets) {
-    if (names.get(sha256) === name) continue;
-    names.delete(sha256);
-    names.set(sha256, name);
-    changed = true;
-  }
-  if (!changed) return;
-  while (names.size > MAX_NAMES) names.delete(names.keys().next().value as string);
-  try {
-    window.localStorage.setItem(NAMES_KEY, JSON.stringify([...names]));
-  } catch {
-    // The names are only for showing: kept for this session.
-  }
+  for (const { sha256, name } of assets) names.set(sha256, name);
 }
 
 /** Reads the asset folder again (once at a time); keeps what was known when it cannot. */

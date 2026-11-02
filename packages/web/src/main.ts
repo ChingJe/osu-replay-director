@@ -23,6 +23,7 @@ import { ProfileLibrary } from './profiles-ui/profile-library.ts';
 import './studio/plan-preview.css';
 import './play/natural-panel.css';
 import './studio/studio.css';
+import './studio/studio-panel.css';
 import './studio/studio-monitor.css';
 import './studio/timeline.css';
 import './studio/timeline-keys.css';

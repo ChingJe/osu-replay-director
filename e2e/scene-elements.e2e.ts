@@ -62,6 +62,7 @@ import {
   playerJob,
   quickJob,
   savedLayout,
+  selectElement,
 } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
@@ -243,11 +244,9 @@ async function delayLibraryFiles(ms: number): Promise<void> {
   }, ms);
 }
 
-/** Selects the element `id` from the Layers tab. */
+/** Selects the element `id` through its clip on the timeline. */
 async function selectLayer(id: string): Promise<void> {
-  await page.click('[data-tab="layers"]');
-  await page.click(`[data-layer="${id}"]`);
-  await page.waitForSelector('[data-studio="selection"]:not([hidden])');
+  await selectElement(page, id);
 }
 
 /** Adds a text written `text` at (`x`, `y`) to the scene shown; resolves to its id. */

@@ -270,18 +270,6 @@ export function elementName(element: Readonly<PlacedElement>): string {
 }
 
 /**
- * `layout` with the element `id` moved to `index` of the back-to-front order (clamped), the
- * others keeping theirs.
- */
-export function moveInOrder(layout: Readonly<VideoLayout>, id: string, index: number): VideoLayout {
-  const element = elementOf(layout, id);
-  const rest = layout.elements.filter((candidate) => candidate.id !== id);
-  const at = Math.max(0, Math.min(rest.length, Math.round(index)));
-  rest.splice(at, 0, element);
-  return { elements: rest };
-}
-
-/**
  * The element `id` as it is by default: a built-in element as the default layout has it (shown),
  * any other in its style's defaults at its style's own place. Its scenes, name and lock stay.
  */

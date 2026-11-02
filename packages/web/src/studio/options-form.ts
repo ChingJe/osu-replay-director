@@ -331,7 +331,10 @@ function control(
       });
       const done = whenDone(input, () => onChange(input.value));
       input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') done();
+        if (event.key !== 'Enter') return;
+        // Committed, and the field is left: the studio's keys (undo…) act again.
+        done();
+        input.blur();
       });
       return el('label', { class: 'input input--sm' }, [input]);
     }

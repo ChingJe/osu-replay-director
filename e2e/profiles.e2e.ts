@@ -18,6 +18,7 @@ import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.t
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
+import { selectElement } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 
 let launched: LaunchedApp;
@@ -170,8 +171,8 @@ describe('style profiles', () => {
 
   it('show what changed since, and save it to the profile', async () => {
     // Hiding an element changes the layout.
-    await page.click('[data-tab="layers"]');
-    await page.locator('[data-layer] [data-toggle="visible"]:not([disabled])').first().click();
+    await selectElement(page, 'pp');
+    await page.click('[data-studio="toggle-element"]');
     await page.click('[data-tab="presets"]');
     await page.waitForSelector('[data-studio="modified"]');
     expect(await page.textContent('[data-studio="modified"]')).toContain('Layout');

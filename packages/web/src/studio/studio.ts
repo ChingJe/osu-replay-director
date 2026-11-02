@@ -39,6 +39,8 @@ import {
   roundRect,
   updateElement,
 } from './layout-edit.ts';
+import { addLibraryItem } from './library-add.ts';
+import type { DropTarget, LibraryItem } from './library-add.ts';
 import { LibraryPanel } from './library-panel.ts';
 import { Monitor } from './monitor.ts';
 import { StudioScenes } from './studio-scenes.ts';
@@ -181,6 +183,8 @@ export class Studio {
       state,
       styleName,
       scene: () => this.scenes.shown ?? 'gameplay',
+      playhead: () => this.playhead.time,
+      files: libraryFileChooser((message, kind) => config.toast(message, kind)),
       profiles: config.profiles,
       prefs: () => config.prefs(),
       applyPrefs: (next) => config.applyPrefs(next),
@@ -232,6 +236,7 @@ export class Studio {
       },
       loop: { active: () => this.looping, toggle: () => this.toggleLoop() },
       keysChanged: () => this.inspector.update(),
+      drop: (item, target) => this.dropItem(item, target),
       seek: (ms) => this.seekVideo(ms),
       songUrl: config.songUrl,
       tools: [
@@ -481,6 +486,16 @@ export class Studio {
     this.looping = !this.looping;
     this.timeline.setLoop(this.looping);
     this.state.say(this.looping ? 'Loop on' : 'Loop off');
+  }
+
+  /** A library item dropped on a track of the timeline. */
+  private dropItem(item: LibraryItem, drop: DropTarget): void {
+    const problem = addLibraryItem(this.config.state, item, {
+      scene: this.scenes.shown ?? 'gameplay',
+      playhead: this.playhead.time,
+      drop,
+    });
+    if (problem !== null) this.config.toast(problem, 'error');
   }
 
   // ---- Actions -------------------------------------------------------------------------

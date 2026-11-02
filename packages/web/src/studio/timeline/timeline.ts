@@ -36,6 +36,8 @@ import {
 import { AXIS_PAD, TimeAxis, clampZoom, onFrame } from './axis.ts';
 import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
+import { attachLibraryDrop } from './library-drop.ts';
+import type { LibraryDropHost } from './library-drop.ts';
 import { KeyController } from './key-controller.ts';
 import { headAction } from './head-actions.ts';
 import { elementNames } from './labels.ts';
@@ -78,6 +80,8 @@ export interface StudioTimelineConfig {
   seek(ms: number): void;
   /** The address of the beatmap's song (its waveform); null when the set has none. */
   readonly songUrl: string | null;
+  /** What the library's items dropped on a track do (see `attachLibraryDrop`). */
+  readonly drop: LibraryDropHost['drop'];
 }
 
 export class StudioTimeline {
@@ -234,6 +238,12 @@ export class StudioTimeline {
       drawOrder: () => this.toggleOrder(true),
     };
     const signal = this.cleanup.signal;
+    const detach = attachLibraryDrop(this.grid, {
+      timeAt: (x) => onFrame(this.timeAt(x), config.frameMs()),
+      laneAt: (y, kind) => this.laneAt(y, kind),
+      drop: (item, target) => config.drop(item, target),
+    });
+    signal.addEventListener('abort', detach);
     this.grid.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || this.drag !== null) return;
       // A double press adds a keyframe or a volume point. It is told from the presses (not the

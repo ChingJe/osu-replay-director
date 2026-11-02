@@ -1,0 +1,139 @@
+/* The property panel and the library's Media tab: rows with keyframe controls and several
+   fields, the red "Media offline" row, the members of a group, and the files of the project. */
+
+.studio-row--prop {
+  grid-template-columns: 62px auto minmax(0, 1fr);
+}
+.studio-row--prop .studio-row__label[data-keyed='true'] {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+.studio-keys {
+  display: inline-flex;
+  align-items: center;
+}
+.studio-fields {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.studio-fields--1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.studio-fields--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.studio-fields--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.studio-row--info .studio-row__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+}
+.studio-row--file {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+}
+.studio-note--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.studio-note--row .btn {
+  flex: none;
+}
+
+/* A clip whose file is gone: a red row at the top of its panel. */
+.studio-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-1-5);
+  padding: var(--space-2) var(--space-2-5, 10px);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-xs);
+  background: rgba(255, 107, 120, 0.12);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* The members of a group: one row each, a click brings its row of the timeline into view. */
+.studio-member {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  padding: 3px var(--space-1-5);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-text-2);
+  text-align: left;
+  cursor: pointer;
+}
+.studio-member:hover {
+  background: var(--color-hover-layer, rgba(255, 255, 255, 0.05));
+}
+.studio-member b {
+  color: var(--color-text-3);
+  font: var(--weight-semibold) 10.5px/1 var(--font-mono);
+}
+.studio-member i {
+  color: var(--color-text-3);
+  font-size: 10.5px;
+  font-style: normal;
+}
+
+/* The Media tab: a file of the project with its kind and length. */
+.studio-media {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 3px var(--space-1-5);
+  border-radius: var(--radius-xs);
+  cursor: grab;
+}
+.studio-media:hover {
+  background: var(--color-hover-layer, rgba(255, 255, 255, 0.05));
+}
+.studio-media[data-missing='true'] {
+  cursor: default;
+}
+.studio-media[data-missing='true'] .studio-media__name,
+.studio-media[data-missing='true'] .studio-media__detail {
+  color: var(--color-danger);
+}
+.studio-media__body {
+  display: grid;
+  min-width: 0;
+}
+.studio-media__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-2);
+  font-size: 11.5px;
+}
+.studio-media__detail {
+  color: var(--color-text-3);
+  font-size: 10.5px;
+}
+.studio-file__sound {
+  color: var(--color-success);
+  font-size: 18px;
+}
+
+/* A track a library item is dragged over. */
+.tl-lane[data-drop='true'] {
+  outline: 1px dashed var(--color-accent);
+  outline-offset: -1px;
+  background: var(--color-accent-soft);
+}

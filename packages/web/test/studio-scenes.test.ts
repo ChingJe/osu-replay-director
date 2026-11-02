@@ -17,8 +17,7 @@ import type { StudioState } from '../src/studio/studio-state.ts';
 import { projectScenes } from '../src/playback/video-look.ts';
 import { cardAlpha } from '../src/scenes/scene-timing.ts';
 import { settingsScenes } from '../src/studio/project.ts';
-import { addCustomElement } from '../src/studio/layout-edit.ts';
-import { selectListedElement, selectedScene, settledTime } from '../src/studio/scene-inspector.ts';
+import { settledTime } from '../src/studio/scene-inspector.ts';
 import type { SceneInstant, SceneMonitor } from '../src/studio/scene-monitor.ts';
 import { StudioScenes } from '../src/studio/studio-scenes.ts';
 import { newState, newTimeline } from './project-fixtures.ts';
@@ -55,45 +54,9 @@ function fakeScenes() {
 }
 
 describe('the scenes on the monitor', () => {
-  it('know the scene of the clip selected and when it has settled', () => {
-    const studio = state();
-    expect(selectedScene(studio)).toBeNull();
-    studio.selectClip('results');
-    expect(selectedScene(studio)).toEqual({ kind: 'results', duration: 9000 });
-    studio.selectClip('fail-card');
-    expect(selectedScene(studio)).toBeNull();
-    studio.selectClip('gameplay-1');
-    expect(selectedScene(studio)).toBeNull();
-    studio.selectClip('player-card');
-    studio.selectElement('pp');
-    // The element was selected last: the inspector and the monitor show it.
-    expect(selectedScene(studio)).toBeNull();
+  it('know when a scene has settled', () => {
     expect(settledTime({ outMs: 400 }, 5000)).toBe(4599);
     expect(settledTime({ outMs: 400 }, 300)).toBe(0);
-  });
-
-  it('stay on the scene while an element of it is selected after its clip', () => {
-    const studio = state();
-    const added = addCustomElement(studio.layout, 'text', 'results')!;
-    studio.commit({ layout: added.layout }, 'Add');
-    studio.selectClip('results');
-    studio.selectElement(added.id);
-    expect(selectedScene(studio)?.kind).toBe('results');
-    // Nothing selected on the scene (a click beside its elements): the scene stays.
-    studio.selectElement(null);
-    expect(selectedScene(studio)?.kind).toBe('results');
-    // From the layers: an element of the scene keeps it, any other goes back to the gameplay.
-    selectListedElement(studio, added.id);
-    expect(selectedScene(studio)?.kind).toBe('results');
-    expect(studio.clip).toBe('results');
-    selectListedElement(studio, 'pp');
-    expect(selectedScene(studio)).toBeNull();
-    expect(studio.clip).toBeNull();
-    expect(studio.element).toBe('pp');
-    // A scene the element does not show in.
-    studio.selectClip('player-card');
-    studio.selectElement(added.id);
-    expect(selectedScene(studio)).toBeNull();
   });
 
   it('show the card under the playhead in the project look, else the gameplay', () => {
