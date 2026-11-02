@@ -12,6 +12,8 @@ import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core
 import { el } from '../dom.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
+import { attachScrub } from './scrub.ts';
+import type { ScrubConfig } from './scrub.ts';
 
 /** A form row: a label and its control. */
 export function formRow(label: string, control: HTMLElement): HTMLElement {
@@ -40,13 +42,17 @@ function whenDone(field: HTMLInputElement | HTMLTextAreaElement, commit: () => v
   return done;
 }
 
-/** A number field; `onCommit` gets a finite number when the user leaves it or presses Enter. */
+/**
+ * A number field; `onCommit` gets a finite number when the user leaves it or presses Enter. With
+ * `scrub` the field can also be dragged sideways to change its value (see `scrub.ts`).
+ */
 export function numberField(config: {
   readonly value: number;
   readonly name: string;
   readonly prefix?: string;
   readonly unit?: string;
   readonly step?: number;
+  readonly scrub?: ScrubConfig;
   onCommit(value: number): void;
 }): HTMLElement {
   const input = el('input', {
@@ -65,6 +71,7 @@ export function numberField(config: {
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') input.blur();
   });
+  if (config.scrub !== undefined) attachScrub(input, config.scrub, config.onCommit);
   return el('label', { class: 'input input--sm studio-num' }, [
     config.prefix ? el('span', { class: 'studio-num__prefix', text: config.prefix }) : null,
     input,
@@ -122,11 +129,26 @@ export function rangeControl(config: {
     config.live?.(slider.valueAsNumber);
   });
   slider.addEventListener('change', () => config.commit(slider.valueAsNumber));
+  // A drag across about 300 pixels covers the whole range; a value is kept on the slider's step.
+  const decimals = Math.max(0, Math.ceil(-Math.log10(step * scale)) + 1);
   const field = numberField({
     value: config.value * scale,
     name: config.name,
     step: step * scale,
     ...(config.unit === undefined ? {} : { unit: config.unit }),
+    scrub: {
+      perPixel: ((max - min) * scale) / 300,
+      min: min * scale,
+      max: max * scale,
+      decimals,
+      live: (next) => {
+        const value = onStep(next / scale, min, max, step);
+        slider.value = String(value);
+        fill();
+        config.live?.(value);
+      },
+      end: (next) => config.commit(onStep(next / scale, min, max, step)),
+    },
     onCommit: (next) => config.commit(onStep(next / scale, min, max, step)),
   });
   return el('div', { class: 'studio-slider' }, [slider, field]);

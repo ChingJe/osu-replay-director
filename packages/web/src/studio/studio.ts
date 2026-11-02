@@ -658,8 +658,10 @@ export class Studio {
     if (target?.closest?.('select, .menu') || controlUsesKey(target, event.key)) {
       // The control acts on the key itself. Over the thumbnail, the player's own shortcuts on
       // the window must not act on it too: the playback under the workspace is paused and
-      // hidden (Space on a button would start it, an arrow on a checkbox seek it).
-      if (this.open && this.workspaces.thumbnail) event.stopPropagation();
+      // hidden (Space on a button would start it, an arrow on a checkbox seek it). A field
+      // typed into keeps every key from them (a digit would set the playback speed).
+      const typing = target?.matches?.('input:not([type="range"]), textarea') === true;
+      if (this.open && (this.workspaces.thumbnail || typing)) event.stopPropagation();
       return;
     }
     if (event.code === 'Escape' && this.escape()) {

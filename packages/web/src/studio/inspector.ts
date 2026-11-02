@@ -31,6 +31,7 @@ import {
 import { formRow, numberField, optionRows } from './options-form.ts';
 import type { FileChooser } from './options-form.ts';
 import type { StudioState } from './studio-state.ts';
+import { isScrubbing } from './scrub.ts';
 import { styleThumb } from './thumbs.ts';
 import { clipParts } from './clip-inspector.ts';
 import { elementNames } from './timeline/labels.ts';
@@ -93,6 +94,8 @@ export class Inspector {
 
   /** Draws it again for the state as it is (not while one of its fields is being typed in). */
   update(): void {
+    // A field being dragged is not drawn over: it would end the drag.
+    if (isScrubbing()) return;
     const { state } = this.config;
     // What was selected last, the element or the clip, is what the inspector shows.
     const element =
@@ -272,7 +275,14 @@ export class Inspector {
     return parts;
   }
 
+  /** Shows `change` of `element` while a field is dragged; `finishDrag` makes it one step. */
+  private previewElement(element: PlacedElement, change: Partial<PlacedElement>): void {
+    const { state } = this.config;
+    state.preview({ layout: updateElement(state.committed.layout, element.id, change) });
+  }
+
   private transformRows(element: PlacedElement, name: string): HTMLElement[] {
+    const { state } = this.config;
     // The box as drawn, as the monitor shows it: a skin element's width follows the skin.
     const box = this.config.boxes().get(element.id) ?? element.rect ?? null;
     const rows: HTMLElement[] = [];
@@ -280,29 +290,50 @@ export class Inspector {
       // The box as these fields last set it: a field committed before the panel is drawn again
       // (X, then Y at once) builds on the one before, not on the box the panel was drawn with.
       let current = box;
-      const setRect = (change: Partial<LayoutRect>, label: string): void => {
-        current = roundRect({ ...current, ...change });
-        const rect = current;
-        this.edit(`${label} of ${name}`, (layout) => updateElement(layout, element.id, { rect }));
-      };
       const uniform =
         ELEMENT_TYPE_INFO[element.type].sizing === 'uniform' || element.styleId.endsWith('.skin');
-      const field = (key: keyof LayoutRect, prefix: string): HTMLElement =>
-        numberField({
+      /** The box with `key` set to `value`; a uniform element keeps its proportions. */
+      const rectWith = (key: keyof LayoutRect, value: number): LayoutRect => {
+        if (uniform && key === 'width') {
+          return roundRect({
+            ...current,
+            width: value,
+            height: (current.height * value) / current.width,
+          });
+        }
+        if (uniform && key === 'height') {
+          return roundRect({
+            ...current,
+            height: value,
+            width: (current.width * value) / current.height,
+          });
+        }
+        return roundRect({ ...current, [key]: value });
+      };
+      const field = (key: keyof LayoutRect, prefix: string): HTMLElement => {
+        const label = `${key === 'x' || key === 'y' ? 'Position' : 'Size'} of ${name}`;
+        const sized = key === 'width' || key === 'height';
+        return numberField({
           value: box[key],
           name: `transform-${key}`,
           prefix,
+          scrub: {
+            perPixel: 1,
+            ...(sized ? { min: 1 } : {}),
+            live: (value) => this.previewElement(element, { rect: rectWith(key, value) }),
+            end: () => {
+              state.finish(label);
+            },
+            cancel: () => state.cancel(),
+          },
           onCommit: (value) => {
-            if ((key === 'width' || key === 'height') && value < 1) return;
-            if (uniform && key === 'width') {
-              setRect({ width: value, height: (current.height * value) / current.width }, 'Size');
-            } else if (uniform && key === 'height') {
-              setRect({ height: value, width: (current.width * value) / current.height }, 'Size');
-            } else {
-              setRect({ [key]: value }, key === 'x' || key === 'y' ? 'Position' : 'Size');
-            }
+            if (sized && value < 1) return;
+            current = rectWith(key, value);
+            const rect = current;
+            this.edit(label, (layout) => updateElement(layout, element.id, { rect }));
           },
         });
+      };
       rows.push(
         formRow(
           'Position',
@@ -315,6 +346,7 @@ export class Inspector {
       );
     }
     if (canRotate(element)) {
+      const label = `Rotation of ${name}`;
       rows.push(
         formRow(
           'Rotation',
@@ -322,26 +354,46 @@ export class Inspector {
             value: element.rotation,
             name: 'transform-rotation',
             unit: '°',
+            scrub: {
+              perPixel: 0.5,
+              live: (value) => this.previewElement(element, { rotation: normalizeDegrees(value) }),
+              end: () => {
+                state.finish(label);
+              },
+              cancel: () => state.cancel(),
+            },
             onCommit: (value) =>
-              this.edit(`Rotation of ${name}`, (layout) =>
+              this.edit(label, (layout) =>
                 updateElement(layout, element.id, { rotation: normalizeDegrees(value) }),
               ),
           }),
         ),
       );
     }
+    const opacityLabel = `Opacity of ${name}`;
+    const opacityOf = (percent: number): number =>
+      Math.min(1, Math.max(0, Math.round(percent * 10) / 1000));
     rows.push(
       formRow(
         'Opacity',
         numberField({
-          value: Math.round(element.opacity * 100),
+          value: Math.round(element.opacity * 1000) / 10,
           name: 'transform-opacity',
           unit: '%',
+          scrub: {
+            perPixel: 0.5,
+            min: 0,
+            max: 100,
+            decimals: 1,
+            live: (value) => this.previewElement(element, { opacity: opacityOf(value) }),
+            end: () => {
+              state.finish(opacityLabel);
+            },
+            cancel: () => state.cancel(),
+          },
           onCommit: (value) =>
-            this.edit(`Opacity of ${name}`, (layout) =>
-              updateElement(layout, element.id, {
-                opacity: Math.min(1, Math.max(0, Math.round(value) / 100)),
-              }),
+            this.edit(opacityLabel, (layout) =>
+              updateElement(layout, element.id, { opacity: opacityOf(value) }),
             ),
         }),
       ),

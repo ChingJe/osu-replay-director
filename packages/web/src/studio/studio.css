@@ -577,6 +577,22 @@
   font: inherit;
   text-align: right;
 }
+/* A field that can be dragged: the arrow shows it, until the field is typed in. */
+.studio-num input[data-scrub]:not(:focus) {
+  cursor: ew-resize;
+}
+.studio-num input[data-scrub] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.studio-num input[data-scrub]::-webkit-inner-spin-button,
+.studio-num input[data-scrub]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.studio-num input.is-scrubbing {
+  color: var(--color-accent);
+}
 .studio-num__prefix,
 .studio-num__unit {
   color: var(--color-text-3);

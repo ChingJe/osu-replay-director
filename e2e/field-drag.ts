@@ -1,0 +1,66 @@
+// Helpers of the end-to-end tests that drag the studio's number fields with the mouse.
+import type { Locator, Page } from 'playwright';
+
+/** What a drag of a field showed: the field's value after each mouse move, and the pointer's travel. */
+export interface FieldDrag {
+  /** The value in the field before the press. */
+  readonly before: number;
+  /** The value in the field after each move, with the pixels the mouse had moved from the press. */
+  readonly steps: readonly { readonly x: number; readonly value: number }[];
+  /** The value after the button was released. */
+  readonly after: number;
+  /** Whether the browser locked the pointer during the drag. */
+  readonly locked: boolean;
+}
+
+const shownValue = async (field: Locator): Promise<number> => Number(await field.inputValue());
+
+/**
+ * Presses on `field`, moves the mouse `moves` (pixels from the press, one entry per mouse move)
+ * with the modifier keys `keys` held, and releases. Returns what the field showed along the way.
+ */
+export async function dragField(
+  page: Page,
+  field: Locator,
+  moves: readonly number[],
+  keys: readonly ('Shift' | 'Alt' | 'Control')[] = [],
+): Promise<FieldDrag> {
+  await field.waitFor({ state: 'visible' });
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  const box = (await field.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const before = await shownValue(field);
+  await page.mouse.move(x, y);
+  for (const key of keys) await page.keyboard.down(key);
+  await page.mouse.down();
+  const steps: { x: number; value: number }[] = [];
+  let locked = false;
+  for (const move of moves) {
+    await page.mouse.move(x + move, y);
+    // The field is drawn by the same event loop: one frame lets a live value land.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    steps.push({ x: move, value: await shownValue(field) });
+    locked ||= (await field.getAttribute('data-scrub-locked')) === 'true';
+  }
+  await page.mouse.up();
+  for (const key of keys) await page.keyboard.up(key);
+  return { before, steps, after: await shownValue(field), locked };
+}
+
+/**
+ * The largest jump a drag made: the biggest change of the value from one step to the next (the
+ * first from `before`), in units of the pixels the mouse moved in that step.
+ */
+export function largestPerPixel(drag: FieldDrag): number {
+  let previous = { x: 0, value: drag.before };
+  let worst = 0;
+  for (const step of drag.steps) {
+    const pixels = Math.abs(step.x - previous.x);
+    if (pixels > 0) worst = Math.max(worst, Math.abs(step.value - previous.value) / pixels);
+    previous = step;
+  }
+  return worst;
+}

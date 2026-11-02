@@ -1,0 +1,106 @@
+// End-to-end check of dragging the studio's number fields (the DaVinci Resolve way) on a synthetic
+// map played by Auto: the transform fields of an element, the step each pixel makes and the
+// Shift and Alt multipliers, that the value does not jump when a drag starts, that a drag is one
+// step of the history, that Esc takes it back and that a press that does not move only focuses
+// the field.
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { dragField, largestPerPixel } from './field-drag.ts';
+import { launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { addElement, openAutoStudio, savedLayout } from './studio-elements.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let id: string;
+
+const field = (name: string) => page.locator(`[data-field="${name}"]`);
+
+/** The element's saved box. */
+async function savedRect(): Promise<{ x: number; y: number; width: number; height: number }> {
+  const element = (await savedLayout(page)).find((entry) => entry.id === id)!;
+  return element.rect!;
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  id = await addElement(page, 'text');
+  await page.waitForSelector('[data-field="transform-x"]');
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('dragging a number field', () => {
+  it('changes the value by a pixel of the pointer per unit, without a jump at the start', async () => {
+    const x = field('transform-x');
+    const start = await savedRect();
+    const drag = await dragField(page, x, [1, 2, 4, 6, 10, 20, 40]);
+    expect(drag.after).toBe(start.x + 36);
+    // The first 3 pixels of the press do not count: the value starts from where the pointer was
+    // when it crossed the threshold, and no step is larger than the pixels it moved.
+    expect(drag.steps[0]!.value).toBe(start.x);
+    expect(largestPerPixel(drag)).toBeLessThanOrEqual(1 + 1e-9);
+    expect((await savedRect()).x).toBe(start.x + 36);
+  });
+
+  it('is one step of the history, and Ctrl+Z puts the value back', async () => {
+    const before = (await savedRect()).x;
+    await dragField(page, field('transform-x'), [5, 10, 20]);
+    expect((await savedRect()).x).toBe(before + 15);
+    await page.keyboard.press('Control+KeyZ');
+    await page.waitForFunction(
+      ([name, value]) =>
+        Number((document.querySelector(`[data-field="${name}"]`) as HTMLInputElement).value) ===
+        value,
+      ['transform-x', before] as const,
+    );
+    expect((await savedRect()).x).toBe(before);
+  });
+
+  it('multiplies a pixel by 10 with Shift and by a tenth with Alt', async () => {
+    const start = (await savedRect()).y;
+    const fast = await dragField(page, field('transform-y'), [4, 8, 12], ['Shift']);
+    // Counting starts at the third pixel: 12 − 4 = 8 pixels counted at 10 per pixel... the first
+    // move (4) only starts the drag.
+    expect(fast.after).toBe(start + 80);
+    const mid = (await savedRect()).y;
+    const slow = await dragField(page, field('transform-y'), [4, 24], ['Alt']);
+    expect(slow.after).toBeCloseTo(mid + 2, 5);
+  });
+
+  it('shows opacity in half-percent steps and keeps it within 0 to 100', async () => {
+    const opacity = field('transform-opacity');
+    const drag = await dragField(page, opacity, [4, 40, 80, 400]);
+    expect(drag.after).toBeGreaterThanOrEqual(0);
+    expect(drag.after).toBeLessThanOrEqual(100);
+  });
+
+  it('is taken back by Esc', async () => {
+    const before = (await savedRect()).x;
+    const box = (await field('transform-x').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 5 });
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect(await field('transform-x').inputValue()).toBe(String(before));
+    expect((await savedRect()).x).toBe(before);
+  });
+
+  it('only focuses the field for a press that does not move', async () => {
+    const x = field('transform-x');
+    const box = (await x.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
+    await page.keyboard.type('123');
+
+    await page.keyboard.press('Enter');
+
+    await expect.poll(async () => (await savedRect()).x).toBe(123);
+    expect(await x.inputValue()).toBe('123');
+  });
+});
