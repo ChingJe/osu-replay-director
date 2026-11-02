@@ -30,6 +30,7 @@ import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
+import { markedRange, rangeOnGrid } from './export-range.ts';
 import { confirmOffline } from './offline-warning.ts';
 import type { OfflineHost } from './offline-warning.ts';
 import { icon } from '../ui/icons.ts';
@@ -105,14 +106,6 @@ function saveJobFile(job: ExportJob, name: string): void {
 export interface ExportDialogHost extends OfflineHost {
   /** The In and Out marks (video ms; null: not set) and the video's length. */
   readonly marks: { readonly in: number | null; readonly out: number | null; readonly end: number };
-}
-
-/** The part of the video the marks write, video ms; null when no mark is set. */
-function markedRange(marks: ExportDialogHost['marks']): { start: number; end: number } | null {
-  if (marks.in === null && marks.out === null) return null;
-  const start = marks.in ?? 0;
-  const end = Math.min(marks.out ?? marks.end, marks.end);
-  return end > start ? { start, end } : null;
 }
 
 /** Opens the dialog for `job` (from `buildExportJob`); resolves when it closes. */
@@ -273,6 +266,9 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
 
     // ---- Range ----
     const marked = markedRange(host.marks);
+    /** The marks on the frame grid of the video as it is set to be written. */
+    const gridRange = (): ReturnType<typeof rangeOnGrid> | null =>
+      marked === null ? null : rangeOnGrid(marked, draft.video.fps, host.marks.end);
     const rangeSelect = new Segmented<'whole' | 'marks'>({
       label: 'Range',
       name: 'export-range',
@@ -282,18 +278,30 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       ],
       value: draft.output.range === null ? 'whole' : 'marks',
       onChange: (value) => {
-        draft.output.range = value === 'marks' ? marked : null;
+        draft.output.range = value === 'marks' ? (gridRange()?.range ?? null) : null;
         update();
       },
     });
     const marksButton =
       rangeSelect.element.querySelector<HTMLButtonElement>('[data-value="marks"]');
     if (marked === null && marksButton) marksButton.disabled = true;
-    const rangeNote = el('span', { class: 'export-bitrate faint num' });
-    rangeNote.textContent =
-      marked === null
-        ? 'Set In and Out in the studio (I and O) to write only a part.'
-        : `${formatLength(marked.end - marked.start)}`;
+    const rangeNote = el('span', {
+      class: 'export-bitrate faint num',
+      attrs: { 'data-export-range-note': '' },
+    });
+    /** Keeps the range on the frame grid of the frame rate now, and says so beside it. */
+    const updateRange = (): void => {
+      const grid = gridRange();
+      if (draft.output.range !== null && grid !== null) draft.output.range = grid.range;
+      rangeNote.textContent =
+        grid === null
+          ? 'Set In and Out in the studio (I and O) to write only a part.'
+          : `${formatLength(grid.range.end - grid.range.start)}${
+              grid.moved && draft.output.range !== null
+                ? `, starting on the first frame at or after In at ${draft.video.fps} fps`
+                : ''
+            }`;
+    };
 
     // ---- Output ----
     const folderText = el('span', { class: 'export-folder', attrs: { 'data-export-folder': '' } });
@@ -391,6 +399,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
 
     function update(): void {
       const { video } = draft;
+      updateRange();
       const usesFfmpeg = video.encoder.kind === 'ffmpeg';
       codecRow.hidden = usesFfmpeg;
       ffmpegRow.hidden = !usesFfmpeg;
