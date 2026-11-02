@@ -19,7 +19,7 @@ import { makePng } from '../test-support/images.ts';
 import { launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { addElement, choosePicture, openAutoStudio } from './studio-elements.ts';
+import { addElement, choosePicture, openAutoStudio, placeElement } from './studio-elements.ts';
 import { makeVideo } from './test-videos.ts';
 import { savedTimeline } from './timeline-parts.ts';
 
@@ -550,6 +550,52 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       })
       .toBeCloseTo(0.4, 1);
     await shots('pip');
+  });
+
+  /** The clip the amber outline names while the pointer is over the reference point `ref`. */
+  async function hoveredAt(ref: { x: number; y: number }): Promise<string | null> {
+    const at = await onMonitor(ref);
+    // A move away first: the outline is worked out for the pointer's new place.
+    await page.mouse.move(at.x + 7, at.y + 7);
+    await page.mouse.move(at.x, at.y);
+    await page.waitForTimeout(150);
+    return page.evaluate(() => {
+      const node = document.querySelector('[data-studio="hover"]:not([hidden])');
+      return node === null ? null : node.getAttribute('data-monitor-clip');
+    });
+  }
+
+  it('picks a text where its lines are and not elsewhere in its box', async () => {
+    const id = await addElement(page, 'text');
+    await page.fill('[data-field="option-text"]', 'WWWW WWWW');
+    await page.locator('[data-field="option-text"]').blur();
+    // A narrow, tall box, so that the words wrap into two lines.
+    await page.evaluate(() => {
+      for (const [field, value] of [
+        ['transform-width', 200],
+        ['transform-height', 180],
+      ] as const) {
+        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
+        input.value = String(value);
+        input.dispatchEvent(new Event('change'));
+      }
+    });
+    await placeElement(page, id, 700, 150);
+    const clip = await clipOfElement(id);
+    // The playhead into the clip (the play was split earlier: the clip may be over one half).
+    await seekVideo(clip.start + 500);
+    await page.waitForTimeout(400);
+    // The box is 200×180 at (700, 150): two centred lines of 48 pixels fill y 192–288.
+    const there = (x: number, y: number) => hoveredAt({ x: 700 + x, y: 150 + y });
+    // On the glyphs of each line, and between the two lines.
+    expect(await there(100, 70)).toBe(clip.id);
+    expect(await there(100, 110)).toBe(clip.id);
+    expect(await there(100, 90)).toBe(clip.id);
+    // Inside the box but far from the lines: the corners, the sides of the lines, under them.
+    expect(await there(6, 6)).not.toBe(clip.id);
+    expect(await there(6, 90)).not.toBe(clip.id);
+    expect(await there(194, 90)).not.toBe(clip.id);
+    expect(await there(100, 172)).not.toBe(clip.id);
   });
 
   it('shows the loop range and a mark for tracks hidden in the preview in the header', async () => {
