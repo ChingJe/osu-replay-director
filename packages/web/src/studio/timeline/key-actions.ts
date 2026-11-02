@@ -7,13 +7,8 @@
 
 import type { Curve, EditTimeline } from '@ord/core/edit';
 import type { StudioState } from '../studio-state.ts';
-import { toggleOwner } from './key-view.ts';
-import { keyAt, keyBase, keyEdit } from './key-model.ts';
-import type { KeyOwner, KeyProperty, KeySelection } from './key-model.ts';
-import type { TimelineRow } from './model.ts';
-
-/** What a keyframe row is of. */
-export type KeyTarget = Extract<TimelineRow, { kind: 'keys' }>['of'];
+import { keyAt, keyBase, keyEdit, keyTimeFor, toggleOwner } from './key-model.ts';
+import type { KeyOwner, KeyProperty, KeySelection, KeyTarget } from './key-model.ts';
 
 /** The target a header's `data-key-kind` and `data-key-of` name; null when it is gone. */
 export function targetOf(
@@ -52,13 +47,12 @@ export function addKey(
   videoTime: number,
   frameMs: number,
 ): KeySelection | null {
-  const outcome = state.edit(
-    keyEdit(owner, property, {
-      kind: 'add',
-      at: videoTime - keyBase(state.timeline, owner),
-    }),
-  );
-  return outcome.ok ? selectionAt(state, owner, property, videoTime, frameMs) : null;
+  // Kept on the last frame inside the clip: a key past its end would be selected out of sight.
+  const rel = keyTimeFor(state.timeline, owner, videoTime, frameMs);
+  const outcome = state.edit(keyEdit(owner, property, { kind: 'add', at: rel }));
+  return outcome.ok
+    ? selectionAt(state, owner, property, keyBase(state.timeline, owner) + rel, frameMs)
+    : null;
 }
 
 /**

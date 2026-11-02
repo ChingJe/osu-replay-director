@@ -15,13 +15,11 @@ import { curveShape } from './curve.ts';
 import {
   KEY_EPSILON,
   animatedOf,
-  clipAtTime,
   groupProperties,
-  keyAt,
   keySpan,
   keyTime,
-  neighbourKeyTime,
   sameKey,
+  toggleState,
 } from './key-model.ts';
 import type { KeyOwner, KeyProperty, KeyRef, KeySelection } from './key-model.ts';
 import type { TimelineRow } from './model.ts';
@@ -39,30 +37,6 @@ export interface KeyViewModel {
 }
 
 type KeyRow = Extract<TimelineRow, { kind: 'keys' }>;
-
-/** The owner a row's toggle acts on at `time`: the clip of its track under it, or its group. */
-export function toggleOwner(
-  timeline: Readonly<EditTimeline>,
-  of: KeyRow['of'],
-  time: number,
-): KeyOwner | null {
-  if (of.kind === 'group') return { kind: 'group', id: of.group.id };
-  const id = clipAtTime(timeline, of.track.clips, time);
-  return id === null ? null : { kind: 'clip', id };
-}
-
-/** What a row's keyframe toggle shows at the playhead: whom it acts on, and whether a keyframe is there. */
-export function toggleState(
-  timeline: Readonly<EditTimeline>,
-  of: KeyRow['of'],
-  property: KeyProperty,
-  playhead: number,
-  frameMs: number,
-): { owner: KeyOwner | null; has: boolean } {
-  const owner = toggleOwner(timeline, of, playhead);
-  if (owner === null) return { owner, has: false };
-  return { owner, has: keyAt(timeline, owner, property, playhead, frameMs / 2) !== null };
-}
 
 /** The header of a keyframe row. */
 export function keyHead(model: KeyViewModel, row: KeyRow): HTMLElement {
@@ -210,38 +184,4 @@ export function keyLane(model: KeyViewModel, row: KeyRow): HTMLElement {
     }
   }
   return lane;
-}
-
-/** Where the previous or next keyframe of the row's property is from the playhead; null for none. */
-export function neighbourOf(
-  model: Pick<KeyViewModel, 'timeline' | 'playhead' | 'frameMs'>,
-  of: KeyRow['of'],
-  property: KeyProperty,
-  direction: -1 | 1,
-): number | null {
-  const half = model.frameMs / 2;
-  if (of.kind === 'group') {
-    return neighbourKeyTime(
-      model.timeline,
-      { kind: 'group', id: of.group.id },
-      property,
-      model.playhead,
-      direction,
-      half,
-    );
-  }
-  let found: number | null = null;
-  for (const clip of of.track.clips) {
-    const at = neighbourKeyTime(
-      model.timeline,
-      { kind: 'clip', id: clip.id },
-      property,
-      model.playhead,
-      direction,
-      half,
-    );
-    if (at === null) continue;
-    if (found === null || (direction < 0 ? at > found : at < found)) found = at;
-  }
-  return found;
 }

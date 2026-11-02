@@ -12,9 +12,8 @@ import { onFrame } from './axis.ts';
 import { CurveEditor } from './curve-editor.ts';
 import { CURVE_CHOICES } from './curve.ts';
 import { addKey, deleteKeys, setCurve, targetOf, toggleKey } from './key-actions.ts';
-import { isLastKey, keyOf } from './key-model.ts';
-import type { KeyOwner, KeyProperty, KeySelection } from './key-model.ts';
-import { neighbourOf, toggleState } from './key-view.ts';
+import { isLastSelection, keyOf, neighbourOf, ownerOf, toggleState } from './key-model.ts';
+import type { KeyProperty, KeySelection } from './key-model.ts';
 import type { Drag } from './pointer.ts';
 
 /** What the controller needs of the timeline. */
@@ -124,8 +123,14 @@ export class KeyController {
       this.host.render();
       return true;
     }
-    const model = { timeline: state.timeline, playhead: this.host.playhead(), frameMs };
-    const at = neighbourOf(model, of, property, act === 'key-prev' ? -1 : 1);
+    const at = neighbourOf(
+      state.timeline,
+      of,
+      property,
+      this.host.playhead(),
+      frameMs,
+      act === 'key-prev' ? -1 : 1,
+    );
     if (at === null) state.say(`No ${act === 'key-prev' ? 'earlier' : 'later'} keyframe`);
     else this.host.seek(at);
     return true;
@@ -147,10 +152,7 @@ export class KeyController {
       this.host.state.say('Show the group’s keyframe rows to add a keyframe to one adjustment');
       return true;
     }
-    const owner: KeyOwner = {
-      kind: region.dataset.keyRegionKind === 'group' ? 'group' : 'clip',
-      id: region.dataset.keyRegion!,
-    };
+    const owner = ownerOf(region.dataset.keyRegionKind, region.dataset.keyRegion!);
     const time = onFrame(this.host.timeAt(event.clientX), this.host.frameMs());
     this.selection = addKey(this.host.state, owner, property, time, this.host.frameMs());
     this.host.render();
@@ -159,10 +161,7 @@ export class KeyController {
 
   /** The selection a diamond node stands for: its key, with the keys at its instant for a group's thin row. */
   selectionOf(node: HTMLElement): KeySelection | null {
-    const owner: KeyOwner = {
-      kind: node.dataset.keyOwnerKind === 'group' ? 'group' : 'clip',
-      id: node.dataset.keyOwner!,
-    };
+    const owner = ownerOf(node.dataset.keyOwnerKind, node.dataset.keyOwner!);
     const property = node.dataset.keyProp as KeyProperty;
     const together = (node.dataset.keyWith ?? '').split(',').filter((entry) => entry !== '');
     if (together.length > 1) {
@@ -190,7 +189,7 @@ export class KeyController {
     const selection = this.selectionOf(node)!;
     this.select(selection);
     const { state } = this.host;
-    const last = isLastKey(state.timeline, selection.refs[0]!);
+    const last = isLastSelection(state.timeline, selection);
     return [
       ...CURVE_CHOICES.map((choice): DropdownItem => ({
         name: `curve-${choice.id}`,

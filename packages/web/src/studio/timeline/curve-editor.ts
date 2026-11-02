@@ -10,7 +10,7 @@ import type { Curve } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { StudioState } from '../studio-state.ts';
 import { setCurve } from './key-actions.ts';
-import { isLastKey, keyOf, propertyLabel } from './key-model.ts';
+import { isLastSelection, keyOf, propertyLabel } from './key-model.ts';
 import type { KeySelection } from './key-model.ts';
 import {
   CURVE_CHOICES,
@@ -153,7 +153,7 @@ export class CurveEditor {
     return {
       selection,
       curve: key.curve,
-      last: isLastKey(this.host.state.timeline, ref),
+      last: isLastSelection(this.host.state.timeline, selection),
     };
   }
 
@@ -165,7 +165,9 @@ export class CurveEditor {
 
   private type(index: number, input: HTMLInputElement): void {
     const now = this.current();
-    const value = Number(input.value.replace(',', '.'));
+    // An empty field is no number (Number('') is 0, which would be taken for one).
+    const text = input.value.trim().replace(',', '.');
+    const value = text === '' ? Number.NaN : Number(text);
     if (now === null || now.last || !Number.isFinite(value) || now.curve === 'hold') {
       this.update();
       return;

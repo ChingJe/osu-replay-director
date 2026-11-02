@@ -20,7 +20,7 @@ function moveEdits(host: PointerHost, selection: KeySelection, videoTime: number
     keyEdit(ref.owner, ref.property, {
       kind: 'move',
       key: ref.key,
-      at: keyTimeFor(timeline, ref.owner, videoTime),
+      at: keyTimeFor(timeline, ref.owner, videoTime, host.frameMs()),
     }),
   );
 }
@@ -43,7 +43,7 @@ export function keyDrag(host: PointerHost, event: PointerEvent, selection: KeySe
     () => (ev) => {
       const time = snapAt(host, ev.clientX, ev.shiftKey, new Set(), cache, skip);
       const edits = moveEdits(host, selection, time);
-      const target = keyTimeFor(state.committed.timeline, first.owner, time);
+      const target = keyTimeFor(state.committed.timeline, first.owner, time, host.frameMs());
       if (start !== null && Math.abs(target - start.at) < 1e-6) {
         // Back where it began: the project as it was.
         state.cancel();

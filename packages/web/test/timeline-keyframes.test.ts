@@ -15,7 +15,10 @@ import {
   CLIP_PROPERTIES,
   animatedOf,
   isLastKey,
+  isLastSelection,
+  keyEdit,
   keyBase,
+  keySpan,
   keyTime,
   keyTimeFor,
 } from '../src/studio/timeline/key-model.ts';
@@ -148,9 +151,29 @@ describe('the time of a keyframe', () => {
     const group = state.timeline.groups.find((entry) => entry.kind === 'video')!;
     expect(keyBase(state.timeline, { kind: 'group', id: group.id })).toBe(0);
     // A drag past the clip stays at its edge; a group's within the video.
-    expect(keyTimeFor(state.timeline, owner, clip.start - 5000)).toBe(0);
-    expect(keyTimeFor(state.timeline, owner, clip.start + 400)).toBeCloseTo(400, 6);
-    expect(keyTimeFor(state.timeline, { kind: 'group', id: group.id }, -10)).toBe(0);
+    expect(keyTimeFor(state.timeline, owner, clip.start - 5000, FRAME)).toBe(0);
+    expect(keyTimeFor(state.timeline, owner, clip.start + 400, FRAME)).toBeCloseTo(400, 6);
+    expect(keyTimeFor(state.timeline, { kind: 'group', id: group.id }, -10, FRAME)).toBe(0);
+  });
+
+  it('keeps a key added past a clip that ends between frames on the last frame inside it', () => {
+    // At 1.4× the play's clip is 428.57 frames long: its end is not on the grid.
+    const facts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.4 } };
+    const layout = defaultLayout();
+    const state = newState({ ...project(), layout, timeline: newTimeline(layout, facts) }, facts);
+    const clip = clips(state.timeline).find((entry) => entry.kind === 'gameplay')!;
+    const owner: KeyOwner = { kind: 'clip', id: clip.id };
+    const end = keySpan(state.timeline, owner).end;
+    expect(Math.abs(end / FRAME - Math.round(end / FRAME))).toBeGreaterThan(0.1);
+    // Past the end, and at the end itself (which the edit would round past it).
+    for (const time of [end + 5000, end]) {
+      const added = addKey(state, owner, 'scale', time, FRAME);
+      expect(added).not.toBeNull();
+      const key = animatedOf(state.timeline, owner, 'scale')!.keys.at(-1)!;
+      expect(clip.start + key.at).toBeLessThanOrEqual(end + 1e-6);
+      expect(clip.start + key.at).toBeGreaterThan(end - FRAME - 1e-6);
+      deleteKeys(state, added!);
+    }
   });
 
   it('moves a clip’s keyframes with the clip but not a group’s with its unit', () => {
@@ -306,6 +329,36 @@ describe('adding, dragging and deleting keyframes', () => {
     expect(state.dragging).toBe(false);
     expect(drag.finish(at(0))).toBe(false);
     expect(state.undoLabel).toBe(label);
+  });
+
+  it('leaves the value of the last key it deletes as the property’s value', () => {
+    const { state, clip, owner } = setUp();
+    const added = addKey(state, owner, 'opacity', clip.start + 300, FRAME)!;
+    const ref = added.refs[0]!;
+    // The default value would hide a value that was not kept: set another one on the key.
+    state.edit(keyEdit(owner, 'opacity', { kind: 'setValue', key: ref.key, value: 0.4 }));
+    expect(animatedOf(state.timeline, owner, 'opacity')!.value).toBe(1);
+    deleteKeys(state, added);
+    const after = animatedOf(state.timeline, owner, 'opacity')!;
+    expect(after.keys).toHaveLength(0);
+    expect(after.value).toBe(0.4);
+  });
+
+  it('has no curve to edit only when every key of a thin-row selection is the last of its property', () => {
+    const state = newState(project());
+    const group = state.timeline.groups.find((entry) => entry.kind === 'video')!;
+    const owner: KeyOwner = { kind: 'group', id: group.id };
+    const opacity1 = addKey(state, owner, 'opacity', 1000, FRAME)!;
+    const opacity2 = addKey(state, owner, 'opacity', 3000, FRAME)!;
+    const scale = addKey(state, owner, 'scale', 3000, FRAME)!;
+    // At 3000: the last key of both properties. With the opacity key at 1000: not all are last.
+    expect(isLastSelection(state.timeline, { refs: [...opacity2.refs, ...scale.refs] })).toBe(true);
+    expect(isLastSelection(state.timeline, { refs: [...opacity1.refs, ...scale.refs] })).toBe(
+      false,
+    );
+    expect(isLastSelection(state.timeline, { refs: [...scale.refs, ...opacity1.refs] })).toBe(
+      false,
+    );
   });
 
   it('shapes the curve of a key as one step, and deletes the selected key', () => {

@@ -8,7 +8,7 @@
 import { drawOrder, unitsOf } from '@ord/core/edit';
 import type { AudioTrack, EditTimeline, Group, Unit, VideoGroup, VideoTrack } from '@ord/core/edit';
 import { CLIP_PROPERTIES, groupProperties } from './key-model.ts';
-import type { KeyProperty } from './key-model.ts';
+import type { KeyProperty, KeyTarget } from './key-model.ts';
 
 export type AnyTrack = VideoTrack | AudioTrack;
 
@@ -48,7 +48,7 @@ export type TimelineRow =
   | {
       kind: 'keys';
       /** Whose keyframes the row shows: the clips of a video track, or the adjustments of a group. */
-      of: { kind: 'track'; track: VideoTrack } | { kind: 'group'; group: Group };
+      of: KeyTarget;
       /** The property of the row; null is a group's one thin row of all its keyframes. */
       property: KeyProperty | null;
       label: string;
