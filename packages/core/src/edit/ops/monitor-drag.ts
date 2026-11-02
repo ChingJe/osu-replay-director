@@ -68,6 +68,19 @@ function boxOf(draft: Draft, clip: Readonly<VideoClip>): LayoutRect {
   }
 }
 
+/**
+ * The point a clip's own scale and turn hold still, as the compositor draws it: the centre of its
+ * box, except for a failure effect without a rectangle, which it draws about the playfield's
+ * centre (the pivot still counts the effect's box as the whole frame).
+ */
+function aboutOf(draft: Draft, clip: Readonly<VideoClip>): Vec2 {
+  const box = boxOf(draft, clip);
+  const playfield = draft.ctx.resolvedRects.get('playfield');
+  const rect = clip.kind === 'fail' && clip.transform.rect === null ? playfield : undefined;
+  const at = rect ?? box;
+  return [at.x + at.width / 2, at.y + at.height / 2];
+}
+
 /** The group a clip is in when that group changes where its members are drawn at `at`. */
 function turningGroup(draft: Draft, track: Readonly<VideoTrack>, at: number): VideoGroup | null {
   if (track.group === null) return null;
@@ -90,10 +103,11 @@ function dragPlain(draft: Draft, { clip, rel }: Dragged, drag: Drag): void {
   }
   const { factor, anchor } = drag;
   const next = scaledTo(clip, rel, drag);
-  const box = boxOf(draft, clip);
-  // The centre goes to anchor + factor × (centre − anchor): the position moves by the difference.
-  const cx = box.x + box.width / 2 + here[0];
-  const cy = box.y + box.height / 2 + here[1];
+  const about = aboutOf(draft, clip);
+  // The point it holds still goes to anchor + factor × (it − anchor): the position moves by the
+  // difference.
+  const cx = about[0] + here[0];
+  const cy = about[1] + here[1];
   writeValue(position, rel, [
     here[0] + (factor - 1) * (cx - anchor[0]),
     here[1] + (factor - 1) * (cy - anchor[1]),
@@ -134,9 +148,10 @@ function dragInGroup(
   const centresOf: Vec2[] = [];
   for (const { clip, rel } of dragged) {
     const box = boxOf(draft, clip);
+    const about = aboutOf(draft, clip);
     const here = vec2At(clip.transform.position, rel);
-    const now: Vec2 = [box.x + box.width / 2 + here[0], box.y + box.height / 2 + here[1]];
-    centresOf.push([box.x + box.width / 2, box.y + box.height / 2]);
+    const now: Vec2 = [about[0] + here[0], about[1] + here[1]];
+    centresOf.push(about);
     const turned = applyTurn(turn, [now[0] - start[0], now[1] - start[1]]);
     const drawn: Vec2 = [start[0] + shift[0] + turned[0], start[1] + shift[1] + turned[1]];
     const target: Vec2 =
@@ -151,6 +166,7 @@ function dragInGroup(
       target,
       half: [(box.width * size) / 2, (box.height * size) / 2],
       inUnion: present.has(clip.id),
+      unionShift: [box.x + box.width / 2 - about[0], box.y + box.height / 2 - about[1]],
     });
   }
   const solution = solveGroupDrag({

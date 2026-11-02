@@ -35,6 +35,12 @@ export interface DraggedMember {
   half: Vec2;
   /** Whether it is one of the members the pivot is the centre of. */
   inUnion: boolean;
+  /**
+   * Where the centre of its box in the union is from `target` (its own scale holds still at the
+   * target): not zero for a layer that scales about another point than the centre of the box the
+   * pivot counts it by. Zero when absent.
+   */
+  unionShift?: Vec2;
 }
 
 export interface GroupDrag {
@@ -72,7 +78,9 @@ function unionPivot(drag: GroupDrag, centres: readonly Vec2[]): Vec2 {
   const boxes: OwnBox[] = [...drag.others];
   drag.members.forEach((member, index) => {
     if (!member.inUnion) return;
-    const [x, y] = centres[index]!;
+    const [dx, dy] = member.unionShift ?? [0, 0];
+    const x = centres[index]![0] + dx;
+    const y = centres[index]![1] + dy;
     boxes.push({
       left: x - member.half[0],
       right: x + member.half[0],
@@ -100,7 +108,10 @@ function fixedPoints(drag: GroupDrag, union: readonly number[]): Vec2[] {
   // The source of an edge: -1 is the other members', else a dragged member (index in `members`).
   const sources = [...(others === null ? [] : [-1]), ...union];
   const offsetOf = (source: number, axis: 0 | 1, side: -1 | 1): number => {
-    if (source >= 0) return b[source]![axis]! + side * drag.members[source]!.half[axis]!;
+    if (source >= 0) {
+      const member = drag.members[source]!;
+      return b[source]![axis]! + (member.unionShift?.[axis] ?? 0) + side * member.half[axis]!;
+    }
     if (axis === 0) return side < 0 ? others!.left : others!.right;
     return side < 0 ? others!.top : others!.bottom;
   };
