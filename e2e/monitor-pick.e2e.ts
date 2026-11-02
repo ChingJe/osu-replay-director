@@ -1,0 +1,553 @@
+// End-to-end check of picking and dragging on the studio's monitor, on a synthetic map played by
+// Auto: a video of one colour (the "webcam", made by ffmpeg at test time) and a border-only
+// picture (made in code) are added over the same box. A click in the middle of the box picks the
+// video under the empty picture, a click on the border the picture; a click again on the same
+// spot goes a layer deeper and wraps; the right-click list names everything under the pointer
+// front to back and outlines a row on hover; the pointer outlines in amber what a click would
+// pick; Ctrl selects two, which move together by a drag in their shared box and come back with
+// one Ctrl+Z; a group scaled 150 % and turned 20° leaves a dragged member under the pointer; a
+// locked track cannot be picked; dragging an animated clip sets a keyframe; and a picture in
+// picture is made by splitting the play, moving the half to a new track and scaling it down.
+// Screenshots at 1920×1080 and 1280×720 go to test-results/e2e (and ORD_MONITOR_SHOTS, if set).
+import { copyFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { EditTimeline, VideoClip } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { makePng } from '../test-support/images.ts';
+import { launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { addElement, choosePicture, openAutoStudio } from './studio-elements.ts';
+import { makeVideo } from './test-videos.ts';
+import { savedTimeline } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let webcam: string;
+let frame: string;
+
+/** Where the two elements are: the box an element added is given, 320×180 at (800, 450). */
+const BOX = { x: 800, y: 450, width: 320, height: 180 };
+const MIDDLE = { x: BOX.x + BOX.width / 2, y: BOX.y + BOX.height / 2 };
+/** On the picture's border, which is 8 of its 100 pixels wide: 25 reference pixels. */
+const BORDER = { x: BOX.x + 10, y: MIDDLE.y };
+
+/** A spot over nothing added: a click there leaves the next click on a spot of the box a first one. */
+const AWAY = { x: 200, y: 900 };
+
+const SIZES = [
+  [1920, 1080],
+  [1280, 720],
+] as const;
+
+const MONITOR = '[data-studio="monitor"]';
+
+/** A page point of the reference point (`x`, `y`) of the monitor, and the monitor's scale. */
+async function onMonitor(ref: { x: number; y: number }): Promise<{ x: number; y: number }> {
+  const box = (await page.locator(MONITOR).boundingBox())!;
+  const scale = box.width / 1920;
+  return { x: box.x + ref.x * scale, y: box.y + ref.y * scale };
+}
+
+async function monitorScale(): Promise<number> {
+  return (await page.locator(MONITOR).boundingBox())!.width / 1920;
+}
+
+/** The screenshots `name` at both sizes (`prepare` brings the page to the state to show). */
+async function shots(name: string, prepare: () => Promise<void> = async () => {}): Promise<void> {
+  const extra = process.env.ORD_MONITOR_SHOTS;
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+    await prepare();
+    const file = `monitor-${name}-${width}x${height}.png`;
+    await page.screenshot({ path: path.join(screenshotDir, file) });
+    if (extra) {
+      await mkdir(extra, { recursive: true });
+      await copyFile(path.join(screenshotDir, file), path.join(extra, file));
+    }
+  }
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+}
+
+/** Waits until the timeline marks exactly `ids` of the added clips as selected. */
+async function expectTimelineSelected(ids: readonly string[]): Promise<void> {
+  await page.waitForFunction(
+    ([wanted, ...all]) => {
+      const marked = (id: string) =>
+        document.querySelector(`[data-clip="${id}"]`)?.getAttribute('aria-selected') === 'true';
+      return all.every((id) => marked(id) === (wanted as string).split(',').includes(id));
+    },
+    [ids.join(','), webcam, frame] as const,
+  );
+}
+
+/** The clips selected on the monitor, as it draws them. */
+async function selected(): Promise<(string | null)[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('[data-studio="selection"], [data-studio="selection-item"]')].map(
+      (node) => node.getAttribute('data-monitor-clip'),
+    ),
+  );
+}
+
+async function clips(): Promise<(VideoClip & { track: string })[]> {
+  const timeline: EditTimeline = await savedTimeline(page);
+  return timeline.video.flatMap((track) =>
+    track.clips.map((clip) => ({ ...clip, track: track.id })),
+  );
+}
+
+/** The clip of the element `id`. */
+async function clipOfElement(id: string): Promise<VideoClip & { track: string }> {
+  const found = (await clips()).find((clip) => clip.kind === 'element' && clip.elementId === id);
+  if (found === undefined) throw new Error(`No clip of ${id}`);
+  return found;
+}
+
+/** The position of the clip `id`. */
+async function positionOf(id: string): Promise<[number, number]> {
+  const clip = (await clips()).find((entry) => entry.id === id)!;
+  return clip.transform.position.value as [number, number];
+}
+
+async function click(
+  ref: { x: number; y: number },
+  options: { modifiers?: ('Control' | 'Alt')[]; button?: 'left' | 'right' } = {},
+): Promise<void> {
+  const at = await onMonitor(ref);
+  // The mouse's own click takes no modifiers: the keys are held around it.
+  for (const key of options.modifiers ?? []) await page.keyboard.down(key);
+  await page.mouse.click(
+    at.x,
+    at.y,
+    options.button === undefined ? {} : { button: options.button },
+  );
+  for (const key of options.modifiers ?? []) await page.keyboard.up(key);
+}
+
+/** The name and tag of what is selected alone, "Video · V9 · VID". */
+async function selectedLabel(): Promise<string> {
+  return (await page.locator('[data-studio="selection"] .studio-sel__tag').textContent()) ?? '';
+}
+
+/** Presses on `ref`, moves by (`dx`, `dy`) page pixels with Alt held (no snapping) and lets go. */
+async function dragFrom(
+  ref: { x: number; y: number },
+  dx: number,
+  dy: number,
+  alt = true,
+): Promise<{ x: number; y: number }> {
+  const at = await onMonitor(ref);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  if (alt) await page.keyboard.down('Alt');
+  await page.mouse.move(at.x + dx, at.y + dy, { steps: 8 });
+  await page.mouse.up();
+  if (alt) await page.keyboard.up('Alt');
+  return at;
+}
+
+/** The centre of the selection box, page pixels. */
+async function selectionCentre(): Promise<{ x: number; y: number }> {
+  const box = (await page.locator('[data-studio="selection"]').boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Moves the playhead to video time `ms` with a click on the ruler. */
+async function seekVideo(ms: number): Promise<void> {
+  const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+  const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
+  await page.mouse.click(ruler.x + ms * px, ruler.y + ruler.height / 2);
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  const folder = path.join(launched.tempDir, 'media');
+  await mkdir(folder, { recursive: true });
+  const video = path.join(folder, 'Webcam.mp4');
+  makeVideo(video, ['-c:v', 'libx264', '-pix_fmt', 'yuv420p'], ['-c:a', 'aac']);
+  const border = path.join(folder, 'Frame.png');
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(
+    border,
+    makePng(100, 50, (x, y) =>
+      x < 8 || y < 8 || x >= 92 || y >= 42 ? [255, 255, 255, 255] : [0, 0, 0, 0],
+    ),
+  );
+  await openAutoStudio(launched);
+  const cam = await addElement(page, 'video');
+  await choosePicture(launched.app, page, video, 'Webcam.mp4');
+  const picture = await addElement(page, 'image');
+  await choosePicture(launched.app, page, border, 'Frame.png');
+  webcam = (await clipOfElement(cam)).id;
+  frame = (await clipOfElement(picture)).id;
+  // The playhead a little way into the play, where the HUD and the added clips are all there.
+  const play = (await clips()).find((clip) => clip.kind === 'gameplay')!;
+  await seekVideo(play.start + 3000);
+  // Nothing selected, the pointer off the picture.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describeWithFfmpeg('picking and dragging on the monitor', () => {
+  it('outlines in amber what a click would pick, with its name', async () => {
+    const at = await onMonitor(BORDER);
+    await page.mouse.move(at.x, at.y);
+    await page.waitForSelector('[data-studio="hover"]:not([hidden])');
+    expect(await page.locator('[data-studio="hover"]').getAttribute('data-monitor-clip')).toBe(
+      frame,
+    );
+    expect(await page.locator('.studio-hover__tag').textContent()).toMatch(/ · V\d+ · IMG$/);
+    await shots('hover', async () => {
+      const again = await onMonitor(BORDER);
+      await page.mouse.move(again.x + 1, again.y);
+      await page.mouse.move(again.x, again.y);
+      await page.waitForSelector('[data-studio="hover"]:not([hidden])');
+    });
+    // The middle of the box is the video: the picture there is empty.
+    const middle = await onMonitor(MIDDLE);
+    await page.mouse.move(middle.x, middle.y);
+    await page.waitForFunction(
+      (id) =>
+        document.querySelector('[data-studio="hover"]')?.getAttribute('data-monitor-clip') === id,
+      webcam,
+    );
+  });
+
+  it('picks the video through the empty middle of the picture, the picture at its border', async () => {
+    await click(MIDDLE);
+    await expect.poll(selected).toEqual([webcam]);
+    expect(await selectedLabel()).toMatch(/ · V\d+ · VID$/);
+    await shots('pick-through', async () => {
+      await page.mouse.move(2, 2);
+    });
+    await click(BORDER);
+    await expect.poll(selected).toEqual([frame]);
+    expect(await selectedLabel()).toMatch(/ · V\d+ · IMG$/);
+    // The timeline selects the same clip.
+    await expectTimelineSelected([frame]);
+  });
+
+  it('lists what is under the pointer front to back, and outlines a row on hover', async () => {
+    await click(BORDER, { button: 'right' });
+    const rows = page.locator('.menu__item[data-item^="pick-"]');
+    await rows.first().waitFor();
+    const notes = await rows.locator('.shortcut').allTextContents();
+    expect(notes[0]).toMatch(/IMG$/);
+    expect(notes[1]).toMatch(/VID$/);
+    expect(notes.at(-1)).toMatch(/GAME$/);
+    await rows.nth(1).hover();
+    await page.waitForFunction(
+      (id) =>
+        document
+          .querySelector('[data-studio="hover"]:not([hidden])')
+          ?.getAttribute('data-monitor-clip') === id,
+      webcam,
+    );
+    await shots('list', async () => {
+      await page.keyboard.press('Escape');
+      await click(BORDER, { button: 'right' });
+      await page.locator('.menu__item[data-item^="pick-"]').nth(1).hover();
+    });
+    // A click on a row selects it.
+    await rows.nth(1).click();
+    await expect.poll(selected).toEqual([webcam]);
+  });
+
+  it('goes a layer deeper on a second click on the same spot, and wraps', async () => {
+    await click(BORDER, { button: 'right' });
+    const names = await page
+      .locator('.menu__item[data-item^="pick-"]')
+      .evaluateAll((nodes) => nodes.map((node) => node.firstChild?.nextSibling?.textContent ?? ''));
+    await page.keyboard.press('Escape');
+    expect(names.length).toBeGreaterThanOrEqual(3);
+    // Away from the spot first, so that the next click is a first one.
+    await click({ x: BORDER.x, y: BORDER.y + 60 });
+    const seen: string[] = [];
+    for (let n = 0; n <= names.length; n++) {
+      await click(BORDER);
+      await expect.poll(async () => (await selected()).length).toBe(1);
+      seen.push(((await selectedLabel()).split(' · ')[0] ?? '').trim());
+    }
+    const order = names.map((name) => name.trim());
+    expect(seen.slice(0, names.length)).toEqual(order);
+    expect(seen.at(-1)).toBe(order[0]);
+    // Alt picks the layer directly beneath the one selected: the one after it in the list.
+    await click(BORDER);
+    const first = ((await selectedLabel()).split(' · ')[0] ?? '').trim();
+    await click(BORDER, { modifiers: ['Alt'] });
+    const beneath = ((await selectedLabel()).split(' · ')[0] ?? '').trim();
+    expect(order.indexOf(beneath)).toBe((order.indexOf(first) + 1) % order.length);
+  });
+
+  it('selects two with Ctrl, moves them together in their shared box, and undoes it in one step', async () => {
+    await click(AWAY);
+    await click(MIDDLE);
+    await click(BORDER, { modifiers: ['Control'] });
+    await expect.poll(async () => new Set(await selected()).size).toBe(2);
+    expect(new Set(await selected())).toEqual(new Set([webcam, frame]));
+    await page.waitForSelector('[data-studio="multi-box"]');
+    await expectTimelineSelected([frame, webcam]);
+    await shots('multi');
+    const scale = await monitorScale();
+    await dragFrom(MIDDLE, 80, 40);
+    const [a, b] = await Promise.all([positionOf(webcam), positionOf(frame)]);
+    // Both moved by the pointer's move, in reference pixels.
+    expect(a[0]).toBeCloseTo(80 / scale, 0);
+    expect(a[1]).toBeCloseTo(40 / scale, 0);
+    expect(b).toEqual(a);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(() => positionOf(webcam)).toEqual([0, 0]);
+    expect(await positionOf(frame)).toEqual([0, 0]);
+    // A press in the shared box that moves nothing picks only what is under it.
+    await click(MIDDLE);
+    await expect.poll(selected).toEqual([webcam]);
+    // Esc clears the selection.
+    await page.keyboard.press('Escape');
+    await expect.poll(selected).toEqual([]);
+  });
+
+  it('snaps a dragged box to the frame’s centre with a guide, and not with Alt', async () => {
+    await page.locator(`[data-clip="${webcam}"]`).click();
+    await expect.poll(selected).toEqual([webcam]);
+    // The box is centred on the frame already; pulled a few pixels off, it snaps back to the
+    // centre and the guide shows. The press is on another spot than the last click.
+    const press = { x: MIDDLE.x + 40, y: MIDDLE.y };
+    const at = await onMonitor(press);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 60, at.y + 30, { steps: 6 });
+    await page.mouse.move(at.x + 2, at.y + 1, { steps: 6 });
+    await page.waitForSelector('.studio-guide');
+    await shots('snap');
+    await page.mouse.up();
+    await expect.poll(() => positionOf(webcam)).toEqual([0, 0]);
+    // With Alt (held after the press) the box goes where the pointer goes.
+    const scale = await monitorScale();
+    await dragFrom({ x: MIDDLE.x - 40, y: MIDDLE.y }, 12, 3);
+    const moved = await positionOf(webcam);
+    expect(moved[0]).toBeCloseTo(12 / scale, 0);
+    expect(moved[1]).toBeCloseTo(3 / scale, 0);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(() => positionOf(webcam)).toEqual([0, 0]);
+  });
+
+  it('keeps a dragged member under the pointer in a group scaled 150 % and turned 20°', async () => {
+    await click(AWAY);
+    await click(MIDDLE);
+    await click(BORDER, { modifiers: ['Control'] });
+    await expect.poll(async () => new Set(await selected()).size).toBe(2);
+    await page.keyboard.press('Control+KeyG');
+    // The new group is selected and its name typed at once.
+    await page.waitForSelector('input.tl-rename');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('[data-studio="group-box"]');
+    await page.waitForSelector('[data-studio="pivot"]');
+    const setField = (name: string, value: number) =>
+      page.evaluate(
+        ([field, number]) => {
+          const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
+          input.value = String(number);
+          input.dispatchEvent(new Event('change'));
+        },
+        [name, value] as const,
+      );
+    await page.waitForSelector('[data-field="prop-scale"]');
+    // The group's box moves its position by a drag, and a corner scales it about the pivot.
+    const timeline = () => savedTimeline(page);
+    const groupOf = async () => (await timeline()).groups.find((g) => g.name === 'Group')!;
+    const before = await groupOf();
+    if (before.kind !== 'video') throw new Error('video group expected');
+    const box = (await page.locator('[data-studio="group-box"]').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.keyboard.down('Alt');
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    const moved = await groupOf();
+    if (moved.kind !== 'video') throw new Error('video group expected');
+    const scale = await monitorScale();
+    const position = moved.adjust.position.value as [number, number];
+    expect(position[0]).toBeCloseTo(60 / scale, 0);
+    expect(position[1]).toBeCloseTo(30 / scale, 0);
+    // A corner of the box scales the group about its pivot: dragged out, the scale grows.
+    const pivotAt = (await page.locator('[data-studio="pivot"]').boundingBox())!;
+    const corner = (await page
+      .locator('[data-studio="group-box"] [data-handle="se"]')
+      .boundingBox())!;
+    const grip = { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 };
+    const about = { x: pivotAt.x + pivotAt.width / 2, y: pivotAt.y + pivotAt.height / 2 };
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(about.x + (grip.x - about.x) * 1.2, about.y + (grip.y - about.y) * 1.2, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    const grown = await groupOf();
+    if (grown.kind !== 'video') throw new Error('video group expected');
+    expect(grown.adjust.scale.value as number).toBeCloseTo(1.2, 1);
+    // Scaled 150 % and turned 20° (the fields are in percent and degrees), the group's box and
+    // its pivot are shown.
+    await setField('prop-scale', 150);
+    await setField('prop-rotation', 20);
+    await shots('group');
+    // A member picked and dragged follows the pointer to within a pixel.
+    const pivot = (await page.locator('[data-studio="pivot"]').boundingBox())!;
+    const press = { x: pivot.x + pivot.width / 2, y: pivot.y + pivot.height / 2 };
+    await page.mouse.click(press.x, press.y);
+    await page.waitForSelector('[data-studio="selection"]');
+    const start = await selectionCentre();
+    await page.mouse.move(press.x, press.y);
+    await page.mouse.down();
+    await page.keyboard.down('Alt');
+    await page.mouse.move(press.x + 50, press.y + 25, { steps: 8 });
+    const during = await selectionCentre();
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    expect(Math.abs(during.x - (start.x + 50))).toBeLessThanOrEqual(1);
+    expect(Math.abs(during.y - (start.y + 25))).toBeLessThanOrEqual(1);
+    const after = await selectionCentre();
+    expect(Math.abs(after.x - (start.x + 50))).toBeLessThanOrEqual(1);
+    expect(Math.abs(after.y - (start.y + 25))).toBeLessThanOrEqual(1);
+    // Ungroup keeps the picture: the box is where it was.
+    await page.keyboard.press('Control+Shift+KeyG');
+    await expect
+      .poll(async () => (await timeline()).groups.some((g) => g.name === 'Group'))
+      .toBe(false);
+  });
+
+  it('cannot pick a clip on a locked track', async () => {
+    const clip = (await clips()).find((entry) => entry.id === webcam)!;
+    await page.click(`[data-act="lock"][data-track="${clip.track}"]`);
+    await page.waitForFunction(
+      (id) =>
+        document
+          .querySelector(`[data-act="lock"][data-track="${id}"]`)
+          ?.getAttribute('aria-pressed') === 'true',
+      clip.track,
+    );
+    await page.keyboard.press('Escape');
+    // The webcam is still drawn at its place, but the click goes to what is under it.
+    await click(AWAY);
+    await click(MIDDLE);
+    await expect.poll(async () => (await selected()).length).toBe(1);
+    expect(await selected()).not.toContain(webcam);
+    await page.click(`[data-act="lock"][data-track="${clip.track}"]`);
+    await page.waitForFunction(
+      (id) =>
+        document
+          .querySelector(`[data-act="lock"][data-track="${id}"]`)
+          ?.getAttribute('aria-pressed') === 'false',
+      clip.track,
+    );
+  });
+
+  it('sets a keyframe when an animated clip is dragged', async () => {
+    // The webcam was moved by the drags before: it is selected on the timeline.
+    await page.locator(`[data-clip="${webcam}"]`).click();
+    await expect.poll(selected).toEqual([webcam]);
+    await page.waitForSelector('[data-prop="position"] [data-act="prop-key-toggle"]');
+    await page.click('[data-prop="position"] [data-act="prop-key-toggle"]');
+    await expect
+      .poll(
+        async () => (await clips()).find((c) => c.id === webcam)!.transform.position.keys.length,
+      )
+      .toBe(1);
+    // Later in the clip, a drag adds a second keyframe with the dragged value.
+    const clip = (await clips()).find((entry) => entry.id === webcam)!;
+    await seekVideo(clip.start + 1500);
+    await expect.poll(selected).toEqual([webcam]);
+    const centre = await selectionCentre();
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x + 40, centre.y + 20, { steps: 6 });
+    await page.mouse.up();
+    await expect
+      .poll(
+        async () => (await clips()).find((c) => c.id === webcam)!.transform.position.keys.length,
+      )
+      .toBe(2);
+  });
+
+  it('makes a picture in picture: split, move to a new track, scale down', async () => {
+    const play = (await clips()).find((clip) => clip.kind === 'gameplay')!;
+    await page.locator(`[data-clip="${play.id}"]`).click();
+    await seekVideo(play.start + 2000);
+    await page.keyboard.press('Control+KeyK');
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-lane="main"] [data-kind="gameplay"]').length === 2,
+    );
+    const halves = (await clips()).filter((clip) => clip.kind === 'gameplay');
+    const right = halves.sort((a, b) => a.start - b.start)[1]!;
+    await page.click('[data-act="add-video"]');
+    const added = (await savedTimeline(page)).video.find((track) => track.clips.length === 0)!;
+    // Drag the right half up to the new track.
+    const from = (await page.locator(`[data-clip="${right.id}"]`).boundingBox())!;
+    const lane = (await page.locator(`[data-lane="${added.id}"]`).boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, lane.y + lane.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect
+      .poll(async () => (await clips()).find((clip) => clip.id === right.id)!.track)
+      .toBe(added.id);
+    // The playhead goes into the moved half; its corner is dragged in on the monitor.
+    await seekVideo(right.start + 500);
+    await click({ x: 100, y: 100 });
+    await expect.poll(selected).toEqual([right.id]);
+    const handle = async (name: string) => {
+      const box = (await page
+        .locator(`[data-studio="selection"] [data-handle="${name}"]`)
+        .boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    // The corner across stays; the grabbed corner goes 40 % of the way to it from the other.
+    const anchor = await handle('nw');
+    const grab = await handle('se');
+    await page.mouse.move(grab.x, grab.y);
+    await page.mouse.down();
+    await page.keyboard.down('Alt');
+    await page.mouse.move(
+      anchor.x + (grab.x - anchor.x) * 0.4,
+      anchor.y + (grab.y - anchor.y) * 0.4,
+      { steps: 8 },
+    );
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    await expect
+      .poll(async () => {
+        const scaled = (await clips()).find((clip) => clip.id === right.id)!;
+        return Number((scaled.transform.scale.value as number).toFixed(1));
+      })
+      .toBeCloseTo(0.4, 1);
+    await shots('pip');
+  });
+
+  it('shows the loop range and a mark for tracks hidden in the preview in the header', async () => {
+    await page.click('[data-studio="loop"]');
+    await page.waitForSelector('[data-studio="loop-range"]:not([hidden])');
+    expect(await page.textContent('[data-studio="loop-range"]')).toMatch(/^Loop .+ – .+$/);
+    const clip = (await clips()).find((entry) => entry.id === webcam)!;
+    expect(await page.locator('[data-badge="hidden"]').count()).toBe(0);
+    await page.click(`[data-act="hide"][data-track="${clip.track}"]`);
+    await page.waitForSelector('[data-badge="hidden"]');
+    expect(await page.textContent('[data-badge="hidden"]')).toBe('TRACKS HIDDEN IN PREVIEW');
+    await shots('marks', async () => {
+      await page.waitForSelector('[data-badge="hidden"]');
+    });
+    await page.click(`[data-act="hide"][data-track="${clip.track}"]`);
+    await page.waitForFunction(() => document.querySelector('[data-badge="hidden"]') === null);
+    await page.click('[data-studio="loop"]');
+    await page.waitForSelector('[data-studio="loop-range"]', { state: 'hidden' });
+  });
+});
