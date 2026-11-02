@@ -114,12 +114,15 @@ export class LibraryPanel {
   /** Puts `item` on the timeline where the rules put it (a button pressed); says why if it cannot. */
   private add(item: LibraryItem): void {
     const { state } = this.config;
-    const problem = addLibraryItem(state, item, {
-      scene: this.config.scene(),
-      playhead: this.config.playhead(),
-      drop: null,
+    void Promise.resolve(
+      addLibraryItem(state, item, {
+        scene: this.config.scene(),
+        playhead: this.config.playhead(),
+        drop: null,
+      }),
+    ).then((problem) => {
+      if (problem !== null) this.config.toast(problem, 'error');
     });
-    if (problem !== null) this.config.toast(problem, 'error');
   }
 
   /** Makes `node` a thing to drag onto a track of the timeline. */

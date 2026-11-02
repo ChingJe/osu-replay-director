@@ -15,8 +15,10 @@ export interface PanelContext {
   readonly facts: Readonly<PlayFacts>;
   /** The project's frame length, ms. */
   readonly frameMs: number;
-  /** The playhead, video ms. */
+  /** The playhead as it was when the panel was drawn, video ms (what its values are read at). */
   readonly playhead: number;
+  /** The playhead now: what a click or an edit acts at (the panel is not drawn again for every move). */
+  playheadNow(): number;
   /** Moves the playhead to video time `ms`. */
   seek(ms: number): void;
   /** The timeline's keyframe controls: the keyframe selected and its curve editor. */

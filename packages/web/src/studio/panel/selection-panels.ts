@@ -14,6 +14,7 @@ import { groupSelection } from '../timeline/actions.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, head, infoRow, note } from './parts.ts';
+import { priorityRow } from './priority-field.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
 export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLElement[] {
@@ -127,35 +128,13 @@ export function trackPanel(ctx: PanelContext, tracks: readonly string[]): HTMLEl
   if (entry.kind === 'video' && track.kind === 'video') {
     const info = orderInfos(timeline).get(track.id);
     rows.push(flag('Hidden', 'hidden', track.hidden), flag('Disabled', 'disabled', track.disabled));
-    const set = (value: number | null): void => {
-      state.edit({ op: 'setTrack', track: track.id, patch: { priority: value } });
-    };
     rows.push(
-      formRow(
-        'Priority',
-        numberField({
-          value: track.priority,
-          name: 'track-priority',
-          scrub: {
-            perPixel: 0.25,
-            min: -99,
-            max: 99,
-            decimals: 0,
-            live: (value) =>
-              state.previewEdit({
-                op: 'setTrack',
-                track: track.id,
-                patch: { priority: value === 0 ? null : value },
-              }),
-            end: () => {
-              state.finish(`Priority of ${label}`);
-            },
-            cancel: () => state.cancel(),
-          },
-          onCommit: (value) => set(Math.round(value) === 0 ? null : Math.round(value)),
-          onClear: () => set(null),
-        }),
-      ),
+      priorityRow(ctx, {
+        value: track.priority,
+        name: 'track-priority',
+        history: `Priority of ${label}`,
+        edit: (priority) => ({ op: 'setTrack', track: track.id, patch: { priority } }),
+      }),
     );
     if (info !== undefined) rows.push(note(info.tip));
   } else if (track.kind === 'audio') {

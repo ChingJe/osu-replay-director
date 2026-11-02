@@ -78,6 +78,29 @@ describe('the property panel', () => {
     await shot('panel-project');
   });
 
+  it('sets In and Out at the playhead as it is when the buttons are pressed', async () => {
+    // The panel is drawn once, with the playhead where it was; the marks are set after it moved.
+    const ruler = (await page.locator('[data-lane="ruler"]').boundingBox())!;
+    for (const [button, ms] of [
+      ['set-in', 12_000],
+      ['set-out', 14_000],
+    ] as const) {
+      await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
+      await page.click(`[data-studio="${button}"]`);
+    }
+    const marks = await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+        projects: [string, { inOut: { in: number | null; out: number | null } }][];
+      };
+      return stored.projects.at(-1)![1].inOut;
+    });
+    expect(marks.in!).toBeGreaterThan(11_950);
+    expect(marks.in!).toBeLessThan(12_050);
+    expect(marks.out!).toBeGreaterThan(13_950);
+    expect(marks.out!).toBeLessThan(14_050);
+    await page.click('[data-studio="clear-marks"]');
+  });
+
   it('has no Layers tab, and a Media tab', async () => {
     expect(await page.locator('[data-tab="layers"]').count()).toBe(0);
     await page.click('[data-tab="media"]');
@@ -122,6 +145,38 @@ describe('the property panel', () => {
       (t) => (property(t, 'gameplay-1', 'rotation') as Animated<number>).value === 0,
     );
     await shot('panel-clip-drag');
+  });
+
+  it('shows the value again when an edit is refused, and says why', async () => {
+    const priority = field('track-priority');
+    await priority.fill('100');
+    await priority.press('Enter');
+    await page.waitForFunction(
+      () =>
+        (document.querySelector('[data-field="track-priority"]') as HTMLInputElement).value === '',
+    );
+    expect(await page.textContent('[data-studio="status-line"]')).not.toBe('');
+  });
+
+  it('builds the second of two fields edited in one frame on the first', async () => {
+    await page.evaluate(() => {
+      for (const [name, value] of [
+        ['prop-position-x', '30'],
+        ['prop-position-y', '40'],
+      ] as const) {
+        const input = document.querySelector(`[data-field="${name}"]`) as HTMLInputElement;
+        input.value = value;
+        input.dispatchEvent(new Event('change'));
+      }
+    });
+    const kept = await savedWhen(
+      page,
+      (t) => (property(t, 'gameplay-1', 'position') as Animated<number[]>).value[1] === 40,
+    );
+    expect((property(kept, 'gameplay-1', 'position') as Animated<number[]>).value).toEqual([
+      30, 40,
+    ]);
+    await page.keyboard.press('Control+KeyZ');
   });
 
   it('puts a keyframe at the playhead for a property that has keys, and jumps between them', async () => {
@@ -226,6 +281,11 @@ describe('the library', () => {
     expect((property(after, made.id, 'scale') as Animated<number>).keys).toHaveLength(1);
     expect(await page.textContent('[data-studio="inspector"]')).toContain(
       'Replaced banner.png with other.png',
+    );
+    // Said once: another edit of the project takes it away.
+    await page.click('[data-act="prop-key-toggle"][data-tip*="Opacity"]');
+    await page.waitForFunction(
+      () => !document.querySelector('[data-studio="inspector"]')?.textContent?.includes('Replaced'),
     );
   });
 });

@@ -120,6 +120,7 @@ export class Inspector {
     // adjustments.
     const valued = timeline && (state.clip !== null || state.selected.group !== null);
     return [
+      state.settled,
       state.element,
       state.selected,
       element === undefined ? null : JSON.stringify(element),
@@ -155,7 +156,7 @@ export class Inspector {
         : null;
     if (same(this.shown, shown)) return;
     // The playhead moving does not take a field away from the user typing in it.
-    if (typing !== null && this.shown !== null && same(this.shown.slice(0, 6), shown.slice(0, 6))) {
+    if (typing !== null && this.shown !== null && same(this.shown.slice(0, 7), shown.slice(0, 7))) {
       this.shown = shown;
       return;
     }
@@ -172,6 +173,7 @@ export class Inspector {
       facts: this.config.facts(),
       frameMs: this.config.frameMs(),
       playhead: this.config.playhead(),
+      playheadNow: () => this.config.playhead(),
       seek: (ms) => this.config.seek(ms),
       keys: this.config.keys(),
       elements: elementNames(state.layout),

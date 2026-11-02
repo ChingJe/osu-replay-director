@@ -7,7 +7,7 @@
  */
 
 import { skipTargetTime } from '@ord/core';
-import type { ExportJob, GameEvent, LayoutRect, ReplayInfo } from '@ord/core';
+import type { GameEvent, LayoutRect, ReplayInfo } from '@ord/core';
 import type { TimelineRules } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { MusicPlayer } from '../audio/music-player.ts';
@@ -17,15 +17,13 @@ import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
 import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
-import { knownAssets, mediaLengths, refreshAssets } from '../assets/asset-catalogue.ts';
-import { buildExportJob } from '../export/build-job.ts';
+import { mediaLengths } from '../assets/asset-catalogue.ts';
 import { exportSourceOf } from '../export/export-source.ts';
 import { playFactsOf } from '../export/play-facts.ts';
 import { previewOnline } from '../export/job-online.ts';
 import { askThrough } from '../playback/online-play.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
-import { openExportDialog } from '../export-ui/export-dialog.ts';
-import { exportDialogHost } from '../export-ui/export-host.ts';
+import { openProjectExport } from '../export-ui/export-host.ts';
 import type { StudioLayoutPrefs } from '../studio/layout-prefs.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError } from '../ipc.ts';
@@ -398,23 +396,16 @@ function mountOnce(
         );
         return;
       }
-      const prefs = { ...loadPrefs(), skinId: options.target.skinId, volume };
       // The studio's project as it stands (whether or not the studio is open), and the HUD as
       // shown.
-      const source = await exportSourceOf(options, loaded?.playedAt ?? Date.now());
-      await refreshAssets();
-      if (!open() || asked.loaded === null) return;
-      const state = project.state!;
-      const makeJob = (): ExportJob =>
-        buildExportJob({
-          source,
-          prefs,
-          project: state.committed,
-          hudHidden: controller.hudHidden,
-          assets: knownAssets(),
-          online,
-        });
-      await openExportDialog(makeJob(), exportDialogHost(state, makeJob));
+      await openProjectExport({
+        source: await exportSourceOf(options, loaded?.playedAt ?? Date.now()),
+        online,
+        prefs: { ...loadPrefs(), skinId: options.target.skinId, volume },
+        hudHidden: controller.hudHidden,
+        state: project.state!,
+        stillOpen: () => open() && asked.loaded !== null,
+      });
     } catch (error) {
       console.error(error);
       showToast(describeError(error), 'error');

@@ -149,17 +149,25 @@ function keyControls(
     has,
   );
   toggle.addEventListener('click', () => {
-    const there = selectionAt(state, owner, property, playhead, frameMs);
+    const now = ctx.playheadNow();
+    const there = selectionAt(state, owner, property, now, frameMs);
     if (there !== null) {
       deleteKeys(state, there);
       ctx.keys.clear();
       return;
     }
-    const added = addKey(state, owner, property, playhead, frameMs);
+    const added = addKey(state, owner, property, now, frameMs);
     if (added !== null) ctx.keys.select(added);
   });
   const jump = (direction: -1 | 1): void => {
-    const at = neighbourKeyTime(state.timeline, owner, property, playhead, direction, frameMs / 2);
+    const at = neighbourKeyTime(
+      state.timeline,
+      owner,
+      property,
+      ctx.playheadNow(),
+      direction,
+      frameMs / 2,
+    );
     if (at === null) state.say(`No ${direction < 0 ? 'earlier' : 'later'} keyframe`);
     else ctx.seek(at);
   };
@@ -178,7 +186,7 @@ function keyControls(
  * The row of `property` of `owner`: its name, the keyframe controls and one field for each
  * number of its value at the playhead. `name` is what the history calls the owner.
  */
-export function propertyRow(
+function propertyRow(
   ctx: PanelContext,
   owner: KeyOwner,
   property: KeyProperty,
@@ -192,9 +200,19 @@ export function propertyRow(
   const shown = animated === null ? [] : definition.read(animated as never, rel);
   const history = `${label} of ${name}`;
   const edit = (values: readonly number[]): TimelineEdit =>
-    setEdit(owner, property, ctx.playhead, definition.write(values));
+    setEdit(owner, property, ctx.playheadNow(), definition.write(values));
+  /**
+   * The value's numbers as the project has them now, at the playhead now: a field edited right
+   * after another (X, then Y within one frame) builds on the one before, not on what the panel
+   * was drawn with.
+   */
+  const valuesNow = (): number[] => {
+    const current = animatedOf(state.timeline, owner, property);
+    return current === null
+      ? [...shown]
+      : definition.read(current as never, ctx.playheadNow() - keyBase(state.timeline, owner));
+  };
   const fields = definition.fields.map((field, index) => {
-    const values = [...shown];
     return numberField({
       value: shown[index] ?? 0,
       name: `prop-${property}${field.name === '' ? '' : `-${field.name}`}`,
@@ -206,7 +224,7 @@ export function propertyRow(
         max: field.max,
         decimals: field.decimals,
         live: (value) => {
-          const next = [...values];
+          const next = valuesNow();
           next[index] = value;
           state.previewEdit(edit(next));
         },
@@ -216,7 +234,7 @@ export function propertyRow(
         cancel: () => state.cancel(),
       },
       onCommit: (value) => {
-        const next = [...values];
+        const next = valuesNow();
         next[index] = Math.min(field.max, Math.max(field.min, value));
         state.edit(edit(next));
       },

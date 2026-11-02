@@ -12,6 +12,7 @@ import { openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import type { IconName } from '../../ui/icons.ts';
+import { hideUntilFits } from './toolbar-fit.ts';
 
 /** What the buttons do. */
 export interface ToolbarHandlers {
@@ -238,11 +239,18 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
     const fits = (): boolean => element.scrollWidth <= element.clientWidth + 1;
     if (fits()) return;
     element.classList.add('tl-tools--icons');
-    // The least used go first; the order counts down from the highest number.
-    for (const item of [...fitting].sort((a, b) => a.order - b.order)) {
-      if (fits()) break;
-      item.node.hidden = true;
-    }
+    const hide = hideUntilFits(
+      fitting.map((item) => item.order),
+      (hidden) => {
+        fitting.forEach((item, index) => {
+          item.node.hidden = hidden.has(index);
+        });
+        return fits();
+      },
+    );
+    fitting.forEach((item, index) => {
+      item.node.hidden = hide.has(index);
+    });
   };
   more.addEventListener('click', () => {
     const rest = fitting.filter(hidden).sort((a, b) => a.order - b.order);

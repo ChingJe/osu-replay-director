@@ -121,6 +121,32 @@ describeWithFfmpeg('exporting a part of the video', () => {
   });
 });
 
+describeWithFfmpeg('a range whose start is not on the output’s frame grid', () => {
+  it('moves to the 30 fps grid, says so, and is queued', async () => {
+    // One frame before Out (13 s): an odd 60 fps frame, between two frames of a 30 fps video.
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('KeyI');
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.click('[data-select="export-fps"] .select__btn');
+    await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-export-range-note]')?.textContent?.includes('first frame'),
+    );
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    expect(queued.state).not.toBe('failed');
+    const frames = (queued.job.output.range!.start * 30) / 1000;
+    expect(Math.abs(frames - Math.round(frames))).toBeLessThan(1e-6);
+    await invoke(page, 'export.cancel', { id: queued.id });
+    // The mark goes back to where it was for what follows.
+    await mark(IN, 'KeyI');
+  });
+});
+
 describeWithFfmpeg('exporting with a file that is gone', () => {
   it('lists it in a warning, and Export anyway finishes with the warning on the item', async () => {
     const png = path.join(launched.tempDir, 'banner.png');
@@ -141,6 +167,7 @@ describeWithFfmpeg('exporting with a file that is gone', () => {
     await rm(path.join(assets, `${name.sha256}.png`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForSelector('[data-media][data-missing="true"]');
+    const queuedBefore = (await invoke(page, 'export.queue', {})).items.length;
     await page.keyboard.press('Control+KeyE');
     await page.waitForSelector('dialog[data-dialog="export"][open]');
     await page.fill('[data-export-name]', 'with a gap');
@@ -156,7 +183,7 @@ describeWithFfmpeg('exporting with a file that is gone', () => {
     await page.click('[data-offline-action="cancel"]');
     await page.waitForSelector('dialog[data-dialog="offline"]', { state: 'detached' });
     await page.waitForSelector('dialog[data-dialog="export"][open]');
-    expect((await invoke(page, 'export.queue', {})).items).toHaveLength(1);
+    expect((await invoke(page, 'export.queue', {})).items).toHaveLength(queuedBefore);
     await page.click('#export-start');
     await page.waitForSelector('dialog[data-dialog="offline"][open]');
     await page.click('[data-offline-action="export"]');

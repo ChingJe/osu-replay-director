@@ -89,6 +89,9 @@ export class StudioState {
   /** Which of the two was selected last: what Del acts on. */
   private last: 'element' | 'clip' = 'element';
   private message: string | null = null;
+  /** How many edits were refused and how many drags or edits ended: panels draw again on each. */
+  private refusals = 0;
+  private endings = 0;
   private marks: InOut;
   private readonly listeners = new Set<(change: StudioChange) => void>();
   private context: EditContextSource;
@@ -187,6 +190,18 @@ export class StudioState {
   /** The line the status bar shows (what the last edit did, or why it was refused). */
   get status(): string | null {
     return this.message;
+  }
+
+  /** Changes whenever an edit was refused or one in progress ended (so that what the panels show is made true again). */
+  get settled(): number {
+    return this.refusals + this.endings;
+  }
+
+  /** Notes that an edit was refused for `reason`: said in the status line, and `settled` changes. */
+  private refuse(reason: string): void {
+    this.refusals++;
+    this.message = reason;
+    this.notify('status');
   }
 
   get undoLabel(): string | null {
@@ -294,7 +309,7 @@ export class StudioState {
     const base = this.history.current;
     const result = applyInput(base, edit, this.context());
     if (!result.ok) {
-      this.say(result.reason);
+      this.refuse(result.reason);
       return result;
     }
     this.draft = null;
@@ -335,7 +350,7 @@ export class StudioState {
     const base = this.history.current;
     const result = applyInput(base, edit, this.context());
     if (!result.ok) {
-      this.say(result.reason);
+      this.refuse(result.reason);
       return result;
     }
     this.draft = { project: { ...base, timeline: result.timeline }, label: result.label };
@@ -347,7 +362,12 @@ export class StudioState {
   /** Ends the edit in progress as one step called `label`; nothing when none is in progress. */
   finish(label: string): void {
     const draft = this.draft;
-    if (draft === null) return;
+    this.endings++;
+    if (draft === null) {
+      // Nothing was shown (the drag's edits were all refused): the fields show what the project has.
+      this.notify('status');
+      return;
+    }
     this.draft = null;
     // What the video and its thumbnail are made of: the edited flag alone is no change.
     const made = (project: StudioProject): string =>

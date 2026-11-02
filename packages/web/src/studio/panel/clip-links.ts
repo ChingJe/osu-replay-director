@@ -6,11 +6,11 @@
 
 import { clipPlaces, linkOffset } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { formRow, numberField } from '../options-form.ts';
 import { clipName, formatOffset } from '../timeline/labels.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, note, section } from './parts.ts';
+import { priorityRow } from './priority-field.ts';
 
 /** The rows of the link of `clipId`: its partner, the offset, Unlink and Move into sync. */
 export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
@@ -89,36 +89,14 @@ export function drawOrderRows(ctx: PanelContext, clipId: string): HTMLElement[] 
   const info = orderInfos(state.timeline).get(track.id);
   if (info === undefined) return [];
   const label = `Priority of ${track.name === '' ? trackLabel('video', place.trackIndex) : track.name}`;
-  const setPriority = (value: number | null): void => {
-    state.edit({ op: 'setTrack', track: track.id, patch: { priority: value } });
-  };
   return [
     section('Draw order'),
-    formRow(
-      'Priority',
-      numberField({
-        value: track.priority,
-        name: 'track-priority',
-        scrub: {
-          perPixel: 0.25,
-          min: -99,
-          max: 99,
-          decimals: 0,
-          live: (value) =>
-            state.previewEdit({
-              op: 'setTrack',
-              track: track.id,
-              patch: { priority: value === 0 ? null : value },
-            }),
-          end: () => {
-            state.finish(label);
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (value) => setPriority(Math.round(value) === 0 ? null : Math.round(value)),
-        onClear: () => setPriority(null),
-      }),
-    ),
+    priorityRow(ctx, {
+      value: track.priority,
+      name: 'track-priority',
+      history: label,
+      edit: (priority) => ({ op: 'setTrack', track: track.id, patch: { priority } }),
+    }),
     note(
       `${info.tip} Leave the priority blank to draw it by its position (${trackLabel('video', place.trackIndex)}).`,
     ),

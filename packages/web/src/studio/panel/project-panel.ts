@@ -6,12 +6,28 @@
 
 import { DEFAULT_TIMELINE_RULES, timelineEnd, timelineRulesOf } from '@ord/core/edit';
 import type { CardRule } from '@ord/core/edit';
+import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { Select } from '../../ui/select.ts';
 import { formRow } from '../options-form.ts';
 import { formatLength, formatTenths } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, head, infoRow, note, section } from './parts.ts';
+
+/** The keys the studio answers to most, as they are now (the key preset and the rebound keys). */
+function keysSummary(): string {
+  const key = (id: string): string => shortcutLabel(id);
+  return [
+    `${key('studio.split')} split`,
+    `${key('studio.delete')} delete`,
+    `${key('studio.markIn')} / ${key('studio.markOut')} set In and Out`,
+    `${key('studio.snap')} snap`,
+    `${key('studio.link')} link`,
+    `${key('studio.group')} group`,
+    'Ctrl+Z undo',
+    '? lists them all.',
+  ].join(' · ');
+}
 
 const card = (rule: CardRule): string => (rule.enabled ? formatLength(rule.duration) : 'off');
 
@@ -23,8 +39,9 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
   const end = timelineEnd(timeline);
   const marks = project.inOut;
   const set = (which: 'in' | 'out'): void => {
-    const at = Math.round(ctx.playhead / ctx.frameMs) * ctx.frameMs;
-    const next = { ...marks, [which]: at };
+    // The playhead as it is now: the panel is not drawn again when the playhead moves.
+    const at = Math.round(ctx.playheadNow() / ctx.frameMs) * ctx.frameMs;
+    const next = { ...state.project.inOut, [which]: at };
     if (next.in !== null && next.out !== null && next.in >= next.out) {
       state.say('The In point must come before the Out point');
       return;
@@ -95,9 +112,7 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
   rows.push(
     note('The export mixes every track that is not muted. Solo is for the preview only.'),
     section('Keys'),
-    note(
-      'Ctrl+K split · Delete / Shift+Delete · I / O set In and Out · S snap · Ctrl+L link · Ctrl+G group · Ctrl+Z undo · ? lists them all.',
-    ),
+    note(keysSummary()),
   );
   return rows;
 }

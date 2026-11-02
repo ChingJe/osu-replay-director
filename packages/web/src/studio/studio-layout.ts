@@ -9,23 +9,8 @@
 
 import { el } from '../dom.ts';
 import type { StudioLayoutPrefs } from './layout-prefs.ts';
-
-/** The smallest size of each panel, CSS pixels. */
-export const PANEL_MIN = Object.freeze({
-  /** A side panel's width. */
-  side: 200,
-  /** The monitor's height (its picture, its title and the controls under it). */
-  monitor: 240,
-  /** The timeline's height: its head, the ruler and two tracks. */
-  timeline: 180,
-});
-
-/** The widest a side panel may be, as a share of the window. */
-const SIDE_MAX_SHARE = 0.4;
-/** What the monitor keeps of the width and the height besides its own picture, pixels. */
-const MONITOR_CHROME = { width: 320, height: 130 };
-
-type Border = 'library' | 'inspector' | 'timeline';
+import { shareOfSize, sizeOfShare } from './layout-limits.ts';
+import type { Border } from './layout-limits.ts';
 
 /** The panels the user can maximize, named as `data-maximized` has them. */
 export type MaximizedPanel = 'library' | 'inspector' | 'timeline' | 'monitor';
@@ -110,45 +95,20 @@ export class StudioLayout {
     return { width: rect.width, height: rect.height };
   }
 
-  /** Limits for `border` given the window. */
-  private limits(border: Border): { min: number; max: number } {
-    const { width, height } = this.size();
-    if (border === 'timeline') {
-      return {
-        min: PANEL_MIN.timeline,
-        max: Math.max(PANEL_MIN.timeline, height - PANEL_MIN.monitor - MONITOR_CHROME.height),
-      };
-    }
-    // The other side panel and the monitor's width are kept.
-    const other = this.layout[border === 'library' ? 'inspector' : 'library'];
-    const otherWidth = other === null ? PANEL_MIN.side + 50 : other * width;
-    return {
-      min: PANEL_MIN.side,
-      max: Math.max(
-        PANEL_MIN.side,
-        Math.min(width * SIDE_MAX_SHARE, width - otherWidth - MONITOR_CHROME.width),
-      ),
-    };
-  }
-
   /** Puts the sizes on the screen as variables (the defaults where the user chose none). */
   apply(): void {
     const { screen } = this.config;
-    const { width, height } = this.size();
-    const set = (name: string, border: Border, share: number | null, whole: number): void => {
-      if (share === null) {
-        screen.style.removeProperty(name);
-        return;
+    const screenSize = this.size();
+    const set = (name: string, border: Border, share: number | null): void => {
+      if (share === null) screen.style.removeProperty(name);
+      else {
+        const size = sizeOfShare(border, share, screenSize, this.layout);
+        screen.style.setProperty(name, `${size}px`);
       }
-      const { min, max } = this.limits(border);
-      screen.style.setProperty(
-        name,
-        `${Math.round(Math.min(max, Math.max(min, share * whole)))}px`,
-      );
     };
-    set('--studio-lib-w', 'library', this.layout.library, width);
-    set('--studio-insp-w', 'inspector', this.layout.inspector, width);
-    set('--studio-tl-h', 'timeline', this.layout.timeline, height);
+    set('--studio-lib-w', 'library', this.layout.library);
+    set('--studio-insp-w', 'inspector', this.layout.inspector);
+    set('--studio-tl-h', 'timeline', this.layout.timeline);
     screen.toggleAttribute('data-compact', this.layout.compact);
     this.place();
   }
@@ -253,9 +213,7 @@ export class StudioLayout {
 
   /** Sets the size of `border`'s panel to `size` pixels, within its limits; `save` keeps it. */
   private resizeTo(border: Border, size: number, save: boolean): void {
-    const { width, height } = this.size();
-    const { min, max } = this.limits(border);
-    const share = Math.min(max, Math.max(min, size)) / (border === 'timeline' ? height : width);
+    const share = shareOfSize(border, size, this.size(), this.layout);
     this.layout = { ...this.layout, [border]: share };
     this.apply();
     if (save) this.config.save(this.layout);

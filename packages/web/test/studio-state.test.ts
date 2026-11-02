@@ -49,6 +49,30 @@ describe('the edits of the time line', () => {
     expect(playStart(state)).toBe(shown);
   });
 
+  it('tell the panels to show what the project has when refused, or when a drag ends with nothing', () => {
+    const state = newState(project());
+    const heard: string[] = [];
+    state.subscribe((change) => heard.push(change));
+    const before = state.settled;
+    // A refusal says why, and is told even when the same reason is said again.
+    state.edit({ op: 'move', clips: ['results'], delta: -1_000_000, alone: false });
+    const first = state.settled;
+    expect(first).toBeGreaterThan(before);
+    expect(heard).toContain('status');
+    heard.length = 0;
+    state.edit({ op: 'move', clips: ['results'], delta: -1_000_000, alone: false });
+    expect(state.settled).toBeGreaterThan(first);
+    expect(heard).toContain('status');
+    // A drag whose every edit was refused leaves no draft: finishing it still tells.
+    heard.length = 0;
+    const ended = state.settled;
+    state.previewEdit({ op: 'move', clips: ['results'], delta: -1_000_000, alone: false });
+    state.finish('Move');
+    expect(state.dragging).toBe(false);
+    expect(state.settled).toBeGreaterThan(ended);
+    expect(heard).toContain('status');
+  });
+
   it('make a drag one step, and a refused step keeps the last accepted one', () => {
     const state = newState(project());
     const before = playStart(state);

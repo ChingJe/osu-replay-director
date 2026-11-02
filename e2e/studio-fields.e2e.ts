@@ -93,6 +93,18 @@ describe('dragging a number field', () => {
     expect((await savedRect()).x).toBe(before);
   });
 
+  it('lets a shortcut with Ctrl through while a field is typed in (Ctrl+E exports)', async () => {
+    const x = field('transform-x');
+    const box = (await x.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    await page.locator('[data-studio="inspector"]').click({ position: { x: 5, y: 5 } });
+  });
+
   it('only focuses the field for a press that does not move', async () => {
     const x = field('transform-x');
     const box = (await x.boundingBox())!;

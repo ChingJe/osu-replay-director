@@ -5,16 +5,17 @@
  * curve, and Ungroup; a unit's range, its clips and their partners, and its deletion.
  */
 
-import { clipPlaces } from '@ord/core/edit';
+import { clipEnd, clipPlaces } from '@ord/core/edit';
 import type { Group } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { formRow, numberField } from '../options-form.ts';
+import { formRow } from '../options-form.ts';
 import { clipName, formatLength, formatTenths } from '../timeline/labels.ts';
 import { orderInfos, trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { curveRows } from './curve-rows.ts';
 import { actions, button, head, infoRow, note, section } from './parts.ts';
+import { priorityRow } from './priority-field.ts';
 import { groupPropertyRows } from './property-row.ts';
 
 /** A switch for a flag of the group. */
@@ -61,38 +62,14 @@ function nameRow(ctx: PanelContext, group: Group): HTMLElement {
 }
 
 /** The priority field of a video group (blank: its tracks draw by their positions). */
-function priorityRow(ctx: PanelContext, group: Extract<Group, { kind: 'video' }>): HTMLElement[] {
-  const { state } = ctx;
-  const label = `Priority of ${group.name}`;
-  const set = (value: number | null): void => {
-    state.edit({ op: 'setGroup', group: group.id, patch: { priority: value } });
-  };
+function priorityRows(ctx: PanelContext, group: Extract<Group, { kind: 'video' }>): HTMLElement[] {
   return [
-    formRow(
-      'Priority',
-      numberField({
-        value: group.priority,
-        name: 'group-priority',
-        scrub: {
-          perPixel: 0.25,
-          min: -99,
-          max: 99,
-          decimals: 0,
-          live: (value) =>
-            state.previewEdit({
-              op: 'setGroup',
-              group: group.id,
-              patch: { priority: value === 0 ? null : value },
-            }),
-          end: () => {
-            state.finish(label);
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (value) => set(Math.round(value) === 0 ? null : Math.round(value)),
-        onClear: () => set(null),
-      }),
-    ),
+    priorityRow(ctx, {
+      value: group.priority,
+      name: 'group-priority',
+      history: `Priority of ${group.name}`,
+      edit: (priority) => ({ op: 'setGroup', group: group.id, patch: { priority } }),
+    }),
     note(
       'A track with no priority of its own takes the group’s. A blank priority draws the tracks by their positions.',
     ),
@@ -148,7 +125,7 @@ export function groupPanel(ctx: PanelContext, groupId: string): HTMLElement[] {
     rows.push(
       flagRow(ctx, group, 'Hidden', 'hidden', group.hidden),
       flagRow(ctx, group, 'Disabled', 'disabled', group.disabled),
-      ...priorityRow(ctx, group),
+      ...priorityRows(ctx, group),
     );
   } else {
     rows.push(flagRow(ctx, group, 'Muted', 'muted', group.muted));
@@ -186,14 +163,7 @@ export function unitPanel(ctx: PanelContext, clips: readonly string[]): HTMLElem
   if (found.length === 0) return [];
   const rate = state.timeline.clockRate;
   const start = Math.min(...found.map((place) => place.clip.start));
-  const end = Math.max(
-    ...found.map((place) => {
-      const clip = place.clip;
-      return (
-        clip.start + ('duration' in clip ? clip.duration : (clip.outPoint - clip.inPoint) / rate)
-      );
-    }),
-  );
+  const end = Math.max(...found.map((place) => clipEnd(place.clip, rate)));
   const rows: HTMLElement[] = [
     head('Unit', `${found.length} ${found.length === 1 ? 'clip' : 'clips'}`),
     infoRow('Range', `${formatTenths(start)} – ${formatTenths(end)}`),

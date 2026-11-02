@@ -24,7 +24,13 @@ export interface Replacement {
 }
 
 /** Old and new file name of the replacement just made, shown in the clip's panel. */
-let justReplaced: { clip: string; from: string; to: string } | null = null;
+let justReplaced: {
+  clip: string;
+  from: string;
+  to: string;
+  /** The layout and time line the note was first drawn for; null before it was drawn. */
+  shownFor: readonly [unknown, unknown] | null;
+} | null = null;
 
 /** The rows that name the file and replace it. */
 export function fileRows(
@@ -46,7 +52,12 @@ export function fileRows(
                 ctx.refreshFiles();
                 return;
               }
-              justReplaced = { clip: clipId, from: media.name, to: files.name(sha256) };
+              justReplaced = {
+                clip: clipId,
+                from: media.name,
+                to: files.name(sha256),
+                shownFor: null,
+              };
               replacement.apply(sha256);
             });
           }),
@@ -63,13 +74,20 @@ export function fileRows(
       ]),
     );
   }
-  // Said until another clip's panel is drawn.
+  // Said once: while the project is as the replacement left it (any other edit, or another clip's
+  // panel, ends it), however often the panel is drawn again meanwhile.
+  const now = [ctx.state.layout, ctx.state.timeline] as const;
   if (justReplaced?.clip === clipId) {
-    rows.push(
-      note(
-        `Replaced ${justReplaced.from} with ${justReplaced.to}. Times, transform and links are kept.`,
-      ),
-    );
+    justReplaced.shownFor ??= now;
+    if (justReplaced.shownFor[0] === now[0] && justReplaced.shownFor[1] === now[1]) {
+      rows.push(
+        note(
+          `Replaced ${justReplaced.from} with ${justReplaced.to}. Times, transform and links are kept.`,
+        ),
+      );
+    } else {
+      justReplaced = null;
+    }
   } else {
     justReplaced = null;
   }

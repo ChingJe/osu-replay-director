@@ -17,8 +17,9 @@ import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
-import { Select } from '../ui/select.ts';
 import { StudioLayout } from './studio-layout.ts';
+import { createStudioTools } from './studio-tools.ts';
+import type { StudioToolbarParts } from './studio-tools.ts';
 import { PlanPreview } from './plan-preview.ts';
 import { previewWholeVideo } from './whole-preview.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
@@ -30,7 +31,6 @@ import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
 import { runStudioAction, studioKey } from './studio-actions.ts';
 import { PlanSource } from './plan-source.ts';
-import { toolButton } from './tool-button.ts';
 import {
   canDelete,
   canHide,
@@ -54,7 +54,7 @@ import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
-import { sceneName, formatTenths } from './timeline/labels.ts';
+import { sceneName } from './timeline/labels.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
 /** How often the inspector follows the playhead while it plays, ms. */
@@ -77,14 +77,11 @@ export class Studio {
   private readonly inspector: Inspector;
   private readonly library: LibraryPanel;
   private readonly timeline: StudioTimeline;
+  private readonly toolbar: StudioToolbarParts;
   private readonly layout: StudioLayout;
   private readonly monitorHead: HTMLElement;
   private readonly sceneReadout: HTMLElement;
   private readonly safeButton: HTMLButtonElement;
-  private readonly undoButton: HTMLButtonElement;
-  private readonly redoButton: HTMLButtonElement;
-  private readonly lengthText: HTMLElement;
-  private readonly hudSelect: Select<'continue' | 'hide'>;
   private readonly preview: PlanPreview;
   private readonly scenes: StudioScenes;
   private readonly plans: PlanSource;
@@ -176,7 +173,7 @@ export class Studio {
     });
     // The names of the pictures, once the library's files are read; a picture loaded or an
     // animation's frame decoded shows on the next frame, even while paused.
-    void refreshAssets().then(() => this.inspector.redraw());
+    void this.refreshFiles();
     // Files can be taken out of the library while the studio is open (outside the application):
     // the library is read again when the window is back, and what lost its file shows so.
     window.addEventListener('focus', () => void this.refreshFiles(), {
@@ -196,39 +193,10 @@ export class Studio {
       toast: (message, kind) => config.toast(message, kind),
     });
 
-    this.undoButton = toolButton(
-      'Undo',
-      'Undo',
-      'undo',
-      () => this.act({ type: 'undo' }),
-      'Ctrl+Z',
-      'rotate-ccw',
-    );
-    this.redoButton = toolButton(
-      'Redo',
-      'Redo',
-      'redo',
-      () => this.act({ type: 'redo' }),
-      'Ctrl+Shift+Z',
-      'rotate-cw',
-    );
-    this.lengthText = el('span', { class: 'studio-length', attrs: { 'data-studio': 'length' } });
-    this.hudSelect = new Select<'continue' | 'hide'>({
-      label: 'HUD across cuts',
-      prefix: 'HUD at cuts',
-      name: 'studio-hud',
-      small: true,
-      options: [
-        { value: 'continue', label: 'Continues' },
-        { value: 'hide', label: 'Hides' },
-      ],
-      value: state.timeline.hudContinuity,
-      onChange: (value) =>
-        state.commit(
-          { timeline: { ...state.timeline, hudContinuity: value } },
-          'HUD at cuts',
-          false,
-        ),
+    this.toolbar = createStudioTools(state, {
+      undo: () => this.act({ type: 'undo' }),
+      redo: () => this.act({ type: 'redo' }),
+      preview: () => this.act({ type: 'preview' }),
     });
     this.timeline = new StudioTimeline({
       state,
@@ -246,34 +214,7 @@ export class Studio {
       drop: (item, target) => this.dropItem(item, target),
       seek: (ms) => this.seekVideo(ms),
       songUrl: config.songUrl,
-      tools: {
-        undo: this.undoButton,
-        redo: this.redoButton,
-        preview: toolButton(
-          'Preview',
-          'Preview the whole video',
-          'preview',
-          () => this.act({ type: 'preview' }),
-          'player.preview',
-          'play',
-        ),
-        hud: {
-          element: this.hudSelect.element,
-          label: () => (state.timeline.hudContinuity === 'continue' ? 'Continues' : 'Hides'),
-          toggle: () =>
-            state.commit(
-              {
-                timeline: {
-                  ...state.timeline,
-                  hudContinuity: state.timeline.hudContinuity === 'continue' ? 'hide' : 'continue',
-                },
-              },
-              'HUD at cuts',
-              false,
-            ),
-        },
-        length: this.lengthText,
-      },
+      tools: this.toolbar.tools,
       density: {
         compact: () => this.layout.compact,
         set: (compact) => {
@@ -432,6 +373,8 @@ export class Studio {
     const { state } = this.config;
     if (change === 'status') {
       this.timeline.updateStatus();
+      // A refused edit or a drag that ended without a change: the fields show what the project has.
+      if (this.open) this.inspector.update();
       return;
     }
     if (change === 'project' && (this.drawn === null || !sameVideo(this.drawn, state.project))) {
@@ -456,12 +399,10 @@ export class Studio {
       this.inspector.update();
       this.library.update();
       this.timeline.update();
-      this.hudSelect.setValue(state.timeline.hudContinuity);
     });
   }
 
   private updateStatus(): void {
-    const { state } = this.config;
     const { name: preset, edited } = this.library.presets.status();
     this.status.replaceChildren(
       el('span', { text: 'Preset ' }),
@@ -470,15 +411,7 @@ export class Studio {
     if (edited) {
       this.status.append(el('span', { class: 'studio-edited', text: 'edited' }));
     }
-    this.undoButton.disabled = state.undoLabel === null;
-    this.redoButton.disabled = state.redoLabel === null;
-    this.undoButton.dataset.tip =
-      state.undoLabel === null ? 'Nothing to undo' : `Undo: ${state.undoLabel}`;
-    this.redoButton.dataset.tip =
-      state.redoLabel === null ? 'Nothing to redo' : `Redo: ${state.redoLabel}`;
-    const end = timelineEnd(state.timeline);
-    this.lengthText.textContent = end <= 0 ? 'No video' : `Video ${formatTenths(end)}`;
-    this.lengthText.dataset.problem = String(end <= 0);
+    this.toolbar.update();
   }
 
   /** The element clock at beatmap time `time`: the preview's while it runs, else the playhead's. */
@@ -544,12 +477,15 @@ export class Studio {
 
   /** A library item dropped on a track of the timeline. */
   private dropItem(item: LibraryItem, drop: DropTarget): void {
-    const problem = addLibraryItem(this.config.state, item, {
-      scene: this.scenes.shown ?? 'gameplay',
-      playhead: this.playhead.time,
-      drop,
+    void Promise.resolve(
+      addLibraryItem(this.config.state, item, {
+        scene: this.scenes.shown ?? 'gameplay',
+        playhead: this.playhead.time,
+        drop,
+      }),
+    ).then((problem) => {
+      if (problem !== null) this.config.toast(problem, 'error');
     });
-    if (problem !== null) this.config.toast(problem, 'error');
   }
 
   // ---- Actions -------------------------------------------------------------------------
@@ -669,7 +605,12 @@ export class Studio {
       // the window must not act on it too: the playback under the workspace is paused and
       // hidden (Space on a button would start it, an arrow on a checkbox seek it). A field
       // typed into keeps every key from them (a digit would set the playback speed).
-      const typing = target?.matches?.('input:not([type="range"]), textarea') === true;
+      // Shortcuts with Ctrl, Cmd or Alt (export…) are not the field's: they go on.
+      const typing =
+        target?.matches?.('input:not([type="range"]), textarea') === true &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey;
       if (this.open && (this.workspaces.thumbnail || typing)) event.stopPropagation();
       return;
     }

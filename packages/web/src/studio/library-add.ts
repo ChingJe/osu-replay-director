@@ -12,6 +12,7 @@ import { applyEdit, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline, NewClip, TimelineEdit } from '@ord/core/edit';
 import { AUDIO_TYPES, VIDEO_TYPES } from '@ord/core';
 import { assetType, knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
+import { audioProblem } from '../assets/audio-files.ts';
 import {
   addBuiltin,
   addCustomElement,
@@ -39,7 +40,7 @@ export interface DropTarget {
 export const LIBRARY_DRAG_TYPE = 'application/x-ord-library';
 
 /** The kind of lane an item goes on. */
-export function laneKindOf(item: LibraryItem): 'video' | 'audio' {
+function laneKindOf(item: LibraryItem): 'video' | 'audio' {
   if (item.kind !== 'file') return 'video';
   const type = assetType(item.sha256);
   return type !== null && (AUDIO_TYPES as readonly string[]).includes(type) ? 'audio' : 'video';
@@ -176,6 +177,7 @@ function soundClip(sha256: string, start: number): NewClip | null {
     volume: [],
     source: { kind: 'asset', asset: { sha256, type: asset.type, name: asset.name } },
     inPoint: 0,
+    // The length is known by now (the header's, or the decoder's); 10 s only for a file with none.
     duration: Math.max(100, Math.min(length ?? 10_000, 30 * 60_000)),
     loop: false,
   };
@@ -216,17 +218,30 @@ export interface AddOptions {
 
 /**
  * Puts `item` on the time line as one step; null when it was, else why it was not (for the
- * status line).
+ * status line). A sound file whose length the library could not tell from its header is decoded
+ * first (to give its clip the real length), so the answer is then a promise.
  */
 export function addLibraryItem(
   state: StudioState,
   item: LibraryItem,
   options: AddOptions,
-): string | null {
+): string | null | Promise<string | null> {
   if (item.kind === 'file') {
     const type = assetType(item.sha256);
     if (type === null) return 'That file is not in the library any more';
     if ((AUDIO_TYPES as readonly string[]).includes(type)) {
+      if (!mediaLengths().has(item.sha256)) {
+        return audioProblem(item.sha256).then((problem) =>
+          problem !== null
+            ? problem
+            : addSound(
+                state,
+                item.sha256,
+                Math.max(0, options.drop?.at ?? options.playhead),
+                options.drop,
+              ),
+        );
+      }
       return addSound(
         state,
         item.sha256,
