@@ -9,11 +9,12 @@
  * text) is asked of a {@link PickSurface}, which the renderer's side implements.
  */
 
-import { REFERENCE_FRAME } from '@ord/core';
 import type { ElementType, LayoutRect } from '@ord/core';
 import type { EditTimeline, FramePlan, Layer, Placement, VideoClip } from '@ord/core/edit';
-import { apply, invert, placementMap } from '../export/compose/affine.ts';
-import type { Affine } from '../export/compose/affine.ts';
+import { apply, invert, placementMap } from '../geometry/affine.ts';
+import type { Affine } from '../geometry/affine.ts';
+import { REFERENCE_FRAME, boxOfPlay, centreOf, elementOpacity } from '../geometry/layer-place.ts';
+import type { FollowedCard } from '../geometry/layer-place.ts';
 import { clipName, clipTag } from './timeline/labels.ts';
 import type { ElementNames } from './timeline/labels.ts';
 import { trackLabel } from './timeline/model.ts';
@@ -98,18 +99,7 @@ export const TEXT_MARGIN = 4;
 /** How near (CSS pixels) a second click must be to the first to go a layer deeper. */
 export const SAME_SPOT = 4;
 
-const FRAME: LayoutRect = {
-  x: 0,
-  y: 0,
-  width: REFERENCE_FRAME.width,
-  height: REFERENCE_FRAME.height,
-};
-
 const MEDIA_TYPES: readonly ElementType[] = ['image', 'logo', 'video'];
-
-function centreOf(box: Readonly<LayoutRect>): [number, number] {
-  return [box.x + box.width / 2, box.y + box.height / 2];
-}
 
 /** The part of `box` that a crop (fractions of the box from each side) leaves. */
 export function croppedRect(
@@ -165,27 +155,38 @@ export interface PickInput {
   readonly names: ElementNames;
   /** The boxes of the layers whose clip has no `rect` (`PlanInput.resolvedRects`). */
   readonly resolvedRects: ReadonlyMap<string, LayoutRect>;
+  /** How much of a card shows at an instant: what the elements that follow it fade with. */
+  readonly cardFade: (card: FollowedCard) => number;
 }
 
-/** The box of a layer before its transform and the point it turns about; null when it has none. */
+/**
+ * The box of a layer before its transform, the point it turns about and its opacity: as the
+ * compositor draws it (see `geometry/layer-place.ts`); null when it has none.
+ */
 function boxOfLayer(
   layer: Layer,
-  resolved: ReadonlyMap<string, LayoutRect>,
+  input: Pick<PickInput, 'resolvedRects' | 'cardFade'>,
 ): { box: LayoutRect; centre: [number, number]; opacity: number } | null {
+  const { resolvedRects } = input;
   switch (layer.kind) {
-    case 'play': {
-      // A play's picture is the whole frame; its rectangle only places the playfield in it.
-      const about = layer.placement.rect ?? resolved.get('playfield') ?? FRAME;
-      return { box: FRAME, centre: centreOf(about), opacity: layer.placement.opacity * layer.mix };
+    case 'play':
+    case 'fail': {
+      // The picture is the whole frame; its clip's rectangle (the playfield's by default) only
+      // says what it turns and scales about.
+      const about = centreOf(boxOfPlay(layer.placement.rect, resolvedRects));
+      const mix = layer.kind === 'play' ? layer.mix : 1;
+      return { box: REFERENCE_FRAME, centre: about, opacity: layer.placement.opacity * mix };
     }
     case 'scene':
-    case 'fail':
-      return { box: FRAME, centre: centreOf(FRAME), opacity: layer.placement.opacity };
+      return {
+        box: REFERENCE_FRAME,
+        centre: centreOf(REFERENCE_FRAME),
+        opacity: layer.placement.opacity,
+      };
     case 'element': {
-      const box = layer.placement.rect ?? resolved.get(layer.elementId);
+      const box = layer.placement.rect ?? resolvedRects.get(layer.elementId);
       if (box === undefined) return null;
-      const hud = layer.data.kind === 'live' ? layer.data.hud.opacity : 1;
-      return { box, centre: centreOf(box), opacity: layer.placement.opacity * hud };
+      return { box, centre: centreOf(box), opacity: elementOpacity(layer, input.cardFade) };
     }
     case 'cover':
       return null;
@@ -205,7 +206,7 @@ function shapeOf(type: ElementType | undefined, offline: boolean): PickShape {
  * listed, marked `locked`, so that the monitor can still outline it.
  */
 export function pickTargets(input: PickInput): PickTarget[] {
-  const { plan, timeline, names, resolvedRects } = input;
+  const { plan, timeline, names } = input;
   const clips = new Map<string, VideoClip>();
   for (const track of timeline.video) for (const clip of track.clips) clips.set(clip.id, clip);
   const lockedGroups = new Set(timeline.groups.filter((g) => g.locked).map((g) => g.id));
@@ -213,7 +214,7 @@ export function pickTargets(input: PickInput): PickTarget[] {
   for (let index = plan.layers.length - 1; index >= 0; index--) {
     const layer = plan.layers[index]!;
     if (layer.kind === 'cover') continue;
-    const placed = boxOfLayer(layer, resolvedRects);
+    const placed = boxOfLayer(layer, input);
     const clip = clips.get(layer.clipId);
     const track = timeline.video[layer.track];
     if (placed === null || clip === undefined || track === undefined) continue;

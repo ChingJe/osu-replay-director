@@ -7,7 +7,8 @@ import { addCustomElement, setOption } from '../src/studio/layout-edit.ts';
 import { defaultLayout } from '@ord/core';
 import type { LayoutRect, VideoLayout } from '@ord/core';
 import { drawOrder, framePlanAt, reconcileElementClips } from '@ord/core/edit';
-import type { EditTimeline, FramePlan, VideoClip } from '@ord/core/edit';
+import type { EditTimeline, FramePlan, Layer, VideoClip } from '@ord/core/edit';
+import type { FollowedCard } from '../src/geometry/layer-place.ts';
 import { describe, expect, it } from 'vitest';
 import { chooseHit, hitsAt, pickTargets } from '../src/studio/monitor-pick.ts';
 import type { LastPick, PickSurface, PickTarget } from '../src/studio/monitor-pick.ts';
@@ -22,11 +23,12 @@ const NO_SURFACE: PickSurface = { alphaAt: () => null, textLines: () => null };
 /** Everything drawn has a place: the skin's elements have none of their own, so they are given one. */
 function rectsOf(layout: VideoLayout): Map<string, LayoutRect> {
   return new Map<string, LayoutRect>([
-    ['playfield', { x: 384, y: 126, width: 1152, height: 864 }],
     ...layout.elements.map((e): [string, LayoutRect] => [
       e.id,
       e.rect ?? { x: 100, y: 800, width: 300, height: 100 },
     ]),
+    // After the elements: the playfield element has this name too.
+    ['playfield', { x: 384, y: 126, width: 1152, height: 864 }],
   ]);
 }
 
@@ -77,14 +79,31 @@ function clipOfElement(timeline: EditTimeline, id: string): VideoClip & { kind: 
   throw new Error(`No clip of ${id}`);
 }
 
-/** The picks of the frame at `at`. */
-function targetsOf(w: World, at = T, preview = true): PickTarget[] {
+/** The picks of the frame at `at`; `edit` may change the plan first (a layer the real plan does not make here). */
+function targetsOf(
+  w: World,
+  at = T,
+  preview = true,
+  edit: (plan: FramePlan) => FramePlan = (plan) => plan,
+  cardFade: (card: FollowedCard) => number = () => 1,
+): PickTarget[] {
   return pickTargets({
-    plan: planOf(w, at, preview),
+    plan: edit(planOf(w, at, preview)),
     timeline: w.timeline,
     names: elementNames(w.layout),
     resolvedRects: rectsOf(w.layout),
+    cardFade,
   });
+}
+
+/** `plan` with the layer of clip `clipId` made by `change`. */
+function withLayer(plan: FramePlan, clipId: string, change: (layer: Layer) => Layer): FramePlan {
+  return {
+    ...plan,
+    layers: plan.layers.map((layer) =>
+      'clipId' in layer && layer.clipId === clipId ? change(layer) : layer,
+    ),
+  };
 }
 
 const ids = (targets: readonly PickTarget[]): string[] => targets.map((t) => t.clipId);
@@ -216,6 +235,124 @@ describe('the box a layer has after its transform', () => {
     expect(centre.x).toBeCloseTo(expectX, 6);
     expect(centre.y).toBeCloseTo(expectY, 6);
     expect(hitsAt([target], centre, NO_SURFACE)).toHaveLength(1);
+  });
+});
+
+const corners = (target: PickTarget): [number, number][] =>
+  target.quad.map((p): [number, number] => [
+    Math.round(p.x * 1e6) / 1e6,
+    Math.round(p.y * 1e6) / 1e6,
+  ]);
+
+describe('the layers as the compositor draws them', () => {
+  it('turns a play about the centre of its clip’s rectangle, over the whole frame', () => {
+    const w = world();
+    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
+    play.transform.rect = { x: 400, y: 300, width: 200, height: 100 };
+    play.transform.rotation.value = 90;
+    const target = targetsOf(w).find((t) => t.clipId === play.id)!;
+    // The frame's corners turned a quarter about (500, 350), the rectangle's centre.
+    expect(corners(target)).toEqual([
+      [850, -150],
+      [850, 1770],
+      [-230, 1770],
+      [-230, -150],
+    ]);
+    // Not turned about the frame's centre, which would leave the picture centred on it.
+    expect(target.quad[0].x).not.toBeCloseTo(1500, 0);
+  });
+
+  it('crops a play by fractions of the whole frame, not of its rectangle', () => {
+    const w = world();
+    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
+    play.transform.rect = { x: 400, y: 300, width: 200, height: 100 };
+    play.transform.crop.value = [0.5, 0, 0, 0];
+    const target = targetsOf(w).find((t) => t.clipId === play.id)!;
+    expect(target.shown).toEqual({ x: 960, y: 0, width: 960, height: 1080 });
+  });
+
+  it('turns a failure effect about its rectangle, or the playfield when it has none', () => {
+    const w = world();
+    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
+    const asFail = (placement: Partial<Extract<Layer, { kind: 'fail' }>['placement']>) =>
+      targetsOf(w, T, true, (plan) =>
+        withLayer(plan, play.id, (layer) => {
+          if (layer.kind !== 'play') return layer;
+          return {
+            kind: 'fail',
+            clipId: layer.clipId,
+            track: layer.track,
+            style: 'classic',
+            progress: 0.5,
+            placement: { ...layer.placement, ...placement },
+          };
+        }),
+      ).find((t) => t.clipId === play.id)!;
+    // No rectangle: about the playfield's centre (960, 558), so a quarter turn moves the corner
+    // (0, 0) to (960 + 558, 558 − 960).
+    const bare = asFail({ rotation: 90 });
+    expect(bare.kind).toBe('fail');
+    expect(corners(bare)[0]).toEqual([1518, -402]);
+    // With a rectangle: about its centre.
+    const placed = asFail({ rotation: 90, rect: { x: 400, y: 300, width: 200, height: 100 } });
+    expect(corners(placed)[0]).toEqual([850, -150]);
+  });
+
+  it('turns a card about the frame’s centre', () => {
+    const w = world();
+    const card = w.timeline.video[0]!.clips.find((c) => c.kind === 'scene')!;
+    card.transform.rotation.value = 90;
+    const target = targetsOf(w, card.start + 100).find((t) => t.clipId === card.id)!;
+    expect(target.kind).toBe('scene');
+    // (0, 0) is (-960, -540) from the centre; a quarter turn makes it (540, -960).
+    expect(corners(target)[0]).toEqual([1500, -420]);
+  });
+
+  it('takes the opacity of a crossfade, the HUD’s blend and the fade of a followed card', () => {
+    const w = world();
+    const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'gameplay')!;
+    const pp = clipOfElement(w.timeline, 'pp');
+    const has = (targets: readonly PickTarget[], id: string) => ids(targets).includes(id);
+    // A crossfade's incoming play at under 0.5 %.
+    const mixed = (mix: number) =>
+      targetsOf(w, T, true, (plan) =>
+        withLayer(plan, play.id, (layer) => (layer.kind === 'play' ? { ...layer, mix } : layer)),
+      );
+    expect(has(mixed(0.004), play.id)).toBe(false);
+    expect(has(mixed(0.5), play.id)).toBe(true);
+    // The HUD's blend (fade, hide) for a live element.
+    const blended = (opacity: number) =>
+      targetsOf(w, T, true, (plan) =>
+        withLayer(plan, pp.id, (layer) =>
+          layer.kind === 'element' && layer.data.kind === 'live'
+            ? { ...layer, data: { ...layer.data, hud: { ...layer.data.hud, opacity } } }
+            : layer,
+        ),
+      );
+    expect(has(blended(0.004), pp.id)).toBe(false);
+    expect(has(blended(0.01), pp.id)).toBe(true);
+    // The card an element follows, as the compositor fades it.
+    const card = { scene: 'results', sceneTime: 10, sceneDuration: 5000 } as const;
+    const following = (fade: number) =>
+      targetsOf(
+        w,
+        T,
+        true,
+        (plan) =>
+          withLayer(plan, pp.id, (layer) =>
+            layer.kind === 'element' ? { ...layer, card } : layer,
+          ),
+        (given) => {
+          expect(given).toEqual(card);
+          return fade;
+        },
+      );
+    expect(has(following(0.004), pp.id)).toBe(false);
+    expect(has(following(0.5), pp.id)).toBe(true);
+    // Own opacity, group and card multiply: 0.1 × 0.04 is under the floor.
+    pp.transform.opacity.value = 0.1;
+    expect(has(following(0.04), pp.id)).toBe(false);
+    expect(has(following(0.1), pp.id)).toBe(true);
   });
 });
 

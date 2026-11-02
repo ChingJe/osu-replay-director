@@ -3,7 +3,7 @@
 // layers of a plan. Drawing itself needs a GPU; the e2e tests export real frames with it.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FramePlan, Layer, Placement } from '@ord/core/edit';
-import { croppedBox, placementMap } from '../src/export/compose/affine.ts';
+import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor, GHOSTS } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
 import { SKIN_HEALTH_STYLE } from '../src/render/hud/element-layers.ts';

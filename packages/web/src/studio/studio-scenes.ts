@@ -65,6 +65,11 @@ export class StudioScenes {
     this.config.wake();
   }
 
+  /** How much of the card a layer follows shows (what the layout's elements over it fade with). */
+  fade(card: { scene: SceneKind; sceneTime: number; sceneDuration: number }): number {
+    return cardAlpha(this.lookOf(card.scene).template, card.sceneTime, card.sceneDuration);
+  }
+
   /** The time into a card of `duration` ms at which all of it has appeared and none has gone. */
   settled(kind: SceneKind, duration: number): number {
     return settledTime(this.lookOf(kind).template, duration);

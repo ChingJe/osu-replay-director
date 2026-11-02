@@ -134,6 +134,7 @@ export class Studio {
       facts: config.facts,
       frameMs: () => config.frameMs(),
       boxes: () => config.boxes(),
+      cardFade: (card) => this.scenes.fade(card),
     });
     this.playhead = new StudioPlayhead({
       state,

@@ -50,7 +50,13 @@ function targetsOf(layout: VideoLayout, timeline: EditTimeline, at = T): PickTar
     at,
     at,
   );
-  return pickTargets({ plan, timeline, names: elementNames(layout), resolvedRects: rects });
+  return pickTargets({
+    plan,
+    timeline,
+    names: elementNames(layout),
+    resolvedRects: rects,
+    cardFade: () => 1,
+  });
 }
 
 function project(layout: VideoLayout, timeline: EditTimeline): StudioProject {

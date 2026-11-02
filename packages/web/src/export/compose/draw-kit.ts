@@ -7,7 +7,7 @@
 
 import { Container, Graphics, Matrix, RenderTexture, Sprite } from 'pixi.js';
 import type { WebGLRenderer } from 'pixi.js';
-import type { Affine } from './affine.ts';
+import type { Affine } from '../../geometry/affine.ts';
 
 /** A box in frame pixels. */
 export interface PixelBox {

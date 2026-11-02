@@ -37,6 +37,7 @@ function setUp(
       facts: FACTS,
       frameMs: () => 1000 / 60,
       boxes: () => new Map(),
+      cardFade: () => 1,
     }),
     scenes: () =>
       ({ shown, showStill: () => undefined, settled: () => 500 }) as unknown as ReturnType<

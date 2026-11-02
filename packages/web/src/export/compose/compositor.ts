@@ -31,7 +31,7 @@ import type {
   SceneKind,
   SceneLook,
 } from '@ord/core';
-import type { EditTimeline, FailClip, FramePlan, Layer, PlayFacts, Vec2 } from '@ord/core/edit';
+import type { EditTimeline, FailClip, FramePlan, Layer, PlayFacts } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { RenderTexture } from 'pixi.js';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
@@ -46,7 +46,13 @@ import { carryHud, hudNumbers } from '../hud-carry.ts';
 import type { HudNumbers } from '../hud-carry.ts';
 import { capturedFrame } from '../shot-capture.ts';
 import { FastForwardBadge, SkipCard } from '../transition-overlays.ts';
-import { croppedBox, isRest, placementMap } from './affine.ts';
+import { croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
+import {
+  REFERENCE_FRAME,
+  boxOfPlay,
+  centreOf,
+  elementOpacity,
+} from '../../geometry/layer-place.ts';
 import { DrawKit } from './draw-kit.ts';
 import { OfflineCard } from './offline-card.ts';
 import { ShotPool } from './shot-pool.ts';
@@ -63,14 +69,6 @@ export const GHOSTS = 4;
 /** How much of what is below each newer ghost covers, and the newest picture. */
 const GHOST_ALPHA = 0.5;
 const NEWEST_ALPHA = 0.6;
-/** The frame in reference pixels: the box of what has none of its own (cards, covers, a play's picture). */
-const REFERENCE_FRAME: Readonly<LayoutRect> = Object.freeze({
-  x: 0,
-  y: 0,
-  width: 1920,
-  height: 1080,
-});
-
 /** What the compositor draws from (all made once for an export, then kept). */
 export interface CompositorInput {
   readonly game: GameRenderer;
@@ -97,11 +95,6 @@ export interface CompositorInput {
 /** Whether anything has been drawn onto the target of the plan being composed. */
 interface Canvas {
   cleared: boolean;
-}
-
-/** A box's centre. */
-function centreOf(box: Readonly<LayoutRect>): Vec2 {
-  return [box.x + box.width / 2, box.y + box.height / 2];
 }
 
 function mod(value: number, by: number): number {
@@ -269,8 +262,8 @@ export class Compositor {
   // ---- plays ---------------------------------------------------------------------------------
 
   /** The box of what a play-like layer is: its clip's rectangle, else the playfield's. */
-  private boxOfPlay(rect: LayoutRect | null): LayoutRect {
-    return rect ?? this.input.resolvedRects.get('playfield') ?? REFERENCE_FRAME;
+  private boxOfPlay(rect: LayoutRect | null): Readonly<LayoutRect> {
+    return boxOfPlay(rect, this.input.resolvedRects);
   }
 
   /** Draws `shot`'s play at its time into `target` with the playfield in `rect`. */
@@ -492,15 +485,15 @@ export class Compositor {
 
   // ---- elements -------------------------------------------------------------------------------
 
-  /** The state an element layer shows, the beatmap time it shows, and its opacity before its own placement's. */
+  /** The state an element layer shows, and the beatmap time it shows. */
   private dataOf(
     layer: ElementLayer,
     layers: readonly Layer[],
     time: number,
-  ): { state: Readonly<HudState>; beatmapTime: number; opacity: number } | null {
+  ): { state: Readonly<HudState>; beatmapTime: number } | null {
     const { data } = layer;
     if (data.kind === 'result') {
-      return { state: this.input.result, beatmapTime: this.input.facts.play.end, opacity: 1 };
+      return { state: this.input.result, beatmapTime: this.input.facts.play.end };
     }
     const shot = this.shotsOfPlan.get(data.play);
     const play = layers[data.play];
@@ -513,7 +506,7 @@ export class Compositor {
       carryHud(carried, this.numbersAt(carry.from), carry.amount);
       state = carried;
     }
-    return { state, beatmapTime: play.time, opacity: data.hud.opacity };
+    return { state, beatmapTime: play.time };
   }
 
   private drawElement(
@@ -529,11 +522,9 @@ export class Compositor {
     const { placement, elementId } = layer;
     const data = this.dataOf(layer, layers, time);
     if (data === null) return;
-    let opacity = placement.opacity * data.opacity;
-    if (layer.card !== null) {
-      const { scene, sceneTime, sceneDuration } = layer.card;
-      opacity *= cardAlpha(this.input.sceneLooks[scene].template, sceneTime, sceneDuration);
-    }
+    const opacity = elementOpacity(layer, ({ scene, sceneTime, sceneDuration }) =>
+      cardAlpha(this.input.sceneLooks[scene].template, sceneTime, sceneDuration),
+    );
     if (!(opacity > 0)) return;
     const { elements, resolvedRects } = this.input;
     const rect = placement.rect;

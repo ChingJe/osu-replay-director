@@ -5,7 +5,7 @@
  */
 
 import { jobElements } from '@ord/core';
-import type { LayoutRect } from '@ord/core';
+import type { LayoutRect, SceneKind } from '@ord/core';
 import { framePlanAt, groupPivot } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../assets/asset-catalogue.ts';
@@ -20,6 +20,8 @@ export interface PlanSourceConfig {
   frameMs(): number;
   /** The boxes of the elements as drawn now, reference pixels. */
   boxes(): ReadonlyMap<string, LayoutRect>;
+  /** How much of a card shows at an instant (the fade of the elements that follow it). */
+  cardFade(card: { scene: SceneKind; sceneTime: number; sceneDuration: number }): number;
 }
 
 export class PlanSource {
@@ -51,6 +53,7 @@ export class PlanSource {
       timeline: state.timeline,
       names: elementNames(state.layout),
       resolvedRects: this.resolvedRects(),
+      cardFade: (card) => this.config.cardFade(card),
     });
   }
 

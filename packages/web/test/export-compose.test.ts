@@ -8,7 +8,7 @@ import {
   isRest,
   placementMap,
   chain,
-} from '../src/export/compose/affine.ts';
+} from '../src/geometry/affine.ts';
 import {
   MAX_NAME_CHARS,
   middleEllipsis,
