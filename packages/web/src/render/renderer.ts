@@ -44,7 +44,6 @@ import {
   type Texture,
   WebGLRenderer,
 } from 'pixi.js';
-import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, referenceScale } from '@ord/core';
 import type { Anchor, HitObject, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import { createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
@@ -55,7 +54,7 @@ import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
 import { SceneHuds } from './hud/scene-huds.ts';
 import type { SceneShot } from './hud/scene-huds.ts';
-import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame } from './layout.ts';
+import { OUTPUT_FRAME, computeLayout, coverFit, fitFrame, playfieldBox } from './layout.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
 import type { IndexRange, LifetimeWindows } from './lifetime.ts';
@@ -364,15 +363,13 @@ export class GameRenderer {
     if (this.coverScene !== null) {
       return this.sceneHuds.get(this.coverScene.scene).boxes(this.layout);
     }
-    const boxes = this.hud.boxes(this.layout);
-    const scale = referenceScale(this.layout.height);
-    boxes.set(playfieldId, {
-      x: this.layout.playfieldX / scale,
-      y: this.layout.playfieldY / scale,
-      width: (PLAYFIELD_WIDTH * this.layout.scale) / scale,
-      height: (PLAYFIELD_HEIGHT * this.layout.scale) / scale,
-    });
-    return boxes;
+    return this.hud.boxes(this.layout).set(playfieldId, playfieldBox(this.layout));
+  }
+
+  /** The lines of the text element `id` as drawn, in its box's own coordinates; null for none. */
+  textLines(id: string): LayoutRect[] | null {
+    const cover = this.coverScene;
+    return (cover === null ? this.hud : this.sceneHuds.get(cover.scene)).textLines(id);
   }
 
   /** Call after the container element changed size. */

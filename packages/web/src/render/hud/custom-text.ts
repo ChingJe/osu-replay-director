@@ -11,7 +11,7 @@
  * the play's result. A token without a value (the pp without the calculator) writes nothing.
  */
 
-import { Text } from 'pixi.js';
+import { CanvasTextMetrics, Text } from 'pixi.js';
 import {
   FONT_ROLES,
   formatAccuracyFloor,
@@ -19,7 +19,7 @@ import {
   gradeLetter,
   statusToken,
 } from '@ord/core';
-import type { ComponentTheme, FontId, OptionValues, TextValues } from '@ord/core';
+import type { ComponentTheme, FontId, LayoutRect, OptionValues, TextValues } from '@ord/core';
 import type { HudState } from '../types.ts';
 import { videoFontFamily } from './font.ts';
 import { optionColour, panelLook } from './panel.ts';
@@ -113,5 +113,24 @@ export class CustomText extends Widget {
 
   update(state: Readonly<HudState>): void {
     if (this.live) setText(this.text, this.fill(liveTextValues(state)));
+  }
+
+  /**
+   * The line boxes of the text as it is drawn, in the element's own coordinates (reference
+   * pixels from its top left): each line's width as measured, the height of a line, placed by the
+   * alignment about the point the text is anchored at.
+   */
+  lineBoxes(): LayoutRect[] {
+    const metrics = CanvasTextMetrics.measureText(this.text.text, this.text.style);
+    const { lines, lineWidths, lineHeight, maxLineWidth } = metrics;
+    const left = this.text.position.x - this.anchorX * maxLineWidth;
+    const top = this.text.position.y - (lineHeight * lines.length) / 2;
+    const align = this.text.style.align;
+    return lines.map((_, index) => {
+      const width = lineWidths[index] ?? 0;
+      const gap = maxLineWidth - width;
+      const shift = align === 'center' ? gap / 2 : align === 'right' ? gap : 0;
+      return { x: left + shift, y: top + index * lineHeight, width, height: lineHeight };
+    });
   }
 }

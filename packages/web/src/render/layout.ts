@@ -26,7 +26,7 @@
  * the background stay with the frame.
  */
 
-import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, toFrameRect } from '@ord/core';
+import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH, referenceScale, toFrameRect } from '@ord/core';
 import type { Anchor, LayoutRect } from '@ord/core';
 
 /** Size of the output frame in its own pixels. */
@@ -162,6 +162,17 @@ export function computeLayout(
     virtualY,
     playfieldX: virtualX + PLAYFIELD_IN_VIRTUAL.x * scale,
     playfieldY: virtualY + PLAYFIELD_IN_VIRTUAL.y * scale,
+  };
+}
+
+/** The playfield's box in the 1920x1080 reference frame, before anything turns it. */
+export function playfieldBox(layout: Readonly<Layout>): LayoutRect {
+  const scale = referenceScale(layout.height);
+  return {
+    x: layout.playfieldX / scale,
+    y: layout.playfieldY / scale,
+    width: (PLAYFIELD_WIDTH * layout.scale) / scale,
+    height: (PLAYFIELD_HEIGHT * layout.scale) / scale,
   };
 }
 

@@ -62,6 +62,7 @@
 .studio-frame {
   touch-action: none;
   pointer-events: auto;
+  outline: none;
 }
 .studio-safe {
   position: absolute;
@@ -75,30 +76,62 @@
   position: absolute;
   border: 1px dashed rgba(255, 255, 255, 0.35);
 }
+.studio-selection {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .studio-hover,
 .studio-sel {
   position: absolute;
   transform-origin: 50% 50%;
 }
+/* What a click would pick: outlined in amber with its name. */
 .studio-hover {
   pointer-events: none;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 2px var(--color-warning);
 }
-.studio-hover[hidden],
-.studio-sel[hidden] {
+.studio-hover[hidden] {
   display: none;
 }
+.studio-hover__tag {
+  position: absolute;
+  left: -2px;
+  bottom: calc(100% + 6px);
+  padding: 3px 6px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.78);
+  color: var(--color-warning);
+  font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono);
+  white-space: nowrap;
+}
+/* A clip selected alone has its handles; the box itself lets the pointer through to the picture. */
 .studio-sel {
   box-shadow: 0 0 0 1.5px var(--color-accent-border);
-  cursor: move;
+  pointer-events: none;
 }
 .studio-sel[data-locked='true'] {
   box-shadow: 0 0 0 1px var(--color-border-strong);
 }
-.studio-sel[data-locked='true'] .studio-sel__handle,
-.studio-sel[data-locked='true'] .studio-sel__rotate,
-.studio-sel[data-rotate='false'] .studio-sel__rotate {
+.studio-sel[data-locked='true'] .studio-sel__handle {
   display: none;
+}
+/* Each of several clips selected: a thin outline. */
+.studio-sel--thin {
+  box-shadow: 0 0 0 1px var(--color-accent-border);
+}
+/* The box around several, and a group's box: they take the pointer (a press moves what is in them). */
+.studio-sel--shared,
+.studio-sel--group {
+  pointer-events: auto;
+  cursor: move;
+  box-shadow: none;
+  outline: 1.5px dashed #fff;
+  outline-offset: 0;
+}
+.studio-sel--group {
+  outline-color: var(--color-accent-fill);
+  outline-width: 2px;
 }
 .studio-sel__tag {
   position: absolute;
@@ -112,8 +145,7 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.studio-sel__handle,
-.studio-sel__rotate {
+.studio-sel__handle {
   position: absolute;
   width: 9px;
   height: 9px;
@@ -121,52 +153,54 @@
   border: 1px solid var(--color-accent-fill);
   border-radius: 2px;
   background: #fff;
+  pointer-events: auto;
 }
 .studio-sel__handle--nw {
   left: 0;
   top: 0;
   cursor: nwse-resize;
 }
-.studio-sel__handle--n {
-  left: 50%;
-  top: 0;
-  cursor: ns-resize;
-}
 .studio-sel__handle--ne {
   left: 100%;
   top: 0;
   cursor: nesw-resize;
-}
-.studio-sel__handle--e {
-  left: 100%;
-  top: 50%;
-  cursor: ew-resize;
 }
 .studio-sel__handle--se {
   left: 100%;
   top: 100%;
   cursor: nwse-resize;
 }
-.studio-sel__handle--s {
-  left: 50%;
-  top: 100%;
-  cursor: ns-resize;
-}
 .studio-sel__handle--sw {
   left: 0;
   top: 100%;
   cursor: nesw-resize;
 }
-.studio-sel__handle--w {
-  left: 0;
-  top: 50%;
-  cursor: ew-resize;
+/* The small cross a group's members are scaled and turned about. */
+.studio-pivot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  pointer-events: none;
 }
-.studio-sel__rotate {
-  left: 50%;
-  top: -16px;
-  border-radius: 50%;
-  cursor: grab;
+.studio-pivot::before,
+.studio-pivot::after {
+  content: '';
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 0 1px #000;
+}
+.studio-pivot::before {
+  left: 8px;
+  top: 0;
+  width: 2px;
+  height: 18px;
+}
+.studio-pivot::after {
+  left: 0;
+  top: 8px;
+  width: 18px;
+  height: 2px;
 }
 .studio-guides {
   position: absolute;

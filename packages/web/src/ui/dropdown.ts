@@ -16,7 +16,10 @@ export interface DropdownItem {
   icon: IconName;
   /** For tests (`data-item`). */
   name: string;
-  run(): void;
+  /** Runs the item; `event` is the click that chose it (a key press gives a click too). */
+  run(event: MouseEvent): void;
+  /** Called with true while the pointer or the keyboard is on the item, and false when it leaves it. */
+  hover?(over: boolean): void;
   /** Shown but not usable (a feature that comes later); `note` says why. */
   disabled?: boolean;
   note?: string;
@@ -61,11 +64,21 @@ function showMenu(
       ],
     );
     if (item.disabled) entry.setAttribute('aria-disabled', 'true');
-    entry.addEventListener('click', () => {
+    entry.addEventListener('click', (event) => {
       if (item.disabled) return;
       close();
-      item.run();
+      item.run(event);
     });
+    if (item.hover !== undefined) {
+      for (const [type, over] of [
+        ['pointerenter', true],
+        ['pointerleave', false],
+        ['focus', true],
+        ['blur', false],
+      ] as const) {
+        entry.addEventListener(type, () => item.hover!(over));
+      }
+    }
     return entry;
   });
   const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, entries);
@@ -74,6 +87,8 @@ function showMenu(
     open = false;
     lifetime.abort();
     menu.remove();
+    // Whatever the pointer was over lets go (the menu leaves without a pointer event).
+    for (const item of items) item.hover?.(false);
     options.closed();
   };
   document.body.append(menu);

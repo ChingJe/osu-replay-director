@@ -5,7 +5,6 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import type { Handle } from './layout-edit.ts';
 
 /** The reference frame. */
 const FRAME = { width: 1920, height: 1080 } as const;
@@ -112,54 +111,6 @@ export function snapMove(
     y: rect.y + (y?.shift ?? 0),
     width: rect.width,
     height: rect.height,
-  };
-  return { rect: snapped, guides: guidesOf(snapped, lines) };
-}
-
-/**
- * `rect`, being resized by `handle`, with the edges the handle moves pulled onto the nearest
- * lines within `distance`. With `uniform`, only the nearer of the two moving edges snaps and the
- * other side follows the proportions (the opposite corner, or the middle of the opposite edge,
- * stays where it is).
- */
-export function snapResize(
-  rect: Readonly<LayoutRect>,
-  handle: Handle,
-  uniform: boolean,
-  lines: SnapLines,
-  distance = SNAP_DISTANCE,
-): { rect: LayoutRect; guides: Guide[] } {
-  const west = handle.includes('w');
-  const east = handle.includes('e');
-  const north = handle.startsWith('n');
-  const south = handle.startsWith('s');
-  const xEdge = west ? rect.x : east ? rect.x + rect.width : null;
-  const yEdge = north ? rect.y : south ? rect.y + rect.height : null;
-  const x = xEdge === null ? null : nearest([xEdge], lines.x, distance);
-  const y = yEdge === null ? null : nearest([yEdge], lines.y, distance);
-  let { width, height } = rect;
-  if (uniform) {
-    const useX = x !== null && (y === null || Math.abs(x.shift) <= Math.abs(y.shift));
-    const aspect = rect.width / rect.height;
-    if (useX) {
-      width = rect.width + (west ? -x.shift : x.shift);
-      height = width / aspect;
-    } else if (y !== null) {
-      height = rect.height + (north ? -y.shift : y.shift);
-      width = height * aspect;
-    }
-  } else {
-    if (x !== null) width = rect.width + (west ? -x.shift : x.shift);
-    if (y !== null) height = rect.height + (north ? -y.shift : y.shift);
-  }
-  if (width < 1 || height < 1) return { rect: { ...rect }, guides: guidesOf(rect, lines) };
-  const right = rect.x + rect.width;
-  const bottom = rect.y + rect.height;
-  const snapped = {
-    x: west ? right - width : east ? rect.x : rect.x + (rect.width - width) / 2,
-    y: north ? bottom - height : south ? rect.y : rect.y + (rect.height - height) / 2,
-    width,
-    height,
   };
   return { rect: snapped, guides: guidesOf(snapped, lines) };
 }

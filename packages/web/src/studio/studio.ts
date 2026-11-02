@@ -9,7 +9,7 @@
  */
 
 import { BUILTIN_STYLES } from '@ord/core';
-import type { LayoutRect, PlacedElement } from '@ord/core';
+import type { PlacedElement } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { matchTimelineKey } from '../keys/shortcuts.ts';
@@ -31,21 +31,15 @@ import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
 import { runStudioAction, studioKey } from './studio-actions.ts';
 import { PlanSource } from './plan-source.ts';
-import {
-  canDelete,
-  canHide,
-  deleteElement,
-  elementName,
-  moveRect,
-  roundRect,
-  updateElement,
-} from './layout-edit.ts';
+import { canDelete, canHide, deleteElement, elementName, updateElement } from './layout-edit.ts';
 import { addAndReport } from './library-add.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { offlineCards } from './offline-cards.ts';
 import { Monitor } from './monitor.ts';
+import { nudgeClips } from './monitor-sessions.ts';
+import { createPickSurface } from './pick-surface.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioChange, StudioState } from './studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
@@ -90,7 +84,7 @@ export class Studio {
   private readonly unsubscribe: () => void;
   private readonly resizeObserver: ResizeObserver;
   /** Arrow keys held down: their moves show live and become one step when they stop. */
-  private readonly nudging: Nudge<LayoutRect>;
+  private readonly nudging: Nudge<{ at: number; clips: readonly string[] }>;
   private open = false;
   private looping = false;
   /** The element clock of the preview (`VideoLook.clock`): see {@link elementTime}. */
@@ -109,17 +103,9 @@ export class Studio {
       initial: config.layout.prefs,
       save: (layout) => config.layout.save(layout),
     });
-    this.nudging = new Nudge<LayoutRect>({
-      show: (id, box, dx, dy) =>
-        state.preview({
-          layout: updateElement(state.committed.layout, id, {
-            rect: roundRect(moveRect(box, dx, dy)),
-          }),
-        }),
-      finish: (id) => {
-        const element = state.committed.layout.elements.find((entry) => entry.id === id);
-        state.finish(`Nudge ${element === undefined ? 'element' : elementName(element)}`);
-      },
+    this.nudging = new Nudge({
+      show: (_run, start, dx, dy) => state.previewEdit(nudgeClips(start.clips, start.at, dx, dy)),
+      finish: () => state.finish('Nudge on the picture'),
       cancel: () => state.cancel(),
     });
     this.button = el(
@@ -156,8 +142,14 @@ export class Studio {
     this.monitor = new Monitor({
       view: config.view,
       state,
-      boxes: () => config.boxes(),
-      styleName,
+      targets: () => this.plans.targetsAt(this.playhead.time),
+      surface: createPickSurface({
+        media: windowAssetMedia(),
+        element: (id) => state.layout.elements.find((entry) => entry.id === id),
+        textLines: (id) => config.controller.current?.renderer.textLines(id) ?? null,
+      }),
+      playhead: () => this.playhead.time,
+      pivot: (id) => this.plans.pivotAt(id, this.playhead.time),
     });
     this.inspector = new Inspector({
       state,
@@ -366,6 +358,7 @@ export class Studio {
   seekVideo(ms: number, dragging = false): void {
     this.playhead.seek(ms, dragging);
     this.updateOffline();
+    this.monitor.draw();
     this.inspector.update();
   }
 
@@ -449,6 +442,7 @@ export class Studio {
       this.panelDrawn = now;
       this.inspector.update();
       this.updateOffline();
+      this.monitor.draw();
     }
     const shown = this.scenes.shown;
     const scene = shown === null ? this.playhead.picture() : sceneName(shown);
@@ -553,18 +547,17 @@ export class Studio {
   }
 
   /**
-   * Moves the selected element by `dx`, `dy`: the moves of keys held down (or pressed in quick
-   * succession) show live and become one step of the history once they stop.
+   * Moves the selected clips on the picture by `dx`, `dy`: the moves of keys held down (or
+   * pressed in quick succession) show live and become one step of the history once they stop.
    */
   private nudge(dx: number, dy: number): void {
-    const { state } = this.config;
-    const id = state.element;
-    if (id === null) return;
-    // The box the moves start from: the one drawn before the first of them.
-    this.nudging.move(id, dx, dy, () => {
-      const element = state.layout.elements.find((entry) => entry.id === id);
-      return element === undefined || element.locked ? undefined : this.config.boxes().get(id);
-    });
+    const clips = this.config.state.selected.clips;
+    if (clips.length === 0) return;
+    // The frame the moves start from: the playhead's, when the run began.
+    this.nudging.move(clips.join(','), dx, dy, () => ({
+      at: this.playhead.time,
+      clips: [...clips],
+    }));
   }
 
   /** Makes the moves of the arrow keys one step of the history. */
@@ -653,8 +646,14 @@ export class Studio {
     }
     if (action === null) return;
     if (action.type !== 'toggle' && (!this.open || this.workspaces.thumbnail)) return;
-    // The arrows move an element only when one is selected; else they are the player's jumps.
-    if (action.type === 'nudge' && this.config.state.element === null) return;
+    // The arrows move the clips selected only while the monitor has the keyboard (and some are
+    // selected); else they are the player's jumps.
+    if (
+      action.type === 'nudge' &&
+      !(this.monitor.focused && this.state.selected.clips.length > 0)
+    ) {
+      return;
+    }
     if (action.type === 'nudge' && this.nudging.active) {
       event.preventDefault();
       event.stopPropagation();

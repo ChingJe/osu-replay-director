@@ -26,7 +26,11 @@ export interface PlaySpan {
 export interface StudioController {
   readonly current: {
     readonly session: ControlledSession;
-    readonly renderer: { setHudShown(shown: boolean, scenes?: boolean): void };
+    readonly renderer: {
+      setHudShown(shown: boolean, scenes?: boolean): void;
+      /** The lines of the text element `id` as drawn, in its own coordinates; null for none. */
+      textLines(id: string): LayoutRect[] | null;
+    };
   } | null;
   readonly hudHidden: boolean;
   readonly speed: number;

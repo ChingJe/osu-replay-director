@@ -32,6 +32,7 @@ import { resolveHudStyle } from './hud-styles.ts';
 import type { FillingElement, HudStyle } from './hud-styles.ts';
 import { IDENTITY_PLACEMENT, placeAnchored, placeInBox } from './placement.ts';
 import type { Placement } from './placement.ts';
+import { CustomText } from './custom-text.ts';
 import { widgetColours } from './widget.ts';
 
 /** The default layout in the classic theme: the HUD as it was before layouts. */
@@ -228,6 +229,15 @@ export class Hud {
       });
     }
     return boxes;
+  }
+
+  /**
+   * The lines of the text element `id` as drawn, in its own coordinates (see
+   * `CustomText.lineBoxes`); null for an element that is no text, or not drawn.
+   */
+  textLines(id: string): LayoutRect[] | null {
+    const placed = this.parts.find((entry) => entry.element.id === id);
+    return placed?.part instanceof CustomText ? placed.part.lineBoxes() : null;
   }
 
   /** Places every element in the output frame. */

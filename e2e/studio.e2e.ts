@@ -1,5 +1,5 @@
 // End-to-end check of the studio on a synthetic map of about 40 s with a break, played by Auto:
-// E opens it around the picture (library, inspector, timeline) and closes it again; an element
+// E opens it around the picture (library, inspector, timeline) and closes it again; a clip
 // is selected and moved on the monitor (Esc takes a drag back), nudged with the arrows, given
 // another style and option in the inspector; a preset is applied and marked edited after a
 // change; S splits the gameplay clip at the playhead, a clip edge is trimmed, a transition is
@@ -209,13 +209,23 @@ describe('the studio', () => {
     await page.waitForSelector('.playback[data-studio]');
   });
 
-  it('selects and moves an element on the monitor; Esc takes a drag back', async () => {
+  /** The position of the clip of element `id` in the project the page keeps. */
+  async function clipPosition(id: string): Promise<[number, number]> {
+    const { timeline } = await savedProject();
+    for (const track of timeline.video) {
+      for (const clip of track.clips) {
+        if (clip.kind === 'element' && clip.elementId === id) {
+          return clip.transform.position.value as [number, number];
+        }
+      }
+    }
+    throw new Error(`No clip of ${id}`);
+  }
+
+  it('selects and moves a clip on the monitor; Esc takes a drag back; the arrows nudge', async () => {
+    await seek(10_000);
     await selectLayer('pp');
-    expect(await page.textContent('.studio-insp__name')).toBe('pp counter');
-    const before = elementOf(
-      (await savedProject().catch(() => null))?.layout ?? { elements: [] },
-      'pp',
-    );
+    const before = await clipPosition('pp');
     const box = (await page.locator('[data-studio="selection"]').boundingBox())!;
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     // A drag taken back with Esc changes nothing.
@@ -225,25 +235,48 @@ describe('the studio', () => {
     await page.keyboard.press('Escape');
     await page.mouse.up();
     expect(await page.isVisible('[data-studio="selection"]')).toBe(true);
-    // A real move, without snapping (Alt).
-    await page.keyboard.down('Alt');
-    await page.mouse.move(from.x, from.y);
+    expect(await clipPosition('pp')).toEqual(before);
+    // A real move, without snapping (Alt, held once the button is down: Alt in the click picks
+    // the clip beneath). Another spot of the box: a press on the same spot goes a layer deeper.
+    const spot = { x: from.x + 12, y: from.y };
+    await page.mouse.move(spot.x, spot.y);
     await page.mouse.down();
-    await page.mouse.move(from.x - 150, from.y + 100, { steps: 8 });
+    await page.keyboard.down('Alt');
+    await page.mouse.move(spot.x - 150, spot.y + 100, { steps: 8 });
     await page.mouse.up();
     await page.keyboard.up('Alt');
-    const moved = elementOf((await savedProject()).layout, 'pp');
-    expect(moved.rect).not.toEqual(before?.rect ?? null);
-    expect(moved.rect).not.toBeNull();
+    const moved = await clipPosition('pp');
     // 150 CSS px of a monitor narrower than 1920 is more than 150 reference px.
-    expect(moved.rect!.x).toBeLessThan(1710 - 150);
-    expect(moved.rect!.y).toBeGreaterThan(134 + 100);
-    // The arrows move it by 1 px, Shift by 10.
+    expect(moved[0]).toBeLessThan(before[0] - 150);
+    expect(moved[1]).toBeGreaterThan(before[1] + 100);
+    // The arrows move it by 1 px, Shift by 10, while the monitor has the keyboard.
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Shift+ArrowDown');
-    const nudged = elementOf((await savedProject()).layout, 'pp');
-    expect(nudged.rect!.x).toBeCloseTo(moved.rect!.x + 1);
-    expect(nudged.rect!.y).toBeCloseTo(moved.rect!.y + 10);
+    await page.waitForFunction(
+      ([x, y]) => {
+        const stored = JSON.parse(localStorage.getItem('ord.projects') ?? '{}') as {
+          projects: [string, EditedProject][];
+        };
+        interface EditedProject {
+          timeline: {
+            video: {
+              clips: {
+                kind: string;
+                elementId?: string;
+                transform: { position: { value: [number, number] } };
+              }[];
+            }[];
+          };
+        }
+        const clip = stored.projects
+          .at(-1)![1]
+          .timeline.video.flatMap((track) => track.clips)
+          .find((entry) => entry.kind === 'element' && entry.elementId === 'pp')!;
+        const [px, py] = clip.transform.position.value;
+        return Math.abs(px - x) < 0.01 && Math.abs(py - y) < 0.01;
+      },
+      [moved[0] + 1, moved[1] + 10] as const,
+    );
     // The safe areas show over the picture while their button is on.
     await page.click('[data-studio="safe"]');
     expect(await page.isVisible('[data-studio="safe-areas"]')).toBe(true);

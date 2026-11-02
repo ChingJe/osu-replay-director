@@ -65,6 +65,7 @@ import {
   selectElement,
 } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { savedTimeline } from './timeline-parts.ts';
 import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
 import {
   COLOURS,
@@ -170,6 +171,19 @@ async function waitForElement(
       return element !== undefined && match(element);
     })
     .toBe(true);
+}
+
+/** The position of the clip of the element `id` in the project the page keeps. */
+async function positionOfClip(id: string): Promise<[number, number]> {
+  const timeline = await savedTimeline(page);
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'element' && clip.elementId === id) {
+        return clip.transform.position.value as [number, number];
+      }
+    }
+  }
+  throw new Error(`No clip of ${id}`);
 }
 
 /** Shows the scene of the clip `clip` on the monitor, where it is named `name`. */
@@ -446,14 +460,20 @@ describeWithFfmpeg('the elements of the scenes', () => {
     await selectLayer(text);
     const box = (await page.locator('[data-studio="selection"]').boundingBox())!;
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const before = (await savedLayout(page)).find((element) => element.id === text)!.rect!;
-    await page.keyboard.down('Alt');
+    // The drag moves the element's clip (its position), not the element's place in the layout.
+    // Alt is held once the button is down: Alt in the press picks the layer beneath.
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
+    await page.keyboard.down('Alt');
     await page.mouse.move(from.x + 60, from.y + 80, { steps: 6 });
     await page.mouse.up();
     await page.keyboard.up('Alt');
-    await waitForElement(text, (element) => (element.rect?.y ?? 0) > before.y + 40);
+    await expect
+      .poll(async () => (await positionOfClip(text))[1], { timeout: 10_000 })
+      .toBeGreaterThan(40);
+    // The press selected the clip: its panel shows; the element's own panel (its box) is one
+    // press away.
+    await selectElement(page, text);
     await setField('transform-width', 900);
     await waitForElement(text, (element) => element.rect?.width === 900);
     // Still on the results.

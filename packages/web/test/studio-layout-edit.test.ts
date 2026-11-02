@@ -1,6 +1,5 @@
 /**
- * The studio's layout edits: moving, resizing (corners keep the proportions, Shift + an edge
- * stretches), turning, snapping to the frame, the safe areas and other elements, styles and
+ * The studio's layout edits: snapping to the frame, the safe areas and other elements, styles and
  * options, scenes, order, reset and adding built-in elements back; and the studio's state:
  * a drag shown live and kept as one step, Esc taking it back, undo and redo.
  */
@@ -17,77 +16,19 @@ import {
   addElementOfType,
   addableBuiltins,
   addableTypes,
-  canStretch,
   elementOf,
-  moveRect,
   renameElement,
   resetElement,
   resizedInPlace,
-  resizeRect,
-  rotateBy,
   setOption,
   setStyle,
   toggleScene,
   updateElement,
 } from '../src/studio/layout-edit.ts';
-import { SAFE_AREAS, safeRect, snapLines, snapMove, snapResize } from '../src/studio/snapping.ts';
+import { SAFE_AREAS, safeRect, snapLines, snapMove } from '../src/studio/snapping.ts';
 import type { StudioProject } from '../src/studio/project.ts';
 import { presetLook, settingsScenes, saveProject } from '../src/studio/project.ts';
 import { loadProject, newState, newTimeline } from './project-fixtures.ts';
-
-const BOX = { x: 100, y: 200, width: 200, height: 100 };
-
-describe('moving and resizing a box', () => {
-  it('moves by the pointer', () => {
-    expect(moveRect(BOX, 15, -20)).toEqual({ x: 115, y: 180, width: 200, height: 100 });
-  });
-
-  it('keeps the proportions and the opposite corner at a corner', () => {
-    const rect = resizeRect(BOX, 'se', 100, 0, { stretch: false });
-    expect(rect).toEqual({ x: 100, y: 200, width: 300, height: 150 });
-    const nw = resizeRect(BOX, 'nw', -100, -10, { stretch: true });
-    // A corner keeps the proportions even with Shift; the bottom right corner stays.
-    expect(nw.width / nw.height).toBeCloseTo(2);
-    expect(nw.x + nw.width).toBeCloseTo(300);
-    expect(nw.y + nw.height).toBeCloseTo(300);
-  });
-
-  it('stretches one way at an edge with Shift, and scales about the opposite edge without', () => {
-    expect(resizeRect(BOX, 'e', 50, 30, { stretch: true })).toEqual({
-      x: 100,
-      y: 200,
-      width: 250,
-      height: 100,
-    });
-    expect(resizeRect(BOX, 'n', 0, -50, { stretch: true })).toEqual({
-      x: 100,
-      y: 150,
-      width: 200,
-      height: 150,
-    });
-    // Without Shift the edge scales both ways, the other axis staying centred.
-    expect(resizeRect(BOX, 'e', 100, 0, { stretch: false })).toEqual({
-      x: 100,
-      y: 175,
-      width: 300,
-      height: 150,
-    });
-  });
-
-  it('never makes a box smaller than the minimum', () => {
-    const rect = resizeRect(BOX, 'se', -1000, -1000, { stretch: false });
-    expect(rect.height).toBeCloseTo(8);
-    expect(rect.width).toBeCloseTo(16);
-    expect(resizeRect(BOX, 'w', 1000, 0, { stretch: true }).width).toBe(8);
-  });
-
-  it('turns by the angle the pointer goes about the centre, in steps when snapping', () => {
-    const centre = { x: 0, y: 0 };
-    expect(rotateBy(centre, { x: 0, y: -10 }, { x: 10, y: 0 }, 0, false)).toBeCloseTo(90);
-    expect(rotateBy(centre, { x: 0, y: -10 }, { x: 10, y: -9 }, 0, true)).toBe(45);
-    expect(rotateBy(centre, { x: 0, y: -10 }, { x: -10, y: 0 }, -170, false)).toBeCloseTo(100);
-  });
-});
 
 describe('snapping', () => {
   it('pulls an edge or the centre onto the frame, a safe area or another element', () => {
@@ -111,16 +52,6 @@ describe('snapping', () => {
     const free = snapMove({ x: 300, y: 300, width: 33, height: 33 }, snapLines([]));
     expect(free.rect).toEqual({ x: 300, y: 300, width: 33, height: 33 });
     expect(free.guides).toEqual([]);
-  });
-
-  it('snaps only the moving edges of a resize, keeping the proportions when uniform', () => {
-    const lines = snapLines([]);
-    const free = snapResize({ x: 1500, y: 300, width: 417, height: 100 }, 'e', false, lines);
-    expect(free.rect).toEqual({ x: 1500, y: 300, width: 420, height: 100 });
-    const uniform = snapResize({ x: 1500, y: 300, width: 417, height: 100 }, 'se', true, lines);
-    expect(uniform.rect.width).toBeCloseTo(420);
-    expect(uniform.rect.height).toBeCloseTo((100 * 420) / 417);
-    expect(uniform.rect.x).toBe(1500);
   });
 });
 
@@ -174,12 +105,6 @@ describe('layout edits', () => {
       y: 530,
       ...size,
     });
-  });
-
-  it('knows which elements stretch: free types, never the skin’s', () => {
-    expect(canStretch(elementOf(layout, 'hitError'))).toBe(true);
-    expect(canStretch(elementOf(layout, 'judgements'))).toBe(false);
-    expect(canStretch(elementOf(layout, 'skinHealth'))).toBe(false);
   });
 
   it('toggles scenes within the type’s, keeping at least one', () => {

@@ -336,6 +336,16 @@ export class AssetMedia {
     return picture;
   }
 
+  /** The picture `key` when some element or export has it, without becoming a user of it. */
+  peek(key: string): Picture | undefined {
+    return this.pictures.get(key);
+  }
+
+  /** The video `sha256` when some element or export has it, without becoming a user of it. */
+  peekVideo(sha256: string): VideoClip | undefined {
+    return this.videos.get(sha256);
+  }
+
   /** One user of `picture` is done; a picture nothing uses is forgotten. */
   release(picture: Picture): void {
     picture.users--;

@@ -60,13 +60,20 @@ export function about(
   };
 }
 
-/**
- * The point `p` after `m`.
- *
- * @internal Used by the tests of the maps only.
- */
+/** The point `p` after `m`. */
 export function apply(m: Affine, p: readonly [number, number]): [number, number] {
   return [m.a * p[0] + m.c * p[1] + m.tx, m.b * p[0] + m.d * p[1] + m.ty];
+}
+
+/** The map that undoes `m`; null when `m` flattens the plane (a scale of 0). */
+export function invert(m: Affine): Affine | null {
+  const det = m.a * m.d - m.b * m.c;
+  if (!(Math.abs(det) > 1e-12)) return null;
+  const a = m.d / det;
+  const b = -m.b / det;
+  const c = -m.c / det;
+  const d = m.a / det;
+  return { a, b, c, d, tx: -(a * m.tx + c * m.ty), ty: -(b * m.tx + d * m.ty) };
 }
 
 /** Whether a placement draws its layer as it would outside any transform (no map is needed). */

@@ -28,112 +28,12 @@ import type {
 /** A handle of the selection box: a corner or the middle of an edge. */
 export type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
-export const HANDLES: readonly Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-
-/** The smallest box an edit leaves, reference pixels. */
-export const MIN_BOX = 8;
-
-/** How a resize keeps the element's shape. */
-export interface ResizeMode {
-  /**
-   * Whether the edge handles stretch the box in one direction (Shift, on a type that may be
-   * stretched); otherwise every handle keeps the proportions.
-   */
-  readonly stretch: boolean;
-}
-
-/** `rect` moved by `dx`, `dy`. */
-export function moveRect(rect: Readonly<LayoutRect>, dx: number, dy: number): LayoutRect {
-  return { x: rect.x + dx, y: rect.y + dy, width: rect.width, height: rect.height };
-}
-
-/** Which way a handle moves the box's horizontal and vertical edges: -1 the first, 1 the second. */
-function handleSides(handle: Handle): { x: -1 | 0 | 1; y: -1 | 0 | 1 } {
-  const x = handle.includes('w') ? -1 : handle.includes('e') ? 1 : 0;
-  const y = handle.startsWith('n') ? -1 : handle.startsWith('s') ? 1 : 0;
-  return { x, y };
-}
-
-/**
- * `start` resized by dragging `handle` by `dx`, `dy` (reference pixels, unturned). A corner keeps
- * the proportions and the opposite corner in place; an edge stretches the box one way when
- * `mode.stretch`, and otherwise scales it about the middle of the opposite edge. Never smaller
- * than {@link MIN_BOX}.
- */
-export function resizeRect(
-  start: Readonly<LayoutRect>,
-  handle: Handle,
-  dx: number,
-  dy: number,
-  mode: ResizeMode,
-): LayoutRect {
-  const sides = handleSides(handle);
-  const corner = sides.x !== 0 && sides.y !== 0;
-  let width = start.width + sides.x * dx;
-  let height = start.height + sides.y * dy;
-  if (corner || !mode.stretch) {
-    // One factor for both: from the larger of the two moves, as the pointer goes.
-    const fx = sides.x === 0 ? null : width / start.width;
-    const fy = sides.y === 0 ? null : height / start.height;
-    let factor = fx ?? fy ?? 1;
-    if (fx !== null && fy !== null) factor = Math.abs(fx - 1) >= Math.abs(fy - 1) ? fx : fy;
-    const least = Math.max(MIN_BOX / start.width, MIN_BOX / start.height);
-    factor = Math.max(least, factor);
-    width = start.width * factor;
-    height = start.height * factor;
-  } else {
-    width = Math.max(MIN_BOX, width);
-    height = Math.max(MIN_BOX, height);
-  }
-  // The opposite side stays; an edge handle's other axis stays centred.
-  const x =
-    sides.x === -1
-      ? start.x + start.width - width
-      : sides.x === 1
-        ? start.x
-        : start.x + (start.width - width) / 2;
-  const y =
-    sides.y === -1
-      ? start.y + start.height - height
-      : sides.y === 1
-        ? start.y
-        : start.y + (start.height - height) / 2;
-  return { x, y, width, height };
-}
-
-/** The angle in degrees of the point (`x`, `y`) about (`cx`, `cy`), clockwise from up. */
-function bearing(cx: number, cy: number, x: number, y: number): number {
-  return (Math.atan2(x - cx, cy - y) * 180) / Math.PI;
-}
-
 /** `degrees` brought into -180 (excluded) to 180. */
 export function normalizeDegrees(degrees: number): number {
   let result = degrees % 360;
   if (result > 180) result -= 360;
   if (result <= -180) result += 360;
   return result === 0 ? 0 : result;
-}
-
-/** Steps the rotation snaps to while snapping is on, degrees. */
-export const ROTATION_SNAP = 15;
-
-/**
- * The rotation after dragging the turning handle from `from` to `to` about the box's centre
- * `centre`, starting at `startRotation`; in steps of {@link ROTATION_SNAP} when `snap`.
- */
-export function rotateBy(
-  centre: { x: number; y: number },
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-  startRotation: number,
-  snap: boolean,
-): number {
-  const turned =
-    startRotation +
-    bearing(centre.x, centre.y, to.x, to.y) -
-    bearing(centre.x, centre.y, from.x, from.y);
-  const degrees = snap ? Math.round(turned / ROTATION_SNAP) * ROTATION_SNAP : turned;
-  return normalizeDegrees(Math.round(degrees * 100) / 100);
 }
 
 /** The element `id` of `layout`, or throws (the studio only edits elements it shows). */
@@ -155,12 +55,6 @@ export function updateElement(
       element.id === id ? { ...element, ...change } : element,
     ),
   };
-}
-
-/** Whether an element of `element`'s type may be stretched (else it keeps its proportions). */
-export function canStretch(element: Readonly<PlacedElement>): boolean {
-  // The skin's elements place themselves by their height and always keep their proportions.
-  return ELEMENT_TYPE_INFO[element.type].sizing === 'free' && !element.styleId.endsWith('.skin');
 }
 
 /** Whether an element can be turned (the playfield cannot). */
