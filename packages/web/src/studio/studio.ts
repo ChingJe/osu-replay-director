@@ -38,6 +38,7 @@ import { LibraryPanel } from './library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { offlineCards } from './offline-cards.ts';
 import { Monitor } from './monitor.ts';
+import { monitorBadges } from './monitor-badges.ts';
 import { nudgeClips } from './monitor-sessions.ts';
 import { createPickSurface } from './pick-surface.ts';
 import { StudioScenes } from './studio-scenes.ts';
@@ -48,7 +49,7 @@ import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
-import { sceneName } from './timeline/labels.ts';
+import { formatTenths, sceneName } from './timeline/labels.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
 
 /** How often the inspector follows the playhead while it plays, ms. */
@@ -75,6 +76,8 @@ export class Studio {
   private readonly layout: StudioLayout;
   private readonly monitorHead: HTMLElement;
   private readonly sceneReadout: HTMLElement;
+  private readonly loopReadout: HTMLElement;
+  private readonly badges: HTMLElement;
   private readonly safeButton: HTMLButtonElement;
   private readonly preview: PlanPreview;
   private readonly scenes: StudioScenes;
@@ -231,10 +234,18 @@ export class Studio {
       this.monitor.setSafeAreas(!this.monitor.safeAreas);
       this.safeButton.setAttribute('aria-pressed', String(this.monitor.safeAreas));
     });
+    this.loopReadout = el('span', {
+      class: 'studio-readout studio-readout--loop',
+      attrs: { 'data-studio': 'loop-range' },
+    });
+    this.loopReadout.hidden = true;
+    this.badges = el('span', { class: 'studio-badges', attrs: { 'data-studio': 'badges' } });
     this.monitorHead = el('div', { class: 'studio-panel__head studio-monhead' }, [
       el('span', { class: 'studio-panel__title', text: 'Program' }),
       el('span', { class: 'studio-readout' }, [el('span', { text: 'Scene ' }), this.sceneReadout]),
       el('span', { class: 'studio-readout', text: 'Fit 1920×1080' }),
+      this.loopReadout,
+      this.badges,
       this.safeButton,
     ]);
 
@@ -331,6 +342,7 @@ export class Studio {
       this.timeline.update();
       this.timeline.fitToolbar();
       this.updateStatus();
+      this.updateMarks();
       // The playhead starts where the playback is.
       this.playhead.follow(this.time(), false);
       this.playhead.showPicture();
@@ -389,6 +401,7 @@ export class Studio {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.updateStatus();
+      this.updateMarks();
       if (this.workspaces.thumbnail) {
         this.workspaces.update();
         return;
@@ -442,6 +455,7 @@ export class Studio {
       this.panelDrawn = now;
       this.inspector.update();
       this.updateOffline();
+      this.updateMarks();
       this.monitor.draw();
     }
     const shown = this.scenes.shown;
@@ -453,6 +467,28 @@ export class Studio {
     this.looping = !this.looping;
     this.timeline.setLoop(this.looping);
     this.state.say(this.looping ? 'Loop on' : 'Loop off');
+    this.updateMarks();
+  }
+
+  /** The monitor header's marks: the range looped, and what the frame and the project make worth saying. */
+  private updateMarks(): void {
+    const { inOut } = this.state.project;
+    const range = `Loop ${formatTenths(inOut.in ?? 0)} – ${formatTenths(inOut.out ?? timelineEnd(this.state.timeline))}`;
+    this.loopReadout.hidden = !this.looping;
+    if (this.loopReadout.textContent !== range) this.loopReadout.textContent = range;
+    const badges = monitorBadges(this.state.timeline, this.plans.at(this.playhead.time));
+    const shown = badges.map((badge) => `${badge.id}:${badge.text}`).join('|');
+    if (this.badges.dataset.marks === shown) return;
+    this.badges.dataset.marks = shown;
+    this.badges.replaceChildren(
+      ...badges.map((badge) =>
+        el('span', {
+          class: 'studio-badge',
+          text: badge.text,
+          attrs: { 'data-badge': badge.id, 'data-tip': badge.tip },
+        }),
+      ),
+    );
   }
 
   /** Reads the library's files again and draws what depends on them. */

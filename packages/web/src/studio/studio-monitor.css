@@ -17,6 +17,23 @@
 .studio-monhead .btn {
   margin-left: auto;
 }
+.studio-badges {
+  display: flex;
+  gap: var(--space-2);
+}
+.studio-badge {
+  padding: 3px 6px;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+  border-radius: 3px;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font: var(--weight-semibold) 10.5px / 1 var(--font-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.studio-readout[hidden] {
+  display: none;
+}
 
 .studio-overlay {
   position: absolute;
