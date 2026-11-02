@@ -151,9 +151,11 @@ export class WaveformStore {
       const job: Job = {
         pcm,
         resolve,
-        // A worker that never answers must not leave the waveform loading for good.
+        // A worker that never answers must not leave the waveform loading for good: it is
+        // stopped (a stuck worker would make every sound after wait as long again), and this
+        // sound and all after it are made on the page.
         timer: setTimeout(() => {
-          if (this.waiting.delete(id)) this.finish(job);
+          if (this.waiting.has(id)) this.stop(true);
         }, this.timeoutMs),
       };
       this.waiting.set(id, job);

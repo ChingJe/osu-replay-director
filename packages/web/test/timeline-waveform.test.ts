@@ -371,16 +371,23 @@ describe('the waveform store when the worker fails or the timeline goes', () => 
     warn.mockRestore();
   });
 
-  it('makes a sound on the page when the worker takes too long, and ignores its late answer', async () => {
-    const { worker, jobs } = fakeWorker(true);
+  it('stops a worker that takes too long, makes that sound and the next ones on the page', async () => {
+    const { worker, jobs, terminated } = fakeWorker(true);
     const store = new WaveformStore(() => worker, 20);
     const { ready, done } = readyAfter(1);
     store.get({ key: 'a', load: async () => pcm() }, ready);
     await done;
     expect(jobs).toHaveLength(1);
+    expect(terminated()).toBe(true);
     expect(
       (store.get({ key: 'a', load: async () => pcm() }, ready) as { peaks: Float32Array }).peaks,
     ).toHaveLength(10);
+    // Not given to the stopped worker, so not waiting out the time again.
+    const second = readyAfter(1);
+    store.get({ key: 'b', load: async () => pcm() }, second.ready);
+    await second.done;
+    expect(jobs).toHaveLength(1);
+    expect(store.stats.computed).toBe(2);
   });
 
   it('says nothing and starts no worker when it is disposed while a sound is being read', async () => {
