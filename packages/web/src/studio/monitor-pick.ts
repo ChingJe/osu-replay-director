@@ -333,3 +333,9 @@ export function chooseHit(
   }
   return 0;
 }
+
+/** The clips of `ids` that are layers of the frame (an edit of the picture refuses the others), in `ids` order. */
+export function clipsOnPicture(targets: readonly PickTarget[], ids: readonly string[]): string[] {
+  const here = new Set(targets.map((target) => target.clipId));
+  return ids.filter((id) => here.has(id));
+}

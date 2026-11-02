@@ -183,13 +183,3 @@ export function scaleGroup(group: GroupDrag, at: number, from: Point): DragSessi
     },
   };
 }
-
-/** The edit that moves the clips `ids` by `dx`, `dy` (the arrow keys). */
-export function nudgeClips(
-  ids: readonly string[],
-  at: number,
-  dx: number,
-  dy: number,
-): TimelineEdit {
-  return { op: 'monitorDrag', clips: [...ids], at, drag: { kind: 'move', delta: [dx, dy] } };
-}

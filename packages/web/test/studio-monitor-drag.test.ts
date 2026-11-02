@@ -11,7 +11,8 @@ import { framePlanAt } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { factorOf, movedBy, opposite, scaledTo, tidy } from '../src/studio/monitor-gesture.ts';
-import { pickTargets } from '../src/studio/monitor-pick.ts';
+import { nudgeClips } from '../src/studio/monitor-nudge.ts';
+import { clipsOnPicture, pickTargets } from '../src/studio/monitor-pick.ts';
 import type { PickTarget } from '../src/studio/monitor-pick.ts';
 import { moveClips, moveGroup, scaleClips, scaleGroup } from '../src/studio/monitor-sessions.ts';
 import type { GroupDrag } from '../src/studio/monitor-sessions.ts';
@@ -307,5 +308,28 @@ describe('a drag of a group', () => {
     expect(doubled).toMatchObject({ property: 'scale', value: 2 });
     expect(grow.edit({ x: 1000 + 200 * 100, y: 500 }, true).edit).toMatchObject({ value: 20 });
     expect(grow.edit({ x: 1000, y: 500 }, true).edit).toMatchObject({ value: 0.01 });
+  });
+});
+
+describe('the arrow keys', () => {
+  const layout = defaultLayout();
+
+  it('move the clips on the picture even when the selection holds one that is not', () => {
+    const timeline = newTimeline(layout, FACTS);
+    const state = newState(project(layout, timeline));
+    const pp = clipOf(timeline, 'pp');
+    const keys = clipOf(timeline, 'keys');
+    // The results card is not on the picture at the playhead, and neither is a sound.
+    const selection = [pp.id, 'results', keys.id, 'no-such-clip'];
+    const targets = targetsOf(layout, timeline);
+    // Whole, the edit is refused.
+    expect(state.previewEdit(nudgeClips(selection, T, 1, 0)).ok).toBe(false);
+    const here = clipsOnPicture(targets, selection);
+    expect(here).toEqual([pp.id, keys.id]);
+    expect(state.previewEdit(nudgeClips(here, T, 1, 0)).ok).toBe(true);
+    expect(clipOf(state.timeline, 'pp').transform.position.value).toEqual([1, 0]);
+    expect(clipOf(state.timeline, 'keys').transform.position.value).toEqual([1, 0]);
+    // Nothing on the picture: nothing to move.
+    expect(clipsOnPicture(targets, ['results'])).toEqual([]);
   });
 });

@@ -39,7 +39,8 @@ import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { offlineCards } from './offline-cards.ts';
 import { Monitor } from './monitor.ts';
 import { monitorBadges } from './monitor-badges.ts';
-import { nudgeClips } from './monitor-sessions.ts';
+import { nudgeClips } from './monitor-nudge.ts';
+import { clipsOnPicture } from './monitor-pick.ts';
 import { createPickSurface } from './pick-surface.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioChange, StudioState } from './studio-state.ts';
@@ -587,13 +588,12 @@ export class Studio {
    * pressed in quick succession) show live and become one step of the history once they stop.
    */
   private nudge(dx: number, dy: number): void {
-    const clips = this.config.state.selected.clips;
+    // Only the clips on the picture: the edit refuses the whole move for one that is not.
+    const at = this.playhead.time;
+    const clips = clipsOnPicture(this.plans.targetsAt(at), this.config.state.selected.clips);
     if (clips.length === 0) return;
     // The frame the moves start from: the playhead's, when the run began.
-    this.nudging.move(clips.join(','), dx, dy, () => ({
-      at: this.playhead.time,
-      clips: [...clips],
-    }));
+    this.nudging.move(clips.join(','), dx, dy, () => ({ at, clips }));
   }
 
   /** Makes the moves of the arrow keys one step of the history. */
