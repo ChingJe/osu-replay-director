@@ -34,6 +34,8 @@ import { DEFAULT_KEYMAP, parseKeymap } from './keys/timeline-keys.ts';
 import type { KeymapPreset } from './keys/timeline-keys.ts';
 import { DEFAULT_APPEARANCE, parseAppearance } from './appearance-prefs.ts';
 import type { AppearanceSettings } from './appearance-prefs.ts';
+import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from './studio/layout-prefs.ts';
+import type { StudioLayoutPrefs } from './studio/layout-prefs.ts';
 
 /** How Auto plays, as the user set it up: its cursor and its mods (with their speed). */
 export interface AutoSettings {
@@ -68,6 +70,8 @@ export interface Prefs {
   shortcuts: ShortcutPrefs;
   /** The timeline's key preset the rebound keys sit on (Keyboard shortcuts category). */
   keymap: KeymapPreset;
+  /** How the user sized the studio's panels. */
+  studio: StudioLayoutPrefs;
 }
 
 /**
@@ -132,6 +136,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   export: DEFAULT_EXPORT_PREFS,
   shortcuts: DEFAULT_SHORTCUT_PREFS,
   keymap: DEFAULT_KEYMAP,
+  studio: DEFAULT_STUDIO_LAYOUT,
 });
 
 const STORAGE_KEY = 'ord.prefs';
@@ -204,6 +209,7 @@ export function parsePrefs(text: string | null): Prefs {
     export: parseExportPrefs(source.export),
     shortcuts: parseShortcutPrefs(source.shortcuts),
     keymap: parseKeymap(source.keymap),
+    studio: parseStudioLayout(source.studio),
   };
 }
 

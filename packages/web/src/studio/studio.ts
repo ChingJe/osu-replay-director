@@ -12,12 +12,13 @@ import { BUILTIN_STYLES } from '@ord/core';
 import type { LayoutRect, PlacedElement } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import { STUDIO_SHORTCUTS, matchShortcut, matchTimelineKey } from '../keys/shortcuts.ts';
-import type { KeyPress, StudioAction } from '../keys/shortcuts.ts';
+import { matchTimelineKey } from '../keys/shortcuts.ts';
+import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
+import { StudioLayout } from './studio-layout.ts';
 import { PlanPreview } from './plan-preview.ts';
 import { previewWholeVideo } from './whole-preview.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
@@ -27,7 +28,7 @@ import { keepWhileOpen } from '../assets/asset-keep.ts';
 import { libraryFileChooser } from './asset-chooser.ts';
 import { Inspector } from './inspector.ts';
 import { StudioPlayhead } from './studio-playhead.ts';
-import { runStudioAction } from './studio-actions.ts';
+import { runStudioAction, studioKey } from './studio-actions.ts';
 import { PlanSource } from './plan-source.ts';
 import { toolButton } from './tool-button.ts';
 import {
@@ -42,8 +43,8 @@ import {
 import { addLibraryItem } from './library-add.ts';
 import type { DropTarget, LibraryItem } from './library-add.ts';
 import { LibraryPanel } from './library-panel.ts';
-import { assetName, assetsVersion, hasAsset } from '../assets/asset-catalogue.ts';
-import { offlineAt } from './media-status.ts';
+import { assetsVersion } from '../assets/asset-catalogue.ts';
+import { offlineCards } from './offline-cards.ts';
 import { Monitor } from './monitor.ts';
 import { StudioScenes } from './studio-scenes.ts';
 import type { StudioState } from './studio-state.ts';
@@ -53,18 +54,8 @@ import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
-import { elementNames, sceneName, formatTenths } from './timeline/labels.ts';
+import { sceneName, formatTenths } from './timeline/labels.ts';
 import { videoTimeOfBeatmap } from './timeline/playhead.ts';
-
-/** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
-export function studioKey(press: KeyPress): StudioAction | null {
-  if (press.ctrlKey !== press.metaKey && !press.altKey) {
-    if (press.code === 'KeyZ') return { type: press.shiftKey ? 'redo' : 'undo' };
-    if (press.code === 'KeyY' && !press.shiftKey) return { type: 'redo' };
-    return null;
-  }
-  return matchShortcut(STUDIO_SHORTCUTS, press)?.action ?? null;
-}
 
 /** How often the inspector follows the playhead while it plays, ms. */
 const PANEL_INTERVAL_MS = 120;
@@ -86,6 +77,7 @@ export class Studio {
   private readonly inspector: Inspector;
   private readonly library: LibraryPanel;
   private readonly timeline: StudioTimeline;
+  private readonly layout: StudioLayout;
   private readonly monitorHead: HTMLElement;
   private readonly sceneReadout: HTMLElement;
   private readonly safeButton: HTMLButtonElement;
@@ -115,6 +107,11 @@ export class Studio {
   constructor(config: StudioConfig) {
     this.config = config;
     const { state } = config;
+    this.layout = new StudioLayout({
+      screen: config.screen,
+      initial: config.layout.prefs,
+      save: (layout) => config.layout.save(layout),
+    });
     this.nudging = new Nudge<LayoutRect>({
       show: (id, box, dx, dy) =>
         state.preview({
@@ -205,6 +202,7 @@ export class Studio {
       'undo',
       () => this.act({ type: 'undo' }),
       'Ctrl+Z',
+      'rotate-ccw',
     );
     this.redoButton = toolButton(
       'Redo',
@@ -212,6 +210,7 @@ export class Studio {
       'redo',
       () => this.act({ type: 'redo' }),
       'Ctrl+Shift+Z',
+      'rotate-cw',
     );
     this.lengthText = el('span', { class: 'studio-length', attrs: { 'data-studio': 'length' } });
     this.hudSelect = new Select<'continue' | 'hide'>({
@@ -247,19 +246,41 @@ export class Studio {
       drop: (item, target) => this.dropItem(item, target),
       seek: (ms) => this.seekVideo(ms),
       songUrl: config.songUrl,
-      tools: [
-        toolButton(
+      tools: {
+        undo: this.undoButton,
+        redo: this.redoButton,
+        preview: toolButton(
           'Preview',
           'Preview the whole video',
           'preview',
           () => this.act({ type: 'preview' }),
           'player.preview',
+          'play',
         ),
-        this.hudSelect.element,
-        this.undoButton,
-        this.redoButton,
-        this.lengthText,
-      ],
+        hud: {
+          element: this.hudSelect.element,
+          label: () => (state.timeline.hudContinuity === 'continue' ? 'Continues' : 'Hides'),
+          toggle: () =>
+            state.commit(
+              {
+                timeline: {
+                  ...state.timeline,
+                  hudContinuity: state.timeline.hudContinuity === 'continue' ? 'hide' : 'continue',
+                },
+              },
+              'HUD at cuts',
+              false,
+            ),
+        },
+        length: this.lengthText,
+      },
+      density: {
+        compact: () => this.layout.compact,
+        set: (compact) => {
+          this.layout.setCompact(compact);
+          this.timeline.densityChanged();
+        },
+      },
     });
 
     this.sceneReadout = el('b');
@@ -322,6 +343,7 @@ export class Studio {
       this.monitorHead,
       this.inspector.element,
       this.timeline.element,
+      ...this.layout.borders,
     );
     this.unsubscribe = state.subscribe((change) => this.changed(change));
     // An undo can bring back a file the project as saved no longer names: it is not removed.
@@ -362,6 +384,7 @@ export class Studio {
     this.button.setAttribute('aria-pressed', String(this.open));
     this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Studio';
     if (!this.open) {
+      this.layout.restore();
       this.workspaces.show('video');
       this.endNudge();
       this.monitor.cancel();
@@ -369,9 +392,11 @@ export class Studio {
       controller.endOverride();
       this.scenes.showStill(null);
     } else {
+      this.layout.apply();
       this.library.update();
       this.inspector.update();
       this.timeline.update();
+      this.timeline.fitToolbar();
       this.updateStatus();
       // The playhead starts where the playback is.
       this.playhead.follow(this.time(), false);
@@ -512,21 +537,9 @@ export class Studio {
 
   /** Shows the "Media offline" card where a picture or video of the playhead's frame is missing. */
   private updateOffline(): void {
-    const { state } = this.config;
-    const elements = elementNames(state.layout);
-    const cards = offlineAt(
-      state.timeline,
-      elements,
-      { has: hasAsset, name: assetName, lengths: new Map() },
-      this.playhead.time,
-    ).flatMap(({ elementId, name }) => {
-      const element = elements.get(elementId);
-      const box = this.config.boxes().get(elementId) ?? element?.rect ?? null;
-      return element === undefined || box === null
-        ? []
-        : [{ box, rotation: element.rotation, name }];
-    });
-    this.monitor.showOffline(cards);
+    this.monitor.showOffline(
+      offlineCards(this.config.state, this.config.boxes(), this.playhead.time),
+    );
   }
 
   /** A library item dropped on a track of the timeline. */
@@ -597,6 +610,7 @@ export class Studio {
       videoTime: this.playhead.time,
       seek: (ms) => this.seekVideo(ms),
       toggleLoop: () => this.toggleLoop(),
+      maximize: () => this.layout.toggleMaximize(),
     });
     if (!done) this.timeline.run(action, alone);
   }
@@ -767,6 +781,7 @@ export class Studio {
     // The state outlives the studio (a playback reloaded with another skin makes a new one).
     this.unsubscribe();
     this.resizeObserver.disconnect();
+    this.layout.dispose();
     this.lifetime.abort();
     cancelAnimationFrame(this.frame);
     this.preview.destroy();

@@ -43,6 +43,15 @@ export const ROW_H = {
   ruler: 24,
   markers: 18,
 };
+
+/** The rows' heights with the tracks compact (a row's names and labels fit on one line). */
+const COMPACT_ROW_H = { ...ROW_H, section: 20, video: 22, audio: 32, group: 22, keys: 16 };
+const REGULAR_ROW_H = { ...ROW_H };
+
+/** Makes the tracks compact or regular: the heights of the rows drawn from now on. */
+export function setCompactRows(compact: boolean): void {
+  Object.assign(ROW_H, compact ? COMPACT_ROW_H : REGULAR_ROW_H);
+}
 /** The grip column of a header, px: a pointer right of it drops into a group. */
 export const GRIP_W = 26;
 

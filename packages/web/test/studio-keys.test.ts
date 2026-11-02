@@ -64,6 +64,7 @@ describe('the studio’s timeline actions', () => {
     const seen: number[] = [];
     let playing = false;
     let loops = 0;
+    let maximized = 0;
     const base = {
       state,
       controller: {
@@ -81,8 +82,16 @@ describe('the studio’s timeline actions', () => {
       videoTime,
       seek: (ms: number) => seen.push(ms),
       toggleLoop: () => loops++,
+      maximize: () => maximized++,
     };
-    return { base, seen, state, loops: () => loops, playing: () => playing };
+    return {
+      base,
+      seen,
+      state,
+      loops: () => loops,
+      maximized: () => maximized,
+      playing: () => playing,
+    };
   }
 
   it('steps frames, sets and clears the marks, loops', () => {
@@ -103,6 +112,12 @@ describe('the studio’s timeline actions', () => {
     expect(state.project.inOut).toEqual({ in: null, out: null });
     runStudioAction({ type: 'loop' }, base);
     expect(loops()).toBe(1);
+  });
+
+  it('maximizes the panel under the pointer', () => {
+    const { base, maximized } = host();
+    expect(runStudioAction({ type: 'maximize' }, base)).toBe(true);
+    expect(maximized()).toBe(1);
   });
 
   it('plays and pauses; J steps one frame back and says it cannot play backward', () => {

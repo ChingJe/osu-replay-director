@@ -41,6 +41,7 @@ export type TimelineAction =
   | { readonly type: 'group' }
   | { readonly type: 'ungroup' }
   | { readonly type: 'collapse' }
+  | { readonly type: 'maximize' }
   | { readonly type: 'zoom'; readonly mode: 'in' | 'out' | 'fit' };
 
 /** A key written as `[modifiers+]Code`, modifiers among `C` (Ctrl or ⌘), `A` (Alt), `S` (Shift). */
@@ -231,6 +232,12 @@ const ROWS: readonly TimelineRow[] = [
     text: 'Collapse / expand the selected group',
     action: { type: 'collapse' },
     ...same(k('C+S+KeyC')),
+  },
+  {
+    id: 'studio.maximize',
+    text: 'Maximize the panel under the pointer / restore the layout',
+    action: { type: 'maximize' },
+    ...same(k('Backquote')),
   },
   {
     id: 'studio.zoomIn',

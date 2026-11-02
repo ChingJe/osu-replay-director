@@ -21,6 +21,7 @@ import type { ToastKind } from '../ui/toast.ts';
 import type { ProfileLibrary } from '../profiles-ui/profile-library.ts';
 import { SceneMonitor, loadPlayScenes } from './scene-monitor.ts';
 import { Studio } from './studio.ts';
+import type { StudioConfig } from './studio-config.ts';
 import type { StudioState } from './studio-state.ts';
 import type { ThumbnailHost } from './studio-workspaces.ts';
 
@@ -49,6 +50,8 @@ export interface StudioHost {
   applyPrefs(next: Prefs): void;
   /** The user's style profiles. */
   readonly profiles: ProfileLibrary;
+  /** How the user sized the studio's panels, and the place to keep a new size. */
+  readonly layout: StudioConfig['layout'];
   /** The difficulty played (the scenes look the website's data up by it). */
   readonly target: PlayTarget;
   setMuted(muted: boolean): void;
@@ -169,6 +172,7 @@ export function mountStudio(host: StudioHost): Studio {
     toast: (message, kind) => host.toast(message, kind),
     isFullScreen: () => host.isFullScreen(),
     profiles: host.profiles,
+    layout: host.layout,
     prefs: () => host.prefs(),
     applyPrefs: (next) => host.applyPrefs(next),
     onToggle(open) {

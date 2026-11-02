@@ -11,6 +11,7 @@ import type { MarkersContent } from '../play/timeline-markers-view.ts';
 import type { Prefs } from '../prefs.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { ToastKind } from '../ui/toast.ts';
+import type { StudioLayoutPrefs } from './layout-prefs.ts';
 import type { SceneMonitor } from './scene-monitor.ts';
 import type { StudioState } from './studio-state.ts';
 import type { ThumbnailHost } from './studio-workspaces.ts';
@@ -83,4 +84,6 @@ export interface StudioConfig {
   applyPrefs(next: Prefs): void;
   /** Where the thumbnail's data comes from. */
   readonly thumbnail: ThumbnailHost;
+  /** How the user sized the panels, and the place to keep a new size. */
+  readonly layout: { readonly prefs: StudioLayoutPrefs; save(layout: StudioLayoutPrefs): void };
 }

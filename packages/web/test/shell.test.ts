@@ -5,6 +5,7 @@ import { NATURAL_PRESETS, NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import { DEFAULT_EXPORT_PREFS, DEFAULT_PLAYBACK_PREFS } from '../src/export-prefs.ts';
 import { DEFAULT_PREFS, loadPrefs, parsePrefs, savePrefs, withNaturalPart } from '../src/prefs.ts';
 import type { Prefs } from '../src/prefs.ts';
+import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/studio/layout-prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_APPEARANCE } from '../src/appearance-prefs.ts';
 import { formatLength, pickSkin } from '../src/shell/library-model.ts';
@@ -137,6 +138,7 @@ describe('remembered choices', () => {
       export: DEFAULT_EXPORT_PREFS,
       shortcuts: {},
       keymap: 'premiere',
+      studio: DEFAULT_STUDIO_LAYOUT,
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -294,6 +296,7 @@ describe('remembered choices', () => {
       },
       shortcuts: { 'player.toggleHud': { code: 'KeyJ', shift: false } },
       keymap: 'resolve',
+      studio: { library: 0.2, inspector: 0.15, timeline: 0.4, compact: true },
     };
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);
@@ -308,6 +311,23 @@ describe('remembered choices', () => {
     expect(loadPrefs(broken)).toEqual(DEFAULT_PREFS);
     expect(() => savePrefs(prefs, broken)).not.toThrow();
     expect(loadPrefs(null)).toEqual(DEFAULT_PREFS);
+  });
+});
+
+describe('the studio layout prefs', () => {
+  it('keep valid shares and the compact flag, and default what is not valid', () => {
+    expect(
+      parseStudioLayout({ library: 0.2, inspector: 0.3, timeline: 0.45, compact: true }),
+    ).toEqual({
+      library: 0.2,
+      inspector: 0.3,
+      timeline: 0.45,
+      compact: true,
+    });
+    expect(parseStudioLayout({ library: 5, inspector: 'wide', timeline: -1, compact: 1 })).toEqual(
+      DEFAULT_STUDIO_LAYOUT,
+    );
+    expect(parseStudioLayout(null)).toEqual(DEFAULT_STUDIO_LAYOUT);
   });
 });
 

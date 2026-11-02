@@ -174,3 +174,58 @@
   color: #f2c25b;
   font-style: normal;
 }
+
+/* ---- The panels' borders, and one panel over the whole screen ------------------------------- */
+
+.playback[data-studio] {
+  position: relative;
+}
+.studio-border {
+  position: absolute;
+  z-index: 30;
+  background: transparent;
+  outline: none;
+}
+.studio-border[hidden] {
+  display: none;
+}
+.studio-border--v {
+  cursor: col-resize;
+}
+.studio-border--h {
+  cursor: row-resize;
+}
+.studio-border:hover,
+.studio-border:focus-visible,
+.studio-border[data-dragging='true'] {
+  background: var(--color-accent-soft, rgba(120, 160, 255, 0.35));
+}
+.playback:not([data-studio]) .studio-border {
+  display: none;
+}
+
+/* A panel that has the whole screen: the others are out of the grid. */
+.playback[data-studio][data-maximized] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'top' 'full';
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.playback[data-studio][data-maximized='library'] > .studio-lib,
+.playback[data-studio][data-maximized='inspector'] > .studio-insp,
+.playback[data-studio][data-maximized='timeline'] > .studio-tl {
+  grid-area: full;
+}
+.playback[data-studio][data-maximized='monitor'] {
+  grid-template-areas: 'top' 'monhead' 'view' 'bottom';
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.playback[data-studio][data-maximized] > .studio-border,
+.playback[data-studio][data-maximized='library']
+  > :is(.studio-insp, .studio-tl, .studio-monhead, .playback-view, .playback-bottom),
+.playback[data-studio][data-maximized='inspector']
+  > :is(.studio-lib, .studio-tl, .studio-monhead, .playback-view, .playback-bottom),
+.playback[data-studio][data-maximized='timeline']
+  > :is(.studio-lib, .studio-insp, .studio-monhead, .playback-view, .playback-bottom),
+.playback[data-studio][data-maximized='monitor'] > :is(.studio-lib, .studio-insp, .studio-tl) {
+  display: none;
+}

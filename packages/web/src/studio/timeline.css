@@ -10,12 +10,40 @@
   position: relative;
   outline: none;
 }
+/* One line: names go first when it is narrow, then the less used buttons move into the menu. */
 .studio-tl__tools {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1-5);
-  margin-left: auto;
+  flex-wrap: nowrap;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  gap: 2px;
+}
+.studio-tl__tools > * {
+  flex: none;
+}
+.studio-tl__tools > [hidden] {
+  display: none;
+}
+.studio-tl__tools .tl-spacer {
+  flex: 1;
+  min-width: 0;
+}
+.tl-tools--icons .tl-tool__label {
+  display: none;
+}
+.tl-tool {
+  gap: var(--space-1);
+}
+.tl-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 var(--space-1);
+  background: var(--color-border);
+}
+.tl-length {
+  margin-left: var(--space-2);
 }
 .tl-tool[aria-pressed='true'] {
   background: var(--color-surface-4);
@@ -624,4 +652,14 @@
 .studio-tl[data-tool='razor'] .tl-clip,
 .studio-tl[data-tool='razor'] .tl-unit {
   cursor: crosshair;
+}
+
+/* The tracks compact: their names and labels on one line, in a smaller size. */
+.studio-tl[data-density='compact'] .tl-clip__label {
+  padding: 0 6px;
+  font-size: 10px;
+}
+.studio-tl[data-density='compact'] .tl-name,
+.studio-tl[data-density='compact'] .tl-groupname {
+  font-size: 11px;
 }

@@ -49,9 +49,10 @@ import { blackRegions, multiPlayRegions, videoSpansOf, videoTimesOf } from './re
 import type { Span } from './regions.ts';
 import { PointerRouter } from './routing.ts';
 import { buildToolbar } from './toolbar.ts';
+import type { StudioTools, Toolbar } from './toolbar.ts';
 import { WaveLayer } from './wave/wave-layer.ts';
 import { createWaveformStore } from './wave/wave-store.ts';
-import { HEAD_W, laneWidth, renderRows, rulerLane } from './view.ts';
+import { HEAD_W, laneWidth, renderRows, rulerLane, setCompactRows } from './view.ts';
 import type { LaneMarks, ViewModel } from './view-model.ts';
 
 /** The beatmap's breaks, beatmap ms. */
@@ -70,8 +71,10 @@ export interface StudioTimelineConfig {
   readonly breaks: readonly BreakSpan[];
   /** A click or drag on the ruler moves the playhead (video ms). */
   readonly scrub: { start(): void; move(ms: number): void; end(): void };
-  /** The tools after the timeline's own (undo, redo, the video's length…). */
-  readonly tools: readonly HTMLElement[];
+  /** What the studio adds to the toolbar (undo, redo, preview, the HUD at cuts, the video's length). */
+  readonly tools: StudioTools;
+  /** The tracks' height: whether they are compact, and switching it. */
+  readonly density: { compact(): boolean; set(compact: boolean): void };
   /** Whether looping is on, and a click on its button. */
   readonly loop: { active(): boolean; toggle(): void };
   /** The keyframe selected or the curve shown changed (the panel draws the curve editor). */
@@ -99,6 +102,7 @@ export class StudioTimeline {
   private readonly waveStore = createWaveformStore();
   private readonly waves: WaveLayer;
   private readonly buttons: ReadonlyMap<string, HTMLButtonElement>;
+  private readonly toolbar: Toolbar;
   private readonly scrubDrag: TimelineDrag;
   private readonly router: PointerRouter;
   private readonly pointer: PointerHost;
@@ -185,9 +189,12 @@ export class StudioTimeline {
         zoomIn: () => this.zoomBy(1.25),
         fit: () => this.fit(),
         order: () => this.toggleOrder(),
+        compact: () => config.density.compact(),
+        setCompact: (compact) => config.density.set(compact),
       },
       config.tools,
     );
+    this.toolbar = toolbar;
     this.buttons = toolbar.buttons;
     this.element = el(
       'section',
@@ -487,6 +494,10 @@ export class StudioTimeline {
   }
 
   private render(): void {
+    // The tracks' height as the user chose it (see the toolbar's menu).
+    const compact = this.config.density.compact();
+    setCompactRows(compact);
+    this.element.dataset.density = compact ? 'compact' : 'regular';
     this.rulerSpan = this.drawnSpan();
     this.audio.refresh();
     const model = this.model();
@@ -528,6 +539,16 @@ export class StudioTimeline {
   updateStatus(): void {
     const text = this.config.state.status ?? '';
     if (this.status.textContent !== text) this.status.textContent = text;
+  }
+
+  /** Fits the toolbar to its width (the window or a panel was resized). */
+  fitToolbar(): void {
+    this.toolbar.fit();
+  }
+
+  /** Draws the timeline again for another track height. */
+  densityChanged(): void {
+    this.render();
   }
 
   /** The playhead follows video time `ms`. */

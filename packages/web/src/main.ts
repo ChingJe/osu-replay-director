@@ -158,6 +158,10 @@ function showPlayback(
       prefs = { ...prefs, skinId };
       savePrefs(prefs);
     },
+    onStudioLayoutChange(studio) {
+      prefs = { ...prefs, studio };
+      savePrefs(prefs);
+    },
     onPrefsChange(next) {
       prefs = next;
       playerAuto = next.auto;

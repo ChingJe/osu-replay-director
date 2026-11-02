@@ -3,6 +3,8 @@
  * a frame, playing and pausing, the In and Out marks, looping.
  */
 
+import { STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
+import type { KeyPress, StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { StudioController } from './studio-config.ts';
 import type { StudioState } from './studio-state.ts';
@@ -16,6 +18,8 @@ export interface StudioActionHost {
   readonly videoTime: number;
   seek(ms: number): void;
   toggleLoop(): void;
+  /** Gives the screen to the panel under the pointer, or back. */
+  maximize(): void;
 }
 
 /** Runs `action` when it is the studio's; false when it is for the timeline. */
@@ -53,7 +57,20 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
     case 'loop':
       host.toggleLoop();
       return true;
+    case 'maximize':
+      host.maximize();
+      return true;
     default:
       return false;
   }
+}
+
+/** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
+export function studioKey(press: KeyPress): StudioAction | null {
+  if (press.ctrlKey !== press.metaKey && !press.altKey) {
+    if (press.code === 'KeyZ') return { type: press.shiftKey ? 'redo' : 'undo' };
+    if (press.code === 'KeyY' && !press.shiftKey) return { type: 'redo' };
+    return null;
+  }
+  return matchShortcut(STUDIO_SHORTCUTS, press)?.action ?? null;
 }

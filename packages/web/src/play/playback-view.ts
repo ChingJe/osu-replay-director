@@ -6,9 +6,8 @@
  * them.
  */
 
-import { findOfflineMedia, skipTargetTime } from '@ord/core';
+import { skipTargetTime } from '@ord/core';
 import type { ExportJob, GameEvent, LayoutRect, ReplayInfo } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { MusicPlayer } from '../audio/music-player.ts';
@@ -18,7 +17,7 @@ import type { VolumeSettings } from '../audio/volume.ts';
 import { el } from '../dom.ts';
 import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import type { PlaybackPrefs } from '../export-prefs.ts';
-import { hasAsset, knownAssets, mediaLengths, refreshAssets } from '../assets/asset-catalogue.ts';
+import { knownAssets, mediaLengths, refreshAssets } from '../assets/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
 import { exportSourceOf } from '../export/export-source.ts';
 import { playFactsOf } from '../export/play-facts.ts';
@@ -26,8 +25,8 @@ import { previewOnline } from '../export/job-online.ts';
 import { askThrough } from '../playback/online-play.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import { openExportDialog } from '../export-ui/export-dialog.ts';
-import { replaceMissingFile } from '../export-ui/replace-missing.ts';
-import { libraryFileChooser } from '../studio/asset-chooser.ts';
+import { exportDialogHost } from '../export-ui/export-host.ts';
+import type { StudioLayoutPrefs } from '../studio/layout-prefs.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import { IpcCallError } from '../ipc.ts';
 import { loadPrefs } from '../prefs.ts';
@@ -90,6 +89,8 @@ export interface PlaybackOptions {
   onAutoChange(settings: AutoSettings): void;
   /** Another skin was chosen in the player (to remember it); the playback reloads with it. */
   onSkinChange(skinId: string): void;
+  /** The user sized the studio's panels (to remember it). */
+  onStudioLayoutChange(layout: StudioLayoutPrefs): void;
   /**
    * A style profile set the settings (the skin, the gameplay look, Auto's cursor, the export
    * settings and volumes): to remember them. The playback loads again when what it shows changed.
@@ -413,12 +414,7 @@ function mountOnce(
           assets: knownAssets(),
           online,
         });
-      const files = libraryFileChooser((message, kind) => showToast(message, kind));
-      await openExportDialog(makeJob(), {
-        marks: { ...state.committed.inOut, end: timelineEnd(state.committed.timeline) },
-        missing: (made) => findOfflineMedia(made, hasAsset),
-        replace: (sha256) => replaceMissingFile(state, files, sha256, makeJob),
-      });
+      await openExportDialog(makeJob(), exportDialogHost(state, makeJob));
     } catch (error) {
       console.error(error);
       showToast(describeError(error), 'error');
@@ -616,6 +612,10 @@ function mountOnce(
         frameMs: () => project.frameMs(),
         prefs: () => ({ ...loadPrefs(), skinId: options.target.skinId, volume }),
         applyPrefs: (next) => applyPrefs(next, here),
+        layout: {
+          prefs: loadPrefs().studio,
+          save: (layout) => options.onStudioLayoutChange(layout),
+        },
         profiles: options.profiles,
         setMuted(next) {
           if (next === muted) return;
