@@ -128,6 +128,8 @@ describe('the panels’ borders', () => {
 
 describe('the panel under the pointer', () => {
   it('takes the whole screen with the backquote key, and gives it back', async () => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await waitForStableLayout(page, ['[data-studio="timeline"]']);
     const screen = await size('.playback');
     const timeline = page.locator('[data-studio="timeline"]');
     await timeline.hover();

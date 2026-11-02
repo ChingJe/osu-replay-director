@@ -22,14 +22,24 @@ import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 let launched: LaunchedApp;
 let page: Page;
 
+/** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
 async function shot(name: string): Promise<void> {
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_PANEL_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
+  const before = page.viewportSize()!;
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="timeline"]']);
+    await page.screenshot({ path: path.join(screenshotDir, `${name}-${width}.png`) });
+    const extra = process.env.ORD_PANEL_SHOTS;
+    if (extra) {
+      await mkdir(extra, { recursive: true });
+      await page.screenshot({ path: path.join(extra, `${name}-${width}.png`) });
+    }
   }
+  await page.setViewportSize(before);
+  await waitForStableLayout(page, ['[data-studio="timeline"]']);
 }
 
 const field = (name: string) => page.locator(`[data-studio="inspector"] [data-field="${name}"]`);

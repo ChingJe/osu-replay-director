@@ -24,14 +24,23 @@ let render: { log: string[]; errors: string[] };
 const IN = 11_000;
 const OUT = 13_000;
 
+/** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
 async function shot(name: string): Promise<void> {
-  await waitForStableLayout(page, ['.playback-stage canvas']);
-  await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
-  const extra = process.env.ORD_PANEL_SHOTS;
-  if (extra) {
-    await mkdir(extra, { recursive: true });
-    await page.screenshot({ path: path.join(extra, `${name}.png`) });
+  const before = page.viewportSize()!;
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await waitForStableLayout(page, ['.playback-stage canvas']);
+    await page.screenshot({ path: path.join(screenshotDir, `${name}-${width}.png`) });
+    const extra = process.env.ORD_PANEL_SHOTS;
+    if (extra) {
+      await mkdir(extra, { recursive: true });
+      await page.screenshot({ path: path.join(extra, `${name}-${width}.png`) });
+    }
   }
+  await page.setViewportSize(before);
 }
 
 /** Puts the playhead at video time `ms` (a click on the ruler) and presses `key`. */

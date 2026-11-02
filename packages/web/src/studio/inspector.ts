@@ -14,6 +14,7 @@ import type { PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { Select } from '../ui/select.ts';
+import { createSwitch } from '../ui/switch.ts';
 import {
   canDelete,
   canHide,
@@ -230,6 +231,22 @@ export class Inspector {
     return formRow('Name', el('label', { class: 'input input--sm' }, [input]));
   }
 
+  /** Whether the element is locked: a locked element cannot be moved on the monitor. */
+  private lockRow(element: PlacedElement): HTMLElement {
+    return formRow(
+      'Locked',
+      createSwitch({
+        label: 'Locked on the monitor',
+        name: 'element-locked',
+        checked: element.locked,
+        onChange: (locked) =>
+          this.edit(`${locked ? 'Lock' : 'Unlock'} ${elementName(element)}`, (layout) =>
+            updateElement(layout, element.id, { locked }),
+          ),
+      }),
+    );
+  }
+
   private elementParts(element: PlacedElement): HTMLElement[] {
     const info = ELEMENT_TYPE_INFO[element.type];
     const name = elementName(element);
@@ -239,6 +256,7 @@ export class Inspector {
         el('div', { class: 'studio-insp__name', text: name }),
       ]),
       this.nameRow(element),
+      this.lockRow(element),
       ...styleRows(this.config.state, element, this.config.files),
     ];
     parts.push(section('Transform'), ...this.transformRows(element, name));
