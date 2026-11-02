@@ -237,8 +237,9 @@ describe('the studio', () => {
     expect(await page.isVisible('[data-studio="selection"]')).toBe(true);
     expect(await clipPosition('pp')).toEqual(before);
     // A real move, without snapping (Alt, held once the button is down: Alt in the click picks
-    // the clip beneath). Another spot of the box: a press on the same spot goes a layer deeper.
-    const spot = { x: from.x + 12, y: from.y };
+    // the clip beneath). The press is on the spot of the drag taken back: it drags the clip
+    // selected, not the layer under it.
+    const spot = from;
     await page.mouse.move(spot.x, spot.y);
     await page.mouse.down();
     await page.keyboard.down('Alt');

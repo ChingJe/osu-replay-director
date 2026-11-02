@@ -18,6 +18,14 @@ import type { DragSession, GroupDrag } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
 import type { StudioState } from './studio-state.ts';
 
+/** Whether this is a Mac, where Cmd adds to a selection (Ctrl+click opens the context menu there). */
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** Whether the keys held make a click add to the selection or take from it: Ctrl, or Cmd on a Mac. */
+function addsToSelection(event: { ctrlKey: boolean; metaKey: boolean }): boolean {
+  return MAC ? event.metaKey : event.ctrlKey;
+}
+
 /** How far (CSS pixels) the pointer moves before a press becomes a drag: a click moves nothing. */
 const DRAG_THRESHOLD = 3;
 
@@ -117,7 +125,10 @@ export class MonitorInput {
   }
 
   private down(event: PointerEvent): void {
-    if (event.button !== 0) return;
+    // One press at a time: another finger or pen does not start a second drag over the first.
+    if (event.button !== 0 || this.press !== null) return;
+    // On a Mac Ctrl+click is a right click: the list opens (see `menu`), nothing is toggled.
+    if (MAC && event.ctrlKey) return;
     const { view, state } = this.config;
     // The arrow keys move the clips selected while the monitor has the keyboard.
     view.frame.focus({ preventScroll: true });
@@ -126,7 +137,7 @@ export class MonitorInput {
     const handle = node.closest<HTMLElement>('[data-handle]')?.dataset.handle as Corner | undefined;
     const owner = node.closest<HTMLElement>('[data-box]')?.dataset.box;
     const from = view.point(event);
-    const ctrl = event.ctrlKey || event.metaKey;
+    const ctrl = addsToSelection(event);
     const at = this.config.playhead();
     const targets = this.config.targets();
     if (owner === 'group') {
@@ -165,13 +176,30 @@ export class MonitorInput {
     else this.selectClips([hit.clipId]);
   }
 
-  /** A press on the picture: selects what it picks and starts to move it. */
+  /**
+   * A press on the picture. On what is selected (its shape, not its box) it drags the selection,
+   * and a click that moves nothing goes a layer deeper on the same spot; elsewhere it selects the
+   * front-most clip under the pointer and starts to drag that one. Ctrl toggles a clip and Alt
+   * picks the layer beneath the selected one, at once.
+   */
   private pick(event: PointerEvent, from: Point): void {
     const { state } = this.config;
-    const ctrl = event.ctrlKey || event.metaKey;
+    const ctrl = addsToSelection(event);
     const hits = this.hits(from);
     const click = { x: event.clientX, y: event.clientY, alt: event.altKey, ctrl };
-    const index = chooseHit(hits, click, state.selected.clips, this.last);
+    const selected = state.selected.clips;
+    const onSelected =
+      !ctrl &&
+      !event.altKey &&
+      selected.length === 1 &&
+      hits.some((hit) => hit.clipId === selected[0]);
+    if (onSelected) {
+      const at = this.config.playhead();
+      const session = moveClips(this.config.targets(), selected, at, from);
+      this.begin(event, session, () => this.pickByClick(click, from));
+      return;
+    }
+    const index = chooseHit(hits, click, selected, this.last);
     if (index < 0) {
       this.last = null;
       // A click on nothing clears; a Ctrl+click on nothing keeps what is selected.
@@ -184,16 +212,35 @@ export class MonitorInput {
       this.toggle(hit.clipId);
       return;
     }
-    this.last = {
-      x: event.clientX,
-      y: event.clientY,
-      ids: hits.map((entry) => entry.clipId),
-      index,
-    };
+    this.remember(click, hits, index);
     this.selectClips([hit.clipId]);
     // Selecting a card can move the playhead to it: the drag starts from the frame as it is now.
     const at = this.config.playhead();
     this.begin(event, moveClips(this.config.targets(), [hit.clipId], at, from), null);
+  }
+
+  private remember(
+    click: { x: number; y: number },
+    hits: readonly PickTarget[],
+    index: number,
+  ): void {
+    this.last = { x: click.x, y: click.y, ids: hits.map((entry) => entry.clipId), index };
+  }
+
+  /** The click on the selected clip that moved nothing: the next layer down on the same spot, else the front-most. */
+  private pickByClick(
+    click: { x: number; y: number; alt: boolean; ctrl: boolean },
+    from: Point,
+  ): void {
+    const hits = this.hits(from);
+    const index = chooseHit(hits, click, this.config.state.selected.clips, this.last);
+    if (index < 0) {
+      this.last = null;
+      this.clearSelection();
+      return;
+    }
+    this.remember(click, hits, index);
+    this.selectClips([hits[index]!.clipId]);
   }
 
   private move(event: PointerEvent): void {
@@ -251,7 +298,7 @@ export class MonitorInput {
         x: pointer.clientX,
         y: pointer.clientY,
         alt: pointer.altKey,
-        ctrl: pointer.ctrlKey || pointer.metaKey,
+        ctrl: addsToSelection(pointer),
       };
       const index = chooseHit(hits, click, this.config.state.selected.clips, this.last);
       this.config.view.showHover(index < 0 ? null : (hits[index] ?? null));
@@ -286,7 +333,7 @@ export class MonitorInput {
       hover: (over) => view.showHover(over ? hit : null),
       run: (click) => {
         this.last = null;
-        if (click.ctrlKey || click.metaKey) this.toggle(hit.clipId);
+        if (addsToSelection(click)) this.toggle(hit.clipId);
         else this.selectClips([hit.clipId]);
       },
     }));

@@ -289,6 +289,25 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     expect(order.indexOf(beneath)).toBe((order.indexOf(first) + 1) % order.length);
   });
 
+  it('drags the clip selected when pressed again on the spot it was picked from', async () => {
+    await click(AWAY);
+    await click(MIDDLE);
+    await expect.poll(selected).toEqual([webcam]);
+    const scale = await monitorScale();
+    // A press and a drag on the very spot of the click moves the webcam, not the layer under it.
+    await dragFrom(MIDDLE, 50, 30);
+    await expect.poll(selected).toEqual([webcam]);
+    const moved = await positionOf(webcam);
+    expect(moved[0]).toBeCloseTo(50 / scale, 0);
+    expect(moved[1]).toBeCloseTo(30 / scale, 0);
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(() => positionOf(webcam)).toEqual([0, 0]);
+    // A click that moves nothing goes a layer deeper instead.
+    await click(MIDDLE);
+    await expect.poll(async () => (await selected())[0]).not.toBe(webcam);
+    expect(await positionOf(webcam)).toEqual([0, 0]);
+  });
+
   it('selects two with Ctrl, moves them together in their shared box, and undoes it in one step', async () => {
     await click(AWAY);
     await click(MIDDLE);
