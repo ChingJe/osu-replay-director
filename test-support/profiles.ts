@@ -102,6 +102,8 @@ export function profileWithAsset(
     rect: { x: 40, y: 40, width: 200, height: 200 },
     scenes: ['gameplay'],
   });
-  profile.assets = [{ sha256: hash, type: 'png', name: 'logo.png', bytes: file.length }];
+  profile.assets = [
+    { sha256: hash, type: 'png', name: 'logo.png', bytes: file.length, packed: true },
+  ];
   return profile;
 }

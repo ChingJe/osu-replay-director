@@ -20,8 +20,11 @@ import {
   checkVideo,
   MAX_TEMPLATE_LENGTH,
 } from '../export/check-job-parts.ts';
+import { timelineAssets } from '../edit/media-assets.ts';
+import type { ProfileTracks } from '../edit/profile-tracks.ts';
 import { checkTimelineRules } from '../edit/rules.ts';
 import {
+  boolean,
   fail,
   firstProblem,
   integer,
@@ -42,12 +45,14 @@ import { checkComponentTheme } from '../theme/theme.ts';
 import { checkThumbnailDesign, thumbnailAssetTypes } from '../thumbnail/check-design.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import { checkYoutubeTemplates } from '../thumbnail/youtube-text.ts';
+import { checkProfileTracks } from './check-profile-tracks.ts';
 import {
   PROFILE_FORMAT,
   PROFILE_FORMAT_VERSION,
   PROFILE_LIMITS,
   PROFILE_PARTS,
 } from './profile.ts';
+import type { ProfileAsset } from './profile.ts';
 
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const PRESET_ID = /^[a-z][a-z0-9-]{0,31}:[a-z0-9][a-z0-9-]{0,47}$/;
@@ -77,10 +82,16 @@ function checkManifest(value: unknown, path: string): void {
 /** The parts that name files of the asset folder. */
 interface FileParts {
   layout: VideoLayout | undefined;
+  tracks: ProfileTracks | undefined;
   thumb: ThumbnailDesign | undefined;
 }
 
-function checkParts(value: unknown, path: string, registry: StyleRegistry): FileParts {
+function checkParts(
+  value: unknown,
+  path: string,
+  registry: StyleRegistry,
+  assets: readonly ProfileAsset[],
+): FileParts {
   const parts = object(value, path, [], PROFILE_PARTS);
   if (Object.hasOwn(parts, 'layout')) {
     checkVideoLayout(parts.layout, `${path}.layout`, null);
@@ -100,6 +111,15 @@ function checkParts(value: unknown, path: string, registry: StyleRegistry): File
   if (Object.hasOwn(parts, 'theme')) checkComponentTheme(parts.theme, `${path}.theme`);
   if (Object.hasOwn(parts, 'scenes')) checkSceneLooks(parts.scenes, `${path}.scenes`, null);
   if (Object.hasOwn(parts, 'timeline')) checkTimelineRules(parts.timeline, `${path}.timeline`);
+  if (Object.hasOwn(parts, 'tracks')) {
+    // The saved clips show the layout's elements and play the profile's sound files.
+    if (!Object.hasOwn(parts, 'layout'))
+      fail(`${path}.tracks`, 'a profile that has the layout too');
+    checkProfileTracks(parts.tracks, `${path}.tracks`, {
+      layout: parts.layout as VideoLayout,
+      assets: assets.map(({ sha256, type, name }) => ({ sha256, type, name })),
+    });
+  }
   if (Object.hasOwn(parts, 'skin')) {
     const skin = object(parts.skin, `${path}.skin`, ['name', 'gameplay']);
     text(skin.name, `${path}.skin.name`, SKIN_NAME_LENGTH);
@@ -119,6 +139,7 @@ function checkParts(value: unknown, path: string, registry: StyleRegistry): File
   if (Object.hasOwn(parts, 'thumb')) checkThumbnailDesign(parts.thumb, `${path}.thumb`);
   return {
     layout: parts.layout as VideoLayout | undefined,
+    tracks: parts.tracks as ProfileTracks | undefined,
     thumb: parts.thumb as ThumbnailDesign | undefined,
   };
 }
@@ -134,39 +155,62 @@ function fileReferences(
 ): { known: Map<string, readonly AssetType[]>; possible: Set<string> } {
   const { known, possible } = assetReferences(parts.layout, registry);
   const all = new Map(known);
-  for (const [hash, types] of thumbnailAssetTypes(parts.thumb)) {
+  const named: [string, readonly AssetType[]][] = [...thumbnailAssetTypes(parts.thumb)];
+  if (parts.tracks !== undefined) {
+    for (const { sha256, type } of timelineAssets(parts.tracks)) named.push([sha256, [type]]);
+  }
+  for (const [hash, types] of named) {
     const before = all.get(hash);
     all.set(hash, before === undefined ? types : before.filter((type) => types.includes(type)));
   }
   return { known: all, possible };
 }
 
-function checkAssets(
-  value: unknown,
-  path: string,
-  parts: FileParts,
-  registry: StyleRegistry,
-): void {
+/** The shape of the list of files, without what the parts use. */
+function checkAssetList(value: unknown, path: string): ProfileAsset[] {
   const assets = list(value, path, MAX_ASSETS);
-  const { known, possible } = fileReferences(parts, registry);
   const listed = new Set<string>();
   let total = 0;
-  for (const [index, asset] of assets.entries()) {
+  return assets.map((asset, index) => {
     const at = `${path}[${index}]`;
-    const fields = object(asset, at, ['sha256', 'type', 'name', 'bytes']);
+    const fields = object(asset, at, ['sha256', 'type', 'name', 'bytes', 'packed']);
     const hash = pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
     if (listed.has(hash)) fail(`${at}.sha256`, 'a file not listed before');
     listed.add(hash);
     const type = oneOf(fields.type, `${at}.type`, ASSET_TYPES);
-    text(fields.name, `${at}.name`, 255);
-    total += integer(fields.bytes, `${at}.bytes`, 1, PROFILE_LIMITS.assetBytes);
+    const name = text(fields.name, `${at}.name`, 255);
+    const packed = boolean(fields.packed, `${at}.packed`);
+    // A file only named may be any size: it is not in the file.
+    const bytes = integer(
+      fields.bytes,
+      `${at}.bytes`,
+      1,
+      packed ? PROFILE_LIMITS.assetBytes : Number.MAX_SAFE_INTEGER,
+    );
+    if (packed) total += bytes;
     if (total > PROFILE_LIMITS.totalBytes)
       fail(path, `files of at most ${PROFILE_LIMITS.totalBytes} bytes in all`);
-    const accepted = known.get(hash);
-    if (accepted === undefined && !possible.has(hash)) fail(at, 'a file the parts use');
-    if (accepted !== undefined && !accepted.includes(type))
+    return { sha256: hash, type, name, bytes, packed };
+  });
+}
+
+/** Every file the parts use is listed, and every file listed is used, as a kind its use takes. */
+function checkAssetUse(
+  assets: readonly ProfileAsset[],
+  path: string,
+  parts: FileParts,
+  registry: StyleRegistry,
+): void {
+  const { known, possible } = fileReferences(parts, registry);
+  const listed = new Set<string>();
+  assets.forEach((asset, index) => {
+    const at = `${path}[${index}]`;
+    listed.add(asset.sha256);
+    const accepted = known.get(asset.sha256);
+    if (accepted === undefined && !possible.has(asset.sha256)) fail(at, 'a file the parts use');
+    if (accepted !== undefined && !accepted.includes(asset.type))
       fail(`${at}.type`, 'a kind of file its option takes');
-  }
+  });
   for (const hash of known.keys()) {
     if (!listed.has(hash)) fail(path, `a list with every file the parts use (${hash} is missing)`);
   }
@@ -187,7 +231,9 @@ export function checkProfile(
     if (fields.version !== PROFILE_FORMAT_VERSION)
       fail('profile.version', String(PROFILE_FORMAT_VERSION));
     checkManifest(fields.manifest, 'manifest');
-    const parts = checkParts(fields.parts, 'parts', registry);
-    checkAssets(fields.assets, 'assets', parts, registry);
+    // The files first: the saved tracks name sound files among them.
+    const assets = checkAssetList(fields.assets, 'assets');
+    const parts = checkParts(fields.parts, 'parts', registry, assets);
+    checkAssetUse(assets, 'assets', parts, registry);
   });
 }

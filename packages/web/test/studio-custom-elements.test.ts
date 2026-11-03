@@ -151,13 +151,13 @@ describe('the files of a layout', () => {
     const assets = profileAssets({ layout }, LIBRARY)!;
     // A style profile packs the file's kind, name and size, not how long it plays.
     const { durationMs: _length, ...packed } = PICTURE;
-    expect(assets).toEqual([packed]);
+    expect(assets).toEqual([{ ...packed, packed: true }]);
     const profile = newProfile('Mine', { layout }, '0.1.0', null, assets);
     expect(checkProfile(profile)).toBeNull();
     expect(profileAssets({ layout }, new Map())).toBeNull();
     // Saved again without the picture, the profile no longer packs it.
     const saved = profileSavedTo(profile, { layout: defaultLayout() }, []);
     expect(saved.assets).toEqual([]);
-    expect(profileSavedTo(profile, { layout }, assets).assets).toEqual([packed]);
+    expect(profileSavedTo(profile, { layout }, assets).assets).toEqual(assets);
   });
 });

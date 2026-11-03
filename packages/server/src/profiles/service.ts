@@ -115,7 +115,9 @@ export class ProfileService {
     // no removal of unused files comes between.
     const saved = await this.#assets.exclusive(async () => {
       for (const asset of profile.assets) {
-        if (!(await this.#assets.files.claim(asset, asset.bytes))) {
+        // A file the profile only names (it was too large to pack) may be missing here.
+        const present = await this.#assets.files.claim(asset, asset.bytes);
+        if (!present && asset.packed) {
           throw new OrdError(
             'NOT_FOUND',
             `The file ${shownName(asset.name)} is not in the library.`,

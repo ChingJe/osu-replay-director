@@ -32,7 +32,7 @@ describe('the thumbnail part', () => {
     const hash = 'f'.repeat(64);
     const avatar = profile.parts.thumb!.elements.find((element) => element.id === 'avatar')!;
     Object.assign(avatar, { source: { sha256: hash, type: 'png', name: 'me.png' } });
-    profile.assets = [{ sha256: hash, type: 'png', name: 'me.png', bytes: 10 }];
+    profile.assets = [{ sha256: hash, type: 'png', name: 'me.png', bytes: 10, packed: true }];
     expect(checkProfile(profile)).toBeNull();
     expect(profileWithParts(profile, ['thumb']).assets).toEqual(profile.assets);
     expect(profileWithParts(profile, ['layout', 'youtube']).assets).toEqual([]);

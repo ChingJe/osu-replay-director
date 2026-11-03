@@ -117,8 +117,8 @@ export function archiveProblem(entries: readonly ArchiveEntry[]): string | null 
 
 /**
  * What is wrong between a checked profile and the archive's files: a file its `assets` lists
- * that the archive does not have (or of another size), or a file the archive has that the
- * profile does not list. Null when they match.
+ * as packed that the archive does not have (or of another size), or a file the archive has that
+ * the profile does not list as packed. Null when they match.
  */
 export function archiveAssetsProblem(
   profile: Pick<Profile, 'assets'>,
@@ -127,7 +127,7 @@ export function archiveAssetsProblem(
   const files = new Map(
     entries.filter((entry) => entry.name !== PROFILE_JSON_NAME).map((entry) => [entry.name, entry]),
   );
-  for (const asset of profile.assets) {
+  for (const asset of profile.assets.filter((listed) => listed.packed)) {
     const entry = files.get(assetEntryName(asset));
     if (entry === undefined) return `the file ${shownName(asset.name)} is missing`;
     if (entry.size !== asset.bytes)

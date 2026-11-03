@@ -12,6 +12,7 @@ import {
 import type { ArchiveEntry } from '../src/profile/archive.ts';
 import { BUILTIN_PRESETS } from '../src/profile/builtin-presets.ts';
 import { checkProfile } from '../src/profile/check-profile.ts';
+import { partsAssetHashes, profileWithParts } from '../src/profile/profile-parts.ts';
 import { readProfileJson } from '../src/profile/read-profile.ts';
 import { applyPreset } from '../src/profile/presets.ts';
 import { PROFILE_FORMAT, PROFILE_FORMAT_VERSION, PROFILE_PARTS } from '../src/profile/profile.ts';
@@ -20,10 +21,14 @@ import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
 import { templateDesign } from '../src/thumbnail/templates.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';
+import type { ProfileTracks } from '../src/edit/profile-tracks.ts';
+import { planPacking } from '../src/profile/packing.ts';
+import { transform } from './edit-fixtures.ts';
 
 const HASH_A = 'a'.repeat(64);
 const HASH_B = 'b'.repeat(64);
 const HASH_E = 'e'.repeat(64);
+const HASH_S = '5'.repeat(64);
 
 /** The Stats panel thumbnail with its avatar replaced by a picture of the asset folder. */
 function sampleThumb() {
@@ -45,6 +50,63 @@ const REGISTRY = createStyleRegistry([
     options: [{ key: 'asset', kind: 'asset', label: 'File', default: '', types: ['png', 'webp'] }],
   },
 ]);
+
+/** Saved tracks: a logo over the play and a voice-over file, linked, in the sample layout. */
+function sampleTracks(): ProfileTracks {
+  const track = { name: '', group: null, locked: false };
+  const sound = { gainDb: 0, fadeInMs: 0, fadeOutMs: 0, volume: [], inPoint: 0, loop: false };
+  const timing = { start: { to: 'gameplayStart', offset: 0 }, end: { duration: 4000 } } as const;
+  return {
+    video: [
+      { role: 'main', id: 'main' },
+      {
+        ...track,
+        id: 'logo',
+        kind: 'video',
+        hidden: false,
+        disabled: false,
+        priority: null,
+        clips: [
+          {
+            id: 'logo-1',
+            kind: 'element',
+            disabled: false,
+            name: null,
+            elementId: 'custom-1',
+            follows: 'main',
+            media: { inPoint: 0 },
+            transform: transform(),
+            timing,
+          },
+        ],
+      },
+    ],
+    audio: [
+      { role: 'gameplayAudio', id: 'gameplay-audio' },
+      { role: 'cardMusic', id: 'card-music' },
+      {
+        ...track,
+        id: 'voice',
+        kind: 'audio',
+        muted: false,
+        volumeDb: 0,
+        clips: [
+          {
+            id: 'voice-1',
+            kind: 'media',
+            disabled: false,
+            name: null,
+            ...sound,
+            source: { kind: 'asset', asset: { sha256: HASH_S, type: 'wav', name: 'voice.wav' } },
+            timing,
+          },
+        ],
+      },
+    ],
+    groups: [],
+    links: [{ id: 'link-logo-1', video: 'logo-1', audio: 'voice-1', sync: 0 }],
+  };
+}
 
 /** A complete profile of every part, made up (no real player, file or path). */
 function sampleProfile(): Profile {
@@ -75,6 +137,7 @@ function sampleProfile(): Profile {
       theme: applied.theme,
       scenes: applied.scenes,
       timeline: structuredClone(DEFAULT_TIMELINE_RULES),
+      tracks: sampleTracks(),
       skin: {
         name: 'Some Skin',
         gameplay: {
@@ -98,8 +161,9 @@ function sampleProfile(): Profile {
       youtube: { title: '{player} | {title} {acc}%', description: 'Rendered locally.' },
     },
     assets: [
-      { sha256: HASH_A, type: 'png', name: 'logo.png', bytes: 1234 },
-      { sha256: HASH_E, type: 'webp', name: 'face.webp', bytes: 99 },
+      { sha256: HASH_A, type: 'png', name: 'logo.png', bytes: 1234, packed: true },
+      { sha256: HASH_E, type: 'webp', name: 'face.webp', bytes: 99, packed: true },
+      { sha256: HASH_S, type: 'wav', name: 'voice.wav', bytes: 5000, packed: true },
     ],
   };
 }
@@ -138,15 +202,20 @@ describe('checkProfile', () => {
     const parts: ProfilePart[] = [...PROFILE_PARTS];
     expect(Object.keys(full.parts).sort()).toEqual([...parts].sort());
     for (const part of parts) {
+      // The saved tracks show the layout's elements, so they come with it.
+      const kept =
+        part === 'tracks' ? { layout: full.parts.layout, tracks: full.parts.tracks } : {};
       const only = {
         ...full,
-        parts: { [part]: full.parts[part] },
+        parts: { ...kept, [part]: full.parts[part] },
         assets:
           part === 'layout'
-            ? full.assets.slice(0, 1)
-            : part === 'thumb'
-              ? full.assets.slice(1)
-              : [],
+            ? [full.assets[0]]
+            : part === 'tracks'
+              ? [full.assets[0], full.assets[2]]
+              : part === 'thumb'
+                ? [full.assets[1]]
+                : [],
       };
       expect(check(only), part).toBeNull();
     }
@@ -264,16 +333,24 @@ describe('checkProfile', () => {
         edited((p) => (p.assets[0]!.type = 'mp4')),
       ],
       [
-        'assets[2] must be a file the parts use',
-        edited((p) => p.assets.push({ sha256: HASH_B, type: 'png', name: 'unused.png', bytes: 1 })),
+        'assets[3] must be a file the parts use',
+        edited((p) =>
+          p.assets.push({
+            sha256: HASH_B,
+            type: 'png',
+            name: 'unused.png',
+            bytes: 1,
+            packed: true,
+          }),
+        ),
       ],
       [
         `assets must be a list with every file the parts use (${HASH_A} is missing)`,
-        edited((p) => (p.assets = [])),
+        edited((p) => (p.assets = p.assets.slice(2))),
       ],
       [
         `assets must be a list with every file the parts use (${HASH_E} is missing)`,
-        edited((p) => p.assets.pop()),
+        edited((p) => p.assets.splice(1, 1)),
       ],
       [
         'assets[1].type must be a kind of file its option takes',
@@ -295,7 +372,7 @@ describe('checkProfile', () => {
         edited((p) => Object.assign(p.parts.thumb!.elements[1]!, { alpha: 2 })),
       ],
       [
-        'assets[2].sha256 must be a file not listed before',
+        'assets[3].sha256 must be a file not listed before',
         edited((p) => p.assets.push({ ...p.assets[0]! })),
       ],
       [
@@ -308,6 +385,7 @@ describe('checkProfile', () => {
             type: 'png' as const,
             name: `f${i}.png`,
             bytes: 300 * 1024 * 1024,
+            packed: true,
           }));
           const image = p.parts.layout!.elements.at(-1)!;
           p.parts.layout!.elements.push(
@@ -328,7 +406,7 @@ describe('checkProfile', () => {
     const profile = edited((p) => {
       const pp = p.parts.layout!.elements.find((element) => element.id === 'pp')!;
       pp.options = { ...pp.options, badge: HASH_B };
-      p.assets.push({ sha256: HASH_B, type: 'png', name: 'badge.png', bytes: 10 });
+      p.assets.push({ sha256: HASH_B, type: 'png', name: 'badge.png', bytes: 10, packed: true });
     });
     expect(check(profile)).toBeNull();
   });
@@ -370,6 +448,117 @@ describe('checkProfile', () => {
       p.parts.layout!.elements.at(-1)!.styleId = 'pack:image.framed';
     });
     expect(check(profile)).toBeNull();
+  });
+});
+
+describe('the tracks part', () => {
+  it('needs the layout, whose elements the clips show', () => {
+    const profile = edited((p) => delete p.parts.layout);
+    expect(check(profile)).toBe('parts.tracks must be a profile that has the layout too');
+  });
+
+  it('is checked against the layout and the files', () => {
+    const cases: [string, unknown][] = [
+      [
+        'parts.tracks.video[1].clips[0].elementId must be an element of the layout',
+        edited(
+          (p) =>
+            ((p.parts.tracks!.video[1] as { clips: { elementId: string }[] }).clips[0]!.elementId =
+              'nothing'),
+        ),
+      ],
+      [
+        "parts.tracks.audio[2].clips[0].source.asset must be a file of the job's assets",
+        edited((p) => {
+          p.assets = p.assets.slice(0, 2);
+        }),
+      ],
+      [
+        'assets[2] must be a file the parts use',
+        edited((p) => {
+          const sound = p.parts.tracks!.audio[2] as { clips: unknown[] };
+          sound.clips = [];
+          p.parts.tracks!.links = [];
+        }),
+      ],
+      [
+        "parts.tracks.audio[2].clips[0].source.asset must be a file of the job's assets",
+        edited((p) => (p.assets[2]!.type = 'mp3')),
+      ],
+      [
+        'parts.tracks must be an object with the fields',
+        edited((p) => Object.assign(p.parts.tracks!, { extra: 1 })),
+      ],
+    ];
+    for (const [message, value] of cases) expect(check(value)).toContain(message);
+  });
+
+  it('puts the sound files of the tracks among the files a part uses', () => {
+    const profile = sampleProfile();
+    expect(partsAssetHashes(profile.parts).has(HASH_S)).toBe(true);
+    expect(profileWithParts(profile, ['layout', 'tracks']).assets.map((a) => a.sha256)).toEqual([
+      HASH_A,
+      HASH_S,
+    ]);
+    // Without the layout the tracks have nothing to show and are left out, files and all.
+    const alone = profileWithParts(profile, ['tracks']);
+    expect(alone.parts).toEqual({});
+    expect(alone.assets).toEqual([]);
+    expect(check(alone)).toBeNull();
+  });
+});
+
+describe('files that are only named', () => {
+  const big = 400 * 1024 * 1024;
+
+  it('may be of any size, and are not counted against the limits', () => {
+    const profile = edited((p) => {
+      p.assets[2] = { ...p.assets[2]!, bytes: big, packed: false };
+    });
+    expect(check(profile)).toBeNull();
+    const packed = edited((p) => {
+      p.assets[2] = { ...p.assets[2]!, bytes: big, packed: true };
+    });
+    expect(check(packed)).toContain('assets[2].bytes must be a number from 1 to');
+    expect(check(edited((p) => Object.assign(p.assets[0]!, { packed: 'yes' })))).toBe(
+      'assets[0].packed must be true or false',
+    );
+  });
+
+  it('are not expected in the archive, and one that is there is refused', () => {
+    const json: ArchiveEntry = { name: 'profile.json', kind: 'file', size: 2000, packedSize: 800 };
+    const logo: ArchiveEntry = {
+      name: assetEntryName({ sha256: HASH_A, type: 'png' }),
+      kind: 'file',
+      size: 1234,
+      packedSize: 1234,
+    };
+    const { thumb: _thumb, tracks: _tracks, ...parts } = sampleProfile().parts;
+    const named = {
+      ...sampleProfile(),
+      parts,
+      assets: [{ ...sampleProfile().assets[0]!, packed: false }],
+    };
+    expect(archiveAssetsProblem(named, [json])).toBeNull();
+    expect(archiveAssetsProblem(named, [json, logo])).toBe(
+      `assets/${HASH_A}.png is not a file the profile lists`,
+    );
+  });
+
+  it('are chosen smallest first, within a file and the total', () => {
+    const file = (sha256: string, mb: number) => ({ sha256, bytes: mb * 1024 * 1024 });
+    const plan = planPacking([
+      file('a', 300),
+      file('b', 300),
+      file('c', 300),
+      file('d', 200),
+      file('e', 301),
+      file('f', 10),
+    ]);
+    // 10 + 200 + 300 + 300 = 810 MB; the third 300 MB file would pass 1 GB; 301 MB is too large.
+    expect([...plan.packed].sort()).toEqual(['a', 'b', 'd', 'f']);
+    expect([...plan.named].sort()).toEqual(['c', 'e']);
+    expect(planPacking([])).toEqual({ packed: new Set(), named: new Set() });
   });
 });
 

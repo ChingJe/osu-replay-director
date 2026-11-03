@@ -12,6 +12,7 @@ export const PART_TITLES: Readonly<Record<ProfilePart, string>> = {
   theme: 'Widget look & accent colour',
   scenes: 'Scene cards',
   timeline: 'Intro, outro & failure',
+  tracks: 'Tracks & clips',
   skin: 'Skin & gameplay look',
   cursor: 'Auto cursor',
   export: 'Video export settings',
@@ -73,6 +74,22 @@ export function partSummary(profile: Readonly<Profile>, part: ProfilePart): stri
         slot('Beatmap card', timeline.intro.beatmapCard),
         slot('Results', timeline.outro.results),
         `failure: ${timeline.failure.style}`,
+      ].join(' · ');
+    }
+    case 'tracks': {
+      const tracks = parts.tracks;
+      if (tracks === undefined) return '';
+      const saved = [...tracks.video, ...tracks.audio].filter((track) => 'clips' in track);
+      const clips = saved.reduce(
+        (sum, track) => sum + ('clips' in track ? track.clips.length : 0),
+        0,
+      );
+      const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
+      return [
+        count(saved.length, 'track'),
+        count(clips, 'clip'),
+        count(tracks.groups.length, 'group'),
+        count(tracks.links.length, 'link'),
       ].join(' · ');
     }
     case 'skin':

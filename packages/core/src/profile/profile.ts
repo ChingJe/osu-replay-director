@@ -15,6 +15,7 @@
 import type { AssetType } from '../asset-refs.ts';
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { AudioSettings, GameplayLook, VideoSettings } from '../export/job.ts';
+import type { ProfileTracks } from '../edit/profile-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
@@ -40,6 +41,9 @@ export const PROFILE_FORMAT_VERSION = 1;
  * - `timeline`: the rules a new time line is laid out by: the cards' switches and lengths, the
  *   failure screen, the HUD across cuts, the music of the intro and outro, the default
  *   transition.
+ * - `tracks`: the groups, the element tracks and the user's sound tracks with their clips (timed
+ *   against the structure of a play, so that they fit another), and the links between them. It
+ *   needs the `layout` (its clips show the layout's elements) and is read with it.
  * - `skin`: the skin by name, and how the gameplay looks with it.
  * - `cursor`: Auto's cursor.
  * - `export`: the video and audio settings (with the music and effect volumes) and the file name
@@ -53,6 +57,7 @@ export const PROFILE_PARTS = [
   'theme',
   'scenes',
   'timeline',
+  'tracks',
   'skin',
   'cursor',
   'export',
@@ -82,6 +87,7 @@ export interface ProfileParts {
   theme?: ComponentTheme;
   scenes?: Record<SceneKind, SceneLook>;
   timeline?: TimelineRules;
+  tracks?: ProfileTracks;
   skin?: {
     /** The skin's name as `skin.ini` gives it (or its folder's); the library looks it up. */
     name: string;
@@ -93,12 +99,18 @@ export interface ProfileParts {
   youtube?: YoutubeTemplates;
 }
 
-/** A file a profile packs: by its hash, with its kind, name and size. */
+/** A file a profile names: by its hash, with its kind, name and size. */
 export interface ProfileAsset {
   sha256: string;
   type: AssetType;
   name: string;
   bytes: number;
+  /**
+   * Whether the `.ordprofile` file carries the file. A file beyond the limits (`planPacking`) is
+   * only named: whoever imports the profile has it missing, and points the clips that use it to a
+   * file of their own.
+   */
+  packed: boolean;
 }
 
 export interface Profile {
@@ -107,8 +119,8 @@ export interface Profile {
   manifest: ProfileManifest;
   parts: ProfileParts;
   /**
-   * The files the parts name (asset options of the layout, pictures of the thumbnail), each once;
-   * packed alongside.
+   * The files the parts name (asset options of the layout, files of the saved tracks, pictures of
+   * the thumbnail), each once; those marked `packed` go alongside.
    */
   assets: ProfileAsset[];
 }

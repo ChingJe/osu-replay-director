@@ -204,12 +204,22 @@ describe('the parts in words', () => {
         'Intro, outro & failure',
         'Player card 3 s · Beatmap card off · Results 9 s · failure: freeze',
       ],
+      // The sample has no saved tracks.
+      ['Tracks & clips', ''],
       ['Skin & gameplay look', 'Some Skin · dim 80%'],
       ['Auto cursor', 'natural cursor'],
       ['Video export settings', '1920×1080 · 30 fps · built-in H264 · no blur'],
       ['Thumbnail style', '8 elements shown · from Minimal'],
       ['YouTube title & description', 'Title and description templates'],
     ]);
+    const withTracks = structuredClone(profile);
+    withTracks.parts.tracks = {
+      video: [{ role: 'main', id: 'main' }],
+      audio: [],
+      groups: [],
+      links: [],
+    };
+    expect(partSummary(withTracks, 'tracks')).toBe('0 tracks · 0 clips · 0 groups · 0 links');
     expect(partSummary(profileWithParts(profile, ['theme']), 'layout')).toBe('');
     expect(BUILTIN_PRESETS.length).toBeGreaterThan(0);
   });

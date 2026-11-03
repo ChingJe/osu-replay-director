@@ -227,7 +227,8 @@ export async function readProfileArchive(file: string, target?: AssetTarget): Pr
     const mismatch = archiveAssetsProblem(profile, entries);
     if (mismatch !== null) throw refused(mismatch);
     let total = json.length;
-    for (const asset of profile.assets) {
+    // A file the profile only names is not in the archive.
+    for (const asset of profile.assets.filter((listed) => listed.packed)) {
       const name = assetEntryName(asset);
       const audio = (AUDIO_TYPES as readonly string[]).includes(asset.type);
       const video = audio || (VIDEO_TYPES as readonly string[]).includes(asset.type);
@@ -442,7 +443,7 @@ export async function writeProfileArchive(
       PROFILE_JSON_NAME,
       Buffer.from(`${JSON.stringify(profile, null, 2)}\n`, 'utf-8'),
     );
-    for (const asset of profile.assets) {
+    for (const asset of profile.assets.filter((listed) => listed.packed)) {
       try {
         await zip.addStoredFile(assetEntryName(asset), source(asset));
       } catch (error) {

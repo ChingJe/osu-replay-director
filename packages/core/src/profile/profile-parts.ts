@@ -10,6 +10,7 @@ import { copyData } from '../field-checks.ts';
 import { resolveSceneLooks, sceneChoices } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { timelineAssets } from '../edit/media-assets.ts';
 import { layoutAssetHashes } from '../layout/layout-assets.ts';
 import { thumbnailAssetHashes } from '../thumbnail/check-design.ts';
 import { PROFILE_PARTS } from './profile.ts';
@@ -17,7 +18,7 @@ import type { Profile, ProfilePart, ProfileParts } from './profile.ts';
 
 /**
  * The hashes of the files `parts` name: those the layout's elements name (see
- * `layoutAssetHashes`) and the pictures of the thumbnail.
+ * `layoutAssetHashes`), the sound files of the saved tracks and the pictures of the thumbnail.
  */
 export function partsAssetHashes(
   parts: Readonly<ProfileParts>,
@@ -25,13 +26,15 @@ export function partsAssetHashes(
 ): Set<string> {
   return new Set([
     ...layoutAssetHashes(parts.layout, registry),
+    ...(parts.tracks === undefined ? [] : timelineAssets(parts.tracks).map((a) => a.sha256)),
     ...thumbnailAssetHashes(parts.thumb),
   ]);
 }
 
 /**
  * `profile` with only those of `parts` it has, and only the files they still use (a copy that
- * shares nothing with it). The result passes `checkProfile` when `profile` does.
+ * shares nothing with it). The tracks go only with the layout they show the elements of. The
+ * result passes `checkProfile` when `profile` does.
  */
 export function profileWithParts(
   profile: Readonly<Profile>,
@@ -44,6 +47,7 @@ export function profileWithParts(
       (kept as Record<string, unknown>)[part] = copyData(profile.parts[part]);
     }
   }
+  if (kept.layout === undefined) delete kept.tracks;
   const used = partsAssetHashes(kept, registry);
   return {
     format: profile.format,

@@ -5,7 +5,7 @@
  * added or removed.
  */
 
-import { BUILTIN_STYLES, jobAssetHashes, partsAssetHashes } from '@ord/core';
+import { BUILTIN_STYLES, jobAssetHashes, partsAssetHashes, planPacking } from '@ord/core';
 import type {
   AssetInfo,
   AssetRef,
@@ -127,8 +127,10 @@ export function layoutAssets(
 }
 
 /**
- * The files `parts` name (the layout's and the thumbnail's), as a style profile packs them (with
- * their sizes); null when one is not in the library (the profile cannot be saved then).
+ * The files `parts` name (the layout's, the saved sound tracks' and the thumbnail's), as a style
+ * profile lists them (with their sizes, and whether the file is packed or, being too large for
+ * a profile file, only named: `planPacking`); null when one is not in the library (the profile
+ * cannot be saved then).
  */
 export function profileAssets(
   parts: Readonly<ProfileParts>,
@@ -138,7 +140,8 @@ export function profileAssets(
   for (const sha256 of [...partsAssetHashes(parts, BUILTIN_STYLES)].sort()) {
     const asset = assets.get(sha256);
     if (asset === undefined) return null;
-    listed.push({ sha256, type: asset.type, name: asset.name, bytes: asset.bytes });
+    listed.push({ sha256, type: asset.type, name: asset.name, bytes: asset.bytes, packed: true });
   }
-  return listed;
+  const { named } = planPacking(listed);
+  return listed.map((asset) => ({ ...asset, packed: !named.has(asset.sha256) }));
 }

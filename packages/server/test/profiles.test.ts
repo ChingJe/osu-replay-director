@@ -147,6 +147,34 @@ describe('.ordprofile files', () => {
     }
   });
 
+  it('leave out a file the profile only names, which is then missing where it is imported', async () => {
+    const profiles = service();
+    const profile = profileWithAsset();
+    profile.assets[0]!.packed = false;
+    const source = () => {
+      throw new Error('a named file is not read');
+    };
+    const file = path.join(root, 'named.ordprofile');
+    await writeProfileArchive(file, profile, source);
+    const asset = profile.assets[0]!;
+    expect(
+      (await readdir(root, { recursive: true })).some((name) => name.includes(asset.sha256)),
+    ).toBe(false);
+    const written: string[] = [];
+    const take = (named: { sha256: string }): null => {
+      written.push(named.sha256);
+      return null;
+    };
+    expect(await readProfileArchive(file, take)).toEqual(profile);
+    expect(written).toEqual([]);
+    // Imported, the profile is kept without the file; saving it again does not need it.
+    const result = await profiles.import(file, await fileHash(file), ['layout'], 'Named');
+    expect(result.stored!.profile.assets).toEqual([asset]);
+    expect(await libraryFiles()).not.toContain(path.join('assets', `${asset.sha256}.png`));
+    const again = await profiles.save(result.stored!.id, result.stored!.profile);
+    expect(again.profile.assets).toEqual([asset]);
+  });
+
   it('export only the chosen parts, by the author given, with the files they use', async () => {
     const profiles = service();
     const profile = profileWithAsset();
@@ -569,7 +597,9 @@ describe('a malicious or broken .ordprofile', () => {
       () => {
         const profile = sampleProfile();
         const hash = sha256Hex(TINY_PNG);
-        profile.assets = [{ sha256: hash, type: 'png', name: 'x.png', bytes: TINY_PNG.length }];
+        profile.assets = [
+          { sha256: hash, type: 'png', name: 'x.png', bytes: TINY_PNG.length, packed: true },
+        ];
         return profileArchive(profile, new Map([[hash, TINY_PNG]]));
       },
       /assets\[0\]/,
